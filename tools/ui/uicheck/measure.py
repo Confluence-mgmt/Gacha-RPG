@@ -7,6 +7,9 @@ from PIL import Image, ImageChops, ImageFilter
 
 OFF = 36        # how far a color may be from the one expected, 0 to 255, before it counts as another color
 
+NEAR = 6        # the same for the flat color of a box. The two closest tokens, Night and Enamel, are 20 apart
+ROOM = 4        # canvas units beside a line in which its outline is looked for
+
 
 def open_rgb(path):
     with Image.open(path) as im: return im.convert("RGB")
@@ -68,12 +71,29 @@ class Line:
             self.flat |= np.pad(step, ((0, 1), (0, 0)) if axis == 0 else ((0, 0), (0, 1)))
         self.flat &= self.known & (diff >= 24)
 
+    def part(self, x0, y0, x1, y1):
+        c = object.__new__(Line)
+        for f in self.FIELDS: setattr(c, f, getattr(self, f)[max(0, y0):y1, max(0, x0):x1])
+        return c
+
+
+class Row(Line):
+    """A line of text, and a bit more on every side: a lone "I" fills its box, its outline is only outside"""
+    def __init__(self, pic, bare, box, color, room):
+        x0, y0 = max(0, int(box[0])), max(0, int(box[1]))
+        x1, y1 = min(pic.width, int(np.ceil(box[0] + box[2]))), min(pic.height, int(np.ceil(box[1] + box[3])))
+        left, top = max(0, x0 - room), max(0, y0 - room); self.room = room
+        self.wide = Line(pic, bare, (left, top, x1 + room - left, y1 + room - top), color)
+        self.at = x0 - left, y0 - top, x1 - left, y1 - top
+        if x1 <= x0 or y1 <= y0: self.p = np.zeros((0, 0, 3)); return
+        self.__dict__.update(self.wide.part(*self.at).__dict__)
+
     def cells(self, size):
-        """In pieces about one letter wide, so that one bad spot is not lost in a long line"""
-        w = self.p.shape[1]; n = max(1, int(w // size))
+        """In pieces about one letter wide, so that one bad spot is not lost in a long line. With each the same piece with its room"""
+        w = self.p.shape[1]; n = max(1, int(w // size)); x, y0, _, y1 = self.at; m = self.room
         for i in range(n):
-            c = object.__new__(Line)
-            for f in self.FIELDS: setattr(c, f, getattr(self, f)[:, w * i // n:w * (i + 1) // n])
+            a, b = x + w * i // n, x + w * (i + 1) // n
+            c = self.wide.part(a, y0, b, y1); c.wide = self.wide.part(a - m, y0 - m, b + m, y1 + m)
             yield c
 
 
@@ -128,10 +148,10 @@ def ink(pic, bare, line, others, size, color, slack):
     return (x0 + int(xs[0]), y0 + int(ys[0]), x0 + int(xs[-1]) + 1, y0 + int(ys[-1]) + 1), (.2 * size if outlined else 0)
 
 
-def text_contrast(pic, bare, lines, size, color, words):
+def text_contrast(pic, bare, lines, size, color, words, scale=1):
     """The weakest place of a text: (contrast, None), or (None, what is wrong) if the letters are not there or not in this color.
-    lines and size in pixels."""
-    rows = [r for r in (Line(pic, bare, line, color) for line in lines) if r.p.size]
+    lines and size in pixels, scale: pixels in a canvas unit."""
+    rows = [r for r in (Row(pic, bare, line, color, int(np.ceil(ROOM * scale))) for line in lines) if r.p.size]
     if not rows: return None, "hidden"
     flat = sum(int(r.flat.sum()) for r in rows)
     if flat >= 20 and sum(int((r.flat & r.fits).sum()) for r in rows) < .05 * flat: return None, "color"
@@ -144,13 +164,14 @@ def text_contrast(pic, bare, lines, size, color, words):
         # the letters as they are, on every spot of the ground here. The weakest quarter counts, a speck does not
         r = float(np.percentile(contrast(fill, c.b), 25))
         if not c.changed.any() and r >= 1.5: return None, "hidden"
-        if c.other.sum() > .08 * max(1, c.changed.sum()): r = max(r, beside(c, s, fill))
+        if c.wide.other.sum() > .08 * max(1, c.wide.changed.sum()): r = max(r, beside(c.wide, s))
         worst = min(worst, r)
     return worst, None
 
 
-def beside(c, s, fill):
+def beside(c, s):
     """Text with an outline: the letter against what really lies next to it"""
+    fill = c.b + s * c.way
     core = np.where(c.known, (c.rest <= OFF) & (c.a >= .8 * s) & (c.a <= 1.15), np.sqrt(((c.p - fill) ** 2).sum(axis=2)) <= OFF)
     if not core.any(): return 1.0
     tone = np.median(c.p[core], axis=0)
@@ -160,3 +181,54 @@ def beside(c, s, fill):
         now = grow(core, n); ring = now & ~before & ~part; before = now
         if ring.any(): best = max(best, float(np.percentile(contrast(c.p[ring], tone), 25)))
     return best
+
+
+def tones(pixels, least):
+    """The colors that fill at least this share of the pixels, the most frequent one first"""
+    if not len(pixels): return []
+    v, n = np.unique(pixels @ np.array([65536, 256, 1]), return_counts=True)
+    return [np.array([c >> 16, c >> 8 & 255, c & 255]) for n, c in sorted(zip(n.tolist(), v.tolist()), reverse=True)[:8] if n >= least * len(pixels)]
+
+
+def alike(pixels, tone, off): return np.abs(pixels - tone).max(axis=1) <= off
+
+
+def surface(bare, box, over, behind, color, others, near):
+    """What is wrong with the color of a box, or None. bare: the picture without letters. box, over: (left, top, right, bottom)
+    in pixels, over: what is drawn on the box later. behind: colors that may show through it. color: the one the file names, None: painted.
+    others: every other color token, so that a wrong one is not taken for a see-through right one.
+    near: how far a pixel may be from the color."""
+    x0, y0, x1, y1 = max(0, int(np.ceil(box[0]))), max(0, int(np.ceil(box[1]))), min(bare.width, int(box[2])), min(bare.height, int(box[3]))
+    if x1 - x0 < 3 or y1 - y0 < 3: return None
+    w, h = x1 - x0, y1 - y0; less = max(1, (w * h / 10000) ** .5); nx, ny = max(3, int(w / less)), max(3, int(h / less))      # 10,000 pixels say enough
+    free = np.ones((y1 - y0, x1 - x0), dtype=bool)
+    for o in over: free[max(0, int(o[1]) - y0):max(0, int(np.ceil(o[3])) - y0), max(0, int(o[0]) - x0):max(0, int(np.ceil(o[2])) - x0)] = False
+    whole = bare.crop((x0, y0, x1, y1)); at = np.ix_(((np.arange(ny) + .5) * h / ny).astype(int), ((np.arange(nx) + .5) * w / nx).astype(int))       # the pixels NEAREST takes
+    p = np.asarray(whole.resize((nx, ny), Image.Resampling.NEAREST), dtype=np.int64)[free[at]]
+    if len(p) < 30: return None                                      # all of it lies under other things
+    # the ground: what lies around the box shows at round corners, beside an icon and through a glass
+    a, b, c, d = max(0, x0 - 4), max(0, y0 - 4), min(bare.width, x1 + 4), min(bare.height, y1 + 4)
+    ring = [np.asarray(bare.crop(r), dtype=np.int64) for r in ((a, b, c, y0 - 1), (a, y1 + 1, c, d), (a, y0, x0 - 1, y1), (x1 + 1, y0, c, y1)) if r[2] > r[0] and r[3] > r[1]]
+    behind = [np.array(c) for c in behind] + (tones(np.concatenate([r.reshape(-1, 3) for r in ring]), .1) if ring else [])
+    own = p[~np.any([alike(p, g, 2) for g in behind], axis=0)] if behind else p
+    if color is None:
+        if len(own) < .005 * len(p): own = p                         # nothing was drawn
+        main = tones(own, 0)[0]
+        return f"is painted, but it is one flat color, {name_of(main)}. Then it names that color" if alike(own, main, 2).mean() >= .9 else None
+    color = np.array(color)
+    main = tones(own, 0)[0] if len(own) else color
+    glass = lambda c: not any(alike(c[None], o, 2)[0] for o in others) and any(is_between(c, g, color) for g in behind)
+    if alike(own, main, 2).sum() > .5 * len(p) and not alike(main[None], color, near)[0] and not glass(main): return f"is {name_of(main)} in the picture, not {name_of(color)}"
+    if any(glass(c) for c in tones(own, .1)) or alike(p, color, near).mean() >= .02: return None
+    if alike(np.asarray(whole, dtype=np.int64)[free], color, near).mean() < .005: return f"names its color, but {name_of(color)} is not in the picture"
+
+
+def name_of(c): return "#%02X%02X%02X" % tuple(int(v) for v in c)
+
+
+def is_between(c, ground, color):
+    """Is c the color, at least a quarter of it, laid over the ground?"""
+    way = (color - ground).astype(float); long = (way ** 2).sum()
+    if long < 1: return False
+    a = ((c - ground) * way).sum() / long
+    return .25 <= a <= 1 and np.abs(ground + a * way - c).max() <= 3
