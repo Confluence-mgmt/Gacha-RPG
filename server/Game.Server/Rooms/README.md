@@ -163,3 +163,9 @@ without the network):
 
 So `RoomsPerLoop` is 150: with nothing but the worst fight, all in their dearest seconds, a round takes 25 of its 33 ms. Before that `BusyFromMs` closes the
 door. What sending costs is not in it; T-051 measures the whole.
+
+## Tests
+
+`RoomServer` has its own clock and loop: nothing in a room moves until a test says `PassAsync`, which then waits until every phone has shown it. So the speed of
+the machine never decides what a phone sees. Real time is only how long a test waits for the network or the database before it gives up. Two exceptions:
+`TheRealLoopPlays` (the real threads, with the clock of the test) and `RoomCostTests` (measures, with a wide limit).

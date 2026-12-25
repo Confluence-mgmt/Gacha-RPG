@@ -207,8 +207,10 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
     }
 
     /// <summary>The countdown ends and the fight is being paid, and at this moment everybody is gone.</summary>
-    [Fact]
-    public async Task WhoeverLeavesWhileItIsBeingPaidGetsTheEnergyBack()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WhoeverLeavesWhileItIsBeingPaidGetsTheEnergyBack(bool serverStops)
     {
         await using var server = await RoomServer.StartAsync(postgres);
         var ann = await server.PlayerAsync();
@@ -225,12 +227,15 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
             await using (var take = new NpgsqlCommand("SELECT pg_advisory_lock(77)", hold)) await take.ExecuteNonQueryAsync();
             await server.PassAsync(3_100);
             await server.UntilAsync(() => ann.Room!.Stage == RoomStage.Starting);
-            await ann.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
+            var stop = serverStops ? server.DisposeAsync().AsTask() : Task.CompletedTask;
+            if (serverStops) await server.UntilAsync(() => ann.Closed is { Code: RoomsErrorCodes.ServerStops });
+            else await ann.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
             await using var let = new NpgsqlCommand("SELECT pg_advisory_unlock(77)", hold);
             await let.ExecuteNonQueryAsync();
+            await stop;
         }
-        await server.UntilAsync(() => server.Keeper.RoomCount == 0 && server.Keeper.OpenFights.Count == 0, 33);
-        Assert.Equal((RoomServer.FullEnergy, false), (await ann.EnergyAsync(), (await server.FightRowAsync(ann.Id)).Contains("open", StringComparison.Ordinal)));
+        if (!serverStops) await server.UntilAsync(() => server.Keeper.RoomCount == 0 && server.Keeper.OpenFights.Count == 0, 33);
+        Assert.Equal((RoomServer.FullEnergy, serverStops ? "cancelled none f" : "lost none f"), (await ann.EnergyAsync(), await server.FightRowAsync(ann.Id)));
     }
 
     /// <summary>The database itself keeps the rules, whatever the code does.</summary>
