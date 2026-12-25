@@ -1,0 +1,23 @@
+## T-055 Everything countable in the config
+
+**User:** Every material, medal and token has a name, a use and a source
+
+**Lane:** serial
+
+**Read:** `config/README.md`, and spec sections 7.3, 7.5, 8, 9, 11 and 12 in `docs/GACHA_RPG_SPEC.md`. Rulings R15 (`awakened`) and R4
+
+**Borrows:** the config types and the validator as they are
+
+**Owns:** `config/` `shared/Game.Config/` `shared/Game.Config.Tests/` `tools/validator/`
+
+**Stays out of:** `server/`, `sim/`
+
+**Blocked by:** T-019
+
+**Done when:**
+1. All currencies and materials of 11.1 are rows with an id, a kind and a limit; gold and crystals too, so that no item name stands in code → `ConfigValidatorTests.EverythingCountableIsListed`
+2. Costs of 7.3, equipment levels and breaks of 8, energy of 11.2, rewards of 11.3 and packs of 11.4 are in the config with the numbers of the spec → `EconomyConfigTests.SpecNumbers`
+3. The validator refuses an item that nobody can earn, one that nobody can spend, and a cost or reward that names an unknown item → `ConfigValidatorTests.EarnedAndSpent`
+4. The banners of 9.1 to 9.3 are there with test units, and their chances add up to 100% → `EconomyConfigTests.BannersAddUp`
+
+**Must-hold:** 5
