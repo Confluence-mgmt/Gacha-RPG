@@ -20,16 +20,16 @@ namespace Game.Sim.Tests
                 // Spans and goals for whoever makes the content: the validator and the balance bot read them.
                 "actions.basicPowerBp", "actions.skill.powerBp", "actions.skill.cooldownMs", "actions.skill.breakValue", "actions.arts.powerBp", "actions.arts.breakValue",
                 "actions.trueArts.powerBp", "actions.trueArts.breakValue", "actions.superArts.powerBp", "actions.equipment.cooldownMs", "actions.equipment.breakValue",
-                "gauge.targetMilliPerSecond",
+                "gauge.targetMilliPerSecond", "difficulty",
             },
             ["bosses"] = Array.Empty<string>(),
             ["status"] = Array.Empty<string>(),
             ["effects"] = Array.Empty<string>(),
-            ["skills"] = new[] { "kind", "art" }, // decides which slot a row may stand in, and the validator watches that; the picture
+            ["skills"] = new[] { "kind", "art", "healthShareBp" }, // decides which slot a row may stand in, and the validator watches that; the picture; for the balance tool
             ["equipment"] = new[] { "stars", "type", "stats", "unearnable" }, // already in the numbers of PlayerUnit
             ["units"] = new[] { "stars", "damageType", "role", "stats90", "slots", "gauge", "starter", "unearnable" },
-            ["enemies"] = Array.Empty<string>(),
-            ["stages"] = new[] { "energy", "drops" },
+            ["enemies"] = new[] { "kind", "level" }, // which targets it is measured with
+            ["stages"] = new[] { "energy", "drops", "level" },
         };
 
         /// <summary>Changes one value after the other and looks whether the fight notices. A value that nobody reads would be a lie in the config.</summary>
@@ -78,7 +78,8 @@ namespace Game.Sim.Tests
         {
             GameConfig config = ConfigLoader.Load(files);
             return ConfigKit.Text(RulesFromConfig.Make(config))
-                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.PartyWithRules)) + ConfigKit.Text(SetupFromConfig.Make(config, "s_hard", ConfigKit.Party));
+                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.PartyWithRules)) + ConfigKit.Text(SetupFromConfig.Make(config, "s_hard", ConfigKit.Party))
+                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Copies));
         }
 
         private static string Name(string path)
@@ -119,7 +120,7 @@ namespace Game.Sim.Tests
             if (value.Type == JTokenType.Null) return new JToken[] { 1_000 };
             // One word out of every enum there is.
             return new[] { "atk", "off", "super_arts", "dark", "water", "demon", "magic", "physical", "ranged", "self", "enemies", "curse", "skill", "freeze", "star4", "independent", "single", "passive", "cleanse", "healer", "support", "enemy_count",
-                "paralysis", "heal", "equipment", "ascended", "wave_number", "melee", "human", "ghost",
+                "paralysis", "arts", "heal", "equipment", "ascended", "wave_number", "melee", "human", "ghost",
             }
                 .Where(word => word != (string)value!).Select(word => (JToken)word);
         }
@@ -177,7 +178,72 @@ namespace Game.Sim.Tests
             Assert.Equal((6_000, 0), (boss.Status.StunResistBp(StatusKind.Freeze, 209), boss.Status.StunResistBp(StatusKind.Freeze, 210)));
         }
 
+        /// <summary>Ruling R29: Arts damage up counts for all three Arts, and critical damage up on a super critical. Both are switches in the config.</summary>
+        [Fact]
+        public void TheTwoSwitchesOfR29()
+        {
+            DamageRules shipped = ConfigKit.Rules(ConfigKit.Shipped).Damage;
+            Assert.True(shipped.CriticalDamageUpOnSuper);
+            Assert.Equal(new[] { ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts }, shipped.ArtsDamageUpSlots);
+
+            ConfigFiles Other(Action<JObject> change) => ConfigKit.Changed(ConfigKit.Shipped, "combat", root => change((JObject)root["rules"]!["damage"]!));
+            Assert.False(ConfigKit.Rules(Other(damage => damage["criticalDamageUpOnSuper"] = false)).Damage.CriticalDamageUpOnSuper);
+            foreach ((string word, ActionSlot slot) in new[] { ("arts", ActionSlot.Arts), ("true_arts", ActionSlot.TrueArts), ("super_arts", ActionSlot.SuperArts) })
+                Assert.Equal(new[] { slot }, ConfigKit.Rules(Other(damage => damage["artsDamageUpOn"] = new JArray(word))).Damage.ArtsDamageUpSlots);
+            // A battle from before the keys still plays as it did.
+            DamageRules old = ConfigKit.Rules(Other(damage => { damage.Remove("criticalDamageUpOnSuper"); damage.Remove("artsDamageUpOn"); })).Damage;
+            Assert.Equal(ConfigKit.Text(shipped), ConfigKit.Text(old));
+        }
+
         // ---- Content
+
+        [Fact]
+        public void WhoAnEffectIsFor()
+        {
+            EffectConfig[] passives = ConfigKit.Setup(ConfigKit.Full).Players[0].Unit.Passives;
+            Assert.Equal((Element.Fire, Race.Demon), (passives[0].OnlyElement, passives[0].OnlyRace));
+            Assert.All(passives.Skip(1), effect => Assert.Equal((null, null), (effect.OnlyElement, effect.OnlyRace)));
+
+            // A killer against an element would do nothing, so loading refuses it.
+            foreach (bool withRace in new[] { true, false })
+            {
+                ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, "effects", root =>
+                {
+                    root["effects"]![18]!["element"] = "dark";
+                    if (!withRace) ((JObject)root["effects"]![18]!).Remove("race");
+                });
+                Assert.Contains("never against an element", Assert.Throws<ConfigToSimException>(() => All(files)).Message);
+            }
+        }
+
+        [Fact]
+        public void HowFarAndHowWide()
+        {
+            BattleSetup setup = ConfigKit.Setup(ConfigKit.Full);
+            Assert.Equal((3_300, 0), (setup.Players[0].Unit.ActionIn(ActionSlot.Skill)!.ReachMilli, setup.Players[0].Unit.ActionIn(ActionSlot.Arts)!.ReachMilli));
+            Assert.Equal(new[] { 0, 0 }, setup.Players.Select(unit => unit.Unit.Movement.HalfWidthMilli));
+            Assert.Equal((250, 750), (setup.Waves[0].Enemies[0].Unit.Movement.HalfWidthMilli, setup.Waves[1].Enemies[0].Unit.Movement.HalfWidthMilli));
+        }
+
+        /// <summary>A copy that is not grown yet has less: no True Arts, no Super Arts, a smaller gauge and the first passives only.</summary>
+        [Fact]
+        public void ACopyOnItsWay()
+        {
+            ConfigFiles one = ConfigKit.Changed(ConfigKit.Full, "combat", root => root["rules"]!["battle"]!["passivesBeforeAwakening"] = 1);
+            UnitSetup[] copies = SetupFromConfig.Make(ConfigLoader.Load(one), "s_one", ConfigKit.Copies).Players;
+            Assert.Equal(new[] { UnitTier.Base, UnitTier.Base, UnitTier.Awakened, UnitTier.Ascended }, copies.Select(unit => unit.Unit.Tier));
+            Assert.Equal(new[] { false, false, true, true }, copies.Select(unit => unit.Unit.ActionIn(ActionSlot.TrueArts) != null));
+            Assert.Equal(new[] { false, false, false, true }, copies.Select(unit => unit.Unit.ActionIn(ActionSlot.SuperArts) != null));
+            Assert.Equal(new[] { 6, 6, 18, 18 }, copies.Select(unit => unit.Unit.Passives.Length));
+            // Where they start, in the order of the party.
+            Assert.Equal(new[] { (5_000, 1_500), (3_000, 500), (5_000, 2_500), (3_000, 3_500) }, copies.Select(unit => (unit.StartX, unit.StartY)));
+
+            ConfigToSimException Refused(ConfigFiles files, PlayerUnit unit) => Assert.Throws<ConfigToSimException>(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", new[] { unit }));
+            Assert.Contains("cannot grow", Refused(one, ConfigKit.Copies[1] with { UnitId = "u_plain" }).Message);
+            ConfigFiles nowhere = ConfigKit.Changed(ConfigKit.Full, "combat", root => ((JObject)root["rules"]!["battle"]!).Remove("partyPlaces"));
+            Assert.Contains("partyPlaces", Refused(nowhere, ConfigKit.Copies[0]).Message);
+            Assert.Contains("partyPlaces", Refused(nowhere, ConfigKit.Copies[0] with { StartX = 1 }).Message);
+        }
 
         [Fact]
         public void AnActionKeepsItsSums()

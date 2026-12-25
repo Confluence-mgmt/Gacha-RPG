@@ -19,7 +19,7 @@ namespace Game.Sim.Tests
         private const string Combat = """
             {
               "battle": { "unitsPerParty": 4, "wavesUsual": 3, "wavesMin": 1, "wavesMax": 5, "skillsReadyAtWaveStart": false, "continueCostCrystals": 18, "continueCostStepCrystals": 7,
-                "continueHealBp": 8001, "continueFailsBonusGoals": false, "timeLimitMs": 500000 },
+                "continueHealBp": 8001, "continueFailsBonusGoals": false, "timeLimitMs": 500000, "partyPlaces": [{ "xMilli": 127, "depthMilli": 128 }], "passivesBeforeAwakening": 129 },
               "movement": { "fieldWidthMilli": 21001, "fieldDepthMilli": 5002, "depthMatters": false, "rangedHoldMinMilli": 7003, "rangedHoldMaxMilli": 11004, "lineAreaDepthMilli": 1105,
                 "floatIgnoresGroundAreas": false, "pushRecoverMs": 1200, "meleeReachMilli": 1606, "walkMilliPerSecond": 3000, "dashMilliPerSecond": 9000 },
               "actions": { "basicPowerBp": 10007, "skillCancelsBasic": false,
@@ -33,9 +33,13 @@ namespace Game.Sim.Tests
                 "targetMilliPerSecond": { "newTeam": { "min": 121, "max": 122 }, "endOfStory": { "min": 123, "max": 124 }, "raidReady": { "min": 125, "max": 126 } } },
               "ether": { "gaugePerOrb": 9, "powerPerOrbBp": 66009, "maxOrbsPerAction": 8, "brokenTargetsDrop": false },
               "damage": { "attackScale": 710, "attackHalf": 3510, "defenseHalf": 5010, "minimumDamage": 2, "criticalBp": 12511, "superCriticalBp": 30012, "criticalIgnoresDefense": false,
-                "criticalChanceMinBp": 213, "criticalChanceMaxBp": 9014, "criticalDamageUpAdds": false, "killerBucket": "damage_taken", "brokenBp": 13015, "contentBp": 12345 },
+                "criticalChanceMinBp": 213, "criticalChanceMaxBp": 9014, "criticalDamageUpAdds": false, "killerBucket": "damage_taken", "brokenBp": 13015, "contentBp": 12345,
+                "criticalDamageUpOnSuper": false, "artsDamageUpOn": ["super_arts", "arts"] },
               "elements": { "advantageBp": 12016, "disadvantageBp": 8017, "neutralBp": 10018, "beats": [{ "attacker": "dark", "target": "water" }, { "attacker": "light", "target": "earth" }] },
-              "auto": { "maxRulesPerUnit": 10, "newUnitSetting": "off", "newUnitArts": "super_arts", "conditions": ["wave_number"], "soloSpeeds": [16], "coopSpeeds": [17] }
+              "auto": { "maxRulesPerUnit": 10, "newUnitSetting": "off", "newUnitArts": "super_arts", "conditions": ["wave_number"], "soloSpeeds": [16], "coopSpeeds": [17] },
+              "difficulty": { "points": [{ "level": 131, "unitAtk": 132, "unitHp": 133, "partyDamagePerSecond": 134 }],
+                "targets": [{ "kind": "elite", "perWave": 135, "seconds": 136, "hitMinBp": 137, "hitMaxBp": 138, "bigBp": 139 }],
+                "limits": { "timeBp": 140, "shareBp": 141, "stunShareBp": 142, "workPerTick": 143, "autoWinBp": 144, "carefulWinBp": 145 } }
             }
             """;
 
@@ -85,8 +89,8 @@ namespace Game.Sim.Tests
                 SuperCriticalBp = 30_012,
                 CriticalChanceMinBp = 213,
                 CriticalChanceMaxBp = 9_014,
-                CriticalDamageUpOnSuper = true,
-                ArtsDamageUpSlots = new[] { ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts },
+                CriticalDamageUpOnSuper = false,
+                ArtsDamageUpSlots = new[] { ActionSlot.SuperArts, ActionSlot.Arts },
                 KillerBucket = DamageBucket.DamageTaken,
                 BrokenBp = 13_015,
                 ElementAdvantageBp = 12_016,
@@ -153,7 +157,7 @@ namespace Game.Sim.Tests
         private static readonly string[] SwitchPaths =
         {
             "battle.skillsReadyAtWaveStart", "battle.continueFailsBonusGoals", "movement.depthMatters", "movement.floatIgnoresGroundAreas", "actions.skillCancelsBasic",
-            "ether.brokenTargetsDrop", "damage.criticalIgnoresDefense", "damage.criticalDamageUpAdds", "cutIn.pausesSolo", "cutIn.pausesCoop", "cutIn.coopOnlyCasterSeesFull",
+            "ether.brokenTargetsDrop", "damage.criticalIgnoresDefense", "damage.criticalDamageUpAdds", "damage.criticalDamageUpOnSuper", "cutIn.pausesSolo", "cutIn.pausesCoop", "cutIn.coopOnlyCasterSeesFull",
         };
 
         [Theory]
@@ -171,6 +175,7 @@ namespace Game.Sim.Tests
                 "ether.brokenTargetsDrop" => all with { Gauge = all.Gauge with { BrokenTargetsDrop = true } },
                 "damage.criticalIgnoresDefense" => all with { Damage = all.Damage with { CriticalIgnoresDefense = true } },
                 "damage.criticalDamageUpAdds" => all with { Damage = all.Damage with { CriticalDamageUpAdds = true } },
+                "damage.criticalDamageUpOnSuper" => all with { Damage = all.Damage with { CriticalDamageUpOnSuper = true } },
                 _ => all, // the cut-in belongs to the display
             };
             Assert.Equal(ConfigKit.Text(expected), ConfigKit.Text(ConfigKit.Rules(Odd(combat: root => root.SelectToken("rules." + path)!.Replace(true)))));
@@ -295,7 +300,7 @@ namespace Game.Sim.Tests
                     Attack = 4_000,
                     Defense = 800,
                     BaseStats = new[] { new StatValue(StatKind.PoisonResist, 2_500) },
-                    Movement = new MovementSpec { Style = MovementStyle.Melee, SpeedMilli = 100 },
+                    Movement = new MovementSpec { Style = MovementStyle.Melee, SpeedMilli = 100, HalfWidthMilli = 750 },
                     Break = new BreakSpec { BarMax = 9_100, OrbTicks = 120, DamageOnlyFrom = DamageType.Magic },
                     Actions = boss.Unit.Actions,
                 },
