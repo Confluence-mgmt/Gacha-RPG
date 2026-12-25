@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T22:28Z | T-057 merged
+Heartbeat: 2026-12-25T23:04Z | T-006 merged, T-073 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,14 +21,15 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-006 (fix merged, Unity run 2 is running. Then commit what Unity wrote) | orchestrator | - | claude/T-006-first-run | ../Gacha-RPG-T-006 |
+| T-007 the app starts and logs in | worker | - | claude/T-007-boot | ../Gacha-RPG-T-007 |
+| T-073 Unity after every change to the app (run 3 of Unity is going on) | worker | - | claude/T-073-unity-auto | ../Gacha-RPG-T-073 |
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
-| T-050 (PR 58, 0717de0 green, attack and correctness review running) | reviewer | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
-| T-055 part 1 of 4 (PR 64, review of 318ae2f: 8 small findings, being fixed, then my second round) | worker | - | claude/T-055-config | ../Gacha-RPG-T-055 |
+| T-050 raid rooms (PR 58, review of 0717de0: 1 critical, 1 high, 3 medium. Being fixed, joins main, closes the hole for all jobs at once: R45) | worker | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
+| T-055 part 1 of 4 (PR 64 approved, waits for its merge behind PR 68; the index goes back to in flight afterwards) | orchestrator | - | claude/T-055-config | ../Gacha-RPG-T-055 |
 | T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
-| T-067 a battle uses everything, built on T-055 part 1 | worker | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
-| T-061 weekly raid, first part: only the pure rules | worker | - | claude/T-061-weekly-raid | ../Gacha-RPG-T-061 |
-| T-063 part 2 (PR 63, 99301a0 green, attack and correctness review running) | reviewer | - | claude/T-063-admin-part2 | ../Gacha-RPG-T-063 |
+| T-067 a battle uses everything (PR 69, joins 5b01ffe, then two reviews) | worker | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
+| T-061 weekly raid, first part: pure rules (PR 66, 3a9f774, review running) | reviewer | - | claude/T-061-weekly-raid | ../Gacha-RPG-T-061 |
+| T-063 part 2 (PR 63, review of 99301a0: 5 medium, 5 small. Being fixed, joins main, takes in the guild names) | worker | - | claude/T-063-admin-part2 | ../Gacha-RPG-T-063 |
 
 ## Order into main
 
@@ -47,7 +48,7 @@ Only the orchestrator hands these out.
 
 | Ticket | Waiting on |
 |---|---|
-| T-073, T-007, T-039, all screens | T-006 merged: every Unity test green on GitHub |
+| T-039, all other screens | the first screens of T-007 |
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
 | T-030 | fal.ai key, the choice of direction (T-039) |
