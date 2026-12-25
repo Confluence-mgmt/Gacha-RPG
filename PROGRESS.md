@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T17:28Z | T-045 waits for T-052
+Heartbeat: 2026-12-25T17:34Z | T-047 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,6 @@ Enough to pick each one up again after a crash.
 | T-062 (second part, PR 54, b6a785d green, attack and correctness review; takes along claude/T-062-battles once T-052 is on main) | reviewer | review-T-062 a, b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
 | T-056 (PR 48, friends: 42e1732 approved, being merged after T-047) | orchestrator | - | claude/T-056-friends-service | ../Gacha-RPG-T-056 |
 | T-056, guilds (PR 52, migration 0018, 6a156fe green, attack and correctness review) | reviewer | review-T-056g | claude/T-056-guilds | ../Gacha-RPG-T-056g |
-| T-047 (PR 49, d1ab81f approved, being merged after T-045) | orchestrator | - | claude/T-047-drops-service | ../Gacha-RPG-T-047 |
 | T-060 (PR 50, round 1: findings on dbab8d4 being fixed, with R52) | worker | worker-T-060b | claude/T-060-service | ../Gacha-RPG-T-060 |
 | T-052 (PR 46: red once joined with T-019, sample fights no longer notice four edits; builder looks for the cause) | worker | worker-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
 | T-058 (second part: contract, service, storage, migration 0012; stands on T-052) | worker | worker-T-058b | claude/T-058-progress-service | ../Gacha-RPG-T-058 |

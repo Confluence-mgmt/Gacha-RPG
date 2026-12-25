@@ -52,7 +52,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-044 | Growing a unit | parallel | T-043 | merged |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | approved 1614ee0550ae8e9d04fe36bd1f0353336d7d7809 |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | merged |
-| T-047 | Drops and Luck | parallel | T-043 | approved d1ab81fd58391e160da39b9c233cdbc50fb85906 |
+| T-047 | Drops and Luck | parallel | T-043 | merged |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | todo |
