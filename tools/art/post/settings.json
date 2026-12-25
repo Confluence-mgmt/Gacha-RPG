@@ -38,7 +38,7 @@
     "pan_share": 0.06,
     "pan_share_stride": 0.4,
     "zoom_share": 0.03,
-    "calm_share": 0.8,
+    "calm_share": 0.9,
     "strike_least": 0.01,
     "turned_times": 1.2,
     "strike_right": 0.01,

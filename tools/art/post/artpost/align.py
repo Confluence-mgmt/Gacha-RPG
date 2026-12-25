@@ -142,7 +142,7 @@ def smooth_path(values, times):
     return fit
 
 
-def snapped(values, times, limit=ALIGN["snap_to_px"]):
+def snapped(values, times, limit):
     """What to undo: the slow drift, plus small slips. A big jump is left in, because hiding it would hide a broken clip."""
     v, path = np.asarray(values, float), smooth_path(values, times)
     off = np.abs(v - path)
@@ -166,10 +166,10 @@ def plan(pics, marks, times, feet, guess, master, mode, pivot, figure):
     stride: walking on the spot. The chest is the anchor across, the lower foot is the anchor below.
     fall: the first frame is the anchor across, the lowest point of the body is the anchor below.
     """
-    span = lambda p: float(p.max() - p.min())
+    span, slip = lambda p: float(p.max() - p.min()), ALIGN["snap_to_px"] * figure / 260  # The same slip is twice as big on a boss.
     if mode in ("stride", "fall"):
         col = lambda name: np.array([m[name] for m in marks])
-        down, path = snapped(col("bottom"), times, np.inf if mode == "fall" else ALIGN["snap_to_px"])
+        down, path = snapped(col("bottom"), times, np.inf if mode == "fall" else slip)
         if mode == "stride": across, goal = smooth_path(col("chest"), times), pivot[0] + master["chest"] - master["middle"]
         else: across, goal = np.full(len(marks), col("middle")[0]), pivot[0]
         return dict(shifts=[(goal - x, pivot[1] - y) for x, y in zip(across, down)], foot=None, pan=max(span(across), span(path)))
@@ -180,7 +180,7 @@ def plan(pics, marks, times, feet, guess, master, mode, pivot, figure):
     foot = int(np.argmin(loose))
     way = whole.mean(axis=0) if mode == "both" else whole[foot]
     if mode == "leap": undo = path = np.stack([np.interp(times, (times[0], times[-1]), (w[0], w[-1])) for w in way.T], axis=1)
-    else: undo, path = (np.stack(p, axis=1) for p in zip(snapped(way[:, 0], times), snapped(way[:, 1], times)))
+    else: undo, path = (np.stack(p, axis=1) for p in zip(snapped(way[:, 0], times, slip), snapped(way[:, 1], times, slip)))
     return dict(shifts=[(-x, -y) for x, y in undo], foot=foot, pan=max(span(path[:, 0]), span(path[:, 1])))
 
 

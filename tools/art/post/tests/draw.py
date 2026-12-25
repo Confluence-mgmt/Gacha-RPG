@@ -92,7 +92,8 @@ def fine(img, what, dx=0.0):
     """Lays one fine part over a clean frame, with a share of cover that is known. Gives the frame, the cover and the colour."""
     s = 8  # cv2 counts eighths of a pixel here.
     cover = np.zeros((H * 4, W * 4), np.float32)
-    x = lambda u, v: (int(round((430 - u + dx) * 4 * s)), int(round(v * 4 * s)))  # Mirrored about 215, like the puppet.
+    x = lambda u, v: (int(round((429 - u + dx) * 4 * s)), int(round(v * 4 * s)))  # Facing left like the puppet, and on the same
+    # pairs of pixels as before it was mirrored: video keeps colour for pairs, which decides how a thin red hair comes out.
     if what == "strands":  # Dark hairs one pixel wide, away from the head.
         for k in range(4): cv2.line(cover, x(196, 118 + 9 * k), x(140, 100 + 16 * k), 1.0, 4, cv2.LINE_AA, 3)
         color = HAIR
@@ -114,7 +115,7 @@ def fine(img, what, dx=0.0):
     return np.round(img + (np.float32(color) - img) * cover[..., None]).astype(np.uint8), cover, color
 
 
-COLOR = "#ff7a30"  # Of the test unit. The smear is drawn in it.
+COLOR, COLOR_BGR = "#ff7a30", (48, 122, 255)  # Of the test unit. The smear is drawn in it.
 wave = lambda t: math.sin(2 * math.pi * t)
 
 

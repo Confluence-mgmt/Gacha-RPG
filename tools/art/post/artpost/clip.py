@@ -119,7 +119,8 @@ def pick(frames, row, job):
             guessed.append("hit")
             reach = _reach(thumbs[start - 1:end])
             lo = max(3, len(reach) // 6)  # Room for a wind-up and a smear before it.
-            hit = start + lo + int(np.argmax(reach[lo:max(lo + 1, len(reach) - lo)]))
+            reach = reach[lo:max(lo + 1, len(reach) - lo)]
+            hit = start + lo + int(np.argmax(reach >= .97 * reach.max()))  # Where the arm gets there, not where it lingers.
         if back is None:  # The turning point: far from the first pose and from the strike.
             guessed.append("back")
             back = max(range(start + 1, hit - 1), key=lambda i: step(start, i) + step(i, hit), default=start)

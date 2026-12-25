@@ -86,6 +86,22 @@ class Limits(unittest.TestCase):
             pics = [place(resize(master, 1 + (k - 1) * min(i, 7) / 7), (0, 0), 384) for i in range(10)]
             return checks.camera(0, checks.zoom(pics, 260), "both", 260)[1]
         self.sides("zoom", zoom, 1.025, 1.036); self.sides("zoom", zoom, .975, .964)
+        # A block that goes 2 and 2 px in the wind-up, twice hit px in the strike, and back by calm px a frame.
+        def block(x, y=40): return np.uint8(flat(np.s_[y:y + 40, 10 + x:40 + x], size=320) * [1, 1, 1, 255])
+        row = dict(timing("unit")["basic_1"])
+
+        def swing(calm, hit=20):
+            at = [0, 2, 4, 4 + hit, 4 + 2 * hit, 4 + 2 * hit, 4 + 2 * hit] + [4 + 2 * hit - calm * i for i in range(1, 6)]
+            keep = {x: block(100 + x) for x in at}
+            return checks.motion([keep[x] for x in at], row, np.float32([[150, 70, 60]]), 260)
+        self.sides("strike_fastest", lambda c: by(swing(c), "strike_fastest"), 18, 20)
+        self.sides("strike_least", lambda h: by(swing(0, h), "strike"), 6, 2)
+        self.sides("strike_right", lambda x: checks.strikes_left(block(100), block(100 + x), 260), 2, 3)
+        self.assertTrue(checks.strikes_left(block(100), block(40), 260)["ok"]); self.assertGreater(checks.leans(block(100), block(110)), 9)
+        sided = flat(np.s_[20:100, 40:80]); sided[20:40, 10:40] = (60, 200, 230, 1)
+        self.sides("turned", lambda k: checks.turned(np.float32(cv2.flip(sided, 1) if k else sided), sided), 0, 1)
+        even = flat(np.s_[20:100, 30:90]); soft = even.copy(); soft[20:22] = 0
+        self.assertTrue(checks.turned(soft, even)["ok"], "a figure that is the same on both sides is never turned")
         tone = lambda v: flat(full, (v, v, v))
         self.sides("loop_seam_times", lambda v: checks.loop([tone(x) for x in (100, 110, 120, v)], 0), 114, 116)
         self.sides("loop_seam_floor", lambda v: checks.loop([tone(x) for x in (100, 100, 100 + v / 2, 100 + v)], 0), 6, 14)
@@ -100,6 +116,15 @@ class Limits(unittest.TestCase):
         self.sides("edges_soft", lambda v: checks.edges([], [v], [0], "green")[2], 3.4, 3.6)
         self.sides("screen_spread", lambda v: checks.edges([], [0], [v], "green")[3], 11.9, 12.1)
         self.sides("cropped", lambda n: checks.cropped([], [flat(np.s_[0:50, 40:40 + n])]), 2, 3)
+
+    def test_a_sword_in_front_of_the_body_counts_as_movement(self):
+        def pic(x):
+            p = np.uint8(flat(np.s_[20:180, 40:160], size=200) * [1, 1, 1, 255]); p[60:140, x:x + 8, :3] = (225, 215, 205)
+            return p
+        two = np.float32([[150, 70, 60], [225, 215, 205]])
+        a, b, c = pic(60), pic(80), pic(140)
+        near, far, none = checks.steps([a, b], two, 260)[0], checks.steps([a, c], two, 260)[0], checks.steps([a, a.copy()], two, 260)[0]
+        self.assertTrue(none == 0 < near and far > 3 * near, (near, far))
 
     def test_lost_feet(self):
         feet = find_feet(self.master, 260)

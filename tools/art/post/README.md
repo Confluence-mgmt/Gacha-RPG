@@ -1,6 +1,8 @@
-# Art tools: cut out, check, pack
+# Art tools: cut out, retime, check, pack
 
-Turns the clips of one unit into atlases, `animation.json` and a contact sheet (steps 6 to 9 and 11 of 15.3 in the spec).
+Turns the clips of one unit into atlases, `animation.json` and pictures for the reviewer (steps 6 to 9 and 11 of 15.3 in the spec, 9.2 and 9.3 of the design add-on).
+
+**Frames count from 1 everywhere** (ruling R26): in clips, in `unit.json`, in `animation.json` and in the report. A clip of 96 frames has the frames 1 to 96.
 
 ```
 tools/art/post/run.sh run <unit folder> --out <folder>                  the whole unit
@@ -11,13 +13,13 @@ tools/art/post/run.sh --test                                            the test
 
 | Exit | Means | What to do |
 |---|---|---|
-| 0 | Every check passed. Atlases and `animation.json` are written, except with `--action` | Reviewer looks at `contact_sheet.png` |
-| 1 | A clip failed. Only `report.json` and `contact_sheet.png` are written, an older pack in the folder stays | Retake the clip. `report.json` says which check, how much, and why |
+| 0 | Every check passed. Atlases and `animation.json` are written, except with `--action` | The reviewer looks at `contact_sheet.png`, `quarter_speed.webp` and `held_poses.png` |
+| 1 | A clip failed. Only `report.json` and the pictures for the reviewer are written, an older pack in the folder stays | `report.json` says which check, how much, and why. Mostly: retake the clip. `faces_left`: set `mirror`. `strike_fastest`: look at `back` and `hit` first |
 | 2 | The input is wrong: a missing file, a typing mistake in `unit.json`, a still that wears the colour of its screen | Fix the input. A retake does not help. No report is written |
 | 3 | A fault in these tools | Report it |
 
 A pack is made in a folder beside `--out` and moved in at the end, `animation.json` last. When something breaks on the way, the old pack stays.
-Other files in the folder, such as Unity's `.meta`, are left alone. `--action` replaces only `report.json` and `contact_sheet.png`.
+Other files in the folder, such as Unity's `.meta`, are left alone. `--action` replaces only the report and the pictures for the reviewer.
 
 Needs only `python3` with `venv`, and the internet on the first run. The packages are pinned with fingerprints in `requirements.txt` and go to
 `~/.cache/gacha-rpg-art-post`, outside the project (`ART_POST_CACHE` moves it). ffmpeg need not be installed: OpenCV's package
@@ -38,11 +40,12 @@ brings its own reader (H.264, VP9 and others).
   "kind": "unit",
   "master": "master.png",
   "screen": "green",
-  "anchors": { "weapon": [250, 210] },
+  "color": "#ff7a30",
+  "anchors": { "weapon": [134, 210] },
   "actions": {
     "idle": { "clip": "clips/idle.mp4" },
     "skill": {
-      "clip": "clips/skill.mp4", "start": 0, "hit": 41, "end": 96,
+      "clip": "clips/skill.mp4", "start": 1, "back": 28, "hit": 42, "end": 96,
       "effects": [{ "frame": 7, "id": "fx_fire_slash_m", "at": "weapon" }]
     }
   }
@@ -52,14 +55,41 @@ brings its own reader (H.264, VP9 and others).
 - `kind`: `unit`, `ascended` (adds `super_arts`) or `boss` (768 px at 12 frames per second).
 - `clip`: a video, or a folder of numbered PNG files, inside the unit folder. Any size and frame rate, at least 2 frames and at least half as many as the action needs.
 - `screen`: `green` (when left out), `blue` or `magenta`. **A character must not wear the colour of its screen**: no method can tell a green coat in front of green from a hole. Such a still is refused (exit 2), unless the colour is the screen's own to within about 10 of 255: then it is a hole, which only the contact sheet shows. Teal, mint and lime (green up to 18 above the higher of red and blue) are fine on green. Green clothes go on magenta or blue.
+- **Battle figures face left, towards the enemy.** A strike that goes to the right is refused (`faces_left`). `"mirror": true` turns the still and all clips as they are read, so a retake is not needed. Anchors and smears belong to the finished, turned picture. With no attack clip in the run no script can tell the side: then the sheet asks you.
+- `color`: the unit's colour, for its smear. Must be there when there is an attack.
 - `see_through`: `true` when the still really has glass or a thin veil. It stays half clear, a little more solid than it was. Without this it is refused, because half clear and "near the screen's colour" look the same.
 - `master` stands on the same flat screen, whole body, nothing cropped. A PNG with a clear background works too.
 - **The first frame of every clip shows the pose of the master.** The size of the figure is taken from it.
 - **The screen is flat in every frame.** Not exactly one value: it is measured in each frame. Noise, a gentle slope of light, screen light on the figure and slow drift are fine. Shadows on the ground, glow and effects are not.
-- `start`, `hit`, `end`, `loop_start` (victory): frame numbers of the clip, from 0. The table's hit frame shows exactly `hit`. What is left out is guessed and listed under `guessed` in the report. **Look at a guessed hit on the contact sheet**: the guess is the widest reach, often a few frames late.
+- `start`, `back` and `hit` (attacks), `end`, `loop_start` (victory): frame numbers of the clip, from 1. `back` is the furthest wind-up, `hit` the strike pose. Both are shown exactly and held, so choose the strongest pictures. At least one frame lies between them. What is left out is guessed and listed under `guessed` in the report. **Look at a guess on the contact sheet**: the hit is where the reach is first at its widest, the wind-up is the pose that differs most from the first frame and the hit. Both can be a few frames off.
+- `smear` (attacks): the arc for the smear frame, see below.
 - `feet`, if the usual one of the action does not fit: `both` (both feet stay: idle, guard, hit), `planted` (one foot stays, the other may step: attacks, victory), `stride` (walking on the spot), `leap` (on the ground only at the start and the end), `fall`.
 - `figure`: height in pixels, if this unit is not the usual 260 (boss 520).
 - A key that is not known, or a value of the wrong kind, is refused.
+
+## Timing of attacks
+
+A video model moves at one even speed, which looks like floating. Every attack is retimed to 9.2 of the design add-on:
+
+| At 24 fps | Wind-up | Held | Smear | Hit | Held | Recover |
+|---|---|---|---|---|---|---|
+| basic, 12 | 1 to 3 | | 4 | **5** | 6 to 7 | 8 to 12 |
+| skill, 20 | 1 to 6 | 7 | 8 | **9** | 10 to 12 | 13 to 20 |
+| arts, 30 | 1 to 9 | 10 to 12 | 13 | **14** | 15 to 19 | 20 to 30 |
+| true and super arts, 36 | 1 to 12 | 13 to 16 | 17 | **18** | 19 to 24 | 25 to 36 |
+
+| Boss, at 12 fps | Wind-up | Held | Smear | Hit | Held | Recover |
+|---|---|---|---|---|---|---|
+| basic, 6 | 1 | | 2 | **3** | 4 | 5 to 6 |
+| skill, 10 | 1 to 2 | 3 | 4 | **5** | 6 to 7 | 8 to 10 |
+| arts, 15 | 1 to 4 | 5 to 6 | 7 | **8** | 9 to 11 | 12 to 15 |
+| true arts, 18 | 1 to 6 | 7 to 8 | 9 | **10** | 11 to 13 | 14 to 18 |
+
+- The rows for 36 frames and for bosses are ours: the same shape, scaled so that a hit lands at the same moment. They come from `timing` in `settings.json`.
+- **Held means the very same picture**: frame 7 of `skill` is frame 6 again, 10 to 12 are frame 9 again. They share one place in the atlas.
+- The one wind-up frame of a boss's basic shows the wound pose at once. The first frame of the clip is still checked against the still.
+- The smear frame is the picture half way through the strike. The tool marks it, it does not draw the arc: `smear` in `animation.json`, a frame in the unit's colour on the sheet, and `smear_<action>.png` with that frame on the whole canvas to draw over.
+  Draw the stretched arc of the weapon on a clear canvas of the same size (384, boss 768), put the PNG in the unit folder, name it as `smear` of that action, and run again: it is laid over that one frame. More than half of it must be near `color`. A bright core is fine.
 
 ## What comes out (T-028 reads this)
 
@@ -72,11 +102,13 @@ brings its own reader (H.264, VP9 and others).
   "pivot": [192, 344],
   "frame_size": [384, 384],
   "atlases": [{ "file": "atlas_0.png", "size": [2040, 1980] }],
-  "anchors": { "weapon": [250, 210] },
+  "color": "#ff7a30",
+  "anchors": { "weapon": [134, 210] },
   "actions": {
     "skill": {
       "frames": 20,
       "loop": false,
+      "smear": 8,
       "hits": [9],
       "effects": [{ "frame": 7, "id": "fx_fire_slash_m", "at": "weapon" }],
       "sprites": [{ "atlas": 0, "rect": [3, 3, 141, 262], "offset": [110, 82] }]
@@ -86,14 +118,21 @@ brings its own reader (H.264, VP9 and others).
 ```
 
 - **All positions are pixels from the top left, y goes down.** Unity counts from the bottom left: `y_unity = height - y - h`.
-- **Frames count from 0.** Hit frame 9 of `skill` is the tenth picture and starts 9/24 of a second after the action.
+- **Frames count from 1.** Hit frame 9 of `skill` is the ninth picture, `sprites[8]` in a language that counts from zero, and starts 8/24 of a second after the action.
 - `sprites` has one entry for each frame. `rect` is x, y, width, height in the atlas. `offset` is where its top left corner lies on the `frame_size` canvas. The empty border is cut away. Equal frames share a `rect`.
 - `pivot` is the point on the ground between the feet, on the canvas.
-- `loop_from` is there only when it is not 0: `victory` has 12, so frames 0 to 11 play once and 12 to 23 repeat.
+- `loop_from` is there only when it is not 1: `victory` has 13, so frames 1 to 12 play once and 13 to 24 repeat.
+- `smear` is there for attacks: the frame before the hit. `color` is the unit's colour from `unit.json`.
 - `anchors` is there only when `unit.json` has it: named points on the canvas for the `at` of effects. They do not follow the motion. `pivot` is always a known name.
 - `hits` and `effects` are always there, if need be empty.
 - Colours are not multiplied by alpha. Clear pixels next to the figure carry its colour, so blending pulls in no black or green.
 - Atlases are at most 2040 x 2040, with 6 clear pixels between frames and sides that divide by 12 (whole ASTC 6x6 blocks). Frames are never turned.
+
+For the reviewer, also when a clip failed:
+
+- `contact_sheet.png`: every frame with its number and what it is, and above each action in words what to look at.
+- `quarter_speed.webp`: all actions at a quarter of their speed, opens in every browser. Loops go round twice, the line is the ground.
+- `held_poses.png`: the poses that stand still, at full size, beside the approved still, each also as an outline.
 
 `report.json` keeps, for each action, `notes` (in words, also on the sheet as "Look here": a hop that was taken out as drift, thin hair that lost strength or colour, brown or red that may have shifted; a note does not fail a clip), `worst_place` (shown on the sheet at 200% beside the still), every check with value and limit, the clip frames used, and fingerprints of the clips and settings.
 
@@ -110,17 +149,23 @@ brings its own reader (H.264, VP9 and others).
 | `camera_pan`, `camera_zoom` | The whole figure wanders, or the torso grows or shrinks by 3%, also for a moment | no camera move |
 | `loop` | The step from last to first frame is bigger than the usual step of the loop | loops match |
 | `edges_screen`, `inside_screen`, `edges_soft`, `screen` | The screen's colour on the rim or inside the figure, a haze around it (measured as on a figure of 260 px), or an uneven screen | clean edges |
+| `turned` | The first frame fits the mirrored still better than the still | |
+| `faces_left` | From wind-up to hit, the figure with its weapon goes to the right by more than 1% of its height | C6 |
+| `held` | A frame that must stand still is not the very same picture | 9.2 |
+| `strike` | Next to nothing moves in the strike | 9.2 |
+| `strike_fastest` | Even speed: outside the strike a step moves more than 90% of what the smaller of the two strike steps moves. Counted is all that changed place, in outline and in colour, times how far it went | 9.2 |
 | `cropped` | A part touches the border of the clip or of the canvas | step 3 of 15.3 |
 
-What a script cannot see stays with the reviewer: an extra limb in a fast attack, a melting face, weight. The limits are in `settings.json`.
+`strike_fastest` stops at 90% and not lower, because a boss's basic has only two frames to come back.
+What a script cannot see stays with the reviewer: whether the wind-up leans away and the held poses are strong (a missing lean is noted), an extra limb in a fast attack, a melting face, weight. The limits are in `settings.json`.
 They were set with drawn clips. Tune them with the first real ones, and write down why.
 
 ## How it works
 
-1. `clip.py` picks the source frames. Nothing is blended.
+1. `clip.py` picks the source frames and retimes attacks. Nothing is blended. Wind-up and way back slow down a little towards their end (slow in and slow out).
 2. `cutout.py` takes the screen off with the published colour-difference matte (Vlahos, in Smith and Blinn, "Blue Screen Matting", SIGGRAPH 1996), subtracts the screen's share from mixed pixels, and limits spill to the average of the other two channels, like ffmpeg's `despill`. Single hairs are solved against the character's own colours. The sure inside (a trimap: more than 3 px from the rim and hardly tinted) is solid and keeps its colour. The still is compared before and after cutting: if over 2% of its inside changed, it is refused (exit 2).
-3. `align.py` follows each foot of the master from frame to frame (OpenCV template matching) and undoes the slow drift and slips up to 4 px. Bigger jumps stay in, so that `feet` catches them. A foot that is not near its last place is looked for in the whole picture. A whole body that moves at once without changing its shape counts as `camera_pan`. A blade below the soles does not disturb it.
+3. `align.py` follows each foot of the master from frame to frame (OpenCV template matching) and undoes the slow drift, in the clip's own time, and slips up to 4 px (8 on a boss). Bigger jumps stay in, so that `feet` catches them. A foot that is not near its last place is looked for in the whole picture. A whole body that moves at once without changing its shape counts as `camera_pan`. A blade below the soles does not disturb it.
 4. `finish.py` lets a pixel keep its value until it really changes, evens the outline of thick parts, and maps everything to the master's 64 colours with noise that is fixed to the canvas.
-5. `checks.py`, `pack.py` (rectpack), `sheet.py`.
+5. `checks.py`, `sheet.py`, `review.py`, and `pack.py`: frames in rows, the highest first, each row as high as its first frame.
 
 A boss in 2 or 3 parts is 2 or 3 unit folders, each packed by itself, and one `parts.json` (ruling R21).
