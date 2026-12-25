@@ -112,6 +112,8 @@ class Limits(unittest.TestCase):
         self.assertLess(off(cloak, 4), .5, "something covers the foot for a moment")
         self.assertEqual(off(cloak, 5), 99, "covered for too long")
         self.assertGreater(off(gone, 1), 10, "a foot that is not there: lost, or taken for something far away")
+        bare = self.master.copy(); bare[feet[0][1] - 4:] = 0
+        self.assertEqual(off(bare, 1), 99, "nothing covers the feet, they are gone")
         high = drift([cloak] + [self.master] * 11, [dict(self.marks, bottom=PIVOT[1] - 5)] * 12, feet, {"foot": 0}, "both", PIVOT, 260)
         self.assertEqual(high, 99, "covered, but the body does not stand on the ground")
 
