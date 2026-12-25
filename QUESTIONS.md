@@ -6,7 +6,7 @@ Only money, legal agreements, public or irreversible steps, and taste.
 
 | # | Question | Why it matters | My suggestion |
 |---|---|---|---|
-| 1 | Unity sign-in: you approved it, but this session's own permission check blocked it, and I do not go round that check. Reply "Run the Unity sign-in" and approve it if a prompt appears | Without it nothing in Unity can be checked: app, screens, phone builds | It is written and tested with a made-up serial, one push away. Before it runs, a stronger filter for the logs goes in (being built). If Unity refuses it: Unity Build Automation, 100 free Mac and 200 free Windows minutes a month on Personal. Everything else goes on |
+| 1 | Unity sign-in: you approved it, but this session's own permission check blocked it, and I do not go round that check. Reply "Run the Unity sign-in" and approve it if a prompt appears | Without it nothing in Unity can be checked: app, screens, phone builds | It is written and tested with a made-up serial, one push away. Before it runs, a stronger filter for the logs goes in (being built). Safer still, two minutes for you: on GitHub under Settings, Environments, make one named `unity`, allow only the branch `main`, put the three Unity secrets there and delete them from the repository secrets. Then no other branch can read them. If Unity refuses it: Unity Build Automation, 100 free Mac and 200 free Windows minutes a month on Personal. Everything else goes on |
 
 ## Decided while you were away
 

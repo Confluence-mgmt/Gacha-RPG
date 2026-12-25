@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T08:43Z | R41, T-055 extended with growth
+Heartbeat: 2026-12-25T08:44Z | T-006 guards approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,7 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-046 (PR 25, bd2d168, round 1, only the pure rules; service, storage and attack review in a second PR after T-043) | reviewer | reviewer-T-046 | claude/T-046-summon | ../Gacha-RPG-T-046 |
 | T-042 (PR 21; attack findings fixed locally in dce3348, pushed when the correctness review is in) | reviewer | reviewer-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
-| T-006 (part without Unity is on main; PR 24 guards, b8b37e1, round 1) | reviewer | reviewer-T-006 | claude/T-006-guards (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
+| T-006 (PR 24 guards approved, merging; third PR: last gaps of the log filter) | worker | worker-T-006 | claude/T-006-filter (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
 | T-016 (PR 20, a5c7d7d, round 2) | reviewer | reviewer-T-016 | claude/T-016-status | ../Gacha-RPG-T-016 |
 | T-044 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-044 | claude/T-044-growth | ../Gacha-RPG-T-044 |
 | T-045 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-045 | claude/T-045-equipment | ../Gacha-RPG-T-045 |
