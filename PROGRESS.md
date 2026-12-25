@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T20:26Z | T-058 round 1: six findings
+Heartbeat: 2026-12-25T20:29Z | T-006 sign-in approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
