@@ -137,6 +137,15 @@ public sealed partial class AdminTests
             Assert.Contains("<td>the text</td>", page);
             foreach (var by in new[] { teller, all[1] }) Assert.DoesNotContain(by.Id.ToString(), page); // who reported is nobody's business, not even here
 
+            // The button sends what stands in its row, so that is what the reset below sends too.
+            Assert.Contains($"name=\"about\" value=\"{info.Id}\"><input type=\"hidden\" name=\"mark\" value=\"{info.Mark}\"", page);
+
+            // The log gets no id that somebody made up.
+            var made = Guid.NewGuid();
+            await browser.PostAsync("/Names", "/Names?handler=reset", ("kind", "Guilds"), ("about", made.ToString()), ("mark", made.ToString()));
+            await browser.PostAsync("/Names", "/Names?handler=close", ("kind", "Guilds"), ("report", made.ToString()));
+            Assert.Equal(0L, await ScalarAsync<long>(database, "SELECT count(*) FROM admin_log WHERE about = @id", ("id", made)));
+
             // The leader changed the words meanwhile: what the admin saw is gone.
             await leader.EditAsync(about: "Come and look");
             Assert.Equal(HttpStatusCode.Conflict, (await ResetAsync(info)).Status);

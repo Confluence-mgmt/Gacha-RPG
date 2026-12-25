@@ -111,6 +111,7 @@ With 1 million players, and on one day 200,000 of them with 2.4 million changes,
 | `NumbersJob` for that day and five quiet ones | 37 s in all, once a day |
 | The same again, when all is counted | 42 ms |
 | The pages: numbers, switches, names, start, log | 7 to 50 ms |
+| The two indexes of `0019`, during which nobody can write to that table: 1 million players, 5 million pulls | 0.1 s, 1 s |
 | The question for each change, whether it is switched off | 0.2 ms in the middle, 0.8 ms for 99 of 100 |
 
 ## What is about a person
