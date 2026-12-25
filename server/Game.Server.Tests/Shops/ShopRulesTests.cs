@@ -247,7 +247,9 @@ public sealed class ShopRulesTests
     public void EndlessGold()
     {
         var book = Everything();
-        Assert.Equal(new(null, [new("snowflake", 1_000)], [new("gold", 50_000)]), Flat(book.Buy("snow_shop", "snow_gold", 100, Noon, null, new Bought("snow_gold", new(2027, 1, 7), 1_000_000))));
+        var much = book.Buy("snow_shop", "snow_gold", 100, Noon, null, new Bought("snow_gold", new(2027, 1, 7), 1_000_000)).Change!;
+        Assert.Equal([new("snowflake", 1_000)], much.Costs);
+        Assert.Equal([new("gold", 50_000)], much.Gives);
 
         // The best stage for it gives 1,000 gold for 5 energy, so 10 snowflakes: 100 gold for one, not a coin more.
         Assert.Null(Load(Gold(1_000, 10)));
@@ -270,7 +272,6 @@ public sealed class ShopRulesTests
         Assert.Contains(not, Load(With(last with { Price = [new("snowflake", 10), new("medal", 1)] })));
         Assert.Contains(not, Load(SnowShop with { Lines = [last, SnowShop.Lines[0]] }));
 
-        static (ShopRefusal?, string, string) Flat(ShopAnswer answer) => (answer.Refused, string.Join(',', answer.Change!.Costs), string.Join(',', answer.Change.Gives));
         static Shop With(ShopLine line) => SnowShop with { Lines = [.. SnowShop.Lines.SkipLast(1), line] };
         static Shop Gold(int gold, int price) => With(new("snow_gold", [new("gold", gold)], [new("snowflake", price)]));
         static string? Load(Shop shop, EventPlan? plan = null) => Record.Exception(() => new ShopBook(Rules, [shop], Events(plan ?? Snow)))?.Message;
@@ -282,10 +283,10 @@ public sealed class ShopRulesTests
     {
         // Two shops: 10 a buy 5 b, 4 b buy 9 a. One b more is all it takes.
         Assert.Null(Load(Line("a", 10, "b", 5), Line("b", 5, "a", 10)));
-        Assert.Matches("buying in a loop makes more out of nothing: (a > b > a|b > a > b)", Load(Line("a", 10, "b", 5), Line("b", 4, "a", 9)));
+        Assert.Matches("buying in a loop makes more out of nothing: (a > b > a|b > a > b) ", Load(Line("a", 10, "b", 5), Line("b", 4, "a", 9)));
         // Three shops, and a way out that is no part of the loop.
         Assert.Null(Load(Line("a", 3, "b", 1), Line("b", 1, "c", 7), Line("c", 7, "a", 3), Line("c", 1, "d", 1_000)));
-        Assert.Matches("(a > b > c > a|b > c > a > b|c > a > b > c)$", Load(Line("a", 3, "b", 1), Line("b", 1, "c", 7), Line("c", 7, "a", 4), Line("c", 1, "d", 1_000)));
+        Assert.Matches("(a > b > c > a|b > c > a > b|c > a > b > c) ", Load(Line("a", 3, "b", 1), Line("b", 1, "c", 7), Line("c", 7, "a", 4), Line("c", 1, "d", 1_000)));
         // Too close for fractions with a point: 2,147,483,647 against 2,147,483,646.
         Assert.Null(Load(Line("a", int.MaxValue, "b", int.MaxValue), Line("b", 1, "a", 1)));
         Assert.NotNull(Load(Line("a", int.MaxValue - 1, "b", int.MaxValue), Line("b", 1, "a", 1)));

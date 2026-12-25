@@ -186,8 +186,9 @@ public sealed class EventRulesTests
         Assert.Contains("event snow: its shop is closed and would open again", Change(Snow, Snow with { End = Snow.End + Tick }, closed));
 
         // The days of the shop after the event are promised too.
-        Assert.Contains("event snow: its shop would close too early", Change(Snow, Snow, now, days: 6));
-        Assert.Null(Change(Snow, Snow with { End = Snow.End.AddDays(1) }, now, days: 6));
+        Assert.Contains("event snow: its shop would close too early", Change(Snow, Snow, Snow.End, days: 6));
+        Assert.Contains("event snow: its shop would close too early", Change(Snow, Snow with { End = now }, now, days: 6));
+        Assert.Null(Change(Snow, Snow with { End = Snow.End.AddDays(1) }, Snow.End, days: 6));
         Assert.Null(Change(Snow, Snow with { End = now }, now, days: 8));
 
         static string? Change(EventPlan old, EventPlan? plan, DateTimeOffset now, int days = 7)
