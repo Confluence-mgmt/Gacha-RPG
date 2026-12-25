@@ -7,11 +7,23 @@
     "why": "R14 gives 150 USD of prepaid credit for the three units of the art gate. 40 a unit leaves 30 for style tests outside a unit. A normal unit is 13 clips x 3 tries x 3 seconds x about 0.11 USD = 13 USD."
   },
   "actions": {
-    "idle": { "loop": true },
-    "move": { "loop": true },
-    "basic_1": {}, "basic_2": {}, "basic_3": {},
-    "skill": {}, "arts": {}, "true_arts": {}, "super_arts": {},
-    "hit": {}, "guard": {}, "victory": {}, "ko": {}
+    "idle": {
+      "loop": true
+    },
+    "move": {
+      "loop": true
+    },
+    "basic_1": {},
+    "basic_2": {},
+    "basic_3": {},
+    "skill": {},
+    "arts": {},
+    "true_arts": {},
+    "super_arts": {},
+    "hit": {},
+    "guard": {},
+    "victory": {},
+    "ko": {}
   },
   "prompt": {
     "always": [
@@ -34,5 +46,22 @@
     "model_page": "https://fal.ai/models/{model}",
     "licence_needed": "commercial"
   },
-  "billing_page": "https://api.fal.ai/v1/models/billing-events"
+  "billing_page": "https://api.fal.ai/v1/models/billing-events",
+  "prices": {
+    "about": "What the price page of each model said on the day we compared it with ../forge/references/prices.json. A paid run reads the page again and stops when the text changed. When the page cannot be read, the comparison is good for max_days. Another model: read its page, compare, add it here.",
+    "read_on": "2026-12-25",
+    "max_days": 30,
+    "texts": {
+      "fal-ai/kling-video/v3/pro/image-to-video": "For every second of video you generated, you will be charged **$0.112** (audio off) or **$0.168** (audio on), if voice control is used while generating audio you will be charged **$0.196**. For example, a 5s video with audio on and voice control will cost **$0.98**",
+      "fal-ai/kling-video/v3/standard/image-to-video": "For every second of video you generated, you will be charged **$0.084** (audio off) or **$0.126** (audio on), if voice control is used while generating audio you will be charged **$0.154**. For example, a 5s video with audio on and voice control will cost **$0.77**",
+      "alibaba/wan-3.0/image-to-video": "For every second of video you generate, you will be charged **$0.05** **480p**, **$0.10** **720p**, or **$0.20** **1080p**. For example, a **5s** video at **720p** will cost **$0.50**. **Pricing is subject to change.**",
+      "minimax/h3/image-to-video": "Video costs **$0.05** per second at **480p**, **$0.06** per second at **768p**, **$0.13** per second at **2K** and **$0.16** per second at **4K**.",
+      "luma/agent/ray/v3.2/image-to-video": "For 5s video your request will cost **$0.15** for 540p, **$0.30** for 720p and **$1.20** for 1080p. 10s is not available for image-to-video (start-frame requirement). HDR (5s) costs **$0.60** at 720p and **$2.40** at 1080p; HDR + EXR (5s) costs **$0.90** at 720p and **$3.60** at 1080p (540p not available in HDR). For **$1** you can run this model approximately **6 times** (540p/5s).",
+      "lightricks/ltx-2.5/image-to-video/fast": "Billing is calculated per second of video generated: **$0.09 at 720p**, **$0.13 at 1080p**, **$0.19 at 1440p**, and **$0.30 at 4K**. Native audio is included at every resolution. For example, a **10-second video at 1080p costs $1.30**.",
+      "lightricks/ltx-2.5/image-to-video/pro": "Your request will cost **$0.12** per second for 720p or **$0.17** per second for 1080p.",
+      "fal-ai/vidu/q3/image-to-video": "Your request will cost **$0.07** per video second for 360p and 540 p, cost will be 2.2x for 720p and 1080p resolution.",
+      "fal-ai/veo3.1/fast/first-last-frame-to-video": "For every second of video you generate you will be charged **$0.10** without audio or **$0.15** with audio for 720p or 1080p. At 4k, you will be charged **$0.30** per second without audio, or **$0.35** with. For example, a **5 second video** at **1080p** with **audio on** will cost **$0.75**.",
+      "fal-ai/veo3.1/first-last-frame-to-video": "For every second of video you generate you will be charged **$0.20** without audio or **$0.40** with audio for 720p or 1080p. At 4k, you will be charged **$0.40** per second without audio, or **$0.60** with. For example, a **5 second video** at **1080p** with **audio on** will cost **$2.00**."
+    }
+  }
 }

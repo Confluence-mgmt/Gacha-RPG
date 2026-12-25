@@ -20,6 +20,7 @@ tools/art/jobs/run.sh --help                         the rest
 3. Write the job file, as in `examples/`. `motion` says only what the figure does. The locked camera, the flat
    background and "no effects" are added from `settings.json`.
 4. `run.sh check`, then `run.sh run --send`. A clip that comes back too late: `run.sh resume`, which never pays again.
+   One the provider has lost: `run.sh close my-job.json --why "..."`. It stays counted as paid and as a try.
 5. Review the clip the same way, approved or rejected, with the reason. Commit all of it, the rejected ones too:
    the record of choices is what can be protected (spec 15.8).
 6. A hand edit: change the file, then `run.sh change <asset.json> --what "..." --by founder`. It needs a new approval.
@@ -32,9 +33,11 @@ tools/art/jobs/run.sh --help                         the rest
 | has no asset.json, not in art-src, not the file its record describes | Law 7. No script can recognise a copied drawing, so only pictures with papers are let in |
 | budget | `settings.json`: 40 USD a unit, 120 for all. Clips on their way and stills count. A lost ledger frees nothing |
 | simplify the action | Three tries are used. Write a simpler `motion` and set `"level": 1`. After three more: the fallbacks in 15.7 |
+| the price ... | On every paid run the price page is read again and compared with the text in `settings.json` |
 | the terms ... | On every paid run the terms are read again. They changed, or the model is not for commercial use |
 
-A wrong key or an empty account does not use up a try. A clip refused by the service does.
+A wrong key or an empty account does not use up a try. From the moment fal.ai gives a request number, every
+failure is a try and holds its full price until a bill says otherwise: fal.ai may still charge for it.
 
 ## asset.json
 
@@ -48,12 +51,17 @@ so put such a key in `FAL_BILLING_KEY` and run `run.sh settle` within 90 days, t
 
 `by` is founder, reviewer or agent. Never a name: the project is public.
 
+## The rule for paid jobs
+
+**All paid jobs run from one work folder, one at a time, started by the orchestrator only.** The lock and the ledger see
+one folder. Two work folders that spend at the same time do not see each other.
+
 ## Good to know
 
-- The budget is ours, not fal.ai's. It works because `art-src/units/<unit>/.forge/ledger.jsonl` is committed with the
-  clips: two branches that spend at the same time do not see each other. The prepaid credit is the last stop.
+- The budget is ours, not fal.ai's. Commit `art-src/units/<unit>/.forge/ledger.jsonl` with the clips. The prepaid credit
+  is the last stop.
 - Copies of the terms go to `artifacts/`, which git ignores, because they are other people's texts. The record keeps the
   address, the day and the sha256.
 - What fal.ai makes lies at an open address for at least 7 days. Whoever has the address can see it.
-- The prices in `../forge/references/prices.json` are of 2026-10-06.
+- The prices in `../forge/references/prices.json` were compared with the page of each model on 2026-12-25.
 - Not tried with a real key yet. First try an idle and a walk: the Forge itself has little proof for those.

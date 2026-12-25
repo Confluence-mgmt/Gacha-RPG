@@ -63,8 +63,9 @@ def only_the_pretend_key():
 class PretendFal:
     """Has the two doors of the Forge's Transport: api() and download()."""
 
-    def __init__(self, bill=None, fail=None, stuck=False, billed_later=False):
-        self.bill, self.fail, self.stuck, self.billed_later = bill, fail, stuck, billed_later
+    def __init__(self, bill=None, fail=None, stuck=False, billed_later=False, late=None):
+        """fail: refused at the door. late: an HTTP number, the request is taken and its status then answers this."""
+        self.bill, self.fail, self.stuck, self.billed_later, self.late = bill, fail, stuck, billed_later, late
         self.uploads, self.jobs, self.sent = {}, {}, []
 
     def api(self, method, url, key, body=None, content_type="application/json", timeout=90, meta=None):
@@ -83,6 +84,9 @@ class PretendFal:
             base = f"https://queue.fal.run/pretend/requests/{name}"
             return {"request_id": name, "status_url": base + "/status", "response_url": base}
         if url.startswith("https://queue.fal.run/pretend/requests/"):
+            # 422 comes with the result, as the real one does. Any other number comes with the status.
+            if self.late and url.endswith("/status") != (self.late == 422):
+                raise MediaError(f"pretend: HTTP {self.late}", code="invalid_request", sent=True, provider={"httpStatus": self.late})
             if url.endswith("/status"): return {"status": "IN_PROGRESS" if self.stuck else "COMPLETED"}
             return {"video": {"url": f"https://v3.fal.media/pretend/{url.rsplit('/', 1)[1]}.mp4"}}
         if url.startswith("https://api.fal.ai/v1/models/billing-events?"):

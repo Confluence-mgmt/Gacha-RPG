@@ -6,7 +6,7 @@ project keeps the address, the day and the sha256 of each copy.
 import hashlib
 import json
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from urllib import parse, request
 
 from . import SETTINGS, Refused
@@ -20,6 +20,22 @@ def fetch(url):
 def _plain(page):
     page = re.sub(r"(?s)<(script|style)\b.*?</\1>", " ", page.decode("utf-8", "replace"))
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", page))
+
+
+def check_price(model, get=fetch):
+    """Law of the budget: the price we count with is the price they ask. Says no when the page changed since we compared."""
+    known = SETTINGS["prices"]
+    page, read_on = SETTINGS["terms"]["model_page"].format(model=model), known["read_on"]
+    if model not in known["texts"]: raise Refused(f"the price of {model} was never compared. Read {page}, compare it with prices.json, then add it to settings.json")
+    try: text = get(page).decode("utf-8", "replace").replace('\\"', '"')
+    except OSError: text = ""
+    here = [text[m.start():m.start() + 3000] for m in re.finditer(re.escape(f'"modelUrl":"https://fal.run/{model}"'), text)]
+    found = {m.group(1) for m in (re.search(r'"pricingInfoOverride":"(.*?)"', part) for part in here) if m}
+    if found == {known["texts"][model]}: return f"the price page says the same as on {read_on}"
+    if found: raise Refused(f"the price of {model} may have changed. Read {page}, compare it with prices.json, then renew it in settings.json")
+    days = (datetime.now(timezone.utc).date() - date.fromisoformat(read_on)).days
+    if not 0 <= days <= known["max_days"]: raise Refused(f"the price of {model} cannot be checked, and our list was compared {days} days ago. Nothing was sent")
+    return f"the price page could not be read, the list was compared {days} days ago"
 
 
 def read(root, model, get=fetch):

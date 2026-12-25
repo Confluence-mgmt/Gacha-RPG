@@ -2,16 +2,21 @@
 import hashlib
 import json
 import os
+import io
+import re
 import socket
 import tempfile
+import threading
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
 
 import cv2
 from PIL import Image, PngImagePlugin
 
-from artjobs import FORGE, JOBS, SETTINGS, Refused, guard, record, stills, terms
+from artjobs import FORGE, JOBS, SETTINGS, Refused, __main__ as cli, guard, record, stills, terms
 from artjobs.job import FIELDS, JobFailed, Studio, load
 from artjobs.pretend import PretendFal, draw_still
 import generate_media
@@ -287,7 +292,9 @@ class Paid(Case):
         want = SETTINGS["terms"]
         pages = {"day": want["provider_page_read"], "sentence": want["licence_sentence"], "licence": "commercial", "status": "active", **more}
         model = {"models": [{"endpoint_id": MODEL, "metadata": {"license_type": pages["licence"], "status": pages["status"]}}]}
-        return lambda url: json.dumps(model).encode() if "endpoint_id=" in url else f"<p>Last Updated: {pages['day']}</p>".encode() if "terms" in url else pages["sentence"].encode()
+        price = SETTINGS["prices"]["texts"][MODEL] if pages.get("price") is None else pages["price"]
+        page = json.dumps(json.dumps({"modelUrl": f"https://fal.run/{MODEL}", "pricingInfoOverride": price}, separators=(",", ":"))).encode()
+        return lambda url: page if "/models/fal-ai" in url else json.dumps(model).encode() if "endpoint_id=" in url else f"<p>Last Updated: {pages['day']}</p>".encode() if "terms" in url else pages["sentence"].encode()
 
     def test_terms_are_read_on_the_day_and_a_copy_is_kept(self):
         paper = terms.read(self.root, MODEL, self.pages())
@@ -311,6 +318,229 @@ class Paid(Case):
             out, about = Studio(self.root, fal=fal, get=self.pages()).run(self.job(unit="u02", still=STILL.replace("u01", "u02")))
         self.assertEqual((about["pretend"], about["terms"]["model_licence"]), (False, "commercial"))
         self.assertEqual(out.relative_to(self.root).as_posix(), "art-src/units/u02/clips/basic_1/level-0-1")
+
+
+class Round1(Case):
+    """Faults the first review found."""
+
+    def paid(self, fal, get=None):
+        """The paid way with a pretend service, so the real rules for keys and prices are in force."""
+        if not (self.root / "art-src/units/u02").exists(): self.still("u02", pretend=False)
+        os.environ.setdefault("FAL_KEY", "pretend-key-that-opens-nothing")
+        return Studio(self.root, fal=fal, get=get or Paid.pages(self)), self.job(unit="u02", still=STILL.replace("u01", "u02"))
+
+    def test_a_failure_after_the_number_is_paid_and_a_try(self):
+        fal = PretendFal(late=422, billed_later=True)
+        studio = Studio(self.root, pretend=True, fal=fal)
+        for n in (1, 2, 3):
+            with self.assertRaises(JobFailed): studio.run(self.job())
+            self.assertEqual(studio.tries("u01", "basic_1", 0), n)
+            self.assertAlmostEqual(studio.spent("u01"), 0.336 * n)
+        self.refused("Simplify the action", studio.run, self.job())
+        self.assertEqual(len(fal.sent), 3)
+        for about in studio.records("u01", "clips").values(): self.assertEqual((about["cost"]["state"], about["cost"]["usd"]), ("held", 0.336))
+        fal.billed_later, fal.bill = False, 0
+        self.assertEqual((studio.settle(), studio.spent("u01"), studio.tries("u01", "basic_1", 0)), (0, 0, 3))
+
+    def test_no_key_gets_out(self):
+        key, bill = "abcdefgh-1234:SECRETsecret99", "billing-key:TOPsecret77"
+        paid_still = self.paid(PretendFal())[1]
+        path = self.root / "job.json"
+        path.write_text(json.dumps(paid_still))
+
+        class Quotes(PretendFal):  # what Python's own http code does with a header it does not like
+            def api(self, method, url, key, *a, **k): raise ValueError(f"Invalid header value b'Key {key}'")
+        for one, two, words in ((key[:14] + "\n" + key[14:], bill, "FAL_KEY holds"), (key, bill[:12] + "\r\n" + bill[12:], "FAL_BILLING_KEY holds"), (key + "\n", bill + "\n", "broke off")):
+            os.environ["FAL_KEY"], os.environ["FAL_BILLING_KEY"] = one, two
+            said = io.StringIO()
+            with redirect_stderr(said), redirect_stdout(said), mock.patch.object(generate_media, "Transport", Quotes), \
+                    mock.patch.object(cli, "Studio", lambda root, pretend: Studio(root, pretend=pretend, get=Paid.pages(self))):
+                self.assertNotEqual(cli.outermost(["--root", str(self.root), "run", str(path), "--send"]), 0)
+                cli.outermost(["--root", str(self.root), "settle"])
+            self.assertIn(words, said.getvalue())
+            files = "".join(p.read_text() for p in self.root.rglob("*.json*"))
+            for part in ("SECRETsecret99", "TOPsecret77", "abcdefgh"): self.assertNotIn(part, said.getvalue() + files)
+
+    def test_an_unknown_error_is_cleaned_at_the_last_door(self):
+        os.environ["FAL_BILLING_KEY"] = "first-half\nTOPsecret77"
+        said = io.StringIO()
+        with redirect_stderr(said), mock.patch.object(cli, "main", side_effect=RuntimeError("bad " + repr(os.environ["FAL_BILLING_KEY"]) + os.environ["FAL_BILLING_KEY"])):
+            self.assertEqual(cli.outermost([]), 3)
+        self.assertIn("RuntimeError", said.getvalue())
+        self.assertNotIn("TOPsecret77", said.getvalue())
+        self.assertNotIn("first-half", said.getvalue())
+
+    def test_a_key_with_a_line_end_still_bills(self):
+        os.environ["FAL_BILLING_KEY"] = "pretend-key-that-opens-nothing\n"
+        studio, job = self.paid(PretendFal(bill=0.31))
+        self.assertEqual(studio.run(job)[1]["cost"]["state"], "billed")
+
+    def test_a_lost_clip_can_be_closed(self):
+        fal = PretendFal(late=404, billed_later=True)
+        studio = Studio(self.root, pretend=True, fal=fal)
+        for _ in range(2):
+            with self.assertRaises(JobFailed): (studio.run if not fal.sent else studio.resume)(self.job())
+            self.refused("run.sh close", studio.run, self.job())
+        path = self.root / "job.json"
+        path.write_text(json.dumps(self.job()))
+        with redirect_stdout(io.StringIO()), mock.patch.object(cli, "Studio", lambda *a, **k: studio):
+            self.assertEqual(cli.outermost(["close", str(path), "--pretend", "--why", "404 for an hour"]), 0)
+        (about,) = studio.records("u01", "clips").values()
+        self.assertEqual((about["outcome"], about["ledger_status"], about["cost"]["state"], about["closed_because"]), ("closed", "unknown", "held", "404 for an hour"))
+        self.assertEqual((studio.tries("u01", "basic_1", 0), studio.spent("u01"), len(fal.sent)), (1, 0.336, 1))
+        fal.late = None
+        self.assertEqual(studio.run(self.job())[1]["try"], 2)
+
+    def test_a_clip_still_being_made_is_not_closed(self):
+        fal = PretendFal(stuck=True)
+        studio = Studio(self.root, pretend=True, fal=fal)
+        ticks = iter(range(0, 10**9, 500))
+        with mock.patch.object(generate_media.time, "monotonic", lambda: next(ticks)):
+            with self.assertRaises(JobFailed): studio.run(self.job())
+            self.refused("not closed", studio.close, self.job(), "I am tired of waiting")
+            fal.stuck = False
+        self.assertEqual(studio.close(self.job(), "last look")[1]["outcome"], "done")
+
+    def test_a_still_of_another_unit_or_kind_is_refused(self):
+        self.still("u02")
+        self.refused("shows u02, the job is for u01", self.studio().run, self.job(still=STILL.replace("u01", "u02")))
+        paper = self.root / Path(STILL).parent / "asset.json"
+        paper.write_text(json.dumps({**json.loads(paper.read_text()), "kind": "clip"}))
+        self.refused("not as a still", self.studio().run, self.job())
+
+    def test_settle_keeps_an_approval_given_meanwhile(self):
+        fal = PretendFal(billed_later=True)
+        studio = Studio(self.root, pretend=True, fal=fal)
+        out, _ = studio.run(self.job())
+        fal.billed_later, ask = False, fal.api
+
+        def slow(*a, **k):
+            record.review(out / "asset.json", "approved", "founder", "while the bill was asked for")
+            return ask(*a, **k)
+        fal.api = slow
+        self.assertEqual(studio.settle(), 0)
+        about = record.read(out / "asset.json")
+        self.assertEqual((record.approved(about), about["cost"]["state"]), (True, "billed"))
+
+    def test_the_price_is_compared_before_sending(self):
+        fal = PretendFal()
+        studio, job = self.paid(fal, Paid.pages(self, price="Now $9 a second"))
+        self.refused("may have changed", studio.run, job)
+
+        def gone(url):
+            if "/models/fal-ai" in url: raise OSError("no answer")
+            return Paid.pages(self)(url)
+        studio, job = self.paid(fal, gone)
+        old = {**SETTINGS["prices"], "read_on": (date.today() - timedelta(days=40)).isoformat()}
+        with mock.patch.dict(SETTINGS, prices=old): self.refused("cannot be checked", studio.run, job)
+        self.refused("never compared", terms.check_price, "some/other/model", gone)
+        self.assertEqual(fal.sent, [])
+        fresh = {**old, "read_on": (date.today() - timedelta(days=10)).isoformat()}
+        with mock.patch.dict(SETTINGS, prices=fresh): studio.run(job)
+
+    def test_the_price_list_says_what_the_pages_say(self):
+        rows = json.loads((FORGE / "references/prices.json").read_text())["rows"]
+        for model, text in SETTINGS["prices"]["texts"].items():
+            asked = [float(n) for n in re.findall(r"\$(\d+(?:\.\d+)?)", text)]
+            asked += [n * 2.2 for n in asked if "2.2x" in text] + [n / 5 for n in asked if text.startswith("For 5s")]
+            mine = [r["usd"] for r in rows if (r["provider"], r["model"]) == ("fal", model)]
+            self.assertTrue(mine, model)
+            for usd in mine: self.assertTrue(any(abs(usd - n) < 1e-6 for n in asked), (model, usd))
+
+    def test_a_broken_limit_is_a_no(self):
+        for name in ("usd_per_unit", "usd_total"):
+            for value in (float("nan"), float("inf"), "40", None, -1, True):
+                with mock.patch.dict("artjobs.job.LIMITS", {name: value}): self.refused(f"{name} must be a number", self.studio().run, self.job())
+        for value in (float("nan"), "3", 3.0):
+            with mock.patch.dict("artjobs.job.LIMITS", {"tries": value}): self.refused("tries must be a whole number", self.studio().run, self.job())
+        paper = self.root / Path(STILL).parent / "asset.json"
+        paper.write_text(json.dumps({**json.loads(paper.read_text()), "cost": {"usd": float("nan")}}))
+        # A pretend run has its own home, so the still is counted on the paid way.
+        self.refused("cost.usd must be a number", Studio(self.root).spent, "u01")
+
+    def test_two_runs_at_once_cannot_both_take_the_last_money(self):
+        self.still("u02")
+        fals, ends, inside, plan = [PretendFal(), PretendFal()], [], threading.Event(), Studio.plan
+
+        def slow(studio, job):
+            done = plan(studio, job)
+            inside.wait(0.5)  # long enough for the other one to look at the same numbers
+            return done
+
+        def run(fal, unit):
+            try: ends.append(Studio(self.root, pretend=True, fal=fal).run(self.job(unit=unit, still=STILL.replace("u01", unit)))[1]["outcome"])
+            except Refused as e: ends.append(str(e))
+        with mock.patch.object(Studio, "plan", slow), mock.patch.dict("artjobs.job.LIMITS", {"usd_total": 0.5}):
+            both = [threading.Thread(target=run, args=x) for x in zip(fals, ("u01", "u02"))]
+            for t in both: t.start()
+            for t in both: t.join(60)
+        self.assertEqual(sum(len(f.sent) for f in fals), 1)
+        self.assertEqual(sorted(e[:6] for e in ends), ["budget", "done"])
+
+    def test_the_record_is_there_before_anything_is_sent(self):
+        seen, root = [], self.root
+
+        class Looks(PretendFal):
+            def api(self, *a, **k):
+                if not seen: seen.extend(json.loads(p.read_text()) for p in root.glob("artifacts/**/clips/**/asset.json"))
+                return super().api(*a, **k)
+        Studio(self.root, pretend=True, fal=Looks()).run(self.job())
+        self.assertEqual([(r["outcome"], r["cost"]["state"], r["cost"]["usd"]) for r in seen], [("sent", "held", 0.336)])
+
+    def test_an_unknown_outcome_is_held_not_priced(self):
+        class Silent(PretendFal):
+            def api(self, method, url, *a, **k):
+                if method == "POST" and "queue.fal.run" in url: raise generate_media.MediaError("no answer", code="submit_unknown")
+                return super().api(method, url, *a, **k)
+        studio = Studio(self.root, pretend=True, fal=Silent())
+        with self.assertRaises(JobFailed): studio.run(self.job())
+        (about,) = studio.records("u01", "clips").values()
+        self.assertEqual((about["ledger_status"], about["cost"]["state"], about["cost"]["usd"]), ("unknown", "held", 0.336))
+
+    def test_only_the_bill_of_this_request_counts(self):
+        class Mixed(PretendFal):
+            def api(self, method, url, *a, **k):
+                answer = super().api(method, url, *a, **k)
+                if "billing_events" in answer: answer["billing_events"].insert(0, {"request_id": "another-one", "cost_total": 99})
+                return answer
+        self.assertEqual(Studio(self.root, pretend=True, fal=Mixed(bill=0.31)).run(self.job())[1]["cost"]["usd"], 0.31)
+        for bad, action in ((float("nan"), "skill"), ("0.3", "arts"), (-1, "hit"), (None, "ko")):
+            class Odd(PretendFal):
+                def api(self, *a, **k):
+                    answer = super().api(*a, **k)
+                    for line in answer.get("billing_events", []): line["cost_total"] = bad
+                    return answer
+            self.assertEqual(Studio(self.root, pretend=True, fal=Odd()).run(self.job(action=action))[1]["cost"]["state"], "list_price")
+
+    def test_the_source_of_a_still_is_checked(self):
+        sha = guard.sha256(self.root / STILL)
+        drawn = self.root / "drawn.png"
+        add = lambda name, *refs: stills.add(self.root, "u01", name, drawn, "a tool", "a model", "a figure", "a page", "2026-12-25", 0, refs, True)
+        self.refused("not in art-src", add, "one", "drawn.png")
+        draw_still(self.root / "art-src/loose/found.png")
+        self.refused("has no asset.json", add, "one", "art-src/loose/found.png")
+        self.assertFalse((self.root / "art-src/units/u01/still/one").exists())
+        made = add("one", STILL)
+        self.assertEqual(record.read(made.parent / "asset.json")["references"], [{"path": STILL, "sha256": sha}])
+        record.review(made.parent / "asset.json", "approved", "founder", "good")
+        job = self.job(still=made.relative_to(self.root).as_posix())
+        self.studio().run(job)
+        draw_still(self.root / STILL, 330)  # the source is swapped, and even its own record agrees
+        record.change(self.root / Path(STILL).parent / "asset.json", "swapped", "agent")
+        self.refused("a source of .* is not the file", self.studio().run, job)
+
+    def test_pretend_on_the_command_line(self):
+        path = self.root / "job.json"
+        path.write_text(json.dumps(self.job()))
+        os.environ["FAL_KEY"] = "real-looking-key:0123456789"
+        said = io.StringIO()
+        with redirect_stdout(said), mock.patch.object(generate_media, "Transport", side_effect=AssertionError("the paid door was opened")):
+            self.assertEqual(cli.outermost(["--root", str(self.root), "run", str(path), "--pretend"]), 0)
+            self.assertEqual(cli.outermost(["--root", str(self.root), "status", "--pretend"]), 0)
+        self.assertIn("pretend", said.getvalue())
+        self.assertIn("u01: 0.30 of 40.00 USD, 1 clips sent", said.getvalue())
+        self.assertFalse((self.root / "art-src/units/u01/clips").exists())
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit): cli.outermost(["run", str(path)])
 
 
 if __name__ == "__main__":

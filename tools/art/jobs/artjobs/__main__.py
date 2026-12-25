@@ -4,6 +4,7 @@
   run    <job.json> --pretend   the whole way with a pretend provider. Free, needs no key
   run    <job.json> --send      the paid run. Needs FAL_KEY
   resume <job.json>             fetches a clip that was paid but did not come back in time
+  close  <job.json> --why ...   ends a request the provider has lost. It stays counted as paid and as a try
   still  ...                    takes a picture into art-src/ with its papers
   review <asset.json> ...       approves or rejects, by the founder or a reviewer
   change <asset.json> ...       writes down an edit made by hand
@@ -15,9 +16,10 @@
 import argparse
 import json
 import sys
+import traceback
 from pathlib import Path
 
-from . import JOBS, PROJECT, SETTINGS, Refused, guard, record, stills
+from . import JOBS, PROJECT, SETTINGS, Refused, guard, keys, record, stills
 from .job import JobFailed, MediaError, Studio, load
 from .pretend import draw_still
 
@@ -41,7 +43,7 @@ def main(words):
     p = argparse.ArgumentParser(prog="run.sh", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", type=Path, default=PROJECT, help=argparse.SUPPRESS)
     sub = p.add_subparsers(dest="what", required=True)
-    for name in ("check", "run", "resume"):
+    for name in ("check", "run", "resume", "close"):
         c = sub.add_parser(name)
         c.add_argument("job")
         if name == "run":
@@ -49,6 +51,7 @@ def main(words):
             how.add_argument("--pretend", action="store_true")
             how.add_argument("--send", action="store_true")
         else: c.add_argument("--pretend", action="store_true")
+        if name == "close": c.add_argument("--why", required=True)
     c = sub.add_parser("still")
     for name in ("unit", "name", "file", "tool", "model", "prompt-file", "terms-page", "terms-read-on"): c.add_argument("--" + name, required=True)
     c.add_argument("--usd", type=float, required=True)
@@ -70,8 +73,8 @@ def main(words):
     studio = Studio(root, pretend=getattr(a, "pretend", False))
     if a.what == "check": print(json.dumps(studio.plan(load(a.job)), indent=2, ensure_ascii=False))
     elif a.what == "run": show(*studio.run(load(a.job)))
-    elif a.what == "resume":
-        out, about = studio.resume(load(a.job))
+    elif a.what in ("resume", "close"):
+        out, about = studio.resume(load(a.job)) if a.what == "resume" else studio.close(load(a.job), a.why)
         if about["file"]: show(out, about)
         else: print(f"closed as {about['outcome']}: {out / 'asset.json'}")
     elif a.what == "still":
@@ -88,7 +91,19 @@ def main(words):
     elif a.what == "fingerprint": print(guard.fingerprint(a.name))
 
 
+def outermost(words):
+    """The last door: whatever goes wrong, no text leaves with a key in it."""
+    out, err = sys.stdout, sys.stderr
+    sys.stdout, sys.stderr = keys.Clean(out), keys.Clean(err)
+    try:
+        main(words)
+        return 0
+    except (Refused, MediaError) as e: print(f"refused: {e}", file=sys.stderr); return 1
+    except JobFailed as e: print(f"failed: {e}", file=sys.stderr); return 2
+    except KeyboardInterrupt: print("stopped. What was sent is in the ledger: run.sh status", file=sys.stderr); return 130
+    except Exception: sys.stderr.write(traceback.format_exc()); return 3
+    finally: sys.stdout, sys.stderr = out, err
+
+
 if __name__ == "__main__":
-    try: main(sys.argv[1:])
-    except (Refused, MediaError) as e: sys.exit(f"refused: {e}")
-    except JobFailed as e: print(f"failed: {e}", file=sys.stderr); sys.exit(2)
+    sys.exit(outermost(sys.argv[1:]))
