@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T23:04Z | T-006 merged, T-073 started
+Heartbeat: 2026-12-25T23:08Z | T-063 part 2: second round
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
 | T-067 a battle uses everything (PR 69, joins 5b01ffe, then two reviews) | worker | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
 | T-061 weekly raid, first part: pure rules (PR 66, 3a9f774, review running) | reviewer | - | claude/T-061-weekly-raid | ../Gacha-RPG-T-061 |
-| T-063 part 2 (PR 63, review of 99301a0: 5 medium, 5 small. Being fixed, joins main, takes in the guild names) | worker | - | claude/T-063-admin-part2 | ../Gacha-RPG-T-063 |
+| T-063 part 2 (PR 63, 9750bd6 green, second round by me: two tiny fixes, own breaks running, then merge) | orchestrator | - | claude/T-063-admin-part2 | ../Gacha-RPG-T-063 |
 
 ## Order into main
 
