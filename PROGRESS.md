@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T15:54Z | T-063 waits for a free place
+Heartbeat: 2026-12-25T15:56Z | T-019 my check, T-063 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: correctness review of T-056, guilds (T-056), T-063 (work folder is ready, not started)
+- Next up, one per free place: correctness review of T-056, guilds (T-056)
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -28,7 +28,8 @@ Enough to pick each one up again after a crash.
 | T-060 (PR 50, dbab8d4, review round 1; with the fixes: "ub" in GrowthContent.cs from an event reward, not a stage drop, because T-047 refuses it) | reviewer | review-T-060 | claude/T-060-service | ../Gacha-RPG-T-060 |
 | T-065 (PR 51, fde051b, review round 1) | reviewer | review-T-065 | claude/T-065-runs-to-end | ../Gacha-RPG-T-065 |
 | T-052 (PR 46, round 1: findings of both reviews being fixed) | worker | worker-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
-| T-019 (PR 45, findings of round 1 being fixed, with rulings R48 and R49) | worker | worker-T-019 | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
+| T-019 (PR 45, d147388, round 1 fixed, my own check) | orchestrator | - | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
+| T-063 (admin page) | worker | worker-T-063 | claude/T-063-admin | ../Gacha-RPG-T-063 |
 
 ## Order into main
 
