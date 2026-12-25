@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:20Z | T-014 in review, R33: effects for one element or race
+Heartbeat: 2026-12-25T07:22Z | T-004 is on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,6 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-004 (PR 5, e056ac7, round 2; attacker approved) | reviewer | reviewer-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
 | T-014 (PR 14, 75b2c64, round 1) | reviewer | reviewer-T-014 | claude/T-014-gauge | ../Gacha-RPG-T-014 |
 | T-015 | worker | worker-T-015 | claude/T-015-damage-break | ../Gacha-RPG-T-015 |
 | T-053 | orchestrator | main session | claude/T-053-one-messagepack | ../Gacha-RPG-T-053 |
