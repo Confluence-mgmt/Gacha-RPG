@@ -62,7 +62,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
 | T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | in flight |
 | T-056 | Friends and guilds | parallel | T-043 | in flight |
-| T-057 | Arena on the server | parallel | T-052 | in flight |
+| T-057 | Arena on the server | parallel | T-052 | review |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | review |
 | T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | todo |
 | T-060 | Shops and events | parallel | T-043, T-048 | merged |
@@ -75,3 +75,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | todo |
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | review |
 | T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067 | todo |
+| T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069 | todo |
+| T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
