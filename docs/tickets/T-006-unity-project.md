@@ -10,7 +10,7 @@
 - R4: Code shared with Unity (`/sim`, `/shared`) is netstandard2.1 and C# 9, because that is what Unity 6.3 compiles
 - R8: Client logic is plain C# compiled and tested by `dotnet` too. Unity builds run in their own GitHub workflow, so the fast check stays under 5 minutes (19.1)
 
-**Borrows:** Unity URP 2D template settings, NuGetForUnity (MIT) for the C# packages, YetAnotherHttpHandler (MIT)
+**Borrows:** Unity URP 2D template settings, YetAnotherHttpHandler (MIT, spec 3.2). C# packages come through `dotnet restore` and our own small copy script, not through an editor plugin. Unity runs with its own command line, not with a community action
 
 **Owns:** `client/` `scripts/check.d/50-client.sh` `.github/workflows/client.yml`
 
@@ -28,7 +28,7 @@
 
 **Must-hold:** 1, 3
 
-**Notes:** Bundle settings: iOS 16 and Android 10 as minimum, ARM64, menus portrait and battle landscape. Features register themselves, so two agents can add two features with no shared edit: T-010 and T-011 test exactly this. Needs the Unity licence secrets. Until they exist, prepare everything `dotnet` can compile and say what was not run.
+**Notes:** From the design add-on (C1): one shared safe area component, so nothing ever sits under the notch or the home bar. Battle opens in portrait on 1080 x 1920, 1080 x 2340 and a tablet: add `SceneTests.PortraitAndSafeArea`. Bundle settings: iOS 16 and Android 10 as minimum, ARM64, the whole app locked to portrait. Features register themselves, so two agents can add two features with no shared edit: T-010 and T-011 test exactly this. Needs the Unity licence secrets. Until they exist, prepare everything `dotnet` can compile and say what was not run.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
@@ -73,7 +73,7 @@ Breaking one of these makes the game wrong, not just unfinished. Each has an aut
 - There are four scenes: Boot, Home, Battle, ArtLab. Everything else is built from code, UI files and config, so most tickets only add new files.
 - Each feature folder has its own `.asmdef`.
 - Logic lives in plain C# classes with tests. MonoBehaviours stay thin.
-- Use Unity's official command line tool and its built-in MCP mode first. Community bridges are a fallback.
+- Use Unity's official command line tool and its built-in MCP mode only. No community bridge (add-on C8).
 
 ##### 19.3 Budgets
 
@@ -86,3 +86,18 @@ Breaking one of these makes the game wrong, not just unfinished. Each has an aut
 | Cold start to Home | 8 seconds |
 | Crash-free sessions | 99.5% |
 | Battery | Under 15% per hour on iPhone 12 |
+
+
+---
+
+# Copied from docs/DESIGN_ADDON.md, version 1.1
+
+It wins over the spec text above in the eight points of its section 1. Pictures named here are in `docs/design-reference/`: position, size, order and time only, never their look.
+
+#### 1. Corrections to the spec that apply here
+
+| # | Spec section | The spec says | Correct version |
+|---|---|---|---|
+| C1 | 14.1 | Battle is landscape | **Battle is portrait** [GS]. The whole app is locked to portrait |
+| C5 | 3.2 | UI Toolkit for all menus, uGUI for the battle | Keep UI Toolkit for ordinary menus. Build **battle, summon reveal, results, and level-up or evolve celebrations in uGUI**. Unity's 6.3 manual recommends uGUI for in-game UI and lists animation clips and Timeline as supported there and not in UI Toolkit |
+| C8 | 4.2, 15.3, 15.5 | Start from Agent Sprite Forge. Try `effekseer-vfx-skill`. Community Unity bridges as a fallback | **No third-party skills, agent plugins or community MCP servers. Founder decision.** We write our own. Section 13 has the replacement for each |

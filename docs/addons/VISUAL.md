@@ -3,6 +3,8 @@
 Pages, screens, pictures, models, animation, sound.
 Marks: **[proven]** worked again and again in one project. **[once]** done once, it worked. **[guess]** our best idea, not tried.
 
+**In this project `docs/DESIGN_ADDON.md` comes first**, above all section 12: brief, anchor, grey version, build, capture, script check, fresh judge, fix the top three, at most three rounds. A screen is scored with its table 12.1. A screen, motion or character judge gets the captures, the brief and that table, nothing else.
+
 ## Before making anything
 
 1. Read `docs/VISION.md`. Taste is the person's. Ask with two or three real options they can look at, side by side, never with a description. [proven]
