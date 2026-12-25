@@ -182,7 +182,6 @@ public sealed class GuildHall
         {
             var week = ThisWeek(member.Week, time);
             if (member.Player == player) week = week with { Wins = week.Wins + 1 };
-            else if (week.Wins < rules.GoalOwnWins) return member;
             var due = Enumerable.Range(0, Math.Min(reached.Count, rules.GoalSteps.Count))
                 .Where(step => week.Wins >= rules.GoalOwnWins && member.JoinedAt <= reached[step] && !week.Paid.Contains(step)).ToArray();
             pays.AddRange(due.Select(step => new GoalPay(member.Player, step, rules.GoalSteps[step].Gives)));
@@ -204,11 +203,13 @@ public sealed class GuildHall
     private static PlayerWeek ThisWeek(PlayerWeek? week, SocialTime time) => week?.Week == time.Week ? week : new(time.Week, 0, []);
 
     private static Guild WithRole(Guild guild, long player, GuildRole role) =>
-        guild with { Members = [.. guild.Members.Select(member => member.Player == player ? member with { Role = role } : member)] };
+        OnlyRightInvites(guild with { Members = [.. guild.Members.Select(member => member.Player == player ? member with { Role = role } : member)] });
 
-    /// <summary>Their open invitations go too: else somebody who is thrown out could still bring in friends.</summary>
     private static Guild Without(Guild guild, long player) =>
-        guild with { Members = [.. guild.Members.Where(member => member.Player != player)], Invites = [.. guild.Invites.Where(invite => invite.By != player)] };
+        OnlyRightInvites(guild with { Members = [.. guild.Members.Where(member => member.Player != player)] });
+
+    /// <summary>Whoever may not invite any more: their open invitations go too. Else somebody who is thrown out could still bring in friends.</summary>
+    private static Guild OnlyRightInvites(Guild guild) => guild with { Invites = [.. guild.Invites.Where(invite => Check(guild, invite.By, GuildRight.Invite) == null)] };
 
     /// <summary>For what one member does to another one.</summary>
     private static GuildRefusal? Reach(Guild guild, long by, long player, GuildRight right)
@@ -250,8 +251,7 @@ public sealed class GuildHall
         Need(guild.Members.Count(member => member.Role == GuildRole.Leader) == 1 && guild.Members.DistinctBy(member => member.Player).Count() == guild.Members.Count, "a guild without exactly one leader, or with a member twice");
         return guild with
         {
-            // Only of those who may still invite: else an officer could prepare for the time after.
-            Invites = [.. guild.Invites.Where(invite => NotOver(invite.At) && Check(guild, invite.By, GuildRight.Invite) == null)],
+            Invites = [.. guild.Invites.Where(invite => NotOver(invite.At))],
             Requests = [.. guild.Requests.Where(request => NotOver(request.At))],
             Removed = [.. guild.Removed.Where(removal => StillOut(removal, time) || removal.Day == time.Day)],
         };

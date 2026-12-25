@@ -147,7 +147,6 @@ public sealed class FriendRulesTests
                 world.Set(world.Of(1) with { Requests = [] });
                 Try(Odd.Ask);
                 Assert.Equal(blocked, world.Of(2).Blocked.Contains(1));
-                Assert.DoesNotContain(1, blocked ? world.Seen(2).Waiting : []);
                 return told;
 
                 void Try(Step step)
@@ -158,7 +157,12 @@ public sealed class FriendRulesTests
                     Look();
                 }
 
-                void Look() => told.Add(System.Text.Json.JsonSerializer.Serialize(world.Seen(1)));
+                void Look()
+                {
+                    told.Add(System.Text.Json.JsonSerializer.Serialize(world.Seen(1)));
+                    // The one who blocked never sees a request.
+                    if (blocked) Assert.DoesNotContain(1, world.Seen(2).Waiting);
+                }
             }).ToArray();
             Assert.Equal(stories[1], stories[0]);
             Assert.Contains(((FriendRefusal?)FriendRefusal.OtherFull, (bool?)null), stories[0]);

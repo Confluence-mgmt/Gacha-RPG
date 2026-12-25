@@ -153,6 +153,8 @@ public sealed class GuildRulesTests
         var last = Spec.Leave(guild, 4, AtDay(400)).Change!;
         Assert.Null(last.After);
         Assert.Equal(new GuildLeaver(4, null, AtDay(400).Now), last.Gone);
+        // An officer who is gone is no better than a member who is there.
+        Assert.Equal(3, Leader(Spec.Leave(GuildOf(1, 1).With(3, member => member with { LastSeen = AtDay(39).Now }), 1, AtDay(40)).Done()));
         // Two are left and the one who stays is long gone: somebody has to lead.
         Assert.Equal(2, Leader(Spec.Leave(GuildOf(0, 1), 1, AtDay(400)).Done()));
 
@@ -273,7 +275,7 @@ public sealed class GuildRulesTests
             Spec.Remove(guild, 1, 2, At(1)).Done(), Spec.Leave(guild, 2, At(1)).Done(), Spec.SetRole(guild, 1, 2, GuildRole.Member, At(1)).Done(),
         })
         {
-            Assert.Equal([51], Spec.Seen(after, At(1)).Invited);
+            Assert.Equal(51, Assert.Single(after.Invites).Player);
             Assert.DoesNotContain(Spec.Ask(after, Seeker(50), At(1)).Done().Members, member => member.Player == 50);
         }
     }
@@ -349,6 +351,7 @@ public sealed class GuildRulesTests
         // A win of last week that arrives late.
         Spec.Win(guild, 1, At(167.9)).Refused(GuildRefusal.WeekOver);
         Spec.Win(GuildOf(0, 1).With(2, member => member with { Week = new(At(168).Week, 0, []) }), 2, At(167.9)).Refused(GuildRefusal.WeekOver);
+        Spec.Win(GuildOf(0, 1) with { Goal = new(At(168).Week, 0, []) }, 2, At(167.9)).Refused(GuildRefusal.WeekOver);
         Spec.Win(guild, 99, At(169)).Refused(GuildRefusal.NotMember);
 
         void Win(long player, double hours)

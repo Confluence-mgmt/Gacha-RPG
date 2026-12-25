@@ -70,7 +70,7 @@ public sealed class NameFilter
     {
         sent ??= "";
         // First, so that nothing long is worked on.
-        if (sent.Length > rules.MaxBytes || Encoding.UTF8.GetByteCount(sent) > rules.MaxBytes) return Refuse(NameRefusal.TooLong);
+        if (Encoding.UTF8.GetByteCount(sent) > rules.MaxBytes) return Refuse(NameRefusal.TooLong);
         foreach (var rune in sent.EnumerateRunes())
         {
             // A half of a pair comes as this one, and Normalize would throw.

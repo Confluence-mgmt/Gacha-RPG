@@ -139,6 +139,9 @@ public sealed class NameTests
         Assert.Null(small.Check("a").Refused);
         small.Check("a-b").Refused(NameRefusal.SignNotAllowed);
         Assert.Null(small.Check("blorp").Refused);
+        // Eight bytes that become twelve, with eight letters.
+        new NameFilter(new(1, 8, 8, "", [])).Check("\u01C6\u01C6\u01C6\u01C6").Refused(NameRefusal.TooLong);
+        Assert.Null(new NameFilter(new(1, 8, 12, "", [])).Check("\u01C6\u01C6\u01C6\u01C6").Refused);
         // The one sign becomes two letters.
         new NameFilter(new(1, 2, 9, "", [])).Check("\uFB01s").Refused(NameRefusal.TooLong);
     }
