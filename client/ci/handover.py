@@ -24,10 +24,14 @@ TAKEN = (
     "ProjectSettings",
     "Build/tests/EditMode.xml", "Build/tests/PlayMode.xml",
 )
-# An id of the account that has a value. Unity writes these fields into every project, empty as long as it is not linked.
+# An id of the account or the machine. Unity writes some of these fields into every project, empty as long as it is not linked.
 ACCOUNT = re.compile(
-    r"(?<![a-z0-9])(?:m_)?(?:(?:cloud|unity)?[ _-]?project[ _-]?(?:id|name)|(?:organi[sz]ation|org)(?:[ _-]?(?:id|name|key|fk))?|(?:user|machine)[ _-]?id)"
-    r"[\"']?[ \t]{0,9}[:=][ \t]{0,9}(?!(?:0|null|none|~|\"\"|''|\{\}|\[\])?[ \t]{0,9}[,}]?[ \t]{0,9}(?:\n|\Z))\S", re.I)
+    r"(?<![a-z0-9])(?:m_)?(?:(?:cloud|unity)?[ _-]?project[ _-]?(?:id|name)|organi[sz]ation(?:[ _-]?(?:id|name|key|fk))?|org[ _-]?(?:id|name|key)|(?:user|machine)[ _-]?id)"
+    r"[\"']?[ \t]{0,9}(?:[:=>]|value[ \t]{0,9}=)[ \t]{0,9}[\"']?([^\s\"',;<>\]}]*)", re.I)
+SPOKEN = re.compile(r"(?<![a-z0-9])(?:user|machine)[ _-]?id[ \t]{1,9}(?=\S{0,80}\d)\S", re.I)
+NOTHING = {"", "0", "null", "none", "~", "{", "["}
+# ACCOUNT and SPOKEN take the place of what redact.py knows about ids: that hides "userId: 0" too, and here it would stop everything.
+SHAPES = [shape for shape, _ in redact.SHAPES if "userid" not in shape.pattern] + [redact.PLAIN]
 
 
 PERSONAL = {"MachineID", "Binding", "SerialHash", "SerialMasked", "DeveloperData"}
@@ -46,9 +50,9 @@ def finds(text, values):
     kinds = set()
     for form in {text, redact.UNSEEN.sub("", redact.COLOUR.sub("", text))}:
         if any(value.search(form) for value in values): kinds.add("a value of the login or the licence")
-        if any(shape.search(form) for shape, _ in redact.SHAPES) or redact.PLAIN.search(form): kinds.add("something that looks like a login")
+        if any(shape.search(form) for shape in SHAPES): kinds.add("something that looks like a login")
         if any(redact.hides_login(run.group()) for run in redact.RUN.finditer(form)): kinds.add("a login packed as base64")
-        if ACCOUNT.search(form): kinds.add("an id of the account")
+        if SPOKEN.search(form) or any(field.group(1).lower() not in NOTHING for field in ACCOUNT.finditer(form)): kinds.add("an id of the account")
     return sorted(kinds)
 
 

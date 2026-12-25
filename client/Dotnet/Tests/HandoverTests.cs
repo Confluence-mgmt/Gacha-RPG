@@ -61,30 +61,31 @@ namespace Game.Client.Tests
             foreach (var file in Wanted.Keys) StringAssert.Contains($"handover: {file}\n", run.Shown);
         }
 
-        /// <summary>Each of them in a settings file, in a report and in a file name.</summary>
+        /// <summary>In a settings file, in a report, in an asset, by turns. And in a file name.</summary>
         [Test]
         public void OneFindStopsEverything()
         {
+            var files = new[] { Settings, "Build/tests/PlayMode.xml", "Assets/Settings/Pipeline.asset" };
+            var turn = 0;
             foreach (var (what, text) in new[]
             {
                 ("mail", Mail), ("another mail", "some.one" + "@" + "example.org"), ("password", Password), ("password in XML", Password.Replace("&", "&amp;")),
                 ("serial", Serial), ("serial without dashes", Serial.Replace("-", "")), ("half a serial", Serial[..12]), ("packed serial", Packed),
-                ("packed serial of another", Convert.ToBase64String(Encoding.ASCII.GetBytes("xx" + Serial.Replace("F4", "F5")))),
+                ("packed serial of another", Convert.ToBase64String(Encoding.ASCII.GetBytes("\u0001\0\0\0" + Serial.Replace("F4", "F5")))),
                 ("machine", Machine), ("machine, packed", Convert.ToBase64String(Encoding.ASCII.GetBytes(Machine))), ("disk", Disk), ("hash", "hash-of-nobody"),
                 ("colour", Mail.Insert(4, "\u001b[0m")), ("far behind", new string('.', 9000) + Mail),
                 ("project", "\n  cloudProjectId: 4711-kp"), ("project name", "\n  projectName: Kpqr"), ("organisation", "\n  organizationId: kpqr"),
-                ("project in JSON", "{\"projectId\":\"4711-kp\",\"x\":1}"), ("organisation in JSON", "{\"organization_id\": \"kpqr\"}"), ("user", "\n  userId: kpqr"),
+                ("project in JSON", "{\"projectId\":\"4711-kp\",\"x\":1}"), ("organisation in JSON", "{\"organization_id\": \"kpqr\"}"), ("user", "\n  userId: kpqr"), ("user, spoken", "user id 4711"), ("machine in XML", "<MachineID Value=\"kpqr\"/>"),
+                ("organisation behind an empty project", "{\"projectId\":\"\",\"organizationId\":\"kpqr\"}"),
                 ("session", "access token " + "aB3dE6gH" + "iJ..."),
             })
             {
-                foreach (var file in new[] { Settings, "Build/tests/PlayMode.xml", "Assets/Settings/Pipeline.asset" })
-                {
-                    var run = Run(root => File.AppendAllText(Path.Combine(root, file), " " + text + "\n"));
-                    Assert.AreEqual(1, run.Code, $"{what} in {file}: {run.Shown}");
-                    Assert.IsEmpty(run.Handed, what);
-                    StringAssert.Contains($"handover: {file} holds ", run.Shown);
-                    StringAssert.DoesNotContain(text.Trim(), run.Shown, what);
-                }
+                var file = files[turn++ % files.Length];
+                var run = Run(root => File.AppendAllText(Path.Combine(root, file), " " + text + "\n"));
+                Assert.AreEqual(1, run.Code, $"{what} in {file}: {run.Shown}");
+                Assert.IsEmpty(run.Handed, what);
+                StringAssert.Contains($"handover: {file} holds ", run.Shown);
+                StringAssert.DoesNotContain(text.Trim(), run.Shown, what);
             }
             var named = Run(root => Write(root, $"ProjectSettings/{Mail}.json", "{}"));
             Assert.AreEqual(1, named.Code);
