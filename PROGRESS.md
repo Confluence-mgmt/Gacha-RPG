@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:28Z | T-036 back with findings
+Heartbeat: 2026-12-25T07:29Z | T-038 in round 2
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-012 (PR 12, c6a4eec) | reviewer | reviewer-T-012 | claude/T-012-movement | ../Gacha-RPG-T-012 |
 | T-027 (PR 7, round 1 changes) | reviewer | reviewer-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 | T-036 (PR 10, round 1 changes) | worker | worker-T-036 | claude/T-036-own-art-client | ../Gacha-RPG-T-036 |
-| T-038 (PR 11, round 1 changes) | worker | worker-T-038 | claude/T-038-ui-tools | ../Gacha-RPG-T-038 |
+| T-038 (PR 11, 79da445, round 2) | reviewer | reviewer-T-038 | claude/T-038-ui-tools | ../Gacha-RPG-T-038 |
 
 ## Order into main
 
