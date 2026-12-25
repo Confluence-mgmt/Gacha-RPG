@@ -48,6 +48,14 @@ namespace Game.Sim
         public int LastActionSerial;
 
         /// <summary>
+        /// The last Arts that counted for the Arts Chain: whose, when they began to perform (0: none so far), and how many links
+        /// the chain had with them. All 0 while the rule is off.
+        /// </summary>
+        public int ArtsChainPlayer;
+        public int ArtsChainTick;
+        public int ArtsChainLinks;
+
+        /// <summary>
         /// Step 12 writes it. It is itself part of the next hash, so the last hash of a battle stands for every tick before
         /// it: two battles that differed once never have the same hash again, even when their states meet.
         /// </summary>
@@ -74,12 +82,12 @@ namespace Game.Sim
         public void AddTo(ref StateHasher hash)
         {
             hash.Add(Tick);
-            hash.Add(Wave);
+            hash.Add(Wave, ArtsChainPlayer);
             hash.Add((int)Outcome);
-            hash.Add(Continues);
+            hash.Add(Continues, ArtsChainTick);
             hash.Add(BonusGoalsFailed);
             hash.Add(ClockStart);
-            hash.Add(LastActionSerial);
+            hash.Add(LastActionSerial, ArtsChainLinks);
             hash.Add(unchecked((long)Hash));
             Rng.AddTo(ref hash);
             foreach (UnitState unit in Units)
