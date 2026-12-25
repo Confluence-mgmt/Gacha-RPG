@@ -25,6 +25,8 @@
 5. Craft, enhance and break charge once and give once → `EquipmentTests.ChargesOnce`
 6. Worn or locked items are never used up → `EquipmentTests.BlockedItems`
 
+**Already on main (PR 27):** the pure rules in `server/Game.Server/Equipment/` with their tests. What is left: contract, service, storage and the attack review. `Equip` throws when the item and the list of owned items disagree, so read both under the same lock.
+
 **Must-hold:** 4, 5
 
 **Notes:** Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0005. Calls: `Equip`, `Enhance`, `LimitBreakItem`, `Craft`.

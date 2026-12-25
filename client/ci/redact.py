@@ -8,30 +8,40 @@ import os, re, sys
 import urllib.parse
 
 NAMES = ("UNITY_LICENSE", "UNITY_EMAIL", "UNITY_PASSWORD", "UNITY_SERIAL")
+EDGE, END = r"(?<![A-Za-z0-9])", r"(?![A-Za-z0-9])"
 SHAPES = [
-    r"\b[A-Z][A-Z0-9](?:-[A-Z0-9]{4}|-X{4}){2,}\b",                # a serial, also half hidden
-    r"[\w.+%-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+",                      # a mail address
-    r"\beyJ[\w-]{10,}(?:\.[\w-]+)*",                               # a session token
-    r"(?i)(?<=bearer )\S+",
-    r"[A-Za-z0-9+/_=-]{40,}(?![\w/.])",                            # long random text: tokens, signatures, machine numbers
-    r"(?i)(?<=machine id)\W+\S+", r"(?i)(?<=machineid)\W+\S+", r"(?i)(?<=userid)\W+\S+",
-    r"(?i)(?<=-password)\s+\S+", r"(?i)(?<=-username)\s+\S+", r"(?i)(?<=-serial)\s+\S+",
+    (EDGE + r"[A-Z][A-Z0-9](?:-[A-Z0-9]{4}){2,}" + END, "(hidden)"),           # a serial, also half of it or half hidden
+    (EDGE + r"(?=[A-Z]*[0-9])[A-Z][A-Z0-9]{21}" + END, "(hidden)"),            # a serial without its dashes
+    (r"[\w.+%-]+(?:@|%40)[\w-]+(?:\.[\w-]+)+", "(hidden)"),                    # a mail address
+    (r"\beyJ[\w-]{10,}(?:\.[\w-]+)*", "(hidden)"),                            # a session token
+    (r"(?<=bearer )\S+", "(hidden)"),
+    (r"((?:machine ?id|userid)\W+)\S+", r"\1(hidden)"),
+    (r"(-(?:password|username|serial)\s+)\S+", r"\1(hidden)"),
 ]
+LONG = re.compile(r"[A-Za-z0-9+/_=-]{40,}")  # long random text: tokens, signatures, machine numbers
+
+
+def long_text(match):
+    """Keeps the path of one of our files, which compile errors start with. No part of such a path is long itself."""
+    text = match.group()
+    path = text.startswith(("Assets/", "Packages/")) and all(len(part) < 40 for part in text.split("/"))
+    return text if path else "(hidden)"
 
 
 def forms(value):
-    """The value, each line of it, and how it looks inside an address or JSON."""
+    """The value, each line of it, and how it looks inside an address, in JSON or without dashes."""
     for part in {value, value.strip(), *value.splitlines()}:
         part = part.strip()
         if len(part) < 4: continue
         yield from {part, urllib.parse.quote(part, safe=""), part.replace("\\", "\\\\").replace('"', '\\"')}
+        if len(part.replace("-", "")) >= 8: yield part.replace("-", "")
 
 
 def redact(text, env):
     known = sorted({f for n in NAMES if env.get(n) for f in forms(env[n])}, key=len, reverse=True)
-    for k in known: text = text.replace(k, "(secret)")
-    for s in SHAPES: text = re.sub(s, " (hidden)" if s.startswith("(?i)(?<=") else "(hidden)", text)
-    return text
+    for k in known: text = re.sub(re.escape(k), "(secret)", text, flags=re.I)
+    for shape, instead in SHAPES: text = re.sub(shape, instead, text, flags=re.I)
+    return LONG.sub(long_text, text)
 
 
 if __name__ == "__main__":
