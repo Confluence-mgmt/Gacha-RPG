@@ -48,6 +48,18 @@ namespace Game.Client.Tests
             foreach (var call in calls) Assert.AreEqual("ScriptingImplementation.IL2CPP", call.ArgumentList.Arguments.Last().ToString());
         }
 
+        /// <summary>uGUI and the menus both: without it a button lies under the notch.</summary>
+        [TestCase("Awake", "Safe.gameObject.AddComponent<SafeArea>()")]
+        [TestCase("MakeDocument", "holder.AddComponent<SafeArea>()")]
+        public void TheSafePartsKnowTheNotch(string method, string call)
+        {
+            var frames = Trees().Where(t => Path.GetFileName(t.FilePath) == "SceneFrame.cs").ToArray();
+            Assert.IsNotEmpty(frames);
+            foreach (var tree in frames)
+                Assert.That(tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>().Single(m => m.Identifier.ValueText == method)
+                    .DescendantNodes().OfType<InvocationExpressionSyntax>().Select(c => c.ToString()), Does.Contain(call));
+        }
+
         private static (string, string)[] Assignments(params string[] names) => Trees()
             .SelectMany(t => t.GetRoot().DescendantNodes().OfType<AssignmentExpressionSyntax>())
             .Select(a => (Name: a.Left is MemberAccessExpressionSyntax m ? m.Name.Identifier.ValueText : a.Left.ToString(), Value: a.Right.ToString()))
