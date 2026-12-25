@@ -25,13 +25,13 @@ internal sealed class GuildNow
         var members = row.Members.Select(member => new GuildMember(numbers.Of(member.Player), member.Role, member.JoinedAt, member.Seen, member.Week)).ToArray();
         foreach (var invite in row.Invites) invites.Add(invite.Player is { } player ? numbers.Of(player) : numbers.Nobody(), invite);
         before = new(1, row.Open, members, [.. invites.Select(invite => new GuildInvite(invite.Key, numbers.Of(invite.Value.By), invite.Value.At, invite.Value.Hidden, invite.Value.Dead))],
-            [.. row.Requests.Select(request => new JoinRequest(numbers.Of(request.Player), request.At, request.Hidden))],
+            [.. row.Requests.Select(request => new JoinRequest(numbers.Of(request.Player), request.At, request.Hidden, request.Taken))],
             [.. row.Removals.Select(removal => new Removal(numbers.Of(removal.Player), removal.At, removal.Day))], row.Goal);
         Guild = before;
         if (!people.GuildsAreOff)
         {
             // No wait for them: nobody chose to leave.
-            foreach (var member in row.Members.Where(member => people.GuildClosed(member.Player) != null))
+            foreach (var member in row.Members.Where(member => people.GuildEnds(member.Player) != null))
             {
                 if (Guild != null) Apply(hall.Leave(Guild, numbers.Of(member.Player), now), wait: false);
             }
@@ -96,7 +96,10 @@ internal sealed class GuildNow
         foreach (var member in Guild.Members.Except(before.Members).OrderBy(member => member.Role).ThenBy(member => member.Player))
             await GuildStore.SaveMemberAsync(command, Id, Player(member), member, cancel);
         if (Guild.Goal is { } goal && goal != before.Goal) await GuildStore.SaveGoalAsync(command, Id, goal, cancel);
-        return await SaveLettersAsync(command, Guild, by, to, code, cancel);
+        var made = await SaveLettersAsync(command, Guild, by, to, code, cancel);
+        // The very last thing: these are rows of other guilds, whose lock nobody has here.
+        foreach (var came in Guild.Members.Where(member => RowOf(member) == null)) await GuildStore.DropRequestsOfAsync(command, Player(came), cancel);
+        return made;
     }
 
     private async Task<Guid?> SaveLettersAsync(Func<string, NpgsqlCommand> command, Guild after, Guid by, Guid? to, string? code, CancellationToken cancel)

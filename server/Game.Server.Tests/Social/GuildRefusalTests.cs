@@ -28,27 +28,32 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
         await cid.FoundAsync();
         await cid.InviteAsync(ann.Code);
         var (letter, asking, member) = ((await ann.GuildPageAsync()).Invites.Single().Id, (await ann.HomeAsync()).Asking.Single().Id, await ann.MemberAsync(all[1]));
-        var calls = new Func<Task>[]
-        {
+        // The same calls for Ann, who leads, and for one who is in no guild.
+        Func<Task>[] CallsOf(FriendPlayer ann) =>
+        [
             () => ann.GuildPageAsync(), () => ann.SearchAsync(""), () => ann.SearchAsync(home.Name), () => ann.SearchAsync("%"),
-            () => ann.FoundAsync(), () => ann.JoinAsync(home), () => ann.DeclineInviteAsync(letter),
+            () => ann.FoundAsync(), () => ann.JoinAsync(home), () => ann.DeclineInviteAsync(letter), () => ann.TakeBackRequestAsync(letter),
             async () => await ann.Guilds.InviteToGuild(new() { RequestId = Guid.NewGuid(), Code = bob.Code, GuildId = home.Id }),
             () => ann.AcceptMemberAsync(asking), () => ann.DeclineMemberAsync(asking), async () => await ann.Guilds.RemoveMember(Of(member)),
             async () => await ann.Guilds.SetOfficer(new() { RequestId = Guid.NewGuid(), EntryId = member }), async () => await ann.Guilds.HandOverGuild(Of(member)),
             async () => await ann.Guilds.EditGuild(new() { RequestId = Guid.NewGuid(), GuildId = home.Id, Mark = home.Mark, Name = home.Name, Open = true }),
             async () => await ann.Guilds.LeaveGuild(new() { RequestId = Guid.NewGuid(), GuildId = home.Id, SeenRole = GuildPlace.Leader }), () => ann.ReportAsync(home),
-        };
+        ];
+        var calls = CallsOf(ann);
         var rows = await server.GuildRowsAsync([.. all, bob, cid]);
         foreach (var (code, rank, close) in new (string, int, Action)[]
         {
             (SocialErrorCodes.TooYoung, 19, () => ann.Is(AgeBand.Child)), (SocialErrorCodes.TooYoung, 19, () => ann.Is(AgeBand.YoungTeen)), (SocialErrorCodes.TooYoung, 19, () => ann.Is(null)),
-            (SocialErrorCodes.RankTooLow, 18, () => ann.Is(AgeBand.Adult)), (SocialErrorCodes.AccountLeaves, 19, () => ann.Is(AgeBand.Adult, deletion: Leaving)),
+            (SocialErrorCodes.AccountLeaves, 19, () => ann.Is(AgeBand.Adult, deletion: Leaving)),
         })
         {
             close();
             await RankAsync(ann, rank);
             foreach (var call in calls) await RefusedAsync(code, call);
         }
+        // The rank is only for whoever wants to come into one.
+        await RankAsync(bob, 18);
+        foreach (var call in CallsOf(bob)) await RefusedAsync(SocialErrorCodes.RankTooLow, call);
         Assert.Equal(rows, await server.GuildRowsAsync([.. all, bob, cid]));
         // Two calls of the list above are the same one with another text.
         Assert.Equal(calls.Length - 2, typeof(IGuildService).GetMethods().Length);
@@ -74,6 +79,7 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
         var everybody = all.Concat(others).ToArray();
         var rows = await server.GuildRowsAsync(everybody);
         var nobody = Guid.NewGuid();
+        var met = await ann.MetAsync(eve);
 
         foreach (var (code, call) in new (string, Func<Task>)[]
         {
@@ -86,7 +92,7 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
             (SocialErrorCodes.NotInGuild, async () => await other.Guilds.LeaveGuild(new() { RequestId = Guid.NewGuid(), GuildId = home.Id, SeenRole = GuildPlace.Leader, Closes = true })),
             (SocialErrorCodes.NotInGuild, async () => await other.Guilds.InviteToGuild(new() { RequestId = Guid.NewGuid(), Code = alone.Code, GuildId = home.Id })),
             (SocialErrorCodes.InGuild, () => other.JoinAsync(home)), (SocialErrorCodes.InGuild, () => ann.JoinAsync(home)), (SocialErrorCodes.InGuild, () => ann.FoundAsync()),
-            (SocialErrorCodes.InGuild, () => ann.InviteAsync(eve.Code)),
+            (SocialErrorCodes.InGuild, () => ann.InvitePersonAsync(met)),
             // The roles.
             (SocialErrorCodes.NoRight, () => cid.InviteAsync(alone.Code)), (SocialErrorCodes.NoRight, () => cid.InviteAsync(FriendCode.New())), (SocialErrorCodes.NoRight, () => cid.InviteAsync(eve.Code)),
             (SocialErrorCodes.NoRight, () => cid.AcceptMemberAsync(asking[0])), (SocialErrorCodes.NoRight, () => cid.AcceptMemberAsync(nobody)), (SocialErrorCodes.NoRight, () => cid.DeclineMemberAsync(asking[0])),
@@ -97,7 +103,7 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
             // Entries that are not there, or belong to others.
             (ErrorCodes.NotFound, () => ann.AcceptMemberAsync(nobody)), (ErrorCodes.NotFound, () => ann.DeclineMemberAsync(nobody)), (ErrorCodes.NotFound, () => other.AcceptMemberAsync(asking[0])), (ErrorCodes.NotFound, () => other.DeclineMemberAsync(asking[0])),
             (ErrorCodes.NotFound, async () => await ann.Guilds.RemoveMember(Of(nobody))), (ErrorCodes.NotFound, async () => await other.Guilds.RemoveMember(Of(member[bob.Tag]))), (ErrorCodes.NotFound, async () => await ann.Guilds.HandOverGuild(Of(dan.Id))),
-            (ErrorCodes.NotFound, () => alone.DeclineInviteAsync(nobody)), (ErrorCodes.NotFound, () => ann.InvitePersonAsync(nobody)),
+            (ErrorCodes.NotFound, () => alone.DeclineInviteAsync(nobody)), (ErrorCodes.NotFound, () => alone.TakeBackRequestAsync(nobody)), (ErrorCodes.NotFound, () => others[3].TakeBackRequestAsync(asking[0])), (ErrorCodes.NotFound, () => ann.InvitePersonAsync(nobody)),
             (ErrorCodes.NotFound, async () => await alone.Guilds.JoinGuild(new() { RequestId = Guid.NewGuid(), GuildId = nobody, Mark = home.Mark })), (ErrorCodes.NotFound, async () => await alone.Guilds.ReportGuild(new() { RequestId = Guid.NewGuid(), GuildId = nobody, Mark = home.Mark, Reason = GuildReportReason.Name })),
             // What was asked already, and a guild with as many questions as it can have.
             (SocialErrorCodes.AlreadyAsked, () => others[2].JoinAsync(home)), (SocialErrorCodes.GuildBusy, () => alone.JoinAsync(home)), (SocialErrorCodes.CodeWrong, () => ann.InviteAsync("22222")),
@@ -206,6 +212,150 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
         await RefusedAsync(ErrorCodes.NotFound, () => ann.AcceptMemberAsync(entry));
         // Both changed their mind.
         Assert.True((await ann.InviteAsync(cid.Code)).Joined);
+    }
+
+    /// <summary>Whoever is in a guild has asked for no other one: an old question must not bring anybody there later.</summary>
+    [Fact]
+    public async Task ComingInEndsAllQuestions()
+    {
+        var (ann, open, closed) = (await server.GuestAsync(), await server.GuestAsync(), await server.GuestAsync());
+        var (asked, opened, shut) = (await ann.FoundAsync(), await open.FoundAsync(open: true), await closed.FoundAsync());
+        foreach (var comeIn in new Func<FriendPlayer, Task>[]
+        {
+            bob => bob.JoinAsync(opened), bob => bob.FoundAsync(),
+            async bob => { await bob.JoinAsync(shut); await closed.AcceptMemberAsync((await closed.HomeAsync()).Asking.Single().Id); },
+            async bob => { await bob.JoinAsync(shut); Assert.True((await closed.InviteAsync(bob.Code)).Joined); },
+        })
+        {
+            var bob = await server.GuestAsync();
+            await bob.JoinAsync(asked);
+            await comeIn(bob);
+            Assert.Empty((await bob.GuildPageAsync()).Asked);
+            await bob.LeaveGuildAsync();
+            await server.LongAgoAsync(TimeSpan.FromHours(10), bob);
+            Assert.Empty((await ann.HomeAsync()).Asking);
+            var invited = await ann.InviteAsync(bob.Code);
+            Assert.Equal((false, true), (invited.Joined, invited.Invited != null));
+            Assert.Null((await bob.GuildPageAsync()).Guild);
+        }
+        Assert.Equal(0, await server.WrongGuildsAsync());
+    }
+
+    /// <summary>The guild forgets it, the player can ask again, and nothing tells whether the guild had said no.</summary>
+    [Fact]
+    public async Task ARequestCanBeTakenBack()
+    {
+        foreach (var declined in new[] { false, true })
+        {
+            var (ann, bob) = (await server.GuestAsync(), await server.GuestAsync());
+            var guild = await ann.FoundAsync();
+            await bob.JoinAsync(guild);
+            var entry = (await bob.GuildPageAsync()).Asked.Single().Id;
+            if (declined) await ann.DeclineMemberAsync(entry);
+            Assert.Equal(guild.Id, (await bob.TakeBackRequestAsync(entry)).GuildId);
+            Assert.Empty((await bob.GuildPageAsync()).Asked);
+            Assert.Empty((await ann.HomeAsync()).Asking);
+            await RefusedAsync(ErrorCodes.NotFound, () => bob.TakeBackRequestAsync(entry));
+            await RefusedAsync(ErrorCodes.NotFound, () => ann.AcceptMemberAsync(entry));
+            // It does not count among those that a player can have. Seven others can be asked.
+            for (var i = 0; i < 6; i++) await bob.JoinAsync(await (await server.GuestAsync()).FoundAsync());
+            Assert.False((await bob.JoinAsync(guild)).Joined);
+            var again = (await bob.GuildPageAsync()).Asked.Single(one => one.Guild.Id == guild.Id);
+            Assert.NotEqual(entry, again.Id);
+            await RefusedAsync(SocialErrorCodes.AlreadyAsked, () => bob.JoinAsync(guild));
+            Assert.Equal(declined ? [] : [again.Id], (await ann.HomeAsync()).Asking.Select(one => one.Id));
+            // Taken back once more, an invitation is only an invitation.
+            await bob.TakeBackRequestAsync(again.Id);
+            Assert.NotNull((await ann.InviteAsync(bob.Code)).Invited);
+            Assert.Single((await bob.GuildPageAsync()).Invites);
+            Assert.True((await bob.JoinAsync(guild)).Joined);
+        }
+        var late = await server.GuestAsync();
+        await late.JoinAsync(await (await server.GuestAsync()).FoundAsync());
+        var old = (await late.GuildPageAsync()).Asked.Single().Id;
+        await server.LongAgoAsync(TimeSpan.FromDays(5), late);
+        await RefusedAsync(ErrorCodes.NotFound, () => late.TakeBackRequestAsync(old));
+        Assert.Equal(0, await server.WrongGuildsAsync());
+    }
+
+    /// <summary>Whose code it is: not when it is that of a member, of somebody invited from a list, or a new one of somebody invited before.</summary>
+    [Fact]
+    public async Task ACodeNeverTellsWhoseItIs()
+    {
+        var all = await server.GuildAsync(2);
+        var ann = all[0];
+        var (cid, dan) = (await server.GuestAsync(), await server.GuestAsync());
+        var fromList = (await ann.InvitePersonAsync(await ann.MetAsync(cid))).Invited!;
+        Assert.Equal(cid.Tag, fromList.Tag);
+        foreach (var code in new[] { all[1].Code, cid.Code, FriendCode.New() })
+        {
+            var one = (await ann.InviteAsync(code)).Invited!;
+            Assert.Equal((code, 0), (one.Code, one.Tag));
+            Assert.Contains((await ann.HomeAsync()).Invited, shown => (shown.Id, shown.Code, shown.Tag, shown.EndsAtMs) == (one.Id, code, 0, one.EndsAtMs));
+            await RefusedAsync(SocialErrorCodes.AlreadyInvited, () => ann.InviteAsync(code));
+        }
+        Assert.Single((await cid.GuildPageAsync()).Invites);
+        await RefusedAsync(SocialErrorCodes.AlreadyInvited, async () => await ann.InvitePersonAsync(await ann.MetAsync(cid)));
+
+        var eve = await server.GuestAsync();
+        await eve.FoundAsync();
+        await eve.InviteAsync(dan.Code);
+        var next = FriendCode.New();
+        await ExecuteAsync(server.Database, "UPDATE friend_books SET code = @code WHERE player_id = @me", ("me", dan.Id), ("code", next));
+        Assert.Equal(next, (await eve.InviteAsync(next)).Invited!.Code);
+        Assert.Single((await dan.GuildPageAsync()).Invites);
+    }
+
+    /// <summary>A dead invitation is not in the way of somebody who asks.</summary>
+    [Fact]
+    public async Task WhoeverAskedComesInAlsoWithADeadInvitation()
+    {
+        var all = await server.GuildAsync(2, officers: 1);
+        var guest = await server.GuestAsync();
+        await all[1].InviteAsync(guest.Code);
+        await all[0].MakeOfficerAsync(all[1], false);
+        Assert.False((await guest.JoinAsync((await all[0].HomeAsync()).Info)).Joined);
+        Assert.True((await all[0].InviteAsync(guest.Code)).Joined);
+    }
+
+    /// <summary>While a call waits for its locks, what it had found becomes another thing. It must look again.</summary>
+    [Fact]
+    public async Task EverythingIsReadAgainUnderTheLock()
+    {
+        // The invitation that Bob declines is gone, and the same guild has invited him again.
+        var (ann, bob, cid) = (await server.GuestAsync(), await server.GuestAsync(), await server.GuestAsync());
+        await ann.FoundAsync();
+        await ann.InviteAsync(bob.Code);
+        var letter = (await bob.GuildPageAsync()).Invites.Single().Id;
+        await RefusedAsync(ErrorCodes.NotFound, () => MeanwhileAsync(bob, () => bob.DeclineInviteAsync(letter), "UPDATE guild_invites SET id = gen_random_uuid() WHERE player_id = @me"));
+        Assert.Single((await bob.GuildPageAsync()).Invites);
+        // Cid gets another code while Ann invites with the old one: that is one that nobody has now.
+        var old = cid.Code;
+        InviteToGuildReply? answer = null;
+        await MeanwhileAsync(cid, async () => answer = await ann.InviteAsync(old), $"UPDATE friend_books SET code = '{FriendCode.New()}' WHERE player_id = @me");
+        Assert.Equal((old, 0), (answer!.Invited!.Code, answer.Invited.Tag));
+        Assert.Empty((await cid.GuildPageAsync()).Invites);
+
+        // Has the lock of the player, waits until the call waits for it, and then changes something.
+        async Task MeanwhileAsync(FriendPlayer player, Func<Task> call, string sql)
+        {
+            await using var other = new NpgsqlConnection(server.Database + ";Pooling=false");
+            await other.OpenAsync();
+            await RunAsync("BEGIN");
+            await RunAsync("SELECT FROM friend_books WHERE player_id = @me FOR UPDATE");
+            var calling = call();
+            while (!calling.IsCompleted && await ScalarAsync<long>(server.Database, "SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a USING (pid) WHERE NOT granted AND a.datname = current_database()") == 0) await Task.Delay(20);
+            await RunAsync(sql);
+            await RunAsync("COMMIT");
+            await calling;
+
+            async Task RunAsync(string text)
+            {
+                await using var run = new NpgsqlCommand(text, other);
+                if (text.Contains("@me", StringComparison.Ordinal)) run.Parameters.AddWithValue("me", player.Id);
+                await run.ExecuteNonQueryAsync();
+            }
+        }
     }
 
     /// <summary>Somebody who may not invite any more has invited nobody, but the guild does not get the places back.</summary>
@@ -373,6 +523,8 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
         {
             (_, _) => Task.CompletedTask, (bob, _) => { bob.Is(AgeBand.Child); return Task.CompletedTask; }, (bob, _) => RankAsync(bob, 2),
             async (bob, ann) => await bob.BlockAsync(await bob.MetAsync(ann)), (bob, _) => bob.FoundAsync(),
+            async (bob, ann) => await ann.InvitePersonAsync(await ann.MetAsync(bob)),
+            async (bob, ann) => { await ann.InvitePersonAsync(await ann.MetAsync(bob)); await bob.JoinAsync((await ann.HomeAsync()).Info); },
         })
         {
             var (ann, bob) = (await server.GuestAsync(), await server.GuestAsync());

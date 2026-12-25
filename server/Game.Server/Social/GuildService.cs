@@ -42,7 +42,7 @@ public sealed class GuildService(
         var key = new NameFilter(terms.Names).Search(request.Search);
         if (key == null && !string.IsNullOrWhiteSpace(request.Search))
         {
-            await MyGateAsync(command, now.Now);
+            await GateAsync(command, await people.ReadAsync(command, [PlayerId], now.Now, Cancel), PlayerId, Cancel);
             return new ListGuildsReply();
         }
         var found = await store.FindAsync(command, key, Cancel);
@@ -61,6 +61,7 @@ public sealed class GuildService(
         if (answer.Refused is { } reason) throw Reason(reason);
         var guild = await GuildStore.FoundAsync(change.Command, name, about, request.Open, step.Now.Now, change.Cancel) ?? throw Refused(SocialErrorCodes.NameTaken);
         await GuildStore.SaveMemberAsync(change.Command, guild, change.PlayerId, answer.Change!.After!.Members.Single(), change.Cancel);
+        await GuildStore.DropRequestsOfAsync(change.Command, change.PlayerId, change.Cancel);
         return new GuildDoneReply { GuildId = guild };
     });
 
@@ -72,6 +73,15 @@ public sealed class GuildService(
         Do(guild, hall.Ask(guild.Guild!, guild.Seeker(step.Mine), step.Now));
         await guild.SaveAsync(change.Command, change.Cancel);
         return guild.Find(change.PlayerId) != null ? new JoinGuildReply { Joined = true } : new JoinGuildReply { EndsAtMs = GuildReplies.EndMs(step.Now.Now, terms) };
+    });
+
+    public async UnaryResult<GuildDoneReply> TakeBackGuildRequest(GuildEntryRequest request) => await ChangeAsync("Social.TakeBackGuildRequest", request, async change =>
+    {
+        var step = await OpenAsync(change, now => store.AskedAsync(change.Command, change.PlayerId, request.EntryId, now, change.Cancel));
+        var guild = step.Guild ?? throw RefusedException.NotFound();
+        Do(guild, hall.TakeBack(guild.Guild!, guild.Number(change.PlayerId), step.Now));
+        await guild.SaveAsync(change.Command, change.Cancel);
+        return new GuildDoneReply { GuildId = guild.Id };
     });
 
     public async UnaryResult<GuildDoneReply> DeclineGuildInvite(GuildEntryRequest request) => await ChangeAsync("Social.DeclineGuildInvite", request, async change =>
@@ -93,16 +103,24 @@ public sealed class GuildService(
         if (step.Other == null && code == null) throw RefusedException.NotFound();
         if (step.Other == me) throw Refused(SocialErrorCodes.Self);
         // Whoever it belonged to then: else inviting again would tell that the code was changed.
-        if (code != null && guild.Row.Invites.Any(invite => invite.Code == code && invite.At > step.Now.Now.AddDays(-terms.Guild.RequestDays) && (step.Other == null || invite.Player != step.Other)))
-            throw Check(guild, me, GuildRight.Invite) ?? Refused(SocialErrorCodes.AlreadyInvited);
-        // Everybody here sees who is here.
-        if (step.Other is { } here && guild.Find(here) != null) throw Check(guild, me, GuildRight.Invite) ?? Refused(SocialErrorCodes.InGuild);
         var theirs = await store.PlayerAsync(change.Command, step.Other, step.Now.Now, change.Cancel);
-        var blocked = await GuildStore.BlocksAsync(change.Command, step.Other, me, change.Cancel);
-        var seeker = step.Other == null ? Alone(theirs) with { Player = -1 } : guild.Seeker(theirs);
-        Do(guild, hall.InviteFromOutside(guild.Guild!, guild.Number(me), seeker, step.Other is { } other && step.People.GuildClosed(other) == null, blocked, step.Now));
-        var made = await guild.SaveAsync(change.Command, change.Cancel, me, step.Other, code);
-        return made is { } id ? new InviteToGuildReply { Invited = GuildReplies.Invited(id, step.Other, code, step.Now.Now, terms) } : new InviteToGuildReply { Joined = true };
+        // Whoever asked is in at once, whatever else is there.
+        var asks = step.Other is { } one && guild.Guild!.Requests.Any(asked => asked.Player == guild.Number(one) && !asked.Taken) && CanCome(theirs, step);
+        var live = guild.Row.Invites.Where(invite => invite.At > step.Now.Now.AddDays(-terms.Guild.RequestDays)).ToArray();
+        if (!asks && code != null && live.Any(invite => invite.Code == code))
+            throw Check(guild, me, GuildRight.Invite) ?? Refused(SocialErrorCodes.AlreadyInvited);
+        var to = step.Other;
+        if (!asks && to is { } known && (guild.Find(known) != null || live.Any(invite => invite.Player == known)))
+        {
+            // From a list everybody sees who it is. By a code it would tell whose that is, so it is one that nobody has.
+            if (code == null) throw Check(guild, me, GuildRight.Invite) ?? Refused(guild.Find(known) != null ? SocialErrorCodes.InGuild : SocialErrorCodes.AlreadyInvited);
+            to = null;
+        }
+        var blocked = await GuildStore.BlocksAsync(change.Command, to, me, change.Cancel);
+        var seeker = to == null ? Alone(theirs) with { Player = -1 } : guild.Seeker(theirs);
+        Do(guild, hall.InviteFromOutside(guild.Guild!, guild.Number(me), seeker, to is { } other && step.People.GuildClosed(other) == null, blocked, step.Now));
+        var made = await guild.SaveAsync(change.Command, change.Cancel, me, to, code);
+        return made is { } id ? new InviteToGuildReply { Invited = GuildReplies.Invited(id, to, code, step.Now.Now, terms) } : new InviteToGuildReply { Joined = true };
 
         // A friend who is closed is in no list, so an old entry must be as gone as after the end of a friendship.
         async Task<Guid?> PersonAsync(DateTimeOffset now)
@@ -191,7 +209,7 @@ public sealed class GuildService(
     {
         var state = guild.Guild!;
         var officer = GuildHall.May(me.Role, GuildRight.Accept);
-        var asking = !officer ? [] : state.Requests.Where(request => !request.Hidden).Select(request => guild.Row.Requests.Single(row => guild.Number(row.Player) == request.Player)).ToArray();
+        var asking = !officer ? [] : state.Requests.Where(request => !request.Hidden && !request.Taken).Select(request => guild.Row.Requests.Single(row => guild.Number(row.Player) == request.Player)).ToArray();
         var theirs = (await store.PlayersAsync(command, [.. asking.Select(request => request.Player)], now.Now, Cancel)).ToDictionary(row => row.Player);
         return new()
         {
@@ -223,15 +241,15 @@ public sealed class GuildService(
     {
         var rows = await store.ReadAsync(command, ids, now.Now, Cancel);
         var known = await people.ReadAsync(command, [me, .. rows.SelectMany(row => row.Everybody())], now.Now, Cancel);
-        Gate(known, me);
+        await GateAsync(command, known, me, Cancel);
         return (rows.ToDictionary(row => row.Id, row => new GuildNow(row, known, hall, clock, now)), known);
     }
 
-    private async Task MyGateAsync(Func<string, NpgsqlCommand> command, DateTimeOffset now) => Gate(await people.ReadAsync(command, [PlayerId], now, Cancel), PlayerId);
-
-    private void Gate(PeopleNow known, Guid me)
+    /// <summary>Whoever is in a guild may do everything there, whatever the rank.</summary>
+    private async Task GateAsync(Func<string, NpgsqlCommand> command, PeopleNow known, Guid me, CancellationToken cancel)
     {
-        if (known.GuildClosed(me) is { } closed) throw Refused(closed);
+        if (known.GuildEnds(me) is { } ends) throw Refused(ends);
+        if (known.GuildClosed(me) is { } closed && await GuildStore.GuildOfAsync(command, me, cancel) == null) throw Refused(closed);
         if (terms.Unknown(config).Any()) throw Refused(SocialErrorCodes.GuildsClosed);
     }
 
@@ -264,7 +282,7 @@ public sealed class GuildService(
         var other = findOther != null && await findOther(now.Now) == before ? before : null;
         var row = (await store.ReadAsync(command, there ? [target!.Value] : [], now.Now, cancel)).SingleOrDefault();
         var known = await people.ReadAsync(command, [.. both, .. row?.Everybody() ?? []], now.Now, cancel);
-        Gate(known, me);
+        await GateAsync(command, known, me, cancel);
         var guild = row == null ? null : new GuildNow(row, known, hall, clock, now);
         return new(now, guild?.Guild == null ? null : guild, other, await store.PlayerAsync(command, me, now.Now, cancel), known);
     }

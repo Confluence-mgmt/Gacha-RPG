@@ -86,9 +86,13 @@ internal static class GuildSamples
         return all;
     }
 
-    /// <summary>Everything of the guilds of these players, as if it had happened so much earlier. Not the week of the goal, and not their logins.</summary>
+    /// <summary>Everything of the guilds of these players, as if it had happened so much earlier. Not the week of the goal, and not their logins.
+    /// With the locks of the server and in its order: without them it was in a deadlock with calls that run beside it.</summary>
     public static Task LongAgoAsync(this FriendServer server, TimeSpan time, params FriendPlayer[] players) => ExecuteAsync(server.Database,
         """
+        SELECT FROM friend_books WHERE player_id = ANY(@all) ORDER BY player_id FOR UPDATE;
+        SELECT FROM guilds WHERE id IN (SELECT guild_id FROM guild_members WHERE player_id = ANY(@all) UNION SELECT guild_id FROM guild_invites WHERE player_id = ANY(@all) OR by_id = ANY(@all)
+            UNION SELECT guild_id FROM guild_requests WHERE player_id = ANY(@all) UNION SELECT guild_id FROM guild_removals WHERE player_id = ANY(@all)) ORDER BY id FOR NO KEY UPDATE;
         UPDATE guild_members SET joined_at = joined_at - @time, left_at = left_at - @time WHERE player_id = ANY(@all);
         UPDATE guild_invites SET invited_at = invited_at - @time WHERE player_id = ANY(@all) OR by_id = ANY(@all);
         UPDATE guild_requests SET asked_at = asked_at - @time WHERE player_id = ANY(@all);
@@ -96,6 +100,11 @@ internal static class GuildSamples
         UPDATE guilds SET edit_from = edit_from - @time WHERE id IN (SELECT guild_id FROM guild_members WHERE player_id = ANY(@all));
         UPDATE friend_books SET seen_at = seen_at - @time WHERE player_id = ANY(@all)
         """, ("time", time), ("all", players.Select(player => player.Id).ToArray()));
+
+    /// <summary>The last login of a player was so long ago.</summary>
+    public static Task LastLoginAsync(this FriendServer server, FriendPlayer player, TimeSpan ago) => ExecuteAsync(server.Database,
+        "UPDATE logins SET session_expires_at = now() + make_interval(hours => @hours) - @ago WHERE player_id = @me",
+        ("me", player.Id), ("ago", ago), ("hours", server.Server.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<ServerSettings>>().Value.SessionHours));
 
     /// <summary>All rows of guilds that have to do with these players, also what no phone is told.</summary>
     public static Task<string> GuildRowsAsync(this FriendServer server, params FriendPlayer[] players) => ScalarAsync<string>(server.Database,
@@ -113,14 +122,15 @@ internal static class GuildSamples
             (SELECT string_agg(r::text, ' ' ORDER BY id) FROM guild_reports r WHERE by_id = ANY(@all)))
         """, ("all", players.Select(player => player.Id).ToArray()));
 
-    /// <summary>What must never be, whoever did what: too many in a guild, too many officers, no leader, an open guild without anybody, a closed one with a name.</summary>
+    /// <summary>What must never be, whoever did what: too many in a guild, too many officers, no leader, an open guild without anybody, a closed one with a name, a wrong number of members, a question of somebody who is in a guild.</summary>
     public static Task<long> WrongGuildsAsync(this FriendServer server) => ScalarAsync<long>(server.Database,
         """
         SELECT (SELECT count(*) FROM (SELECT guild_id FROM guild_members WHERE guild_id IS NOT NULL GROUP BY guild_id HAVING count(*) > 6 OR count(*) FILTER (WHERE role = 2) <> 1 OR count(*) FILTER (WHERE role = 1) > 1) x)
              + (SELECT count(*) FROM guilds g WHERE (closed_at IS NULL) <> EXISTS (SELECT FROM guild_members WHERE guild_id = g.id))
              + (SELECT count(*) FROM guilds g WHERE (closed_at IS NULL) <> EXISTS (SELECT FROM guild_names WHERE guild_id = g.id))
-             + (SELECT count(*) FROM guild_requests r JOIN guild_members m USING (player_id, guild_id))
-             + (SELECT count(*) FROM (SELECT guild_id FROM guild_requests WHERE NOT hidden GROUP BY guild_id HAVING count(*) > 2) x)
+             + (SELECT count(*) FROM guilds g WHERE members <> (SELECT count(*) FROM guild_members WHERE guild_id = g.id))
+             + (SELECT count(*) FROM guild_requests r JOIN guild_members m USING (player_id) WHERE m.guild_id IS NOT NULL)
+             + (SELECT count(*) FROM (SELECT guild_id FROM guild_requests WHERE NOT hidden AND NOT taken GROUP BY guild_id HAVING count(*) > 2) x)
              + (SELECT count(*) FROM (SELECT guild_id FROM guild_invites WHERE NOT dead GROUP BY guild_id HAVING count(*) > 4) x)
         """);
 
@@ -162,6 +172,8 @@ public sealed partial class FriendPlayer
     public async Task<InviteToGuildReply> InvitePersonAsync(Guid person) => await Guilds.InviteToGuild(new() { RequestId = Guid.NewGuid(), PersonId = person, GuildId = (await HomeAsync()).Info.Id });
 
     public async Task<GuildDoneReply> DeclineInviteAsync(Guid entry) => await Guilds.DeclineGuildInvite(Of(entry));
+
+    public async Task<GuildDoneReply> TakeBackRequestAsync(Guid entry) => await Guilds.TakeBackGuildRequest(Of(entry));
 
     public async Task<GuildDoneReply> AcceptMemberAsync(Guid entry) => await Guilds.AcceptMember(Of(entry));
 
@@ -206,8 +218,11 @@ public sealed partial class FriendPlayer
 
     public async Task WinAsync(int times = 1)
     {
-        for (var i = 0; i < times; i++) Assert.True(await WonAsync(await BeginRaidAsync()));
+        for (var i = 0; i < times; i++) Assert.True(await RaidAsync());
     }
+
+    /// <summary>A whole raid. False when the player was thrown out of the guild before it began.</summary>
+    public async Task<bool> RaidAsync() => await WonAsync(await BeginRaidAsync());
 
     public async Task LeaveAccountAsync()
     {

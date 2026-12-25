@@ -7,7 +7,8 @@ namespace Game.Contracts
     /// <summary>
     /// Guilds. Other members come only with the id of an entry in GetGuild, never with an id of the player. An entry or a guild
     /// that is not there any more is ErrorCodes.NotFound: ask for the page again. Refusals: SocialErrorCodes. Those about the own
-    /// account (TooYoung, RankTooLow, AccountLeaves, GuildsClosed) come from every call here: then show no guilds.
+    /// account (TooYoung, AccountLeaves, GuildsClosed) come from every call here: then show no guilds. RankTooLow too, but only
+    /// for somebody who is in no guild: whoever is in one stays, also when the rank for it goes up.
     /// </summary>
     public interface IGuildService : IService<IGuildService>
     {
@@ -23,12 +24,15 @@ namespace Game.Contracts
         /// <summary>Comes in at once if the guild is open or has invited the player, else it is a request.</summary>
         UnaryResult<JoinGuildReply> JoinGuild(JoinGuildRequest request);
 
+        /// <summary>An entry of Asked. Afterwards the player can ask that guild again.</summary>
+        UnaryResult<GuildDoneReply> TakeBackGuildRequest(GuildEntryRequest request);
+
         /// <summary>The guild is not told.</summary>
         UnaryResult<GuildDoneReply> DeclineGuildInvite(GuildEntryRequest request);
 
         /// <summary>
         /// Leader and officers. "Invited" never says that somebody will see it: a code that nobody has, a player who blocks and
-        /// one who cannot be in a guild give the same answer.
+        /// one who cannot be in a guild give the same answer. By code also a member and somebody who is invited already.
         /// </summary>
         UnaryResult<InviteToGuildReply> InviteToGuild(InviteToGuildRequest request);
 
@@ -50,7 +54,7 @@ namespace Game.Contracts
         /// <summary>Only the leader: name, text, and whether anybody can come in.</summary>
         UnaryResult<GuildDoneReply> EditGuild(EditGuildRequest request);
 
-        /// <summary>After the leader the next officer leads, without one a member. The last one closes the guild.</summary>
+        /// <summary>After the leader the officer who was seen last leads, without one the member. The last one closes the guild.</summary>
         UnaryResult<GuildDoneReply> LeaveGuild(LeaveGuildRequest request);
 
         /// <summary>A name or text that should not be there. The guild is not told.</summary>
@@ -73,7 +77,7 @@ namespace Game.Contracts
         /// <summary>Only without a guild or while in another one. The oldest first.</summary>
         [Key(1)] public GuildInviteInfo[] Invites { get; set; } = Array.Empty<GuildInviteInfo>();
 
-        /// <summary>Guilds this player asked, the oldest first. One can be gone before it was answered.</summary>
+        /// <summary>Guilds this player asked, the oldest first. One can be gone before it was answered. Coming into a guild ends them all.</summary>
         [Key(2)] public GuildAskInfo[] Asked { get; set; } = Array.Empty<GuildAskInfo>();
 
         /// <summary>From then on the player can come into a guild again. 0: now.</summary>

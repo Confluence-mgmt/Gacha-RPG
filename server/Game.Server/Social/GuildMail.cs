@@ -1,5 +1,7 @@
+using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Data;
+using Game.Server.Hosting;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
@@ -13,6 +15,8 @@ public sealed class GuildMail(NpgsqlDataSource database, IServiceScopeFactory sc
 {
     private const string Reason = "Guild.Goal"; // in the mail and the ledger
     private const int AtOnce = 500;
+
+    private readonly Retries<DuePay> retries = new(clock);
 
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
@@ -49,16 +53,21 @@ public sealed class GuildMail(NpgsqlDataSource database, IServiceScopeFactory sc
             await using (var connection = await database.OpenConnectionAsync(cancel))
                 next = await GuildStore.DueAsync(sql => new(sql, connection), after, AtOnce, cancel);
             if (next.Count == 0) return sent;
-            foreach (var due in next)
+            foreach (var due in next.Where(due => !retries.Waits(due)))
             {
                 try
                 {
                     if (await SendAsync(box, due, cancel)) sent++;
+                    retries.Worked(due);
+                }
+                catch (RefusedException e) when (e.Message == ErrorCodes.RequestIdReused)
+                {
+                    // Somebody used the request id of the job first (R45). Tomorrow it has another one.
+                    log.LogWarning("Step {Step} of the week {Week} was not sent to player {Player}: the request id of today is used. The next try is at {Until}", due.Step, due.Week, due.Player, retries.FailedForToday(due));
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
-                    // Also when somebody used the request id of the job first (R45). Tomorrow it has another one.
-                    log.LogError(e, "Step {Step} of the week {Week} was not sent to player {Player}. The others go on, this one is tried again", due.Step, due.Week, due.Player);
+                    log.LogError(e, "Step {Step} of the week {Week} was not sent to player {Player}. The others go on, the next try is at {Until}", due.Step, due.Week, due.Player, retries.Failed(due));
                 }
             }
             after = next[^1];

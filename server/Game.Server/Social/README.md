@@ -3,7 +3,7 @@
 - `FriendBook`, `FirstBattles`, `GuildHall`, `NameFilter`, `SocialGates`: the pure rules, no clock and no database.
 - `FriendTerms`: the numbers that the config cannot say yet. The one place to change with T-055. Those of guilds are in `GuildTerms`.
 - `FriendService`, `FriendStore`, `FriendPair`: the calls, the only SQL that writes the tables of `0010_friends.sql`, and the way between rows and rules.
-- `GuildService`, `GuildStore`, `GuildNow`, `GuildReplies`: the same for guilds, tables in `0018_guilds.sql`. `GuildKeeper` counts wins and replaces leaders, `GuildMail` sends the rewards.
+- `GuildService`, `GuildStore`, `GuildNow`, `GuildReplies`: the same for guilds, tables in `0018_guilds.sql`. `GuildKeeper` counts wins, and at night replaces leaders, takes out whoever can be in no guild and tidies up. `GuildMail` sends the rewards.
 - For other features: `PlayerFriends`, `PlayerGuild`, `GuildNames` for the admin page, and two questions that they answer: `IPlayersWho` and `IStageWinners`.
 
 ## What friends wait for
@@ -12,7 +12,6 @@
 |---|---|
 | `IPlayersWho`: age, countries and deletion of a list of players, from the database, at every call | The feature that saves them (T-062), in its `IFeature` |
 | `IStageWinners`: who of a list has won a stage | The feature that saves the story (T-058) |
-
 | `IGuildRooms`: open rooms of a guild | The feature with rooms (T-050). Without it the list is empty |
 | The item `guild_mark` in the config | T-055. Without it guilds are closed |
 
@@ -65,12 +64,13 @@ var mine = await guild.GuildOfAsync(change.Command, me, cancel);
 - **That somebody blocked them once.** Nobody has one person both in `Sent` and in `Waiting`. Whoever asks somebody who had asked them is a friend at once, also after an own block or after being closed for a while. A request of somebody who blocked since is no yes any more: a new one takes its place.
 - **Why a request or friend is gone.** A request can be taken back (`TakeBack`), a friendship can be ended.
 - **The id of a player.** Every entry has a random id of its own. It is also the mark of what the player saw: whoever acts on an entry that is gone gets `not_found`, as with If-Match (RFC 9110, 13.1.1).
-- **Why somebody whom a guild invited does not come.** The officer gets the same answer, page and next answers for a code that nobody has, a child, a low rank, somebody who blocks, has too many invitations, waits or is in a guild (`GuildHall.InviteFromOutside`). An entry by code has no `Tag`, because that would tell that the code belongs to somebody.
-- **Why a member is gone.** Somebody for whom guilds are closed now (age, rank, deletion) is out of every page and count at once, as if they had left, and for good at the next step of the guild or at night. They take no place, get no reward, and somebody else leads.
+- **Why somebody whom a guild invited does not come.** The officer gets the same answer, page and next answers for a code that nobody has, a child, a low rank, somebody who blocks, has too many invitations, waits or is in a guild (`GuildHall.InviteFromOutside`). An entry by code has no `Tag`, because that would tell that the code belongs to somebody. The code of a member, or of somebody who is invited already in another way, is answered like one that nobody has.
+- **Why a member is gone.** Somebody for whom guilds are closed now (age, deletion) is out of every page and count at once, as if they had left, and for good at the next step of the guild or at night. They take no place, get no reward, and somebody else leads.
 - **That a request is worth nothing.** Whoever asked and cannot come any more is not in the list.
+- **That a guild said no.** A declined request looks like one that waits. It can be taken back and made again like any other, and the guild still does not see it.
 - **A block inside a guild.** It changes nothing there and nobody is told: whoever blocks can leave. An invitation from somebody blocked is not shown.
 
-What is left, and accepted: a request or friend that goes and later comes back tells that the other one was closed for a while. Only an age that support puts right does that. A deletion of the account does not, because it ends everything for good (above). When the rows of a deleted account are removed, a request to it is gone from the list of whoever asked before its time was over. That is accepted too.
+What is left, and accepted: a request or friend that goes and later comes back tells that the other one was closed for a while. Only an age that support puts right does that. A deletion of the account does not, because it ends everything for good (above). When the rows of a deleted account are removed, a request to it is gone from the list of whoever asked before its time was over. That is accepted too. And an invitation by code to somebody who has asked to join lets them in at once, so the officer learns whose code that is: both said yes.
 
 The player's own reasons are told: too young, stage not won, account leaves.
 
@@ -91,6 +91,11 @@ The player's own reasons are told: too young, stage not won, account leaves.
 | A server with a wrong clock | The time is always that of the database |
 | Guessing codes | 40 random bits and a check sign. Whoever guesses hears nothing, and each guess takes one of the `MostSent` requests until it runs out |
 
+- The rank is a gate for coming in: founding, joining, being invited. Nobody leaves a guild because of it, also when the config asks for a higher one.
+- A leader who is gone is replaced by the officer who was seen last, without one by the member (spec 23). Last seen is the last login or `SayHere`. Whoever is new or gone does not lead.
+- Whoever comes into a guild has no open requests any more, so an old one pulls nobody away later.
+- `guilds.members` is the number of rows in `guild_members`. Triggers keep it, no code writes it.
+- What fails in a job is tried again after a minute, then after twice as long each time (`Retries`). When somebody has used the request id of a mail, it goes the next day.
 - The week turns at the hour of the missions (`GameCalendar`). A win counts for the week in which it was won. After the guild has begun the next week it counts for that one, so it is never lost.
 - A win counts for the guild in which the player was at the beginning, if they are still there. Old wins do not go along into another guild, the steps that were paid do.
 - A feature that locks guilds and friends in one change locks `friend_books` first.

@@ -53,10 +53,22 @@ public sealed class GuildHall
         if (guild.Members.Count >= rules.MostMembers) return Refuse(GuildRefusal.Full);
         var removed = guild.Removed.Any(removal => removal.Player == player.Player && StillOut(removal, time));
         if ((guild.Open && !removed) || guild.Invites.Any(invite => invite.Player == player.Player && !invite.Dead)) return Join(guild, player, time);
-        if (guild.Requests.Any(request => request.Player == player.Player)) return Refuse(GuildRefusal.AlreadyAsked);
+        var old = guild.Requests.FirstOrDefault(request => request.Player == player.Player);
+        if (old is { Taken: false }) return Refuse(GuildRefusal.AlreadyAsked);
         if (player.RequestsSent >= rules.MostRequestsSent) return Refuse(GuildRefusal.TooManyRequestsSent);
         if (Waiting(guild).Count() >= rules.MostRequests) return Refuse(GuildRefusal.TooManyRequests);
-        return Done(guild with { Requests = [.. guild.Requests, new(player.Player, time.Now)] });
+        return Done(guild with { Requests = [.. guild.Requests.Where(request => request != old), new(player.Player, time.Now, Hidden: old?.Hidden == true)] });
+    }
+
+    /// <summary>
+    /// The guild does not see it any more, and it lets nobody in. A no of the guild stays with it, also when the player asks
+    /// again: else this would be a way to ask again and again, and a refusal here would tell of the no.
+    /// </summary>
+    public GuildAnswer TakeBack(Guild guild, long player, SocialTime time)
+    {
+        guild = Ready(guild, time);
+        if (!guild.Requests.Any(request => request.Player == player && !request.Taken)) return Refuse(GuildRefusal.NoRequest);
+        return Done(guild with { Requests = [.. guild.Requests.Select(request => request.Player == player ? request with { Taken = true } : request)] });
     }
 
     /// <summary>Somebody who has asked to join is in at once.</summary>
@@ -67,7 +79,7 @@ public sealed class GuildHall
         if (Check(guild, by, GuildRight.Invite) is { } reason) return Refuse(reason);
         if (player.Guild != null) return Refuse(GuildRefusal.InGuild);
         if (guild.Members.Count >= rules.MostMembers) return Refuse(GuildRefusal.Full);
-        if (guild.Requests.Any(request => request.Player == player.Player))
+        if (guild.Requests.Any(request => request.Player == player.Player && !request.Taken))
             return CannotJoin(player, time) is { } wait ? Refuse(wait) : Join(guild, player, time);
         if (guild.Invites.Any(invite => invite.Player == player.Player)) return Refuse(GuildRefusal.AlreadyInvited);
         if (TooManyInvites(guild)) return Refuse(GuildRefusal.TooManyInvites);
@@ -174,8 +186,8 @@ public sealed class GuildHall
     }
 
     /// <summary>
-    /// For the nightly job. A leader who is gone becomes a member. Next is the officer who is in the guild longest, without one the
-    /// member who is. Somebody who is gone too or came in only lately does not get it: when nobody is left nothing changes.
+    /// For the nightly job. A leader who is gone becomes a member. Next is the most active officer, without one the most active
+    /// member (spec 23). Somebody who is gone too or came in only lately does not get it: when nobody is left nothing changes.
     /// </summary>
     public Guild ReplaceLeader(Guild guild, SocialTime time)
     {
@@ -225,7 +237,7 @@ public sealed class GuildHall
 
     private static GuildMember? Find(Guild guild, long player) => guild.Members.FirstOrDefault(member => member.Player == player);
 
-    private static IEnumerable<JoinRequest> Waiting(Guild guild) => guild.Requests.Where(request => !request.Hidden);
+    private static IEnumerable<JoinRequest> Waiting(Guild guild) => guild.Requests.Where(request => !request.Hidden && !request.Taken);
 
     private static int Officers(Guild guild) => guild.Members.Count(member => member.Role == GuildRole.Officer);
 
@@ -259,10 +271,10 @@ public sealed class GuildHall
 
     private bool New(GuildMember member, SocialTime time) => member.JoinedAt.AddDays(rules.LeastDaysToLead) > time.Now;
 
-    /// <summary>Who leads next. Being seen last is no reason: anybody can log in a minute before.</summary>
+    /// <summary>Who leads next. The most active is who was seen last. Whoever was seen at one moment: who is here longer.</summary>
     private IEnumerable<GuildMember> InOrder(IReadOnlyList<GuildMember> members, SocialTime time) =>
         members.OrderBy(member => New(member, time)).ThenBy(member => Gone(member, time)).ThenByDescending(member => member.Role)
-            .ThenBy(member => member.JoinedAt).ThenBy(member => member.Player);
+            .ThenByDescending(member => member.LastSeen).ThenBy(member => member.JoinedAt).ThenBy(member => member.Player);
 
     private bool StillOut(Removal removal, SocialTime time) => removal.At.AddDays(rules.RemovedDays) > time.Now;
 
