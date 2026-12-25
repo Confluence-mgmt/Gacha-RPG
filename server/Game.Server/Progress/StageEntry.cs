@@ -53,7 +53,7 @@ internal sealed class StageWins(ProgressContents contents, GameConfig live, Prog
     {
         // With the rules it began with, so nobody loses a win to an update, also if the stage is gone by now.
         var then = contents.Of(won.Config);
-        await missions.ReportAsync(change, ProgressContent.HasBoss(won.Stage) ? MissionKinds.BossWon : MissionKinds.StageWon);
+        await missions.ReportAsync(change, then.UseOf(won.Stage) is StageUse.GiantBoss or StageUse.Raid ? MissionKinds.BossWon : MissionKinds.StageWon);
         if (!then.IsOpen || then.UseOf(won.Stage) is not (StageUse.Story or StageUse.Daily)) return (IReadOnlyList<Gift>)[];
 
         var now = await store.LoadAsync(change.Command, change.Cancel);
@@ -73,13 +73,15 @@ internal sealed class StageWins(ProgressContents contents, GameConfig live, Prog
     });
 
     private static string[] GoalsMet(ProgressContent content, WonBattle won) => won.End.BonusGoalsFailed ? [] :
-        [.. (content.Stages!.Find(won.Stage.Id)?.Goals ?? []).Where(goal => Count(goal.Need!.Count, won) <= goal.Need.Most).Select(goal => goal.Id)];
+        [.. (content.Stages!.Find(won.Stage.Id)?.Goals ?? []).Where(goal => IsMet(goal.Need!, won.Falls.Sum(), won.End.Tick, won.Units.Count)).Select(goal => goal.Id)];
 
-    private static long Count(GoalCount what, WonBattle won) => what switch
+    /// <param name="ticks">Of the battle, <see cref="SimInfo.TicksPerSecond"/> in a second.</param>
+    internal static bool IsMet(GoalNeed need, int falls, int ticks, int units) => need.Count switch
     {
-        GoalCount.Falls => won.Falls.Sum(),
-        GoalCount.Time => won.End.Tick * 1_000L / SimInfo.TicksPerSecond,
-        GoalCount.Units => won.Units.Count,
-        _ => throw new ArgumentOutOfRangeException(nameof(what), what, "a new thing to count"),
+        GoalCount.Falls => falls <= need.Most,
+        // Without a division, which would round a battle that took too long down to the limit.
+        GoalCount.Time => ticks * 1_000L <= (long)need.Most * SimInfo.TicksPerSecond,
+        GoalCount.Units => units <= need.Most,
+        _ => throw new ArgumentOutOfRangeException(nameof(need), need.Count, "a new thing to count"),
     };
 }

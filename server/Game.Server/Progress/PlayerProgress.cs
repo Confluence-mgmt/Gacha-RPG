@@ -28,7 +28,7 @@ public interface IPlayerUnlocks
 }
 
 /// <summary>Everything that changes the progress of a player goes through here: read under the lock, ask the rules, save all of it.</summary>
-internal sealed class PlayerProgress(GameConfig config, ProgressContents contents, ProgressStore store) : IPlayerUnlocks
+public sealed class PlayerProgress(GameConfig config, ProgressContents contents, ProgressStore store) : IPlayerUnlocks
 {
     /// <summary>Of the live config.</summary>
     public ProgressContent Content => contents.Of(config);
@@ -50,17 +50,18 @@ internal sealed class PlayerProgress(GameConfig config, ProgressContents content
     public Task<LoadedProgress> LoadAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) => store.LoadAsync(command, cancel);
 
     /// <summary>What the rules say is saved, or their refusal is thrown.</summary>
-    /// <param name="refused">Hears of a refusal before it is thrown, with the state that it was about.</param>
+    /// <param name="refuse">Makes the refusal, from its code and the state that it is about. Null: the code alone.</param>
     public Task<(ProgressChange Done, PlayerFacts Facts)> ChangeAsync(
-        Change change, Func<ProgressBook, LoadedProgress, ProgressAnswer<ProgressChange>> ask, Action<LoadedProgress>? refused = null) => change.MustSucceedAsync(async () =>
+        Change change, Func<ProgressBook, LoadedProgress, ProgressAnswer<ProgressChange>> ask, Func<string, LoadedProgress, RefusedException>? refuse = null) => change.MustSucceedAsync(async () =>
     {
         if (!Content.IsOpen) throw Refused(ProgressErrorCodes.Closed);
         var now = await store.LoadAsync(change.Command, change.Cancel);
         var answer = ask(Content.Book, now);
         if (answer.Change is not { } done)
         {
-            refused?.Invoke(now);
-            throw answer.Refused == ProgressRefusal.UnknownStage ? RefusedException.NotFound() : Refused(CodeOf(answer.Refused!.Value));
+            if (answer.Refused == ProgressRefusal.UnknownStage) throw RefusedException.NotFound();
+            var code = CodeOf(answer.Refused!.Value);
+            throw refuse is null ? Refused(code) : refuse(code, now);
         }
         await ProgressStore.SaveAsync(change, now.Saved, done.After);
         return (done, now.Facts);

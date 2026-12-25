@@ -11,10 +11,10 @@ namespace Game.Server.Progress;
 
 /// <param name="Saved">As it is in the database.</param>
 /// <param name="State">The same with what the player did elsewhere since. The rules get this one.</param>
-internal sealed record LoadedProgress(ProgressState Saved, ProgressState State, PlayerFacts Facts);
+public sealed record LoadedProgress(ProgressState Saved, ProgressState State, PlayerFacts Facts);
 
 /// <summary>The only SQL that writes the tables of 0012_progress.sql. One statement to read all of it, one to write what is new.</summary>
-internal sealed class ProgressStore(GameConfig config, GrowthBook growth)
+public sealed class ProgressStore(GameConfig config, GrowthBook growth)
 {
     /// <summary>
     /// The deeds of the step Grow are read from where they are written down anyway, so growth and equipment need not report

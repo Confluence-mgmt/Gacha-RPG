@@ -7,7 +7,7 @@ using Game.Server.Wallet;
 namespace Game.Server.Progress;
 
 /// <summary>What a stage of the config is for.</summary>
-internal enum StageUse
+public enum StageUse
 {
     /// <summary>Nobody can enter it.</summary>
     Nobody,
@@ -21,7 +21,7 @@ internal enum StageUse
 }
 
 /// <summary>The rules with what one config says, proved to fit it.</summary>
-internal sealed class ProgressContent
+public sealed class ProgressContent
 {
     private readonly GameConfig config;
 
@@ -105,7 +105,7 @@ internal sealed class ProgressContent
     /// <summary>Whether a draw can no longer be given, because a unit has left the config.</summary>
     public bool IsLost(FirstSummonState summon) => !summon.Kept && summon.Drawn.Any(unit => !config.Tables.UnitTable.TryFindById(unit.Id, out _));
 
-    internal static bool HasBoss(Stage stage) => stage.Waves.Any(wave => wave.Enemies.Any(spawn => spawn.Boss is not null));
+    private static bool HasBoss(Stage stage) => stage.Waves.Any(wave => wave.Enemies.Any(spawn => spawn.Boss is not null));
 
     private bool IsOfEvent(string id) => config.Tables.GameEventTable.All.Any(one => one.Stages.Contains(id, StringComparer.Ordinal));
 
@@ -116,7 +116,7 @@ internal sealed class ProgressContent
 }
 
 /// <summary>One for each config. A broken one that goes live under players closes the story and stops nothing else.</summary>
-internal sealed class ProgressContents(ProgressTermsOf terms, ILogger<ProgressContents> log)
+public sealed class ProgressContents(ProgressTermsOf terms, ILogger<ProgressContents> log)
 {
     private readonly ConditionalWeakTable<GameConfig, ProgressContent> all = [];
 
