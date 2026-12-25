@@ -226,6 +226,8 @@ public class ConfigValidatorTests
         ["a recipe of nothing real"] = () => Row("equipment", "re_01", "material \"ma_gone\"", r => r["costs"]![0]!["id"] = "ma_gone"),
         ["a recipe on a day that is none"] = () => Row("equipment", "re_01", "is no date", r => r["startsAt"] = "2027-02-30T00:00:00Z"),
         ["a small item that is too strong"] = () => Small("its atk is 7. With 3 stars it must be 6000 of 10000 of the 10 of eq_01", r => r["stats"]!["atk"] = 7),
+        ["a small item with too much health"] = () => Small("its hp is 1", r => r["stats"]!["hp"] = 1),
+        ["a small item with too much defense"] = () => Small("its def is 1", r => r["stats"]!["def"] = 1),
         ["a small item of another type"] = () => Small("is Magic, but eq_01 is Physical", r => r["type"] = "magic"),
         ["a small item of nothing"] = () => Small("smallerOf \"eq_gone\"", r => r["smallerOf"] = "eq_gone"),
         ["a small item of a small item"] = () => Small("from fewer stars to 5, not from 3 to 3", r => r["smallerOf"] = "eq_02"),
@@ -426,6 +428,24 @@ public class ConfigValidatorTests
         One("ma_02", "nobody can use it: ", Cases["nobody can use the material"]().Files);
         One("gr_01", "points at material \"ma_gone\", which does not exist", Cases["growth cost"]().Files);
         One("sh_01", "points at material \"ma_gone\", which does not exist", Cases["shop reward"]().Files);
+    }
+
+    /// <summary>A recipe that somebody can pay gives its item, and copies of any unit that somebody can have give tokens.</summary>
+    [Fact]
+    public void RecipesAndCopiesAreSources()
+    {
+        string[] Unearned(ConfigFiles files) => [.. Check(files).Where(p => p.Reason.StartsWith("nobody can earn it", StringComparison.Ordinal)).Select(p => p.Id).Order(StringComparer.Ordinal)];
+        var crafted = Sample.Changed("drops", r => r["drops"]![0]!["entries"]![0]!["reward"] = new JObject { ["kind"] = "material", ["id"] = "ma_01", ["count"] = 1 });
+        Assert.Empty(Unearned(crafted));
+        Assert.Equal(["eq_01"], Unearned(Sample.Change(crafted, "equipment", r => r["recipes"] = new JArray())));
+        Assert.Equal(["eq_01", "ma_02"], Unearned(Sample.Change(Sample.Change(crafted, "growth", r => ((JArray)r["materials"]!).Add(Material("ma_02"))),
+            "equipment", r => r["recipes"]![0]!["costs"]![0]!["id"] = "ma_02")));
+
+        var token = Sample.Changed("shop", r => ((JObject)r["currencies"]!.Single(c => (string?)c["id"] == "dupe_token")).Remove("unearnable"));
+        Assert.Empty(Unearned(token));
+        var closed = Sample.Change(Sample.Change(token, "banners", r => r["banners"] = new JArray()), "units", r => { foreach (var u in r["units"]!) u["unearnable"] = "left the banners"; });
+        Assert.Equal(["dupe_token"], Unearned(closed));
+        Assert.Empty(Unearned(Sample.Change(closed, "units", r => r["units"]![0]!["starter"] = true)));
     }
 
     /// <summary>The code that makes the battle is asked about stages too, not only about units, items and enemies.</summary>
