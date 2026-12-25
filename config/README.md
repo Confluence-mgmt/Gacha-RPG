@@ -109,6 +109,10 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 - `growth.rules.xp.items`: the sizes of those without an element must divide each other, because XP that does not fit is given back in them.
 - `equipment.rules.stars`: one table of levels for each number of stars. The numbers of an item are those at its last level. `powerBp` is the share
   that a `smallerOf` item has of its 5-star one: stats, power, break value and effects. The validator works it out.
+  Cooldown, time, chance and target are those of the big one. An item with fewer stars that is no smaller copy says why in `ownPower`.
+- A line of `stars` has 10 levels (spec 8), or 1 as long as enhancing is closed. The last one gives 10,000 of both, and no price falls.
+- `units.fragment`, `materials.boss`: ruling R54. There are three Giant Bosses. A unit takes the fragment of the boss of its element, one of Earth
+  that of the Water boss, one of Light that of the Dark boss.
 - `slots.startAwakened`, `maxAwakened`: instead of `start` and `max` from awakening on. Without them nothing changes.
 
 **From the spec** (7.2 to 7.5, 8): levels, breaks, bonuses, prices of the steps, the XP curve, one and a half times the XP for the same element, boosts,
@@ -120,7 +124,6 @@ tokens, 3 slots, 10 breaks of 3%, 10 levels, 60% and 80%. From ruling R42: slots
 |---|---|
 | `growth.box` | 1,000 units, 1,000 items, 20 things in a mail, 10 teams |
 | `xp.items` | 100, 1,000, and 1,000 for each element |
-| `units.fragment` | one for each element, until each unit has its own Giant Boss |
 | `slots.startAwakened` | one star more than `start`, at most `max`. The spec says only "better slots" |
 | `limit` | 999,999 of everything, 999,999,999 gold |
 | `equipment.rules.stars` levels | level 1 has 55% of the stats and 73% of the strength, each level 5 and 3 points more |
@@ -133,7 +136,11 @@ Left out on purpose, because they only compare with another game: 1.3 for a Brok
 ## Adding things
 
 - A row: write it in its file. An action needs `"art": { "placeholder": true }` until its picture exists. Something nobody can
-  get yet needs `"unearnable": "why"`. It needs a name in `strings/names.en.json` too, under `item.` and its id (units come later). A unit that leaves the banners gets that too, never delete it.
+  get yet needs `"unearnable": "why"`. It needs a name in `strings/names.en.json` too, under `item.` and its id (units come later). A unit that leaves the banners gets that too.
+- **Never delete a row that a live version had, and never use its id for something else:** no unit, item, material, currency or recipe. Players own
+  them and have paid with them. Without the row of a unit or an item the server cannot show the box of anybody who has one, a material or
+  currency would lie in the wallet without a use, and the first deliveries of a recipe could not be repeated. Mark it `unearnable` or `unspendable`
+  instead. For a recipe that must end there is no key yet.
 - An enemy: write `"stats": { "hp": 1, "atk": 1, "def": 1000 }` and `"powerBp": 1`, give it `kind` and `level` and its skills a
   `healthShareBp`. Then `dotnet run -c Release --project tools/balance/Game.Balance -- config --write` fills in the real numbers, and
   the same command without `--write` plays every stage and says what is out of balance. See `tools/balance/README.md`.

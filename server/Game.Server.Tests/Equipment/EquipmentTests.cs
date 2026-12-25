@@ -689,6 +689,12 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         Bad("number of slots", good.Rules with { SlotCount = 2 });
         Bad("craft_secret", good.Rules with { Recipes = [.. good.Rules.Recipes.Where(recipe => recipe.Id != "craft_secret")] });
 
+        // The slots of an awakened unit are looked at too, not only those it begins with.
+        var units = ConfigLoader.Parse(TestConfig.Shipped, "units");
+        units["units"]![0]!["slots"]![0]!["maxAwakened"] = 6;
+        var awakened = ConfigLoader.Load(TestConfig.Shipped.With("units", units.ToString()));
+        Assert.Contains("the stars do not fit", Assert.Throws<ArgumentException>(() => new EquipmentBook(EquipmentTerms.From(awakened), awakened)).Message);
+
         void Bad(string problem, EquipRules rules) => Assert.Contains(problem, Assert.Throws<ArgumentException>(() => new EquipmentBook(good with { Rules = rules }, config)).Message);
     }
 

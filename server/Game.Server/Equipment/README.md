@@ -17,10 +17,10 @@
 ## For other features
 
 - **Battles (T-052):** `EquipmentBook.Of(config).Rules` is the `ItemWorkshop`. `NumbersOf` gives what an item is worth. The seam `IItemNumbers` wants exactly that.
-- **The story (T-058):** register an `IChaptersWon`. Until then nobody has won a chapter, and recipes that wait for one stay closed. The unlock `EquipmentUpgrade` is not asked for yet: nothing saves unlocks.
+- **The story:** `Progress/StoryAnswers.cs` registers its `IChaptersWon`, so a recipe opens once its chapter is won. The unlock `EquipmentUpgrade` is not asked for yet.
 
 ## The numbers
 
 All in `config/equipment.json`: `rules` (slots, breaks, stones, one table of levels with prices for each number of stars) and `recipes`. What is ours and not from the spec stands in `config/README.md`. `EquipmentTerms.From` reads them, and `EconomyIsReadTests` changes each once to see that it counts. The server does not start when a price, a stone or a unit's slots do not fit. A recipe with `startsAt` is unknown to everybody before that moment. From awakening on `startAwakened` and `maxAwakened` of a slot count.
 
-Still closed: the recipes, because all of them wait for chapter 1 and nothing saves which chapters are won (T-058). The log says so at the start.
+Still closed: the recipes, because all of them wait for chapter 1 and the config has no story yet (part 2 of T-055). The log of `Progress/` says so at the start.

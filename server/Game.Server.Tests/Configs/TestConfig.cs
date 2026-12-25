@@ -63,7 +63,9 @@ public static class TestConfig
             foreach (var line in rules["stars"]!) line["levels"] = JArray.Parse("""[{ "statBp": 10000, "strengthBp": 10000, "costs": [] }]""");
             (equipment["rules"], equipment["recipes"]) = (rules, equipment["recipes"] ?? new JArray());
         }
-        foreach (var unit in units["units"]!.OfType<JObject>().Where(unit => (string?)unit["tier"] is "awakened" or "ascended")) unit["fragment"] ??= $"giant_{unit["element"]}_fragment";
+        foreach (var unit in units["units"]!.OfType<JObject>().Where(unit => (string?)unit["tier"] is "awakened" or "ascended")) unit["fragment"] ??= $"giant_{(string?)unit["element"] switch { "earth" => "water", "light" => "dark", var own => own }}_fragment";
+
+        foreach (var item in equipment["equipment"]!.OfType<JObject>().Where(item => item["stars"]?.Type == JTokenType.Integer && (int)item["stars"]! < 5 && item["smallerOf"] is null)) item["ownPower"] ??= "a test wrote it";
 
         // Without the units, items or shops of /config some of its goods are of no use.
         if (files.Version != Shipped.Version)
@@ -82,6 +84,7 @@ public static class TestConfig
             {
                 row["kind"] = ours.TryGetValue(IdOf(row), out var known) ? known["kind"]!.DeepClone() : otherwise;
                 row["limit"] = 1_000_000_000;
+                if (known?["boss"] is { } boss) row["boss"] = boss.DeepClone();
                 if (list == currencies) row["unearnable"] = "not in this test";
             }
             // Only a list that was incomplete gets the rest. One that is whole and lacks something is meant to.

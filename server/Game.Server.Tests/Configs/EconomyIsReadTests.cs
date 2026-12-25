@@ -39,9 +39,9 @@ public sealed class EconomyIsReadTests
         var root = ConfigLoader.Parse(TestConfig.Shipped, file);
         var leaves = root.Descendants().OfType<JValue>().Where(value => value.Type is JTokenType.Integer or JTokenType.String or JTokenType.Boolean)
             .Where(value => !value.Path.StartsWith("equipment[", StringComparison.Ordinal) && NameOf(value) is not ("$schema" or "unearnable" or "unspendable" or "kind" or "powerBp"))
-            // The name of a step is for people. A tier or type is a word from a list and is changed in the tests of the terms.
+            // The name of a step is for people. The boss of a fragment only holds the units to it. A tier or type is a word from a list and is changed in the tests of the terms.
             .Where(value => !value.Path.StartsWith("steps[", StringComparison.Ordinal) || !value.Path.EndsWith("].id", StringComparison.Ordinal) || value.Path.Contains("osts[", StringComparison.Ordinal))
-            .Where(value => NameOf(value) is not ("tier" or "type" or "last" or "from" or "element")).ToArray();
+            .Where(value => NameOf(value) is not ("tier" or "type" or "last" or "from" or "element" or "boss")).ToArray();
         Assert.InRange(leaves.Length, atLeast, 5_000);
         foreach (var leaf in leaves)
         {
@@ -52,6 +52,112 @@ public sealed class EconomyIsReadTests
         }
 
         static string NameOf(JValue value) => value.Parent is JProperty property ? property.Name : "";
+    }
+
+    /// <summary>Every key with a value of its own, so that two swapped wires show. EveryValueCounts only sees that somebody reads them.</summary>
+    [Fact]
+    public void EachValueGoesWhereItBelongs()
+    {
+        var equipment = ConfigLoader.Parse(TestConfig.Shipped, "equipment");
+        equipment["rules"] = JObject.Parse(
+            """
+            {
+              "slots": 11, "slotsFullAtBreaks": 12, "sameKindTwice": true, "maxBreaks": 13, "cooldownPerBreakBp": 14, "stonesPerBreak": 15, "copyBreaksCount": false, "mostCraftedAtOnce": 16,
+              "breakStones": { "physical": "bp", "magic": "bm", "defense": "bd", "heal": "bh", "support": "bs" },
+              "stars": [
+                { "stars": 4, "powerBp": 17, "levels": [
+                  { "statBp": 18, "strengthBp": 19, "costs": [] },
+                  { "statBp": 20, "strengthBp": 21, "costs": [
+                    { "kind": "currency", "id": "gold", "count": 22 },
+                    { "kind": "material", "count": 23, "byType": { "physical": "cp", "magic": "cm", "defense": "cd", "heal": "ch", "support": "cs" } }] }] },
+                { "stars": 5, "powerBp": 24, "levels": [{ "statBp": 25, "strengthBp": 26, "costs": [] }] }]
+            }
+            """);
+        equipment["recipes"] = JArray.Parse("""[{ "id": "re", "makes": "it", "afterChapter": 27, "startsAt": "2027-03-01T07:00:00Z", "costs": [{ "kind": "material", "id": "ma", "count": 28 }] }]""");
+        var growth = ConfigLoader.Parse(TestConfig.Shipped, "growth");
+        growth["box"] = JObject.Parse("""{ "unitPlaces": 31, "itemPlaces": 32, "thingsInMail": 33, "teams": 34 }""");
+        growth["rules"]!["dupeToken"] = "tok";
+        growth["rules"]!["tiers"] = JArray.Parse("""[{ "tier": "star5", "levelCap": 35, "maxBreaks": 36, "statBonusBp": 37 }, { "tier": "ascended", "levelCap": 38, "maxBreaks": 39, "statBonusBp": 40 }]""");
+        growth["rules"]!["types"] = JArray.Parse("""[{ "type": "star4", "last": "ascended", "dupeTokens": 41 }, { "type": "awakened", "last": "star5", "dupeTokens": 42 }]""");
+        var combat = ConfigLoader.Parse(TestConfig.Shipped, "combat");
+        combat["rules"]!["battle"]!["unitsPerParty"] = 43;
+        var config = ConfigLoader.Load(TestConfig.Shipped.With("equipment", equipment.ToString()).With("growth", growth.ToString()).With("combat", combat.ToString()));
+
+        Dictionary<EquipType, string> ByType(string stem) => new()
+        {
+            [EquipType.Physical] = stem + "p",
+            [EquipType.Magic] = stem + "m",
+            [EquipType.Defense] = stem + "d",
+            [EquipType.Heal] = stem + "h",
+            [EquipType.Support] = stem + "s",
+        };
+        Same(new EquipmentTerms
+        {
+            Rules = new()
+            {
+                SlotCount = 11,
+                SlotsFullAtBreaks = 12,
+                SameKindTwice = true,
+                MaxBreaks = 13,
+                CooldownPerBreakBp = 14,
+                StonesPerBreak = 15,
+                CopyBreaksCount = false,
+                MostCraftedAtOnce = 16,
+                BreakStones = ByType("b"),
+                Stars = [new(4, [new(1, StatBp: 18, StrengthBp: 19, []), new(2, StatBp: 20, StrengthBp: 21, [new(22, "gold"), new(23, ByType: ByType("c"))])]), new(5, [new(1, StatBp: 25, StrengthBp: 26, [])])],
+                Recipes = [new("re", "it", 27, [new(28, "ma")])],
+            },
+            RecipeStarts = new Dictionary<string, DateTimeOffset> { ["re"] = new(2027, 3, 1, 7, 0, 0, TimeSpan.Zero) },
+        }, EquipmentTerms.From(config));
+        Same(new BoxRules
+        {
+            UnitPlaces = 31,
+            ItemPlaces = 32,
+            ThingsInMail = 33,
+            Teams = 34,
+            TeamPlaces = 43,
+            DupeToken = "tok",
+            Duplicates = [new(Tier.Star4, LastBreak: 39, Tokens: 41), new(Tier.Awakened, LastBreak: 36, Tokens: 42)],
+        }, BoxRules.From(config));
+
+        static void Same<T>(T wanted, T made) => Assert.Equal(JsonSerializer.Serialize(wanted), JsonSerializer.Serialize(made));
+    }
+
+    /// <summary>All of these were once good for the validator, and then the server did not start, or a player met the error.</summary>
+    [Theory]
+    [InlineData("growth", "rules.xp.factor", 40_000)]
+    [InlineData("growth", "rules.xp.powerTenths", 100)]
+    [InlineData("growth", "rules.tiers[4].levelCap", 100_000)]
+    [InlineData("growth", "rules.boosts.room.hp", int.MaxValue)]
+    [InlineData("equipment", "rules.stars[0].levels[9].costs[0].count", int.MaxValue)]
+    [InlineData("equipment", "rules.stars[0].levels[9].strengthBp", int.MaxValue)]
+    [InlineData("equipment", "recipes[0].costs[0].count", int.MaxValue)]
+    [InlineData("equipment", "rules.mostCraftedAtOnce", 5_000)]
+    public void NumbersTheServerCannotUseAreRefusedByTheValidator(string file, string path, int number)
+    {
+        var root = ConfigLoader.Parse(TestConfig.Shipped, file);
+        ((JValue)root.SelectToken(path)!).Value = number;
+        Assert.Contains(new Game.Config.Validator.ConfigValidator().Check(TestConfig.Shipped.With(file, root.ToString())), problem => problem.File == file);
+    }
+
+    /// <summary>What only the books of the features work out is a problem of the config too, with its file. The validator lets both pass.</summary>
+    [Fact]
+    public void WhatTheBooksRefuseIsAProblemOfTheConfig()
+    {
+        Assert.Contains("the server cannot use it", Refused("growth", root => (root["rules"]!["xp"]!["factor"], root["rules"]!["xp"]!["powerTenths"], root["rules"]!["tiers"]![4]!["levelCap"]) = (1_000, 30, 999)));
+        Assert.Contains("the server does not read them yet", Refused("shop", root => root["items"] = JArray.Parse(
+            """[{ "id": "sh_01", "reward": { "kind": "currency", "id": "gold", "count": 1 }, "price": { "kind": "currency", "id": "soul", "count": 1 } }]""")));
+
+        static string Refused(string file, Action<JObject> change)
+        {
+            var root = ConfigLoader.Parse(TestConfig.Shipped, file);
+            change(root);
+            Assert.Empty(new Game.Config.Validator.ConfigValidator().Check(TestConfig.Shipped.With(file, root.ToString())));
+            var folder = TestConfig.With((file, root.ToString())).Value;
+            var message = Assert.Throws<InvalidOperationException>(() => Game.Server.Configs.ServerConfig.Load(folder)).Message;
+            Assert.Contains($"{file}.json", message);
+            return message;
+        }
     }
 
     [Fact]

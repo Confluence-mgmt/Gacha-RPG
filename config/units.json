@@ -23,7 +23,7 @@
       "skill": "u04_skill", "arts": "u04_arts", "trueArts": "u04_true", "superArts": "u04_super",
       "passives": ["u04_p1", "u04_p2", "u04_p3"], "criticalChanceBp": 500,
       "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "defense", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "support", "start": 2, "max": 5, "startAwakened": 3 }],
-      "fragment": "giant_earth_fragment", "unearnable": "its banner comes with part 2 of T-055"
+      "fragment": "giant_water_fragment", "unearnable": "its banner comes with part 2 of T-055"
     },
     {
       "id": "u05", "stars": 5, "tier": "ascended", "element": "light", "race": "god", "damageType": "magic", "role": "healer",
@@ -31,7 +31,7 @@
       "arts": "u05_arts", "trueArts": "u05_true", "superArts": "u05_super", "passives": ["u05_p1", "u05_p2", "u05_p3"],
       "gauge": "no_ailment", "criticalChanceBp": 500,
       "slots": [{ "type": "heal", "start": 5, "max": 5 }, { "type": "magic", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "defense", "start": 2, "max": 5, "startAwakened": 3 }],
-      "fragment": "giant_light_fragment", "unearnable": "its banner comes with part 2 of T-055"
+      "fragment": "giant_dark_fragment", "unearnable": "its banner comes with part 2 of T-055"
     },
     {
       "id": "u06", "stars": 5, "tier": "ascended", "element": "fire", "race": "beast", "damageType": "physical",
