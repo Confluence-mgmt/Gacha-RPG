@@ -51,7 +51,7 @@ Live rooms, reconnect, auto takeover, borrowed units, stickers.
 
 **Can begin early:** Room server, reconnect and 1,000 room bots can start after T-018 and T-009.
 
-**Tickets so far:** T-050, then T-051. Screens and matchmaking follow when Unity runs.
+**Tickets so far:** T-059 (public matchmaking). Also: T-050, then T-051. Screens and matchmaking follow when Unity runs.
 
 ## Phase 3: Collection
 
@@ -75,7 +75,7 @@ Banners, pity, reveal, energy, missions, mail, Luck, shop with currency, economy
 
 **Can begin early:** Pull roller, pity, ledger, the million-pull test and the economy simulator can start after T-004.
 
-**Tickets so far:** T-046, T-047 and T-048 beside T-044, all after T-043. Then T-049. Screens follow when Unity runs.
+**Tickets so far:** T-060 (shops and events). Also: T-046, T-047 and T-048 beside T-044, all after T-043. T-055 after T-019. Then T-049. Screens follow when Unity runs.
 
 ## Phase 5: World
 
@@ -87,6 +87,8 @@ Story, daily stages, Giant Bosses, first session, unlocks.
 
 **Can begin early:** Story text and stage config can start after T-019.
 
+**Tickets so far:** T-058 (stages, unlocks, first session on the server).
+
 ## Phase 6: Endgame
 
 Weekly Raid, friends, guilds, Arena, both event templates.
@@ -95,6 +97,8 @@ Weekly Raid, friends, guilds, Arena, both event templates.
 
 **Can begin early:** Arena server side can start after T-022.
 
+**Tickets so far:** T-056 (friends and guilds), T-057 (Arena), T-061 (Weekly Raid), on the server.
+
 ## Phase 7: Money and rules
 
 Purchases, refunds, age and region rules, account link and deletion, admin page.
@@ -102,6 +106,8 @@ Purchases, refunds, age and region rules, account link and deletion, admin page.
 **Finish line:** the eight tests pass, and a real sandbox purchase and refund work on both platforms.
 
 **Can begin early:** Can start after Phase 4 server work. Needs store accounts for the sandbox.
+
+**Tickets so far:** T-062 (age, regions, export, deletion), T-063 (admin page).
 
 ## Phase 8: Full art and sound
 

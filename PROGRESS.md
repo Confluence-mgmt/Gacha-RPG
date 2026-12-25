@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:45Z | T-012 approved, T-054 started
+Heartbeat: 2026-12-25T11:01Z | T-054 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: T-042 (opens T-043 to T-052), T-016, T-017, T-037 after T-027, T-018 after T-012 to T-017
+- Next up, one per free place: correctness review of T-043, reviews of T-037, T-056, T-057; after T-043 the second parts of T-044 to T-048, T-056, T-060; after T-018 T-019, T-052, T-050
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,16 +21,15 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-014 (PR 14, 75b2c64, round 1) | reviewer | reviewer-T-014 | claude/T-014-gauge | ../Gacha-RPG-T-014 |
-| T-015 (PR 16, df4531f, round 1) | reviewer | reviewer-T-015 | claude/T-015-damage-break | ../Gacha-RPG-T-015 |
-| T-042 (built on T-053) | worker | worker-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
-| T-006 (PR 17, 4d5c44a, round 1, the part without Unity) | reviewer | reviewer-T-006 | claude/T-006-unity-project-b (never merge the branch without -b) | ../Gacha-RPG-T-006 |
-| T-016 | worker | worker-T-016 | claude/T-016-status | ../Gacha-RPG-T-016 |
-| T-012 (PR 12, approved, merging) | orchestrator | main session | claude/T-012-movement | ../Gacha-RPG-T-012 |
-| T-054 | worker | worker-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
-| T-027 (PR 7, round 1 changes) | reviewer | reviewer-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
-| T-036 (PR 18, 81fab9d, approved, merging; never merge the branch without -b) | reviewer | reviewer-T-036 | claude/T-036-own-art-client-b | ../Gacha-RPG-T-036 |
-| T-017 | worker | worker-T-017 | claude/T-017-auto | ../Gacha-RPG-T-017 |
+| T-043 (PR 31, findings of both reviews being fixed; then the orchestrator or a fresh reviewer checks) | worker | worker-T-043 | claude/T-043-box | ../Gacha-RPG-T-043 |
+| T-056 (PR 33, round 1 findings being fixed; service and storage in a second PR after T-043) | worker | worker-T-056 | claude/T-056-social | ../Gacha-RPG-T-056 |
+| T-060 (PR 32, 3a1f5ef, round 1, the pure rules; service and storage in a second PR after T-043 and T-048) | reviewer | reviewer-T-060 | claude/T-060-shops | ../Gacha-RPG-T-060 |
+| T-057 (PR 35, 16b5684, round 1, the pure rules; service and storage in a second PR after T-052) | reviewer | reviewer-T-057 | claude/T-057-arena | ../Gacha-RPG-T-057 |
+| T-058 (first the pure rules; service and storage in a second PR after T-046 and T-052) | worker | worker-T-058 | claude/T-058-progress | ../Gacha-RPG-T-058 |
+| T-059 (first the pure rules; the service in a second PR after T-050) | worker | worker-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
+| T-018 (PR 29, 149dc0e, round 1) | reviewer | reviewer-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
+| T-037 (PR 34, c4c28f0, round 1) | reviewer | reviewer-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
+| T-054 (PR 23, approved, merging) | orchestrator | main session | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
 
 ## Order into main
 
@@ -42,8 +41,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-055 |
-| Ruling | R36 |
+| Ticket | T-056 |
+| Ruling | R38 |
 
 ## Waiting
 

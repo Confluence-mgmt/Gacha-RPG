@@ -27,6 +27,8 @@
 6. A locked, equipped or team unit cannot be used up, and the answer says why → `GrowthTests.BlockedUnits`
 7. The stats the server works out are the ones the sim gets → `GrowthTests.SameAsSim`
 
+**Already on main (PR 26):** the pure rules in `server/Game.Server/Growth/` with their tests. What is left: contract, service, storage and the attack review. The same duplicate used in two calls must be stopped by the service, under the lock. `LuckRules.Fuse` gets wired in here.
+
 **Must-hold:** 4, 5
 
 **Notes:** Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0004. Calls: `LevelUp`, `Evolve`, `Awaken`, `Ascend`, `LimitBreak`, `Boost`.

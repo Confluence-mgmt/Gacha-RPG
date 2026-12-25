@@ -25,6 +25,8 @@
 5. Login, daily and weekly missions are claimed once, also from two phones → `MissionTests.ClaimOnce`
 6. A free daily player gets what 11.3 says from these sources in 30 days → `MissionTests.MonthlyCrystals`
 
+**Already on main (PR 30):** the pure rules in `server/Game.Server/Daily/` with their tests. What is left: contract, service, storage, the one-time lists of 5.3 and the attack review. Read rank and energy under the lock of the player, save `EnergyBook.Settle` at each login too, give back what a lost room really cost and only once.
+
 **Must-hold:** 4, 5
 
 **Notes:** Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0007. Time comes in through .NET's `TimeProvider`, so tests can move it. Missions count events that other features report through one small interface.

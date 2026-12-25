@@ -11,9 +11,9 @@
 
 **Borrows:** none: uses the sim
 
-**Owns:** `config/` `tools/balance/` `scripts/check.d/35-balance.sh` `shared/Game.Config/` `shared/Game.Config.Tests/`
+**Owns:** `config/` `tools/balance/` `scripts/check.d/35-balance.sh` `shared/Game.Config/` `shared/Game.Config.Tests/` `sim/Game.Sim.FromConfig/` with its tests
 
-**Stays out of:** `sim/`
+**Stays out of:** the rest of `sim/`
 
 **Blocked by:** T-018, T-053
 
@@ -26,10 +26,13 @@
 6. The team makes 6 to 8 gauge each second → `BalanceTests.GaugeTarget`
 7. Config can name `onlyElement` and `onlyRace` on an effect, u06 uses it, and the validator refuses an unknown one (R33) → `ConfigValidatorTests.OnlyElementOrRace`
 8. Every action of a ranged or floating unit reaches 8 units or more, or the validator names it: otherwise the unit runs back and forth over midfield → `ConfigValidatorTests.RangedReach`
+9. Stuns have long cooldowns: a team with every stun of the roster on automatic holds a boss less than 40% of the time (69% with three stuns every 5 s, measured in T-016) → `RosterTests.StunShare`
 
 **Must-hold:** 3, 5
 
 **Notes:** The four units cover attacker, supporter, breaker and healer. For the 6.10 rows below level 90, make stat-scaled copies of the same team. Equipment: three placeholder items each, inside the 5★ budget of section 8. From T-013: add two values to `/config` and its schema, and hand them to the sim: which slots "Arts damage up" covers (`ArtsDamageUpSlots`: all three Arts) and that "critical damage up" also works on a super critical (`CriticalDamageUpOnSuper`: on), ruling R29. Unset means off, so test that both are on. The schema takes a `minimumDamage` of at least 1. Killers are against a race only (spec 21): take the killer against an element out of the schema and `config/README.md`, or refuse it with a clear reason. Each enemy gets a body half-width in `/config` (T-018 uses it).
+
+**From T-018:** `sim/Game.Sim.FromConfig` turns the config into rules and a fight; its test `EveryValueArrives` goes red for a value that nobody reads. These have no config key yet, give them one here: half the width of a body (everyone is a point until then), the places where a party starts, `onlyElement` and `onlyRace`, the two switches of R29 (fixed in `RulesFromConfig.cs`). A killer effect against an element is allowed by `config/README.md`, but the sim has none: take it out of the readme and refuse it when loading. A fight may use 12,000 units of work in a tick, and the worst measured is 7,464: let the bot print the highest one of every stage.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 

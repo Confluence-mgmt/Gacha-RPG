@@ -25,10 +25,14 @@
 6. Restoring a backup was done once and written down → `infra/README.md`
 7. Before the public can reach it: a limit for each address on every call, on made-up tokens and on new guests, at the balancer → `deploy_smoke_limits`
 8. Logs have a size limit, not only a date: one guest can cause up to 2 GB a day → `infra_plan_check`
+9. Changes per player and day are limited (config value, far above honest play), because one account at full speed fills `requests` with 0.4 GB a day → `LimitTests.ChangesPerDay`
+10. Migrations run with a database user of their own; the server's user owns no table and cannot switch a trigger off → `RolesTests.ServerCannotTouchTheGuard`
 
 **Must-hold:** 2, 4
 
 **Notes:** Generated database passwords use letters and digits only, 32 or more: the secret scan can miss some with symbols. Write the monthly cost estimate into `infra/README.md` first. Applying it spends money, so the orchestrator starts it only after the person approved the account and the budget. From T-004, all needed here: TLS, the real address of the caller behind the load balancer (login limits count by address), a limit on made-up session tokens, a separate database user for migrations, a separate limit on new accounts for each address, and a daily clean-up of guests that never played.
+
+**Server image:** the official .NET 10 image on plain Ubuntu. Alpine, and chiseled without `-extra`, lack ICU, and then the name filter (T-056) refuses to start. Never set `InvariantGlobalization`.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 

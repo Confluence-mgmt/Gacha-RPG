@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lists the C# packages the app needs and copies them, with all they need, into Unity's plugin folder. Same versions as the
+       server, from Directory.Packages.props. No editor plugin (R24). Started by client/ci/prepare.sh. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <PluginFolder>$(MSBuildThisFileDirectory)../Assets/Plugins/NuGet/</PluginFolder>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MagicOnion.Client" />
+    <!-- For Game.Config. -->
+    <PackageReference Include="MasterMemory" />
+    <PackageReference Include="MessagePack" />
+    <!-- For YetAnotherHttpHandler, the HTTP/2 part. It comes with Packages/manifest.json. -->
+    <PackageReference Include="System.IO.Pipelines" />
+  </ItemGroup>
+  <Target Name="CopyToUnity" DependsOnTargets="ResolvePackageAssets;ResolveAssemblyReferences">
+    <ItemGroup>
+      <!-- Unity's .NET Standard 2.1 has these four itself: they are in Microsoft's NETStandard.Library.Ref too. -->
+      <Library Include="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.dll' And '%(ReferenceCopyLocalPaths.DestinationSubDirectory)' == ''" />
+      <Library Remove="@(Library)" Condition="'%(Filename)' == 'System.Buffers' Or '%(Filename)' == 'System.Memory' Or '%(Filename)' == 'System.Numerics.Vectors' Or '%(Filename)' == 'System.Threading.Tasks.Extensions'" />
+      <!-- Only the generators of our own three. Unity can load those built for Roslyn 4.3 or older. -->
+      <Generator Include="@(Analyzer)" Condition="'%(Filename)' == 'MessagePack.SourceGenerator' Or '%(Filename)' == 'MagicOnion.Client.SourceGenerator' Or '%(Filename)' == 'MasterMemory.SourceGenerator'" />
+    </ItemGroup>
+    <Copy SourceFiles="@(Library)" DestinationFolder="$(PluginFolder)" />
+    <Copy SourceFiles="@(Generator)" DestinationFolder="$(PluginFolder)Generators/" />
+  </Target>
+</Project>

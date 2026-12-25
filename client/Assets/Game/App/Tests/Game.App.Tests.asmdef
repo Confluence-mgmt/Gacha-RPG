@@ -1,0 +1,23 @@
+{
+    "name": "Game.App.Tests",
+    "rootNamespace": "Game.App.Tests",
+    "references": [
+        "Game.App",
+        "Game.Sim",
+        "Game.Contracts",
+        "UnityEngine.UI",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "MagicOnion.Abstractions.dll"
+    ]
+}

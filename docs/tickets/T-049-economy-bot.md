@@ -14,7 +14,7 @@
 
 **Stays out of:** `server/`, `config/`, `sim/`: use them, do not change them
 
-**Blocked by:** T-044, T-045, T-046, T-047, T-048
+**Blocked by:** T-044, T-045, T-046, T-047, T-048, T-055
 
 **Done when:**
 1. 1,000 players of four types, 90 days, always the same result for the same seed, under 60 seconds → `EconomyTests.Repeatable`

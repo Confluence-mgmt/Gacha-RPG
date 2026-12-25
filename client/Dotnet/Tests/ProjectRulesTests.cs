@@ -1,0 +1,256 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Game.App;
+using NUnit.Framework;
+
+namespace Game.Client.Tests
+{
+    /// <summary>The rules of the Unity project that can be read from its files. They run without Unity.</summary>
+    public sealed class ProjectRulesTests
+    {
+        private static readonly string Client = ClientFolder.Path;
+
+        [Test]
+        public void MetaFilesComplete()
+        {
+            var (code, text) = Meta("check", Client);
+            Assert.AreEqual(0, code, text);
+        }
+
+        [Test]
+        public void EachMetaFaultIsRed()
+        {
+            foreach (var (name, damage, says) in new (string, Action<string>, string)[]
+            {
+                ("nothing wrong", _ => { }, "meta: ok"),
+                ("a file without .meta", root => File.Delete(root + "/Assets/A/One.cs.meta"), "Assets/A/One.cs has no .meta"),
+                ("a folder without .meta", root => File.Delete(root + "/Assets/A.meta"), "Assets/A has no .meta"),
+                ("a .meta left behind", root => File.Delete(root + "/Assets/A/One.cs"), "Assets/A/One.cs.meta belongs to nothing"),
+                ("two with one guid", root => File.Copy(root + "/Assets/A/One.cs.meta", root + "/Assets/A/Two.cs.meta", true), "have the same guid"),
+                ("no guid", root => File.WriteAllText(root + "/Assets/A/One.cs.meta", "fileFormatVersion: 2\n"), "has no guid"),
+                ("a package without .meta", root => File.Delete(root + "/Packages/own/package.json.meta"), "Packages/own/package.json has no .meta"),
+            })
+            {
+                var root = Directory.CreateTempSubdirectory("client-meta-").FullName;
+                try
+                {
+                    Directory.CreateDirectory(root + "/Assets/A/.hidden");
+                    Directory.CreateDirectory(root + "/Assets/A/Ignored~");
+                    Directory.CreateDirectory(root + "/Packages/own");
+                    foreach (var file in new[] { "Assets/A/One.cs", "Assets/A/Two.cs", "Assets/A/.hidden/x", "Assets/A/Ignored~/x", "Packages/own/package.json", "Packages/manifest.json" })
+                        File.WriteAllText(Path.Combine(root, file), "");
+                    Assert.AreEqual(0, Meta("fix", root).Code);
+                    damage(root);
+                    var (code, text) = Meta("check", root);
+                    Assert.AreEqual(says == "meta: ok" ? 0 : 1, code, name + ": " + text);
+                    StringAssert.Contains(says, text, name);
+                }
+                finally { Directory.Delete(root, true); }
+            }
+        }
+
+        [Test]
+        public void FeatureRegistersItself()
+        {
+            var game = Path.Combine(Client, "Assets/Game");
+            var features = Directory.GetDirectories(game).Select(d => Path.GetFileName(d)!).ToArray();
+            Assert.IsNotEmpty(features);
+            Assert.IsEmpty(Directory.GetFiles(game, "*.cs"), "code belongs in a feature folder");
+
+            foreach (var feature in features)
+            {
+                var path = Path.Combine(game, feature, $"Game.{feature}.asmdef");
+                Assert.IsTrue(File.Exists(path), $"{feature} has no Game.{feature}.asmdef");
+                Assert.AreEqual($"Game.{feature}", Name(path));
+            }
+
+            // App is shared. If it named a feature, that feature would need a change to a shared file.
+            foreach (var path in Directory.GetFiles(Path.Combine(game, "App"), "*.asmdef", SearchOption.AllDirectories))
+                foreach (var feature in features.Where(f => f != "App"))
+                    CollectionAssert.DoesNotContain(References(path), $"Game.{feature}", $"{path} knows the feature {feature}");
+        }
+
+        /// <summary>Assemblies of Unity and of the packages in Packages/manifest.json that ours may use.</summary>
+        private static readonly HashSet<string> Known = new HashSet<string>
+        {
+            "UnityEngine.UI", "UnityEngine.TestRunner", "UnityEditor.TestRunner", "UnityEditor.UI",
+            "Unity.InputSystem", "Unity.InputSystem.TestFramework", "Unity.TextMeshPro",
+            "Unity.Burst", "Unity.Collections", "Unity.Mathematics",
+            "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Core.Editor", "Unity.RenderPipelines.Universal.Runtime",
+            "Unity.RenderPipelines.Universal.2D.Runtime", "Unity.RenderPipelines.Universal.Editor",
+            "Cysharp.Net.Http.YetAnotherHttpHandler",
+        };
+
+        private static readonly HashSet<string> Keys = new HashSet<string>
+        {
+            "name", "rootNamespace", "references", "includePlatforms", "excludePlatforms", "allowUnsafeCode", "overrideReferences",
+            "precompiledReferences", "autoReferenced", "defineConstraints", "versionDefines", "noEngineReferences",
+        };
+
+        /// <summary>Unity passes over a word it does not know, and refuses a circle only when it opens the project.</summary>
+        [Test]
+        public void AssemblyDefinitionsHoldTogether()
+        {
+            var names = Definitions().Select(Name).ToArray();
+            Assert.That(names, Is.Unique);
+            var uses = Definitions().ToDictionary(Name, References);
+            foreach (var path in Definitions())
+            {
+                var words = JsonDocument.Parse(File.ReadAllText(path)).RootElement;
+                Assert.AreEqual(Path.GetFileNameWithoutExtension(path), Name(path), path);
+                Assert.That(words.EnumerateObject().Select(w => w.Name), Is.SubsetOf(Keys), path);
+                foreach (var reference in uses[Name(path)])
+                    Assert.IsNull(Fault(reference, names), path);
+                if (words.TryGetProperty("precompiledReferences", out var list))
+                    Assert.That(list.EnumerateArray().Select(l => l.GetString()), Is.SubsetOf(Libraries()), path);
+                Assert.IsFalse(Reaches(Name(path), Name(path), uses, new HashSet<string>()), $"{Name(path)} needs itself, in a circle");
+            }
+        }
+
+        [TestCase("Game.App", null)]
+        [TestCase("UnityEngine.UI", null)]
+        [TestCase("Unity.Timeline", "add it to Known in client/Dotnet/Tests/ProjectRulesTests.cs")]
+        [TestCase("GUID:0123", "write the name of the assembly")]
+        public void AWrongReferenceSaysWhatToDo(string reference, string? advice)
+        {
+            var fault = Fault(reference, new[] { "Game.App" });
+            if (advice == null) Assert.IsNull(fault);
+            else StringAssert.Contains(advice, fault);
+        }
+
+        private static string? Fault(string reference, string[] names)
+        {
+            if (reference.StartsWith("GUID:", StringComparison.OrdinalIgnoreCase))
+                return $"{reference}: write the name of the assembly instead. In Unity, turn off Use GUIDs in the assembly definition";
+            return names.Contains(reference) || Known.Contains(reference) ? null
+                : $"nobody knows {reference}. Misspelt? If it is an assembly of Unity or of a package in Packages/manifest.json, add it to Known in client/Dotnet/Tests/ProjectRulesTests.cs";
+        }
+
+        /// <summary>What precompiledReferences may name. Newtonsoft.Json comes with Unity's own package.</summary>
+        private static string[] Libraries() => Directory.GetFiles(Path.Combine(Client, "Assets/Plugins/NuGet"), "*.dll")
+            .Select(f => Path.GetFileName(f)!).Append("nunit.framework.dll").Append("Newtonsoft.Json.dll").ToArray();
+
+        [Test]
+        public void NewtonsoftMayBeNamedAsALibrary() => CollectionAssert.Contains(Libraries(), "Newtonsoft.Json.dll");
+
+        /// <summary>Reflection fills Game.Config, and IL2CPP removes what nobody calls by name.</summary>
+        [Test]
+        public void Il2cppKeepsTheConfig()
+        {
+            var kept = System.Xml.Linq.XDocument.Parse(Read("Assets/link.xml")).Root!;
+            Assert.AreEqual("linker", kept.Name.LocalName);
+            Assert.That(kept.Elements("assembly").Where(a => (string?)a.Attribute("preserve") == "all").Select(a => (string?)a.Attribute("fullname")), Does.Contain("Game.Config"));
+        }
+
+        private static bool Reaches(string from, string goal, Dictionary<string, string[]> uses, HashSet<string> seen) =>
+            uses.TryGetValue(from, out var next) && next.Any(n => n == goal || (seen.Add(n) && Reaches(n, goal, uses, seen)));
+
+        [Test]
+        public void EveryPackageIsPinned()
+        {
+            var packages = JsonDocument.Parse(Read("Packages/manifest.json")).RootElement.GetProperty("dependencies").EnumerateObject().ToArray();
+            Assert.IsNotEmpty(packages);
+            foreach (var package in packages)
+                Assert.That(package.Value.GetString(), Does.Match(@"^(\d+\.\d+\.\d+|https://github\.com/\S+#[0-9a-f]{40})$"), $"{package.Name}: a full version, or the commit");
+
+            foreach (var file in new[] { "../Directory.Packages.props", "Directory.Packages.props" })
+                foreach (Match version in Regex.Matches(Read(file), "<PackageVersion [^>]*>"))
+                    Assert.That(version.Value, Does.Match(@" Version=""\d+\.\d+\.\d+"" */>$"), file);
+        }
+
+        /// <summary>A generator that Unity takes for a normal library would go into the app, and generate nothing.</summary>
+        [Test]
+        public void GeneratorsAreNoLibraries()
+        {
+            var folder = Path.Combine(Client, "Assets/Plugins/NuGet");
+            var generators = Directory.GetFiles(folder, "*.dll", SearchOption.AllDirectories).Where(f => f.Contains("Generator")).ToArray();
+            Assert.AreEqual(
+                new[] { "MagicOnion.Client.SourceGenerator.dll", "MasterMemory.SourceGenerator.dll", "MessagePack.SourceGenerator.dll" },
+                generators.Select(f => Path.GetFileName(f)).OrderBy(n => n, StringComparer.Ordinal));
+            foreach (var library in Directory.GetFiles(folder, "*.dll", SearchOption.AllDirectories))
+            {
+                var meta = File.ReadAllText(library + ".meta");
+                var generator = generators.Contains(library);
+                Assert.AreEqual(generator, meta.Contains("labels:\n- RoslynAnalyzer\n"), library);
+                Assert.AreEqual(2, Regex.Matches(meta, generator ? "enabled: 0" : "enabled: 1").Count, library);
+                Assert.AreEqual(2, Regex.Matches(meta, "enabled: ").Count, library);
+            }
+        }
+
+        [Test]
+        public void FourScenesInTheBuildList()
+        {
+            var list = Read("ProjectSettings/EditorBuildSettings.asset");
+            var listed = Regex.Matches(list, @"enabled: 1\s+path: (\S+)\s+guid: ([0-9a-f]{32})").Select(m => (Path: m.Groups[1].Value, Guid: m.Groups[2].Value)).ToArray();
+            Assert.AreEqual(SceneNames.All.Select(n => $"Assets/Scenes/{n}.unity"), listed.Select(l => l.Path));
+            Assert.AreEqual(SceneNames.All.Count, Directory.GetFiles(Path.Combine(Client, "Assets/Scenes"), "*.unity").Length, "a fifth scene");
+
+            var frame = Guid("Assets/Game/App/SceneFrame.cs");
+            foreach (var (path, guid) in listed)
+            {
+                Assert.AreEqual(Guid(path), guid, path);
+                StringAssert.Contains($"guid: {frame}, type: 3", Read(path), $"{path} does not hold the SceneFrame");
+            }
+        }
+
+        [TestCase("ProjectVersion.txt", "m_EditorVersion: 6000.3.31f1")]
+        [TestCase("EditorSettings.asset", "m_SerializationMode: 2", Description = "Force Text")]
+        [TestCase("VersionControlSettings.asset", "m_Mode: Visible Meta Files")]
+        [TestCase("ProjectSettings.asset", "defaultScreenOrientation: 0", Description = "Portrait, and nothing else")]
+        [TestCase("ProjectSettings.asset", "allowedAutorotateToPortraitUpsideDown: 0")]
+        [TestCase("ProjectSettings.asset", "allowedAutorotateToLandscapeRight: 0")]
+        [TestCase("ProjectSettings.asset", "allowedAutorotateToLandscapeLeft: 0")]
+        [TestCase("ProjectSettings.asset", "iPhone: 1", Description = "IL2CPP on iOS")]
+        [TestCase("ProjectSettings.asset", "Android: 1", Description = "IL2CPP on Android")]
+        [TestCase("ProjectSettings.asset", "iOSTargetOSVersionString: 16.0")]
+        [TestCase("ProjectSettings.asset", "AndroidMinSdkVersion: 29", Description = "Android 10")]
+        [TestCase("ProjectSettings.asset", "AndroidTargetArchitectures: 2", Description = "ARM64")]
+        [TestCase("ProjectSettings.asset", "activeInputHandler: 1", Description = "The new input system")]
+        public void Settings(string file, string line)
+        {
+            // The one line with this name, so that a second one cannot say something else further down.
+            var name = line.Split(':')[0] + ":";
+            Assert.AreEqual(new[] { line }, Read("ProjectSettings/" + file).Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith(name, StringComparison.Ordinal)));
+        }
+
+        [Test]
+        public void SharedCodeIsLinkedNeverCopied()
+        {
+            var package = Path.Combine(Client, "Packages/com.game.shared");
+            foreach (var (name, home) in new[] { ("Game.Sim", "sim"), ("Game.Config", "shared"), ("Game.Contracts", "shared"), ("Game.Strings", "shared") })
+            {
+                var linked = Path.Combine(package, name, "Linked");
+                Assert.IsTrue(Directory.Exists(linked), "run client/ci/prepare.sh first");
+                var source = Path.GetFullPath(Path.Combine(Client, "..", home, name));
+                var targets = Directory.GetFiles(linked, "*.cs", SearchOption.AllDirectories)
+                    .Select(f => new FileInfo(f).ResolveLinkTarget(true)?.FullName ?? f + " is a copy");
+                Assert.That(targets, Is.EquivalentTo(Directory.GetFiles(source, "*.cs", SearchOption.AllDirectories)
+                    .Where(f => !Regex.IsMatch(Path.GetRelativePath(source, f), @"(^|/)(bin|obj)/"))));
+
+                // No engine in the shared code: the server has none.
+                StringAssert.Contains("\"noEngineReferences\": true", File.ReadAllText(Path.Combine(package, name, name + ".asmdef")));
+            }
+            Assert.IsEmpty(Directory.GetFiles(package, "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains("/Linked/")));
+        }
+
+        private static (int Code, string Text) Meta(string what, string root) => ClientFolder.Python("meta.py", "", null, what, root);
+
+        private static IEnumerable<string> Definitions() => new[] { "Assets", "Packages" }
+            .SelectMany(d => Directory.GetFiles(Path.Combine(Client, d), "*.asmdef", SearchOption.AllDirectories));
+
+        private static string Name(string path) => JsonDocument.Parse(File.ReadAllText(path)).RootElement.GetProperty("name").GetString()!;
+
+        private static string[] References(string path) =>
+            JsonDocument.Parse(File.ReadAllText(path)).RootElement.TryGetProperty("references", out var list)
+                ? list.EnumerateArray().Select(r => r.GetString()!).ToArray()
+                : Array.Empty<string>();
+
+        private static string Guid(string path) => Regex.Match(Read(path + ".meta"), "^guid: (.+)$", RegexOptions.Multiline).Groups[1].Value;
+
+        private static string Read(string path) => ClientFolder.Read(path);
+    }
+}
