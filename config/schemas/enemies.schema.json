@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "enemies.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["enemies"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "enemies": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "element", "race", "movement", "stats", "skills"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "element": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "fire",
+              "water",
+              "earth",
+              "light",
+              "dark"
+            ]
+          },
+          "race": {
+            "type": "string",
+            "enum": ["human", "beast", "god", "demon", "spirit"]
+          },
+          "movement": {
+            "type": "string",
+            "enum": ["melee", "dash", "ranged", "float"]
+          },
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["hp", "atk", "def"],
+            "properties": {
+              "hp": { "type": "integer", "minimum": 1 },
+              "atk": { "type": "integer", "minimum": 0 },
+              "def": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "skills": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "uniqueItems": true
+          },
+          "resist": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["status", "bp"],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "poison",
+                    "burn",
+                    "paralysis",
+                    "freeze",
+                    "faint",
+                    "seal",
+                    "curse",
+                    "blind",
+                    "disease",
+                    "bleed"
+                  ]
+                },
+                "bp": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "bosses.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rules", "bosses"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["brokenMs", "orbsToCast", "orbMs", "bigAttackWarningMs", "castCancelledBy"],
+      "properties": {
+        "brokenMs": { "type": "integer", "minimum": 100, "multipleOf": 100 },
+        "orbsToCast": { "type": "integer", "minimum": 1 },
+        "orbMs": { "type": "integer", "minimum": 100, "multipleOf": 100 },
+        "bigAttackWarningMs": { "type": "integer", "minimum": 0, "multipleOf": 100 },
+        "castCancelledBy": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "string",
+            "enum": ["broken", "paralysis", "freeze", "faint"]
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "bosses": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "enemy", "breakBar", "bigAttack"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "enemy": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "breakBar": { "type": "integer", "minimum": 1 },
+          "bigAttack": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "orbMs": { "type": "integer", "minimum": 100, "multipleOf": 100 },
+          "damageOnlyWhileBroken": { "type": "boolean" },
+          "damageOnlyFrom": { "type": "string", "enum": ["physical", "magic"] },
+          "pushMilli": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

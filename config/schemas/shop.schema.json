@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "shop.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["currencies", "items"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "currencies": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": { "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"} }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "reward", "price"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "reward": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "count"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "nothing",
+                  "unit",
+                  "equipment",
+                  "material",
+                  "currency"
+                ]
+              },
+              "count": { "type": "integer", "minimum": 0 },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              }
+            }
+          },
+          "price": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "id", "count"],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "unit",
+                  "equipment",
+                  "material",
+                  "currency"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "count": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

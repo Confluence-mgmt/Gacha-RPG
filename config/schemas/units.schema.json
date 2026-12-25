@@ -1,0 +1,179 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "units.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["units"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "units": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "stars",
+          "tier",
+          "element",
+          "race",
+          "damageType",
+          "role",
+          "movement",
+          "stats90",
+          "slots",
+          "skill",
+          "arts",
+          "passives"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "stars": { "type": "integer", "minimum": 4, "maximum": 5 },
+          "tier": { "type": "string", "enum": ["star4", "star5", "awakened", "ascended"] },
+          "element": {
+            "type": "string",
+            "enum": ["fire", "water", "earth", "light", "dark"]
+          },
+          "race": {
+            "type": "string",
+            "enum": ["human", "beast", "god", "demon", "spirit"]
+          },
+          "damageType": { "type": "string", "enum": ["physical", "magic"] },
+          "role": {
+            "type": "string",
+            "enum": [
+              "attacker",
+              "sub_attacker",
+              "supporter",
+              "healer",
+              "breaker",
+              "defender"
+            ]
+          },
+          "movement": {
+            "type": "string",
+            "enum": ["melee", "dash", "ranged", "float"]
+          },
+          "stats90": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["hp", "atk", "def"],
+            "properties": {
+              "hp": { "type": "integer", "minimum": 1 },
+              "atk": { "type": "integer", "minimum": 1 },
+              "def": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "slots": {
+            "type": "array",
+            "minItems": 3,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "start", "max"],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "physical",
+                    "magic",
+                    "defense",
+                    "heal",
+                    "support"
+                  ]
+                },
+                "start": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "max": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                }
+              }
+            },
+            "maxItems": 3
+          },
+          "skill": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "arts": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "passives": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "uniqueItems": true
+          },
+          "trueArts": { "type": ["string", "null"], "pattern": "^[a-z][a-z0-9_]*$" },
+          "superArts": {
+            "type": ["string", "null"],
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "gauge": {
+            "type": ["string", "null"],
+            "enum": [
+              "a",
+              "b",
+              "skill",
+              "hp50",
+              "no_ailment",
+              "fire",
+              "water",
+              "earth",
+              "light",
+              "dark",
+              "human",
+              "beast",
+              "god",
+              "independent",
+              null
+            ]
+          },
+          "basic": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "criticalChanceBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+          "resist": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["status", "bp"],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "poison",
+                    "burn",
+                    "paralysis",
+                    "freeze",
+                    "faint",
+                    "seal",
+                    "curse",
+                    "blind",
+                    "disease",
+                    "bleed"
+                  ]
+                },
+                "bp": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                }
+              }
+            }
+          },
+          "starter": { "type": "boolean" },
+          "unearnable": {
+            "type": "string",
+            "minLength": 3,
+            "description": "Why nobody can get it now. Owned copies keep working."
+          }
+        }
+      }
+    }
+  }
+}
