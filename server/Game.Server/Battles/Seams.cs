@@ -7,8 +7,8 @@ using Game.Server.Growth;
 
 namespace Game.Server.Battles;
 
-// What battles need from other features. Each feature registers its own in its IFeature, and that one counts instead of the
-// stand-in below. All of them run inside the change that starts or ends the battle: README.md.
+// What battles need from other features: Plugs.cs has what is plugged in, and Progress/ the door. There is no stand-in, so a server
+// where one is missing does not start. All of them run inside the change that starts or ends the battle: README.md.
 
 /// <summary>What a stage costs. The token names the fight, so that it is paid once and comes back once.</summary>
 public interface IStageCost
@@ -43,13 +43,16 @@ public interface IStageGate
 /// <summary>What a won battle gives.</summary>
 public interface IStageDrops
 {
+    /// <summary>Before the battle begins: refuses when nobody could show the chances of this stage or roll them. Then no player pays for it.</summary>
+    void NeedOdds(GameConfig config, Stage stage);
+
     /// <summary>Rolls it now. Never from the seed of the battle: the phone knows that one before it plays.</summary>
     Task<StageWin> RollAsync(Change change, WonBattle won);
 }
 
 /// <param name="UnitXp">For each unit of the team.</param>
-/// <remarks>StageLoot of T-047 comes here as a third one that may be null, and goes to key 5 of FinishBattleReply as it is.</remarks>
-public sealed record StageWin(IReadOnlyList<Gift> Gifts, int UnitXp);
+/// <param name="Loot">For the answer, as it is. All of it is in Gifts already.</param>
+public sealed record StageWin(IReadOnlyList<Gift> Gifts, int UnitXp, StageLoot? Loot = null);
 
 /// <summary>Hears of every won battle, once, in the change that ends it. Any number of features may register one.</summary>
 public interface IWinReport
@@ -75,32 +78,4 @@ public interface IUnitNumbers
 public interface IItemNumbers
 {
     ItemWorkshop Of(GameConfig config);
-}
-
-/// <summary>
-/// Until the other features are there: nothing costs anything, every stage is open, and a win gives nothing. Without the
-/// numbers of equipment no battle begins at all, because one with wrong numbers would be worse.
-/// </summary>
-internal sealed class StandIns : IStageCost, IStageGate, IStageDrops, IItemNumbers
-{
-    public Task<EnergyMove> TakeAsync(Change change, Guid token, Stage stage) => Task.FromResult(EnergyMove.None);
-
-    public Task<EnergyMove> GiveBackAsync(Change change, Guid token) => Task.FromResult(EnergyMove.None);
-
-    public Task EnterAsync(Change change, Stage stage) => Task.CompletedTask;
-
-    public Task<StageWin> RollAsync(Change change, WonBattle won) => Task.FromResult(new StageWin([], 0));
-
-    ItemWorkshop IItemNumbers.Of(GameConfig config) =>
-        throw new InvalidOperationException("No feature has registered the numbers of equipment yet (IItemNumbers)");
-}
-
-/// <summary>The numbers of T-044.</summary>
-internal sealed class GrowthNumbers : IUnitNumbers
-{
-    public (UnitGrowth Rules, OwnedUnit Unit) Of(GameConfig config, BoxUnit unit)
-    {
-        var book = GrowthBook.Of(config);
-        return (book.Rules, book.Owned(unit));
-    }
 }

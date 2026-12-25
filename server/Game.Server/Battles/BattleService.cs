@@ -15,7 +15,7 @@ namespace Game.Server.Battles;
 
 public sealed class BattleService(
     ChangeHandler changes, GameConfig config, ServerConfig server, IOptions<ServerSettings> serverSettings, BattleStore store, BattleChecker checker, ReplayRoom room,
-    PlayerBox box, Fighters fighters, IStageGate gate, IStageCost cost, BattleRewards rewards, ILogger<BattleService> log)
+    PlayerBox box, Fighters fighters, IStageGate gate, IStageDrops drops, IStageCost cost, BattleRewards rewards, ILogger<BattleService> log)
     : PlayerServiceBase<IBattleService>(changes), IBattleService
 {
     private const string Finish = "Battles.Finish"; // also the reason in the ledger, the box and the mail
@@ -40,6 +40,7 @@ public sealed class BattleService(
                 closed = new() { Token = open.Token, Stage = open.Stage, CostBack = (await EndWithoutResultAsync(change, request, open.Token, Ends.TooLate)).Points };
             }
             await gate.EnterAsync(change, stage);
+            drops.NeedOdds(config, stage);
 
             var units = await box.UnitsAsync(change, request.Units);
             if (units.DistinctBy(unit => unit.Unit).Count() != units.Count) throw Refused(BoxErrorCodes.TeamSameUnit);
@@ -92,9 +93,9 @@ public sealed class BattleService(
             var won = verdict.Result == BattleResult.Won;
             await store.EndAsync(change, request, battle.Token, won ? Ends.Won : Ends.Lost, verdict.Replayed);
             if (!won) return new() { Result = BattleResult.Lost };
-            var (received, units) = await rewards.GiveAsync(change, request, Finish, new(
+            var (received, units, loot) = await rewards.GiveAsync(change, request, Finish, new(
                 battle.Token, verdict.Config!.Tables.StageTable.FindById(battle.Stage), verdict.Config, battle.Units, battle.StartedAt, verdict.Replayed!.Falls, verdict.Replayed.End));
-            return new() { Result = BattleResult.Won, Received = received, Units = units };
+            return new() { Result = BattleResult.Won, Received = received, Units = units, Loot = loot };
         });
     }
 

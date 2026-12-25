@@ -43,6 +43,14 @@ Always take locks in this order, so that two transactions never wait for each ot
 3. Everything else that belongs to the player. The player's lock already covers it, no more locks needed.
 4. Rows shared by many players (a guild, a raid), last, sorted by table name and then by id.
 
+What a battle writes is all of its own player, so the lock of step 2 covers it. These are the tables in their order. Rooms keep to it, because
+there one row is of several players: the one in `drop_fights`, for which the others wait until the first has committed. Rows of a guild come after all of it.
+
+| | Order |
+|---|---|
+| A battle begins | `battles` (an old one ends, with `energy_payments` and `energy`), `progress...`, `event_fights`, `energy`, `energy_payments`, `battles` |
+| A battle is won | `battles`, `drop_fights`, `drop_clears` and `drop_counters`, `units`, `event_fights`, `missions`, `progress...`, then all gifts at once: `wallet`, `units`, `equipment`, `mail` |
+
 A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the app gets `try_again`.
 
 ## Adding a call that changes something

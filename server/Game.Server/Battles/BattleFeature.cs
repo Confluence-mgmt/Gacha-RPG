@@ -1,7 +1,6 @@
 using Game.Server.Configs;
 using Game.Server.Hosting;
 using Game.Sim.FromConfig;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Game.Server.Battles;
@@ -22,12 +21,12 @@ internal sealed class BattleFeature : IFeature
         services.AddScoped<Fighters>();
         services.AddScoped<BattleRewards>();
 
-        // Only where no feature before this one has its own. One that comes after it wins anyway.
-        services.TryAddScoped<IStageCost, StandIns>();
-        services.TryAddScoped<IStageGate, StandIns>();
-        services.TryAddScoped<IStageDrops, StandIns>();
-        services.TryAddScoped<IUnitNumbers, GrowthNumbers>();
-        services.TryAddScoped<IItemNumbers, StandIns>();
+        services.AddSingleton(new StageXpOf(BattleTerms.UnitXpOf));
+        services.AddScoped<IUnitNumbers, GrowthNumbers>();
+        services.AddScoped<IItemNumbers, EquipmentNumbers>();
+        services.AddScoped<IStageCost, EnergyCost>();
+        services.AddScoped<IStageDrops, LootDrops>();
+        services.AddScoped<IWinReport, EventWins>();
     }
 
     /// <summary>With fewer ticks than a battle can last, a long one could never be finished.</summary>

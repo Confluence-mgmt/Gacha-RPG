@@ -263,6 +263,65 @@ namespace Game.Sim.Tests
             Assert.Contains("partyPlaces", Refused(nowhere, ConfigKit.Copies[0] with { StartX = 1 }).Message);
         }
 
+        /// <summary>An item is worth what the server worked out for it: strength, power and cooldown, not only the stats of its unit.</summary>
+        [Fact]
+        public void EnhancedItems()
+        {
+            ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, "skills", root =>
+            {
+                JToken Row(string id) => root["skills"]!.Single(row => (string?)row["id"] == id);
+                (Row("q_knife")["powerBp"], Row("q_knife")["element"], Row("q_knife")["damageType"]) = (90_000, "fire", "physical");
+                Row("q_knife")["hits"] = JArray.Parse("""[{ "atTick": 3, "shareBp": 3333 }, { "atTick": 5, "shareBp": 6667 }]""");
+                foreach (string effect in new[] { "gift", "super_crit", "atk_down" })
+                    ((JArray)Row("q_potion")["effects"]!).Add(new JObject { ["effect"] = effect, ["chanceBp"] = 7_000, ["target"] = "allies" });
+            });
+            files = ConfigKit.Changed(files, "effects", root => root["effects"]!.Single(row => (string?)row["id"] == "super_crit")["durationMs"] = 3_000);
+            UnitConfig Hero(params ItemPower?[] worn) =>
+                SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", new[] { ConfigKit.Party[0] with { Worn = worn } }).Players[0].Unit;
+
+            UnitConfig written = Hero(), grown = Hero(null, new ItemPower(7_300, 0, 29_100), new ItemPower(8_555, 76_995, 14_000));
+            ActionConfig potion = grown.ActionIn(ActionSlot.Equip2)!, knife = grown.ActionIn(ActionSlot.Equip3)!;
+            // 73% of a heal of 2,100, a barrier of 1,500, 25 points of gauge and 1,100 of attack. Three have no size: a cleanse, a cover, a super critical.
+            Assert.Equal(
+                new[]
+                {
+                    (EffectKind.Heal, 1_533L, 0L), (EffectKind.Cleanse, 0, 0), (EffectKind.Cover, 0, 0), (EffectKind.Barrier, 1_095, 0),
+                    (EffectKind.GaugeGift, 0, 18_250), (EffectKind.StatBuff, 10_000, 0), (EffectKind.StatBuff, 803, 0),
+                },
+                potion.Effects.Select(effect => (effect.Kind, effect.RateBp, effect.Amount)));
+            Assert.Equal((873, 420), (potion.CooldownTicks, knife.CooldownTicks));
+            // The power as it was worked out, and 85.55% of a break of 700. Both shared out without a rest.
+            Assert.Equal(new[] { (3, 25_662L, 199), (5, 51_333L, 399) }, knife.Hits.Select(hit => (hit.AtTick, hit.RateBp, hit.BreakDamage)));
+
+            // Nothing else is different: how often, how long, on whom, and which ailment.
+            static object Rest(ActionConfig action) => (action.DurationTicks, action.EffectsAtTick, action.GaugeCostMilli, string.Join(" ",
+                action.Hits.SelectMany(hit => hit.Effects).Concat(action.Effects).Select(e => $"{e.Id} {e.ChanceBp} {e.DurationTicks} {e.Target} {e.StatusKind} {e.Level} {e.StackGroup}")));
+            foreach (ActionSlot slot in new[] { ActionSlot.Equip2, ActionSlot.Equip3 }) Assert.Equal(Rest(written.ActionIn(slot)!), Rest(grown.ActionIn(slot)!));
+            foreach (ActionConfig own in written.Actions.Where(action => action.Slot < ActionSlot.Equip1)) Assert.Equal(ConfigKit.Text(own), ConfigKit.Text(grown.ActionIn(own.Slot)!));
+
+            // At 100% it is what the config says, and so it is when nobody says anything.
+            Assert.Equal(ConfigKit.Text(written), ConfigKit.Text(Hero(null, new ItemPower(10_000, 0, 30_000), new ItemPower(10_000, 90_000, 20_000))));
+            foreach (ItemPower broken in new[] { new ItemPower(0, 1, 1), new ItemPower(1, -1, 1), new ItemPower(1, 1, 0) })
+                Assert.Contains("eq_potion", Assert.Throws<ConfigToSimException>(() => Hero(null, broken)).Message);
+        }
+
+        /// <summary>How far each unit has grown, and the place that belongs to its place in the party, not to the unit.</summary>
+        [Fact]
+        public void TierAndPlaces()
+        {
+            GameConfig config = ConfigLoader.Load(ConfigKit.Full);
+            var places = config.Combat.Battle.PartyPlaces!.Select(place => (place.XMilli, place.DepthMilli)).ToArray();
+            Assert.Equal(places.Length, places.Distinct().Count());
+            foreach (PlayerUnit[] party in new[] { ConfigKit.Copies, ConfigKit.Copies.Reverse().ToArray(), ConfigKit.Copies.Skip(2).ToArray() })
+            {
+                UnitSetup[] units = SetupFromConfig.Make(config, "s_one", party).Players;
+                Assert.Equal(places.Take(party.Length), units.Select(unit => (unit.StartX, unit.StartY)));
+                Assert.Equal(party.Select(unit => unit.Tier switch { Tier.Ascended => UnitTier.Ascended, Tier.Awakened => UnitTier.Awakened, _ => UnitTier.Base }), units.Select(unit => unit.Unit.Tier));
+                Assert.Equal(party.Select(unit => unit.Tier >= Tier.Awakened), units.Select(unit => unit.Unit.ActionIn(ActionSlot.TrueArts) != null));
+                Assert.Equal(party.Select(unit => unit.Tier == Tier.Ascended), units.Select(unit => unit.Unit.ActionIn(ActionSlot.SuperArts) != null));
+            }
+        }
+
         [Fact]
         public void AnActionKeepsItsSums()
         {
