@@ -74,8 +74,8 @@ public sealed class WinRequest : IChangeRequest
     /// <summary>Empty: the first of Players.</summary>
     [Key(7)] public Guid Payer { get; set; }
 
-    /// <summary>The reward of whoever calls is halved.</summary>
-    [Key(8)] public bool Halved { get; set; }
+    /// <summary>The player whose reward is halved.</summary>
+    [Key(8)] public Guid Halved { get; set; }
 }
 
 [MessagePackObject]
@@ -91,7 +91,7 @@ public sealed class TestFightService(ChangeHandler changes, StageLooter looter, 
     public async UnaryResult<WinReply> Win(WinRequest request) => await ChangeAsync("Test.Win", request, async change =>
     {
         var won = new WonFight(request.Fight, request.Stage, knobs.FightConfig ?? live, request.Payer == default ? request.Players[0] : request.Payer,
-            [.. request.Players.Zip(request.Luck, (player, luck) => new WonSeat(player, luck, request.Halved && player == PlayerId))]);
+            [.. request.Players.Zip(request.Luck, (player, luck) => new WonSeat(player, luck, player == request.Halved))]);
         if (request.Catches)
         {
             try

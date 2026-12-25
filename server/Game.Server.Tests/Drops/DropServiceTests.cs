@@ -464,7 +464,7 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         // Two Luck slots, then the own drops: number 0 of d_boss is nothing, for the sure item waits. Then one chance for each of the four.
         _server.Knobs().Dice = InTurn(0, 9_300, 3_705, 4_938, 4_100, 4_099, 9_999, 0, 2);
         var request = me.Alone("st_boss", 70);
-        request.Halved = true;
+        request.Halved = me.Id;
         var reply = await me.WinAsync(request);
         Assert.Equal(("Material ma_1 3", "Unit u5 1"), (Show(reply.Loot.Own), Show(reply.Loot.Luck)));
         Assert.Equal((true, false, 4), (reply.Loot.Halved, reply.Loot.GotMain, reply.Loot.ClearsWithoutMain));
@@ -475,7 +475,7 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         // By chance it can come, at the chance that is shown. The count stands still all the same.
         _server.Knobs().Dice = InTurn(9_999, 0, 4_321, 9_999, 0);
         request = me.Alone("st_boss", 1);
-        request.Halved = true;
+        request.Halved = me.Id;
         reply = await me.WinAsync(request);
         Assert.Equal(("Equipment eq_1 1", true, 4), (Show(reply.Loot.Own), reply.Loot.GotMain, reply.Loot.ClearsWithoutMain));
         Assert.True((await me.PageAsync("st_boss")).NextIsSure);
@@ -490,15 +490,22 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
     [Fact]
     public async Task OnlyTheOneIsHalved()
     {
-        using var idle = await _server.WinnerAsync();
-        using var other = await _server.WinnerAsync();
-        _server.Knobs().Dice = Always(4_938); // more than 4,100: nothing stays
-        var fight = Guid.NewGuid();
-        WinRequest Of(bool halved) => new() { RequestId = Guid.NewGuid(), Fight = fight, Stage = "st_boss", Players = [idle.Id, other.Id], Luck = [[150], [1]], Halved = halved };
-        var nothing = await idle.WinAsync(Of(true));
-        Assert.Equal((0, 0, 0, true, 0), (nothing.Received.Lines.Length, nothing.Loot.Own.Length, nothing.Loot.Luck.Length, nothing.Loot.Halved, nothing.Loot.ClearsWithoutMain));
-        var all = await other.WinAsync(Of(false));
-        Assert.Equal((5, 2, 3, false, 1), (all.Received.Lines.Length, all.Loot.Own.Length, all.Loot.Luck.Length, all.Loot.Halved, all.Loot.ClearsWithoutMain));
+        await OnceAsync(knows: true);
+        await OnceAsync(knows: false);
+
+        async Task OnceAsync(bool knows)
+        {
+            using var idle = await _server.WinnerAsync();
+            using var other = await _server.WinnerAsync();
+            var who = knows ? idle.Id : Guid.Empty;
+            _server.Knobs().Dice = Always(4_938); // more than 4,100: nothing stays
+            var fight = Guid.NewGuid();
+            WinRequest Of(Guid halved) => new() { RequestId = Guid.NewGuid(), Fight = fight, Stage = "st_boss", Players = [other.Id, idle.Id], Luck = [[150], [1]], Halved = halved };
+            var nothing = await idle.WinAsync(Of(idle.Id));
+            Assert.Equal((0, 0, 0, true, 0), (nothing.Received.Lines.Length, nothing.Loot.Own.Length, nothing.Loot.Luck.Length, nothing.Loot.Halved, nothing.Loot.ClearsWithoutMain));
+            var all = await other.WinAsync(Of(who));
+            Assert.Equal((5, 2, 3, false, 1), (all.Received.Lines.Length, all.Loot.Own.Length, all.Loot.Luck.Length, all.Loot.Halved, all.Loot.ClearsWithoutMain));
+        }
     }
 
     // Rooms
