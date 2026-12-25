@@ -25,6 +25,7 @@ With several servers, open the page of one of them. Sessions live in the memory 
 | `Admin:LoginTries`, `Admin:LoginWindowMinutes` | 5 wrong secrets in 15 minutes for one address, 20 for all together |
 | `Admin:GiftLimitCrystals`, `...Gold`, `...Materials`, `...Units`, `...Equipment` | More than 3,000, 1,000,000, 1,000, 3 or 10 needs a second yes. It counts for all players of a gift together, with what the same player, or all, were given in the last 24 hours |
 | `Admin:GiftLimitTimesForSingles` | All gifts to single players in the last 24 hours may come to 10 times these limits, or the next one needs a second yes, however small |
+| `Admin:ShortStopMinutes` | Maintenance or a whole feature that was off for less than 15 minutes asks for no end to move |
 | `Admin:NameMailGold` | 1 gold is in the mail that tells a player about a name that was taken away. The mailbox carries none without a thing in it |
 | `Admin:AddressDays` | The log keeps the address that a call came from for 90 days |
 | `Admin:SettleSeconds` | A gift to all goes to accounts that are at least 120 seconds old, so that the number shown is the number sent |
@@ -32,7 +33,7 @@ With several servers, open the page of one of them. Sessions live in the memory 
 ## Rules for whoever builds here
 
 - **A world of its own.** `AdminHost` is a second web application with its own port. Never map anything of it in the game's, never the other way round, and put nothing of it into `shared/Game.Contracts`.
-- **Every action writes its line in `admin_log`**, a refused one too, in the same transaction. Only `AdminJob` writes. A line holds fixed words and ids, never anything typed: no line can ever be deleted, also not when an account is.
+- **Every action writes its line in `admin_log`**, a refused one too, in the same transaction. Only `AdminJob` writes. A line holds fixed words and ids that exist. An id from a form goes in only after the database has found it, so nothing typed gets in: no line can ever be deleted, also not when an account is.
 - **Whoever is not logged in can add only a few lines**: `AdminGuard.NoteAsync`. Of the founder every refusal is written down.
 - **A page that is open to everybody does not see the session** (`AdminCookies`), so a login always makes a new one.
 - **An action on tables of your own**: `AdminJob.ActAsync` gives you a command inside a transaction that also writes the line of the log.
@@ -75,11 +76,12 @@ What was ordered can never be changed or deleted, not even with SQL. Only the ti
 `/Switches` closes the whole game, a part of it, or one event, shop or banner that players can see now, with a text for them. One row in `switches` is one time that something was off; `on_at` empty means it still is.
 
 - **One place asks**: `PlayerServiceBase.ChangeAsync`, through `ICallGate`. It reads the table in the change's own transaction, after the player's lock and after the look for a first answer. So every server knows a switch with its next call, a restart forgets none, a repeat of something that was done still gets its answer, and jobs, logins and reads never pass there. It costs one short question for each change: see "Measured".
-- **A new call that changes something** says at the call which switch closes it: `[Switch]` for its feature alone, `[Switch(Banner = nameof(...))]`, `Shop`, `Stage`, or `[Switch(StaysOpen = "why")]` when it ends something that has begun or a law wants it. `SwitchCallTests` is red without. A new feature needs its words in `SwitchBoard.Features`.
+- **A new call that changes something** says at the call which switch closes it: `[Switch]` for its feature alone, `[Switch(Feature = "Guilds")]` when that is not the first word of its name, `[Switch(Banner = nameof(...))]`, `Shop`, `Stage`, or `[Switch(StaysOpen = "why")]` when it ends something that has begun or a law wants it. `SwitchCallTests` is red without. A new feature needs its words in `SwitchBoard.Features`.
 - **An event** closes its stages and its shop. What a collection event gives for other stages is asked when `EventEarnings` is connected (T-067): it must ask `SwitchStore.OffAsync` too.
 - **The app** asks `ISwitchesService.GetSwitches` after a login and when it comes back to the front. A refusal has the code `switches_maintenance` or `switches_off`, with the text in the trailer `SwitchedOff`.
 - **Cannot be read**: the change is refused with `try_again`. Nothing is guessed. A switch only ever closes, so it cannot open what an age, a law or a time keeps closed.
-- **The end must move** (ruling R52): the page works out until when. It counts from the end that players had seen when it went off, and counts each time that it was off. Upload a config with that end; the page then says "Done". Until then the event ends at its old time. A shop whose end has passed cannot open again, so upload before.
+- **The end must move** (ruling R52): the page works out until when. It counts from the end that players could see (`switch_ends`), each time that it was off, and a time in which two switches closed it once. The time on the page is rounded up to a full minute. Upload a config with that end; the page then says "Done". Until then it ends at its old time: the server never moves an end itself. The shop of an event closes with it for good, so move the end of an event before its shop has closed.
+- **Maintenance and whole features** take the time too, so the page lists every end that players could see while they were off: all of them for maintenance, those of its own things for "Summon" and "Shops", the events for "Battles". A stop shorter than `Admin:ShortStopMinutes` is only mentioned. The season of the Arena is not in the list: its days come from the calendar.
 
 ## Names
 
@@ -87,12 +89,14 @@ A feature whose players choose names registers an `INameDesk`: its open reports,
 
 The table with the reports belongs to that feature, and so do its lines in `AddPlayerTables`: `Hide` who reported from whoever was reported, and let a report go with the account of either. When a name goes with its account, close its open reports.
 
-- **Guilds** (`GuildNames`, PR 52): `OpenReportsAsync`, `CloseReportAsync` and `ResetAsync` fit as they are; tell the leader.
+- **The player who gets the mail** is locked first, before the guild or whatever has the name: `NameDesks.HoldAsync`. Else a deletion of the account at the same moment would leave the notice behind.
+- **A notice that cannot be sent** is tried each minute and holds up no other. After `Game:RequestDays` - 1 days it ends (`given_up_at`) and the log says so.
+- **Guilds**: `GuildNameDesk`, over `GuildNames` in `Social/`. The leader gets the mail.
 - **Players** have no names on main yet.
 
 ## Numbers
 
-`NumbersJob` counts each finished day once, a few minutes after midnight UTC, on one server (`pg_try_advisory_lock(63, 1)`), ten minutes of the day at a time. The page only reads `daily_numbers`. A missed day is made up for while its requests are kept (`Game:RequestDays`). No row means "not counted yet", zero means nobody.
+`NumbersJob` counts each finished day once, a few minutes after midnight UTC, on one server (`pg_try_advisory_lock(63, 1)`), ten minutes of the day at a time. The page only reads `daily_numbers`. A missed day is made up for while its requests are kept (`Game:RequestDays`). A number that fails is named in the log and holds up no other; ten minutes later only what is missing is counted. No row means "not counted yet", zero means nobody.
 
 - Only sums. Who played is in the job's memory until the day is counted, and nowhere after.
 - "Played" means a stored request that no job made, so a login counts.
