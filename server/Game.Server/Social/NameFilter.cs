@@ -90,8 +90,8 @@ public sealed class NameFilter
         if (Encoding.UTF8.GetByteCount(sent) > rules.MaxBytes) return Refuse(NameRefusal.TooLong);
         foreach (var rune in sent.EnumerateRunes())
         {
-            // Normalize would throw: a half of a pair comes as this one, and some numbers are no signs for ever (Unicode, 23.7).
-            if (rune == Rune.ReplacementChar || (rune.Value & 0xFFFE) == 0xFFFE || rune.Value is >= 0xFDD0 and <= 0xFDEF) return Refuse(NameRefusal.SignNotAllowed);
+            // Normalize would throw: a half of a pair comes as this one, and it takes no number that ends in FFFE or FFFF.
+            if (rune == Rune.ReplacementChar || (rune.Value & 0xFFFE) == 0xFFFE) return Refuse(NameRefusal.SignNotAllowed);
             if (Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator)
                 return Refuse(NameRefusal.HiddenSign);
         }

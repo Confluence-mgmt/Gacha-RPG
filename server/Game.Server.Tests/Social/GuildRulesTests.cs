@@ -136,6 +136,9 @@ public sealed class GuildRulesTests
         // All are gone, or nobody else is there.
         Assert.Equal(1, Leader(Spec.ReplaceLeader(guild, AtDay(60))));
         Assert.Equal(1, Leader(Spec.ReplaceLeader(GuildOf(0, 0), AtDay(60))));
+        // Also when the leader is not here long enough by these rules, and the others are.
+        var slow = new GuildHall(OddGuild with { LeastDaysToLead = 90 });
+        Assert.Equal(1, Leader(slow.ReplaceLeader(guild.With(1, Joined(-50)), AtDay(10))));
     }
 
     /// <summary>Somebody walks into an open guild a minute before the nightly job, or is an officer since yesterday.</summary>

@@ -32,6 +32,7 @@ public sealed class NameTests
     [InlineData("z1BBB3L")]
     [InlineData("vvozz")] // two v for w
     [InlineData("w o z z")]
+    [InlineData("WWozz")]
     [InlineData("the wozz")]
     [InlineData("Mr.W0zzz.")]
     [InlineData("so wozz")]
@@ -39,6 +40,8 @@ public sealed class NameTests
     [InlineData("wozz zoo")]
     [InlineData("w 0zz")]
     [InlineData("2ibbel")]
+    [InlineData("blo0rp")]
+    [InlineData("b\u0131orp")] // an i without its dot
     [InlineData("zlbbel")] // a small L
     [InlineData("z\u0131bbel")]
     [InlineData("zi88el")]
@@ -48,6 +51,7 @@ public sealed class NameTests
     /// <summary>A short word inside of a harmless one, and fewer letters than in the bad word.</summary>
     [Theory]
     [InlineData("Swozzle")]
+    [InlineData("\u1EB9\u0301wozz")] // an accent of its own does not end a word
     [InlineData("wozzle")]
     [InlineData("Twozz")]
     [InlineData("woz")]
@@ -206,10 +210,10 @@ public sealed class NameTests
     [InlineData("Scunth0rpe", NameRefusal.BadWord)]
     [InlineData("hita", NameRefusal.BadWord)]
     [InlineData("Shiitake hita", NameRefusal.BadWord)]
-    [InlineData("oh Shiitake", null)] // the h before it is not the first letter of "hita"
+    [InlineData("boat Thorpley", null)] // the t before it is not the first letter of "thorp"
     public void AllowedWords(string name, NameRefusal? reason)
     {
-        var filter = new NameFilter(new(1, 30, 60, "-", [new("gorn", false), new("kits", false), new("thorp", false), new("enist", false), new("hita", false)], ["Scunthorpe", "Penistone", "Matsushita", "Shiitake"]));
+        var filter = new NameFilter(new(1, 30, 60, "-", [new("gorn", false), new("kits", false), new("thorp", false), new("enist", false), new("hita", false)], ["Scunthorpe", "Penistone", "Matsushita", "Shiitake", "Thorpley"]));
         Assert.Equal(reason, filter.Check(name).Refused);
     }
 
