@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T16:37Z | T-019 merged
+Heartbeat: 2026-12-25T19:20Z | Lesson: long runs starve
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: T-055 (after T-019, T-045), T-050 part 2 (after T-047, T-052, T-065), T-058 part 2 and T-057 part 2 (after T-052), T-067, T-068
+- Next up, one per free place: T-067 (after T-055, T-058), T-051 and T-061 (after T-050)
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,15 +21,15 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-045 (PR 47, 358eb27, points of the second review and R51 being fixed; then my own check and in) | worker | worker-T-045b | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
-| T-062 (second part: contract, service, storage, deletion job) | worker | worker-T-062b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
-| T-056 (PR 48, friends, 083eb96, attack points fixed, correctness review running; then guilds with migration 0018) | reviewer | review-T-056 | claude/T-056-friends-service | ../Gacha-RPG-T-056 |
-| T-056, guilds (migration 0018, stacked on friends) | worker | worker-T-056b | claude/T-056-guilds | ../Gacha-RPG-T-056g |
-| T-047 (PR 49, round 1: findings on fdd934a being fixed, with R50) | worker | worker-T-047 | claude/T-047-drops-service | ../Gacha-RPG-T-047 |
-| T-060 (PR 50, dbab8d4, review round 1; with the fixes: "ub" in GrowthContent.cs from an event reward, not a stage drop, because T-047 refuses it) | reviewer | review-T-060 | claude/T-060-service | ../Gacha-RPG-T-060 |
-| T-065 (PR 51, fde051b, review round 1) | reviewer | review-T-065 | claude/T-065-runs-to-end | ../Gacha-RPG-T-065 |
-| T-052 (PR 46, 120757f, round 1 fixed, my own check) | orchestrator | - | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
-| T-063 (admin page) | worker | worker-T-063 | claude/T-063-admin | ../Gacha-RPG-T-063 |
+| T-062 (second part, PR 54: sixteen findings of both reviews on b6a785d being fixed) | worker | worker-T-062b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
+| T-056, guilds (PR 52, migration 0018, 6a156fe green, attack and correctness review) | reviewer | review-T-056g | claude/T-056-guilds | ../Gacha-RPG-T-056g |
+| T-058, second part (PR 55, 7370934 green, attack and correctness review) | reviewer | review-T-058 | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
+| T-068 (PR 57, 2221ca1, attack review; correctness review in the next free place) | reviewer | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
+| T-050 (second part, migration 0008) | worker | worker-T-050b | claude/T-050-room-service | ../Gacha-RPG-T-050 |
+| T-057 (second part, migration 0011) | worker | worker-T-057b | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
+| T-055 (first part, stands on T-045 and T-060) | worker | worker-T-055 | claude/T-055-config | ../Gacha-RPG-T-055 |
+| T-063, first part (PR 56, 59321d8 green, read, last own breaks) | orchestrator | - | claude/T-063-admin-2 | scratchpad/T-063-own |
+| T-063, second part (switches, names, numbers, migration 0019, starts from 59321d8) | worker | worker-T-063 | claude/T-063-admin-part2 | ../Gacha-RPG-T-063 |
 
 ## Order into main
 
@@ -41,8 +41,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-069 |
-| Ruling | R52 |
+| Ticket | T-070 |
+| Ruling | R53 |
 
 ## Waiting
 

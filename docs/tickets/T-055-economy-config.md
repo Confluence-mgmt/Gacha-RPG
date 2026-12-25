@@ -37,4 +37,16 @@
 
 **Two small things left by T-019:** no test goes red when `SetupFromConfig.Refusals` no longer builds the stages (a stage with too many waves must be refused by the validator with its name); `sim/README.md` line 156 describes only `NewUnitMode`, and there is `newUnitSlots` now (R48).
 
+**From T-047:** `HalvedKeepsBp` (5,000), the Luck table and main item of each stage, `MainAfterClears`, all numbers of `LuckRules`.
+
+**From T-056:** `guild_mark` as a currency and all values of `GuildTerms` and `FriendTerms`; many of them are start values of the builder. Guilds stay closed until then.
+
+**Privacy (T-062):** three band ages and the oldest age, the youngest band for each feature, the rows of `regions.json` (all closed until the lawyer answers), how long a country counts, the waits for a raise, a deletion and an open payment, the export interval, how long a device remembers a band.
+
+**Stages and first session (T-058), arena (T-057), rooms (T-050):** still being built. Their READMEs will list what is missing; a later part of this ticket brings it.
+
+**Drops of enemies and items that exist only for tests** never stand in the shipped config. Names stay working names in /strings.
+
+**From T-058:** for each stage of the story its chapter, `hardOf`, after which stages it opens and its goals with rewards; the table of unlocks; units with `starter`; the stages of the first session; the banner of the free summon (without `hardAt`) and its redraws; daily stages with their elements and those of each day. Until then a real server refuses every battle with `progress_closed`. List: `server/Game.Server/Progress/README.md`.
+
 **Must-hold:** 5
