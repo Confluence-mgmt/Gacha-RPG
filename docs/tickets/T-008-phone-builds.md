@@ -81,3 +81,5 @@ Breaking one of these makes the game wrong, not just unfinished. Each has an aut
 - Each feature folder has its own `.asmdef`.
 - Logic lives in plain C# classes with tests. MonoBehaviours stay thin.
 - Use Unity's official command line tool and its built-in MCP mode only. No community bridge (add-on C8).
+
+**From T-007:** no build step writes the address of the real server yet (committed: localhost, so a phone shows "No connection"), and there is no store address, so the update screen shows Retry and not Update. Both belong to the phone builds.

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T23:37Z | R57: what a free battle gives
+Heartbeat: 2026-12-25T23:42Z | T-007 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-007 the app starts and logs in | worker | - | claude/T-007-boot | ../Gacha-RPG-T-007 |
+| T-007 the app starts and logs in (PR 70, feb56c6 green, fresh review running. Merge after T-073) | reviewer | - | claude/T-007-boot | ../Gacha-RPG-T-007 |
 | T-039 three directions for the look (first pictures, then Unity) | worker | - | claude/T-039-directions | ../Gacha-RPG-T-039 |
 | T-073 Unity after every change to the app (PR 71, dee693f green, fresh review running) | reviewer | - | claude/T-073-unity-auto | ../Gacha-RPG-T-073 |
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
