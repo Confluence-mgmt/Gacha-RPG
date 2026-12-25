@@ -11,7 +11,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-003 | Sim core: ticks, random, hash | parallel | none | merged |
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
-| T-006 | Unity project and four scenes | serial | T-003, T-004 | review |
+| T-006 | Unity project and four scenes | serial | T-003, T-004 | in flight |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | todo |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
@@ -47,13 +47,13 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | todo |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
-| T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | in flight |
-| T-043 | Unit box, equipment box and mailbox | serial | T-042 | todo |
-| T-044 | Growing a unit | parallel | T-004, T-053 | review |
+| T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | review |
+| T-043 | Unit box, equipment box and mailbox | serial | T-042 | in flight |
+| T-044 | Growing a unit | parallel | T-043 | todo |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
-| T-046 | Summon: banners, guarantee, choice | parallel | T-004, T-053 | review |
+| T-046 | Summon: banners, guarantee, choice | parallel | T-004, T-053 | in flight |
 | T-047 | Drops and Luck | parallel | T-043 | todo |
-| T-048 | Energy, login rewards and missions | parallel | T-004, T-053 | in flight |
+| T-048 | Energy, login rewards and missions | parallel | T-004, T-053 | review |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-018, T-043 | todo |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
