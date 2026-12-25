@@ -16,7 +16,7 @@
 
 **Stays out of:** `server/`, `sim/`, `shared/`: reference them, never copy them
 
-**Blocked by:** T-003, T-004
+**Blocked by:** T-003, T-004, T-064
 
 **Done when:**
 1. The project opens in 6000.3.31f1 in batch mode with no compile error → `ClientBuildCheck.Compiles`

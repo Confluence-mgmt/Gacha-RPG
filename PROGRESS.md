@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T11:25Z | T-046 second part started
+Heartbeat: 2026-12-25T12:01Z | T-048 second part started, T-057 last check
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: correctness review of T-043, reviews of T-037, T-056, T-057; after T-043 the second parts of T-044 to T-048, T-056, T-060; after T-018 T-019, T-052, T-050
+- Next up, one per free place: review of T-058 with T-064, then of T-059, T-060, T-062; after T-043 the second parts of T-045, T-047, T-048, T-056, T-060; after T-018 T-019, T-052, T-050
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,16 +21,17 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-043 (PR 31, 0f98950, round 1 done, the orchestrator checks and merges) | orchestrator | main session | claude/T-043-box | ../Gacha-RPG-T-043 |
 | T-046 (second part: contract, service, storage; stands on T-043, 0f98950) | worker | worker-T-046 | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
-| T-056 (PR 33 with the rules: approved, merging; service and storage in a second PR after T-043) | orchestrator | main session | claude/T-056-social | ../Gacha-RPG-T-056 |
 | T-060 (PR 32, round 1 findings being fixed; service and storage in a second PR after T-043 and T-048) | worker | worker-T-060 | claude/T-060-shops | ../Gacha-RPG-T-060 |
-| T-057 (PR 35, 16b5684, round 1, the pure rules; service and storage in a second PR after T-052) | reviewer | reviewer-T-057 | claude/T-057-arena | ../Gacha-RPG-T-057 |
-| T-058 (first the pure rules; service and storage in a second PR after T-046 and T-052) | worker | worker-T-058 | claude/T-058-progress | ../Gacha-RPG-T-058 |
+| T-057 (PR 35, 828b87d, last check) | orchestrator | main session | claude/T-057-arena | ../Gacha-RPG-T-057 |
+| T-048 (second part: contract, service, storage) | worker | worker-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
+| T-058 (PR 36, 803a445, the pure rules, round 1) | reviewer | review-T-058 | claude/T-058-progress | ../Gacha-RPG-T-058 |
+| T-044 (second part: contract, service, storage; stands on T-043, 0f98950) | worker | worker-T-044 | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
 | T-059 (first the pure rules; the service in a second PR after T-050) | worker | worker-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
-| T-062 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-062 | claude/T-062-privacy | ../Gacha-RPG-T-062 |
-| T-018 (PR 29, round 1 findings being fixed: config mapper, its proof, replay limit) | worker | worker-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
-| T-037 (PR 34, c4c28f0, round 1) | reviewer | reviewer-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
+| T-062 (PR 38, 1ad91ba, the pure rules, round 1) | reviewer | review-T-062 | claude/T-062-privacy | ../Gacha-RPG-T-062 |
+| T-018 (PR 29, 455e103, last check) | orchestrator | main session | claude/T-018-battle | ../Gacha-RPG-T-018 |
+| T-037 (PR 34, round 1 findings being fixed) | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
+| T-064 (PR 40, c81b46d, one test, in review together with T-058) | reviewer | review-T-058 | claude/T-064-log-test-names | ../Gacha-RPG-T-064 |
 
 ## Order into main
 
