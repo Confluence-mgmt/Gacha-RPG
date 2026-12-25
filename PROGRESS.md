@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T22:02Z | T-056 guilds approved
+Heartbeat: 2026-12-25T22:03Z | Notes of the guilds for T-050, T-061 and the lawyer
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
