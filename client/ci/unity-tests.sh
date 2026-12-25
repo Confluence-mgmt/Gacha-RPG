@@ -18,7 +18,8 @@ for mode in EditMode PlayMode; do
   python3 -I - "$log/$mode.xml" <<'P' 2>&1 | python3 -I ci/redact.py || code=1
 import sys, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
-for case in root.iter("test-case"): print(case.get("result"), case.get("fullname"), (case.findtext("failure/message") or "").strip()[:300])
+# Whole lines only: redact.py cannot know half a value. It cuts long lines itself.
+for case in root.iter("test-case"): print(case.get("result"), case.get("fullname"), *(case.findtext("failure/message") or "").strip().splitlines()[:40], sep="\n  ")
 if root.get("failed") != "0" or int(root.get("passed", 0)) < 1: sys.exit("unity: tests FAILED")
 P
   [ "$code" = 0 ] || exit 1

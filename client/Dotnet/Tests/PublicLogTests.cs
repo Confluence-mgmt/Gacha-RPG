@@ -1,0 +1,178 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+
+namespace Game.Client.Tests
+{
+    /// <summary>
+    /// client/ci/redact.py, which every line of Unity goes through before the public sees it. Key-shaped values are put together
+    /// here, never written out: our own scan reads every old commit (R34).
+    /// </summary>
+    public sealed class PublicLogTests
+    {
+        private static readonly string Password = string.Concat("pq&7", "\"z<K", "/w\\9");
+        private static readonly string Serial = string.Join("-", "F4", "AB12", "CD34", "EF56", "GH78", "JK90");
+        private static readonly string Mail = "some.one" + "@" + "example.com";
+        private static readonly string Token = string.Concat(Enumerable.Repeat("aB3dE6gH", 7));
+
+        /// <summary>Shapes alone: nobody told the filter these values.</summary>
+        [Test]
+        public void HidesWhatLooksLikeALogin()
+        {
+            foreach (var (text, hidden) in new[]
+            {
+                ($"Serial {Serial} is in use", "CD34"),
+                ($"Serial {Serial.ToLowerInvariant()} is in use", "cd34"),
+                ($"Serial {Serial.Replace("-", "")} is in use", "CD34"),
+                ($"Serial {Serial.Replace("-", "").ToLowerInvariant()}.", "cd34"),
+                ($"Serial {Serial[..^4]}XXXX", "CD34"),
+                ($"Serial_{Serial}_", "CD34"),
+                ($"Serial {Base64(Serial)}", Base64(Serial)[8..20]),
+                ($"Serial {Base64("\u0001\0\0\0" + Serial)}", Base64("\u0001\0\0\0" + Serial)[8..20]),
+                ($"Token {Token}. Next", "aB3dE6gH"),
+                ($"Token {Token}/x.cs", "aB3dE6gH"),
+                ($"Token Assets/{Token}.cs", "aB3dE6gH"),
+                ("Token " + "eyJ" + "hbGciOiJIUz" + ".short.part", "hbGci"),
+                ("Token Bearer " + "abc.def", "abc.def"),
+                ($"Mail {Mail} is wrong", "example"),
+                ($"Mail {Mail.Replace("@", "%40")} is wrong", "example"),
+                ("Unity -username someone -batchmode", "someone"),
+                ("Unity -password \"two words\" -batchmode", "words"),
+                ("Unity -password=" + "short -batchmode", "short"),
+                ("Machine Id: 0123abcd rejected", "0123abcd"),
+                ("Machine <MachineID Value=\"0123abcd\" />", "0123abcd"),
+                ("User \"userId\": \"kpqr\"", "kpqr"),
+            })
+            {
+                var shown = Redact(text, new Dictionary<string, string>());
+                StringAssert.DoesNotContain(hidden, shown, text.Split(' ', '_')[0]);
+                StringAssert.StartsWith(text.Split(' ', '_')[0], shown);
+            }
+        }
+
+        /// <summary>Values the filter knows, in every way a log can write them.</summary>
+        [Test]
+        public void HidesTheLoginInEveryDisguise()
+        {
+            foreach (var value in new[] { Password, Serial, Mail, "k7&w" })
+            {
+                var all = Disguises(value).ToArray();
+                var shown = Redact(string.Join("\n||\n", all.Select(d => $"[ {d.Text} ]")), Login(value)).Split("\n||\n");
+                Assert.AreEqual(all.Length, shown.Length);
+                for (var i = 0; i < all.Length; i++)
+                    Assert.That(shown[i], Is.EqualTo("[ (secret) ]").Or.EqualTo("[ (hidden) ]"), $"{all[i].Way} of a value with {value.Length} characters");
+            }
+        }
+
+        private static IEnumerable<(string Way, string Text)> Disguises(string value)
+        {
+            string Each(Func<char, string> write) => string.Concat(value.Select(write));
+            var half = value.Length / 2;
+            yield return ("the value", value);
+            yield return ("other case", value.ToLowerInvariant());
+            yield return ("address", Uri.EscapeDataString(value));
+            yield return ("address, twice", Uri.EscapeDataString(Uri.EscapeDataString(value)));
+            yield return ("XML", System.Security.SecurityElement.Escape(value)!);
+            yield return ("XML, twice", System.Security.SecurityElement.Escape(System.Security.SecurityElement.Escape(value))!);
+            yield return ("XML numbers", Each(c => $"&#{(int)c};"));
+            yield return ("XML hex", Each(c => $"&#x{(int)c:X};"));
+            yield return ("JSON", System.Text.Json.JsonSerializer.Serialize(value).Trim('"'));
+            yield return ("JSON in JSON", System.Text.Json.JsonSerializer.Serialize(System.Text.Json.JsonSerializer.Serialize(value).Trim('"')).Trim('"'));
+            yield return ("JSON, all", Each(c => $"\\u{(int)c:x4}"));
+            yield return ("base64", Base64(value));
+            yield return ("base64 for addresses", Base64(value).Replace('+', '-').Replace('/', '_').TrimEnd('='));
+            yield return ("base64 in two lines", Base64(value).Insert(4, "\n"));
+            for (var at = 1; at < value.Length; at++) yield return ($"two lines at {at}", value.Insert(at, "\n"));
+            yield return ("two lines, moved in", value.Insert(half, "\r\n    "));
+            yield return ("colour", value.Insert(half, "\u001b[0;31m"));
+            yield return ("colour after each", Each(c => c + "\u001b[0m"));
+            yield return ("colour, written out", value.Insert(half, "\\u001b[31m"));
+            yield return ("invisible", value.Insert(half, "\u200b"));
+        }
+
+        [Test]
+        public void HidesBase64InsideOfMore()
+        {
+            foreach (var value in new[] { Password, Serial, Mail })
+            {
+                foreach (var before in new[] { "", "x", "xy", "xyz:" })
+                {
+                    var packed = Base64(before + value + ":tail");
+                    var inside = packed[(before.Length * 4 / 3 + 3)..(before.Length * 4 / 3 + 8)];
+                    StringAssert.DoesNotContain(inside, Redact($"[ {packed} ]", Login(value)), $"{before.Length} before {value.Length}");
+                }
+            }
+        }
+
+        [Test]
+        public void ShowsWhatIsWrong()
+        {
+            var lines = new List<string>
+            {
+                "Assets/Game/App/Tests/Logic/SharedCodeTests.cs(12,3): error CS0103: The name 'Foo' does not exist in the current context",
+                "Assets/Game/App/A.cs(1,2): error CS0103: The name 'userId' does not exist in the current context",
+                "error CS1061: 'Session' does not contain a definition for 'machineId' and no accessible method",
+                "/home/runner/work/Gacha-RPG/Gacha-RPG/client/Assets/Game/App/Tests/Logic/SafeAreaMathTests.cs:line 21",
+                "Library/PackageCache/com.unity.inputsystem@1.20.2/InputSystem/Plugins/UI/InputSystemUIInputModule.cs(3,4): warning CS0618",
+                "Failed Game.App.Tests.SceneTests.PortraitAndSafeArea(\"Home\") on 1080 x 2340",
+                "  Expected: 0.1f +/- 0.001f  But was: 0.25f",
+                "Error: Code 404 while processing request (status: Found 0 entitlement groups)",
+            };
+            var names = Directory.GetFiles(Path.GetDirectoryName(ClientFolder.Path)!, "*.cs", SearchOption.AllDirectories)
+                .Where(f => !Regex.IsMatch(f, @"[\\/](obj|bin|Library)[\\/]") && f.EndsWith("Tests.cs", StringComparison.Ordinal))
+                .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"public [\w<>. ]*?(\w+)\(").Select(m => Path.GetFileNameWithoutExtension(f) + "." + m.Groups[1].Value))
+                .Distinct().OrderByDescending(n => n.Length).Take(60).ToArray();
+            Assert.Greater(names[0].Length, 40);
+            lines.AddRange(names.SelectMany(n => new[] { "Failed Game.Sim.Tests." + n, "Failed Game.Sim.Tests.Outer+" + n, "at " + n.Replace('.', '/') }));
+            lines.Add("Failed A.ARefreshedLoserMustAlsoBeatTheForeverOneThatWaits");
+            var shown = Redact(string.Join("\n", lines), Login(Serial)).Split('\n');
+            Assert.AreEqual(lines, shown, "a name that the filter takes for random text: see words() in client/ci/redact.py");
+        }
+
+        /// <summary>One line without an end. Python alone needs a tenth of a second to start; the limit is the ticket's.</summary>
+        [Test]
+        public void AMegabyteInOneLineTakesLessThanASecond()
+        {
+            foreach (var piece in new[] { "x", "aB3-@.%&\\", "\\", "&amp;", "a@", "-F4", "\u001b[", "userid ", "eyJ-" })
+            {
+                var line = "start " + string.Concat(Enumerable.Repeat(piece, 1_000_000 / piece.Length));
+                var login = new Dictionary<string, string> { ["UNITY_PASSWORD"] = Password, ["UNITY_SERIAL"] = Serial, ["UNITY_EMAIL"] = Mail };
+                // The best of three: how long the filter needs, not how busy the machine is.
+                var best = Enumerable.Range(0, 3).Min(_ =>
+                {
+                    var clock = Stopwatch.StartNew();
+                    Assert.Less(Redact(line, login).Length, 5000, piece);
+                    return clock.Elapsed.TotalSeconds;
+                });
+                Assert.Less(best, 1, piece);
+            }
+        }
+
+        [Test]
+        public void ACutLeavesNoHalfValue()
+        {
+            for (var before = 3960; before <= 4000; before += 4)
+            {
+                var shown = Redact(new string('.', before) + Password + new string('.', 500), Login(Password));
+                StringAssert.DoesNotContain(Password[..3], shown);
+                StringAssert.EndsWith(" (cut)", shown);
+            }
+        }
+
+        private static string Base64(string text) => Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
+
+        private static Dictionary<string, string> Login(string value) => new Dictionary<string, string> { ["UNITY_PASSWORD"] = value };
+
+        private static string Redact(string text, Dictionary<string, string> login)
+        {
+            var (code, shown) = ClientFolder.Python("redact.py", text, login);
+            Assert.AreEqual(0, code, shown);
+            return shown;
+        }
+    }
+}
