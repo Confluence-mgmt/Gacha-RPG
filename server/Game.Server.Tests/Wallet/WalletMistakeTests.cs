@@ -1,9 +1,14 @@
 using System.Reflection;
 using Game.Contracts;
+using Game.Server.Hosting;
 using Game.Server.Wallet;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
+using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests;
@@ -95,15 +100,9 @@ public sealed class WalletMistakeTests(PostgresFixture postgres)
         var log = new LogCatcher();
         await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log,
             ("Game:LedgerProofBiteSeconds", "2"), ("Game:LedgerProofPlayerSeconds", "2"));
-        await ExecuteAsync(server.Database,
-            """
-            INSERT INTO players (id) SELECT gen_random_uuid() FROM generate_series(1, 1000);
-            INSERT INTO wallet SELECT id, 'gold', 30 FROM players;
-            INSERT INTO wallet_ledger (player_id, item, change, balance_after, reason, request_id)
-            SELECT player_id, item, 30, 30, 'test', gen_random_uuid() FROM wallet
-            """);
-        var slow = await Player(100);
-        var (besideIt, behindIt) = (await Player(150), await Player(900));
+        await Fill(server.Database);
+        var slow = await Player(server.Database, 100);
+        var (besideIt, behindIt) = (await Player(server.Database, 150), await Player(server.Database, 900));
         foreach (var player in new[] { besideIt, behindIt })
             await ExecuteAsync(server.Database, "UPDATE wallet SET amount = 31 WHERE player_id = @id", ("id", player));
 
@@ -117,12 +116,82 @@ public sealed class WalletMistakeTests(PostgresFixture postgres)
         var wrong = await server.Services.GetServices<IHostedService>().OfType<LedgerProof>().Single().RunOnceAsync(default);
 
         Assert.Equal([new WrongBalance(besideIt, "gold", 31, 30), new WrongBalance(behindIt, "gold", 31, 30)], wrong);
-        var critical = log.Lines.Where(l => l.StartsWith("Critical ", StringComparison.Ordinal)).ToArray();
-        Assert.Equal(3, critical.Length);
-        Assert.Single(critical, m => m.Contains(slow.ToString(), StringComparison.Ordinal) && m.Contains("not proved", StringComparison.Ordinal));
-
-        Task<Guid> Player(int place) => ScalarAsync<Guid>(server.Database, $"SELECT id FROM players ORDER BY id OFFSET {place} LIMIT 1");
+        Assert.Collection(Critical(log),
+            line => Assert.Contains($"player {slow} is not proved", line),
+            line => Assert.Contains($"Wrong balance: player {besideIt} has 31 gold, the ledger says 30", line),
+            line => Assert.Contains($"Wrong balance: player {behindIt} has 31 gold, the ledger says 30", line),
+            line => Assert.Contains("incomplete: 1 of 1000 players", line));
     }
+
+    /// <summary>A group that fails for a reason that is not about one player, such as a locked table.</summary>
+    [Fact]
+    public async Task FailingGroupLosesNoFinding()
+    {
+        var log = new LogCatcher();
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log);
+        await Fill(server.Database);
+        var (before, failing, behind) =
+            (await Player(server.Database, 100), await Player(server.Database, 300), await Player(server.Database, 900));
+        foreach (var player in new[] { before, behind })
+            await ExecuteAsync(server.Database, "UPDATE wallet SET amount = 31 WHERE player_id = @id", ("id", player));
+        await ExecuteAsync(server.Database,
+            $"""
+            CREATE FUNCTION fail() RETURNS boolean LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION USING ERRCODE = ''lock_not_available''; END';
+            ALTER TABLE wallet_ledger RENAME TO rows;
+            CREATE VIEW wallet_ledger AS SELECT * FROM rows WHERE player_id <> '{failing}' OR fail()
+            """);
+
+        var wrong = await server.Services.GetServices<IHostedService>().OfType<LedgerProof>().Single().RunOnceAsync(default);
+
+        Assert.Equal([before, behind], wrong.Select(w => w.Player));
+        Assert.Collection(Critical(log),
+            line => Assert.Contains($"Wrong balance: player {before} has 31 gold", line),
+            line => Assert.Contains("are not proved", line),
+            line => Assert.Contains($"Wrong balance: player {behind} has 31 gold", line),
+            line => Assert.Contains("incomplete: 200 of 1000 players", line));
+    }
+
+    [Fact]
+    public async Task ProofRunsEveryNightAndSaysWhatIsWrong()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var server = await TestServer.StartAsync(database);
+        var player = (await server.NewPlayerAsync()).Id;
+        await ExecuteAsync(database, "INSERT INTO wallet VALUES (@id, 'gold', 7)", ("id", player));
+        var log = new LogCatcher();
+        using var logs = LoggerFactory.Create(b => b.AddProvider(log));
+        var clock = new Clock(new DateTimeOffset(2026, 12, 25, 1, 0, 0, TimeSpan.Zero));
+        using var proof = new LedgerProof(server.Services.GetRequiredService<NpgsqlDataSource>(),
+            Options.Create(new ServerSettings { LedgerProofHourUtc = 3 }), logs.CreateLogger<LedgerProof>(), clock);
+        await proof.StartAsync(default);
+
+        await clock.SomebodyWaits();
+        clock.Advance(new TimeSpan(1, 59, 59));
+        Assert.Empty(log.Lines); // 02:59:59
+        for (var night = 1; night <= 2; night++)
+        {
+            clock.Advance(night == 1 ? TimeSpan.FromSeconds(1) : TimeSpan.FromDays(1));
+            await clock.SomebodyWaits(); // for the next night, so this one is done
+            Assert.Equal(night, Critical(log).Length);
+            Assert.All(Critical(log), line => Assert.Contains($"Wrong balance: player {player} has 7 gold, the ledger says 0", line));
+        }
+        await proof.StopAsync(default);
+    }
+
+    private static string[] Critical(LogCatcher log) =>
+        [.. log.Lines.Where(l => l.StartsWith("Critical ", StringComparison.Ordinal))];
+
+    /// <summary>1,000 players with 30 gold each: five groups.</summary>
+    private static Task Fill(string database) => ExecuteAsync(database,
+        """
+        INSERT INTO players (id) SELECT gen_random_uuid() FROM generate_series(1, 1000);
+        INSERT INTO wallet SELECT id, 'gold', 30 FROM players;
+        INSERT INTO wallet_ledger (player_id, item, change, balance_after, reason, request_id)
+        SELECT player_id, item, 30, 30, 'test', gen_random_uuid() FROM wallet
+        """);
+
+    private static Task<Guid> Player(string database, int place) =>
+        ScalarAsync<Guid>(database, $"SELECT id FROM players ORDER BY id OFFSET {place} LIMIT 1");
 
     private static TestShopRequest Request(int price, int count) => new() { RequestId = Guid.NewGuid(), Price = price, Count = count };
 
@@ -144,4 +213,19 @@ public sealed class WalletMistakeTests(PostgresFixture postgres)
         SELECT (SELECT string_agg(item || ' ' || amount, ', ') FROM wallet WHERE player_id = @id)
             || ', ' || (SELECT count(*) FROM wallet_ledger WHERE player_id = @id) || ' row'
         """, ("id", player.Id)));
+
+    /// <summary>A clock that stands still until told, and knows when the job has gone to sleep.</summary>
+    private sealed class Clock(DateTimeOffset start) : FakeTimeProvider(start)
+    {
+        private readonly SemaphoreSlim _sleeps = new(0);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = base.CreateTimer(callback, state, dueTime, period);
+            _sleeps.Release();
+            return timer;
+        }
+
+        public async Task SomebodyWaits() => Assert.True(await _sleeps.WaitAsync(TimeSpan.FromSeconds(30)), "the job does not wait for the night");
+    }
 }

@@ -9,7 +9,7 @@
 
 ## One change, one transaction
 
-`Data/ChangeHandler.cs` is the only way to change anything for a player. Connections are read-only until somebody calls `BeginWriteAsync`, so a plain `UPDATE` elsewhere fails in the database. That stops forgetting, not intent: whoever calls `BeginWriteAsync` gets through. A test allows that only to `ChangeHandler` and `RequestCleanup`.
+`Data/ChangeHandler.cs` is the only way to change anything for a player. Connections are read-only until somebody calls `BeginWriteAsync`, so a plain `UPDATE` elsewhere fails in the database. That stops forgetting, not intent: whoever calls `BeginWriteAsync` gets through. A test allows that only to `ChangeHandler`, `RequestCleanup` and declared jobs (see "A new feature").
 
 1. Begin (read committed). Login only: find or make the player.
 2. Lock the player's row. All changes of one player now happen one after the other, on every server.
@@ -91,6 +91,13 @@ internal sealed class SummonFeature : IFeature
 ```
 
 - **Config:** take a `GameConfig` in the constructor. It is the live version, the same one for the whole call. Such a class is `AddScoped`, never `AddSingleton`: the server refuses to start if a singleton takes one, because it would keep that version for ever.
+- **Nightly jobs:** `services.AddHostedService<...>`. A job is a singleton, so it takes an `IServiceScopeFactory` and asks for the config anew each time it runs. Take a `TimeProvider` for the time, so that a test can turn the clock (`WalletMistakeTests.ProofRunsEveryNightAndSaysWhatIsWrong`).
+
+  ```csharp
+  await using var scope = scopes.CreateAsyncScope();
+  var config = scope.ServiceProvider.GetRequiredService<GameConfig>();
+  ```
+- **A job that writes** uses `BeginWriteAsync` and says so in its own file: `[WritingJob("why it needs no request id")]` on a sealed `BackgroundService`, in a file with the name of the class. A test refuses it anywhere else, so a call can never get around the request id. It must do no harm when it runs twice, because every server runs it. It cannot take or give: `PlayerWallet` needs a change of a player.
 - **Error codes:** a class `<Feature>ErrorCodes` in your contracts folder, each code starting with the feature's name: `SummonErrorCodes.BannerClosed = "summon_banner_closed"`. A test holds everyone to it, so two features can never choose the same code. Throw `new RefusedException(StatusCode.FailedPrecondition, SummonErrorCodes.BannerClosed)`.
 - **Tests:** `phone.Service<ISummonService>()` calls yours. Rows that `/config` does not have yet: `TestServer.StartAsync(database, TestConfig.With(("banners", "{ ... }")))`.
 
@@ -126,7 +133,7 @@ How it stays right, and where that comes from:
 | Balance beside the ledger, changed in one transaction, each ledger row with the balance after it | One SQL statement writes both | pgledger, `pgledger.sql` (github.com/pgr0ss/pgledger). Ours is simpler: one side only, because nothing moves between players |
 | No crystal is spent twice | The player's lock, see above. `CHECK (amount >= 0)` stands behind it | postgresql.org/docs/16/explicit-locking.html |
 | Ledger rows are only added | A trigger refuses UPDATE, DELETE and TRUNCATE, also for the owner and a superuser, and `ENABLE ALWAYS` also in replica mode | postgresql.org/docs/16/sql-createtrigger.html, sql-altertable.html |
-| Every balance is the sum of its ledger | `LedgerProof` compares all of them each night at `LedgerProofHourUtc` and writes each wrong one to the log as critical. If a few hundred players at once fail or take longer than `LedgerProofBiteSeconds`, it goes one by one, each with `LedgerProofPlayerSeconds`. Whoever is still not proved is a critical line too, and the rest goes on. It repairs nothing | Spec 17.2 |
+| Every balance is the sum of its ledger | `LedgerProof` compares all of them each night at `LedgerProofHourUtc` and writes each wrong one to the log as critical. If a few hundred players at once fail or take longer than `LedgerProofBiteSeconds`, it goes one by one, each with `LedgerProofPlayerSeconds`. Whoever is still not proved is a critical line too, the rest goes on, and a last critical line says that the proof is incomplete. It repairs nothing | Spec 17.2 |
 
 - The owner of a table can still switch a trigger off or drop the table. A database user without that right closes this, see the last section.
 - **Deleting an account:** a player with ledger rows cannot be deleted from `players`, the database refuses. Delete the logins and everything that says who it was, and keep the row: its id is random.
@@ -159,7 +166,7 @@ The server checks the config with the same code as `scripts/check.sh`, before it
 
 ## For the ticket that puts this online
 
-- **Alarm:** a critical line in the log ("Wrong balance", "is not proved") must reach a person. Every server runs the proof; that costs a little and harms nothing.
+- **Alarm:** a critical line in the log ("Wrong balance", "not proved", "incomplete") must reach a person. Every server runs the proof; that costs a little and harms nothing.
 - **Connections:** each server opens up to 100 by default, and a Postgres for 200 is then full with two of them, with nothing left for a deploy or an admin. Set `Maximum Pool Size` in `GAME_DB` so that all servers together, one more during a deploy included, stay well below `max_connections`. Keep it above `LoginsAtOnce` plus `SessionLookupsAtOnce`.
 - A connection that breaks in the middle of a message leaves one error with a stack trace in the log. The limits above bound how many. Rotate the log anyway.
 

@@ -229,10 +229,15 @@ public sealed class WalletTests(PostgresFixture postgres)
             """);
         Assert.Empty(await Proof(server).RunOnceAsync(default));
 
-        // The last player, so that it is in the last bite.
+        // One in the first group and one in the last.
         var player = await ScalarAsync<Guid>(server.Database, "SELECT id FROM players ORDER BY id DESC LIMIT 1");
-        await ExecuteAsync(server.Database, "UPDATE wallet SET amount = 31 WHERE player_id = @id AND item = 'gold'", ("id", player));
+        var first = await ScalarAsync<Guid>(server.Database, "SELECT id FROM players ORDER BY id LIMIT 1");
+        await Set(player, 31);
         Assert.Equal([new WrongBalance(player, "gold", 31, 30)], await Proof(server).RunOnceAsync(default));
+        await Set(first, 29);
+        Assert.Equal(
+            [new WrongBalance(first, "gold", 29, 30), new WrongBalance(player, "gold", 31, 30)], await Proof(server).RunOnceAsync(default));
+        await Set(first, 30);
 
         // The balance itself is gone, and one that no ledger row explains.
         await ExecuteAsync(server.Database, "DELETE FROM wallet WHERE player_id = @id AND item = 'gold'", ("id", player));
@@ -240,6 +245,9 @@ public sealed class WalletTests(PostgresFixture postgres)
         Assert.Equal(
             [new WrongBalance(player, "gold", 0, 30), new WrongBalance(player, "ma_01", 1, 0)],
             (await Proof(server).RunOnceAsync(default)).OrderBy(w => w.Item));
+
+        Task Set(Guid id, int gold) => ExecuteAsync(server.Database,
+            "UPDATE wallet SET amount = @gold WHERE player_id = @id AND item = 'gold'", ("id", id), ("gold", gold));
     }
 
     private static LedgerProof Proof(TestServer server) => server.Services.GetServices<IHostedService>().OfType<LedgerProof>().Single();

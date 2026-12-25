@@ -12,7 +12,7 @@ public static class Migrator
 
     public static void Run(NpgsqlDataSource database)
     {
-        // Two servers that start together take turns. The lock belongs to this connection and ends with it.
+        // Two servers that start together take turns. If this server dies, the lock ends with its connection.
         using var guard = database.OpenConnection();
         using (var take = guard.CreateCommand())
         {
@@ -21,6 +21,22 @@ public static class Migrator
             take.ExecuteNonQuery();
         }
 
+        try
+        {
+            Upgrade(database);
+        }
+        finally
+        {
+            // Closing is not enough: the connection goes back to the pool, still open and still holding the lock.
+            using var release = guard.CreateCommand();
+            release.CommandText = "SELECT pg_advisory_unlock(@key)";
+            release.Parameters.AddWithValue("key", LockKey);
+            release.ExecuteNonQuery();
+        }
+    }
+
+    private static void Upgrade(NpgsqlDataSource database)
+    {
         var result = DeployChanges.To
             .PostgresqlDatabase(new PostgresqlConnectionManager(database))
             .WithScriptsEmbeddedInAssembly(typeof(Migrator).Assembly, name => name.EndsWith(".sql", StringComparison.Ordinal))

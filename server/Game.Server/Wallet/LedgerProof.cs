@@ -8,7 +8,8 @@ namespace Game.Server.Wallet;
 public sealed record WrongBalance(Guid Player, string Item, long Balance, decimal Ledger);
 
 /// <summary>Proves every night that each balance equals the sum of its ledger (spec 17.2). It only reads and repairs nothing.</summary>
-public sealed class LedgerProof(NpgsqlDataSource database, IOptions<ServerSettings> settings, ILogger<LedgerProof> log) : BackgroundService
+public sealed class LedgerProof(
+    NpgsqlDataSource database, IOptions<ServerSettings> settings, ILogger<LedgerProof> log, TimeProvider clock) : BackgroundService
 {
     private const int PlayersAtOnce = 200;
     private const int Enough = 100; // more than that is one big fault, not many small ones
@@ -17,14 +18,14 @@ public sealed class LedgerProof(NpgsqlDataSource database, IOptions<ServerSettin
     {
         try
         {
-            var wait = UntilNight(DateTime.UtcNow, settings.Value.LedgerProofHourUtc);
+            var wait = UntilNight(clock.GetUtcNow().UtcDateTime, settings.Value.LedgerProofHourUtc);
             while (true)
             {
-                await Task.Delay(wait, stop);
+                await Task.Delay(wait, clock, stop);
                 try
                 {
                     await RunOnceAsync(stop);
-                    wait = UntilNight(DateTime.UtcNow, settings.Value.LedgerProofHourUtc);
+                    wait = UntilNight(clock.GetUtcNow().UtcDateTime, settings.Value.LedgerProofHourUtc);
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
@@ -45,20 +46,77 @@ public sealed class LedgerProof(NpgsqlDataSource database, IOptions<ServerSettin
         return (next > now ? next : next.AddDays(1)) - now;
     }
 
-    /// <summary>The wrong balances. Each one is also in the log as critical. Stops early when there are a hundred or more.</summary>
+    /// <summary>
+    /// The wrong balances. Each one is in the log as critical as soon as it is found. If any player could not be checked, a
+    /// last critical line says that the proof is incomplete.
+    /// </summary>
     public async Task<IReadOnlyList<WrongBalance>> RunOnceAsync(CancellationToken cancel)
     {
         var wrong = new List<WrongBalance>();
-        var (after, proved) = (Guid.Empty, 0);
-        while (wrong.Count < Enough && await NextPlayersAsync(after, cancel) is { Length: > 0 } players)
+        var (after, seen, unproven) = (Guid.Empty, 0, 0);
+        try
         {
-            wrong.AddRange(await CheckBiteAsync(players, cancel));
-            (after, proved) = (players[^1], proved + players.Length);
+            while (await NextPlayersAsync(after, cancel) is { Length: > 0 } players)
+            {
+                if (wrong.Count >= Enough)
+                {
+                    log.LogCritical("The proof of the ledger is incomplete: it stopped after {Wrong} wrong balances", wrong.Count);
+                    return wrong;
+                }
+                unproven += await CheckGroupAsync(players, wrong, cancel);
+                (after, seen) = (players[^1], seen + players.Length);
+            }
         }
-        foreach (var w in wrong)
-            log.LogCritical("Wrong balance: player {Player} has {Balance} {Item}, the ledger says {Ledger}", w.Player, w.Balance, WalletItems.ForText(w.Item), w.Ledger);
-        log.LogInformation("Went through the ledger of {Players} players, {Wrong} balances are wrong", proved, wrong.Count);
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogCritical(e, "The proof of the ledger is incomplete: it broke off after {Players} players", seen);
+            throw;
+        }
+        if (unproven > 0) log.LogCritical("The proof of the ledger is incomplete: {Unproven} of {Players} players are not proved", unproven, seen);
+        else log.LogInformation("Checked the ledger of all {Players} players, {Wrong} balances are wrong", seen, wrong.Count);
         return wrong;
+    }
+
+    /// <summary>Nothing that goes wrong in one group may leave the ones behind it unchecked.</summary>
+    /// <returns>How many players could not be checked.</returns>
+    private async Task<int> CheckGroupAsync(Guid[] players, List<WrongBalance> wrong, CancellationToken cancel)
+    {
+        try
+        {
+            Report(await CheckAsync(players, settings.Value.LedgerProofBiteSeconds, cancel), wrong);
+            return 0;
+        }
+        catch (Exception e) when (e is not OperationCanceledException && !IsAboutTheRows(e))
+        {
+            log.LogCritical(e, "The ledgers of the players {First} to {Last} are not proved", players[0], players[^1]);
+            return players.Length;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogWarning(e, "The proof failed for {Players} players at once. Now one by one", players.Length);
+        }
+
+        var unproven = 0;
+        foreach (var player in players)
+        {
+            try
+            {
+                Report(await CheckAsync([player], settings.Value.LedgerProofPlayerSeconds, cancel), wrong);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                log.LogCritical(e, "The ledger of player {Player} is not proved", player);
+                unproven++;
+            }
+        }
+        return unproven;
+    }
+
+    private void Report(List<WrongBalance> found, List<WrongBalance> wrong)
+    {
+        foreach (var w in found)
+            log.LogCritical("Wrong balance: player {Player} has {Balance} {Item}, the ledger says {Ledger}", w.Player, w.Balance, WalletItems.ForText(w.Item), w.Ledger);
+        wrong.AddRange(found);
     }
 
     private async Task<Guid[]> NextPlayersAsync(Guid after, CancellationToken cancel)
@@ -72,35 +130,8 @@ public sealed class LedgerProof(NpgsqlDataSource database, IOptions<ServerSettin
         return [.. players];
     }
 
-    /// <summary>One player whose sum fails or takes too long must not leave everybody behind him unchecked.</summary>
-    private async Task<List<WrongBalance>> CheckBiteAsync(Guid[] players, CancellationToken cancel)
-    {
-        try
-        {
-            return await CheckAsync(players, settings.Value.LedgerProofBiteSeconds, cancel);
-        }
-        catch (PostgresException e) when (IsAboutTheRows(e))
-        {
-            log.LogWarning(e, "The proof failed for {Players} players at once. Now one by one", players.Length);
-        }
-
-        var wrong = new List<WrongBalance>();
-        foreach (var player in players)
-        {
-            try
-            {
-                wrong.AddRange(await CheckAsync([player], settings.Value.LedgerProofPlayerSeconds, cancel));
-            }
-            catch (PostgresException e) when (IsAboutTheRows(e))
-            {
-                log.LogCritical(e, "The ledger of player {Player} is not proved", player);
-            }
-        }
-        return wrong;
-    }
-
-    /// <summary>Not when the database is away or a table is locked: that would hit every player. Then all of it is tried again later.</summary>
-    private static bool IsAboutTheRows(PostgresException e) => e.SqlState == PostgresErrorCodes.QueryCanceled || !Faults.IsPassing(e);
+    /// <summary>Then looking at each player alone helps. Not when the database is away or a table is locked: that hits all of them.</summary>
+    private static bool IsAboutTheRows(Exception e) => e is PostgresException { SqlState: PostgresErrorCodes.QueryCanceled } || !Faults.IsPassing(e);
 
     private async Task<List<WrongBalance>> CheckAsync(Guid[] players, int seconds, CancellationToken cancel)
     {

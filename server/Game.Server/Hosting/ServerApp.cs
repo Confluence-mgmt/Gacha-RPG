@@ -42,6 +42,7 @@ public static class ServerApp
         services.AddSingleton<DatabasePlaces>();
         services.AddSingleton<AccountStore>();
         services.AddHostedService<RequestCleanup>();
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton(config);
         services.AddScoped(_ => config.Live); // one call sees one version, from its first line to its last
         services.AddFeatures(assemblies);

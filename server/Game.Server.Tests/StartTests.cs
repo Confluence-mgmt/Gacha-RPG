@@ -1,8 +1,10 @@
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 
@@ -58,15 +60,48 @@ public sealed class StartTests(PostgresFixture postgres)
     [Fact]
     public void OnlyTheHandlerAndTheCleanupMayWrite()
     {
-        string[] doors = ["BeginWriteAsync(", "READ WRITE", "read_only", "OpenForMigrations("];
+        const string JobDoor = "BeginWriteAsync("; // the only one that a declared job may use
+        string[] doors = [JobDoor, "READ WRITE", "read_only", "OpenForMigrations("];
+        var declared = typeof(ServerApp).Assembly.GetTypes().Where(t => t.IsDefined(typeof(WritingJobAttribute), false)).ToArray();
+        Assert.All(declared, job => Assert.True(MayWrite(job), $"{job} is no background job with a reason"));
+        var jobs = declared.Select(t => t.Name + ".cs").ToArray();
         var found = Directory.EnumerateFiles(ServerSource(), "*.cs", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Where(file => File.ReadAllText(file) is var code && doors.Any(door => code.Contains(door, StringComparison.OrdinalIgnoreCase)))
+            .Where(file => File.ReadAllText(file) is var code && doors
+                .Where(door => door != JobDoor || !jobs.Contains(Path.GetFileName(file))
+                    || !code.Contains("[WritingJob(", StringComparison.Ordinal) || code.Contains("ServiceBase<", StringComparison.Ordinal))
+                .Any(door => code.Contains(door, StringComparison.OrdinalIgnoreCase)))
             .Select(Path.GetFileName).Order(StringComparer.Ordinal);
         Assert.Equal(["ChangeHandler.cs", "Database.cs", "RequestCleanup.cs", "ServerApp.cs"], found); // ServerApp: migrations
 
         static string ServerSource([CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here)!, "..", "Game.Server");
     }
+
+    /// <summary>A job says so in its own folder. A service, which answers a player, can not.</summary>
+    [Fact]
+    public void OnlyABackgroundJobMayDeclareThatItWrites()
+    {
+        Assert.True(MayWrite(typeof(GoodJob)));
+        Assert.False(MayWrite(typeof(JobWithoutAReason)));
+        Assert.False(MayWrite(typeof(ServiceThatWrites)));
+        Assert.False(MayWrite(typeof(RequestCleanup))); // it has not declared anything
+    }
+
+    [Fact]
+    public async Task MigratingTwiceOnOneDataSourceDoesNotHang()
+    {
+        await using var source = Database.OpenForMigrations(await postgres.NewDatabaseAsync());
+        await Task.Run(() => Migrator.Run(source));
+        // Takes the connection that had the lock out of the pool, as chance would.
+        await using var first = await source.OpenConnectionAsync();
+        await using var held = new NpgsqlCommand("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = current_database())", first);
+        Assert.Equal(0L, await held.ExecuteScalarAsync());
+        await Task.Run(() => Migrator.Run(source)).WaitAsync(TimeSpan.FromSeconds(30));
+    }
+
+    private static bool MayWrite(Type type) =>
+        type is { IsSealed: true } && type.IsSubclassOf(typeof(BackgroundService))
+        && type.GetCustomAttribute<WritingJobAttribute>()?.Why.Length > 20;
 
     /// <summary>
     /// The usual limit is 30 seconds. Here the environment asks for 1, and both things a migration can wait for take longer:
@@ -94,4 +129,19 @@ public sealed class StartTests(PostgresFixture postgres)
     [Fact]
     public async Task IsPostgres16() =>
         Assert.Equal("16", (await ScalarAsync<string>(postgres.Shared, "SHOW server_version")).Split('.')[0]);
+
+    [WritingJob("Removes rows that ran out. Doing it twice changes nothing.")]
+    private sealed class GoodJob : BackgroundService
+    {
+        protected override Task ExecuteAsync(CancellationToken stop) => Task.CompletedTask;
+    }
+
+    [WritingJob("because")]
+    private sealed class JobWithoutAReason : BackgroundService
+    {
+        protected override Task ExecuteAsync(CancellationToken stop) => Task.CompletedTask;
+    }
+
+    [WritingJob("A service must not get around the request id with this.")]
+    private sealed class ServiceThatWrites;
 }

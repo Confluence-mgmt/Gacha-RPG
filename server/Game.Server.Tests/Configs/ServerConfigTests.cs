@@ -1,7 +1,9 @@
 using Game.Server.Configs;
+using Game.Server.Data;
 using Game.Server.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests;
@@ -62,6 +64,32 @@ public sealed class ServerConfigTests(PostgresFixture postgres)
         var database = await postgres.NewDatabaseAsync();
         var servers = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => Task.Run(() => TestServer.StartAsync(database))));
         foreach (var server in servers) await server.DisposeAsync();
+        Assert.Equal(1, await ScalarAsync<long>(database, "SELECT count(*) FROM config_versions"));
+    }
+
+    /// <summary>The other server has published but not yet committed. Without the lock this one would not know and take the same number.</summary>
+    [Fact]
+    public async Task WaitsForAServerThatIsPublishing()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var source = Database.OpenForMigrations(database);
+        Migrator.Run(source);
+        await using var other = new NpgsqlConnection(database);
+        await other.OpenAsync();
+        await using var transaction = await other.BeginTransactionAsync();
+        await using (var publish = new NpgsqlCommand("INSERT INTO config_versions (version, content_hash) VALUES (1, @hash)", other, transaction))
+        {
+            publish.Parameters.AddWithValue("hash", ServerConfig.Hash(TestConfig.Shipped));
+            await publish.ExecuteNonQueryAsync();
+        }
+
+        var publishing = Task.Run(() => ServerConfig.Load("config").Publish(source));
+        while (!publishing.IsCompleted && await ScalarAsync<long>(database, "SELECT count(*) FROM pg_locks WHERE NOT granted") == 0)
+            await Task.Delay(20);
+        Assert.False(publishing.IsCompleted, "it did not wait: " + publishing.Exception);
+        await transaction.CommitAsync();
+        await publishing;
+
         Assert.Equal(1, await ScalarAsync<long>(database, "SELECT count(*) FROM config_versions"));
     }
 
