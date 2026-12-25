@@ -1,0 +1,8 @@
+{
+  "name": "com.game.shared",
+  "displayName": "Shared code of app and server",
+  "version": "1.0.0",
+  "unity": "6000.3",
+  "description": "Assembly definitions for /sim and /shared. The code itself stays there: client/ci/prepare.sh puts links to it into the Linked folders.",
+  "dependencies": { "com.unity.nuget.newtonsoft-json": "3.2.2" }
+}

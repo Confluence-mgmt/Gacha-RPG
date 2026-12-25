@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:28Z | T-006 part without Unity ready, T-016 started, licences written down
+Heartbeat: 2026-12-25T08:13Z | R39, R40; T-016 round 1 to the builder
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,16 +21,14 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-014 (PR 14, 75b2c64, round 1) | reviewer | reviewer-T-014 | claude/T-014-gauge | ../Gacha-RPG-T-014 |
-| T-015 (PR 16, df4531f, round 1) | reviewer | reviewer-T-015 | claude/T-015-damage-break | ../Gacha-RPG-T-015 |
-| T-053 (PR 15, 322cbd7) | reviewer | reviewer-T-013 | claude/T-053-one-messagepack | ../Gacha-RPG-T-053 |
-| T-006 (PR 17, 4d5c44a; part without Unity, review next) | none yet | - | claude/T-006-unity-project-b (never merge the branch without -b) | ../Gacha-RPG-T-006 |
-| T-016 | worker | worker-T-016 | claude/T-016-status | ../Gacha-RPG-T-016 |
-| T-012 (PR 12, c6a4eec) | reviewer | reviewer-T-012 | claude/T-012-movement | ../Gacha-RPG-T-012 |
-| T-013 (PR 13, 722a2f3) | reviewer | reviewer-T-013 | claude/T-013-damage | ../Gacha-RPG-T-013 |
-| T-027 (PR 7, round 1 changes) | reviewer | reviewer-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
-| T-036 (PR 10, 1c7b311) | reviewer | reviewer-T-036 | claude/T-036-own-art-client | ../Gacha-RPG-T-036 |
-| T-038 (PR 11, round 1 changes) | worker | worker-T-038 | claude/T-038-ui-tools | ../Gacha-RPG-T-038 |
+| T-047 (PR 22, b602bf8, round 1, only the pure rules; service and storage in a second PR after T-043) | reviewer | reviewer-T-047 | claude/T-047-drops | ../Gacha-RPG-T-047 |
+| T-046 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-046 | claude/T-046-summon | ../Gacha-RPG-T-046 |
+| T-042 (PR 21; attack findings fixed locally in dce3348, pushed when the correctness review is in) | reviewer | reviewer-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
+| T-006 (part without Unity is on main; second PR: log filter and guards) | worker | worker-T-006 | claude/T-006-guards (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
+| T-016 (PR 20, round 1 being fixed, with R37, R39, R40) | worker | worker-T-016 | claude/T-016-status | ../Gacha-RPG-T-016 |
+| T-054 | worker | worker-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
+| T-027 (PR 7, round 2 used up: two faults, then the orchestrator checks and merges) | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
+| T-017 (PR 19, round 1 being fixed, with R38) | worker | worker-T-017 | claude/T-017-auto | ../Gacha-RPG-T-017 |
 
 ## Order into main
 
@@ -42,8 +40,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-054 |
-| Ruling | R34 |
+| Ticket | T-056 |
+| Ruling | R38 |
 
 ## Waiting
 

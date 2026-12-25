@@ -17,7 +17,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features. `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-043
+**Blocked by:** T-004, T-053
 
 **Done when:**
 1. 1,000,000 pulls through the real server rules land within 0.05 points of every shown rate → `SummonRulesTests.MillionPulls`
