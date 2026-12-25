@@ -12,7 +12,7 @@
 
 **Stays out of:** `sim/Game.Sim/`, and `server/` except for the methods named under "Who reads the new values", with their tests
 
-**Blocked by:** T-019
+**Blocked by:** T-019, T-044, T-045, T-048
 
 **Done when:**
 1. All currencies and materials of 11.1 are rows with an id, a kind and a limit; gold and crystals too, so that no item name stands in code → `ConfigValidatorTests.EverythingCountableIsListed`
