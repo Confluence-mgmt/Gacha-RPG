@@ -21,7 +21,9 @@ public sealed class PostgresFixture : IAsyncLifetime
         // setsid: a Ctrl-C or a time limit that ends the tests must not end the script before it has cleaned up.
         var start = new ProcessStartInfo("bash")
         {
-            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
         };
         start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "temp-postgres.sh"));
         if (OperatingSystem.IsLinux())

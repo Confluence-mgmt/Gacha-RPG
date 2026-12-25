@@ -38,7 +38,9 @@ public sealed class RawCall(string address) : IDisposable
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, call)
         {
-            Version = HttpVersion.Version20, VersionPolicy = HttpVersionPolicy.RequestVersionExact, Content = body,
+            Version = HttpVersion.Version20,
+            VersionPolicy = HttpVersionPolicy.RequestVersionExact,
+            Content = body,
         };
         body.Headers.TryAddWithoutValidation("content-type", "application/grpc");
         request.Headers.TryAddWithoutValidation("te", "trailers");
