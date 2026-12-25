@@ -152,6 +152,13 @@ One server has one config from start to end. If that changes one day, `RoomTerms
 | `LeavesPerRoom` | 2 | Review of T-050 |
 | `MostLagMs` 1,000, `InputsPerSecond` 5, `InputsAtOnce` 10 | | Ours: nobody taps faster for long |
 
-**Rooms on one core** (2026-12-25, this shared machine, CPU time of a Release build, 1,000 fights in turn, all on auto and each player tapping twice a second):
-2.7 µs and 120 bytes a tick for the small raid of the tests, 21 KB for each room. A tick with many effects costs more: `ReplayCostTests` of the sim measured
-19 to 45 µs on GitHub's machines. At 30 ticks a second and with half of the core left free that is **370 to 870 rooms**. Sending is not in it; T-051 measures the whole.
+**Rooms on one core** (`RoomCostTests`, 2026-12-25, Release build on this shared machine, CPU time; the room with four phones, ticks, hashes and messages, but
+without the network):
+
+| Fight | A tick, whole fight | A tick, dearest ten seconds | Rooms on half of a core |
+|---|---|---|---|
+| Small raid | 26 µs | 60 µs | 650, or 280 if all are in their dearest seconds |
+| `WorstFight` of T-052 | 78 µs | 169 µs | 210, or 100 |
+
+So `RoomsPerLoop` is 150: with nothing but the worst fight, all in their dearest seconds, a round takes 25 of its 33 ms. Before that `BusyFromMs` closes the
+door. What sending costs is not in it; T-051 measures the whole.

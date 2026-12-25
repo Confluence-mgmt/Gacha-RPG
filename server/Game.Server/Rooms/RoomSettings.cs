@@ -8,8 +8,11 @@ public sealed class RoomSettings
     /// <summary>Threads that do nothing but play rooms. 0: half of the cores, one at least.</summary>
     [Range(0, 256)] public int Loops { get; set; }
 
-    /// <summary>Open rooms for each of them. Past it nobody can open another: "rooms_server_full".</summary>
-    [Range(1, 10_000)] public int RoomsPerLoop { get; set; } = 300;
+    /// <summary>
+    /// Open rooms for each of them. Past it nobody can open another: "rooms_server_full". So many of the dearest fight that we know,
+    /// all in their dearest seconds, take 25 of the 33 ms of a round.
+    /// </summary>
+    [Range(1, 10_000)] public int RoomsPerLoop { get; set; } = 150;
 
     /// <summary>
     /// No new room either while the loops need longer than this for one round. A round is 33 ms long, so half of it is still free.
@@ -17,7 +20,7 @@ public sealed class RoomSettings
     [Range(1, 33)] public int BusyFromMs { get; set; } = 16;
 
     /// <summary>
-    /// A fight whose ticks take longer than this on average is ended, and nobody loses anything. An ordinary one takes 0.02 ms. It
+    /// A fight whose ticks take longer than this on average is ended, and nobody loses anything. The dearest that we know takes 0.2 ms. It
     /// protects the other rooms of its loop, which wait for it.
     /// </summary>
     [Range(0.0001, 33.0)] public double MostTickMs { get; set; } = 5;
