@@ -59,7 +59,7 @@ public sealed class ReplayTests(ITestOutputHelper output)
     {
         using var room = Room(new() { ReplaysAtOnce = 1, ReplaySeconds = 1 });
         var config = BattleSamples.Load(BattleSamples.Content);
-        var played = 0;
+        var (played, clock) = (0, Stopwatch.StartNew());
         await BusyAsync(() => room.RunAsync(stop =>
         {
             while (true)
@@ -72,6 +72,7 @@ public sealed class ReplayTests(ITestOutputHelper output)
 #pragma warning restore CS0162
         }, default));
         Assert.True(played > 0);
+        Assert.InRange(clock.Elapsed.TotalSeconds, 0.9, 10); // asked for one, the rest is for a machine that is busy
         Assert.Equal(3, await room.RunAsync(_ => 3, default)); // its place is free
     }
 
