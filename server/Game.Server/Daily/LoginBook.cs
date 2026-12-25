@@ -23,11 +23,14 @@ public sealed class LoginBook
     /// <exception cref="ArgumentException">The tracks make no sense.</exception>
     public LoginBook(IReadOnlyList<LoginTrack> tracks, GameCalendar calendar)
     {
+        ArgumentNullException.ThrowIfNull(tracks);
+        ArgumentNullException.ThrowIfNull(calendar);
+        Need(tracks.All(track => track != null), "an empty entry in the list of tracks");
         Need(tracks.DistinctBy(track => track.Id, StringComparer.Ordinal).Count() == tracks.Count, "a track is there twice");
         Need(tracks.Any(track => track.Repeats), "no track repeats, so one day a login gives nothing");
         foreach (var track in tracks)
         {
-            Need(!string.IsNullOrWhiteSpace(track.Id) && track.Days.Count > 0, "a track has no id or no days");
+            Need(!string.IsNullOrWhiteSpace(track.Id) && track.Days is { Count: > 0 }, "a track has no id or no days");
             Need(track.Days.All(Amounts.Good), $"{track.Id}: a day has no reward or a broken one");
         }
         this.calendar = calendar;

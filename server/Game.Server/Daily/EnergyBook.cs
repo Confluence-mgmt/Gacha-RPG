@@ -34,10 +34,12 @@ public enum EnergyUse { Story, Battle, JoinRoom }
 /// How long a point took when this was saved. The time since then is counted with it, so a slower one in the config takes
 /// away no point that the player has seen already.
 /// </param>
+/// <param name="Cap">Where energy stopped growing when this was saved. The time since then is counted with it too.</param>
 /// <param name="RefillDay">The day of the last refill. Null: there was none.</param>
 /// <param name="Refills">How many on that day.</param>
-public sealed record EnergyState(int Points, DateTimeOffset CountedAt, int RegenMs, DateOnly? RefillDay = null, int Refills = 0);
+public sealed record EnergyState(int Points, DateTimeOffset CountedAt, int RegenMs, int Cap, DateOnly? RefillDay = null, int Refills = 0);
 
+/// <param name="Points">After the cap was lowered in the config these go on up to the old one until the next change.</param>
 /// <param name="NextPointAt">Null: full.</param>
 public sealed record EnergyNow(int Points, int Cap, DateTimeOffset? NextPointAt, int RefillsLeft);
 
@@ -47,9 +49,10 @@ public sealed record EnergyChange(EnergyState After, IReadOnlyList<ItemAmount> C
 /// <summary>
 /// Works out energy from the time that passed. No timer, no clock and no database in here, and nothing is changed: "now" is
 /// the time of the server. A "now" before the last count gives nothing and takes nothing. The time of a point goes on from
-/// where the last point came, as in the energy example of the Solana Cookbook, so a wait that has begun is never lost.
-/// An exception means broken content or a broken caller.
+/// where the last point came, so a wait that has begun is never lost. A new speed or cap in the config counts from the next
+/// change. An exception means broken content or a broken caller.
 /// </summary>
+/// <remarks>For the service: read the rank and the energy under the same lock, that of the player.</remarks>
 public sealed class EnergyBook
 {
     private readonly EnergyRules rules;
@@ -59,6 +62,8 @@ public sealed class EnergyBook
     /// <exception cref="ArgumentException">The rules make no sense.</exception>
     public EnergyBook(EnergyRules rules, GameCalendar calendar)
     {
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(calendar);
         Need(rules.RegenMs >= 1, "a point takes no time");
         Need(rules.CapAtRankOne >= 1 && rules.CapPerRank >= 0 && rules.HighestCap >= rules.CapAtRankOne, "no cap, or one that shrinks");
         Need(rules.RefillPoints >= 1 && rules.RefillsPerDay >= 0 && rules.FreeStoryDays >= 0, "a number is too low");
@@ -80,15 +85,14 @@ public sealed class EnergyBook
     }
 
     /// <summary>For a new account: full.</summary>
-    public EnergyState Start(int rank, DateTimeOffset now) => new(CapOf(rank), now, rules.RegenMs);
+    public EnergyState Start(int rank, DateTimeOffset now) => new(CapOf(rank), now, rules.RegenMs, CapOf(rank));
 
     /// <summary>For the screen. The app may count on by itself from here, the server never believes it.</summary>
     public EnergyNow Look(EnergyState state, int rank, DateTimeOffset now)
     {
-        var cap = CapOf(rank);
-        var counted = Count(state, cap, now);
-        DateTimeOffset? next = counted.Points >= cap ? null : counted.CountedAt.AddMilliseconds(counted.RegenMs);
-        return new(counted.Points, cap, next, Math.Max(0, rules.RefillsPerDay - RefillsOn(Today(state, now), state)));
+        var counted = Count(state, now);
+        DateTimeOffset? next = counted.Points >= counted.Cap ? null : counted.CountedAt.AddMilliseconds(counted.RegenMs);
+        return new(counted.Points, CapOf(rank), next, Math.Max(0, rules.RefillsPerDay - RefillsOn(Today(state, now), state)));
     }
 
     /// <summary>What a stage costs this player now.</summary>
@@ -119,7 +123,10 @@ public sealed class EnergyBook
             : DailyAnswer<EnergyChange>.Yes(new(counted with { Points = counted.Points - cost }, []));
     }
 
-    /// <summary>Points from an item, or back from a lost room. May go above the cap.</summary>
+    /// <summary>
+    /// Points from an item, or back from a lost room. May go above the cap. For a room: give back what was really paid, which
+    /// is 0 for a story in the free week, and only once. The service saves both with the battle.
+    /// </summary>
     public DailyAnswer<EnergyChange> Give(EnergyState state, int rank, int points, DateTimeOffset now)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(points);
@@ -143,31 +150,35 @@ public sealed class EnergyBook
     }
 
     /// <summary>Fills up to the cap of the new rank. More than that stays.</summary>
+    /// <param name="fromRank">The rank as it was saved until now.</param>
     public EnergyState RankUp(EnergyState state, int fromRank, int toRank, DateTimeOffset now)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(toRank, fromRank);
         var counted = Settle(state, fromRank, now);
-        return counted with { Points = Math.Max(counted.Points, CapOf(toRank)) };
+        return counted with { Points = Math.Max(counted.Points, CapOf(toRank)), Cap = CapOf(toRank) };
     }
 
-    /// <summary>Counts, and from now on a point takes as long as the config says. The part of the wait that is over stays the same part.</summary>
-    private EnergyState Settle(EnergyState state, int rank, DateTimeOffset now)
+    /// <summary>
+    /// Counts up to now as it was saved, and goes on with the speed and the cap of the config. The part of a wait that is
+    /// over stays the same part. Every change does this. Save it at a login too, so that new numbers reach everybody.
+    /// </summary>
+    public EnergyState Settle(EnergyState state, int rank, DateTimeOffset now)
     {
-        var counted = Count(state, CapOf(rank), now);
+        var counted = Count(state, now) with { Cap = CapOf(rank) };
         if (counted.RegenMs == rules.RegenMs || now < counted.CountedAt) return counted;
         var waited = (Int128)(now - counted.CountedAt).Ticks * rules.RegenMs / counted.RegenMs;
         return counted with { CountedAt = now.AddTicks(-(long)waited), RegenMs = rules.RegenMs };
     }
 
-    private static EnergyState Count(EnergyState state, int cap, DateTimeOffset now)
+    private static EnergyState Count(EnergyState state, DateTimeOffset now)
     {
-        if (state.Points < 0 || state.RegenMs < 1 || state.Refills < 0) throw new ArgumentException($"{state} cannot be", nameof(state));
+        if (state.Points < 0 || state.RegenMs < 1 || state.Cap < 1 || state.Refills < 0) throw new ArgumentException($"{state} cannot be", nameof(state));
         if (now <= state.CountedAt) return state;
-        if (state.Points >= cap) return state with { CountedAt = now };
+        if (state.Points >= state.Cap) return state with { CountedAt = now };
         var regen = state.RegenMs * TimeSpan.TicksPerMillisecond;
         var came = (now - state.CountedAt).Ticks / regen;
-        return came >= cap - state.Points
-            ? state with { Points = cap, CountedAt = now }
+        return came >= state.Cap - state.Points
+            ? state with { Points = state.Cap, CountedAt = now }
             : state with { Points = state.Points + (int)came, CountedAt = state.CountedAt.AddTicks(came * regen) };
     }
 

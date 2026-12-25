@@ -48,16 +48,40 @@ public sealed class MissionTests
         MissionEvent won = new("battle-7", Battle, 2, Noon);
         var state = SpecMission.Record(MissionState.Empty, won, None, Noon).Change!.After;
         Assert.Equal([2, 2], state.Rows.Select(row => row.Done)); // one for the day, one for the week
-        var again = SpecMission.Record(state, won, new HashSet<string> { "battle-6", "battle-7" }, Noon);
+        var again = SpecMission.Record(state, won, new HashSet<CountedEvent> { new("battle-6", Battle), new("battle-7", Battle) }, Noon);
         Assert.Equal((DailyRefusal.AlreadyCounted, null), (again.Refused, again.Change));
-        // When its id may be forgotten, it is too old.
-        foreach (var now in new[] { Noon, Noon.AddDays(8), Noon.AddDays(20) })
+        // The same battle as another kind is not the same report. Another battle neither.
+        Assert.NotNull(SpecMission.Record(state, won with { Kind = Login }, new HashSet<CountedEvent> { new("battle-7", Battle), new("battle-6", Login) }, Noon).Change);
+        // Before the oldest week that is open it is too old.
+        foreach (var (now, week) in new[] { (Noon, "2026-02-23 04:00"), (Noon.AddDays(8), "2026-03-02 04:00"), (Noon.AddDays(20), "2026-03-16 04:00") })
         {
-            var oldest = SpecMission.ForgetBefore(state, now);
+            var oldest = T(week);
             Assert.Equal(DailyRefusal.TooOld, SpecMission.Record(state, won with { At = oldest.AddMilliseconds(-1) }, None, now).Refused);
             Assert.NotNull(SpecMission.Record(state, won with { At = oldest }, None, now).Change);
         }
-        Assert.Equal(T("2026-02-23 04:00"), SpecMission.ForgetBefore(state, Noon));
+    }
+
+    [Fact]
+    public void ALongerWaitInTheConfigPaysNothingTwice()
+    {
+        MissionBook Book(int after, GameCalendar? calendar = null) => new(Missions, Kinds, after, calendar ?? Calendar);
+        MissionEvent won = new("battle-7", Battle, 20, T("2026-03-02 05:00")); // a Monday
+        var state = Book(0).Record(MissionState.Empty, won, None, won.At).Change!.After;
+        state = Book(0).ClaimAll(state, won.At).Change!.After;
+        // Every later day somebody plays, and the oldest things are thrown away.
+        for (var now = won.At.AddDays(1); now < won.At.AddDays(50); now = now.AddDays(1))
+        {
+            state = Book(0).Record(state, new($"at {now}", Login, 1, now), None, now).Change!.After;
+            foreach (var book in new[] { Book(0), Book(1), Book(MissionBook.LongestClaimableAfter), Book(MissionBook.LongestClaimableAfter, new(23, DayOfWeek.Tuesday)) })
+            {
+                var known = won.At >= Book(0).ForgetBefore(state, now) ? new HashSet<CountedEvent> { new(won.Id, won.Kind) } : None;
+                var after = book.Record(state, won, known, now).Change?.After ?? state;
+                Assert.Null(book.Claim(after, "week_win", now).Change);
+                Assert.Null(book.Claim(after, "day_win", now).Change);
+            }
+        }
+        Assert.Equal(T("2026-01-26 04:00"), SpecMission.ForgetBefore(MissionState.Empty, Noon));
+        Assert.DoesNotContain(state.Rows, row => row.Claimed); // but not for ever
     }
 
     [Fact]
@@ -134,6 +158,7 @@ public sealed class MissionTests
         Assert.Equal([40, 40], more.Rows.Select(row => row.Done));
         Assert.Equal((state.Day, state.Week), (more.Day, more.Week));
         Assert.Equal(DailyRefusal.NothingToClaim, SpecMission.ClaimAll(more, before).Refused);
+        Assert.Equal(Noon.AddDays(-60).AddHours(-8), SpecMission.ForgetBefore(state, Noon.AddDays(-60))); // it counts now, so it must stay known
         // An event from the future counts for now.
         Assert.Equal(D("2026-03-03"), Do(MissionState.Empty, Battle, 1, Noon.AddDays(9), Noon).Rows[0].From);
     }
@@ -146,7 +171,7 @@ public sealed class MissionTests
         var later = new MissionBook(Missions, Kinds, 0, new(6, DayOfWeek.Wednesday)); // it is the day before again
         state = later.Record(state, new("b", Battle, 1, now), None, now).Change!.After;
         Assert.Equal([new(Crystal, 1)], later.Claim(state, "day_win", now).Change!.Gets);
-        Assert.Equal(T("2026-03-02 06:00"), later.ForgetBefore(state, now)); // this event is still known, so it cannot count again
+        Assert.True(later.ForgetBefore(state, now) <= now); // this event is still known, so it cannot count again
     }
 
     [Fact]
@@ -163,12 +188,35 @@ public sealed class MissionTests
         var easier = Book(Missions[2] with { Goal = 3 });
         var claimed = easier.Claim(state, "week_win", Noon).Change!.After;
         Assert.Equal(DailyRefusal.AlreadyClaimed, SpecMission.Claim(claimed, "week_win", Noon).Refused);
+        var line = SpecMission.Look(claimed, Noon).Single(line => line.Mission.Id == "week_win"); // and it stays finished when the goal goes up again
+        Assert.Equal((20, true, true), (line.Done, line.Finished, line.Claimed));
         // Gone for a while: the progress is still there when it comes back.
         var gone = Book(Missions[1]);
         var kept = gone.Record(state, new("x", Login, 1, Noon), None, Noon).Change!.After;
         Assert.Equal(DailyRefusal.UnknownMission, gone.Claim(kept, "day_win", Noon).Refused);
         Assert.NotNull(SpecMission.Claim(kept, "day_win", Noon).Change);
-        // The same id for a week: it begins anew.
+        // Retired: no more progress, but what is finished waits as long as any other.
+        var retired = Book(Missions[0] with { Retired = true, Goal = 5 }, Missions[1] with { Retired = true });
+        var begun = Do(MissionState.Empty, Battle, 2, Noon);
+        var moved = retired.Record(begun, new("late", Battle, 9, Noon), None, Noon).Change!.After;
+        Assert.Equal(2, moved.Rows[0].Done);
+        Assert.Equal(DailyRefusal.NotFinished, retired.Claim(moved, "day_win", Noon).Refused);
+        Assert.Empty(retired.Look(moved, Noon));
+        Assert.NotNull(Book(Missions[0] with { Retired = true, Counts = "gone" }).Claim(state, "day_win", Noon).Change); // nobody reports its kind any more
+        var tomorrow = LastMoment.AddDays(1);
+        Assert.Equal([D("2026-03-03")], retired.Look(state, Noon).Select(line => line.From));
+        Assert.Equal([D("2026-03-03")], retired.Look(state, tomorrow).Select(line => line.From));
+        var paid = retired.Claim(state, "day_win", tomorrow).Change!;
+        Assert.Equal([new(Crystal, 1)], paid.Gets);
+        Assert.Equal(paid.Gets, retired.ClaimAll(state, Noon).Change!.Gets);
+        Assert.Empty(retired.Look(paid.After, tomorrow));
+        Assert.Null(retired.Claim(state, "day_win", tomorrow.AddMilliseconds(1)).Change);
+        // The same id for a week: it begins anew, also on the day on which the week begins.
+        var monday = Do(Do(MissionState.Empty, Battle, 3, T("2026-03-02 12:00")), Login, 1, T("2026-03-02 12:00"));
+        var turned = Book(Missions[0] with { Period = MissionPeriod.Weekly });
+        var both = turned.Record(monday, new("y", Battle, 1, T("2026-03-02 12:00")), None, T("2026-03-02 12:00")).Change!.After;
+        Assert.Equal([3, 1], both.Rows.Where(row => row.Mission == "day_win").Select(row => row.Done));
+        Assert.Equal(1, turned.Look(both, T("2026-03-02 12:00"))[0].Done);
         Assert.Equal(DailyRefusal.NotFinished, Book(Missions[0] with { Period = MissionPeriod.Weekly }).Claim(state, "day_win", Noon).Refused);
 
         static MissionBook Book(params Mission[] missions) => new(missions, Kinds, 1, Calendar);
@@ -196,8 +244,12 @@ public sealed class MissionTests
         Assert.Equal([new("a", int.MaxValue)], book.Claim(state, "odd", end.AddMilliseconds(-1)).Change!.Gets);
         Assert.Equal(DailyRefusal.NotFinished, book.Claim(state, "odd", end).Refused);
         // A limit so long that it never ends.
-        foreach (var most in new[] { int.MaxValue, 613_566_757 }) // seven times the second one is 3 when it does not fit
-            Assert.Equal([new(Crystal, 4), new("gold", 50)], new MissionBook(Missions, Kinds, most, Calendar).ClaimAll(Do(MissionState.Empty, Battle, 20, Noon), Noon.AddYears(500)).Change!.Gets);
+        // The longest wait there can be, and a longer one.
+        var longest = new MissionBook(Missions, Kinds, 4, Calendar);
+        var weekly = Do(MissionState.Empty, Battle, 20, Noon);
+        Assert.Equal([new(Crystal, 3), new("gold", 50)], longest.ClaimAll(weekly, T("2026-04-06 03:59:59.999")).Change!.Gets);
+        Assert.Equal(DailyRefusal.NothingToClaim, longest.ClaimAll(weekly, T("2026-04-06 04:00")).Refused);
+        foreach (var most in new[] { 5, 613_566_757, int.MaxValue }) Assert.ThrowsAny<ArgumentException>(() => new MissionBook(Missions, Kinds, most, Calendar));
     }
 
     [Fact]
@@ -208,9 +260,12 @@ public sealed class MissionTests
         [
             [good, good], [good with { Id = " " }], [good with { Period = (MissionPeriod)5 }], [good with { Counts = "batle_won" }],
             [good with { Goal = 0 }], [good with { Gets = [] }], [good with { Gets = [new(Crystal, -1)] }],
+            [null!], [good with { Id = null! }], [good with { Counts = null! }], [good with { Gets = null! }], [good with { Gets = [null!] }],
         ];
         Assert.All(broken, missions => Assert.ThrowsAny<ArgumentException>(() => new MissionBook(missions, Kinds, 1, Calendar)));
         Assert.ThrowsAny<ArgumentException>(() => new MissionBook(Missions, Kinds, -1, Calendar));
+        Assert.ThrowsAny<ArgumentException>(() => new MissionBook(Missions, [.. Kinds, null!], 1, Calendar));
+        Assert.ThrowsAny<ArgumentException>(() => new MissionBook(Missions, [.. Kinds, " "], 1, Calendar));
 
         MissionEvent[] impossible = [new("", Battle, 1, Noon), new("a", Battle, 0, Noon), new("a", Battle, -1, Noon), new("a", "batle_won", 1, Noon)];
         Assert.All(impossible, what => Assert.ThrowsAny<ArgumentException>(() => SpecMission.Record(MissionState.Empty, what, None, Noon)));

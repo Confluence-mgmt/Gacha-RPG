@@ -64,7 +64,7 @@ internal static class DailySamples
 
     public static MissionBook SpecMission { get; } = new(Missions, Kinds, 1, Calendar);
 
-    public static readonly IReadOnlySet<string> None = new HashSet<string>();
+    public static readonly IReadOnlySet<CountedEvent> None = new HashSet<CountedEvent>();
 
     /// <summary>UTC, for example "2026-03-02 04:00".</summary>
     public static DateTimeOffset T(string utc) => DateTimeOffset.Parse(utc, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);

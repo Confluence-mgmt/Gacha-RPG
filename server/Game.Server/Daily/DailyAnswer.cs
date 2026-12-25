@@ -38,9 +38,9 @@ public sealed record DailyAnswer<T>(DailyRefusal? Refused, T? Shown, IReadOnlyLi
 internal static class Amounts
 {
     /// <summary>With a sum that fits an int, no number of lists added up later can overflow a long.</summary>
-    public static bool Good(IReadOnlyList<ItemAmount> list) =>
-        list.Count > 0
-        && list.All(line => !string.IsNullOrWhiteSpace(line.Item) && line.Count is >= 1 and <= int.MaxValue)
+    public static bool Good(IReadOnlyList<ItemAmount>? list) =>
+        list is { Count: > 0 }
+        && list.All(line => line != null && !string.IsNullOrWhiteSpace(line.Item) && line.Count is >= 1 and <= int.MaxValue)
         && list.Sum(line => line.Count) <= int.MaxValue;
 
     /// <summary>Each item once, in the order they came.</summary>

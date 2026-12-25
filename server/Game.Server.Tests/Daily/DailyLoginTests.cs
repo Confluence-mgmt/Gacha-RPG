@@ -70,7 +70,8 @@ public sealed class DailyLoginTests
     public void NonsenseIsRefused()
     {
         var week = Tracks[1];
-        LoginTrack[][] broken = [[], [Tracks[0]], [week, week], [week with { Id = "" }], [week with { Days = [] }], [week with { Days = [[]] }], [week with { Days = [[new(Crystal, 0)]] }]];
+        LoginTrack[][] broken = [[], [Tracks[0]], [week, week], [week with { Id = "" }], [week with { Days = [] }], [week with { Days = [[]] }], [week with { Days = [[new(Crystal, 0)]] }],
+            [week, null!], [week with { Days = null! }], [week with { Days = [null!] }], [week with { Days = [[null!]] }]];
         Assert.All(broken, tracks => Assert.ThrowsAny<ArgumentException>(() => new LoginBook(tracks, Calendar)));
         LoginState[] impossible = [new(null, 1), new(D("2026-03-02")), new(D("2026-03-02"), -1)];
         Assert.All(impossible, state => Assert.ThrowsAny<ArgumentException>(() => SpecLogin.Claim(state, T("2026-03-03 12:00"))));
