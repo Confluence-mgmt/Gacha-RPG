@@ -21,7 +21,7 @@ gets only what the player tapped, plays the battle again with `Game.Sim`, and an
 The app works out no numbers. `BattleInfo.Units` holds HP, ATK and DEF with level, breaks, boosts and items in them, and the worn
 items by slot, with what their abilities are worth (`Worn`). The app does two things, and gets the same fight:
 
-1. each `BattleUnit` becomes a `PlayerUnit`, field by field, like `Fighters.ToSim`;
+1. each `BattleUnit` becomes a `PlayerUnit`, field by field, like `Fighters.ToSim`, with its tier;
 2. `Battle.Create(RulesFromConfig.Make(config), SetupFromConfig.Make(config, info.Stage, units), info.Seed)`, with the config whose
    hash is `info.ConfigHash`.
 
@@ -114,14 +114,19 @@ together. The line and the verdicts under way are of one server.
 
 ## What a finish costs
 
-Measured by `ReplayTests.ReplaysInASecond` on a GitHub machine, Release, 2026-12-25:
+Measured by `ReplayTests.ReplaysInASecond`, Release, 2026-12-25. GitHub gives fast and slow machines, and the same fight took twice as
+long on a slow one:
 
-| Fight | One replay | Finishes a second for one core |
-|---|---|---|
-| the dearest we know, `WorstFight`: 4 units, 12 items, stacking effects, waves of 5, 5 and 20 enemies, 15,587 ticks | 126 ms | **8** |
-| 2 units against 2 enemies, 3,077 ticks | 4 ms | 224 |
+| Fight | One replay, fast machine | slow machine | Finishes a second for one core |
+|---|---|---|---|
+| the dearest we know, `WorstFight`: 4 units on auto, 12 items, 12 passives, stacking effects, waves of 5, 5 and 20 enemies, 15,976 ticks | 120 to 160 ms | about 330 ms | **3 to 8** |
+| 2 units against 2 enemies, 3,797 ticks | 4 ms | | 210 |
 
-- Plan with 8. With `ReplaysAtOnce` 2, one server checks about 16 dear finishes a second. A player needs at least four minutes for such a fight.
+- Plan with 3. With `ReplaysAtOnce` 2, one server checks at least 6 dear finishes a second. A player needs at least four minutes for such a fight.
+- The width of a body costs nothing. Units on auto make a tick dearer (7.6 microseconds against 5.0) and the fight shorter.
+- The balance tool's count (`Work.cs`) says 156 ms for this fight where the clock said 122, and 213 where it said 326: good for the size, not for the
+  millisecond. Its limit is 8,600 for the dearest tick. This fight has 59,494 there and 7,277 on average, so no stage that passes the
+  tool comes near its peaks, and one that stayed at the limit for all ten minutes would cost about a third more than this one.
 - **For whoever makes content:** the number of effects that are active at once decides. When the same units had stacking effects of 30
   seconds on a basic attack that hits everybody, one replay took 35 seconds (on our busy machine, a Debug build; the fight above takes 0.6 there). That is
   over `ReplaySeconds`, so nobody could win such a stage. Each new stage should be measured like this before it goes live.

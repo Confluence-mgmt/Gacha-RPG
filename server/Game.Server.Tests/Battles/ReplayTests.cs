@@ -18,7 +18,7 @@ public sealed class ReplayTests(ITestOutputHelper output)
     {
         Stage = "st_rats",
         Seed = 0xFEDC_BA98_7654_3210,
-        Units = [new() { Unit = "u_ace", MaxHealth = 9_000, Attack = 3_000, Defense = 500, Items = [null, "eq_shield", null] }, new() { Unit = "u_mate", MaxHealth = 7_000, Attack = 2_000, Defense = 300, UnitSlot = 1 }],
+        Units = [new() { Unit = "u_ace", Tier = 2, MaxHealth = 9_000, Attack = 3_000, Defense = 500, Items = [null, "eq_shield", null] }, new() { Unit = "u_mate", Tier = 2, MaxHealth = 7_000, Attack = 2_000, Defense = 300, UnitSlot = 1 }],
     };
 
     [Fact]
@@ -123,6 +123,19 @@ public sealed class ReplayTests(ITestOutputHelper output)
         Assert.Equal((played.Won, played.Ticks, played.EndHash), (replayed.Outcome == BattleOutcome.Victory, replayed.Ticks, replayed.Hash));
     }
 
+    /// <summary>The copy that a player has fights, and not the unit as it can become: true_arts comes with awakening.</summary>
+    [Fact]
+    public void ACopyFightsAtItsOwnTier()
+    {
+        Assert.Equal(Enum.GetNames<Game.Config.Tier>(), Enum.GetNames<Game.Server.Growth.UnitTier>()); // BattleUnit.Tier is both
+        var config = BattleSamples.Load(BattleSamples.Content);
+        foreach (var (tier, has) in new[] { (2, false), (3, true) })
+        {
+            var unit = Replay.Begin(config, Info.Stage, [new() { Unit = "u_ace", Tier = tier, MaxHealth = 9_000, Attack = 3_000, Defense = 500, Items = [null, null, null] }], 1).Setup.Players[0].Unit;
+            Assert.Equal(has, unit.ActionIn(ActionSlot.TrueArts) is not null);
+        }
+    }
+
     /// <summary>The shield that u_ace wears heals, in the replay of the server as on the phone.</summary>
     [Fact]
     public void AWornItemWorks()
@@ -205,7 +218,7 @@ public sealed class ReplayTests(ITestOutputHelper output)
     {
         for (var seed = 1UL; seed <= 200; seed++)
         {
-            BattleInfo info = new() { Stage = Info.Stage, Seed = seed * 0x9E37_79B9_7F4A, Units = [new() { Unit = "u_ace", MaxHealth = 9_700, Attack = 3_011, Defense = 473, Items = [null, "eq_shield", null] }, new() { Unit = "u_mate", MaxHealth = 7_500, Attack = 2_400, Defense = 300, UnitSlot = 1 }] };
+            BattleInfo info = new() { Stage = Info.Stage, Seed = seed * 0x9E37_79B9_7F4A, Units = [new() { Unit = "u_ace", Tier = 2, MaxHealth = 9_700, Attack = 3_011, Defense = 473, Items = [null, "eq_shield", null] }, new() { Unit = "u_mate", Tier = 2, MaxHealth = 7_500, Attack = 2_400, Defense = 300, UnitSlot = 1 }] };
             var played = info.Play();
             Assert.True(played.Won && played.Taps.Any(tap => tap.Tick > 20 && tap.Action == (int)InputAction.Skill), $"seed {info.Seed}: tick {played.Ticks}");
         }

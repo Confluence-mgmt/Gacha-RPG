@@ -98,7 +98,10 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         using var other = await _server.NewFighterAsync();
         var info = await fighter.StartAsync(edit == "won" ? "st_giant" : "st_rats");
         var energy = edit == "won" ? 11 : BattleSamples.Energy;
+        var real = MessagePackSerializer.Deserialize<BattleInfo>(MessagePackSerializer.Serialize(info, Wire.Options), Wire.Options);
         var sent = info.Play();
+        var honest = (sent.Won, sent.Ticks, sent.EndHash);
+        Assert.Equal(honest, real.Truth(sent.Taps));
         var first = sent.Taps.First(tap => tap.Tick > 20 && tap.Action == (int)InputAction.Skill);
         switch (edit)
         {
@@ -122,6 +125,12 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
                 break;
             default: throw new ArgumentOutOfRangeException(nameof(edit));
         }
+
+        // The edit has to matter, or this would prove nothing: other taps lead to another end, and what is claimed is not true.
+        // The taps of another battle may be the same ones. There the claimed end is that of another seed.
+        var truth = real.Truth(sent.Taps);
+        if (edit is "tap left out" or "tap added" or "tap moved" or "other unit" or "cut short") Assert.NotEqual(honest, truth);
+        Assert.NotEqual((sent.Won, sent.Ticks, sent.EndHash), truth);
 
         var answer = await fighter.FinishAsync(sent);
 
@@ -358,13 +367,13 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
     {
         using var fighter = await _server.NewFighterAsync();
         await ExecuteAsync(_database, "UPDATE equipment SET level = 5, breaks = 2 WHERE id = @id", ("id", fighter.Items["eq_shield"]));
-        await ExecuteAsync(_database, "UPDATE units SET tier = 4 WHERE id = @id", ("id", fighter.Mate));
+        await ExecuteAsync(_database, "UPDATE units SET tier = 3 WHERE id = @id", ("id", fighter.Mate));
         var info = await fighter.StartAsync();
         var expected = EquipSamples.Rules.Stars.Single(stars => stars.Stars == 5).Levels[4];
         Assert.NotEqual(10_000, expected.StrengthBp);
         var item = info.Units[0].Worn[1]!;
         Assert.Equal((expected.StrengthBp, 0, 28_200), (item.StrengthBp, item.PowerBp, item.CooldownMs)); // 6% of 30 seconds less
-        Assert.Equal((2, 4), (info.Units[0].Tier, info.Units[1].Tier));
+        Assert.Equal((2, 3), (info.Units[0].Tier, info.Units[1].Tier));
     }
 
     /// <summary>In the order of the team, whatever the ids are.</summary>
