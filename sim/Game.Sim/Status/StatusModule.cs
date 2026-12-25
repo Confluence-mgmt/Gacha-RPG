@@ -116,8 +116,8 @@ namespace Game.Sim
                 run.StartTick = old.StartTick;
                 if (IsState(old.Effect.Kind))
                 {
-                    // Being hit by a weaker one again must not help: the longer time and the higher level stay.
-                    run.Level = Math.Max(run.Level, old.Level);
+                    // Being hit by a shorter one again must not help: the longer time stays.
+                    run.Level = NextLevel(ctx, old, run);
                     run.Until = Math.Max(run.Until, old.Until);
                     run.Length = run.IsForever ? SimInfo.Forever : run.Until - ctx.Tick;
                     list.RemoveAt(i);
@@ -131,6 +131,15 @@ namespace Game.Sim
             list.Add(run);
             EmitStart(ctx, target, run);
             Refresh(ctx, target);
+        }
+
+        /// <summary>Bleed adds up to the highest level there is, whoever gave it (ruling R37). Others keep the higher one.</summary>
+        private static int NextLevel(BattleContext ctx, in RunningEffect old, in RunningEffect added)
+        {
+            int highest = ctx.Config.Status.Of(added.Effect.StatusKind).DamageTakenByLevelBp.Length;
+            return added.Effect.Kind == EffectKind.Ailment && highest > 0
+                ? Math.Min(old.Level + added.Level, highest)
+                : Math.Max(old.Level, added.Level);
         }
 
         /// <summary>A unit has it or not. The others have a strength, and there "newest replaces" is the rule.</summary>

@@ -133,11 +133,23 @@ namespace Game.Sim.Tests
             var kit = new StatusKit();
             kit.Give(Ailment(StatusKind.Bleed) with { Level = level });
             Assert.Equal(bp, kit[0].Stats[StatKind.DamageTakenUp]);
-            // A weaker one again does not help the unit.
-            kit.Give(Ailment(StatusKind.Bleed));
-            Assert.Equal(bp, kit[0].Stats[StatKind.DamageTakenUp]);
             kit.Give(new EffectConfig { Kind = EffectKind.Cleanse });
             Assert.Equal((0L, 0), (kit[0].Stats[StatKind.DamageTakenUp], kit[0].Status.ActiveMask));
+        }
+
+        /// <summary>Ruling R37.</summary>
+        [Fact]
+        public void BleedAddsItsLevelUpToTheHighest()
+        {
+            var kit = new StatusKit();
+            kit.Give(Ailment(StatusKind.Bleed), source: 1);
+            kit.Give(Ailment(StatusKind.Bleed), source: 2);
+            Assert.Equal(600, kit[0].Stats[StatKind.DamageTakenUp]);
+            kit.Give(Ailment(StatusKind.Bleed) with { Level = 2 }, source: 1);
+            kit.Give(Ailment(StatusKind.Bleed), source: 3);
+            Assert.Equal(900, kit[0].Stats[StatKind.DamageTakenUp]);
+            Assert.Equal((3, 1), (kit[0].Status.Running[0].Level, kit[0].Status.Running.Count));
+            Assert.Equal(new[] { 1L, 2L, 3L, 3L }, kit.All(BattleEventType.StatusLanded).Select(item => item.Extra));
         }
 
         [Fact]
