@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T21:36Z | Notes: T-063 part 2 in review, a note for T-067
+Heartbeat: 2026-12-25T21:38Z | R53: Unity for the whole development, ticket T-073
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-056 guilds (PR 52, b2fc9e0 reviewed. Joins main and adds its privacy tables) | worker | - | claude/T-056-guilds | ../Gacha-RPG-T-056g |
-| T-006 (attempt 1 of 3 worked, 19 of 20 tests. PR 65 is the fix, 00fbf1c green, leak review running, then attempt 2) | reviewer | - | claude/T-006-first-run | ../Gacha-RPG-T-006 |
+| T-006 (first Unity run worked, 19 of 20 tests. PR 65 is the fix, 00fbf1c green, leak review running, then the next run. Runs allowed for the whole development, R53) | reviewer | - | claude/T-006-first-run | ../Gacha-RPG-T-006 |
 | T-058 (PR 55, b28e3ce read, all 7 breaks noticed. Adds its privacy tables, then merge) | worker | - | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
 | T-068 (PR 57, 2221ca1, attack review; correctness review in the next free place) | reviewer | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 (PR 58, 0717de0 green, attack and correctness review running) | reviewer | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
@@ -47,7 +47,7 @@ Only the orchestrator hands these out.
 
 | Ticket | Waiting on |
 |---|---|
-| T-007, T-039, all screens | T-006 merged: every Unity test green on GitHub. Only the person can allow more than three sign-ins |
+| T-073, T-007, T-039, all screens | T-006 merged: every Unity test green on GitHub |
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
 | T-030 | fal.ai key, the choice of direction (T-039) |
