@@ -298,6 +298,12 @@ public sealed class RaidRoomTests
         Assert.Equal(RoomPhase.Fighting, room.Phase); // until the caller has ended it
         room.Ended(room.Order!.FightId, _now);
         Assert.Equal(RoomPhase.Closed, room.Phase);
+
+        room = Counting(Ann); // the same while the energy is being taken, and then it does not begin
+        After(room, Rules.CountdownMs);
+        room.Leave(Ann, _now);
+        room.DidNotBegin(room.Order!.FightId, "x", _now);
+        Assert.Equal(RoomPhase.Closed, room.Phase);
     }
 
     [Fact]

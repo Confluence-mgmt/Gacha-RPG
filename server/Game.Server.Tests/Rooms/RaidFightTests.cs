@@ -173,10 +173,15 @@ public sealed class RaidFightTests
         Assert.Equal("Off Off BossOnly Off Off", Modes(fight, 2)); // what is newer stays
         Assert.Equal(fight.Hash, Replay(fight, order).StateHash());
 
-        // A second time works like the first.
+        // A second time works like the first, and brings back what holds by now, not what held then.
+        Assert.Null(fight.Offer(1, Tap(fight, 3) with { Action = InputAction.SetAuto, Target = SetAuto(AutoSlot.Skill, AutoMode.On) }));
+        Play(fight, 1);
         fight.Lost(1);
         Play(fight, 121);
         Assert.Equal("On On On On On", Modes(fight, 3));
+        fight.Back(1);
+        Play(fight, 1);
+        Assert.Equal("On Off Off Off Off", Modes(fight, 3));
     }
 
     [Fact]
@@ -184,13 +189,22 @@ public sealed class RaidFightTests
     {
         var fight = Fight(RoomSamples.Order(4));
         fight.Lost(1);
-        Play(fight, 90);
-        fight.Lost(1); // said twice: the first one counts
-        Play(fight, 30);
+        Play(fight, 120);
         fight.Back(1);
         Play(fight, 200);
         Assert.Empty(fight.Log);
         Assert.Null(fight.Offer(1, Tap(fight, 1)));
+    }
+
+    [Fact]
+    public void LostTwiceCountsFromTheFirst()
+    {
+        var fight = Fight(RoomSamples.Order(4));
+        fight.Lost(1);
+        Play(fight, 90);
+        fight.Lost(1);
+        Play(fight, 31);
+        Assert.Equal("On On On On On", Modes(fight, 1));
     }
 
     [Fact]
