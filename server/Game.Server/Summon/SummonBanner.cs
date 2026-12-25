@@ -33,10 +33,11 @@ public sealed class SummonBanner
         // With a share of 100% nothing else can come, so a pool would be a false promise.
         Need(Array.TrueForAll(tiers, tier => tier.Pool.Length > 0 != (tier.Featured != null && share == Whole)), "a tier has no pool, or one that can never come");
         string[] all = [.. tiers.SelectMany(tier => tier.Pool), .. rules.Featured == null ? [] : new[] { rules.Featured }];
+        Need(!string.IsNullOrWhiteSpace(rules.Id) && !Array.Exists(all, string.IsNullOrWhiteSpace), "an id is empty");
         Need(all.Distinct(StringComparer.Ordinal).Count() == all.Length, "has something twice, so its chance would not be the one shown");
 
         Need(rules.SoftStepBp >= 0, "the chance would fall");
-        Need(rules.SoftStepBp == 0 || rules.SoftFrom >= 1, "pulls count from 1");
+        Need(rules.SoftFrom >= (rules.SoftStepBp == 0 ? 0 : 1), "pulls count from 1");
         Need(rules.HardAt is null or >= 1, "pulls count from 1");
         Need(rules.SoftStepBp == 0 || rules.HardAt is null || rules.SoftFrom <= rules.HardAt, "the rise comes after the guarantee");
         Need(rules.MultiCount >= 2, "a multi pull is more than one");

@@ -9,42 +9,18 @@ public sealed class SummonRulesTests
     private const int Rolls = 1_000_000;
 
     /// <summary>
-    /// Chance alone can put a million pulls more than 0.05 points off, so with real random numbers this limit would fail now
-    /// and then. Here every number comes equally often, in a mixed order that is always the same: whatever is off then is the
-    /// fault of the rules. The next test has the real source.
+    /// Every number equally often, in a mixed order that is always the same. So chance has no part in it, and the million
+    /// pulls must give exactly what the page says. ShownIsRolled does the other rows and the units, the next test the real source.
     /// </summary>
     [Theory]
     [MemberData(nameof(All), MemberType = typeof(SummonSamples))]
     public void MillionPulls(string id)
     {
-        // Numbers for a tier, and numbers for which one of it: two sources, each evenly spread.
-        var tiers = Even(SummonBanner.Whole, seed: 1);
-        var items = new Dictionary<int, Func<int>>();
-        var forTier = false;
-        var (counts, shown, _) = Play(Named(id), limit =>
-        {
-            forTier = !forTier;
-            if (forTier) return tiers();
-            if (!items.TryGetValue(limit, out var next)) items[limit] = next = Even(limit, seed: limit);
-            return next();
-        });
-        foreach (var (what, expected) in shown) Assert.InRange(counts.GetValueOrDefault(what), expected - Rolls / 2_000, expected + Rolls / 2_000);
-
-        static Func<int> Even(int limit, int seed)
-        {
-            var numbers = Enumerable.Range(0, limit * Math.Max(1, 100_000 / limit)).Select(i => i % limit).ToArray();
-            var random = new Random(seed);
-            var next = numbers.Length;
-            return () =>
-            {
-                if (next == numbers.Length)
-                {
-                    random.Shuffle(numbers);
-                    next = 0;
-                }
-                return numbers[next++];
-            };
-        }
+        var banner = Named(id);
+        var numbers = Enumerable.Range(0, Rolls).Select(i => i % SummonBanner.Whole).ToArray();
+        new Random(1).Shuffle(numbers);
+        var counts = numbers.CountBy(number => banner.Pull(SummonCounters.New, 1, limit => limit == SummonBanner.Whole ? number : 0).Results[0].Tier).ToDictionary();
+        Assert.Equal(banner.Show().Rows[0].Each.ToDictionary(t => t.Tier, t => t.ChanceBp * (Rolls / SummonBanner.Whole)), counts);
     }
 
     /// <summary>Six standard deviations: a good source fails this less than once in ten million runs.</summary>
@@ -154,6 +130,42 @@ public sealed class SummonRulesTests
                 lucky += tier.ChanceBp;
             }
         }
+    }
+
+    /// <summary>No number here is one of the spec, so a rule that ignores its config value shows. The best tier is in the middle of the list.</summary>
+    [Fact]
+    public void EveryValueComesFromTheRules()
+    {
+        var banner = new SummonBanner(new()
+        {
+            Id = "other",
+            Tiers = [new(PullTier.Star4, 2_500, ["m"]), new(PullTier.Star5, 1_000, ["x", "y"]), new(PullTier.Star3, 6_500, ["l"])],
+            Featured = "f",
+            FeaturedShareBp = 2_000,
+            SoftFrom = 4,
+            SoftStepBp = 3_000,
+            HardAt = 6,
+            MultiCount = 5,
+            MultiFloor = PullTier.Star4,
+            ChoiceAfter = 7,
+        });
+        var page = banner.Show();
+        Assert.Equal((6, 12, 5, 7, "20.00"), (page.SureAt, page.FeaturedWithin, page.MultiCount, page.ChoiceAfter, page.FeaturedSharePercent));
+        Assert.Equal([1, 4, 5, 6], page.Rows.Select(r => (int)r.FromPull));
+        Assert.Equal([1_000, 2_500, 6_500], RolledTiers(banner, Since(2), 1));
+        Assert.Equal([4_000, 2_500, 3_500], RolledTiers(banner, Since(3), 1));
+        Assert.Equal([7_000, 2_500, 500], RolledTiers(banner, Since(4), 1));
+        Assert.Equal([10_000, 0, 0], RolledTiers(banner, Since(5), 1));
+        Assert.Equal([7_000, 3_000, 0], RolledTiers(banner, Since(0), 5));
+        // One in five is the featured one, the others share the rest.
+        var best = Enumerable.Range(0, 20_000).CountBy(n => banner.Pull(Since(5), 1, limit => limit == SummonBanner.Whole ? 0 : n).Results[0].Id).ToDictionary();
+        Assert.Equal(new() { ["f"] = 4_000, ["x"] = 8_000, ["y"] = 8_000 }, best);
+        Assert.Equal(["40.0000", "40.0000", "20.0000"], page.Rows[^1].Each[0].Items.Select(i => i.Percent));
+        Assert.Equal(12, PullsToFeatured(banner, Since(0), Unlucky));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => banner.Pull(Since(0), Multi, Lucky));
+        Assert.False(banner.CanChoose(SummonCounters.New with { Pulls = 6 }));
+        Assert.True(banner.CanChoose(SummonCounters.New with { Pulls = 7 }));
     }
 
     [Fact]
@@ -331,6 +343,13 @@ public sealed class SummonRulesTests
             { "a share below 0", good with { FeaturedShareBp = -1 } },
             { "a share above all", good with { FeaturedShareBp = 10_001 } },
             { "a share for nobody", good with { Featured = null } },
+            { "no name for the featured one", good with { Featured = "" } },
+            { "no name in a pool", good with { Tiers = [new(PullTier.Ascended, 160, ["a", " "]), new(PullTier.Star5, 9_840, ["b"])] } },
+            { "no name", good with { Id = "" } },
+            { "a pull below 0", good with { SoftFrom = -1, SoftStepBp = 0 } },
+            { "a guarantee below 0", good with { HardAt = -1 } },
+            { "a multi pull below 0", good with { MultiCount = -1 } },
+            { "a choice below 0", good with { ChoiceAfter = -1 } },
             { "a falling chance", good with { SoftStepBp = -1 } },
             { "a rise from pull 0", good with { SoftFrom = 0 } },
             { "a rise after the guarantee", good with { SoftFrom = 71 } },
