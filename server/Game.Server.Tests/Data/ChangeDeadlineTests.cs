@@ -160,6 +160,33 @@ public sealed class ChangeDeadlineTests(PostgresFixture postgres)
         halfway.GoOn.SetResult();
     }
 
+    /// <summary>Code that blocks before it waits for anything, such as an endless loop.</summary>
+    [Fact]
+    public async Task CodeThatNeverLetsGoHoldsOnlyItsThread()
+    {
+        await using var world = await World.StartAsync(postgres, Patient);
+        using var letGo = new ManualResetEventSlim();
+        var blocks = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var job = world.Server.Services.GetRequiredService<ChangeHandler>().RunForJobAsync<int>(
+            "Test.Blocks", DateOnly.FromDateTime(DateTime.UtcNow), world.Player.Id, (_, _) =>
+            {
+                blocks.SetResult();
+                letGo.Wait();
+                return Task.FromResult(1);
+            }, CancellationToken.None);
+        await blocks.Task.WaitAsync(Soon);
+        try
+        {
+            await UntilAsync(() => PassAsync(world, () => job.IsCompleted), "the deadline ends it");
+            Assert.Equal(ErrorCodes.TryAgain, (await Assert.ThrowsAsync<RefusedException>(() => job)).Message);
+            Assert.Equal(12, (await world.Phone.Service<IStepService>().TwoSteps(new())).Rank);
+        }
+        finally
+        {
+            letGo.Set();
+        }
+    }
+
     private static IEnumerable<string> Undone(World world) => world.Log.Lines.Where(line => line.Contains("is undone", StringComparison.Ordinal));
 
     /// <summary>Another second for the server, unless it is there.</summary>
@@ -200,8 +227,10 @@ public sealed class ChangeDeadlineTests(PostgresFixture postgres)
                 await rows!.ReadAsync(CancellationToken.None);
                 break;
             case Stuck.TriesAgainForEver:
-                while (!letGo.IsCompleted)
-                    if (await Record.ExceptionAsync(() => sleep.ExecuteNonQueryAsync(CancellationToken.None)) is not null) await Task.Yield();
+                await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
+                {
+                    while (!letGo.IsCompleted) await Record.ExceptionAsync(() => sleep.ExecuteNonQueryAsync(CancellationToken.None));
+                })));
                 break;
         }
     }

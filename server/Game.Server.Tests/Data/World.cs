@@ -94,13 +94,13 @@ internal sealed class World : IAsyncDisposable
 
     public string Name { get; }
 
-    /// <param name="limits">For the connections of the server. The last word is theirs.</param>
+    /// <param name="limits">For the connections of the server. The last word is theirs, so Npgsql's own 30 seconds for a statement are off.</param>
     /// <param name="server">Its database instead of a new one.</param>
     public static async Task<World> StartAsync(PostgresFixture postgres, string limits = "", string? server = null, params (string, string)[] settings)
     {
         var database = server ?? await postgres.NewDatabaseAsync();
         var log = new LogCatcher();
-        var made = await TestServer.StartAsync(limits == "" ? database : $"{database};Options='{limits}'", log, [HandClock.Setting, .. settings]);
+        var made = await TestServer.StartAsync(limits == "" ? database : $"{database};Command Timeout=0;Options='{limits}'", log, [HandClock.Setting, .. settings]);
         var player = await made.NewPlayerAsync();
         log.Lines.Clear(); // a server says a few things when it starts
         return new(made, log, player, postgres.Shared);

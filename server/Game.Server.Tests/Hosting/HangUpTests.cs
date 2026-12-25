@@ -28,6 +28,34 @@ public sealed class HangUpTests(PostgresFixture postgres)
         Assert.Equal(1, relay.Lost);
     }
 
+    /// <summary>Whoever dies in the line makes room in it, also while those in front of him still wait for the database.</summary>
+    [Fact]
+    public async Task DeadLoginsLeaveTheLine()
+    {
+        await using var world = await World.StartAsync(postgres, "-c lock_timeout=60s -c statement_timeout=60s", settings: ("Game:LoginsAtOnce", "1"));
+        var hold = await world.HoldAsync("LOCK TABLE logins IN SHARE MODE");
+        using var phones = world.Server.Connect();
+        var alive = LoginAsync(default);
+        await UntilAsync(async () => await world.WaitingAsync() == 1, "one waits for the database");
+        using var gone = new CancellationTokenSource();
+        var line = Enumerable.Range(0, 5).Select(_ => LoginAsync(gone.Token)).ToArray();
+        var refused = await Task.WhenAny(line).WaitAsync(Soon); // four wait
+        await Refusal.IsAsync(StatusCode.ResourceExhausted, ErrorCodes.TooManyRequests, () => refused);
+
+        await gone.CancelAsync();
+        foreach (var login in line) await Assert.ThrowsAsync<RpcException>(() => login);
+        await UntilAsync(async () =>
+        {
+            var next = Record.ExceptionAsync(() => LoginAsync(default));
+            return await Task.WhenAny(next, Task.Delay(500)) != next; // it waits, so it was not refused
+        }, "there is room in the line");
+        await hold.DisposeAsync();
+        await alive;
+
+        Task<LoginReply> LoginAsync(CancellationToken cancel) => phones.Account.WithCancellationToken(cancel)
+            .Login(new() { RequestId = Guid.NewGuid(), DeviceSecret = TestServer.NewSecret() }).ResponseAsync;
+    }
+
     /// <summary>
     /// A login whose phone is gone neither waits on in the database nor in the line, so a crowd of them keeps nobody out.
     /// Each case is another place in a login where it can wait: looking for the player, making one, and the player's lock.
