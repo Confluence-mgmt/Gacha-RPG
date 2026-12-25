@@ -21,7 +21,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | merged |
 | T-015 | Break and the boss gauge | parallel | T-002, T-003 | merged |
-| T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | review |
+| T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | in flight |
 | T-017 | Auto play rules | parallel | T-002, T-003 | in flight |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | todo |
 | T-019 | First fight content and balance bot | serial | T-018, T-053 | todo |
