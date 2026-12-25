@@ -75,7 +75,7 @@ public sealed class RandomHistoryTests
                     model.Settle(facts, late);
                     Assert.Equal(model.Paid, change.Gets.Sum(line => line.Count));
                     Assert.Equal(model.Units, change.Units);
-                    Assert.True(state.Features.IsSubsetOf(change.After.Features) && state.Story.Opened.IsSubsetOf(change.After.Story.Opened));
+                    Assert.True(state.Features.IsSubsetOf(change.After.Features) && state.Story.Opened.IsSubsetOf(change.After.Story.Opened) && state.Story.Chapters.IsSubsetOf(change.After.Story.Chapters));
                     state = Saved(change.After);
                 }
                 Assert.Equal(model.Text(), Text(state));
@@ -132,6 +132,7 @@ public sealed class RandomHistoryTests
         private readonly SortedSet<string> won = new(StringComparer.Ordinal);
         private readonly SortedSet<string> open = new(StringComparer.Ordinal);
         private readonly SortedSet<string> paidGoals = new(StringComparer.Ordinal);
+        private readonly SortedSet<int> chapters = [];
         private readonly SortedSet<Feature> features = [];
         private int step;
         private string? starter;
@@ -230,6 +231,9 @@ public sealed class RandomHistoryTests
         {
             Open(late);
             step = StepNow(late);
+            string[] first = late ? ["a", "b", "new"] : ["a", "b", "c"], second = late ? ["c", "d"] : ["d"];
+            if (won.IsSupersetOf(first)) chapters.Add(1);
+            if (chapters.Contains(1) && won.IsSupersetOf(second)) chapters.Add(2);
             features.UnionWith(OpenNow(facts, late));
         }
 
@@ -238,10 +242,11 @@ public sealed class RandomHistoryTests
             var drawn = Enumerable.Repeat(new DrawnUnit("x", PullTier.Ascended), Draw == 0 ? 0 : 3).ToArray();
             return System.Text.Json.JsonSerializer.Serialize(new
             {
-                Session = new FirstSessionState((FirstStep)step, starter, new(Draw, drawn, kept), leveled, equipped),
+                Session = new FirstSessionState((FirstStep)step, starter, new(Draw, drawn, kept, Draw, 0), leveled, equipped),
                 Won = won,
                 Goals = paidGoals,
                 Opened = open,
+                Chapters = chapters,
                 Features = features,
             });
         }

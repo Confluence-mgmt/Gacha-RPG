@@ -115,23 +115,25 @@ public sealed class GuildRulesTests
     [Fact]
     public void LeaderGone()
     {
-        // 2 and 3 are officers, 4 and 5 members. 3 and 5 are the longest here, and were not seen last.
+        // 2 and 3 are officers, 4 and 5 members. 3 and 5 are the longest here, 2 and 4 were seen last.
         var guild = GuildOf(2, 2).With(1, Seen(-20)).With(2, Seen(-4)).With(3, Seen(-6)).With(4, Seen(-3)).With(5, Seen(-5)).With(3, Joined(-101)).With(5, Joined(-102));
         Assert.Equal(1, Leader(Spec.ReplaceLeader(guild, AtDay(9.99))));
         var after = Spec.ReplaceLeader(guild, AtDay(10));
-        Assert.Equal((3, GuildRole.Member, 5), (Leader(after), after.Of(1).Role, after.Members.Count));
+        Assert.Equal((2, GuildRole.Member, 5), (Leader(after), after.Of(1).Role, after.Members.Count));
         Assert.Equal(1, Leader(Odd.ReplaceLeader(guild.With(1, Seen(-2.9)), AtDay(0))));
         Assert.Equal(3, Leader(Odd.ReplaceLeader(guild.With(3, Seen(-1)).With(1, Seen(-3)), AtDay(0))));
 
-        // An officer who is gone too is none. Without one the member who is here longest.
+        // An officer who is gone too is none. Without one the most active member.
+        Assert.Equal(3, Leader(Spec.ReplaceLeader(guild.With(2, Seen(-20)), AtDay(10))));
         Assert.Equal(2, Leader(Spec.ReplaceLeader(guild.With(3, Seen(-20)), AtDay(10))));
         var noOfficer = guild.With(2, Plain).With(3, Plain);
-        Assert.Equal(5, Leader(Spec.ReplaceLeader(noOfficer, AtDay(10))));
-        Assert.Equal(5, Leader(Spec.ReplaceLeader(guild.With(2, Seen(-40)).With(3, Seen(-41)), AtDay(10))));
+        Assert.Equal(4, Leader(Spec.ReplaceLeader(noOfficer, AtDay(10))));
+        Assert.Equal(4, Leader(Spec.ReplaceLeader(guild.With(2, Seen(-40)).With(3, Seen(-41)), AtDay(10))));
         Assert.Equal(4, Leader(Spec.ReplaceLeader(noOfficer.With(5, Seen(-20)).With(3, Seen(-20)).With(2, Seen(-20)), AtDay(10))));
 
-        // Joined together: the older account.
-        Assert.Equal(2, Leader(Spec.ReplaceLeader(guild.With(3, Joined(-100)), AtDay(10))));
+        // Seen at one moment: who is here longer. Joined together too: the older account.
+        Assert.Equal(3, Leader(Spec.ReplaceLeader(guild.With(3, Seen(-4)), AtDay(10))));
+        Assert.Equal(2, Leader(Spec.ReplaceLeader(guild.With(3, Seen(-4)).With(3, Joined(-100)), AtDay(10))));
 
         // All are gone, or nobody else is there.
         Assert.Equal(1, Leader(Spec.ReplaceLeader(guild, AtDay(60))));
@@ -158,19 +160,42 @@ public sealed class GuildRulesTests
         Assert.Equal(50, Leader(hall.ReplaceLeader(stayed, night)));
     }
 
-    /// <summary>Somebody has to lead: first who is here long enough and not gone, then the rank, then how long.</summary>
+    /// <summary>Somebody has to lead: first who is here long enough and not gone, then the rank, then who was seen last.</summary>
     [Fact]
     public void WhoLeadsWhenTheLeaderLeaves()
     {
         // 2 is an officer since long but gone, 3 an officer but new, 4 and 5 members, 5 here longer.
         var guild = GuildOf(2, 2).With(2, Seen(-31)).With(3, Joined(-1)).With(5, Joined(-101)).With(4, Seen(0)).With(5, Seen(-2));
-        foreach (var next in new[] { 5, 4, 2, 3 })
+        foreach (var next in new[] { 4, 5, 2, 3 })
         {
             var leader = Leader(guild);
             guild = Spec.Leave(guild, leader, AtDay(0)).Done();
             Assert.Equal(next, Leader(guild));
         }
         Assert.Equal(2, Leader(Spec.Leave(GuildOf(1, 1).With(3, Joined(-200)), 1, AtDay(0)).Done()));
+    }
+
+    /// <summary>A request that was taken back is worth nothing, and does not help to ask again after a no. The player gets the same answers.</summary>
+    [Fact]
+    public void TakingBack()
+    {
+        var asked = Odd.Ask(GuildOf(1, 1), Seeker(50), At(0)).Done();
+        foreach (var guild in new[] { asked, Odd.Decline(asked, 1, 50, At(0)).Done() })
+        {
+            var declined = guild.Requests.Single().Hidden;
+            var taken = Odd.TakeBack(guild, 50, At(1)).Done();
+            Assert.Equal(new JoinRequest(50, At(0).Now, declined, Taken: true), taken.Requests.Single());
+            Assert.Empty(Odd.Seen(taken, At(1)).Asking);
+            Odd.TakeBack(taken, 50, At(1)).Refused(GuildRefusal.NoRequest);
+            Odd.Accept(taken, 1, Seeker(50), At(1)).Refused(GuildRefusal.NoRequest);
+            Odd.Decline(taken, 1, 50, At(1)).Refused(GuildRefusal.NoRequest);
+            var invited = Odd.Invite(taken, 1, Seeker(50), false, At(1)).Done();
+            Assert.Equal((3, 1), (invited.Members.Count, invited.Invites.Count));
+            var again = Odd.Ask(taken, Seeker(50), At(2)).Done();
+            Assert.Equal(new JoinRequest(50, At(2).Now, declined), again.Requests.Single());
+            Odd.Ask(again, Seeker(50), At(2)).Refused(GuildRefusal.AlreadyAsked);
+        }
+        Odd.TakeBack(asked, 51, At(1)).Refused(GuildRefusal.NoRequest);
     }
 
     [Fact]
@@ -631,4 +656,34 @@ public sealed class GuildRulesTests
     private static Func<GuildMember, GuildMember> Joined(double day) => member => member with { JoinedAt = Start.AddDays(day) };
 
     private static long Leader(Guild guild) => guild.Members.Single(member => member.Role == GuildRole.Leader).Player;
+
+    /// <summary>Whatever is wrong with the other one, the guild sees one and the same. Its own reasons it is told, in the same order.</summary>
+    [Fact]
+    public void AnInvitationFromOutsideTellsNothing()
+    {
+        var guild = GuildOf(1, 1);
+        var time = At(0);
+        var seen = new GuildInvite(60, 2, time.Now, Hidden: true);
+        foreach (var (seeker, can, blocked, hidden) in new[]
+        {
+            (Seeker(60), true, false, false), (Seeker(60), false, false, true), (Seeker(60), true, true, true), (Seeker(60), false, true, true),
+            (Seeker(60, waiting: 3), true, false, true), (Seeker(60, waiting: 2), true, false, false),
+            (Seeker(60, guild: 9), true, false, false), (Seeker(60, guild: 9), true, true, true), (Seeker(60, guild: 9, waiting: 3), true, false, true), (Seeker(60, guild: 9), false, false, true),
+        })
+        {
+            Assert.Equal(seen with { Hidden = hidden }, Odd.InviteFromOutside(guild, 2, seeker, can, blocked, time).Done().Invites.Single());
+            Odd.InviteFromOutside(guild, 3, seeker, can, blocked, time).Refused(GuildRefusal.NoRight);
+            Odd.InviteFromOutside(guild, 99, seeker, can, blocked, time).Refused(GuildRefusal.NotMember);
+            Odd.InviteFromOutside(GuildOf(1, 4), 2, seeker, can, blocked, time).Refused(GuildRefusal.Full);
+            Odd.InviteFromOutside(guild with { Invites = [seen] }, 1, seeker, can, blocked, time).Refused(GuildRefusal.AlreadyInvited);
+            Odd.InviteFromOutside(guild with { Invites = [.. Enumerable.Range(70, 4).Select(one => new GuildInvite(one, 1, time.Now))] }, 2, seeker, can, blocked, time).Refused(GuildRefusal.TooManyInvites);
+        }
+        // Who asked is in. One who has to wait first is only invited, and one who is closed too.
+        var asked = guild with { Requests = [new(60, time.Now)] };
+        Assert.Equal(4, Odd.InviteFromOutside(asked, 2, Seeker(60), true, false, time).Done().Members.Count);
+        Assert.Equal((3, 1), Shape(Odd.InviteFromOutside(asked, 2, Seeker(60, leftAt: time.Now.AddHours(-1)), true, false, time).Done()));
+        Assert.Equal((3, 1), Shape(Odd.InviteFromOutside(asked, 2, Seeker(60), false, false, time).Done()));
+
+        static (int, int) Shape(Guild guild) => (guild.Members.Count, guild.Invites.Count);
+    }
 }

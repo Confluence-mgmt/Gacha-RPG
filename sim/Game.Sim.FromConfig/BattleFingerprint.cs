@@ -198,6 +198,8 @@ namespace Game.Sim.FromConfig
             Add(ref hash, status.BossResists);
             hash.Add(status.BossSameStunResistBp);
             hash.Add(status.BossSameStunResistTicks);
+            // Only where it says something, so that every fight from before it was there keeps its number.
+            if (status.HealingBp != SimInfo.FullBp) hash.Add(status.HealingBp);
 
             hash.Add(rules.Auto.MaxRulesPerUnit);
             hash.Add((int)rules.Auto.NewUnitMode);

@@ -9,8 +9,8 @@ namespace Game.Sim.Tests
         public const int Boss = 4;
         public const int Second = SimInfo.TicksPerSecond;
 
-        public StatusKit(ulong seed = 1, BattleSetup? setup = null) =>
-            Ctx = Kit.Context(Kit.Fakes(status: new StatusModule(), breaks: Break), setup, seed: seed);
+        public StatusKit(ulong seed = 1, BattleSetup? setup = null, BattleConfig? rules = null) =>
+            Ctx = Kit.Context(Kit.Fakes(status: new StatusModule(), breaks: Break), setup, rules, seed);
 
         public BattleContext Ctx { get; }
         public FakeBreak Break { get; } = new FakeBreak();
