@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T08:54Z | T-045 round 1 to the builder
+Heartbeat: 2026-12-25T08:55Z | T-017 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-045 (PR 27, round 1: preview of lost breaks and tests, then the orchestrator checks and merges; service in a second PR after T-043) | worker | worker-T-045 | claude/T-045-equipment | ../Gacha-RPG-T-045 |
 | T-054 (PR 23, a774315, round 1) | reviewer | reviewer-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
 | T-027 (PR 7, approved, merging) | orchestrator | main session | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
-| T-017 (PR 19, 81047b9, round 2) | reviewer | reviewer-T-017 | claude/T-017-auto | ../Gacha-RPG-T-017 |
+| T-017 (PR 19, approved, merging after PR 7) | orchestrator | main session | claude/T-017-auto | ../Gacha-RPG-T-017 |
 
 ## Order into main
 
