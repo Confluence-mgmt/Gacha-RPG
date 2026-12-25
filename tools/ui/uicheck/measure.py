@@ -30,6 +30,11 @@ def contrast(a, b):
     return (np.maximum(x, y) + .05) / (np.minimum(x, y) + .05)
 
 
+# over the three colors of each pixel. NumPy's own sum and max are several times slower on so short an axis
+def dot(a, b): return np.einsum("ijk,ijk->ij", a, b)
+def largest(a): a = np.abs(a); return np.maximum(np.maximum(a[..., 0], a[..., 1]), a[..., 2])
+
+
 def grow(mask, n):
     return np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(2 * n + 1))) > 0
 
@@ -47,7 +52,7 @@ def changed_outside(pic, bare, boxes):
 
 class Line:
     """The pixels of one line of text, or of a part of it"""
-    FIELDS = ("p", "b", "known", "a", "rest", "way", "changed", "fits", "other", "flat")
+    FIELDS = ("p", "b", "known", "a", "rest", "way", "changed", "fits", "other", "flat", "ink")
 
     def __init__(self, pic, bare, box, color):
         x0, y0 = max(0, int(box[0])), max(0, int(box[1]))
@@ -57,18 +62,22 @@ class Line:
         self.p, self.b = (np.asarray(im.crop((x0, y0, x1, y1)), dtype=np.float32) for im in (pic, bare))
         # picture = ground + strength * (text color - ground). rest = what this cannot explain, such as an outline
         way = self.way = np.asarray(color, dtype=np.float32) - self.b
-        length = (way ** 2).sum(axis=2)
+        length = dot(way, way)
         self.known = length >= 40 ** 2
-        self.a = np.where(self.known, ((self.p - self.b) * way).sum(axis=2) / np.maximum(length, 1), 0)
-        self.rest = np.sqrt(((self.p - self.b - self.a[..., None] * way) ** 2).sum(axis=2))
-        diff = np.abs(self.p - self.b).max(axis=2)
+        step = self.p - self.b
+        near = dot(step, way) / np.maximum(length, 1); left = step - near[..., None] * way; off = np.sqrt(dot(left, left))
+        self.a = np.where(self.known, near, 0)
+        self.rest = np.where(self.known, off, np.sqrt(dot(step, step)))
+        diff = largest(step)
         self.changed = diff >= 6
         self.fits = self.known & self.changed & (self.rest <= OFF) & (self.a > .04) & (self.a <= 1.15)
         self.other = (diff >= 24) & (~self.known | (self.rest > OFF) | (self.a < -.08) | (self.a > 1.15))
+        # surely letter: at least half its color. In a color that is the ground's own nobody can tell, so all that changed may be letter
+        self.ink = self.changed & ((length < 36) | (near >= .5) & (off <= OFF))
         # inside a letter or an outline, not on its edge: the same color to the right or below
         self.flat = np.zeros_like(self.changed)
         for axis in (0, 1):
-            step = np.abs(np.diff(self.p, axis=axis)).max(axis=2) <= 6
+            step = largest(np.diff(self.p, axis=axis)) <= 6
             self.flat |= np.pad(step, ((0, 1), (0, 0)) if axis == 0 else ((0, 0), (0, 1)))
         self.flat &= self.known & (diff >= 24)
 
@@ -114,7 +123,8 @@ def wide_gaps(words):
 def leave_gaps(row, words):
     """The pieces of a line, without those in which there is nothing to read. Only between letters, and only
     as many as the words ask for"""
-    empty = [not c.changed.any() for c in row]
+    # the outline of the letters beside a gap may reach into it, and the last pixels of a letter
+    empty = [c.ink.sum() <= .01 * c.ink.size for c in row]
     runs, i = [], 0
     while i < len(row):
         j = i
@@ -224,12 +234,11 @@ def surface(bare, box, over, behind, color, others, near):
         if len(own) < .005 * len(p): own = p                         # nothing was drawn
         main = tones(own, 0)[0]
         flat = alike(own, main, 2).mean() >= .9
-        if not flat:       # a flat plate with a border of any width: one tone in the middle, and two in all. A ground that shows there is an icon, or only a border
+        if not flat:       # a flat plate with a border of any width: one tone in the middle, and two in all
             y, x = np.nonzero(free_at); middle = p[(np.abs((x + .5) / nx - .5) < .3) & (np.abs((y + .5) / ny - .5) < .3)]
             if len(middle) >= 20:
                 main = tones(middle, 0)[0]; rest = own[~alike(own, main, 2)]; second = tones(rest, 0)[:1]
-                flat = (alike(middle, main, 1).mean() >= .97 and not any(alike(main[None], g, 2)[0] for g in behind)
-                        and sum(int((~alike(rest, c, 2)).sum()) for c in second) <= .05 * len(own))
+                flat = (alike(middle, main, 1).mean() >= .97 and sum(int((~alike(rest, c, 2)).sum()) for c in second) <= .05 * len(own))
         return f"is painted, but it is one flat color, {name_of(main)}. Then it names that color" if flat else None
     color = np.array(color)
     main = tones(own, 0)[0] if len(own) else color

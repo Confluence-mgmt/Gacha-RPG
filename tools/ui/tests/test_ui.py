@@ -198,6 +198,7 @@ class Faults(Base):
         pink, flat = "#FF80C0", "is painted, but it is one flat color, #FF80C0"
         go("Right", "molten", None); go("Flat", pink, flat, True); go("Nothing", "enamel", "is painted, but", True)
         x, y = go("Covered", pink, flat, True); s.box("Panel/Covered/Icon", x + 20, y + 20, 90, 90, "mist"); s.text("Panel/Covered/Label", x + 140, y + 50, "Go", "button", "night")
+        x, y = go("Middle", pink, flat, True); s.box("Panel/Middle/Icon", x + 60, y + 20, 280, 120, "mist")
         x, y = go("Edged", pink, flat, True); s.paint(x, y, 400, 3, "night"); s.paint(x, y + 157, 400, 3, "night")              # a hair of a border is no painting
         x, y = go("Painting", pink, None, True); photo(s, x, y, 400, 160, ["#F27A45", "#E06A38", "#FF9A60"], 20)
         go("Pink", pink, "is #FF80C0 in the picture, not #F27A45"); go("Gone", "enamel", "#F27A45 is not in the picture")
@@ -339,6 +340,12 @@ class NoFalseAlarm(Base):
             for i, words in enumerate(("Rank 214", "Il1 .,: agjpqy", "3 200 / 5 000", ":", "!", "i")):
                 for j, wide in enumerate((2, 3, 4, 6)): s.text(f"{words} {wide}".replace("/", "|"), 40 + 520 * (j % 2), 200 + 130 * (2 * i + j // 2), words, "button", color, outline=(wide, "#101B26"))
             with self.subTest(color): self.good(s)
+        s = Shot(ground="mist"); s.box("B", 100, 900, 200, 200); s.text("T", 100, 400, "ÉÇÀ 111", "small", "molten", outline=(4, "#101B26")); s.text("U", 100, 500, "Maximiliana of the Far Bell", "body", "molten", outline=(3, "#1B2C3A")); self.good(s)     # small holes and corners
+    def test_letter_at_the_cut_of_a_piece(self):
+        """A long text is measured in pieces. Where a cut runs between a letter and its outline, the outline still counts"""
+        s = Shot(ground="chalk"); s.paint(90, 390, 90, 50, "enamel", only=s.pic)
+        for x in (104, 127): s.paint(x - 1, 400, 20, 30, "mist", .5, only=s.pic); s.paint(x, 400, 18, 30, "mist", only=s.pic)      # half covered at its left and right
+        self.assertGreater(M.text_contrast(s.pic, s.bare, [[100, 400, 60, 30]], 30, draw.rgb("mist"), "II")[0], 4.5)
     def test_outline_of_the_next_line(self):
         for x in (("#101B26", 4, "button"), ("#1B2C3A", 4, "button"), ("#101B26", 6, "section"), ("#1B2C3A", 6, "section")):
             with self.subTest(x): s = Shot(ground="chalk"); s.text("T", 100, 400, "go\ngo on\ni", x[2], "mist", outline=(x[1], x[0])); s.box("B", 100, 900, 200, 200); self.good(s)
@@ -349,6 +356,7 @@ class NoFalseAlarm(Base):
         s = Shot(); painted("Gentle", 100, 300, 400, 160)
         for i in range(6): s.paint(100, 300 + i * 27, 400, 160 - i * 27, "#%02X%02X%02X" % (60 + i, 80 + i, 90 + i))         # a gradient of 6 levels
         painted("Ring", 600, 300, 160, 160); s.paint(610, 310, 140, 140, "mist"); s.paint(615, 315, 130, 130, "molten"); s.paint(630, 330, 100, 100, "night"); s.paint(600, 300, 160, 10, "night"); s.paint(600, 450, 160, 10, "night"); s.paint(600, 300, 10, 160, "night"); s.paint(750, 300, 10, 160, "night")     # an icon of two colors around nothing
+        painted("Framed", 100, 1000, 400, 160); photo(s, 100, 1000, 400, 160, ["#F27A45", "#E06A38", "#FF9A60"], 8); s.paint(116, 1016, 368, 128, "enamel")                          # a painted frame around a plain middle
         s.box("Small", 100, 700, 100, 100); s.add("Small/Picture", "art", (60, 660, 200, 200)); photo(s, 60, 660, 200, 200, ["#F27A45", "#E06A38", "#FF9A60"], 20)                    # its own art, larger than the box
         self.good(s)
     def test_color_of_a_box(self):
@@ -391,6 +399,13 @@ class NoFalseAlarm(Base):
     def test_wide_gap_in_a_text(self):
         for words in ("HP        3 200", "HP\t3 200"):
             s = Shot(); s.text("T", 100, 400, words.replace("\t", " " * 16)); s.elements[0]["text"] = words; s.box("B", 100, 900, 200, 200); self.good(s)
+        s = Shot(ground="mist"); s.box("B", 100, 900, 200, 200)
+        for i, (n, wide) in enumerate((n, w) for n in (6, 8, 10, 12, 14) for w in (4, 6)): s.text(f"T{i}", 100, 200 + 60 * i, "HP" + " " * n + "3 200", "small", "molten", outline=(wide, "#1B2C3A"))
+        self.good(s)        # only the outline reaches into the gap
+        s = Shot(); s.box("B", 100, 900, 200, 200)
+        for i, (color, size, wide, n) in enumerate((("mist", "small", 6, 11), ("chalk", "body", 6, 5), ("alarm", "body", 3, 5), ("mist", "body", 2, 5))): s.text(f"T{i}", 100, 300 + 100 * i, "HP" + " " * n + "3 200", size, color, outline=(wide, "#1B2C3A"))
+        s.box("P", 0, 1100, 1080, 200, "molten"); s.text("P/T", 100, 1150, "T         3 200", "section", "alarm", outline=(6, "#101B26"))
+        s.box("Q", 0, 1400, 1080, 200, "alarm"); s.text("Q/T", 100, 1450, "T         3 200", "section", "molten", outline=(6, "#101B26")); self.good(s)        # an outline that is almost the ground is no faint letter
         s = Shot(); s.box("Cloud", 188, 405, 30, 30, "chalk", kind="art"); s.text("T", 100, 400, "HP            3 200"); self.good(s)     # nothing stands on the cloud
     def test_text_with_a_soft_shadow(self):
         s = Shot(ground="enamel"); s.text("T", 104, 404, "Shadow", "title", "night", alpha=.6); s.elements.pop(); s.text("T", 100, 400, "Shadow", "title"); self.good(s)

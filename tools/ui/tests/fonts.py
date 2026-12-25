@@ -57,7 +57,7 @@ def faint(words, size, dice):
     while True:
         ink, ground, edge = (dice.choice([*draw.COLORS.values(), "#%06X" % dice.randrange(1 << 24)]) for _ in range(3))
         how = dice.choice(("plain", "outline", "dim", "shadow"))
-        if how == "shadow" and size in ("small", "body"): continue        # so close together, the shadow of one letter is the edge of the next
+        if how == "shadow" and (size in ("small", "body") or words == "jjj"): continue        # so close together, the shadow of one letter is the edge of the next
         near = lambda a, b: 1.15 < M.contrast(draw.rgb(a), draw.rgb(b)) < 4.2
         if how == "dim": ink, ground = "#EEF2EC", dice.choice(("#101B26", "#1B2C3A"))
         elif not near(ink, ground) or how == "outline" and not near(ink, edge): continue
