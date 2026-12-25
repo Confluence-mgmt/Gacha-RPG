@@ -159,6 +159,27 @@ namespace Game.Sim.Tests
         }
 
         [Fact]
+        public void NoRecoveryInTheTickOfTheFall()
+        {
+            (BattleContext ctx, UnitState boss) = Start();
+            Hit(ctx, 1_000);
+            while (ctx.Tick < boss.Break.BrokenUntil - 1)
+            {
+                ctx.NextTick();
+                ctx.Modules.Break.AdvanceBreakTimers(ctx);
+            }
+
+            // The tick in which Broken would end. Step 6 takes the last health, step 10 lets it fall.
+            Assert.True(boss.Break.IsBroken);
+            ctx.NextTick();
+            boss.Health = 0;
+            ctx.Modules.Break.AdvanceBreakTimers(ctx);
+            new DeathStep().ResolveDeaths(ctx);
+            Assert.Equal(BattleEventType.UnitDied, Assert.Single(ctx.Events.All()).Type);
+            Assert.False(boss.Break.IsBroken);
+        }
+
+        [Fact]
         public void AFallEndsBroken()
         {
             (BattleContext ctx, UnitState boss) = Start();

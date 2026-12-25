@@ -12,8 +12,12 @@ namespace Game.Sim.Tests
 
         private readonly FakeActions _actions = new FakeActions();
 
-        private BattleContext Start(UnitConfig? boss = null) =>
-            Kit.Context(Kit.Fakes(breaks: new BreakModule(), actions: _actions), Kit.Setup(new[] { Kit.Unit }, boss ?? Caster));
+        private BattleContext Start(params UnitConfig[] bosses) => Start(BreakTestRules.Spec, bosses);
+
+        private BattleContext Start(BreakRules rules, params UnitConfig[] bosses) => Kit.Context(
+            Kit.Fakes(breaks: new BreakModule(), actions: _actions),
+            Kit.Setup(new[] { Kit.Unit }, bosses.Length == 0 ? new[] { Caster } : bosses),
+            Kit.Config with { Break = rules });
 
         /// <summary>Plays up to and including this tick. Between steps 3 and 8 the test can do something.</summary>
         private static List<BattleEvent> PlayTo(BattleContext ctx, int tick, System.Action? onLastTick = null)
@@ -72,10 +76,72 @@ namespace Game.Sim.Tests
         }
 
         [Fact]
-        public void WaitsUntilTheBossIsFree()
+        public void EachBossHasItsOwnGauge()
+        {
+            // Orbs every 90 and every 100 ticks: casts at 5 x 90 + 60 and 5 x 100 + 60.
+            BattleContext ctx = Start(
+                Caster with { Break = new BreakSpec { BarMax = 1_000, OrbTicks = 90 } },
+                Caster with { Break = new BreakSpec { BarMax = 1_000, OrbTicks = 100 } });
+            List<BattleEvent> events = PlayTo(ctx, 505, () =>
+                ctx.Modules.Break.AddBreakDamage(ctx, ctx.State.Units[0], ctx.State.Units[Boss], 1_000));
+            Assert.Equal(new[] { 90, 180, 270, 360, 450 }, OrbTicksOf(Boss));
+            Assert.Equal(new[] { 100, 200, 300, 400, 500 }, OrbTicksOf(Boss + 1));
+            Assert.Equal((505, Boss), Assert.Single(events.Where(e => e.Type == BattleEventType.BossOrbsEmptied).Select(e => (e.Tick, e.Target))));
+            Assert.Equal((0, 5), (ctx.State.Units[Boss].Break.Orbs, ctx.State.Units[Boss + 1].Break.Orbs));
+
+            PlayTo(ctx, 559);
+            Assert.Empty(_actions.Started);
+            PlayTo(ctx, 560);
+            Assert.Equal((Boss + 1, ActionSlot.BossAttack, null), Assert.Single(_actions.Started));
+
+            int[] OrbTicksOf(int boss) =>
+                events.Where(e => e.Type == BattleEventType.BossOrbFilled && e.Target == boss).Select(e => e.Tick).ToArray();
+        }
+
+        [Fact]
+        public void TwoBrokenBossesBothStopAndRecover()
+        {
+            BattleContext ctx = Start(Caster, Caster);
+            List<BattleEvent> events = PlayTo(ctx, 200, () =>
+            {
+                foreach (int boss in new[] { Boss, Boss + 1 })
+                    ctx.Modules.Break.AddBreakDamage(ctx, ctx.State.Units[0], ctx.State.Units[boss], 1_000);
+            });
+            Assert.Equal(new[] { Boss, Boss + 1 }, events.Where(e => e.Type == BattleEventType.BossOrbsEmptied).Select(e => e.Target));
+            events = PlayTo(ctx, 500);
+            Assert.All(events, e => Assert.Equal((500, BattleEventType.BreakRecovered), (e.Tick, e.Type)));
+            Assert.Equal(new[] { Boss, Boss + 1 }, events.Select(e => e.Target));
+        }
+
+        [Theory]
+        [InlineData(false, StatusKind.Freeze)]
+        [InlineData(true, StatusKind.Paralysis)]
+        public void ConfigDecidesWhatCancels(bool brokenCancels, StatusKind onlyStun)
+        {
+            BreakRules rules = BreakTestRules.Spec with { BrokenCancelsCast = brokenCancels, CastCancelledBy = new[] { onlyStun } };
+            Assert.Equal(brokenCancels ? 0 : 5, OrbsAfter(ctx =>
+                ctx.Modules.Break.AddBreakDamage(ctx, ctx.State.Units[0], ctx.State.Units[Boss], 1_000)));
+            foreach (StatusKind stun in new[] { StatusKind.Paralysis, StatusKind.Freeze, StatusKind.Faint })
+                Assert.Equal(stun == onlyStun ? 0 : 5, OrbsAfter(ctx => ctx.State.Units[Boss].Status.Set(stun, true)));
+
+            // In the middle of the warning, and one tick more for step 3 to see it too.
+            int OrbsAfter(System.Action<BattleContext> cause)
+            {
+                BattleContext ctx = Start(rules);
+                PlayTo(ctx, 780, () => cause(ctx));
+                PlayTo(ctx, 781);
+                return ctx.State.Units[Boss].Break.Orbs;
+            }
+        }
+
+        [Theory]
+        [InlineData(ActionRefusal.Busy)]
+        [InlineData(ActionRefusal.CannotAct)]
+        [InlineData(ActionRefusal.OnCooldown)]
+        public void WaitsUntilTheBossIsFree(ActionRefusal refusal)
         {
             BattleContext ctx = Start();
-            _actions.Answer = (_, _) => ActionRefusal.Busy;
+            _actions.Answer = (_, _) => refusal;
             PlayTo(ctx, 830);
             Assert.Equal(5, ctx.State.Units[Boss].Break.Orbs);
             _actions.Answer = null;
