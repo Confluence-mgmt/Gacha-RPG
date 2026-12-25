@@ -27,7 +27,7 @@
 
 **Must-hold:** 3, 5
 
-**Notes:** Ruling R22: anything an effect pays per second uses the shared helper in sim/README.md, so 10 seconds pay exactly 10 times. Effects that last forever survive a fall and pause while down, all others end in `OnDeath`. "Total gain" is amount per second x remaining duration. Keep the losing effect: when the winner ends, it takes over again if it still runs.
+**Notes:** Refreshing an effect that pays per second keeps its old start tick: a new start every 29 ticks would mean it never pays. Test this. Ruling R22: anything an effect pays per second uses the shared helper in sim/README.md, so 10 seconds pay exactly 10 times. Effects that last forever survive a fall and pause while down, all others end in `OnDeath`. "Total gain" is amount per second x remaining duration. Keep the losing effect: when the winner ends, it takes over again if it still runs.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
