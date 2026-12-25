@@ -18,7 +18,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-043, T-048
+**Blocked by:** T-004, T-053
 
 **Done when:**
 1. One shop class for all: medals, dupe tokens, guild marks, event currency, box space with crystals. A new shop is only config → `ShopRulesTests.OneShopForAll`
