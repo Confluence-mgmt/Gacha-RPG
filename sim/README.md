@@ -1,0 +1,164 @@
+# The combat library
+
+`Game.Sim` runs in the app and on the server. netstandard2.1, C# 9, no packages, whole numbers only.
+
+```csharp
+Battle battle = Battle.Create(config, setup, seed);   // tick 0, first wave in the field
+battle.Step(inputs);                                  // one tick, 1/30 s. inputs: those with Tick == State.Tick + 1
+battle.Events;                                        // what happened in that Step, in order. Read before the next Step
+battle.State;                                         // for drawing: positions, health, gauge, bars
+battle.StateHash();                                   // equal on every device, and stands for all ticks so far
+```
+
+Seed + setup + config + inputs = a replay. `State.Outcome` leaves `Running` at the end; after that `Step` changes nothing.
+
+## Who owns what
+
+| Folder | Holds | Ticket |
+|---|---|---|
+| `Core` | Battle, context, random, hash, events, inputs | T-003, then T-018 |
+| `Config`, `State`, `Seams` | Types everybody shares | T-003, then T-018 |
+| `Flow` | Steps 1, 3, 5, 6, 8, 10, 11, 12; starting actions; routing effects | T-003 wrote the simplest version, T-018 finishes |
+| `Movement` `Damage` `Gauge` `Break` `Status` `Auto` | One module each | T-012 to T-017, side by side |
+
+**Building a module.** Everything you change is in your folder and in the test folder of the same name:
+
+- `XModule.cs`: replace the body. The class name and the interface (`Seams/IX.cs`) stay. Every other file there is yours too.
+- `XTypes.cs`: add your numbers to `XRules`, your per-unit numbers to `XSpec` and your fields to `XState`. The fields that
+  are there now are read by others: keep their names and meaning.
+- `Game.Sim.Tests/X/XTestRules.cs`: the spec's numbers for tests, used by every test battle.
+- Need something in a shared file? Say so in your report; do not edit it.
+
+**Testing a module alone.** `Kit.Context(Kit.Fakes(damage: new DamageModule()))` gives four players and a boss with fakes
+for all other modules. Set the rest by writing state: `boss.Break.IsBroken = true`, `unit.Status.Set(StatusKind.Freeze, true)`,
+`unit.Stats[StatKind.AttackUp] = 5_000`, `ctx.LandedHits.Add(...)`. `ctx.NextTick()` moves on by one tick.
+
+## Rules the tests enforce
+
+- No `float`, `double`, `decimal`, time, `System.Random`, LINQ, `Dictionary`, `HashSet`, threads, `GetHashCode` or `Sort`,
+  `[ThreadStatic]` or text in the language of the device: the build fails (`BannedSymbols.txt`, `Game.Sim.Analyzers`).
+- **Modules remember nothing.** What must last until the next tick is a field of your `XState`, and is added in its `AddTo`.
+  `HashCoverageTests` fails for a forgotten field. Lists of running effects: `RefList<T>` of a struct that is `IHashed`, added
+  with `hash.AddAll(list)`. A config object inside such a struct is hashed by its `Id`.
+- No number of the game's balance in code. A rule that is not set is 0.
+
+## The 12 steps
+
+| # | Step | Done by |
+|---|---|---|
+| 1 | Inputs | `InputStep` → `IActions.TryStart`, `IAuto.SetMode` |
+| 2 | Auto rules | `IAuto.ApplyAutoRules` → `IActions` |
+| 3 | Enemy choices | `EnemyStep`: `IBreak.AdvanceBossGauge`, then enemy skills |
+| 4 | Movement | `IMovement.MoveUnits` |
+| 5 | Actions reach their hit tick | `ActionStep` → `IMovement.InReach`, `CollectTargets`; writes `ctx.PendingHits`, applies nothing |
+| 6 | Damage and break | `ResolveStep`, see below; writes `ctx.LandedHits` |
+| 7 | Ether orbs | `IGauge.DropEther`, reads `ctx.LandedHits` |
+| 8 | Timers | `TimerStep`: `IStatus.AdvanceStatusTimers`, then `IBreak.AdvanceBreakTimers`, then cooldown events |
+| 9 | Gauge per second | `IGauge.GainPerSecond` |
+| 10 | Deaths, revives | `DeathStep` → `OnDeath`, `OnRevive` |
+| 11 | Wave or battle end | `WaveStep` → `OnWaveStart` |
+| 12 | Hash | `HashStep` |
+
+**One hit in step 6:** `IStatus.RollMiss` → `IStatus.RedirectHit` (cover) → `IBreak.AllowsDamage` → `IDamage.Calculate` →
+`IStatus.AbsorbWithBarrier` → health down → `LandedHit` → `IBreak.AddBreakDamage` → effects of the hit through `IEffects`.
+The `Effects` of an action stand in the same queue, before the hits of the same tick, and go straight to `IEffects`.
+
+**Ties:** go through `State.Units` from front to back. That order is players first, then slot. Never sort by anything else
+without falling back to `Index`.
+
+## Who reads whose state
+
+Each part of a unit is written by one module. Everybody may read all of it.
+
+| State | Written by | Read by |
+|---|---|---|
+| `Health`, `Alive`, `Present` | Flow, `LoseHealth`; healing: Status | Everybody. Gauge: category `Hp50` |
+| `Stats` (sum of base and buffs) | Status | Damage (all buckets), Break (`BreakDamageUp`), Gauge (`GaugeGainUp`), Movement (`MoveSpeedUp`) |
+| `Status` | Status | Flow (stun, Seal, Curse), Break (a stun empties the orbs), Gauge (`NoAilment`), Movement (taunt, stun) |
+| `Break` | Break | Damage (broken factor), Flow (cannot act), Gauge (broken targets drop no orbs), Auto |
+| `Gauge` | Gauge | Flow (cost of Arts), Auto |
+| `Movement` | Movement | The screen |
+| `Action` | Flow | Movement: while `Approaching`, bring the unit into reach of `Target`; otherwise follow the style |
+| `Auto` | Auto | The screen |
+
+Three words that are easy to mix up: **`Present`** in the field now, dead or alive. **`Alive`** has not fallen; changes only in
+step 10. **`Targetable`** present, alive and above 0 health: use this one to choose, hit, heal or count living units.
+
+## Units of the numbers
+
+| What | Unit |
+|---|---|
+| Percentages, chances, bonuses | Basis points, 10,000 = 100%. "Down" values are positive too: `AttackDown` 3,000 is 30% less |
+| Positions, distances | 1/1000 of a field unit. X across, Y depth |
+| Gauge, also costs and gains | 1/1000 of a point, `...Milli` |
+| Time | Ticks, 30 a second. Tables that say "seconds" are turned into ticks before they get here |
+
+**Durations.** Store the tick at which something ends: `Until = Ticks.After(ctx.Tick, DurationTicks)`, over in step 8 of the
+tick `Until` (gauge: step 9). `SimInfo.Forever` never ends, and `Ticks.After` keeps it that way.
+
+**Per second.** An effect that pays every second pays when `Ticks.PaysSecond(ctx.Tick, start, Until)`: 30, 60, 90 ticks after its
+start, `Until` included, so 10 seconds pay exactly 10 times. Pay first, then end it. `unit.IsSecond(ctx.Tick)` is only for
+what a unit gains by itself, without an effect.
+
+**Random.** `ctx.Rng.Crit`, `.Status`, `.Ether`, `.Enemy`: only for what the name says. Call it on the field, never on a copy.
+
+## Fight rules the spec leaves open (ruling R22)
+
+- **Fall.** `EffectConfig.SurvivesDeath` (duration `Forever`) stays on a unit that falls, does nothing while it is down, and
+  works again from `OnRevive` on. Every other effect on it ends in `OnDeath`. Passives are given once, at the start.
+- **Damage over time on puzzle bosses.** Ask `IBreak.AllowsDamage(ctx, target, null)` before taking health. "Only while Broken":
+  yes only while Broken. "Only one kind of damage": never, because damage over time is of no kind.
+- **Chance.** `EffectFlow` rolls `ChanceBp` once for each target, on `Rng.Status`, for every kind but `Ailment`. An ailment is rolled
+  by the status module, minus resistance, on the same stream. 10,000 or more is certain and rolls nothing. Not set: 10,000.
+- **Taunt.** An enemy skill with the area `Single` goes to a taunting unit. Other areas are aimed as if nobody taunted.
+- **Cooldown** runs from the tap. `Forever` means once; a skill is full again at the next wave, as the spec says.
+  `CooldownReady` comes only when a cooldown really ends.
+- **Actions.** While a unit is `Performing` it stays in its action: movement neither sends it home nor to another target until
+  `Phase` is `None` again. `ReachMilli` 0 means the reach of the unit's movement style.
+
+## Events
+
+`Source` and `Target` are places in `State.Units`, -1 is nobody. `ActionId` is `ActionConfig.Id`; `ActionSerial` is the same for
+everything one use of an action causes. Fields not named here are 0. Modules emit the events of their own part.
+
+| Event | Source > Target | Other fields |
+|---|---|---|
+| `BattleStarted` | | |
+| `WaveStarted`, `WaveCleared` | | Kind: wave from 0. At `WaveStarted` all skills are ready |
+| `BattleEnded` | | Kind: `BattleOutcome` |
+| `BattleContinued` | | For T-018 |
+| `InputRejected` | unit | Kind: `ActionRefusal`. Amount: `InputAction` |
+| `AutoChanged` | unit | Kind: `AutoSlot`. Amount: `AutoMode` |
+| `ActionStarted`, `ActionFinished` | unit > aimed at | ActionId, ActionSerial. Kind: `ActionSlot`. Amount: length in ticks |
+| `ActionCancelled` | unit > aimed at | ActionId, ActionSerial. Kind: `CancelReason`. Also for one that was still approaching |
+| `CooldownReady` | unit | Kind: `ActionSlot` |
+| `Hit` | attacker > who took it | ActionId, ActionSerial, HitIndex, Flags. Kind: `Element`. Amount: health taken. Extra: before the barrier |
+| `CoverRedirected` | aimed at > defender | ActionId, ActionSerial, HitIndex |
+| `BarrierAbsorbed` | > unit | Amount: absorbed. Extra: barrier left |
+| `DamageOverTime` | caster > unit | Kind: `StatusKind`. Amount |
+| `Healed` | healer > unit | Amount: really healed. Extra: asked for |
+| `HealthSpent` | who caused it > who pays | Amount |
+| `BreakDamaged` | attacker > boss | Amount. Extra: left on the bar |
+| `Broken` | attacker > boss | Amount: length in ticks |
+| `BreakRecovered`, `BossOrbsEmptied` | > boss | |
+| `BossOrbFilled` | > boss | Amount: full orbs |
+| `BossWarning` | > boss | Amount: ticks until the big attack |
+| `EtherDropped` | enemy hit > ally who gets it | ActionSerial. Amount: gauge of this orb, 1/1000 |
+| `GaugeChanged` | cause > unit | Amount: change. Extra: now. In 1/1000. Not needed for orbs |
+| `GeneratorStarted`, `GeneratorEnded` | caster > unit | Kind: `GaugeCategory`. Amount: per second, 1/1000 |
+| `StatusLanded`, `StatusResisted`, `StatusEnded` | caster > unit | Kind: `StatusKind`. Amount: length in ticks. Extra: level |
+| `BuffStarted`, `BuffEnded` | caster > unit | Kind: `StatKind`. Amount: basis points. Extra: length in ticks |
+| `BarrierStarted`, `BarrierEnded` | caster > unit | Amount: total. Extra: length in ticks |
+| `CoverStarted`, `CoverEnded` | defender > covered | Amount: length in ticks |
+| `TauntStarted`, `TauntEnded` | caster > unit | Amount: length in ticks |
+| `Pushed` | pusher > unit | Amount: distance, 1/1000 |
+| `UnitDied` | > unit | |
+| `UnitRevived` | > unit | Amount: health |
+
+`Flow` emits `Hit`, `CoverRedirected`, `HealthSpent`, everything about actions, waves, inputs, deaths and revives. The rest
+comes from the module of its section.
+
+## Left for T-018
+
+Continue after a defeat; what a stun during `Approaching` gives back; player auras on enemies of later waves; enemies with more
+than one skill. The simple answers of now: no Continue, nothing comes back, only the first wave, one skill.

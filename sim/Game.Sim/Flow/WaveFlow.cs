@@ -1,0 +1,41 @@
+namespace Game.Sim
+{
+    /// <summary>The start of a battle and of each wave.</summary>
+    internal static class WaveFlow
+    {
+        public static void StartBattle(BattleContext ctx)
+        {
+            ctx.Modules.OnBattleStart(ctx);
+            ctx.Emit(new BattleEvent(BattleEventType.BattleStarted));
+            for (int i = 0; i < ctx.State.PlayerCount; i++) ctx.State.Units[i].Present = true;
+            StartWave(ctx, 0);
+        }
+
+        public static void StartWave(BattleContext ctx, int wave)
+        {
+            BattleState state = ctx.State;
+            state.Wave = wave;
+            foreach (UnitState unit in state.Units)
+            {
+                if (unit.Side == Side.Players)
+                {
+                    // Skills are full at the start of every wave.
+                    if (unit.Action.ReadyAt(ActionSlot.Skill) > state.Tick) unit.Action.SetReadyAt(ActionSlot.Skill, state.Tick);
+                    continue;
+                }
+
+                unit.Present = unit.Wave == wave;
+                if (unit.Present) unit.SpawnTick = state.Tick;
+            }
+
+            ctx.Emit(new BattleEvent(BattleEventType.WaveStarted) { Kind = wave });
+            ctx.Modules.OnWaveStart(ctx);
+            foreach (UnitState unit in state.Units)
+            {
+                // Players came with the first wave, and their passives run on.
+                if (!unit.Present || (unit.Side == Side.Players && wave > 0)) continue;
+                foreach (EffectConfig passive in unit.Config.Passives) ctx.Modules.Effects.Apply(ctx, unit, unit, passive);
+            }
+        }
+    }
+}
