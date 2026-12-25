@@ -23,12 +23,12 @@ public sealed class ArenaLeaveTests(PostgresFixture postgres)
         await using var arena = await StartAsync();
         using var gone = await arena.NewMasterAsync(1_300, ["u_three"]);
         using var attacked = await arena.NewMasterAsync(1_300);
-        using var attacker = await arena.NewMasterAsync(1_300);
-        using var loser = await arena.NewMasterAsync(1_300);
         using var looks = await arena.NewMasterAsync(1_300);
         await attacked.SetAsync("lost_count = 1, lost_at = seen_at");
         var list = (await looks.FindAsync()).Now.Opponents;
-        var line = await LineOfAsync(arena, looks, gone);
+        var line = await LineOfAsync(arena, looks, gone); // both of them are on it, because there is nobody else yet
+        using var attacker = await arena.NewMasterAsync(1_300);
+        using var loser = await arena.NewMasterAsync(1_300);
         var (own, win, loss) = (await gone.StartAsync(await gone.OfferAsync(attacked)), await attacker.StartAsync(await attacker.OfferAsync(gone)), await loser.StartAsync(await loser.OfferAsync(gone)));
         Assert.NotNull((await gone.OpenAsync()).Now.FightEndsAtMs);
 
