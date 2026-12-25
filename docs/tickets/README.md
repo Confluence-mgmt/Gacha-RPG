@@ -72,7 +72,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
 | T-065 | A change that has begun runs to its end | serial | T-046, T-048 | merged |
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
-| T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | review |
+| T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | in flight |
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | review |
 | T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075 | todo |
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069 | todo |

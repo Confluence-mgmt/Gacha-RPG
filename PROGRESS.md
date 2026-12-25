@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T23:36Z | T-073 in review
+Heartbeat: 2026-12-25T23:37Z | R57: what a free battle gives
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 raid rooms (PR 58, review of 0717de0: 1 critical, 1 high, 3 medium. Being fixed, joins main, closes the hole for all jobs at once: R45) | worker | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
-| T-067 a battle uses everything (PR 69, d0b7772 green, first of two fresh reviews running) | reviewer | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
+| T-067 a battle uses everything (PR 69, first review approved d0b7772, small gaps + R57 + event switches being built, then second fresh review) | worker | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
 | T-061 weekly raid, first part: pure rules (PR 66, review of 3a9f774: small holes and plan faults, being fixed, second round by orchestrator) | worker | - | claude/T-061-weekly-raid | ../Gacha-RPG-T-061 |
 
 ## Order into main
@@ -41,7 +41,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-076 |
-| Ruling | R57 |
+| Ruling | R58 |
 
 ## Waiting
 
