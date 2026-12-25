@@ -44,7 +44,7 @@ One for each asset, in the folder of its file. `file` (name, sha256, bytes), `to
 
 `cost.state` says how sure the number is: `held` (on its way or unknown, counts in full), `list_price` (done, price
 from the list), `billed` (what fal.ai really took), `not_charged`. fal.ai shows bills only to a key with the billing right,
-so put such a key in `FAL_BILLING_KEY` and run `run.sh settle`. Bills are kept for asking for 90 days at a time.
+so put such a key in `FAL_BILLING_KEY` and run `run.sh settle` within 90 days, the longest span fal.ai answers for.
 
 `by` is founder, reviewer or agent. Never a name: the project is public.
 
