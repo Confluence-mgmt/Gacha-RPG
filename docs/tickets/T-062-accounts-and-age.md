@@ -16,7 +16,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-004, T-053
+**Blocked by:** T-043
 
 **Done when:**
 1. The age question takes month and year without a hint; only the band is stored, never the date, not in a log either → `AgeRulesTests.OnlyTheBand`
@@ -27,6 +27,8 @@
 6. `ExportData` gives a player all we hold on them, and nothing on others → `ExportTests.AllAndOnlyMine`: a test finds every table with a player id, so that a new one cannot be forgotten
 7. `DeleteAccount` warns with crystals left, waits a time from the config in which it can be undone, then removes or makes nameless every table; the ledger still adds up → `DeleteTests.EveryTable`
 8. The optional monthly spending limit is kept by the server; raising it takes effect later, lowering at once → `SpendingLimitTests`
+
+**Already on main (PR 38):** the pure rules in `server/Game.Server/Privacy/` with their tests. What is left: contract, service, storage, the deletion job and both reviews.
 
 **Must-hold:** 5
 
