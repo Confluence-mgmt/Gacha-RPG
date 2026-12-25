@@ -1,6 +1,6 @@
 namespace Game.Sim
 {
-    public enum InputAction { Skill, Arts, TrueArts, SuperArts, Equip1, Equip2, Equip3, SetAuto, SetAutoArts }
+    public enum InputAction { Skill, Arts, TrueArts, SuperArts, Equip1, Equip2, Equip3, SetAuto, SetAutoArts, Continue }
 
     /// <summary>One thing a player did. The list of these, the setup and the seed are a whole replay.</summary>
     public readonly struct BattleInput
@@ -23,7 +23,10 @@ namespace Game.Sim
         public int UnitSlot { get; }
         public InputAction Action { get; }
 
-        /// <summary>Slot of an enemy in the present wave, or <see cref="AnyTarget"/>. For SetAuto see <see cref="SetAuto"/>.</summary>
+        /// <summary>
+        /// Slot of an enemy in the present wave, or <see cref="AnyTarget"/>. For an item with an effect on one ally: the slot of
+        /// that ally. For SetAuto see <see cref="SetAuto"/>.
+        /// </summary>
         public int TargetSlot { get; }
 
         /// <summary>SetAuto carries its two values in TargetSlot, because an input has these five fields and no more.</summary>
@@ -48,6 +51,9 @@ namespace Game.Sim
             arts = (AutoArts)TargetSlot;
             return Action == InputAction.SetAutoArts && arts >= AutoArts.Arts && arts <= AutoArts.SuperArts;
         }
+
+        /// <summary>Goes on after a defeat, in the tick after it. The server takes the crystals before it lets this input in.</summary>
+        public static BattleInput Continue(int tick, int playerSlot) => new BattleInput(tick, playerSlot, 0, InputAction.Continue);
 
         private const int AutoModes = 3;
     }

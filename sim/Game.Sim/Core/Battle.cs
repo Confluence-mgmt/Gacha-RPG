@@ -33,12 +33,17 @@ namespace Game.Sim
             return battle;
         }
 
-        /// <summary>Plays one tick, 1/30 of a second. After the end of the battle it changes nothing.</summary>
+        /// <summary>
+        /// Plays one tick, 1/30 of a second. After the end of the battle it changes nothing, except after a defeat with a
+        /// <see cref="InputAction.Continue"/>: then the same battle goes on in this tick.
+        /// </summary>
         public void Step(ReadOnlySpan<BattleInput> inputs = default)
         {
             _context.BeginTick(inputs);
-            if (State.Outcome != BattleOutcome.Running) return;
+            bool goesOn = ContinueFlow.IsAsked(_context);
+            if (State.Outcome != BattleOutcome.Running && !goesOn) return;
             State.Tick++;
+            if (goesOn) ContinueFlow.Continue(_context);
             _steps.Run(_context);
         }
 

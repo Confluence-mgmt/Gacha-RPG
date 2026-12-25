@@ -38,12 +38,12 @@ namespace Game.Sim
                     if (full)
                         ctx.Emit(new BattleEvent(BattleEventType.BossWarning, BattleEvent.NoUnit, unit.Index) { Amount = rules.WarningTicks });
                 }
-                else if (ctx.Modules.Actions.TryStart(ctx, unit, ActionSlot.BossAttack) == ActionRefusal.None)
+                else if (StartBigAttack(ctx, unit) == ActionRefusal.None)
                 {
                     EmptyOrbs(ctx, unit);
                 }
 
-                // Refused, for example in the middle of a skill: the orbs stay full and it tries again in the next tick.
+                // Refused, for example because it is stunned by something that does not stop the gauge: it tries again in the next tick.
             }
         }
 
@@ -89,6 +89,14 @@ namespace Game.Sim
             BreakSpec spec = target.Config.Break;
             if (spec.DamageOnlyWhileBroken && !target.Break.IsBroken) return false;
             return spec.DamageOnlyFrom == null || spec.DamageOnlyFrom == type;
+        }
+
+        /// <summary>The warning is a promise, so a skill that still runs after it gives way.</summary>
+        private static ActionRefusal StartBigAttack(BattleContext ctx, UnitState boss)
+        {
+            IActions actions = ctx.Modules.Actions;
+            if (actions.Check(ctx, boss, ActionSlot.BossAttack) == ActionRefusal.Busy) actions.Cancel(ctx, boss, CancelReason.Replaced);
+            return actions.TryStart(ctx, boss, ActionSlot.BossAttack);
         }
 
         private static void Reset(BattleContext ctx, UnitState unit)

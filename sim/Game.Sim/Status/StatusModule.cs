@@ -8,6 +8,16 @@ namespace Game.Sim
     /// </summary>
     public sealed class StatusModule : BattleModule, IStatus
     {
+        /// <summary>
+        /// What enemies of an earlier wave gave without an end is over: their passives left with them. An ailment that stays until
+        /// it is cleansed is no passive, and stays.
+        /// </summary>
+        public override void OnWaveStart(BattleContext ctx)
+        {
+            foreach (UnitState unit in ctx.State.Units)
+                if (unit.Present && EndAll(ctx, unit, EndReason.GiverLeft)) Refresh(ctx, unit);
+        }
+
         public override void OnDeath(BattleContext ctx, UnitState unit)
         {
             EndAll(ctx, unit, EndReason.Fall);
@@ -301,12 +311,13 @@ namespace Game.Sim
 
         // ---- Ending
 
-        private enum EndReason { Over, Fall, Cleanse }
+        private enum EndReason { Over, Fall, Cleanse, GiverLeft }
 
         private static bool Ends(BattleContext ctx, in RunningEffect run, EndReason reason) => reason switch
         {
             EndReason.Fall => !run.IsForever,
             EndReason.Cleanse => run.Effect.Kind == EffectKind.Ailment,
+            EndReason.GiverLeft => run.IsForever && run.Effect.Kind != EffectKind.Ailment && !ctx.State.Units[run.Source].Present,
             _ => run.Until <= ctx.Tick || IsUsedUp(run),
         };
 

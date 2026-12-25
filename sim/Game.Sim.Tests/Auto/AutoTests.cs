@@ -340,6 +340,35 @@ namespace Game.Sim.Tests
             Assert.Equal((int)ActionSlot.Equip1, Started(battle).Single().Kind);
         }
 
+        /// <summary>The chosen Arts and all lower ones are missing: the next higher ones, saved for as if they were the choice.</summary>
+        [Theory]
+        [InlineData(AutoArts.Arts, new[] { ActionSlot.TrueArts, ActionSlot.SuperArts }, ActionSlot.TrueArts)]
+        [InlineData(AutoArts.Arts, new[] { ActionSlot.SuperArts }, ActionSlot.SuperArts)]
+        [InlineData(AutoArts.TrueArts, new[] { ActionSlot.SuperArts }, ActionSlot.SuperArts)]
+        [InlineData(AutoArts.TrueArts, new[] { ActionSlot.Arts, ActionSlot.SuperArts }, ActionSlot.Arts)]
+        public void NothingLower(AutoArts choice, ActionSlot[] has, ActionSlot expected)
+        {
+            UnitConfig unit = Kit.Unit with
+            {
+                Tier = UnitTier.Ascended,
+                Actions = has.Select(slot => Kit.Action(slot) with { GaugeCostMilli = 100_000 * (1 + slot - ActionSlot.Arts) }).ToArray(),
+            };
+            BattleSetup setup = Kit.Setup(new[] { unit }, Kit.Boss with { MaxHealth = 1_000_000_000 });
+            setup.Players[0] = setup.Players[0] with { Auto = new AutoSetup { Arts = choice } };
+            Battle battle = Battle.Create(Kit.Config, setup, 1, Kit.Fakes(gauge: new GaugeModule(), auto: new AutoModule()));
+            var started = new List<ActionSlot>();
+            for (int i = 0; i < 1_000; i++)
+            {
+                UnitState state = battle.State.Units[0];
+                state.Gauge.Milli = Math.Min(state.Gauge.MaxMilli, state.Gauge.Milli + 1_000);
+                battle.Step();
+                started.AddRange(Started(battle).Where(e => e.Source == 0).Select(e => (ActionSlot)e.Kind));
+            }
+
+            Assert.True(started.Count >= 3);
+            Assert.All(started, slot => Assert.Equal(expected, slot));
+        }
+
         private static BattleEvent[] Started(Battle battle) =>
             battle.Events.All(BattleEventType.ActionStarted).Where(e => e.Source == 0 && e.Kind != (int)ActionSlot.Basic).ToArray();
 

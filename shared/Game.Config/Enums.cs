@@ -17,6 +17,7 @@ namespace Game.Config
     public enum Blocked { Act, Skill, Equipment }
     public enum CastCanceller { Broken, Paralysis, Freeze, Faint }
     public enum AutoSetting { On, BossOnly, Off }
+    public enum AutoArts { Arts, TrueArts, SuperArts }
     public enum AutoCondition { EnemyBroken, OrbsAtLeast, OwnHealthUnder, AnyAllyHealthUnder, OwnGaugeAtLeast, WaveNumber, EnemyCount }
     public enum DamageBucket { Atk, DamageDealt, DamageTaken }
     public enum BannerKind { Limited, Standard, Equipment }
