@@ -1,0 +1,1 @@
+time bash server/install-postgres.sh 2>&1 | tail -15; bash scripts/setup.sh; bash scripts/check.d/40-server.sh 2>&1 | tail -30; for i in 1 2 3 4 5; do ~/.dotnet/dotnet test --no-build server/Game.Server.Tests | grep -E 'Passed!|Failed'; done; ls -d /tmp/game-server*; pgrep -a postgres
