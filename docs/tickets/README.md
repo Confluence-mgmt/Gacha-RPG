@@ -11,7 +11,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-003 | Sim core: ticks, random, hash | parallel | none | merged |
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
-| T-006 | Unity project and four scenes | serial | T-003, T-004 | in flight |
+| T-006 | Unity project and four scenes | serial | T-003, T-004 | review |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | todo |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
@@ -50,7 +50,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | in flight |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | todo |
 | T-044 | Growing a unit | parallel | T-004, T-053 | review |
-| T-045 | Equipment: wear, enhance, craft | parallel | T-004, T-053 | in flight |
+| T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-004, T-053 | review |
 | T-047 | Drops and Luck | parallel | T-043 | todo |
 | T-048 | Energy, login rewards and missions | parallel | T-004, T-053 | in flight |
@@ -59,5 +59,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | todo |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
-| T-054 | Four gaps in the screen check | parallel | T-038 | review |
+| T-054 | Four gaps in the screen check | parallel | T-038 | in flight |
 | T-055 | Everything countable in the config | serial | T-019 | todo |

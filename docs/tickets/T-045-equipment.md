@@ -15,7 +15,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features. `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-004, T-053
+**Blocked by:** T-043
 
 **Done when:**
 1. An item goes only into a slot of its type with enough stars → `EquipRulesTests.TypeAndStars`
@@ -24,6 +24,8 @@
 4. One item is worn by one unit at a time; two phones at once cannot double it → `EquipmentTests.OneOwner`
 5. Craft, enhance and break charge once and give once → `EquipmentTests.ChargesOnce`
 6. Worn or locked items are never used up → `EquipmentTests.BlockedItems`
+
+**Already on main (PR 27):** the pure rules in `server/Game.Server/Equipment/` with their tests. What is left: contract, service, storage and the attack review. `Equip` throws when the item and the list of owned items disagree, so read both under the same lock.
 
 **Must-hold:** 4, 5
 
