@@ -1,10 +1,13 @@
+using Game.Config;
 using Game.Contracts;
 using Game.Server.Battles;
+using Game.Server.Drops;
 using Game.Server.Progress;
+using Game.Server.Shops;
 using Game.Server.Tests.Battles;
 using Game.Server.Tests.Box;
 using Game.Server.Tests.Daily;
-using Game.Server.Tests.Drops;
+using Game.Server.Tests.Shops;
 using Game.Server.Tests.Summon;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +15,7 @@ using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests.Progress;
 
-/// <summary>Stages through real battles: the door, the price, the win.</summary>
+/// <summary>Stages through real battles: the door and the win.</summary>
 [Collection(ServerTests.Name)]
 public sealed class StageServiceTests : IClassFixture<ProgressServer>
 {
@@ -219,67 +222,60 @@ public sealed class StageServiceTests : IClassFixture<ProgressServer>
 
         async Task Closed(string code, string stage)
         {
-            var before = (await walker.RowsAsync(), await walker.CountAsync("energy_payments"));
+            var before = (await walker.RowsAsync(), await walker.CountAsync("battles"));
             await BoxSamples.RefusedAsync(code, () => EnterAsync(walker, stage));
-            Assert.Equal(before, (await walker.RowsAsync(), await walker.CountAsync("energy_payments")));
+            Assert.Equal(before, (await walker.RowsAsync(), await walker.CountAsync("battles")));
         }
     }
 
     [Fact]
-    public async Task AnEventStageOpensAtItsTime()
+    public async Task AnEventStageIsOpenWhileItsEventIsOn()
     {
-        var knobs = world.Server.Services.GetRequiredService<DropKnobs>();
-        knobs.Terms = Game.Server.Drops.DropTerms.From;
-        try
+        // Two events with the same stage, one hour each, with three hours between them.
+        var start = ProgressServer.Now.AddHours(1);
+        var config = BattleSamples.Load(ProgressServer.Content);
+        var content = ShopContent.From(config) with
         {
-            using var walker = await world.PlayerAsync();
-            await walker.ToAsync(SessionStep.FirstStages);
-            knobs.OutFrom["v_fair"] = ProgressServer.Now;
-            await BoxSamples.RefusedAsync(ProgressErrorCodes.StepNotYet, () => EnterAsync(walker, "v_fair"));
-            await walker.ToAsync(SessionStep.LaterStages);
-            await EnterAsync(walker, "v_fair");
-            knobs.OutFrom["v_fair"] = ProgressServer.Now.AddMilliseconds(1);
-            await NotThereAsync();
-            knobs.OutFrom["v_fair"] = null;
-            await NotThereAsync();
-
-            Task NotThereAsync() => Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => EnterAsync(walker, "v_fair"));
-        }
-        finally
-        {
-            knobs.Terms = null;
-            knobs.OutFrom.Clear();
-        }
-    }
-
-    [Fact]
-    public async Task EnergyIsTakenAndComesBack()
-    {
-        using var walker = await world.PlayerAsync();
+            EventRules = new(TimeSpan.FromHours(1), "gold", UnitLevels: 1, UnitBosses: 0, UnitCopies: 1),
+            Events = [Plan("fair", start), Plan("again", start.AddHours(4)) with { Shop = "again_shop", Currency = "ma_tooth", Unit = "w_twig" }],
+            Shops =
+            [
+                new("fair_shop", [new("copy", [new("w_leaf", 1)], [new("fair_coin", 1)], new(1, StockPer.Event))]),
+                new("again_shop", [new("copy_again", [new("w_twig", 1)], [new("ma_tooth", 1)], new(1, StockPer.Event))]),
+            ],
+            Closed = [],
+        };
+        await using var server = await ProgressServer.StartAsync(await world.NewDatabaseAsync(), "odd", null, ShopKnobs.Start(content));
+        server.Knobs().Dice = ProgressServer.High;
+        var clock = server.Services.GetRequiredService<DailyKnobs>();
+        using var walker = await world.PlayerAsync(server);
+        await walker.ToAsync(SessionStep.FirstStages);
+        clock.Now = start;
+        await BoxSamples.RefusedAsync(ProgressErrorCodes.StepNotYet, () => EnterAsync(walker, "v_fair"));
         await walker.ToAsync(SessionStep.LaterStages);
-        using var fighter = await walker.FighterAsync();
-        await fighter.GiveUpAsync((await fighter.StartAsync("t_a")).Token);
-        var info = await fighter.StartAsync("t_a");
-        Assert.Equal(6, await PaidAsync(info));
-        Assert.Equal(6, await fighter.GiveUpAsync(info.Token));
 
-        // The story is free in the first days of an account. The daily stages are not.
-        await ExecuteAsync(world.Server.Database, "UPDATE players SET created_at = @at WHERE id = @me", ("me", walker.Id), ("at", ProgressServer.Now.AddDays(-7).AddSeconds(1)));
-        info = await fighter.StartAsync("t_a");
-        Assert.Equal(0, await PaidAsync(info));
-        Assert.Equal(0, await fighter.GiveUpAsync(info.Token));
-        info = await fighter.StartAsync("n_sun");
-        Assert.Equal(6, await PaidAsync(info));
-        await fighter.GiveUpAsync(info.Token);
-        await ExecuteAsync(world.Server.Database, "UPDATE players SET created_at = @at WHERE id = @me", ("me", walker.Id), ("at", ProgressServer.Now.AddDays(-7)));
-        info = await fighter.StartAsync("t_a");
-        Assert.Equal(6, await PaidAsync(info));
+        clock.Now = start.AddMilliseconds(-1);
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => EnterAsync(walker, "v_fair"));
+        foreach (var (hours, open) in new[] { (0, true), (1, false), (4, true), (5, false) })
+        {
+            clock.Now = start.AddHours(hours);
+            if (open) await EnterAsync(walker, "v_fair");
+            else await BoxSamples.RefusedAsync(EventsErrorCodes.Over, () => EnterAsync(walker, "v_fair"));
+        }
+        clock.Now = start.AddHours(1).AddMilliseconds(-1);
+        await EnterAsync(walker, "v_fair");
 
-        // A battle from before this server took energy has no payment, and can be ended all the same.
-        await ExecuteAsync(world.Server.Database, "DELETE FROM energy_payments WHERE player_id = @me", ("me", walker.Id));
-        Assert.Equal(0, await fighter.GiveUpAsync(info.Token));
+        // What the page of the odds hears.
+        await using var scope = server.Services.CreateAsyncScope();
+        var (release, live) = (scope.ServiceProvider.GetRequiredService<IStageRelease>(), scope.ServiceProvider.GetRequiredService<GameConfig>());
+        Assert.IsType<EventRelease>(release);
+        Assert.Equal((start, DateTimeOffset.MinValue), (Out("v_fair"), Out("t_d")));
+        await using var today = world.Server.Services.CreateAsyncScope();
+        (release, live) = (today.ServiceProvider.GetRequiredService<IStageRelease>(), today.ServiceProvider.GetRequiredService<GameConfig>());
+        Assert.Equal((null, DateTimeOffset.MinValue), (Out("v_fair"), Out("t_d"))); // an event without times
 
-        Task<int> PaidAsync(BattleInfo battle) => ScalarAsync<int>(world.Server.Database, "SELECT paid FROM energy_payments WHERE player_id = @me AND fight_id = @fight", ("me", walker.Id), ("fight", battle.Token));
+        DateTimeOffset? Out(string stage) => release.OutFrom(live, live.Tables.StageTable.FindById(stage));
+        static EventPlan Plan(string id, DateTimeOffset start) => new(id, EventTemplate.Unit, start, start.AddHours(1), "fair_shop", "fair_coin", 1, [new("v_fair", 1)], Unit: "w_leaf");
     }
 
     [Fact]
@@ -314,7 +310,6 @@ public sealed class StageServiceTests : IClassFixture<ProgressServer>
     {
         using var fighter = await walker.FighterAsync();
         await fighter.GiveUpAsync((await fighter.StartAsync(stage)).Token);
-        await walker.RestAsync();
         await fighter.LaterAsync(TimeSpan.FromDays(2)); // and nothing of today
     }
 

@@ -3,12 +3,14 @@ using Game.Contracts;
 using Game.Server.Battles;
 using Game.Server.Box;
 using Game.Server.Data;
+using Game.Server.Drops;
 using Game.Server.Hosting;
 using Game.Server.Progress;
 using Game.Server.Summon;
 using Game.Server.Tests.Battles;
 using Game.Server.Tests.Box;
 using Game.Server.Tests.Daily;
+using KnobRelease = Game.Server.Tests.Drops.KnobRelease;
 using Game.Server.Tests.Summon;
 using Grpc.Core;
 using MagicOnion;
@@ -39,7 +41,8 @@ internal sealed class ProgressKnobsFeature : IFeature
         services.AddSingleton(s => new ProgressTermsOf(config => (s.GetRequiredService<ProgressKnobs>().Terms ?? ProgressTerms.From)(config)));
         services.AddScoped<IAgeAnswer, TestAge>();
         services.AddScoped<IStageGate>(s => IsReal(s) ? s.GetRequiredService<StageEntry>() : ActivatorUtilities.CreateInstance<TestGate>(s));
-        services.AddScoped<IStageCost>(s => IsReal(s) ? s.GetRequiredService<StageEnergy>() : ActivatorUtilities.CreateInstance<GoldCost>(s));
+        services.AddSingleton<IStageRelease>(s => IsReal(s) ? s.GetRequiredService<EventRelease>() : ActivatorUtilities.CreateInstance<KnobRelease>(s));
+        services.AddScoped<IStageCost>(s => IsReal(s) ? new StandIns() : ActivatorUtilities.CreateInstance<GoldCost>(s));
     }
 
     private static bool IsReal(IServiceProvider services) => services.GetRequiredService<ProgressKnobs>().Terms is not null;
@@ -209,9 +212,9 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
         Twin = await StartAsync(database);
     }
 
-    public static async Task<TestServer> StartAsync(string database, string terms = "odd", (string File, string Text)[]? files = null)
+    public static async Task<TestServer> StartAsync(string database, string terms = "odd", (string File, string Text)[]? files = null, params (string Name, string Value)[] more)
     {
-        var server = await TestServer.StartAsync(database, TestConfig.With(files ?? Files), DailyServer.AnyTime, (Setting, terms));
+        var server = await TestServer.StartAsync(database, [TestConfig.With(files ?? Files), DailyServer.AnyTime, (Setting, terms), .. more]);
         server.Services.GetRequiredService<DailyKnobs>().Now = Now;
         return server;
     }
@@ -227,7 +230,7 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
     {
         foreach (var server in new[] { Server, Twin })
         {
-            server.Knobs().Dice = High;
+            SummonContent.Knobs(server).Dice = High;
             server.Services.GetRequiredService<DailyKnobs>().Now = Now;
             var knobs = server.Services.GetRequiredService<ProgressKnobs>();
             (knobs.Terms, knobs.AgeIsGiven) = (Terms["odd"], true);
@@ -255,7 +258,8 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
     /// <summary>The config without these units and stages.</summary>
     public static (string File, string Text)[] FilesWithout(params string[] gone) =>
     [
-        .. BattleSamples.Files.Where(file => file.File is not ("units" or "stages" or "skills" or "enemies")),
+        .. BattleSamples.Files.Where(file => file.File is not ("units" or "stages" or "skills" or "enemies" or "shop")),
+        ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "fair_coin" }], "items": [] }"""),
         ("enemies", """
             { "enemies": [{ "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 400000, "atk": 90, "def": 100 }, "skills": ["k_bite"] }] }
             """),
@@ -383,13 +387,9 @@ public sealed class Walker(TestServer server, TestPlayer player) : IDisposable
         return new(server, player, units["u_ace"], units["u_mate"], []);
     }
 
-    /// <summary>Full energy for the next battle.</summary>
-    public Task RestAsync() => ExecuteAsync(server.Database, "DELETE FROM energy WHERE player_id = @me", ("me", Id));
-
     /// <summary>A real battle, from the door to the reward.</summary>
     public async Task<FinishBattleReply> WinAsync(string stage)
     {
-        await RestAsync();
         using var fighter = await FighterAsync();
         var info = await fighter.StartAsync(stage);
         var played = info.Play(ProgressServer.Content);

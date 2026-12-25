@@ -7,7 +7,8 @@
 | `ProgressContent`, `ProgressContents` | the rules with one config, proved to fit it. One for each config, because a battle keeps the one it began with |
 | `ProgressStore` | all SQL. One statement reads everything, one writes what is new |
 | `PlayerProgress` | read under the lock, ask the rules, save. `IPlayerUnlocks` is its face for other features |
-| `StageEntry`, `StageEnergy`, `StageWins` | the seams of Battles/: the door, the price, the win |
+| `StageEntry`, `StageWins` | the seams of Battles/: the door and the win |
+| `EventRelease` | since when players may know a stage: `IStageRelease` for the page of the odds and the door |
 | `StageWinners`, `StoryChapters` | who has won a stage, for friends. The last chapter that is won together with all before it, for recipes. A new Normal stage in an old chapter makes that one fall until it is won: put new stages into new chapters |
 | `ProgressService` | the calls of the app |
 
@@ -17,7 +18,7 @@
 2. `GetProgress` for every screen that is opened again, such as after a battle: the map, the daily stages, the unlocks and the one next goal.
 3. Each step of the first session sends `FirstSessionInfo.Seen` back. It stands for all that the screen showed: the step, the starters, the draw, the redraws and the chances. A refused step brings the screen as it is now in `ProgressRefused.Of(exception)`. `progress_changed`: draw it and let the player tap again, never tap for them.
 4. A draw is saved before the answer goes out. After a restart `FreeSummonInfo` has it with its number. Show it as new only when this number has not been shown on this phone.
-5. A stage that cannot be played now is not in the answer. An event stage that is not out, a raid and a stage that is for nothing are refused with `not_found`, like one that does not exist.
+5. A stage that cannot be played now is not in the answer. An event stage that is not out, a raid and a stage that is for nothing are refused with `not_found`, like one that does not exist. One whose event is over: `events_over`.
 
 ## One line for each feature
 
@@ -42,7 +43,7 @@ Giant Bosses are refused here, at the door: a stage with a boss that is in no ot
 
 ## When the others are on main
 
-- **Events (T-060)**: `StageEntry` asks `IStageRelease` of Drops/ for every stage, as the page of the odds does. Until T-060 registers its own, no event stage has an answer, so nobody enters one. That interface knows no end. So in the same change `EventEarnings.BeginAsync(change, token, stage.Id)` has to go into `StageEnergy.TakeAsync` after the energy (it refuses an event that is over), and `WonAsync(change, won.Token)` into an `IWinReport` of its own. Else an event would stay open for ever.
+- **A battle that uses everything (T-067)**: this folder takes no energy. Which stages are `EnergyUse.Story` and free in the first days says `ProgressContents.Of(config).UseOf(stage) == StageUse.Story`, all others are `Battle`. The door has refused a closed stage and an event that is over before `IStageCost` is asked. `StageWins` already reports `StageWon` or `BossWon` to the missions, once for each battle: do not do it again. Goals are in its gifts.
 - **Privacy (T-062)**: register an `IAgeAnswer`. Until then the step of the age question is passed without an answer, and the log warns at the start. The export and the deletion need `progress`, `progress_stages`, `progress_goals` and `progress_features`, each by `player_id`. Their triggers stop changes, not deletes.
 
 ## Until the config has it (T-055)
@@ -65,4 +66,3 @@ Missing: for each stage of the story its chapter, `hardOf`, after which stages i
 | One battle is finished twice, or a stage is won again | A goal is a row with a key, so a second payment breaks the whole change |
 | The config changes in a battle | The win counts by the config it began with, then today's unlocks are written down too |
 | The stage was not open when it was won | Nothing is written down and the log has an error. The battle ends all the same, or the player could never begin another one |
-| A battle has no payment of energy | It came from before this server took any. Nothing comes back, and it can be ended |

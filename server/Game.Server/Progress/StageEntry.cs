@@ -5,53 +5,54 @@ using Game.Server.Box;
 using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Drops;
-using Game.Server.Hosting;
+using Game.Server.Shops;
 using Game.Sim;
 
 namespace Game.Server.Progress;
 
 /// <summary>Whether this player may enter this stage now. The one answer for battles and rooms.</summary>
-internal sealed class StageEntry(PlayerProgress progress, GameConfig config, IStageRelease release, TimeProvider clock) : IStageGate
+internal sealed class StageEntry(PlayerProgress progress, GameConfig config, IStageRelease release, ShopsOfConfig shops, TimeProvider clock) : IStageGate
 {
-    public Task EnterAsync(Change change, Stage stage) => progress.ChangeAsync(change, (book, now) => IsOut(stage) ? Ask(book, now, stage) : Unknown);
+    public Task EnterAsync(Change change, Stage stage) => progress.ChangeAsync(change, (book, state) =>
+    {
+        var now = clock.GetUtcNow();
+        var use = progress.Content.UseOf(stage);
+        // Refused as if it were not there, so that nobody finds out by guessing what is coming.
+        if (!(release.OutFrom(config, stage) <= now)) return Unknown;
+        // The events have their own word for every stage. Today they know those of the config, tomorrow perhaps only their own.
+        var entry = shops.Events.Enter(stage.Id, now);
+        if (entry.Refused == EventRefusal.Over || entry.WasOn) throw PlayerProgress.Refused(EventsErrorCodes.Over);
+        if (entry.Refused is not null && (use == StageUse.Event || entry.Refused != EventRefusal.UnknownStage)) return Unknown;
+        return use switch
+        {
+            StageUse.Story or StageUse.Daily => book.Enter(state.State, state.Facts, stage.Id, now),
+            StageUse.GiantBoss => book.EnterOther(state.State, state.Facts, stage.Id, Feature.GiantBosses),
+            StageUse.Event => book.EnterOther(state.State, state.Facts, stage.Id, null),
+            _ => Unknown,
+        };
+    });
 
     private static ProgressAnswer<ProgressChange> Unknown => ProgressAnswer<ProgressChange>.No(ProgressRefusal.UnknownStage);
-
-    private ProgressAnswer<ProgressChange> Ask(ProgressBook book, LoadedProgress now, Stage stage) => progress.Content.UseOf(stage) switch
-    {
-        StageUse.Story or StageUse.Daily => book.Enter(now.State, now.Facts, stage.Id, clock.GetUtcNow()),
-        StageUse.GiantBoss => book.EnterOther(now.State, now.Facts, stage.Id, Feature.GiantBosses),
-        // That the event is over says whoever writes down what the fight earns.
-        StageUse.Event => book.EnterOther(now.State, now.Facts, stage.Id, null),
-        _ => Unknown,
-    };
-
-    /// <summary>One that is not out yet is refused as if it were not there, so that nobody finds out by guessing what is coming.</summary>
-    private bool IsOut(Stage stage) => release.OutFrom(config, stage) is { } from && from <= clock.GetUtcNow();
 }
 
-/// <summary>The energy of a stage, and that the story is free in the first week.</summary>
-internal sealed class StageEnergy(PlayerProgress progress, IPlayerEnergy energy) : IStageCost
+/// <summary>
+/// From when on players may know a stage, for the page of the odds and for the door: a stage of an event from the first start of
+/// its events, also when they are over. All others were always there: what comes later comes with a later config.
+/// </summary>
+/// <remarks>Ask it only about the live config. The shops take what they are asked for as the newest one.</remarks>
+internal sealed class EventRelease(ShopShelf shelf) : IStageRelease
 {
-    public async Task<EnergyMove> TakeAsync(Change change, Guid token, Stage stage)
+    public DateTimeOffset? OutFrom(GameConfig config, Stage stage)
     {
-        var use = progress.Content.UseOf(stage) == StageUse.Story ? EnergyUse.Story : EnergyUse.Battle;
-        return Moved(await energy.SpendAsync(change, token, use, stage.Energy));
-    }
-
-    public async Task<EnergyMove> GiveBackAsync(Change change, Guid token)
-    {
-        // A battle from before this server took energy has no payment. IPlayerEnergy would refuse, and the player could never
-        // begin another one.
-        await using (var paid = change.Command("SELECT EXISTS (SELECT FROM energy_payments WHERE player_id = @me AND fight_id = @fight)"))
+        // Asked about the beginning of time, the events answer with their first start.
+        var entry = shelf.Of(config).Events.Enter(stage.Id, DateTimeOffset.MinValue);
+        return entry.Refused switch
         {
-            paid.Parameters.AddWithValue("fight", token);
-            if (await paid.ExecuteScalarAsync(change.Cancel) is not true) return EnergyMove.None;
-        }
-        return Moved(await energy.GiveBackAsync(change, token));
+            EventRefusal.NotStarted => entry.Starts,
+            null or EventRefusal.UnknownStage when !config.Tables.GameEventTable.All.Any(one => one.Stages.Contains(stage.Id, StringComparer.Ordinal)) => DateTimeOffset.MinValue,
+            _ => null, // of an event that nobody can run yet
+        };
     }
-
-    private static EnergyMove Moved(EnergyMoved moved) => new(moved.Points, moved.Now);
 }
 
 /// <summary>Writes down a stage that was won, pays its goals, and tells the missions. The only way in which a stage is won.</summary>

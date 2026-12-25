@@ -1,5 +1,6 @@
 using Game.Config;
 using Game.Server.Battles;
+using Game.Server.Drops;
 using Game.Server.Equipment;
 using Game.Server.Hosting;
 using Game.Server.Social;
@@ -18,9 +19,9 @@ internal sealed class ProgressFeature : IFeature
         services.AddScoped<PlayerProgress>();
         services.AddScoped<IPlayerUnlocks>(s => s.GetRequiredService<PlayerProgress>());
         services.AddScoped<StageEntry>();
-        services.AddScoped<StageEnergy>();
         services.AddScoped<IStageGate>(s => s.GetRequiredService<StageEntry>());
-        services.AddScoped<IStageCost>(s => s.GetRequiredService<StageEnergy>());
+        services.AddSingleton<EventRelease>();
+        services.AddSingleton<IStageRelease>(s => s.GetRequiredService<EventRelease>());
         services.AddScoped<IWinReport, StageWins>();
         services.AddScoped<IChaptersWon, StoryChapters>();
         services.AddScoped<IStageWinners, StageWinners>();

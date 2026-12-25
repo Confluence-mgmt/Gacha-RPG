@@ -234,7 +234,7 @@ public sealed class ProgressStartTests(PostgresFixture postgres)
         Assert.Equal("used", await locked.Use(new() { Settle = true })); // a rank up must not fail for it
         foreach (var stage in new[] { "t_a", "n_sun", "x_giant", "v_fair" })
             await BoxSamples.RefusedAsync(ProgressErrorCodes.Closed, async () => await (await walker.FighterAsync()).StartAsync(stage));
-        Assert.Equal(0, await walker.CountAsync("energy_payments"));
+        Assert.Equal(0, await walker.CountAsync("battles"));
     }
 
     [Theory]
