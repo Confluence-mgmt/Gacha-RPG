@@ -41,6 +41,7 @@ internal sealed class AdminHost(
     /// <summary>The old server may still have the port during a deploy.</summary>
     private static readonly TimeSpan TryAgainEvery = TimeSpan.FromSeconds(5);
 
+    /// <summary>Never disposed: a server may be stopped twice, and one without a timer holds nothing.</summary>
     private readonly CancellationTokenSource stopping = new();
     private WebApplication? app;
     private Task waiting = Task.CompletedTask;
@@ -118,7 +119,6 @@ internal sealed class AdminHost(
     public async Task StopAsync(CancellationToken cancel)
     {
         if (app is not null) await app.DisposeAsync();
-        stopping.Dispose();
     }
 
     public Task StoppedAsync(CancellationToken cancel) => Task.CompletedTask;
