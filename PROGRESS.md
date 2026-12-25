@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:06Z | T-005 back to its builder after review
+Heartbeat: 2026-12-25T06:08Z | T-005 in review round 2
 Dial: medium
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
@@ -25,7 +25,7 @@ Enough to pick each one up again after a crash.
 | T-002 | worker | worker-T-002 | claude/T-002-config | ../Gacha-RPG-T-002 |
 | T-003 | worker | worker-T-003 | claude/T-003-sim-core | ../Gacha-RPG-T-003 |
 | T-004 | worker | worker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
-| T-005 (PR 1, round 1 changes) | worker | worker-T-005 | claude/T-005-strings | ../Gacha-RPG-T-005 |
+| T-005 (PR 1, 4ed4ba1, round 2) | reviewer | reviewer-T-005 | claude/T-005-strings | ../Gacha-RPG-T-005 |
 | T-026 | worker | worker-T-026 | claude/T-026-art-tools | ../Gacha-RPG-T-026 |
 | T-027 | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 
