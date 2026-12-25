@@ -78,9 +78,9 @@ public sealed class EventTests : IClassFixture<ShopServer>, IDisposable
         Assert.Equal("kaeda_farm/kaeda_token 11, snow/snowflake 30", await player.BeginAsync(room, "kx_boss", friend.Id));
         Assert.Equal("snow/snowflake 12", await player.BeginAsync(both, "farm"));
 
-        // Another config, both events over, both shops closed: what was promised is given.
+        // Another config, both events over, its shop closed: what was promised is given.
         GoLive(_server, With(SnowPlan with { LeftoverGold = 24 }));
-        Now = At("2027-01-27T00:00Z");
+        Now = At("2027-01-25T12:00Z");
         Assert.Equal("Goods kaeda_token 4, Goods snowflake 18", await player.WinAsync(first));
         Assert.Equal("Goods kaeda_token 11, Goods snowflake 30", await friend.WinAsync(room));
         Assert.Equal(("kaeda_token 4, snowflake 18", "kaeda_token 11, snowflake 30", ""), (await player.HasAsync(), await friend.HasAsync(), await stranger.HasAsync()));
@@ -123,7 +123,7 @@ public sealed class EventTests : IClassFixture<ShopServer>, IDisposable
         Assert.Equal(before, await EverythingAsync(_server, player.Id));
 
         Now = At("2027-02-10T04:00Z");
-        Assert.Equal("late_farm/late_token 6, ice_fest/ice 7", await player.BeginAsync(Guid.NewGuid(), "kx_1"));
+        Assert.Equal("ice_fest/ice 7, late_farm/late_token 6", await player.BeginAsync(Guid.NewGuid(), "kx_1"));
         Now = At("2027-03-01T04:00Z");
         Assert.Equal("", await player.BeginAsync(Guid.NewGuid(), "farm")); // open, but nothing is on
 
@@ -140,7 +140,7 @@ public sealed class EventTests : IClassFixture<ShopServer>, IDisposable
     public async Task ARefusalCannotBeCaught()
     {
         using var player = await _server.PlayerAsync();
-        await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, async () =>
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, async () =>
             await player.Phone.Service<ITestEventFightService>().Begin(new() { Fight = Guid.NewGuid(), Stage = "kx_none", CatchesTheRefusal = true }));
         var fight = Guid.NewGuid();
         await player.BeginAsync(fight, "kx_1");

@@ -167,21 +167,32 @@ public sealed class ShopRulesTests
         Assert.Null(Everything().Buy("space_shop", "space_5", 2, Noon, Has(("crystals", 9), ("box_space", 390))).Refused);
     }
 
+    /// <summary>Price, goods, stock, and what is left of it: all that the player saw of the line.</summary>
     [Fact]
     public void AnotherPriceThanOnTheScreen()
     {
         var seen = Book(Sells(new(5, StockPer.Day))).Show("s", [], Rich, Time(Noon))!.Lines[0].Mark;
         var line = Sells(new(5, StockPer.Day)).Lines[0];
         Assert.Null(Try(line));
-        Assert.Null(Try(line with { Stock = new(9, StockPer.Week) }));
         ShopLine[] changed =
         [
             line with { Price = [new("coin", 6)] }, line with { Price = [new("coin", 8)] }, line with { Price = [new("cap", 7)] },
             line with { Price = [new("coin", 7), new("cap", 1)] }, line with { Gives = [new("thing", 1)] }, line with { Gives = [new("junk", 2)] },
+            line with { Stock = new(9, StockPer.Day) }, line with { Stock = new(5, StockPer.Week) }, line with { Stock = new(5, StockPer.Ever) }, line with { Stock = null },
         ];
         Assert.All(changed, other => Assert.Equal(ShopRefusal.PriceChanged, Try(other)));
         Assert.Equal(changed.Length, changed.Select(other => Book(new Shop("s", [other])).Show("s", [], Rich, Time(Noon))!.Lines[0].Mark).Distinct().Count());
         Assert.Equal(ShopRefusal.PriceChanged, Everything().Buy(new("arena_shop", "medal_gold", 1, null!), [], Rich, Time(Noon)).Refused);
+
+        // Bought meanwhile, or another day, also when as many are left.
+        foreach (var stock in new[] { new Stock(5, StockPer.Day), null })
+        {
+            var book = Book(Sells(stock));
+            var mark = book.Show("s", [], Rich, Time(Noon))!.Lines[0].Mark;
+            Assert.Equal(ShopRefusal.PriceChanged, book.Buy(new("s", "a", 1, mark), [new("a", new(2027, 1, 7), 1)], Rich, Time(Noon)).Refused);
+            Assert.Null(book.Buy(new("s", "a", 1, mark), [new("other", new(2027, 1, 7), 1)], Rich, Time(At("2027-01-08T04:00Z") - Tick)).Refused);
+            Assert.Equal(stock == null ? null : ShopRefusal.PriceChanged, book.Buy(new("s", "a", 1, mark), [], Rich, Time(At("2027-01-08T04:00Z"))).Refused);
+        }
 
         ShopRefusal? Try(ShopLine now) => Book(new Shop("s", [now])).Buy(new("s", "a", 1, seen), [], Rich, Time(Noon)).Refused;
     }
@@ -224,7 +235,9 @@ public sealed class ShopRulesTests
         var sharp = Book(Sells(new(1, StockPer.Day)) with { Closes = At("2027-01-08T04:00Z") });
         Assert.Null(sharp.Show("s", [], Rich, Time(Noon))!.Lines[0].NewStock);
 
-        ShopAnswer Try(DateTimeOffset now) => book.Buy(new("s", "a", 1, mark), [], Rich, Time(now));
+        // With what the page says at that moment, or said last.
+        ShopAnswer Try(DateTimeOffset now) =>
+            book.Buy(new("s", "a", 1, book.Show("s", [], Rich, Time(now))!.Lines is [var line] ? line.Mark : mark), [], Rich, Time(now));
     }
 
     [Fact]

@@ -40,8 +40,8 @@ public sealed class LeftoverJobTests(PostgresFixture postgres)
         Assert.Equal("gold 5, ice 8, medal 6, snowflake 34, soul 9", await player.HasAsync());
 
         var mail = Assert.Single(await player.Phone.MailAsync());
-        Assert.Equal(("Shops.Leftovers", "gold", 153L), (mail.Reason, mail.Item, mail.Count)); // 9 x 17
-        Assert.Equal(17, Assert.Single(await friend.Phone.MailAsync()).Count);
+        Assert.Equal(("Shops.Leftovers", "gold", 153L), (mail.Reason, mail.Things.Single().Id, mail.Things.Single().Count)); // 9 x 17
+        Assert.Equal(17, Assert.Single(await friend.Phone.MailAsync()).Things.Single().Count);
         var told = Assert.Single((await player.Shops.GetLeftovers()).Leftovers);
         Assert.Equal(("kaeda_farm", "kaeda_token 9", "gold 153", mail.Id, KaedaCloses.ToUnixTimeMilliseconds()),
             (told.Event, Show([told.Took]), Show([told.Gave]), told.MailId, told.AtMs));
@@ -64,7 +64,7 @@ public sealed class LeftoverJobTests(PostgresFixture postgres)
         await using var server = await StartAsync(await postgres.NewDatabaseAsync(), SnowCloses);
         using var player = await server.PlayerAsync(("kaeda_token", 2), ("snowflake", 3));
         Assert.Equal(2, await Job(server).RunOnceAsync(default));
-        Assert.Equal(["gold 34", "gold 69"], (await player.Phone.MailAsync()).Select(m => $"{m.Item} {m.Count}").Order());
+        Assert.Equal(["gold 34", "gold 69"], (await player.Phone.MailAsync()).SelectMany(m => m.Things).Select(thing => $"{thing.Id} {thing.Count}").Order());
         Assert.Equal("", await player.HasAsync());
     }
 
@@ -128,11 +128,11 @@ public sealed class LeftoverJobTests(PostgresFixture postgres)
         Assert.Equal("kaeda_token 33", await player.HasAsync()); // 2147483647 / 17 = 126322567
         server.Clock().Now = KaedaCloses.AddDays(1);
         await Job(server).RunOnceAsync(default);
-        Assert.Equal(["gold 2147483639", "gold 561"], (await player.Phone.MailAsync()).Select(m => $"{m.Item} {m.Count}").Order(StringComparer.Ordinal));
+        Assert.Equal(["gold 2147483639", "gold 561"], (await player.Phone.MailAsync()).SelectMany(m => m.Things).Select(thing => $"{thing.Id} {thing.Count}").Order(StringComparer.Ordinal));
         Assert.Equal("", await player.HasAsync());
     }
 
-    /// <summary>Nobody has to start it: it wakes when a shop closes. Here that is two seconds after the start.</summary>
+    /// <summary>Nobody has to start it: it wakes when a shop closes. Here that is seconds after the start.</summary>
     [Fact]
     public async Task ItRunsByItself()
     {
@@ -143,7 +143,7 @@ public sealed class LeftoverJobTests(PostgresFixture postgres)
         using var player = await server.PlayerAsync(("kaeda_token", 4));
         var clock = Stopwatch.StartNew();
         while (await player.HasAsync() != "" && clock.Elapsed < TimeSpan.FromSeconds(60)) await Task.Delay(100);
-        Assert.Equal(68, Assert.Single(await player.Phone.MailAsync()).Count);
+        Assert.Equal(68, Assert.Single(await player.Phone.MailAsync()).Things.Single().Count);
         Assert.True((await player.Shops.GetLeftovers()).Leftovers.Single().AtMs >= closes.ToUnixTimeMilliseconds());
     }
 

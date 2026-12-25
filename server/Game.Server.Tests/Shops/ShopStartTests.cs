@@ -33,8 +33,8 @@ public sealed class ShopStartTests(PostgresFixture postgres)
     {
         var database = await postgres.NewDatabaseAsync();
         var config = TestConfig.With(
-            ("economy.json", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "items": [] }"""),
-            ("shop.json", """{ "products": [], "items": [{ "id": "sh_medal", "shop": "arena", "reward": [{ "item": "gold", "count": 2 }], "price": { "item": "crystals", "count": 3 } }] }"""));
+            ("economy", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "items": [] }"""),
+            ("shop", """{ "products": [], "items": [{ "id": "sh_medal", "shop": "arena", "reward": [{ "item": "gold", "count": 2 }], "price": { "item": "crystals", "count": 3 } }] }"""));
         var refused = await Assert.ThrowsAnyAsync<Exception>(() => TestServer.StartAsync(database, config));
         Assert.Contains("shop.json has items", refused.ToString(), StringComparison.Ordinal);
     }
@@ -44,8 +44,8 @@ public sealed class ShopStartTests(PostgresFixture postgres)
     {
         var log = new LogCatcher();
         var config = TestConfig.With(
-            ("events.json", """{ "events": [{ "id": "ev_one", "stages": ["st_event"] }] }"""),
-            ("stages.json", """{ "stages": [{ "id": "st_event", "energy": 6 }, { "id": "st_story", "energy": 6 }] }"""));
+            ("events", """{ "events": [{ "id": "ev_one", "stages": ["st_event"] }] }"""),
+            ("stages", """{ "stages": [{ "id": "st_event", "energy": 6 }, { "id": "st_story", "energy": 6 }] }"""));
         await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, config);
         Assert.Contains(log.Lines, line => line.Contains("ev_one", StringComparison.Ordinal) && line.Contains("stay closed", StringComparison.Ordinal));
         using var player = await server.PlayerAsync();
@@ -57,7 +57,7 @@ public sealed class ShopStartTests(PostgresFixture postgres)
     {
         { "price", "\"nothing_like_it\"" }, { "price_unit", "\"u4\"" }, { "gives", "\"nothing_like_it\"" }, { "places", "unit_places without a limit" }, { "limit", "eq_1" },
         { "currency", "no currency \"kaeda_coin\"" }, { "unit", "no unit \"u9\"" }, { "gold", "\"golf\"" }, { "many", "more than 1000 units" }, { "count", "more than 2147483647" },
-        { "luck", "less than no Luck" }, { "endless", "endless" },
+        { "luck", "less than no Luck" }, { "loop", "buying in a loop" },
     };
 
     [Theory, MemberData(nameof(Broken))]
@@ -80,7 +80,7 @@ public sealed class ShopStartTests(PostgresFixture postgres)
             "many" => With("a_ever", line => line with { Gives = [new("eq_1", 251)] }),
             "count" => With("a_gold", line => line with { Gives = [new("break_stone", 58_040_099)] }),
             "luck" => Normal with { UnitLuck = -1 },
-            "endless" => With("a_gold", line => line with { Price = [new("gold", 1)], Gives = [new("gold", 2)] }),
+            "loop" => With("a_gold", line => line with { Price = [new("soul", 1)], Gives = [new("crystals", 9)] }),
             _ => throw new ArgumentOutOfRangeException(nameof(what)),
         };
         var refused = await Assert.ThrowsAnyAsync<Exception>(async () => await TestServer.StartAsync(
@@ -112,12 +112,12 @@ public sealed class ShopStartTests(PostgresFixture postgres)
         foreach (var (content, says) in new[]
         {
             (With("a_day", line => line with { Price = [new("nothing_like_it", 1)] }), "nothing_like_it"),
-            (With(KaedaPlan with { End = At("2027-01-18T04:00Z") }), "kaeda_farm"), // it was promised until the 19th
+            (With(KaedaPlan with { LeftoverGold = 16 }), "kaeda_farm"), // 17 were promised
         })
         {
             GoLive(server, content);
             Assert.Equivalent(before, await player.PageAsync("arena"), strict: true);
-            Assert.Equal(At("2027-01-19T04:00Z").ToUnixTimeMilliseconds(), (await player.Shops.GetEvents()).Events[0].EndsAtMs);
+            Assert.Equal(17, (await player.Shops.GetEvents()).Events[0].LeftoverGold);
             Assert.Contains(log.Lines, line => line.Contains("do not go live", StringComparison.Ordinal) && line.Contains(says, StringComparison.Ordinal));
         }
         GoLive(server, With("a_day", line => line with { Price = [new("medal", 6)] }));
@@ -136,7 +136,7 @@ public sealed class ShopStartTests(PostgresFixture postgres)
         await (await StartsAsync(on)).DisposeAsync();
         await (await StartsAsync(on)).DisposeAsync();
         Assert.Equal(1L, await RowsAsync());
-        foreach (var broken in new[] { Only(plan with { End = today.AddDays(10) }), Only(plan with { LeftoverGold = 16 }), Only(null) })
+        foreach (var broken in new[] { Only(plan with { Start = today.AddDays(-2) }), Only(plan with { LeftoverGold = 16 }), Only(null) })
         {
             var refused = await Assert.ThrowsAnyAsync<Exception>(() => StartsAsync(broken));
             Assert.Contains("takes back what players were promised", refused.ToString(), StringComparison.Ordinal);

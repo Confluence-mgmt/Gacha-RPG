@@ -87,7 +87,8 @@ public sealed class LeftoverJob(
     {
         var (live, wallet, box) = (services.GetRequiredService<ShopsOfConfig>(), services.GetRequiredService<PlayerWallet>(), services.GetRequiredService<PlayerBox>());
         var day = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        return await changes.RunForJobAsync($"{Reason}.{plan.Id}", day, player, async (change, request) =>
+        var done = false; // the stored answer of an earlier run is no work of this one
+        await changes.RunForJobAsync($"{Reason}.{plan.Id}", day, player, async (change, request) =>
         {
             var (now, has) = (clock.GetUtcNow(), await ShopStore.LoadAsync(change));
             var turned = live.Shops.TurnLeftovers(Held, now);
@@ -96,12 +97,13 @@ public sealed class LeftoverJob(
             await wallet.TakeAsync(change, request, Reason, new Amount(takes.Item, takes.Count));
             var sent = await box.MailAsync(change, request, Reason, [Gift.Goods(gives.Item, gives.Count)]);
             await ShopStore.SaveAsync(change, request, turned.Single(), day, sent.Lines.Single().MailId, now);
-            return true;
+            return done = true;
 
             // Only this event, because each has a change of its own. And no more than one line of a mail can count: the rest tomorrow.
             long Held(string item) => item == plan.Currency ? Math.Min(has.Held(item), int.MaxValue / plan.LeftoverGold)
                 : live.Events.Plans.Any(other => other.Currency == item) ? 0 : has.Held(item);
         }, cancel);
+        return done;
     }
 
     /// <summary>The next players, and who of them has something left.</summary>
