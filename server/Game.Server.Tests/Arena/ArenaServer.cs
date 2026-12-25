@@ -3,9 +3,9 @@ using Game.Config;
 using Game.Contracts;
 using Game.Server.Arena;
 using Game.Server.Box;
+using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Tests.Battles;
-using Game.Server.Tests.Box;
 using Game.Server.Tests.Daily;
 using Game.Sim;
 using Grpc.Core;
@@ -116,13 +116,28 @@ public sealed class ArenaServer : IAsyncDisposable
     /// <summary>With u_ace and u_mate, who win against nearly everybody, and u_three, who only wins against "soft" and "prey".</summary>
     internal async Task<ArenaPhone> NewAsync(bool open = true, bool defense = true, string[]? defends = null)
     {
-        var fighter = await Server.NewFighterAsync();
-        await BoxSamples.ChangeAsync(Server, fighter.Id, (box, change, request) => box.GiveAsync(change, request, "Test.New", [Gift.Unit("u_three", 2)]));
-        await ExecuteAsync(Database, "UPDATE players SET rank = 3 WHERE id = @me", ("me", fighter.Id));
-        var phone = new ArenaPhone(this, Server, fighter.Player, await BattleSamples.IdsAsync(Server, fighter.Id, "units", "unit"));
+        var player = await Server.NewPlayerAsync();
+        await ChangeAsync(player.Id, (box, change, request) => box.GiveAsync(change, request, "Test.New",
+            [Gift.Unit("u_ace", 4), Gift.Unit("u_mate", 6), Gift.Unit("u_three", 2), Gift.Item("eq_shield"), Gift.Item("eq_sword")]));
+        await ExecuteAsync(Database, "UPDATE players SET rank = 3 WHERE id = @me", ("me", player.Id));
+        var units = await BattleSamples.IdsAsync(Server, player.Id, "units", "unit");
+        await BattleSamples.WearAsync(Server, (await BattleSamples.IdsAsync(Server, player.Id, "equipment", "item"))["eq_shield"], units["u_ace"], 1);
+        var phone = new ArenaPhone(this, Server, player, units);
         if (open) await phone.OpenAsync();
         if (open && defense) await phone.DefendAsync(defends ?? ["u_ace", "u_mate"]);
         return phone;
+    }
+
+    /// <summary>Work on the box of this player, on the day of the test.</summary>
+    internal async Task ChangeAsync(Guid player, Func<PlayerBox, Change, IChangeRequest, Task> work)
+    {
+        await using var scope = Server.Services.CreateAsyncScope();
+        var box = scope.ServiceProvider.GetRequiredService<PlayerBox>();
+        await scope.ServiceProvider.GetRequiredService<ChangeHandler>().RunForJobAsync($"Test.{Guid.NewGuid()}", DateOnly.FromDateTime(Now.UtcDateTime), player, async (change, request) =>
+        {
+            await work(box, change, request);
+            return 0;
+        }, default);
     }
 
     internal async Task<ArenaPhone> NewMasterAsync(int rating, string[]? defends = null)

@@ -29,7 +29,7 @@ public sealed class ArenaTests(PostgresFixture postgres) : IAsyncLifetime
 
         // Undressed, grown, and used up.
         await ExecuteAsync(arena.Database, "UPDATE equipment SET worn_by = NULL, worn_slot = NULL WHERE player_id = @me", ("me", owner.Id));
-        await BoxSamples.ChangeAsync(arena.Server, owner.Id, async (box, change, request) =>
+        await arena.ChangeAsync(owner.Id, async (box, change, request) =>
         {
             var ace = (await box.UnitsAsync(change, [owner["u_ace"]]))[0];
             await box.SaveAsync(change, request, "Test.Grow", ace.Id, ace.State with { Luck = 77, Boosts = new(500, 300, 100) });
@@ -38,14 +38,14 @@ public sealed class ArenaTests(PostgresFixture postgres) : IAsyncLifetime
 
         var fight = await me.StartAsync(offer);
         Assert.Equal(["u_ace", "u_mate"], fight.Theirs.Select(unit => unit.Unit));
-        // Of TestNumbers. u_ace wears the shield: 700, 11 and 23 more.
-        Assert.Equal([(60_700, 20_011, 3_023), (50_000, 16_000, 2_000)], fight.Theirs.Select(unit => (unit.MaxHealth, unit.Attack, unit.Defense)));
+        // Of TestNumbers, at level 1: 15%. u_ace wears the shield: 700, 11 and 23 more.
+        Assert.Equal([(9_700, 3_011, 473), (7_500, 2_400, 300)], fight.Theirs.Select(unit => (unit.MaxHealth, unit.Attack, unit.Defense)));
         Assert.Equal([[null, "eq_shield", null], [null, null, null]], fight.Theirs.Select(unit => unit.Items));
         Assert.Equal(saved, await ScalarAsync<string>(arena.Database, "SELECT team::text FROM arena_defenses WHERE player_id = @me", ("me", owner.Id)));
 
         // A new one meanwhile: the open fight goes on with the old one, the next one has the new one.
         var now = (await owner.DefendAsync("u_three")).Now;
-        Assert.Equal((owner.Ids("u_three"), 1_000 * 1_000 + 1_000 * 20_000 + 100 * 5_000), (now.Defense, now.DefensePower * 10_000));
+        Assert.Equal((owner.Ids("u_three"), (150 * 1_000 + 150 * 20_000 + 15 * 5_000) / 10_000), (now.Defense, now.DefensePower));
         Assert.Equal(["u_ace", "u_mate"], (await me.Calls.GetArenaFight()).Fight!.Theirs.Select(unit => unit.Unit));
         await me.FinishAsync(ArenaPlay.ToTheEnd(fight));
         Assert.Equal(["u_three"], (await me.StartAsync(await me.OfferAsync(owner))).Theirs.Select(unit => unit.Unit));
@@ -67,7 +67,7 @@ public sealed class ArenaTests(PostgresFixture postgres) : IAsyncLifetime
 
         foreach (var edit in new Action<FinishArenaRequest>[]
         {
-            sent => sent.EndHash++, sent => sent.Ticks--, sent => sent.Taps = [.. sent.Taps.Skip(1)],
+            sent => sent.EndHash++, sent => sent.Ticks--, sent => sent.Taps = [],
             sent => sent.Taps = [.. sent.Taps, new() { Tick = sent.Ticks, UnitSlot = 0, Action = 0, Target = -1 }], sent => sent.Won = false,
         })
         {
@@ -146,6 +146,7 @@ public sealed class ArenaTests(PostgresFixture postgres) : IAsyncLifetime
         var next = await me.StartAsync(await me.OfferAsync(other));
         var given = await me.Calls.GiveUpArena(new() { RequestId = Guid.NewGuid(), Token = next.Token });
         Assert.Equal((ArenaResult.Lost, "given_up", true), (given.Result, await me.EndOfAsync(next.Token), given.RatingMoved < 0));
+        await other.DefendAsync("u_three"); // who cannot win
         var late = await me.StartAsync(await me.OfferAsync(other));
         var won = ArenaPlay.ToTheEnd(late);
         Assert.True(won.Won);
@@ -194,7 +195,7 @@ public sealed class ArenaTests(PostgresFixture postgres) : IAsyncLifetime
         foreach (var server in new[] { arena.Second, arena.Server }) Assert.True(await arena.Job(server).RunOnceAsync(default));
 
         // 1380, 1410, 1390: the second is first now.
-        Assert.Equal([3, 1, 2, 0, 0, 0, 0], await Task.WhenAll(all.Select(PlaceAsync)));
+        Assert.Equal(new[] { 3, 1, 2, 0, 0, 0, 0 }, await Task.WhenAll(all.Select(PlaceAsync)));
         const string season = "Arena.Season ";
         string[] mails = [.. await Task.WhenAll(all.Select(one => one.MailAsync()))];
         foreach (var (mail, holds) in mails.Zip<string, string[]>([["crystals", "43"], ["crystals", "37", "eq_sword"], ["crystals", "41"], [], ["gold", "19"], ["gold", "31"], []]))
@@ -207,7 +208,7 @@ public sealed class ArenaTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.True(await ScalarAsync<bool>(arena.Database, "SELECT done_at IS NOT NULL AND masters = 3 FROM arena_seasons"));
 
         // Everybody stands in the new season, once: 30% of the way above 1300 is kept.
-        Assert.Equal([1_324, 1_333, 1_327], await Task.WhenAll(new[] { first, second, third }.Select(one => one.GetAsync<int>("rating"))));
+        Assert.Equal(new[] { 1_324, 1_333, 1_327 }, await Task.WhenAll(new[] { first, second, third }.Select(one => one.GetAsync<int>("rating"))));
         Assert.Equal(("1 2", "1 0", "0 0"), (await idler.GetAsync<string>("class || ' ' || rank"), await fighter.GetAsync<string>("class || ' ' || rank"), await beginner.GetAsync<string>("class || ' ' || rank")));
         foreach (var one in all) Assert.Equal((2026 * 12) + 3, await one.GetAsync<int>("season"));
 

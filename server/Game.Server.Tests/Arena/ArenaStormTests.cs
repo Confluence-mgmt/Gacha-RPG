@@ -116,7 +116,7 @@ public sealed class ArenaStormTests(PostgresFixture postgres) : IClassFixture<Po
         stop = true;
         await Task.WhenAll(play);
 
-        Assert.Subset(new HashSet<string> { ArenaErrorCodes.SeasonTurns, ArenaErrorCodes.ListStillGood, ArenaErrorCodes.FightOpen, ArenaErrorCodes.NoTries, ArenaErrorCodes.NotOffered }, [.. codes]);
+        Assert.Subset(new HashSet<string> { ArenaErrorCodes.SeasonTurns, ArenaErrorCodes.ListStillGood, ArenaErrorCodes.FightOpen, ArenaErrorCodes.NoTries, ArenaErrorCodes.NotOffered }, codes.ToHashSet());
         Assert.Contains(ArenaErrorCodes.SeasonTurns, codes);
         const int season = (2026 * 12) + 2;
         Assert.Equal((8L, 8L, 4L), (

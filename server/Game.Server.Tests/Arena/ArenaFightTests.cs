@@ -20,7 +20,7 @@ public sealed class ArenaFightTests
         var fight = Begin();
         var width = fight.Rules.Movement.FieldWidthMilli;
         var enemies = Assert.Single(fight.Setup.Waves).Enemies;
-        Assert.Equal([(70_000, 9_000, 1_000), (80_000, 8_000, 900)], enemies.Select(unit => ((int)unit.MaxHealth, (int)unit.Attack, (int)unit.Defense)));
+        Assert.Equal([(70_000, 9_000, 1_000), (80_000, 8_000, 900)], enemies.Select(unit => ((int)unit.Unit.MaxHealth, (int)unit.Unit.Attack, (int)unit.Unit.Defense)));
         // Places as for the players, seen from the other end.
         Assert.Equal(fight.Setup.Players.Select(unit => (width - unit.StartX, unit.StartY)), enemies.Select(unit => (unit.StartX, unit.StartY)));
         Assert.All(enemies, unit => Assert.True(unit.StartX > width / 2));
@@ -35,13 +35,14 @@ public sealed class ArenaFightTests
         Assert.Equal([ActionSlot.Basic, ActionSlot.Skill, ActionSlot.EnemySkill2], enemies[1].Unit.Actions.Select(action => action.Slot).Order());
         // u_three has set True Arts, u_four nothing: then those of a new unit.
         var made = SetupFromConfig.Make(BattleSamples.Load(BattleSamples.Content), "st_rats", [.. Theirs.Select(Fighters.ToSim)]).Players;
-        Assert.Equal(Of(made[0], ActionSlot.TrueArts) with { Slot = ActionSlot.EnemySkill2 }, Of(enemies[0], ActionSlot.EnemySkill2));
+        Same(Of(made[0], ActionSlot.TrueArts) with { Slot = ActionSlot.EnemySkill2 }, Of(enemies[0], ActionSlot.EnemySkill2));
         Assert.True(Of(enemies[0], ActionSlot.EnemySkill2).GaugeCostMilli > 0);
-        Assert.Equal(Of(made[0], ActionSlot.Equip2) with { Slot = ActionSlot.EnemySkill3 }, Of(enemies[0], ActionSlot.EnemySkill3));
+        Same(Of(made[0], ActionSlot.Equip2) with { Slot = ActionSlot.EnemySkill3 }, Of(enemies[0], ActionSlot.EnemySkill3));
         Assert.Contains(ActionSlot.EnemySkill2, Begin().Rules.Damage.ArtsDamageUpSlots);
 
-        // And they do use them.
+        // And they do use them. Orbs drop only for the players, so for Arts something of their own has to fill the gauge. Here the test does.
         var battle = Begin(mine: [ArenaServer.Unit("u_ace", 90_000_000, 5_000, 3_000, 0)], theirs: [Theirs[0], ArenaServer.Unit("u_four", 90_000_000, 8_000, 900, 1)]).Create();
+        battle.State.Units[1].Gauge.Milli = 200_000;
         var used = new HashSet<int>();
         while (battle.State.Outcome == BattleOutcome.Running && battle.State.Tick < 6_000)
         {
@@ -49,7 +50,7 @@ public sealed class ArenaFightTests
             for (var i = 0; i < battle.Events.Count; i++)
                 if (battle.Events[i] is { Type: BattleEventType.ActionStarted } start && start.Source >= battle.State.PlayerCount) used.Add(start.Kind);
         }
-        Assert.Superset(new HashSet<int> { (int)ActionSlot.Skill, (int)ActionSlot.EnemySkill2 }, used);
+        Assert.Superset(new HashSet<int> { (int)ActionSlot.Skill, (int)ActionSlot.EnemySkill2, (int)ActionSlot.EnemySkill3 }, used);
     }
 
     /// <summary>The numbers of the fight, on both sides: damage of hits, damage over time, healing.</summary>
@@ -75,7 +76,7 @@ public sealed class ArenaFightTests
             {
                 battle.Step([]);
                 for (var i = 0; i < battle.Events.Count; i++)
-                    if (battle.Events[i] is { Type: BattleEventType.Damage } hit) return hit.Amount;
+                    if (battle.Events[i] is { Type: BattleEventType.Hit } hit) return hit.Amount;
             }
         }
     }
@@ -104,6 +105,9 @@ public sealed class ArenaFightTests
         ArenaFight.Begin(BattleSamples.Load(BattleSamples.Content), mine ?? Mine, theirs ?? Theirs, damageBp, healingBp, seed);
 
     private static ActionConfig Of(UnitSetup unit, ActionSlot slot) => unit.Unit.Actions.Single(action => action.Slot == slot);
+
+    /// <summary>With their lists, which records compare as objects.</summary>
+    private static void Same(ActionConfig wanted, ActionConfig got) => Assert.Equal(System.Text.Json.JsonSerializer.Serialize(wanted), System.Text.Json.JsonSerializer.Serialize(got));
 
     private static BattleUnit Worn(BattleUnit unit)
     {

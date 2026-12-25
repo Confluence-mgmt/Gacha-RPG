@@ -1,0 +1,84 @@
+using System.Diagnostics;
+using Npgsql;
+using Xunit.Abstractions;
+using static Game.Server.Tests.PostgresFixture;
+
+namespace Game.Server.Tests.Arena;
+
+/// <summary>
+/// Many players. A normal run has enough of them for every page and both ways of drawing. The numbers in README.md of Arena/ come
+/// from the same tests with ARENA_PLAYERS=1000000.
+/// </summary>
+[Collection(Alone.Name)]
+public sealed class ArenaSizeTests(PostgresFixture postgres, ITestOutputHelper output) : IClassFixture<PostgresFixture>
+{
+    private static readonly int Players = int.TryParse(Environment.GetEnvironmentVariable("ARENA_PLAYERS"), out var number) ? number : 6_000;
+
+    [Fact]
+    public async Task AListAmongMany()
+    {
+        await using var arena = await ArenaServer.StartAsync(postgres);
+        using var me = await arena.NewAsync();
+        using var master = await arena.NewMasterAsync(1_300);
+        await FillAsync(arena, "1 + (i % 2)", "0");
+        var seen = new List<Guid>();
+        foreach (var (phone, what) in new[] { (me, "by power"), (master, "by rating") })
+        {
+            var times = new List<double>();
+            for (var i = 0; i < 20; i++)
+            {
+                await phone.SetAsync("offers_at = offers_at - interval '1 day'");
+                var watch = Stopwatch.StartNew();
+                var list = (await phone.FindAsync()).Now.Opponents;
+                times.Add(watch.Elapsed.TotalMilliseconds);
+                Assert.Equal(3, list.Length);
+                Assert.All(list, one => Assert.Null(one.House));
+                seen.AddRange(await ScalarAsync<Guid[]>(arena.Database, "SELECT array_agg(rival_id) FROM arena_offers WHERE player_id = @me", ("me", phone.Id)));
+            }
+            times.Sort();
+            output.WriteLine($"a list {what} among {Players} players: half within {times[10]:0} ms, the slowest {times[^1]:0} ms");
+        }
+        // Drawn from everywhere: 120 of thousands are nearly never the same.
+        Assert.True(seen.Distinct().Count() > 100, $"only {seen.Distinct().Count()} different ones");
+    }
+
+    [Fact]
+    public async Task ASeasonOfMany()
+    {
+        await using var arena = await ArenaServer.StartAsync(postgres);
+        using var me = await arena.NewMasterAsync(5_000);
+        // The season before is over for all of them.
+        await me.SetAsync("season = season - 1");
+        await FillAsync(arena, "1 + (i % 2)", "3");
+        var watch = Stopwatch.StartNew();
+        await arena.Job().RunOnceAsync(default);
+        var seconds = watch.Elapsed.TotalSeconds;
+        output.WriteLine($"a season of {Players} players: {seconds:0} s, {Players / seconds:0} a second");
+        Assert.Equal((Players + 1L, Players + 1L), (await ScalarAsync<long>(arena.Database, "SELECT count(*) FROM arena_paid"), await ScalarAsync<long>(arena.Database, "SELECT count(*) FROM mail")));
+        Assert.True(await ScalarAsync<bool>(arena.Database, "SELECT done_at IS NOT NULL FROM arena_seasons"));
+        Assert.Equal(1, (await me.OpenAsync()).Now.LastSeason!.Place);
+        watch.Restart();
+        await arena.Job().RunOnceAsync(default);
+        output.WriteLine($"a run with nothing to do: {watch.ElapsedMilliseconds} ms");
+        Assert.Empty(arena.Faults);
+    }
+
+    /// <summary>All within reach of the two who ask: the power is that of u_ace, u_mate and u_three, the ratings lie around 1300.</summary>
+    private static async Task FillAsync(ArenaServer arena, string kind, string fights)
+    {
+        await using var source = NpgsqlDataSource.Create(arena.Database);
+        await using var fill = source.CreateCommand(
+            $"""
+            SET statement_timeout = 0;
+            CREATE TEMP TABLE new_ones AS SELECT gen_random_uuid() AS id, i FROM generate_series(1, {Players}) i;
+            INSERT INTO players (id) SELECT id FROM new_ones;
+            INSERT INTO arena_defenses (player_id, copy, power, team, saved_at) SELECT id, 1, 60000 + i % 50000, (SELECT team FROM arena_defenses LIMIT 1), now() FROM new_ones;
+            INSERT INTO arena_players (player_id, season, class, wins, rank, badges, rating, ranks_paid, season_fights, season_wins, tries, tries_at, tries_ms, tries_cap, defense, defense_copy, power, offers_at, met, seen_at)
+            SELECT id, p.season, {kind}, 0, 0, 0, 1200 + i % 200, 0, {fights}, {fights}, 4, p.tries_at, p.tries_ms, p.tries_cap, '[]', 1, 60000 + i % 50000, p.offers_at, '[]', p.seen_at
+            FROM new_ones, (SELECT * FROM arena_players LIMIT 1) p;
+            ANALYZE arena_players; ANALYZE arena_defenses; ANALYZE players;
+            """);
+        fill.CommandTimeout = 0;
+        await fill.ExecuteNonQueryAsync();
+    }
+}

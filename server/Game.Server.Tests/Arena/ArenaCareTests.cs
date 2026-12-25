@@ -60,8 +60,7 @@ public sealed class ArenaCareTests(PostgresFixture postgres)
     {
         await using var arena = await ArenaServer.StartAsync(postgres);
         using var me = await arena.NewAsync();
-        using var other = await arena.NewAsync();
-        await me.OfferAsync(other);
+        using var other = await arena.NewAsync(defends: ["u_three"]);
         var fight = await me.StartAsync(await me.OfferAsync(other));
         // Damage of the config is a quarter, u_five is gone and with it "prey", and of the Arena only two numbers are the same.
         var files = BattleSamples.Files.Select(file => file.File switch
@@ -120,6 +119,41 @@ public sealed class ArenaCareTests(PostgresFixture postgres)
         for (var i = 0; i < 4; i++) await ExecuteAsync(arena.Database, "UPDATE arena_fights SET replays = replays + 1 WHERE ended_at IS NULL");
         end = await me.FinishAsync(ArenaPlay.ToTheEnd(fight));
         Assert.Equal((ArenaResult.Differs, "too_many_replays", 1_280), (end.Result, await me.EndOfAsync(fight.Token), end.Now.Rating));
+    }
+
+    /// <summary>A fight that cannot be ended keeps the table back, but not for ever, and nobody else.</summary>
+    [Fact]
+    public async Task TheTableWaitsForOpenFights()
+    {
+        await using var arena = await ArenaServer.StartAsync(postgres);
+        using var stuck = await arena.NewMasterAsync(1_300);
+        using var other = await arena.NewMasterAsync(1_310);
+        arena.Now = ArenaSamples.T("2026-04-01 20:40");
+        var fight = await stuck.StartAsync(await stuck.OfferAsync(other));
+        await ExecuteAsync(arena.Database,
+            """
+            CREATE FUNCTION test_stuck() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''test: stuck''; END';
+            CREATE TRIGGER test_stuck BEFORE UPDATE ON arena_fights FOR EACH ROW EXECUTE FUNCTION test_stuck();
+            """);
+        arena.Now = ArenaSamples.T("2026-04-01 21:59");
+        await arena.Job().RunOnceAsync(default);
+        Assert.Equal(0, await ScalarAsync<long>(arena.Database, "SELECT count(*) FROM arena_seasons"));
+        Assert.True((await other.OpenAsync()).Now.SeasonTurns);
+        Assert.Contains(arena.Faults, line => line.Contains("1 fights are still open", StringComparison.Ordinal));
+
+        arena.Now = ArenaSamples.T("2026-04-01 22:00");
+        await arena.Job().RunOnceAsync(default);
+        Assert.Contains(arena.Faults, line => line.StartsWith("Critical", StringComparison.Ordinal));
+        Assert.Equal(1, (await other.OpenAsync()).Now.LastSeason!.Place);
+        Assert.Equal("open", await stuck.EndOfAsync(fight.Token));
+        Assert.True(await ScalarAsync<bool>(arena.Database, "SELECT done_at IS NULL FROM arena_seasons"));
+
+        // Once it can be ended, the one who was stuck is paid too, with the place from the table.
+        await ExecuteAsync(arena.Database, "DROP TRIGGER test_stuck ON arena_fights");
+        arena.Now = ArenaSamples.T("2026-04-04 12:00");
+        await arena.Job().RunOnceAsync(default);
+        Assert.Equal(("too_late", 2), (await stuck.EndOfAsync(fight.Token), (await stuck.OpenAsync()).Now.LastSeason!.Place));
+        Assert.True(await ScalarAsync<bool>(arena.Database, "SELECT done_at IS NOT NULL FROM arena_seasons"));
     }
 
     /// <summary>A copy stays as long as a list has it. Old fights go after some weeks.</summary>

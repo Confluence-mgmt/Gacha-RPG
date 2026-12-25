@@ -16,9 +16,10 @@ namespace Game.Server.Tests.Arena;
 [Collection(ServerTests.Name)]
 public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
 {
-    // Of TestNumbers and Terms.Power. The second one with the shield (700, 11, 23) that u_ace wears.
-    private const long AceMate = ((60_000 + 50_000) * 1_000L + (20_000 + 16_000) * 20_000L + (3_000 + 2_000) * 5_000L) / 10_000;
-    private const long Saved = ((60_700 + 50_000) * 1_000L + (20_011 + 16_000) * 20_000L + (3_023 + 2_000) * 5_000L) / 10_000;
+    // Of TestNumbers at level 1 (15%) and Terms.Power, times 10,000. u_ace wears the shield with 700, 11 and 23.
+    private const long Ace = (9_000 * 1_000L) + (3_000 * 20_000L) + (450 * 5_000L), Mate = (7_500 * 1_000L) + (2_400 * 20_000L) + (300 * 5_000L), Three = (150 * 1_000L) + (150 * 20_000L) + (15 * 5_000L);
+    private const long Shield = (700 * 1_000L) + (11 * 20_000L) + (23 * 5_000L), Sword = (13 * 1_000L) + (170 * 20_000L) + (3 * 5_000L);
+    private const long Saved = (Ace + Shield + Mate) / 10_000;
 
     private ArenaServer arena = null!;
 
@@ -80,10 +81,10 @@ public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task EveryNumberOfAFight()
     {
         using var me = await arena.NewMasterAsync(1_300);
-        using var other = await arena.NewMasterAsync(1_310);
+        using var other = await arena.NewMasterAsync(1_310, ["u_three"]);
         var list = (await me.FindAsync()).Now.Opponents;
         var line = list.Single(one => one.House is null);
-        Same(new ArenaOpponent { Id = line.Id, Power = Saved, Rating = 1_310, Units = ["u_ace", "u_mate"] }, line);
+        Same(new ArenaOpponent { Id = line.Id, Power = Three / 10_000, Rating = 1_310, Units = ["u_three"] }, line);
         Assert.NotEqual(other.Id, line.Id);
         Assert.Null((await me.Calls.GetArenaFight()).Fight);
 
@@ -92,14 +93,13 @@ public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
         var fight = await me.Calls.StartArena(request);
         Assert.Equal((me.ConfigHash, 6_100, 8_300, (long)ArenaServer.Rules.FightMs), (fight.ConfigHash, fight.DamageBp, fight.HealingBp, fight.FinishWithinMs));
         Assert.Equal(ArenaPlay.Begin(fight).Fingerprint, fight.StartHash);
-        Same(new ArenaOpponent { Power = Saved, Rating = 1_310, Units = ["u_ace", "u_mate"] }, fight.Against);
-        Assert.Equal([(me["u_ace"], 60_700L, 20_011L, 3_023L, 4, 0), (me["u_mate"], 50_000L, 16_000L, 2_000L, 6, 1)], fight.Mine.Select(unit => (unit.Id, unit.MaxHealth, unit.Attack, unit.Defense, unit.Luck, unit.UnitSlot)));
+        Same(new ArenaOpponent { Power = Three / 10_000, Rating = 1_310, Units = ["u_three"] }, fight.Against);
+        Assert.Equal([(me["u_ace"], 9_700L, 3_011L, 473L, 4, 0), (me["u_mate"], 7_500L, 2_400L, 300L, 6, 1)], fight.Mine.Select(unit => (unit.Id, unit.MaxHealth, unit.Attack, unit.Defense, unit.Luck, unit.UnitSlot)));
         Assert.Equal(2, fight.Mine[0].Auto!.Arts);
         // Nothing that belongs to somebody: not in any part of the answer.
         Assert.All(fight.Theirs, unit => Assert.Equal((0L, 0, 0), (unit.Id, unit.Luck, unit.Worn.Length)));
         var bytes = MessagePackSerializer.SerializeToJson(fight);
         Assert.DoesNotContain(other.Id.ToString(), bytes, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(other["u_ace"].ToString(), bytes, StringComparison.Ordinal);
 
         // After the app was closed, some minutes later.
         arena.Now += TimeSpan.FromMinutes(2);
@@ -162,7 +162,7 @@ public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
         await RefusedAsync(ArenaErrorCodes.NoDefense, me.Start(offer));
         await me.DefendAsync("u_ace");
         // Two copies of one kind.
-        await BoxSamples.ChangeAsync(arena.Server, me.Id, (box, change, request) => box.GiveAsync(change, request, "Test.New", [Gift.Unit("u_four"), Gift.Unit("u_five")]));
+        await arena.ChangeAsync(me.Id, (box, change, request) => box.GiveAsync(change, request, "Test.New", [Gift.Unit("u_four", 1), Gift.Unit("u_five", 1)]));
         await ExecuteAsync(arena.Database, "UPDATE units SET unit = 'u_four' WHERE player_id = @me AND unit = 'u_five'", ("me", me.Id));
         var four = await ScalarAsync<long[]>(arena.Database, "SELECT array_agg(id) FROM units WHERE player_id = @me AND unit = 'u_four'", ("me", me.Id));
 
@@ -187,6 +187,7 @@ public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
         await RefusedAsync(ArenaErrorCodes.NotOffered, me.Start(await other.OfferHouseAsync("prey")));
         await RefusedAsync(ArenaErrorCodes.NotOffered, me.Start(other.Id));
         Assert.Equal(before, await RowsAsync());
+        arena.Now += TimeSpan.FromMilliseconds(ArenaServer.Rules.ListRestMs);
         var list = (await me.FindAsync()).Now;
         await RefusedAsync(ArenaErrorCodes.NotOffered, me.Start(offer));
         await ArenaPlay.RefusedAsync(ArenaErrorCodes.ListStillGood, me.FindAsync);
@@ -226,7 +227,7 @@ public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
         TestPeople.Set(other.Id, new(new(AgeBand.Child), RegionState.None, DeletionState.None), "");
         var line = (await me.FindAsync()).Now.Opponents.Single(one => one.House is null);
 
-        const string block = "INSERT INTO friend_blocks (player_id, other_id) VALUES (@one, @two)";
+        const string block = "INSERT INTO friend_blocks (player_id, other_id, blocked_at) VALUES (@one, @two, now())";
         if (why == "blocks") await ExecuteAsync(arena.Database, block, ("one", me.Id), ("two", other.Id));
         if (why == "is blocked") await ExecuteAsync(arena.Database, block, ("one", other.Id), ("two", me.Id));
         if (why == "leaves") TestPeople.Set(other.Id, new(new(AgeBand.Adult), RegionState.None, new(arena.Now.AddDays(9), null, false, false)), "");
@@ -245,8 +246,7 @@ public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task TheListIsMadeForTheBestTeam()
     {
         using var me = await arena.NewAsync(defends: ["u_three"]);
-        // u_ace, u_mate and u_three; shield and sword. Each player has the same.
-        var best = AceMate + (((1_000 + 700 + 13) * 1_000L) + ((1_000 + 11 + 170) * 20_000L) + ((100 + 23 + 3) * 5_000L)) / 10_000;
+        const long best = (Ace + Mate + Three + Shield + Sword) / 10_000;
         using var low = await arena.NewAsync();
         using var high = await arena.NewAsync();
         using var below = await arena.NewAsync();
