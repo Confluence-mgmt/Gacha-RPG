@@ -8,9 +8,9 @@
 
 **Borrows:** the config types and the validator as they are
 
-**Owns:** `config/` `shared/Game.Config/` `shared/Game.Config.Tests/` `tools/validator/`
+**Owns:** `config/` `shared/Game.Config/` `shared/Game.Config.Tests/` `tools/validator/` `sim/Game.Sim.FromConfig/`
 
-**Stays out of:** `server/`, `sim/`
+**Stays out of:** `sim/Game.Sim/`, and `server/` except for the methods named under "Who reads the new values", with their tests
 
 **Blocked by:** T-019
 

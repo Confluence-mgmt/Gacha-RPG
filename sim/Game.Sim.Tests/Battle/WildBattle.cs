@@ -25,15 +25,22 @@ namespace Game.Sim.Tests
             Inputs = Enumerable.Range(0, ticks / 10).Select(_ => Input()).OrderBy(input => input.Tick).ToArray();
         }
 
+        /// <summary>With the Arts Chain on, which the rules of the other tests leave off.</summary>
+        public static BattleConfig Config { get; } = Kit.Config with
+        {
+            Flow = Kit.Config.Flow with { ArtsChainTicks = 3 * SimInfo.TicksPerSecond, ArtsChainStepBp = 1_000, ArtsChainMaxBp = 3_000 },
+        };
+
         public int Ticks { get; }
         public ulong Seed { get; }
         public BattleSetup Setup { get; }
         public BattleInput[] Inputs { get; }
 
         /// <summary>Plays it, and goes on after a defeat, twice at most.</summary>
-        public void Play(Action<Battle> eachTick)
+        /// <param name="config">Left out: <see cref="Config"/>.</param>
+        public void Play(Action<Battle> eachTick, BattleConfig? config = null)
         {
-            Battle battle = Battle.Create(Kit.Config, Setup, Seed);
+            Battle battle = Battle.Create(config ?? Config, Setup, Seed);
             eachTick(battle);
             int next = 0;
             while (battle.State.Tick < Ticks)
