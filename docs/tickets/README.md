@@ -49,7 +49,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
 | T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | merged |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | approved 0f989502a692da559b4d784ed2963f2493a71e1b |
-| T-044 | Growing a unit | parallel | T-043 | todo |
+| T-044 | Growing a unit | parallel | T-043 | in flight |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | in flight |
 | T-047 | Drops and Luck | parallel | T-043 | todo |
@@ -63,7 +63,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-055 | Everything countable in the config | serial | T-019 | todo |
 | T-056 | Friends and guilds | parallel | T-043 | todo |
 | T-057 | Arena on the server | parallel | T-004, T-053 | in flight |
-| T-058 | Stages, unlocks and the first session | parallel | T-004, T-053 | in flight |
+| T-058 | Stages, unlocks and the first session | parallel | T-004, T-053 | review |
 | T-059 | Public raid matchmaking | parallel | T-004, T-053 | in flight |
 | T-060 | Shops and events | parallel | T-004, T-053 | in flight |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
