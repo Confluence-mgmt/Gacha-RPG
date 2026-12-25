@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Data;
+using Game.Server.Equipment;
 using Grpc.Core;
 using MessagePack;
 using Microsoft.Extensions.DependencyInjection;
@@ -94,10 +95,6 @@ public sealed class BoxTests(BoxServer box, Xunit.Abstractions.ITestOutputHelper
         foreach (var twice in new BoxTestRequest[] { new() { UseUnits = [unit, unit] }, new() { UseItems = [item, item] } })
             await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => phone.RunAsync(twice));
 
-        // Forgotten to wait for: nothing is given for a unit that may still be there.
-        await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, () => phone.RunAsync(new() { UseUnits = [unit], Trouble = BoxTrouble.ForgetsToWait }));
-        Assert.Single((await phone.BoxAsync()).Units);
-
         var won = 0;
         await Task.WhenAll(Enumerable.Range(0, 12).Select(async _ =>
         {
@@ -112,6 +109,24 @@ public sealed class BoxTests(BoxServer box, Xunit.Abstractions.ITestOutputHelper
         }));
         Assert.Equal(1, won);
         Assert.Equal(10, (await phone.Service<IWalletService>().GetWallet()).Items.Single().Count);
+    }
+
+    /// <summary>Else a unit could be paid with and still be there. The table is held, so that the box is surely still at work.</summary>
+    [Fact]
+    public async Task WorkThatNobodyWaitsForIsRefused()
+    {
+        using var phone = _server.Connect((await _server.NewPlayerAsync()).Token);
+        var (unit, _) = await OneOfEachAsync(phone);
+        await using var other = new Npgsql.NpgsqlConnection(_server.Database);
+        await other.OpenAsync();
+        await using var transaction = await other.BeginTransactionAsync();
+        await using (var hold = new Npgsql.NpgsqlCommand("LOCK TABLE units", other, transaction)) await hold.ExecuteNonQueryAsync();
+        var call = Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, () => phone.RunAsync(new() { UseUnits = [unit], Trouble = BoxTrouble.ForgetsToWait }));
+        while (!call.IsCompleted && await ScalarAsync<long>(_server.Database, "SELECT count(*) FROM pg_locks WHERE NOT granted") == 0) await Task.Delay(20);
+        await Task.Delay(300);
+        await transaction.CommitAsync();
+        await call;
+        Assert.Single((await phone.BoxAsync()).Units);
     }
 
     /// <summary>Locked in time: it is still there. Too late: the player learns it. Never a lock on something that then goes.</summary>
@@ -163,7 +178,8 @@ public sealed class BoxTests(BoxServer box, Xunit.Abstractions.ITestOutputHelper
     [Fact]
     public async Task WornAsTheRulesSay()
     {
-        using var phone = _server.Connect((await _server.NewPlayerAsync()).Token);
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
         var (a, itemA) = await OneOfEachAsync(phone);
         var (b, itemB) = await OneOfEachAsync(phone);
         await phone.RunAsync(new() { Wear = [itemA, itemB], WornBy = a });
@@ -171,6 +187,17 @@ public sealed class BoxTests(BoxServer box, Xunit.Abstractions.ITestOutputHelper
         Assert.Equal([(itemA, a, 1), (itemB, a, 0)], (await phone.BoxAsync()).Items.Select(i => (i.Id, i.WornBy, i.Slot)));
         await phone.RunAsync(new() { Wear = [itemB], WornBy = b });
         Assert.Equal([(itemA, a, 1), (itemB, b, 0)], (await phone.BoxAsync()).Items.Select(i => (i.Id, i.WornBy, i.Slot)));
+
+        // Only this player's own, although others have some too.
+        using var other = _server.Connect((await _server.NewPlayerAsync()).Token);
+        await OneOfEachAsync(other);
+        await using (var scope = _server.Services.CreateAsyncScope())
+        {
+            OwnedItem[] mine = [];
+            await scope.ServiceProvider.GetRequiredService<ChangeHandler>().RunForJobAsync("Test.AllItems", DateOnly.FromDateTime(DateTime.UtcNow), player.Id,
+                async (change, _) => (mine = [.. await scope.ServiceProvider.GetRequiredService<PlayerBox>().AllItemsAsync(change)]).Length, default);
+            Assert.Equal([new(itemA, "eq_1", new(1, 0), false, new(a, 1)), new(itemB, "eq_1", new(1, 0), false, new(b, 0))], mine);
+        }
 
         await phone.RunAsync(new() { Enhance = itemB, Grow = b });
         var state = await phone.BoxAsync();
