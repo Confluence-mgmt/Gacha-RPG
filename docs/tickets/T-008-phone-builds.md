@@ -28,6 +28,8 @@
 
 **Notes:** No community action or plugin gets the signing keys or the Unity login (ruling R24). From the review of T-001, do these too: the finished app files (`.apk`, `.aab`, `.ipa`) are unpacked and scanned for keys before they go to anybody; in `hygiene.py` the made-up key gets a name no file can have (one with `\0`), `-c log.showRoot=true` is added, and a test puts a key in the last file of the first commit. macOS minutes cost about ten times Linux minutes ($0.062 against $0.006), so never build iOS on every push. Internal testers only. An external test group or a store page is public, and nothing public happens before Phase 9 is done.
 
+**From the review of T-006, in Unity's full settings file:** `applicationIdentifier` is empty; Unity's own start picture is on (say whether a Personal licence may switch it off); `submitAnalytics: 1` and `AndroidReportGooglePlayAppDependencies: 1` sound like usage statistics to Unity and a list of our libraries to Google: look both up in the official documentation, switch off what is not needed, and what stays goes into the privacy text and the store's data form. `ForceInternetPermission: 1` comes with T-007.
+
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
 ---
