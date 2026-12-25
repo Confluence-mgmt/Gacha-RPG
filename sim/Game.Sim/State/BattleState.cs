@@ -37,6 +37,13 @@ namespace Game.Sim
         public int Wave;
         public BattleOutcome Outcome;
 
+        /// <summary>How often the players went on after a defeat, and whether that cost them the bonus goals of the stage.</summary>
+        public int Continues;
+        public bool BonusGoalsFailed;
+
+        /// <summary>The time limit counts from here: the start, or the last Continue.</summary>
+        public int ClockStart;
+
         /// <summary>Number of the last action that was started. Every action gets its own.</summary>
         public int LastActionSerial;
 
@@ -69,6 +76,9 @@ namespace Game.Sim
             hash.Add(Tick);
             hash.Add(Wave);
             hash.Add((int)Outcome);
+            hash.Add(Continues);
+            hash.Add(BonusGoalsFailed);
+            hash.Add(ClockStart);
             hash.Add(LastActionSerial);
             hash.Add(unchecked((long)Hash));
             Rng.AddTo(ref hash);

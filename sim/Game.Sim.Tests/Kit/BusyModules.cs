@@ -32,7 +32,7 @@ namespace Game.Sim.Tests
                 foreach (UnitState unit in ctx.State.Units) unit.Movement.X = unit.Setup.StartX;
             }
 
-            public UnitState? PickTarget(BattleContext ctx, UnitState unit)
+            public UnitState? PickTarget(BattleContext ctx, UnitState unit, ActionConfig? action = null)
             {
                 UnitState? best = null;
                 foreach (UnitState other in ctx.State.Units)
@@ -90,6 +90,8 @@ namespace Game.Sim.Tests
                 unit.Gauge.Milli -= amountMilli;
                 return true;
             }
+
+            public void GiveBack(BattleContext ctx, UnitState unit, long amountMilli) => unit.Gauge.Milli += amountMilli;
 
             public void AddGenerator(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect) { }
         }

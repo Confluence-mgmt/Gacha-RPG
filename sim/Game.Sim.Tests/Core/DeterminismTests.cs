@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
@@ -6,15 +7,53 @@ namespace Game.Sim.Tests
 {
     public class DeterminismTests
     {
+        /// <summary>Raise both for a long run.</summary>
         private const int Battles = 1_000;
+        private const int WildTicks = 400;
 
-        [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void SameInputSameHash(bool busy)
+        // The rough modules: they find what the flow itself does wrong, whatever the real ones do.
+        [Fact]
+        public void SameInputSameHashWithRoughModules()
         {
             for (int number = 0; number < Battles; number++)
-                Assert.Equal(new RandomBattle(number).Play(Modules(busy)), new RandomBattle(number).Play(Modules(busy)));
+                Assert.Equal(new RandomBattle(number).Play(BusyModules.Create()), new RandomBattle(number).Play(BusyModules.Create()));
+        }
+
+        // The real game, with everything switched on. Each fight is made and played twice from nothing.
+        [Fact]
+        public void SameInputSameHash()
+        {
+            var seen = new long[Enum.GetValues<BattleEventType>().Length];
+            var ends = new int[3];
+            for (int number = 0; number < Battles; number++)
+            {
+                string name = $"fight {number}";
+                var first = new List<ulong>();
+                Battle? last = null;
+                try
+                {
+                    new WildBattle(number, WildTicks).Play(battle =>
+                    {
+                        first.Add(battle.StateHash());
+                        Invariants.Check(battle, name);
+                        for (int i = 0; i < battle.Events.Count; i++) seen[(int)battle.Events[i].Type]++;
+                        last = battle;
+                    });
+                }
+                catch (Exception e) when (e is not Xunit.Sdk.XunitException)
+                {
+                    throw new InvalidOperationException($"{name}, tick {last?.State.Tick} broke down", e);
+                }
+
+                ends[(int)last!.State.Outcome]++;
+                int step = 0;
+                new WildBattle(number, WildTicks).Play(battle => Assert.True(first[step++] == battle.StateHash(), $"{name}: another hash in step {step}"));
+                Assert.Equal(first.Count, step);
+            }
+
+            // Worth something only if everything there is really happened.
+            Assert.True(ends.All(count => count > Battles / 50), $"running, won, lost: {string.Join(' ', ends)}");
+            Assert.All(Enum.GetValues<BattleEventType>(), type => Assert.True(seen[(int)type] > 0, $"{type} never happened"));
         }
 
         [Theory]

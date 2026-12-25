@@ -16,7 +16,14 @@ namespace Game.Sim.Tests
             Break = BreakTestRules.Spec,
             Status = StatusTestRules.Spec,
             Auto = AutoTestRules.Spec,
-            Flow = new FlowRules { TimeLimitTicks = 10 * 60 * SimInfo.TicksPerSecond },
+            Flow = new FlowRules
+            {
+                TimeLimitTicks = 10 * 60 * SimInfo.TicksPerSecond,
+                SkillsReadyAtWaveStart = true,
+                SkillCancelsBasic = true,
+                ContinueHealBp = SimInfo.FullBp,
+                ContinueFailsBonusGoals = true,
+            },
         };
 
         /// <summary>One hit of 100% on the first tick, free, always ready.</summary>

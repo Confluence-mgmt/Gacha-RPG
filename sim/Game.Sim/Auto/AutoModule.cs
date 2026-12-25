@@ -84,12 +84,15 @@ namespace Game.Sim
             return false;
         }
 
-        /// <summary>The chosen Arts, or the next lower ones that the unit can use.</summary>
+        /// <summary>The chosen Arts, or the next lower ones that the unit can use, or the next higher ones when there are none.</summary>
         private static ActionSlot ArtsOf(UnitState unit)
         {
-            ActionSlot action = ActionSlot.Arts + (int)unit.Auto.Arts;
-            while (action > ActionSlot.Arts && !CanEver(unit, action)) action--;
-            return action;
+            ActionSlot chosen = ActionSlot.Arts + (int)unit.Auto.Arts;
+            for (ActionSlot lower = chosen; lower >= ActionSlot.Arts; lower--)
+                if (CanEver(unit, lower)) return lower;
+            for (ActionSlot higher = chosen + 1; higher <= ActionSlot.SuperArts; higher++)
+                if (CanEver(unit, higher)) return higher;
+            return ActionSlot.Arts;
         }
 
         // Saving for Arts that cost more than the unit can hold would last for ever.
