@@ -31,7 +31,7 @@ public sealed class SummonTests : IClassFixture<SummonServer>, IDisposable
     [Fact]
     public async Task ThePageSaysEverythingBeforePaying()
     {
-        var (_, phone) = await _server.PlayerAsync(50);
+        var (_, phone) = await _server.PlayerAsync(100);
         using var _1 = phone;
         var terms = _server.Knobs().Terms["lim_a"];
         var before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -53,6 +53,9 @@ public sealed class SummonTests : IClassFixture<SummonServer>, IDisposable
         Assert.Equal("Ascended 62.00 (ub 34.1000, ua! 27.9000), Star5 23.00 (u5 11.5000, uw 11.5000), Star4 15.00 (u4 15.0000)", Show(page.Rows[3].Each));
         Assert.Equal("Ascended 100.00 (ub 55.0000, ua! 45.0000), Star5 0.00 (u5 0.0000, uw 0.0000), Star4 0.00 (u4 0.0000)", Show(page.Rows[4].Each));
 
+        // The last of the six: chances of pull 6, and what is below 5 stars became 5 stars.
+        Assert.Equal("Ascended 62.00 (ub 34.1000, ua! 27.9000), Star5 38.00 (u5 19.0000, uw 19.0000), Star4 0.00 (u4 0.0000)", Show(info.Next.LastOfMulti));
+
         // The list says the same of each, and nothing is said twice.
         var list = await phone.Service<ISummonService>().GetBanners();
         Assert.Equal(["gear", "lim_a", "lim_b", "lim_far", "std_a", "std_b"], list.Banners.Select(b => b.Id).Order(StringComparer.Ordinal));
@@ -69,6 +72,19 @@ public sealed class SummonTests : IClassFixture<SummonServer>, IDisposable
         Assert.Equal("since 0, sure True, pulls 7", Show(info.Counters));
         Assert.Equal((1, false, true, "Ascended 11.00 (ua! 11.0000), Star5 23.00 (u5 11.5000, uw 11.5000), Star4 66.00 (u4 66.0000)"),
             (info.Next.Pull, info.Next.Sure, info.Next.FeaturedSure, Show(info.Next.Tiers)));
+        Assert.Equal("Ascended 62.00 (ua! 62.0000), Star5 38.00 (u5 19.0000, uw 19.0000), Star4 0.00 (u4 0.0000)", Show(info.Next.LastOfMulti));
+
+        // One more, and the guarantee is the last of the six itself. Two more, and it comes before the last: then nothing is
+        // said of the last, because "100.00" would be read as if the sure one came there.
+        await phone.PullAsync("lim_a");
+        Assert.Equal("Ascended 100.00 (ua! 100.0000), Star5 0.00 (u5 0.0000, uw 0.0000), Star4 0.00 (u4 0.0000)", Show((await phone.PageAsync("lim_a")).Info.Next.LastOfMulti));
+        await phone.PullAsync("lim_a");
+        Assert.Empty((await phone.PageAsync("lim_a")).Info.Next.LastOfMulti);
+        for (var i = 2; i < 6; i++) await phone.PullAsync("lim_a");
+        info = (await phone.PageAsync("lim_a")).Info;
+        Assert.Equal((6, 7, true, true), (info.Counters.SinceBest, info.Next.Pull, info.Next.Sure, info.Next.FeaturedSure));
+        Assert.Equal("Ascended 100.00 (ua! 100.0000), Star5 0.00 (u5 0.0000, uw 0.0000), Star4 0.00 (u4 0.0000)", Show(info.Next.Tiers));
+        Assert.Empty(info.Next.LastOfMulti);
 
         static string Show2(ItemChance item) => $"{item.Id}{(item.Featured ? "!" : "")} {item.Percent}";
         static string Show(object what) => what is PullCounters c ? SummonContent.Show(c)
@@ -190,7 +206,7 @@ public sealed class SummonTests : IClassFixture<SummonServer>, IDisposable
         await Same([await phone.PullAsync(request)]);
 
         // The same id for something else is refused, not answered with the old units.
-        var other = new PullRequest { RequestId = request.RequestId, BannerId = request.BannerId, Version = request.Version, Multi = false };
+        var other = new PullRequest { RequestId = request.RequestId, BannerId = request.BannerId, Version = request.Version, Multi = false, SeenPulls = request.SeenPulls };
         await Refusal.IsAsync(StatusCode.AlreadyExists, ErrorCodes.RequestIdReused, () => phone.PullAsync(other));
         await Same([answers[0]]);
         phone.Dispose();
@@ -211,7 +227,9 @@ public sealed class SummonTests : IClassFixture<SummonServer>, IDisposable
     {
         { "ended", StatusCode.FailedPrecondition, "summon_banner_closed" },
         { "a second after the end", StatusCode.FailedPrecondition, "summon_banner_closed" },
-        { "not begun", StatusCode.FailedPrecondition, "summon_banner_not_started" },
+        { "not begun", StatusCode.NotFound, "not_found" }, // as if it were made up, or a guess would show what is coming
+        { "older page", StatusCode.FailedPrecondition, "summon_counters_moved" },
+        { "page of nobody", StatusCode.FailedPrecondition, "summon_counters_moved" },
         { "other chances", StatusCode.FailedPrecondition, "summon_banner_changed" },
         { "other price", StatusCode.FailedPrecondition, "summon_banner_changed" },
         { "version of another banner", StatusCode.FailedPrecondition, "summon_banner_changed" },
@@ -240,6 +258,8 @@ public sealed class SummonTests : IClassFixture<SummonServer>, IDisposable
             case "other chances": GoLive(_server, Changed("lim_a", b => (b["ratesBp"]!["ascended"], b["ratesBp"]!["star4"]) = (1101, 6599))); break;
             case "other price": GoLive(_server, Changed("lim_a", b => b["crystalsSingle"] = 6)); break;
             case "version of another banner": request.Version = (await phone.PageAsync("lim_b")).Info.Version; break;
+            case "older page": request.SeenPulls = 0; break;
+            case "page of nobody": request.SeenPulls = 2; break;
             case "no version": request.Version = null!; break;
             case "made up": request.BannerId = "lim_z"; break;
             case "taken out": GoLive(_server, Changed("lim_a", null)); break;
@@ -253,7 +273,7 @@ public sealed class SummonTests : IClassFixture<SummonServer>, IDisposable
 
         Assert.Equal((mine, theirs), (await EverythingAsync(_server, player.Id), await EverythingAsync(_server, other.Id)));
         // The page of such a banner is refused with the same words, or shows the new version.
-        if (code is "summon_banner_closed" or "summon_banner_not_started" or "not_found")
+        if (code is "summon_banner_closed" or "not_found")
         {
             await Refusal.IsAsync(status, code, () => phone.PageAsync(request.BannerId));
             if (what != "made up") Assert.DoesNotContain((await phone.Service<ISummonService>().GetBanners()).Banners, b => b.Id == "lim_a");
@@ -336,7 +356,7 @@ public sealed class SummonTests : IClassFixture<SummonServer>, IDisposable
         _server.Knobs().Terms["std_a"] = open with { EndsAt = Hours(-0.01) };
         await Refused("summon_banner_closed", "std_a", "uw");
         _server.Knobs().Terms["std_a"] = open with { StartsAt = Hours(0.01) };
-        await Refused("summon_banner_not_started", "std_a", "uw");
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => phone.ChooseAsync("std_a", "uw"));
         _server.Knobs().Terms["std_a"] = open;
         await second.PullAsync("std_a", multi: true);
         await second.PullAsync("std_a");

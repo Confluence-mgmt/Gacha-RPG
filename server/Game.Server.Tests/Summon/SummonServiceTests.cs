@@ -67,17 +67,66 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         foreach (var p in phones) p.Dispose();
     }
 
+    /// <summary>All loaded the page at one moment: "the next one is sure". Whoever comes first takes it, the others would pay for nothing.</summary>
+    [Fact]
+    public async Task ThePromiseOfThePageIsTakenOnce()
+    {
+        await using var second = await TwinAsync(_server);
+        var (player, phone) = await _server.PlayerAsync(400);
+        using var _1 = phone;
+        _server.Knobs().Dice = second.Knobs().Dice = Unlucky;
+        await phone.PullAsync("lim_a", multi: true);
+        var phones = Enumerable.Range(0, 20).Select(i => (i % 2 == 0 ? _server : second).Connect(player.Token)).ToArray();
+        var pages = await Task.WhenAll(phones.Select(p => p.PageAsync("lim_a")));
+        Assert.All(pages, page => Assert.True(page.Info.Next.Sure));
+        var requests = pages.Select((page, i) => Request(page.Info, multi: i % 3 == 0)).ToArray();
+
+        var replies = new PullReply?[phones.Length];
+        var ended = await TogetherAsync(phones.Select((p, i) => (Func<Task>)(async () => replies[i] = await p.PullAsync(requests[i]))));
+
+        Assert.Equal((1, 19), (ended.Count(how => how == "ok"), ended.Count(how => how == "summon_counters_moved")));
+        var winner = Array.IndexOf(ended, "ok");
+        Assert.Equal(SummonTier.Ascended, replies[winner]!.Pulls[0].Tier);
+        Assert.Equal(360 - (requests[winner].Multi ? 40 : 7), await phone.CrystalsAsync());
+        // Sent again, the winner gets its first answer although the counters moved. The others stay refused.
+        Assert.Equivalent(replies[winner], await phones[winner].PullAsync(requests[winner]), strict: true);
+        await BoxSamples.RefusedAsync("summon_counters_moved", () => phone.PullAsync(requests[(winner + 1) % 20]));
+        // Looking again is all it takes. Another banner of the group moves them too, one of another group does not.
+        var seen = (await phone.PageAsync("lim_a")).Info;
+        await phone.PullAsync("std_a");
+        await phone.PullAsync(Request(seen));
+        seen = (await phone.PageAsync("lim_a")).Info;
+        await phone.PullAsync("lim_b");
+        await BoxSamples.RefusedAsync("summon_counters_moved", () => phone.PullAsync(Request(seen)));
+        foreach (var p in phones) p.Dispose();
+    }
+
+    /// <summary>Everybody looks again when they were too late, so in the end only the crystals say how many get one.</summary>
     [Fact]
     public async Task TwoPhonesOneBalance()
     {
         await using var second = await TwinAsync(_server);
-        var (player, phone) = await _server.PlayerAsync(25); // enough for three of twenty at 7
+        var (player, phone) = await _server.PlayerAsync(25); // enough for three at 7
         using var _1 = phone;
         var phones = Enumerable.Range(0, 20).Select(i => (i % 2 == 0 ? _server : second).Connect(player.Token)).ToArray();
         var requests = await Task.WhenAll(phones.Select(p => p.RequestAsync("lim_a")));
         Assert.Single(requests.Select(r => r.Version).Distinct());
 
-        var ended = await TogetherAsync(phones.Select((p, i) => (Func<Task>)(() => p.PullAsync(requests[i]))));
+        var ended = await TogetherAsync(phones.Select((p, i) => (Func<Task>)(async () =>
+        {
+            for (var request = requests[i]; ; request = await p.RequestAsync("lim_a"))
+            {
+                try
+                {
+                    await p.PullAsync(request);
+                    return;
+                }
+                catch (RpcException e) when (e.Status.Detail == "summon_counters_moved")
+                {
+                    // Somebody else was faster.
+                }
+            }
+        })));
 
         Assert.Equal((3, 17), (ended.Count(how => how == "ok"), ended.Count(how => how == "wallet_not_enough")));
         Assert.Equal((4, 3), (await phone.CrystalsAsync(), (await phone.BoxAsync()).Units.Length));
@@ -85,6 +134,22 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
             "SELECT string_agg(pulls_before::text, ',' ORDER BY id) FROM pulls WHERE player_id = @me", ("me", player.Id)));
         Assert.Equal(3, (await phone.PageAsync("lim_a")).Info.Counters.Pulls);
         foreach (var p in phones) p.Dispose();
+    }
+
+    /// <summary>One balance and banners of different groups, so that no counter stands between them.</summary>
+    [Fact]
+    public async Task ManyBannersOneBalance()
+    {
+        var (player, phone) = await _server.PlayerAsync(10);
+        using var _1 = phone;
+        var prices = new Dictionary<string, int> { ["lim_a"] = 7, ["lim_far"] = 4, ["std_a"] = 3, ["std_b"] = 2, ["gear"] = 6 };
+        var requests = await Task.WhenAll(prices.Keys.Select(banner => phone.RequestAsync(banner)));
+        var ended = await TogetherAsync(requests.Select(request => (Func<Task>)(() => phone.PullAsync(request))));
+        Assert.All(ended, how => Assert.True(how is "ok" or "wallet_not_enough", how));
+        var paid = requests.Zip(ended).Where(r => r.Second == "ok").Sum(r => prices[r.First.BannerId]);
+        Assert.InRange(paid, 8, 10); // whoever is refused had more to pay than is left at the end
+        Assert.Equal(10 - paid, await phone.CrystalsAsync());
+        Assert.Equal(ended.Count(how => how == "ok"), await ScalarAsync<long>(_server.Database, "SELECT count(*) FROM pulls WHERE player_id = @me", ("me", player.Id)));
     }
 
     /// <summary>Whatever goes live meanwhile, nobody pays a price or gets chances that they did not see.</summary>
@@ -107,8 +172,16 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
                 await Task.Delay(3);
             }
         });
-        var ended = await TogetherAsync(players.SelectMany(p => Enumerable.Range(0, 40).Select(i => (Func<Task>)(() =>
-            p.Phone.PullAsync(new PullRequest { RequestId = Guid.NewGuid(), BannerId = "lim_a", Version = i % 2 == 0 ? cheap : costly })))));
+        var ended = (await Task.WhenAll(players.Select(async p =>
+        {
+            var (hows, seen) = (new List<string>(), 0);
+            for (var i = 0; i < 40; i++)
+            {
+                var request = new PullRequest { RequestId = Guid.NewGuid(), BannerId = "lim_a", Version = i % 2 == 0 ? cheap : costly, SeenPulls = seen };
+                hows.AddRange(await TogetherAsync([async () => seen = (await p.Phone.PullAsync(request)).Counters.Pulls]));
+            }
+            return hows;
+        }))).SelectMany(hows => hows).ToArray();
         await stop.CancelAsync();
         await changing;
 
@@ -210,7 +283,7 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
     {
         var (player, phone) = await _server.PlayerAsync(100);
         using var _1 = phone;
-        await ExecuteAsync(_server.Database, Row("@me, gen_random_uuid(), 1, 'lim_a', 'v', 0, 'lim', 0, false, 0, 'ua', 4, true, now()"), ("me", player.Id));
+        await ExecuteAsync(_server.Database, Row("@me, 900, gen_random_uuid(), 1, 'lim_a', 'v', 0, 'lim', 0, false, 0, 'ua', 4, true, now()"), ("me", player.Id));
         var before = await EverythingAsync(_server, player.Id);
         await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, () => phone.PullAsync("lim_a", multi: true));
         Assert.Equal(before, await EverythingAsync(_server, player.Id));
@@ -224,22 +297,22 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         using var _1 = phone;
         using var _2 = stranger;
         Assert.Empty((await phone.PullsAsync()).Pulls);
+        var replies = new List<PulledOne[]>();
         for (var i = 0; i < 5; i++)
         {
             await phone.PullAsync("std_a", multi: true);
-            if (i < 2) await stranger.PullAsync("std_a", multi: true);
+            if (i < 2) replies.Add((await stranger.PullAsync("std_a", multi: true)).Pulls);
         }
         var first = await phone.PullsAsync();
         Assert.Equal((50, true), (first.Pulls.Length, first.More));
         var rest = await phone.PullsAsync(first.Pulls[^1].Id);
         Assert.Equal((5, false), (rest.Pulls.Length, rest.More));
-        var ids = first.Pulls.Concat(rest.Pulls).Select(p => p.Id).ToArray();
-        Assert.Equal(ids.OrderDescending(), ids);
-        Assert.Equal(55, ids.Distinct().Count());
-        // From an id in the middle of ours, a stranger still sees only their own.
-        var theirs = await stranger.PullsAsync(first.Pulls[0].Id);
-        Assert.Equal(22, theirs.Pulls.Length);
-        Assert.Empty(theirs.Pulls.Select(p => p.Id).Intersect(ids));
+        // Counted for each player, so nobody learns from them how many everybody makes.
+        Assert.Equal(Enumerable.Range(1, 55).Reverse(), first.Pulls.Concat(rest.Pulls).Select(p => (int)p.Id));
+        var theirs = await stranger.PullsAsync();
+        Assert.Equal(Enumerable.Range(1, 22).Reverse(), theirs.Pulls.Select(p => (int)p.Id));
+        Assert.Equal((3, false), ((await stranger.PullsAsync(4)).Pulls.Length, (await stranger.PullsAsync(4)).More));
+        Assert.Equal(string.Join(", ", replies.Select(Show)), Show(theirs.Pulls.Reverse().Select(p => p.Result)));
         await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => phone.PullsAsync(-1));
     }
 
@@ -258,22 +331,24 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
 
     /// <summary>What the database itself refuses, whoever asks.</summary>
     [Theory]
-    [InlineData("23505", "@me, '00000000-0000-0000-0000-000000000001', 1, 'b', 'v', 0, 'g', 0, false, 5, 'r', 0, false, now()", "pulls_player_id_request_id_place_key")]
-    [InlineData("23505", "@me, gen_random_uuid(), 1, 'b', 'v', 0, 'g', 0, false, 0, 'r', 0, false, now()", "pulls_player_id_kind_carry_group_pulls_before_key")]
-    [InlineData("23514", "@me, gen_random_uuid(), 0, 'b', 'v', 0, 'g', 0, false, 5, 'r', 0, false, now()", "pulls_place_check")]
-    [InlineData("23514", "@me, gen_random_uuid(), 1, '', 'v', 0, 'g', 0, false, 5, 'r', 0, false, now()", "pulls_banner_check")]
-    [InlineData("23514", "@me, gen_random_uuid(), 1, 'b', '', 0, 'g', 0, false, 5, 'r', 0, false, now()", "pulls_banner_version_check")]
-    [InlineData("23514", "@me, gen_random_uuid(), 1, 'b', 'v', 0, 'g', -1, false, 5, 'r', 0, false, now()", "pulls_since_best_check")]
-    [InlineData("23514", "@me, gen_random_uuid(), 1, 'b', 'v', 0, 'g', 0, false, -1, 'r', 0, false, now()", "pulls_pulls_before_check")]
-    [InlineData("23514", "@me, gen_random_uuid(), 1, 'b', 'v', 0, 'g', 0, false, 5, '', 0, false, now()", "pulls_result_check")]
-    [InlineData("23503", "gen_random_uuid(), gen_random_uuid(), 1, 'b', 'v', 0, 'g', 0, false, 5, 'r', 0, false, now()", "pulls_player_id_fkey")]
+    [InlineData("23505", "@me, 2, gen_random_uuid(), 1, 'b', 'v', 0, 'g', 0, false, 5, 'r', 0, false, now()", "pulls_pkey")]
+    [InlineData("23514", "@me, 0, gen_random_uuid(), 1, 'b', 'v', 0, 'g', 0, false, 5, 'r', 0, false, now()", "pulls_id_check")]
+    [InlineData("23505", "@me, 8, '00000000-0000-0000-0000-000000000001', 1, 'b', 'v', 0, 'g', 0, false, 5, 'r', 0, false, now()", "pulls_player_id_request_id_place_key")]
+    [InlineData("23505", "@me, 8, gen_random_uuid(), 1, 'b', 'v', 0, 'g', 0, false, 0, 'r', 0, false, now()", "pulls_player_id_kind_carry_group_pulls_before_key")]
+    [InlineData("23514", "@me, 8, gen_random_uuid(), 0, 'b', 'v', 0, 'g', 0, false, 5, 'r', 0, false, now()", "pulls_place_check")]
+    [InlineData("23514", "@me, 8, gen_random_uuid(), 1, '', 'v', 0, 'g', 0, false, 5, 'r', 0, false, now()", "pulls_banner_check")]
+    [InlineData("23514", "@me, 8, gen_random_uuid(), 1, 'b', '', 0, 'g', 0, false, 5, 'r', 0, false, now()", "pulls_banner_version_check")]
+    [InlineData("23514", "@me, 8, gen_random_uuid(), 1, 'b', 'v', 0, 'g', -1, false, 5, 'r', 0, false, now()", "pulls_since_best_check")]
+    [InlineData("23514", "@me, 8, gen_random_uuid(), 1, 'b', 'v', 0, 'g', 0, false, -1, 'r', 0, false, now()", "pulls_pulls_before_check")]
+    [InlineData("23514", "@me, 8, gen_random_uuid(), 1, 'b', 'v', 0, 'g', 0, false, 5, '', 0, false, now()", "pulls_result_check")]
+    [InlineData("23503", "gen_random_uuid(), 8, gen_random_uuid(), 1, 'b', 'v', 0, 'g', 0, false, 5, 'r', 0, false, now()", "pulls_player_id_fkey")]
     public async Task ThePullsGuardThemselves(string state, string row, string guard)
     {
         var player = (await _server.NewPlayerAsync()).Id;
-        await ExecuteAsync(_server.Database, Row("@me, '00000000-0000-0000-0000-000000000001', 1, 'b', 'v', 0, 'g', 0, false, 0, 'r', 0, false, now()"), ("me", player));
+        await ExecuteAsync(_server.Database, Row("@me, 1, '00000000-0000-0000-0000-000000000001', 1, 'b', 'v', 0, 'g', 0, false, 0, 'r', 0, false, now()"), ("me", player));
         // Another kind, another group and another place are other pulls.
-        foreach (var good in new[] { "1, 'b', 'v', 1, 'g'", "1, 'b', 'v', 0, 'h'" })
-            await ExecuteAsync(_server.Database, Row($"@me, gen_random_uuid(), {good}, 0, false, 0, 'r', 0, false, now()"), ("me", player));
+        foreach (var good in new[] { "2, gen_random_uuid(), 1, 'b', 'v', 1, 'g'", "3, gen_random_uuid(), 1, 'b', 'v', 0, 'h'" })
+            await ExecuteAsync(_server.Database, Row($"@me, {good}, 0, false, 0, 'r', 0, false, now()"), ("me", player));
         await GuardedAsync(state, guard, Row(row), player);
     }
 
@@ -303,9 +378,9 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
     {
         var (start, end, tick) = (Hours(3), Hours(5), TimeSpan.FromTicks(1));
         var banner = Book(AsItIs, new(start, end, true, null)).Find("lim_a", start);
-        Assert.Equal(["summon_banner_not_started", null, null, "summon_banner_closed", "summon_banner_closed"],
-            new[] { start - tick, start, end - tick, end, end.AddSeconds(1) }.Select(banner.ClosedBecause));
-        Assert.Null((banner with { Terms = new(null, null, true, null) }).ClosedBecause(DateTimeOffset.MaxValue));
+        Assert.Equal(["not_found", null, null, "summon_banner_closed", "summon_banner_closed"],
+            new[] { start - tick, start, end - tick, end, end.AddSeconds(1) }.Select(at => banner.RefusalAt(at)?.Message));
+        Assert.Null((banner with { Terms = new(null, null, true, null) }).RefusalAt(DateTimeOffset.MaxValue));
     }
 
     /// <summary>Each value that a player sees changes the version, and nothing else does.</summary>
@@ -327,6 +402,7 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
             ["single"] = b => b["crystalsSingle"] = 6,
             ["multi"] = b => b["crystalsMulti"] = 41,
             ["count"] = b => b["multiCount"] = 5,
+            ["kind"] = b => b["kind"] = "standard",
             ["floor"] = b => b["multiFloor"] = "star4",
         };
         foreach (var (name, change) in changes) Assert.True(seen.TryAdd(VersionOf(Changed("lim_a", change), terms), name), name);
@@ -350,6 +426,9 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         { "lim_a", "something twice", b => b["pool"] = new JArray("ua", "ub", "u5", "u4") },
         { "lim_a", "another best tier", b => (b["ratesBp"], b["featured"], b["pool"]) = (new JObject { ["star5"] = 1000, ["star4"] = 9000 }, "u5", new JArray("uw", "u4")) },
         { "lim_a", "promises Awakened", b => b["multiFloor"] = "awakened" },
+        { "lim_a", "costs nothing", b => b["crystalsSingle"] = 0 },
+        { "lim_a", "costs nothing", b => b["crystalsMulti"] = 0 },
+        { "lim_far", "has no chances", b => (b["ratesBp"], b["pool"], b["featured"]) = (new JObject(), new JArray(), null) },
         { "gear", "cannot pull", b => b["pool"] = new JArray("eq_2", "eq_4", "eq_3", "u4") },
     };
 
@@ -367,6 +446,25 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         var open = book.Open(DateTimeOffset.UtcNow).Select(b => b.Row.Id).ToArray();
         Assert.DoesNotContain(banner, open);
         Assert.Contains("std_a", open);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void ItCannotEndBeforeItStarts(int hours)
+    {
+        var start = Hours(-5);
+        Assert.Contains("ends before it starts", Assert.Throws<ArgumentException>(Book(AsItIs, new(start, start.AddHours(hours), true, null)).Check).Message);
+    }
+
+    /// <summary>A banner whose best tier is always the featured one says so to everybody, whatever the counters are.</summary>
+    [Fact]
+    public void AlwaysFeaturedIsSaid()
+    {
+        var files = Changed("lim_far", b => (b["featuredShareBp"], b["pool"]) = (10_000, new JArray("u4")));
+        var banner = Book(files, new(null, null, true, null)).Find("lim_far", DateTimeOffset.UtcNow);
+        var info = SummonReplies.Info(banner, new(new Dictionary<(BannerKind, string), SummonCounters>(), false));
+        Assert.Equal((false, true, "100.00"), (info.Counters.FeaturedSure, info.Next.FeaturedSure, info.FeaturedSharePercent));
     }
 
     [Fact]
@@ -431,7 +529,7 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         Wire($"[11,[{infoText}]]", new GetBannersReply { NowMs = 11, Banners = [info] });
         Wire($"[12,{infoText},[[60,{Tiers},[]]]]", new BannerPage { NowMs = 12, Info = info, Rows = [new() { FromPull = 60, Each = tiers }] });
         Wire("""["b"]""", new GetBannerRequest { BannerId = "b" });
-        Wire($"""["{id}","b","v",true]""", new PullRequest { RequestId = id, BannerId = "b", Version = "v", Multi = true });
+        Wire($"""["{id}","b","v",true,17]""", new PullRequest { RequestId = id, BannerId = "b", Version = "v", Multi = true, SeenPulls = 17 });
         Wire("""[[["ua",4,true]],[[],[0,0,[]]],[3,true,9]]""", new PullReply { Pulls = [new() { Id = "ua", Tier = SummonTier.Ascended, Featured = true }], Counters = counters });
         Wire($"""["{id}","b","u5"]""", new ChooseRequest { RequestId = id, BannerId = "b", Id = "u5" });
         Wire("[[[],[0,0,[]]]]", new ChooseReply());
@@ -464,7 +562,7 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
     }
 
     private static string Row(string values) =>
-        $"INSERT INTO pulls (player_id, request_id, place, banner, banner_version, kind, carry_group, since_best, featured_sure, pulls_before, result, tier, featured, created_at) VALUES ({values})";
+        $"INSERT INTO pulls (player_id, id, request_id, place, banner, banner_version, kind, carry_group, since_best, featured_sure, pulls_before, result, tier, featured, created_at) VALUES ({values})";
 
     private async Task GuardedAsync(string state, string guard, string sql, Guid player)
     {

@@ -36,7 +36,7 @@ internal static class SummonStore
         return new(all, taken);
     }
 
-    /// <summary>The pulls and the counters after them, in one statement.</summary>
+    /// <summary>The pulls and the counters after them, in one statement. The numbers of the pulls go on from the last one: the player's lock is held.</summary>
     public static async Task SaveAsync(Change change, IChangeRequest request, OpenBanner banner, SummonResult result, DateTimeOffset now)
     {
         await using var save = Command(change, request, banner, now,
@@ -46,9 +46,9 @@ internal static class SummonStore
                 VALUES (@me, @kind, @group, @since_best, @featured_sure, @pulls)
                 ON CONFLICT (player_id, kind, carry_group) DO UPDATE
                     SET since_best = excluded.since_best, featured_sure = excluded.featured_sure, pulls = excluded.pulls)
-            INSERT INTO pulls (player_id, request_id, place, banner, banner_version, kind, carry_group,
+            INSERT INTO pulls (player_id, id, request_id, place, banner, banner_version, kind, carry_group,
                 since_best, featured_sure, pulls_before, result, tier, featured, created_at)
-            SELECT @me, @request, place, @banner, @version, @kind, @group, since, sure, before, result, tier, featured, @now
+            SELECT @me, (SELECT coalesce(max(id), 0) FROM pulls WHERE player_id = @me) + place, @request, place, @banner, @version, @kind, @group, since, sure, before, result, tier, featured, @now
             FROM unnest(@sinces, @sures, @befores, @results, @tiers, @features) WITH ORDINALITY AS l (since, sure, before, result, tier, featured, place)
             ORDER BY place
             """);

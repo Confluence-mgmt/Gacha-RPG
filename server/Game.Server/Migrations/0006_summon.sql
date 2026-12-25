@@ -15,8 +15,8 @@ CREATE TABLE summon_counters (
 
 -- Every pull there ever was. The counters are those that it was rolled with, before it.
 CREATE TABLE pulls (
-    id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     player_id      uuid NOT NULL REFERENCES players (id),
+    id             bigint NOT NULL CHECK (id >= 1),        -- counted for each player: one count for all would tell everybody how many are made
     request_id     uuid NOT NULL,
     place          smallint NOT NULL CHECK (place >= 1),   -- 1 up to the size of a multi pull
     banner         text NOT NULL CHECK (banner <> ''),
@@ -30,10 +30,10 @@ CREATE TABLE pulls (
     tier           smallint NOT NULL,                      -- the number of Contracts.SummonTier
     featured       boolean NOT NULL,
     created_at     timestamptz NOT NULL,
+    PRIMARY KEY (player_id, id),
     UNIQUE (player_id, request_id, place),
     UNIQUE (player_id, kind, carry_group, pulls_before)    -- no counter is ever rolled with twice
 );
-CREATE INDEX pulls_player ON pulls (player_id, id);
 
 -- The free choice of a unit: once for each account, whatever the banner (ruling R44). The key is what holds it.
 CREATE TABLE summon_choices (

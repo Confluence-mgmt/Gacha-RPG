@@ -151,7 +151,10 @@ namespace Game.Contracts
 
         [Key(3)] public TierChance[] Tiers { get; set; } = Array.Empty<TierChance>();
 
-        /// <summary>The last pull of a multi pull bought now, if none before it is of the best tier.</summary>
+        /// <summary>
+        /// The last pull of a multi pull bought now, if none before it is of the best tier. Empty when one before it is so for
+        /// sure (a guarantee inside the multi pull): then say that, and nothing of the last one.
+        /// </summary>
         [Key(4)] public TierChance[] LastOfMulti { get; set; } = Array.Empty<TierChance>();
     }
 
@@ -202,6 +205,12 @@ namespace Game.Contracts
 
         /// <summary>MultiCount pulls for PriceMulti. Else one for PriceSingle.</summary>
         [Key(3)] public bool Multi { get; set; }
+
+        /// <summary>
+        /// Counters.Pulls of that same page. If the player pulled meanwhile, say on another phone, the guarantee that was shown
+        /// may be gone: refused with CountersMoved.
+        /// </summary>
+        [Key(4)] public int SeenPulls { get; set; }
     }
 
     [MessagePackObject]
@@ -265,6 +274,7 @@ namespace Game.Contracts
     [MessagePackObject]
     public sealed class PullRecord
     {
+        /// <summary>The player's own count: 1 is their first pull on any banner.</summary>
         [Key(0)] public long Id { get; set; }
 
         [Key(1)] public long AtMs { get; set; }
@@ -287,17 +297,18 @@ namespace Game.Contracts
     }
 
     /// <summary>
-    /// Nothing changed and nothing was charged. A banner that does not exist, or no longer does, is ErrorCodes.NotFound: load the
+    /// Nothing changed and nothing was charged. A banner that does not exist, no longer does or has not started is ErrorCodes.NotFound: load the
     /// list again.
     /// </summary>
     public static class SummonErrorCodes
     {
-        public const string BannerNotStarted = "summon_banner_not_started";
-
         public const string BannerClosed = "summon_banner_closed";
 
         /// <summary>It is no longer what the player saw. Show the page again, then a new pull with a new request id.</summary>
         public const string BannerChanged = "summon_banner_changed";
+
+        /// <summary>The player has pulled since this page was loaded. Show it again, then a new pull with a new request id.</summary>
+        public const string CountersMoved = "summon_counters_moved";
 
         public const string NoChoice = "summon_no_choice";
 

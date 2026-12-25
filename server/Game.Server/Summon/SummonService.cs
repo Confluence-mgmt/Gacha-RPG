@@ -36,6 +36,8 @@ public sealed class SummonService(NpgsqlDataSource database, ChangeHandler chang
         if (request.Version != banner.Version) throw Refused(SummonErrorCodes.BannerChanged);
 
         var counters = (await StateAsync(change)).Of(banner);
+        // Else somebody pays for a guarantee that their other phone has just used up.
+        if (request.SeenPulls != counters.Pulls) throw Refused(SummonErrorCodes.CountersMoved);
         var result = banner.Rules.Pull(counters, request.Multi ? banner.Row.MultiCount : 1, dice.Below);
         var received = await box.ExchangeAsync(change, request, "Summon.Pull",
             [new(WalletItems.Crystals, request.Multi ? banner.Row.CrystalsMulti : banner.Row.CrystalsSingle)],

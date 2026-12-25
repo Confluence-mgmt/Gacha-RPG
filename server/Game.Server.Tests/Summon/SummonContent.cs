@@ -120,9 +120,12 @@ internal static class SummonContent
     public static async Task<BannerPage> PageAsync(this TestClient phone, string banner) =>
         await phone.Service<ISummonService>().GetBanner(new() { BannerId = banner });
 
-    /// <summary>As the app does it: with the version of the page.</summary>
+    /// <summary>As the app does it: with what the page said.</summary>
     public static async Task<PullRequest> RequestAsync(this TestClient phone, string banner, bool multi = false) =>
-        new() { RequestId = Guid.NewGuid(), BannerId = banner, Version = (await phone.PageAsync(banner)).Info.Version, Multi = multi };
+        Request((await phone.PageAsync(banner)).Info, multi);
+
+    public static PullRequest Request(BannerInfo seen, bool multi = false) =>
+        new() { RequestId = Guid.NewGuid(), BannerId = seen.Id, Version = seen.Version, Multi = multi, SeenPulls = seen.Counters.Pulls };
 
     public static async Task<PullReply> PullAsync(this TestClient phone, PullRequest request) => await phone.Service<ISummonService>().Pull(request);
 

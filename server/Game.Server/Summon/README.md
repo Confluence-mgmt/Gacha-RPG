@@ -8,6 +8,8 @@
 | What could go wrong | What holds |
 |---|---|
 | The banner is another one than the player saw | The pull carries the version of the page: a hash of rules, prices, group and times. Not equal: `summon_banner_changed` |
+| The guarantee on the page was used up on another phone | The pull carries the number of pulls that the page showed, compared under the player's lock. Not equal: `summon_counters_moved`. The choice needs none of this: more pulls never take it away, and a second one is refused |
+| Somebody guesses the names of coming banners, or counts everybody's pulls | One that has not started is `not_found`. The number of a pull counts for each player |
 | It ends while the pull is on its way or waits for the player's lock | The time is looked at inside the change |
 | No answer after paying | The same request again gets the first answer, also after the end or on another server |
 | Two pulls with one counter | The player's lock. Behind it a unique key on `pulls` |

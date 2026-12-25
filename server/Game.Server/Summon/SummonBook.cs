@@ -17,9 +17,13 @@ namespace Game.Server.Summon;
 /// </param>
 public sealed record OpenBanner(Banner Row, BannerTerms Terms, SummonBanner Rules, string Version)
 {
-    /// <summary>Null when players may pull at this moment, else the code that says why not.</summary>
-    public string? ClosedBecause(DateTimeOffset now) =>
-        now < Terms.StartsAt ? SummonErrorCodes.BannerNotStarted : now >= Terms.EndsAt ? SummonErrorCodes.BannerClosed : null;
+    /// <summary>
+    /// Null when players may pull at this moment. One that has not started is refused like one that does not exist, so that
+    /// nobody finds out by guessing what is coming.
+    /// </summary>
+    public RefusedException? RefusalAt(DateTimeOffset now) =>
+        now < Terms.StartsAt ? RefusedException.NotFound()
+        : now >= Terms.EndsAt ? new(StatusCode.FailedPrecondition, SummonErrorCodes.BannerClosed) : null;
 }
 
 /// <summary>Makes the banners of the live config into the rules that roll and show. No database in here.</summary>
@@ -33,7 +37,7 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
         {
             try
             {
-                if (Make(row) is var banner && banner.ClosedBecause(now) is null) open.Add(banner);
+                if (Make(row) is var banner && banner.RefusalAt(now) is null) open.Add(banner);
             }
             catch (ArgumentException e)
             {
@@ -49,7 +53,7 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
         if (id is null) throw RefusedException.BadRequest();
         if (!config.Tables.BannerTable.TryFindById(id, out var row)) throw RefusedException.NotFound();
         var banner = Make(row);
-        return banner.ClosedBecause(now) is { } why ? throw new RefusedException(StatusCode.FailedPrecondition, why) : banner;
+        return banner.RefusalAt(now) is { } refusal ? throw refusal : banner;
     }
 
     /// <summary>What a pull or a choice gives. A unit gets its first Luck here.</summary>
