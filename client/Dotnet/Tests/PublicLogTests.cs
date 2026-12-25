@@ -38,6 +38,7 @@ namespace Game.Client.Tests
                 ($"Token {Token}", "aB3dE6gH"),
                 ($"Token {Token}\nnext line", "aB3dE6gH"),
                 ($"Token {Token}/x.cs", "aB3dE6gH"),
+                ("Token " + string.Join("-", "correct", "horse", "battery", "staple", "window", "garden"), "battery"),
                 ($"Token Assets/{Token}.cs", "aB3dE6gH"),
                 ("Token " + "eyJ" + "hbGciOiJIUz" + ".short.part", "hbGci"),
                 ("Token Bearer " + "abc.def", "abc.def"),
