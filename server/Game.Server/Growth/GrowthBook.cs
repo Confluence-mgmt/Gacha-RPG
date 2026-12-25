@@ -22,9 +22,9 @@ public sealed class GrowthBook
     {
         this.terms = terms;
         Rules = new(terms.Rules, terms.Luck.Fuse);
-        kinds = config.Tables.UnitTable.All.ToDictionary(unit => unit.Id, StringComparer.Ordinal, unit => new GrowthUnit(
+        kinds = config.Tables.UnitTable.All.ToDictionary(unit => unit.Id, unit => new GrowthUnit(
             unit.Id, GrowthTerms.TierOf(unit.Tier), GrowthTerms.ElementOf(unit.Element), new(unit.Stats90.Hp, unit.Stats90.Atk, unit.Stats90.Def),
-            terms.Fragment(unit), terms.Farmed(unit)));
+            terms.Fragment(unit), terms.Farmed(unit)), StringComparer.Ordinal);
         foreach (var kind in kinds.Values) Rules.Check(kind);
         rulesText = JsonSerializer.SerializeToUtf8Bytes(new { terms.Rules, terms.Luck });
     }
