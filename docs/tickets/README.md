@@ -49,7 +49,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
 | T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | merged |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | merged |
-| T-044 | Growing a unit | parallel | T-043 | in flight |
+| T-044 | Growing a unit | parallel | T-043 | review |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | in flight |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | merged |
 | T-047 | Drops and Luck | parallel | T-043 | todo |
