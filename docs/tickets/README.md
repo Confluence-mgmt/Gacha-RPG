@@ -19,7 +19,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-011 | Agent test B: comfort settings | parallel | T-007 | todo |
 | T-012 | Movement and reach | parallel | T-002, T-003 | merged |
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
-| T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | in flight |
+| T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | approved 8829f6155eb781e88921670cea195f77e14c78cc |
 | T-015 | Break and the boss gauge | parallel | T-002, T-003 | merged |
 | T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | review |
 | T-017 | Auto play rules | parallel | T-002, T-003 | review |
@@ -52,7 +52,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-044 | Growing a unit | parallel | T-043 | todo |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | todo |
-| T-047 | Drops and Luck | parallel | T-043 | todo |
+| T-047 | Drops and Luck | parallel | T-004, T-053 | in flight |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | todo |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-018, T-043 | todo |
