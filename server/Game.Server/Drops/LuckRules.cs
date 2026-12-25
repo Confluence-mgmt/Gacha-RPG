@@ -44,6 +44,14 @@ public sealed record LuckRules
 
     public required int PerGem { get; init; }
 
+    /// <summary>The Luck that counts for a party.</summary>
+    public static int Highest(IReadOnlyList<int> party)
+    {
+        if (party.Count == 0) throw new ArgumentException("a party without units", nameof(party));
+        ArgumentOutOfRangeException.ThrowIfNegative(party.Min());
+        return party.Max();
+    }
+
     /// <summary>Extra slots for the highest Luck of a party.</summary>
     public int Slots(int luck, Func<int, int> below)
     {
