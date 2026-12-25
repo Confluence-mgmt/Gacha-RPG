@@ -1,1 +1,1 @@
-{ "$schema": "schemas/shop.schema.json", "currencies": [{"id": "crystals"}], "items": [] }
+{ "$schema": "schemas/shop.schema.json", "currencies": [{"id": "crystals"}, {"id": "dupe_token"}], "items": [] }

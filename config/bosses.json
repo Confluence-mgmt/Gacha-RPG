@@ -12,5 +12,7 @@
       "faint"
     ]
   },
-  "bosses": []
+  "bosses": [
+    { "id": "fire_giant_advanced", "enemy": "en_fire_giant_advanced", "breakBar": 32000, "orbMs": 2900, "bigAttack": "en_fire_giant_eruption", "pushMilli": 3000 }
+  ]
 }

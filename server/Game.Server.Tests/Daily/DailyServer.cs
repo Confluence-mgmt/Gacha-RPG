@@ -104,7 +104,7 @@ public sealed class TestFightService(ChangeHandler changes, IPlayerEnergy energy
 public sealed class DailyServer(PostgresFixture postgres) : IAsyncLifetime
 {
     /// <summary>These tests live in 2024 and the database does not. How far apart the clocks may really be: ClockTests.</summary>
-    public static readonly (string Name, string Value) AnyTime = ("Daily:MostSecondsApart", int.MaxValue.ToString());
+    public static readonly (string Name, string Value) AnyTime = ("Game:MostSecondsApart", int.MaxValue.ToString());
 
     public TestServer Server { get; private set; } = null!;
 
