@@ -35,6 +35,7 @@ internal static class ShopReplies
         NewStockAtMs = Ms(line.NewStock),
         Refused = line.One.Refused is { } reason ? CodeOf(reason) : null,
         Missing = Counts(line.One.Missing),
+        Becomes = [.. line.Becomes.Select(unit => new BecomesInfo { Unit = unit.Unit, Gives = new() { Item = unit.Gives.Item, Count = unit.Gives.Count } })],
     };
 
     /// <summary>One that is not open yet is refused like one that does not exist, so that nobody finds out by guessing what is coming.</summary>

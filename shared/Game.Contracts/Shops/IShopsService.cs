@@ -122,6 +122,21 @@ namespace Game.Contracts
 
         /// <summary>How many more are needed for one piece. Only with WalletErrorCodes.NotEnough.</summary>
         [Key(9)] public ItemCount[] Missing { get; set; } = Array.Empty<ItemCount>();
+
+        /// <summary>
+        /// Which units in Gives come as Dupe Tokens, because the player has a copy with every break it can have. Say so before
+        /// they buy.
+        /// </summary>
+        [Key(10)] public BecomesInfo[] Becomes { get; set; } = Array.Empty<BecomesInfo>();
+    }
+
+    [MessagePackObject]
+    public sealed class BecomesInfo
+    {
+        [Key(0)] public string Unit { get; set; } = "";
+
+        /// <summary>For all of this unit in one piece.</summary>
+        [Key(1)] public ItemCount Gives { get; set; } = new ItemCount();
     }
 
     [MessagePackObject]

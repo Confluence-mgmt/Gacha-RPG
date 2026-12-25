@@ -217,6 +217,58 @@ public sealed class ShopRulesTests
         Assert.Null(book.Show(null!, [], Rich, Time(Noon)));
     }
 
+    /// <summary>An end that players have seen never moves earlier (ruling R52).</summary>
+    [Fact]
+    public void AShopMayChangeWhileItIsOpen()
+    {
+        var old = Medals with { Opens = Noon, Closes = Noon.AddDays(5) };
+        var closes = old.Closes!.Value;
+        const string seen = "shop arena_shop: players have seen its end, which may only move later";
+        Assert.Null(Change(old, old, Noon));
+        Assert.Contains(seen, Change(old, old with { Closes = closes - Tick }, Noon));
+        Assert.Contains(seen, Change(old, old with { Closes = closes - Tick }, closes - Tick));
+        Assert.Null(Change(old, old with { Closes = closes + Tick }, Noon));
+        Assert.Null(Change(old, old with { Closes = null }, Noon));
+        Assert.Contains("shop arena_shop: it is open and gone", Change(old, null, closes - Tick));
+        Assert.Contains("shop arena_shop: it is open and would open later", Change(old, old with { Opens = Noon + Tick }, Noon));
+        Assert.Null(Change(old, old with { Opens = null }, Noon));
+        // Nobody has seen it yet, or it is over, or it never said when it ends.
+        Assert.Null(Change(old, old with { Closes = closes - Tick }, Noon - Tick));
+        Assert.Null(Change(old, null, Noon - Tick));
+        Assert.Null(Change(old, null, closes));
+        Assert.Null(Change(Medals, old, Noon));
+        Assert.Null(Change(Medals, null, Noon));
+        // The events are compared too.
+        var events = new ShopBook(Rules, [KaedaShop with { Lines = [.. KaedaShop.Lines] }], Events(Kaeda));
+        Assert.Contains("event kaeda_farm: it has begun and is gone", Record.Exception(() => Book(Medals).CheckFollows(Events(Kaeda), events.Ends, Noon))?.Message);
+        Assert.Empty(events.Ends);
+
+        static string? Change(Shop before, Shop? after, DateTimeOffset now) =>
+            Record.Exception(() => Book(after == null ? [BoxSpace] : [BoxSpace, after]).CheckFollows(Events(), Book(before).Ends, now))?.Message;
+    }
+
+    /// <summary>With a copy that has every break, one more unit is only tokens (spec 7.5). The page says so before.</summary>
+    [Fact]
+    public void AUnitTooManyBecomesSomethingElse()
+    {
+        var copies = new Dictionary<string, ItemAmount> { ["unit_a"] = new("token", 7), ["unit_b"] = new("token", 3) };
+        Shop shop = new("s", [new("two", [new("unit_a", 2), new("unit_b", 1), new("soul", 4)], [new("coin", 5)])]);
+        var book = new ShopBook(new(9, new Dictionary<string, long> { ["token"] = 100 }), [shop], Events(), copies);
+        ShownLine Show(Func<string, bool>? full, long tokens = 0) => book.Show("s", [], Has(("coin", 1_000), ("token", tokens)), Time(Noon), full)!.Lines[0];
+        Assert.Empty(Show(null).Becomes);
+        Assert.Empty(Show(_ => false).Becomes);
+        Assert.Equal([new("unit_a", new("token", 14))], Show(unit => unit == "unit_a").Becomes);
+        Assert.Equal([new("unit_a", new("token", 14)), new("unit_b", new("token", 3))], Show(_ => true).Becomes);
+        // The player saw units, and meanwhile the last break was made.
+        Assert.Equal(ShopRefusal.PriceChanged, book.Buy(new("s", "two", 1, Show(null).Mark), [], Rich, Time(Noon), _ => true).Refused);
+        // 17 tokens come, for two pieces 34.
+        Assert.Null(Show(_ => true, 83).One.Refused);
+        Assert.Equal((ShopRefusal.NoRoom, "token"), (Show(_ => true, 84).One.Refused, Show(_ => true, 84).One.Full));
+        Assert.Null(Show(null, 84).One.Refused);
+        Assert.Equal(ShopRefusal.NoRoom, book.Buy(new("s", "two", 2, Show(_ => true, 67).Mark), [], Has(("coin", 1_000), ("token", 67)), Time(Noon), _ => true).Refused);
+        Assert.Null(book.Buy(new("s", "two", 2, Show(_ => true, 66).Mark), [], Has(("coin", 1_000), ("token", 66)), Time(Noon), _ => true).Refused);
+    }
+
     [Fact]
     public void AShopOpensAndClosesAtItsMoment()
     {

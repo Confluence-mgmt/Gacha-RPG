@@ -116,8 +116,17 @@ public sealed record ShopAnswer(ShopRefusal? Refused, ShopChange? Shown)
 /// <param name="Left">Null: without end.</param>
 /// <param name="NewStock">When the stock is new. Null: never, or not before the shop closes.</param>
 /// <param name="One">What buying one piece now would do, or why it cannot be done.</param>
+/// <param name="Becomes">Which units of one piece do not arrive as units.</param>
 public sealed record ShownLine(
-    string Id, IReadOnlyList<ItemAmount> Gives, IReadOnlyList<ItemAmount> Price, string Mark, Stock? Stock, long? Left, DateTimeOffset? NewStock, ShopAnswer One);
+    string Id, IReadOnlyList<ItemAmount> Gives, IReadOnlyList<ItemAmount> Price, string Mark, Stock? Stock, long? Left, DateTimeOffset? NewStock, ShopAnswer One,
+    IReadOnlyList<Becoming> Becomes);
+
+/// <summary>The player has a copy of this unit with every break it can have. So these come as something else (spec 7.5).</summary>
+/// <param name="Gives">For all of this unit in one piece of the line.</param>
+public sealed record Becoming(string Unit, ItemAmount Gives);
+
+/// <summary>When a shop of no event is open.</summary>
+internal sealed record ShopEnd(string Id, DateTimeOffset? Opens, DateTimeOffset? Closes);
 
 /// <param name="Refused">NotOpenYet or Closed, then without lines. Null: open.</param>
 /// <param name="Closes">The real end: at this moment nothing is sold any more.</param>

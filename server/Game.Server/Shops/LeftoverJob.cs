@@ -13,7 +13,7 @@ namespace Game.Server.Shops;
 public sealed class ShopSettings
 {
     /// <summary>How often the server looks for currency of events whose shop has closed. It also looks when one closes.</summary>
-    [Range(1, 24 * 60)] public int LeftoverMinutes { get; set; } = 60;
+    [Range(1, 24 * 3600)] public int LeftoverSeconds { get; set; } = 3600;
 }
 
 /// <summary>
@@ -88,23 +88,44 @@ public sealed class LeftoverJob(
         var (live, wallet, box) = (services.GetRequiredService<ShopsOfConfig>(), services.GetRequiredService<PlayerWallet>(), services.GetRequiredService<PlayerBox>());
         var day = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
         var done = false; // the stored answer of an earlier run is no work of this one
-        await changes.RunForJobAsync($"{Reason}.{plan.Id}", day, player, async (change, request) =>
+        try
         {
-            var (now, has) = (clock.GetUtcNow(), await ShopStore.LoadAsync(change));
-            var turned = live.Shops.TurnLeftovers(Held, now);
-            if (turned.Count == 0) return false;
-            var (_, takes, gives) = turned.Single();
-            await wallet.TakeAsync(change, request, Reason, new Amount(takes.Item, takes.Count));
-            var sent = await box.MailAsync(change, request, Reason, [Gift.Goods(gives.Item, gives.Count)]);
-            await ShopStore.SaveAsync(change, request, turned.Single(), day, sent.Lines.Single().MailId, now);
-            return done = true;
-
-            // Only this event, because each has a change of its own. And no more than one line of a mail can count: the rest tomorrow.
-            long Held(string item) => item == plan.Currency ? Math.Min(has.Held(item), int.MaxValue / plan.LeftoverGold)
-                : live.Events.Plans.Any(other => other.Currency == item) ? 0 : has.Held(item);
-        }, cancel);
+            await changes.RunForJobAsync($"{Reason}.{plan.Id}", day, player, async (change, request) =>
+            {
+                var (now, has) = (clock.GetUtcNow(), await ShopStore.LoadAsync(change));
+                var (closes, newest) = await NewestAsync(change, live.Events, plan);
+                // No more than one line of a mail can count: the rest tomorrow.
+                if (now < closes || live.Shops.Turn(newest, Math.Min(has.Held(plan.Currency), int.MaxValue / newest.LeftoverGold), has.Held(live.Events.Rules.Gold)) is not { } turned)
+                    throw new NothingNow();
+                var (_, takes, gives) = turned;
+                await wallet.TakeAsync(change, request, Reason, new Amount(takes.Item, takes.Count));
+                var sent = await box.MailAsync(change, request, Reason, [Gift.Goods(gives.Item, gives.Count)]);
+                await ShopStore.SaveAsync(change, request, turned, day, sent.Lines.Single().MailId, now);
+                return done = true;
+            }, cancel);
+        }
+        catch (NothingNow)
+        {
+            return false;
+        }
         return done;
     }
+
+    /// <summary>
+    /// While a new config goes out, a server with the old one still runs. It must not turn currency of an event that has become
+    /// longer, nor for less gold. The lock waits for a server that is just writing down the new events, and holds up the next.
+    /// </summary>
+    private static async Task<(DateTimeOffset Closes, EventPlan Plan)> NewestAsync(Change change, EventBook live, EventPlan plan)
+    {
+        await using (var hold = change.Command("LOCK TABLE event_books IN SHARE MODE")) await hold.ExecuteNonQueryAsync(change.Cancel);
+        await using var read = change.Command("");
+        if (await KeptBook.NewestAsync(read, change.Cancel) is not { } kept || kept.Plans.FirstOrDefault(other => other.Id == plan.Id) is not { } newest) return (live.ShopCloses(plan), plan);
+        var (closes, later) = (live.ShopCloses(plan), kept.Events.ShopCloses(newest));
+        return (closes > later ? closes : later, plan with { LeftoverGold = Math.Max(plan.LeftoverGold, newest.LeftoverGold) });
+    }
+
+    /// <summary>Undoes the change, so that the name of the job is not used up for this day.</summary>
+    private sealed class NothingNow : Exception;
 
     /// <summary>The next players, and who of them has something left.</summary>
     /// <returns>The last player of this bite. Null: there are no more.</returns>
@@ -134,6 +155,6 @@ public sealed class LeftoverJob(
         await using var scope = scopes.CreateAsyncScope();
         var (events, now) = (scope.ServiceProvider.GetRequiredService<ShopsOfConfig>().Events, clock.GetUtcNow());
         return events.Plans.Select(plan => events.ShopCloses(plan) - now).Where(left => left > TimeSpan.Zero)
-            .Append(TimeSpan.FromMinutes(settings.Value.LeftoverMinutes)).Min() + TimeSpan.FromMilliseconds(50); // a timer may be a little early
+            .Append(TimeSpan.FromSeconds(settings.Value.LeftoverSeconds)).Min() + TimeSpan.FromMilliseconds(50); // a timer may be a little early
     }
 }

@@ -22,18 +22,21 @@ public sealed class ShopShelf(ShopContentOf content, TimeProvider clock, ILogger
         {
             if (known.TryGetValue(config, out var found)) return found;
             var now = clock.GetUtcNow();
+            var (shops, says) = ((ShopsOfConfig?)null, (ShopContent?)null);
             try
             {
-                var shops = new ShopsOfConfig(content.Config(config), config, now);
-                if (newest != null) shops.Events.CheckFollows(newest.Events, now);
+                says = content.Config(config);
+                shops = new(says, config, now);
+                if (newest != null) shops.Shops.CheckFollows(newest.Events, newest.Shops.Ends, now);
                 newest = shops;
             }
             catch (Exception e) when (newest != null && e is ArgumentException or InvalidOperationException)
             {
                 log.LogCritical(e, "The shops and events of config {Version} do not go live, those before it stay: {Problem}", config.Version, e.Message);
+                shops = newest!.ButWithStagesOf(config, says);
             }
-            known.Add(config, newest!);
-            return newest!;
+            known.Add(config, shops);
+            return shops;
         }
     }
 }

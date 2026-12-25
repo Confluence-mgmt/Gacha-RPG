@@ -5,6 +5,7 @@ using Game.Server.Shops;
 using Game.Server.Tests.Box;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 using static Game.Server.Tests.Shops.ShopContents;
 using static Game.Server.Tests.Shops.ShopSamples;
@@ -116,6 +117,106 @@ public sealed class LeftoverJobTests(PostgresFixture postgres)
             Assert.Equal("", await player.HasAsync());
             player.Dispose();
         }
+    }
+
+    /// <summary>During a deploy the server with the old config still runs. The event has become longer, and gives more gold.</summary>
+    [Fact]
+    public async Task AnOldServerLeavesALongerEventAlone()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var old = await StartAsync(database, KaedaCloses);
+        using var player = await old.PlayerAsync(("kaeda_token", 10));
+        var later = KaedaCloses.AddHours(5);
+        await using (await StartAsync(database, KaedaCloses, With(KaedaPlan with { End = KaedaPlan.End.AddHours(5), LeftoverGold = 18 })))
+        {
+            Assert.Equal(0, await Job(old).RunOnceAsync(default));
+            old.Clock().Now = later.AddTicks(-1);
+            Assert.Equal(0, await Job(old).RunOnceAsync(default));
+            Assert.Equal("kaeda_token 10", await player.HasAsync());
+        }
+        old.Clock().Now = later; // the same day: the looks before did not use it up
+        Assert.Equal(1, await Job(old).RunOnceAsync(default));
+        Assert.Equal(180, (await player.Phone.MailAsync()).Single().Things.Single().Count);
+    }
+
+    /// <summary>It saw currency, waited for the player, and then there was none. What comes later on that day is still turned.</summary>
+    [Fact]
+    public async Task ABalanceOfZeroDoesNotUseUpTheDay()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var server = await StartAsync(database, KaedaCloses);
+        using var player = await server.PlayerAsync(("kaeda_token", 10));
+        await using var source = NpgsqlDataSource.Create(database);
+        await using var connection = await source.OpenConnectionAsync();
+        await using (var transaction = await connection.BeginTransactionAsync())
+        {
+            await RunAsync("SELECT 1 FROM players WHERE id = @me FOR UPDATE");
+            var job = Job(server).RunOnceAsync(default);
+            while (!job.IsCompleted && await ScalarAsync<long>(database, "SELECT count(*) FROM pg_locks WHERE NOT granted") == 0) await Task.Delay(20);
+            Assert.False(job.IsCompleted, "it did not wait, so this test proves nothing");
+            await RunAsync("UPDATE wallet SET amount = 0 WHERE player_id = @me AND item = 'kaeda_token'");
+            await transaction.CommitAsync();
+            Assert.Equal(0, await job);
+
+            async Task RunAsync(string sql)
+            {
+                await using var command = new NpgsqlCommand(sql, connection, transaction) { Parameters = { new("me", player.Id) } };
+                await command.ExecuteNonQueryAsync();
+            }
+        }
+        await player.GiveAsync(("kaeda_token", 3));
+        Assert.Equal(1, await Job(server).RunOnceAsync(default));
+        Assert.Equal("", await player.HasAsync());
+    }
+
+    /// <summary>It looks at 1,000 players at a time. These come after them.</summary>
+    [Fact]
+    public async Task ItGoesOnAfterTheFirstThousandPlayers()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var server = await StartAsync(database, KaedaCloses);
+        using var one = await server.PlayerAsync(("kaeda_token", 1));
+        using var two = await server.PlayerAsync(("kaeda_token", 1));
+        await ExecuteAsync(database, "INSERT INTO players (id) SELECT ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid FROM generate_series(1, 2000) n");
+        Assert.Equal(2, await Job(server).RunOnceAsync(default));
+        Assert.Equal(("", ""), (await one.HasAsync(), await two.HasAsync()));
+    }
+
+    /// <summary>Here every second. Something is broken at first: that is logged, the server goes on, and the next look works.</summary>
+    [Fact]
+    public async Task ItLooksAgainAlsoAfterAFailure()
+    {
+        var log = new LogCatcher();
+        var database = await postgres.NewDatabaseAsync();
+        await using var server = await TestServer.StartAsync(database, log, Setting, ShopKnobs.Start(Normal), ("Shops:LeftoverSeconds", "1"),
+            Daily.DailyServer.AnyTime, ("Game:MostSecondsApart", int.MaxValue.ToString()));
+        using var player = await server.PlayerAsync(("kaeda_token", 2));
+        await ExecuteAsync(database, "ALTER TABLE wallet RENAME COLUMN item TO item_gone");
+        server.Clock().Now = KaedaCloses;
+        await UntilAsync(() => Task.FromResult(log.Lines.Any(line => line.Contains("did not finish", StringComparison.Ordinal))));
+        await ExecuteAsync(database, "ALTER TABLE wallet RENAME COLUMN item_gone TO item");
+        await UntilAsync(async () => await player.HasAsync() == "");
+        Assert.Equal(34, (await player.Phone.MailAsync()).Single().Things.Single().Count);
+
+        static async Task UntilAsync(Func<Task<bool>> done)
+        {
+            var watch = Stopwatch.StartNew();
+            while (!await done())
+            {
+                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(60), "it did not come");
+                await Task.Delay(50);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ThePlayerSeesTheLastFifty()
+    {
+        await using var server = await StartAsync(await postgres.NewDatabaseAsync(), Noon);
+        using var player = await server.PlayerAsync();
+        await ExecuteAsync(server.Database,
+            "INSERT INTO event_leftovers SELECT @me, 'e' || n, '2027-01-25', gen_random_uuid(), 'x', n, 'y', 1, n, '2027-01-25'::timestamptz + n * interval '1 minute' FROM generate_series(1, 53) n", ("me", player.Id));
+        Assert.Equal(Enumerable.Range(4, 50).Reverse().Select(n => $"e{n}"), (await player.Shops.GetLeftovers()).Leftovers.Select(left => left.Event));
     }
 
     /// <summary>More than one line of a mail can count is turned on several days, and nothing is lost on the way.</summary>

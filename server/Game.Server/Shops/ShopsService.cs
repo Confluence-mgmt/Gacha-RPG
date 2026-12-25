@@ -38,7 +38,7 @@ public sealed class ShopsService(NpgsqlDataSource database, ChangeHandler change
         var time = times.Now();
         var has = await ShopStore.LoadAsync(change);
         var order = new ShopOrder(request.Shop, request.Line, request.Count, request.Seen);
-        var answer = live.Shops.Buy(order, has.Bought, has.Held, time);
+        var answer = live.Shops.Buy(order, has.Bought, has.Held, time, Full(has));
         if (answer.Change is not { } done) throw Refused(order, answer, has, time);
 
         var received = await box.ExchangeAsync(change, request, BuyCall, [.. done.Costs.Select(cost => new Amount(cost.Item, cost.Count))], live.Gifts(done.Gives));
@@ -64,16 +64,18 @@ public sealed class ShopsService(NpgsqlDataSource database, ChangeHandler change
 
     private ShopPageInfo Page(string shop, ShopState has, ShopTime time)
     {
-        if (live.Shops.Show(shop, has.Bought, has.Held, time) is not { } page) throw RefusedException.NotFound();
+        if (live.Shops.Show(shop, has.Bought, has.Held, time, Full(has)) is not { } page) throw RefusedException.NotFound();
         return page.Refused is { } reason ? throw Refused(reason) : ShopReplies.Page(page, live.Shops.Rules.MostAtOnce, time.Now);
     }
+
+    private Func<string, bool> Full(ShopState has) => unit => has.Breaks.TryGetValue(unit, out var breaks) && live.IsFull(unit, breaks);
 
     /// <summary>With the line as it is now, so that the app needs no second call to draw it again.</summary>
     private RefusedException Refused(ShopOrder order, ShopAnswer answer, ShopState has, ShopTime time)
     {
         var refusal = Refused(answer.Refused!.Value);
         if (refusal.Status == StatusCode.NotFound) return refusal;
-        var now = live.Shops.Show(order.Shop, has.Bought, has.Held, time)!.Lines.FirstOrDefault(line => line.Id == order.Line);
+        var now = live.Shops.Show(order.Shop, has.Bought, has.Held, time, Full(has))!.Lines.FirstOrDefault(line => line.Id == order.Line);
         var more = new ShopsRefused
         {
             NowMs = time.Now.ToUnixTimeMilliseconds(),

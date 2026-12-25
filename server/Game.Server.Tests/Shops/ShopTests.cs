@@ -250,6 +250,26 @@ public sealed class ShopTests : IClassFixture<ShopServer>, IDisposable
         Assert.Equal((3, 4), (box.Units.Length, box.Items.Length));
     }
 
+    /// <summary>One more of a unit that has every break is only tokens. Nobody pays for that without having seen it.</summary>
+    [Fact]
+    public async Task ACopyThatBecomesTokensIsSaidBefore()
+    {
+        using var player = await _server.PlayerAsync(("late_token", 9));
+        await player.Phone.GiveAsync(Gift.Unit("u5", 1), Gift.Unit("u4", 1));
+        Now = At("2027-02-11T00:00Z");
+        await BreaksAsync(4);
+        var before = await player.RequestAsync("late_shop", "late_copy");
+        Assert.Empty((await player.LineAsync("late_shop", "late_copy")).Becomes);
+        await BreaksAsync(5);
+        var now = (await player.RefusedAsync("shops_changed", before))!.Line!;
+        Assert.Equal("u5: dupe_token 30", string.Join(", ", now.Becomes.Select(unit => $"{unit.Unit}: {Show([unit.Gives])}"))); // 3 x 10
+        var reply = await player.BuyAsync("late_shop", "late_copy");
+        Assert.Equal("UnitAsTokens u5 10, UnitAsTokens u5 10, UnitAsTokens u5 10", BoxSamples.Show(reply.Received));
+        Assert.Equal("dupe_token 30, late_token 7", await player.HasAsync());
+
+        Task BreaksAsync(int breaks) => ExecuteAsync(_server.Database, "UPDATE units SET breaks = @breaks WHERE player_id = @me AND unit = 'u5'", ("me", player.Id), ("breaks", breaks));
+    }
+
     [Fact]
     public async Task EveryRefusalHasItsCodeAndChangesNothing()
     {
@@ -363,7 +383,7 @@ public sealed class ShopTests : IClassFixture<ShopServer>, IDisposable
         var before = await EverythingAsync(_server, player.Id);
         await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, () => player.BuyAsync("arena", "a_gold"));
         Assert.Equal(before, await EverythingAsync(_server, player.Id));
-        foreach (var sql in new[] { "UPDATE shop_purchases SET count = 9", "DELETE FROM shop_purchases", "TRUNCATE shop_purchases", "DELETE FROM event_leftovers" })
+        foreach (var sql in new[] { "UPDATE shop_purchases SET count = 9", "DELETE FROM shop_purchases", "TRUNCATE shop_purchases", "DELETE FROM event_leftovers", "UPDATE event_books SET kept_at = now()", "DELETE FROM event_books", "TRUNCATE event_books" })
             Assert.Equal(PostgresErrorCodes.RestrictViolation, (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(_server.Database, sql))).SqlState);
     }
 

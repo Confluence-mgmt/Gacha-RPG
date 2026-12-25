@@ -129,6 +129,18 @@ public sealed class EventTests : IClassFixture<ShopServer>, IDisposable
         Assert.Equal("kaeda_token 3, snowflake 14", await player.HasAsync());
     }
 
+    /// <summary>Somebody forgot BeginAsync. The win goes through, but we must hear of it.</summary>
+    [Fact]
+    public async Task AWinThatNobodyBeganIsInTheLog()
+    {
+        var log = new LogCatcher();
+        await using var server = await StartAsync(_server.Database, Noon, log: log);
+        using var player = await server.PlayerAsync();
+        var fight = Guid.NewGuid();
+        Assert.Equal("", await player.WinAsync(fight));
+        Assert.Contains(log.Lines, line => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains(fight.ToString(), StringComparison.Ordinal) && line.Contains(player.Id.ToString(), StringComparison.Ordinal));
+    }
+
     /// <summary>One that was on may say that it is over. That another one is coming, or that a stage exists at all, nobody hears.</summary>
     [Fact]
     public async Task AClosedStage()
@@ -185,9 +197,23 @@ public sealed class EventTests : IClassFixture<ShopServer>, IDisposable
         await player.BeginAsync(Guid.NewGuid(), "farm");
         Assert.Equal((2L, 1L), (await RowsAsync(player), await RowsAsync(friend)));
         Assert.Equal("Goods kaeda_token 3, Goods snowflake 14", await player.WinAsync(young));
+        await BoxSamples.RefusedAsync("events_already_paid", () => player.WinAsync(young));
         Assert.Equal("", await player.WinAsync(old));
         Now = Noon.AddDays(8);
         Assert.Equal("Goods kaeda_token 3, Goods snowflake 14", await friend.WinAsync(old)); // late, but it is there
+        await BoxSamples.RefusedAsync("events_already_paid", () => friend.WinAsync(old)); // and it is still known what became of it
+        Assert.Equal("kaeda_token 3, snowflake 14", await friend.HasAsync());
+
+        // A win drops them too, a paid one as long after it was paid.
+        await player.BeginAsync(old, "farm");
+        await friend.BeginAsync(young, "farm");
+        await friend.BeginAsync(Guid.NewGuid(), "farm");
+        Assert.Equal(3L, await RowsAsync(friend));
+        Now = Noon.AddDays(15).AddSeconds(-1);
+        await BoxSamples.RefusedAsync("events_already_paid", () => friend.WinAsync(old));
+        Now = Noon.AddDays(15).AddSeconds(1);
+        await friend.WinAsync(young);
+        Assert.Equal((1L, 3L), (await RowsAsync(friend), await RowsAsync(player)));
 
         Task<long> RowsAsync(ShopPlayer of) => ScalarAsync<long>(_server.Database, "SELECT count(*) FROM event_fights WHERE player_id = @me", ("me", of.Id));
     }

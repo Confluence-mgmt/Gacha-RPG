@@ -54,9 +54,12 @@ CREATE TRIGGER append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON event_leftover
     FOR EACH STATEMENT EXECUTE FUNCTION refuse_change();
 ALTER TABLE event_leftovers ENABLE ALWAYS TRIGGER append_only;
 
--- The events of each config that a server started with. The next one must keep what the newest promised to players.
+-- The events of each config that a server started with, and when its other shops close. The next one must keep what the newest promised to players.
 CREATE TABLE event_books (
     id      integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     content jsonb NOT NULL,
     kept_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TRIGGER append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON event_books
+    FOR EACH STATEMENT EXECUTE FUNCTION refuse_change();
+ALTER TABLE event_books ENABLE ALWAYS TRIGGER append_only;

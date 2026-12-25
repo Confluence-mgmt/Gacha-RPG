@@ -75,7 +75,7 @@ internal static class GrowthContent
     public static (string Name, string Value) Config { get; } = TestConfig.With(
         ("units", Files.Text("units")!), ("skills", Files.Text("skills")!), ("effects", Files.Text("effects")!), ("equipment", Files.Text("equipment")!),
         ("growth", Files.Text("growth")!), ("shop", Files.Text("shop")!), ("banners", Files.Text("banners")!),
-        ("drops", Files.Text("drops")!), ("stages", Files.Text("stages")!), ("enemies", Files.Text("enemies")!));
+        ("events", Files.Text("events")!), ("stages", Files.Text("stages")!), ("enemies", Files.Text("enemies")!));
 
     /// <summary>From level 1 a level needs 7, 9, 12, 14, 15, 17, 18, 19, 21, 22, 23.</summary>
     public static GrowthTerms OddTerms { get; } = new()
@@ -111,7 +111,7 @@ internal static class GrowthContent
         Farmed = unit => unit.Id == "ub",
     };
 
-    /// <summary>The units of the box tests with stats of their own. "ub" is of another element, and only a stage gives it, no banner.</summary>
+    /// <summary>The units of the box tests with stats of their own. "ub" is of another element, and only an event gives it, no banner.</summary>
     private static ConfigFiles MakeFiles()
     {
         var files = ConfigFiles.FromFolder(BoxSamples.Content.Value);
@@ -131,11 +131,11 @@ internal static class GrowthContent
         return files.With("units", units.ToJsonString())
             .With("skills", skills.ToJsonString())
             .With("enemies", """
-                { "enemies": [{ "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "stats": { "hp": 400, "atk": 90, "def": 100 }, "skills": ["k_bite"] }] }
+                { "enemies": [{ "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 400, "atk": 90, "def": 100 }, "skills": ["k_bite"] }] }
                 """)
-            .With("drops", """{ "drops": [{ "id": "d_ub", "entries": [{ "reward": { "kind": "unit", "id": "ub", "count": 1 }, "chanceBp": 10000 }] }] }""")
+            .With("events", """{ "events": [{ "id": "ev_ub", "stages": ["st_ub"], "rewards": [{ "kind": "unit", "id": "ub", "count": 1 }] }] }""")
             .With("stages", """
-                { "stages": [{ "id": "st_ub", "energy": 6, "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }] }], "drops": ["d_ub"] }] }
+                { "stages": [{ "id": "st_ub", "energy": 6, "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }] }] }] }
                 """)
             .With("banners", """
                 { "banners": [{ "id": "std", "kind": "standard", "pool": ["u5", "u4"], "ratesBp": { "star5": 1300, "star4": 8700 }, "softFrom": 0, "softStepBp": 0, "hardAt": 1,

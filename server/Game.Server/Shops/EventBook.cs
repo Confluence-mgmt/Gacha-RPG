@@ -116,7 +116,8 @@ public sealed class EventBook
 
     /// <summary>
     /// Call it before a new config takes the place of the old one. An event that has begun was shown to players, with its end.
-    /// It may become longer, or shorter down to this moment, but nobody may lose what they earned or the last days of the shop.
+    /// Neither the end nor the day when its shop closes may move earlier, only later (ruling R52), and nobody may lose what they
+    /// earned. In an emergency the admin page switches the event off.
     /// To run an event again, make a new one with a new id.
     /// </summary>
     /// <exception cref="ArgumentException">The new events break a promise of the old ones.</exception>
@@ -135,8 +136,8 @@ public sealed class EventBook
             if (plan.LeftoverGold < old.LeftoverGold) throw Broken("what is left over would be worth less");
             var (closed, closes) = (before.ShopCloses(old), ShopCloses(plan));
             if (closed <= now && closes > now) throw Broken("its shop is closed and would open again");
-            if (plan.End < old.End && plan.End < now) throw Broken("it would end in the past");
-            if (closes < closed && closes - now < before.rules.ShopStaysOpen) throw Broken("its shop would close too early");
+            if (plan.End < old.End) throw Broken("players have seen its end, which may only move later");
+            if (closes < closed) throw Broken("players have seen when its shop closes, which may only move later");
 
             ArgumentException Broken(string problem) => new($"event {old.Id}: {problem}", nameof(before));
         }

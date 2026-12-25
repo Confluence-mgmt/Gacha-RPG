@@ -25,6 +25,7 @@ public sealed class EventEarnings(ShopsOfConfig live, TimeProvider clock, IOptio
             if (fight == Guid.Empty) throw new ArgumentException("A fight without an id", nameof(fight));
             var now = clock.GetUtcNow();
             var entry = live.Events.Enter(stage, now);
+            if (entry.Refused == EventRefusal.UnknownStage && live.IsOpenWithoutEvents(stage)) entry = new(null, []);
             if (entry.Refused is { } reason)
                 throw reason == EventRefusal.Over || entry.WasOn ? new(StatusCode.FailedPrecondition, EventsErrorCodes.Over) : RefusedException.NotFound();
 
@@ -72,10 +73,13 @@ public sealed class EventEarnings(ShopsOfConfig live, TimeProvider clock, IOptio
         return [];
     }
 
-    /// <summary>Older than any repeat, and than any fight: Daily/README.md. Only those of this player, the lock of the others is not held.</summary>
+    /// <summary>
+    /// Older than any repeat, and than any fight: Daily/README.md. A paid one stays as long after it was paid, to know it again.
+    /// Only those of this player, the lock of the others is not held.
+    /// </summary>
     private async Task DropOldAsync(Change change, DateTimeOffset now)
     {
-        await using var drop = change.Command("DELETE FROM event_fights WHERE player_id = @me AND began_at < @old");
+        await using var drop = change.Command("DELETE FROM event_fights WHERE player_id = @me AND coalesce(paid_at, began_at) < @old");
         drop.Parameters.AddWithValue("old", now.ToUniversalTime().AddDays(-server.Value.RequestDays));
         await drop.ExecuteNonQueryAsync(change.Cancel);
     }
