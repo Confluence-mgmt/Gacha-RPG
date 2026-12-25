@@ -282,7 +282,11 @@ public sealed class GuildGoalTests(FriendServer server) : IClassFixture<FriendSe
         Assert.DoesNotContain(lost, await FightsAsync());
         await ann.LeaveGuildAsync();
         Assert.True(await ann.WonAsync(now));
-        Assert.Equal(0, await server.Server.Keeper().RunOnceAsync(false, default));
+        await using (var connection = new NpgsqlConnection(server.Database))
+        {
+            await connection.OpenAsync();
+            Assert.Empty(await GuildStore.GuildsWithWinsAsync(sql => new(sql, connection), Guid.Empty, 1_000, default));
+        }
         await ExecuteAsync(server.Database, "UPDATE guild_wins SET begun_at = begun_at - interval '60 days' WHERE player_id = @me", ("me", ann.Id));
         await ann.BeginRaidAsync();
         Assert.Empty(await FightsAsync());

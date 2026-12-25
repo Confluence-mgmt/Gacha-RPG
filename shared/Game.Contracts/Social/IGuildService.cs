@@ -78,6 +78,9 @@ namespace Game.Contracts
 
         /// <summary>From then on the player can come into a guild again. 0: now.</summary>
         [Key(3)] public long WaitUntilMs { get; set; }
+
+        /// <summary>The time of the server, for everything here that ends.</summary>
+        [Key(4)] public long NowMs { get; set; }
     }
 
     /// <summary>What everybody may see of a guild.</summary>

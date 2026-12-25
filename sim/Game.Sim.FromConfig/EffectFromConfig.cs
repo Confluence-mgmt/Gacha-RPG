@@ -20,6 +20,8 @@ namespace Game.Sim.FromConfig
                     C.EffectTarget.Enemies => EffectTarget.AllEnemies,
                     _ => throw new ConfigToSimException("effect " + row.Id, "the sim does not know who it is for"),
                 },
+                OnlyElement = (Element?)row.OnlyElement,
+                OnlyRace = (Race?)row.OnlyRace,
                 ChanceBp = applied.ChanceBp,
                 // 0 on an ailment: the time in status.json.
                 DurationTicks = row.DurationMs is { } ms ? Units.ToTicks(ms) : isPassive ? SimInfo.Forever : 0,
@@ -67,7 +69,8 @@ namespace Game.Sim.FromConfig
                 case C.EffectKind.MagicDamageUp: return Buff(StatKind.MagicDamageUp);
                 case C.EffectKind.ElementDamageUp: return Buff(StatKinds.DamageUp((Element)(row.Element ?? throw Lacks(row, "element"))));
                 case C.EffectKind.ArtsDamageUp: return Buff(StatKind.ArtsDamageUp);
-                // The sim knows no killer against an element, and one that did nothing would be a lie to the player.
+                // Killers are against a race only (spec 21). One against an element would do nothing.
+                case C.EffectKind.Killer when row.Element != null: throw new ConfigToSimException("effect " + row.Id, "a killer is against a race, never against an element");
                 case C.EffectKind.Killer: return Buff(StatKinds.Killer((Race)(row.Race ?? throw Lacks(row, "race"))));
                 case C.EffectKind.DamageTakenUp:
                 case C.EffectKind.ResistanceDown:

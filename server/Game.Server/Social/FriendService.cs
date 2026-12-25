@@ -40,6 +40,8 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
         if (known.Closed(me) is { } closed) throw Refused(closed);
 
         var friends = rows.Friends.Where(row => known.Open(me, row.Other(me))).ToArray();
+        // The oldest first, with those that were taken back.
+        var counting = rows.Asks.Where(ask => ask.From == me).ToArray();
         return new()
         {
             Code = await FriendStore.CodeAsync(Command, Cancel),
@@ -49,6 +51,10 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
             Sent = [.. rows.SentBy(me).Select(ask => FriendReplies.Sent(ask.Id, ask.To, ask.Code, ask.At, terms.Friends.RequestDays))],
             Blocked = [.. rows.Blocks.Select(row => FriendReplies.Blocked(row.Id, row.Other, row.At))],
             Met = [.. met.Select(row => FriendReplies.Met(row, friends.Any(friend => friend.Other(me) == row.Other)))],
+            NowMs = now.ToUnixTimeMilliseconds(),
+            SentCount = counting.Length,
+            MostSent = terms.Friends.MostSent,
+            NextSendMs = counting.Length < terms.Friends.MostSent ? 0 : counting[^terms.Friends.MostSent].At.AddDays(terms.Friends.RequestDays).ToUnixTimeMilliseconds(),
         };
 
         NpgsqlCommand Command(string sql) => new(sql, connection, view) { Parameters = { new("me", me) } };
@@ -60,7 +66,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
         var code = request.MetId == Guid.Empty ? FriendCode.Read(request.Code) ?? throw Refused(SocialErrorCodes.CodeWrong) : null;
         // First without the locks: whoever asks again and again is refused before waiting for the other player.
         var (now, other, rows, known) = await OpenWithAsync(
-            change, at => code == null ? store.MetAsync(change, request.MetId, at) : FriendStore.WithCodeAsync(change, code), seen => Answer(seen));
+            change, at => code == null ? store.MetAsync(change, request.MetId, at) : FriendStore.WithCodeAsync(change, code), seen => Answer(seen), code);
         var (pair, answer) = Answer((now, other, rows, known));
         var done = Done(answer);
         await store.DropOldAsksAsync(change, now);
@@ -154,15 +160,21 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
     /// the entry the player tapped, or the owner of the code, may have changed during the wait.
     /// </summary>
     /// <param name="first">Gets everything as it is before the locks, and may refuse.</param>
+    /// <param name="code">What was typed, if the other one is found by it. Then that is what is busy, and not the player: whether
+    /// others are asking too must be the same for a code that nobody has.</param>
     private async Task<(DateTimeOffset Now, Guid? Other, FriendRows Rows, PeopleNow People)> OpenWithAsync(
-        Change change, Func<DateTimeOffset, Task<Guid?>> find, Action<(DateTimeOffset Now, Guid? Other, FriendRows Rows, PeopleNow People)>? first = null)
+        Change change, Func<DateTimeOffset, Task<Guid?>> find, Action<(DateTimeOffset Now, Guid? Other, FriendRows Rows, PeopleNow People)>? first = null, string? code = null)
     {
         var me = change.PlayerId;
         var start = await NowAsync(change);
         var before = await find(start);
         Guid[] both = before is { } one && one != me ? [me, one] : [me];
         first?.Invoke(await ReadAsync(start, before));
-        using (places.Take(before ?? Guid.NewGuid())) await store.LockAsync(change, both);
+        using (code == null ? places.Take(before ?? Guid.NewGuid()) : places.TakeForCode(code))
+        {
+            if (code != null) await FriendStore.LockCodeAsync(change, code);
+            await store.LockAsync(change, both);
+        }
         var now = await NowAsync(change);
         return await ReadAsync(now, await find(now) == before ? before : null);
 

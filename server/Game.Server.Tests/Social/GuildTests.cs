@@ -55,6 +55,7 @@ public sealed class GuildTests(FriendServer server) : IClassFixture<FriendServer
             Assert.Empty(page.Invites);
             Assert.Empty(page.Asked);
             Assert.Equal(0, page.WaitUntilMs);
+            Assert.InRange(page.NowMs, before.Now.ToUnixTimeMilliseconds(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             var home = page.Guild!;
             Assert.Equivalent(new GuildInfo { Id = made.GuildId, Mark = closed.Mark, Name = name, About = "We raid at 8!", Open = false, Members = 3, MostMembers = 6 }, home.Info, strict: true);
             Assert.Equal([(ann.Tag, 19, GuildPlace.Leader, 0L, i == 0), (bob.Tag, 27, GuildPlace.Officer, 2L, i == 1), (cid.Tag, 19, GuildPlace.Member, 1L, i == 2)],

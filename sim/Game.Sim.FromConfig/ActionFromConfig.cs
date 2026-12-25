@@ -28,6 +28,7 @@ namespace Game.Sim.FromConfig
                 GaugeCostMilli = CostOf(slot) * Units.Milli,
                 CooldownTicks = Units.ToTicks(row.CooldownMs),
                 DurationTicks = duration,
+                ReachMilli = row.ReachMilli ?? 0,
                 Area = row.Area == null ? new AreaSpec() : new AreaSpec
                 {
                     Shape = (AreaShape)row.Area.Type,

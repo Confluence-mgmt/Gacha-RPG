@@ -11,7 +11,14 @@
       "continueCostStepCrystals": 0,
       "continueHealBp": 10000,
       "continueFailsBonusGoals": true,
-      "timeLimitMs": 600000
+      "timeLimitMs": 600000,
+      "partyPlaces": [
+        { "xMilli": 5000, "depthMilli": 1500 },
+        { "xMilli": 3000, "depthMilli": 500 },
+        { "xMilli": 5000, "depthMilli": 2500 },
+        { "xMilli": 3000, "depthMilli": 3500 }
+      ],
+      "passivesBeforeAwakening": 2
     },
     "movement": {
       "fieldWidthMilli": 20000,
@@ -29,6 +36,7 @@
     "actions": {
       "basicPowerBp": 10000,
       "skillCancelsBasic": true,
+      "healBp": { "min": 500, "max": 5000 },
       "skill": {
         "gaugeCost": 0,
         "powerBp": { "min": 180000, "max": 350000 },
@@ -88,6 +96,8 @@
       "criticalChanceMinBp": 0,
       "criticalChanceMaxBp": 10000,
       "criticalDamageUpAdds": true,
+      "criticalDamageUpOnSuper": true,
+      "artsDamageUpOn": ["arts", "true_arts", "super_arts"],
       "killerBucket": "damage_dealt",
       "brokenBp": 12500,
       "contentBp": 10000
@@ -107,6 +117,7 @@
     "auto": {
       "maxRulesPerUnit": 5,
       "newUnitSetting": "boss_only",
+      "newUnitSlots": { "skill": "on", "arts": "boss_only", "equipment": "on" },
       "newUnitArts": "true_arts",
       "conditions": [
         "enemy_broken",
@@ -119,6 +130,28 @@
       ],
       "soloSpeeds": [1, 2],
       "coopSpeeds": [1]
+    },
+    "difficulty": {
+      "points": [
+        { "level": 1, "unitAtk": 435, "unitHp": 960, "partyDamagePerSecond": 460, "gauge": "new_team" },
+        { "level": 15, "unitAtk": 823, "unitHp": 1816, "partyDamagePerSecond": 1850, "gauge": "new_team" },
+        { "level": 30, "unitAtk": 1238, "unitHp": 2733, "partyDamagePerSecond": 3550, "gauge": "end_of_story" },
+        { "level": 45, "unitAtk": 1654, "unitHp": 3649, "partyDamagePerSecond": 5500, "gauge": "end_of_story" },
+        { "level": 60, "unitAtk": 2069, "unitHp": 4566, "partyDamagePerSecond": 7570, "gauge": "end_of_story" },
+        { "level": 70, "unitAtk": 2346, "unitHp": 5178, "partyDamagePerSecond": 9360, "gauge": "end_of_story" },
+        { "level": 80, "unitAtk": 2623, "unitHp": 5789, "partyDamagePerSecond": 11200, "gauge": "raid_ready" },
+        { "level": 90, "unitAtk": 2900, "unitHp": 6400, "partyDamagePerSecond": 13700, "gauge": "raid_ready" }
+      ],
+      "targets": [
+        { "kind": "mob", "perWave": 3, "seconds": 8, "hitMinBp": 300, "hitMaxBp": 500 },
+        { "kind": "elite", "perWave": 1, "seconds": 15, "hitMinBp": 600, "hitMaxBp": 600, "bigBp": 2000 },
+        { "kind": "story_boss", "perWave": 1, "seconds": 45, "hitMinBp": 800, "hitMaxBp": 800, "bigBp": 3500 },
+        { "kind": "giant_boss_advanced", "perWave": 1, "seconds": 60, "hitMinBp": 800, "hitMaxBp": 800, "bigBp": 4500 },
+        { "kind": "giant_boss_pro", "perWave": 1, "seconds": 90, "hitMinBp": 1000, "hitMaxBp": 1000, "bigBp": 6000 },
+        { "kind": "giant_boss_awakened", "perWave": 1, "seconds": 120, "hitMinBp": 1200, "hitMaxBp": 1200, "bigBp": 7500 },
+        { "kind": "weekly_raid", "perWave": 1, "seconds": 180, "hitMinBp": 1200, "hitMaxBp": 1200, "bigBp": 8500 }
+      ],
+      "limits": { "timeBp": 2000, "shareBp": 200, "stunShareBp": 4000, "workPerTick": 8600, "autoWinBp": 7000, "carefulWinBp": 9500, "lowerWinBp": 7000 }
     }
   }
 }
