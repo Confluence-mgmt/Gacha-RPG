@@ -26,6 +26,8 @@
 5. Each feature folder has its own `.asmdef`, and a new feature needs no change to a shared file → `ProjectRulesTests.FeatureRegistersItself`
 6. IL2CPP builds for iOS (Xcode project) and Android finish → `client.yml`
 
+**Already on main (PR 28 and two before it):** the project, the four scenes, the scripts and the log filter `client/ci/redact.py`. What is left waits for the Unity sign-in (QUESTIONS 1): the first run in Unity and the files that Unity makes. `licence.sh` goes on when the filter stops: make it fail too.
+
 **Must-hold:** 1, 3
 
 **Notes:** From the design add-on (C1): one shared safe area component, so nothing ever sits under the notch or the home bar. Battle opens in portrait on 1080 x 1920, 1080 x 2340 and a tablet: add `SceneTests.PortraitAndSafeArea`. Bundle settings: iOS 16 and Android 10 as minimum, ARM64, the whole app locked to portrait. Features register themselves, so two agents can add two features with no shared edit: T-010 and T-011 test exactly this. Needs the Unity licence secrets. Until they exist, prepare everything `dotnet` can compile and say what was not run.

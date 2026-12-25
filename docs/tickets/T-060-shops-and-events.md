@@ -18,7 +18,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-043, T-048
+**Blocked by:** T-004, T-053
 
 **Done when:**
 1. One shop class for all: medals, dupe tokens, guild marks, event currency, box space with crystals. A new shop is only config → `ShopRulesTests.OneShopForAll`
@@ -32,6 +32,10 @@
 **Must-hold:** 1, 5
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0013. Nothing here is bought with real money: purchases are a ticket of their own and need the store accounts. No false hurry: a shown end time is the real one.
+
+**Missing in the config, from part 1:** shops: several prices and goods for each line, stock with its period, opening times, most for each purchase, most held of an item. Events: template, start, end, shop, currency, gold for what is left over, currency for each stage or energy, the co-op boss, the unit, days the shop stays open, levels, bosses and copies of a unit event, each stage's worth in gold. An event that has begun stays in the config for good; line ids and event currencies are never used again.
+
+**For part 2:** read holdings and purchases under the lock of the player, call `CheckFollows` when a new config loads, tell the player about every `Leftover`, store the answer of `Enter` when a fight begins and pay exactly that.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 

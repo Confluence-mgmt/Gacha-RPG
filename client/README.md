@@ -64,3 +64,13 @@ package: one line there, and its version in `Directory.Packages.props`. A new Un
 
 `.github/workflows/client.yml` is off: it starts by hand only, only for main, and only when the repository
 variable `UNITY_LICENCE_READY` is `yes`.
+
+Its log is public. `ci/redact.py` takes the login out of it in every form that we know a log to use: for JSON (three deep), XML,
+addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours in it. In doubt it hides. What it does **not** find:
+
+- a value with an empty line, a time or a line number in the middle;
+- a value packed any other way: written for JSON or XML first and then as base64, hex of UTF-16, zip, a hash, backwards;
+- a part of a password. Half a serial it does find;
+- a value it was not told, without the look of a login: a word, or a random text of under 40 characters, like `kp4qr`.
+
+A login value of under 4 characters stops it, and then nothing of the log is shown.
