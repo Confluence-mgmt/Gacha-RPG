@@ -16,9 +16,12 @@ namespace Game.Sim.FromConfig
         public string?[] Equipment { get; init; } = Array.Empty<string?>();
         public int PlayerSlot { get; init; }
         public int UnitSlot { get; init; }
-        /// <summary>Where it stands at the start. The config has no key for it yet.</summary>
-        public int StartX { get; init; }
-        public int StartY { get; init; }
+        /// <summary>How far this copy has grown: before it is awakened it has no true_arts and not all passives yet, before it is ascended
+        /// no super_arts, and the gauge is smaller. Null: as far as this unit can go.</summary>
+        public C.Tier? Tier { get; init; }
+        /// <summary>Where it stands at the start. Null: its place in combat.battle.partyPlaces.</summary>
+        public int? StartX { get; init; }
+        public int? StartY { get; init; }
         public AutoSetup Auto { get; init; } = new AutoSetup();
     }
 
@@ -43,14 +46,12 @@ namespace Game.Sim.FromConfig
             C.BattleRules rules = _config.Combat.Battle;
             C.Stage stage = _config.Tables.StageTable.All[ActionFromConfig.IndexOf(_config.Tables.StageTable.All, stageId, row => row.Id)];
             if (party.Count < 1 || party.Count > rules.UnitsPerParty) throw new ConfigToSimException("party", "combat.battle.unitsPerParty allows no party of this size");
-            if (stage.Waves.Count < rules.WavesMin || stage.Waves.Count > rules.WavesMax)
-                throw new ConfigToSimException("stage " + stageId, "combat.battle.wavesMin and wavesMax allow no such number of waves");
             CheckParty(party);
             int content = stage.ContentBp ?? _config.Combat.Damage.ContentBp;
             return new BattleSetup
             {
-                Players = Units.Map(party, unit => Player(unit, content)),
-                Waves = Units.Map(stage.Waves, wave => new WaveSetup { Enemies = Units.Map(wave.Enemies, spawn => Spawn(spawn, content)) }),
+                Players = Players(party, content),
+                Waves = Waves(stage, content),
             };
         }
 
@@ -69,8 +70,65 @@ namespace Game.Sim.FromConfig
             }
         }
 
-        private UnitSetup Player(PlayerUnit unit, int content)
+        /// <summary>
+        /// Every unit, item, enemy, boss and stage once, with the same code as a battle. For the check of a config: what is refused here
+        /// would be refused when somebody wants to play. The text says what was being made.
+        /// </summary>
+        public static IEnumerable<(string Making, ConfigToSimException Problem)> Refusals(C.GameConfig config)
         {
+            var found = new List<(string, ConfigToSimException)>();
+            void Try(string making, Action make)
+            {
+                try
+                {
+                    make();
+                }
+                catch (ConfigToSimException e)
+                {
+                    found.Add((making, e));
+                }
+            }
+
+            var setup = new SetupFromConfig(config);
+            Try("combat", () => RulesFromConfig.Make(config));
+            // As far grown as it can be, so with all it has.
+            foreach (C.Unit row in config.Tables.UnitTable.All)
+                Try("unit " + row.Id, () => setup.Player(new PlayerUnit { UnitId = row.Id, MaxHealth = row.Stats90.Hp, Attack = row.Stats90.Atk, Defense = row.Stats90.Def, StartX = 0, StartY = 0 }, 0, 0));
+            foreach (C.Equipment row in config.Tables.EquipmentTable.All) Try("item " + row.Id, () => setup._actions.Make(row.Skill, ActionSlot.Equip1));
+            foreach (C.Enemy row in config.Tables.EnemyTable.All) Try("enemy " + row.Id, () => setup.Enemy(row.Id, null));
+            foreach (C.Boss row in config.Tables.BossTable.All) Try("boss " + row.Id, () => setup.Enemy(row.Enemy, row));
+            foreach (C.Stage row in config.Tables.StageTable.All) Try("stage " + row.Id, () => setup.Waves(row, 0));
+            return found;
+        }
+
+        private WaveSetup[] Waves(C.Stage stage, int content)
+        {
+            C.BattleRules rules = _config.Combat.Battle;
+            if (stage.Waves.Count < rules.WavesMin || stage.Waves.Count > rules.WavesMax)
+                throw new ConfigToSimException("stage " + stage.Id, "combat.battle.wavesMin and wavesMax allow no such number of waves");
+            return Units.Map(stage.Waves, wave => new WaveSetup { Enemies = Units.Map(wave.Enemies, spawn => Spawn(spawn, content)) });
+        }
+
+        /// <summary>The settings of the player. Where there are none, those of a new unit.</summary>
+        private AutoSetup Auto(AutoSetup given)
+        {
+            AutoMode[] modes = AutoFromConfig.NewUnitModes(_config.Combat.Auto);
+            Array.Copy(given.Modes, modes, given.Modes.Length);
+            return given with { Modes = modes };
+        }
+
+        private UnitSetup[] Players(IReadOnlyList<PlayerUnit> party, int content)
+        {
+            var players = new UnitSetup[party.Count];
+            for (int i = 0; i < players.Length; i++) players[i] = Player(party[i], i, content);
+            return players;
+        }
+
+        private UnitSetup Player(PlayerUnit unit, int place, int content)
+        {
+            IReadOnlyList<C.FieldPlace> places = _config.Combat.Battle.PartyPlaces ?? Array.Empty<C.FieldPlace>();
+            if ((unit.StartX == null || unit.StartY == null) && place >= places.Count)
+                throw new ConfigToSimException("unit " + unit.UnitId, "it does not say where it starts, and combat.battle.partyPlaces has no place for it");
             foreach (AutoRule rule in unit.Auto.Rules)
                 if (!AutoFromConfig.IsOffered(_config.Combat.Auto.Conditions, rule.Condition))
                     throw new ConfigToSimException("auto rule of " + unit.UnitId, "combat.auto.conditions does not offer this condition");
@@ -79,10 +137,10 @@ namespace Game.Sim.FromConfig
                 Unit = Unit(unit),
                 PlayerSlot = unit.PlayerSlot,
                 UnitSlot = unit.UnitSlot,
-                StartX = unit.StartX,
-                StartY = unit.StartY,
+                StartX = unit.StartX ?? places[place].XMilli,
+                StartY = unit.StartY ?? places[place].DepthMilli,
                 ContentBp = content,
-                Auto = unit.Auto,
+                Auto = Auto(unit.Auto),
             };
         }
 
@@ -90,6 +148,8 @@ namespace Game.Sim.FromConfig
         {
             int index = ActionFromConfig.IndexOf(_config.Tables.UnitTable.All, unit.UnitId, one => one.Id);
             C.Unit row = _config.Tables.UnitTable.All[index];
+            C.Tier tier = unit.Tier ?? row.Tier;
+            if (tier > row.Tier) throw new ConfigToSimException("unit " + row.Id, "it cannot grow that far");
             var actions = new List<ActionConfig>();
             void Add(string? id, ActionSlot slot)
             {
@@ -99,14 +159,15 @@ namespace Game.Sim.FromConfig
             Add(row.Basic, ActionSlot.Basic);
             Add(row.Skill, ActionSlot.Skill);
             Add(row.Arts, ActionSlot.Arts);
-            Add(row.TrueArts, ActionSlot.TrueArts);
-            Add(row.SuperArts, ActionSlot.SuperArts);
+            if (tier >= C.Tier.Awakened) Add(row.TrueArts, ActionSlot.TrueArts);
+            if (tier >= C.Tier.Ascended) Add(row.SuperArts, ActionSlot.SuperArts);
             if (unit.Equipment.Length > ActionSlot.Equip3 - ActionSlot.Equip1 + 1) throw new ConfigToSimException("unit " + row.Id, "it wears too many items");
             for (int i = 0; i < unit.Equipment.Length; i++)
                 if (unit.Equipment[i] is { } item) Add(_config.Tables.EquipmentTable.All[ItemIndex(item)].Skill, ActionSlot.Equip1 + i);
 
             var passives = new List<EffectConfig>();
-            foreach (string passive in row.Passives) _actions.AddPassives(passive, passives);
+            int known = tier >= C.Tier.Awakened ? row.Passives.Count : Math.Min(row.Passives.Count, _config.Combat.Battle.PassivesBeforeAwakening ?? row.Passives.Count);
+            for (int i = 0; i < known; i++) _actions.AddPassives(row.Passives[i], passives);
             var stats = new List<StatValue> { new StatValue(StatKind.CriticalRate, row.CriticalChanceBp) };
             AddResist(row.Resist, stats);
             return new UnitConfig
@@ -114,12 +175,12 @@ namespace Game.Sim.FromConfig
                 Id = index + 1,
                 Element = (Element)row.Element,
                 Race = (Race)row.Race,
-                Tier = row.Tier switch { C.Tier.Ascended => UnitTier.Ascended, C.Tier.Awakened => UnitTier.Awakened, _ => UnitTier.Base },
+                Tier = tier switch { C.Tier.Ascended => UnitTier.Ascended, C.Tier.Awakened => UnitTier.Awakened, _ => UnitTier.Base },
                 MaxHealth = unit.MaxHealth,
                 Attack = unit.Attack,
                 Defense = unit.Defense,
                 BaseStats = stats.ToArray(),
-                Movement = Movement(row.Movement),
+                Movement = Movement(row.Movement, 0),
                 Actions = actions.ToArray(),
                 Passives = passives.ToArray(),
             };
@@ -157,7 +218,7 @@ namespace Game.Sim.FromConfig
                 Attack = row.Stats.Atk,
                 Defense = row.Stats.Def,
                 BaseStats = stats.ToArray(),
-                Movement = Movement(row.Movement),
+                Movement = Movement(row.Movement, row.HalfWidthMilli ?? 0),
                 Actions = EnemyActions(row, boss),
                 Break = boss == null ? new BreakSpec() : new BreakSpec
                 {
@@ -202,13 +263,14 @@ namespace Game.Sim.FromConfig
             return action;
         }
 
-        // The width of a body has no key yet: everybody is a point until T-019 adds it here.
-        private MovementSpec Movement(C.Movement style)
+        // The units of players are points: only the width of an enemy decides whether somebody stands inside it.
+        private MovementSpec Movement(C.Movement style, int halfWidth)
         {
             C.MovementRules rules = _config.Combat.Movement;
             return new MovementSpec
             {
                 Style = (MovementStyle)style,
+                HalfWidthMilli = halfWidth,
                 SpeedMilli = Units.PerTick(style == C.Movement.Dash ? rules.DashMilliPerSecond : rules.WalkMilliPerSecond),
             };
         }
