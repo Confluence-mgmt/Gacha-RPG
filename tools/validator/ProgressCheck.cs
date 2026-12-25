@@ -51,7 +51,7 @@ internal sealed partial class LinkCheck
             if (chapter.Max(s => s.Story!.Number) is var last && last != chapter.Select(s => s.Story!.Number).Distinct().Count())
                 Bad("stages", chapter.MaxBy(s => s.Story!.Number)!.Id, $"is number {last} of chapter {chapter.Key.Chapter}, but there is a hole before it");
         var chapters = story.Where(s => s.Story!.HardOf == null).Select(s => s.Story!.Chapter).Distinct().Order().ToList();
-        if (chapters.Count > 0 && chapters[^1] != chapters.Count) Bad("stages", story.First(s => s.Story!.Chapter == chapters[^1]).Id, $"is in chapter {chapters[^1]}, but the story has {chapters.Count} chapters");
+        if (chapters.Count > 0 && chapters[^1] != chapters.Count) Bad("stages", story.First(s => s.Story is { HardOf: null } place && place.Chapter == chapters[^1]).Id, $"is in chapter {chapters[^1]}, but the story has {chapters.Count} chapters");
 
         foreach (var stage in story)
         {

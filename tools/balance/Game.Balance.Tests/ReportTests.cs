@@ -91,7 +91,7 @@ public sealed class ReportTests
         Assert.StartsWith("stages.json, no_level: give it a \"level\"", problem);
 
         // None can be played: two things to say.
-        var alone = Report.Play(ConfigLoader.Load(Kit.Changed("stages", r => ((JObject)r["stages"]![0]!).Remove("level"))), Party.Shipped, 5);
+        var alone = Report.Play(ConfigLoader.Load(Kit.Changed("stages", r => ((JObject)r["stages"]![0]!).Remove("level"))), Party.Shipped, 5, which: Kit.Giant);
         Assert.Empty(alone.Reports);
         Assert.Collection(alone.Problems(),
             p => Assert.StartsWith("stages.json, fire_giant_advanced: give it a \"level\"", p),

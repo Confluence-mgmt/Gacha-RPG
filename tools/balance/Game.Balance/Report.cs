@@ -12,11 +12,11 @@ public sealed class Report(GameConfig config, Party party, IReadOnlyList<StageRe
     /// <summary>
     /// Stages of the story and daily ones have limits of their own, chosen after the first numbers were there, for these reasons. One
     /// contentBp stands for all stages of a level, with one, two or three waves, so not each of them can meet its time. The story may be
-    /// easy: it only has to be won and to take neither a moment nor for ever. And who plays it early has units that are not there yet.
+    /// easy: it only has to be won and to take neither a moment nor for ever. Who plays well ends a wave with one Arts, so a third is enough. And who plays it early has units that are not there yet.
     /// </summary>
     public const int EasyFights = 20;
 
-    public const double EasyShortest = 0.5, EasyLongest = 2.5;
+    public const double EasyShortest = 1 / 3.0, EasyLongest = 2.5;
 
     private readonly Bench _bench = new(config, party);
     private readonly Numbers _numbers = new(config, party);
@@ -130,7 +130,7 @@ public sealed class Report(GameConfig config, Party party, IReadOnlyList<StageRe
         {
             var share = r.Ticks / 30 / r.TargetSeconds;
             if (r.WinBp > 0 && share is < EasyShortest or > EasyLongest)
-                yield return $"{who}: takes {Text.Seconds(r.Ticks)}, and it should take {r.TargetSeconds} s, half of it to two and a half times as much. Give the stages of level {r.Stage.Level} a {(share > 1 ? "higher" : "lower")} contentBp, then --write.";
+                yield return $"{who}: takes {Text.Seconds(r.Ticks)}, and it should take {r.TargetSeconds} s, a third of it to two and a half times as much. Give the stages of level {r.Stage.Level} a {(share > 1 ? "higher" : "lower")} contentBp, then --write.";
             if (r.StunBp >= _limits.StunShareBp) yield return Stunned();
             yield break;
         }

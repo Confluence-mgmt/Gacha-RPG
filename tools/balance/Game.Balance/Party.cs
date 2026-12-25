@@ -18,15 +18,15 @@ public sealed record Member(string Unit, string?[] Equipment);
 /// </summary>
 public sealed record Party(int GrowAwakenedFrom, int GrowAscendedFrom, Member[] Units)
 {
-    /// <summary>Who plays the levels of a new team: the same game without good items and with fewer generators. Null: always Units.</summary>
-    public NewTeam? NewTeam { get; init; }
+    /// <summary>Who plays the first levels, the lowest first: the same game without items, then with small ones and fewer generators. Null: always Units.</summary>
+    public NewTeam[]? NewTeams { get; init; }
 
     public static Party Shipped { get; } = JsonConvert.DeserializeObject<Party>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "party.json")))!;
 
     /// <summary>15% of the level 90 value at level 1, and an equal step with each level.</summary>
     public static long AtLevel(long at90, int level) => (long)Math.Round(at90 * (0.15m + 0.85m * (level - 1) / 89), MidpointRounding.AwayFromZero);
 
-    public Member[] UnitsAt(int level) => NewTeam is { } team && level <= team.UpToLevel ? team.Units : Units;
+    public Member[] UnitsAt(int level) => NewTeams?.FirstOrDefault(team => level <= team.UpToLevel)?.Units ?? Units;
 
     public Tier TierAt(int level) => level >= GrowAscendedFrom ? Tier.Ascended : level >= GrowAwakenedFrom ? Tier.Awakened : Tier.Star5;
 
@@ -56,7 +56,7 @@ public sealed record Party(int GrowAwakenedFrom, int GrowAscendedFrom, Member[] 
     /// <summary>What a player could never put together.</summary>
     public IEnumerable<string> Problems(GameConfig config)
     {
-        foreach (var member in Units.Concat(NewTeam?.Units ?? []))
+        foreach (var member in Units.Concat(NewTeams?.SelectMany(team => team.Units) ?? []))
         {
             if (!config.Tables.UnitTable.TryFindById(member.Unit, out var unit))
             {
