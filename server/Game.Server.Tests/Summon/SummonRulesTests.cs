@@ -239,6 +239,15 @@ public sealed class SummonRulesTests
         Assert.Equal(4, Limited.ShowNext(Since(since)).LastOfMulti[0].Items.Count);
     }
 
+    /// <summary>"100%" for the last one would be read as if the sure one came last.</summary>
+    [Fact]
+    public void NothingIsSaidOfTheLastWhenTheSureOneComesBefore()
+    {
+        Assert.Equal(100 * 100, Limited.ShowNext(Since(59)).LastOfMulti[0].ChanceBp);
+        foreach (var since in new[] { 60, 65, 69, 70, 500 }) Assert.Empty(Limited.ShowNext(Since(since)).LastOfMulti);
+        Assert.Equal(2, Standard.ShowNext(Since(500)).LastOfMulti.Count); // never sure, so there is always a last one
+    }
+
     [Fact]
     public void PageOfTheStandardBanner()
     {
