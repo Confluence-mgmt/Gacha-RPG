@@ -2,7 +2,7 @@
   "$schema": "schemas/effects.schema.json",
   "effects": [
     {
-      "id": "u01_ember", "kind": "damage_up", "stacks": true, "durationMs": 15000, "amountBp": 1000
+      "id": "u01_ember", "kind": "damage_up", "stacks": true, "durationMs": 30000, "amountBp": 1000
     },
     {
       "id": "u01_crack", "kind": "def_down", "stacks": false, "durationMs": 10000, "amountBp": 2000

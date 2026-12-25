@@ -22,7 +22,7 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 
 | Module | Reads |
 |---|---|
-| Movement | `combat.movement`, `skills.area` |
+| Movement | `combat.movement`, `skills.area`, `skills.reachMilli`, `enemies.halfWidthMilli`, `battle.partyPlaces` |
 | Damage | `combat.damage`, `combat.elements`, `skills.powerBp`, `skills.element` |
 | Gauge | `combat.gauge`, `combat.ether`, `actions.*.gaugeCost`, effects `gauge_per_second` and `gauge_gift` |
 | Break | `bosses.rules`, one boss in `bosses.bosses`, `skills.breakValue`. The bonus on a Broken target is `combat.damage.brokenBp` |
@@ -32,10 +32,23 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 
 - `combat.actions.*.powerBp`, `cooldownMs` and `breakValue` are the span a row in `skills` must stay in. The validator
   uses them, not the battle. A row with no damage or no break is always fine.
-- `combat.gauge.targetMilliPerSecond` is a goal for the balance bot, not a rule of the battle.
+- `combat.gauge.targetMilliPerSecond` is a goal for the balance bot, not a rule of the battle. It is what one unit gains in a
+  second from everything together: generators, orbs and gifts.
+- `combat.difficulty`, `skills.healthShareBp`, `enemies.kind`, `enemies.level` and `stages.level` are for the balance tool only.
 - Status on a boss: `bossCasterAttackPerSecondBp` takes the place of `maxHealthPerSecondBp`.
 - `durationMs: null` in `status` lasts until cleansed. An effect without `durationMs` uses the time in `status`, happens at
   once, or lasts as long as its passive.
+- `effects.onlyElement`, `onlyRace`: only units of that element or race get it (ruling R33). `element` and `race` say what it is against
+  or for which hits, these two say who has it.
+- `skills.reachMilli`: how far the action reaches. Without it: `meleeReachMilli`, or `rangedHoldMaxMilli` for ranged and floating ones.
+  Those keep `rangedHoldMinMilli` away, so a shorter reach is refused, also on an item, because anybody may wear it.
+- `enemies.halfWidthMilli`: half the width of the body. **Reach goes from edge to edge, but an area lies around the middle of its
+  target.** So beside a wide giant a box never reaches the others: a giant stands alone in its wave. Units of players are points.
+- An enemy has at most one skill without `cooldownMs` (its normal attack) and four with one. The big attack stands in `bosses`.
+- `battle.partyPlaces`: where the units start, in the order of the party. `battle.passivesBeforeAwakening`: a 5-star copy has that many
+  of its passives, all of them from awakening on.
+- `damage.artsDamageUpOn`, `damage.criticalDamageUpOnSuper`: which Arts "Arts damage up" counts for, and whether critical damage up
+  counts for a super critical too (ruling R29).
 - `movement.depthMatters: false`: the row is ignored. An area then hits everything its width reaches, at any depth.
 - `damage.criticalDamageUpAdds`: true adds the bonus to the critical value (1.25 + 0.30 = 1.55). False multiplies them
   (1.25 x 1.30 = 1.625).
@@ -56,7 +69,7 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 | `def_up`, `def_down` | The base defense of the unit that has it. All are summed first |
 | `ignore_def` | The target's defense after buffs |
 | `damage_up`, `physical_damage_up`, `magic_damage_up`, `element_damage_up`, `arts_damage_up` | +1.0 in the "damage dealt" bucket, for hits of that kind |
-| `killer` | +1.0 in the bucket `damage.killerBucket`, against that `race` or `element` |
+| `killer` | +1.0 in the bucket `damage.killerBucket`, against that `race`. Never against an element: the validator and the loading refuse it |
 | `damage_taken_up`, `resistance_down` | +1.0 in the "damage taken" bucket. With `element`: only for hits of it |
 | `mitigation`, `resistance_up` | -1.0 in the "damage taken" bucket. With `element`: only for hits of it |
 | `critical_up` | 100 points of critical chance, added to the unit's own |
@@ -69,11 +82,14 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 
 ## Numbers the spec's sections 6.1 to 6.9 do not give
 
+- `difficulty.limits`: the 20% on time are from section 6.10, the 2 points on hits, the 40% of stuns and the work of a tick from ticket
+  T-019. How often the bot must win (70% on auto, 95% when it plays well) is **ours**.
+- `battle.partyPlaces`: ours. The two at the front stand 9 units from the first enemies.
 - `battle.timeLimitMs`: 10 minutes, from the edge cases (section 23).
 - `damage.contentBp`: 10,000, no change, until a stage sets its own.
 - `auto.newUnitArts`: which Arts auto play saves gauge for on a new unit (ruling R38). A unit without it takes the next lower one.
 - `movement.meleeReachMilli`, `walkMilliPerSecond`, `dashMilliPerSecond`: **start values of ours, not from the spec
-  (ruling R17).** T-019 tunes them.
+  (ruling R17).** T-019 kept them: the first fight fits with them.
 
 Left out on purpose, because they only compare with another game: 1.3 for a Broken target, 20 auto rules, 8 to 10 gauge a second.
 
@@ -81,6 +97,9 @@ Left out on purpose, because they only compare with another game: 1.3 for a Brok
 
 - A row: write it in its file. An action needs `"art": { "placeholder": true }` until its picture exists. Something nobody can
   get yet needs `"unearnable": "why"`. A unit that leaves the banners gets that too, never delete it.
+- An enemy: write `"stats": { "hp": 1, "atk": 1, "def": 1000 }` and `"powerBp": 1`, give it `kind` and `level` and its skills a
+  `healthShareBp`. Then `dotnet run -c Release --project tools/balance/Game.Balance -- config --write` fills in the real numbers, and
+  the same command without `--write` plays every stage and says what is out of balance. See `tools/balance/README.md`.
 - A new key: the schema, the record in `shared/Game.Config`, and, if a fight reads it, `CombatNumbersMatchSpec`. A key that is in
   the file but in no record is refused.
 - Later systems have only small schemas. Each grows in the ticket that builds it.
