@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:39Z | T-052 may change three more files
+Heartbeat: 2026-12-25T12:40Z | T-065 written, T-046 held against its attacker, T-048 in attack review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: attack review of T-048, review of T-059, T-050, then the second parts of T-045, T-047, T-056, T-060, T-062, and T-063
+- Next up, one per free place: review of T-059, T-050, correctness review of T-048, T-065, then the second parts of T-045, T-047, T-056, T-060, T-062, and T-063
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,8 +21,8 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-046 (PR 39, 2e6bee2, second part: attack review and correctness review, round 1) | reviewer | attack-T-046, review-T-046 | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
-| T-048 (PR 42, 4ca2ee1, second part, waits for its attack review) | orchestrator | main session | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
+| T-046 (PR 39, 2e6bee2, second part: attack review approved, correctness review running) | reviewer | review-T-046 | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
+| T-048 (PR 42, 4ca2ee1, second part: attack review, round 1) | reviewer | attack-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
 | T-058 (PR 36, round 1 findings being fixed) | worker | worker-T-058 | claude/T-058-progress | ../Gacha-RPG-T-058 |
 | T-044 (PR 41, 6cdc2db, second part: attack review and correctness review, round 1) | reviewer | attack-T-044, review-T-044 | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
 | T-059 (PR 37, 015518a, the pure rules, waits for a reviewer) | orchestrator | main session | claude/T-059-matching | ../Gacha-RPG-T-059 |
@@ -42,7 +42,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-065 |
+| Ticket | T-066 |
 | Ruling | R47 |
 
 ## Waiting

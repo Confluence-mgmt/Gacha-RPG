@@ -70,3 +70,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-062 | Age band, regions, export and deletion | parallel | T-004, T-053 | review |
 | T-063 | Admin page | parallel | T-043 | todo |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | approved c81b46d63568d0decab24ad0e09e09b3eb51ee11 |
+| T-065 | A change that has begun runs to its end | serial | T-046 | todo |
