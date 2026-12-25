@@ -11,7 +11,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-003 | Sim core: ticks, random, hash | parallel | none | merged |
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
-| T-006 | Unity project and four scenes | serial | T-003, T-004 | in flight |
+| T-006 | Unity project and four scenes | serial | T-003, T-004 | review |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | todo |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
@@ -21,8 +21,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | merged |
 | T-015 | Break and the boss gauge | parallel | T-002, T-003 | merged |
-| T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | approved a5c7d7de38b515ddd6f21e2a7c8ecab80e6153cc |
-| T-017 | Auto play rules | parallel | T-002, T-003 | approved 81047b959ecf564d2981e5232b02df06fb0eabb1 |
+| T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | merged |
+| T-017 | Auto play rules | parallel | T-002, T-003 | merged |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | in flight |
 | T-019 | First fight content and balance bot | serial | T-018, T-053 | todo |
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | todo |
@@ -32,7 +32,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
 | T-025 | Style guide with three directions | parallel | none | parked |
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
-| T-027 | Art tools: cut out, check, pack | parallel | none | approved 816206daa933d2f41d6f9c28afe2b98b62217fbd |
+| T-027 | Art tools: cut out, check, pack | parallel | none | merged |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | todo |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | todo |
 | T-030 | Master character: Kaeda, still | serial | T-036, T-039 | todo |
@@ -42,7 +42,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033 | todo |
 | T-035 | Take out Agent Sprite Forge | serial | none | merged |
 | T-036 | Our own art client (D05) | parallel | T-035 | merged |
-| T-037 | Retiming and pose checks (D05) | parallel | T-027 | todo |
+| T-037 | Retiming and pose checks (D05) | parallel | T-027 | in flight |
 | T-038 | Screen capture and check tools | parallel | none | merged |
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | todo |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
@@ -50,7 +50,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | in flight |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | todo |
 | T-044 | Growing a unit | parallel | T-004, T-053 | review |
-| T-045 | Equipment: wear, enhance, craft | parallel | T-004, T-053 | in flight |
+| T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-004, T-053 | review |
 | T-047 | Drops and Luck | parallel | T-043 | todo |
 | T-048 | Energy, login rewards and missions | parallel | T-004, T-053 | in flight |
@@ -59,5 +59,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | todo |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
-| T-054 | Four gaps in the screen check | parallel | T-038 | review |
+| T-054 | Four gaps in the screen check | parallel | T-038 | in flight |
 | T-055 | Everything countable in the config | serial | T-019 | todo |
