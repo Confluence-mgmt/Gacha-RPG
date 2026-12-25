@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework></PropertyGroup>
+  <!-- In Unity this is the package com.unity.nuget.newtonsoft-json. Only its plain token reader is used: no reflection. -->
+  <ItemGroup><PackageReference Include="Newtonsoft.Json" /></ItemGroup>
+</Project>
