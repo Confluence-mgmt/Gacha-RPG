@@ -93,6 +93,10 @@ public sealed class StageBook
     public bool IsChapterWon(StoryState state, int chapter) =>
         HasChapter(chapter) && stages.All(stage => stage.Chapter != chapter || stage.HardOf != null || state.Won.Contains(stage.Id));
 
+    /// <summary>The last one that is won together with all chapters before it. 0: none.</summary>
+    public int LastChapterWon(StoryState state) =>
+        stages.Select(stage => stage.Chapter).Distinct().Order().TakeWhile(chapter => IsChapterWon(state, chapter)).LastOrDefault();
+
     public bool IsOpen(StoryState state, string id) =>
         byId.TryGetValue(id, out var stage) && (state.Opened.Contains(id) || state.Won.Contains(id) || stage.After.All(state.Won.Contains));
 

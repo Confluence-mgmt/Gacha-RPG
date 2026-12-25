@@ -8,7 +8,7 @@
 | `ProgressStore` | all SQL. One statement reads everything, one writes what is new |
 | `PlayerProgress` | read under the lock, ask the rules, save. `IPlayerUnlocks` is its face for other features |
 | `StageEntry`, `StageEnergy`, `StageWins` | the seams of Battles/: the door, the price, the win |
-| `StageWinners` | who has won a stage, for friends |
+| `StageWinners`, `StoryChapters` | who has won a stage, for friends. The last chapter that is won together with all before it, for recipes. A new Normal stage in an old chapter makes that one fall until it is won: put new stages into new chapters |
 | `ProgressService` | the calls of the app |
 
 ## For the app
@@ -29,7 +29,7 @@ A locked feature is refused by the feature itself. These lines are not there yet
 | Growth/, `StepAsync` when the call is `Growth.Awaken` / `Growth.Ascend` | `NeedAsync(change, Feature.Awakening)` / `Feature.Ascension`. In the preview `WhyClosedAsync` |
 | Growth/, end of `StepAsync` | `await unlocks.SettleAsync(change);` so that a unit that is awakened or at its cap opens things before it is gone |
 | Whoever calls `IPlayerEnergy.RankUpAsync` | `await unlocks.SettleAsync(change);` after it |
-| Equipment/ (T-045), upgrade | `Feature.EquipmentUpgrade` |
+| Equipment/, upgrade | `Feature.EquipmentUpgrade` |
 | Shops/ (T-060), every purchase and trade | `Feature.Shop` |
 | Social/, friends | asks `IStageWinners` for its own stage, for both sides. That stage has to be the one of `Feature.Friends` in the config, or the unlocks show another one than the feature uses |
 | Guilds | `Feature.Guilds` |
@@ -42,7 +42,6 @@ Giant Bosses are refused here, at the door: a stage with a boss that is in no ot
 
 ## When the others are on main
 
-- **Equipment (`IChaptersWon`)**: the last chapter whose Normal stages are all won, from `progress_stages`. Beware: a new Normal stage in an old chapter would make it fall. Write such a chapter down before that is allowed.
 - **Events (T-060)**: `StageEntry` asks `IStageRelease` of Drops/ for every stage, as the page of the odds does. Until T-060 registers its own, no event stage has an answer, so nobody enters one. That interface knows no end. So in the same change `EventEarnings.BeginAsync(change, token, stage.Id)` has to go into `StageEnergy.TakeAsync` after the energy (it refuses an event that is over), and `WonAsync(change, won.Token)` into an `IWinReport` of its own. Else an event would stay open for ever.
 - **Privacy (T-062)**: register an `IAgeAnswer`. Until then the step of the age question is passed without an answer, and the log warns at the start. The export and the deletion need `progress`, `progress_stages`, `progress_goals` and `progress_features`, each by `player_id`. Their triggers stop changes, not deletes.
 

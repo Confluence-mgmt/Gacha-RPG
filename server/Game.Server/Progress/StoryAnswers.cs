@@ -1,3 +1,5 @@
+using Game.Config;
+using Game.Server.Equipment;
 using Game.Server.Social;
 using Npgsql;
 
@@ -16,4 +18,11 @@ internal sealed class StageWinners : IStageWinners
         while (await row.ReadAsync(cancel)) winners.Add(row.GetGuid(0));
         return winners;
     }
+}
+
+/// <summary>For recipes: how far the player is in the story. 0 also while the story is closed.</summary>
+internal sealed class StoryChapters(GameConfig config, ProgressContents contents, ProgressStore store) : IChaptersWon
+{
+    public async Task<int> ReadAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) =>
+        contents.Of(config).Stages is { } stages ? stages.LastChapterWon((await store.LoadAsync(command, cancel)).State.Story) : 0;
 }

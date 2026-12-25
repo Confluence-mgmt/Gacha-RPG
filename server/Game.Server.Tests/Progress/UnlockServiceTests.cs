@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Game.Contracts;
+using Game.Server.Equipment;
 using Game.Server.Progress;
 using Game.Server.Social;
 using Game.Server.Tests.Box;
@@ -115,6 +116,28 @@ public sealed class UnlockServiceTests : IClassFixture<ProgressServer>
         Assert.Empty(await AskAsync("t_c"));
 
         Task<IReadOnlySet<Guid>> AskAsync(string stage) => winners.ReadAsync(sql => database.CreateCommand(sql), stage, [winner.Id, other.Id], default);
+    }
+
+    /// <summary>Chapters 4 and 7. The Hard stage of the first does not count.</summary>
+    [Theory]
+    [InlineData("rank 9", 0)]
+    [InlineData("won t_a, won t_b, won t_a_hard", 0)]
+    [InlineData("won t_d", 0)] // not before the chapter in front of it
+    [InlineData("won t_a, won t_b, won t_c", 4)]
+    [InlineData("won t_a, won t_b, won t_c, won t_d", 7)]
+    public async Task RecipesHearOfTheLastChapterThatIsWon(string facts, int chapter)
+    {
+        using var walker = await world.PlayerAsync();
+        await SetAsync(walker, facts);
+        await using var scope = world.Server.Services.CreateAsyncScope();
+        var chapters = Assert.Single(scope.ServiceProvider.GetServices<IChaptersWon>().OfType<StoryChapters>());
+        await using var database = Npgsql.NpgsqlDataSource.Create(world.Server.Database);
+        Assert.Equal(chapter, await chapters.ReadAsync(sql =>
+        {
+            var command = database.CreateCommand(sql);
+            command.Parameters.AddWithValue("me", walker.Id);
+            return command;
+        }, default));
     }
 
     [Fact]
