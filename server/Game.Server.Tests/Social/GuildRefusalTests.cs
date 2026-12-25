@@ -420,7 +420,8 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
         await server.LongAgoAsync(TimeSpan.FromHours(10), all[1]);
         await all[1].JoinAsync((await all[0].HomeAsync()).Info);
         await RefusedAsync(ErrorCodes.NotFound, async () => await all[0].Guilds.RemoveMember(Of(old)));
-        Assert.NotEqual(old, await all[0].MemberAsync(all[1]));
+        // And one that is new, not something about the player.
+        Assert.DoesNotContain(await all[0].MemberAsync(all[1]), new[] { old, all[1].Id });
     }
 
     /// <summary>Many want into one guild for which enough are waiting. The test holds the places, so no speed counts.</summary>
