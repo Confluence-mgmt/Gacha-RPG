@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T13:28Z | T-066 approved
+Heartbeat: 2026-12-25T13:29Z | T-050 rules in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | T-046 (PR 39, 787d817, second part, round 1 fixed, last check) | orchestrator | main session | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
 | T-045 (second part: contract, service, storage) | worker | worker-T-045b | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
 | T-048 (PR 42, cc67d80, second part: attack findings fixed, correctness review) | reviewer | review-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
-| T-050 | worker | worker-T-050 | claude/T-050-raid-room | ../Gacha-RPG-T-050 |
+| T-050 (PR 44, 81e58b7, first part, the rules, review round 1) | reviewer | review-T-050 | claude/T-050-raid-room | ../Gacha-RPG-T-050 |
 | T-044 (PR 41, 6cdc2db, second part: attack review asks for `DuplicateSeen`, the mark of the used-up copy; correctness review running) | reviewer | review-T-044 | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
 | T-066 (PR 43, 514e18e, approved, merges after PR 34) | orchestrator | main session | claude/T-066-arts-chain | ../Gacha-RPG-T-066 |
 | T-059 (PR 37, 015518a, the pure rules, review round 1) | reviewer | review-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
