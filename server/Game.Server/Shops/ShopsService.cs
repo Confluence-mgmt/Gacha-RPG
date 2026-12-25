@@ -32,6 +32,7 @@ public sealed class ShopsService(NpgsqlDataSource database, ChangeHandler change
         return Page(shop, await ShopStore.LookAsync(database, PlayerId, Cancel), times.Now());
     }
 
+    [Switch(Shop = nameof(BuyRequest.Shop))]
     public async UnaryResult<BuyReply> Buy(BuyRequest request) => await ChangeAsync(BuyCall, request ?? throw RefusedException.BadRequest(), async change =>
     {
         // Both are read only now: the call may have waited for the player's lock while another phone bought, or the shop closed.

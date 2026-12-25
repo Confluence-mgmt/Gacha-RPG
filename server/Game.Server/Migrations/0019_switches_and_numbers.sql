@@ -1,0 +1,32 @@
+-- The second part of the admin page. Written only through Admin/AdminJob.cs, NumbersJob.cs and Summon/BannerPromises.cs.
+
+-- One row for each time that something was off: the whole game, a feature, an event, a shop or a banner. Off now: on_at is null.
+CREATE TABLE switches (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    kind       text NOT NULL CHECK (kind IN ('all', 'feature', 'event', 'shop', 'banner')),
+    name       text NOT NULL CHECK ((kind = 'all') = (name = '')),   -- the id in the config, or the first word of the call names
+    text       text NOT NULL CHECK (text ~ '\S' AND length(text) <= 300),   -- what the players read
+    until      timestamptz,                            -- when it is thought to be over. Only said, nothing opens by itself
+    shown_end  timestamptz,                            -- the end that players had seen when it went off (ruling R52)
+    off_at     timestamptz NOT NULL DEFAULT clock_timestamp(),
+    on_at      timestamptz,
+    CHECK (on_at >= off_at)
+);
+-- Every change of a player asks this one, and it holds only what is off.
+CREATE UNIQUE INDEX switches_off ON switches (kind, name) WHERE on_at IS NULL;
+
+-- How long something was off decides how much later its end must be, so what is written down stays.
+CREATE FUNCTION refuse_switch_change() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF OLD.on_at IS NOT NULL OR (to_jsonb(NEW) - '{text,until,on_at}'::text[]) IS DISTINCT FROM (to_jsonb(OLD) - '{text,until,on_at}'::text[]) THEN
+        RAISE EXCEPTION 'the time that something was off cannot be changed' USING ERRCODE = 'restrict_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+CREATE TRIGGER written_once BEFORE UPDATE ON switches FOR EACH ROW EXECUTE FUNCTION refuse_switch_change();
+ALTER TABLE switches ENABLE ALWAYS TRIGGER written_once;
+CREATE TRIGGER never_deleted BEFORE DELETE OR TRUNCATE ON switches FOR EACH STATEMENT EXECUTE FUNCTION refuse_change();
+ALTER TABLE switches ENABLE ALWAYS TRIGGER never_deleted;
+
+ALTER TABLE admin_log ADD COLUMN switch_id bigint REFERENCES switches (id);
