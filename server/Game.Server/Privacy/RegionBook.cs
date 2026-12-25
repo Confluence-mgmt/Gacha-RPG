@@ -67,6 +67,15 @@ public sealed class RegionBook
             countries.Length > 0 && !countries.Contains(null));
     }
 
+    /// <summary>
+    /// At a paid pull itself: where this one connection comes from. It never opens what the last look left closed, and does
+    /// not count as a look, or the country of the store would be forgotten after some days without one.
+    /// </summary>
+    /// <param name="connection">Null: nobody can say it.</param>
+    public RegionState SeeConnection(RegionState state, string? connection, DateTimeOffset now) => Read(connection) is { } here
+        ? state with { Seen = [.. state.Seen.Where(seen => seen.Country != here), new(here, state.LookedAt > now ? state.LookedAt.Value : now)] }
+        : state with { Known = false };
+
     /// <summary>With the rules of today, also for crystals that were bought when others held.</summary>
     public bool AllowsPaidRandom(RegionState state, DateTimeOffset now) =>
         state.Known

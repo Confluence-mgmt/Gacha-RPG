@@ -61,14 +61,14 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
 | T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | in flight |
-| T-056 | Friends and guilds | parallel | T-043 | in flight |
+| T-056 | Friends and guilds | parallel | T-043 | review |
 | T-057 | Arena on the server | parallel | T-052 | review |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | review |
 | T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | todo |
 | T-060 | Shops and events | parallel | T-043, T-048 | merged |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
-| T-062 | Age band, regions, export and deletion | parallel | T-043 | review |
-| T-063 | Admin page | parallel | T-043 | approved 59321d8234a6a9a3f29786a65ca0d58588c5fa73 |
+| T-062 | Age band, regions, export and deletion | parallel | T-043 | merged |
+| T-063 | Admin page | parallel | T-043 | in flight |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
 | T-065 | A change that has begun runs to its end | serial | T-046, T-048 | merged |
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
@@ -77,3 +77,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067 | todo |
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069 | todo |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
+| T-072 | The check runs in parts | serial | none | merged |

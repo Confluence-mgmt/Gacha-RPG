@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>@ViewData["Title"] - Admin</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  @if (User.Identity?.IsAuthenticated == true)
+  {
+    <header>
+      <a href="/">Start</a> <a href="/Player">Find a player</a> <a href="/NewGift">Send a gift</a> <a href="/Log">Log</a>
+      <form method="post" action="/Logout"><button>Log out</button>@Html.AntiForgeryToken()</form>
+    </header>
+  }
+  <main>
+    <h1>@ViewData["Title"]</h1>
+    @RenderBody()
+  </main>
+</body>
+</html>
