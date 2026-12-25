@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:23Z | T-004 both reviews handed to its builder
+Heartbeat: 2026-12-25T06:23Z | Research-first rule for all agents (R19)
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -39,7 +39,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-035 |
-| Ruling | R19 |
+| Ruling | R20 |
 
 ## Waiting
 
