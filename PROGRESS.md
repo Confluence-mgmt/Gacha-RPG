@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T11:01Z | T-054 approved
+Heartbeat: 2026-12-25T11:06Z | T-054 is on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,6 @@ Enough to pick each one up again after a crash.
 | T-059 (first the pure rules; the service in a second PR after T-050) | worker | worker-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-018 (PR 29, 149dc0e, round 1) | reviewer | reviewer-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
 | T-037 (PR 34, c4c28f0, round 1) | reviewer | reviewer-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
-| T-054 (PR 23, approved, merging) | orchestrator | main session | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
 
 ## Order into main
 
