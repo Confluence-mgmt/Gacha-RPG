@@ -29,7 +29,11 @@ public sealed class BattleService(
 
             if (await store.FindOpenAsync(change) is { } open)
             {
-                if (open.Left > TimeSpan.Zero) throw Refused(BattleErrorCodes.StillOpen);
+                if (open.Left > TimeSpan.Zero)
+                {
+                    Context.CallContext.ResponseTrailers.Add(BattleTrailers.OpenBattle, open.Token.ToString());
+                    throw Refused(BattleErrorCodes.StillOpen);
+                }
                 await EndWithoutResultAsync(change, request, open.Token, Ends.TooLate);
             }
             await gate.EnterAsync(change, stage);

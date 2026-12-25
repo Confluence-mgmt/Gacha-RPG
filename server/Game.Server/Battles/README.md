@@ -1,0 +1,113 @@
+# Battles
+
+The phone plays, the server decides. `StartBattle` fixes the seed, the team with all its numbers, and the config. `FinishBattle`
+gets only what the player tapped, plays the battle again with `Game.Sim`, and answers from that alone. One battle at a time.
+
+| Class | What it is for |
+|---|---|
+| `BattleService` | the calls, and the order of things inside a change |
+| `BattleStore` | all SQL for the table `battles`. All times are the clock of the database |
+| `BattleChecker` | decides how a finished battle ended. Changes nothing, so it runs before the change |
+| `Replay` | plays a battle again. Pure: no database, no clock |
+| `ReplayRoom` | where replays run: threads of their own, a few at once, one for each player |
+| `Fighters` | the one way in which a unit of a player becomes a unit of a fight |
+| `BattleRewards` | what a win brings, through `PlayerBox`, in the change that ends the battle |
+| `Seams.cs` | what other features plug in |
+
+## The same fight in the app
+
+The app works out no numbers. `BattleInfo.Units` holds HP, ATK and DEF with level, breaks, boosts and items in them, and the worn
+items by slot. The app does two things, and gets the same fight:
+
+1. each `BattleUnit` becomes a `PlayerUnit`, field by field, like `Fighters.ToSim`;
+2. `Battle.Create(RulesFromConfig.Make(config), SetupFromConfig.Make(config, info.Stage, units), info.Seed)`, with the config whose
+   hash is `info.ConfigHash`.
+
+Then `StateHash()` has to be `info.StartHash`. If it is not, this app would fight another fight: give up at once, nothing is lost,
+and ask for the update. To show the numbers of a unit outside a battle, use `UnitGrowth.StatsOf` and `ItemWorkshop.NumbersOf` as
+`Fighters.Make` does: whole numbers, unit first, then the stats of each item added.
+
+Rooms and the Arena call `Fighters.Make` too, with their own `playerSlot`, and keep the result with the fight.
+
+## From start to end
+
+- The app keeps the taps on the phone, and sends all of them at the end. After a restart `GetOpenBattle` gives the same seed, team
+  and config, so it plays the saved taps again and goes on.
+- The time to finish is the time limit of the battle (`combat.battle.timeLimitMs`) and ten minutes more. The server cannot see when
+  an app was closed, so it counts from the start: whoever is away for ten minutes in the middle can still finish. Pausing longer
+  than that costs the battle, not the energy.
+- After that `battle_too_late`. Giving up brings back what was paid, and so does the next `StartBattle`, which closes the old one
+  in the same change. A battle that was fought and lost brings nothing back.
+- `try_again` means that the server is busy. Nothing has changed, send the same request again.
+- A newer config does not matter: `Configs/ConfigArchive.cs` finds the old one. If this server cannot read it any more, the battle
+  ends as `CannotCheck`: the cost comes back, and it is logged as an error, because it is our fault.
+
+## When the server comes to another end
+
+The answer is `Differs`: no reward, the cost comes back, the battle is over. An older app, a mistake of ours and a changed log look the
+same from here, so nobody is called a cheater. The log line names the app version and both ends, and the row keeps the phone's
+request (`phone_log`, five a day for each player), so it can be played again to find out why. Many of them from one app version
+mean that the sim changed without a forced update.
+
+## What a cheater can and cannot do
+
+Holds:
+
+- No invented win, team, seed, config or stage. Everything but the taps comes from the server's own row.
+- Taps are only what a player could tap. Impossible ones are `battle_bad_log`. Taps that the sim refuses (a unit that has fallen, a
+  skill that is not ready) do nothing, here as on the phone, and are no mistake.
+- A battle ends once: the row is locked, the end is written once, and a trigger refuses a second one. The rewards are in the same
+  change. Another request id gets `battle_over`, the same one gets the first answer.
+- Drops are rolled at the end with random numbers of the server, never from the seed. Nobody can know them before.
+- Giving up again and again brings no better seed. The next battle in that stage has the same one, until one was really won or lost.
+- One open battle, so no energy can be stored in open ones (R47). The unique index `battles_one_open` holds it too.
+
+Does not hold, and cannot in this design (spec 4.4 has the phone play first):
+
+- **The phone knows the seed before it plays.** A changed app can try the same battle at home as often as it likes and send the best
+  try, or let a program look for good taps. The server proves that the taps lead to the win, not that a person made them, nor that it
+  was the first try. The gain is a win with a team that can win: no more drops, and no less energy.
+- The same for time: the server does not ask how long it took, because the app has a double speed and a closed app may resume.
+
+So what is worth a lot must not hang on one solo battle being played honestly. The Arena and the rooms run on the server or are
+replayed from inputs that the server itself had in order.
+
+## Limits
+
+`BattleSettings`, the section `Battles` of the settings:
+
+| Limit | Value | Why |
+|---|---|---|
+| message | 64 KB | for every call, `Wire` |
+| `MostTaps` | 4,000 | seven a second for ten minutes |
+| `MostTicks` | 36,000 | twice the time limit of today. A replay also stops at the tick that the phone names |
+| `ReplaysAtOnce` | 2 | each keeps one core busy. Set it to the cores minus one or two |
+| `ReplaysWaiting` | 64 | the next one gets `try_again` at once |
+| `ReplayWaitSeconds` | 10 | then `try_again` |
+| `ReplaySeconds` | 5 | then the replay is ended, `try_again`, and an error in the log |
+
+One player has one replay at a time, and four more calls may wait. A replay holds no connection and no lock.
+
+Measured: @@MEASURED@@
+
+## Seams
+
+Each has one method that matters, a stand-in in `Seams.cs`, and a double in the tests. A feature registers its own in its `IFeature`.
+
+| Seam | Who | Stand-in |
+|---|---|---|
+| `IStageCost` | energy, T-048 | costs nothing |
+| `IStageGate` | stages, T-058 | everything is open |
+| `IStageDrops` | drops, with `StageDrops` | nothing. It rolls below a number with `RandomNumberGenerator` |
+| `IWinReport` | missions, progress, first clear. Any number of them | nobody listens |
+| `IUnitNumbers` | growth, T-044 | none: `StartBattle` fails until it is there |
+| `IItemNumbers` | equipment, T-045 | none, the same |
+
+- They run inside the change. If one throws, everything is taken back and the battle is still open.
+- `WonBattle.StartedAt` is the time of the start: a daily stage counts for the day on which it began.
+- A drop that the live config no longer knows is left out and logged, so that it does not keep back the rest.
+
+## Not here
+
+- To continue after a defeat for crystals (spec 17.3). A tap with `Continue` is refused.
+- Old rows are never deleted. A battle takes about 1 KB.

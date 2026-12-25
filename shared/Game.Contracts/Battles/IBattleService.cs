@@ -217,7 +217,10 @@ namespace Game.Contracts
     /// <summary>Nothing changed after any of these.</summary>
     public static class BattleErrorCodes
     {
-        /// <summary>Another battle was begun and can still be finished. GetOpenBattle has it: go on with it or give it up.</summary>
+        /// <summary>
+        /// Another battle was begun and can still be finished. BattleTrailers.OpenBattle says which one, and GetOpenBattle has all
+        /// of it. Offer to go on or to give up.
+        /// </summary>
         public const string StillOpen = "battle_still_open";
 
         /// <summary>It has ended already, perhaps on another phone. Ask for the state again.</summary>
@@ -237,5 +240,12 @@ namespace Game.Contracts
 
         /// <summary>Settings for auto play that AutoCheck does not allow, or a condition that the config does not offer.</summary>
         public const string BadAuto = "battle_bad_auto";
+    }
+
+    /// <summary>What a refusal says beside its code: RpcException.Trailers.</summary>
+    public static class BattleTrailers
+    {
+        /// <summary>With BattleErrorCodes.StillOpen: the token of the open battle.</summary>
+        public const string OpenBattle = "battle-open";
     }
 }
