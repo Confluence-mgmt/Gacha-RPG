@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T20:19Z | T-056 guilds: fixed and read
+Heartbeat: 2026-12-25T20:23Z | T-063 part 1 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,6 @@ Enough to pick each one up again after a crash.
 | T-050 (second part, migration 0008) | worker | worker-T-050b | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-057 (PR 59, 231fe8c green, review running) | reviewer | - | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
 | T-055 (first part, stands on T-045 and T-060) | worker | worker-T-055 | claude/T-055-config | ../Gacha-RPG-T-055 |
-| T-063, first part (PR 56, 59321d8 green, read, last own breaks) | orchestrator | - | claude/T-063-admin-2 | scratchpad/T-063-own |
 | T-063, second part (switches, names, numbers, migration 0019, starts from 59321d8) | worker | worker-T-063 | claude/T-063-admin-part2 | ../Gacha-RPG-T-063 |
 
 ## Order into main
