@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T17:47Z | T-052 approved, T-050 second part started
+Heartbeat: 2026-12-25T17:48Z | Attack tests stay on this machine; T-063 round 1
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-058 (second part: contract, service, storage, migration 0012; stands on T-052) | worker | worker-T-058b | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
 | T-068 (limits for reading and for stuck changes) | worker | worker-T-068 | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 (second part, migration 0008, stands on T-052) | worker | worker-T-050b | claude/T-050-room-service | ../Gacha-RPG-T-050 |
-| T-063 (PR 53, aeb3666, first part: login, log, find a player, gifts; review round 1; then switches, names, numbers with migration 0019) | reviewer | review-T-063 | claude/T-063-admin | ../Gacha-RPG-T-063 |
+| T-063 (PR 53, first part, round 1: ten findings on aeb3666 being fixed; then switches, names, numbers with migration 0019) | worker | worker-T-063 | claude/T-063-admin | ../Gacha-RPG-T-063 |
 
 ## Order into main
 
