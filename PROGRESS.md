@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T09:57Z | T-042 approved
+Heartbeat: 2026-12-25T10:02Z | T-046 rules approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-046 (PR 25, d4ce89b, round 1 done, the orchestrator checks and merges; service, storage and attack review in a second PR after T-043) | orchestrator | main session | claude/T-046-summon | ../Gacha-RPG-T-046 |
+| T-046 (PR 25 with the rules: approved, merging after PR 21; service, storage and attack review in a second PR after T-043) | orchestrator | main session | claude/T-046-summon | ../Gacha-RPG-T-046 |
 | T-042 (PR 21, approved, merging) | orchestrator | main session | claude/T-042-wallet | ../Gacha-RPG-T-042 |
 | T-043 (stands on T-042, ae58141) | worker | worker-T-043 | claude/T-043-box | ../Gacha-RPG-T-043 |
 | T-056 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-056 | claude/T-056-social | ../Gacha-RPG-T-056 |
