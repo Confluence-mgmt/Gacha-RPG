@@ -1,0 +1,44 @@
+@page
+@model GiftModel
+@{ ViewData["Title"] = "A gift"; }
+@if (Model.Problem != null)
+{
+  <p class="box stop" role="alert">@Model.Problem</p>
+}
+@if (Model.Gift is { } gift)
+{
+  <p class="box"><strong>@AdminWords.State(gift).</strong></p>
+  <div class="table"><table>
+    @if (gift.Player is { } player)
+    {
+      <tr><th>For</th><td>One player: @player</td></tr>
+    }
+    else
+    {
+      <tr><th>For</th><td>All @AdminWords.Number(gift.Players) players whose account was made before @gift.Until.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) UTC</td></tr>
+    }
+    @foreach (var line in gift.Lines)
+    {
+      <tr><th>Each gets</th><td>@AdminWords.Number(line.Count) x @line.Id. Together: @AdminWords.Number((decimal)line.Count * gift.Players)</td></tr>
+    }
+    <tr><th>Why</th><td>@gift.Note</td></tr>
+  </table></div>
+  @if (gift.State == GiftState.Waiting)
+  {
+    <form method="post" action="/Gift" class="box stop">
+      <p><strong>This is a large gift. Nothing has been sent yet.</strong> Look at the lines above. Once it is on its way it cannot be taken back.</p>
+      <input type="hidden" name="id" value="@gift.Id">
+      <button>Yes, send this to @AdminWords.Number(gift.Players) @(gift.Players == 1 ? "player" : "players")</button>
+      @Html.AntiForgeryToken()
+    </form>
+    <p>If it is wrong, do nothing. After @AdminJob.MinutesToConfirm minutes it cannot be sent any more.</p>
+  }
+  else if (gift.State == GiftState.Running)
+  {
+    <p>Load this page again to see how far it is.</p>
+  }
+  else if (gift.Given < gift.Players)
+  {
+    <p>@AdminWords.Number(gift.Players - gift.Given) did not get it: their account was deleted meanwhile, or it did not work for some days. The server's log says more.</p>
+  }
+}

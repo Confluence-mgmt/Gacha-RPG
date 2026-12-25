@@ -1,0 +1,83 @@
+using System.Security.Claims;
+using Game.Server.Hosting;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Core.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Filters;
+
+namespace Game.Server.Admin;
+
+/// <summary>What stands around every page: the headers, an answer without details when something breaks, and what happens to a form that did not come from us.</summary>
+internal sealed class AdminGuard(AdminJob job, AdminTries tries) : IAsyncAlwaysRunResultFilter
+{
+    /// <summary>
+    /// The values of the OWASP HTTP Headers Cheat Sheet. No page has a script, so none is allowed at all: one that gets in
+    /// through a player's name would still not run.
+    /// </summary>
+    public static Task AddHeaders(HttpContext http, RequestDelegate next)
+    {
+        var headers = http.Response.Headers;
+        headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+        headers.XContentTypeOptions = "nosniff";
+        headers.XFrameOptions = "DENY";
+        headers.CacheControl = "no-store";
+        headers["Referrer-Policy"] = "no-referrer";
+        headers["Cross-Origin-Opener-Policy"] = "same-origin";
+        headers["Cross-Origin-Resource-Policy"] = "same-origin";
+        headers["X-Robots-Tag"] = "noindex, nofollow";
+        return next(http);
+    }
+
+    /// <summary>The page says no detail. Our log gets it, with neither the address line nor what was typed.</summary>
+    public static async Task CatchFaults(HttpContext http, RequestDelegate next)
+    {
+        try
+        {
+            await next(http);
+        }
+        catch (Exception e) when (!http.Response.HasStarted && !http.RequestAborted.IsCancellationRequested)
+        {
+            var passing = Faults.IsPassing(e);
+            http.RequestServices.GetRequiredService<ILogger<AdminGuard>>().Log(passing ? LogLevel.Warning : LogLevel.Error, e, "A call of the admin page failed");
+            http.Response.StatusCode = e is BadHttpRequestException bad ? bad.StatusCode : passing ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status500InternalServerError;
+            http.Response.ContentType = "text/plain; charset=utf-8";
+            await http.Response.WriteAsync("Something went wrong on the server. Go back and look before you try again: a gift that is in the list was saved.");
+        }
+    }
+
+    /// <summary>Somebody without a session. A form that was sent is an action, so it is noted, but only the first few in a while.</summary>
+    public static async Task ToLoginAsync(RedirectContext<CookieAuthenticationOptions> context)
+    {
+        var http = context.HttpContext;
+        if (!HttpMethods.IsGet(http.Request.Method) && !HttpMethods.IsHead(http.Request.Method))
+            await http.RequestServices.GetRequiredService<AdminGuard>().NoteAsync(http, "not_logged_in");
+        http.Response.Redirect("/Login"); // without the page asked for: an address of a stranger must not get in here
+    }
+
+    public static AdminWho Who(HttpContext http) => new(
+        Guid.TryParse(http.User.FindFirstValue(ClaimTypes.NameIdentifier), out var session) ? session : null,
+        http.Connection.RemoteIpAddress?.ToString() ?? "");
+
+    /// <summary>For what somebody does who may not. The first few in a while are written down.</summary>
+    public async Task NoteAsync(HttpContext http, string why, string action = "page.form")
+    {
+        if (tries.MayNote()) await job.RecordAsync(Who(http), new(action, why), http.RequestAborted);
+    }
+
+    /// <summary>ASP.NET Core found that a form is not one of ours, or from another session. learn.microsoft.com/aspnet/core/security/anti-request-forgery</summary>
+    public async Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
+    {
+        if (context.Result is IAntiforgeryValidationFailedResult)
+        {
+            await NoteAsync(context.HttpContext, "foreign_form");
+            context.Result = new ContentResult
+            {
+                StatusCode = StatusCodes.Status400BadRequest,
+                ContentType = "text/plain; charset=utf-8",
+                Content = "This form is too old or did not come from the admin page. Nothing was done. Open the admin page anew and try again.",
+            };
+        }
+        await next();
+    }
+}
