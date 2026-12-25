@@ -1,4 +1,6 @@
 """Reads clips and picks the frames an action needs."""
+import re
+
 import cv2
 import numpy as np
 
@@ -15,10 +17,15 @@ def read_image(path):
     return img
 
 
+def natural(path):
+    """2.png comes before 10.png."""
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", path.name)]
+
+
 def read_clip(path):
     """A video, or a folder of numbered PNG files. Gives a list of BGR pictures."""
     if path.is_dir():
-        frames = [read_image(p)[:, :, :3] for p in sorted(path.glob("*.png"))]
+        frames = [read_image(p)[:, :, :3] for p in sorted(path.glob("*.png"), key=natural)]
     elif path.suffix.lower() in VIDEO and path.is_file():
         video, frames = cv2.VideoCapture(str(path), cv2.CAP_FFMPEG), []
         while True:

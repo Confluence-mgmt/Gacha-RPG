@@ -1,24 +1,25 @@
 """Steps 6 to 9 for one unit folder. See README.md for what goes in and what comes out."""
 import hashlib
 import json
+import shutil
+import tempfile
 from pathlib import Path
 
 import numpy as np
 
 from . import checks, pack
-from .align import measure, plan
-from .clip import pick, read_clip, read_image
-from .cutout import cut_out, matte, place, resize, rim_width, screen_of, wears_green
+from .align import drift, find_feet, measure, plan
+from .clip import natural, pick, read_clip, read_image
+from .cutout import cut_out, has_own_alpha, place, refuse_screen_color, resize, rim_width, screen_of
 from .finish import finish, palette_of
 from .settings import SETTINGS, InputError, timing
 from .sheet import contact_sheet
-
-FEET = ("planted", "stride", "leap", "fall")
+from .unit import read_job
 
 
 def sha(path):
     h = hashlib.sha256()
-    for p in sorted(path.glob("*.png")) if path.is_dir() else [path]: h.update(p.read_bytes())
+    for p in sorted(path.glob("*.png"), key=natural) if path.is_dir() else [path]: h.update(p.read_bytes())
     return h.hexdigest()
 
 
@@ -27,40 +28,30 @@ class Unit:
 
     def __init__(self, folder):
         self.folder = Path(folder)
-        try: self.job = json.loads((self.folder / "unit.json").read_text(encoding="utf-8"))
-        except FileNotFoundError: raise InputError(f"{self.folder / 'unit.json'} is missing")
-        except ValueError as e: raise InputError(f"{self.folder / 'unit.json'}: {e}")
-        for key in ("unit", "kind", "master", "actions"):
-            if not self.job.get(key): raise InputError(f"unit.json: '{key}' is missing")
-        self.timing = timing(self.job["kind"])
-        self.kind = SETTINGS["kinds"][self.job["kind"]]
-        self.figure = self.job.get("figure", self.kind["figure"])
+        self.job = read_job(self.folder / "unit.json")
+        self.timing, self.kind = timing(self.job["kind"]), SETTINGS["kinds"][self.job["kind"]]
+        self.figure, self.screen = self.job.get("figure", self.kind["figure"]), self.job.get("screen", "green")
         self.anchors = self.job.get("anchors", {})
-        for name, job in self.job["actions"].items(): self._look_at(name, job)
         still = read_image(self.file(self.job["master"]))
-        self.keeps_green = wears_green(still)
-        big = cut_out(still, self.keeps_green)
-        tall = measure(big, big[..., 3].any(axis=1).sum())
-        small = resize(big, self.figure / (tall["bottom"] - tall["top"]))
+        refuse_screen_color(still, self.screen, self.job.get("see_through", False))
+        self.palette = palette_of(cut_out(still, self.screen))
+        big = cut_out(still, self.screen, self.palette)
+        small = resize(big, self.scale_of(big))
         at, pivot = measure(small, self.figure), self.kind["pivot"]
         self.master = place(small, (pivot[0] - at["middle"], pivot[1] - at["bottom"]), self.kind["frame"])
         self.marks = measure(self.master, self.figure)
+        self.feet = find_feet(self.master, self.figure)
         self.palette = palette_of(self.master)
+
+    def scale_of(self, big):
+        tall = measure(big, max(20, int((big[..., 3] > .5).any(axis=1).sum())))
+        return self.figure / max(1.0, tall["bottom"] - tall["top"])
 
     def file(self, name):
         path = (self.folder / name).resolve()
         if not path.is_relative_to(self.folder.resolve()): raise InputError(f"{name} lies outside the unit's folder")
         if not path.exists(): raise InputError(f"{path} is missing")
         return path
-
-    def _look_at(self, name, job):
-        if name not in self.timing: raise InputError(f"a {self.job['kind']} has no action '{name}'. It has: {', '.join(self.timing)}")
-        if not job.get("clip"): raise InputError(f"{name}: 'clip' is missing")
-        if job.get("feet", "planted") not in FEET: raise InputError(f"{name}: feet is one of {', '.join(FEET)}")
-        for e in job.get("effects", []):
-            if set(e) != {"frame", "id", "at"}: raise InputError(f"{name}: an effect has frame, id and at, nothing else")
-            if not 0 <= e["frame"] < self.timing[name]["frames"]: raise InputError(f"{name}: effect {e['id']} is after the last frame")
-            if e["at"] != "pivot" and e["at"] not in self.anchors: raise InputError(f"{name}: effect {e['id']} is at '{e['at']}', which is not in anchors")
 
     def action(self, name):
         """The finished frames of one action and its report."""
@@ -69,36 +60,37 @@ class Unit:
         clip = self.file(job["clip"])
         frames = read_clip(clip)
         index, guessed = pick(frames, row, job)
-        # The clip starts with the approved still, so its very first frame gives the size.
-        first = cut_out(frames[0], self.keeps_green)
-        tall = measure(first, first[..., 3].any(axis=1).sum())
-        scale = self.figure / (tall["bottom"] - tall["top"])
-        one = {i: cut_out(frames[i], self.keeps_green) for i in sorted(set(index))}
-        spreads = [screen_of(frames[i])[1] for i in one]
-        # The rim as it would be on a figure of 260 px, so that a boss is judged like the others.
-        # Green clothes are half clear in the raw matte, so there the filled one is measured.
-        rims = [scale * 260 / self.figure * rim_width(p[..., 3] if self.keeps_green else matte(frames[i])[2]) for i, p in one.items()]
+        one = {i: cut_out(frames[i], self.screen, self.palette) for i in sorted({0, *index})}
+        # The clip starts with the approved still, so its very first frame gives the size and the first place of the feet.
+        scale = self.scale_of(one[0])
         small = {i: resize(p, scale) for i, p in one.items()}
-        moves = plan([measure(small[i], self.figure) for i in index], self.marks, mode, pivot)
+        marks = {i: measure(p, self.figure) for i, p in small.items()}
+        guess = (marks[0]["middle"] - self.marks["middle"], marks[0]["bottom"] - self.marks["bottom"])
+        moves = plan([small[0]] + [small[i] for i in index], [marks[i] for i in index], self.feet, guess, self.marks, mode, pivot, self.figure)
         placed = [place(small[i], s, size) for i, s in zip(index, moves["shifts"])]
         done = finish(placed, self.palette, row["loop"] and not row["loop_from"])
-        after = [measure(d.astype(np.float32) / [1, 1, 1, 255], self.figure) for d in done]
-        found = [checks.feet(after, moves, mode, pivot),
+        seen = [d.astype(np.float32) / np.float32([1, 1, 1, 255]) for d in done]
+        after = [measure(p, self.figure) for p in seen]
+        used = [one[i] for i in sorted(set(index))]
+        rims = [rim_width(p[..., 3]) * scale * 260 / self.figure for p in used]
+        spreads = [screen_of(frames[i], self.screen)[1] for i in sorted(set(index))]
+        found = [checks.feet(drift(seen, after, self.feet, moves, mode, pivot, self.figure)),
                  checks.height(after, self.marks, row["height"], pivot),
                  checks.shape(placed[0], self.master),
                  *checks.colors(placed, self.master, self.palette),
                  checks.limbs(placed, self.master, row["limbs"], self.figure),
                  checks.objects(placed),
-                 *checks.camera(moves["pan"], checks.zoom(placed), mode, self.figure),
-                 *checks.edges(done, rims, spreads, self.palette, self.keeps_green),
-                 checks.cropped(list(one.values()), placed)]
+                 *checks.camera(moves["pan"], checks.zoom(placed, self.figure), mode, self.figure),
+                 *checks.edges(done, rims, spreads, self.screen),
+                 checks.cropped(used, placed)]
         if row["loop"]: found.append(checks.loop(placed, row["loop_from"]))
         report = dict(ok=all(c["ok"] for c in found), clip=job["clip"], clip_sha256=sha(clip), source_frames=index, guessed=guessed, checks=found)
         return done, report
 
 
 def run(folder, out, only=None, partial=False):
-    """Writes report.json and contact_sheet.png always, atlases and animation.json only when every check passed."""
+    """Writes report.json and contact_sheet.png always. Atlases and animation.json only when every check passed, and never
+    for a quick look at single actions (only): that would replace the full pack by a part of it."""
     unit, out = Unit(folder), Path(out)
     names = [n for n in unit.timing if n in unit.job["actions"]]
     if only:
@@ -106,22 +98,24 @@ def run(folder, out, only=None, partial=False):
         if lost: raise InputError(f"unit.json has no clip for {', '.join(lost)}")
         names = [n for n in names if n in only]
     missing = [n for n in unit.timing if n not in names]
-    if missing and not partial: raise InputError(f"no clip for {', '.join(missing)}. To pack without them: --partial")
-    if not names: raise InputError("unit.json names no clips")
+    if missing and not (partial or only): raise InputError(f"no clip for {', '.join(missing)}. To pack without them: --partial")
     actions, reports = {}, {}
     for n in names:
         try: actions[n], reports[n] = unit.action(n)
         except InputError as e: raise InputError(f"{n}: {e}")
     ok = all(r["ok"] for r in reports.values())
-    out.mkdir(parents=True, exist_ok=True)
-    report = dict(unit=unit.job["unit"], ok=ok, missing=missing, master_sha256=sha(unit.file(unit.job["master"])),
+    report = dict(unit=unit.job["unit"], ok=ok, packed=ok and not only, missing=missing, master_sha256=sha(unit.file(unit.job["master"])),
                   settings_sha256=sha(Path(__file__).resolve().parent.parent / "settings.json"), actions=reports)
-    still = finish([unit.master], unit.palette, False)[0]
-    contact_sheet(out / "contact_sheet.png", unit.job["unit"], still, actions, unit.timing, reports, unit.kind["figure"])
-    if ok:
-        effects = {n: unit.job["actions"][n].get("effects", []) for n in names}
-        # An earlier run may have needed more atlases. Only files with our own names go.
-        for old in out.glob("atlas_[0-9]*.png"): old.unlink()
-        pack.write(out, unit.job["unit"], unit.kind, unit.timing, actions, effects, unit.anchors)
-    (out / "report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+    out.mkdir(parents=True, exist_ok=True)
+    # Beside the target, so that the move at the end stays on one disk and is one step for each file.
+    new = Path(tempfile.mkdtemp(prefix=f".{out.name}-new-", dir=out.resolve().parent))
+    try:
+        still = finish([unit.master], unit.palette, False)[0]
+        contact_sheet(new / "contact_sheet.png", unit.job["unit"], still, actions, unit.timing, reports, unit.kind["figure"])
+        (new / "report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+        if report["packed"]:
+            effects = {n: unit.job["actions"][n].get("effects", []) for n in names}
+            pack.write(new, unit.job["unit"], unit.kind, unit.timing, actions, effects, unit.anchors)
+        pack.swap_in(new, out, report["packed"])
+    finally: shutil.rmtree(new, ignore_errors=True)
     return report

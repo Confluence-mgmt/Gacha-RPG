@@ -1,5 +1,6 @@
 """Step 9: trims the frames, packs them into atlases and writes animation.json. The packing itself is rectpack's."""
 import json
+import os
 
 import cv2
 import numpy as np
@@ -49,6 +50,7 @@ def pack_frames(actions):
 
 
 def write(out, unit, kind, timing, actions, effects, anchors):
+    """Into an empty folder. swap_in then puts the files in their place."""
     sheets, sprites = pack_frames(actions)
     names = [f"atlas_{i}.png" for i in range(len(sheets))]
     for n, s in zip(names, sheets):
@@ -64,3 +66,12 @@ def write(out, unit, kind, timing, actions, effects, anchors):
                                 "hits": row["hits"], "effects": effects.get(name, []), "sprites": sprites[name]}
     (out / "animation.json").write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
     return doc
+
+
+def swap_in(new, out, packed):
+    """Moves finished files into place, each in one step, animation.json last. Files of others in the folder stay, such as
+    Unity's .meta files."""
+    names = sorted((p.name for p in new.iterdir()), key=lambda n: n == "animation.json")
+    for n in names: os.replace(new / n, out / n)
+    for old in out.glob("atlas_[0-9]*.png"):
+        if packed and old.name not in names: old.unlink()  # An older pack needed more atlases.

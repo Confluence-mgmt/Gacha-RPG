@@ -86,6 +86,32 @@ def save_clip(path, frames, seed=1, **how):
     video.release()
 
 
+def fine(img, what, dx=0.0):
+    """Lays one fine part over a clean frame, with a share of cover that is known. Gives the frame, the cover and the colour."""
+    s = 8  # cv2 counts eighths of a pixel here.
+    cover = np.zeros((H * 4, W * 4), np.float32)
+    x = lambda *p: tuple(int(round((v + (dx if i == 0 else 0)) * 4 * s)) for i, v in enumerate(p))
+    if what == "strands":  # Dark hairs one pixel wide, away from the head.
+        for k in range(4): cv2.line(cover, x(196, 118 + 9 * k), x(140, 100 + 16 * k), 1.0, 4, cv2.LINE_AA, 3)
+        color = HAIR
+    elif what == "red":
+        for k in range(4): cv2.line(cover, x(196, 118 + 9 * k), x(140, 100 + 16 * k), 1.0, 8, cv2.LINE_AA, 3)
+        color = (40, 40, 200)
+    elif what == "blur":  # A blade that moved while the shutter was open.
+        hand = (266, 208)
+        for k in range(40):
+            one = np.zeros_like(cover)
+            a = math.radians(60 + k * 1.0)
+            cv2.line(one, x(*hand), x(hand[0] + 85 * math.sin(a), hand[1] + 85 * math.cos(a)), 1.0, 24, cv2.LINE_AA, 3)
+            cover += one / 40
+        color = STEEL
+    elif what == "cloth":  # A thin veil that hangs between the legs.
+        cv2.fillPoly(cover, [np.array([x(190, 260), x(240, 260), x(250, 335), x(180, 335)], np.int32)], 0.45, cv2.LINE_AA, 3)
+        color = (210, 130, 120)
+    cover = cv2.resize(cover, (W, H), interpolation=cv2.INTER_AREA)
+    return np.round(img + (np.float32(color) - img) * cover[..., None]).astype(np.uint8), cover, color
+
+
 wave = lambda t: math.sin(2 * math.pi * t)
 
 

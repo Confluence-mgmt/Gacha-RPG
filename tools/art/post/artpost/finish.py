@@ -6,6 +6,7 @@ from .cutout import nearest_colors
 from .settings import SETTINGS
 
 FINISH = SETTINGS["finish"]
+THICK = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
 
 
 def to_lab(bgr):
@@ -16,7 +17,9 @@ def to_lab(bgr):
 
 def palette_of(master, colors=None):
     """The colours of the approved still. Small things such as eyes count for more than their size."""
-    px = master[master[..., 3] > 0.98][:, :3]
+    # Thin cloth counts too: half clear, but wider than any soft rim.
+    veil = cv2.morphologyEx(((master[..., 3] > .2) & (master[..., 3] <= .98)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((7, 7), np.uint8)) > 0
+    px = master[(master[..., 3] > 0.98) | veil][:, :3]
     bins, count = np.unique((px / 8).astype(np.int32), axis=0, return_counts=True)
     count, bins = count[count > 1], bins[count > 1]
     data = np.repeat(to_lab(bins * 8.0 + 4), np.ceil(np.sqrt(count)).astype(int), axis=0).astype(np.float32)
@@ -83,7 +86,9 @@ def finish(pics, palette, loops):
         alpha = np.clip((pic[..., 3] - 0.06) / 0.88, 0, 1)
         color = pic[..., :3]
         depth = cv2.distanceTransform((alpha > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
-        line = np.clip(FINISH["outline_px"] + 0.5 - depth, 0, 1) * FINISH["outline_strength"]
+        # Only thick, solid parts get the line. On a strand of hair or a blurred blade it would paint over everything.
+        firm = cv2.dilate(cv2.morphologyEx((alpha > 0.95).astype(np.uint8), cv2.MORPH_OPEN, THICK), np.ones((5, 5), np.uint8))
+        line = np.clip(FINISH["outline_px"] + 0.5 - depth, 0, 1) * FINISH["outline_strength"] * firm
         color = color + (dark - color) * line[..., None]
         shown = alpha > 0
         best, _ = nearest((to_lab(color) + noise)[shown], lab)

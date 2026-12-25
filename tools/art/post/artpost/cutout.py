@@ -1,7 +1,14 @@
-"""Step 6, first half: takes the figure off the green.
+"""Step 6, first half: takes the figure off the screen.
 
 Pictures inside this package are float32 arrays of height x width x 4: blue, green, red (0 to 255, not multiplied) and alpha (0 to 1).
-The matte is the usual green-difference one: how much greener than red and blue a pixel is, against the screen's own colour.
+
+The method is published, nothing here is our own idea:
+- Matte: the Second Vlahos Form, alpha = 1 - a1 * (B - a2 * (a5 * max(r, g) + (1 - a5) * min(r, g))), with a5 = 1 and a1 from the
+  screen's own colour. Smith and Blinn, "Blue Screen Matting", SIGGRAPH 1996, https://www.alvyray.com/Papers/CG/blusig96.pdf
+- Colour: the same paper's Co = Cf - (1 - alpha) * Ck: the screen's share is subtracted, so half clear parts stay half clear.
+- Spill: the screen's channel is limited to the average of the other two, as in ffmpeg's despill filter with mix 0.5.
+The paper also shows the limit: one screen cannot tell a green coat from a see-through one. So a still with green in it is
+refused, and the way out is the usual one, a screen of another colour.
 """
 import cv2
 import numpy as np
@@ -9,20 +16,51 @@ import numpy as np
 from .settings import SETTINGS, InputError
 
 CUT = SETTINGS["cut"]
+SCREENS = ("green", "blue", "magenta")
 
 
-def greenness(bgr):
-    return bgr[..., 1] - np.maximum(bgr[..., 0], bgr[..., 2])
+def excess(bgr, screen):
+    """How much more of the screen's colour a pixel has than a neutral thing could have."""
+    b, g, r = bgr[..., 0], bgr[..., 1], bgr[..., 2]
+    if screen == "green": return g - np.maximum(b, r)
+    if screen == "blue": return b - np.maximum(g, r)
+    return np.minimum(b, r) - g
 
 
-def screen_of(bgr):
+def despill(bgr, screen, average):
+    """average: limit to the mean of the other two channels, for mixed pixels. Else to the larger one, which keeps yellow yellow."""
+    b, g, r = bgr[..., 0], bgr[..., 1], bgr[..., 2]
+    limit = (lambda p, q: (p + q) / 2) if average else np.maximum
+    if screen == "green": g = np.minimum(g, limit(b, r))
+    elif screen == "blue": b = np.minimum(b, limit(g, r))
+    else:
+        spill = np.maximum(np.minimum(b, r) - g, 0)
+        b, r = b - spill, r - spill
+    return np.stack([b, g, r], axis=-1)
+
+
+def screen_of(bgr, screen="green"):
     """The colour of the screen and how uneven it is, from a ring along the border. Measured in every frame: it drifts."""
     m = max(4, min(bgr.shape[:2]) // 40)
-    ring = np.concatenate([p.reshape(-1, 3) for p in (bgr[:m], bgr[-m:], bgr[:, :m], bgr[:, -m:])]).astype(np.float32)
+    ring = np.concatenate([p[..., :3].reshape(-1, 3) for p in (bgr[:m], bgr[-m:], bgr[:, :m], bgr[:, -m:])]).astype(np.float32)
     key = np.median(ring, axis=0)
-    if greenness(key) < CUT["min_screen_green"]:
-        raise InputError(f"the background is not green (its colour is red {key[2]:.0f}, green {key[1]:.0f}, blue {key[0]:.0f})")
+    if excess(key, screen) < CUT["min_screen"]:
+        raise InputError(f"the background is not {screen} (its colour is red {key[2]:.0f}, green {key[1]:.0f}, blue {key[0]:.0f})")
     return key, float(np.percentile(np.abs(ring - key).max(axis=1), 85))
+
+
+def plate(raw, key):
+    """The empty screen behind the figure: a gentle slope of light, fitted to the pixels that show it (a "clean plate")."""
+    h, w = raw.shape[:2]
+    y, x = np.mgrid[0:h:8, 0:w:8]
+    some = raw[y, x]
+    seen = np.abs(some - key).max(axis=2) < 30
+    if seen.sum() < 50: return np.broadcast_to(key, raw.shape)
+    terms = lambda u, v: [np.ones_like(u), u, v, u * u, u * v, v * v]
+    t = np.stack(terms(x[seen] / w - .5, y[seen] / h - .5), axis=1).astype(np.float32)
+    fit = np.linalg.lstsq(t, some[seen], rcond=None)[0].astype(np.float32)
+    u, v = np.meshgrid(np.arange(w, dtype=np.float32) / w - .5, np.arange(h, dtype=np.float32) / h - .5)
+    return sum(k[..., None] * f for k, f in zip(terms(u, v), fit))
 
 
 def nearest_colors(bgr, good):
@@ -41,63 +79,100 @@ def drop_specks(alpha):
     areas = stats[1:, cv2.CC_STAT_AREA]
     keep = np.zeros(n, bool)
     keep[1:] = areas >= areas.max() * CUT["speck_share"]
-    return np.where(keep[labels], alpha, 0).astype(np.float32)
+    return np.where(cv2.dilate(keep[labels].astype(np.uint8), np.ones((3, 3), np.uint8)) > 0, alpha, 0).astype(np.float32)
 
 
-def matte(img):
-    """How much of each pixel is figure, before anything is filled or cleaned."""
+def matte(img, screen="green"):
+    """The picture, the empty screen behind it, and how much of each pixel is figure."""
     raw = img[..., :3].astype(np.float32)
-    key, _ = screen_of(img[..., :3])
-    part = 1 - greenness(cv2.GaussianBlur(raw, (3, 3), 0)) / greenness(key)
-    alpha = np.clip((part - CUT["alpha_low"]) / (CUT["alpha_high"] - CUT["alpha_low"]), 0, 1)
-    return raw, key, drop_specks(alpha)
+    back = plate(raw, screen_of(img, screen)[0])
+    part = excess(raw, screen) / np.maximum(excess(back, screen), CUT["min_screen"] / 2)
+    alpha = np.clip(1 - part, 0, 1)
+    # Grain in the plain screen and in solid parts goes. Whether a place is plain is asked of a softened copy, so that
+    # a thin strand keeps its own sharp values.
+    calm = 1 - cv2.GaussianBlur(part, (5, 5), 0)
+    alpha[calm < CUT["clear_below"]] = 0
+    solid = CUT["solid_above"]
+    alpha = np.where(alpha > solid - .2, np.minimum(1, solid - .2 + (alpha - solid + .2) * (1.2 - solid) / .2), alpha)
+    return raw, back, drop_specks(alpha)
 
 
 def rim_width(alpha):
-    """How many pixels wide the half clear rim is, on average. A haze around the figure makes it wide."""
-    lines = cv2.findContours((alpha > .5).astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)[0]
-    return float(((alpha > .08) & (alpha < .92)).sum() / max(1.0, sum(cv2.arcLength(c, True) for c in lines)))
+    """How far it is from the outline to the empty screen, at the middle half of all outline pixels. A haze makes it wide,
+    a blade that is blurred by its speed does not."""
+    solid = (alpha > .5).astype(np.uint8)
+    line = (solid > 0) & (cv2.erode(solid, np.ones((3, 3), np.uint8)) == 0)
+    far = cv2.distanceTransform((alpha > .08).astype(np.uint8), cv2.DIST_L2, 5)
+    if not line.any(): return 0.0
+    low, high = np.percentile(far[line], [25, 75])
+    return float(far[line & (far >= low) & (far <= high)].mean())
 
 
-def cut_out(img, keeps_green=False):
-    """One picture without its green. keeps_green: the character wears green, so only the rim is cleaned of spill."""
-    if img.shape[2] == 4 and img[..., 3].min() < 250:
+def has_own_alpha(img): return img.shape[2] == 4 and img[..., 3].min() < 250
+
+
+def known_colors(raw, back, alpha, colors):
+    """The formula above takes every colour for a neutral one, so a red hair in front of green comes out too solid and too
+    brown. When the character's colours are known, a mixed pixel can be solved for each of them: how much of colour F over
+    screen K gives this C, and how well. The best one wins (Smith and Blinn: with a known colour there is a solution; choosing
+    it from samples: He et al., "A Global Sampling Method for Alpha Matting", CVPR 2011). Gives alpha and colour."""
+    spot = (alpha > 0) & (cv2.dilate((alpha < .5).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) | (alpha > 0) & (alpha < 1)
+    # Not in wide half clear parts (a veil, a blurred blade): their colour need not be in the palette.
+    spot &= cv2.dilate(cv2.morphologyEx(((alpha > 0) & (alpha < 1)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((7, 7), np.uint8)), np.ones((3, 3), np.uint8)) == 0
+    c, key, was = raw[spot], np.median(back[spot], axis=0), alpha[spot]
+    c = c - back[spot]
+    way = colors - key
+    a = np.clip(c @ way.T / np.maximum((way * way).sum(axis=1), 1), 0, 1)
+    miss = np.sqrt(np.maximum((c * c).sum(axis=1)[:, None] - 2 * a * (c @ way.T) + a * a * (way * way).sum(axis=1), 0))
+    best = (miss + 12 * np.abs(a - was[:, None])).argmin(axis=1)
+    row = np.arange(len(best))
+    good = miss[row, best] < CUT["known_color_miss"]
+    alpha, color, sure = alpha.copy(), np.zeros((*alpha.shape, 3), np.float32), np.zeros(alpha.shape, bool)
+    alpha[spot] = np.where(good, a[row, best], was)
+    color[spot] = colors[best]; sure[spot] = good
+    return alpha, color, sure
+
+
+def cut_out(img, screen="green", colors=None):
+    """One picture without its screen. colors: the palette of the approved still, once it is known."""
+    if has_own_alpha(img):
         out = img.astype(np.float32); out[..., 3] /= 255
         return out
-    raw, key, full = matte(img)
+    raw, back, full = matte(img, screen)
     # The slow part only looks at the figure and a little around it.
     rows, cols = np.where(full.any(axis=1))[0], np.where(full.any(axis=0))[0]
     part = np.s_[max(0, rows[0] - 4):rows[-1] + 5, max(0, cols[0] - 4):cols[-1] + 5]
-    raw, alpha = raw[part], full[part]
-    # Green cloth inside the figure is not a hole: only a real opening reaches the colour of the screen.
-    inside = alpha > 0.05
-    n, labels, stats, _ = cv2.connectedComponentsWithStats((~inside).astype(np.uint8), connectivity=4)
-    small = np.zeros(n, bool); small[1:] = stats[1:, cv2.CC_STAT_AREA] < inside.sum() * 0.0008
-    inside |= small[labels]
-    depth = cv2.distanceTransform(inside.astype(np.uint8), cv2.DIST_L2, 5)
-    alpha[depth > CUT["solid_after_px"]] = 1
-    # Take the screen's share out of mixed pixels, then the spill, then let the rim take its colour from just inside.
-    a = np.maximum(alpha, 0.15)[..., None]
-    color = np.clip((raw - (1 - a) * key) / a, 0, 255)
-    near = depth <= max(4, CUT["spill_band"] * (rows[-1] - rows[0])) if keeps_green else np.ones(alpha.shape, bool)
-    color[..., 1] = np.where(near, np.minimum(color[..., 1], np.maximum(color[..., 0], color[..., 2])), color[..., 1])
-    core = (alpha > 0.95) & (depth >= 2.5)
-    inner, far = nearest_colors(color, core)
+    raw, back, alpha = raw[part], back[part], full[part]
+    if colors is not None: alpha, own, sure = known_colors(raw, back, alpha, colors)
+    a = np.maximum(alpha, 0.1)[..., None]
+    color = np.clip((raw - (1 - a) * back) / a, 0, 255)
+    mixed = cv2.dilate((alpha < 1).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    color = np.where(mixed[..., None], despill(color, screen, True), despill(color, screen, False))
+    # Dividing by a tiny alpha blows up the grain, so an almost clear pixel takes the colour beside it.
+    beside, far = nearest_colors(color, alpha > 0.4)
     out = np.zeros((*img.shape[:2], 4), np.float32)
-    out[part] = np.dstack([np.where((~core & (far <= 4))[..., None], inner, color), alpha])
+    color = np.where(((alpha <= 0.4) & (far <= 2))[..., None], beside, color)
+    if colors is not None: color = np.where(sure[..., None], own, color)
+    out[part] = np.dstack([color, alpha])
     return out
 
 
-def wears_green(master):
-    """Does the approved still hold green of its own, well away from its rim?"""
-    if master.shape[2] == 4 and master[..., 3].min() < 250:
-        inside, bgr = master[..., 3] > 127, master[..., :3].astype(np.float32)
+def refuse_screen_color(master, screen, see_through):
+    """The approved still may not wear the screen's colour: such parts would turn into holes or glass."""
+    if has_own_alpha(master):
+        bgr, inside = master[..., :3].astype(np.float32), master[..., 3] > 200
+        part = excess(bgr, screen) / CUT["usual_screen"] * inside
+        wrong = inside & (1 - part < CUT["solid_above"] - .1)
     else:
-        bgr = master[..., :3].astype(np.float32)
-        key, _ = screen_of(master[..., :3])
-        inside = greenness(bgr) < 0.55 * greenness(key)
-    deep = cv2.distanceTransform(inside.astype(np.uint8), cv2.DIST_L2, 5) > max(5, 0.02 * inside.any(axis=1).sum())
-    return bool(deep.any() and (greenness(bgr)[deep] > 25).mean() > 0.01)
+        raw, back, alpha = matte(master, screen)
+        inside = alpha > 0.5
+        # Half clear, or not clear at all but plainly another shade than the screen.
+        wrong = (alpha < CUT["solid_above"] - .1) & (alpha > 0) | (alpha == 0) & (np.abs(raw - back).max(axis=2) > 24)
+    size = max(5, int(0.02 * inside.any(axis=1).sum()) | 1)  # An ordinary soft rim is thinner than this.
+    wide = cv2.morphologyEx(wrong.astype(np.uint8), cv2.MORPH_OPEN, np.ones((size, size), np.uint8))
+    if wide.sum() > 0.0015 * inside.sum() and not see_through:
+        raise InputError(f"the approved still holds colours too near its {screen} screen, or see-through parts. Draw it on another "
+                         f"screen ({', '.join(s for s in SCREENS if s != screen)}, 'screen' in unit.json), or say 'see_through': true if it is glass or thin cloth")
 
 
 def resize(pic, scale):

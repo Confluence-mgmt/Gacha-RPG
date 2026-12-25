@@ -2,8 +2,7 @@
 import cv2
 import numpy as np
 
-from .align import drift
-from .cutout import greenness
+from .cutout import excess
 from .finish import nearest, to_lab
 from .settings import LIMITS
 
@@ -13,10 +12,15 @@ def result(name, value, limit, say, ok=None):
     return dict(check=name, ok=ok, value=round(float(value), 4), limit=limit, say="" if ok else say)
 
 
-def feet(marks, plan, mode, pivot):
-    """marks: measured again in the finished frames."""
-    off = drift(marks, plan, mode, pivot)
-    return result("feet", off, LIMITS["feet_px"], "the feet slip or leave the ground")
+def worst_run(values, length=3):
+    """The middle value of the worst few frames in a row: one bad guess does not count, a short fault does."""
+    n = min(length, len(values))
+    return float(max(np.median(values[i:i + n]) for i in range(len(values) - n + 1))) if len(values) else 0.0
+
+
+def feet(off):
+    """off: how far a foot is from its place, found again in the finished frames."""
+    return result("feet", off, LIMITS["feet_px"], "the feet slip, leave the ground or cannot be found", ok=off < LIMITS["feet_px"])
 
 
 def height(marks, master, how, pivot):
@@ -42,16 +46,20 @@ def colors(pics, master, palette):
         return (nearest(px, lab)[1] > LIMITS["color_far"]).mean(), use
     _, want = look(master)
     looks = [look(p) for p in pics]
-    far = float(np.median([f for f, _ in looks]))
-    use = float(np.median([np.abs(u - want).sum() / 2 for _, u in looks]))
+    far = worst_run([f for f, _ in looks])
+    use = worst_run([np.abs(u - want).sum() / 2 for _, u in looks])
     return [result("palette", far, LIMITS["color_far_share"], "too many colours that the approved still does not have"),
             result("palette_use", use, LIMITS["color_use_shift"], "the colours cover other parts than in the approved still")]
 
 
-def _limbs(pic, figure):
+def _trunk(pic, figure):
     solid = (pic[..., 3] > 0.5).astype(np.uint8)
     r = int(figure * 0.13) | 1
-    trunk = cv2.morphologyEx(solid, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r)))
+    return solid, cv2.morphologyEx(solid, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r, r)))
+
+
+def _limbs(pic, figure):
+    solid, trunk = _trunk(pic, figure)
     rest = solid & ~cv2.dilate(trunk, np.ones((5, 5), np.uint8)) & 1
     _, _, stats, _ = cv2.connectedComponentsWithStats(rest, connectivity=8)
     return int((stats[1:, cv2.CC_STAT_AREA] > solid.sum() * LIMITS["limb_share"]).sum())
@@ -64,26 +72,36 @@ def limbs(pics, master, allowed, figure):
 
 
 def objects(pics):
-    extra = max(cv2.connectedComponents((p[..., 3] > 0.3).astype(np.uint8), connectivity=8)[0] - 2 for p in pics)
+    def parts(p):
+        area = cv2.connectedComponentsWithStats((p[..., 3] > 0.3).astype(np.uint8), connectivity=8)[2][1:, cv2.CC_STAT_AREA]
+        return int((area >= area.max() * LIMITS["object_share"]).sum())
+    extra = max(parts(p) for p in pics) - 1
     return result("objects", extra, 0, "something that does not touch the figure is in the picture")
 
 
-def zoom(pics):
-    """Follows points on the figure from the first frame on. When most of them moved apart together, the camera moved.
-    A crouch or a swing moves only some of them."""
+def zoom(pics, figure):
+    """How much the torso grows or shrinks, whatever arms and legs do. Points on the torso are followed (Lucas-Kanade) and
+    the size comes from the similarity that fits most of them (RANSAC), both as OpenCV has them."""
     grey = [cv2.cvtColor((p[..., :3] * p[..., 3:] + 128 * (1 - p[..., 3:])).astype(np.uint8), cv2.COLOR_BGR2GRAY) for p in pics]
-    start = cv2.goodFeaturesToTrack(grey[0], 150, 0.01, 5, mask=(pics[0][..., 3] > 0.5).astype(np.uint8))
-    if start is None: return 0.0
-    now, sizes = start, []
+    torso = []
+    for p in pics:
+        t = _trunk(p, figure)[1]
+        torso.append(t if t.any() else (p[..., 3] > 0.5).astype(np.uint8))
+
+    def points(i): return cv2.goodFeaturesToTrack(grey[i], 150, 0.01, 4, mask=cv2.dilate(torso[i], np.ones((5, 5), np.uint8)))
     cv2.setRNGSeed(27)
-    for a, b in zip(grey, grey[1:]):
-        now, ok, _ = cv2.calcOpticalFlowPyrLK(a, b, now, None, winSize=(21, 21), maxLevel=3)
-        start, now = start[ok.ravel() == 1], now[ok.ravel() == 1]
-        if len(now) < 20: break
-        m, inside = cv2.estimateAffinePartial2D(start, now, method=cv2.RANSAC, ransacReprojThreshold=1.5)
-        sizes.append(abs(np.hypot(m[0, 0], m[1, 0]) - 1) if m is not None and inside.mean() >= 0.6 else 0.0)
-    # The middle of three frames, so that one bad guess does not count.
-    return float(max(np.median(sizes[i:i + 3]) for i in range(max(1, len(sizes) - 2)))) if sizes else 0.0
+    start = now = points(0)
+    base, size, sizes = 1.0, 1.0, []
+    for i in range(1, len(pics)):
+        if start is not None and len(start):
+            now, ok, _ = cv2.calcOpticalFlowPyrLK(grey[i - 1], grey[i], now, None, winSize=(21, 21), maxLevel=3)
+            start, now = start[ok.ravel() == 1], now[ok.ravel() == 1]
+            m, inside = cv2.estimateAffinePartial2D(start, now, method=cv2.RANSAC, ransacReprojThreshold=1.0) if len(now) >= 6 else (None, None)
+            if m is not None and inside.sum() >= max(6, .4 * len(now)): size = base * float(np.hypot(m[0, 0], m[1, 0]))
+        sizes.append(abs(size - 1))
+        if start is None or len(start) < 12:  # Too many points are hidden by now: go on with new ones from here.
+            start = now = points(i); base = size
+    return worst_run(sizes)
 
 
 def camera(pan, zoomed, mode, figure):
@@ -106,20 +124,19 @@ def loop(pics, start):
     return result("loop", _step(ring[-1], ring[0]), limit, "the loop jumps from its last frame to its first")
 
 
-def edges(done, rims, spreads, palette, keeps_green):
-    """rims: how wide the half clear rim was in each frame, before it was cleaned."""
-    own = palette[greenness(palette) > LIMITS["green_excess"]] if keeps_green else np.empty((0, 3), np.float32)
-    own = {tuple(c) for c in own.astype(int)}
-    worst = 0.0
+def edges(done, rims, spreads, screen):
+    """rims: how wide the half clear rim was in each frame, on a figure of 260 px."""
+    rim, inside = 0.0, 0.0
     for d in done:
-        solid = (d[..., 3] > 25).astype(np.uint8)
-        rim = (solid > 0) & (cv2.distanceTransform(solid, cv2.DIST_L2, 5) <= 3)
-        px = d[rim][:, :3].astype(int)
-        green = px[greenness(px) > LIMITS["green_excess"]]
-        worst = max(worst, sum(tuple(c) not in own for c in green) / max(1, len(px)))
-    return [result("edges_green", worst, LIMITS["green_share"], "green is left on the rim"),
+        shown = (d[..., 3] > 25).astype(np.uint8)
+        near = cv2.distanceTransform(shown, cv2.DIST_L2, 5) <= 3
+        wrong = (excess(d[..., :3].astype(int), screen) > LIMITS["screen_excess"]) & (shown > 0)
+        rim = max(rim, float(wrong[near].sum() / max(1, (near & (shown > 0)).sum())))
+        inside = max(inside, float((wrong & ~near).sum() / max(1, (shown > 0).sum())))
+    return [result("edges_screen", rim, LIMITS["screen_share"], "the screen's colour is left on the rim"),
+            result("inside_screen", inside, LIMITS["screen_share"], "the screen's colour shows inside the figure"),
             result("edges_soft", max(rims), LIMITS["soft_edge_px"], "the rim is a haze: glow, smoke or heavy blur around the figure"),
-            result("screen", max(spreads), LIMITS["screen_spread"], "the green behind the figure is not even")]
+            result("screen", max(spreads), LIMITS["screen_spread"], "the screen behind the figure is not even")]
 
 
 def cropped(cuts, placed):
