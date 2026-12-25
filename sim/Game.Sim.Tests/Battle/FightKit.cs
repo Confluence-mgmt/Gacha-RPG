@@ -122,6 +122,18 @@ namespace Game.Sim.Tests
         public static Battle Start(BattleSetup? setup = null, ulong seed = 1, BattleConfig? config = null) =>
             Battle.Create(config ?? Kit.Config, setup ?? Setup(), seed);
 
+        /// <summary>The same with every switch of auto play off: only taps start anything but basic attacks.</summary>
+        public static BattleSetup ByHand(this BattleSetup setup) =>
+            setup with { Players = setup.Players.Select(unit => unit with { Auto = new AutoSetup { Modes = AutoBench.AllOff } }).ToArray() };
+
+        /// <summary>Between two ticks, through the same door as the effects of an action.</summary>
+        public static void Give(this Battle battle, EffectConfig effect, int target, int source)
+        {
+            UnitState[] units = battle.State.Units;
+            var ctx = new BattleContext(Kit.Config, new BattleSetup(), battle.State, new BattleModules());
+            ctx.Modules.Effects.Apply(ctx, units[source], units[target], effect);
+        }
+
         /// <summary>Steps until the end or the tick, and gives every event on the way.</summary>
         public static List<BattleEvent> Play(this Battle battle, int toTick = int.MaxValue, params BattleInput[] inputs)
         {
