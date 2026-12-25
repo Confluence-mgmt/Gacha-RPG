@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T14:33Z | T-059 rules merged
+Heartbeat: 2026-12-25T14:38Z | T-044 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,6 @@ Enough to pick each one up again after a crash.
 | T-056 (PR 48, 1f872dd, friends complete, attack review, round 1; then guilds with migration 0018) | reviewer | attack-T-056 | claude/T-056-friends-service | ../Gacha-RPG-T-056 |
 | T-047 (second part: contract, service, storage) | worker | worker-T-047b | claude/T-047-drops-service | ../Gacha-RPG-T-047 |
 | T-060 (second part: contract, service, storage) | worker | worker-T-060b | claude/T-060-service | ../Gacha-RPG-T-060 |
-| T-044 (PR 41, 56494d0, approved, merging after T-059) | orchestrator | main session | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
 | T-065 | worker | worker-T-065 | claude/T-065-runs-to-end | ../Gacha-RPG-T-065 |
 | T-052 (PR 46, round 1: findings of the attack review being fixed, correctness review of 13ec25f still running) | worker, reviewer | worker-T-052, review-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
 | T-019 (PR 45, 0f2bf44, review round 1; to decide after it: what new units do on auto, first of four settings with 70% wins) | reviewer | review-T-019 | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
