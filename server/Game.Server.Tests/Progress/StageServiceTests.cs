@@ -1,7 +1,9 @@
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Battles;
+using Game.Server.Data;
 using Game.Server.Drops;
+using Game.Server.Hosting;
 using Game.Server.Progress;
 using Game.Server.Shops;
 using Game.Server.Tests.Battles;
@@ -276,6 +278,34 @@ public sealed class StageServiceTests : IClassFixture<ProgressServer>
 
         DateTimeOffset? Out(string stage) => release.OutFrom(live, live.Tables.StageTable.FindById(stage));
         static EventPlan Plan(string id, DateTimeOffset start) => new(id, EventTemplate.Unit, start, start.AddHours(1), "fair_shop", "fair_coin", 1, [new("v_fair", 1)], Unit: "w_leaf");
+    }
+
+    /// <summary>Whatever keeps a stage from the page of the odds keeps players from entering it, also when the events do not mind.</summary>
+    [Fact]
+    public async Task NobodyEntersWhatThePageDoesNotShow()
+    {
+        using var walker = await world.PlayerAsync();
+        await walker.ToAsync(SessionStep.FirstStages);
+        await using var scope = world.Server.Services.CreateAsyncScope();
+        var stage = scope.ServiceProvider.GetRequiredService<GameConfig>().Tables.StageTable.FindById("t_a");
+        await EnterAsync(ProgressServer.Now);
+        await Assert.ThrowsAsync<RefusedException>(() => EnterAsync(ProgressServer.Now.AddMilliseconds(1)));
+        await Assert.ThrowsAsync<RefusedException>(() => EnterAsync(null));
+
+        async Task EnterAsync(DateTimeOffset? from)
+        {
+            var door = ActivatorUtilities.CreateInstance<StageEntry>(scope.ServiceProvider, new Release(from));
+            await scope.ServiceProvider.GetRequiredService<ChangeHandler>().RunForJobAsync($"Test.{Guid.NewGuid()}", DateOnly.FromDateTime(ProgressServer.Now.UtcDateTime), walker.Id, async (change, _) =>
+            {
+                await door.EnterAsync(change, stage);
+                return 0;
+            }, default);
+        }
+    }
+
+    private sealed class Release(DateTimeOffset? from) : IStageRelease
+    {
+        public DateTimeOffset? OutFrom(GameConfig config, Stage stage) => from;
     }
 
     [Fact]
