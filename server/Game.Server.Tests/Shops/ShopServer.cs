@@ -164,10 +164,10 @@ internal static class ShopContents
 
     public static DailyKnobs Clock(this TestServer server) => server.Services.GetRequiredService<DailyKnobs>();
 
-    /// <summary>A server that lives in the time of these samples. How far its clock may be from the database's: Daily, and later the change handler.</summary>
+    /// <summary>A server that lives in the time of these samples. How far its clock may be from the database's is not checked.</summary>
     public static async Task<TestServer> StartAsync(string database, DateTimeOffset now, ShopContent? content = null, Microsoft.Extensions.Logging.ILoggerProvider? log = null)
     {
-        var server = await TestServer.StartAsync(database, log, Setting, ShopKnobs.Start(content ?? Normal), DailyServer.AnyTime, ("Game:MostSecondsApart", int.MaxValue.ToString()));
+        var server = await TestServer.StartAsync(database, log, Setting, ShopKnobs.Start(content ?? Normal), DailyServer.AnyTime);
         server.Clock().Now = now;
         return server;
     }

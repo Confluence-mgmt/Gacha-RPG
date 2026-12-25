@@ -189,7 +189,7 @@ public sealed class LeftoverJobTests(PostgresFixture postgres)
         var log = new LogCatcher();
         var database = await postgres.NewDatabaseAsync();
         await using var server = await TestServer.StartAsync(database, log, Setting, ShopKnobs.Start(Normal), ("Shops:LeftoverSeconds", "1"),
-            Daily.DailyServer.AnyTime, ("Game:MostSecondsApart", int.MaxValue.ToString()));
+            Daily.DailyServer.AnyTime);
         using var player = await server.PlayerAsync(("kaeda_token", 2));
         await ExecuteAsync(database, "ALTER TABLE wallet RENAME COLUMN item TO item_gone");
         server.Clock().Now = KaedaCloses;
