@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:17Z | Unity sign-in waits for the person's approval here; T-027 in round 2
+Heartbeat: 2026-12-25T07:18Z | T-004 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
