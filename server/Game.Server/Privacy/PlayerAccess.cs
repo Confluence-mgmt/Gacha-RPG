@@ -11,13 +11,13 @@ namespace Game.Server.Privacy;
 /// How a feature asks <see cref="AccessTable"/>, in the change that does the thing and at every use. Each of these returns if
 /// the answer is yes, and else refuses the call with the right code. How to use it: README.md.
 /// </summary>
-public sealed class PlayerAccess(PrivacyRules rules, PlayersWho players, PrivacyClock clock)
+public sealed class PlayerAccess(PrivacyRules rules, PlayersWho players, TimeProvider clock)
 {
     /// <summary>For what one player does alone, such as a purchase or a name.</summary>
     public async Task NeedAsync(Change change, Feature feature)
     {
         var who = await players.ReadAsync(change.Command, change.PlayerId, change.Cancel);
-        Need(feature, rules.Access.Ask(feature, who, await clock.NowAsync(change.Command, change.Cancel)));
+        Need(feature, rules.Access.Ask(feature, who, clock.GetUtcNow()));
     }
 
     /// <summary>
@@ -35,7 +35,7 @@ public sealed class PlayerAccess(PrivacyRules rules, PlayersWho players, Privacy
     public async Task NeedWithAsync(Func<string, NpgsqlCommand> command, Feature feature, Guid player, IReadOnlyCollection<Guid> others, CancellationToken cancel)
     {
         var who = await players.ReadAsync(command, [player, .. others], cancel);
-        var now = await clock.NowAsync(command, cancel);
+        var now = clock.GetUtcNow();
         foreach (var other in others) Need(feature, rules.Access.AskWith(feature, who[player], who[other], now));
     }
 
@@ -54,7 +54,7 @@ public sealed class PlayerAccess(PrivacyRules rules, PlayersWho players, Privacy
         }
         if (price <= free || price > free + paid) return;
         var who = await players.ReadAsync(change.Command, change.PlayerId, change.Cancel);
-        Need(Feature.PaidPull, rules.Access.AskPull(who, price, free, await clock.NowAsync(change.Command, change.Cancel)));
+        Need(Feature.PaidPull, rules.Access.AskPull(who, price, free, clock.GetUtcNow()));
     }
 
     internal static RefusedException Refusal(AccessRefusal reason) => reason switch

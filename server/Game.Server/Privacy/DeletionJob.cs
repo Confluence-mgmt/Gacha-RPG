@@ -12,7 +12,7 @@ namespace Game.Server.Privacy;
 /// </summary>
 [WritingJob("It only removes, and an account that is gone is not looked at again. It gives nothing and cannot reach the wallet.")]
 public sealed class DeletionJob(
-    NpgsqlDataSource database, IServiceScopeFactory scopes, IOptions<PrivacySettings> settings, TimeProvider clock, ILogger<DeletionJob> log) : BackgroundService
+    NpgsqlDataSource database, IServiceScopeFactory scopes, IOptions<PrivacySettings> settings, IOptions<ChangeSettings> limits, TimeProvider clock, ILogger<DeletionJob> log) : BackgroundService
 {
     private const int Bite = 200;
 
@@ -45,7 +45,7 @@ public sealed class DeletionJob(
     {
         await using var scope = scopes.CreateAsyncScope(); // the config of now
         var get = scope.ServiceProvider;
-        var now = await get.GetRequiredService<PrivacyClock>().NowAsync(database.CreateCommand, cancel);
+        var now = await NowAsync(cancel);
         var (gone, after) = (0, (EndsAt: DateTimeOffset.MinValue, Player: Guid.Empty));
         while (await DueAsync(now, after, cancel) is { Count: > 0 } due)
         {
@@ -65,6 +65,20 @@ public sealed class DeletionJob(
         }
         await TidyAsync(get.GetRequiredService<PrivacyRules>().Terms, now, cancel);
         return gone;
+    }
+
+    /// <summary>
+    /// One wrong hour would delete accounts too early. ChangeHandler looks at the clock for every change (ruling R47), and this
+    /// is none.
+    /// </summary>
+    private async Task<DateTimeOffset> NowAsync(CancellationToken cancel)
+    {
+        await using var read = database.CreateCommand("SELECT clock_timestamp()");
+        var databaseNow = new DateTimeOffset((DateTime)(await read.ExecuteScalarAsync(cancel))!);
+        var now = clock.GetUtcNow();
+        if ((now - databaseNow).Duration().TotalSeconds <= limits.Value.MostSecondsApart) return now;
+        log.LogCritical("The clock of this server is at {Now:O}, that of the database at {Database:O}. No account is deleted until it is right", now, databaseNow);
+        throw new InvalidOperationException("The clock of this server is wrong");
     }
 
     /// <summary>In pages, so that accounts that fail do not stand in the way of those behind them.</summary>

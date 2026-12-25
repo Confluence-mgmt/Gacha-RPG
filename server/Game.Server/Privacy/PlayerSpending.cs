@@ -9,7 +9,7 @@ namespace Game.Server.Privacy;
 /// For the shop that takes money (Phase 7): every purchase goes through these four, each in the player's own change. The
 /// monthly limit holds only for what is told here, and an account that leaves waits only for payments that are.
 /// </summary>
-public sealed class PlayerSpending(PrivacyRules rules, PlayersWho players, PrivacyClock clock)
+public sealed class PlayerSpending(PrivacyRules rules, PlayersWho players, TimeProvider clock)
 {
     /// <summary>
     /// Before the store is asked for money. Refuses because of age, country, a running deletion or the limit, and then nothing
@@ -20,7 +20,7 @@ public sealed class PlayerSpending(PrivacyRules rules, PlayersWho players, Priva
     /// <param name="random">What the shop in /config says: the content is random. Never what the phone says.</param>
     public async Task StartAsync(Change change, string id, long cents, bool random)
     {
-        var now = await clock.NowAsync(change.Command, change.Cancel);
+        var now = clock.GetUtcNow();
         var who = await players.ReadAsync(change.Command, change.PlayerId, change.Cancel);
         var allowed = rules.Access.Ask(random ? Feature.PaidPull : Feature.Purchase, who, now);
         if (allowed.Refused is { } reason) throw PlayerAccess.Refusal(reason);
@@ -32,7 +32,7 @@ public sealed class PlayerSpending(PrivacyRules rules, PlayersWho players, Priva
     public async Task PaidAsync(Change change, string id, long cents)
     {
         var state = await PrivacyStore.SpendingAsync(change.Command, change.Cancel);
-        await PrivacyStore.SaveAsync(change, state, rules.Spending.Paid(state, id, cents, await clock.NowAsync(change.Command, change.Cancel)));
+        await PrivacyStore.SaveAsync(change, state, rules.Spending.Paid(state, id, cents, clock.GetUtcNow()));
     }
 
     /// <returns>Null, or why nothing was changed: not known, or paid already.</returns>

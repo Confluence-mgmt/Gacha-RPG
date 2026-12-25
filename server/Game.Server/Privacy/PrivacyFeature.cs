@@ -14,7 +14,6 @@ internal sealed class PrivacyFeature : IFeature
         services.AddScoped(s => PrivacyTerms.From(s.GetRequiredService<GameConfig>(), s.GetRequiredService<DailyRules>()));
         services.AddScoped<PrivacyRules>();
         services.AddScoped(s => s.GetRequiredService<PrivacyRules>().Access); // for a feature that asks the table itself
-        services.AddScoped<PrivacyClock>();
         services.AddScoped<PlayersWho>();
         services.AddScoped<PlayerAccess>();
         services.AddScoped<PlayerSpending>();

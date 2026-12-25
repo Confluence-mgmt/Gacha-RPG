@@ -78,6 +78,10 @@ A feature that has to do more, such as ending friendships or handing over a guil
 4. The row in `logins` is removed first, before every other table (`PlayerTablesNow.InOrderOfRemoval`). The triggers of `0010_friends.sql` take it as the sign that the account lives, and refuse to let go of paid rows before that.
 5. The page of the deletion says before the yes that friends are gone for good. The words are in `Social/README.md`.
 
+## When the admin page is on main (T-063)
+
+`admin_log` and `admin_gift_players` stay: they can only be added to and hold random ids. `admin_gifts` stays with `Show("note", ...).Cleared()`, so `note` needs a default or may be empty, and no trigger may refuse that. Whichever of the two is merged second adds the three entries.
+
 ## How it works
 
 - **Age.** Only the band is saved. The request store keeps a check sum of each request, and the few months of a life could be tried out against that. So the app sends 32 random bytes with the answer (`Salt`), and nobody keeps them.
@@ -87,7 +91,7 @@ A feature that has to do more, such as ending friendships or handing over a guil
 - **Deleting.** The call carries the warning that the player saw. If it is no longer true, it is refused and the app shows the new one. With a wait, the job does it when that is over, and until then `KeepAccount` takes it back. "At once" happens in the same change. With a payment under way the job waits for its end, up to the extra time.
 - **After it** the row in `privacy_deletions` stays for ever, and a trigger on `requests` refuses each change for that player: a battle, a room or a job that was already on its way.
 - **The job** runs on every server every `Privacy:DeletionEveryMinutes`. An account that fails is a critical line, and the others go on.
-- **The time.** A server whose clock is off by more than `Daily:MostSecondsApart` (R47) saves nothing here.
+- **The time.** A server whose clock is off by more than `Game:MostSecondsApart` (R47) changes nothing: `ChangeHandler` looks at it for every change, and the job for itself.
 - **The export** is one JSON file, made in the change that asks for it, kept until the next one may be made and loaded in parts.
 
 ## For later
