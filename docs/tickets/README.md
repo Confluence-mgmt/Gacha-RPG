@@ -40,10 +40,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
 | T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033 | todo |
-| T-035 | Take out Agent Sprite Forge | serial | none | todo |
-| T-036 | Our own art client (D05) | parallel | T-035 | todo |
+| T-035 | Take out Agent Sprite Forge | serial | none | review |
+| T-036 | Our own art client (D05) | parallel | T-035 | review |
 | T-037 | Retiming and pose checks (D05) | parallel | T-027 | todo |
-| T-038 | Screen capture and check tools | parallel | none | todo |
+| T-038 | Screen capture and check tools | parallel | none | in flight |
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038 | todo |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
