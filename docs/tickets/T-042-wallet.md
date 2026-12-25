@@ -12,7 +12,7 @@
 
 **Borrows:** What is there: the change handler, sessions and test server of T-004, the config types of T-002. Look up how it is usually done before you write it (R19)
 
-**Owns:** `server/Game.Server/Wallet/` `server/Game.Server.Tests/Wallet/` `shared/Game.Contracts/Wallet/` `server/Game.Server/Migrations/0002_*.sql` `server/Game.Server/Hosting/` `server/Game.Server/Configs/` `server/Game.Server.Tests/Configs/` `server/README.md` `server/Game.Server/Game.Server.csproj`
+**Owns:** `server/Game.Server/Wallet/` `server/Game.Server.Tests/Wallet/` `shared/Game.Contracts/Wallet/` `server/Game.Server/Migrations/0002_*.sql` `server/Game.Server/Hosting/` `server/Game.Server/Configs/` `server/Game.Server.Tests/Configs/` `server/README.md` `server/Game.Server/Game.Server.csproj` `server/Game.Server.Tests/StateTests.cs` `server/Game.Server.Tests/TestServer.cs`
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features. 
 
