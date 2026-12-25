@@ -195,13 +195,13 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
         Assert.Equivalent(new InviteToGuildReply { Joined = true }, await ann.InviteAsync(bob.Code), strict: true);
         Assert.Equal(2, (await bob.HomeAsync()).Members.Length);
         await cid.JoinAsync(home);
-        var before = await cid.GuildPageAsync();
+        var before = await cid.TimelessPageAsync();
         await bob.LeaveGuildAsync();
         var entry = (await ann.HomeAsync()).Asking.Single().Id;
         await ann.DeclineMemberAsync(entry);
         Assert.Empty((await ann.HomeAsync()).Asking);
         before.Asked[0].Guild.Members = 1;
-        Assert.Equivalent(before, await cid.GuildPageAsync(), strict: true);
+        Assert.Equivalent(before, await cid.TimelessPageAsync(), strict: true);
         await RefusedAsync(SocialErrorCodes.AlreadyAsked, () => cid.JoinAsync(home));
         await RefusedAsync(ErrorCodes.NotFound, () => ann.AcceptMemberAsync(entry));
         // Both changed their mind.
@@ -267,6 +267,34 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
         }
     }
 
+    /// <summary>One that was made during a block stays hidden after it, as a friend request does. Else it would come out of nowhere.</summary>
+    [Fact]
+    public async Task AnInvitationFromDuringABlockNeverShows()
+    {
+        var (ann, bob) = (await server.GuestAsync(), await server.GuestAsync());
+        await ann.FoundAsync();
+        var block = await bob.BlockAsync(await bob.MetAsync(ann));
+        await ann.InviteAsync(bob.Code);
+        await bob.UnblockAsync(block.Id);
+        Assert.Empty((await bob.GuildPageAsync()).Invites);
+    }
+
+    /// <summary>Asking again as the first call after the old request ran out, before anybody took it away.</summary>
+    [Fact]
+    public async Task AskingAgainIsANewRequest()
+    {
+        var (ann, bob) = (await server.GuestAsync(), await server.GuestAsync());
+        var guild = await ann.FoundAsync();
+        await bob.JoinAsync(guild);
+        var old = (await bob.GuildPageAsync()).Asked.Single().Id;
+        await server.LongAgoAsync(TimeSpan.FromDays(5), bob);
+        var again = await bob.JoinAsync(guild);
+        var asked = (await bob.GuildPageAsync()).Asked.Single();
+        Assert.NotEqual(old, asked.Id);
+        Assert.InRange(asked.EndsAtMs - again.EndsAtMs, -1_000, 1_000);
+        await ann.AcceptMemberAsync(asked.Id);
+    }
+
     /// <summary>A block after the invitation hides it, and taking it back shows it again. Membership stays as it is, and nobody is told.</summary>
     [Fact]
     public async Task ABlockAndAGuild()
@@ -275,18 +303,18 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
         var bob = await server.GuestAsync();
         var home = await ann.FoundAsync();
         await ann.InviteAsync(bob.Code);
-        var before = await ann.GuildPageAsync();
+        var before = await ann.TimelessPageAsync();
         var letter = (await bob.GuildPageAsync()).Invites.Single().Id;
         var block = await bob.BlockAsync(await bob.MetAsync(ann));
         Assert.Empty((await bob.GuildPageAsync()).Invites);
         await RefusedAsync(ErrorCodes.NotFound, () => bob.DeclineInviteAsync(letter));
-        Assert.Equivalent(before, await ann.GuildPageAsync(), strict: true);
+        Assert.Equivalent(before, await ann.TimelessPageAsync(), strict: true);
         await bob.UnblockAsync(block.Id);
         Assert.Equal(letter, (await bob.GuildPageAsync()).Invites.Single().Id);
         Assert.True((await bob.JoinAsync(home)).Joined);
-        var together = await ann.GuildPageAsync();
+        var together = await ann.TimelessPageAsync();
         await bob.BlockAsync(await bob.MetAsync(ann));
-        Assert.Equivalent(together, await ann.GuildPageAsync(), strict: true);
+        Assert.Equivalent(together, await ann.TimelessPageAsync(), strict: true);
         Assert.Equal(2, (await bob.HomeAsync()).Members.Length);
     }
 
@@ -395,32 +423,57 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
         Assert.NotEqual(old, await all[0].MemberAsync(all[1]));
     }
 
-    /// <summary>Thirty want into one guild whose lock is held. Only a few may wait with a connection.</summary>
+    /// <summary>Many want into one guild for which enough are waiting. The test holds the places, so no speed counts.</summary>
     [Fact]
     public async Task OnlyAFewWaitForOneGuild()
     {
-        var guild = await (await server.GuestAsync()).FoundAsync();
-        var many = await server.GuestsAsync(30);
-        await using var other = new NpgsqlConnection(server.Database + ";Pooling=false");
-        await other.OpenAsync();
-        await using (var hold = new NpgsqlCommand($"BEGIN; SELECT FROM guilds WHERE id = '{guild.Id}' FOR UPDATE", other)) await hold.ExecuteNonQueryAsync();
-        var calls = many.Select(player => player.Guilds.JoinGuild(Join(guild)).ResponseAsync).ToArray();
-        while (calls.Count(call => call.IsCompleted) < 26 && await WaitingAsync() <= FriendPlaces.ForEachPlayer) await Task.Delay(20);
-        Assert.InRange(await WaitingAsync(), 1, FriendPlaces.ForEachPlayer);
-        await using (var end = new NpgsqlCommand("COMMIT", other)) await end.ExecuteNonQueryAsync();
-        var refused = 0;
-        foreach (var call in calls)
-        {
-            if (await Record.ExceptionAsync(() => call) is not RpcException error) continue;
-            if (error.Status.Detail == ErrorCodes.TryAgain) refused++;
-            else Assert.Equal(SocialErrorCodes.GuildBusy, error.Status.Detail);
-        }
-        Assert.Equal(26, refused);
-        Assert.Equal(0, await server.WrongGuildsAsync());
-
-        Task<long> WaitingAsync() =>
-            ScalarAsync<long>(server.Database, "SELECT count(DISTINCT pid) FROM pg_locks l JOIN pg_stat_activity a USING (pid) WHERE NOT granted AND a.datname = current_database()");
+        var guild = await (await server.GuestAsync()).FoundAsync(open: true);
+        var many = await server.GuestsAsync(5);
+        var requests = many.Select(_ => Join(guild)).ToArray();
+        var places = server.Server.Services.GetRequiredService<FriendPlaces>();
+        var held = Enumerable.Range(0, FriendPlaces.ForEachPlayer).Select(_ => places.Take(guild.Id)).ToArray();
+        for (var i = 0; i < many.Length; i++) await BusyAsync(async () => await many[i].Guilds.JoinGuild(requests[i]));
+        foreach (var place in held) place.Dispose();
+        for (var i = 0; i < many.Length; i++) Assert.True((await many[i].Guilds.JoinGuild(requests[i])).Joined);
     }
+
+    /// <summary>How busy a code is must not tell the officer whether somebody has it.</summary>
+    [Fact]
+    public async Task ACodeThatNobodyHasIsAsBusy()
+    {
+        var (ann, bob) = (await server.GuestAsync(), await server.GuestAsync());
+        await ann.FoundAsync();
+        var places = server.Server.Services.GetRequiredService<FriendPlaces>();
+        foreach (var code in new[] { bob.Code, FriendCode.New() })
+        {
+            var held = Enumerable.Range(0, FriendPlaces.ForEachPlayer).Select(_ => places.TakeForCode(code)).ToArray();
+            await BusyAsync(() => ann.InviteAsync(code));
+            foreach (var place in held) place.Dispose();
+            var others = Enumerable.Range(0, FriendPlaces.ForEachPlayer).Select(_ => places.Take(bob.Id)).ToArray();
+            Assert.NotNull((await ann.InviteAsync(code)).Invited);
+            foreach (var place in others) place.Dispose();
+        }
+    }
+
+    /// <summary>The page is one moment, whatever happens while it is read.</summary>
+    [Fact]
+    public async Task OneMomentForTheWholeLook()
+    {
+        var all = await server.GuildAsync(2);
+        var guest = await server.GuestAsync();
+        await guest.JoinAsync((await all[0].HomeAsync()).Info);
+        var asking = (await all[0].HomeAsync()).Asking.Single();
+        var knobs = server.Server.Services.GetRequiredService<FriendKnobs>();
+        // Between the guild and what the one who asks has to do with guilds.
+        knobs.Meanwhile = async () => await all[0].GuildsOnSecondPhone.AcceptMember(Of(asking.Id));
+        var page = await all[0].HomeAsync();
+        Assert.Null(knobs.Meanwhile);
+        Assert.Equal((2, 1), (page.Members.Length, page.Asking.Length));
+        page = await all[0].HomeAsync();
+        Assert.Equal((3, 0), (page.Members.Length, page.Asking.Length));
+    }
+
+    private static Task BusyAsync(Func<Task> call) => Refusal.IsAsync(StatusCode.Unavailable, ErrorCodes.TryAgain, call);
 
     /// <summary>Two reports a day, one for the same words. An admin sees the words as they were, and takes the name away.</summary>
     [Fact]

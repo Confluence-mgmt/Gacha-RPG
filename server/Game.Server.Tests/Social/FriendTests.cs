@@ -24,6 +24,8 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
         var empty = await ann.LookAsync();
         Assert.Equal((ann.Code, 2, 0, 0, 0, 0, 0), (empty.Code, empty.MostFriends, empty.Friends.Length, empty.Waiting.Length, empty.Sent.Length, empty.Blocked.Length, empty.Met.Length));
 
+        Assert.Equal((0, 4, 0L), (empty.SentCount, empty.MostSent, empty.NextSendMs));
+
         var before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var sent = (await ann.AskAsync(bob.Code)).Sent!;
         Assert.Equal((bob.Code, 0, 5 * 86_400_000L), (sent.Code, sent.Tag, sent.EndsAtMs - sent.AtMs));
@@ -38,6 +40,8 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
         Assert.Equal((dan.Tag, false), (met.Tag, met.IsFriend));
         AssertNow(met.AtMs);
         Assert.Empty(page.Friends);
+        AssertNow(page.NowMs);
+        Assert.Equal((1, 4, 0L), (page.SentCount, page.MostSent, page.NextSendMs));
 
         // Bob sees who asks, and never by which code.
         var waiting = Assert.Single((await bob.LookAsync()).Waiting);
@@ -54,6 +58,7 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
         // After a battle the tag was seen already, so it is told, and no code is.
         var asked = (await ann.AskMetAsync(met.Id)).Sent!;
         Assert.Equal(("", dan.Tag, 5 * 86_400_000L), (asked.Code, asked.Tag, asked.EndsAtMs - asked.AtMs));
+        Assert.Equivalent(asked, Assert.Single((await ann.LookAsync()).Sent), strict: true);
         await ann.FightAsync(bob);
         Assert.Equal([(bob.Tag, true), (dan.Tag, false)], (await ann.LookAsync()).Met.Select(m => (m.Tag, m.IsFriend)));
 
@@ -391,6 +396,19 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
         Assert.Equal(0, await server.WrongAsync());
     }
 
+    /// <summary>As long as nobody needs the place, the hidden friend is still there when the age is right again.</summary>
+    [Fact]
+    public async Task AHiddenFriendStaysWhileThereIsRoom()
+    {
+        var (ann, bob, cid) = (await server.PlayerAsync(), await server.PlayerAsync(), await server.PlayerAsync());
+        await ann.BefriendAsync(bob);
+        bob.Is(AgeBand.Child);
+        await ann.BefriendAsync(cid);
+        bob.Is(AgeBand.Adult);
+        Assert.Equal([bob.Tag, cid.Tag], (await ann.LookAsync()).Friends.Select(friend => friend.Tag));
+        Assert.Equal(0, await server.WrongAsync());
+    }
+
     [Fact]
     public async Task ANewCodeEndsTheOldOne()
     {
@@ -611,11 +629,16 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
         var (ann, bob, cid) = (await server.PlayerAsync(), await server.PlayerAsync(), await server.PlayerAsync());
         await ann.BefriendAsync(bob);
         await cid.AskAsync(ann.Code);
+        var entry = (await ann.LookAsync()).Friends.Single().Id;
+        Assert.Equal([(entry, bob.Id)], await EntriesAsync(ann));
+        Assert.Equal([(entry, ann.Id)], await EntriesAsync(bob));
+        Assert.Empty(await EntriesAsync(cid));
         Assert.Equal((true, true, false, false), (await FriendsAsync(ann, bob), await FriendsAsync(bob, ann), await FriendsAsync(ann, cid), await FriendsAsync(cid, ann)));
         Assert.True((await ann.FightAsync(bob)).People.Single().IsFriend);
         bob.Is(AgeBand.Child);
         Assert.False((await ann.FightAsync(bob)).People.Single().IsFriend);
         Assert.Equal((false, false), (await FriendsAsync(ann, bob), await FriendsAsync(bob, ann)));
+        foreach (var player in new[] { ann, bob }) Assert.Empty(await EntriesAsync(player));
         bob.Is(AgeBand.Adult);
         Assert.Equal((false, false), (await BlockedAsync(ann, bob), await BlockedAsync(bob, ann)));
         await ann.BlockAsync((await ann.LookAsync()).Friends.Single().Id);
@@ -626,7 +649,9 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
 
         Task<bool> BlockedAsync(FriendPlayer one, FriendPlayer other) => AskAsync((friends, command) => friends.IsBlockedAsync(command, one.Id, other.Id, default));
 
-        async Task<bool> AskAsync(Func<PlayerFriends, Func<string, NpgsqlCommand>, Task<bool>> ask)
+        async Task<(Guid, Guid)[]> EntriesAsync(FriendPlayer player) => [.. (await AskAsync((friends, command) => friends.FriendsAsync(command, player.Id, default))).Select(one => (one.Key, one.Value))];
+
+        async Task<T> AskAsync<T>(Func<PlayerFriends, Func<string, NpgsqlCommand>, Task<T>> ask)
         {
             await using var scope = server.Server.Services.CreateAsyncScope();
             await using var connection = await scope.ServiceProvider.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync();

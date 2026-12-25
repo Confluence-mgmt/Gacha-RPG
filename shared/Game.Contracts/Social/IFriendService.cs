@@ -27,7 +27,7 @@ namespace Game.Contracts
 
         /// <summary>
         /// An entry of Sent. It is gone from both lists, and the other one is not told. It still counts until its end: this
-        /// player cannot ask the same person before, and it is one of those that TooManySent is about.
+        /// player cannot ask the same person before, and it is one of those in SentCount.
         /// </summary>
         UnaryResult<FriendDoneReply> TakeBack(FriendEntryRequest request);
 
@@ -69,6 +69,17 @@ namespace Game.Contracts
 
         /// <summary>From battles a short time ago, the newest first.</summary>
         [Key(6)] public MetInfo[] Met { get; set; } = Array.Empty<MetInfo>();
+
+        /// <summary>The time of the server, for everything here that ends.</summary>
+        [Key(7)] public long NowMs { get; set; }
+
+        /// <summary>So many requests of this player count, also those that were taken back.</summary>
+        [Key(8)] public int SentCount { get; set; }
+
+        [Key(9)] public int MostSent { get; set; }
+
+        /// <summary>From then on the player can ask somebody again. 0: now. Before that TooManySent.</summary>
+        [Key(10)] public long NextSendMs { get; set; }
     }
 
     [MessagePackObject]

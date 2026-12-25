@@ -18,7 +18,8 @@
         "ether",
         "damage",
         "elements",
-        "auto"
+        "auto",
+        "difficulty"
       ],
       "properties": {
         "battle": {
@@ -34,7 +35,9 @@
             "continueCostStepCrystals",
             "continueHealBp",
             "continueFailsBonusGoals",
-            "timeLimitMs"
+            "timeLimitMs",
+            "partyPlaces",
+            "passivesBeforeAwakening"
           ],
           "properties": {
             "unitsPerParty": { "type": "integer", "minimum": 1 },
@@ -60,7 +63,21 @@
               "type": "integer",
               "minimum": 100,
               "multipleOf": 100
-            }
+            },
+            "partyPlaces": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["xMilli", "depthMilli"],
+                "properties": {
+                  "xMilli": { "type": "integer", "minimum": 0 },
+                  "depthMilli": { "type": "integer", "minimum": 0 }
+                }
+              }
+            },
+            "passivesBeforeAwakening": { "type": "integer", "minimum": 0 }
           }
         },
         "movement": {
@@ -118,6 +135,7 @@
           "required": [
             "basicPowerBp",
             "skillCancelsBasic",
+            "healBp",
             "skill",
             "arts",
             "trueArts",
@@ -127,6 +145,7 @@
           "properties": {
             "basicPowerBp": { "type": "integer", "minimum": 1 },
             "skillCancelsBasic": { "type": "boolean" },
+            "healBp": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
             "skill": {
               "type": "object",
               "additionalProperties": false,
@@ -533,6 +552,8 @@
             "criticalChanceMinBp",
             "criticalChanceMaxBp",
             "criticalDamageUpAdds",
+            "criticalDamageUpOnSuper",
+            "artsDamageUpOn",
             "killerBucket",
             "brokenBp",
             "contentBp"
@@ -541,7 +562,7 @@
             "attackScale": { "type": "integer", "minimum": 1 },
             "attackHalf": { "type": "integer", "minimum": 1 },
             "defenseHalf": { "type": "integer", "minimum": 1 },
-            "minimumDamage": { "type": "integer", "minimum": 0 },
+            "minimumDamage": { "type": "integer", "minimum": 1 },
             "criticalBp": { "type": "integer", "minimum": 1 },
             "superCriticalBp": { "type": "integer", "minimum": 1 },
             "criticalIgnoresDefense": { "type": "boolean" },
@@ -556,6 +577,13 @@
               "maximum": 10000
             },
             "criticalDamageUpAdds": { "type": "boolean" },
+            "criticalDamageUpOnSuper": { "type": "boolean" },
+            "artsDamageUpOn": {
+              "type": "array",
+              "minItems": 0,
+              "items": { "type": "string", "enum": ["arts", "true_arts", "super_arts"] },
+              "uniqueItems": true
+            },
             "killerBucket": {
               "type": "string",
               "enum": [
@@ -621,6 +649,7 @@
           "required": [
             "maxRulesPerUnit",
             "newUnitSetting",
+            "newUnitSlots",
             "newUnitArts",
             "conditions",
             "soloSpeeds",
@@ -631,6 +660,16 @@
             "newUnitSetting": {
               "type": "string",
               "enum": ["on", "boss_only", "off"]
+            },
+            "newUnitSlots": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["skill", "arts", "equipment"],
+              "properties": {
+                "skill": { "type": "string", "enum": ["on", "boss_only", "off"] },
+                "arts": { "type": "string", "enum": ["on", "boss_only", "off"] },
+                "equipment": { "type": "string", "enum": ["on", "boss_only", "off"] }
+              }
             },
             "newUnitArts": {
               "type": "string",
@@ -670,6 +709,60 @@
                 "minimum": 1
               },
               "uniqueItems": true
+            }
+          }
+        },
+        "difficulty": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["points", "targets", "limits"],
+          "properties": {
+            "points": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["level", "unitAtk", "unitHp", "partyDamagePerSecond", "gauge"],
+                "properties": {
+                  "level": { "type": "integer", "minimum": 1 },
+                  "unitAtk": { "type": "integer", "minimum": 1 },
+                  "unitHp": { "type": "integer", "minimum": 1 },
+                  "partyDamagePerSecond": { "type": "integer", "minimum": 1 },
+                  "gauge": { "type": "string", "enum": ["new_team", "end_of_story", "raid_ready"] }
+                }
+              }
+            },
+            "targets": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "perWave", "seconds", "hitMinBp", "hitMaxBp"],
+                "properties": {
+                  "kind": { "type": "string", "enum": ["mob", "elite", "story_boss", "giant_boss_advanced", "giant_boss_pro", "giant_boss_awakened", "weekly_raid"] },
+                  "perWave": { "type": "integer", "minimum": 1 },
+                  "seconds": { "type": "integer", "minimum": 1 },
+                  "hitMinBp": { "type": "integer", "minimum": 1, "maximum": 10000 },
+                  "hitMaxBp": { "type": "integer", "minimum": 1, "maximum": 10000 },
+                  "bigBp": { "type": "integer", "minimum": 1, "maximum": 10000 }
+                }
+              }
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["timeBp", "shareBp", "stunShareBp", "workPerTick", "autoWinBp", "carefulWinBp", "lowerWinBp"],
+              "properties": {
+                "timeBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+                "shareBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+                "stunShareBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+                "workPerTick": { "type": "integer", "minimum": 1 },
+                "autoWinBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+                "carefulWinBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+                "lowerWinBp": { "type": "integer", "minimum": 0, "maximum": 10000 }
+              }
             }
           }
         }
