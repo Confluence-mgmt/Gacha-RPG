@@ -1,4 +1,4 @@
-"""One test for each line of "Done when" in T-027, plus the inputs that must be refused. Limits: test_limits.py."""
+"""One test for each line of "Done when" in T-027 and T-037, plus the inputs that must be refused. Limits: test_limits.py."""
 import hashlib
 import json
 import math
@@ -23,10 +23,17 @@ from artpost.settings import InputError, timing
 from tests import draw
 
 # Written out here on purpose, straight from 15.6: a slip in settings.json must turn this red.
-TABLE = {"idle": (24, 0, []), "move": (16, 0, []), "basic_1": (12, None, [5]), "basic_2": (12, None, [5]), "basic_3": (12, None, [5]),
+TABLE = {"idle": (24, 1, []), "move": (16, 1, []), "basic_1": (12, None, [5]), "basic_2": (12, None, [5]), "basic_3": (12, None, [5]),
          "skill": (20, None, [9]), "arts": (30, None, [14]), "true_arts": (36, None, [18]), "super_arts": (36, None, [18]),
-         "hit": (6, None, []), "guard": (8, None, []), "victory": (24, 12, []), "ko": (16, None, [])}
-STRIKE, N = 13, 30
+         "hit": (6, None, []), "guard": (8, None, []), "victory": (24, 13, []), "ko": (16, None, [])}
+# And this straight from 9.2 of the design add-on: the first and last frame of wind-up, held, smear, hit, held, recover.
+SHAPE = {"basic_1": ((1, 3), None, (4, 4), (5, 5), (6, 7), (8, 12)), "skill": ((1, 6), (7, 7), (8, 8), (9, 9), (10, 12), (13, 20)),
+         "arts": ((1, 9), (10, 12), (13, 13), (14, 14), (15, 19), (20, 30))}
+SHAPE_36 = ((1, 12), (13, 16), (17, 17), (18, 18), (19, 24), (25, 36))
+BOSS = {"basic_1": ((1, 1), None, (2, 2), (3, 3), (4, 4), (5, 6)), "skill": ((1, 2), (3, 3), (4, 4), (5, 5), (6, 7), (8, 10)),
+        "arts": ((1, 4), (5, 6), (7, 7), (8, 8), (9, 11), (12, 15)), "true_arts": ((1, 6), (7, 8), (9, 9), (10, 10), (11, 13), (14, 18))}
+STRIKE, N = 14, 30  # Frames count from 1.
+TIMING = {"strike", "strike_fastest", "faces_left"}
 SHA = lambda data: hashlib.sha256(data).hexdigest()[:12]  # Comparing the files themselves takes minutes when they differ.
 GREENER = lambda px: excess(px[..., :3].astype(int), "green")
 EFFECT = {"frame": 7, "id": "fx_fire_slash_m", "at": "weapon"}
@@ -38,11 +45,11 @@ class Post(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.dir = Path(cls.tmp.name)
         skill = draw.poses("skill", N)
-        skill[STRIKE]["mark"] = draw.STEEL  # Only the strike carries a light badge, so it can be told from its neighbours.
+        skill[STRIKE - 1]["mark"] = draw.STEEL  # Only the strike carries a light badge, so it can be told from its neighbours.
         clips = {n: draw.poses(n, N) for n in ("idle", "move", "basic_1", "ko")}
         for i, p in enumerate(clips["basic_1"]): p["dx"] += 2 * math.sin(i * 1.7)  # A nervous camera on top of the drift.
-        clips["skill"] = (skill, {"hit": STRIKE, "effects": [EFFECT]})
-        cls.folder = draw.write_unit(cls.dir / "good", clips, unit="u_fire_attacker_01", anchors={"weapon": [250, 210]})
+        clips["skill"] = (skill, {"back": 10, "hit": STRIKE, "effects": [EFFECT]})
+        cls.folder = draw.write_unit(cls.dir / "good", clips, unit="u_fire_attacker_01", anchors={"weapon": [134, 210]})
         cls.out = cls.dir / "out"
         cls.report = run(cls.folder, cls.out, partial=True)
         cls.why = {n: [c for c in r["checks"] if not c["ok"]] for n, r in cls.report["actions"].items()}
@@ -97,13 +104,13 @@ class Post(unittest.TestCase):
             "objects": ("guard", lambda i, n: dict(ball=i > n / 2)),
             "camera_pan": ("guard", lambda i, n: dict(dx=36 * ramp(i, n))),
             "camera_zoom": ("guard", lambda i, n: dict(zoom=1 + .1 * ramp(i, n))),
-            "cropped": ("hit", lambda i, n: dict(dx=175)),
+            "cropped": ("hit", lambda i, n: dict(dx=-175)),
             "loop": ("move", lambda i, n: dict(arm=20 + 50 * ramp(i, n))),
         }
         for check, (action, wrong) in faults.items():
             with self.subTest(check):
                 n = 18 if action in ("idle", "move") else 12
-                extra = {"end": n - 1} if check == "loop" else {}
+                extra = {"end": n} if check == "loop" else {}
                 folder = draw.write_unit(self.dir / check, {action: ([wrong(i, n) for i in range(n)], extra)})
                 _, report = Unit(folder).action(action)
                 self.assertIn(check, [c["check"] for c in report["checks"] if not c["ok"]], report["checks"])
@@ -136,21 +143,21 @@ class Post(unittest.TestCase):
         self.assertEqual(sum(r["frames"] for r in timing("ascended").values()), 252)
         self.assertNotIn("super_arts", timing("unit"))
         boss = timing("boss")
-        self.assertEqual((boss["idle"]["frames"], boss["arts"]["frames"], boss["arts"]["hits"]), (12, 15, [7]))
+        self.assertEqual((boss["idle"]["frames"], boss["arts"]["frames"], boss["arts"]["hits"]), (12, 15, [8]))
         blank = [np.full((40, 40, 3), 90, np.uint8)] * 80
         for name, row in timing("ascended").items():
-            job = {"hit": 61} if row["hits"] else {"loop_start": 40, "end": 79} if row["loop_from"] else {"end": 70}
+            job = {"back": 30, "hit": 61} if row["hits"] else {"loop_start": 40, "end": 79} if row["loop_from"] > 1 else {"end": 70}
             index, guessed = pick(blank, row, job)
-            self.assertEqual((len(index), index[0], guessed), (TABLE[name][0], 0, []), name)
+            self.assertEqual((len(index), index[0], guessed), (TABLE[name][0], 1, []), name)
             self.assertEqual(index, sorted(index))
-            for h in row["hits"]: self.assertEqual(index[h], 61, name)
-            if row["loop_from"]: self.assertEqual(index[row["loop_from"]], 40)
+            for h in row["hits"]: self.assertEqual(index[h - 1], 61, name)
+            if row["loop_from"] > 1: self.assertEqual(index[row["loop_from"] - 1], 40)
             if row["loop"]: self.assertLess(index[-1], job["end"], "the end looks like the start, so it is not shown twice")
         # The strike pose really is the picture shown on the hit frame.
         frames = self.frames("skill")
-        light = [int((f[..., 3] > 200)[195:260, 160:215][np.abs(f[195:260, 160:215, :3].astype(int) - draw.STEEL).max(axis=2) < 40].sum()) for f in frames]
-        self.assertEqual(int(np.argmax(light)), 9, light)
-        self.assertGreater(light[9], 100 + max(light[:9] + light[10:]))
+        light = [int((f[..., 3] > 200)[195:260, 169:224][np.abs(f[195:260, 169:224, :3].astype(int) - draw.STEEL).max(axis=2) < 40].sum()) for f in frames]
+        self.assertEqual(int(np.argmax(light)) + 1, 9, light)
+        self.assertGreater(light[8], 100 + max(light[:8] + light[12:]))  # 10 to 12 hold it.
 
     def test_post_no_shimmer(self):
         still = [dict(dx=3 * i / 17, dy=-2 * i / 17) for i in range(18)]
@@ -174,10 +181,10 @@ class Post(unittest.TestCase):
 
     def test_post_pack_format(self):
         doc = json.loads((self.out / "animation.json").read_text())
-        self.assertEqual(list(doc), ["unit", "fps", "pivot", "frame_size", "atlases", "anchors", "actions"])
+        self.assertEqual(list(doc), ["unit", "fps", "pivot", "frame_size", "atlases", "color", "anchors", "actions"])
         self.assertEqual((doc["unit"], doc["fps"], doc["pivot"], doc["frame_size"]), ("u_fire_attacker_01", 24, [192, 344], [384, 384]))
         skill = dict(doc["actions"]["skill"]); skill.pop("sprites")
-        self.assertEqual(skill, {"frames": 20, "loop": False, "hits": [9], "effects": [EFFECT]})  # The example of 15.6.
+        self.assertEqual(skill, {"frames": 20, "loop": False, "smear": 8, "hits": [9], "effects": [EFFECT]})  # The example of 15.6.
         self.assertEqual((doc["actions"]["idle"]["loop"], doc["actions"]["idle"]["hits"]), (True, []))
         taken = [np.zeros(a["size"][::-1], bool) for a in doc["atlases"]]
         seen = set()
@@ -219,7 +226,7 @@ class Post(unittest.TestCase):
         go = subprocess.run([sys.executable, "-m", "artpost", "run", str(folder), "--out", str(self.dir / "bad_out"), "--partial"],
                             capture_output=True, text=True)
         self.assertEqual(go.returncode, 1, go.stderr); self.assertIn("objects", go.stdout)
-        self.assertEqual({p.name for p in (self.dir / "bad_out").iterdir()}, {"contact_sheet.png", "report.json"})
+        self.assertEqual({p.name for p in (self.dir / "bad_out").iterdir()}, {"contact_sheet.png", "quarter_speed.webp", "report.json"})
         (folder / "unit.json").write_text('{"unit": 5}')
         go = subprocess.run(go.args, capture_output=True, text=True)
         self.assertEqual((go.returncode, "Traceback" in go.stderr), (2, False), go.stderr)
@@ -257,7 +264,7 @@ class Post(unittest.TestCase):
                 done, report = Unit(draw.write_unit(self.dir / "colors", {"hit": [{}] * 6}, master=dict(coat=coat))).action("hit")
                 self.assertTrue(report["ok"], report["checks"])
                 for d in (done[0], done[-1]):
-                    chest = d[172:194, 166:182].reshape(-1, 4)
+                    chest = d[172:194, 202:218].reshape(-1, 4)
                     self.assertEqual(int(chest[:, 3].min()), 255, "the coat is part clear")
                     self.assertLess(float(np.linalg.norm(to_lab(np.median(chest[:, :3], axis=0)[None]) - to_lab(np.float32([coat])))), 7, np.median(chest, axis=0))
 
@@ -295,7 +302,7 @@ class Post(unittest.TestCase):
     def test_quick_look_leaves_the_pack_alone(self):
         out = self.dir / "looked_at"
         shutil.copytree(self.out, out); (out / "atlas_0.png.meta").write_text("Unity's own")
-        kept = lambda: {p.name: SHA(p.read_bytes()) for p in out.iterdir() if p.name not in ("report.json", "contact_sheet.png")}
+        kept = lambda: {p.name: SHA(p.read_bytes()) for p in out.iterdir() if p.name[:4] in ("atla", "anim")}
         before = kept()
         report = run(self.folder, out, ["basic_1"])
         self.assertEqual((report["ok"], report["packed"], kept()), (True, False, before))
@@ -311,51 +318,52 @@ class Post(unittest.TestCase):
 
     def verdict(self, name, action, poses, **extra):
         done, report = Unit(draw.write_unit(self.dir / name, {action: (poses, extra)})).action(action)
-        return done, {c["check"] for c in report["checks"] if not c["ok"]}
+        # The poses here are made to test feet and faults, most are no real attack.
+        return done, {c["check"] for c in report["checks"] if not c["ok"]} - TIMING
 
     def test_a_blade_below_the_soles_is_no_foot(self):
         poses = [dict(arm=float(np.interp(i, [0, 5, 11], [20, -28, 20])), blade=150 if 2 < i < 9 else 78, dx=i / 4) for i in range(12)]
-        done, bad = self.verdict("blade", "basic_1", poses, hit=5)
+        done, bad = self.verdict("blade", "basic_1", poses, hit=6)
         self.assertEqual(bad, set())
         self.assertGreater(max(np.where((d[..., 3] > 200).any(axis=1))[0][-1] for d in done), 356, "the blade does not reach below the soles, so this proves nothing")
         boots = [np.where((np.abs(d[330:344, :, :3].astype(int) - draw.BOOT).max(axis=2) < 30) & (d[330:344, :, 3] > 200))[1] for d in done]
-        self.assertLess(np.ptp([b.min() for b in boots]), 3, "the heel of the back foot, which the blade never covers")
+        self.assertLess(np.ptp([b.max() for b in boots]), 3, "the heel of the back foot, which the blade never covers")
 
     def test_a_figure_that_jumps_for_a_moment_is_caught(self):
         calm = [dict(dx=i / 6) for i in range(12)]
-        self.assertEqual(self.verdict("jump", "basic_1", calm, hit=5)[1], set())
+        self.assertEqual(self.verdict("jump", "basic_1", calm, hit=6)[1], set())
         for action, name, wrong, frames in (("basic_1", "40 across", dict(dx=40), 2), ("basic_1", "60 across", dict(dx=60), 2), ("guard", "60 across", dict(dx=60), 2),
                                             ("basic_1", "80 across", dict(dx=80), 3), ("guard", "40 up", dict(dy=-40), 2), ("basic_1", "80 up", dict(dy=-80), 3),
                                             ("basic_1", "no feet", dict(no_feet=True), 3)):
                 with self.subTest(f"{name}, {frames} frames, {action}"):
                     poses = [{**p, **(wrong if 6 <= i < 6 + frames else {})} for i, p in enumerate(calm)]
                     if action == "guard": poses = poses[2:10]
-                    bad = self.verdict("jump", action, poses, **({"hit": 5} if action == "basic_1" else {}))[1]
+                    bad = self.verdict("jump", action, poses, **({"hit": 6} if action == "basic_1" else {}))[1]
                     self.assertTrue({"feet", "camera_pan"} & bad, bad)
 
     def test_both_feet_hold_still_where_they_must(self):
         step = [dict(front_step=1.2 * i) for i in range(8)]
         for action in ("guard", "hit"): self.assertIn("feet", self.verdict("step", action, step)[1])
-        self.assertEqual(self.verdict("step", "basic_1", step, hit=4)[1], set(), "in an attack one foot may step")
+        self.assertEqual(self.verdict("step", "basic_1", step, hit=5)[1], set(), "in an attack one foot may step")
 
     def test_short_faults_are_found(self):
         short = lambda fault: [fault if 3 <= i <= 5 else {} for i in range(8)]
         self.assertIn("palette", self.verdict("short", "guard", short(dict(coat=(60, 150, 240))))[1])
         self.assertIn("camera_zoom", self.verdict("short", "guard", short(dict(zoom=1.06)))[1])
         swing = [dict(arm=20 + 8 * i, zoom=1 + .008 * i) for i in range(12)]
-        self.assertIn("camera_zoom", self.verdict("short", "basic_1", swing, hit=5)[1])
+        self.assertIn("camera_zoom", self.verdict("short", "basic_1", swing, hit=6)[1])
 
     def test_leap(self):
         hop = [dict(dy=-40 * math.sin(math.pi * i / 11)) for i in range(12)]
-        self.assertTrue({"feet", "camera_pan"} & self.verdict("hop", "basic_1", hop, hit=5)[1])
-        done, bad = self.verdict("hop", "basic_1", hop, hit=5, feet="leap")
+        self.assertTrue({"feet", "camera_pan"} & self.verdict("hop", "basic_1", hop, hit=6)[1])
+        done, bad = self.verdict("hop", "basic_1", hop, hit=6, feet="leap")
         self.assertEqual(bad, set())
         ground = [np.where((d[..., 3] > 127).sum(axis=1) >= 6)[0][-1] for d in done]
         self.assertTrue(abs(ground[0] - 343) < 2 and abs(ground[-1] - 343) < 2 and ground[5] < 315, ground)
 
     def test_changes_are_said_in_words(self):
         low = [dict(dy=-10 * math.sin(math.pi * i / 11)) for i in range(12)]
-        folder = draw.write_unit(self.dir / "words", {"basic_1": (low, {"hit": 5})}, extra_part="strands")
+        folder = draw.write_unit(self.dir / "words", {"basic_1": (low, {"hit": 6})}, extra_part="strands")
         said = Unit(folder).action("basic_1")[1]["notes"]
         self.assertTrue(any("taken out as slow drift" in n for n in said) and any("thin parts" in n for n in said), said)
         for n, r in self.report["actions"].items(): self.assertFalse(any("drift" in s or "thin" in s for s in r["notes"]), (n, r["notes"]))
@@ -396,12 +404,12 @@ class Post(unittest.TestCase):
         refused("outside", actions={"hit": {"clip": "../good/clips/idle.mp4"}})
         refused("not in anchors", actions={"hit": {"clip": "clips/hit.mp4", "effects": [dict(EFFECT, frame=1)]}})
         refused("after the last frame", actions={"hit": {"clip": "clips/hit.mp4", "effects": [EFFECT]}})
-        refused("not a frame of the clip", actions={"hit": {"clip": "clips/hit.mp4", "end": 6}})
+        refused("not a frame of the clip", actions={"hit": {"clip": "clips/hit.mp4", "end": 7}})
         hit = {"clip": "clips/hit.mp4"}
-        for wrong in (dict(effects=[dict(EFFECT, frame=1.5)]), dict(effects="none"), dict(effects=[7]), dict(start="0"), dict(hit=True),
+        for wrong in (dict(effects=[dict(EFFECT, frame=1.5)]), dict(effects="none"), dict(effects=[7]), dict(start="0"), dict(start=0), dict(hit=True), dict(hit=3), dict(back=2), dict(effects=[dict(EFFECT, frame=0)]),
                       dict(clip=5), dict(feet=["both"]), dict(feet="up"), dict(strat=3)):
             refused("hit: ", actions={"hit": {**hit, **wrong}})
-        for key, wrong in dict(anchors=[[1, 2]], figure="260", screen="red", see_through=1, unit=5, kind=["unit"], master={}, typo=1).items():
+        for key, wrong in dict(anchors=[[1, 2]], figure="260", screen="red", see_through=1, mirror="yes", color="orange", unit=5, kind=["unit"], master={}, typo=1).items():
             refused(f"'{key}'", **{key: wrong})
         refused("outside the canvas", anchors={"weapon": [250, 900]})
         refused("must be an object", actions={"hit": "clips/hit.mp4"})

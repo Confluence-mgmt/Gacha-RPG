@@ -55,59 +55,84 @@ def _thumbs(frames):
     return np.stack(out)
 
 
-def _reach(frames):
+def _reach(thumbs):
     """How far the figure stretches in each frame, in thumb pixels: a first guess at the strike."""
     out = []
-    for t in _thumbs(frames):
+    for t in thumbs:
         cols = np.where((t.max(axis=2) > 40).any(axis=0))[0]
         out.append(cols[-1] - cols[0] if len(cols) else 0)
     return np.convolve(np.pad(np.array(out, float), 1, mode="edge"), [0.25, 0.5, 0.25], mode="valid")
 
 
+def _glide(a, b, n):
+    """n steps from a to b that get smaller towards the pose at the end ("slow in and slow out", one of the 12 principles of
+    animation of Thomas and Johnston, "The Illusion of Life"). Only half of it, and with a few steps none, because then
+    the first one would get as big as the strike."""
+    t = np.arange(1, n + 1) / max(n, 1)
+    return [a + (b - a) * p for p in ((t + np.sin(np.pi / 2 * t)) / 2 if n > 3 else t)]
+
+
 def pick(frames, row, job):
-    """The source frame for every frame of the action, plus what had to be guessed.
+    """The number of the clip's frame for every frame of the action, plus what had to be guessed. Both count from 1.
 
-    job may say start, end, hit and loop_start, all as frame numbers of the clip, counted from 0. The hit frame of the
-    table shows exactly the frame named by hit. Frames are picked, never blended: a blend shows two swords.
+    job may say start, back, hit, end and loop_start. An attack is retimed to the row's timing: from start to the furthest
+    wind-up (back), which is held, one smear frame, the hit, which is held, and on to end. Held means the same number
+    again. Frames are picked, never blended: a blend shows two swords.
     """
-    count, last, guessed = row["frames"], len(frames) - 1, []
-    if len(frames) < count / 2: raise InputError(f"the clip has {len(frames)} frames, too few for an action of {count}")
+    count, last, guessed = row["frames"], len(frames), []
+    if last < count / 2: raise InputError(f"the clip has {last} frames, too few for an action of {count}")
 
-    def number(key):
+    def number(key, other=None):
         v = job.get(key)
-        if v is None: return None
-        if type(v) is not int or not 0 <= v <= last: raise InputError(f"{key}: {v} is not a frame of the clip (0 to {last})")
+        if v is None: return other
+        if type(v) is not int or not 1 <= v <= last: raise InputError(f"{key}: {v} is not a frame of the clip (1 to {last})")
         return v
-    start, end, hit, mid = number("start") or 0, number("end"), number("hit"), number("loop_start")
+    start, end, back, hit, mid = number("start", 1), number("end"), number("back"), number("hit"), number("loop_start")
+
+    def follow(**marks):
+        if any(b <= a for a, b in zip(marks.values(), list(marks.values())[1:])):
+            raise InputError(f"{', '.join(marks)} must follow each other, got {list(marks.values())}")
+    if row["hits"] or row["loop"]:
+        thumbs = _thumbs(frames)
+        step = lambda a, b: float(np.abs(thumbs[a - 1] - thumbs[b - 1]).mean())
     if row["loop"]:
-        thumbs, turn = _thumbs(frames), row["loop_from"]
-        step = lambda a, b: float(np.abs(thumbs[a] - thumbs[b]).mean())
+        turn = row["loop_from"]
 
         def far(a, b):  # Same pose AND same direction: half way through a breath the pose is the same too.
-            return step(a, b) + step(a + 1, b + 1) if b < last else step(a, b) + step(max(0, a - 1), b - 1) if a else 2 * step(a, b)
-        if turn and mid is None: guessed.append("loop_start")
+            return step(a, b) + step(a + 1, b + 1) if b < last else step(a, b) + step(a - 1, b - 1) if a > 1 else 2 * step(a, b)
+        if turn > 1 and mid is None: guessed.append("loop_start")
         if end is None: guessed.append("end")
         length = last - start
-        mids = [start] if not turn else [mid] if mid is not None else range(start + int(length * .35), start + int(length * .6) + 1)
+        mids = [start] if turn == 1 else [mid] if mid is not None else range(start + int(length * .35), start + int(length * .6) + 1)
         # The longest loop wins when several ends fit equally well.
-        ends = [end] if end is not None else range(start + int(length * (.8 if turn else .6)), last + 1)
+        ends = [end] if end is not None else range(start + int(length * (.8 if turn > 1 else .6)), last + 1)
         pairs = [(round(far(m, e), 1), -(e - m), m, e) for m in mids for e in ends if e > m]
         if not pairs: raise InputError("the loop has no length: check start, loop_start and end")
         _, _, mid, end = min(pairs)
+        if turn > 1: follow(start=start, loop_start=mid)
         # The frame at "end" looks like the first of the loop, so it is not played twice.
-        points = ([(0, start)] if turn else []) + [(turn, mid), (count, end)]
+        points = ([(1, start)] if turn > 1 else []) + [(turn, mid), (count + 1, end)]
+        index = np.interp(np.arange(1, count + 1), [p[0] for p in points], [p[1] for p in points])
+    elif row["hits"]:
+        end = last if end is None else end
+        if hit is None:
+            guessed.append("hit")
+            reach = _reach(thumbs[start - 1:end])
+            lo = max(3, len(reach) // 6)  # Room for a wind-up and a smear before it.
+            hit = start + lo + int(np.argmax(reach[lo:max(lo + 1, len(reach) - lo)]))
+        if back is None:  # The turning point: far from the first pose and from the strike.
+            guessed.append("back")
+            back = max(range(start + 1, hit - 1), key=lambda i: step(start, i) + step(i, hit), default=start)
+        follow(start=start, back=back, hit=hit, end=end)
+        if hit - back < 2: raise InputError(f"back {back} and hit {hit} need a frame between them for the smear")
+        # Half of the movement, not of the time, so that both steps of the strike are big.
+        way = np.cumsum([step(i, i + 1) for i in range(back, hit)])
+        smear = back + 1 + int(np.abs(way[:-1] - way[-1] / 2).argmin())
+        wind, wait, _, _, stay, rest = row["timing"]
+        up = [start, *_glide(start, back, wind - 1)] if wind > 1 else [back]
+        index = up + [back] * wait + [smear] + [hit] * (1 + stay) + _glide(hit, end, rest)
     else:
         end = last if end is None else end
-        points = [(0, start), (count - 1, end)]
-        if row["hits"]:
-            at = row["hits"][0]
-            if hit is None:
-                guessed.append("hit")
-                reach = _reach(frames[start:end + 1])
-                lo = max(1, len(reach) // 6)
-                hit = start + lo + int(np.argmax(reach[lo:max(lo + 1, len(reach) - lo)]))
-            points.insert(1, (at, hit))
-    if any(b[1] <= a[1] for a, b in zip(points, points[1:])):
-        raise InputError(f"start, hit and end must follow each other, got {[p[1] for p in points]}")
-    index = np.interp(np.arange(count), [p[0] for p in points], [p[1] for p in points])
+        follow(start=start, end=end)
+        index = np.linspace(start, end, count)
     return [int(i + 0.5) for i in index], guessed

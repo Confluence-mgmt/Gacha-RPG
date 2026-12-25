@@ -15,11 +15,8 @@ if [ ! -d "$venv" ]; then
   # Built beside its place, then moved in one step: two runs at once cannot see a half made one.
   new=$(mktemp -d "$root/new-XXXXXX")
   python3 -m venv "$new"
-  "$new/bin/python" -m pip install -q --require-hashes --only-binary :all: --no-binary rectpack --no-build-isolation \
-    -r <(sed '/^rectpack==/,$d' "$here/requirements.txt")
-  "$new/bin/python" -m pip install -q --require-hashes --no-deps --no-binary rectpack --no-build-isolation \
-    -r <(sed -n '/^rectpack==/,$p' "$here/requirements.txt")
-  "$new/bin/python" -c 'import cv2, numpy, PIL, rectpack'
+  "$new/bin/python" -m pip install -q --require-hashes --no-deps --only-binary :all: -r "$here/requirements.txt"
+  "$new/bin/python" -c 'import cv2, numpy, PIL'
   python3 -c 'import os,sys
 try: os.rename(sys.argv[1], sys.argv[2])
 except OSError:

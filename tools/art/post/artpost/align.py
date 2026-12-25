@@ -128,10 +128,11 @@ def _peak(line, i):
     return float(np.clip((a - c) / (2 * (a - 2 * b + c)), -.5, .5)) if a - 2 * b + c < 0 else 0.0
 
 
-def smooth_path(values):
-    """The slow drift in a row of measurements: a curve that real steps and jumps do not pull along."""
+def smooth_path(values, times):
+    """The slow drift in a row of measurements: a curve that real steps and jumps do not pull along. times: the frames of
+    the clip they come from. After retiming these are not evenly spaced, and the camera drifts in the clip's time."""
     v = np.asarray(values, float)
-    t = np.linspace(-1, 1, len(v))
+    t = np.interp(times, (times[0], times[-1]), (-1, 1))
     if len(v) < 4: return np.full(len(v), np.median(v))
     weight, fit = np.ones(len(v)), v
     for _ in range(20):
@@ -141,9 +142,9 @@ def smooth_path(values):
     return fit
 
 
-def snapped(values, limit=ALIGN["snap_to_px"]):
+def snapped(values, times, limit=ALIGN["snap_to_px"]):
     """What to undo: the slow drift, plus small slips. A big jump is left in, because hiding it would hide a broken clip."""
-    v, path = np.asarray(values, float), smooth_path(values)
+    v, path = np.asarray(values, float), smooth_path(values, times)
     off = np.abs(v - path)
     return np.where((off > ALIGN["snap_from_px"]) & (off <= limit), v, path), path
 
@@ -155,9 +156,9 @@ def _whole(track):
     return np.stack([np.interp(t, t[seen], track[seen, k]) for k in (0, 1)], axis=1)
 
 
-def plan(pics, marks, feet, guess, master, mode, pivot, figure):
+def plan(pics, marks, times, feet, guess, master, mode, pivot, figure):
     """The move for each frame, the foot that carries the figure, and the drift that was found. The first picture is the
-    clip's own first frame, which only starts the search for the feet.
+    clip's own first frame, which only starts the search for the feet. times: the numbers of the clip's frames, each once.
 
     both: both feet hold still, and both are checked.
     planted: the foot that holds still best carries the figure, the other one may step.
@@ -168,18 +169,18 @@ def plan(pics, marks, feet, guess, master, mode, pivot, figure):
     span = lambda p: float(p.max() - p.min())
     if mode in ("stride", "fall"):
         col = lambda name: np.array([m[name] for m in marks])
-        down, path = snapped(col("bottom"), np.inf if mode == "fall" else ALIGN["snap_to_px"])
-        if mode == "stride": across, goal = smooth_path(col("chest")), pivot[0] + master["chest"] - master["middle"]
+        down, path = snapped(col("bottom"), times, np.inf if mode == "fall" else ALIGN["snap_to_px"])
+        if mode == "stride": across, goal = smooth_path(col("chest"), times), pivot[0] + master["chest"] - master["middle"]
         else: across, goal = np.full(len(marks), col("middle")[0]), pivot[0]
         return dict(shifts=[(goal - x, pivot[1] - y) for x, y in zip(across, down)], foot=None, pan=max(span(across), span(path)))
     tracks = follow(pics, feet, guess, figure)[0][:, 1:]
     whole = np.stack([_whole(t) for t in tracks])
     lost = np.isnan(tracks[..., 0]).mean(axis=1)
-    loose = [max(np.abs(w[:, k] - smooth_path(w[:, k])).max() for k in (0, 1)) + 10 * share for w, share in zip(whole, lost)]
+    loose = [max(np.abs(w[:, k] - smooth_path(w[:, k], times)).max() for k in (0, 1)) + 10 * share for w, share in zip(whole, lost)]
     foot = int(np.argmin(loose))
     way = whole.mean(axis=0) if mode == "both" else whole[foot]
-    if mode == "leap": undo = path = np.linspace(way[0], way[-1], len(way))
-    else: undo, path = (np.stack(p, axis=1) for p in zip(snapped(way[:, 0]), snapped(way[:, 1])))
+    if mode == "leap": undo = path = np.stack([np.interp(times, (times[0], times[-1]), (w[0], w[-1])) for w in way.T], axis=1)
+    else: undo, path = (np.stack(p, axis=1) for p in zip(snapped(way[:, 0], times), snapped(way[:, 1], times)))
     return dict(shifts=[(-x, -y) for x, y in undo], foot=foot, pan=max(span(path[:, 0]), span(path[:, 1])))
 
 

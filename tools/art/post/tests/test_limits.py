@@ -171,7 +171,7 @@ class Limits(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             doc = pack.write(Path(tmp), "u01", kind, timing("unit"), {"idle": frames(24), "victory": frames(24)}, {}, {})
             self.assertEqual(json.loads((Path(tmp) / "animation.json").read_text()), doc)
-        self.assertEqual((doc["actions"]["victory"]["loop"], doc["actions"]["victory"]["loop_from"]), (True, 12))
+        self.assertEqual((doc["actions"]["victory"]["loop"], doc["actions"]["victory"]["loop_from"]), (True, 13))
         self.assertNotIn("loop_from", doc["actions"]["idle"]); self.assertNotIn("anchors", doc)
         taken = np.zeros(doc["atlases"][0]["size"][::-1], np.uint8)
         for a in doc["actions"].values():

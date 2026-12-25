@@ -4,7 +4,7 @@ import numpy as np
 
 from .cutout import excess
 from .finish import nearest, to_lab
-from .settings import LIMITS
+from .settings import LIMITS, phases
 
 
 def result(name, value, limit, say, ok=None):
@@ -146,6 +146,71 @@ def edges(done, rims, spreads, screen):
             result("inside_screen", inside, LIMITS["screen_share"], "the screen's colour shows inside the figure"),
             result("edges_soft", max(rims), LIMITS["soft_edge_px"], "the rim is a haze: glow, smoke or heavy blur around the figure"),
             result("screen", max(spreads), LIMITS["screen_spread"], "the screen behind the figure is not even")]
+
+
+def _areas(pic, groups):
+    """Where the figure is, and where each clearly different colour of it is, at half size. A sword that passes in front
+    of the body shows only in the colours."""
+    small = cv2.resize(pic, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
+    solid = small[..., 3] > 127
+    which = np.full(solid.shape, -1)
+    which[solid] = nearest(to_lab(small[solid][:, :3]), groups)[0]
+    # Single pixels are noise of the palette, not a part that moved.
+    return [solid.astype(np.uint8)] + [cv2.morphologyEx((which == g).astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)) for g in range(len(groups))]
+
+
+def steps(pics, palette, figure):
+    """How much the eye sees move from each picture to the next: all that changed place, times how far it went, as a share
+    of the figure. Distance counts (cv2.distanceTransform), because a plain difference of two pictures is as big for a
+    sword that jumps as for one that creeps by its own width."""
+    groups = _groups(to_lab(palette))
+    looks, out = {}, []
+
+    def look(p):
+        if id(p) not in looks: looks[id(p)] = _areas(p, groups)
+        return looks[id(p)]
+
+    def away(area):  # How far each pixel is from this area.
+        return np.minimum(cv2.distanceTransform(1 - area, cv2.DIST_L2, 3), figure / 4) if area.any() else np.full(area.shape, figure / 4, np.float32)
+    for a, b in zip(pics, pics[1:]):
+        if a is b: out.append(0.0); continue
+        way = sum(float(away(y)[(x > 0) & (y == 0)].sum() + away(x)[(y > 0) & (x == 0)].sum()) for x, y in zip(look(a), look(b)))
+        out.append(way / max(1, int(look(a)[0].sum())) / (figure / 2))
+    return out
+
+
+def motion(pics, row, palette, figure):
+    """The timing of 9.2 as it is seen: what is held is the very same picture, and the two steps of the strike, into the
+    smear and into the hit, are the biggest of all."""
+    # Held means: the same as the frame before, which is the end of the wind-up or the hit.
+    moved = [n for word, a, b in phases(row) if word == "held" for n in range(a, b + 1) if not np.array_equal(pics[n - 1], pics[n - 2])]
+    step, hit = steps(pics, palette, figure), row["hits"][0]
+    strike = min(step[hit - 3:hit - 1])
+    calm = max(step[:hit - 3] + step[hit - 1:], default=0.0)
+    return [result("held", len(moved), 0, f"a pose that must stand still moves in frames {', '.join(map(str, moved))}"),
+            result("strike", strike, LIMITS["strike_least"], "next to nothing moves in the strike", ok=strike >= LIMITS["strike_least"]),
+            result("strike_fastest", calm / max(strike, 1e-6), LIMITS["calm_share"],
+                   "even speed: the strike does not move more than the wind-up or the way back, so the attack floats")]
+
+
+def _middle(pic): return float(np.average(np.arange(pic.shape[1]), weights=pic[..., 3].sum(axis=0, dtype=np.float64) + 1e-9))
+
+
+def leans(first, back):
+    """How far the figure and its weapon went to the right, away from the enemy, in the wind-up."""
+    return _middle(back) - _middle(first)
+
+
+def turned(first, master):
+    """The first frame must fit the approved still better than its mirror picture."""
+    value = _step(first, master) / max(1e-3, _step(first, cv2.flip(master, 1)))
+    return result("turned", value, LIMITS["turned_times"], "the figure looks the other way than in the approved still")
+
+
+def strikes_left(back, hit, figure):
+    """The enemy is on the left. A strike carries weapon and body that way, whatever the figure looks like."""
+    return result("faces_left", (_middle(hit) - _middle(back)) / figure, LIMITS["strike_right"],
+                  'the strike goes to the right, so the figure faces right. Battle figures face left: set "mirror": true in unit.json, a retake is not needed')
 
 
 def cropped(cuts, placed):
