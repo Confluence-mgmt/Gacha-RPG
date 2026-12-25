@@ -101,22 +101,23 @@ internal sealed class GuildNow
 
     private async Task<Guid?> SaveLettersAsync(Func<string, NpgsqlCommand> command, Guild after, Guid by, Guid? to, string? code, CancellationToken cancel)
     {
+        // With the time: one that ran out and was made again is another one, with another entry.
         Guid? made = null;
-        var kept = after.Invites.Select(invite => invite.Player).ToHashSet();
-        var over = invites.Where(invite => !kept.Contains(invite.Key)).Select(invite => invite.Value.Id).ToArray();
+        var kept = after.Invites.Select(invite => (invite.Player, invite.At)).ToHashSet();
+        var over = invites.Where(invite => !kept.Contains((invite.Key, invite.Value.At))).Select(invite => invite.Value.Id).ToArray();
         if (over.Length > 0) await GuildStore.DropInvitesAsync(command, over, cancel);
         foreach (var invite in after.Invites.Except(before.Invites))
         {
-            if (invites.TryGetValue(invite.Player, out var saved)) await GuildStore.SaveInviteAsync(command, saved.Id, invite, cancel);
+            if (invites.TryGetValue(invite.Player, out var saved) && saved.At == invite.At) await GuildStore.SaveInviteAsync(command, saved.Id, invite, cancel);
             else made = await GuildStore.AddInviteAsync(command, Id, to, code, by, invite, cancel);
         }
-        var asking = after.Requests.Select(request => numbers.Player(request.Player)).ToHashSet();
-        var answered = row.Requests.Where(request => !asking.Contains(request.Player)).Select(request => request.Id).ToArray();
+        var asking = after.Requests.Select(request => (numbers.Player(request.Player), request.At)).ToHashSet();
+        var answered = row.Requests.Where(request => !asking.Contains((request.Player, request.At))).Select(request => request.Id).ToArray();
         if (answered.Length > 0) await GuildStore.DropRequestsAsync(command, answered, cancel);
         foreach (var request in after.Requests.Except(before.Requests))
         {
             var player = numbers.Player(request.Player);
-            if (row.Requests.FirstOrDefault(saved => saved.Player == player) is { } saved) await GuildStore.SaveRequestAsync(command, saved.Id, request, cancel);
+            if (row.Requests.FirstOrDefault(saved => saved.Player == player && saved.At == request.At) is { } saved) await GuildStore.SaveRequestAsync(command, saved.Id, request, cancel);
             else await GuildStore.AddRequestAsync(command, Id, player, request, cancel);
         }
         foreach (var removal in row.Removals.Where(saved => !after.Removed.Any(removal => (removal.Player, removal.At) == (numbers.Of(saved.Player), saved.At)))) await GuildStore.DropRemovalAsync(command, removal, cancel);
