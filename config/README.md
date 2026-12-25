@@ -32,8 +32,11 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 
 - `combat.actions.*.powerBp`, `cooldownMs` and `breakValue` are the span a row in `skills` must stay in. The validator
   uses them, not the battle. A row with no damage or no break is always fine.
-- `combat.gauge.targetMilliPerSecond` is a goal for the balance bot, not a rule of the battle. It is what one unit gains in a
-  second from everything together: generators, orbs and gifts.
+- `combat.gauge.targetMilliPerSecond` is a goal for the balance bot, not a rule of the battle. It is what generators and
+  passives give one unit in a second, without orbs and gifts (ruling R49). `difficulty.points.gauge` says which goal holds at which level.
+- `combat.actions.healBp` is the span of every `heal`, also for the validator only. An enemy may be at most as wide as the field.
+- The validator also makes every unit, item, enemy, boss and stage once with the code of the battle (`SetupFromConfig.Refusals`). So a
+  rule that stands there needs no second one in the validator.
 - `combat.difficulty`, `skills.healthShareBp`, `enemies.kind`, `enemies.level` and `stages.level` are for the balance tool only.
 - Status on a boss: `bossCasterAttackPerSecondBp` takes the place of `maxHealthPerSecondBp`.
 - `durationMs: null` in `status` lasts until cleansed. An effect without `durationMs` uses the time in `status`, happens at
@@ -83,7 +86,11 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 ## Numbers the spec's sections 6.1 to 6.9 do not give
 
 - `difficulty.limits`: the 20% on time are from section 6.10, the 2 points on hits, the 40% of stuns and the work of a tick from ticket
-  T-019. How often the bot must win (70% on auto, 95% when it plays well) is **ours**.
+  T-019. How often the bot must win (70% on auto, 95% when it plays well), and may win ten levels lower
+  (70%), is **ours**. `difficulty.points.gauge`: the words are from section 6.4, which level has which is **ours**.
+- `actions.healBp`: 5% to 50%, **ours**. Less nobody sees, and more makes a fight nobody can lose.
+- `auto.newUnitSlots`: what a new unit does on auto, for each kind of slot (ruling R48, measured: `tools/balance/README.md`). It goes
+  before `newUnitSetting`, which is the word of the spec for all slots and holds only in versions without this key.
 - `battle.partyPlaces`: ours. The two at the front stand 9 units from the first enemies.
 - `battle.timeLimitMs`: 10 minutes, from the edge cases (section 23).
 - `damage.contentBp`: 10,000, no change, until a stage sets its own.
