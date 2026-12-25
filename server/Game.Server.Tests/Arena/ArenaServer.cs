@@ -5,6 +5,8 @@ using Game.Server.Arena;
 using Game.Server.Box;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
+using Game.Server.Social;
 using Game.Server.Tests.Battles;
 using Game.Server.Tests.Daily;
 using Game.Sim;
@@ -30,8 +32,15 @@ internal sealed class ArenaPlans : IFeature
         return (Setting, name);
     }
 
-    public void AddServices(IServiceCollection services) => services.AddScoped(s =>
-        s.GetRequiredService<IConfiguration>()[Setting] is { } name ? All[name] : ArenaTerms.From(s.GetRequiredService<GameConfig>()));
+    /// <summary>With it the lists ask the real age and deletion of players, and not what a test says of them.</summary>
+    public static readonly (string Name, string Value) RealPeople = ("Test:ArenaRealPeople", "yes");
+
+    public void AddServices(IServiceCollection services)
+    {
+        services.AddScoped(s => s.GetRequiredService<IConfiguration>()[Setting] is { } name ? All[name] : ArenaTerms.From(s.GetRequiredService<GameConfig>()));
+        services.AddScoped(s => new ArenaRivals(
+            s.GetRequiredService<IConfiguration>()[RealPeople.Name] is null ? s.GetRequiredService<IPlayersWho>() : s.GetRequiredService<PlayersWho>(), s.GetRequiredService<PlayerFriends>()));
+    }
 }
 
 /// <summary>Two servers on one database, with a time that stands still until a test moves it.</summary>

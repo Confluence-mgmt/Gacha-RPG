@@ -54,14 +54,21 @@ What is left, and accepted: two friends can meet by luck, and see it by the team
 - **The power for the list** is that of the best team a player could make with the best equipment, worn or not. Else taking all off would bring easy prey.
 - A saved copy never changes, and is kept as long as it is the newest or a list has it. A begun fight keeps both teams itself.
 
-## For the deletion of an account (T-062)
+## When an account is deleted
 
-`arena_players`, `arena_offers`, `arena_fights`, `arena_tables`, `arena_paid` and `arena_defenses` hold rows by `player_id`. Beside that:
+`ArenaLeaves`: what the export shows of each table, and what becomes of it. The rule: for everybody else it is as if that player had only stopped to play. Nobody loses a point, a place or a try by it, and nobody meets a deleted player.
 
-- Rows of `arena_offers` with the account as `rival_id` go too, before its `arena_defenses`: the key between them refuses otherwise. That line is gone from a list, nothing else.
-- Fights of others with it as `rival_id` stay without the id, or the ratings of the living cannot be explained. The guard of `arena_fights` refuses a change of `rival_id` today: T-062 needs an exception there in its migration, as for its other tables.
-- Take the row of `arena_players` first (`ArenaStore.LockAsync`): a fight of somebody else may be ending just now. If the row is gone when it does, nobody gives or takes points (`ArenaBook`).
-- From the start of the deletion on nobody is offered it or can begin against it: `IPlayersWho`.
+| What | From the wish on | When the account goes |
+|---|---|---|
+| Lists of others | Not drawn any more. A line from before is refused: `arena_opponent_gone` | The line goes, the others stay |
+| A fight of somebody else against the account | Goes on | Goes on, because it has both teams in it. A win brings its reward and its points, a loss costs as always |
+| The own open fight | Goes on: the wish can be taken back | Lost. The other Master gets the points |
+| The defense copies, the own list, the own fights | Stay | Go |
+| A season that is over and has no table yet | | The table is made without the account |
+| A season with a table and without pay | | The line goes, all others keep their place and their pay. The account gets nothing any more |
+
+- The number of the account stays with others in two places, `arena_fights.rival_id` for `Arena:KeepDays` and `arena_players.met` for a day. It leads to nobody.
+- `ArenaLeaves.GoesAsync` takes the locks in this order: the lock against a new table (shared), the rows of `arena_players` by id, the own copies. A list that is being saved locks the copies on it first, by id, and leaves out who is gone. The table of 500,000 Masters takes 15 s, once a month: a deletion in that moment is tried again by the job, and "at once" says that the server is busy.
 
 ## Measured
 

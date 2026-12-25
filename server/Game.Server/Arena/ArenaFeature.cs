@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Game.Config;
 using Game.Server.Battles;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 
 namespace Game.Server.Arena;
 
@@ -35,6 +36,8 @@ internal sealed class ArenaFeature : IFeature
         services.AddScoped<ArenaRivals>();
         services.AddSingleton<ArenaStore>();
         services.AddSingleton<ArenaJudge>();
+        services.AddPlayerTables(ArenaLeaves.Tables);
+        services.AddScoped<ILeavingAccount, ArenaLeaves>();
         services.AddHostedService<CheckAtStart>();
         services.AddSingleton<ArenaSeasonJob>();
         services.AddHostedService(s => s.GetRequiredService<ArenaSeasonJob>());

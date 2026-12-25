@@ -118,7 +118,9 @@ public sealed class ArenaSeasonJob(
     {
         await using var connection = await database.OpenConnectionAsync(cancel);
         await using var transaction = await connection.BeginWriteAsync(cancel);
-        // A second server waits here, and then finds it done.
+        // Whoever is being deleted now is either gone before the table is made, or goes out of it afterwards.
+        await using (var alone = Command($"SELECT pg_advisory_xact_lock({ArenaStore.TableKey}, 0)")) await alone.ExecuteNonQueryAsync(cancel);
+        // A second server waits, and then finds it done.
         await using (var mark = Command("INSERT INTO arena_seasons (season, made_at, masters) VALUES (@season, @now, 0) ON CONFLICT DO NOTHING"))
         {
             mark.Parameters.AddWithValue("now", clock.GetUtcNow().ToUniversalTime());
@@ -213,7 +215,7 @@ public sealed class ArenaSeasonJob(
     public async Task CleanUpAsync(CancellationToken cancel)
     {
         await InBitesAsync(
-            "DELETE FROM arena_fights WHERE id IN (SELECT id FROM arena_fights WHERE ended_at < @before ORDER BY ended_at LIMIT @bite)",
+            "DELETE FROM arena_fights WHERE id IN (SELECT id FROM arena_fights WHERE ended_at < @before ORDER BY ended_at LIMIT @bite FOR UPDATE SKIP LOCKED)", // never waits for somebody who is being deleted
             clock.GetUtcNow().AddDays(-settings.Value.KeepDays));
         // Only copies that were followed by a newer one an hour ago: nobody can be drawing a list with them now.
         await InBitesAsync(
@@ -222,7 +224,7 @@ public sealed class ArenaSeasonJob(
                 SELECT d.player_id, d.copy FROM arena_defenses d
                 WHERE EXISTS (SELECT FROM arena_defenses n WHERE n.player_id = d.player_id AND n.copy > d.copy AND n.saved_at < @before)
                     AND NOT EXISTS (SELECT FROM arena_offers o WHERE o.rival_id = d.player_id AND o.copy = d.copy)
-                LIMIT @bite)
+                LIMIT @bite FOR UPDATE OF d SKIP LOCKED)
             """, clock.GetUtcNow().AddHours(-1));
 
         async Task InBitesAsync(string sql, DateTimeOffset before)

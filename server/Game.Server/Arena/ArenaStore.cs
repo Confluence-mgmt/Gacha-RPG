@@ -24,6 +24,13 @@ public sealed record SavedFight(
     Guid Player, Guid Id, ContentHash Config, int DamageBp, int HealingBp, ulong Seed, ulong StartHash, BattleUnit[] Mine, BattleUnit[] Theirs,
     ArenaOpponent Against, DateTimeOffset Deadline, bool Ended);
 
+/// <summary>The connection of a change, or of the transaction that deletes an account: that one is no change.</summary>
+/// <param name="Command">With @me.</param>
+public readonly record struct ArenaSql(Func<string, NpgsqlCommand> Command, Guid Me, CancellationToken Cancel)
+{
+    public static implicit operator ArenaSql(Change change) => new(change.Command, change.PlayerId, change.Cancel);
+}
+
 /// <summary>How a fight can end. The names stand in the database.</summary>
 internal static class FightEnds
 {
@@ -37,6 +44,9 @@ public sealed record PaidSeason(int Season, ArenaClass Class, int Rank, int? Rat
 /// <summary>The only SQL that writes the tables of 0011_arena.sql, but for what <see cref="ArenaSeasonJob"/> does for all players at once.</summary>
 public sealed class ArenaStore(NpgsqlDataSource database)
 {
+    /// <summary>The lock between the table of a season and whoever leaves. The number of the ticket, as Social/ and Admin/ do it.</summary>
+    internal const int TableKey = 57;
+
     private const string Columns =
         """
         player_id, season, class, wins, rank, badges, rating, ranks_paid, season_fights, season_wins, tries, tries_at, tries_ms, tries_cap,
@@ -48,27 +58,41 @@ public sealed class ArenaStore(NpgsqlDataSource database)
     /// everybody whose row can change, before reading anything of it. It is called under the lock of the player's own account, and
     /// no second row of "players" is ever locked (server/README.md, lock order 4). As FriendStore.LockAsync does it.
     /// </summary>
-    public static async Task LockAsync(Change change, params Guid[] players)
+    public static async Task LockAsync(ArenaSql change, params Guid[] players)
     {
         await using var take = change.Command("SELECT player_id FROM arena_players WHERE player_id = ANY(@players) ORDER BY player_id FOR NO KEY UPDATE");
         take.Parameters.AddWithValue("players", players);
         await take.ExecuteNonQueryAsync(change.Cancel);
     }
 
+    /// <summary>For whoever goes: no table of a season is being made until this transaction ends, or the player would stand in it for ever.</summary>
+    public static async Task NoTableMeanwhileAsync(ArenaSql leaving)
+    {
+        await using var take = leaving.Command($"SELECT pg_advisory_xact_lock_shared({TableKey}, 0)");
+        await take.ExecuteNonQueryAsync(leaving.Cancel);
+    }
+
+    /// <summary>For whoever goes: waits for lists that are being saved with this player, and lets no new one begin. SaveOffersAsync takes the other half.</summary>
+    public static async Task NoNewOffersAsync(ArenaSql leaving)
+    {
+        await using var take = leaving.Command("SELECT 1 FROM arena_defenses WHERE player_id = @me ORDER BY copy FOR UPDATE");
+        await take.ExecuteNonQueryAsync(leaving.Cancel);
+    }
+
     /// <summary>
     /// Whose rating the open fight of this player can move. Only the player's own changes write fights, so it is known under the
     /// lock of the account, before the locks here.
     /// </summary>
-    public static async Task<Guid?> RivalToLockAsync(Change change)
+    public static async Task<Guid?> RivalToLockAsync(ArenaSql change)
     {
         await using var read = change.Command("SELECT rival_id FROM arena_fights WHERE player_id = @me AND ended_at IS NULL AND against_rating IS NOT NULL");
         return await read.ExecuteScalarAsync(change.Cancel) as Guid?;
     }
 
     /// <summary>All of this player. Null: has never opened the Arena.</summary>
-    public static async Task<ArenaRow?> LoadAsync(Change change)
+    public static async Task<ArenaRow?> LoadAsync(ArenaSql change)
     {
-        if (await ReadStateAsync(change, change.PlayerId) is not var (state, power)) return null;
+        if (await ReadStateAsync(change, change.Me) is not var (state, power)) return null;
         var offers = new List<OfferRow>();
         await using (var read = change.Command("SELECT id, rival_id, house, copy, power, rating, too_weak, units FROM arena_offers WHERE player_id = @me ORDER BY place"))
         await using (var row = await read.ExecuteReaderAsync(change.Cancel))
@@ -83,7 +107,7 @@ public sealed class ArenaStore(NpgsqlDataSource database)
     }
 
     /// <summary>Of somebody else, without their list and their open fight: those are nobody's business. Null: not in the Arena.</summary>
-    public static async Task<ArenaState?> LoadRivalAsync(Change change, Guid rival) => (await ReadStateAsync(change, rival))?.State;
+    public static async Task<ArenaState?> LoadRivalAsync(ArenaSql change, Guid rival) => (await ReadStateAsync(change, rival))?.State;
 
     /// <summary>The first row of this player.</summary>
     public static async Task AddAsync(Change change, ArenaState state, DateTimeOffset now)
@@ -114,7 +138,7 @@ public sealed class ArenaStore(NpgsqlDataSource database)
     }
 
     /// <summary>What a fight of somebody else can change, and nothing more.</summary>
-    public static async Task SaveRivalAsync(Change change, ArenaState rival)
+    public static async Task SaveRivalAsync(ArenaSql change, ArenaState rival)
     {
         await using var save = change.Command("UPDATE arena_players SET rating = @rating, lost_count = @lost, lost_at = @lost_at WHERE player_id = @rival");
         save.Parameters.AddWithValue("rival", rival.Player);
@@ -133,7 +157,8 @@ public sealed class ArenaStore(NpgsqlDataSource database)
         await save.ExecuteNonQueryAsync(change.Cancel);
     }
 
-    public static async Task<DefenseCopy> CopyAsync(Change change, Guid player, int copy)
+    /// <returns>Null: the account was deleted a moment ago.</returns>
+    public static async Task<DefenseCopy?> CopyAsync(Change change, Guid player, int copy)
     {
         await using var read = change.Command("SELECT power, team::text FROM arena_defenses WHERE player_id = @player AND copy = @copy");
         read.Parameters.AddWithValue("player", player);
@@ -141,24 +166,40 @@ public sealed class ArenaStore(NpgsqlDataSource database)
         await using var row = await read.ExecuteReaderAsync(change.Cancel);
         return await row.ReadAsync(change.Cancel)
             ? new(row.GetInt64(0), Units(row.GetString(1)))
-            : throw new InvalidOperationException($"The defense {copy} of {player} is gone, and somebody was offered it");
+            : null;
     }
 
     /// <summary>In place of the list from before.</summary>
     /// <param name="house">The units of a house team.</param>
+    /// <returns>Without those whose account was deleted since they were drawn.</returns>
     public static async Task<IReadOnlyList<OfferRow>> SaveOffersAsync(Change change, IReadOnlyList<Offer> offers, Func<string, string[]> house)
     {
+        // Before the rows of the old list, and in one order: whoever is being deleted holds their copies and then takes the lines that name them.
+        var copies = new Dictionary<(Guid, int), string[]>();
+        if (offers.Any(offer => offer.Copy is not null))
+        {
+            await using var keep = change.Command(
+                """
+                SELECT d.player_id, d.copy, ARRAY(SELECT unit ->> 'Unit' FROM jsonb_array_elements(d.team) WITH ORDINALITY AS t (unit, nr) ORDER BY nr)
+                FROM arena_defenses d JOIN unnest(@rivals, @copies) AS o (rival, copy) ON d.player_id = o.rival AND d.copy = o.copy ORDER BY d.player_id FOR KEY SHARE OF d
+                """);
+            var players = offers.Where(offer => offer.Copy is not null).ToArray();
+            keep.Parameters.AddWithValue("rivals", players.Select(offer => offer.Against.Player!.Value).ToArray());
+            keep.Parameters.AddWithValue("copies", players.Select(offer => offer.Copy!.Value).ToArray());
+            await using var row = await keep.ExecuteReaderAsync(change.Cancel);
+            while (await row.ReadAsync(change.Cancel)) copies.Add((row.GetGuid(0), row.GetInt32(1)), row.GetFieldValue<string[]>(2));
+        }
         await using (var drop = change.Command("DELETE FROM arena_offers WHERE player_id = @me")) await drop.ExecuteNonQueryAsync(change.Cancel);
         var rows = new List<OfferRow>();
         foreach (var offer in offers)
         {
-            // The key from here to the copy keeps the copy from now on. It cannot have gone since it was drawn: ArenaSeasonJob.CleanUpAsync.
+            // The key from here to the copy keeps the copy from now on.
+            var units = offer.Against.House is { } id ? house(id) : copies.GetValueOrDefault((offer.Against.Player!.Value, offer.Copy!.Value));
+            if (units is null) continue;
             await using var add = change.Command(
                 """
                 INSERT INTO arena_offers (player_id, place, rival_id, house, copy, power, rating, too_weak, units)
-                VALUES (@me, @place, @rival, @house, @copy, @power, @rating, @weak,
-                    coalesce(@units, ARRAY(SELECT unit ->> 'Unit' FROM arena_defenses, jsonb_array_elements(team) WITH ORDINALITY AS t (unit, nr) WHERE player_id = @rival AND copy = @copy ORDER BY nr)))
-                RETURNING id, units
+                VALUES (@me, @place, @rival, @house, @copy, @power, @rating, @weak, @units) RETURNING id
                 """);
             add.Parameters.AddWithValue("place", (short)rows.Count);
             add.Parameters.Add(Nullable("rival", NpgsqlDbType.Uuid, offer.Against.Player));
@@ -167,10 +208,8 @@ public sealed class ArenaStore(NpgsqlDataSource database)
             add.Parameters.AddWithValue("power", offer.Power);
             add.Parameters.Add(Nullable("rating", NpgsqlDbType.Integer, offer.Rating));
             add.Parameters.AddWithValue("weak", offer.TooWeak);
-            add.Parameters.Add(Nullable("units", NpgsqlDbType.Array | NpgsqlDbType.Text, offer.Against.House is { } id ? house(id) : null));
-            await using var row = await add.ExecuteReaderAsync(change.Cancel);
-            await row.ReadAsync(change.Cancel);
-            rows.Add(new(row.GetGuid(0), offer, row.GetFieldValue<string[]>(1)));
+            add.Parameters.AddWithValue("units", units);
+            rows.Add(new((Guid)(await add.ExecuteScalarAsync(change.Cancel))!, offer, units));
         }
         return rows;
     }
@@ -310,7 +349,7 @@ public sealed class ArenaStore(NpgsqlDataSource database)
         return (int)(await read.ExecuteScalarAsync(change.Cancel))!;
     }
 
-    private static async Task<(ArenaState State, long Power)?> ReadStateAsync(Change change, Guid player)
+    private static async Task<(ArenaState State, long Power)?> ReadStateAsync(ArenaSql change, Guid player)
     {
         await using var read = change.Command($"SELECT {Columns} FROM arena_players WHERE player_id = @player");
         read.Parameters.AddWithValue("player", player);

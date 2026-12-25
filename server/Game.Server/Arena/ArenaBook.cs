@@ -208,12 +208,13 @@ public sealed class ArenaBook
                 break;
             case ArenaClass.Master when fight is { Rating: { } mine, AgainstRating: { } theirs }:
                 // The rival can have left the season or the Masters. Then nobody is there to give or take the points: a win
-                // brings none, a loss still costs.
+                // brings none, a loss still costs. Only when the account was deleted a win counts as it would have: that is
+                // nobody's fault, and more points than these left with the account.
                 var there = rival is { Class: ArenaClass.Master } && rival.Season == fight.Season ? rival : null;
                 var move = won ? RatingBook.Move(rules, mine, theirs) : RatingBook.Move(rules, theirs, mine);
                 moved = won
                     // Many can have begun before the first of them won, so the limit has to hold here too.
-                    ? there == null || OpponentList.IsResting(rules, there.Lost, now) ? 0 : RatingBook.CanLose(rules, there.Rating!.Value, move)
+                    ? rival == null ? move : there == null || OpponentList.IsResting(rules, there.Lost, now) ? 0 : RatingBook.CanLose(rules, there.Rating!.Value, move)
                     : -RatingBook.CanLose(rules, state.Rating!.Value, move);
                 after = after with { Rating = state.Rating + moved };
                 if (moved != 0 && there != null) rivalAfter = there with { Rating = there.Rating - moved, Lost = won ? OneMore(there.Lost, now) : there.Lost };

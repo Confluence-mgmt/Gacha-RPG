@@ -7,6 +7,7 @@ using Game.Server.Configs;
 using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 using Grpc.Core;
 using MagicOnion;
 using MessagePack;
@@ -14,6 +15,8 @@ using MessagePack;
 namespace Game.Server.Arena;
 
 /// <summary>Reads, asks the rules, writes what they say, and answers with the next screen. No rule of the Arena is in here.</summary>
+[AsksNobody("nobody here can be found, written to or recognised, and nothing can be paid for",
+    nameof(OpenArena), nameof(SetDefense), nameof(FindOpponents), nameof(StartArena), nameof(GetArenaFight), nameof(FinishArena), nameof(GiveUpArena))]
 public sealed class ArenaService(
     ChangeHandler changes, GameConfig config, ServerConfig server, ArenaDoor door, ArenaKeeper keeper, ArenaTeams teams, ArenaRivals rivals, ArenaStore store, ArenaJudge judge,
     BattleStore battles, ReplayRoom room, IMissionReports missions, TimeProvider clock)
@@ -81,9 +84,9 @@ public sealed class ArenaService(
             var after = Must(keeper.Book.Start(held.State, token, against, rival, request.Units, kindOf, held.Now)).After;
             if (against.Player is { } other && !await rivals.MayMeetAsync(change, other)) throw Refused(ArenaErrorCodes.OpponentGone);
             var theirs = against.Player is { } owner
-                ? (await ArenaStore.CopyAsync(change, owner, chosen.Offer.Copy!.Value)).Team
+                ? (await ArenaStore.CopyAsync(change, owner, chosen.Offer.Copy!.Value))?.Team
                 : terms.House.FirstOrDefault(team => team.Id == against.House)?.Units;
-            // A newer config can have lost a house team, or a unit of an old copy.
+            // The account can have been deleted a moment ago, and a newer config can have lost a house team, or a unit of an old copy.
             if (theirs is null || !theirs.All(IsKnown)) throw Refused(ArenaErrorCodes.OpponentGone);
             var shown = ArenaFight.Shown(theirs);
 

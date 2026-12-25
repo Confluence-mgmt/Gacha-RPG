@@ -267,10 +267,11 @@ public sealed class ArenaRulesTests
         var poor = SpecBook.Finish(begun with { Rating = 1_003 }, Id(77), won: false, friend, Noon).Change!;
         Assert.Equal((1_000, -3, 1_703), (poor.After.Rating, poor.RatingMoved, poor.Rival!.Rating));
         // Nobody is there to give points: none are made. A loss still costs.
+        // But the deletion of an account takes nothing from anybody else, so a win against it counts.
         foreach (var gone in new[] { null, friend with { Class = ArenaClass.Fighter }, friend with { Season = friend.Season + 1 } })
         {
             var end = Won(gone);
-            Assert.Equal((1_500, 0, null, "medal 3"), (end.After.Rating, end.RatingMoved, end.Rival, Text(end.Gives)));
+            Assert.Equal(gone == null ? (1_524, 24, null, "medal 3") : (1_500, 0, null, "medal 3"), (end.After.Rating, end.RatingMoved, end.Rival, Text(end.Gives)));
             end = SpecBook.Finish(begun, Id(77), won: false, gone, Noon).Change!;
             Assert.Equal((1_492, -8, null), (end.After.Rating, end.RatingMoved, end.Rival));
         }
