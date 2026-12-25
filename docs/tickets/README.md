@@ -6,10 +6,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 
 | Ticket | Name | Lane | Blocked by | State |
 |---|---|---|---|---|
-| T-001 | Format and secret scan | parallel | none | in flight |
+| T-001 | Format and secret scan | parallel | none | review |
 | T-002 | Config: schemas, loader, validator | parallel | none | review |
 | T-003 | Sim core: ticks, random, hash | parallel | none | review |
-| T-004 | Server: login and safe requests | parallel | none | review |
+| T-004 | Server: login and safe requests | parallel | none | in flight |
 | T-005 | Strings: names and text | parallel | none | merged |
 | T-006 | Unity project and four scenes | serial | T-003, T-004 | todo |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | todo |
@@ -31,8 +31,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-023 | Impact: pause, shake, flash, cut-in, sound | serial | T-021 | todo |
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
 | T-025 | Style guide with three directions | parallel | none | in flight |
-| T-026 | Art tools: clips from approved stills | parallel | none | in flight |
-| T-027 | Art tools: cut out, check, pack | parallel | none | in flight |
+| T-026 | Art tools: clips from approved stills | parallel | none | approved b789c2aaff1efbf924689b176d09f2d9a42124b1 |
+| T-027 | Art tools: cut out, check, pack | parallel | none | review |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-027 | todo |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | todo |
 | T-030 | Master character: Kaeda, still | serial | T-025, T-026 | todo |
