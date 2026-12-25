@@ -93,7 +93,7 @@ public sealed class WalletTests(PostgresFixture postgres)
                 for (var i = 0; i < ChangesEach; i++)
                 {
                     var buy = random.Next(4) == 0 ? random.Next(20) : 0;
-                    var (take, give) = (random.Next(2) == 0 ? [] : Some(random, 60), Some(random, 25));
+                    var (take, give) = (random.Next(2) == 0 ? [] : Some(random, 60), Some(random, 20));
                     try
                     {
                         await Trade(phone, buy, take, give);

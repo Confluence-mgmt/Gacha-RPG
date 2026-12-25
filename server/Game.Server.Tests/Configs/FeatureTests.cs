@@ -6,6 +6,7 @@ using Game.Server.Data;
 using Game.Server.Hosting;
 using MagicOnion;
 using MagicOnion.Server;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Game.Server.Tests;
@@ -39,6 +40,18 @@ public sealed partial class FeatureTests(PostgresFixture postgres)
     {
         using var phone = postgres.Server.Connect((await postgres.Server.NewPlayerAsync()).Token);
         Assert.Equal("hello from " + TestConfig.Shipped.Version, await phone.Service<IGreetingService>().GetGreeting());
+    }
+
+    /// <summary>It would keep the config of the start for ever, whatever is live.</summary>
+    [Fact]
+    public void SingletonThatKeepsAConfigIsRefused()
+    {
+        var e = Assert.ThrowsAny<Exception>(() => ServerApp.Build([], b =>
+        {
+            b.Configuration.AddInMemoryCollection([new(ServerApp.DatabaseVariable, "Host=/nowhere")]);
+            b.Services.AddSingleton<Greeter>();
+        }));
+        Assert.Contains("Cannot consume scoped service 'Game.Config.GameConfig' from singleton", e.ToString());
     }
 
     /// <summary>Migrations are found by themselves too. Two tickets with one number would run in an order nobody chose.</summary>
