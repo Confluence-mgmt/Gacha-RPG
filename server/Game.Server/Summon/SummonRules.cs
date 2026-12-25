@@ -44,9 +44,13 @@ public sealed record SummonRules
 /// <param name="SinceBest">Pulls since the last one of the best tier.</param>
 /// <param name="FeaturedSure">The last best one was not the featured one, so the next is.</param>
 /// <param name="Pulls">All pulls, for the choice.</param>
-public sealed record SummonCounters(int SinceBest, bool FeaturedSure, int Pulls, bool ChoiceTaken)
+/// <remarks>
+/// Whether the free choice was taken is not in here: it exists once per account, not once per carry group. The service needs one
+/// record per account for it, with a unique key, written in the same change that gives the unit.
+/// </remarks>
+public sealed record SummonCounters(int SinceBest, bool FeaturedSure, int Pulls)
 {
-    public static SummonCounters New { get; } = new(0, false, 0, false);
+    public static SummonCounters New { get; } = new(0, false, 0);
 }
 
 /// <param name="Before">The counters this one pull was rolled with, for the record in the table of pulls.</param>

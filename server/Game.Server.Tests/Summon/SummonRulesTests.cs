@@ -41,9 +41,9 @@ public sealed class SummonRulesTests
     public void WorstCase()
     {
         Assert.Equal((70, 140), (Limited.Show().SureAt, Limited.Show().FeaturedWithin));
-        Assert.Equal((40, 80), (Equipment.Show().SureAt, Equipment.Show().FeaturedWithin));
+        Assert.Equal((40, 80), (Gear.Show().SureAt, Gear.Show().FeaturedWithin));
         Assert.Equal((140, 140), (PullsToFeatured(Limited, Since(0), Unlucky), Spread(Limited).Count));
-        Assert.Equal((80, 80), (PullsToFeatured(Equipment, Since(0), Unlucky), Spread(Equipment).Count));
+        Assert.Equal((80, 80), (PullsToFeatured(Gear, Since(0), Unlucky), Spread(Gear).Count));
         for (var since = 0; since < 70; since++)
         {
             Assert.Equal(140 - since, PullsToFeatured(Limited, Since(since), Unlucky));
@@ -52,7 +52,7 @@ public sealed class SummonRulesTests
 
         var limited = Spread(Limited);
         Assert.Equal(60, Average(limited), 0.5);
-        Assert.Equal(33, Average(Spread(Equipment)), 0.5);
+        Assert.Equal(33, Average(Spread(Gear)), 0.5);
         Assert.Equal((62, 113), (Within(limited, 0.5), Within(limited, 0.9)));
         // Every best one costs this many pulls on average.
         Assert.Equal(0.0249, 1 / Average(Best(Limited)), 0.00005);
@@ -87,7 +87,7 @@ public sealed class SummonRulesTests
     [InlineData(39, 5_900, 2_000, 2_100)]
     [InlineData(40, 10_000, 0, 0)]
     public void RisingOddsOfEquipment(int pull, int star5, int star4, int star3) =>
-        Assert.Equal([star5, star4, star3], RolledTiers(Equipment, Since(pull - 1), 1));
+        Assert.Equal([star5, star4, star3], RolledTiers(Gear, Since(pull - 1), 1));
 
     /// <summary>When the lowest tier is used up, the next one gives.</summary>
     [Fact]
@@ -164,8 +164,8 @@ public sealed class SummonRulesTests
         Assert.Equal(12, PullsToFeatured(banner, Since(0), Unlucky));
 
         Assert.Throws<ArgumentOutOfRangeException>(() => banner.Pull(Since(0), Multi, Lucky));
-        Assert.False(banner.CanChoose(SummonCounters.New with { Pulls = 6 }));
-        Assert.True(banner.CanChoose(SummonCounters.New with { Pulls = 7 }));
+        Assert.False(banner.CanChoose(SummonCounters.New with { Pulls = 6 }, false));
+        Assert.True(banner.CanChoose(SummonCounters.New with { Pulls = 7 }, false));
     }
 
     [Fact]
@@ -177,6 +177,7 @@ public sealed class SummonRulesTests
         Assert.Equal(["1.60", "98.40", "0.00"], page.Rows[0].LastOfMulti.Select(t => t.Percent));
         Assert.Equal(["7.60", "13.60", "19.60"], page.Rows.Skip(1).Take(3).Select(r => r.Each[0].Percent));
         Assert.Equal(["100.00", "0.00", "0.00"], page.Rows[^1].LastOfMulti.Select(t => t.Percent));
+        Assert.Equal(Limited.Id, page.Id);
         Assert.Equal((Star, "50.00", Multi), (page.Featured, page.FeaturedSharePercent, page.MultiCount));
         // 1.6% halved, the other half by three. 5.4% by seven.
         Assert.Equal(["0.2667", "0.2667", "0.2667", "0.8000"], page.Rows[0].Each[0].Items.Select(i => i.Percent));
@@ -185,6 +186,57 @@ public sealed class SummonRulesTests
         var next = Limited.ShowNext(Since(59, featuredSure: true));
         Assert.Equal((60, false, true), (next.Pull, next.Sure, next.FeaturedSure));
         Assert.Equal((Star, "7.6000"), Assert.Single(next.Tiers[0].Items) is var only ? (only.Id, only.Percent) : default);
+    }
+
+    /// <summary>Guarantee and rise in every combination: the page, the roller and the player's own line say the same.</summary>
+    [Theory]
+    [InlineData(160, 0, 0, 5, 5, new[] { 1, 5 })] // no rise, the guarantee alone
+    [InlineData(160, 1, 4_920, 9, 2, new[] { 1, 2 })] // the rise gets there first, and exactly
+    [InlineData(160, 3, 4_920, null, 4, new[] { 1, 3, 4 })]
+    [InlineData(160, 3, 4_919, null, 5, new[] { 1, 3, 4, 5 })] // just not enough
+    [InlineData(160, 2, 1, 3, 3, new[] { 1, 2, 3 })]
+    [InlineData(160, 0, 0, 1, 1, new[] { 1 })]
+    [InlineData(10_000, 0, 0, null, 1, new[] { 1 })] // always the best tier
+    [InlineData(10_000, 0, 0, 5, 1, new[] { 1 })]
+    public void GuaranteeOnThePage(int best, int softFrom, int softStep, int? hardAt, int sureAt, int[] rows)
+    {
+        TierLine[] tiers = [new(PullTier.Ascended, best, ["a"]), new(PullTier.Star5, 10_000 - best, ["b"])];
+        var banner = new SummonBanner(LimitedRules with
+        {
+            Tiers = best == SummonBanner.Whole ? tiers[..1] : tiers,
+            SoftFrom = softFrom,
+            SoftStepBp = softStep,
+            HardAt = hardAt,
+            MultiFloor = PullTier.Ascended,
+        });
+        var page = banner.Show();
+        Assert.Equal((sureAt, 2 * sureAt), (page.SureAt, page.FeaturedWithin));
+        Assert.Equal(rows, page.Rows.Select(r => (int)r.FromPull));
+        Assert.Equal(2 * sureAt, PullsToFeatured(banner, Since(0), Unlucky));
+        for (var pull = 1; pull <= sureAt + 2; pull++)
+        {
+            var next = banner.ShowNext(Since(pull - 1));
+            Assert.Equal(pull >= sureAt, next.Sure);
+            Assert.Equal(pull >= sureAt, next.Tiers[0].ChanceBp == SummonBanner.Whole);
+            Assert.Equal(next.Tiers.Select(t => t.ChanceBp), page.Rows.Last(r => r.FromPull <= pull).Each.Select(t => t.ChanceBp));
+        }
+    }
+
+    /// <summary>Whoever holds the promise sees their own chances for each unit, for the next pull and for the eleventh.</summary>
+    [Theory]
+    [InlineData(0, "1.6000", "1.6000")]
+    [InlineData(55, "1.6000", "43.6000")]
+    [InlineData(59, "7.6000", "100.0000")]
+    public void PromiseIsOnThePlayersPage(int since, string now, string eleventh)
+    {
+        var next = Limited.ShowNext(Since(since, featuredSure: true));
+        Assert.Equal((Star, now), Assert.Single(next.Tiers[0].Items) is var one ? (one.Id, one.Percent) : default);
+        Assert.Equal((Star, eleventh), Assert.Single(next.LastOfMulti[0].Items) is var last ? (last.Id, last.Percent) : default);
+        foreach (var counters in new[] { Since(since, featuredSure: true), Since(since) })
+            Assert.Equal(Limited.ShowNext(counters).LastOfMulti.Select(t => t.ChanceBp), RolledTiers(Limited, counters, Multi));
+        // Without the promise it is half of it, and the others are there.
+        Assert.Equal(4, Limited.ShowNext(Since(since)).Tiers[0].Items.Count);
+        Assert.Equal(4, Limited.ShowNext(Since(since)).LastOfMulti[0].Items.Count);
     }
 
     [Fact]
@@ -226,7 +278,7 @@ public sealed class SummonRulesTests
         {
             var (results, after) = Limited.Pull(Since(69, sure), 1, Lucky);
             Assert.Equal(Star, Assert.Single(results).Id);
-            Assert.Equal(new(0, false, 1, false), after);
+            Assert.Equal(new(0, false, 1), after);
         }
     }
 
@@ -246,7 +298,7 @@ public sealed class SummonRulesTests
     {
         Assert.Equal([160, 9_840, 0], RolledTiers(Limited, Since(0), Multi));
         Assert.Equal([10_000, 0], RolledTiers(Standard, Since(0), Multi));
-        Assert.Equal([300, 2_000, 7_700], RolledTiers(Equipment, Since(0), Multi));
+        Assert.Equal([300, 2_000, 7_700], RolledTiers(Gear, Since(0), Multi));
         // Eleven single pulls have no such promise.
         var counters = Since(0);
         for (var i = 0; i < Multi; i++)
@@ -255,7 +307,7 @@ public sealed class SummonRulesTests
             Assert.Equal(PullTier.Star4, results[0].Tier);
             counters = after;
         }
-        Assert.Equal(new(11, false, 11, false), counters);
+        Assert.Equal(new(11, false, 11), counters);
     }
 
     /// <summary>The next banner of the group goes on with the same counters. One without a featured unit leaves the promise alone.</summary>
@@ -274,10 +326,10 @@ public sealed class SummonRulesTests
     [Fact]
     public void CountersAtTheirLimit()
     {
-        var full = new SummonCounters(int.MaxValue, false, int.MaxValue, true);
+        var full = new SummonCounters(int.MaxValue, false, int.MaxValue);
         Assert.Equal(full, Standard.Pull(full, 1, Unlucky).After);
         Assert.Equal(PullTier.Ascended, Limited.Pull(full, 1, Unlucky).Results[0].Tier);
-        Assert.Equal(new(0, true, int.MaxValue, true), Limited.Pull(full, 1, Unlucky).After);
+        Assert.Equal(new(0, true, int.MaxValue), Limited.Pull(full, 1, Unlucky).After);
         Assert.Equal(int.MaxValue + 1L, Limited.ShowNext(full).Pull);
         // Numbers far out: no overflow, and the page does not become endless.
         var far = new SummonBanner(LimitedRules with { SoftFrom = int.MaxValue, SoftStepBp = int.MaxValue, HardAt = int.MaxValue });
@@ -290,17 +342,22 @@ public sealed class SummonRulesTests
     public void ChoiceOnce()
     {
         var ready = SummonCounters.New with { Pulls = 60 };
-        Assert.False(Standard.CanChoose(ready with { Pulls = 59 }));
-        Assert.True(Standard.CanChoose(ready));
-        var taken = Standard.Choose(ready, "u_five_2");
-        Assert.Equal(ready with { ChoiceTaken = true }, taken);
-        Assert.Throws<InvalidOperationException>(() => Standard.Choose(taken, "u_five_2"));
-        Assert.Throws<InvalidOperationException>(() => Standard.Choose(ready with { Pulls = 59 }, "u_five_2"));
-        Assert.Throws<ArgumentException>(() => Standard.Choose(ready, "u_asc_1"));
-        // The pulls after it do not bring it back.
-        Assert.False(Standard.CanChoose(Standard.Pull(taken with { Pulls = 120 }, Multi, Lucky).After));
-        Assert.False(Limited.CanChoose(ready));
-        Assert.Throws<InvalidOperationException>(() => Limited.Choose(ready, "u_five_2"));
+        Assert.False(Standard.CanChoose(ready with { Pulls = 59 }, false));
+        Assert.True(Standard.CanChoose(ready, false));
+        // Any one of the pool, not only of the best tier.
+        Assert.Equal(PullTier.Star5, Standard.Choose(ready, false, "u_five_2"));
+        Assert.Equal(PullTier.Star4, Standard.Choose(ready, false, "u_four_1"));
+        Assert.Throws<ArgumentException>(() => Standard.Choose(ready, false, "u_asc_1"));
+        Assert.Throws<InvalidOperationException>(() => Standard.Choose(ready with { Pulls = 59 }, false, "u_five_2"));
+        // Once for the account: no other banner, group or number of pulls brings it back.
+        var other = new SummonBanner(StandardRules with { Id = "standard_other" });
+        foreach (var banner in new[] { Standard, other })
+        {
+            Assert.False(banner.CanChoose(ready with { Pulls = 120 }, true));
+            Assert.Throws<InvalidOperationException>(() => banner.Choose(ready with { Pulls = 120 }, true, "u_five_2"));
+        }
+        Assert.False(Limited.CanChoose(ready, false));
+        Assert.Throws<InvalidOperationException>(() => Limited.Choose(ready, false, "u_five_2"));
     }
 
     [Fact]
@@ -319,54 +376,67 @@ public sealed class SummonRulesTests
         Assert.Throws<ArgumentOutOfRangeException>(() => Limited.Pull(Since(69), 1, limit => limit == 10_000 ? 0 : limit));
     }
 
-    public static TheoryData<string, SummonRules> WrongBanners()
+    public static TheoryData<string, string, SummonRules> WrongBanners()
     {
         static TierLine[] Chances(int ascended, int star5, int star4) =>
             [new(PullTier.Ascended, ascended, ["a"]), new(PullTier.Star5, star5, ["b"]), new(PullTier.Star4, star4, ["c"])];
         var good = LimitedRules;
         return new()
         {
-            { "no tiers", good with { Tiers = [] } },
-            { "too little", good with { Tiers = Chances(160, 540, 9_299) } },
-            { "too much", good with { Tiers = Chances(160, 540, 9_301) } },
-            { "a chance of 0", good with { Tiers = Chances(0, 700, 9_300) } },
-            { "a chance below 0", good with { Tiers = Chances(-1, 701, 9_300) } },
-            { "10,000 only after an overflow", good with { Tiers = Chances(int.MaxValue, int.MaxValue, 10_002) } },
-            { "a tier twice", good with { Tiers = [new(PullTier.Star4, 5_000, ["a"]), new(PullTier.Star4, 5_000, ["b"])] } },
-            { "a tier without a pool", good with { Tiers = [new(PullTier.Ascended, 160, ["a"]), new(PullTier.Star5, 9_840, [])] } },
-            { "nothing to lose to", good with { Tiers = [new(PullTier.Ascended, 160, []), new(PullTier.Star5, 9_840, ["b"])] } },
-            { "a pool that never comes", good with { FeaturedShareBp = 10_000 } },
-            { "featured in the pool too", good with { Featured = "u_asc_1" } },
-            { "featured in a lower pool too", good with { Featured = "u_five_1" } },
-            { "a unit twice", good with { Tiers = [new(PullTier.Ascended, 160, ["a", "a"]), new(PullTier.Star5, 9_840, ["b"])] } },
-            { "a featured unit that never comes", good with { FeaturedShareBp = 0 } },
-            { "a share below 0", good with { FeaturedShareBp = -1 } },
-            { "a share above all", good with { FeaturedShareBp = 10_001 } },
-            { "a share for nobody", good with { Featured = null } },
-            { "no name for the featured one", good with { Featured = "" } },
-            { "no name in a pool", good with { Tiers = [new(PullTier.Ascended, 160, ["a", " "]), new(PullTier.Star5, 9_840, ["b"])] } },
-            { "no name", good with { Id = "" } },
-            { "a pull below 0", good with { SoftFrom = -1, SoftStepBp = 0 } },
-            { "a guarantee below 0", good with { HardAt = -1 } },
-            { "a multi pull below 0", good with { MultiCount = -1 } },
-            { "a choice below 0", good with { ChoiceAfter = -1 } },
-            { "a falling chance", good with { SoftStepBp = -1 } },
-            { "a rise from pull 0", good with { SoftFrom = 0 } },
-            { "a rise after the guarantee", good with { SoftFrom = 71 } },
-            { "a guarantee on pull 0", good with { HardAt = 0 } },
-            { "a multi pull of one", good with { MultiCount = 1 } },
-            { "a floor that is not there", good with { MultiFloor = PullTier.Star3 } },
-            { "a choice for nothing", good with { ChoiceAfter = 0 } },
+            { "no tiers", "has no tiers", good with { Tiers = [] } },
+            { "too little", "add up to 9999,", good with { Tiers = Chances(160, 540, 9_299) } },
+            { "too much", "add up to 10001,", good with { Tiers = Chances(160, 540, 9_301) } },
+            { "a chance of 0", "not above 0", good with { Tiers = Chances(0, 700, 9_300) } },
+            { "a chance below 0", "not above 0", good with { Tiers = Chances(-1, 701, 9_300) } },
+            { "10,000 only after an overflow", "add up to 4294977296,", good with { Tiers = Chances(int.MaxValue, int.MaxValue, 10_002) } },
+            { "a tier twice", "a tier twice", good with { Tiers = [new(PullTier.Star4, 5_000, ["a"]), new(PullTier.Star4, 5_000, ["b"])], MultiFloor = PullTier.Star4 } },
+            { "a tier without a pool", "has no pool", good with { Tiers = [new(PullTier.Ascended, 160, ["a"]), new(PullTier.Star5, 9_840, [])] } },
+            { "nothing to lose to", "has no pool", good with { Tiers = [new(PullTier.Ascended, 160, []), new(PullTier.Star5, 9_840, ["b"])] } },
+            { "a pool that never comes", "never come", good with { FeaturedShareBp = 10_000 } },
+            { "featured in the pool too", "something twice", good with { Featured = "u_asc_1" } },
+            { "featured in a lower pool too", "something twice", good with { Featured = "u_five_1" } },
+            { "a unit twice", "something twice", good with { Tiers = [new(PullTier.Ascended, 160, ["a", "a"]), new(PullTier.Star5, 9_840, ["b"])] } },
+            { "a featured unit that never comes", "share of 0 ", good with { FeaturedShareBp = 0 } },
+            { "a share below 0", "share of -1 ", good with { FeaturedShareBp = -1 } },
+            { "a share above all", "share of 10001 ", good with { FeaturedShareBp = 10_001 } },
+            { "a share for nobody", "share of 5000 ", good with { Featured = null } },
+            { "no name for the featured one", "id is empty", good with { Featured = "" } },
+            { "no name in a pool", "id is empty", good with { Tiers = [new(PullTier.Ascended, 160, ["a", " "]), new(PullTier.Star5, 9_840, ["b"])] } },
+            { "no name", "id is empty", good with { Id = "" } },
+            { "a pull below 0", "count from 1", good with { SoftFrom = -1, SoftStepBp = 0 } },
+            { "a guarantee below 0", "count from 1", good with { SoftStepBp = 0, HardAt = -1 } },
+            { "a multi pull below 0", "more than one", good with { MultiCount = -1 } },
+            { "a choice below 0", "at least one pull", good with { ChoiceAfter = -1 } },
+            { "a falling chance", "would fall", good with { SoftStepBp = -1 } },
+            { "a rise from pull 0", "count from 1", good with { SoftFrom = 0 } },
+            { "a rise after the guarantee", "after the guarantee", good with { SoftFrom = 71 } },
+            { "a guarantee on pull 0", "count from 1", good with { SoftStepBp = 0, HardAt = 0 } },
+            { "a multi pull of one", "more than one", good with { MultiCount = 1 } },
+            { "a floor that is not there", "cannot promise Star3", good with { MultiFloor = PullTier.Star3 } },
+            { "an unknown tier", "unknown tier", good with { Tiers = [new((PullTier)9, 160, ["a"]), new(PullTier.Star5, 9_840, ["b"])] } },
+            { "a pool too large", "too large", good with { Tiers = [new(PullTier.Ascended, 160, Many(214_749)), new(PullTier.Star5, 9_840, ["b"])] } },
+            { "a choice for nothing", "at least one pull", good with { ChoiceAfter = 0 } },
         };
     }
 
     [Theory]
     [MemberData(nameof(WrongBanners), DisableDiscoveryEnumeration = true)]
-    public void WrongBannersAreRefused(string what, SummonRules rules)
+    public void WrongBannersAreRefused(string what, string reason, SummonRules rules)
     {
         var refused = Assert.Throws<ArgumentException>(() => new SummonBanner(rules));
-        Assert.True(refused.Message.StartsWith(rules.Id, StringComparison.Ordinal), what);
+        Assert.True(refused.Message.StartsWith(rules.Id + ": ", StringComparison.Ordinal), what);
+        Assert.Contains(reason, refused.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void LargestPoolStillRolls()
+    {
+        var banner = new SummonBanner(LimitedRules with { Tiers = [new(PullTier.Ascended, 160, Many(214_748)), new(PullTier.Star5, 9_840, ["b"])] });
+        Assert.Equal(Star, banner.Pull(Since(69), 1, Lucky).Results[0].Id);
+        Assert.Equal("m0", banner.Pull(Since(69), 1, Unlucky).Results[0].Id);
+    }
+
+    private static string[] Many(int count) => [.. Enumerable.Range(0, count).Select(i => $"m{i}")];
 
     [Fact]
     public void AlwaysFeatured()
@@ -378,7 +448,7 @@ public sealed class SummonRulesTests
         });
         Assert.Equal((70, 70), (banner.Show().SureAt, banner.Show().FeaturedWithin));
         Assert.True(banner.ShowNext(Since(0)).FeaturedSure);
-        Assert.Equal(new(0, false, 1, false), banner.Pull(Since(69), 1, Unlucky).After);
+        Assert.Equal(new(0, false, 1), banner.Pull(Since(69), 1, Unlucky).After);
     }
 
     /// <summary>Changing the lists that a banner was made from changes nothing.</summary>
@@ -460,12 +530,13 @@ public sealed class SummonRulesTests
 
     private static int PullsToFeatured(SummonBanner banner, SummonCounters counters, Func<int, int> below)
     {
-        for (var pulls = 1; ; pulls++)
+        for (var pulls = 1; pulls <= 1_000; pulls++)
         {
             var (results, after) = banner.Pull(counters, 1, below);
             if (results[0].Featured) return pulls;
             counters = after;
         }
+        throw new InvalidOperationException($"{banner.Id}: no featured one in 1,000 pulls");
     }
 
     /// <summary>The chance that the first best one comes on pull 1, 2, 3 and so on.</summary>

@@ -54,11 +54,11 @@ internal static class SummonSamples
 
     public static SummonBanner Standard { get; } = new(StandardRules);
 
-    public static SummonBanner Equipment { get; } = new(EquipmentRules);
+    public static SummonBanner Gear { get; } = new(EquipmentRules);
 
-    public static TheoryData<string> All => [Limited.Id, Standard.Id, Equipment.Id];
+    public static TheoryData<string> All => [Limited.Id, Standard.Id, Gear.Id];
 
-    public static SummonBanner Named(string id) => new[] { Limited, Standard, Equipment }.Single(banner => banner.Id == id);
+    public static SummonBanner Named(string id) => new[] { Limited, Standard, Gear }.Single(banner => banner.Id == id);
 
     public static SummonCounters Since(int pulls, bool featuredSure = false) => SummonCounters.New with { SinceBest = pulls, FeaturedSure = featuredSure };
 

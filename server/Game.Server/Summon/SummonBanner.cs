@@ -22,10 +22,13 @@ public sealed class SummonBanner
         this.rules = rules;
         var lines = rules.Tiers.OrderBy(line => line.Tier).ToArray();
         Need(lines.Length > 0, "has no tiers");
+        Need(Array.TrueForAll(lines, line => Enum.IsDefined(line.Tier)), "has an unknown tier");
         Need(lines.DistinctBy(line => line.Tier).Count() == lines.Length, "has a tier twice");
         Need(Array.TrueForAll(lines, line => line.ChanceBp > 0), "a chance is not above 0");
         var sum = lines.Sum(line => (long)line.ChanceBp);
         Need(sum == Whole, $"the chances add up to {sum}, not {Whole}");
+
+        Need(Array.TrueForAll(lines, line => line.Pool.Count <= int.MaxValue / Whole), "a pool is too large to roll in whole numbers");
 
         var share = rules.FeaturedShareBp;
         Need(rules.Featured == null ? share == 0 : share is > 0 and <= Whole, $"a featured share of {share} does not fit");
@@ -84,18 +87,20 @@ public sealed class SummonBanner
         Check(counters);
         var pull = counters.SinceBest + 1L;
         var featuredSure = rules.Featured != null && (counters.FeaturedSure || rules.FeaturedShareBp == Whole);
-        return new(pull, pull >= sureAt, featuredSure, ShowTiers(pull, false, counters.FeaturedSure));
+        return new(
+            pull, pull >= sureAt, featuredSure, ShowTiers(pull, false, counters.FeaturedSure), ShowTiers(pull + rules.MultiCount - 1, true, counters.FeaturedSure));
     }
 
-    public bool CanChoose(SummonCounters counters) => counters.Pulls >= rules.ChoiceAfter && !counters.ChoiceTaken;
+    /// <param name="alreadyChosen">A fact of the account, whatever banner or carry group the choice was taken on.</param>
+    public bool CanChoose(SummonCounters counters, bool alreadyChosen) => !alreadyChosen && counters.Pulls >= rules.ChoiceAfter;
 
-    /// <summary>The player takes one from the pool.</summary>
-    /// <returns>The new counters. Save them in the same change that gives the unit.</returns>
-    public SummonCounters Choose(SummonCounters counters, string id)
+    /// <summary>The player takes one from the pool, of any tier. Throws if that is not allowed.</summary>
+    /// <returns>Its tier. Save that the account has chosen in the same change that gives the unit.</returns>
+    public PullTier Choose(SummonCounters counters, bool alreadyChosen, string id)
     {
-        if (!CanChoose(counters)) throw new InvalidOperationException($"{Id}: no choice to take");
-        if (!Array.Exists(tiers, tier => tier.Pool.Contains(id, StringComparer.Ordinal))) throw new ArgumentException($"{Id} has no {id} in its pool", nameof(id));
-        return counters with { ChoiceTaken = true };
+        if (!CanChoose(counters, alreadyChosen)) throw new InvalidOperationException($"{Id}: no choice to take");
+        var tier = Array.Find(tiers, tier => tier.Pool.Contains(id, StringComparer.Ordinal));
+        return tier?.Name ?? throw new ArgumentException($"{Id} has no {id} in its pool", nameof(id));
     }
 
     private Pulled PullOne(SummonCounters before, bool lastOfMulti, Func<int, int> below)
@@ -213,7 +218,7 @@ public sealed class SummonBanner
             sure = normal;
             if (featured == null) return;
             sure = [new(featured, true, 1)];
-            normal = Pool.Length == 0 ? sure : [.. normal, new(featured, true, checked(shareBp * Pool.Length))];
+            normal = Pool.Length == 0 ? sure : [.. normal, new(featured, true, shareBp * Pool.Length)];
         }
 
         public PullTier Name { get; }
