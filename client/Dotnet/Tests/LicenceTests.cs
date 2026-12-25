@@ -15,7 +15,7 @@ namespace Game.Client.Tests
     {
         private const string Mask = "::add-mask::";
         private const string Mail = "somebody@example.com";
-        private const string Password = Mail + "-too";
+        private static readonly string Password = new string('n', 14);
 
         /// <summary>Put together here, so that no text in the repo looks like a serial.</summary>
         private static readonly string Serial = "F4-" + string.Join("-", "AB12", "CD34", "EF56", "GH78", "JK90");
