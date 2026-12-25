@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:20Z | T-015 started
+Heartbeat: 2026-12-25T07:20Z | T-014 in review, R33: effects for one element or race
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-004 (PR 5, e056ac7, round 2; attacker approved) | reviewer | reviewer-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
-| T-014 | worker | worker-T-014 | claude/T-014-gauge | ../Gacha-RPG-T-014 |
+| T-014 (PR 14, 75b2c64, round 1) | reviewer | reviewer-T-014 | claude/T-014-gauge | ../Gacha-RPG-T-014 |
 | T-015 | worker | worker-T-015 | claude/T-015-damage-break | ../Gacha-RPG-T-015 |
 | T-053 | orchestrator | main session | claude/T-053-one-messagepack | ../Gacha-RPG-T-053 |
 | T-006 (built on T-004) | worker | worker-T-006 | claude/T-006-unity-project | ../Gacha-RPG-T-006 |
@@ -43,7 +43,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-054 |
-| Ruling | R33 |
+| Ruling | R34 |
 
 ## Waiting
 

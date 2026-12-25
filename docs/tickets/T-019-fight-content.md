@@ -24,6 +24,7 @@
 4. The bot clears each stage at its reference level within 20% of the target time → `BalanceTests.WithinTwentyPercent`
 5. Hits and big attacks take the health share in the 6.10 table, give or take 2 points → `BalanceTests.HitShares`
 6. The team makes 6 to 8 gauge each second → `BalanceTests.GaugeTarget`
+7. Config can name `onlyElement` and `onlyRace` on an effect, u06 uses it, and the validator refuses an unknown one (R33) → `ConfigValidatorTests.OnlyElementOrRace`
 
 **Must-hold:** 3, 5
 
