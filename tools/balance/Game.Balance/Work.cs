@@ -25,6 +25,8 @@ public static class Work
             effects += unit.Status.Running.Count + unit.Gauge.Generators.Count;
         }
 
-        return Tick + Unit * units + Effect * effects + Event * battle.Events.Count;
+        return Of(units, effects, battle.Events.Count);
     }
+
+    public static int Of(int units, int effects, int events) => Tick + Unit * units + Effect * effects + Event * events;
 }

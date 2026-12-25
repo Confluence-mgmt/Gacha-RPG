@@ -20,9 +20,13 @@ public sealed record FightLog
     public required int[] WaveTicks { get; init; }
     /// <summary>By the row of skills.json and the place of the unit in the party.</summary>
     public Dictionary<(string Skill, int Unit), Taken> Taken { get; } = [];
-    /// <summary>All gauge that the units gained, in 1/1000, and for how many ticks a unit was alive.</summary>
-    public long GaugeMilli { get; set; }
+    /// <summary>For how many ticks a unit was alive, all units together.</summary>
     public long UnitTicks { get; set; }
+    /// <summary>What generators gave a unit each second, in 1/1000, added up over UnitTicks.</summary>
+    public long GeneratorMilli { get; set; }
+    /// <summary>In 1/1000, all of the fight.</summary>
+    public long OrbMilli { get; set; }
+    public long GiftMilli { get; set; }
     public int BossTicks { get; set; }
     public int BossStunnedTicks { get; set; }
     public int BossBrokenTicks { get; set; }
@@ -50,9 +54,10 @@ public static class Fight
         while (state.Outcome == BattleOutcome.Running)
         {
             careful?.Look(state, inputs);
+            var payments = GaugeSources.PaymentsAfter(state);
             battle.Step(inputs.ToArray());
             log.WaveTicks[state.Wave]++;
-            Read(config, battle, log);
+            Read(config, battle, payments, log);
         }
 
         log.Won = state.Outcome == BattleOutcome.Victory;
@@ -60,12 +65,15 @@ public static class Fight
         return log;
     }
 
-    private static void Read(GameConfig config, Battle battle, FightLog log)
+    private static void Read(GameConfig config, Battle battle, List<GaugeSources.Payment> payments, FightLog log)
     {
         var state = battle.State;
-        for (var i = 0; i < battle.Events.Count; i++)
+        var events = Enumerable.Range(0, battle.Events.Count).Select(i => battle.Events[i]).ToList();
+        var (orbs, gifts) = GaugeSources.Count(events, payments);
+        log.OrbMilli += orbs;
+        log.GiftMilli += gifts;
+        foreach (var e in events)
         {
-            var e = battle.Events[i];
             switch (e.Type)
             {
                 case BattleEventType.Hit when e.Target < state.PlayerCount && (e.Flags & (HitFlags.Missed | HitFlags.Immune)) == 0:
@@ -75,13 +83,6 @@ public static class Fight
                     if (!log.Taken.TryGetValue((skill, e.Target), out var taken)) log.Taken[(skill, e.Target)] = taken = new();
                     taken.ShareBp += e.Extra * 10_000 / target.MaxHealth;
                     if (e.HitIndex == 0) taken.Count++;
-                    break;
-                case BattleEventType.EtherDropped:
-                    log.GaugeMilli += e.Amount;
-                    break;
-                // What it pays is no gain. What it gets back, because an action did not come to be, is none either: that stands right before the end of the action.
-                case BattleEventType.GaugeChanged when e.Amount > 0 && !IsRefund(battle.Events, i):
-                    log.GaugeMilli += e.Amount;
                     break;
                 case BattleEventType.ActionStarted when e.Kind == (int)ActionSlot.BossAttack:
                     log.BigAttacks++;
@@ -95,7 +96,11 @@ public static class Fight
         foreach (var unit in state.Units)
         {
             if (!unit.Targetable) continue;
-            if (unit.Side == Side.Players) log.UnitTicks++;
+            if (unit.Side == Side.Players)
+            {
+                log.UnitTicks++;
+                log.GeneratorMilli += unit.Gauge.PerSecondMilli;
+            }
             else if (unit.Config.IsBoss)
             {
                 log.BossTicks++;
@@ -106,7 +111,4 @@ public static class Fight
 
         log.MostWork = Math.Max(log.MostWork, Work.Of(battle));
     }
-
-    private static bool IsRefund(EventLog events, int i) =>
-        i + 1 < events.Count && events[i + 1].Type == BattleEventType.ActionCancelled && events[i].Source == events[i].Target && events[i + 1].Source == events[i].Source;
 }

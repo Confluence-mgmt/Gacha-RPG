@@ -2,10 +2,10 @@
   "$schema": "schemas/effects.schema.json",
   "effects": [
     {
-      "id": "u01_ember", "kind": "damage_up", "stacks": true, "durationMs": 30000, "amountBp": 1000
+      "id": "u01_ember", "kind": "damage_up", "stacks": true, "durationMs": 30000, "amountBp": 300
     },
     {
-      "id": "u01_crack", "kind": "def_down", "stacks": false, "durationMs": 10000, "amountBp": 2000
+      "id": "u01_crack", "kind": "def_down", "stacks": false, "durationMs": 10000, "amountBp": 1000
     },
     {
       "id": "u01_split", "kind": "def_down", "stacks": false, "durationMs": 12000, "amountBp": 3000
@@ -20,13 +20,13 @@
       "id": "u01_focus", "kind": "critical_up", "stacks": false, "amountBp": 1500
     },
     {
-      "id": "u01_finale", "kind": "arts_damage_up", "stacks": false, "amountBp": 1500
+      "id": "u01_finale", "kind": "arts_damage_up", "stacks": false, "amountBp": 1000
     },
     {
-      "id": "u02_gift", "kind": "gauge_gift", "stacks": false, "gauge": 4
+      "id": "u02_gift", "kind": "gauge_gift", "stacks": false, "gauge": 2
     },
     {
-      "id": "u02_tide", "kind": "atk_up", "stacks": false, "durationMs": 12000, "amountBp": 2000
+      "id": "u02_tide", "kind": "atk_up", "stacks": false, "durationMs": 12000, "amountBp": 1000
     },
     {
       "id": "u02_flood", "kind": "atk_up", "stacks": false, "durationMs": 15000, "amountBp": 3000
@@ -35,7 +35,7 @@
       "id": "u02_wave", "kind": "gauge_gift", "stacks": false, "gauge": 30
     },
     {
-      "id": "u02_spring", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 900, "category": "a"
+      "id": "u02_spring", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 2100, "category": "a"
     },
     {
       "id": "u02_calm", "kind": "atk_up", "stacks": false, "amountBp": 1000
@@ -74,7 +74,7 @@
       "id": "u05_halo", "kind": "barrier", "stacks": false, "durationMs": 15000, "amountBp": 3000
     },
     {
-      "id": "u05_breeze", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 600, "category": "no_ailment"
+      "id": "u05_breeze", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 1400, "category": "no_ailment"
     },
     {
       "id": "u05_linen", "kind": "status_resistance_up", "stacks": false, "amountBp": 3000, "status": "burn"
@@ -106,7 +106,7 @@
       "id": "eq_yoke", "kind": "status", "stacks": false, "status": "paralysis"
     },
     {
-      "id": "eq_mend", "kind": "heal", "stacks": false, "amountBp": 2500
+      "id": "eq_mend", "kind": "heal", "stacks": false, "amountBp": 2000
     },
     {
       "id": "eq_ward", "kind": "mitigation", "stacks": false, "durationMs": 10000, "amountBp": 3000
@@ -115,10 +115,13 @@
       "id": "eq_tune", "kind": "gauge_gift", "stacks": false, "gauge": 10
     },
     {
-      "id": "eq_glare", "kind": "damage_taken_up", "stacks": false, "durationMs": 15000, "amountBp": 1500
+      "id": "eq_glare", "kind": "damage_taken_up", "stacks": false, "durationMs": 15000, "amountBp": 1000
     },
     {
       "id": "en_burn", "kind": "status", "stacks": false, "status": "burn"
+    },
+    {
+      "id": "en_crust", "kind": "mitigation", "stacks": false, "durationMs": 11000, "amountBp": 6000
     }
   ]
 }

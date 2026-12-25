@@ -1,4 +1,5 @@
 using Game.Config;
+using Game.Sim;
 using Game.Sim.FromConfig;
 
 namespace Game.Balance;
@@ -11,7 +12,13 @@ public sealed record StageReport(Stage Stage, Style Style, int PartyLevel, int T
     public double WinBp => 10_000.0 * Won.Count() / Fights.Count;
     /// <summary>Of the fights that were won. A lost one says nothing about how long it takes to win.</summary>
     public double Ticks => Won.Select(f => (double)f.Ticks).DefaultIfEmpty(0).Average();
-    public double GaugePerSecond => 30.0 / 1_000 * Fights.Sum(f => f.GaugeMilli) / Fights.Sum(f => f.UnitTicks);
+    /// <summary>Gauge that a living unit gains each second, by where it comes from. The goals of section 6.4 are for generators alone (ruling R49).</summary>
+    public double FromGenerators => Fights.Sum(f => f.GeneratorMilli) / 1_000.0 / Math.Max(1, Fights.Sum(f => f.UnitTicks));
+    public double FromOrbs => 30.0 / 1_000 * Fights.Sum(f => f.OrbMilli) / Math.Max(1, Fights.Sum(f => f.UnitTicks));
+    public double FromGifts => 30.0 / 1_000 * Fights.Sum(f => f.GiftMilli) / Math.Max(1, Fights.Sum(f => f.UnitTicks));
+
+    public Interval WinInterval(double z) => Interval.OfWins(Won.Count(), Fights.Count, z);
+    public Interval TickInterval(double z) => Interval.OfAverage([.. Won.Select(f => (double)f.Ticks)], z);
     public double StunBp => 10_000.0 * Fights.Sum(f => f.BossStunnedTicks) / Math.Max(1, Fights.Sum(f => f.BossTicks));
     public double BrokenBp => 10_000.0 * Fights.Sum(f => f.BossBrokenTicks) / Math.Max(1, Fights.Sum(f => f.BossTicks));
     public double BigAttacks => Fights.Average(f => (double)f.BigAttacks);
@@ -49,11 +56,12 @@ public sealed class Bench(GameConfig config, Party party)
         wave.Enemies.Select(s => config.Tables.EnemyTable.FindById(s.Enemy ?? config.Tables.BossTable.FindById(s.Boss!).Enemy));
 
     /// <summary>The same seeds every time, so the same config gives the same table.</summary>
-    public StageReport Play(Stage stage, Style style, int fights, int levelsLower = 0)
+    /// <param name="auto">Left out: the settings of this player.</param>
+    public StageReport Play(Stage stage, Style style, int fights, int levelsLower = 0, AutoSetup? auto = null)
     {
-        var level = stage.Level!.Value - levelsLower;
+        var level = Math.Max(1, stage.Level!.Value - levelsLower);
         var rules = RulesFromConfig.Make(config);
-        var setup = SetupFromConfig.Make(config, stage.Id, party.Make(config, level, Fight.AutoOf(style)));
+        var setup = SetupFromConfig.Make(config, stage.Id, party.Make(config, level, auto ?? Fight.AutoOf(style)));
         var logs = new FightLog[fights];
         Parallel.For(0, fights, i => logs[i] = Fight.Play(config, rules, setup, (ulong)i + 1, style));
         return new(stage, style, level, stage.Waves.Sum(SecondsOf), logs);

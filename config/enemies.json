@@ -20,7 +20,7 @@
     {
       "id": "en_fire_giant_advanced", "element": "fire", "race": "demon", "movement": "melee", "halfWidthMilli": 3000,
       "kind": "giant_boss_advanced", "level": 70, "stats": { "hp": 561600, "atk": 2346, "def": 1000 },
-      "skills": ["en_fire_giant_fist", "en_fire_giant_sweep", "en_fire_giant_breath"]
+      "skills": ["en_fire_giant_fist", "en_fire_giant_sweep", "en_fire_giant_breath", "en_fire_giant_crust"]
     }
   ]
 }

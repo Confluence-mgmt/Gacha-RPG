@@ -6,11 +6,11 @@ namespace Game.Balance;
 /// <summary>Who holds the phone.</summary>
 public enum Style
 {
-    /// <summary>A normal player: everything on auto, all the time.</summary>
+    /// <summary>Every slot On, all the time. For information.</summary>
     Auto,
     /// <summary>Plays by hand and well, but with the eyes and the hand of a person.</summary>
     Careful,
-    /// <summary>Has never opened the auto settings. For information: no limit holds for it.</summary>
+    /// <summary>A normal player on auto, who has never opened the settings: they are those of a new unit in the config.</summary>
     NewUnits,
 }
 

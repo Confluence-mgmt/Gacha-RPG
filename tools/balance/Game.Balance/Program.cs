@@ -2,19 +2,21 @@ using System.Globalization;
 using Game.Balance;
 using Game.Config;
 
-// dotnet run -c Release --project tools/balance/Game.Balance -- [folder] [--write] [--fights <number>]
+// dotnet run -c Release --project tools/balance/Game.Balance -- [folder] [--write] [--settings] [--fights <number>]
 // Exit: 0 good, 1 out of balance, 2 wrong use.
 var write = false;
-var fights = 200;
+var settings = false;
+var fights = 1_000;
 string? folder = null;
 for (var i = 0; i < args.Length; i++)
 {
     if (args[i] == "--write") write = true;
+    else if (args[i] == "--settings") settings = true;
     else if (args[i] == "--fights" && i + 1 < args.Length && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out fights) && fights > 0) i++;
     else if (folder == null && !args[i].StartsWith('-')) folder = args[i];
     else
     {
-        Console.Error.WriteLine("usage: balance [config folder] [--write] [--fights <number>]");
+        Console.Error.WriteLine("usage: balance [config folder] [--write] [--settings] [--fights <number>]");
         return 2;
     }
 }
@@ -48,9 +50,10 @@ try
         $"{w.File}.json, {w.Id}: {w.Key} is {w.Is}, and the tables of combat.difficulty make it {w.ShouldBe}. Nobody types this number: run the tool with --write."));
     if (problems.Count == 0)
     {
-        var report = new Report(config, party, fights);
+        var report = Report.Play(config, party, fights);
         Console.Write(report.Tables());
         problems.AddRange(report.Problems());
+        if (settings) Console.Write("\n" + Settings.Table(config, party, fights));
     }
 
     foreach (var problem in problems) Console.WriteLine("  problem: " + problem);
