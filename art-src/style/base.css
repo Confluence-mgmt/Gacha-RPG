@@ -1,0 +1,18 @@
+@font-face { font-family: 'Grenze Gotisch'; src: url(fonts/grenzegotisch/GrenzeGotisch-wght.ttf); font-weight: 100 900; }
+@font-face { font-family: 'Alegreya Sans'; src: url(fonts/alegreyasans/AlegreyaSans-Bold.ttf); font-weight: 700; }
+@font-face { font-family: 'Alegreya Sans'; src: url(fonts/alegreyasans/AlegreyaSans-ExtraBold.ttf); font-weight: 800; }
+@font-face { font-family: 'Londrina Solid'; src: url(fonts/londrinasolid/LondrinaSolid-Regular.ttf); font-weight: 400; }
+@font-face { font-family: 'Londrina Solid'; src: url(fonts/londrinasolid/LondrinaSolid-Black.ttf); font-weight: 900; }
+@font-face { font-family: 'Nunito'; src: url(fonts/nunito/Nunito-wght.ttf); font-weight: 200 1000; }
+@font-face { font-family: 'Unbounded'; src: url(fonts/unbounded/Unbounded-wght.ttf); font-weight: 200 900; }
+@font-face { font-family: 'Albert Sans'; src: url(fonts/albertsans/AlbertSans-wght.ttf); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; }
+body { position: relative; overflow: hidden; font-size: 13px; line-height: 1.15; color: var(--ink); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+.abs { position: absolute; } .bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.i { width: 1.35em; height: 1.35em; display: block; flex: none; } .el { width: 1.3em; height: 1.3em; display: block; flex: none; }
+.fig, .head { image-rendering: pixelated; display: block; }
+.unit { position: absolute; transform: translate(-50%, -100%); } .fx { position: absolute; overflow: visible; }
+.row { display: flex; align-items: center; } .col { display: flex; flex-direction: column; }
+b, strong { font-weight: inherit; }
+.standin { position: absolute; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: rgba(12, 14, 30, .82); color: #fff; white-space: nowrap; }

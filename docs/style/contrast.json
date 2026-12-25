@@ -1,0 +1,23 @@
+{
+ "about": "Made by art-src/style/render.js. For each picture: how many texts, and the weakest contrast.",
+ "pictures": {
+  "docs/style/a/battle.webp": {
+   "sha256": "d1983067320230ea48630d0fca70d850ddc36d34baa7aa7eff33ac110933c93d",
+   "texts": 21,
+   "lowest": 5.96,
+   "lowest_text": "8,420"
+  },
+  "docs/style/a/home.webp": {
+   "sha256": "0f03e5c861c971126a616f1c8ea9f15efb74d52c062f7efb7da1910a2082d8c0",
+   "texts": 28,
+   "lowest": 1.9,
+   "lowest_text": "Mail"
+  },
+  "docs/style/a/summon.webp": {
+   "sha256": "206ae27e5469e823bcf1f29b937332a80f8afe24af29f2e5afcbf7d6e791c16f",
+   "texts": 27,
+   "lowest": 2.75,
+   "lowest_text": "5"
+  }
+ }
+}
