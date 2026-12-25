@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T16:55Z | T-065 approved; T-068 takes its follow-ups
+Heartbeat: 2026-12-25T16:57Z | T-063 first part in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-060 (PR 50, dbab8d4, review round 1; with the fixes: "ub" in GrowthContent.cs from an event reward, not a stage drop, because T-047 refuses it) | reviewer | review-T-060 | claude/T-060-service | ../Gacha-RPG-T-060 |
 | T-065 (PR 51, fde051b, review round 1) | reviewer | review-T-065 | claude/T-065-runs-to-end | ../Gacha-RPG-T-065 |
 | T-052 (PR 46, 120757f, round 1 fixed, my own check) | orchestrator | - | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
-| T-063 (admin page) | worker | worker-T-063 | claude/T-063-admin | ../Gacha-RPG-T-063 |
+| T-063 (PR 53, aeb3666, first part: login, log, find a player, gifts; review round 1; then switches, names, numbers with migration 0019) | reviewer | review-T-063 | claude/T-063-admin | ../Gacha-RPG-T-063 |
 
 ## Order into main
 
