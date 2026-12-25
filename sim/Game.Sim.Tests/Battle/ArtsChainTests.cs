@@ -156,12 +156,13 @@ namespace Game.Sim.Tests
         public void ArtsOfEnemiesDoNotCount()
         {
             Battle battle = Start(new[] { 0, 1 }, enemy: Enemy with { Actions = new[] { Kit.Action(ActionSlot.Arts) } });
-            battle.Step(new[] { Tap(1, new[] { 0, 1 }, 0) });
+            // Not player 0, whose number an enemy has too.
+            battle.Step(new[] { Tap(1, new[] { 0, 1 }, 1) });
             var ctx = new BattleContext(Config(Rules), new BattleSetup(), battle.State, Kit.Fakes());
             Assert.Equal(ActionRefusal.None, ctx.Modules.Actions.TryStart(ctx, battle.State.Units[2], ActionSlot.Arts));
             battle.Step();
             Assert.Equal(ActionPhase.Performing, battle.State.Units[2].Action.Phase);
-            Assert.Equal((0, 1, 0), Chain(battle));
+            Assert.Equal((1, 1, 0), Chain(battle));
         }
 
         [Fact]
