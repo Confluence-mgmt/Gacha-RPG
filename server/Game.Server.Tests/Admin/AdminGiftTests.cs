@@ -109,7 +109,8 @@ public sealed class AdminGiftTests(PostgresFixture postgres)
     [Fact]
     public async Task AGiftOfAThingTheConfigNoLongerKnowsWaits()
     {
-        await using var server = await StartAsync();
+        var log = new LogCatcher();
+        await using var server = await AdminServer.StartAsync(await postgres.NewDatabaseAsync(), log);
         await server.ManyPlayersAsync(2);
         var (gone, good) = (Guid.NewGuid(), Guid.NewGuid());
         await OrderedAsync(server, gone, "a_thing_that_is_gone", 1);
@@ -118,6 +119,8 @@ public sealed class AdminGiftTests(PostgresFixture postgres)
         await server.EndedAsync(good);
         Assert.Equal((0L, 2L), (await MailsAsync(server, gone), await MailsAsync(server, good)));
         Assert.Equal(0L, await GivenAsync(server, gone));
+        Assert.Contains(log.Lines, line => line.Contains($"Gift {gone} has something in it", StringComparison.Ordinal));
+        Assert.DoesNotContain(log.Lines, line => line.Contains($"Gift {gone} did not reach", StringComparison.Ordinal)); // not tried with a million players one by one
         Assert.True(await ScalarAsync<bool>(server.Database, "SELECT ended_at IS NULL FROM admin_gifts WHERE id = @gift", ("gift", gone)));
     }
 
@@ -153,8 +156,8 @@ public sealed class AdminGiftTests(PostgresFixture postgres)
         await ExecuteAsync(server.Database,
             """
             CREATE FUNCTION wait() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(0.1); RETURN NEW; END $$;
-            CREATE TRIGGER wait AFTER INSERT ON admin_gifts FOR EACH ROW EXECUTE FUNCTION wait()
-            """); // so that they really are at one moment
+            CREATE TRIGGER wait AFTER UPDATE ON admin_gifts FOR EACH ROW EXECUTE FUNCTION wait()
+            """); // between "it is small" and the end of its transaction, so that the others really look in the middle
         await Task.WhenAll(many.Select(id => browser.GiftAsync(id, players[0], ("Unit:u5", "2"))));
         Assert.Equal(1, (await Task.WhenAll(many.Select(id => IsOrderedAsync(server, id)))).Count(ordered => ordered));
 
