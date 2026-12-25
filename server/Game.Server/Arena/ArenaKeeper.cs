@@ -9,12 +9,12 @@ using Grpc.Core;
 namespace Game.Server.Arena;
 
 /// <summary>Whether the Arena is open at all, and with which terms.</summary>
-public sealed class ArenaDoor(ArenaPlan plan, IItemNumbers items)
+public sealed class ArenaDoor(ArenaPlan plan)
 {
     /// <summary>One line each. Empty: it is open.</summary>
-    public IReadOnlyList<string> ClosedBecause => [.. plan.Terms is null ? plan.Missing : [], .. items is StandIns ? ["nothing knows what equipment is worth yet (IItemNumbers)"] : Array.Empty<string>()];
+    public IReadOnlyList<string> ClosedBecause => plan.Terms is null ? plan.Missing : [];
 
-    public ArenaTerms? Terms => items is StandIns ? null : plan.Terms;
+    public ArenaTerms? Terms => plan.Terms;
 
     /// <exception cref="RefusedException">It is closed.</exception>
     public ArenaTerms Enter() => Terms ?? throw new RefusedException(StatusCode.FailedPrecondition, ArenaErrorCodes.Closed);

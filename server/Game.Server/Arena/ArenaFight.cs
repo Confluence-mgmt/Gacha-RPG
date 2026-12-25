@@ -56,6 +56,7 @@ public static class ArenaFight
         Attack = unit.Attack,
         Defense = unit.Defense,
         Items = unit.Items,
+        Worn = unit.Worn, // what the abilities do: without it the phone would make another fight
         PlayerSlot = unit.PlayerSlot,
         UnitSlot = unit.UnitSlot,
         Auto = unit.Auto is null ? null : new() { Arts = unit.Auto.Arts },
