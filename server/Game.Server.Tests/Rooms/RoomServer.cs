@@ -1,9 +1,11 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using Cysharp.Threading;
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Configs;
+using Game.Server.Daily;
 using Game.Server.Drops;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
@@ -35,13 +37,34 @@ internal sealed class RoomKnobs
     /// <summary>With numbers of which none is one of the spec.</summary>
     public const string OddTerms = "Test:OddRooms";
 
+    /// <summary>So much time or more, and only the test itself does what would come then.</summary>
+    private static readonly TimeSpan Never = TimeSpan.FromSeconds(60);
+
     private long _now = 10_000_000;
+    private long _stamp;
 
     public long Now => Interlocked.Read(ref _now);
 
     public ManualLogicLooperPool Loop { get; } = new(SimInfo.TicksPerSecond);
 
+    /// <summary>How long each tick takes, as the server measures it.</summary>
+    public double TickMs { get; set; }
+
+    /// <summary>How long the loops take for a round.</summary>
+    public double LoopMs { get; set; }
+
+    public RoomClock Clock => new(() => Now) { Stamp = Stamp, Wait = WaitAsync };
+
     public void Move(long ms) => Interlocked.Add(ref _now, ms);
+
+    /// <summary>It is asked before and after a tick.</summary>
+    private long Stamp() => Interlocked.Add(ref _stamp, (long)(TickMs * Stopwatch.Frequency / 1000));
+
+    private async Task WaitAsync(TimeSpan time, CancellationToken stop)
+    {
+        if (time >= Never) await Task.Delay(Timeout.Infinite, stop);
+        for (var until = Now + (long)time.TotalMilliseconds; Now < until;) await Task.Delay(1, stop);
+    }
 }
 
 internal sealed class RoomKnobsFeature : IFeature
@@ -51,7 +74,8 @@ internal sealed class RoomKnobsFeature : IFeature
     public void AddServices(IServiceCollection services)
     {
         services.AddSingleton<RoomKnobs>();
-        services.AddSingleton(s => Is(s, RoomKnobs.RealLoop) ? new RoomClock(() => (long)Stopwatch.GetElapsedTime(0).TotalMilliseconds) : new RoomClock(() => s.GetRequiredService<RoomKnobs>().Now));
+        services.AddSingleton(s => s.GetRequiredService<RoomKnobs>().Clock);
+        services.AddSingleton(s => new RoomLoad(() => s.GetRequiredService<RoomKnobs>().LoopMs));
         services.AddSingleton<ILogicLooperPool>(s => Is(s, RoomKnobs.RealLoop) ? new LogicLooperPool(SimInfo.TicksPerSecond, 2, RoundRobinLogicLooperPoolBalancer.Instance) : s.GetRequiredService<RoomKnobs>().Loop);
         services.AddSingleton(s => new RoomTermsOf(config => Is(s, RoomKnobs.OddTerms) ? Odd : RoomTerms.From(config)));
     }
@@ -99,12 +123,15 @@ internal sealed class RoomServer : IAsyncDisposable
 
     public TestServer Server { get; }
 
+    /// <summary>All that are connected, as far as the tests know.</summary>
+    public ConcurrentDictionary<RoomPlayer, byte> Phones { get; } = [];
+
     public RoomKnobs Knobs => Server.Services.GetRequiredService<RoomKnobs>();
 
     public RoomKeeper Keeper => Server.Services.GetRequiredService<RoomKeeper>();
 
     /// <summary>The room of this player, inside the server.</summary>
-    public RaidRoom Room(RoomPlayer player) => Server.Services.GetRequiredService<RaidRooms>().Of(player.Id)!;
+    public RaidRoom? Room(RoomPlayer player) => Server.Services.GetRequiredService<RaidRooms>().Of(player.Id);
 
     public string Hash => Server.Services.GetRequiredService<ServerConfig>().LiveHash.ToString();
 
@@ -119,13 +146,16 @@ internal sealed class RoomServer : IAsyncDisposable
     public static async Task<RoomServer> OnAsync(string database, ILoggerProvider? log, params (string Name, string Value)[] settings)
     {
         var server = await TestServer.StartAsync(database, log,
-            [Content, (DropContent.Test, "yes"), DailyServer.AnyTime, ("Rooms:JobSeconds", "60"), ("Rooms:SilentSeconds", "180"), ("Rooms:HeartbeatMs", "600000"), ("Rooms:MostTickMs", "33"), .. settings]);
+            [Content, (DropContent.Test, "yes"), DailyServer.AnyTime, ("Rooms:JobSeconds", "60"), ("Rooms:SilentSeconds", "180"), ("Rooms:HeartbeatMs", "600000"), ("Rooms:WrongCodesSeconds", "80000"), .. settings]);
         server.Services.GetRequiredService<FriendKnobs>().Terms = FriendServer.Odd with { FirstBattle = new(new("ma_tooth", 100), 1_000) };
         server.Services.GetRequiredService<DropKnobs>().Terms = config => DropTerms.From(config) is var terms ? terms with
         {
             Of = stage => new(LuckTable: stage.Id == "st_rats" ? "d_luck" : null, MainItem: null),
             Luck = terms.Luck with { Steps = [new(4, 1)], GuestCounts = 0 }, // one slot, and only because of the host
         } : null!;
+        // Energy does not grow while a test runs, and no game day begins in the middle of it.
+        var (now, daily) = (DateTimeOffset.UtcNow, server.Services.GetRequiredService<DailyKnobs>());
+        (daily.Now, daily.Rules) = (now, DailyRules.From(Config) with { DayStartsAtUtcHour = (now.Hour + 12) % 24 });
         return new(server);
     }
 
@@ -150,28 +180,65 @@ internal sealed class RoomServer : IAsyncDisposable
         return players;
     }
 
-    /// <summary>Time goes on, in the steps of the loop.</summary>
-    public void Pass(long ms)
+    /// <summary>
+    /// Time goes on, in the steps of the loop. Then it waits until every phone has shown all that: how fast this machine brings a
+    /// message to a phone must not decide which tick the phone sees at its next tap.
+    /// </summary>
+    public async Task PassAsync(long ms)
     {
         for (; ms > 0; ms -= 33)
         {
             Knobs.Move(Math.Min(33, ms));
             Knobs.Loop.Tick();
         }
+        await WaitAsync(HaveAllCaughtUp, "the phones have caught up");
     }
 
-    /// <summary>Waits for the database and the network, which take real time. The clock of the rooms goes on meanwhile only if the test wants that.</summary>
-    public async Task UntilAsync(Func<bool> done, long passEachTime = 0, string what = "")
+    /// <summary>
+    /// Waits for the database and the network, which take real time. The clock of the rooms goes on only if the test wants that, and
+    /// only while something is played: else a slow database would let the seats of those who are away run out.
+    /// </summary>
+    public async Task UntilAsync(Func<bool> done, long passEachTime = 0, string what = "") => await WaitAsync(done, what, async () =>
+    {
+        if (passEachTime > 0 && IsPlaying()) await PassAsync(passEachTime);
+        else Knobs.Loop.Tick();
+    });
+
+    private static async Task WaitAsync(Func<bool> done, string what, Func<Task>? meanwhile = null)
     {
         var began = Stopwatch.GetTimestamp();
         while (!done())
         {
             if (Stopwatch.GetElapsedTime(began) > TimeSpan.FromSeconds(60)) Assert.Fail($"It never came: {what}");
-            if (passEachTime > 0) Pass(passEachTime);
-            else Knobs.Loop.Tick();
+            if (meanwhile is not null) await meanwhile();
             await Task.Delay(1);
         }
     }
+
+    private bool IsPlaying() => RoomsOfPhones().Any(room =>
+    {
+        lock (room.Gate) return room.Phase == RoomPhase.Countdown || room.Fight is { IsOver: false };
+    });
+
+    private IEnumerable<RaidRoom> RoomsOfPhones()
+    {
+        var rooms = Server.Services.GetRequiredService<RaidRooms>();
+        return Phones.Keys.Select(phone => rooms.Of(phone.Id)).OfType<RaidRoom>().Distinct();
+    }
+
+    /// <summary>The server may keep two ticks for the next message.</summary>
+    private bool HaveAllCaughtUp() => RoomsOfPhones().All(room =>
+    {
+        lock (room.Gate)
+        {
+            if (room.Fight is not { } fight || room.Phase != RoomPhase.Fighting) return true;
+            return room.Seats.Where(seat => seat is { LostAt: null, Left: false }).All(seat =>
+                Shows([.. Phones.Keys.Where(phone => phone.Id == seat.Player)], room.Order!.FightId, fight.Tick - 2));
+        }
+
+        static bool Shows(RoomPlayer[] phones, Guid fight, int tick) =>
+            phones.Length == 0 || phones.Any(phone => phone.Closed is not null || (phone.Fight?.Fight == fight && phone.Battle!.State.Tick >= tick));
+    });
 
     /// <summary>These players sit in one room, each with units, and nobody is ready.</summary>
     public async Task<string> RoomAsync(string raid, params RoomPlayer[] players)
@@ -187,7 +254,7 @@ internal sealed class RoomServer : IAsyncDisposable
     public async Task FightAsync(params RoomPlayer[] players)
     {
         await ReadyAsync(players);
-        Pass(3_000);
+        await PassAsync(3_000);
         await UntilAsync(() => players.All(player => player.Fight is not null), what: "the fight");
     }
 
@@ -277,6 +344,7 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
     {
         _channel = GrpcChannel.ForAddress(server.Address, new() { HttpHandler = new SocketsHttpHandler { UseProxy = false }, DisposeHttpClient = true });
         _hub = await StreamingHubClient.ConnectAsync<IRoomHub, IRoomHubReceiver>(_channel, this, option: new(new() { { "authorization", "Bearer " + account.Token } }));
+        server.Phones[this] = 0;
         return this;
     }
 
@@ -284,9 +352,17 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
     public async Task HangUpAsync()
     {
         var phones = server.Keeper.PhoneCount;
+        server.Phones.TryRemove(this, out _);
         await _hub!.DisposeAsync();
         _channel!.Dispose();
-        await server.UntilAsync(() => server.Keeper.PhoneCount < phones, what: "the server notices");
+        await server.UntilAsync(() => server.Keeper.PhoneCount < phones && IsLost(), what: "the server notices");
+    }
+
+    /// <summary>Whether the room, if there is one, knows that nobody is there.</summary>
+    private bool IsLost()
+    {
+        if (server.Room(this) is not { } room) return true;
+        lock (room.Gate) return room.SeatOf(Id) is null or { LostAt: not null };
     }
 
     /// <summary>Another connection, and back into the room.</summary>

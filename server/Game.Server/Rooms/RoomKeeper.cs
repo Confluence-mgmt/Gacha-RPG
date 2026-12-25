@@ -14,7 +14,7 @@ namespace Game.Server.Rooms;
 /// beside the loop. No lock belongs to two rooms: each has its gate, and <see cref="RaidRooms"/> never holds its own while it waits for one.
 /// </summary>
 public sealed class RoomKeeper(
-    RaidRooms rooms, IOptions<RoomSettings> options, RoomClock clock, ILogicLooperPool loops, IServiceScopeFactory scopes, ServerConfig server,
+    RaidRooms rooms, IOptions<RoomSettings> options, RoomClock clock, RoomLoad load, ILogicLooperPool loops, IServiceScopeFactory scopes, ServerConfig server,
     ILogger<RoomKeeper> log) : IDisposable
 {
     private const int WeightOfDatabase = 4, WeightOfFight = 10;
@@ -30,7 +30,7 @@ public sealed class RoomKeeper(
     private readonly ConcurrentDictionary<Task, byte> _work = [];
     private readonly CancellationTokenSource _stopping = new();
     private readonly PartitionedRateLimiter<Guid> _wrongCodes = PartitionedRateLimiter.Create<Guid, Guid>(player =>
-        RateLimitPartition.GetFixedWindowLimiter(player, _ => new() { PermitLimit = options.Value.WrongCodesPerMinute, Window = TimeSpan.FromMinutes(1) }));
+        RateLimitPartition.GetFixedWindowLimiter(player, _ => new() { PermitLimit = options.Value.WrongCodes, Window = TimeSpan.FromSeconds(options.Value.WrongCodesSeconds) }));
     private volatile bool _stops;
 
     public IReadOnlyCollection<Guid> OpenFights => [.. _open.Keys];
@@ -104,7 +104,7 @@ public sealed class RoomKeeper(
         if (IsBusy) return RoomsErrorCodes.ServerFull;
         var (room, refused) = rooms.Create(phone.Player, request.Raid, phone.Id, clock.Now());
         if (room is null) return refused;
-        var live = new LiveRoom(room, request.Kind, _settings.MostTickMs, log);
+        var live = new LiveRoom(room, request.Kind, _settings.MostTickMs, clock.Stamp, log);
         _live[room] = live;
         live.EnterFirst(phone, clock.Now());
         _ = loops.RegisterActionAsync((in LogicLooperActionContext _) => Frame(live));
@@ -214,7 +214,7 @@ public sealed class RoomKeeper(
     }
 
     /// <summary>Whether another room would take time from those that play already.</summary>
-    private bool IsBusy => loops.Loopers.Average(loop => loop.LastProcessingDuration.TotalMilliseconds) > _settings.BusyFromMs;
+    private bool IsBusy => load.Ms() > _settings.BusyFromMs;
 
     // ---- The loop and the work beside it
 
@@ -324,7 +324,7 @@ public sealed class RoomKeeper(
                 log.LogWarning(e, "The end of room fight {Fight} is not saved, and the server stops", report.Fight);
                 return null;
             }
-            await Task.Delay(wait, _stopping.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            await clock.Wait(wait, _stopping.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         }
     }
 

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using Cysharp.Threading;
 using Game.Config;
 using Game.Sim;
 
@@ -60,4 +62,16 @@ public sealed record RoomTermsOf(Func<GameConfig, RoomTerms> Config);
 /// <summary>
 /// Milliseconds that only ever go up. Not the time of day: when that one is put right, a room must neither jump nor stand still.
 /// </summary>
-public sealed record RoomClock(Func<long> Now);
+public sealed record RoomClock(Func<long> Now)
+{
+    /// <summary>For measuring how long a tick took, in units of Stopwatch.</summary>
+    public Func<long> Stamp { get; init; } = Stopwatch.GetTimestamp;
+
+    public Func<TimeSpan, CancellationToken, Task> Wait { get; init; } = Task.Delay;
+}
+
+/// <summary>How long the loops needed for their last round on average, in milliseconds.</summary>
+public sealed record RoomLoad(Func<double> Ms)
+{
+    public static RoomLoad Of(ILogicLooperPool loops) => new(() => loops.Loopers.Average(loop => loop.LastProcessingDuration.TotalMilliseconds));
+}

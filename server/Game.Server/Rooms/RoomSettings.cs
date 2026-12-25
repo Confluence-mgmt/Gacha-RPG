@@ -41,7 +41,10 @@ public sealed class RoomSettings
     [Range(1, 1_000)] public int MessagesPerSecond { get; set; } = 20;
 
     /// <summary>Codes without a room that one player may try. After that no code works for them, not even a real one.</summary>
-    [Range(1, 1_000)] public int WrongCodesPerMinute { get; set; } = 10;
+    [Range(1, 1_000)] public int WrongCodes { get; set; } = 10;
+
+    /// <summary>In this time.</summary>
+    [Range(1, 86_400)] public int WrongCodesSeconds { get; set; } = 60;
 
     /// <summary>How often the server says that its fights are alive, and looks for what others have left behind.</summary>
     [Range(1, 60)] public int JobSeconds { get; set; } = 10;

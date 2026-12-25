@@ -59,7 +59,8 @@ The first group is pure rules: no network, no database, no clock. A request give
 ## Taps and ticks
 
 The server is the only one that says in which tick a tap counts: the next one it plays. The phone says which tick it saw, and that is only a check:
-older than `MostLagMs` is `rooms_input_late`, one that has not been played is `rooms_input_ahead`. This is deterministic lockstep with the server as
+older than `MostLagMs` is `rooms_input_late`, one that has not been played is `rooms_input_ahead`. A tap that is late did nothing: the app
+offers it again with the tick that it sees now, if the button still makes sense. This is deterministic lockstep with the server as
 the clock: phones get inputs, not states, and compare the hash. Each tap has an id, so one that is sent again after a hole in the network counts once.
 
 - A phone that comes back gets setup, seed and log, plays them and is there. Ten minutes are 18,000 ticks.
@@ -103,7 +104,7 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
   `IGuildRooms` (T-056) opens them. `RoomKind.Public`: closed until T-051.
 - Only the host needs to have reached the stage. Guests may help with a boss that they cannot start themselves.
 - The others are a number of the seat and the tag that friends show (`FriendReplies.Tag`). No player id, no unit id and no Luck of somebody else.
-- After `WrongCodesPerMinute` wrong codes no code works for that player, not even a right one.
+- After `WrongCodes` wrong codes in `WrongCodesSeconds` no code works for that player, not even a right one.
 
 ## Several servers, and updates
 

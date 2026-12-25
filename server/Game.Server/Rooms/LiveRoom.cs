@@ -10,7 +10,7 @@ namespace Game.Server.Rooms;
 /// A room with the phones in it: it plays the ticks and tells everybody what happens. The rules are those of <see cref="RaidRoom"/>.
 /// Everything in here holds the gate of its own room and no other lock, waits for nothing and knows no database.
 /// </summary>
-public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, ILogger log)
+public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Func<long> stamp, ILogger log)
 {
     /// <summary>The phones hear of the ticks ten times a second, and at once of every input.</summary>
     private const int TicksInOneMessage = 3;
@@ -215,9 +215,9 @@ public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, IL
         }
         for (var i = 0; i < Math.Min(due, MostTicksAtOnce) && !fight.IsOver; i++)
         {
-            var began = Stopwatch.GetTimestamp();
+            var began = stamp();
             fight.Step();
-            playing.Took(Math.Min(Stopwatch.GetElapsedTime(began).TotalMilliseconds, 3 * mostTickMs)); // one pause of the machine ends no fight
+            playing.Took(Math.Min(Stopwatch.GetElapsedTime(began, stamp()).TotalMilliseconds, 3 * mostTickMs)); // one pause of the machine ends no fight
             if (fight.Log.Count > playing.ToldInputs || fight.Tick - playing.ToldTick >= TicksInOneMessage) TellSteps();
         }
         if (fight.IsOver) return Over(playing);

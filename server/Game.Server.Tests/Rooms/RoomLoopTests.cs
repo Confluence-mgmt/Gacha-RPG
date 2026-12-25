@@ -27,7 +27,7 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         await server.RoomAsync("r_rats", cid);
         await server.FightAsync(ann, bob);
         await server.FightAsync(cid);
-        Array.Clear(server.Room(ann).Fight!.State.Units); // whatever a bug could do
+        Array.Clear(server.Room(ann)!.Fight!.State.Units); // whatever a bug could do
         await server.UntilAsync(() => ann.Closed is not null && bob.Closed is not null && cid.Reward is not null, 66);
         Assert.Equal((RoomsErrorCodes.Broken, false, RoomOutcome.Cancelled, RoomServer.FullEnergy), (ann.Closed!.Code, ann.Closed.Ends, ann.Result!.Outcome, await ann.EnergyAsync()));
         Assert.Equal((RoomOutcome.Won, null, 1), (cid.Reward!.Outcome, cid.Wrong, server.Keeper.RoomCount));
@@ -36,14 +36,20 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         await server.RoomAsync("r_rats", ann, bob);
     }
 
-    /// <summary>With no patience at all every fight is too slow.</summary>
+    /// <summary>The average counts: one slow tick is nothing, and it ends when they stay slow.</summary>
     [Fact]
     public async Task ARoomThatIsTooSlowIsEnded()
     {
-        await using var server = await RoomServer.StartAsync(postgres, ("Rooms:MostTickMs", "0.0001"));
+        await using var server = await RoomServer.StartAsync(postgres);
         var players = await server.PlayersAsync(2);
         await server.RoomAsync("r_rats", players);
         await server.FightAsync(players);
+        server.Knobs.TickMs = 1_000;
+        await server.PassAsync(33);
+        server.Knobs.TickMs = 4;
+        await server.PassAsync(3_000);
+        Assert.Null(players[1].Result);
+        server.Knobs.TickMs = 7;
         await server.UntilAsync(() => players.All(player => player.Result is not null), 33);
         Assert.Equal((RoomOutcome.Cancelled, RoomServer.FullEnergy, "cancelled none f"), (players[1].Result!.Outcome, await players[0].EnergyAsync(), await server.FightRowAsync(players[1].Id)));
         await server.UntilAsync(() => players[1].Room!.Stage == RoomStage.Results);
@@ -70,31 +76,44 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         await tablet.DoAsync(hub => hub.Join(tablet.Code("")));
     }
 
-    /// <summary>Before the loops are late for those who play, nobody can open another room. On the real loop.</summary>
+    /// <summary>Before the loops are late for those who play, nobody can open another room.</summary>
     [Fact]
     public async Task ABusyServerOpensNoMoreRooms()
     {
-        await using var server = await RoomServer.StartAsync(postgres, (RoomKnobs.RealLoop, "yes"), ("Rooms:BusyFromMs", "5"));
+        await using var server = await RoomServer.StartAsync(postgres);
         var (ann, bob) = (await server.PlayerAsync(), await server.PlayerAsync());
+        server.Knobs.LoopMs = 16;
+        var code = await server.RoomAsync("r_rats", ann);
+        server.Knobs.LoopMs = 16.1;
+        Assert.Equal(RoomsErrorCodes.ServerFull, await bob.AskAsync(hub => hub.Create(bob.NewRoom("r_rats"))));
+        await bob.DoAsync(hub => hub.Join(bob.Code(code)));
+    }
+
+    /// <summary>The threads that the real server has, only their clock is that of the test. And they say how busy they are.</summary>
+    [Fact]
+    public async Task TheRealLoopPlays()
+    {
+        await using var server = await RoomServer.StartAsync(postgres, (RoomKnobs.RealLoop, "yes"));
+        var players = await server.PlayersAsync(2);
+        await server.RoomAsync("r_tough", players);
+        await server.FightAsync(players);
+        while (players[1].Battle!.State.Tick < 300)
+        {
+            server.Knobs.Move(33);
+            await Task.Delay(1);
+        }
+        Assert.All(players, player => Assert.Null(player.Wrong));
+
         var pool = server.Server.Services.GetRequiredService<ILogicLooperPool>();
-        await ann.DoAsync(hub => hub.Create(ann.NewRoom("r_rats")));
         var isSlow = true;
         var slow = pool.Loopers.Select(loop => loop.RegisterActionAsync((in LogicLooperActionContext _) =>
         {
-            Thread.Sleep(30);
+            Thread.Sleep(20);
             return Volatile.Read(ref isSlow);
         })).ToArray();
-        await UntilBusyAsync(true);
-        Assert.Equal(RoomsErrorCodes.ServerFull, await bob.AskAsync(hub => hub.Create(bob.NewRoom("r_rats"))));
+        await server.UntilAsync(() => RoomLoad.Of(pool).Ms() >= 19, what: "they are busy");
         Volatile.Write(ref isSlow, false);
         await Task.WhenAll(slow);
-        await UntilBusyAsync(false);
-        await bob.DoAsync(hub => hub.Create(bob.NewRoom("r_rats")));
-
-        async Task UntilBusyAsync(bool busy)
-        {
-            while (pool.Loopers.Average(loop => loop.LastProcessingDuration.TotalMilliseconds) > 5 != busy) await Task.Delay(1);
-        }
     }
 
     [Fact]
@@ -121,9 +140,9 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         var players = await server.PlayersAsync(3);
         await server.RoomAsync("r_rats", players);
         await server.ReadyAsync(players);
-        server.Pass(2_900);
+        await server.PassAsync(2_900);
         await Task.WhenAll(players.Select(player => player.AskAsync(hub => hub.Leave(RoomPlayer.Plain))));
-        server.Pass(500);
+        await server.PassAsync(500);
         await server.UntilAsync(() => server.Keeper.RoomCount == 0);
         Assert.Equal((RoomServer.FullEnergy, null), (await players[0].EnergyAsync(), await players[0].LastAsync()));
     }
@@ -176,7 +195,7 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         await server.ReadyAsync(players);
         await server.UntilAsync(() => players[1].Room!.Stage == RoomStage.Countdown);
         Assert.Equal(2_000, players[1].Room!.StartsInMs);
-        server.Pass(2_000);
+        await server.PassAsync(2_000);
         await server.UntilAsync(() => players[1].Fight is not null);
         Assert.Equal((42, 700, 1_300), (players[1].Fight!.ArtsChain.Ticks, players[1].Fight!.ArtsChain.StepBp, players[1].Fight!.ArtsChain.MostBp));
         Assert.Null(players[1].Wrong);

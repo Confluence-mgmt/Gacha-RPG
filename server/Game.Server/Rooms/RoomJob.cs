@@ -13,7 +13,7 @@ namespace Game.Server.Rooms;
 /// happens once: <see cref="RoomEnder"/>.
 /// </summary>
 [WritingJob("Marks the fights of this server as alive, and removes old ones that are settled. Doing it twice changes nothing.")]
-public sealed class RoomJob(NpgsqlDataSource database, IServiceScopeFactory scopes, RoomKeeper keeper, IOptions<RoomSettings> settings, ILogger<RoomJob> log) : BackgroundService
+public sealed class RoomJob(NpgsqlDataSource database, IServiceScopeFactory scopes, RoomKeeper keeper, IOptions<RoomSettings> settings, RoomClock clock, ILogger<RoomJob> log) : BackgroundService
 {
     private const int Bite = 1000;
 
@@ -56,21 +56,21 @@ public sealed class RoomJob(NpgsqlDataSource database, IServiceScopeFactory scop
 
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(settings.Value.JobSeconds));
+        var pause = TimeSpan.FromSeconds(settings.Value.JobSeconds);
         try
         {
-            do
+            while (true)
             {
+                await clock.Wait(pause, stop);
                 try
                 {
                     await RunOnceAsync(stop);
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
-                    log.LogError(e, "The look after the fights of raid rooms failed. Next try in {Seconds} seconds", settings.Value.JobSeconds);
+                    log.LogError(e, "The look after the fights of raid rooms failed. Next try in {Pause}", pause);
                 }
             }
-            while (await timer.WaitForNextTickAsync(stop));
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {

@@ -22,10 +22,10 @@ public sealed class RoomDoorTests(PostgresFixture postgres)
         await BlockAsync(server, bob, eve); // the guest blocks
         await BlockAsync(server, joe, ann); // and this one has blocked the host himself
         var code = await server.RoomAsync("r_rats", ann, bob);
-        var version = server.Room(ann).Version;
+        var version = server.Room(ann)!.Version;
         Assert.Equal((RoomsErrorCodes.NoRoom, RoomsErrorCodes.NoRoom), (await eve.AskAsync(hub => hub.Join(eve.Code(code))), await joe.AskAsync(hub => hub.Join(joe.Code(code)))));
         Assert.Equal(RoomsErrorCodes.NoRoom, await eve.AskAsync(hub => hub.Join(eve.Code("ZZZZZZ"))));
-        Assert.Equal((version, null, null), (server.Room(ann).Version, eve.Room, eve.Closed));
+        Assert.Equal((version, null, null), (server.Room(ann)!.Version, eve.Room, eve.Closed));
         // Neither is in any room now, and nobody else is kept out.
         await eve.DoAsync(hub => hub.Create(eve.NewRoom("r_rats")));
         await sue.DoAsync(hub => hub.Join(sue.Code(code)));
@@ -41,7 +41,7 @@ public sealed class RoomDoorTests(PostgresFixture postgres)
         await server.RoomAsync("r_rats", players);
         await BlockAsync(server, bob, cid);
         await server.ReadyAsync(players);
-        server.Pass(3_100);
+        await server.PassAsync(3_100);
         await server.UntilAsync(() => cid.Closed is not null && ann.Room!.Seats.Length == 2);
         Assert.Equal((RoomsErrorCodes.Barred, false, RoomsErrorCodes.Changed, RoomServer.FullEnergy), (cid.Closed!.Code, cid.Closed.Ends, ann.Room!.Problem, await ann.EnergyAsync()));
         await server.FightAsync(ann, bob);
@@ -132,7 +132,7 @@ public sealed class RoomDoorTests(PostgresFixture postgres)
     [Fact]
     public async Task TryingCodesEndsSoon()
     {
-        await using var server = await RoomServer.StartAsync(postgres, ("Rooms:WrongCodesPerMinute", "4"));
+        await using var server = await RoomServer.StartAsync(postgres, ("Rooms:WrongCodes", "4"));
         var players = await server.PlayersAsync(3);
         var (ann, eve, bob) = (players[0], players[1], players[2]);
         var code = await server.RoomAsync("r_rats", ann);
@@ -163,13 +163,13 @@ public sealed class RoomDoorTests(PostgresFixture postgres)
         await RefusedAsync(ErrorCodes.BadRequest, null);
         await RefusedAsync(ErrorCodes.BadRequest, [.. bob.Units, 5]);
         await RefusedAsync(BattleErrorCodes.BadAuto, bob.Units[..1], new BattleAuto { Modes = [99] });
-        Assert.Equal(bob.Units, server.Room(ann).SeatOf(bob.Id)!.Units);
+        Assert.Equal(bob.Units, server.Room(ann)!.SeatOf(bob.Id)!.Units);
 
         // One is gone when it matters: nobody pays, and he hears that he has to choose again.
         await server.ReadyAsync(ann, bob);
         await ExecuteAsync(server.Server.Database, "ALTER TABLE units DISABLE TRIGGER ALL; UPDATE units SET player_id = @ann WHERE id = @unit; ALTER TABLE units ENABLE TRIGGER ALL",
             ("ann", ann.Id), ("unit", bob.Units[1]));
-        server.Pass(3_100);
+        await server.PassAsync(3_100);
         await server.UntilAsync(() => ann.Room!.Problem is not null);
         Assert.Equal((RoomsErrorCodes.ChooseUnits, RoomServer.FullEnergy), (ann.Room!.Problem, await ann.EnergyAsync()));
 

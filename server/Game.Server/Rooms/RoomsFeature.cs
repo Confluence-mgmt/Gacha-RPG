@@ -23,6 +23,7 @@ public sealed class RoomsFeature : IFeature
         services.AddSingleton(new RoomClock(() => (long)Stopwatch.GetElapsedTime(0).TotalMilliseconds));
         services.AddSingleton<ILogicLooperPool>(s =>
             new LogicLooperPool(SimInfo.TicksPerSecond, s.GetRequiredService<IOptions<RoomSettings>>().Value.LoopCount, RoundRobinLogicLooperPoolBalancer.Instance));
+        services.AddSingleton(s => RoomLoad.Of(s.GetRequiredService<ILogicLooperPool>()));
 
         // Rooms live longer than one call, and this server has one config from its start to its end. A server that gets a new one while
         // it runs has to make these anew for new rooms: README.md.

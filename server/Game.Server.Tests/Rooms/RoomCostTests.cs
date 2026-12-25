@@ -56,7 +56,7 @@ public sealed class RoomCostTests(ITestOutputHelper output)
     {
         RoomPhone[] phones = [.. Enumerable.Range(0, 4).Select(_ => new RoomPhone(Guid.NewGuid(), Guid.NewGuid(), new Screen(), () => { }, 20, 0))];
         var room = new RaidRoom(RoomSamples.Spec, "ABCDEF", "raid", phones[0].Player, phones[0].Id, 0);
-        var live = new LiveRoom(room, RoomKind.Code, 1_000, NullLogger.Instance);
+        var live = new LiveRoom(room, RoomKind.Code, 1_000, System.Diagnostics.Stopwatch.GetTimestamp, NullLogger.Instance);
         live.EnterFirst(phones[0], 0);
         foreach (var phone in phones[1..]) Assert.Null(live.Enter(phone, 0, null, () => true));
         foreach (var phone in phones) Assert.Null(live.ChooseUnits(phone, [1], RoomChoice.None, 0));

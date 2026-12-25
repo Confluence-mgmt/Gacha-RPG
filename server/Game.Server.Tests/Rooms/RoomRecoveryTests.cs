@@ -100,7 +100,11 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         // Also on another day, when the names of the changes are new.
         await ExecuteAsync(server.Server.Database, "DELETE FROM requests WHERE player_id = ANY(@all)", ("all", players.Select(player => player.Id).ToArray()));
         await using (var scope = server.Server.Services.CreateAsyncScope())
-            Assert.Equal(5, (await scope.ServiceProvider.GetRequiredService<RoomEnder>().PayAsync(fight, players[1].Id, default))!.Loot.Luck.Single().Count);
+        {
+            var ender = scope.ServiceProvider.GetRequiredService<RoomEnder>();
+            Assert.Equal(RoomEnds.Won, (await ender.EndAsync(FightReport.Cancelled(fight, players[0].Id), default)).Result);
+            Assert.Equal(5, (await ender.PayAsync(fight, players[1].Id, default))!.Loot.Luck.Single().Count);
+        }
         Assert.Equal((103, 5), (await players[1].HasAsync("ma_tooth"), await players[1].HasAsync("dupe_token")));
     }
 
@@ -117,7 +121,11 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         await server.UntilAsync(() => log.Lines.Any(line => line.Contains("is not saved yet", StringComparison.Ordinal)), 66);
         Assert.Null(ann.Result); // nobody is told of a win that could still be lost
         await RepairAsync(server, "room_fights");
-        await server.ToTheEndAsync(ann);
+        await server.UntilAsync(() =>
+        {
+            if (ann.Result is null) server.Knobs.Move(1_000); // the next try is a while away
+            return ann.Reward is not null;
+        });
         Assert.Equal((RoomOutcome.Won, 5), (ann.Reward!.Outcome, await ann.HasAsync("dupe_token")));
     }
 
@@ -134,7 +142,7 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         Assert.True(await ann.EnergyAsync() < RoomServer.FullEnergy);
         if (leave)
         {
-            server.Pass(500);
+            await server.PassAsync(500);
             await ann.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
             await bob.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
             await server.UntilAsync(() => server.FightRowAsync(bob.Id).Result == "lost none f", 33);
@@ -159,7 +167,8 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         var (ann, bob) = (players[0], players[1]);
         await server.RoomAsync("r_rats", ann, bob);
 
-        await ExecuteAsync(server.Server.Database, "INSERT INTO energy (player_id, points, counted_at, regen_ms, cap, refills) VALUES (@me, 6, now(), 180000, 60, 0)", ("me", ann.Id));
+        await ExecuteAsync(server.Server.Database, "INSERT INTO energy (player_id, points, counted_at, regen_ms, cap, refills) VALUES (@me, 6, @now, 180000, 60, 0)",
+            ("me", ann.Id), ("now", server.Server.Services.GetRequiredService<TimeProvider>().GetUtcNow()));
         Knobs.Of(ann.Id).Closed = "st_rats"; // she has not reached it. Of a guest nobody asks that
         await ReadyAndFailAsync("test_closed");
         Knobs.Of(ann.Id).Closed = "";
@@ -190,7 +199,7 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         async Task ReadyAndFailAsync(string why)
         {
             await server.ReadyAsync(ann, bob);
-            server.Pass(3_100);
+            await server.PassAsync(3_100);
             await server.UntilAsync(() => bob.Room!.Problem == why && ann.Room!.Problem == why, what: why);
             Assert.Equal((RoomStage.Lobby, false), (bob.Room!.Stage, bob.Room.Seats[0].Ready));
             Assert.Null(bob.Fight);
@@ -214,7 +223,7 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         {
             await hold.OpenAsync();
             await using (var take = new NpgsqlCommand("SELECT pg_advisory_lock(77)", hold)) await take.ExecuteNonQueryAsync();
-            server.Pass(3_100);
+            await server.PassAsync(3_100);
             await server.UntilAsync(() => ann.Room!.Stage == RoomStage.Starting);
             await ann.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
             await using var let = new NpgsqlCommand("SELECT pg_advisory_unlock(77)", hold);

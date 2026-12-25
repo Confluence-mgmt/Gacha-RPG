@@ -33,6 +33,10 @@ namespace Game.Contracts
         /// <summary>Only the host, and only before the start.</summary>
         Task<RoomAnswer> Remove(RemoveFromRoomRequest request);
 
+        /// <summary>
+        /// It counts in the next tick that the server plays. "rooms_input_late": the phone was more than a second behind, and nothing
+        /// happened. Ask again with the tick that is on the screen by then, if the button is still ready. The same id will do.
+        /// </summary>
         Task<RoomAnswer> Tap(RoomTapRequest request);
 
         Task<RoomAnswer> Say(SayInRoomRequest request);
