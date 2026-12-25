@@ -91,10 +91,10 @@ internal static class GuildSamples
     public static Task LongAgoAsync(this FriendServer server, TimeSpan time, params FriendPlayer[] players) => ExecuteAsync(server.Database,
         """
         SELECT FROM friend_books WHERE player_id = ANY(@all) ORDER BY player_id FOR UPDATE;
-        SELECT FROM guilds WHERE id IN (SELECT guild_id FROM guild_members WHERE player_id = ANY(@all) UNION SELECT guild_id FROM guild_invites WHERE player_id = ANY(@all) OR by_id = ANY(@all)
+        SELECT FROM guilds WHERE id IN (SELECT guild_id FROM guild_members WHERE player_id = ANY(@all) UNION SELECT guild_id FROM guild_invites WHERE to_id = ANY(@all) OR by_id = ANY(@all)
             UNION SELECT guild_id FROM guild_requests WHERE player_id = ANY(@all) UNION SELECT guild_id FROM guild_removals WHERE player_id = ANY(@all)) ORDER BY id FOR NO KEY UPDATE;
         UPDATE guild_members SET joined_at = joined_at - @time, left_at = left_at - @time WHERE player_id = ANY(@all);
-        UPDATE guild_invites SET invited_at = invited_at - @time WHERE player_id = ANY(@all) OR by_id = ANY(@all);
+        UPDATE guild_invites SET invited_at = invited_at - @time WHERE to_id = ANY(@all) OR by_id = ANY(@all);
         UPDATE guild_requests SET asked_at = asked_at - @time WHERE player_id = ANY(@all);
         UPDATE guild_removals SET removed_at = removed_at - @time, day = day - extract(day FROM @time)::int WHERE player_id = ANY(@all);
         UPDATE guilds SET edit_from = edit_from - @time WHERE id IN (SELECT guild_id FROM guild_members WHERE player_id = ANY(@all));
@@ -114,7 +114,7 @@ internal static class GuildSamples
             (SELECT string_agg(g::text, ' ' ORDER BY id) FROM guilds g WHERE id IN (SELECT id FROM mine)),
             (SELECT string_agg(n::text, ' ' ORDER BY key) FROM guild_names n WHERE guild_id IN (SELECT id FROM mine)),
             (SELECT string_agg(m::text, ' ' ORDER BY player_id) FROM guild_members m WHERE player_id = ANY(@all) OR guild_id IN (SELECT id FROM mine)),
-            (SELECT string_agg(i::text, ' ' ORDER BY id) FROM guild_invites i WHERE player_id = ANY(@all) OR by_id = ANY(@all)),
+            (SELECT string_agg(i::text, ' ' ORDER BY id) FROM guild_invites i WHERE to_id = ANY(@all) OR by_id = ANY(@all)),
             (SELECT string_agg(r::text, ' ' ORDER BY id) FROM guild_requests r WHERE player_id = ANY(@all)),
             (SELECT string_agg(r::text, ' ' ORDER BY removed_at) FROM guild_removals r WHERE player_id = ANY(@all)),
             (SELECT string_agg(w::text, ' ' ORDER BY fight_id, player_id) FROM guild_wins w WHERE player_id = ANY(@all)),

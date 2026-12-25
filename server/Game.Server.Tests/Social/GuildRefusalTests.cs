@@ -338,7 +338,7 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
         await ann.FoundAsync();
         await ann.InviteAsync(bob.Code);
         var letter = (await bob.GuildPageAsync()).Invites.Single().Id;
-        await RefusedAsync(ErrorCodes.NotFound, () => MeanwhileAsync(bob, () => bob.DeclineInviteAsync(letter), "UPDATE guild_invites SET id = gen_random_uuid() WHERE player_id = @me"));
+        await RefusedAsync(ErrorCodes.NotFound, () => MeanwhileAsync(bob, () => bob.DeclineInviteAsync(letter), "UPDATE guild_invites SET id = gen_random_uuid() WHERE to_id = @me"));
         Assert.Single((await bob.GuildPageAsync()).Invites);
         // Cid gets another code while Ann invites with the old one: that is one that nobody has now.
         var old = cid.Code;

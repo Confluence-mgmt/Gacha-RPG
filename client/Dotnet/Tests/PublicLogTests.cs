@@ -199,6 +199,8 @@ namespace Game.Client.Tests
             {
                 "ShopBookTests.AShortenedEventStillPaysWhatWasEntered", "MissionTests.ARetiredMissionShowsOnlyWhileItsRewardWaits",
                 "FriendBookTests.SomebodyWhoIsBlockedGetsTheSameAnswers", "WholeBattleTests.PassivesOfEnemiesEndWithTheirWave",
+                "GaugeTests.APassiveThatLostToATimedOnePaysAgainAfterAFall", "GuildRulesTests.DeadInvitationsCountWhileTheInviterIsHere",
+                "StartTests.OnlyABackgroundJobMayDeclareThatItWrites", "EquipRulesTests.AnotherUnitsItemIsTakenOnlyWhenThePlayerAgreed",
             }).ToArray();
             lines.AddRange(names.SelectMany(n => new[] { "Failed Game.Sim.Tests." + n, "Failed Game.Sim.Tests.Outer+" + n, "at " + n.Replace('.', '/') }));
             lines.Add("Failed A.ARefreshedLoserMustAlsoBeatTheForeverOneThatWaits");
