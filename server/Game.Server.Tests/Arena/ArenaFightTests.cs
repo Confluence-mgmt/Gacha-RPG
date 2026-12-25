@@ -33,7 +33,7 @@ public sealed class ArenaFightTests
         var enemies = Begin().Setup.Waves[0].Enemies;
         Assert.Equal([ActionSlot.Basic, ActionSlot.Skill, ActionSlot.EnemySkill2, ActionSlot.EnemySkill3], enemies[0].Unit.Actions.Select(action => action.Slot).Order());
         Assert.Equal([ActionSlot.Basic, ActionSlot.Skill, ActionSlot.EnemySkill2], enemies[1].Unit.Actions.Select(action => action.Slot).Order());
-        // u_three has set True Arts, u_four nothing: then those of a new unit.
+        // u_three has set true_arts, u_four nothing: then those of a new unit.
         var made = SetupFromConfig.Make(BattleSamples.Load(BattleSamples.Content), "st_rats", [.. Theirs.Select(Fighters.ToSim)]).Players;
         Same(Of(made[0], ActionSlot.TrueArts) with { Slot = ActionSlot.EnemySkill2 }, Of(enemies[0], ActionSlot.EnemySkill2));
         Assert.True(Of(enemies[0], ActionSlot.EnemySkill2).GaugeCostMilli > 0);
