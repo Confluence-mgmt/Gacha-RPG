@@ -30,6 +30,8 @@
 
 **Allowed:** one new file `BattleFingerprint.cs` in `sim/Game.Sim.FromConfig/` and one new test file for it; no change to files that are there.
 
+**Allowed too:** the collection `Alone` for tests that take all threads, with its line above the class in `server/Game.Server.Tests/Matching/MatchRulesTests.cs`, and one line about it in `server/README.md`. `NobodyForgotten` stopped the thread pool for up to 7 seconds, so that a database test beside it could not open its connection in 15.
+
 **Must-hold:** 3, 4
 
 **Notes:** Read `server/README.md` first. Migration number: 0009. Drops come from T-047; until it is merged use its interface with a fixed table in the tests. A replay may not hold up the server: run it off the request threads, with a time limit. Rewards come in Phase 3: here `FinishBattle` stores the proven result. There is no energy yet, so "refund the energy" becomes a seam with a test name for Phase 4. Limit the length of the log and the work of a replay, so a huge log cannot stop the server.

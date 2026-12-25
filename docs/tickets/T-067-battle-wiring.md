@@ -25,6 +25,8 @@
 5. A finished battle reports to the missions, once → `BattleWiringTests.MissionsOnce`
 6. The app builds the same fight from what the server sends: same `StartHash` → `BattleWiringTests.SameStart`
 
+**From T-052:** `PlayerUnit` has no field yet for the strength and cooldown of an enhanced item: levels and breaks change its stats, not its ability in the fight. `StartBattle` refuses until `IItemNumbers` is registered. Say in the config which stages use `EnergyUse.Story`. Key 5 of `FinishBattleReply` is kept for `StageLoot` (T-047).
+
 **Must-hold:** 1, 4
 
 **Notes:** `StartBattle` fails on a real server until this is done (T-052). The seams are in `Battles/Seams.cs`. The gate for stages comes with T-058, the drops with T-047: leave their seams as they are. Continuing for crystals (spec 17.3) and deleting old battle rows are not built yet: propose how, build the second one if it is small.

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- Runs on our machines only, never in Unity. -->
+    <LangVersion>14.0</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../shared/Game.Config/Game.Config.csproj" />
+    <ProjectReference Include="../../../sim/Game.Sim.FromConfig/Game.Sim.FromConfig.csproj" />
+    <None Include="../party.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

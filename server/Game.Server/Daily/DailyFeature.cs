@@ -7,7 +7,6 @@ internal sealed class DailyFeature : IFeature
 {
     public void AddServices(IServiceCollection services)
     {
-        services.AddOptions<DailySettings>().BindConfiguration("Daily").ValidateDataAnnotations().ValidateOnStart();
         services.AddScoped(s => DailyRules.From(s.GetRequiredService<GameConfig>()));
         services.AddScoped<DailyBook>();
         services.AddScoped<DailyStore>();
