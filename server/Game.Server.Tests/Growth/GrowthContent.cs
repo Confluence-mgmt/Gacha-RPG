@@ -120,7 +120,7 @@ internal static class GrowthContent
         {
             unit!["stats90"] = JsonNode.Parse("""{ "hp": 5900, "atk": 3070, "def": 2130 }""");
             var id = (string)unit["id"]!;
-            if (id == "ub") unit["element"] = "water";
+            if (id == "ub") (unit["element"], unit["fragment"]) = ("water", "giant_water_fragment");
             if (id is "ub" or "u5" or "u4") unit.AsObject().Remove("unearnable");
         }
         var skills = JsonNode.Parse(files.Text("skills")!)!;

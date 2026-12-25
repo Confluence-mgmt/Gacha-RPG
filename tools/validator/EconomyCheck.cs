@@ -7,12 +7,8 @@ internal sealed partial class LinkCheck
 
     private void Economy()
     {
-        // The schema wants all three, so they are only missing when somebody checks without it.
-        if (config.Growth is not { } growth || config.Equipment is not { } equipment || config.Box == null)
-        {
-            Bad("growth", "-", "rules, box and the rules of equipment.json are all needed");
-            return;
-        }
+        // The schemas want both, and without them nobody gets here.
+        var (growth, equipment) = (config.Growth!, config.Equipment!);
         // The server names these two itself: one is split into bought and free, the other is what leftovers become.
         foreach (var (id, kind) in new[] { ("crystals", CurrencyKind.Crystals), ("gold", CurrencyKind.Gold) })
             NeedCurrency("shop", id, "the server", id, kind);

@@ -149,6 +149,14 @@ public class ConfigValidatorTests
         ((JArray)r["equipment"]!).Add(small);
     });
 
+    /// <summary>Adds q_02, a changed copy of the ability of eq_01.</summary>
+    private static Action<JObject> Ability(Action<JObject> change) => root =>
+    {
+        var copy = (JObject)Copy(root["skills"]!.Single(s => (string?)s["id"] == "q_01"), "q_02");
+        change(copy);
+        ((JArray)root["skills"]!).Add(copy);
+    };
+
     private static readonly Dictionary<string, Func<Broken>> Cases = new()
     {
         // The four the ticket names.
@@ -200,6 +208,7 @@ public class ConfigValidatorTests
         ["no break stone"] = () => Case("growth", "rules.breakStone", "breakStone \"st_gone\"", r => r["rules"]!["breakStone"] = "st_gone"),
         ["duplicates that become gold"] = () => Case("growth", "rules.dupeToken", "it must be DupeToken", r => r["rules"]!["dupeToken"] = "gold"),
         ["a boost of nothing"] = () => Case("growth", "rules.boosts", "boost_hp adds nothing", r => r["rules"]!["boosts"]!["items"]![0]!["adds"]!["hp"] = 0),
+        ["a boost that is something else"] = () => Case("growth", "rules.boosts", "\"ma_01\" is of the kind Evolution, it must be Boost", r => r["rules"]!["boosts"]!["items"]![0]!["id"] = "ma_01"),
         ["a boost twice"] = () => Case("growth", "rules.boosts", "2 times", r => r["rules"]!["boosts"]!["items"]![0]!["id"] = "boost_atk"),
         ["another number of slots"] = () => Case("equipment", "-", "", r => r["rules"]!["slots"] = 2) with { File = "units", Id = "u_gen", Reason = "has 3 slots, equipment.json says 2" },
         ["a slot that awakening makes worse"] = () => Row("units", "u_gen", "slot Heal gets worse", r => r["slots"]![1]!["startAwakened"] = 2),
@@ -220,6 +229,12 @@ public class ConfigValidatorTests
         ["a small item of another type"] = () => Small("is Magic, but eq_01 is Physical", r => r["type"] = "magic"),
         ["a small item of nothing"] = () => Small("smallerOf \"eq_gone\"", r => r["smallerOf"] = "eq_gone"),
         ["a small item of a small item"] = () => Small("from fewer stars to 5, not from 3 to 3", r => r["smallerOf"] = "eq_02"),
+        ["a small item that lacks an effect"] = () => Small("its ability has 0 effects, that of eq_01 has 1", r => r["skill"] = "q_02").Also("skills", Ability(q => q.Remove("effects"))),
+        ["a small item with another effect"] = () => Small("its effect ef_gauge is GaugePerSecond, but ef_barrier is Barrier", r => r["skill"] = "q_02").Also("skills", Ability(q => q["effects"]![0]!["effect"] = "ef_gauge")),
+        ["a small item with too much power"] = () => Small("its powerBp is 1000", r => r["skill"] = "q_02").Also("skills", Ability(q => q["powerBp"] = 1000)),
+        ["a small item with too much break"] = () => Small("its breakValue is 100", r => r["skill"] = "q_02").Also("skills", Ability(q => q["breakValue"] = 100)),
+        ["a small item that gives too much gauge"] = () => new("equipment", "eq_worn_tuning_fork", "its gauge of eq_worn_tune is 7. With 3 stars it must be 6000 of 10000 of the 10",
+            Sample.Change(Sample.Shipped, "effects", r => r["effects"]!.Single(e => (string?)e["id"] == "eq_worn_tune")["gauge"] = 7)),
         ["a small item with the ability of the big one"] = () => Small("its amountBp of ef_barrier is 1500", _ => { }),
 
         // Every other kind of link.

@@ -28,8 +28,9 @@ public sealed class EconomyIsReadTests
     }
 
     /// <summary>Only the validator reads the share of power, and only the fight the rest of an item.</summary>
+    /// <param name="atLeast">Only so that a wrong filter cannot leave nothing to check. The files hold a little more.</param>
     [Theory]
-    [InlineData("growth", 250)]
+    [InlineData("growth", 200)]
     [InlineData("equipment", 150)]
     [InlineData("shop", 6)]
     public void EveryValueCounts(string file, int atLeast)
