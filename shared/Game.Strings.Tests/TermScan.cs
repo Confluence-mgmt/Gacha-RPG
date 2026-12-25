@@ -48,8 +48,10 @@ namespace Game.Strings.Tests
     {
         public static readonly string[] Folders = { "client", "sim", "shared", "server", "config" };
 
-        // A space on the same line, or one written as an escape. Never a line end: "enabled: true" above "arts: 3" is no term.
-        private const string Space = @"(?:[^\S\r\n]|\\[nrt]|\\u00[aA]0)+";
+        private const string Space = @"(?:[^\S\r\n]|\\u00[aA]0)+";
+        // Also over a line end, real or escaped, because Unity wraps long texts. Then the capitals must fit too:
+        // "enabled: true" above "arts: 3" is no term.
+        private const string SpaceOrLineEnd = @"(?:\s|\\[nrt]|\\u00[aA]0)+";
         // Straight, curly, escaped, doubled as in Unity's YAML, or left out.
         private const string Apostrophe = @"(?:\\?['’]{1,2}|\\u0027|\\u2019)?";
         // In "\nWord" the n belongs to the escape, not to the word.
@@ -97,8 +99,10 @@ namespace Game.Strings.Tests
             var words = term.Split(' ');
             if (words.Length > 1)
             {
-                var body = string.Join(Space, words.Select(Escape));
-                return new Regex($@"(?:(?<!\p{{L}})|{AfterEscape}){body}s?(?!\p{{L}})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                var anyCase = string.Join(Space, words.Select(Escape));
+                var wrapped = string.Join(SpaceOrLineEnd, words.Select(Escape));
+                var wrappedCapitals = string.Join(SpaceOrLineEnd, words.Select(w => Escape(w.ToUpperInvariant())));
+                return new Regex($@"(?:(?<!\p{{L}})|{AfterEscape})(?:(?i:{anyCase}s?)|{wrapped}s?|{wrappedCapitals}S?)(?!\p{{L}})", RegexOptions.CultureInvariant);
             }
             return new Regex($@"(?:(?<![\p{{L}}\p{{N}}_])|{AfterEscape})(?:{Escape(term)}s?|{Escape(term.ToUpperInvariant())}S?)(?![\p{{L}}\p{{N}}_])");
         }

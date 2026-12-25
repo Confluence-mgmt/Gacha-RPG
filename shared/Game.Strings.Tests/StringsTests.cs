@@ -147,7 +147,7 @@ namespace Game.Strings.Tests
             foreach (var w in words)
             {
                 var forms = new List<string> { w, $"\"{w}\"", w.ToUpperInvariant(), $"m_Text: {w}", $"\"\\n{w}!\"", $"// {w}s cost", $"<b>{w}</b>" };
-                if (w.Contains(' ')) forms.AddRange(new[] { w.ToLowerInvariant(), w.Replace(" ", "  "), w.Replace(' ', '\u00a0'), w.Replace(" ", "\\n"), w.Replace(" ", "\\u00a0") });
+                if (w.Contains(' ')) forms.AddRange(new[] { w.ToLowerInvariant(), w.Replace(" ", "  "), w.Replace(' ', '\u00a0'), w.Replace(" ", "\\n"), w.Replace(" ", "\n    "), w.ToUpperInvariant().Replace(" ", "\\n"), w.Replace(" ", "\\u00a0") });
                 if (w.Contains('\'')) forms.AddRange(new[] { "’", "", "''", "\\'", "\\u0027", "\\u2019" }.Select(a => w.Replace("'", a)));
                 foreach (var form in forms) Assert.True(scan.Find(form).Contains(w), $"not found: {form}");
             }
@@ -167,7 +167,7 @@ namespace Game.Strings.Tests
                     foreach (var line in new[] { id, $"\"{id}\": 3", $"Kind.{id}", $"x_{id}_cost" })
                         Assert.True(scan.Find(line).Count == 0, $"wrongly found: {line}");
             }
-            foreach (var line in new[] { "true_arts", "TrueArts", "SuperArts", "ether", "\"tier\": \"ascended\"", "enabled: true\narts: 3", "enabled: true\r\n  arts: 3" })
+            foreach (var line in new[] { "true_arts", "TrueArts", "SuperArts", "ether", "\"tier\": \"ascended\"", "enabled: true\narts: 3", @"enabled: true\narts: 3", "enabled: true\r\n  arts: 3" })
                 Assert.True(scan.Find(line).Count == 0, $"wrongly found: {line}");
         }
 
