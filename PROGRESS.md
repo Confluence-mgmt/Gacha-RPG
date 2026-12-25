@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T09:12Z | T-044 round 1 to the builder
+Heartbeat: 2026-12-25T09:16Z | T-042 round 2
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-046 (PR 25, bd2d168, round 1, only the pure rules; service, storage and attack review in a second PR after T-043) | reviewer | reviewer-T-046 | claude/T-046-summon | ../Gacha-RPG-T-046 |
-| T-042 (PR 21, both reviews of round 1 are in, being fixed) | worker | worker-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
+| T-042 (PR 21, ae58141, round 2, the last: attack now, correctness next) | reviewer | reviewers-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
 | T-006 (PR 28, third part: log filter, review round 1; the rest waits for the sign-in) | reviewer | reviewer-T-006 | claude/T-006-filter (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
 | T-018 | worker | worker-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
 | T-037 | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
