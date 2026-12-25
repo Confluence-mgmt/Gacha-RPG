@@ -73,8 +73,8 @@ internal sealed partial class LinkCheck
             foreach (var goal in place.Goals)
             {
                 foreach (var gets in goal.Gets) CheckReward("stages", stage.Id, gets);
-                if (goal is { Count: GoalKind.Units, Most: 0 } or { Count: GoalKind.TimeMs, Most: 0 }) Bad("stages", stage.Id, $"nobody can meet the goal {goal.Id}");
-                if (goal.Count == GoalKind.Units && goal.Most >= config.Combat.Battle.UnitsPerParty) Bad("stages", stage.Id, $"everybody meets the goal {goal.Id}, a team has {config.Combat.Battle.UnitsPerParty} units");
+                if (goal is { Count: BonusCount.Units, Most: 0 } or { Count: BonusCount.TimeMs, Most: 0 }) Bad("stages", stage.Id, $"nobody can meet the goal {goal.Id}");
+                if (goal.Count == BonusCount.Units && goal.Most >= config.Combat.Battle.UnitsPerParty) Bad("stages", stage.Id, $"everybody meets the goal {goal.Id}, a team has {config.Combat.Battle.UnitsPerParty} units");
             }
         }
 

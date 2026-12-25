@@ -92,7 +92,7 @@ namespace Game.Config
     {
         /// <summary>Within its stage. Never used again for another goal.</summary>
         public string Id { get; init; } = "";
-        public GoalKind Count { get; init; }
+        public BonusCount Count { get; init; }
         /// <summary>Met with so much or less.</summary>
         public int Most { get; init; }
         public IReadOnlyList<Reward> Gets { get; init; } = new Reward[0];

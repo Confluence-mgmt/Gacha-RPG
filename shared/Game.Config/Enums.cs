@@ -33,7 +33,7 @@ namespace Game.Config
     public enum UnlockFeature { DailyMissions, Shop, EquipmentUpgrade, Friends, Coop, GiantBosses, Arena, Awakening, Guilds, WeeklyRaid, Ascension }
     public enum UnlockUnit { AwakenedUnit, AscendedUnitAtCap }
     /// <summary>Falls: how often units of the player fell. TimeMs: the length of the battle at normal speed. Units: the size of the team.</summary>
-    public enum GoalKind { Falls, TimeMs, Units }
+    public enum BonusCount { Falls, TimeMs, Units }
     public enum EffectKind
     {
         Status, Cleanse, Heal, Barrier, Cover, GaugePerSecond, GaugeGift,
