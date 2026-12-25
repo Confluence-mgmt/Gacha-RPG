@@ -422,15 +422,15 @@
           "additionalProperties": false,
           "required": [
             "max",
-            "maxWithTrueArts",
-            "maxWithSuperArts",
+            "maxAwakened",
+            "maxAscended",
             "hp50ThresholdBp",
             "targetMilliPerSecond"
           ],
           "properties": {
             "max": { "type": "integer", "minimum": 1 },
-            "maxWithTrueArts": { "type": "integer", "minimum": 1 },
-            "maxWithSuperArts": { "type": "integer", "minimum": 1 },
+            "maxAwakened": { "type": "integer", "minimum": 1 },
+            "maxAscended": { "type": "integer", "minimum": 1 },
             "hp50ThresholdBp": {
               "type": "integer",
               "minimum": 0,

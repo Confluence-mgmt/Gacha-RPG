@@ -30,7 +30,7 @@
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
           "stars": { "type": "integer", "minimum": 4, "maximum": 5 },
-          "tier": { "type": "string", "enum": ["star4", "star5", "ascended"] },
+          "tier": { "type": "string", "enum": ["star4", "star5", "awakened", "ascended"] },
           "element": {
             "type": "string",
             "enum": ["fire", "water", "earth", "light", "dark"]

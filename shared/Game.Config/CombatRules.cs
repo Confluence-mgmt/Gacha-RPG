@@ -98,8 +98,8 @@ namespace Game.Config
     public sealed record GaugeRules
     {
         public int Max { get; init; }
-        public int MaxWithTrueArts { get; init; }
-        public int MaxWithSuperArts { get; init; }
+        public int MaxAwakened { get; init; }
+        public int MaxAscended { get; init; }
         public int Hp50ThresholdBp { get; init; }
         public GaugeTargets TargetMilliPerSecond { get; init; } = new GaugeTargets();
     }

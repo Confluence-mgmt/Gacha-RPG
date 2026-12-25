@@ -87,6 +87,7 @@ public class ConfigValidatorTests
         ["cooldown outside its span"] = () => Row("skills", "s_f01", "cooldownMs 9900", r => r["cooldownMs"] = 9900),
         ["break outside its span"] = () => Row("skills", "a_f01", "breakValue 3001", r => r["breakValue"] = 3001),
         ["ascended without its last action"] = () => Row("units", "u_fire_attacker_01", "needs trueArts and superArts", r => r.Remove("superArts")),
+        ["awakened without trueArts"] = () => Row("units", "u_fire_attacker_01", "an awakened unit needs trueArts", r => { r["tier"] = "awakened"; r.Remove("trueArts"); }),
         ["stars against tier"] = () => Row("units", "u_fire_attacker_01", "do not fit the tier", r => r["stars"] = 4),
         ["generator without category"] = () => Row("effects", "ef_gauge", "category is missing", r => r.Remove("category")),
         ["enemy outside the field"] = () => Row("stages", "st_01", "outside the field", r => r["waves"]![0]!["enemies"]![0]!["xMilli"] = 20001),
@@ -166,7 +167,7 @@ public class ConfigValidatorTests
         ["combat.cutIn.artsMs"] = 800, ["combat.cutIn.trueArtsMs"] = 1200, ["combat.cutIn.superArtsMs"] = 2000,
         ["combat.cutIn.pausesSolo"] = true, ["combat.cutIn.pausesCoop"] = false, ["combat.cutIn.coopOnlyCasterSeesFull"] = true,
         // 6.4
-        ["combat.gauge.max"] = 100, ["combat.gauge.maxWithTrueArts"] = 200, ["combat.gauge.maxWithSuperArts"] = 300, ["combat.gauge.hp50ThresholdBp"] = 5000,
+        ["combat.gauge.max"] = 100, ["combat.gauge.maxAwakened"] = 200, ["combat.gauge.maxAscended"] = 300, ["combat.gauge.hp50ThresholdBp"] = 5000,
         ["combat.gauge.targetMilliPerSecond.newTeam.min"] = 1000, ["combat.gauge.targetMilliPerSecond.newTeam.max"] = 2000,
         ["combat.gauge.targetMilliPerSecond.endOfStory.min"] = 3000, ["combat.gauge.targetMilliPerSecond.endOfStory.max"] = 4000,
         ["combat.gauge.targetMilliPerSecond.raidReady.min"] = 6000, ["combat.gauge.targetMilliPerSecond.raidReady.max"] = 8000,

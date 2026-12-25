@@ -2,7 +2,7 @@ namespace Game.Config
 {
     // In JSON every value is written in snake_case: TrueArts is "true_arts", Hp50 is "hp50".
     // Never reorder or remove a value: the number is what the binary tables hold.
-    public enum Tier { Star3, Star4, Star5, Ascended }
+    public enum Tier { Star3, Star4, Star5, Awakened, Ascended }
     public enum Element { Neutral, Fire, Water, Earth, Light, Dark }
     public enum Race { Human, Beast, God, Demon, Spirit }
     public enum DamageType { Physical, Magic }

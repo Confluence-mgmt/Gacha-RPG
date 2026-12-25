@@ -61,8 +61,8 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         Range("gauge.targetMilliPerSecond.raidReady", c.Gauge.TargetMilliPerSecond.RaidReady);
         // An action that costs more than the gauge holds could never be used.
         if (c.Actions.Arts.GaugeCost > c.Gauge.Max) Bad("combat", "actions.arts.gaugeCost", "is above gauge.max");
-        if (c.Actions.TrueArts.GaugeCost > c.Gauge.MaxWithTrueArts) Bad("combat", "actions.trueArts.gaugeCost", "is above gauge.maxWithTrueArts");
-        if (c.Actions.SuperArts.GaugeCost > c.Gauge.MaxWithSuperArts) Bad("combat", "actions.superArts.gaugeCost", "is above gauge.maxWithSuperArts");
+        if (c.Actions.TrueArts.GaugeCost > c.Gauge.MaxAwakened) Bad("combat", "actions.trueArts.gaugeCost", "is above gauge.maxAwakened");
+        if (c.Actions.SuperArts.GaugeCost > c.Gauge.MaxAscended) Bad("combat", "actions.superArts.gaugeCost", "is above gauge.maxAscended");
     }
 
     private void CheckUnit(Unit u)
@@ -74,6 +74,7 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         if (u.TrueArts != null) NeedSkill("units", u.Id, "trueArts", u.TrueArts, ActionKind.TrueArts);
         if (u.SuperArts != null) NeedSkill("units", u.Id, "superArts", u.SuperArts, ActionKind.SuperArts);
         if (u.Tier == Tier.Ascended && (u.TrueArts == null || u.SuperArts == null)) Bad("units", u.Id, "an ascended unit needs trueArts and superArts");
+        if (u.Tier == Tier.Awakened && u.TrueArts == null) Bad("units", u.Id, "an awakened unit needs trueArts");
         if (u.Tier != Tier.Ascended && u.SuperArts != null) Bad("units", u.Id, "only an ascended unit may have superArts");
         foreach (var passive in u.Passives) NeedSkill("units", u.Id, "passive", passive, ActionKind.Passive);
         foreach (var slot in u.Slots.Where(s => s.Start > s.Max)) Bad("units", u.Id, $"slot {slot.Type} starts at {slot.Start}, above its max {slot.Max}");
@@ -276,7 +277,8 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         if (kind == RewardKind.Unit)
         {
             if (!tables.UnitTable.TryFindById(id, out var unit)) return 0;
-            tier = unit.Tier;
+            // Awakened is grown, not pulled: such a unit comes as 5 stars.
+            tier = unit.Tier == Tier.Awakened ? Tier.Star5 : unit.Tier;
         }
         else
         {

@@ -5,10 +5,10 @@
     <PackageVersion Include="LogicLooper" Version="1.7.0" />
     <PackageVersion Include="MasterMemory" Version="4.0.0" />
     <PackageVersion Include="Npgsql" Version="11.0.0" />
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.2" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
-    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="NJsonSchema" Version="11.6.2" />
   </ItemGroup>
 </Project>
