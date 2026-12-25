@@ -87,7 +87,7 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     public static TheoryData<string> Edits => new(
-        "won", "ticks", "hash", "tap left out", "tap added", "tap moved", "other unit", "cut short", "played with another seed", "played with a stronger team", "played with another config", "log of another battle");
+        "won", "ticks", "hash", "tap left out", "tap added", "tap moved", "other unit", "cut short", "stopped in the middle", "played with another seed", "played with a stronger team", "played with another config", "log of another battle");
 
     /// <summary>What a cheater or an older app sends. Nothing is won, the energy comes back, and it is logged.</summary>
     [Theory]
@@ -115,6 +115,14 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
             case "cut short":
                 sent.Ticks = first.Tick;
                 sent.Taps = [.. sent.Taps.Where(tap => tap.Tick <= first.Tick)];
+                break;
+            case "stopped in the middle": // with the true state of that moment, so only the missing end gives it away
+                var battle = BattleSamples.Create(BattleSamples.Content, info);
+                sent.Taps = [.. sent.Taps.Where(tap => tap.Tick <= 500)];
+                while (battle.State.Tick < 500)
+                    battle.Step([.. sent.Taps.Where(tap => tap.Tick == battle.State.Tick + 1).Select(tap => new BattleInput(tap.Tick, 0, tap.UnitSlot, (InputAction)tap.Action, tap.Target))]);
+                Assert.Equal(BattleOutcome.Running, battle.State.Outcome);
+                (sent.Won, sent.Ticks, sent.EndHash) = (false, 500, battle.StateHash());
                 break;
             case "played with another seed": info.Seed ^= 0x1234; sent = info.Play(); break;
             case "played with a stronger team": info.Units[0].Attack *= 3; sent = info.Play(); break;
