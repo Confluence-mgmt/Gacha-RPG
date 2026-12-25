@@ -47,4 +47,6 @@
 
 **Drops of enemies and items that exist only for tests** never stand in the shipped config. Names stay working names in /strings.
 
+**From T-058:** for each stage of the story its chapter, `hardOf`, after which stages it opens and its goals with rewards; the table of unlocks; units with `starter`; the stages of the first session; the banner of the free summon (without `hardAt`) and its redraws; daily stages with their elements and those of each day. Until then a real server refuses every battle with `progress_closed`. List: `server/Game.Server/Progress/README.md`.
+
 **Must-hold:** 5
