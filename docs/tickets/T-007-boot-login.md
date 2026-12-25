@@ -25,7 +25,7 @@
 
 **Must-hold:** 4
 
-**Notes:** Only Boot, Home, offline and update required of 14.2 are in this ticket, plain but tidy.
+**Notes:** Only Boot, Home, offline and update required of 14.2 are in this ticket, plain but tidy. From T-004: the server remembers a request id for 7 days, so the app drops a waiting request older than one day instead of sending it again.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
