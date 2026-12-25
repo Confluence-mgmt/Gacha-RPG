@@ -62,6 +62,26 @@ namespace Game.Client.Tests
             Assert.AreEqual(2, with);
         }
 
+        /// <summary>A licence that is not given back is gone, and two machines at once would need two.</summary>
+        [Test]
+        public void TheLicenceComesBackAndIsNeededOnce()
+        {
+            var at = Array.IndexOf(Lines, "concurrency:");
+            Assert.AreEqual(new[] { "  group: unity", "  cancel-in-progress: false" }, Lines.Skip(at + 1).TakeWhile(l => l[0] == ' '));
+            var steps = Lines.SkipWhile(l => l != "      - name: Take the licence").ToArray();
+            Assert.AreEqual(
+                new[] { "      - name: Take the licence", "      - name: Settings, then every test in edit and play mode", "      - name: Give the licence back" },
+                steps.Where(l => l.StartsWith("      - ", StringComparison.Ordinal)));
+            Assert.AreEqual("        id: licence", steps[1]);
+            Assert.AreEqual(new[] { "        if: always() && steps.licence.outcome != 'skipped'" }, steps.Where(l => l.Contains(" if:")));
+            CollectionAssert.Contains(steps, "          TAKEN: ${{ steps.licence.outcome }}");
+        }
+
+        /// <summary>What it uploads or keeps for the next run is public or stays on a machine of others.</summary>
+        [Test]
+        public void KeepsNothing() =>
+            Assert.AreEqual(new[] { "      - uses: actions/checkout@v4" }, Lines.Where(l => l.Contains("uses:")));
+
         [Test]
         public void OnlyActionsFromGitHubItself()
         {

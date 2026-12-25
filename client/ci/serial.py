@@ -39,7 +39,8 @@ def main(target, env, out):
     if not serial and env.get("UNITY_LICENSE"): serial, others = from_file(env["UNITY_LICENSE"])
     good = bool(SERIAL.fullmatch(serial))
     for value in [*(forms(serial) if good else [serial]), *others]:
-        if len(value) >= 6: out.write(f"::add-mask::{value}\n")
+        for line in value.splitlines(): # an order to GitHub ends with the line, and % begins a code in it
+            if len(line) >= 6: out.write(f"::add-mask::{line.replace('%', '%25')}\n")
     out.flush()
     if not good: sys.exit("serial: no serial found in the secrets")
     fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)

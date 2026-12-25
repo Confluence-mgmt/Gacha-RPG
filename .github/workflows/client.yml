@@ -1,5 +1,6 @@
 # Unity on GitHub's machines (R8, R24, R32). One run for each new number in client/ci/run-number.txt on main, or by hand on main.
-# Never on another branch and never for pull requests, so neither a copy of the repo nor a branch of ours gets the login.
+# Never for a pull request from a copy of the repo. A branch of ours could change this file: only the environment below, limited to
+# main, stops that (QUESTIONS.md, 1).
 # Only actions from GitHub itself. More in client/README.md.
 name: client
 on:
@@ -39,6 +40,7 @@ jobs:
       - name: Give the licence back
         if: always() && steps.licence.outcome != 'skipped'
         env:
+          TAKEN: ${{ steps.licence.outcome }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}

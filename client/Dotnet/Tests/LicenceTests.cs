@@ -73,6 +73,29 @@ namespace Game.Client.Tests
             StringAssert.Contains($"licence: {what} FAILED, Unity ended with 198", run.Shown);
         }
 
+        /// <summary>Giving back needs the login too, so after a refusal it would be one more try.</summary>
+        [TestCase("failure", false, 0)]
+        [TestCase("failure", true, 1)]
+        [TestCase("success", false, 1)]
+        [TestCase("success", true, 1)]
+        [TestCase("cancelled", false, 1)]
+        public void AfterARefusalNobodyLogsInAgain(string taken, bool licenceIsThere, int calls)
+        {
+            var run = Run("return", Licence, "", taken: taken, licenceIsThere: licenceIsThere);
+            Assert.AreEqual(0, run.Code, run.Shown);
+            Assert.AreEqual(calls, run.Arguments.Split('\n').Count(l => l != ""));
+        }
+
+        /// <summary>An order ends with its line, so the second line would be public.</summary>
+        [Test]
+        public void EveryLineOfAValueIsMasked()
+        {
+            var strange = "first-half%0A&#10;second-half";
+            var run = Run("take", Licence.Replace("machine-of-nobody", strange), "");
+            CollectionAssert.IsSubsetOf(new[] { Mask + "first-half%250A", Mask + "second-half" }, run.Lines);
+            StringAssert.DoesNotContain("second-half", run.Shown);
+        }
+
         [Test]
         public void ACrashedFilterIsRedAndShowsNothing()
         {
@@ -85,13 +108,16 @@ namespace Game.Client.Tests
         public void NothingStaysBehind() => Assert.IsEmpty(Run("take", Licence, "").Left);
 
         private static (int Code, string Shown, string[] Lines, string Arguments, string[] Left) Run(
-            string what, string licence, string serial, int unity = 0, string? filter = null)
+            string what, string licence, string serial, int unity = 0, string? filter = null, string taken = "success", bool licenceIsThere = true)
         {
             var temp = Directory.CreateTempSubdirectory("client-licence-").FullName;
             try
             {
                 foreach (var folder in new[] { "/ci", "/unity/Editor", "/home", "/tmp" }) Directory.CreateDirectory(temp + folder);
                 foreach (var file in new[] { "licence.sh", "serial.py", "redact.py" }) File.Copy(Path.Combine(ClientFolder.Path, "ci", file), $"{temp}/ci/{file}");
+                var own = temp + "/home/.local/share/unity3d/Unity";
+                Directory.CreateDirectory(own);
+                if (licenceIsThere) File.WriteAllText(own + "/Unity_lic.ulf", "");
                 if (filter != null) File.WriteAllText(temp + "/ci/redact.py", filter);
                 File.WriteAllText(temp + "/ci/versions.sh", $"UNITY_ROOT={temp}/unity\n");
                 File.WriteAllText(temp + "/unity/Editor/Unity", $@"#!/usr/bin/env bash
@@ -113,6 +139,7 @@ exit {unity}
                     ["UNITY_SERIAL"] = serial,
                     ["UNITY_EMAIL"] = Mail,
                     ["UNITY_PASSWORD"] = Password,
+                    ["TAKEN"] = taken,
                     ["HOME"] = temp + "/home",
                     ["TMPDIR"] = temp + "/tmp",
                 }, temp + "/ci/licence.sh", what);

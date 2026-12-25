@@ -2,7 +2,8 @@
 # Takes the Unity licence for this machine, or gives it back.
 #   client/ci/licence.sh take | return
 # Reads UNITY_EMAIL, UNITY_PASSWORD and the serial, which is UNITY_SERIAL or stands in the licence file UNITY_LICENSE (ruling R32).
-# It tries once. The log is public, so Unity's own log goes to a file that is deleted, and only picked lines are shown, after redact.py.
+# It tries once. TAKEN is how "take" ended, in the words of GitHub.
+# The log is public, so Unity's own log goes to a file that is deleted, and only picked lines are shown, after redact.py.
 # https://docs.unity3d.com/6000.3/Documentation/Manual/ManagingYourUnityLicense.html
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -12,6 +13,10 @@ private=$(mktemp -d)
 trap 'rm -rf "$private"' EXIT
 mkdir -p "$HOME/.local/share/unity3d/Unity"
 [ "${1:-}" = take ] || [ "${1:-}" = return ] || { echo "usage: client/ci/licence.sh take | return"; exit 2; }
+if [ "$1" = return ] && [ "${TAKEN:-}" = failure ] && [ ! -e "$HOME/.local/share/unity3d/Unity/Unity_lic.ulf" ]; then
+  echo "licence: Unity refused the sign-in, so there is nothing to give back" # and no second sign-in: too many could lock the account
+  exit 0
+fi
 for name in UNITY_EMAIL UNITY_PASSWORD; do [ -n "${!name:-}" ] || { echo "licence: $name is not set"; exit 9; }; done
 python3 -I "$here/serial.py" "$private/serial" || exit 9
 UNITY_SERIAL=$(cat "$private/serial"); export UNITY_SERIAL # redact.py must know it too
