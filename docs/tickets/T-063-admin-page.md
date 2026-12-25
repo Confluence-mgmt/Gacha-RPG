@@ -38,6 +38,10 @@
 
 **Branch:** `claude/T-063-admin-2` (PR 56) replaces `claude/T-063-admin` (PR 53, closed). Never merge the old one: one of its commits holds a made-up test value that looks like a key.
 
+**Where the switches are asked (orchestrator, second part):** `ICallGate` in `server/Game.Server/Hosting/`, called in `PlayerServiceBase.ChangeAsync` after the look-up of the request id. That one edit in `Hosting/` is allowed. Never closed: finishing or giving up what has begun, the age question, deleting an account, taking that back, the export.
+
+**From the review of part 1, for part 2:** a test that an account deleted while its gift is on the way gets no mail. Taking `WHERE EXISTS (SELECT FROM logins ...)` out of `AdminJob.cs` turned no test red.
+
 **Must-hold:** 4, 5
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0016. Plain pages made by ASP.NET itself, without a JavaScript framework. Plain English for a founder who does not program. Scheduling banners and events is a config upload with the validator, shown before it goes live. The real secret is set by the founder: ask for it in the report, never make one up in a file.

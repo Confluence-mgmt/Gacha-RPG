@@ -1,0 +1,25 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "Start"; }
+<h2>The newest gifts</h2>
+@if (Model.Gifts.Count == 0)
+{
+  <p>No gift was sent yet.</p>
+}
+else
+{
+  <div class="table"><table>
+    <tr><th>Written down (UTC)</th><th>For</th><th>Each gets</th><th>State</th></tr>
+    @foreach (var gift in Model.Gifts)
+    {
+      <tr>
+        <td><a href="/Gift?id=@gift.Id">@gift.MadeAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)</a></td>
+        <td>@(gift.Player == null ? "All players" : "One player")</td>
+        <td>@AdminWords.Lines(gift)</td>
+        <td>@AdminWords.State(gift)</td>
+      </tr>
+    }
+  </table></div>
+}
+<h2>Not built yet</h2>
+<p>Turning features on and off, maintenance, resetting a rude name, reports, and the numbers of each day. They come with the next part of this page.</p>

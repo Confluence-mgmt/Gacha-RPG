@@ -392,13 +392,15 @@ public sealed class FriendTraceTests(FriendServer server) : IClassFixture<Friend
     public async Task TheSameStatementsForACodeThatNobodyHas()
     {
         var asked = new ConcurrentQueue<string>();
+        // Its number goes along with the call and to every question that the call asks. Jobs ask on their own at any moment.
+        using var mine = new Activity("ask").SetIdFormat(ActivityIdFormat.W3C).Start();
         using var listener = new ActivityListener
         {
-            ShouldListenTo = source => source.Name == "Npgsql",
+            ShouldListenTo = source => source.Name is "Npgsql" or "Microsoft.AspNetCore", // without the second one a call has no number
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
             ActivityStopped = activity =>
             {
-                if ((activity.GetTagItem("db.query.text") ?? activity.GetTagItem("db.statement")) is string sql) asked.Enqueue(sql);
+                if (activity.TraceId == mine.TraceId && (activity.GetTagItem("db.query.text") ?? activity.GetTagItem("db.statement")) is string sql) asked.Enqueue(sql);
             },
         };
         ActivitySource.AddActivityListener(listener);

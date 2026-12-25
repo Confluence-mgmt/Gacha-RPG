@@ -11,7 +11,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-003 | Sim core: ticks, random, hash | parallel | none | merged |
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
-| T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | todo |
+| T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | in flight |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | todo |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
@@ -62,8 +62,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
 | T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | in flight |
 | T-056 | Friends and guilds | parallel | T-043 | review |
-| T-057 | Arena on the server | parallel | T-052 | in flight |
-| T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | in flight |
+| T-057 | Arena on the server | parallel | T-052 | review |
+| T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | review |
 | T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | todo |
 | T-060 | Shops and events | parallel | T-043, T-048 | merged |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
@@ -73,4 +73,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-065 | A change that has begun runs to its end | serial | T-046, T-048 | merged |
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
 | T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | todo |
-| T-068 | Limits for reading and for stuck changes | serial | T-065 | in flight |
+| T-068 | Limits for reading and for stuck changes | serial | T-065 | review |
+| T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067 | todo |
+| T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069 | todo |
+| T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
+| T-072 | The check runs in parts | serial | none | merged |
