@@ -2,13 +2,13 @@
  "about": "Made by art-src/style/render.js. For each picture: how many texts, and the weakest contrast.",
  "pictures": {
   "docs/style/a/battle.webp": {
-   "sha256": "2b5dceebcf83411e5e473a2c0c5a63922ca82b472df4d9a90db9c1babf0bebcc",
+   "sha256": "2b9f0e848b4267257ca6c6075dc1bd40c9b3bbd3f5d16d4a11f6dde38edc5b0b",
    "texts": 22,
    "lowest": 5.96,
    "lowest_text": "8,420"
   },
   "docs/style/a/board.webp": {
-   "sha256": "75ee96574b6da53bcfcab67b91bf8a95e0689cac5ed7a3d8ab917e9c6dd197dd",
+   "sha256": "7573ac475f401407b27f058d4df53211bfa1c6af26452aba7c8b4a14c96f26d2",
    "texts": 14,
    "lowest": 9.72,
    "lowest_text": "Bronze and Glass"
@@ -20,7 +20,7 @@
    "lowest_text": "Chapter 1, The First Bell, 1-6"
   },
   "docs/style/a/sheet.webp": {
-   "sha256": "360e5775ab81fd819125e6c8ba130781b188fa0d6f37ae680a8feddd4e5995fb",
+   "sha256": "dbf7db9357ef9d793d8ebc73c0e3fad267fb0e9752fbf6c41ae54f89b0681d6c",
    "texts": 81,
    "lowest": 6.17,
    "lowest_text": "Leave"
@@ -32,13 +32,13 @@
    "lowest_text": "5"
   },
   "docs/style/b/battle.webp": {
-   "sha256": "cfa4afb0afcf6c350975431d8f80578411bfb57a573239d85fea14456a916fc6",
+   "sha256": "e2e544859ef524599ba302e0feb797685b13c4a2868893189ee5422b5822d490",
    "texts": 22,
    "lowest": 4.84,
    "lowest_text": "9,204"
   },
   "docs/style/b/board.webp": {
-   "sha256": "ae4eb07d6c438f98e0a0fb46edfcadb657aa83a0062ec0a1d6e8b22b53c1f920",
+   "sha256": "bfa44f227e7255fb5564c8f118ef7f5b05141728dc79715017374a97c454d11f",
    "texts": 14,
    "lowest": 5.77,
    "lowest_text": "B"
@@ -50,7 +50,7 @@
    "lowest_text": "2 days left"
   },
   "docs/style/b/sheet.webp": {
-   "sha256": "e651143b9dec906e5587cb0ab42ed130a4875339b1ae09a286357c2039df7ac4",
+   "sha256": "5782893b26f8eb41ace3fb1a77b7e82e02f8decb2973a83648e953f094112850",
    "texts": 83,
    "lowest": 4.7,
    "lowest_text": "Rank 30"
@@ -62,13 +62,13 @@
    "lowest_text": "Hits harder the longer a boss stays brok"
   },
   "docs/style/c/battle.webp": {
-   "sha256": "fca26a18b45dcf9bc29c270d9f3b2c8a5fe38ea9860f92e85d19e7b3cea89ce0",
+   "sha256": "67f95bba1789bc65ae2c33c7fcd82518419b7475e9918f92fcd295ccadb34147",
    "texts": 23,
    "lowest": 9.98,
    "lowest_text": "9,204"
   },
   "docs/style/c/board.webp": {
-   "sha256": "def4ef9321c1f4a93e78fc5192465d8c5e0cdcc152b5d5175dfab7f7511e1fd2",
+   "sha256": "874495d60bc516d3eaea24a557d830c1afcddf994aad668e10cf62e2fce39153",
    "texts": 14,
    "lowest": 8.34,
    "lowest_text": "Clear Tone"
@@ -80,7 +80,7 @@
    "lowest_text": "Bag"
   },
   "docs/style/c/sheet.webp": {
-   "sha256": "7da21c0c5c1a99ab1af003b86e8ab2a6219690b01276614b71598d5eb90c121a",
+   "sha256": "a546913a99de021c3b07afbe1a04535504038033676383893e352ff64abd8f27",
    "texts": 83,
    "lowest": 5.32,
    "lowest_text": "Leave"
@@ -92,7 +92,7 @@
    "lowest_text": "Home"
   },
   "docs/style/compare.webp": {
-   "sha256": "dd44c0772038268b1049803af358c7ffeec70d2a1997e4a8fec1f209ad15923c",
+   "sha256": "0538ec802bf98c35a007a098997858b35d52142718b61e6e25b5d4f6c6fd0883",
    "texts": 6,
    "lowest": 18.2,
    "lowest_text": "A"
