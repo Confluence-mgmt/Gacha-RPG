@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T20:06Z | T-063 part 1: approved with the repaired friends test
+Heartbeat: 2026-12-25T20:19Z | T-056 guilds: fixed and read
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-062 (PR 54, 0af54b9 green and read, last own breaks) | orchestrator | - | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
-| T-056, guilds (PR 52, migration 0018, round 1: nine findings on 6a156fe being fixed) | worker | worker-T-056g | claude/T-056-guilds | ../Gacha-RPG-T-056g |
+| T-056 guilds (PR 52, b2fc9e0 green and read, last own breaks) | orchestrator | - | claude/T-056-guilds | ../Gacha-RPG-T-056g |
 | T-006 (Unity sign-in, the person said "Run the Unity sign-in" on 25 Dec about 19:25Z. PR first, at most three attempts) | orchestrator | - | claude/T-006-serial-2 | ../Gacha-RPG-T-006 |
 | T-058, second part (PR 55, 7370934 green, attack and correctness review) | reviewer | review-T-058 | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
 | T-068 (PR 57, 2221ca1, attack review; correctness review in the next free place) | reviewer | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
