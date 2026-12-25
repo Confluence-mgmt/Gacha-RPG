@@ -11,7 +11,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-003 | Sim core: ticks, random, hash | parallel | none | merged |
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
-| T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | approved 79d17a5daa6c75a092937dae889f0802e824034e |
+| T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | merged |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | in flight |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
@@ -78,5 +78,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069 | todo |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
 | T-072 | The check runs in parts | serial | none | merged |
-| T-073 | Unity runs after every change to the app | serial | T-006 | todo |
+| T-073 | Unity runs after every change to the app | serial | T-006 | in flight |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
