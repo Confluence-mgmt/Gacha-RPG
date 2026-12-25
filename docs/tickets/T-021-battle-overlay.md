@@ -31,7 +31,7 @@
 
 **Must-hold:** 3
 
-**Notes:** Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. Texts come from `/strings`.
+**Notes:** A super critical carries both flags, `Critical` and `SuperCritical`: check super first. Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. Texts come from `/strings`.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
