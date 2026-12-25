@@ -16,8 +16,8 @@ namespace Game.Sim.FromConfig
         public string?[] Equipment { get; init; } = Array.Empty<string?>();
         public int PlayerSlot { get; init; }
         public int UnitSlot { get; init; }
-        /// <summary>How far this copy has grown: before it is awakened it has no True Arts and not all passives yet, before it is ascended
-        /// no Super Arts, and the gauge is smaller. Null: as far as this unit can go.</summary>
+        /// <summary>How far this copy has grown: before it is awakened it has no true_arts and not all passives yet, before it is ascended
+        /// no super_arts, and the gauge is smaller. Null: as far as this unit can go.</summary>
         public C.Tier? Tier { get; init; }
         /// <summary>Where it stands at the start. Null: its place in combat.battle.partyPlaces.</summary>
         public int? StartX { get; init; }

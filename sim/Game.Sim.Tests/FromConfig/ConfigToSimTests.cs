@@ -225,7 +225,7 @@ namespace Game.Sim.Tests
             Assert.Equal((250, 750), (setup.Waves[0].Enemies[0].Unit.Movement.HalfWidthMilli, setup.Waves[1].Enemies[0].Unit.Movement.HalfWidthMilli));
         }
 
-        /// <summary>A copy that is not grown yet has less: no True Arts, no Super Arts, a smaller gauge and the first passives only.</summary>
+        /// <summary>A copy that is not grown yet has less: no true_arts, no super_arts, a smaller gauge and the first passives only.</summary>
         [Fact]
         public void ACopyOnItsWay()
         {
