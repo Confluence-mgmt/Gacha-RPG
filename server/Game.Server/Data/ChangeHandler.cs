@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Text;
 using Game.Contracts;
@@ -50,6 +51,7 @@ public sealed class ChangeHandler(NpgsqlDataSource database, DatabasePlaces plac
             return MessagePackSerializer.Deserialize<TAnswer>(first, Wire.Options, cancel);
 
         var answer = await change(context);
+        context.ThrowIfFailed();
 
         await using (var remember = context.Command(
             """
@@ -86,6 +88,7 @@ public sealed class Change
 {
     private readonly NpgsqlConnection _connection;
     private readonly NpgsqlTransaction _transaction;
+    private ExceptionDispatchInfo? _failure;
 
     internal Change(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid playerId, CancellationToken cancel) =>
         (_connection, _transaction, PlayerId, Cancel) = (connection, transaction, playerId, cancel);
@@ -101,4 +104,9 @@ public sealed class Change
         command.Parameters.AddWithValue("me", PlayerId);
         return command;
     }
+
+    /// <summary>From here on this change can never be committed, also when somebody catches the error. The first one counts.</summary>
+    internal void Fail(Exception why) => _failure ??= ExceptionDispatchInfo.Capture(why);
+
+    internal void ThrowIfFailed() => _failure?.Throw();
 }
