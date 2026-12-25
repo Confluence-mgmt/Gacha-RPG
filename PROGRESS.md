@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T21:07Z | Licence of LogicLooper written down
+Heartbeat: 2026-12-25T21:14Z | T-062 approved, T-056 read
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,10 +21,10 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-062 (PR 54, read and broken, adds the admin tables from main) | worker | worker-T-062b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
-| T-056 guilds (PR 52, b2fc9e0 green and read, last own breaks) | orchestrator | - | claude/T-056-guilds | ../Gacha-RPG-T-056g |
-| T-006 (attempt 1 of 3, 25 Dec 20:38Z, run 51844769336: sign-in and return worked, 19 of 20 tests passed. Fixing the last one, then attempt 2) | worker | - | claude/T-006-first-run | ../Gacha-RPG-T-006 |
-| T-058, second part (PR 55, six findings on 7370934 being fixed) | worker | worker-T-058b | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
+| T-062 (PR 54, 60905ce approved, being merged) | orchestrator | - | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
+| T-056 guilds (PR 52, b2fc9e0 reviewed, no fault left. Joins main after T-062 and adds its privacy tables) | - | - | claude/T-056-guilds | ../Gacha-RPG-T-056g |
+| T-006 (attempt 1 of 3 worked, 19 of 20 tests. PR 65 is the fix, 00fbf1c read, then a leak review, then attempt 2) | worker | - | claude/T-006-first-run | ../Gacha-RPG-T-006 |
+| T-058 (PR 55, b28e3ce green, six findings fixed and read, my breaks and the report pending) | worker | - | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
 | T-068 (PR 57, 2221ca1, attack review; correctness review in the next free place) | reviewer | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 (PR 58, 0717de0 green, attack and correctness review running) | reviewer | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-057 (PR 59, four review findings being fixed) | worker | - | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
