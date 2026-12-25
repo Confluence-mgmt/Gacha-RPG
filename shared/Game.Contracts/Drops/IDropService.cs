@@ -35,11 +35,28 @@ namespace Game.Contracts
         /// <summary>After so many wins without the main item the next win gives it for sure. 0: this stage has no main item.</summary>
         [Key(4)] public int MainAfterClears { get; set; }
 
-        /// <summary>This player's wins here since the main item last came.</summary>
+        /// <summary>
+        /// This player's wins here since the main item last came, as in StageLoot. While MainAfterClears is 0 it stands still and
+        /// waits for the item to come back.
+        /// </summary>
         [Key(5)] public int ClearsWithoutMain { get; set; }
 
         /// <summary>The next win of this player gives the main item for sure, in place of a roll of the table that it is in.</summary>
         [Key(6)] public bool NextIsSure { get; set; }
+
+        /// <summary>A unit that drops starts with this much Luck to NewUnitLuckTo, each as likely as the other.</summary>
+        [Key(7)] public int NewUnitLuckFrom { get; set; }
+
+        [Key(8)] public int NewUnitLuckTo { get; set; }
+
+        /// <summary>When the reward of a win is halved (StageLoot.Halved): the chance of each drop to stay, such as "50.00".</summary>
+        [Key(9)] public string HalvedKeepsPercent { get; set; } = "";
+
+        /// <summary>
+        /// The config that this page was made from: the first characters of its ContentHash in GetConfigVersionReply. When the hash
+        /// of the newest config, or of a battle that began, starts otherwise, this page is old: load it again.
+        /// </summary>
+        [Key(10)] public string ConfigVersion { get; set; } = "";
     }
 
     [MessagePackObject]
@@ -120,7 +137,7 @@ namespace Game.Contracts
         /// <summary>For this player alone. What gave nothing is left out.</summary>
         [Key(0)] public DropThing[] Own { get; set; } = Array.Empty<DropThing>();
 
-        /// <summary>From Luck. Everybody in the room got the same.</summary>
+        /// <summary>From Luck. Everybody in the room got the same, but for those whose reward was halved.</summary>
         [Key(1)] public DropThing[] Luck { get; set; } = Array.Empty<DropThing>();
 
         /// <summary>The main item is among them.</summary>
@@ -128,6 +145,12 @@ namespace Game.Contracts
 
         /// <summary>After this win, as in StageDropsPage.</summary>
         [Key(3)] public int ClearsWithoutMain { get; set; }
+
+        /// <summary>
+        /// This player did nothing in the fight, and not for the first time today: each drop stayed only with the chance
+        /// StageDropsPage.HalvedKeepsPercent, and the count to the main item stood still. Say so on the results screen.
+        /// </summary>
+        [Key(4)] public bool Halved { get; set; }
     }
 
     public static class DropsErrorCodes

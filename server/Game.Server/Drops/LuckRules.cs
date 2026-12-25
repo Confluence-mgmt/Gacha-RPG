@@ -18,7 +18,9 @@ public sealed record LuckRules
     public required IReadOnlyList<LuckStep> Steps
     {
         get;
-        init => field = value.Count > 0 ? value : throw new ArgumentException("no Luck steps", nameof(Steps));
+        init => field = value.Count == 0 ? throw new ArgumentException("no Luck steps", nameof(Steps))
+            : value.DistinctBy(step => step.Luck).Count() != value.Count ? throw new ArgumentException("a Luck step is there twice", nameof(Steps))
+            : value;
     }
 
     /// <summary>How much of the host's Luck counts at most.</summary>

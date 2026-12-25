@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Game.Config;
 using Game.Server.Hosting;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Game.Server.Drops;
 
@@ -10,6 +11,7 @@ internal sealed class DropsFeature : IFeature
     {
         services.AddSingleton(new DropDice(RandomNumberGenerator.GetInt32));
         services.AddSingleton(new DropTermsOf(DropTerms.From));
+        services.TryAddSingleton<IStageRelease, NoEventTimes>();
         services.AddSingleton<DropBook>();
         services.AddScoped<StageLooter>();
         services.AddHostedService<CheckAtStart>();

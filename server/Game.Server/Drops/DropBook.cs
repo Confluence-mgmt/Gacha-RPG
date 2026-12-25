@@ -7,7 +7,7 @@ namespace Game.Server.Drops;
 /// Makes a stage of a config into the rules that roll and show. The page and the roll both come through here, so both read the
 /// same tables. No database in here.
 /// </summary>
-public sealed class DropBook(DropTermsOf terms, ILogger<DropBook> log)
+public sealed class DropBook(DropTermsOf terms, IStageRelease release, ILogger<DropBook> log)
 {
     /// <summary>Null when the stage gives nothing.</summary>
     /// <exception cref="ArgumentException">The stage must never be played like this. The message names it.</exception>
@@ -31,11 +31,9 @@ public sealed class DropBook(DropTermsOf terms, ILogger<DropBook> log)
             new DropLine<Reward>(entry.Reward, entry.ChanceBp, Array.Exists(mains, main => (main.Kind, main.Id) == (entry.Reward.Kind, entry.Reward.Id)))));
     }
 
-    public bool IsOut(GameConfig config, Stage stage) => terms.Config(config).Of(stage).IsOut;
+    public DropTerms TermsOf(GameConfig config) => terms.Config(config);
 
-    public LuckRules LuckOf(GameConfig config) => terms.Config(config).Luck;
-
-    /// <summary>Everything that is wrong or closed, once, at the start of the server.</summary>
+    /// <summary>Everything that is wrong, once, at the start of the server.</summary>
     /// <exception cref="InvalidOperationException">Names every stage and table that does not fit.</exception>
     public void Check(GameConfig config)
     {
@@ -45,7 +43,8 @@ public sealed class DropBook(DropTermsOf terms, ILogger<DropBook> log)
             read.UnionWith(stage.Drops);
             var term = its.Of(stage);
             if (term.LuckTable is { } lucky) read.Add(lucky);
-            if (!term.IsOut) log.LogWarning("The drops of {Stage} are not shown: the config does not say when its event begins", stage.Id);
+            if (stage.Drops.Count > 0 && release.OutFrom(config, stage) is null)
+                problems.Add($"{stage.Id}: has drops, but nothing says from when on players may know it, so nobody could see their chances");
             try
             {
                 if (RulesOf(config, stage) is not { } rules) continue;

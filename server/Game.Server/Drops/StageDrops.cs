@@ -49,6 +49,9 @@ public sealed class StageDrops<T>
 
     public bool HasMain => mainTable >= 0;
 
+    /// <summary>Whether it is the main item, as a normal drop or as a Luck drop.</summary>
+    public bool IsMain(T reward) => tables.Append(luckTable).Any(table => table.IsMain(reward));
+
     /// <summary>The clear after so many gives the main item for sure.</summary>
     public bool IsSure(int clearsWithoutMain) => HasMain && clearsWithoutMain >= mainAfterClears;
 

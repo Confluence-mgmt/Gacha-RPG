@@ -36,6 +36,7 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
     private void Reset()
     {
         GoLive(_server, Files);
+        _server.Knobs().OutFrom.Clear();
         (_server.Knobs().Terms, _server.Knobs().Dice, _server.Knobs().FightConfig) = (Terms, null, null);
     }
 
@@ -58,6 +59,14 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         Assert.Equal([(70, 2), (150, 3), (210, 5)], page.Slots.Steps.Select(step => (step.Luck, step.Slots)));
         Assert.Equal(("1.30", 61, 220, 95, 8), (page.Slots.PercentForEachLuck, page.Slots.SureFrom, page.Slots.HostCounts, page.Slots.GuestCounts, page.Slots.Most));
         Assert.Equal((4, 2, false), (page.MainAfterClears, page.ClearsWithoutMain, page.NextIsSure));
+        Assert.Equal((33, 36, "41.00"), (page.NewUnitLuckFrom, page.NewUnitLuckTo, page.HalvedKeepsPercent));
+        Assert.Equal(await LiveVersionAsync(me), page.ConfigVersion);
+        // An app that kept this page sees that it is old.
+        GoLive(_server, Changed("drops", drops => drops.Row("d_side")["entries"]![0]!["reward"]!["count"] = 8));
+        Assert.NotEqual(page.ConfigVersion, (await me.PageAsync("st_boss")).ConfigVersion);
+
+        // The hash of the content that the app asks for, so far as the page has it.
+        static async Task<string> LiveVersionAsync(Winner me) => (await me.Phone.Player.GetConfigVersion()).ContentHash[..32];
 
         static string[] Lines(ShownDrops table) =>
             [.. table.Lines.Select(line => $"{line.Thing.Kind} {line.Thing.Id} {line.Thing.Count}: {line.ChanceBp} {line.Percent}{(line.Main ? " main" : "")}")];
@@ -80,7 +89,7 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         Assert.Equal((0, 0, 0, false, 0), (bare.Received.Lines.Length, bare.Loot.Own.Length, bare.Loot.Luck.Length, bare.Loot.GotMain, bare.Loot.ClearsWithoutMain));
         Assert.Equal(before[..before.LastIndexOf('|')], (await me.EverythingAsync())[..before.LastIndexOf('|')]);
         page = await me.PageAsync("st_bare");
-        Assert.Equal(("st_bare", 0, 0, 0), (page.StageId, page.Tables.Length, page.Luck.Lines.Length, page.MainAfterClears));
+        Assert.Equal(("st_bare", 0, 0, 0, Load(Files).Version), (page.StageId, page.Tables.Length, page.Luck.Lines.Length, page.MainAfterClears, page.ConfigVersion));
     }
 
     /// <summary>Must-hold: every number that the source can give, once, against the page of the same config. Then another config.</summary>
@@ -139,20 +148,20 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         static int Main(ShownDrops table) => table.Lines.Single(line => line.Main).ChanceBp;
     }
 
-    /// <summary>A name that is not out is refused exactly like one that does not exist. Who has won there knows it anyway.</summary>
+    /// <summary>A name that is not out is refused exactly like one that does not exist. The time is that of the one seam.</summary>
     [Fact]
     public async Task WhatIsNotOutIsNotFound()
     {
         using var me = await _server.WinnerAsync();
-        using var other = await _server.WinnerAsync();
-        foreach (var stage in new[] { "st_event", "st_nowhere", "" }) await Refusal.IsAsync(StatusCode.NotFound, "not_found", () => me.PageAsync(stage));
+        _server.Knobs().OutFrom["st_plain"] = null;
+        _server.Knobs().OutFrom["st_event"] = DateTimeOffset.UtcNow.AddMinutes(5);
+        foreach (var stage in new[] { "st_event", "st_plain", "st_nowhere", "" }) await Refusal.IsAsync(StatusCode.NotFound, "not_found", () => me.PageAsync(stage));
         await Refusal.IsAsync(StatusCode.InvalidArgument, "bad_request", () => me.PageAsync(null));
         using var stranger = _server.Connect();
         await Refusal.IsAsync(StatusCode.Unauthenticated, "not_logged_in", async () => await stranger.Service<IDropService>().GetStageDrops(new() { StageId = "st_boss" }));
 
-        await me.WinAsync("st_event", 5);
+        _server.Knobs().OutFrom["st_event"] = DateTimeOffset.UtcNow.AddMinutes(-5);
         Assert.Equal("st_event", (await me.PageAsync("st_event")).StageId);
-        await Refusal.IsAsync(StatusCode.NotFound, "not_found", () => other.PageAsync("st_event"));
     }
 
     // Alone
@@ -343,7 +352,7 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
 
         GoLive(_server, Changed("stages", stages => stages.Row("st_boss")["drops"] = new JArray("d_side")));
         var page = await me.PageAsync("st_boss");
-        Assert.Equal((0, 0, false), (page.MainAfterClears, page.ClearsWithoutMain, page.NextIsSure));
+        Assert.Equal((0, 3, false), (page.MainAfterClears, page.ClearsWithoutMain, page.NextIsSure)); // the same as the answer of a win
         Assert.Equal((false, 3), (await me.WinAsync("st_boss", 0)).Loot is var loot ? (loot.GotMain, loot.ClearsWithoutMain) : default);
 
         // A fight that began before the stage went is still worth what it was.
@@ -377,11 +386,183 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         var reply = await me.WinAsync(request);
         Assert.Equal("Goods dupe_token 7, Unit u5 1", BoxSamples.Show(reply.Received));
         Assert.Equal(("Currency dupe_token 7", "Unit u5 1"), (Show(reply.Loot.Own), Show(reply.Loot.Luck)));
-        Assert.Equal(2, _log.Lines.Count(line => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains(request.Fight.ToString()) && line.Contains("no unit \"u4\"")));
+        Assert.Equal(1, _log.Lines.Count(line => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains(request.Fight.ToString()) && line.Contains("no unit \"u4\"")));
         Assert.Equal(old.Version, await ScalarAsync<string>(_server.Database, "SELECT config_version FROM drop_fights WHERE id = @id", ("id", request.Fight)));
     }
 
+    /// <summary>The unit's first Luck too is that of the config that the fight began with.</summary>
+    [Fact]
+    public async Task TheFirstLuckIsThatOfTheFight()
+    {
+        using var me = await _server.WinnerAsync();
+        var old = Load(Files.With("energy", Files.Text("energy")! + "\n"));
+        _server.Knobs().Terms = config => config.Version == old.Version ? Terms(config) with { Luck = Numbers with { StartLowest = 71, StartHighest = 79 } } : Terms(config);
+        _server.Knobs().FightConfig = old;
+        _server.Knobs().Dice = InTurn(9_999, 0, 9_938, 0, 8);
+        await me.WinAsync("st_boss", 1);
+        Assert.Equal([71, 79], (await me.Phone.BoxAsync()).Units.Select(unit => unit.Luck).Order());
+    }
+
+    /// <summary>The sure item, or one that came by chance, is not used up when the game has it no longer.</summary>
+    [Fact]
+    public async Task AMainItemThatIsGoneIsNotUsedUp()
+    {
+        using var me = await _server.WinnerAsync();
+        using var guest = await _server.WinnerAsync();
+        _server.Knobs().Dice = Always(0);
+        for (var i = 0; i < 4; i++) await me.WinAsync("st_boss", 0);
+        await guest.WinAsync("st_boss", 0);
+        var old = Load(Files);
+        GoLive(_server, Files.With("equipment", Files.Text("equipment")!.Replace("eq_1", "eq_9")).With("drops", Files.Text("drops")!.Replace("eq_1", "eq_9")));
+        _server.Knobs().FightConfig = old;
+
+        var sure = me.Alone("st_boss", 0);
+        var loot = (await me.WinAsync(sure)).Loot;
+        Assert.Equal(("Currency dupe_token 7", false, 4), (Show(loot.Own), loot.GotMain, loot.ClearsWithoutMain));
+        Assert.Contains(_log.Lines, line => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains(sure.Fight.ToString()) && line.Contains("no equipment \"eq_1\""));
+        Assert.Equal("{\"id\": \"eq_1\", \"kind\": \"equipment\", \"count\": 1} f", await ScalarAsync<string>(_server.Database,
+            "SELECT concat_ws(' ', own_drops -> 1, got_main) FROM drop_clears WHERE fight_id = @id", ("id", sure.Fight)));
+
+        // As a Luck drop of a room, for everybody.
+        var fight = Guid.NewGuid();
+        foreach (var (one, stands) in new[] { (guest, 1), (me, 4) })
+        {
+            _server.Knobs().Dice = Always(5_900);
+            loot = (await one.WinAsync(new WinRequest { RequestId = Guid.NewGuid(), Fight = fight, Stage = "st_boss", Players = [me.Id, guest.Id], Luck = [[70], [1]] })).Loot;
+            Assert.Equal((0, false, stands), (loot.Luck.Length, loot.GotMain, loot.ClearsWithoutMain));
+        }
+
+        // It is back, and still sure.
+        GoLive(_server, Files);
+        _server.Knobs().Dice = Always(0);
+        Assert.Equal((true, 0), (await me.WinAsync("st_boss", 0)).Loot is var last ? (last.GotMain, last.ClearsWithoutMain) : default);
+        Assert.Equal("eq_1", Assert.Single((await me.Phone.BoxAsync()).Items).Item);
+    }
+
+    /// <summary>A material with the name of the main item is another thing.</summary>
+    [Fact]
+    public async Task TheMainItemHasAKindToo()
+    {
+        using var me = await _server.WinnerAsync();
+        GoLive(_server, Changed("drops", drops => drops.Row("d_luck")["entries"]![0]!["reward"]!["id"] = "eq_1")
+            .With("growth", """{ "materials": [{ "id": "ma_1" }, { "id": "ma_2" }, { "id": "eq_1", "unearnable": "test" }], "steps": [] }"""));
+        Assert.Equal([false, true, false, false], (await me.PageAsync("st_boss")).Luck.Lines.Select(line => line.Main));
+        _server.Knobs().Dice = Always(0);
+        var loot = (await me.WinAsync("st_boss", 70)).Loot;
+        Assert.Equal(("Material eq_1 11, Material eq_1 11", false, 1), (Show(loot.Luck), loot.GotMain, loot.ClearsWithoutMain));
+    }
+
+    // Halved (ruling R50)
+
+    [Fact]
+    public async Task AHalvedWinKeepsEachDropByChance()
+    {
+        using var me = await _server.WinnerAsync();
+        _server.Knobs().Dice = Always(0);
+        for (var i = 0; i < 4; i++) await me.WinAsync("st_boss", 0);
+
+        // Two Luck slots, then the own drops: number 0 of d_boss is nothing, for the sure item waits. Then one chance for each of the four.
+        _server.Knobs().Dice = InTurn(0, 9_300, 3_705, 4_938, 4_100, 4_099, 9_999, 0, 2);
+        var request = me.Alone("st_boss", 70);
+        request.Halved = true;
+        var reply = await me.WinAsync(request);
+        Assert.Equal(("Material ma_1 3", "Unit u5 1"), (Show(reply.Loot.Own), Show(reply.Loot.Luck)));
+        Assert.Equal((true, false, 4), (reply.Loot.Halved, reply.Loot.GotMain, reply.Loot.ClearsWithoutMain));
+        Assert.Equal("Goods ma_1 3, Unit u5 1", BoxSamples.Show(reply.Received));
+        Assert.Equal("5 4 2 {f,t,f,t} f", await ScalarAsync<string>(_server.Database,
+            "SELECT concat_ws(' ', number, without_main_before, jsonb_array_length(own_drops), kept, got_main) FROM drop_clears WHERE fight_id = @id", ("id", request.Fight)));
+
+        // By chance it can come, at the chance that is shown. The count stands still all the same.
+        _server.Knobs().Dice = InTurn(9_999, 0, 4_321, 9_999, 0);
+        request = me.Alone("st_boss", 1);
+        request.Halved = true;
+        reply = await me.WinAsync(request);
+        Assert.Equal(("Equipment eq_1 1", true, 4), (Show(reply.Loot.Own), reply.Loot.GotMain, reply.Loot.ClearsWithoutMain));
+        Assert.True((await me.PageAsync("st_boss")).NextIsSure);
+
+        _server.Knobs().Dice = Always(0);
+        reply = await me.WinAsync("st_boss", 0);
+        Assert.Equal((false, true, 0), (reply.Loot.Halved, reply.Loot.GotMain, reply.Loot.ClearsWithoutMain));
+        Assert.True(await ScalarAsync<bool>(_server.Database, "SELECT kept IS NULL FROM drop_clears WHERE player_id = @me AND number = 7", ("me", me.Id)));
+    }
+
+    /// <summary>Halved is one player's own matter: the others get all, also when their change does not know of it.</summary>
+    [Fact]
+    public async Task OnlyTheOneIsHalved()
+    {
+        using var idle = await _server.WinnerAsync();
+        using var other = await _server.WinnerAsync();
+        _server.Knobs().Dice = Always(4_938); // more than 4,100: nothing stays
+        var fight = Guid.NewGuid();
+        WinRequest Of(bool halved) => new() { RequestId = Guid.NewGuid(), Fight = fight, Stage = "st_boss", Players = [idle.Id, other.Id], Luck = [[150], [1]], Halved = halved };
+        var nothing = await idle.WinAsync(Of(true));
+        Assert.Equal((0, 0, 0, true, 0), (nothing.Received.Lines.Length, nothing.Loot.Own.Length, nothing.Loot.Luck.Length, nothing.Loot.Halved, nothing.Loot.ClearsWithoutMain));
+        var all = await other.WinAsync(Of(false));
+        Assert.Equal((5, 2, 3, false, 1), (all.Received.Lines.Length, all.Loot.Own.Length, all.Loot.Luck.Length, all.Loot.Halved, all.Loot.ClearsWithoutMain));
+    }
+
     // Rooms
+
+    /// <summary>The host sits in the last seat, and the first guest has more Luck. Who paid says whose Luck counts, not the order.</summary>
+    [Fact]
+    public async Task TheLuckOfWhoPaidCountsMost()
+    {
+        using var guest = await _server.WinnerAsync();
+        using var second = await _server.WinnerAsync();
+        using var host = await _server.WinnerAsync();
+        _server.Knobs().Dice = Always(0);
+        foreach (var (payer, slots) in new[] { (host, 3 + 2 + 1), (guest, 5 + 2 + 1), (second, 2 + 2 + 1) })
+        {
+            var fight = Guid.NewGuid();
+            foreach (var one in new[] { guest, host, second })
+            {
+                var reply = await one.WinAsync(new WinRequest
+                {
+                    RequestId = Guid.NewGuid(),
+                    Fight = fight,
+                    Stage = "st_plain",
+                    Players = [guest.Id, second.Id, host.Id],
+                    Luck = [[210], [61], [150]],
+                    Payer = payer.Id,
+                });
+                Assert.Equal(slots, reply.Loot.Luck.Length);
+            }
+            Assert.Equal(payer.Id, await ScalarAsync<Guid>(_server.Database, "SELECT payer FROM drop_fights WHERE id = @id", ("id", fight)));
+        }
+    }
+
+    /// <summary>Each part of the story alone: whoever tells it otherwise gets nothing.</summary>
+    [Fact]
+    public async Task ARoomTellsOneStory()
+    {
+        using var first = await _server.WinnerAsync();
+        using var me = await _server.WinnerAsync();
+        using var other = await _server.WinnerAsync();
+        var fight = Guid.NewGuid();
+        WinRequest Story() => new() { RequestId = Guid.NewGuid(), Fight = fight, Stage = "st_boss", Players = [first.Id, me.Id], Luck = [[12], [34]], Payer = first.Id };
+        await first.WinAsync(Story());
+        var before = await me.EverythingAsync();
+
+        await WrongAsync(story => story.Stage = "st_twin");
+        await WrongAsync(story => story.Players = [other.Id, me.Id], payer: other.Id);
+        await WrongAsync(story => story.Players = [first.Id, me.Id, other.Id], luck: [[12], [34], [1]]);
+        await WrongAsync(story => story.Payer = me.Id);
+        await WrongAsync(story => story.Luck = [[12], [35]]);
+        await WrongAsync(story => story.Luck = [[13], [34]]);
+        _server.Knobs().FightConfig = Load(Changed("drops", drops => drops.Row("d_side")["entries"]![0]!["reward"]!["count"] = 8));
+        await WrongAsync(_ => { });
+        _server.Knobs().FightConfig = null;
+        Assert.Equal(before, await me.EverythingAsync());
+        await me.WinAsync(Story());
+
+        async Task WrongAsync(Action<WinRequest> change, Guid? payer = null, int[][]? luck = null)
+        {
+            var story = Story();
+            (story.Payer, story.Luck) = (payer ?? story.Payer, luck ?? story.Luck);
+            change(story);
+            await Refusal.IsAsync(StatusCode.Internal, "internal", () => me.WinAsync(story));
+        }
+    }
 
     [Fact]
     public async Task ARoomSharesTheLuckDropsAndNothingElse()
@@ -423,7 +604,7 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         await InternalAsync(stranger, wrong);
         await InternalAsync(stranger, new() { Fight = Guid.NewGuid(), Stage = "st_boss", Players = [stranger.Id, stranger.Id], Luck = [[1], [1]] });
         await InternalAsync(stranger, new() { Fight = Guid.NewGuid(), Stage = "st_boss", Players = [stranger.Id, a.Id, a.Id], Luck = [[1], [1], [1]] });
-        await InternalAsync(stranger, new() { Fight = fight, Stage = "st_boss", Players = [stranger.Id], Luck = [[215]] });
+        await InternalAsync(stranger, new() { Fight = Guid.NewGuid(), Stage = "st_boss", Players = [stranger.Id], Luck = [[1]], Payer = a.Id });
         await InternalAsync(stranger, new() { Stage = "st_boss", Players = [stranger.Id], Luck = [[215]] });
         await InternalAsync(stranger, new() { Fight = Guid.NewGuid(), Stage = "st_nowhere", Players = [stranger.Id], Luck = [[215]] });
         Assert.Equal(strangers, await stranger.EverythingAsync());
@@ -512,7 +693,66 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         await me.WinAsync("st_boss", 1);
         foreach (var table in new[] { "drop_fights", "drop_clears" })
             foreach (var sql in new[] { $"UPDATE {table} SET got_main = NOT got_main", $"DELETE FROM {table}", $"TRUNCATE {table} CASCADE" })
-                Assert.Contains("append-only", (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(_server.Database, sql))).MessageText);
+                foreach (var mode in new[] { "", "SET session_replication_role = replica; " }) // in which ordinary triggers sleep
+                    Assert.Contains("append-only", (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(_server.Database, mode + sql))).MessageText);
+    }
+
+    /// <summary>What the database refuses by itself, should the code above it ever be wrong.</summary>
+    [Fact]
+    public async Task TheDatabaseHoldsToo()
+    {
+        using var me = await _server.WinnerAsync();
+        using var other = await _server.WinnerAsync();
+        var request = me.Alone("st_boss", 1);
+        await me.WinAsync(request);
+
+        const string Fight = "INSERT INTO drop_fights (id, stage, config_version, payer, players, luck, luck_drops, got_main) VALUES (gen_random_uuid(), ";
+        await RefusedAsync("23514", Fight + "'s', 'v', @me, ARRAY[@me, NULL::uuid], '{1,2}', '[]', false)");
+        await RefusedAsync("23514", Fight + "'s', 'v', @me, ARRAY[@me], '{NULL}', '[]', false)");
+        await RefusedAsync("23514", Fight + "'s', 'v', @me, ARRAY[@me], '{-1}', '[]', false)");
+        await RefusedAsync("23514", Fight + "'s', 'v', @me, ARRAY[@me], '{1,2}', '[]', false)");
+        await RefusedAsync("23514", Fight + "'s', 'v', @other, ARRAY[@me], '{1}', '[]', false)");
+        await RefusedAsync("23514", Fight + "'s', 'v', @me, '{}', '{}', '[]', false)");
+        await RefusedAsync("23514", Fight + "'', 'v', @me, ARRAY[@me], '{1}', '[]', false)");
+        await RefusedAsync("23514", Fight + "'s', '', @me, ARRAY[@me], '{1}', '[]', false)");
+
+        await RefusedAsync("23514", Clear("@other", "@fight", "st_boss", 1, 0));
+        await RefusedAsync("23514", "SET session_replication_role = replica; " + Clear("@other", "@fight", "st_boss", 1, 0));
+        await RefusedAsync("23505", Clear("@me", "@fight", "st_boss", 2, 0));
+        await ExecuteAsync(_server.Database, Fight.Replace("gen_random_uuid()", "@fight") + "'st_boss', 'v', @me, ARRAY[@me], '{1}', '[]', false)", ("fight", me.Id), ("me", me.Id));
+        await RefusedAsync("23505", Clear("@me", "@me", "st_boss", 1, 0)); // another fight, the same number
+        await RefusedAsync("23514", Clear("@me", "@me", "st_twin", 1, 0));
+        await RefusedAsync("23514", Clear("@me", "@me", "st_boss", 0, 0));
+        await RefusedAsync("23514", Clear("@me", "@me", "st_boss", 2, -1));
+        await RefusedAsync("23514", Clear("@me", "@me", "st_boss", 2, 0, "'{}'"));
+        await RefusedAsync("23514", Clear("@me", "@me", "st_boss", 2, 0, "'{t,NULL}'"));
+
+        const string Counter = "INSERT INTO drop_counters (player_id, stage, clears, without_main) VALUES (@me, ";
+        await RefusedAsync("23514", Counter + "'st_twin', 1, 2)");
+        await RefusedAsync("23514", Counter + "'st_twin', 1, -1)");
+        await RefusedAsync("23514", Counter + "'st_twin', 0, 0)");
+        await RefusedAsync("23514", Counter + "'', 1, 0)");
+        foreach (var sql in new[]
+        {
+            "DELETE FROM drop_counters WHERE player_id = @me", "TRUNCATE drop_counters", "UPDATE drop_counters SET without_main = 0 WHERE player_id = @me",
+            "UPDATE drop_counters SET clears = clears + 1, stage = 'st_twin' WHERE player_id = @me", "UPDATE drop_counters SET clears = clears + 1, player_id = @other WHERE player_id = @me",
+        })
+        {
+            await RefusedAsync("23001", sql);
+            await RefusedAsync("23001", "SET session_replication_role = replica; " + sql);
+        }
+
+        // An account that is deleted has no login any more, and then its counters may go.
+        Assert.Equal(1, await ScalarAsync<long>(_server.Database, "SELECT count(*) FROM drop_counters WHERE player_id = @me", ("me", me.Id)));
+        await ExecuteAsync(_server.Database, "DELETE FROM logins WHERE player_id = @me", ("me", me.Id));
+        Assert.Equal(1, await ExecuteAsync(_server.Database, "DELETE FROM drop_counters WHERE player_id = @me", ("me", me.Id)));
+
+        static string Clear(string player, string fight, string stage, int number, int before, string kept = "NULL") =>
+            "INSERT INTO drop_clears (player_id, fight_id, stage, number, without_main_before, own_drops, kept, got_main) " +
+            $"VALUES ({player}, {fight}, '{stage}', {number}, {before}, '[]', {kept}, false)";
+
+        async Task RefusedAsync(string state, string sql) => Assert.Equal((state, sql), ((await Assert.ThrowsAsync<PostgresException>(() =>
+            ExecuteAsync(_server.Database, sql, ("me", me.Id), ("other", other.Id), ("fight", request.Fight)))).SqlState, sql));
     }
 
     /// <summary>With the terms of today, a stage with drops keeps the server from starting. All of them are named, once.</summary>
@@ -524,13 +764,14 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         foreach (var stage in new[] { "st_boss", "st_twin", "st_plain", "st_event" })
             Assert.Contains($"{stage}: has drops, but the config does not say which table its Luck slots roll", problem.Message);
         Assert.Contains("d_luck: a drop table that no stage rolls", problem.Message);
+        Assert.Contains("st_event: has drops, but nothing says from when on players may know it", problem.Message);
+        Assert.DoesNotContain("st_plain: has drops, but nothing says", problem.Message);
         Assert.DoesNotContain("st_bare", problem.Message);
     }
 
     [Fact]
-    public void WhatIsClosedIsInTheLog()
+    public void ABossWithoutAMainItemIsInTheLog()
     {
-        Assert.Contains(_log.Lines, line => line.StartsWith("Warning", StringComparison.Ordinal) && line.Contains("The drops of st_event are not shown"));
         Assert.DoesNotContain(_log.Lines, line => line.Contains("names no main item"));
         var log = Check(Files, its => its with { MainItem = null }, out var problem);
         Assert.Null(problem);
@@ -569,7 +810,17 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         Assert.Equal((Func<int, int>)RandomNumberGenerator.GetInt32, real.GetRequiredService<DropDice>().Below);
         var terms = real.GetRequiredService<DropTermsOf>().Config(Load(Files));
         Assert.Equal(20, terms.MainAfterClears);
+        Assert.Equal(5_000, terms.HalvedKeepsBp);
         Assert.Equivalent(Luck, terms.Luck, strict: true);
+        // Everything but the stages of an event was always there.
+        var (config, release) = (Load(Files), real.GetRequiredService<IStageRelease>());
+        Assert.Equal(["st_event"], config.Tables.StageTable.All.Where(stage => release.OutFrom(config, stage) is null).Select(stage => stage.Id));
+        Assert.Equal(DateTimeOffset.MinValue, release.OutFrom(config, config.Tables.StageTable.FindById("st_boss")));
+        // An event without drops hides nothing, so the server starts.
+        var terms2 = new DropTermsOf(c => Terms(c));
+        var book = new DropBook(terms2, release, real.GetRequiredService<ILogger<DropBook>>());
+        book.Check(Load(Changed("events", events => events.Row("ev_one")["stages"] = new JArray("st_bare"))));
+        Assert.Contains("st_event: has drops, but nothing says", Assert.Throws<InvalidOperationException>(() => book.Check(config)).Message);
         // Today's config is fine as it is.
         real.GetRequiredService<DropBook>().Check(Load(TestConfig.Shipped));
     }
@@ -592,7 +843,7 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
     {
         var log = new LogCatcher();
         using var logs = LoggerFactory.Create(builder => builder.AddProvider(log));
-        var book = new DropBook(new(config => Terms(config) with { Of = stage => change(Terms(config).Of(stage)) }), logs.CreateLogger<DropBook>());
+        var book = new DropBook(new(config => Terms(config) with { Of = stage => change(Terms(config).Of(stage)) }), new KnobRelease(new() { Terms = Terms }), logs.CreateLogger<DropBook>());
         problem = null;
         try
         {

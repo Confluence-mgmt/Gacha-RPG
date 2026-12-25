@@ -15,6 +15,8 @@ public static class DropTable
     /// <summary>All chances of a table together, as the validator of the config has it.</summary>
     public const int Whole = 10_000;
 
+    public static bool Happens(Func<int, int> below, int chanceBp) => below(Whole) < chanceBp;
+
     /// <summary>For example "2.50".</summary>
     public static string Percent(int bp) => FormattableString.Invariant($"{bp / 100}.{bp % 100:00}");
 }
@@ -41,6 +43,8 @@ public sealed class DropTable<T>
     public string Id { get; }
 
     public bool HasMain => Array.Exists(lines, line => line.Main);
+
+    public bool IsMain(T reward) => Array.Exists(lines, line => line.Main && EqualityComparer<T>.Default.Equals(line.Reward, reward));
 
     public DropLine<T> Roll(Func<int, int> below) => Pick(lines, DropTable.Whole, below);
 

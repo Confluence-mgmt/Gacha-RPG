@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Game.Config;
 using Game.Server.Data;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace Game.Server.Drops;
 
@@ -30,8 +31,8 @@ internal static class DropStore
         var players = won.Seats.Select(seat => seat.Player).ToArray();
         await using (var add = change.Command(
             """
-            INSERT INTO drop_fights (id, stage, config_version, players, luck, luck_drops, got_main)
-            VALUES (@fight, @stage, @version, @players, @luck, @drops::jsonb, @main) ON CONFLICT (id) DO NOTHING
+            INSERT INTO drop_fights (id, stage, config_version, payer, players, luck, luck_drops, got_main)
+            VALUES (@fight, @stage, @version, @payer, @players, @luck, @drops::jsonb, @main) ON CONFLICT (id) DO NOTHING
             """))
         {
             Describe(add);
@@ -43,7 +44,7 @@ internal static class DropStore
         await using var read = change.Command(
             """
             SELECT luck_drops::text, got_main FROM drop_fights
-            WHERE id = @fight AND stage = @stage AND config_version = @version AND players = @players AND luck = @luck
+            WHERE id = @fight AND stage = @stage AND config_version = @version AND payer = @payer AND players = @players AND luck = @luck
             """);
         Describe(read);
         await using var row = await read.ExecuteReaderAsync(change.Cancel);
@@ -55,6 +56,7 @@ internal static class DropStore
             command.Parameters.AddWithValue("fight", won.Id);
             command.Parameters.AddWithValue("stage", won.Stage);
             command.Parameters.AddWithValue("version", won.Config.Version);
+            command.Parameters.AddWithValue("payer", won.Payer);
             command.Parameters.AddWithValue("players", players);
             command.Parameters.AddWithValue("luck", luck);
         }
@@ -76,14 +78,15 @@ internal static class DropStore
     }
 
     /// <summary>The clear and the counter after it, in one statement.</summary>
+    /// <param name="kept">Null: the reward was not halved. Else which of the own drops, then of the Luck drops, stayed.</param>
     /// <returns>False, and nothing is written, when this player already has the drops of this fight.</returns>
-    public static async Task<bool> SaveAsync(Change change, WonFight won, IReadOnlyList<Reward> own, bool gotMain, ClearCounter before, ClearCounter after)
+    public static async Task<bool> SaveAsync(Change change, WonFight won, IReadOnlyList<Reward> own, bool[]? kept, bool gotMain, ClearCounter before, ClearCounter after)
     {
         await using var save = change.Command(
             """
             WITH cleared AS (
-                INSERT INTO drop_clears (player_id, fight_id, stage, number, without_main_before, own_drops, got_main)
-                VALUES (@me, @fight, @stage, @clears, @before, @own::jsonb, @main) ON CONFLICT (player_id, fight_id) DO NOTHING RETURNING 1)
+                INSERT INTO drop_clears (player_id, fight_id, stage, number, without_main_before, own_drops, kept, got_main)
+                VALUES (@me, @fight, @stage, @clears, @before, @own::jsonb, @kept, @main) ON CONFLICT (player_id, fight_id) DO NOTHING RETURNING 1)
             INSERT INTO drop_counters (player_id, stage, clears, without_main) SELECT @me, @stage, @clears, @without FROM cleared
             ON CONFLICT (player_id, stage) DO UPDATE SET clears = excluded.clears, without_main = excluded.without_main
             """);
@@ -92,6 +95,7 @@ internal static class DropStore
         save.Parameters.AddWithValue("clears", after.Clears);
         save.Parameters.AddWithValue("before", before.WithoutMain);
         save.Parameters.AddWithValue("own", Write(own));
+        save.Parameters.AddWithValue("kept", NpgsqlDbType.Array | NpgsqlDbType.Boolean, (object?)kept ?? DBNull.Value);
         save.Parameters.AddWithValue("main", gotMain);
         save.Parameters.AddWithValue("without", after.WithoutMain);
         return await save.ExecuteNonQueryAsync(change.Cancel) == 1;

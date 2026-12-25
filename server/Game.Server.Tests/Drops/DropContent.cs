@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Box;
@@ -20,11 +21,20 @@ public sealed class DropKnobs
     /// <summary>Null: what the server really does.</summary>
     public Func<GameConfig, DropTerms>? Terms { get; set; }
 
+    /// <summary>From when on players may know a stage. One that is not here: always.</summary>
+    public ConcurrentDictionary<string, DateTimeOffset?> OutFrom { get; } = new();
+
     /// <summary>Null: the real ones.</summary>
     public Func<int, int>? Dice { get; set; }
 
     /// <summary>Of fights that began before another config went live. Null: the live one.</summary>
     public GameConfig? FightConfig { get; set; }
+}
+
+internal sealed class KnobRelease(DropKnobs knobs) : IStageRelease
+{
+    public DateTimeOffset? OutFrom(GameConfig config, Stage stage) =>
+        knobs.Terms is null ? new NoEventTimes().OutFrom(config, stage) : knobs.OutFrom.GetValueOrDefault(stage.Id, DateTimeOffset.MinValue);
 }
 
 internal sealed class DropKnobsFeature : IFeature
@@ -33,6 +43,7 @@ internal sealed class DropKnobsFeature : IFeature
     {
         // A server that takes its first knobs before it starts: the check at the start reads them.
         services.AddSingleton(s => new DropKnobs { Terms = s.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()[DropContent.Test] is null ? null : DropContent.Terms });
+        services.AddSingleton<IStageRelease, KnobRelease>();
         services.AddSingleton(s => new DropTermsOf(config => (s.GetRequiredService<DropKnobs>().Terms ?? DropTerms.From)(config)));
         services.AddSingleton(s => new DropDice(limit =>
             (s.GetRequiredService<DropKnobs>().Dice ?? System.Security.Cryptography.RandomNumberGenerator.GetInt32)(limit)));
@@ -59,6 +70,12 @@ public sealed class WinRequest : IChangeRequest
 
     /// <summary>Only rolls, catches a refusal and goes on.</summary>
     [Key(6)] public bool Catches { get; set; }
+
+    /// <summary>Empty: the first of Players.</summary>
+    [Key(7)] public Guid Payer { get; set; }
+
+    /// <summary>The reward of whoever calls is halved.</summary>
+    [Key(8)] public bool Halved { get; set; }
 }
 
 [MessagePackObject]
@@ -73,7 +90,8 @@ public sealed class TestFightService(ChangeHandler changes, StageLooter looter, 
 {
     public async UnaryResult<WinReply> Win(WinRequest request) => await ChangeAsync("Test.Win", request, async change =>
     {
-        var won = new WonFight(request.Fight, request.Stage, knobs.FightConfig ?? live, [.. request.Players.Zip(request.Luck, (player, luck) => new WonSeat(player, luck))]);
+        var won = new WonFight(request.Fight, request.Stage, knobs.FightConfig ?? live, request.Payer == default ? request.Players[0] : request.Payer,
+            [.. request.Players.Zip(request.Luck, (player, luck) => new WonSeat(player, luck, request.Halved && player == PlayerId))]);
         if (request.Catches)
         {
             try
@@ -143,7 +161,8 @@ internal static class DropContent
     {
         Luck = Numbers,
         MainAfterClears = 4,
-        Of = stage => stage.Drops.Count == 0 ? new(null, null, true) : new("d_luck", stage.Drops.Contains("d_boss") ? "eq_1" : null, stage.Id != "st_event"),
+        HalvedKeepsBp = 4_100,
+        Of = stage => stage.Drops.Count == 0 ? new(null, null) : new("d_luck", stage.Drops.Contains("d_boss") ? "eq_1" : null),
     };
 
     /// <summary>With the rows of some files changed.</summary>

@@ -5,8 +5,7 @@ namespace Game.Server.Drops;
 /// <summary>What stages.json and drops.json cannot say yet about a stage.</summary>
 /// <param name="LuckTable">The id of the table that each Luck slot rolls. A stage with drops must have one.</param>
 /// <param name="MainItem">The id of the reward that comes for sure after enough clears. Null: the stage has none.</param>
-/// <param name="IsOut">Players may know that this stage exists.</param>
-public sealed record StageTerms(string? LuckTable, string? MainItem, bool IsOut);
+public sealed record StageTerms(string? LuckTable, string? MainItem);
 
 /// <summary>What /config does not say yet about drops.</summary>
 public sealed record DropTerms
@@ -15,14 +14,16 @@ public sealed record DropTerms
 
     public required int MainAfterClears { get; init; }
 
+    /// <summary>For a player whose reward is halved: the chance of each drop slot to stay (ruling R50).</summary>
+    public required int HalvedKeepsBp { get; init; }
+
     public required Func<Stage, StageTerms> Of { get; init; }
 
     /// <summary>
     /// The one place to change when the config has these (T-055). The numbers: spec 10. A stage with drops keeps the server from
-    /// starting until its Luck table is known. The stages of an event are not shown, because without its times nobody knows
-    /// whether it was announced.
+    /// starting until its Luck table is known.
     /// </summary>
-    public static DropTerms From(GameConfig config) => new()
+    public static DropTerms From(GameConfig _) => new()
     {
         Luck = new()
         {
@@ -39,8 +40,27 @@ public sealed record DropTerms
             PerGem = 1,
         },
         MainAfterClears = 20,
-        Of = stage => new(LuckTable: null, MainItem: null, IsOut: !config.Tables.GameEventTable.All.Any(e => e.Stages.Contains(stage.Id))),
+        HalvedKeepsBp = 5_000,
+        Of = stage => new(LuckTable: null, MainItem: null),
     };
+}
+
+/// <summary>
+/// From when on players may know a stage. The one answer for everybody: the page of the drops asks it, and whoever lets players
+/// into a stage asks it too, so nobody can fight for drops that are not shown. The feature that knows the times of the events
+/// registers its own, and that one counts instead of the one below.
+/// </summary>
+public interface IStageRelease
+{
+    /// <returns>The smallest value: always. Null: nobody can say. Then nobody may see or enter it, and with drops the server does not start.</returns>
+    DateTimeOffset? OutFrom(GameConfig config, Stage stage);
+}
+
+/// <summary>Until something knows the times of the events: a stage of an event has no answer, all others were always there.</summary>
+internal sealed class NoEventTimes : IStageRelease
+{
+    public DateTimeOffset? OutFrom(GameConfig config, Stage stage) =>
+        config.Tables.GameEventTable.All.Any(e => e.Stages.Contains(stage.Id, StringComparer.Ordinal)) ? null : DateTimeOffset.MinValue;
 }
 
 /// <summary>The terms of any config: a fight keeps the config that it began with, which may no longer be the live one.</summary>

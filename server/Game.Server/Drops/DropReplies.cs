@@ -7,13 +7,13 @@ namespace Game.Server.Drops;
 internal static class DropReplies
 {
     /// <param name="rules">Null: the stage gives nothing.</param>
-    public static StageDropsPage Page(string stage, StageDrops<Reward>? rules, ClearCounter counter)
+    public static StageDropsPage Page(GameConfig config, Stage stage, StageDrops<Reward>? rules, DropTerms terms, ClearCounter counter)
     {
-        if (rules is null) return new() { StageId = stage };
+        if (rules is null) return new() { StageId = stage.Id, ConfigVersion = config.Version };
         var shown = rules.Show();
         return new()
         {
-            StageId = stage,
+            StageId = stage.Id,
             Tables = [.. shown.Tables.Select(Table)],
             Luck = Table(shown.Luck),
             Slots = new()
@@ -26,8 +26,12 @@ internal static class DropReplies
                 Most = shown.Slots.RoomSlots,
             },
             MainAfterClears = shown.MainAfterClears ?? 0,
-            ClearsWithoutMain = shown.MainAfterClears is null ? 0 : counter.WithoutMain,
+            ClearsWithoutMain = counter.WithoutMain,
             NextIsSure = rules.IsSure(counter.WithoutMain),
+            NewUnitLuckFrom = shown.Slots.StartLowest,
+            NewUnitLuckTo = shown.Slots.StartHighest,
+            HalvedKeepsPercent = DropTable.Percent(terms.HalvedKeepsBp),
+            ConfigVersion = config.Version,
         };
     }
 
