@@ -11,7 +11,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-003 | Sim core: ticks, random, hash | parallel | none | merged |
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
-| T-006 | Unity project and four scenes | serial | T-003, T-004 | approved 4d5c44a54f56c0379b7dfe5e565c5164790ed90e |
+| T-006 | Unity project and four scenes | serial | T-003, T-004 | in flight |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | todo |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
@@ -21,8 +21,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | merged |
 | T-015 | Break and the boss gauge | parallel | T-002, T-003 | merged |
-| T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | review |
-| T-017 | Auto play rules | parallel | T-002, T-003 | review |
+| T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | in flight |
+| T-017 | Auto play rules | parallel | T-002, T-003 | in flight |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | todo |
 | T-019 | First fight content and balance bot | serial | T-018, T-053 | todo |
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | todo |
@@ -47,12 +47,12 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | todo |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
-| T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | review |
+| T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | in flight |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | todo |
 | T-044 | Growing a unit | parallel | T-043 | todo |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
-| T-046 | Summon: banners, guarantee, choice | parallel | T-043 | todo |
-| T-047 | Drops and Luck | parallel | T-004, T-053 | in flight |
+| T-046 | Summon: banners, guarantee, choice | parallel | T-004, T-053 | in flight |
+| T-047 | Drops and Luck | parallel | T-004, T-053 | review |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | todo |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-018, T-043 | todo |
