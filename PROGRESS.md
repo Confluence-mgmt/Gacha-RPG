@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T10:11Z | T-043 in review
+Heartbeat: 2026-12-25T10:16Z | T-018 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: T-042 (opens T-043 to T-052), T-016, T-017, T-037 after T-027, T-018 after T-012 to T-017
+- Next up, one per free place: correctness review of T-043, reviews of T-037, T-056, T-057; after T-043 the second parts of T-044 to T-048, T-056, T-060; after T-018 T-019, T-052, T-050
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -26,7 +26,7 @@ Enough to pick each one up again after a crash.
 | T-060 (PR 32, 3a1f5ef, round 1, the pure rules; service and storage in a second PR after T-043 and T-048) | reviewer | reviewer-T-060 | claude/T-060-shops | ../Gacha-RPG-T-060 |
 | T-057 (first the pure rules; service and storage in a second PR after T-052) | worker | worker-T-057 | claude/T-057-arena | ../Gacha-RPG-T-057 |
 | T-006 (PR 28, round 1 findings being fixed) | worker | worker-T-006 | claude/T-006-filter (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
-| T-018 | worker | worker-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
+| T-018 (PR 29, 149dc0e, round 1) | reviewer | reviewer-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
 | T-037 | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
 | T-048 (PR 30 with the rules: approved, merging; service, one-time lists of 5.3 and storage in a second PR after T-043) | orchestrator | main session | claude/T-048-daily | ../Gacha-RPG-T-048 |
 | T-054 (PR 23, round 1: false alarms on outlined text) | worker | worker-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
