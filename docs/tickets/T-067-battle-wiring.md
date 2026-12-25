@@ -15,7 +15,7 @@
 
 **Stays out of:** `sim/Game.Sim/`, `config/`, `client/`, the rules of the other features: they stay in one place
 
-**Blocked by:** T-052, T-055
+**Blocked by:** T-045, T-047, T-052, T-055, T-058, T-060
 
 **Done when:**
 1. A real server starts a battle: `IUnitNumbers` comes from growth and `IItemNumbers` from equipment, and the numbers of a unit in the fight are those that the Growth and Equipment screens show → `BattleWiringTests.SameNumbersAsTheScreens`, for units and items in several states
@@ -24,11 +24,15 @@
 4. A battle costs the energy of its stage and gives it back once when it is given up or ends differently on the server → `BattleWiringTests.EnergyOnce`, also with two phones at once
 5. A finished battle reports to the missions, once → `BattleWiringTests.MissionsOnce`
 6. The app builds the same fight from what the server sends: same `StartHash` → `BattleWiringTests.SameStart`
+7. One won battle gives the drops (`StageLooter`, with `StageLoot` in key 5), the event currency (`EventEarnings.BeginAsync` with the energy, `WonAsync` with the win), the goals of the stage and the XP in one list and one change, each once, also with two phones and a repeat → `BattleWiringTests.EverythingOfOneWin`
+8. A closed stage, an event that is over or an odds page that is missing refuses the start, and nothing was taken → `BattleWiringTests.RefusedStartCostsNothing`
 
 **From T-052:** `PlayerUnit` has no field yet for the strength and cooldown of an enhanced item: levels and breaks change its stats, not its ability in the fight. `StartBattle` refuses until `IItemNumbers` is registered. Say in the config which stages use `EnergyUse.Story`. Key 5 of `FinishBattleReply` is kept for `StageLoot` (T-047).
 
-**Must-hold:** 1, 4
+**From T-052:** the tier of a unit goes into `PlayerUnit.Tier`, or a copy that is not awakened fights with everything.
 
-**Notes:** `StartBattle` fails on a real server until this is done (T-052). The seams are in `Battles/Seams.cs`. The gate for stages comes with T-058, the drops with T-047: leave their seams as they are. Continuing for crystals (spec 17.3) and deleting old battle rows are not built yet: propose how, build the second one if it is small.
+**Must-hold:** 1, 4, 7
+
+**Notes:** `StartBattle` fails on a real server until this is done (T-052). The seams are in `Battles/Seams.cs`. The gate for stages is of T-058, the drops of T-047, the events of T-060: connect them here, their rules stay with them. Continuing for crystals (spec 17.3) and deleting old battle rows are not built yet: propose how, build the second one if it is small.
 
 **From T-048:** a payment of energy is deleted after `Game:RequestDays` (7 days), by the next fight of any kind that the player pays for. So a solo battle left open for longer may have no payment any more when the next start closes it. Then it is closed without giving back and the new one starts: `not_found` must never lock a player out of battles. Test: a battle open for 8 days, a room paid in between, then a new battle.
