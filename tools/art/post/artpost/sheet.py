@@ -21,7 +21,7 @@ def ask(name, row):
 
 
 def contact_sheet(path, title, master, actions, timing, reports, figure, firsts, color, still_notes):
-    """Row by row: every frame with its number, counted from 1, and what it is: the hit frame in red, the smear frame in the
+    """Row by row: every frame with its number, counted from 1, what it is, and which frame of the clip it shows: the hit frame in red, the smear frame in the
     unit's colour, the loop's first frame in blue. Above it what to look at, in words. After each action
     its key frame on dark, on light, and as a bare outline 120 px tall, then the place that changed most against the approved
     still, both at 200%."""
@@ -55,7 +55,7 @@ def contact_sheet(path, title, master, actions, timing, reports, figure, firsts,
     blocks = [("approved still", "", still_notes, look, [(cell(master, BACK[b]), b, None) for b in ("grey", "dark", "light")] + [(outline(master), "120 px", None)])]
     for name, frames in actions.items():
         row, key = timing[name], frames[timing[name]["hits"][0] - 1 if timing[name]["hits"] else len(frames) // 2]
-        cells = [(cell(f, BACK["grey"]), f"{i} {phase_of(row, i)}", "red" if i in row["hits"] else color if i == row.get("smear") else
+        cells = [(cell(f, BACK["grey"]), f"{i} {phase_of(row, i)} (clip {reports[name]['source_frames'][i - 1]})", "red" if i in row["hits"] else color if i == row.get("smear") else
                   "deepskyblue" if row["loop"] and i == row["loop_from"] else None) for i, f in enumerate(frames, 1)]
         cells += [(cell(key, BACK["dark"]), "dark", None), (cell(key, BACK["light"]), "light", None), (outline(key), "120 px", None)]
         place = reports[name]["worst_place"]
