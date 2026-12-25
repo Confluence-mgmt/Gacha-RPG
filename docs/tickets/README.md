@@ -53,23 +53,23 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | in flight |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | merged |
 | T-047 | Drops and Luck | parallel | T-043 | in flight |
-| T-048 | Energy, login rewards and missions | parallel | T-043 | approved 852e6c27c2c5d654d1d328f636cebb3a4a753941 |
+| T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-018, T-043 | in flight |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
-| T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | review |
+| T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | in flight |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
 | T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | todo |
 | T-056 | Friends and guilds | parallel | T-043 | in flight |
 | T-057 | Arena on the server | parallel | T-052 | todo |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | todo |
-| T-059 | Public raid matchmaking | parallel | T-004, T-053 | in flight |
+| T-059 | Public raid matchmaking | parallel | T-004, T-053 | review |
 | T-060 | Shops and events | parallel | T-043, T-048 | todo |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | todo |
 | T-063 | Admin page | parallel | T-043 | todo |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
-| T-065 | A change that has begun runs to its end | serial | T-046, T-048 | todo |
+| T-065 | A change that has begun runs to its end | serial | T-046, T-048 | in flight |
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
 | T-067 | A battle uses everything the player has | serial | T-052, T-055 | todo |
