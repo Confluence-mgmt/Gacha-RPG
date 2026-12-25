@@ -25,9 +25,9 @@ namespace Game.Sim
             if (input.Tick != ctx.Tick) return ActionRefusal.WrongTick;
             if (input.Action == InputAction.SetAuto)
             {
-                if (!input.TryReadAuto(out AutoSlot slot, out AutoMode mode)) return ActionRefusal.BadValue;
-                ctx.Modules.Auto.SetMode(ctx, unit, slot, mode);
-                ctx.Emit(new BattleEvent(BattleEventType.AutoChanged, unit.Index) { Kind = (int)slot, Amount = (int)mode });
+                if (!input.TryReadAuto(out AutoSlot autoSlot, out AutoMode mode)) return ActionRefusal.BadValue;
+                ctx.Modules.Auto.SetMode(ctx, unit, autoSlot, mode);
+                ctx.Emit(new BattleEvent(BattleEventType.AutoChanged, unit.Index) { Kind = (int)autoSlot, Amount = (int)mode });
                 return ActionRefusal.None;
             }
 
@@ -39,10 +39,25 @@ namespace Game.Sim
                 return ActionRefusal.None;
             }
 
-            if (input.Action < InputAction.Skill || input.Action > InputAction.SetAuto) return ActionRefusal.BadValue;
+            if (input.Action == InputAction.Continue) return ContinueFlow.IsNow(ctx.State) ? ActionRefusal.None : ActionRefusal.NotDefeated;
+            if (input.Action < InputAction.Skill || input.Action > InputAction.Equip3) return ActionRefusal.BadValue;
             // InputAction starts at Skill, ActionSlot one earlier at Basic.
-            ActionSlot action = ActionSlot.Skill + (int)input.Action;
-            return ctx.Modules.Actions.TryStart(ctx, unit, action, ctx.State.Find(Side.Enemies, input.TargetSlot));
+            ActionSlot slot = ActionSlot.Skill + (int)input.Action;
+            IActions actions = ctx.Modules.Actions;
+            if (input.TargetSlot == BattleInput.AnyTarget) return actions.TryStart(ctx, unit, slot);
+
+            ActionRefusal refusal = actions.Check(ctx, unit, slot);
+            if (refusal != ActionRefusal.None) return refusal;
+            ActionConfig config = unit.Config.ActionIn(slot)!;
+            if (slot >= ActionSlot.Equip1 && EffectFlow.IsForOneAlly(config))
+            {
+                UnitState? ally = ctx.State.Find(unit.Side, input.TargetSlot);
+                return ally != null && EffectFlow.IsFor(config, ally) ? actions.TryStart(ctx, unit, slot, null, ally) : ActionRefusal.BadTarget;
+            }
+
+            // An enemy that has just fallen is no mistake of the player: then the nearest one takes its place.
+            UnitState? enemy = ctx.State.Find(Side.Enemies, input.TargetSlot);
+            return enemy == null ? ActionRefusal.BadTarget : actions.TryStart(ctx, unit, slot, enemy);
         }
 
         private static void Report(BattleContext ctx, in BattleInput input, int unit, ActionRefusal refusal)

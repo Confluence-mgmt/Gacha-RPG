@@ -29,8 +29,9 @@ namespace Game.Sim
             }
         }
 
-        public UnitState? PickTarget(BattleContext ctx, UnitState unit)
+        public UnitState? PickTarget(BattleContext ctx, UnitState unit, ActionConfig? action = null)
         {
+            bool tauntCounts = action == null || action.Area.Shape == AreaShape.Single;
             UnitState? best = null;
             long bestDistance = 0;
             foreach (UnitState other in ctx.State.Units)
@@ -38,7 +39,7 @@ namespace Game.Sim
                 if (!other.Targetable || other.Side == unit.Side) continue;
                 long distance = DistanceSquared(ctx, unit, other);
                 // Units come in the order of their slots, so among equals the first one stays.
-                bool better = best == null || (other.Status.IsTaunting == best.Status.IsTaunting
+                bool better = best == null || (!tauntCounts || other.Status.IsTaunting == best.Status.IsTaunting
                     ? distance < bestDistance
                     : other.Status.IsTaunting);
                 if (!better) continue;
@@ -108,7 +109,7 @@ namespace Game.Sim
                 if (unit.Action.Target != ActionState.NoTarget) target = ctx.State.Units[unit.Action.Target];
             }
 
-            if (target == null || !target.Targetable) target = ctx.Modules.Movement.PickTarget(ctx, unit);
+            if (target == null || !target.Targetable) target = ctx.Modules.Movement.PickTarget(ctx, unit, action);
 
             if (target != null && !IsClose(unit)) HoldDistance(ctx, unit, target, ReachOf(ctx, unit, action));
             else if (target != null && action != null) GoIntoReach(ctx, unit, target, ReachOf(ctx, unit, action));
@@ -123,7 +124,10 @@ namespace Game.Sim
             long distance = RootUp(squared);
             MovementState at = unit.Movement, to = target.Movement;
             long rows = ctx.Config.Movement.DepthMatters ? to.Y + (at.Y - to.Y) * reach / distance : at.Y;
-            StepTo(ctx, unit, to.X + (at.X - to.X) * reach / distance, rows);
+            long gap = Gap(unit, target), side = Math.Sign((long)at.X - to.X);
+            // Already beside the body: only the row is too far.
+            long goal = gap == 0 ? at.X : to.X + side * (Bodies(unit, target) + gap * reach / distance);
+            StepTo(ctx, unit, goal, rows);
         }
 
         /// <summary>Ranged and float: neither too near nor too far, and in the own row as long as the reach allows it.</summary>
@@ -141,7 +145,8 @@ namespace Game.Sim
             long nearest = RootUp(Math.Max(0, near * near - rows * rows));
             long farthest = Root(far * far - rows * rows);
             // Always on the own side of the target. Whoever backs off to either side swings between two enemies for ever.
-            long across = Math.Clamp(((long)at.X - to.X) * OwnSide(unit), Math.Min(nearest, farthest), farthest);
+            long bodies = Bodies(unit, target);
+            long across = Math.Clamp(((long)at.X - to.X) * OwnSide(unit), bodies + Math.Min(nearest, farthest), bodies + farthest);
             StepTo(ctx, unit, to.X + across * OwnSide(unit), row);
         }
 
@@ -186,10 +191,15 @@ namespace Game.Sim
         private static long RowsBetween(BattleContext ctx, UnitState a, UnitState b) =>
             ctx.Config.Movement.DepthMatters ? Math.Abs((long)a.Movement.Y - b.Movement.Y) : 0;
 
-        /// <summary>Squared, so that comparing needs no root and rounds nothing.</summary>
+        /// <summary>Across the field, what lies between the edges of their bodies. 0 when they overlap.</summary>
+        private static long Gap(UnitState a, UnitState b) => Math.Max(0, Math.Abs((long)a.Movement.X - b.Movement.X) - Bodies(a, b));
+
+        private static long Bodies(UnitState a, UnitState b) => (long)a.Config.Movement.HalfWidthMilli + b.Config.Movement.HalfWidthMilli;
+
+        /// <summary>From edge to edge. Squared, so that comparing needs no root and rounds nothing.</summary>
         private static long DistanceSquared(BattleContext ctx, UnitState a, UnitState b)
         {
-            long across = (long)a.Movement.X - b.Movement.X;
+            long across = Gap(a, b);
             long rows = RowsBetween(ctx, a, b);
             return across * across + rows * rows;
         }
