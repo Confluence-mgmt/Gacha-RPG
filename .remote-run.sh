@@ -1,0 +1,1 @@
+. /etc/os-release; echo "$PRETTY_NAME $ImageVersion"; ls -d /usr/lib/postgresql/*/bin; for p in /usr/lib/postgresql/*/bin/postgres; do $p --version; done; which postgres initdb psql pg_ctl; apt-cache policy postgresql-16 | head -4; id; ls /etc/apt/sources.list.d
