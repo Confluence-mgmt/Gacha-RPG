@@ -33,6 +33,8 @@
 
 **Already on main (PR 44):** the rules in `server/Game.Server/Rooms/` with their tests. What is left: hub, loop, migration 0008, energy, rewards, all `RoomTests`. The loop only plays the ticks of `room.Fight`; everything players do goes through the room. Read `IsWon`, `HasLeft`, `Acted` and `Order` before calling `Ended`, which forgets them. `Seat.Left` says nothing about rewards. A fight ends within 7 days, or its energy payment is gone (T-048).
 
+**From T-056:** call `PlayerFriends` for the first battle with somebody, for rooms of friends and for blocks (`server/Game.Server/Social/README.md`).
+
 **Must-hold:** 3, 4
 
 **Notes:** Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0008. MagicOnion StreamingHub and LogicLooper (R3 versions). One loop for each room, no database work inside a tick. Rewards are given in one change after the fight through the class of T-043. Public matchmaking is a later ticket. A missing seam in the sim: ask, do not change `sim/`.
