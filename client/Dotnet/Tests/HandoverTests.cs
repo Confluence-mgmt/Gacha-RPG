@@ -73,7 +73,7 @@ namespace Game.Client.Tests
                 ("serial", Serial), ("serial without dashes", Serial.Replace("-", "")), ("half a serial", Serial[..12]), ("packed serial", Packed),
                 ("packed serial of another", Convert.ToBase64String(Encoding.ASCII.GetBytes("\u0001\0\0\0" + Serial.Replace("F4", "F5")))),
                 ("machine", Machine), ("machine, packed", Convert.ToBase64String(Encoding.ASCII.GetBytes(Machine))), ("disk", Disk), ("hash", "hash-of-nobody"),
-                ("colour", Mail.Insert(4, "\u001b[0m")), ("far behind", new string('.', 9000) + Mail),
+                ("colour", Password.Insert(4, "\u001b[0m")), ("far behind", new string('.', 9000) + Mail),
                 ("project", "\n  cloudProjectId: 4711-kp"), ("project name", "\n  projectName: Kpqr"), ("organisation", "\n  organizationId: kpqr"),
                 ("project in JSON", "{\"projectId\":\"4711-kp\",\"x\":1}"), ("organisation in JSON", "{\"organization_id\": \"kpqr\"}"), ("user", "\n  userId: kpqr"), ("user, spoken", "user id 4711"), ("machine in XML", "<MachineID Value=\"kpqr\"/>"),
                 ("organisation behind an empty project", "{\"projectId\":\"\",\"organizationId\":\"kpqr\"}"),
