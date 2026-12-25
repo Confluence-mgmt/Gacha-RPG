@@ -156,7 +156,7 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
 
     private static ProgressTerms Shorter => Odd with
     {
-        Story = [.. Odd.Story!.Where(stage => stage.Id is not ("t_a" or "t_a_hard")).Select(stage => stage.Id == "t_b" ? stage with { After = [] } : stage)],
+        Story = [.. Odd.Story!.Where(stage => stage.Id is not ("t_a" or "t_a_hard")).Select(stage => stage.Id is "t_b" or "t_d" ? stage with { After = [] } : stage)],
         Unlocks = [.. Odd.Unlocks!.Select(row => row.Stage == "t_a" ? row with { Stage = "t_b" } : row)],
         FirstStages = ["t_b"],
         LaterStages = ["t_c"],

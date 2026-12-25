@@ -133,7 +133,7 @@ public sealed class StageServiceTests : IClassFixture<ProgressServer>
         using var there = walker.On(next);
         using var fighterThere = fighter.On(next);
         Assert.Equal("Goods crystals 5, Goods gold 70, Goods ma_tooth 2", Sorted((await fighterThere.FinishAsync(played)).Received));
-        Assert.Equal("t_a won, t_b open", await StagesAsync()); // t_b is open in both
+        Assert.Equal("t_a won, t_b open, t_d open", await StagesAsync()); // t_d is open only with the config of today
         await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => EnterAsync(there, "t_a"));
         Assert.Equal(SessionStep.Grow, (await there.SessionAsync()).Step); // the step of the win is over, though t_b is a first stage here
 
