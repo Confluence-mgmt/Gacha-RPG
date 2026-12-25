@@ -6,7 +6,7 @@ namespace Game.Server.Daily;
 /// </summary>
 /// <remarks>
 /// "now" is always the time of the server. After a step back no rule here gives anything a second time out of one saved state.
-/// Still a wrong clock does harm, ahead or behind: <see cref="DailySettings.MostSecondsApart"/>.
+/// Still a wrong clock does harm, ahead or behind: <see cref="Data.ChangeSettings.MostSecondsApart"/>.
 /// </remarks>
 public sealed class GameCalendar
 {

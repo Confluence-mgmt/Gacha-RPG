@@ -138,13 +138,37 @@ public class ConfigValidatorTests
     private static Broken Row(string file, string id, string reason, Action<JObject> change) =>
         Case(file, id, reason, root => change(root.Properties().Select(p => p.Value).OfType<JArray>().SelectMany(a => a.OfType<JObject>()).Single(r => (string?)r["id"] == id)));
 
+    private static JObject Material(string id) => new() { ["id"] = id, ["kind"] = "evolution", ["limit"] = 9 };
+
+    private static ConfigFiles LongerWard => Sample.Change(Sample.Shipped, "effects", r => r["effects"]!.Single(e => (string?)e["id"] == "eq_worn_ward")["durationMs"] = 99_000);
+
+    private static void ByElement(JObject growth) => growth["steps"]![0]!["costs"] = JArray.Parse(
+        """[{ "kind": "material", "count": 1, "byElement": { "fire": "small_fire", "water": "small_water", "earth": "small_earth", "light": "small_light", "dark": "small_dark" } }]""");
+
+    /// <summary>With eq_02, a copy of eq_01 with 3 stars that says it is a smaller one.</summary>
+    private static Broken Small(string reason, Action<JToken> change) => Case("equipment", "eq_02", reason, r =>
+    {
+        var small = r["equipment"]![0]!.DeepClone();
+        (small["id"], small["stars"], small["smallerOf"], small["stats"]!["atk"]) = ("eq_02", 3, "eq_01", 6);
+        change(small);
+        ((JArray)r["equipment"]!).Add(small);
+    });
+
+    /// <summary>Adds q_02, a changed copy of the ability of eq_01.</summary>
+    private static Action<JObject> Ability(Action<JObject> change) => root =>
+    {
+        var copy = (JObject)Copy(root["skills"]!.Single(s => (string?)s["id"] == "q_01"), "q_02");
+        change(copy);
+        ((JArray)root["skills"]!).Add(copy);
+    };
+
     private static readonly Dictionary<string, Func<Broken>> Cases = new()
     {
         // The four the ticket names.
         ["broken link"] = () => Row("units", "u_fire_attacker_01", "skill \"s_gone\", which does not exist", r => r["skill"] = "s_gone"),
         ["drop chances do not add up"] = () => Row("drops", "dr_01", "add up to 9999, not 10000", r => r["entries"]![0]!.Parent!.Last!["chanceBp"] = 6999),
         ["banner rates do not add up"] = () => Row("banners", "banner_launch_limited", "add up to 10001, not 10000", r => r["ratesBp"]!["star4"] = 9301),
-        ["nobody can earn the item"] = () => Case("stages", "-", "", r => r["stages"]![0]!["drops"] = new JArray()) with { File = "equipment", Id = "eq_01", Reason = "nobody can earn it" },
+        ["nobody can earn the item"] = () => Case("stages", "-", "", r => r["stages"]![0]!["drops"] = new JArray()).Also("equipment", r => r["recipes"] = new JArray()) with { File = "equipment", Id = "eq_01", Reason = "nobody can earn it" },
         ["nobody can earn the unit"] = () => Case("banners", "-", "", r => r["banners"] = new JArray()) with { File = "units", Id = "u_fire_attacker_01", Reason = "nobody can earn it" },
         ["action without art"] = () => Row("skills", "s_f01", "no art", r => r.Remove("art")),
 
@@ -152,7 +176,101 @@ public class ConfigValidatorTests
         ["banner rates below the whole"] = () => Row("banners", "banner_launch_limited", "add up to 9999, not 10000", r => r["ratesBp"]!["star4"] = 9299),
         ["featured with a share of 0"] = () => Row("banners", "banner_launch_limited", "", r => r["featuredShareBp"] = 0) with { File = "units", Id = "u_fire_attacker_01", Reason = "nobody can earn it" },
         ["pool of a tier with rate 0"] = () => Row("banners", "ba_02", "", r => r["ratesBp"] = new JObject { ["star5"] = 0, ["star4"] = 10000 }) with { File = "units", Id = "u_gen", Reason = "nobody can earn it" },
-        ["nobody can earn the material"] = () => Case("growth", "ma_02", "nobody can earn it", r => ((JArray)r["materials"]!).Add(new JObject { ["id"] = "ma_02" })),
+        ["nobody can earn the material"] = () => Case("growth", "ma_02", "nobody can earn it", r => ((JArray)r["materials"]!).Add(Material("ma_02"))),
+        ["nobody can use the material"] = () => Case("growth", "ma_02", "nobody can use it", r => ((JArray)r["materials"]!).Add(Material("ma_02"))),
+        ["a recipe that nobody can pay"] = () => Case("stages", "-", "", r => r["stages"]![0]!["drops"] = new JArray()).Also("shop", r => r["items"] = new JArray()) with { File = "equipment", Id = "eq_01", Reason = "nobody can earn it" },
+        ["nobody can earn the currency"] = () => Row("shop", "gold", "nobody can earn it", r => r.Remove("unearnable")),
+        ["nobody can use the currency"] = () => Row("shop", "arena_medal", "nobody can use it", r => r.Remove("unspendable")),
+
+        // What growing and items cost.
+        ["no gold"] = () => Case("shop", "gold", "needs the currency \"gold\"", r => r["currencies"]![1]!.Remove()),
+        ["no crystals"] = () => Case("shop", "crystals", "needs the currency \"crystals\"", r => r["currencies"]![0]!.Remove()),
+        ["crystals of the wrong kind"] = () => Row("shop", "crystals", "it must be Crystals", r => r["kind"] = "event"),
+        ["two kinds of gold"] = () => Row("shop", "soul", "one more currency of the kind Gold", r => r["kind"] = "gold"),
+        ["XP items that do not divide"] = () => Case("growth", "rules.xp", "the 1000 XP of xp_big cannot be divided by the 300 of xp_small", r => r["rules"]!["xp"]!["items"]![0]!["xp"] = 300),
+        ["no XP item for everybody"] = () => Case("growth", "rules.xp", "no item without an element", r => { foreach (var item in r["rules"]!["xp"]!["items"]!) item["element"] = "fire"; }),
+        ["an XP item twice"] = () => Case("growth", "rules.xp", "names \"xp_small\" 2 times", r => r["rules"]!["xp"]!["items"]![1]!["id"] = "xp_small"),
+        ["an XP item that is something else"] = () => Case("growth", "rules.xp", "\"ma_01\" is of the kind Evolution, it must be Xp", r => r["rules"]!["xp"]!["items"]![1]!["id"] = "ma_01"),
+        ["a tier missing"] = () => Case("growth", "rules.tiers", "has 0 lines for Awakened", r => r["rules"]!["tiers"]![3]!.Remove()),
+        ["a tier twice"] = () => Case("growth", "rules.tiers", "has 2 lines for Star4", r => r["rules"]!["tiers"]![0]!["tier"] = "star4"),
+        ["levels that do not rise"] = () => Case("growth", "rules.tiers", "the levels of Star5 end at 60", r => r["rules"]!["tiers"]![2]!["levelCap"] = 60),
+        ["a tier with fewer breaks"] = () => Case("growth", "rules.tiers", "Ascended is worse than Awakened", r => r["rules"]!["tiers"]![4]!["maxBreaks"] = 4),
+        ["a tier with a smaller bonus"] = () => Case("growth", "rules.tiers", "Ascended is worse than Awakened", r => r["rules"]!["tiers"]![3]!["statBonusBp"] = 1001),
+        ["units without a type"] = () => Case("growth", "rules.types", "no line for Ascended, and there are such units", r => r["rules"]!["types"]!.Last!.Remove()),
+        ["a type twice"] = () => Case("growth", "rules.types", "has 2 lines for Star5", r => r["rules"]!["types"]![0]!["type"] = "star5"),
+        ["a type that ends early"] = () => Case("growth", "rules.types", "Ascended ends before it begins", r => r["rules"]!["types"]!.Last!["last"] = "star5"),
+        ["no step to the next tier"] = () => Case("growth", "steps", "0 steps from Star5", r => r["steps"]![2]!.Remove()),
+        ["two steps from one tier"] = () => Row("growth", "gr_02", "2 steps from Star3", r => r["from"] = "star3"),
+        ["a cost of nothing"] = () => Row("growth", "gr_01", "exactly one of id, byElement and ofUnit, it has 0", r => ((JObject)r["costs"]![0]!).Remove("id")),
+        ["a cost of two things"] = () => Row("growth", "gr_01", "it has 2", r => r["costs"]![0]!["ofUnit"] = true),
+        ["gold by element"] = () => Row("growth", "gr_01", "only materials differ", r => r["costs"]![0] = JToken.Parse("""{ "kind": "currency", "count": 1, "ofUnit": true }""")),
+        ["another way to pay with nothing real"] = () => Row("growth", "gr_01", "material \"ma_gone\"", r => r["orCosts"] = JArray.Parse("""[[{ "kind": "material", "id": "ma_gone", "count": 1 }]]""")),
+        ["a cost by element of nothing real"] = () => Row("growth", "gr_01", "material \"ma_gone\"", r => r["costs"]![0] = JToken.Parse(
+            """{ "kind": "material", "count": 1, "byElement": { "fire": "ma_01", "water": "ma_01", "earth": "ma_01", "light": "ma_01", "dark": "ma_gone" } }""")),
+        ["a unit without the fragment its step costs"] = () => Case("growth", "-", "", r => r["steps"]![2]!["costs"]![0] = JToken.Parse("""{ "kind": "material", "count": 5, "ofUnit": true }""")) with
+        { File = "units", Id = "u_fire_attacker_01", Reason = "has no fragment, but the step \"gr_03\"" },
+        ["a fragment that is something else"] = () => Row("units", "u_gen", "it must be Fragment", r => r["fragment"] = "ma_01"),
+        ["no break stone"] = () => Case("growth", "rules.breakStone", "breakStone \"st_gone\"", r => r["rules"]!["breakStone"] = "st_gone"),
+        ["duplicates that become gold"] = () => Case("growth", "rules.dupeToken", "it must be DupeToken", r => r["rules"]!["dupeToken"] = "gold"),
+        ["a boost of nothing"] = () => Case("growth", "rules.boosts", "boost_hp adds nothing", r => r["rules"]!["boosts"]!["items"]![0]!["adds"]!["hp"] = 0),
+        ["a boost that is something else"] = () => Case("growth", "rules.boosts", "\"ma_01\" is of the kind Evolution, it must be Boost", r => r["rules"]!["boosts"]!["items"]![0]!["id"] = "ma_01"),
+        ["a boost twice"] = () => Case("growth", "rules.boosts", "2 times", r => r["rules"]!["boosts"]!["items"]![0]!["id"] = "boost_atk"),
+        ["another number of slots"] = () => Case("equipment", "-", "", r => r["rules"]!["slots"] = 2) with { File = "units", Id = "u_gen", Reason = "has 3 slots, equipment.json says 2" },
+        ["a slot that awakening makes worse"] = () => Row("units", "u_gen", "slot Heal gets worse", r => r["slots"]![1]!["startAwakened"] = 2),
+        ["a slot that starts above its max once awakened"] = () => Row("units", "u_gen", "starts at 5 once awakened, above its max 4", r => r["slots"]![2]!["startAwakened"] = 5),
+        ["one stone for two types"] = () => Case("equipment", "rules.breakStones", "names \"stone_magic\" 2 times", r => r["rules"]!["breakStones"]!["physical"] = "stone_magic"),
+        ["a stone that is something else"] = () => Case("equipment", "rules.breakStones", "it must be EquipmentBreakStone", r => r["rules"]!["breakStones"]!["physical"] = "ma_01"),
+        ["breaks that leave no cooldown"] = () => Case("equipment", "rules.cooldownPerBreakBp", "would leave no cooldown", r => r["rules"]!["cooldownPerBreakBp"] = 1000),
+        ["the same stars twice"] = () => Case("equipment", "rules.stars", "2 lines for 4 stars", r => r["rules"]!["stars"]![0]!["stars"] = 4),
+        ["an item without a line for its stars"] = () => Case("equipment", "eq_01", "no line for them", r => r["rules"]!["stars"]![2]!.Remove()),
+        ["a first level that costs"] = () => Case("equipment", "rules.stars", "level 1 of 3 stars costs something", r => r["rules"]!["stars"]![0]!["levels"]![0]!["costs"] = r["rules"]!["stars"]![0]!["levels"]![1]!["costs"]!.DeepClone()),
+        ["a level for nothing"] = () => Case("equipment", "rules.stars", "level 2 of 3 stars costs nothing", r => r["rules"]!["stars"]![0]!["levels"]![1]!["costs"] = new JArray()),
+        ["a level that makes worse"] = () => Case("equipment", "rules.stars", "level 2 of 3 stars is worse", r => r["rules"]!["stars"]![0]!["levels"]![1]!["statBp"] = 1),
+        ["a level that costs nothing real"] = () => Case("equipment", "rules.stars", "material \"ma_gone\"", r => r["rules"]!["stars"]![0]!["levels"]![1]!["costs"]![0]!["id"] = "ma_gone"),
+        ["a recipe for nothing real"] = () => Row("equipment", "re_01", "equipment \"eq_gone\"", r => r["makes"] = "eq_gone"),
+        ["a recipe of nothing real"] = () => Row("equipment", "re_01", "material \"ma_gone\"", r => r["costs"]![0]!["id"] = "ma_gone"),
+        ["a recipe on a day that is none"] = () => Row("equipment", "re_01", "is no date", r => r["startsAt"] = "2027-02-30T00:00:00Z"),
+        ["a small item that is too strong"] = () => Small("its atk is 7. With 3 stars it must be 6000 of 10000 of the 10 of eq_01", r => r["stats"]!["atk"] = 7),
+        ["a small item with too much health"] = () => Small("its hp is 1", r => r["stats"]!["hp"] = 1),
+        ["a small item with too much defense"] = () => Small("its def is 1", r => r["stats"]!["def"] = 1),
+        ["a small item of another type"] = () => Small("is Magic, but eq_01 is Physical", r => r["type"] = "magic"),
+        ["a small item of nothing"] = () => Small("smallerOf \"eq_gone\"", r => r["smallerOf"] = "eq_gone"),
+        ["a small item of a small item"] = () => Small("from fewer stars to 5, not from 3 to 3", r => r["smallerOf"] = "eq_02"),
+        ["a small item that lacks an effect"] = () => Small("its ability has 0 effects, that of eq_01 has 1", r => r["skill"] = "q_02").Also("skills", Ability(q => q.Remove("effects"))),
+        ["a small item with another effect"] = () => Small("its effect ef_gauge is GaugePerSecond, but ef_barrier is Barrier", r => r["skill"] = "q_02").Also("skills", Ability(q => q["effects"]![0]!["effect"] = "ef_gauge")),
+        ["a small item with too much power"] = () => Small("its powerBp is 1000", r => r["skill"] = "q_02").Also("skills", Ability(q => q["powerBp"] = 1000)),
+        ["a small item with too much break"] = () => Small("its breakValue is 100", r => r["skill"] = "q_02").Also("skills", Ability(q => q["breakValue"] = 100)),
+        ["a small item that gives too much gauge"] = () => new("equipment", "eq_worn_tuning_fork", "its gauge of eq_worn_tune is 7. With 3 stars it must be 6000 of 10000 of the 10",
+            Sample.Change(Sample.Shipped, "effects", r => r["effects"]!.Single(e => (string?)e["id"] == "eq_worn_tune")["gauge"] = 7)),
+        ["a small item with the ability of the big one"] = () => Small("its amountBp of ef_barrier is 1500", _ => { }),
+
+        ["a small item that is too weak"] = () => Small("its atk is 5. With 3 stars it must be 6000 of 10000 of the 10 of eq_01", r => r["stats"]!["atk"] = 5),
+        ["a small item that is ready sooner"] = () => Small("its cooldownMs is 1000. It must be the 30000 of eq_01", r => r["skill"] = "q_02").Also("skills", Ability(q => q["cooldownMs"] = 1000)),
+        ["a small item that more often works"] = () => Small("its chanceBp of ef_barrier is 5000. It must be the 10000 of eq_01", r => r["skill"] = "q_02").Also("skills", Ability(q => q["effects"]![0]!["chanceBp"] = 5000)),
+        ["a small item for somebody else"] = () => Small("its effect ef_barrier goes to Self, that of eq_01 to Allies", r => r["skill"] = "q_02").Also("skills", Ability(q => q["effects"]![0]!["target"] = "self")),
+        ["a small item that lasts longer"] = () => new("equipment", "eq_worn_warding_bell", "its durationMs of eq_worn_ward is 99000", LongerWard),
+        ["an item with few stars and the whole power"] = () => Small("has 3 stars, but no smallerOf", r => ((JObject)r).Remove("smallerOf")),
+        ["an item with a reason that it does not need"] = () => Small("ownPower is only for", r => r["ownPower"] = "because"),
+        ["a big item with a reason that it does not need"] = () => Row("equipment", "eq_01", "ownPower is only for", r => r["ownPower"] = "because"),
+        ["a level that makes weaker"] = () => Case("equipment", "rules.stars", "level 2 of 3 stars is worse", r => r["rules"]!["stars"]![0]!["levels"]![1]!["strengthBp"] = 7299),
+        ["a level too few"] = () => Case("equipment", "rules.stars", "4 stars have 9 levels, section 8 says 10", r => r["rules"]!["stars"]![1]!["levels"]![4]!.Remove()),
+        ["a last level with half the stats"] = () => Case("equipment", "rules.stars", "the last level of 5 stars gives 9999 and 10000", r => r["rules"]!["stars"]![2]!["levels"]![9]!["statBp"] = 9999),
+        ["a last level with less strength"] = () => Case("equipment", "rules.stars", "the last level of 5 stars gives 10000 and 9999", r => r["rules"]!["stars"]![2]!["levels"]![9]!["strengthBp"] = 9999),
+        ["a level that is cheaper"] = () => Case("equipment", "rules.stars", "level 3 of 3 stars costs 499 gold, less than the one before", r => r["rules"]!["stars"]![0]!["levels"]![2]!["costs"]![1]!["count"] = 499),
+        ["a level without one of the goods"] = () => Case("equipment", "rules.stars", "level 8 of 3 stars costs 0 enhance_large", r => r["rules"]!["stars"]![0]!["levels"]![7]!["costs"]![1]!.Remove()),
+        ["slots for more stars than there are"] = () => Row("units", "u_gen", "slot Heal goes to 5 stars, but rules.stars in equipment.json ends at 4", _ => { }).Also("equipment", r => r["rules"]!["stars"]![2]!.Remove()),
+        ["the fragment of the wrong boss"] = () => Row("units", "u_gen", "takes the fragment of the Dark boss, but a unit of Water takes that of the Water boss", r => r["fragment"] = "giant_dark_fragment"),
+        ["a fragment of its own for Earth"] = () => Row("units", "u_gen", "a unit of Earth takes that of the Water boss", r => (r["element"], r["fragment"]) = ("earth", "giant_fire_fragment")),
+        ["a fragment of the wrong boss for Light"] = () => Row("units", "u_gen", "a unit of Light takes that of the Dark boss", r => (r["element"], r["fragment"]) = ("light", "giant_water_fragment")),
+        ["a fragment without a boss"] = () => Row("growth", "giant_fire_fragment", "without the boss that drops it", r => r.Remove("boss")),
+        ["a boss that drops something else"] = () => Row("growth", "ma_01", "only a fragment is dropped by one", r => r["boss"] = "fire"),
+        ["two fragments of one boss"] = () => Row("growth", "giant_water_fragment", "one more fragment of the Fire boss", r => r["boss"] = "fire"),
+        ["a fragment that no step costs"] = () => Row("growth", "giant_water_fragment", "nobody can use it", r => r.Remove("unspendable")).Also("units", r => r["units"]![1]!["fragment"] = "giant_water_fragment"),
+        ["goods of an element that no unit has"] = () => Row("growth", "xp_dark", "nobody can use it", r => r.Remove("unspendable")),
+        ["goods that a step costs only for an element that no unit has"] = () => Row("growth", "small_dark", "nobody can use it", r => r.Remove("unspendable")).Also("growth", ByElement),
+        ["a recipe of which only one good can be earned"] = () => Case("stages", "-", "", r => r["stages"]![0]!["drops"] = new JArray())
+            .Also("equipment", r => ((JArray)r["recipes"]![0]!["costs"]!).Add(JToken.Parse("""{ "kind": "currency", "id": "gold", "count": 1 }"""))) with
+        { File = "equipment", Id = "eq_01", Reason = "nobody can earn it" },
 
         // Every other kind of link.
         ["passive"] = () => Row("units", "u_fire_attacker_01", "passive \"p_gone\"", r => r["passives"]![0] = "p_gone"),
@@ -169,10 +287,10 @@ public class ConfigValidatorTests
         ["banner pool"] = () => Row("banners", "banner_launch_limited", "unit \"u_gone\"", r => r["pool"] = new JArray("u_gone")),
         ["drop reward"] = () => Row("drops", "dr_01", "equipment \"eq_gone\"", r => r["entries"]![0]!["reward"]!["id"] = "eq_gone"),
         ["growth cost"] = () => Row("growth", "gr_01", "material \"ma_gone\"", r => r["costs"]![0]!["id"] = "ma_gone"),
-        ["shop price"] = () => Row("shop", "sh_01", "currency \"gold\"", r => r["price"]!["id"] = "gold"),
+        ["shop price"] = () => Row("shop", "sh_01", "currency \"silver\"", r => r["price"]!["id"] = "silver"),
         ["shop reward"] = () => Row("shop", "sh_01", "material \"ma_gone\"", r => r["reward"]!["id"] = "ma_gone"),
-        ["mission reward"] = () => Row("missions", "mi_01", "currency \"gold\"", r => r["rewards"]![0]!["id"] = "gold"),
-        ["arena reward"] = () => Row("arena", "ar_01", "currency \"gold\"", r => r["rewards"]![0]!["id"] = "gold"),
+        ["mission reward"] = () => Row("missions", "mi_01", "currency \"silver\"", r => r["rewards"]![0]!["id"] = "silver"),
+        ["arena reward"] = () => Row("arena", "ar_01", "currency \"silver\"", r => r["rewards"]![0]!["id"] = "silver"),
         ["event stage"] = () => Row("events", "ev_01", "stage \"st_gone\"", r => r["stages"]![0] = "st_gone"),
         ["raid stage"] = () => Row("raids", "ra_01", "stage \"st_gone\"", r => r["stage"] = "st_gone"),
 
@@ -316,6 +434,62 @@ public class ConfigValidatorTests
         var problems = Check(broken.Files);
         Assert.Contains(problems, p => p.File == broken.File && p.Id == broken.Id && p.Reason.Contains(broken.Reason));
         Assert.All(problems, p => Assert.NotEmpty(p.Reason));
+    }
+
+    /// <summary>The table of section 11.1, without energy (energy.json) and what an event brings for itself.</summary>
+    [Fact]
+    public void EverythingCountableIsListed()
+    {
+        var tables = ConfigLoader.Load(Sample.Shipped).Tables;
+        Assert.Equal(["ArenaMedal arena_medal", "Crystals crystals", "DupeToken dupe_token", "Gold gold", "GuildMark guild_mark", "Soul soul"],
+            tables.CurrencyTable.All.Select(c => $"{c.Kind} {c.Id}").Order(StringComparer.Ordinal));
+        Assert.Equal(["BreakStone 1", "Boost 6", "Enhance 2", "EquipmentBreakStone 5", "Evolution 15", "Fragment 3", "RaidCore 1", "Xp 7"],
+            tables.MaterialTable.All.GroupBy(m => m.Kind).Select(g => $"{g.Key} {g.Count()}").OrderBy(line => line == "BreakStone 1" ? "" : line, StringComparer.Ordinal));
+        Assert.All(tables.CurrencyTable.All.Select(c => c.Limit).Concat(tables.MaterialTable.All.Select(m => m.Limit)), limit => Assert.True(limit > 0));
+        // Without them the schema says so.
+        foreach (var key in new[] { "kind", "limit" })
+            Assert.Contains(Check(Sample.Change(Sample.Shipped, "shop", r => ((JObject)r["currencies"]![1]!).Remove(key))), p => p is { File: "shop", Id: "gold" } && p.Reason.EndsWith($"{key}: is missing", StringComparison.Ordinal));
+    }
+
+    /// <summary>One sentence each: no source, no use, a price and a reward that name nothing. More of them stand in the cases above.</summary>
+    [Fact]
+    public void EarnedAndSpent()
+    {
+        void One(string id, string reason, ConfigFiles files) => Assert.Contains(Check(files), p => p.Id == id && p.Reason.StartsWith(reason, StringComparison.Ordinal));
+        Assert.Empty(Check(Sample.Full));
+        One("ma_02", "nobody can earn it: ", Cases["nobody can earn the material"]().Files);
+        One("ma_02", "nobody can use it: ", Cases["nobody can use the material"]().Files);
+        One("gr_01", "points at material \"ma_gone\", which does not exist", Cases["growth cost"]().Files);
+        One("sh_01", "points at material \"ma_gone\", which does not exist", Cases["shop reward"]().Files);
+    }
+
+    /// <summary>A recipe that somebody can pay gives its item, and copies of any unit that somebody can have give tokens.</summary>
+    [Fact]
+    public void RecipesAndCopiesAreSources()
+    {
+        string[] Unearned(ConfigFiles files) => [.. Check(files).Where(p => p.Reason.StartsWith("nobody can earn it", StringComparison.Ordinal)).Select(p => p.Id).Order(StringComparer.Ordinal)];
+        var crafted = Sample.Changed("drops", r => r["drops"]![0]!["entries"]![0]!["reward"] = new JObject { ["kind"] = "material", ["id"] = "ma_01", ["count"] = 1 });
+        Assert.Empty(Unearned(crafted));
+        Assert.Equal(["eq_01"], Unearned(Sample.Change(crafted, "equipment", r => r["recipes"] = new JArray())));
+        Assert.Equal(["eq_01", "ma_02"], Unearned(Sample.Change(Sample.Change(crafted, "growth", r => ((JArray)r["materials"]!).Add(Material("ma_02"))),
+            "equipment", r => r["recipes"]![0]!["costs"]![0]!["id"] = "ma_02")));
+
+        var token = Sample.Changed("shop", r => ((JObject)r["currencies"]!.Single(c => (string?)c["id"] == "dupe_token")).Remove("unearnable"));
+        Assert.Empty(Unearned(token));
+        var closed = Sample.Change(Sample.Change(token, "banners", r => r["banners"] = new JArray()), "units", r => { foreach (var u in r["units"]!) u["unearnable"] = "left the banners"; });
+        Assert.Equal(["dupe_token"], Unearned(closed));
+        Assert.Empty(Unearned(Sample.Change(closed, "units", r => r["units"]![0]!["starter"] = true)));
+    }
+
+    /// <summary>The code that makes the battle is asked about stages too, not only about units, items and enemies.</summary>
+    [Fact]
+    public void AStageThatCannotBePlayedIsNamed()
+    {
+        Assert.Empty(Game.Sim.FromConfig.SetupFromConfig.Refusals(ConfigLoader.Load(Sample.Full)));
+        var refused = Assert.Single(Game.Sim.FromConfig.SetupFromConfig.Refusals(ConfigLoader.Load(Cases["too many waves"]().Files)));
+        Assert.Equal(("stage st_01", "stage st_01"), (refused.Making, refused.Problem.Where));
+        Assert.Contains("number of waves", refused.Problem.Reason);
+        Assert.Single(Check(Cases["too many waves"]().Files), p => p is { File: "stages", Id: "st_01" });
     }
 
     [Fact]

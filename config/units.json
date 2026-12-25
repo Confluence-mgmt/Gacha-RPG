@@ -6,40 +6,40 @@
       "role": "attacker", "movement": "dash", "stats90": { "hp": 6000, "atk": 3100, "def": 2200 }, "basic": "u01_basic",
       "skill": "u01_skill", "arts": "u01_arts", "trueArts": "u01_true", "superArts": "u01_super",
       "passives": ["u01_p1", "u01_p2", "u01_p3"], "criticalChanceBp": 1000,
-      "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "support", "start": 3, "max": 5 }, { "type": "defense", "start": 2, "max": 5 }],
-      "unearnable": "its banner comes with T-055"
+      "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "support", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "defense", "start": 2, "max": 5, "startAwakened": 3 }],
+      "fragment": "giant_fire_fragment", "unearnable": "its banner comes with part 2 of T-055"
     },
     {
       "id": "u02", "stars": 5, "tier": "ascended", "element": "water", "race": "spirit", "damageType": "magic",
       "role": "supporter", "movement": "ranged", "stats90": { "hp": 6500, "atk": 2500, "def": 2500 }, "basic": "u02_basic",
       "skill": "u02_skill", "arts": "u02_arts", "trueArts": "u02_true", "superArts": "u02_super",
       "passives": ["u02_p1", "u02_p2", "u02_p3"], "gauge": "a", "criticalChanceBp": 500,
-      "slots": [{ "type": "magic", "start": 5, "max": 5 }, { "type": "support", "start": 4, "max": 5 }, { "type": "defense", "start": 2, "max": 5 }],
-      "unearnable": "its banner comes with T-055"
+      "slots": [{ "type": "magic", "start": 5, "max": 5 }, { "type": "support", "start": 4, "max": 5, "startAwakened": 5 }, { "type": "defense", "start": 2, "max": 5, "startAwakened": 3 }],
+      "fragment": "giant_water_fragment", "unearnable": "its banner comes with part 2 of T-055"
     },
     {
       "id": "u04", "stars": 5, "tier": "ascended", "element": "earth", "race": "beast", "damageType": "physical",
       "role": "breaker", "movement": "melee", "stats90": { "hp": 6700, "atk": 2700, "def": 2600 }, "basic": "u04_basic",
       "skill": "u04_skill", "arts": "u04_arts", "trueArts": "u04_true", "superArts": "u04_super",
       "passives": ["u04_p1", "u04_p2", "u04_p3"], "criticalChanceBp": 500,
-      "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "defense", "start": 3, "max": 5 }, { "type": "support", "start": 2, "max": 5 }],
-      "unearnable": "its banner comes with T-055"
+      "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "defense", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "support", "start": 2, "max": 5, "startAwakened": 3 }],
+      "fragment": "giant_water_fragment", "unearnable": "its banner comes with part 2 of T-055"
     },
     {
       "id": "u05", "stars": 5, "tier": "ascended", "element": "light", "race": "god", "damageType": "magic", "role": "healer",
       "movement": "float", "stats90": { "hp": 6800, "atk": 2400, "def": 2600 }, "basic": "u05_basic", "skill": "u05_skill",
       "arts": "u05_arts", "trueArts": "u05_true", "superArts": "u05_super", "passives": ["u05_p1", "u05_p2", "u05_p3"],
       "gauge": "no_ailment", "criticalChanceBp": 500,
-      "slots": [{ "type": "heal", "start": 5, "max": 5 }, { "type": "magic", "start": 3, "max": 5 }, { "type": "defense", "start": 2, "max": 5 }],
-      "unearnable": "its banner comes with T-055"
+      "slots": [{ "type": "heal", "start": 5, "max": 5 }, { "type": "magic", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "defense", "start": 2, "max": 5, "startAwakened": 3 }],
+      "fragment": "giant_dark_fragment", "unearnable": "its banner comes with part 2 of T-055"
     },
     {
       "id": "u06", "stars": 5, "tier": "ascended", "element": "fire", "race": "beast", "damageType": "physical",
       "role": "sub_attacker", "movement": "dash", "stats90": { "hp": 6300, "atk": 2800, "def": 2350 }, "basic": "u06_basic",
       "skill": "u06_skill", "arts": "u06_arts", "trueArts": "u06_true", "superArts": "u06_super",
       "passives": ["u06_p1", "u06_p2", "u06_p3"], "gauge": "fire", "criticalChanceBp": 800,
-      "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "support", "start": 3, "max": 5 }, { "type": "defense", "start": 2, "max": 5 }],
-      "unearnable": "its banner comes with T-055"
+      "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "support", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "defense", "start": 2, "max": 5, "startAwakened": 3 }],
+      "fragment": "giant_fire_fragment", "unearnable": "its banner comes with part 2 of T-055"
     }
   ]
 }

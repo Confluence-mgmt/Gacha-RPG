@@ -249,7 +249,7 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
         using var me = await NewAsync(server);
         var myBox = me.Phone.Service<IBoxService>();
         var item = (await me.Phone.GiveAsync(Gift.Item("eq_1"))).Lines[0].Item!.Id;
-        string[] goods = [.. (spec ? GrowthContent.SpecItems : GrowthContent.OddItems), "gold"];
+        string[] goods = [.. (spec ? GrowthContent.SpecItems.Append("soul") : GrowthContent.OddItems), "gold"];
         string[] kinds = ["ua", "ub", "ua", "ub", "u4", "u5", "uw"];
         var plain = new GrowthState(UnitTier.Star3, 1, 0, 0, 1, None);
         var seen = new HashSet<string>();
@@ -872,11 +872,11 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
     }
 
     /// <summary>
-    /// What we guess about a unit until the config says it (T-055): the fragment by its element, and farmed only what neither the
-    /// player starts with nor any banner has, as the featured one or in the pool.
+    /// The fragment stands at the unit. Farmed is still a guess (T-055): only what neither the player starts with nor any banner has,
+    /// as the featured one or in the pool.
     /// </summary>
     [Fact]
-    public void WhatIsGuessedOfAUnit()
+    public void TheFragmentAndWhatIsFarmed()
     {
         var units = System.Text.Json.Nodes.JsonNode.Parse(GrowthContent.Files.Text("units")!)!;
         foreach (var unit in units["units"]!.AsArray())
@@ -884,7 +884,7 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
             var id = (string)unit!["id"]!;
             if (id is "u4b" or "uw") unit.AsObject().Remove("unearnable");
             if (id == "u4b") unit["starter"] = true;
-            if (id == "uw") unit["element"] = "dark";
+            if (id == "uw") unit["fragment"] = "giant_dark_fragment"; // its element is fire
         }
         var banners = System.Text.Json.Nodes.JsonNode.Parse(GrowthContent.Files.Text("banners")!)!;
         var featured = banners["banners"]![0]!.DeepClone();
@@ -895,34 +895,33 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
 
         var terms = GrowthTerms.From(config);
         Assert.Equal(
-            "u4 False giant_fire_fragment, u4b False giant_fire_fragment, u5 False giant_fire_fragment, ua False giant_fire_fragment, ub True giant_water_fragment, uw False giant_dark_fragment",
+            "u4 False , u4b False , u5 False , ua False giant_fire_fragment, ub True giant_water_fragment, uw False giant_dark_fragment",
             string.Join(", ", config.Tables.UnitTable.All.OrderBy(unit => unit.Id, StringComparer.Ordinal).Select(unit => $"{unit.Id} {terms.Farmed(unit)} {terms.Fragment(unit)}")));
     }
 
-    /// <summary>Until GrowthTerms.From reads them (T-055), nobody may believe that they count.</summary>
+    /// <summary>A price in the config that would count for nothing stops the server.</summary>
     [Fact]
-    public async Task StepsInTheConfigThatNobodyReadsAreRefusedAtTheStart()
+    public async Task StepsThatNobodyCouldReadAreRefusedAtTheStart()
     {
-        var steps = GrowthContent.Files.Text("growth")!.Replace("\"steps\": []", """ "steps": [{ "id": "gr_01", "costs": [{ "kind": "material", "id": "ma_1", "count": 3 }] }] """, StringComparison.Ordinal);
+        const string Without = """{ "materials": [{ "id": "ma_1", "unearnable": "test" }], "steps": [{ "id": "gr_01", "costs": [{ "kind": "material", "id": "ma_1", "count": 3 }] }] }""";
         var database = await postgres.NewDatabaseAsync();
-        // Equipment refuses them too, and whoever is asked first stops the start.
-        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => TestServer.StartAsync(database, TestConfig.With(("growth", steps))));
-        Assert.Matches("^growth.json has .*steps.*(GrowthTerms|EquipmentTerms).From", refusal.Message);
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => TestServer.StartAsync(database, TestConfig.With(("growth", Without))));
+        Assert.Contains("growth.json, gr_01: steps[0].from: is missing", refusal.Message);
 
-        var config = ConfigLoader.Load(GrowthContent.Files.With("growth", steps));
-        refusal = Assert.Throws<InvalidOperationException>(() => GrowthTerms.From(config));
-        Assert.Contains("growth.json has \"steps\"", refusal.Message);
-        Assert.Contains("GrowthTerms.From", refusal.Message);
+        var twice = GrowthContent.Files.With("growth", GrowthContent.Files.Text("growth")!.Replace("\"star4\",\n      \"costs\"", "\"star3\",\n      \"costs\"", StringComparison.Ordinal));
+        Assert.NotEqual(GrowthContent.Files.Version, twice.Version);
+        Assert.Contains("2 steps from Star3 on, such as evolve_star4", Assert.Throws<InvalidOperationException>(() => GrowthTerms.From(ConfigLoader.Load(twice))).Message);
     }
 
+    /// <summary>Not even with rules that did not come from the config.</summary>
     [Fact]
-    public async Task ItemsTheConfigLacksAreNamedAtTheStart()
+    public void ItemsTheConfigLacksAreNamed()
     {
-        var log = new LogCatcher();
-        await using (await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, BoxSamples.Content)) { }
-        Assert.Contains(log.Lines, line => line.StartsWith("Error Units cannot grow fully", StringComparison.Ordinal) && line.Contains("xp_big") && line.Contains("giant_fire_fragment") && line.Contains("small_dark") && !line.Contains("gold") && !line.Contains("dupe_token"));
-        log = new();
-        await using (await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, GrowthContent.Config)) { }
-        Assert.DoesNotContain(log.Lines, line => line.Contains("Units cannot grow"));
+        var (terms, config) = (GrowthContent.OddTerms, ConfigLoader.Load(GrowthContent.Files));
+        _ = new GrowthBook(terms, config);
+        var refusal = Assert.Throws<ArgumentException>(() => new GrowthBook(terms with { Rules = terms.Rules with { BreakStone = "no_stone" }, Fragment = unit => "no_" + unit.Id }, config));
+        Assert.Contains("Units cannot grow fully: the config has no currency or material no_stone, no_u4", refusal.Message);
+        Assert.Contains("no_uw", refusal.Message);
+        Assert.DoesNotContain("gold", refusal.Message);
     }
 }

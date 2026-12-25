@@ -76,7 +76,7 @@ public sealed class DailyRulesTests
     public void TheTicketForTheFirstDay()
     {
         Assert.DoesNotContain(DailyRules.From(Shipped).Missions, m => m.Id == "first_all");
-        var config = ConfigLoader.Load(TestConfig.Shipped.With("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "star5_choice_ticket" }], "items": [] }"""));
+        var config = ConfigLoader.Load(TestConfig.Shipped.With("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "gold" }, { "id": "star5_choice_ticket" }], "items": [] }"""));
         var rules = DailyRules.From(config);
         new DailyBook(rules, config).Check();
         var all = rules.Missions.Single(m => m.Id == "first_all");
