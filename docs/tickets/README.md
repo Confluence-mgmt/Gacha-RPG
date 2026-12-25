@@ -30,7 +30,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-022 | Server checks every battle | serial | T-009, T-018, T-020 | todo |
 | T-023 | Impact: pause, shake, flash, cut-in, sound | serial | T-021 | todo |
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
-| T-025 | Style guide with three directions | parallel | none | review |
+| T-025 | Style guide with three directions | parallel | none | in flight |
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
 | T-027 | Art tools: cut out, check, pack | parallel | none | review |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-027 | todo |
