@@ -35,6 +35,7 @@
 14. `StatusRules` is filled from `status.json` (`durationMs` null = `Forever`), and the comment in `EffectConfig` says that an ailment does not read `RateBp` → `BattleTests.StatusFromConfig`
 15. `AutoRules.NewUnitArts` comes from `combat.auto.newUnitArts` (ruling R38) and the growing boss stun resistance from `status.json` (R40); if the key is missing, this ticket adds this one key to `config/`, its schema and its type in `shared/Game.Config/`, the only exception to "Stays out of" → `ConfigToSimTests.AutoArtsAndBossStun`
 16. Auto on a chosen Arts that the unit does not have and nothing lower: it takes the next higher one, so that a unit without a plain Arts never stands still → `AutoTests.NothingLower`
+17. Of two equal effects or barriers in one group the newer one counts and the other waits, never both waiting (`StatusModule.cs`, nobody notices a break today) → `StatusTests.EqualValues`
 
 **Must-hold:** 1, 3, 5
 

@@ -5,5 +5,8 @@ namespace Game.Sim
     {
         /// <summary>A player changed a setting in the middle of the fight.</summary>
         void SetMode(BattleContext ctx, UnitState unit, AutoSlot slot, AutoMode mode);
+
+        /// <summary>A player chose in the middle of the fight which of the Arts auto play uses.</summary>
+        void SetArts(BattleContext ctx, UnitState unit, AutoArts arts);
     }
 }
