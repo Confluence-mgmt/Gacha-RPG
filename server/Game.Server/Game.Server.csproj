@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14.0</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MagicOnion.Server" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="dbup-postgresql" />
+    <ProjectReference Include="../../shared/Game.Contracts/Game.Contracts.csproj" />
+    <EmbeddedResource Include="Migrations/*.sql" />
+    <InternalsVisibleTo Include="Game.Server.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+{
+  "$schema": "schemas/bosses.schema.json",
+  "rules": {
+    "brokenMs": 10000,
+    "orbsToCast": 5,
+    "orbMs": 5000,
+    "bigAttackWarningMs": 2000,
+    "castCancelledBy": [
+      "broken",
+      "paralysis",
+      "freeze",
+      "faint"
+    ]
+  },
+  "bosses": []
+}

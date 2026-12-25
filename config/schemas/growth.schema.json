@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "growth.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["materials", "steps"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "materials": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "unearnable": {
+            "type": "string",
+            "minLength": 3,
+            "description": "Why nobody can get it now. Owned copies keep working."
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "costs"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "costs": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "id", "count"],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "unit",
+                    "equipment",
+                    "material",
+                    "currency"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

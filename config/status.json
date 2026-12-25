@@ -1,0 +1,22 @@
+{
+  "$schema": "schemas/status.schema.json",
+  "rules": { "stuns": ["paralysis", "freeze", "faint"], "bossSameStunResistBp": 5000, "bossSameStunResistMs": 20000 },
+  "effects": [
+    {
+      "id": "poison",
+      "durationMs": 10000,
+      "unitsCanResist": true,
+      "maxHealthPerSecondBp": 100,
+      "bossCasterAttackPerSecondBp": 20000
+    },
+    { "id": "burn", "durationMs": 10000, "unitsCanResist": true, "casterAttackPerSecondBp": 15000 },
+    { "id": "paralysis", "durationMs": 5000, "unitsCanResist": true, "blocks": ["act"] },
+    { "id": "freeze", "durationMs": 5000, "unitsCanResist": true, "blocks": ["act"] },
+    { "id": "faint", "durationMs": 4000, "unitsCanResist": false, "blocks": ["act"] },
+    { "id": "seal", "durationMs": 10000, "unitsCanResist": true, "blocks": ["skill"] },
+    { "id": "curse", "durationMs": 10000, "unitsCanResist": true, "blocks": ["equipment"] },
+    { "id": "blind", "durationMs": 10000, "unitsCanResist": true, "missBp": 3000 },
+    { "id": "disease", "durationMs": 15000, "unitsCanResist": true, "healingReceivedBp": 5000 },
+    { "id": "bleed", "durationMs": null, "unitsCanResist": true, "damageTakenByLevelBp": [300, 600, 900] }
+  ]
+}

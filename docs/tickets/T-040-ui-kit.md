@@ -27,7 +27,7 @@
 
 **Must-hold:** none
 
-**Notes:** The gallery is a screen, not a fifth scene (spec 4.2 allows four). Parts that stretch are cut into nine; bars are filled by code.
+**Notes:** Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. The gallery is a screen, not a fifth scene (spec 4.2 allows four). Parts that stretch are cut into nine; bars are filled by code.
 
 **Levels in the add-on:** [GS] and [STD] build as written. [GS~] allow a few percent. [OURS] build it, keep the value in a token or config file.
 

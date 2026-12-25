@@ -1,0 +1,32 @@
+namespace Game.Config
+{
+    // In JSON every value is written in snake_case: TrueArts is "true_arts", Hp50 is "hp50".
+    // Never reorder or remove a value: the number is what the binary tables hold.
+    public enum Tier { Star3, Star4, Star5, Awakened, Ascended }
+    public enum Element { Neutral, Fire, Water, Earth, Light, Dark }
+    public enum Race { Human, Beast, God, Demon, Spirit }
+    public enum DamageType { Physical, Magic }
+    public enum Role { Attacker, SubAttacker, Supporter, Healer, Breaker, Defender }
+    public enum Movement { Melee, Dash, Ranged, Float }
+    public enum SlotType { Physical, Magic, Defense, Heal, Support }
+    public enum GaugeCategory { A, B, Skill, Hp50, NoAilment, Fire, Water, Earth, Light, Dark, Human, Beast, God, Independent }
+    public enum ActionKind { Basic, Skill, Arts, TrueArts, SuperArts, Equipment, Passive, Enemy }
+    public enum AreaType { Single, Line, Box, All }
+    public enum EffectTarget { Hit, Self, Ally, Allies, Enemies }
+    public enum StatusKind { Poison, Burn, Paralysis, Freeze, Faint, Seal, Curse, Blind, Disease, Bleed }
+    public enum Blocked { Act, Skill, Equipment }
+    public enum CastCanceller { Broken, Paralysis, Freeze, Faint }
+    public enum AutoSetting { On, BossOnly, Off }
+    public enum AutoCondition { EnemyBroken, OrbsAtLeast, OwnHealthUnder, AnyAllyHealthUnder, OwnGaugeAtLeast, WaveNumber, EnemyCount }
+    public enum DamageBucket { Atk, DamageDealt, DamageTaken }
+    public enum BannerKind { Limited, Standard, Equipment }
+    public enum RewardKind { Nothing, Unit, Equipment, Material, Currency }
+    public enum EffectKind
+    {
+        Status, Cleanse, Heal, Barrier, Cover, GaugePerSecond, GaugeGift,
+        AtkUp, AtkDown, DefUp, DefDown, IgnoreDef,
+        DamageUp, PhysicalDamageUp, MagicDamageUp, ElementDamageUp, ArtsDamageUp, Killer,
+        DamageTakenUp, ResistanceDown, ResistanceUp, Mitigation,
+        CriticalUp, CriticalResistanceUp, CriticalDamageUp, SuperCritical, StatusResistanceUp,
+    }
+}

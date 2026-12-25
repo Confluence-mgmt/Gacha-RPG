@@ -1,0 +1,72 @@
+namespace Game.Sim
+{
+    /// <summary>What an effect does. The comment names the module that handles it and the fields it reads.</summary>
+    public enum EffectKind
+    {
+        /// <summary>Status: StatusKind, ChanceBp, DurationTicks, RateBp, Level.</summary>
+        Ailment,
+        /// <summary>Status: StatKind, RateBp, DurationTicks, CanStack, StackGroup.</summary>
+        StatBuff,
+        /// <summary>Status: Amount, RateBp of Basis, DurationTicks.</summary>
+        Barrier,
+        /// <summary>Status: DurationTicks. The source takes the hits of the target.</summary>
+        Cover,
+        /// <summary>Status: DurationTicks. Enemies go for the target of the effect first.</summary>
+        Taunt,
+        /// <summary>Status: Amount, RateBp of Basis.</summary>
+        Heal,
+        /// <summary>Status: removes ailments.</summary>
+        Cleanse,
+        /// <summary>Gauge: Amount in 1/1000 of a point, at once.</summary>
+        GaugeGift,
+        /// <summary>Gauge: Amount in 1/1000 of a point for each second, GaugeCategory, DurationTicks.</summary>
+        GaugePerSecond,
+        /// <summary>Movement: Amount in 1/1000 of a field unit, away from the source.</summary>
+        Push,
+        /// <summary>Break: Amount of break damage without a hit.</summary>
+        BreakDamage,
+        /// <summary>Flow: RateBp of the most health. Works on units that are down.</summary>
+        Revive,
+        /// <summary>Flow: Amount, RateBp of Basis. Never takes the last point of health.</summary>
+        SpendHealth,
+        /// <summary>Flow: Amount in ticks, off the skill's cooldown.</summary>
+        CooldownCut,
+    }
+
+    /// <summary>Who gets it, seen from the unit that acts. For the effects of a hit, HitTarget is whoever was hit.</summary>
+    public enum EffectTarget { HitTarget, Self, AllAllies, OtherAllies, LowestHealthAlly, AllEnemies }
+
+    /// <summary>What RateBp is a share of.</summary>
+    public enum AmountBasis { None, SourceAttack, TargetMaxHealth, SourceMaxHealth }
+
+    /// <summary>One effect of an action or a passive. Fields that its kind does not read stay 0. Read only.</summary>
+    public sealed record EffectConfig
+    {
+        public int Id { get; init; }
+        public EffectKind Kind { get; init; }
+        public EffectTarget Target { get; init; }
+
+        /// <summary>
+        /// Rolled once for each target, on Rng.Status. From 10,000 up it is certain and nothing is rolled. The flow does this for
+        /// every kind but Ailment, where the status module first takes off the resistance.
+        /// </summary>
+        public int ChanceBp { get; init; } = SimInfo.FullBp;
+
+        /// <summary><see cref="SimInfo.Forever"/>: survives the fall of its unit and pauses while it is down.</summary>
+        public int DurationTicks { get; init; }
+
+        /// <summary>Does it stay when its unit falls? Everything else ends in OnDeath.</summary>
+        public bool SurvivesDeath => DurationTicks == SimInfo.Forever;
+        public long Amount { get; init; }
+        public long RateBp { get; init; }
+        public AmountBasis Basis { get; init; }
+        public int Level { get; init; }
+        public StatusKind StatusKind { get; init; }
+        public StatKind StatKind { get; init; }
+        public GaugeCategory GaugeCategory { get; init; }
+
+        /// <summary>False: a newer one with the same StackGroup replaces it.</summary>
+        public bool CanStack { get; init; }
+        public int StackGroup { get; init; }
+    }
+}

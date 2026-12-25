@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- Runs on servers and build machines only, never in Unity. -->
+    <LangVersion>14.0</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NJsonSchema" />
+    <!-- NJsonSchema asks for at least 13.0.3. Shared code stays on 13.0.2, the version Unity ships. -->
+    <PackageReference Include="Newtonsoft.Json" VersionOverride="13.0.3" />
+    <ProjectReference Include="../../shared/Game.Config/Game.Config.csproj" />
+    <!-- Built in, so an upload can never bring its own rules. -->
+    <EmbeddedResource Include="../../config/schemas/*.schema.json" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

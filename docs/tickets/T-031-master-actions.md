@@ -27,7 +27,7 @@
 
 **Must-hold:** 2
 
-**Notes:** Make idle and one attack first and stop for a look. If they fail three times, use the fallback table.
+**Notes:** Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. Make idle and one attack first and stop for a look. If they fail three times, use the fallback table.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
