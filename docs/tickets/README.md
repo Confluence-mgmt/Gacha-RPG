@@ -62,7 +62,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-054 | Four gaps in the screen check | parallel | T-038 | in flight |
 | T-055 | Everything countable in the config | serial | T-019 | todo |
 | T-056 | Friends and guilds | parallel | T-004, T-053 | in flight |
-| T-057 | Arena on the server | parallel | T-052 | todo |
+| T-057 | Arena on the server | parallel | T-004, T-053 | in flight |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | todo |
 | T-059 | Public raid matchmaking | parallel | T-050 | todo |
 | T-060 | Shops and events | parallel | T-004, T-053 | in flight |
