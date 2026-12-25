@@ -148,6 +148,10 @@ How it stays right, and where that comes from:
 - **Deleting an account:** a player with ledger rows cannot be deleted from `players`, the database refuses. Delete the logins and everything that says who it was, and keep the row: its id is random.
 - To correct a balance, write a change with its own reason. Never edit rows.
 
+## Units to borrow in a raid
+
+- `Matching/Borrowing.cs` lends saved units. A saved unit names the version of the config it is from, and one from an old version is not lent (second part of T-059).
+
 ## Which config is live
 
 The server checks the config with the same code as `scripts/check.sh`, before it touches the database. Then it gives it a number in `config_versions`: a new one if the content differs from the newest. `GetConfigVersion` answers with that. Going back to an older content is a new number too. During a deploy the newest number is that of the server that started last.
