@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T22:07Z | T-057: approval for 9b22f45
+Heartbeat: 2026-12-25T22:09Z | T-006: second Unity run approved, small points to T-073
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,10 +22,10 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-056 guilds (PR 52, cabb090 approved, merging) | orchestrator | - | claude/T-056-guilds | ../Gacha-RPG-T-056g |
-| T-006 (first Unity run worked, 19 of 20 tests. PR 65 is the fix, 00fbf1c green, leak review running, then the next run. Runs allowed for the whole development, R53) | reviewer | - | claude/T-006-first-run | ../Gacha-RPG-T-006 |
+| T-006 (PR 65, 2e87852 approved, merges after T-056; the merge itself starts Unity run 2) | orchestrator | - | claude/T-006-first-run | ../Gacha-RPG-T-006 |
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 (PR 58, 0717de0 green, attack and correctness review running) | reviewer | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
-| T-057 (PR 59, 9b22f45 approved, merge right after T-056) | orchestrator | - | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
+| T-057 (PR 59, 9b22f45 approved, merge right after T-006) | orchestrator | - | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
 | T-055 part 1 of 4 (PR 64, 318ae2f green, review running). Part 2 = the list of T-058, after both are merged | reviewer | - | claude/T-055-config | ../Gacha-RPG-T-055 |
 | T-063 part 2 (PR 63, 99301a0 green, attack and correctness review running) | reviewer | - | claude/T-063-admin-part2 | ../Gacha-RPG-T-063 |
 
