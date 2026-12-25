@@ -1,0 +1,23 @@
+# What the secret scan looks for: all rules that come with gitleaks, plus the ones below.
+# A false alarm? Add the narrowest possible [[allowlists]] entry (one path or one exact text) with the reason beside it.
+# A comment in the code cannot switch the scan off: tools/hygiene/hygiene.py ignores "gitleaks:allow".
+# A real key is never allowed here. It is public by then: withdraw the key first.
+title = "Gacha RPG secret scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "password-in-address"
+description = "A user name and password inside an address (database, queue, web)."
+regex = '''(?i)\b[a-z][a-z0-9+]*://[^\s/:@<>{}$"']+:([^\s/:@<>{}$"']{6,})@'''
+secretGroup = 1
+keywords = ["://"]
+  # The usual placeholders. The same ones scripts/lint_project.py lets through.
+  [[rules.allowlists]]
+  regexes = ['''^(password|xxx.*)$''']
+
+[[rules]]
+id = "signing-file"
+description = "A key store, signing file or licence file. Its content cannot be read, so the kind of file is enough."
+path = '''(?i)\.(keystore|jks|p8|p12|pfx|ulf|mobileprovision)$'''
