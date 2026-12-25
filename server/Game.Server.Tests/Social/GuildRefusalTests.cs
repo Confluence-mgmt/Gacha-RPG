@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-using System.Diagnostics;
 using Game.Contracts;
 using Game.Server.Privacy;
 using Game.Server.Social;
@@ -518,17 +516,7 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
     [Fact]
     public async Task TheSameStatementsForEverybodyWhoDoesNotCome()
     {
-        var asked = new ConcurrentQueue<string>();
-        using var listener = new ActivityListener
-        {
-            ShouldListenTo = source => source.Name == "Npgsql",
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
-            ActivityStopped = activity =>
-            {
-                if ((activity.GetTagItem("db.query.text") ?? activity.GetTagItem("db.statement")) is string sql) asked.Enqueue(sql);
-            },
-        };
-        ActivitySource.AddActivityListener(listener);
+        await using var statements = new CallStatements(server);
         var all = new List<string[]>();
         foreach (var close in new Func<FriendPlayer, FriendPlayer, Task>[]
         {
@@ -543,9 +531,7 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
             await close(bob, ann);
             foreach (var code in new[] { bob.Code, FriendCode.New() })
             {
-                asked.Clear();
-                Assert.NotNull((await ann.Guilds.InviteToGuild(new() { RequestId = Guid.NewGuid(), Code = code, GuildId = guild })).Invited);
-                all.Add([.. asked]);
+                all.Add(await statements.OfAsync(async () => Assert.NotNull((await ann.Guilds.InviteToGuild(new() { RequestId = Guid.NewGuid(), Code = code, GuildId = guild })).Invited)));
             }
         }
         Assert.True(all[0].Length > 20, $"only {all[0].Length}");
