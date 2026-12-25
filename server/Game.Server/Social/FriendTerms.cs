@@ -14,7 +14,7 @@ public sealed record FriendTerms
 
     public required FirstBattleRules FirstBattle { get; init; }
 
-    /// <summary>With a row for Friends, or friends are closed for everybody.</summary>
+    /// <summary>With a row for Friends and one for Guild, or that is closed for everybody.</summary>
     public required AccessTable Access { get; init; }
 
     public required AgeLimits Ages { get; init; }
@@ -40,7 +40,7 @@ public sealed record FriendTerms
         Gates = new(MinAge: 13, FriendsStage: "1-10", GuildRank: 15),
         Friends = new() { MostFriends = 100, MostSent = 30, MostWaiting = 50, RequestDays = 14, MostBlocked = 200 },
         FirstBattle = new(new(WalletItems.Crystals, 1), 100),
-        Access = new([new(Feature.Friends, AgeBand.YoungTeen)], new RegionBook([], TimeSpan.FromDays(3))),
+        Access = new([new(Feature.Friends, AgeBand.YoungTeen), new(Feature.Guild, AgeBand.YoungTeen)], new RegionBook([], TimeSpan.FromDays(3))),
         Ages = new() { YoungTeenFrom = 13, OldTeenFrom = 16, AdultFrom = 18, Oldest = 120 },
         OnlineMinutes = 5,
         MetHours = 24,

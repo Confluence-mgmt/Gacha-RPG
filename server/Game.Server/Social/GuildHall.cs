@@ -70,11 +70,34 @@ public sealed class GuildHall
         if (guild.Requests.Any(request => request.Player == player.Player))
             return CannotJoin(player, time) is { } wait ? Refuse(wait) : Join(guild, player, time);
         if (guild.Invites.Any(invite => invite.Player == player.Player)) return Refuse(GuildRefusal.AlreadyInvited);
-        // A dead one counts as long as its inviter is here. After that not: else one bad officer could stop all inviting.
-        if (guild.Invites.Count(invite => !invite.Dead || Find(guild, invite.By) != null) >= rules.MostInvites) return Refuse(GuildRefusal.TooManyInvites);
+        if (TooManyInvites(guild)) return Refuse(GuildRefusal.TooManyInvites);
         if (player.InvitesWaiting >= rules.MostInvitesWaiting) return Refuse(GuildRefusal.PlayerHasTooManyInvites);
         // Only now: everything above is the same for somebody who is blocked.
         return Done(guild with { Invites = [.. guild.Invites, new(player.Player, by, time.Now, Hidden: blocked)] });
+    }
+
+    /// <summary>
+    /// What a phone may do. Whoever cannot be invited, for whatever reason, gives the answer of somebody who only does not come:
+    /// the guild sees an invitation that waits. So a code that nobody has, a child, somebody who blocks and somebody with too
+    /// many invitations are one and the same from outside.
+    /// </summary>
+    /// <param name="player">Nobody has this code: somebody made up.</param>
+    /// <param name="canBeInvited">False: there is no such player, or guilds are closed for that one.</param>
+    public GuildAnswer InviteFromOutside(Guild guild, long by, GuildSeeker player, bool canBeInvited, bool blocked, SocialTime time)
+    {
+        if (canBeInvited)
+        {
+            var answer = Invite(guild, by, player, blocked, time);
+            if (answer.Refused is not (GuildRefusal.InGuild or GuildRefusal.MustWait or GuildRefusal.PlayerHasTooManyInvites)) return answer;
+        }
+        guild = Ready(guild, time);
+        if (Check(guild, by, GuildRight.Invite) is { } reason) return Refuse(reason);
+        if (guild.Members.Count >= rules.MostMembers) return Refuse(GuildRefusal.Full);
+        if (guild.Invites.Any(invite => invite.Player == player.Player)) return Refuse(GuildRefusal.AlreadyInvited);
+        if (TooManyInvites(guild)) return Refuse(GuildRefusal.TooManyInvites);
+        // Somebody who is in a guild now sees it, and may leave that one for this.
+        var hidden = !canBeInvited || blocked || player.InvitesWaiting >= rules.MostInvitesWaiting;
+        return Done(guild with { Invites = [.. guild.Invites, new(player.Player, by, time.Now, hidden)] });
     }
 
     /// <summary>For the guild nothing changes, so inviting again has to wait until the invitation runs out.</summary>
@@ -192,6 +215,9 @@ public sealed class GuildHall
         }).ToArray();
         return new(null, new(guild with { Members = members, Goal = new(time.Week, wins, reached) }, null, pays));
     }
+
+    /// <summary>A dead one counts as long as its inviter is here. After that not: else one bad officer could stop all inviting.</summary>
+    private bool TooManyInvites(Guild guild) => guild.Invites.Count(invite => !invite.Dead || Find(guild, invite.By) != null) >= rules.MostInvites;
 
     private static GuildAnswer Refuse(GuildRefusal reason) => new(reason, null);
 

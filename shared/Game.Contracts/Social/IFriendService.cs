@@ -258,5 +258,66 @@ namespace Game.Contracts
         public const string TooManySent = "social_too_many_sent";
 
         public const string TooManyBlocked = "social_too_many_blocked";
+
+        /// <summary>Nobody can be in a guild now.</summary>
+        public const string GuildsClosed = "social_guilds_closed";
+
+        /// <summary>This player's rank.</summary>
+        public const string RankTooLow = "social_rank_too_low";
+
+        public const string NotInGuild = "social_not_in_guild";
+
+        /// <summary>The player is in a guild already.</summary>
+        public const string InGuild = "social_in_guild";
+
+        /// <summary>Not long enough since leaving the last one: GetGuildReply.WaitUntilMs.</summary>
+        public const string GuildWait = "social_guild_wait";
+
+        public const string GuildFull = "social_guild_full";
+
+        /// <summary>So many wait for an answer of this guild that nobody more can ask.</summary>
+        public const string GuildBusy = "social_guild_busy";
+
+        /// <summary>Name, text, Open, the own role or who is left is not what the player saw. Ask for the page again.</summary>
+        public const string GuildChanged = "social_guild_changed";
+
+        /// <summary>The own role may not do this, or not to this member.</summary>
+        public const string NoRight = "social_no_right";
+
+        public const string AlreadyInvited = "social_already_invited";
+
+        /// <summary>This guild has invited as many as it can.</summary>
+        public const string TooManyInvites = "social_too_many_invites";
+
+        public const string AlreadyThatRole = "social_already_that_role";
+
+        public const string OfficersFull = "social_officers_full";
+
+        /// <summary>For today.</summary>
+        public const string TooManyRemoved = "social_too_many_removed";
+
+        /// <summary>For today.</summary>
+        public const string TooManyReports = "social_too_many_reports";
+
+        /// <summary>The name was taken away. Until GuildPage.EditFromMs nobody can change it.</summary>
+        public const string EditWait = "social_edit_wait";
+
+        /// <summary>Another guild has it, or one that looks the same.</summary>
+        public const string NameTaken = "social_name_taken";
+
+        public const string NameTooShort = "social_name_too_short";
+
+        public const string NameTooLong = "social_name_too_long";
+
+        /// <summary>A letter or sign that names cannot have.</summary>
+        public const string NameSign = "social_name_sign";
+
+        public const string NameBadWord = "social_name_bad_word";
+
+        public const string TextTooLong = "social_text_too_long";
+
+        public const string TextSign = "social_text_sign";
+
+        public const string TextBadWord = "social_text_bad_word";
     }
 }
