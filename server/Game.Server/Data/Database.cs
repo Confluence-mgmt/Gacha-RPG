@@ -17,7 +17,7 @@ public static class Database
         Open(connectionString, SessionLimits + " -c default_transaction_read_only=on");
 
     /// <summary>For migrations: may write, and may take its time.</summary>
-    public static NpgsqlDataSource OpenForMigrations(string connectionString) => Open(connectionString, "");
+    public static NpgsqlDataSource OpenForMigrations(string connectionString) => Open(connectionString, "", noTimeLimit: true);
 
     /// <summary>Only for ChangeHandler and for housekeeping that no player asked for.</summary>
     internal static async Task<NpgsqlTransaction> BeginWriteAsync(this NpgsqlConnection connection, CancellationToken cancel)
@@ -37,10 +37,11 @@ public static class Database
         }
     }
 
-    private static NpgsqlDataSource Open(string connectionString, string options)
+    private static NpgsqlDataSource Open(string connectionString, string options, bool noTimeLimit = false)
     {
         var settings = new NpgsqlConnectionStringBuilder(connectionString);
         settings.Options = $"{options} {settings.Options}".Trim(); // the last one wins, so the environment can overrule
+        if (noTimeLimit) settings.CommandTimeout = 0; // the default gives up after 30 seconds
         settings.IncludeErrorDetail = false; // details hold row values, and those would land in the log
         return new NpgsqlDataSourceBuilder(settings.ConnectionString).Build();
     }

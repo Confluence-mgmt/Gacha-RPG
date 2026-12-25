@@ -1,7 +1,9 @@
+using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 using Game.Contracts;
 using Grpc.Core;
+using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests;
@@ -60,24 +62,48 @@ public sealed class LoginTests(PostgresFixture postgres)
         var request = Request(TestServer.NewSecret());
         using var phone = _server.Connect();
         var reply = await phone.Account.Login(request);
-        var token = Convert.FromBase64String(reply.SessionToken.Replace('-', '+').Replace('_', '/') + "=");
+        var token = Base64Url.DecodeFromChars(reply.SessionToken);
 
         Assert.Equal(SHA256.HashData(request.DeviceSecret), await ScalarAsync<byte[]>(_server.Database,
             "SELECT secret_hash FROM logins WHERE player_id = @id", ("id", reply.PlayerId)));
 
-        // Every row of every table as text: neither the secret nor the token may be in any of them, in any form.
-        var dump = await ScalarAsync<string>(_server.Database,
-            """
-            SELECT string_agg(query_to_xml(format('SELECT * FROM %I.%I', schemaname, tablename), true, false, '')::text, '')
-            FROM pg_tables WHERE schemaname = 'public'
-            """);
-        Assert.Contains(reply.PlayerId.ToString(), dump);
-        foreach (var bytes in new[] { request.DeviceSecret, token, Encoding.UTF8.GetBytes(reply.SessionToken) })
+        // Every row of every table as text, bytes as hex: neither the secret nor the token may be in any of them.
+        await using var source = NpgsqlDataSource.Create(_server.Database);
+        var tables = new List<string>();
+        await using (var list = source.CreateCommand("SELECT format('%I', tablename) FROM pg_tables WHERE schemaname = 'public'"))
+        await using (var row = await list.ExecuteReaderAsync())
+            while (await row.ReadAsync()) tables.Add(row.GetString(0));
+        var dump = "";
+        foreach (var table in tables)
+            dump += await ScalarAsync<string>(_server.Database, $"SELECT coalesce(string_agg(t::text, ' '), '') FROM {table} t");
+
+        // The dump does show such things: the stored answer holds the player's id as text in bytes.
+        Assert.Contains(Hex(Encoding.UTF8.GetBytes(reply.PlayerId.ToString())), dump);
+        Assert.Contains(Hex(SHA256.HashData(token)), dump);
+        foreach (var bytes in new[] { request.DeviceSecret, token })
         {
-            Assert.DoesNotContain(Convert.ToHexString(bytes), dump, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(Convert.ToBase64String(bytes), dump);
+            Assert.DoesNotContain(Hex(bytes), dump);
+            foreach (var text in new[] { Hex(bytes), Convert.ToHexString(bytes), Convert.ToBase64String(bytes).TrimEnd('='), Base64Url.EncodeToString(bytes) })
+            {
+                Assert.DoesNotContain(text, dump);
+                Assert.DoesNotContain(Hex(Encoding.UTF8.GetBytes(text)), dump);
+            }
         }
-        Assert.DoesNotContain(reply.SessionToken, dump);
+
+        static string Hex(byte[] bytes) => Convert.ToHexStringLower(bytes);
+    }
+
+    /// <summary>Whoever steals the database has the hash of the secret. That must not be enough to work out a token.</summary>
+    [Fact]
+    public async Task TokenFollowsFromTheSecretItself()
+    {
+        var request = Request(TestServer.NewSecret());
+        using var phone = _server.Connect();
+        var token = (await phone.Account.Login(request)).SessionToken;
+
+        byte[] content = [.. "session"u8, .. request.RequestId.ToByteArray()];
+        Assert.Equal(Base64Url.EncodeToString(HMACSHA256.HashData(request.DeviceSecret, content)), token);
+        Assert.NotEqual(Base64Url.EncodeToString(HMACSHA256.HashData(SHA256.HashData(request.DeviceSecret), content)), token);
     }
 
     [Fact]

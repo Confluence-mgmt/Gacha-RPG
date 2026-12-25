@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -51,6 +52,43 @@ public sealed class StartTests(PostgresFixture postgres)
         await using var write = database.CreateCommand("UPDATE players SET rank = rank + 1");
         var e = await Assert.ThrowsAsync<PostgresException>(() => write.ExecuteNonQueryAsync());
         Assert.Equal(PostgresErrorCodes.ReadOnlySqlTransaction, e.SqlState);
+    }
+
+    /// <summary>The database stops a forgotten request id, but not somebody who opens the door himself.</summary>
+    [Fact]
+    public void OnlyTheHandlerAndTheCleanupMayWrite()
+    {
+        string[] doors = ["BeginWriteAsync(", "READ WRITE", "read_only", "OpenForMigrations("];
+        var found = Directory.EnumerateFiles(ServerSource(), "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(file => File.ReadAllText(file) is var code && doors.Any(door => code.Contains(door, StringComparison.OrdinalIgnoreCase)))
+            .Select(Path.GetFileName).Order(StringComparer.Ordinal);
+        Assert.Equal(["ChangeHandler.cs", "Database.cs", "RequestCleanup.cs", "ServerApp.cs"], found); // ServerApp: migrations
+
+        static string ServerSource([CallerFilePath] string here = "") => Path.Combine(Path.GetDirectoryName(here)!, "..", "Game.Server");
+    }
+
+    /// <summary>
+    /// The usual limit is 30 seconds. Here the environment asks for 1, and both things a migration can wait for take longer:
+    /// another server that is migrating, and a file that needs its time.
+    /// </summary>
+    [Theory]
+    [InlineData("SELECT pg_advisory_lock(LOCK)")]
+    [InlineData("BEGIN; CREATE TABLE players (id integer)")]
+    public async Task MigrationsMayTakeLong(string wait)
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var other = new NpgsqlConnection(database + ";Pooling=false");
+        await other.OpenAsync();
+        await using (var hold = new NpgsqlCommand(wait.Replace("LOCK", Migrator.LockKey.ToString()), other)) await hold.ExecuteNonQueryAsync();
+
+        await using var source = Database.OpenForMigrations(database + ";Command Timeout=1");
+        var migrating = Task.Run(() => Migrator.Run(source));
+        await Task.Delay(2500);
+        Assert.False(migrating.IsCompleted, "it did not wait: " + migrating.Exception);
+        await other.CloseAsync();
+        await migrating;
+        Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM players"));
     }
 
     [Fact]

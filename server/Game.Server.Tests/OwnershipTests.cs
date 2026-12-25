@@ -77,6 +77,7 @@ public sealed class OwnershipTests(PostgresFixture postgres)
             var reads = call.Name.StartsWith("Get", StringComparison.Ordinal) || call.Name.StartsWith("List", StringComparison.Ordinal);
             Assert.True(reads || takes is [var only] && typeof(IChangeRequest).IsAssignableFrom(only),
                 $"{name} must take one IChangeRequest, or be named Get... or List... if it changes nothing");
+            Assert.True(takes.Length <= 1, $"{name}: put everything into one request class, so that a missing one is noticed");
             Assert.False(takes.SelectMany(t => t.GetProperties()).Any(p => p.Name == "PlayerId"),
                 $"{name} asks for a PlayerId. The player comes from the session. Another player is called what it is, such as FriendId");
         }

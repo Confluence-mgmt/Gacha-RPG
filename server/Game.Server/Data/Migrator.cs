@@ -8,7 +8,7 @@ namespace Game.Server.Data;
 /// <summary>Takes a database from Database.OpenForMigrations. Brings the database up to date: runs each new file of Migrations/ once, in the order of the names.</summary>
 public static class Migrator
 {
-    private const long LockKey = 0x47616D65_4D696772; // "GameMigr"
+    internal const long LockKey = 0x47616D65_4D696772; // "GameMigr"
 
     public static void Run(NpgsqlDataSource database)
     {

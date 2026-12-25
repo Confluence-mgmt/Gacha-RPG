@@ -32,12 +32,17 @@ public sealed class TestServer : IAsyncDisposable
 
     public IServiceProvider Services => _app.Services;
 
-    public static async Task<TestServer> StartAsync(string database, params (string Name, string Value)[] settings)
+    public static Task<TestServer> StartAsync(string database, params (string Name, string Value)[] settings) =>
+        StartAsync(database, null, settings);
+
+    public static async Task<TestServer> StartAsync(
+        string database, ILoggerProvider? log, params (string Name, string Value)[] settings)
     {
         var values = new Dictionary<string, string?>
         {
             [ServerApp.DatabaseVariable] = database,
             ["Game:LoginsPerMinutePerAddress"] = "100000",
+            ["Game:CallsPerSecondPerPlayer"] = "100000",
         };
         foreach (var (name, value) in settings) values[name] = value;
         var app = ServerApp.Build([], builder =>
@@ -45,6 +50,7 @@ public sealed class TestServer : IAsyncDisposable
             builder.Configuration.AddInMemoryCollection(values);
             builder.WebHost.UseUrls("http://127.0.0.1:0");
             builder.Logging.ClearProviders();
+            if (log is not null) builder.Logging.AddProvider(log);
         }, typeof(TestService).Assembly);
         ServerApp.Migrate(app);
         await app.StartAsync();
@@ -53,6 +59,8 @@ public sealed class TestServer : IAsyncDisposable
 
     /// <summary>A connection of its own, like one phone.</summary>
     public TestClient Connect(string? token = null) => new(_address, token);
+
+    public RawCall Raw() => new(_address);
 
     public async Task<TestPlayer> NewPlayerAsync()
     {
@@ -91,6 +99,9 @@ public sealed class TestClient : IDisposable
     public IAccountService Account => Service<IAccountService>();
     public IPlayerService Player => Service<IPlayerService>();
     public ITestService Test => Service<ITestService>();
+
+    public Task<ITestHub> HubAsync() =>
+        StreamingHubClient.ConnectAsync<ITestHub, ITestHubReceiver>(_channel, new TestHubReceiver(), option: _options);
 
     public void Dispose() => _channel.Dispose();
 

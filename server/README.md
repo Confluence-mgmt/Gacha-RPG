@@ -8,13 +8,13 @@
 
 ## One change, one transaction
 
-`Data/ChangeHandler.cs` is the only way to change anything for a player. Connections are read-only outside it, so a change that goes around it fails.
+`Data/ChangeHandler.cs` is the only way to change anything for a player. Connections are read-only until somebody calls `BeginWriteAsync`, so a plain `UPDATE` elsewhere fails in the database. That stops forgetting, not intent: whoever calls `BeginWriteAsync` gets through. A test allows that only to `ChangeHandler` and `RequestCleanup`.
 
 1. Begin (read committed). Login only: find or make the player.
 2. Lock the player's row. All changes of one player now happen one after the other, on every server.
 3. Look up the request id. Known, same content: give back the first answer, stop. Known, other content: refuse with `request_id_reused`.
 4. Do the change.
-5. Store the answer under (player, request id).
+5. Store the answer under (player, request id), with a hash of the call's name and the received bytes.
 6. Commit, then answer.
 
 | What goes wrong | What happens |
@@ -25,7 +25,13 @@
 | A crash after the commit | The repeat gets the stored answer |
 | The connection breaks during the commit | The app gets `try_again` and repeats with the same id: one of the two lines above |
 
-Ids are kept for 7 days (spec 17.2), then a repeat would count as new. So the app must drop a request that is older than a day and ask for the state instead.
+## What the app must do
+
+- **A repeat is the same bytes.** Make the request once, with a new random id, and send that same object again until an answer comes. Never fill it in anew: another content under the same id is refused with `request_id_reused`. Comparing a checksum of the whole request is the example of the IETF draft "Idempotency-Key" and close to what Stripe does.
+- After an update of the app the bytes may differ. So a request without an answer is not kept across an update: drop it and ask for the state.
+- The same after a day. Ids are kept for 7 days (spec 17.2), then a repeat would count as new.
+- Repeat on `try_again` and `too_many_requests`, after a pause that grows. Not on `bad_request` or `not_found`.
+- Do not compress messages. The server refuses packed ones.
 
 ## Lock order
 
@@ -41,7 +47,7 @@ A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the ap
 ## Adding a call that changes something
 
 1. **Table:** a new file `Migrations/0002_<what>.sql`. Take the next free number. Never edit one that is on main.
-2. **Contract:** a request class with `IChangeRequest`, `[Key(0)] RequestId`, then what the player chose. Never a `PlayerId`, never a price or a result. The reply holds the new state of what changed. Later you may add keys at the end, never move or reuse one.
+2. **Contract:** a request class with `IChangeRequest`, `[Key(0)] RequestId`, then what the player chose. Never a `PlayerId`, never a price or a result. The reply holds the new state of what changed. Later you may add keys at the end, never move or reuse one: servers of both versions still know each other's repeats. One request class for each call, never two parameters.
 3. **Service:** a class on `PlayerServiceBase<...>`:
 
    ```csharp
@@ -73,9 +79,25 @@ A call that only reads is named `Get...` or `List...` and uses the `NpgsqlDataSo
 - A session lasts 24 hours. A new login of the same device ends the one before. On `not_logged_in` the app logs in again with a new request id, then repeats its call with the old one.
 - Every call needs a session unless it says `[AllowAnonymous]`. Only `Login` does.
 
+## Limits
+
+| What | Where | Source |
+|---|---|---|
+| Slow or endless senders: data rate, header time, streams, pings, body size | `Hosting/ConnectionLimits.cs`, Kestrel's own | learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/options |
+| Message size 64 KB, login 256 bytes, no packed messages | `Hosting/ServerApp.cs`, gRPC's own | learn.microsoft.com/aspnet/core/grpc/security |
+| Logins per minute and address, calls per second and player | `Hosting/RateLimits.cs`, ASP.NET Core's middleware | learn.microsoft.com/aspnet/core/performance/rate-limit |
+| Logins, session lookups and changes of one player at once | `Data/DatabasePlaces.cs`, the same library, only around the database work | the same page |
+
+- A place is taken after the message has arrived and given back before the answer is sent. So a slow phone holds none.
+- gRPC switches the data rate and body size off for live connections. A quiet co-op room stays open; a test holds one open while a stalled login is cut off.
+- The counters live in the memory of each server. With two servers a player gets up to twice as much. That is fine at launch, because 3.2 has no shared cache.
+
 ## For the ticket that puts this online
 
+- **Connections:** each server opens up to 100 by default, and a Postgres for 200 is then full with two of them, with nothing left for a deploy or an admin. Set `Maximum Pool Size` in `GAME_DB` so that all servers together, one more during a deploy included, stay well below `max_connections`. Keep it above `LoginsAtOnce` plus `SessionLookupsAtOnce`.
+- A connection that breaks in the middle of a message leaves one error with a stack trace in the log. The limits above bound how many. Rotate the log anyway.
+
 - The server speaks plain HTTP/2. Secrets and tokens travel in it, so TLS in front is a must.
-- Login limits count by caller address, in each server separately. Behind a load balancer, set up forwarded headers for that balancer only. Otherwise all players share one address.
-- Made-up session tokens cost one indexed look in the database each and are not limited here. The balancer should limit calls per address.
+- Login limits count by caller address. Behind a load balancer, set up forwarded headers for that balancer only. Otherwise all players share one address.
+- Made-up session tokens cost one indexed look in the database each. At most `SessionLookupsAtOnce` run, but a flood of them still makes real players wait in the same line. The balancer should limit calls per address.
 - Migrations run at the start with the same database user. A separate user without rights to change tables is safer.

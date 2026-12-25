@@ -16,6 +16,12 @@ public sealed class ServerSettings
     /// <summary>Logins that may use the database at once, so a flood leaves connections for people who are playing.</summary>
     [Range(1, 10_000)] public int LoginsAtOnce { get; set; } = 16;
 
-    /// <summary>Calls of one player that run at once. A few more wait in line, the rest are refused.</summary>
-    [Range(1, 10_000)] public int CallsAtOncePerPlayer { get; set; } = 8;
+    /// <summary>The same for finding out whose session a token is.</summary>
+    [Range(1, 10_000)] public int SessionLookupsAtOnce { get; set; } = 16;
+
+    /// <summary>Changes of one player that run at once. A few more wait in line, the rest are refused.</summary>
+    [Range(1, 10_000)] public int ChangesAtOncePerPlayer { get; set; } = 8;
+
+    /// <summary>Twice as many may come at one moment, for example when the app starts.</summary>
+    [Range(1, 1_000_000)] public int CallsPerSecondPerPlayer { get; set; } = 20;
 }

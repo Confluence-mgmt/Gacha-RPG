@@ -7,7 +7,7 @@ using Npgsql;
 
 namespace Game.Server.Accounts;
 
-public sealed class AccountStore(NpgsqlDataSource database, ChangeHandler changes, IOptions<ServerSettings> settings)
+public sealed class AccountStore(NpgsqlDataSource database, ChangeHandler changes, DatabasePlaces places, IOptions<ServerSettings> settings)
 {
     public async Task<LoginReply> LoginAsync(LoginRequest request, CancellationToken cancel)
     {
@@ -15,6 +15,7 @@ public sealed class AccountStore(NpgsqlDataSource database, ChangeHandler change
         var secretHash = Secrets.Hash(request.DeviceSecret);
         var token = Secrets.SessionToken(request.DeviceSecret, request.RequestId);
 
+        using var place = await places.ForLoginAsync(cancel);
         var reply = await changes.RunAsync(
             context => FindOrMakePlayer(context, secretHash), "Account.Login", request.RequestId, secretHash,
             context => StartSession(context, secretHash, Secrets.Hash(token)), cancel);
@@ -26,6 +27,7 @@ public sealed class AccountStore(NpgsqlDataSource database, ChangeHandler change
     /// <summary>Whose session this is, or null when it is unknown or over. The database's clock decides.</summary>
     public async Task<Guid?> FindSessionAsync(byte[] token, CancellationToken cancel)
     {
+        using var place = await places.ForSessionLookupAsync(cancel);
         await using var find = database.CreateCommand(
             "SELECT player_id FROM logins WHERE session_hash = @hash AND session_expires_at > now()");
         find.Parameters.AddWithValue("hash", Secrets.Hash(token));

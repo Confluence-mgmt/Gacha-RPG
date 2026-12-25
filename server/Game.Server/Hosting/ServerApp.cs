@@ -1,17 +1,17 @@
 using System.Reflection;
 using Game.Server.Accounts;
 using Game.Server.Data;
-using MagicOnion.Serialization.MessagePack;
+using Grpc.AspNetCore.Server;
 using MagicOnion.Server.Filters;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 
 namespace Game.Server.Hosting;
 
 public static class ServerApp
 {
     public const string DatabaseVariable = "GAME_DB";
-    private const int MaxRequestBytes = 64 * 1024;
 
     /// <param name="args">Command line settings, such as --Game:SessionHours=24.</param>
     /// <param name="configure">For tests: change the builder before the app is made.</param>
@@ -32,13 +32,19 @@ public static class ServerApp
         services.AddOptions<ServerSettings>().BindConfiguration("Game").ValidateDataAnnotations().ValidateOnStart();
         services.AddSingleton(_ => Database.Open(database));
         services.AddSingleton<ChangeHandler>();
+        services.AddSingleton<DatabasePlaces>();
         services.AddSingleton<AccountStore>();
         services.AddHostedService<RequestCleanup>();
 
-        services.AddGrpc(o => o.MaxReceiveMessageSize = MaxRequestBytes);
+        services.Configure<KestrelServerOptions>(ConnectionLimits.Configure);
+        services.AddGrpc(o => o.MaxReceiveMessageSize = ConnectionLimits.MaxMessageBytes)
+            .AddServiceOptions<AccountService>(o => o.MaxReceiveMessageSize = ConnectionLimits.MaxLoginMessageBytes);
+        // gRPC measures a message before it unpacks it, so a small one could fill our memory. Ours need no packing. Afterwards,
+        // because gRPC fills an empty list again while it is set up.
+        services.PostConfigure<GrpcServiceOptions>(o => o.CompressionProviders.Clear());
         services.AddMagicOnion(o =>
         {
-            o.MessageSerializer = MessagePackMagicOnionSerializerProvider.Default.WithOptions(Wire.Options);
+            o.MessageSerializer = new Wire();
             o.GlobalFilters.Add(new MagicOnionServiceFilterDescriptor(new FaultFilter()));
         });
 
@@ -50,7 +56,7 @@ public static class ServerApp
         services.AddRateLimiter(RateLimits.Configure);
 
         var app = builder.Build();
-        app.Use(Faults.CatchDatabaseFaults);
+        app.Use(Faults.CatchFaults);
         app.UseAuthentication();
         app.UseRateLimiter();
         app.UseAuthorization();

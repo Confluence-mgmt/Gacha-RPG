@@ -15,6 +15,7 @@ public sealed class RefusedException(StatusCode status, string code) : Exception
     public static RefusedException BadRequest() => new(StatusCode.InvalidArgument, ErrorCodes.BadRequest);
     public static RefusedException NotLoggedIn() => new(StatusCode.Unauthenticated, ErrorCodes.NotLoggedIn);
     public static RefusedException NotFound() => new(StatusCode.NotFound, ErrorCodes.NotFound);
+    public static RefusedException TooManyRequests() => new(StatusCode.ResourceExhausted, ErrorCodes.TooManyRequests);
     public static RefusedException RequestIdReused() => new(StatusCode.AlreadyExists, ErrorCodes.RequestIdReused);
 }
 
@@ -23,11 +24,15 @@ internal static class Faults
     private const string IdleInTransactionSessionTimeout = "25P03"; // Npgsql has no name for it
 
     /// <summary>Errors on the way to a call, such as the session lookup. Errors inside a call: FaultFilter.</summary>
-    public static async Task CatchDatabaseFaults(HttpContext http, RequestDelegate next)
+    public static async Task CatchFaults(HttpContext http, RequestDelegate next)
     {
         try
         {
             await next(http);
+        }
+        catch (RefusedException e) when (!http.Response.HasStarted)
+        {
+            Answer(http, e.Status, e.Message);
         }
         catch (Exception e) when (IsPassing(e) && !http.Response.HasStarted)
         {

@@ -12,14 +12,18 @@ namespace Game.Server.Data;
 /// answer, so either all of it happened or none of it. A repeat of a request id gets the first answer.
 /// Lock order and a recipe for new calls: server/README.md.
 /// </summary>
-public sealed class ChangeHandler(NpgsqlDataSource database)
+public sealed class ChangeHandler(NpgsqlDataSource database, DatabasePlaces places)
 {
     /// <param name="call">A fixed name, such as "Units.LevelUp". It is stored: never rename one that is live.</param>
+    /// <param name="request">The object that came in, not a copy.</param>
     /// <param name="change">Does the work through the given context and returns the new state of what it changed.</param>
-    public Task<TAnswer> RunAsync<TRequest, TAnswer>(
+    public async Task<TAnswer> RunAsync<TRequest, TAnswer>(
         Guid playerId, string call, TRequest request, Func<Change, Task<TAnswer>> change, CancellationToken cancel)
-        where TRequest : IChangeRequest =>
-        RunAsync(_ => Task.FromResult(playerId), call, request.RequestId, ToBytes(request), change, cancel);
+        where TRequest : IChangeRequest
+    {
+        using var place = await places.ForChangeAsync(playerId, cancel);
+        return await RunAsync(_ => Task.FromResult(playerId), call, request.RequestId, Wire.ReceivedHash(request), change, cancel);
+    }
 
     /// <summary>For Login alone, which first has to find or make the player. Everybody else uses the one above.</summary>
     /// <param name="findPlayer">Runs first in the transaction. May take locks that come before the player's.</param>
@@ -75,8 +79,6 @@ public sealed class ChangeHandler(NpgsqlDataSource database)
         if (!row.GetFieldValue<byte[]>(0).AsSpan().SequenceEqual(fingerprint)) throw RefusedException.RequestIdReused();
         return row.GetFieldValue<byte[]>(1);
     }
-
-    private static byte[] ToBytes<T>(T request) => MessagePackSerializer.Serialize(request, Wire.Options);
 }
 
 /// <summary>What a change may use: the player whose lock is held, and commands inside the transaction. It cannot commit.</summary>

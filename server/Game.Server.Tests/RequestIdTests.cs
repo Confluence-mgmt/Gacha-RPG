@@ -1,6 +1,7 @@
 using Game.Contracts;
 using Game.Server.Data;
 using Grpc.Core;
+using MessagePack;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.PostgresFixture;
@@ -118,6 +119,18 @@ public sealed class RequestIdTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task ReusedIdForAnotherCallIsRefused()
+    {
+        var player = await _server.NewPlayerAsync();
+        using var hostile = _server.Raw();
+        var bytes = MessagePackSerializer.Serialize(new TouchLoginRequest { RequestId = Guid.NewGuid(), LoginId = 5 });
+
+        // The very same bytes, sent to another call.
+        Assert.Equal("0", await hostile.SendAsync(RawCall.AddRank, bytes, player.Token));
+        Assert.Equal("6 request_id_reused", await hostile.SendAsync("/ITestService/TouchLogin", bytes, player.Token));
+    }
+
+    [Fact]
     public async Task EmptyIdIsRefused()
     {
         var player = await _server.NewPlayerAsync();
@@ -142,6 +155,16 @@ public sealed class RequestIdTests(PostgresFixture postgres)
 
         Assert.Equal(1, await Remembered(player, young.RequestId));
         Assert.Equal(0, await Remembered(player, old.RequestId));
+
+        // More than fit into one bite.
+        await ExecuteAsync(_server.Database,
+            """
+            INSERT INTO requests (player_id, request_id, call, fingerprint, answer, created_at)
+            SELECT @id, gen_random_uuid(), 'Test.Old', sha256(''), '', now() - interval '8 days' FROM generate_series(1, 5500)
+            """, ("id", player.Id));
+        await _server.Services.GetServices<IHostedService>().OfType<RequestCleanup>().Single().RunOnceAsync(default);
+        Assert.Equal(0, await ScalarAsync<long>(_server.Database, "SELECT count(*) FROM requests WHERE call = 'Test.Old'"));
+        Assert.Equal(1, await Remembered(player, young.RequestId));
 
         Task Age(AddRankRequest request, string age) => ExecuteAsync(_server.Database,
             "UPDATE requests SET created_at = now() - @age::interval WHERE request_id = @id", ("age", age), ("id", request.RequestId));
