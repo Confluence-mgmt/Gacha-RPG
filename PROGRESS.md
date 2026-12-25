@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T09:09Z | T-006 log filter in review
+Heartbeat: 2026-12-25T09:10Z | Put the blocked Unity row back
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,7 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-046 (PR 25, bd2d168, round 1, only the pure rules; service, storage and attack review in a second PR after T-043) | reviewer | reviewer-T-046 | claude/T-046-summon | ../Gacha-RPG-T-046 |
 | T-042 (PR 21, both reviews of round 1 are in, being fixed) | worker | worker-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
-| T-006 (PR 28, third part: log filter, review round 1; the rest waits for the sign-in) | reviewer | reviewer-T-006 | claude/T-006-filter | ../Gacha-RPG-T-006 |
+| T-006 (PR 28, third part: log filter, review round 1; the rest waits for the sign-in) | reviewer | reviewer-T-006 | claude/T-006-filter (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
 | T-018 | worker | worker-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
 | T-037 | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
 | T-044 (PR 26, 7ea8d02, round 1, only the pure rules; service and storage in a second PR after T-043) | reviewer | reviewer-T-044 | claude/T-044-growth | ../Gacha-RPG-T-044 |
@@ -48,7 +48,7 @@ Only the orchestrator hands these out.
 
 | Ticket | Waiting on |
 |---|---|
-| T-006 (PR 28, third part: log filter, review round 1; the rest waits for the sign-in) | reviewer | reviewer-T-006 | claude/T-006-filter | ../Gacha-RPG-T-006 |
+| T-006 in part, T-007, T-039, all screens | Unity sign-in: blocked by the session's permission check, the person must approve it here (QUESTIONS 1). Files in /home/user/held-T-006-licence |
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
 | T-030 | fal.ai key, the choice of direction (T-039) |
