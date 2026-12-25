@@ -25,3 +25,5 @@ client/*.sln
 *.p8
 *.keystore
 *.mobileprovision
+# Pictures of other games, for looking only. They never enter the repo
+gs-reference/
