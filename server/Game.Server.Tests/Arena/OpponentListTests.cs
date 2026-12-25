@@ -68,7 +68,7 @@ public sealed class OpponentListTests
         var me = Player(book, ArenaClass.Fighter);
         // At the same distance the name decides, so that every server gives the same.
         Check("b c e d a f", me);
-        Check("c d e b a f", me with { Met = [new(Rival.OfHouse("b"), Noon.AddHours(-2)), new(Rival.OfHouse("e"), Noon.AddHours(-3)), new(Rival.OfHouse("b"), Noon.AddHours(-1)), new(Rival.OfHouse("a"), Noon.AddHours(-9))] });
+        Check("c d e b a f", me with { Met = [new(Rival.OfHouse("b"), Noon.AddHours(-2)), new(Rival.OfHouse("e"), Noon.AddMinutes(-90)), new(Rival.OfHouse("b"), Noon.AddHours(-1)), new(Rival.OfHouse("a"), Noon.AddHours(-9))] });
         // Long ago is as never.
         Check("b c e d a f", me with { Met = [new(Rival.OfHouse("b"), Noon.AddDays(-1))] });
         var offers = book.MakeList(me, 1_000, [], house, Noon, _ => 0).Change!.After.Offers;
