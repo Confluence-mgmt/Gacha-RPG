@@ -33,14 +33,13 @@ public sealed class StageLooter(DropBook book, DropDice dice, PlayerBox box, Gam
         change.MustSucceedAsync(async () =>
         {
             var roll = await RollAsync(change, won);
-            List<Gift> gifts = [.. roll.Gifts];
             // The fight may have begun with an older config. One thing that is gone must not keep back all the rest.
-            foreach (var gift in roll.Gifts.Where(gift => gift.Problem(live) is not null))
-            {
-                log.LogError("Fight {Fight} should give {Player} {Gift}, but: {Problem}", won.Id, change.PlayerId, gift, gift.Problem(live));
-                gifts.Remove(gift);
-            }
-            return (await box.GiveAsync(change, request, reason, gifts), roll.Loot);
+            var gone = roll.Gifts.Where(gift => gift.Problem(live) is not null).ToArray();
+            foreach (var gift in gone) log.LogError("Fight {Fight} should give {Player} {Gift}, but: {Problem}", won.Id, change.PlayerId, gift, gift.Problem(live));
+            if (gone.Length > 0) (roll.Loot.Own, roll.Loot.Luck) = (Given(roll.Loot.Own), Given(roll.Loot.Luck));
+            return (await box.GiveAsync(change, request, reason, [.. roll.Gifts.Where(gift => !gone.Contains(gift))]), roll.Loot);
+
+            DropThing[] Given(DropThing[] things) => Array.FindAll(things, thing => !Array.Exists(gone, gift => gift.Id == thing.Id));
         });
 
     /// <summary>

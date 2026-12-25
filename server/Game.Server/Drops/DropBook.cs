@@ -13,21 +13,22 @@ public sealed class DropBook(DropTermsOf terms, ILogger<DropBook> log)
     /// <exception cref="ArgumentException">The stage must never be played like this. The message names it.</exception>
     public StageDrops<Reward>? RulesOf(GameConfig config, Stage stage)
     {
-        var (all, its) = (terms.Config(config), terms.Config(config).Of(stage));
+        var all = terms.Config(config);
+        var its = all.Of(stage);
         if (stage.Drops.Count == 0)
             return its is { LuckTable: null, MainItem: null } ? null : throw new ArgumentException($"{stage.Id}: a Luck table or a main item, but no drops");
         if (its.LuckTable is null) throw new ArgumentException($"{stage.Id}: has drops, but the config does not say which table its Luck slots roll");
 
-        var tables = stage.Drops.Select(Table).ToArray();
+        var rows = stage.Drops.Select(Row).ToArray();
         // One line, or the page would have to say which of several comes for sure.
-        if (its.MainItem is not null && stage.Drops.Sum(id => Row(id).Entries.Count(entry => entry.Reward.Id == its.MainItem)) != 1)
-            throw new ArgumentException($"{stage.Id}: its main item {its.MainItem} is not on exactly one line of its drops");
-        return new(tables, Table(its.LuckTable), all.Luck, all.MainAfterClears);
+        var mains = its.MainItem is null ? [] : rows.SelectMany(row => row.Entries).Select(entry => entry.Reward).Where(reward => reward.Id == its.MainItem).ToArray();
+        if (its.MainItem is not null && mains.Length != 1) throw new ArgumentException($"{stage.Id}: its main item {its.MainItem} is on {mains.Length} lines of its drops, not on one");
+        return new(rows.Select(Table), Table(Row(its.LuckTable)), all.Luck, all.MainAfterClears);
 
         Drop Row(string id) => config.Tables.DropTable.TryFindById(id, out var row) ? row : throw new ArgumentException($"{stage.Id}: there is no drop table {id}");
 
-        DropTable<Reward> Table(string id) => new(id, Row(id).Entries.Select(entry =>
-            new DropLine<Reward>(entry.Reward, entry.ChanceBp, its.MainItem is not null && entry.Reward.Id == its.MainItem)));
+        DropTable<Reward> Table(Drop row) => new(row.Id, row.Entries.Select(entry =>
+            new DropLine<Reward>(entry.Reward, entry.ChanceBp, Array.Exists(mains, main => (main.Kind, main.Id) == (entry.Reward.Kind, entry.Reward.Id)))));
     }
 
     public bool IsOut(GameConfig config, Stage stage) => terms.Config(config).Of(stage).IsOut;
