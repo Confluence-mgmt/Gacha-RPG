@@ -1,0 +1,25 @@
+T:System.Random;Use ctx.Rng, one of its four streams
+T:System.DateTime;Time is BattleState.Tick
+T:System.DateTimeOffset;Time is BattleState.Tick
+T:System.Diagnostics.Stopwatch;Time is BattleState.Tick
+T:System.Environment;Differs between devices
+T:System.Guid;Not repeatable
+T:System.HashCode;Differs on every start
+M:System.Object.GetHashCode;Differs between devices, use StateHasher
+M:System.String.GetHashCode;Differs on every start, use StateHasher
+T:System.MathF;Whole numbers only
+N:System.Linq;Allocates, and its order over sets is not fixed
+T:System.Collections.Generic.Dictionary`2;Its order is not fixed. Use an array by Index or by enum
+T:System.Collections.Generic.HashSet`1;Its order is not fixed. Use an array or a bit mask
+T:System.Collections.Hashtable;Its order is not fixed
+N:System.Collections.Concurrent;One thread, fixed order
+N:System.Threading;One thread, fixed order
+N:System.Threading.Tasks;One thread, fixed order
+M:System.Collections.Generic.List`1.Sort;Ties end up in another order on another runtime. Insert in order
+M:System.Collections.Generic.List`1.Sort(System.Comparison{`0});Ties end up in another order on another runtime. Insert in order
+M:System.Collections.Generic.List`1.Sort(System.Collections.Generic.IComparer{`0});Ties end up in another order on another runtime. Insert in order
+M:System.Collections.Generic.List`1.Sort(System.Int32,System.Int32,System.Collections.Generic.IComparer{`0});Ties end up in another order on another runtime. Insert in order
+M:System.Array.Sort``1(``0[]);Ties end up in another order on another runtime. Insert in order
+M:System.Array.Sort``1(``0[],System.Comparison{``0});Ties end up in another order on another runtime. Insert in order
+M:System.Array.Sort``1(``0[],System.Collections.Generic.IComparer{``0});Ties end up in another order on another runtime. Insert in order
+M:System.Array.Sort``2(``0[],``1[]);Ties end up in another order on another runtime. Insert in order
