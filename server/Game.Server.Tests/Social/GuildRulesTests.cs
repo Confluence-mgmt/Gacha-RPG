@@ -115,34 +115,65 @@ public sealed class GuildRulesTests
     [Fact]
     public void LeaderGone()
     {
-        // 2 and 3 are officers, 4 and 5 members. 5 was seen last of all.
-        var guild = GuildOf(2, 2).With(2, Seen(-6)).With(3, Seen(-5)).With(4, Seen(-4)).With(5, Seen(-3)).With(1, Seen(-20));
+        // 2 and 3 are officers, 4 and 5 members. 3 and 5 are the longest here, and were not seen last.
+        var guild = GuildOf(2, 2).With(1, Seen(-20)).With(2, Seen(-4)).With(3, Seen(-6)).With(4, Seen(-3)).With(5, Seen(-5)).With(3, Joined(-101)).With(5, Joined(-102));
         Assert.Equal(1, Leader(Spec.ReplaceLeader(guild, AtDay(9.99))));
         var after = Spec.ReplaceLeader(guild, AtDay(10));
         Assert.Equal((3, GuildRole.Member, 5), (Leader(after), after.Of(1).Role, after.Members.Count));
         Assert.Equal(1, Leader(Odd.ReplaceLeader(guild.With(1, Seen(-2.9)), AtDay(0))));
         Assert.Equal(3, Leader(Odd.ReplaceLeader(guild.With(3, Seen(-1)).With(1, Seen(-3)), AtDay(0))));
 
-        // No officer, then the member. An officer who is gone too is none.
-        var noOfficer = guild.With(2, member => member with { Role = GuildRole.Member }).With(3, member => member with { Role = GuildRole.Member });
+        // An officer who is gone too is none. Without one the member who is here longest.
+        Assert.Equal(2, Leader(Spec.ReplaceLeader(guild.With(3, Seen(-20)), AtDay(10))));
+        var noOfficer = guild.With(2, Plain).With(3, Plain);
         Assert.Equal(5, Leader(Spec.ReplaceLeader(noOfficer, AtDay(10))));
         Assert.Equal(5, Leader(Spec.ReplaceLeader(guild.With(2, Seen(-40)).With(3, Seen(-41)), AtDay(10))));
-        // Seen at the same moment: who is longer in the guild, then the older account.
-        var same = guild.With(2, Seen(-5));
-        Assert.Equal(2, Leader(Spec.ReplaceLeader(same, AtDay(10))));
-        Assert.Equal(3, Leader(Spec.ReplaceLeader(same.With(3, member => member with { JoinedAt = Start.AddDays(-101) }), AtDay(10))));
+        Assert.Equal(4, Leader(Spec.ReplaceLeader(noOfficer.With(5, Seen(-20)).With(3, Seen(-20)).With(2, Seen(-20)), AtDay(10))));
+
+        // Joined together: the older account.
+        Assert.Equal(2, Leader(Spec.ReplaceLeader(guild.With(3, Joined(-100)), AtDay(10))));
 
         // All are gone, or nobody else is there.
         Assert.Equal(1, Leader(Spec.ReplaceLeader(guild, AtDay(60))));
         Assert.Equal(1, Leader(Spec.ReplaceLeader(GuildOf(0, 0), AtDay(60))));
+    }
 
-        static Func<GuildMember, GuildMember> Seen(double day) => member => member with { LastSeen = Start.AddDays(day) };
+    /// <summary>Somebody walks into an open guild a minute before the nightly job, or is an officer since yesterday.</summary>
+    [Theory]
+    [InlineData(7, true)]
+    [InlineData(2, false)]
+    public void AStrangerDoesNotTakeAGuild(int days, bool spec)
+    {
+        var hall = spec ? Spec : Odd;
+        var night = AtDay(60);
+        var alone = GuildOf(0, 0, open: true);
+        var joined = hall.Ask(alone, Seeker(50), AtDay(59.999)).Done();
+        Assert.Equal(1, Leader(hall.ReplaceLeader(joined, night)));
+        Assert.Equal(1, Leader(hall.ReplaceLeader(hall.SetRole(joined, 1, 50, GuildRole.Officer, night).Done(), night)));
+        var stayed = joined.With(50, member => member with { LastSeen = night.Now, JoinedAt = night.Now.AddDays(-days) });
+        Assert.Equal(1, Leader(hall.ReplaceLeader(stayed.With(50, member => member with { JoinedAt = member.JoinedAt.AddSeconds(1) }), night)));
+        Assert.Equal(50, Leader(hall.ReplaceLeader(stayed, night)));
+    }
+
+    /// <summary>Somebody has to lead: first who is here long enough and not gone, then the rank, then how long.</summary>
+    [Fact]
+    public void WhoLeadsWhenTheLeaderLeaves()
+    {
+        // 2 is an officer since long but gone, 3 an officer but new, 4 and 5 members, 5 here longer.
+        var guild = GuildOf(2, 2).With(2, Seen(-31)).With(3, Joined(-1)).With(5, Joined(-101)).With(4, Seen(0)).With(5, Seen(-2));
+        foreach (var next in new[] { 5, 4, 2, 3 })
+        {
+            var leader = Leader(guild);
+            guild = Spec.Leave(guild, leader, AtDay(0)).Done();
+            Assert.Equal(next, Leader(guild));
+        }
+        Assert.Equal(2, Leader(Spec.Leave(GuildOf(1, 1).With(3, Joined(-200)), 1, AtDay(0)).Done()));
     }
 
     [Fact]
     public void LeavingAndClosing()
     {
-        var guild = GuildOf(1, 2).With(3, member => member with { LastSeen = Start.AddHours(9) });
+        var guild = GuildOf(1, 2).With(3, Joined(-101));
         guild = Left(1);
         Assert.Equal(2, Leader(guild));
         guild = Left(2);
@@ -153,8 +184,6 @@ public sealed class GuildRulesTests
         var last = Spec.Leave(guild, 4, AtDay(400)).Change!;
         Assert.Null(last.After);
         Assert.Equal(new GuildLeaver(4, null, AtDay(400).Now), last.Gone);
-        // An officer who is gone is no better than a member who is there.
-        Assert.Equal(3, Leader(Spec.Leave(GuildOf(1, 1).With(3, member => member with { LastSeen = AtDay(39).Now }), 1, AtDay(40)).Done()));
         // Two are left and the one who stays is long gone: somebody has to lead.
         Assert.Equal(2, Leader(Spec.Leave(GuildOf(0, 1), 1, AtDay(400)).Done()));
 
@@ -275,9 +304,45 @@ public sealed class GuildRulesTests
             Spec.Remove(guild, 1, 2, At(1)).Done(), Spec.Leave(guild, 2, At(1)).Done(), Spec.SetRole(guild, 1, 2, GuildRole.Member, At(1)).Done(),
         })
         {
-            Assert.Equal(51, Assert.Single(after.Invites).Player);
+            Assert.Equal([51], after.Invites.Where(invite => !invite.Dead).Select(invite => invite.Player));
+            Spec.DeclineInvite(after, 50, At(1)).Refused(GuildRefusal.NoInvite);
             Assert.DoesNotContain(Spec.Ask(after, Seeker(50), At(1)).Done().Members, member => member.Player == 50);
         }
+    }
+
+    /// <summary>The leader takes the role and gives it back, or the inviter leaves: no second invitation, and the first one is dead for good.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ChangingRolesIsNoWayToInviteAgain(bool declined)
+    {
+        var guild = Odd.Invite(GuildOf(1, 1), 2, Seeker(50), false, At(1)).Done();
+        if (declined) guild = Odd.DeclineInvite(guild, 50, At(1)).Done();
+        for (var i = 0; i < 3; i++)
+        {
+            guild = Odd.SetRole(guild, 1, 2, GuildRole.Member, At(2)).Done();
+            guild = Odd.SetRole(guild, 1, 2, GuildRole.Officer, At(2)).Done();
+            Odd.Invite(guild, 2, Seeker(50), false, At(3)).Refused(GuildRefusal.AlreadyInvited);
+            Odd.Invite(guild, 1, Seeker(50), false, At(3)).Refused(GuildRefusal.AlreadyInvited);
+            Odd.DeclineInvite(guild, 50, At(3)).Refused(GuildRefusal.NoInvite);
+        }
+        // It opens no door, so asking is only asking.
+        var asked = Odd.Ask(guild, Seeker(50), At(3)).Done();
+        Assert.Equal((3, 1), (asked.Members.Count, asked.Requests.Count));
+        Odd.Invite(Odd.Leave(guild, 2, At(4)).Done(), 1, Seeker(50), false, At(4)).Refused(GuildRefusal.AlreadyInvited);
+        Assert.Equal(50, Assert.Single(Odd.Invite(guild, 1, Seeker(50), false, At(121)).Done().Invites, invite => !invite.Dead).Player);
+    }
+
+    /// <summary>An officer who has used up all invitations and is thrown out does not stop the guild. As a member the invitations still count.</summary>
+    [Fact]
+    public void DeadInvitationsCountWhileTheInviterIsHere()
+    {
+        var guild = GuildOf(1, 1) with { Invites = [.. Enumerable.Range(60, 4).Select(player => new GuildInvite(player, 2, Start))] };
+        Odd.Invite(guild, 1, Seeker(50), false, At(1)).Refused(GuildRefusal.TooManyInvites);
+        guild = Odd.SetRole(guild, 1, 2, GuildRole.Member, At(1)).Done();
+        Odd.Invite(guild, 1, Seeker(50), false, At(1)).Refused(GuildRefusal.TooManyInvites);
+        guild = Odd.Remove(guild, 1, 2, At(1)).Done();
+        Odd.Invite(guild, 1, Seeker(50), false, At(1)).Done();
     }
 
     [Fact]
@@ -436,6 +501,110 @@ public sealed class GuildRulesTests
         Assert.Empty(Spec.Win(guild, 4, At(163)).Change!.Pays);
     }
 
+    /// <summary>Joined in the same moment in which the own win reaches the step: in time.</summary>
+    [Fact]
+    public void JoiningInTheSameMomentIsInTime()
+    {
+        var guild = Odd.Ask(GuildOf(0, 0, open: true) with { Goal = new(At(1).Week, 5, [Start, Start, Start]) }, Seeker(50, week: new(At(1).Week, 0, [])), At(1)).Done();
+        guild = Odd.Win(guild, 50, At(1)).Done();
+        Assert.Equal([(50L, 3)], Odd.Win(guild, 50, At(1)).Change!.Pays.Select(pay => (pay.Player, pay.Step)));
+    }
+
+    /// <summary>The last one closes the guild and founds the next in the same week.</summary>
+    [Fact]
+    public void ClosingAndFoundingPaysNothingTwice()
+    {
+        var hall = new GuildHall(OddGuild with { GoalOwnWins = 1, LeaveWaitHours = 0 });
+        var gone = hall.Leave(hall.Win(GuildOf(0, 0), 1, At(1)).Done(), 1, At(2)).Change!;
+        Assert.Null(gone.After);
+        Assert.Equal([0], gone.Gone!.Week!.Paid);
+        var next = hall.Found(71, true, Seeker(1, leftAt: gone.Gone.LeftAt, week: gone.Gone.Week), At(2)).Done();
+        Assert.Empty(hall.Win(next, 1, At(3)).Change!.Pays);
+        Assert.Equal([0], hall.Win(next, 1, At(169)).Change!.Pays.Select(pay => pay.Step));
+    }
+
+    /// <summary>Paid in guild B in the new week, then over to A, whose leader still gets a win of last week.</summary>
+    [Fact]
+    public void ALateWinDoesNotTouchANewerWeek()
+    {
+        var hall = new GuildHall(OddGuild with { GoalOwnWins = 1, LeaveWaitHours = 0 });
+        var won = hall.Win(GuildOf(0, 1), 2, At(168));
+        Assert.Equal((2L, 0), (won.Change!.Pays.Single().Player, won.Change.Pays.Single().Step));
+        var gone = hall.Leave(won.Done(), 2, At(169)).Change!.Gone!;
+        var other = GuildOf(0, 0, open: true) with { Goal = new(At(1).Week, 9, [Start, Start, Start, Start]) };
+        other = hall.Ask(other, Seeker(2, leftAt: gone.LeftAt, week: gone.Week), At(169)).Done();
+        var late = hall.Win(other, 1, At(169) with { Week = At(1).Week });
+        Assert.DoesNotContain(late.Change!.Pays, pay => pay.Player == 2);
+        Assert.Same(other.Of(2), late.Done().Of(2));
+        Assert.Empty(hall.Win(late.Done(), 2, At(170)).Change!.Pays);
+    }
+
+    /// <summary>
+    /// Forty players at random in three guilds over some weeks: they win, some wins come in from last week, leave, are removed, found
+    /// and join. Checked against a plain list of what everybody was paid and has won.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void NobodyIsPaidTwiceWhateverHappens(int seed)
+    {
+        var random = new Random(seed);
+        var hall = new GuildHall(OddGuild with { MostMembers = 20, LeaveWaitHours = 0, RemovedDays = 0, MostRemovedPerDay = 100 });
+        var guilds = new Guild?[3];
+        var weeks = new Dictionary<long, PlayerWeek?>();
+        var paid = new HashSet<(long, DateOnly, int)>();
+        var wins = new Dictionary<(long, DateOnly), int>(); // since joining the guild of now
+        var (late, back) = (0, 0);
+        for (var i = 0; i < 6_000; i++)
+        {
+            var time = At(i / 10.0);
+            long player = random.Next(1, 41);
+            var at = Array.FindIndex(guilds, guild => guild?.Members.Any(member => member.Player == player) == true);
+            if (at < 0)
+            {
+                var into = random.Next(3);
+                var seeker = Seeker(player, week: weeks.GetValueOrDefault(player));
+                var answer = guilds[into] is { } open ? hall.Ask(open, seeker, time) : hall.Found(into, true, seeker, time);
+                if (answer.Refused == null) guilds[into] = answer.Done();
+                else answer.Refused(GuildRefusal.Full);
+                continue;
+            }
+            var action = random.Next(12);
+            if (action <= 1)
+            {
+                var guild = guilds[at]!;
+                var leader = Leader(guild);
+                var change = (action == 0 || leader == player ? hall.Leave(guild, player, time) : hall.Remove(guild, leader, player, time)).Change!;
+                guilds[at] = change.After;
+                Assert.Equal(player, change.Gone!.Player);
+                weeks[player] = change.Gone.Week;
+                foreach (var key in wins.Keys.Where(key => key.Item1 == player).ToArray()) wins.Remove(key);
+                continue;
+            }
+            // At the start of a week guild 0 gets only late wins, so others come over from guilds that are further.
+            if (i % 1_680 < 200 && i >= 1_680 && (at == 0 || random.Next(8) == 0)) time = time with { Week = time.Week.AddDays(-7) };
+            var win = hall.Win(guilds[at]!, player, time);
+            if (win.Refused != null)
+            {
+                win.Refused(GuildRefusal.WeekOver);
+                back++;
+                continue;
+            }
+            if (time.Week != At(i / 10.0).Week) late++;
+            wins[(player, time.Week)] = wins.GetValueOrDefault((player, time.Week)) + 1;
+            guilds[at] = win.Done();
+            foreach (var pay in win.Change!.Pays)
+            {
+                Assert.True(paid.Add((pay.Player, time.Week, pay.Step)), $"step {pay.Step} twice for {pay.Player}");
+                Assert.True(wins.GetValueOrDefault((pay.Player, time.Week)) >= 2, "paid without taking part");
+            }
+        }
+        // It really happened, in both ways.
+        Assert.True(late > 50 && back > 5 && paid.Count > 100, $"{late} late, {back} refused, {paid.Count} paid");
+    }
+
     [Fact]
     public void AGuildThatCannotBeIsStopped()
     {
@@ -451,6 +620,12 @@ public sealed class GuildRulesTests
             Assert.Throws<ArgumentException>(() => Spec.ReplaceLeader(bad, At(1)));
         }
     }
+
+    private static GuildMember Plain(GuildMember member) => member with { Role = GuildRole.Member };
+
+    private static Func<GuildMember, GuildMember> Seen(double day) => member => member with { LastSeen = Start.AddDays(day) };
+
+    private static Func<GuildMember, GuildMember> Joined(double day) => member => member with { JoinedAt = Start.AddDays(day) };
 
     private static long Leader(Guild guild) => guild.Members.Single(member => member.Role == GuildRole.Leader).Player;
 }

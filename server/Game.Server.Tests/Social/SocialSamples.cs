@@ -20,6 +20,7 @@ internal static class SocialSamples
         MostMembers = 30,
         MostOfficers = 3,
         LeaderGoneDays = 30,
+        LeastDaysToLead = 7,
         MostInvites = 30,
         MostInvitesWaiting = 20,
         MostRequests = 50,
@@ -38,6 +39,7 @@ internal static class SocialSamples
         MostMembers = 6,
         MostOfficers = 1,
         LeaderGoneDays = 3,
+        LeastDaysToLead = 2,
         MostInvites = 4,
         MostInvitesWaiting = 3,
         MostRequests = 2,
@@ -51,7 +53,7 @@ internal static class SocialSamples
     };
 
     /// <summary>The words are made up: they stand for rude ones.</summary>
-    public static NameRules SpecNames { get; } = new(3, 16, 48, "-'._", [new("blorp", false), new("morn", false), new("zibbel", false), new("wozz", true)]);
+    public static NameRules SpecNames { get; } = new(3, 16, 48, "-'._", [new("blorp", false), new("morn", false), new("zibbel", false), new("wozz", true)], []);
 
     /// <summary>So many hours after a Monday 04:00 UTC, with the day and the week as the calendar gives them.</summary>
     public static SocialTime At(double hours)

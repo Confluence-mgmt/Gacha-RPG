@@ -16,7 +16,8 @@ public sealed record PlayerWeek(DateOnly Week, long Wins, IReadOnlyList<int> Pai
 public sealed record GuildMember(long Player, GuildRole Role, DateTimeOffset JoinedAt, DateTimeOffset LastSeen, PlayerWeek? Week = null);
 
 /// <param name="Hidden">The player does not see it, because the inviter is blocked or because it was declined. The guild must never be told.</param>
-public sealed record GuildInvite(long Player, long By, DateTimeOffset At, bool Hidden = false);
+/// <param name="Dead">The inviter has lost the right or the guild since: it lets nobody in any more, and only keeps the guild waiting.</param>
+public sealed record GuildInvite(long Player, long By, DateTimeOffset At, bool Hidden = false, bool Dead = false);
 
 /// <param name="Hidden">It was declined. The player must not be told.</param>
 public sealed record JoinRequest(long Player, DateTimeOffset At, bool Hidden = false);

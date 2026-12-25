@@ -184,21 +184,54 @@ public sealed class FriendRulesTests
         world.Try(Odd.Block, 2, 3).Refused(FriendRefusal.TooManyBlocked);
         Assert.Equal([1], world.Seen(2).Blocked);
 
-        // Asked during the block: not shown afterwards either, but it counts as a yes.
+        // Asked during the block: never shown and never a yes. The one who blocked has to ask and gets an answer.
         world.Do(Odd.Ask, 1, 2);
         world.Do(Odd.Unblock, 2, 1);
         Assert.Empty(world.Seen(2).Waiting);
         world.Try(Odd.Unblock, 2, 1).Refused(FriendRefusal.NotBlocked);
-        Assert.True(world.Do(Odd.Ask, 2, 1).Friends);
+        world.Try(Odd.Accept, 2, 1).Refused(FriendRefusal.NoRequest);
+        Assert.False(world.Do(Odd.Ask, 2, 1).Friends);
+        Assert.True(world.Do(Odd.Accept, 1, 2).Friends);
 
-        // Whoever blocks takes back their own request.
+        // The request of the one who blocks is no yes any more either.
         world.Do(Odd.Ask, 3, 4);
         world.Do(Odd.Block, 3, 4);
-        Assert.Empty(world.Of(3).Requests);
-        Assert.Empty(world.Of(4).Requests);
+        Assert.Empty(world.Seen(4).Waiting);
         world.Try(Odd.Accept, 4, 3).Refused(FriendRefusal.NoRequest);
+        world.Do(Odd.Unblock, 3, 4);
+        world.Try(Odd.Accept, 4, 3).Refused(FriendRefusal.NoRequest);
+        Assert.False(world.Do(Odd.Ask, 4, 3).Friends);
         // Both may block each other.
+        world.Do(Odd.Block, 3, 4);
         world.Do(Odd.Block, 4, 3);
+    }
+
+    /// <summary>Whoever of the two blocks, before or after a "no": one request in the time of one request.</summary>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    public void BlockingIsNoWayToAskAgain(long blocker, bool declined)
+    {
+        var world = new World(Odd);
+        world.Do(Odd.Ask, 1, 2);
+        if (declined) world.Do(Odd.Decline, 2, 1);
+        world.Now = Start.AddDays(2);
+        for (var i = 0; i < 3; i++)
+        {
+            world.Do(Odd.Block, blocker, 3 - blocker);
+            Assert.Equal([2], world.Seen(1).Asked);
+            world.Do(Odd.Unblock, blocker, 3 - blocker);
+            world.Try(Odd.Ask, 1, 2).Refused(FriendRefusal.AlreadyAsked);
+            world.Try(Odd.Accept, 2, 1).Refused(FriendRefusal.NoRequest);
+            Assert.Empty(world.Seen(2).Waiting);
+        }
+        Assert.Single(world.Of(2).Requests);
+        world.Now = Start.AddDays(5);
+        world.Do(Odd.Ask, 1, 2);
+        Assert.Equal([1], world.Seen(2).Waiting);
+        Assert.True(world.Do(Odd.Accept, 2, 1).Friends);
     }
 
     [Fact]

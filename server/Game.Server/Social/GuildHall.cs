@@ -15,7 +15,7 @@ public sealed class GuildHall
     public GuildHall(GuildRules rules)
     {
         Need(rules.MostMembers >= 1 && rules.MostOfficers >= 0 && rules.MostOfficers < rules.MostMembers, "the places in a guild do not fit");
-        Need(rules is { LeaderGoneDays: >= 1 and <= 3_650, RequestDays: >= 1 and <= 3_650, RemovedDays: >= 0 and <= 3_650, LeaveWaitHours: >= 0 and <= 87_600 }, "a time for guilds is below zero or endless");
+        Need(rules is { LeaderGoneDays: >= 1 and <= 3_650, LeastDaysToLead: >= 0 and <= 3_650, RequestDays: >= 1 and <= 3_650, RemovedDays: >= 0 and <= 3_650, LeaveWaitHours: >= 0 and <= 87_600 }, "a time for guilds is below zero or endless");
         Need(rules is { MostInvites: >= 1, MostInvitesWaiting: >= 1, MostRequests: >= 1, MostRequestsSent: >= 1, MostRemovedPerDay: >= 1 }, "a limit for guilds is too low");
         Need(rules.GoalOwnWins >= 1, "a member would be paid without a win");
         GoalStep[] steps = [.. rules.GoalSteps.Select(step => step with { Gives = [.. step.Gives] })];
@@ -52,7 +52,7 @@ public sealed class GuildHall
         if (CannotJoin(player, time) is { } reason) return Refuse(reason);
         if (guild.Members.Count >= rules.MostMembers) return Refuse(GuildRefusal.Full);
         var removed = guild.Removed.Any(removal => removal.Player == player.Player && StillOut(removal, time));
-        if ((guild.Open && !removed) || guild.Invites.Any(invite => invite.Player == player.Player)) return Join(guild, player, time);
+        if ((guild.Open && !removed) || guild.Invites.Any(invite => invite.Player == player.Player && !invite.Dead)) return Join(guild, player, time);
         if (guild.Requests.Any(request => request.Player == player.Player)) return Refuse(GuildRefusal.AlreadyAsked);
         if (player.RequestsSent >= rules.MostRequestsSent) return Refuse(GuildRefusal.TooManyRequestsSent);
         if (Waiting(guild).Count() >= rules.MostRequests) return Refuse(GuildRefusal.TooManyRequests);
@@ -70,7 +70,8 @@ public sealed class GuildHall
         if (guild.Requests.Any(request => request.Player == player.Player))
             return CannotJoin(player, time) is { } wait ? Refuse(wait) : Join(guild, player, time);
         if (guild.Invites.Any(invite => invite.Player == player.Player)) return Refuse(GuildRefusal.AlreadyInvited);
-        if (guild.Invites.Count >= rules.MostInvites) return Refuse(GuildRefusal.TooManyInvites);
+        // A dead one counts as long as its inviter is here. After that not: else one bad officer could stop all inviting.
+        if (guild.Invites.Count(invite => !invite.Dead || Find(guild, invite.By) != null) >= rules.MostInvites) return Refuse(GuildRefusal.TooManyInvites);
         if (player.InvitesWaiting >= rules.MostInvitesWaiting) return Refuse(GuildRefusal.PlayerHasTooManyInvites);
         // Only now: everything above is the same for somebody who is blocked.
         return Done(guild with { Invites = [.. guild.Invites, new(player.Player, by, time.Now, Hidden: blocked)] });
@@ -102,14 +103,14 @@ public sealed class GuildHall
         return Done(guild with { Requests = [.. guild.Requests.Select(request => request.Player == player ? request with { Hidden = true } : request)] });
     }
 
-    /// <summary>After a leader comes the one who would replace a leader who is gone. The last one closes the guild.</summary>
+    /// <summary>The last one closes the guild. After a leader somebody has to lead, so also newcomers and those who are gone can be next, but last.</summary>
     public GuildAnswer Leave(Guild guild, long player, SocialTime time)
     {
         guild = Ready(guild, time);
         if (Find(guild, player) is not { } member) return Refuse(GuildRefusal.NotMember);
         var rest = Without(guild, player);
         if (rest.Members.Count == 0) return new(null, new(null, new(player, member.Week, time.Now), []));
-        if (member.Role == GuildRole.Leader) rest = WithRole(rest, Next(rest.Members, time).Player, GuildRole.Leader);
+        if (member.Role == GuildRole.Leader) rest = WithRole(rest, InOrder(rest.Members, time).First().Player, GuildRole.Leader);
         return Done(rest, new(player, member.Week, time.Now));
     }
 
@@ -150,16 +151,16 @@ public sealed class GuildHall
     }
 
     /// <summary>
-    /// For the nightly job. A leader who is gone becomes a member. Next is the officer who was seen last, without one the member
-    /// who was seen last. When all are gone nothing changes.
+    /// For the nightly job. A leader who is gone becomes a member. Next is the officer who is in the guild longest, without one the
+    /// member who is. Somebody who is gone too or came in only lately does not get it: when nobody is left nothing changes.
     /// </summary>
     public Guild ReplaceLeader(Guild guild, SocialTime time)
     {
         guild = Ready(guild, time);
         var leader = guild.Members.Single(member => member.Role == GuildRole.Leader);
         if (!Gone(leader, time)) return guild;
-        var next = Next([.. guild.Members.Where(member => member != leader)], time, leader);
-        return next == leader ? guild : WithRole(WithRole(guild, leader.Player, GuildRole.Member), next.Player, GuildRole.Leader);
+        var next = InOrder(guild.Members, time).FirstOrDefault(member => !Gone(member, time) && !New(member, time));
+        return next == null ? guild : WithRole(WithRole(guild, leader.Player, GuildRole.Member), next.Player, GuildRole.Leader);
     }
 
     /// <summary>
@@ -180,6 +181,8 @@ public sealed class GuildHall
         var pays = new List<GoalPay>();
         var members = guild.Members.Select(member =>
         {
+            // This win is a late one, and the member was paid for a later week already, maybe in another guild.
+            if (member.Week?.Week > time.Week) return member;
             var week = ThisWeek(member.Week, time);
             if (member.Player == player) week = week with { Wins = week.Wins + 1 };
             var due = Enumerable.Range(0, Math.Min(reached.Count, rules.GoalSteps.Count))
@@ -203,13 +206,19 @@ public sealed class GuildHall
     private static PlayerWeek ThisWeek(PlayerWeek? week, SocialTime time) => week?.Week == time.Week ? week : new(time.Week, 0, []);
 
     private static Guild WithRole(Guild guild, long player, GuildRole role) =>
-        OnlyRightInvites(guild with { Members = [.. guild.Members.Select(member => member.Player == player ? member with { Role = role } : member)] });
+        EndInvites(guild with { Members = [.. guild.Members.Select(member => member.Player == player ? member with { Role = role } : member)] });
 
     private static Guild Without(Guild guild, long player) =>
-        OnlyRightInvites(guild with { Members = [.. guild.Members.Where(member => member.Player != player)] });
+        EndInvites(guild with { Members = [.. guild.Members.Where(member => member.Player != player)] });
 
-    /// <summary>Whoever may not invite any more: their open invitations go too. Else somebody who is thrown out could still bring in friends.</summary>
-    private static Guild OnlyRightInvites(Guild guild) => guild with { Invites = [.. guild.Invites.Where(invite => Check(guild, invite.By, GuildRight.Invite) == null)] };
+    /// <summary>
+    /// The invitations of whoever may not invite any more. Else somebody who is thrown out could still bring in friends. They stay
+    /// dead until they run out, else taking the role and giving it back would be a way to invite again and again.
+    /// </summary>
+    private static Guild EndInvites(Guild guild) => guild with
+    {
+        Invites = [.. guild.Invites.Select(invite => Check(guild, invite.By, GuildRight.Invite) == null ? invite : invite with { Hidden = true, Dead = true })],
+    };
 
     /// <summary>For what one member does to another one.</summary>
     private static GuildRefusal? Reach(Guild guild, long by, long player, GuildRight right)
@@ -222,12 +231,12 @@ public sealed class GuildHall
 
     private bool Gone(GuildMember member, SocialTime time) => member.LastSeen.AddDays(rules.LeaderGoneDays) <= time.Now;
 
-    /// <summary>Those who are gone too come last, whatever their role.</summary>
-    /// <param name="orElse">When all are gone. Null: then one of them after all.</param>
-    private GuildMember Next(IReadOnlyList<GuildMember> members, SocialTime time, GuildMember? orElse = null) =>
-        members.Where(member => orElse == null || !Gone(member, time))
-            .OrderBy(member => Gone(member, time)).ThenByDescending(member => member.Role).ThenByDescending(member => member.LastSeen)
-            .ThenBy(member => member.JoinedAt).ThenBy(member => member.Player).FirstOrDefault() ?? orElse!;
+    private bool New(GuildMember member, SocialTime time) => member.JoinedAt.AddDays(rules.LeastDaysToLead) > time.Now;
+
+    /// <summary>Who leads next. Being seen last is no reason: anybody can log in a minute before.</summary>
+    private IEnumerable<GuildMember> InOrder(IReadOnlyList<GuildMember> members, SocialTime time) =>
+        members.OrderBy(member => New(member, time)).ThenBy(member => Gone(member, time)).ThenByDescending(member => member.Role)
+            .ThenBy(member => member.JoinedAt).ThenBy(member => member.Player);
 
     private bool StillOut(Removal removal, SocialTime time) => removal.At.AddDays(rules.RemovedDays) > time.Now;
 

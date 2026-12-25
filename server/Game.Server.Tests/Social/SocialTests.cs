@@ -55,7 +55,7 @@ public sealed class SocialTests
         {
             SpecGuild with { MostMembers = 0 }, SpecGuild with { MostOfficers = -1 }, SpecGuild with { MostOfficers = 30 },
             SpecGuild with { LeaderGoneDays = 0 }, SpecGuild with { RequestDays = 0 }, SpecGuild with { LeaveWaitHours = -1 }, SpecGuild with { RemovedDays = -1 },
-            SpecGuild with { LeaderGoneDays = 3_651 }, SpecGuild with { RequestDays = 3_651 }, SpecGuild with { LeaveWaitHours = 87_601 }, SpecGuild with { RemovedDays = 3_651 },
+            SpecGuild with { LeaderGoneDays = 3_651 }, SpecGuild with { LeastDaysToLead = -1 }, SpecGuild with { LeastDaysToLead = 3_651 }, SpecGuild with { RequestDays = 3_651 }, SpecGuild with { LeaveWaitHours = 87_601 }, SpecGuild with { RemovedDays = 3_651 },
             SpecGuild with { MostInvites = 0 }, SpecGuild with { MostInvitesWaiting = 0 }, SpecGuild with { MostRequests = 0 },
             SpecGuild with { MostRequestsSent = 0 }, SpecGuild with { MostRemovedPerDay = 0 }, SpecGuild with { GoalOwnWins = 0 },
             SpecGuild with { GoalSteps = [] }, SpecGuild with { GoalSteps = [new(0, [new("a", 1)])] },
@@ -70,6 +70,7 @@ public sealed class SocialTests
             SpecNames with { Marks = "a" }, SpecNames with { Marks = " " }, SpecNames with { Marks = "\u200B" }, SpecNames with { Marks = "\uFF01" },
             SpecNames with { BadWords = [new("", false)] }, SpecNames with { BadWords = [new("bbb", false)] }, SpecNames with { BadWords = [new("two words", false)] },
             SpecNames with { BadWords = [new("\u0431\u043B", false)] },
+            SpecNames with { Marks = "\u2019" }, SpecNames with { AllowedWords = [""] }, SpecNames with { AllowedWords = ["two words"] }, SpecNames with { AllowedWords = ["Blorp"] },
         })
             Assert.Throws<ArgumentException>(() => new NameFilter(bad));
     }

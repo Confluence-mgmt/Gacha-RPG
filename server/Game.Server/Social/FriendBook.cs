@@ -3,7 +3,8 @@ using static Game.Server.Social.SocialCheck;
 namespace Game.Server.Social;
 
 /// <param name="Hidden">The one who was asked does not see it, because of a block or because it was declined. The sender must never be told.</param>
-public sealed record FriendRequest(long From, long To, DateTimeOffset At, bool Hidden = false);
+/// <param name="Dead">There was a block between the two since: it can never lead to a friendship, and only keeps the sender waiting.</param>
+public sealed record FriendRequest(long From, long To, DateTimeOffset At, bool Hidden = false, bool Dead = false);
 
 /// <summary>All of one player. Server only: it holds what others hide. For the app there is <see cref="FriendBook.Seen"/>.</summary>
 /// <param name="Requests">Sent and received. One between two players is in both states.</param>
@@ -56,13 +57,14 @@ public sealed class FriendBook
         if (me.Blocked.Contains(other.Player)) return Refuse(FriendRefusal.YouBlocked);
         if (me.Friends.Contains(other.Player)) return Refuse(FriendRefusal.AlreadyFriends);
         // Also one that this player had declined: now it is wanted.
-        if (Between(me, other.Player, me.Player) != null) return Join(me, other);
+        if (Between(me, other.Player, me.Player) is { Dead: false }) return Join(me, other);
         if (Between(me, me.Player, other.Player) != null) return Refuse(FriendRefusal.AlreadyAsked);
         if (NoRoom(me, other) is { } full) return Refuse(full);
         if (Sent(me).Count() >= rules.MostSent) return Refuse(FriendRefusal.TooManySent);
         if (Waiting(other).Count() >= rules.MostWaiting) return Refuse(FriendRefusal.OtherHasTooMany);
         // Only now: everything above is the same for somebody who is blocked.
-        var request = new FriendRequest(me.Player, other.Player, now, Hidden: other.Blocked.Contains(me.Player));
+        var blocked = other.Blocked.Contains(me.Player);
+        var request = new FriendRequest(me.Player, other.Player, now, Hidden: blocked, Dead: blocked);
         return Done(me with { Requests = [.. me.Requests, request] }, other with { Requests = [.. other.Requests, request] });
     }
 
@@ -76,7 +78,9 @@ public sealed class FriendBook
     public FriendAnswer Decline(FriendState me, FriendState other, DateTimeOffset now)
     {
         if (Start(ref me, ref other, now) is { } self) return Refuse(self);
-        return Between(me, other.Player, me.Player) is { Hidden: false } ? Done(Hide(me, other.Player, me.Player), Hide(other, other.Player, me.Player)) : Refuse(FriendRefusal.NoRequest);
+        return Between(me, other.Player, me.Player) is { Hidden: false } ? Done(Declined(me), Declined(other)) : Refuse(FriendRefusal.NoRequest);
+
+        FriendState Declined(FriendState state) => state with { Requests = [.. state.Requests.Select(request => request.From == other.Player && request.To == me.Player ? request with { Hidden = true } : request)] };
     }
 
     /// <summary>Ends it for both.</summary>
@@ -86,18 +90,21 @@ public sealed class FriendBook
         return me.Friends.Contains(other.Player) ? Done(Without(me, other.Player), Without(other, me.Player)) : Refuse(FriendRefusal.NotFriends);
     }
 
-    /// <summary>Ends the friendship. For the other one it looks like any other end of it.</summary>
+    /// <summary>
+    /// Ends the friendship. For the other one it looks like any other end of it. Requests stay until they run out, else blocking
+    /// and unblocking would be a way to ask again and again.
+    /// </summary>
     public FriendAnswer Block(FriendState me, FriendState other, DateTimeOffset now)
     {
         if (Start(ref me, ref other, now) is { } self) return Refuse(self);
         if (me.Blocked.Contains(other.Player)) return Refuse(FriendRefusal.AlreadyBlocked);
         if (me.Blocked.Count >= rules.MostBlocked) return Refuse(FriendRefusal.TooManyBlocked);
         return Done(
-            Without(Hide(Drop(me, me.Player, other.Player), other.Player, me.Player), other.Player) with { Blocked = [.. me.Blocked, other.Player] },
-            Without(Hide(Drop(other, me.Player, other.Player), other.Player, me.Player), me.Player));
+            Without(Kill(me, other.Player), other.Player) with { Blocked = [.. me.Blocked, other.Player] },
+            Without(Kill(other, me.Player), me.Player));
     }
 
-    /// <summary>What came in during the block stays hidden.</summary>
+    /// <summary>Requests from before or during the block stay dead.</summary>
     public FriendAnswer Unblock(FriendState me, FriendState other, DateTimeOffset now)
     {
         if (Start(ref me, ref other, now) is { } self) return Refuse(self);
@@ -117,8 +124,9 @@ public sealed class FriendBook
     private static FriendState Drop(FriendState state, long from, long to) =>
         state with { Requests = [.. state.Requests.Where(request => request.From != from || request.To != to)] };
 
-    private static FriendState Hide(FriendState state, long from, long to) =>
-        state with { Requests = [.. state.Requests.Select(request => request.From == from && request.To == to ? request with { Hidden = true } : request)] };
+    /// <summary>Those between the two, in both directions.</summary>
+    private static FriendState Kill(FriendState state, long other) =>
+        state with { Requests = [.. state.Requests.Select(request => request.From == other || request.To == other ? request with { Hidden = true, Dead = true } : request)] };
 
     private static FriendState Without(FriendState state, long friend) => state with { Friends = [.. state.Friends.Where(player => player != friend)] };
 

@@ -28,7 +28,6 @@ public sealed class NameTests
     [InlineData("b\u0142orp")]
     [InlineData("blor\u00FE")]
     [InlineData("rnorn")] // r and n for m
-    [InlineData("mom")]
     [InlineData("zibbel")]
     [InlineData("z1BBB3L")]
     [InlineData("vvozz")] // two v for w
@@ -39,6 +38,11 @@ public sealed class NameTests
     [InlineData("Snow wozz")]
     [InlineData("wozz zoo")]
     [InlineData("w 0zz")]
+    [InlineData("2ibbel")]
+    [InlineData("zlbbel")] // a small L
+    [InlineData("z\u0131bbel")]
+    [InlineData("zi88el")]
+    [InlineData("BLlorp")]
     public void Filter(string name) => Names.Check(name).Refused(NameRefusal.BadWord);
 
     /// <summary>A short word inside of a harmless one, and fewer letters than in the bad word.</summary>
@@ -50,6 +54,8 @@ public sealed class NameTests
     [InlineData("zibel")]
     [InlineData("blor")]
     [InlineData("wo zza")]
+    [InlineData("Mom")]
+    [InlineData("zilbbel")]
     public void HarmlessNamesPass(string name) => Assert.Equal((null, name), (Names.Check(name).Refused, Names.Check(name).Name));
 
     [Theory]
@@ -63,6 +69,12 @@ public sealed class NameTests
     [InlineData("O'Neil-5", "O'Neil-5", "onell5")]
     [InlineData("\u00C6gir", "\u00C6gir", "aeglr")]
     [InlineData("\uFB01sh", "fish", "flsh")] // one sign for "fi"
+    [InlineData("\u014Aan\u0111\u00F0 \u0126a\u0167\u0153", "\u014Aan\u0111\u00F0 \u0126a\u0167\u0153", "nanddhatoe")]
+    [InlineData("\u1E62\u1EB9\u0301gun", "\u1E62\u1EB9\u0301gun", "segun")] // a letter that is two signs in Unicode too
+    [InlineData("Bob\u2019s", "Bob's", "bobs")] // as an iPhone writes it
+    [InlineData("\u2018Bob\u2019", "'Bob'", "bob")]
+    [InlineData("Hawai\u02BBi", "Hawai'i", "hawall")]
+    [InlineData("O\u02BCNeil", "O'Neil", "onell")]
     public void GoodNamesAreMadePlain(string sent, string name, string key) => Assert.Equal(new NameAnswer(null, name, key), Names.Check(sent));
 
     /// <summary>So nobody can found a second guild that looks like the first.</summary>
@@ -107,7 +119,10 @@ public sealed class NameTests
     [InlineData("Fox\u0663")] // an Arabic digit
     [InlineData("Fox\U0001F98A")]
     [InlineData("Fox\uFFFD")]
-    [InlineData("Fox\uFFFF")]
+    [InlineData("1\u0301Fox")] // an accent on a digit
+    [InlineData("Fo\u0323\u0301\u0302x")] // two more than one sign holds
+    [InlineData("\u0301Fox")]
+    [InlineData("Fox\u02BA")]
     [InlineData("Fox\u00BD")]
     public void OtherSigns(string name) => Names.Check(name).Refused(NameRefusal.SignNotAllowed);
 
@@ -132,7 +147,7 @@ public sealed class NameTests
         Names.Check(new string('\u200B', 1_000_000)).Refused(NameRefusal.TooLong);
 
         // Three letters of three bytes: a fourth is too much, though it is short to the eye.
-        var small = new NameFilter(new(1, 5, 9, "", []));
+        var small = new NameFilter(new(1, 5, 9, "", [], []));
         small.Check("\u1EB7\u1EB7\u1EB7\u1EB7").Refused(NameRefusal.TooLong);
         Assert.Null(small.Check("\u1EB7\u1EB7\u1EB7").Refused);
         small.Check("abcdef").Refused(NameRefusal.TooLong);
@@ -140,18 +155,106 @@ public sealed class NameTests
         small.Check("a-b").Refused(NameRefusal.SignNotAllowed);
         Assert.Null(small.Check("blorp").Refused);
         // Eight bytes that become twelve, with eight letters.
-        new NameFilter(new(1, 8, 8, "", [])).Check("\u01C6\u01C6\u01C6\u01C6").Refused(NameRefusal.TooLong);
-        Assert.Null(new NameFilter(new(1, 8, 12, "", [])).Check("\u01C6\u01C6\u01C6\u01C6").Refused);
+        new NameFilter(new(1, 8, 8, "", [], [])).Check("\u01C6\u01C6\u01C6\u01C6").Refused(NameRefusal.TooLong);
+        Assert.Null(new NameFilter(new(1, 8, 12, "", [], [])).Check("\u01C6\u01C6\u01C6\u01C6").Refused);
         // The one sign becomes two letters.
-        new NameFilter(new(1, 2, 9, "", [])).Check("\uFB01s").Refused(NameRefusal.TooLong);
+        new NameFilter(new(1, 2, 9, "", [], [])).Check("\uFB01s").Refused(NameRefusal.TooLong);
     }
 
     [Fact]
     public void ATextMayBeEmptyAndHaveOtherMarks()
     {
-        var text = new NameFilter(new(0, 40, 90, ",!\u2019", [new("gnuff", false)]));
+        var text = new NameFilter(new(0, 40, 90, ",!'", [new("gnuff", false)], []));
         Assert.Equal(new NameAnswer(null, "", ""), text.Check(null));
-        Assert.Equal("Bob\u2019s guild, come in!", text.Check("Bob\u2019s guild, come in!").Name);
+        Assert.Equal("Bob's guild, come in!", text.Check("Bob\u2019s guild, come in!").Name);
         text.Check("come in, g n,u ff").Refused(NameRefusal.BadWord);
     }
+
+    /// <summary>Every sign there is, alone and in a word. Not as test data: the test runner could not write them down.</summary>
+    [Fact]
+    public void NoSignIsACrash()
+    {
+        for (var code = 0; code <= 0x10FFFF; code++)
+        {
+            if (code is < 0xD800 or > 0xDFFF) _ = Names.Check("Fo" + char.ConvertFromUtf32(code) + "x");
+        }
+        foreach (var code in new[] { 0xFFFE, 0xFFFF, 0x1FFFE, 0x10FFFF, 0xFDD0, 0xFDEF }) Names.Check("Fox" + char.ConvertFromUtf32(code)).Refused(NameRefusal.SignNotAllowed);
+    }
+
+    /// <summary>The bad words here are harmless. They stand for a rude one with "rn", with "i", and inside of a longer word.</summary>
+    [Theory]
+    [InlineData("Gomera", null)] // no "gorn", though "rn" looks like "m"
+    [InlineData("gorn", NameRefusal.BadWord)]
+    [InlineData("Kilts", null)] // no "kits" with a second i
+    [InlineData("kits", NameRefusal.BadWord)]
+    [InlineData("KITS", NameRefusal.BadWord)]
+    [InlineData("KILTS", null)]
+    [InlineData("klts", NameRefusal.BadWord)]
+    [InlineData("k1ts", NameRefusal.BadWord)]
+    [InlineData("Scunthorpe", null)]
+    [InlineData("SCUNTHORPE United", null)]
+    [InlineData("Penistone", null)]
+    [InlineData("Matsushita", null)]
+    [InlineData("Shiitake", null)]
+    [InlineData("shiitakes", null)]
+    [InlineData("thorp", NameRefusal.BadWord)]
+    [InlineData("Athorpe", NameRefusal.BadWord)]
+    [InlineData("Scunthorpe thorp", NameRefusal.BadWord)] // one more beside the allowed one
+    [InlineData("thorpScunthorpe", NameRefusal.BadWord)]
+    [InlineData("Scun thorp e", NameRefusal.BadWord)] // spaces that show it
+    [InlineData("Scun-thorpe", NameRefusal.BadWord)]
+    [InlineData("Scunth0rpe", NameRefusal.BadWord)]
+    [InlineData("hita", NameRefusal.BadWord)]
+    [InlineData("Shiitake hita", NameRefusal.BadWord)]
+    [InlineData("oh Shiitake", null)] // the h before it is not the first letter of "hita"
+    public void AllowedWords(string name, NameRefusal? reason)
+    {
+        var filter = new NameFilter(new(1, 30, 60, "-", [new("gorn", false), new("kits", false), new("thorp", false), new("enist", false), new("hita", false)], ["Scunthorpe", "Penistone", "Matsushita", "Shiitake"]));
+        Assert.Equal(reason, filter.Check(name).Refused);
+    }
+
+    [Theory]
+    [InlineData("0", "o")]
+    [InlineData("1", "i")]
+    [InlineData("1", "l")]
+    [InlineData("2", "z")]
+    [InlineData("3", "e")]
+    [InlineData("4", "a")]
+    [InlineData("5", "s")]
+    [InlineData("6", "g")]
+    [InlineData("7", "t")]
+    [InlineData("8", "b")]
+    [InlineData("9", "g")]
+    public void EveryDigitIsReadAsALetter(string digit, string letter) =>
+        new NameFilter(new(1, 9, 9, "", [new("xq" + letter + "k", false)], [])).Check("xq" + digit + "k").Refused(NameRefusal.BadWord);
+
+    [Fact]
+    public void AnAccentIsNoLetterInTheLength()
+    {
+        var filter = new NameFilter(new(2, 2, 20, "", [], []));
+        Assert.Null(filter.Check("\u1EB9\u0301\u1EB9\u0301").Refused);
+        filter.Check("\u1EB9\u0301").Refused(NameRefusal.TooShort);
+    }
+
+    /// <summary>There the small letter of I is another one.</summary>
+    [Fact]
+    public void TheLanguageOfTheServerChangesNothing()
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new("tr-TR");
+            var filter = new NameFilter(SpecNames with { BadWords = [new("ZIBBEL", false)], AllowedWords = [] });
+            filter.Check("ZIBBEL").Refused(NameRefusal.BadWord);
+            filter.Check("zibbel").Refused(NameRefusal.BadWord);
+            Assert.Equal("flsh", filter.Check("FISH").Key);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    [Fact]
+    public void WithoutUnicodeNothingStarts() => Assert.Throws<ArgumentException>(() => new NameFilter(SpecNames, text => text));
 }

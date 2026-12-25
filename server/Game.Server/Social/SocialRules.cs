@@ -46,6 +46,9 @@ public sealed record GuildRules
     /// <summary>A leader who was not seen for so long is replaced.</summary>
     public required int LeaderGoneDays { get; init; }
 
+    /// <summary>For so long somebody must be in the guild to replace a leader who is gone. Else a stranger could walk in and take it.</summary>
+    public required int LeastDaysToLead { get; init; }
+
     /// <summary>Open invitations of one guild.</summary>
     public required int MostInvites { get; init; }
 
@@ -80,8 +83,9 @@ public sealed record GuildRules
 /// <param name="MinLetters">Letters and digits only. 0: it may stay empty.</param>
 /// <param name="MaxLetters">Everything, spaces too.</param>
 /// <param name="MaxBytes">In UTF-8, as it was sent and as it is saved.</param>
-/// <param name="Marks">Signs that are allowed beside letters, digits and spaces.</param>
-public sealed record NameRules(int MinLetters, int MaxLetters, int MaxBytes, string Marks, IReadOnlyList<BadWord> BadWords);
+/// <param name="Marks">Signs that are allowed beside letters, digits and spaces. The straight apostrophe stands for the curly ones too.</param>
+/// <param name="AllowedWords">Harmless words with a bad one inside, like the names of some towns.</param>
+public sealed record NameRules(int MinLetters, int MaxLetters, int MaxBytes, string Marks, IReadOnlyList<BadWord> BadWords, IReadOnlyList<string> AllowedWords);
 
 /// <param name="WholeOnly">True for short words that are also a part of harmless ones.</param>
 public sealed record BadWord(string Word, bool WholeOnly);
