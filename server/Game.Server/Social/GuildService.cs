@@ -102,11 +102,12 @@ public sealed class GuildService(
         var guild = Mine(step, me);
         if (step.Other == null && code == null) throw RefusedException.NotFound();
         if (step.Other == me) throw Refused(SocialErrorCodes.Self);
-        // Whoever it belonged to then: else inviting again would tell that the code was changed.
         var theirs = await store.PlayerAsync(change.Command, step.Other, step.Now.Now, change.Cancel);
+        var oldest = step.Now.Now.AddDays(-terms.Guild.RequestDays);
         // Whoever asked is in at once, whatever else is there.
-        var asks = step.Other is { } one && guild.Guild!.Requests.Any(asked => asked.Player == guild.Number(one) && !asked.Taken) && CanCome(theirs, step);
-        var live = guild.Row.Invites.Where(invite => invite.At > step.Now.Now.AddDays(-terms.Guild.RequestDays)).ToArray();
+        var asks = step.Other is { } one && guild.Row.Requests.Any(asked => asked.Player == one && !asked.Taken && asked.At > oldest) && CanCome(theirs, step);
+        var live = guild.Row.Invites.Where(invite => invite.At > oldest).ToArray();
+        // Whoever it belonged to then: else inviting again would tell that the code was changed.
         if (!asks && code != null && live.Any(invite => invite.Code == code))
             throw Check(guild, me, GuildRight.Invite) ?? Refused(SocialErrorCodes.AlreadyInvited);
         var to = step.Other;
