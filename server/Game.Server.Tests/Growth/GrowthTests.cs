@@ -5,6 +5,7 @@ using Game.Server.Box;
 using Game.Server.Drops;
 using Game.Server.Growth;
 using Game.Server.Tests.Box;
+using Game.Server.Tests.Drops;
 using Grpc.Core;
 using MagicOnion;
 using Microsoft.Extensions.DependencyInjection;

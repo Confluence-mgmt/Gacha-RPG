@@ -6,6 +6,7 @@ using Game.Server.Drops;
 using Game.Server.Growth;
 using Game.Server.Hosting;
 using Game.Server.Tests.Box;
+using Game.Server.Tests.Drops;
 using Grpc.Core;
 using MessagePack;
 using Microsoft.Extensions.DependencyInjection;
