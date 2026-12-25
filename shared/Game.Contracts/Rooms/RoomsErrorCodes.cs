@@ -18,13 +18,16 @@ namespace Game.Contracts
         /// <summary>The countdown runs or the fight has begun, so nobody can join, choose or be removed any more.</summary>
         public const string Started = "rooms_started";
 
-        /// <summary>The host removed this player, or the player left while the countdown ran. The room is closed to them.</summary>
+        /// <summary>The host removed this player, or the player left while the countdown ran, or left too often. The room is closed to them.</summary>
         public const string Barred = "rooms_barred";
 
         /// <summary>The player left this fight on purpose and cannot come back to it.</summary>
         public const string Left = "rooms_left";
 
         public const string NotInRoom = "rooms_not_in_room";
+
+        /// <summary>The player came back on another connection, and only the newest one has a say.</summary>
+        public const string OtherPhone = "rooms_other_phone";
 
         public const string OnlyHost = "rooms_only_host";
 

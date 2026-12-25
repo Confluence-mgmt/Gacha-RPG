@@ -216,9 +216,11 @@ public sealed class RaidFightTests
         Play(fight, 1);
         Assert.Equal("On On On On On", Modes(fight, 3));
         Refused(RoomsErrorCodes.Left, fight, 3, Tap(fight, 3));
+        var log = fight.Log.Count;
         fight.Back(3);
-        Play(fight, 5);
+        Play(fight, 1);
         Assert.Equal("On On On On On", Modes(fight, 3));
+        Assert.Equal(log, fight.Log.Count);
         Assert.True(fight.HasLeft(3));
         Assert.False(fight.IsOver);
     }
@@ -231,8 +233,22 @@ public sealed class RaidFightTests
         Play(fight, 125);
         fight.Back(2);
         fight.Leave(2); // the old settings are on their way at this moment
-        Play(fight, 2);
+        fight.Leave(3); // nobody has to wait for the settings of somebody else
+        Play(fight, 1);
+        Assert.Equal("On On On On On", Modes(fight, 3));
+        Play(fight, 1);
         Assert.Equal("On On On On On", Modes(fight, 2));
+    }
+
+    [Fact]
+    public void WhoeverHasWonCannotLoseItByLeaving()
+    {
+        var fight = new RaidFight(Rules, RoomSamples.Rules, RoomSamples.Setup(RoomSamples.Order(2), AutoMode.On), Seed);
+        fight.Leave(1);
+        while (!fight.IsOver) fight.Step();
+        Assert.True(fight.IsWon);
+        fight.Leave(0);
+        Assert.Equal((false, true), (fight.HasLeft(0), fight.HasLeft(1)));
     }
 
     [Fact]

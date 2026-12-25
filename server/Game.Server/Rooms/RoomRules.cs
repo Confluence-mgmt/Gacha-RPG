@@ -14,6 +14,9 @@ public sealed record RoomRules
     /// <summary>A room in which nobody does anything for so long closes. Not during a fight.</summary>
     public required long IdleMs { get; init; }
 
+    /// <summary>How often one player may leave the lobby of the same room. After that it is closed to them, as if removed.</summary>
+    public required int LeavesPerRoom { get; init; }
+
     /// <summary>In a fight, how long after a lost connection the auto rules take over.</summary>
     public required int AutoAfterMs { get; init; }
 

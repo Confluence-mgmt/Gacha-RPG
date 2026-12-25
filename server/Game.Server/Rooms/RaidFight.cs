@@ -80,9 +80,10 @@ public sealed class RaidFight
     }
 
     /// <summary>The connection is gone. After a while the auto rules take over.</summary>
-    public void Lost(int seat)
+    /// <param name="agoMs">For a loss from before the fight.</param>
+    public void Lost(int seat, long agoMs = 0)
     {
-        if (Of(seat) is { Left: false, LostAt: null } hand) hand.LostAt = Tick;
+        if (Of(seat) is { Left: false, LostAt: null } hand) hand.LostAt = Tick - Ticks((int)Math.Min(agoMs, _rules.AutoAfterMs));
     }
 
     /// <summary>The player is there again and finds the auto settings as they were.</summary>
@@ -95,9 +96,11 @@ public sealed class RaidFight
         hand.Before.Clear();
     }
 
-    /// <summary>On purpose and for good. Auto takes over at once. When all have left there is nobody to fight for.</summary>
+    /// <summary>On purpose and for good. Auto takes over at once. When all have left there is nobody to fight for.
+    /// After the last tick there is nothing to leave, and whoever has won has won.</summary>
     public void Leave(int seat)
     {
+        if (IsOver) return;
         Of(seat).Left = true;
         _next.RemoveAll(input => input.PlayerSlot == seat); // else it could switch auto off again behind the takeover
         _abandoned = Array.TrueForAll(_hands, hand => hand.Left);

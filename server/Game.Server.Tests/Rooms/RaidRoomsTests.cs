@@ -23,10 +23,12 @@ public sealed class RaidRoomsTests
         Assert.Equal(RoomsErrorCodes.InAnotherRoom, _rooms.Create(cid, "r", Guid.NewGuid(), 0).Refused); // a guest
         Assert.Equal(RoomsErrorCodes.InAnotherRoom, Join(ann, second.Code));
         Assert.Equal(RoomsErrorCodes.InAnotherRoom, Join(cid, second.Code));
+        // Else somebody in a room could ask which codes are real, and nobody would count the tries.
+        foreach (var code in new[] { "ABCDEF", "", null }) Assert.Equal(RoomsErrorCodes.InAnotherRoom, Join(cid, code));
         Assert.Equal((2, 1, 2), (first.Seats.Count, second.Seats.Count, _rooms.Count));
         Assert.Null(Join(cid, first.Code)); // back to one's own
 
-        first.Leave(cid, 1);
+        first.Leave(cid, first.SeatOf(cid)!.Connection, 1);
         Assert.Equal(RoomsErrorCodes.InAnotherRoom, Join(cid, second.Code));
         _rooms.Tidy(first);
         Assert.Null(Join(cid, second.Code));
@@ -40,13 +42,13 @@ public sealed class RaidRoomsTests
         var (ann, bob) = (Guid.NewGuid(), Guid.NewGuid());
         var room = Create(ann);
         Join(bob, room.Code);
-        foreach (var one in new[] { ann, bob }) room.ChooseUnits(one, [1, 2], 0);
-        foreach (var one in new[] { ann, bob }) room.SetReady(one, true, room.Version, 0);
+        foreach (var one in new[] { ann, bob }) room.ChooseUnits(one, room.SeatOf(one)!.Connection, [one == ann ? 1 : 3, one == ann ? 2 : 4], 0);
+        foreach (var one in new[] { ann, bob }) room.SetReady(one, room.SeatOf(one)!.Connection, true, room.Version, 0);
         room.Advance(Rules.CountdownMs);
-        room.Leave(ann, 3_000); // she paid, and could get the energy back
+        room.Leave(ann, room.SeatOf(ann)!.Connection, 3_000); // she paid, and could get the energy back
         _rooms.Tidy(room);
         Assert.Equal(RoomsErrorCodes.InAnotherRoom, _rooms.Create(ann, "r", Guid.NewGuid(), 3_000).Refused);
-        room.Began(room.Order!.FightId, 3_000);
+        room.Began(room.Order!.FightId, new RaidFight(Rules, RoomSamples.Rules, RoomSamples.Setup(room.Order), 5), 3_000);
         room.Ended(room.Order!.FightId, 4_000);
         _rooms.Tidy(room);
         Assert.Null(_rooms.Of(ann));

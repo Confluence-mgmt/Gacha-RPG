@@ -19,7 +19,11 @@ A request gives `null`, or a code of `RoomsErrorCodes`, and then nothing changed
 `Lobby` → everybody ready → `Countdown` → `Starting` (load units, take energy) → `Fighting` → `Results` → `Again` → `Lobby`. `Closed` when empty or forgotten.
 
 - The caller calls `Advance(now)` often. When the phase is `Starting` it takes `Order`, does the slow work without holding the gate, and says
-  `Began` or `DidNotBegin` with the id of the fight. An answer for another fight does nothing.
+  `Began` with the new `RaidFight`, or `DidNotBegin`, each with the id of the fight. An answer for another fight does nothing.
+- While it fights the caller only plays the ticks of `room.Fight`. Everything of players goes through the room (`Offer`, `Lost`, `Join`, `Leave`), which
+  tells the fight. Whoever was lost or left before the first tick is that in the fight too, and the time away counts.
+- When `Fight.IsOver`: read `IsWon`, `HasLeft`, `Acted` and `Order` first, then say `Ended`, which forgets both. `Seat.Left` is not about rewards.
+- Every request but `Join` names its connection. Only the newest one that is still there has a say: else `rooms_other_phone`, or `rooms_not_in_room`.
 - `Order` is fixed when the countdown ends: boss, payer, units. Whatever happens later does not change it.
 - "Ready" carries the `Version` that the player saw. If boss, host or people changed since, it is refused with `rooms_changed`: else a host could
   leave at the right moment, and the guest would be the host, start alone and pay.
@@ -34,8 +38,10 @@ A request gives `null`, or a code of `RoomsErrorCodes`, and then nothing changed
 
 | On purpose | What happens |
 |---|---|
-| Leaves the lobby or the results | The seat is free |
+| Leaves the results | The seat is free |
+| Leaves the lobby | The seat is free. After `LeavesPerRoom` times this room is closed to that player: each coming and going clears every "ready" |
 | Leaves in the countdown | It stops, and this room is closed to that player: it works once |
+| Leaves after the last tick | Nothing is lost, the reward stays |
 | Leaves the fight | Auto at once, no reward, no way back. The player is in no other room before this fight is over |
 | All leave | The fight ends as not won |
 | Is removed by the host | Before the fight only, and cannot come back into this room |
@@ -86,6 +92,7 @@ Not here yet: the hub with its messages, the loop, migration 0008, all nine `Roo
 | `Phrases` | 18: 12 stickers, 6 phrases | 13.1 |
 | `IdleWinsInFull`, `IdleShareBp` | 3 a day, then 5,000 | 13.4 |
 | `HoldSeatMs` 60,000, `IdleMs` 900,000, `PhraseEveryMs` 1,000 | | Ours |
+| `LeavesPerRoom` | 2 | Review of T-050 |
 | `MostLagMs` 1,000, `InputsPerSecond` 5, `InputsAtOnce` 10 | | Ours: nobody taps faster for long |
 
 **Rooms on one core** (2026-12-25, this shared machine, CPU time of a Release build, 1,000 fights in turn, all on auto and each player tapping twice a second):

@@ -49,6 +49,7 @@ public sealed class RaidRoom
     private readonly RoomRules _rules;
     private readonly List<Seat> _seats = []; // in the order in which they came
     private readonly HashSet<Guid> _barred = [];
+    private readonly Dictionary<Guid, int> _leaves = []; // out of the lobby
     private long _since; // when this phase began
     private long _lastDeed;
     private int _terms; // the Version in which people, host or raid last changed
@@ -78,6 +79,12 @@ public sealed class RaidRoom
     /// <summary>From Starting until the fight is over.</summary>
     public FightOrder? Order { get; private set; }
 
+    /// <summary>
+    /// While the phase is Fighting. The caller only plays its ticks: taps, losses, returns and leaving go through the room, so that
+    /// the two never disagree about who is there.
+    /// </summary>
+    public RaidFight? Fight { get; private set; }
+
     /// <summary>Why the last start did not come about. Null again with the next one.</summary>
     public string? Problem { get; private set; }
 
@@ -100,6 +107,7 @@ public sealed class RaidRoom
         {
             if (own.Left) return RoomsErrorCodes.Left;
             (own.Connection, own.LostAt) = (connection, null);
+            Fight?.Back(own.Number);
             Version++;
             return null;
         }
@@ -121,27 +129,38 @@ public sealed class RaidRoom
         seat.LostAt = now;
         // The countdown goes on: else pulling the plug would be a way to spoil it.
         if (Phase == RoomPhase.Lobby) seat.Ready = false;
+        Fight?.Lost(seat.Number);
         Version++;
     }
 
-    /// <summary>On purpose. During the fight the seat stays as one that has left, so that the units fight on.</summary>
-    public string? Leave(Guid player, long now)
+    /// <summary>
+    /// On purpose. During the fight the seat stays as one that has left, so that the units fight on. Whether it costs the reward is
+    /// for <see cref="RaidFight.HasLeft"/> to say: after the last tick it does not.
+    /// </summary>
+    public string? Leave(Guid player, Guid connection, long now)
     {
-        if (SeatOf(player) is not { Left: false } seat) return RoomsErrorCodes.NotInRoom;
-        if (Order is not null) seat.Left = true;
-        else
+        if (Refuse(player, connection, out var seat) is { } no) return no;
+        if (Order is not null)
         {
-            // Else one could start and stop the countdown of the others for ever.
-            if (Phase == RoomPhase.Countdown) _barred.Add(player);
-            Remove(seat);
+            seat.Left = true;
+            Fight?.Leave(seat.Number);
+            return Done(now);
         }
+        // Each coming and going makes everybody look again. So nobody can do it for ever, and in the countdown only once.
+        if (Phase == RoomPhase.Lobby) _leaves[player] = _leaves.GetValueOrDefault(player) + 1;
+        if (Phase == RoomPhase.Countdown || _leaves.GetValueOrDefault(player) >= _rules.LeavesPerRoom) _barred.Add(player);
+        Remove(seat);
         return Done(now);
     }
 
+    /// <summary>A tap for the fight. See <see cref="RaidFight.Offer"/>.</summary>
+    public string? Offer(Guid player, Guid connection, in Tap tap) =>
+        Refuse(player, connection, out var seat) ?? (Fight is null ? RoomsErrorCodes.NoFight : Fight.Offer(seat.Number, tap));
+
     /// <summary>The host shows somebody the door, before the fight and never after.</summary>
-    public string? Remove(Guid player, int seat, long now)
+    public string? Remove(Guid player, Guid connection, int seat, long now)
     {
-        if (RefuseGuest(player) is { } no) return no;
+        if (RefuseGuest(player, connection) is { } no) return no;
         if (Order is not null) return RoomsErrorCodes.Started;
         if (_seats.Find(one => one.Number == seat) is not { } other) return RoomsErrorCodes.NotInRoom;
         if (other.Player == player) return ErrorCodes.BadRequest;
@@ -151,19 +170,18 @@ public sealed class RaidRoom
     }
 
     /// <param name="raid">The caller has looked whether there is one, and whether this host may play it.</param>
-    public string? ChooseRaid(Guid player, string raid, long now)
+    public string? ChooseRaid(Guid player, Guid connection, string raid, long now)
     {
-        if ((RefuseGuest(player) ?? RefuseOutsideLobby()) is { } no) return no;
+        if ((RefuseGuest(player, connection) ?? RefuseOutsideLobby()) is { } no) return no;
         Raid = raid;
         NobodyIsReady();
         return Done(now);
     }
 
     /// <param name="units">Up to as many as a whole raid has, the most liked first. The caller has looked whether they are this player's.</param>
-    public string? ChooseUnits(Guid player, IReadOnlyList<long> units, long now)
+    public string? ChooseUnits(Guid player, Guid connection, IReadOnlyList<long> units, long now)
     {
-        if (SeatOf(player) is not { } seat) return RoomsErrorCodes.NotInRoom;
-        if (RefuseOutsideLobby() is { } no) return no;
+        if ((Refuse(player, connection, out var seat) ?? RefuseOutsideLobby()) is { } no) return no;
         if (units.Count == 0 || units.Count > _rules.Units || units.Distinct().Count() != units.Count) return ErrorCodes.BadRequest;
         (seat.Units, seat.Ready) = ([.. units], false);
         return Done(now);
@@ -172,9 +190,9 @@ public sealed class RaidRoom
     /// <summary>The countdown begins as soon as everybody is ready. While it runs only the host can stop it.</summary>
     /// <param name="seen">The Version on the player's screen. Whoever said yes to other people, another boss or another host said yes
     /// to something else: a guest who becomes host while the tap is on its way would pay without knowing.</param>
-    public string? SetReady(Guid player, bool ready, int seen, long now)
+    public string? SetReady(Guid player, Guid connection, bool ready, int seen, long now)
     {
-        if (SeatOf(player) is not { } seat) return RoomsErrorCodes.NotInRoom;
+        if (Refuse(player, connection, out var seat) is { } no) return no;
         if (Phase == RoomPhase.Countdown)
         {
             if (ready) return null;
@@ -182,7 +200,7 @@ public sealed class RaidRoom
             BackToLobby(now);
             return Done(now);
         }
-        if (RefuseOutsideLobby() is { } no) return no;
+        if (RefuseOutsideLobby() is { } later) return later;
         if (ready && seen < _terms) return RoomsErrorCodes.Changed;
         if (ready && seat.Units.Count < UnitsOf(seat)) return RoomsErrorCodes.ChooseUnits;
         seat.Ready = ready;
@@ -195,9 +213,9 @@ public sealed class RaidRoom
     }
 
     /// <summary>A sticker or a quick phrase. Whether it may be shown to the others; the room keeps none.</summary>
-    public string? Say(Guid player, int phrase, long now)
+    public string? Say(Guid player, Guid connection, int phrase, long now)
     {
-        if (SeatOf(player) is not { Left: false } seat) return RoomsErrorCodes.NotInRoom;
+        if (Refuse(player, connection, out var seat) is { } no) return no;
         if (phrase < 0 || phrase >= _rules.Phrases) return ErrorCodes.BadRequest;
         if (seat.SpokeAt is { } last && now - last < _rules.PhraseEveryMs) return ErrorCodes.TooManyRequests;
         seat.SpokeAt = now;
@@ -205,9 +223,9 @@ public sealed class RaidRoom
     }
 
     /// <summary>After the results, whoever says it first brings the room back to the lobby. Everybody has to be ready anew.</summary>
-    public string? Again(Guid player, long now)
+    public string? Again(Guid player, Guid connection, long now)
     {
-        if (SeatOf(player) is null) return RoomsErrorCodes.NotInRoom;
+        if (Refuse(player, connection, out _) is { } no) return no;
         if (Phase == RoomPhase.Lobby) return null; // somebody was quicker
         if (Phase != RoomPhase.Results) return RoomsErrorCodes.Started;
         BackToLobby(now);
@@ -233,10 +251,18 @@ public sealed class RaidRoom
         if (Phase != RoomPhase.Closed && now - _lastDeed >= _rules.IdleMs) Close();
     }
 
-    /// <summary>The energy is paid and the fight runs.</summary>
-    public void Began(Guid fightId, long now)
+    /// <summary>The energy is paid and the fight begins. Whoever went away while it was being made is away in it from its first tick on.</summary>
+    /// <param name="fight">New, not one tick played.</param>
+    public void Began(Guid fightId, RaidFight fight, long now)
     {
-        if (Phase == RoomPhase.Starting && Order!.FightId == fightId) Enter(RoomPhase.Fighting, now);
+        if (Phase != RoomPhase.Starting || Order!.FightId != fightId) return;
+        Fight = fight;
+        foreach (var seat in _seats)
+        {
+            if (seat.Left) fight.Leave(seat.Number);
+            else if (seat.LostAt is { } lost) fight.Lost(seat.Number, now - lost);
+        }
+        Enter(RoomPhase.Fighting, now);
     }
 
     /// <summary>No fight came of it, and nobody paid anything.</summary>
@@ -268,14 +294,26 @@ public sealed class RaidRoom
 
     private bool IsUnderWay => Phase is RoomPhase.Countdown or RoomPhase.Starting or RoomPhase.Fighting;
 
-    private string? RefuseGuest(Guid player) =>
-        SeatOf(player) is null ? RoomsErrorCodes.NotInRoom : player != Host ? RoomsErrorCodes.OnlyHost : null;
+    /// <summary>
+    /// The one check of who speaks, for every request but Join. Only the connection that has the seat now has a say: not an older
+    /// phone of the same player, and not one that is already known to be gone.
+    /// </summary>
+    private string? Refuse(Guid player, Guid connection, out Seat seat)
+    {
+        seat = SeatOf(player)!;
+        if (seat is null or { Left: true }) return RoomsErrorCodes.NotInRoom;
+        if (seat.Connection != connection) return RoomsErrorCodes.OtherPhone;
+        return seat.LostAt is null ? null : RoomsErrorCodes.NotInRoom;
+    }
+
+    private string? RefuseGuest(Guid player, Guid connection) =>
+        Refuse(player, connection, out _) ?? (player != Host ? RoomsErrorCodes.OnlyHost : null);
 
     private string? RefuseOutsideLobby() => Phase == RoomPhase.Lobby ? null : RoomsErrorCodes.Started;
 
     private void EndOrder()
     {
-        Order = null;
+        (Order, Fight) = (null, null);
         foreach (var seat in _seats.FindAll(seat => seat.Left)) Remove(seat);
     }
 

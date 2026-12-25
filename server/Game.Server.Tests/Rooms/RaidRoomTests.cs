@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Game.Contracts;
 using Game.Server.Rooms;
+using Game.Sim;
 
 namespace Game.Server.Tests.Rooms;
 
@@ -34,9 +35,9 @@ public sealed class RaidRoomTests
         Assert.Equal(("r_dragon", Ann), (order.Raid, order.Payer));
         Assert.Equal([(0, Ann, "11,12"), (1, Bob, "21,22")], order.Fighters.Select(f => (f.Seat, f.Player, string.Join(",", f.Units))));
 
-        room.Began(Guid.NewGuid(), _now); // the answer for another fight
+        room.Began(Guid.NewGuid(), NewFight(order), _now); // the answer for another fight
         Assert.Equal(RoomPhase.Starting, room.Phase);
-        room.Began(order.FightId, _now);
+        Begin(room);
         Assert.Equal(RoomPhase.Fighting, room.Phase);
         After(room, 10 * Rules.IdleMs); // a fight has its own end
         room.Ended(Guid.NewGuid(), _now);
@@ -45,8 +46,8 @@ public sealed class RaidRoomTests
         Assert.Equal(RoomPhase.Results, room.Phase);
         Assert.Null(room.Order);
 
-        Assert.Null(room.Again(Bob, _now));
-        Assert.Null(room.Again(Ann, _now)); // both tapped at once
+        Assert.Null(room.Again(Bob, Con(room, Bob), _now));
+        Assert.Null(room.Again(Ann, Con(room, Ann), _now)); // both tapped at once
         Assert.Equal((RoomPhase.Lobby, Ann, 2), (room.Phase, room.Host, room.Seats.Count));
         Assert.All(room.Seats, seat => Assert.False(seat.Ready));
         Ready(room, Ann);
@@ -84,8 +85,8 @@ public sealed class RaidRoomTests
         Assert.Null(room.Join(Cid, Guid.NewGuid(), _now));
         Assert.All(room.Seats, seat => Assert.False(seat.Ready));
         Assert.Equal([2, 1, 1], room.Seats.Select(room.UnitsOf));
-        room.Leave(Cid, _now);
-        room.Leave(Bob, _now);
+        room.Leave(Cid, Con(room, Cid), _now);
+        room.Leave(Bob, Con(room, Bob), _now);
         Assert.Equal(4, room.UnitsOf(room.Seats.Single()));
     }
 
@@ -96,7 +97,7 @@ public sealed class RaidRoomTests
         Assert.Null(room.Join(Dee, Guid.NewGuid(), _now));
         Refused(RoomsErrorCodes.Full, room, () => room.Join(Eve, Guid.NewGuid(), _now));
         // Whoever goes makes room, and the number of the seat is given again.
-        room.Leave(Bob, _now);
+        room.Leave(Bob, Con(room, Bob), _now);
         Assert.Null(room.Join(Eve, Guid.NewGuid(), _now));
         Assert.Equal([0, 2, 3, 1], room.Seats.Select(seat => seat.Number));
     }
@@ -123,7 +124,7 @@ public sealed class RaidRoomTests
         Refused(RoomsErrorCodes.Started, room, () => room.Join(Cid, Guid.NewGuid(), _now));
         After(room, Rules.CountdownMs);
         Refused(RoomsErrorCodes.Started, room, () => room.Join(Cid, Guid.NewGuid(), _now));
-        room.Began(room.Order!.FightId, _now);
+        Begin(room);
         Refused(RoomsErrorCodes.Started, room, () => room.Join(Cid, Guid.NewGuid(), _now));
         Assert.Null(room.Join(Bob, Guid.NewGuid(), _now)); // but whoever fights in it comes back
         room.Ended(room.Order!.FightId, _now);
@@ -134,7 +135,7 @@ public sealed class RaidRoomTests
     public void LeavingInTheCountdownHappensOnce()
     {
         var room = Counting(Ann, Bob, Cid);
-        Assert.Null(room.Leave(Cid, _now));
+        Assert.Null(room.Leave(Cid, Con(room, Cid), _now));
         Assert.Equal((RoomPhase.Lobby, 2), (room.Phase, room.Seats.Count));
         Assert.All(room.Seats, seat => Assert.False(seat.Ready));
         Refused(RoomsErrorCodes.Barred, room, () => room.Join(Cid, Guid.NewGuid(), _now));
@@ -154,8 +155,8 @@ public sealed class RaidRoomTests
     public void OnlyTheHostStopsTheCountdown()
     {
         var room = Counting(Ann, Bob);
-        Refused(RoomsErrorCodes.Started, room, () => room.SetReady(Bob, false, room.Version, _now));
-        Assert.Null(room.SetReady(Ann, false, room.Version, _now));
+        Refused(RoomsErrorCodes.Started, room, () => room.SetReady(Bob, Con(room, Bob), false, room.Version, _now));
+        Assert.Null(room.SetReady(Ann, Con(room, Ann), false, room.Version, _now));
         Assert.Equal(RoomPhase.Lobby, room.Phase);
         Assert.All(room.Seats, seat => Assert.False(seat.Ready));
         After(room, 2 * Rules.CountdownMs);
@@ -169,18 +170,18 @@ public sealed class RaidRoomTests
         ChooseFour(room, Ann, Bob);
         var seen = room.Version;
         // Ann goes while Bob's tap is on its way. He would be the host, start alone and pay.
-        room.Leave(Ann, _now);
-        Refused(RoomsErrorCodes.Changed, room, () => room.SetReady(Bob, true, seen, _now));
-        Assert.Null(room.SetReady(Bob, true, room.Version, _now));
+        room.Leave(Ann, Con(room, Ann), _now);
+        Refused(RoomsErrorCodes.Changed, room, () => room.SetReady(Bob, Con(room, Bob), true, seen, _now));
+        Assert.Null(room.SetReady(Bob, Con(room, Bob), true, room.Version, _now));
 
         room = Room(Ann, Bob);
         ChooseFour(room, Ann, Bob);
         seen = room.Version;
-        room.ChooseRaid(Ann, "r_other", _now);
-        Refused(RoomsErrorCodes.Changed, room, () => room.SetReady(Bob, true, seen, _now));
+        room.ChooseRaid(Ann, Con(room, Ann), "r_other", _now);
+        Refused(RoomsErrorCodes.Changed, room, () => room.SetReady(Bob, Con(room, Bob), true, seen, _now));
         seen = room.Version;
         Assert.Null(Ready(room, Ann)); // changes nothing that Bob said yes to
-        Assert.Null(room.SetReady(Bob, true, seen, _now));
+        Assert.Null(room.SetReady(Bob, Con(room, Bob), true, seen, _now));
     }
 
     [Fact]
@@ -203,7 +204,7 @@ public sealed class RaidRoomTests
     {
         var room = Room(Ann);
         foreach (var units in new long[][] { [], [1, 2, 3, 4, 5], [7, 8, 7] })
-            Refused(ErrorCodes.BadRequest, room, () => room.ChooseUnits(Ann, units, _now));
+            Refused(ErrorCodes.BadRequest, room, () => room.ChooseUnits(Ann, Con(room, Ann), units, _now));
         Assert.Empty(room.Seats[0].Units);
     }
 
@@ -211,16 +212,16 @@ public sealed class RaidRoomTests
     public void GuestsDecideOnlyForThemselves()
     {
         var room = Room(Ann, Bob, Cid);
-        Refused(RoomsErrorCodes.OnlyHost, room, () => room.ChooseRaid(Bob, "r_other", _now));
-        Refused(RoomsErrorCodes.OnlyHost, room, () => room.Remove(Bob, 2, _now));
-        Refused(RoomsErrorCodes.NotInRoom, room, () => room.ChooseRaid(Eve, "r_other", _now));
-        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Remove(Eve, 2, _now));
-        Refused(RoomsErrorCodes.NotInRoom, room, () => room.ChooseUnits(Eve, [1], _now));
+        Refused(RoomsErrorCodes.OnlyHost, room, () => room.ChooseRaid(Bob, Con(room, Bob), "r_other", _now));
+        Refused(RoomsErrorCodes.OnlyHost, room, () => room.Remove(Bob, Con(room, Bob), 2, _now));
+        Refused(RoomsErrorCodes.NotInRoom, room, () => room.ChooseRaid(Eve, Con(room, Eve), "r_other", _now));
+        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Remove(Eve, Con(room, Eve), 2, _now));
+        Refused(RoomsErrorCodes.NotInRoom, room, () => room.ChooseUnits(Eve, Con(room, Eve), [1], _now));
         Refused(RoomsErrorCodes.NotInRoom, room, () => Ready(room, Eve));
-        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Leave(Eve, _now));
-        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Again(Eve, _now));
-        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Say(Eve, 1, _now));
-        Assert.Null(room.ChooseRaid(Ann, "r_other", _now));
+        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Leave(Eve, Con(room, Eve), _now));
+        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Again(Eve, Con(room, Eve), _now));
+        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Say(Eve, Con(room, Eve), 1, _now));
+        Assert.Null(room.ChooseRaid(Ann, Con(room, Ann), "r_other", _now));
         Assert.Equal("r_other", room.Raid);
     }
 
@@ -228,30 +229,30 @@ public sealed class RaidRoomTests
     public void RemovedBeforeTheFightAndNeverAfter()
     {
         var room = Room(Ann, Bob, Cid);
-        Refused(ErrorCodes.BadRequest, room, () => room.Remove(Ann, 0, _now));
-        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Remove(Ann, 3, _now));
-        Assert.Null(room.Remove(Ann, 1, _now));
+        Refused(ErrorCodes.BadRequest, room, () => room.Remove(Ann, Con(room, Ann), 0, _now));
+        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Remove(Ann, Con(room, Ann), 3, _now));
+        Assert.Null(room.Remove(Ann, Con(room, Ann), 1, _now));
         Refused(RoomsErrorCodes.Barred, room, () => room.Join(Bob, Guid.NewGuid(), _now));
 
         ChooseFour(room, Ann, Cid);
         Ready(room, Ann);
         Ready(room, Cid);
         After(room, Rules.CountdownMs);
-        Refused(RoomsErrorCodes.Started, room, () => room.Remove(Ann, 2, _now));
-        room.Began(room.Order!.FightId, _now);
-        Refused(RoomsErrorCodes.Started, room, () => room.Remove(Ann, 2, _now));
+        Refused(RoomsErrorCodes.Started, room, () => room.Remove(Ann, Con(room, Ann), 2, _now));
+        Begin(room);
+        Refused(RoomsErrorCodes.Started, room, () => room.Remove(Ann, Con(room, Ann), 2, _now));
     }
 
     [Fact]
     public void NothingIsChosenWhileItStarts()
     {
         var room = Counting(Ann, Bob);
-        foreach (var next in new Action[] { () => { }, () => After(room, Rules.CountdownMs), () => room.Began(room.Order!.FightId, _now) })
+        foreach (var next in new Action[] { () => { }, () => After(room, Rules.CountdownMs), () => Begin(room) })
         {
             next();
-            Refused(RoomsErrorCodes.Started, room, () => room.ChooseRaid(Ann, "r_other", _now));
-            Refused(RoomsErrorCodes.Started, room, () => room.ChooseUnits(Bob, [99], _now));
-            Refused(RoomsErrorCodes.Started, room, () => room.Again(Ann, _now));
+            Refused(RoomsErrorCodes.Started, room, () => room.ChooseRaid(Ann, Con(room, Ann), "r_other", _now));
+            Refused(RoomsErrorCodes.Started, room, () => room.ChooseUnits(Bob, Con(room, Bob), [99], _now));
+            Refused(RoomsErrorCodes.Started, room, () => room.Again(Ann, Con(room, Ann), _now));
         }
         Refused(RoomsErrorCodes.Started, room, () => Ready(room, Bob));
     }
@@ -261,11 +262,12 @@ public sealed class RaidRoomTests
     {
         var room = Room(Ann, Bob, Cid);
         Lose(room, Bob);
-        room.Leave(Ann, _now);
+        room.Leave(Ann, Con(room, Ann), _now);
         Assert.Equal(Cid, room.Host); // Bob has been here longer, but nobody knows whether he comes back
-        room.Leave(Cid, _now);
+        room.Leave(Cid, Con(room, Cid), _now);
         Assert.Equal(Bob, room.Host);
-        room.Leave(Bob, _now);
+        room.Join(Bob, Guid.NewGuid(), _now);
+        room.Leave(Bob, Con(room, Bob), _now);
         Assert.Equal(RoomPhase.Closed, room.Phase);
         Refused(RoomsErrorCodes.NoRoom, room, () => room.Join(Dee, Guid.NewGuid(), _now));
     }
@@ -275,13 +277,13 @@ public sealed class RaidRoomTests
     {
         var room = Counting(Ann, Bob, Cid);
         After(room, Rules.CountdownMs);
-        room.Leave(Ann, _now); // while the energy is being paid
+        room.Leave(Ann, Con(room, Ann), _now); // while the energy is being paid
         Assert.Equal((RoomPhase.Starting, Ann, 3), (room.Phase, room.Order!.Payer, room.Order.Fighters.Count));
-        room.Began(room.Order.FightId, _now);
+        Begin(room);
         Assert.Equal((Ann, 3), (room.Order!.Payer, room.Seats.Count));
         Refused(RoomsErrorCodes.Left, room, () => room.Join(Ann, Guid.NewGuid(), _now));
-        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Leave(Ann, _now));
-        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Say(Ann, 1, _now));
+        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Leave(Ann, Con(room, Ann), _now));
+        Refused(RoomsErrorCodes.NotInRoom, room, () => room.Say(Ann, Con(room, Ann), 1, _now));
 
         room.Ended(room.Order.FightId, _now);
         Assert.Equal((RoomPhase.Results, Bob), (room.Phase, room.Host));
@@ -293,15 +295,15 @@ public sealed class RaidRoomTests
     public void EverybodyLeavesTheFight()
     {
         var room = Fighting(Ann, Bob);
-        room.Leave(Ann, _now);
-        room.Leave(Bob, _now);
+        room.Leave(Ann, Con(room, Ann), _now);
+        room.Leave(Bob, Con(room, Bob), _now);
         Assert.Equal(RoomPhase.Fighting, room.Phase); // until the caller has ended it
         room.Ended(room.Order!.FightId, _now);
         Assert.Equal(RoomPhase.Closed, room.Phase);
 
         room = Counting(Ann); // the same while the energy is being taken, and then it does not begin
         After(room, Rules.CountdownMs);
-        room.Leave(Ann, _now);
+        room.Leave(Ann, Con(room, Ann), _now);
         room.DidNotBegin(room.Order!.FightId, "x", _now);
         Assert.Equal(RoomPhase.Closed, room.Phase);
     }
@@ -311,7 +313,7 @@ public sealed class RaidRoomTests
     {
         var room = Counting(Ann, Bob, Cid);
         After(room, Rules.CountdownMs);
-        room.Leave(Cid, _now);
+        room.Leave(Cid, Con(room, Cid), _now);
         room.DidNotBegin(Guid.NewGuid(), "x", _now);
         Assert.Equal(RoomPhase.Starting, room.Phase);
         room.DidNotBegin(room.Order!.FightId, "wallet_not_enough", _now);
@@ -369,7 +371,7 @@ public sealed class RaidRoomTests
         After(room, Rules.IdleMs - 1);
         Choose(room, Ann, 1);
         After(room, Rules.IdleMs - 1);
-        room.Say(Ann, 1, _now); // no deed
+        room.Say(Ann, Con(room, Ann), 1, _now); // no deed
         Assert.Equal(RoomPhase.Lobby, room.Phase);
         After(room, 1);
         Assert.Equal(RoomPhase.Closed, room.Phase);
@@ -380,13 +382,13 @@ public sealed class RaidRoomTests
     public void PhrasesAreFewAndSlow()
     {
         var room = Room(Ann, Bob);
-        foreach (var phrase in new[] { -1, 5, int.MaxValue }) Refused(ErrorCodes.BadRequest, room, () => room.Say(Ann, phrase, _now));
-        Assert.Null(room.Say(Ann, 4, _now));
-        Assert.Null(room.Say(Bob, 0, _now));
+        foreach (var phrase in new[] { -1, 5, int.MaxValue }) Refused(ErrorCodes.BadRequest, room, () => room.Say(Ann, Con(room, Ann), phrase, _now));
+        Assert.Null(room.Say(Ann, Con(room, Ann), 4, _now));
+        Assert.Null(room.Say(Bob, Con(room, Bob), 0, _now));
         _now += 1_699;
-        Refused(ErrorCodes.TooManyRequests, room, () => room.Say(Ann, 0, _now));
+        Refused(ErrorCodes.TooManyRequests, room, () => room.Say(Ann, Con(room, Ann), 0, _now));
         _now += 1;
-        Assert.Null(room.Say(Ann, 0, _now));
+        Assert.Null(room.Say(Ann, Con(room, Ann), 0, _now));
     }
 
     [Theory]
@@ -410,6 +412,116 @@ public sealed class RaidRoomTests
         foreach (var bad in new[] { null, "", "22222", "2222222", "22222O", "22222\u0130", "2222\ud83d\ude00", new string(' ', 1_000_000) + "222222" })
             Assert.Null(RoomCode.Read(bad));
     }
+
+    [Fact]
+    public void ComingAndGoingCannotKeepTheOthersFromStarting()
+    {
+        var room = Room(Ann, Bob);
+        ChooseFour(room, Ann, Bob);
+        var tries = 0;
+        for (; room.Join(Eve, Guid.NewGuid(), _now) is null && tries < 20; tries++) Assert.Null(room.Leave(Eve, Con(room, Eve), _now));
+        Assert.Equal(3, tries);
+        Refused(RoomsErrorCodes.Barred, room, () => room.Join(Eve, Guid.NewGuid(), _now));
+        Ready(room, Ann);
+        Ready(room, Bob);
+        After(room, Rules.CountdownMs);
+        Assert.Equal(RoomPhase.Starting, room.Phase);
+
+        // Whoever goes home after a fight has disturbed nobody.
+        Begin(room);
+        room.Ended(room.Order!.FightId, _now);
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.Null(room.Leave(Bob, Con(room, Bob), _now));
+            Assert.Null(room.Join(Bob, Guid.NewGuid(), _now));
+        }
+    }
+
+    [Fact]
+    public void AnOldPhoneHasNoSay()
+    {
+        var room = Room(Ann, Bob);
+        ChooseFour(room, Ann, Bob);
+        var (oldA, oldB) = (Con(room, Ann), Con(room, Bob));
+        var before = room.Version;
+        room.Join(Ann, Guid.NewGuid(), _now);
+        Assert.True(room.Version > before); // the others see it
+        room.Join(Bob, Guid.NewGuid(), _now);
+        NoSay(RoomsErrorCodes.OtherPhone);
+        Assert.Null(Ready(room, Ann));
+        Assert.Null(Ready(room, Bob));
+        NoSay(RoomsErrorCodes.OtherPhone);
+        After(room, Rules.CountdownMs);
+        Begin(room);
+        NoSay(RoomsErrorCodes.OtherPhone);
+
+        // The same for the newest one, once it is known to be gone.
+        room = Room(Ann, Bob);
+        ChooseFour(room, Ann, Bob);
+        (oldA, oldB) = (Con(room, Ann), Con(room, Bob));
+        Lose(room, Ann);
+        Lose(room, Bob);
+        NoSay(RoomsErrorCodes.NotInRoom);
+
+        void NoSay(string code)
+        {
+            Refused(code, room, () => room.Leave(Bob, oldB, _now));
+            Refused(code, room, () => room.SetReady(Bob, oldB, true, room.Version, _now));
+            Refused(code, room, () => room.SetReady(Ann, oldA, false, room.Version, _now));
+            Refused(code, room, () => room.ChooseUnits(Bob, oldB, [9], _now));
+            Refused(code, room, () => room.ChooseRaid(Ann, oldA, "r_other", _now));
+            Refused(code, room, () => room.Remove(Ann, oldA, 1, _now));
+            Refused(code, room, () => room.Say(Bob, oldB, 1, _now));
+            Refused(code, room, () => room.Again(Bob, oldB, _now));
+            Refused(code, room, () => room.Offer(Bob, oldB, Skill(room, 2)));
+        }
+    }
+
+    [Fact]
+    public void WhoeverIsAwayWhenItBeginsIsAwayInTheFight()
+    {
+        var room = Counting(Ann, Bob, Cid, Dee); // one unit each
+        Lose(room, Bob);
+        After(room, Rules.CountdownMs);
+        room.Leave(Cid, Con(room, Cid), _now);
+        _now += 1_000;
+        Lose(room, Dee);
+        _now += 500;
+        Begin(room);
+        var fight = room.Fight!;
+        fight.Step();
+        Assert.True(fight.HasLeft(2)); // so no reward
+        Assert.Equal([AutoMode.Off, AutoMode.Off, AutoMode.On, AutoMode.Off], Skills());
+        for (var i = 0; i < 15; i++) fight.Step(); // Bob has been away for 3.5 of the 4 seconds
+        Assert.Equal([AutoMode.Off, AutoMode.On, AutoMode.On, AutoMode.Off], Skills());
+        Assert.Null(room.Join(Bob, Guid.NewGuid(), _now));
+        for (var i = 0; i < 90; i++) fight.Step();
+        Assert.Equal([AutoMode.Off, AutoMode.Off, AutoMode.On, AutoMode.On], Skills());
+
+        AutoMode[] Skills() => [.. fight.State.Units.Take(4).Select(unit => unit.Auto[AutoSlot.Skill])];
+    }
+
+    [Fact]
+    public void TheRoomTellsTheFight()
+    {
+        var room = Counting(Ann, Bob);
+        Refused(RoomsErrorCodes.NoFight, room, () => room.Offer(Bob, Con(room, Bob), Skill(room, 2)));
+        After(room, Rules.CountdownMs);
+        Begin(room);
+        var fight = room.Fight!;
+        Refused(RoomsErrorCodes.NotYourUnit, room, () => room.Offer(Bob, Con(room, Bob), Skill(room, 0)));
+        Assert.Null(room.Offer(Bob, Con(room, Bob), Skill(room, 2)));
+        Assert.Equal(1, fight.Step().Length);
+        Lose(room, Bob);
+        for (var i = 0; i < 121; i++) fight.Step();
+        Assert.Equal(AutoMode.On, fight.State.Units[2].Auto[AutoSlot.Skill]);
+        room.Leave(Ann, Con(room, Ann), _now);
+        Assert.True(fight.HasLeft(0));
+        room.Ended(room.Order!.FightId, _now);
+        Assert.Null(room.Fight);
+    }
+
+    private static Tap Skill(RaidRoom room, int unit) => new(Guid.NewGuid(), room.Fight?.Tick ?? 0, unit, InputAction.Skill);
 
     /// <summary>A refused request gives its code and leaves everything as it was.</summary>
     private static void Refused(string code, RaidRoom room, Func<string?> request)
@@ -442,20 +554,27 @@ public sealed class RaidRoomTests
     {
         var room = Counting(people);
         After(room, Rules.CountdownMs);
-        room.Began(room.Order!.FightId, _now);
+        Begin(room);
         return room;
     }
 
     private void After(RaidRoom room, long milliseconds) => room.Advance(_now += milliseconds);
 
+    /// <summary>The connection that has the seat now. For somebody without a seat any.</summary>
+    private static Guid Con(RaidRoom room, Guid player) => room.SeatOf(player)?.Connection ?? Guid.NewGuid();
+
+    private void Begin(RaidRoom room) => room.Began(room.Order!.FightId, NewFight(room.Order), _now);
+
+    private static RaidFight NewFight(FightOrder order) => new(Rules, RoomSamples.Rules, RoomSamples.Setup(order), 77);
+
     private void Lose(RaidRoom room, Guid player) => room.Lost(player, room.SeatOf(player)!.Connection, _now);
 
-    private string? Ready(RaidRoom room, Guid player) => room.SetReady(player, true, room.Version, _now);
+    private string? Ready(RaidRoom room, Guid player) => room.SetReady(player, Con(room, player), true, room.Version, _now);
 
-    private void Choose(RaidRoom room, Guid player, params long[] units) => Assert.Null(room.ChooseUnits(player, units, _now));
+    private void Choose(RaidRoom room, Guid player, params long[] units) => Assert.Null(room.ChooseUnits(player, Con(room, player), units, _now));
 
     private void ChooseFour(RaidRoom room, params Guid[] people)
     {
-        foreach (var one in people) Choose(room, one, 1, 2, 3, 4);
+        foreach (var (one, i) in people.Select((one, i) => (one, 10L * (i + 1)))) Choose(room, one, i, i + 1, i + 2, i + 3);
     }
 }
