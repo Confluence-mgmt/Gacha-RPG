@@ -223,7 +223,7 @@ internal static class DropContent
             .With("events", """{ "events": [{ "id": "ev_one", "stages": ["st_event"] }] }""")
             .With("growth", """{ "materials": [{ "id": "ma_1" }, { "id": "ma_2" }], "steps": [] }""")
             .With("enemies", """
-                { "enemies": [{ "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "stats": { "hp": 400, "atk": 90, "def": 100 }, "skills": ["k_bite"] }] }
+                { "enemies": [{ "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 400, "atk": 90, "def": 100 }, "skills": ["k_bite"] }] }
                 """);
     }
 }
