@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Net.Sockets;
 using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Hosting;
@@ -77,6 +79,114 @@ public sealed class ChangeDeadlineTests(PostgresFixture postgres)
         Assert.Equal((12, 1L), (await world.RankAsync(), await world.RememberedAsync(request)));
         var ignored = how is Stuck.WaitsForEver or Stuck.HoldsItsThread or Stuck.InAStatementWithoutToken or Stuck.BetweenRows or Stuck.TriesAgainForEver;
         Assert.Equal(ignored ? 1 : 0, world.Log.Lines.Count(line => line.StartsWith("Critical The code of Test.TwoSteps does not stop", StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// The worst that code can do: it runs one statement again and again in three loops, ignores its token and every error. Many
+    /// such changes, and afterwards every connection and every player is free, while the loops still run. If there
+    /// is no free connection to end the sessions (the role has none left), the calls end all the same, and the rest follows as soon as there is one.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LoopsThatNeverStopKeepNothing(bool canEndSessions)
+    {
+        const int rounds = 5, atOnce = 8;
+        // A plain role, as a real server has it. The owner of the test database could do anything.
+        var database = await postgres.NewDatabaseAsync();
+        var role = "plain_" + Guid.NewGuid().ToString("N");
+        await ExecuteAsync(database, $"CREATE ROLE {role} LOGIN; GRANT ALL ON SCHEMA public TO {role}; ALTER DATABASE {new NpgsqlConnectionStringBuilder(database).Database} OWNER TO {role}");
+        var asRole = new NpgsqlConnectionStringBuilder(database) { Username = role, MaxPoolSize = atOnce }.ConnectionString;
+        await using var world = await World.StartAsync(postgres, Patient, asRole);
+        var players = await Task.WhenAll(Enumerable.Range(0, atOnce).Select(_ => world.Server.NewPlayerAsync()));
+        var source = world.Server.Services.GetRequiredService<NpgsqlDataSource>();
+        var loops = new ConcurrentBag<Task>();
+
+        for (var round = 0; round < rounds; round++)
+        {
+            await OpenAllAsync(); // the pool is full and idle, so nothing has to be opened below
+            if (!canEndSessions) await ExecuteAsync(database, $"ALTER ROLE {role} CONNECTION LIMIT 0");
+            var letGo = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var hanging = players.Select(_ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).ToArray();
+            var jobs = players.Select((player, i) => World.JobAsync(world.Server, player.Id, $"Test.Loop{round}", new Halfway
+            {
+                Do = async change =>
+                {
+                    var again = change.Command("SELECT 1");
+                    for (var loop = 0; loop < 3; loop++)
+                        loops.Add(Task.Run(async () =>
+                        {
+                            while (!letGo.Task.IsCompleted)
+                            {
+                                // Once the connection is closed, no more than a look now and then: the threads are for the others.
+                                if (await Record.ExceptionAsync(() => again.ExecuteNonQueryAsync(CancellationToken.None)) is InvalidOperationException) await Task.Delay(10);
+                            }
+                        }));
+                    hanging[i].SetResult();
+                    await letGo.Task;
+                },
+            })).ToArray();
+            await Task.WhenAll(hanging.Select(one => one.Task)).WaitAsync(Soon);
+
+            await UntilAsync(() => PassAsync(world, () => jobs.All(job => job.IsCompleted)), "the deadline ends them");
+            foreach (var job in jobs) Assert.Equal(ErrorCodes.TryAgain, (await Assert.ThrowsAsync<RefusedException>(() => job)).Message);
+            await ExecuteAsync(database, $"ALTER ROLE {role} CONNECTION LIMIT -1");
+            await OpenAllAsync();
+            await UntilAsync(async () => await ScalarAsync<long>(database, "SELECT count(*) FROM pg_stat_activity WHERE usename = @role AND state LIKE 'idle in%'", ("role", role)) == 0, "no session of theirs is left");
+            Assert.DoesNotContain(loops, loop => loop.IsCompleted);
+            letGo.SetResult();
+            await Task.WhenAll(loops).WaitAsync(Soon);
+            loops.Clear();
+        }
+
+        Assert.Equal(rounds * atOnce, Undone(world).Count());
+        if (!canEndSessions) Assert.Equal(rounds * atOnce, world.Log.Lines.Count(line => line.Contains("could not be ended", StringComparison.Ordinal)));
+        Assert.All(await Task.WhenAll(players.Select(player => World.JobAsync(world.Server, player.Id, "Test.After", new() { Do = _ => Task.CompletedTask }))), reply => Assert.Equal(12, reply.Rank));
+
+        // One that is lost would be missing here: the pool gives out no more than this.
+        async Task OpenAllAsync()
+        {
+            var all = await Task.WhenAll(Enumerable.Range(0, atOnce).Select(async _ => await source.OpenConnectionAsync())).WaitAsync(Soon);
+            foreach (var one in all) await one.DisposeAsync();
+        }
+    }
+
+    /// <summary>Postgres gives the number of a session that ended to a new one. Such a stranger is left alone.</summary>
+    [Fact]
+    public async Task OnlyTheSessionThatWasSeenIsEnded()
+    {
+        await using var source = NpgsqlDataSource.Create(await postgres.NewDatabaseAsync());
+        await using var caller = await source.OpenConnectionAsync();
+        await using var before = new NpgsqlCommand("SELECT clock_timestamp()", caller);
+        var seen = (DateTime)(await before.ExecuteScalarAsync())!;
+        await using var stranger = await source.OpenConnectionAsync();
+
+        await caller.EndSessionAsync(stranger.ProcessID, seen);
+        await using var lives = new NpgsqlCommand("SELECT clock_timestamp()", stranger);
+        seen = (DateTime)(await lives.ExecuteScalarAsync())!;
+
+        await caller.EndSessionAsync(stranger.ProcessID, seen);
+        await Assert.ThrowsAnyAsync<NpgsqlException>(() => lives.ExecuteScalarAsync());
+    }
+
+    /// <summary>A database that takes the connection and then says nothing holds nobody up for long.</summary>
+    [Fact]
+    public async Task EndingASessionHasAnEndItself()
+    {
+        var folder = Directory.CreateTempSubdirectory("silent-");
+        try
+        {
+            using var silent = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+            silent.Bind(new UnixDomainSocketEndPoint(Path.Combine(folder.FullName, ".s.PGSQL.5432")));
+            silent.Listen();
+            await using var source = NpgsqlDataSource.Create($"Host={folder.FullName};Username=x;Database=x;Timeout=300;Command Timeout=300");
+            await using var caller = source.CreateConnection();
+            Assert.NotNull(await Record.ExceptionAsync(() => caller.EndSessionAsync(1, DateTimeOffset.UtcNow)).WaitAsync(Soon));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     /// <summary>Whatever a phone does, the time of a change is the same.</summary>

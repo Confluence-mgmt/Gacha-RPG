@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Data;
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -21,7 +22,7 @@ public sealed class ChangeSettings
     /// open again what is over, and the hours between the two clocks would give energy twice.
     /// Never less than a change may take: the answer with the time of the database can be that late.
     /// </summary>
-    [Range(LongestChange + 5, int.MaxValue)] public int MostSecondsApart { get; set; } = 60;
+    [Range(LongestChange + 10, int.MaxValue)] public int MostSecondsApart { get; set; } = 60;
 
     /// <summary>
     /// How long a whole change may take, from asking for a connection to the commit. Then it is undone, whoever still waits
@@ -29,8 +30,11 @@ public sealed class ChangeSettings
     /// </summary>
     [Range(1, LongestChange)] public int MostChangeSeconds { get; set; } = 20;
 
-    /// <summary>A server that stops gives what runs 30 seconds (.NET's ShutdownTimeout). A change ends within that.</summary>
-    private const int LongestChange = 25;
+    /// <summary>
+    /// A server that stops gives what runs 30 seconds (.NET's ShutdownTimeout). A change ends within that, also one whose code
+    /// ignores its token: that takes up to 9 seconds more, see <see cref="ChangeHandler"/>.
+    /// </summary>
+    private const int LongestChange = 20;
 }
 
 internal sealed class ChangeFeature : IFeature
@@ -54,6 +58,9 @@ public sealed class ChangeHandler(
 {
     /// <summary>For code that heeds its token: Npgsql asks the database to stop and waits 2 seconds for that (Cancellation Timeout).</summary>
     private static readonly TimeSpan TimeToStop = TimeSpan.FromSeconds(4);
+
+    /// <summary>For code that does not: to take its connection away. That goes on afterwards, but nobody waits longer for it.</summary>
+    private static readonly TimeSpan TimeToTakeAway = TimeSpan.FromSeconds(5);
 
     private static readonly Key Mine = new();
 
@@ -117,13 +124,13 @@ public sealed class ChangeHandler(
         using var deadline = new CancellationTokenSource(most, clock);
         using var giveUp = new CancellationTokenSource(most + TimeToStop, clock);
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancel, deadline.Token);
+        var abandoned = new StrongBox<bool>();
         try
         {
-            return await RunInTimeAsync(findPlayer, call, requestId, content, change, waiting.Token, deadline.Token, giveUp.Token);
+            return await RunInTimeAsync(findPlayer, call, requestId, content, change, waiting.Token, deadline.Token, giveUp.Token, abandoned);
         }
         catch (OperationCanceledException) when (deadline.IsCancellationRequested || clock.GetElapsedTime(begun) >= most)
         {
-            // By now it is undone, and the connection is back.
             log.LogError("{Call} was not done after {Seconds} seconds and is undone", call, limits.Value.MostChangeSeconds);
             throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
         }
@@ -132,15 +139,18 @@ public sealed class ChangeHandler(
     /// <param name="cancel">Whoever waits for the answer hung up, or the deadline has passed.</param>
     /// <param name="deadline">Only the deadline.</param>
     /// <param name="giveUp">A little later: the code of the change did not stop at the deadline.</param>
+    /// <param name="abandoned">True once we go on without that code. Then there is no commit any more.</param>
     private async Task<TAnswer> RunInTimeAsync<TAnswer>(
         Func<Change, Task<Guid>> findPlayer, string call, Guid requestId, byte[] content,
-        Func<Change, Task<TAnswer>> change, CancellationToken cancel, CancellationToken deadline, CancellationToken giveUp)
+        Func<Change, Task<TAnswer>> change, CancellationToken cancel, CancellationToken deadline, CancellationToken giveUp, StrongBox<bool> abandoned)
     {
         if (requestId == Guid.Empty) throw RefusedException.BadRequest();
         var fingerprint = SHA256.HashData([.. Encoding.UTF8.GetBytes(call), 0, .. content]);
 
-        await using var connection = await database.OpenConnectionAsync(cancel);
-        await using var transaction = await connection.BeginWriteAsync(cancel); // leaving without a commit undoes everything
+        var connection = await database.OpenConnectionAsync(cancel);
+        await using var leaveConnection = new Unless(abandoned, connection);
+        var transaction = await connection.BeginWriteAsync(cancel);
+        await using var leaveTransaction = new Unless(abandoned, transaction); // leaving without a commit undoes everything
 
         var playerId = await findPlayer(new Change(Mine, connection, transaction, Guid.Empty, cancel));
         // What the features get: a token that only the server ends, or a phone could undo the change after all.
@@ -176,6 +186,7 @@ public sealed class ChangeHandler(
             await context.EndAsync();
             return done;
         }, CancellationToken.None);
+        var session = connection.ProcessID;
         TAnswer answer;
         try
         {
@@ -183,8 +194,9 @@ public sealed class ChangeHandler(
         }
         catch (OperationCanceledException) when (!work.IsCompleted)
         {
+            abandoned.Value = true;
             log.LogCritical("The code of {Call} does not stop. Its connection is taken away. Whatever else it holds stays until it ends", call);
-            await context.CutOffAsync();
+            await Task.WhenAny(TakeAwayAsync(connection, session, databaseNow, call), Task.Delay(TimeToTakeAway));
             throw;
         }
 
@@ -206,6 +218,41 @@ public sealed class ChangeHandler(
         return answer;
     }
 
+    /// <summary>
+    /// Takes the connection from code that does not let go of it. Npgsql cannot close one while a statement runs, and the code may
+    /// start one at any moment. So Postgres ends the session first: that undoes the change and frees the player, and whoever uses
+    /// the connection next breaks it. If there is no way to Postgres now, it is tried again until there is one.
+    /// </summary>
+    private async Task TakeAwayAsync(NpgsqlConnection connection, int session, DateTimeOffset seen, string call)
+    {
+        for (var tries = 0; !Gone(); tries++)
+        {
+            try
+            {
+                await connection.EndSessionAsync(session, seen);
+                break;
+            }
+            catch (Exception e)
+            {
+                if (tries == 0) log.LogError(e, "The session of {Call} could not be ended. It is tried again every second", call);
+                await Task.Delay(TimeSpan.FromSeconds(1));
+            }
+        }
+        for (; !Gone(); await Task.Delay(50))
+        {
+            try
+            {
+                if (!connection.FullState.HasFlag(ConnectionState.Executing)) await connection.CloseAsync();
+            }
+            catch (Exception)
+            {
+                // The code was quicker, or it broke just now.
+            }
+        }
+
+        bool Gone() => connection.FullState is ConnectionState.Broken or ConnectionState.Closed;
+    }
+
     private static async Task<byte[]?> FindFirstAnswer(Change context, Guid requestId, byte[] fingerprint, CancellationToken cancel)
     {
         await using var find = context.Command(
@@ -219,6 +266,12 @@ public sealed class ChangeHandler(
 
     private sealed class Key;
 
+    /// <summary>What <see cref="TakeAwayAsync"/> closes must not be closed here too: that can hang while the code still uses it.</summary>
+    private sealed class Unless(StrongBox<bool> abandoned, IAsyncDisposable what) : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync() => abandoned.Value ? default : what.DisposeAsync();
+    }
+
     private sealed record JobRequest(Guid RequestId) : IChangeRequest;
 }
 
@@ -228,7 +281,6 @@ public sealed class Change
     private readonly NpgsqlConnection _connection;
     private readonly NpgsqlTransaction _transaction;
     private readonly Lock _gate = new();
-    private readonly List<NpgsqlCommand> _commands = [];
     private ExceptionDispatchInfo? _failure;
     private TaskCompletionSource _allDone = new();
     private int _running;
@@ -255,27 +307,7 @@ public sealed class Change
         Cancel.ThrowIfCancellationRequested(); // so code that forgets its token ends here
         var command = new NpgsqlCommand(sql, _connection, _transaction);
         command.Parameters.AddWithValue("me", PlayerId);
-        lock (_gate) _commands.Add(command);
         return command;
-    }
-
-    /// <summary>
-    /// After the deadline, for code that goes on: no command of this change can start any more, and what runs is stopped.
-    /// Npgsql cannot close a connection on which a statement runs. Afterwards it can, and whoever still holds it gets errors.
-    /// </summary>
-    internal async Task CutOffAsync()
-    {
-        for (var tries = 0; tries < 50; tries++)
-        {
-            lock (_gate)
-                foreach (var command in _commands)
-                {
-                    command.Cancel();
-                    command.Dispose();
-                }
-            if ((_connection.FullState & (ConnectionState.Executing | ConnectionState.Fetching)) == 0) return;
-            await Task.Delay(100);
-        }
     }
 
     /// <summary>

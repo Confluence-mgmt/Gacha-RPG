@@ -1,8 +1,10 @@
 using Game.Contracts;
+using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Tests.Data;
 using Grpc.Core;
 using MagicOnion;
+using Npgsql;
 using static Game.Server.Tests.Data.Waits;
 using static Game.Server.Tests.PostgresFixture;
 
@@ -50,6 +52,19 @@ public sealed class ReadLimitTests(PostgresFixture postgres)
         Assert.Equal("8 too_many_requests", await NextAsync(calls));
         await hold.DisposeAsync();
         Assert.All(await Task.WhenAll(calls), answer => Assert.Equal("0", answer));
+    }
+
+    /// <summary>The other name of a reading call. The contracts have none yet.</summary>
+    [Fact]
+    public async Task AListIsLimitedToo()
+    {
+        await using var world = await World.StartAsync(postgres, Patient);
+        var hold = await world.HoldAsync(HoldBoxes);
+        var calls = Enumerable.Range(0, AtOnce + InLine + 1).Select(_ => TryAsync(world.Phone.Service<IListService>().ListUnits())).ToList();
+        Assert.Equal(TooMany, await NextAsync(calls));
+        await UntilAsync(async () => await world.WaitingAsync() == AtOnce, "as many read as may");
+        await hold.DisposeAsync();
+        Assert.All(await Task.WhenAll(calls), answer => Assert.Equal("", answer));
     }
 
     [Fact]
@@ -235,5 +250,21 @@ public sealed class ReadLimitTests(PostgresFixture postgres)
         {
             return $"{e.StatusCode} {e.Status.Detail}";
         }
+    }
+}
+
+/// <summary>A reading call whose name begins with List.</summary>
+public interface IListService : IService<IListService>
+{
+    UnaryResult<long> ListUnits();
+}
+
+public sealed class ListService(NpgsqlDataSource database, ChangeHandler changes) : PlayerServiceBase<IListService>(changes), IListService
+{
+    public async UnaryResult<long> ListUnits()
+    {
+        await using var read = database.CreateCommand("SELECT count(*) FROM units WHERE player_id = @me");
+        read.Parameters.AddWithValue("me", PlayerId);
+        return (long)(await read.ExecuteScalarAsync(Cancel))!;
     }
 }

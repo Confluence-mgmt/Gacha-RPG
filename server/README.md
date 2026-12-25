@@ -57,12 +57,13 @@ A whole change may take `MostChangeSeconds` (20), counted from asking for a conn
 | A statement whose caller is gone, and the request to cancel it got lost | Npgsql hangs up, and Postgres looks: `client_connection_check_interval` | 2 s, then 1 s |
 | Many short statements | `change.Cancel` ends, and `change.Command` makes no new one | 20 s |
 | Our own code, between two statements | Postgres ends the session, so the player is free: `idle_in_transaction_session_timeout`. The connection and the place come back at the deadline | 10 s, then 20 s |
-| Our own code, and it ignores `change.Cancel` | It gets 4 more seconds. Then a critical line, its statement is cancelled, its connection is closed, and the change is over without it | about 24 s |
+| Our own code, and it ignores `change.Cancel` | It gets 4 more seconds. Then a critical line, its session in Postgres is ended, its connection is closed, and the change is over without it | about 24 s, 29 at most |
 
 What is left:
 
 - **The code itself.** .NET cannot stop code that ignores its token. It has nothing of the database any more, but a thread that it blocks and memory that it holds stay until it ends or the server starts anew. That is why the critical line must reach a person.
-- **Only `change.Command` is known to the deadline.** All SQL of a change goes through it. Npgsql cannot close a connection while a statement runs on it, so the statements are cancelled first, through a second short connection as Postgres does it (`NpgsqlCommand.Cancel`). If the network to the database is dead as well, Npgsql gives up after its own 2 seconds, and the lock lasts until Postgres notices, 10 seconds at most.
+- **The connection** is taken away from outside: Npgsql cannot close it while a statement runs on it, and the code may start one at any moment. So the session is ended first, over a short connection outside the pool (`pg_terminate_backend`; a role may end its own sessions, and the time at which this one was seen keeps it from hitting another one with the same number). Npgsql then also throws away the idle connections of the pool, and they are opened anew.
+- **No free connection to end the session** (`max_connections`), or no way to the database: the app has its answer after 29 seconds, there is an error in the log, and it is tried again every second. Until then the pool has one connection less, and the player is locked until one of the limits above ends the session.
 - **A commit** that gets no answer is given up by Npgsql after 30 seconds (`Command Timeout`). The app repeats and learns what happened.
 - **Postgres 16 has no limit for a whole transaction.** `transaction_timeout` came with 17 (postgresql.org/docs/17/runtime-config-client.html). The plan, the tests and GitHub have 16, which refuses a connection with a setting it does not know. When the plan moves to 17, add `-c transaction_timeout=30s` in `Database.cs`: then the database itself ends what our server forgot.
 
@@ -209,7 +210,7 @@ The server checks the config with the same code as `scripts/check.sh`, before it
 
 ## For the ticket that puts this online
 
-- **Alarm:** a critical line in the log ("Wrong balance", "not proved", "incomplete", "The clock of this server", "does not stop") must reach a person. A wrong clock says so at once and then once a minute for each server, with the number of refused calls. It counts as wrong from `MostSecondsApart` (60) on, and that cannot be set below 30: the answer of the database can be as late as a change is long, 25 seconds at most. Every server runs the proof; that costs a little and harms nothing.
+- **Alarm:** a critical line in the log ("Wrong balance", "not proved", "incomplete", "The clock of this server", "does not stop") must reach a person. A wrong clock says so at once and then once a minute for each server, with the number of refused calls. It counts as wrong from `MostSecondsApart` (60) on, and that cannot be set below 30: the answer of the database can be as late as a change is long, 20 seconds at most. Every server runs the proof; that costs a little and harms nothing.
 - **Connections:** each server opens up to 100 by default, and a Postgres for 200 is then full with two of them, with nothing left for a deploy or an admin. Set `Maximum Pool Size` in `GAME_DB` so that all servers together, one more during a deploy included, stay well below `max_connections`. Keep it above `LoginsAtOnce` plus `SessionLookupsAtOnce`. Each player who reads all day takes `ReadsAtOncePerPlayer` more, so 50 of them at one moment fill 100 connections. There is no limit for all players together: whoever has that many accounts is for the balancer to stop.
 - A connection that breaks in the middle of a message leaves one error with a stack trace in the log. The limits above bound how many. Rotate the log anyway.
 

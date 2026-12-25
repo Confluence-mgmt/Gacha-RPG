@@ -55,7 +55,7 @@ public sealed partial class ClockTests(PostgresFixture postgres)
     [Fact]
     public async Task LeastLimit()
     {
-        const int longest = 25, least = 30;
+        const int longest = 20, least = 30;
         var database = await postgres.NewDatabaseAsync();
         foreach (var (name, value) in new[] { ("MostSecondsApart", least - 1), ("MostSecondsApart", 1), ("MostChangeSeconds", longest + 1), ("MostChangeSeconds", 0) })
         {
@@ -75,7 +75,7 @@ public sealed partial class ClockTests(PostgresFixture postgres)
     [InlineData(40, true)]
     public async Task ALateAnswerIsNoWrongClock(int seconds, bool tooLate)
     {
-        await using var world = await World.StartAsync(postgres, "-c lock_timeout=60s -c statement_timeout=60s", settings: [("Game:MostSecondsApart", "30"), ("Game:MostChangeSeconds", "25")]);
+        await using var world = await World.StartAsync(postgres, "-c lock_timeout=60s -c statement_timeout=60s", settings: [("Game:MostSecondsApart", "30"), ("Game:MostChangeSeconds", "20")]);
         var hold = await world.HoldAsync("SELECT 1 FROM players FOR UPDATE");
         var call = new Call(world, new());
         await UntilAsync(async () => await world.WaitingAsync() == 1, "it waits for the answer");
