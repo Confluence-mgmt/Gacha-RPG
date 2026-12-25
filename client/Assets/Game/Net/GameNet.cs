@@ -1,0 +1,66 @@
+using System;
+using System.IO;
+using Cysharp.Net.Http;
+using Grpc.Net.Client;
+using UnityEngine;
+
+namespace Game.Net
+{
+    /// <summary>
+    /// The real parts, put together once: the network, the files and the secure storage of this phone. Every feature takes
+    /// GameNet.Server and asks it for its service.
+    /// </summary>
+    public static class GameNet
+    {
+        private static GameConnection? _server;
+        private static DeviceAccount? _account;
+        private static AppSettings? _settings;
+
+        public static GameConnection Server => _server ??= Connect();
+
+        public static DeviceAccount Account => _account ??= new DeviceAccount(Store(), Path.Combine(Application.persistentDataPath, "account.txt"), Report);
+
+        public static AppSettings Settings => _settings ??= AppSettings.Read(Resources.Load<TextAsset>("app-settings").text);
+
+        /// <summary>For tests: another server and another phone. Null: the real ones again.</summary>
+        public static void Use(GameConnection? server, DeviceAccount? account)
+        {
+            _server = server;
+            _account = account;
+        }
+
+        private static GameConnection Connect()
+        {
+            var address = Settings.Server;
+            // Without TLS there is nobody who could agree on HTTP/2, so it has to be said.
+            var http = new YetAnotherHttpHandler();
+            if (address.StartsWith("http:", StringComparison.Ordinal)) http.Http2Only = true;
+            var channel = GrpcChannel.ForAddress(address, new GrpcChannelOptions { HttpHandler = http, DisposeHttpClient = true });
+            var waiting = new WaitingRequests(Path.Combine(Application.persistentDataPath, "waiting"), Application.version, NowMs, Report);
+            return new GameConnection(channel.CreateCallInvoker(), waiting, NowMs);
+        }
+
+        private static ISecretStore Store() =>
+#if UNITY_EDITOR
+            new EditorOnlySecretStore();
+#elif UNITY_IOS
+            new KeychainSecretStore();
+#elif UNITY_ANDROID
+            new KeystoreSecretStore();
+#else
+#error This app is for iOS and Android. Another platform needs a secure storage of its own first.
+#endif
+
+        private static long NowMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        private static void Report(string problem) => Debug.LogWarning("net: " + problem);
+
+        /// <summary>The editor can start the game twice without loading the code anew.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Forget()
+        {
+            Use(null, null);
+            _settings = null;
+        }
+    }
+}
