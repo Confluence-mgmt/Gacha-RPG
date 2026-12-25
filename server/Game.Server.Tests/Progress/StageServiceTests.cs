@@ -7,6 +7,7 @@ using Game.Server.Tests.Daily;
 using Game.Server.Tests.Drops;
 using Game.Server.Tests.Summon;
 using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection;
 
 using static Game.Server.Tests.PostgresFixture;
 
