@@ -87,13 +87,14 @@ const Scene = (() => {
     for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { const v = lead[y * W + x]; if (!v) continue; const rad = v == 2 ? 1.6 * S / 2 + .6 : .55 * S; const e = Math.ceil(rad);
       for (let b = -e; b <= e; b++) for (let a = -e; a <= e; a++) if (a * a + b * b <= rad * rad) { const z = ((y + b) * W + x + a) * 4; if (z >= 0 && z < li.data.length) li.data.set([30, 13, 24, 255], z); } }
     lg.putImageData(li, 0, 0);
-    g.save(); g.translate(-.5 * S, -.5 * S); g.globalAlpha = .28; g.filter = 'invert(1) sepia(1)'; g.drawImage(lines, 0, 0); g.restore();
-    g.drawImage(lines, 0, 0);
-    g.globalCompositeOperation = 'screen'; g.globalAlpha = .50; g.drawImage(bloom, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.save(); g.globalAlpha = kind == 'battle' ? .30 : .42; g.drawImage(lines, 0, 0); g.restore();   // faint: the figures carry the dark lines
+    g.globalCompositeOperation = 'screen'; g.globalAlpha = .50; g.drawImage(bloom, 0, 0); g.globalAlpha = 1;
+    // dusk: behind the fight the glass is darker and cooler, so that heroes and numbers stand out
+    { const d = g.createRadialGradient(cx, cy, 0, cx, cy, far * .8), k = kind == 'battle' ? ['#b9a7b8', '#7d7fae', '#4b548f'] : ['#efdfd2', '#b9a3b4', '#8480ac']; [0, .4, 1].forEach((t, i) => d.addColorStop(t, k[i])); g.globalCompositeOperation = 'multiply'; g.fillStyle = d; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
     // the room the window lights: dark bronze floor with the window's colours lying on it
     const fy = L.floor * H, room = make(W, H), f = room.getContext('2d');
     const fg = f.createLinearGradient(0, fy, 0, H); fg.addColorStop(0, '#5a2f33'); fg.addColorStop(.4, '#37202f'); fg.addColorStop(1, '#170d1c'); f.fillStyle = fg; f.fillRect(0, fy, W, H - fy);
-    f.save(); f.beginPath(); f.rect(0, fy, W, H - fy); f.clip(); f.globalCompositeOperation = 'screen'; f.globalAlpha = .62; f.filter = `blur(${7 * S}px) saturate(1.3)`; f.translate(0, fy); f.scale(1, -1.05); f.drawImage(under, 0, -fy); f.restore();
+    f.save(); f.beginPath(); f.rect(0, fy, W, H - fy); f.clip(); f.globalCompositeOperation = 'screen'; f.globalAlpha = kind == 'battle' ? .34 : .5; f.filter = `blur(${7 * S}px) saturate(1.1)`; f.translate(0, fy); f.scale(1, -1.05); f.drawImage(under, 0, -fy); f.restore();
     f.strokeStyle = 'rgba(20,8,18,.62)'; f.lineWidth = 1.3 * S;
     const ray = (a, dx) => { f.beginPath(); f.moveTo(cx + a * W * .06 + dx, fy); f.lineTo(cx + a * W * .30 + dx, H); f.stroke(); };
     for (let a = -14; a <= 14; a++) ray(a, 0);

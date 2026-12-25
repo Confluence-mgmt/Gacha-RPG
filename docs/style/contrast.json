@@ -1,98 +1,165 @@
 {
- "about": "Made by art-src/style/render.js. For each picture: how many texts, and the weakest contrast.",
+ "about": "Made by art-src/style/render.js. For each picture: its texts, the weakest contrast, its tap areas in points, and the hash of what it was drawn from.",
  "pictures": {
   "docs/style/a/battle.webp": {
-   "sha256": "2b9f0e848b4267257ca6c6075dc1bd40c9b3bbd3f5d16d4a11f6dde38edc5b0b",
-   "texts": 22,
-   "lowest": 5.96,
-   "lowest_text": "8,420"
+   "sha256": "6865bfad7b31ad9b977616313b031326754bc9e4c674da5ac651bcacfb35817d",
+   "drawn_from": "b82bb0a62c8b40a1655b5a5eb5a9b1476bc03ac9102245f58c70d858fa934bd0",
+   "texts": 30,
+   "lowest": 7.25,
+   "lowest_text": "8,420",
+   "taps": {
+    "count": 19,
+    "smallest": 44,
+    "exceptions": [
+     "equipment 29"
+    ]
+   }
   },
   "docs/style/a/board.webp": {
-   "sha256": "7573ac475f401407b27f058d4df53211bfa1c6af26452aba7c8b4a14c96f26d2",
+   "sha256": "bd7c5b3aa18a9071f7bd4522890aeae3db88fa553f60a05652fddca4487cd2ef",
+   "drawn_from": "b82bb0a62c8b40a1655b5a5eb5a9b1476bc03ac9102245f58c70d858fa934bd0",
    "texts": 14,
    "lowest": 9.72,
    "lowest_text": "Bronze and Glass"
   },
   "docs/style/a/home.webp": {
-   "sha256": "3873909f45f746fa8f481bf3f55c78ef0b4074b2afb807326a1272088aa99f7a",
-   "texts": 28,
-   "lowest": 8.4,
-   "lowest_text": "Chapter 1, The First Bell, 1-6"
+   "sha256": "953d68e0a9f5e047301c95fb6cdde058381a9a874c11e176128dfbf15739ea36",
+   "drawn_from": "b82bb0a62c8b40a1655b5a5eb5a9b1476bc03ac9102245f58c70d858fa934bd0",
+   "texts": 27,
+   "lowest": 8.07,
+   "lowest_text": "Chapter 1, The First Bell, 1-6",
+   "taps": {
+    "count": 16,
+    "smallest": 44,
+    "exceptions": []
+   }
   },
   "docs/style/a/sheet.webp": {
-   "sha256": "dbf7db9357ef9d793d8ebc73c0e3fad267fb0e9752fbf6c41ae54f89b0681d6c",
-   "texts": 81,
-   "lowest": 6.17,
+   "sha256": "b1a8b22156ddf63faa928585bd073c75453c70c4258b380974cf1e2841d0c72c",
+   "drawn_from": "b82bb0a62c8b40a1655b5a5eb5a9b1476bc03ac9102245f58c70d858fa934bd0",
+   "texts": 82,
+   "lowest": 6.31,
    "lowest_text": "Leave"
   },
   "docs/style/a/summon.webp": {
-   "sha256": "aae85e5a1a9bf67b80f3386e9912c349e0df9a19b0e1b616f784f68e20b99012",
+   "sha256": "a29fc147a005097989831bb57399bdb5550eb457daeac2a8c0e6a34efceafa97",
+   "drawn_from": "b82bb0a62c8b40a1655b5a5eb5a9b1476bc03ac9102245f58c70d858fa934bd0",
    "texts": 27,
    "lowest": 7.2,
-   "lowest_text": "5"
+   "lowest_text": "5",
+   "taps": {
+    "count": 10,
+    "smallest": 44,
+    "exceptions": []
+   }
   },
   "docs/style/b/battle.webp": {
    "sha256": "e2e544859ef524599ba302e0feb797685b13c4a2868893189ee5422b5822d490",
+   "drawn_from": "c55fb415ea4ea1df4cddc81ac545b8890c92019375a5316d9bd1e7237b758e99",
    "texts": 22,
    "lowest": 4.84,
-   "lowest_text": "9,204"
+   "lowest_text": "9,204",
+   "taps": {
+    "count": 19,
+    "smallest": 45,
+    "exceptions": [
+     "equipment 28"
+    ]
+   }
   },
   "docs/style/b/board.webp": {
-   "sha256": "bfa44f227e7255fb5564c8f118ef7f5b05141728dc79715017374a97c454d11f",
+   "sha256": "2b1bebe6be66f8b6962862dcbfeba1627ede92fcb0b073e8736e9c50b267fbf5",
+   "drawn_from": "c55fb415ea4ea1df4cddc81ac545b8890c92019375a5316d9bd1e7237b758e99",
    "texts": 14,
    "lowest": 5.77,
    "lowest_text": "B"
   },
   "docs/style/b/home.webp": {
-   "sha256": "662311d3a850f79f76edaee7b36eba5b9f0f4ec35195910a754d338b55a5a727",
+   "sha256": "5b13a3665edf16e45fcb4995e15734736bc86071c59cb2c8080a9f7c8dacdb5b",
+   "drawn_from": "c55fb415ea4ea1df4cddc81ac545b8890c92019375a5316d9bd1e7237b758e99",
    "texts": 23,
    "lowest": 5.67,
-   "lowest_text": "2 days left"
+   "lowest_text": "2 days left",
+   "taps": {
+    "count": 14,
+    "smallest": 44,
+    "exceptions": []
+   }
   },
   "docs/style/b/sheet.webp": {
    "sha256": "5782893b26f8eb41ace3fb1a77b7e82e02f8decb2973a83648e953f094112850",
+   "drawn_from": "c55fb415ea4ea1df4cddc81ac545b8890c92019375a5316d9bd1e7237b758e99",
    "texts": 83,
    "lowest": 4.7,
    "lowest_text": "Rank 30"
   },
   "docs/style/b/summon.webp": {
    "sha256": "2641addbbc6b5287b4d83b7558ac85c468287b42e40c3bc4ba3c455abacc5010",
+   "drawn_from": "c55fb415ea4ea1df4cddc81ac545b8890c92019375a5316d9bd1e7237b758e99",
    "texts": 27,
    "lowest": 5.67,
-   "lowest_text": "Hits harder the longer a boss stays brok"
+   "lowest_text": "Hits harder the longer a boss stays brok",
+   "taps": {
+    "count": 10,
+    "smallest": 44,
+    "exceptions": []
+   }
   },
   "docs/style/c/battle.webp": {
    "sha256": "67f95bba1789bc65ae2c33c7fcd82518419b7475e9918f92fcd295ccadb34147",
+   "drawn_from": "6756f669cf4510d7bba3a733f30ff33153117495e7b2e0a6218cdc3b0f46e536",
    "texts": 23,
    "lowest": 9.98,
-   "lowest_text": "9,204"
+   "lowest_text": "9,204",
+   "taps": {
+    "count": 19,
+    "smallest": 44,
+    "exceptions": [
+     "equipment 23"
+    ]
+   }
   },
   "docs/style/c/board.webp": {
    "sha256": "874495d60bc516d3eaea24a557d830c1afcddf994aad668e10cf62e2fce39153",
+   "drawn_from": "6756f669cf4510d7bba3a733f30ff33153117495e7b2e0a6218cdc3b0f46e536",
    "texts": 14,
    "lowest": 8.34,
    "lowest_text": "Clear Tone"
   },
   "docs/style/c/home.webp": {
    "sha256": "e726c3b9a17a08474bb9f23c84391108471fd16f9bc9e50968c8a06b83df6bdf",
+   "drawn_from": "6756f669cf4510d7bba3a733f30ff33153117495e7b2e0a6218cdc3b0f46e536",
    "texts": 22,
    "lowest": 5.89,
-   "lowest_text": "Bag"
+   "lowest_text": "Bag",
+   "taps": {
+    "count": 14,
+    "smallest": 44,
+    "exceptions": []
+   }
   },
   "docs/style/c/sheet.webp": {
    "sha256": "a546913a99de021c3b07afbe1a04535504038033676383893e352ff64abd8f27",
+   "drawn_from": "6756f669cf4510d7bba3a733f30ff33153117495e7b2e0a6218cdc3b0f46e536",
    "texts": 83,
    "lowest": 5.32,
    "lowest_text": "Leave"
   },
   "docs/style/c/summon.webp": {
    "sha256": "a39532175583864e7ce40038e23276b78ce0b2479d3301e23503c9e1fd8e72b5",
+   "drawn_from": "6756f669cf4510d7bba3a733f30ff33153117495e7b2e0a6218cdc3b0f46e536",
    "texts": 28,
    "lowest": 5.79,
-   "lowest_text": "Home"
+   "lowest_text": "Home",
+   "taps": {
+    "count": 10,
+    "smallest": 44,
+    "exceptions": []
+   }
   },
   "docs/style/compare.webp": {
-   "sha256": "0538ec802bf98c35a007a098997858b35d52142718b61e6e25b5d4f6c6fd0883",
+   "sha256": "1c513d9adf1ab93419b87fdfa31552e36acce2decc737c5f3e5a153937265dc4",
+   "drawn_from": "83312dfabc678eb64270130df9da5913e5e062c9db2d27d89b3f89cb19c21015",
    "texts": 6,
    "lowest": 18.2,
    "lowest_text": "A"

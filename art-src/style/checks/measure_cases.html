@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Proof of lib/measure.js</title>
+<style>body{margin:0;background:#fff;font:700 20px sans-serif;color:#000;height:1400px} .c{position:absolute;left:10px;width:300px;height:40px;line-height:40px} .o{position:absolute;inset:0} b[data-tap]{position:absolute;display:block}</style><body>
+<!-- each case names what the measurement must say: pass, weak (under 4.5) or flag -->
+<div class="c" style="top:0" data-want="pass">plain black</div>
+<div class="c" style="top:50px;opacity:.25" data-want="weak">opacity .25</div>
+<div class="c" style="top:100px;opacity:.5" data-want="weak"><span style="opacity:.5;display:block">.5 in .5</span></div>
+<div class="c" style="top:150px;color:rgba(0,0,0,.15)" data-want="weak">alpha .15</div>
+<div class="c" style="top:200px;background:#000;color:#fff;filter:brightness(.25)" data-want="flag">brightness .25</div>
+<div class="c" style="top:250px" data-want="flag">dark overlay<div class="o" style="background:rgba(0,0,0,.8)"></div></div>
+<div class="c" style="top:300px" data-want="flag">under a neighbor</div><div class="c" style="top:300px;background:rgba(0,0,0,.8)"></div>
+<div class="c" style="top:350px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))" data-want="pass">a shadow is fine</div>
+<div class="c" style="top:400px;color:#fff;-webkit-text-stroke:5px #000;paint-order:stroke fill" data-want="pass">outlined</div>
+<div class="c" style="top:450px;color:#fff;-webkit-text-stroke:5px #000;paint-order:stroke fill;opacity:.3" data-want="weak">outlined, faint</div>
+<div class="c" style="top:500px;color:#777" data-want="weak">gray</div>
+<div class="c" style="top:550px" data-want="pass">on a sheet of its own<div class="o" style="background:#fff;z-index:-1"></div></div>
+<div id="good"><b data-tap="small one" style="left:350px;top:30px;width:20px;height:20px"></b><b data-tap="equipment" style="left:350px;top:100px;width:34px;height:28px"></b></div>
+<div id="bad"></div>
+<script src="../lib/measure.js"></script><script>
+// the browser of render.js adds real pixels. Without them the background is the white of this page
+window.prove = (back = () => [[255, 255, 255]], seen = null) => {
+  const bad = [], list = Measure.texts(), of = t => [...document.querySelectorAll('[data-want]')].find(e => e.textContent.trim().startsWith(t.text));
+  for (const t of list) { const want = of(t).dataset.want, r = Measure.ratio(t, back, seen), got = t.flags.length ? 'flag' : r < 4.5 ? 'weak' : 'pass'; if (got != want) bad.push(`"${t.text}" should be ${want}, is ${got} (${r.toFixed(2)})`); }
+  if (list.length != 12) bad.push('texts found: ' + list.length);
+  Measure.grow(); const ok = Measure.taps(); if (ok.bad.length || ok.smallest != 44 || ok.exceptions[0] != 'equipment 34') bad.push('tap areas that are fine: ' + JSON.stringify(ok));
+  const box = document.querySelector('#bad'), say = html => { box.innerHTML = html; const r = Measure.taps(box).bad.join(); box.innerHTML = ''; return r; }, hit = (x, w, n = 'x') => `<b data-tap="${n}" data-hit="${n}" style="left:${x}px;top:700px;width:${w}px;height:44px"></b>`;
+  for (const [html, word] of [[hit(0, 43), '43 x 44'], [hit(0, 44) + hit(30, 44, 'y'), 'share'], [hit(-20, 44), 'leaves'], ['<b data-tap="z"></b>', '1 things to press, 0']]) if (!say(html).includes(word)) bad.push('tap areas: did not find ' + word);
+  document.documentElement.dataset.proof = bad.length ? 'FAILED ' + bad.join(' | ') : `measure: ok, ${list.length} texts and 5 tap cases`;
+  return document.documentElement.dataset.proof;
+};
+if (location.hash == '#alone') prove();
+</script></body></html>
