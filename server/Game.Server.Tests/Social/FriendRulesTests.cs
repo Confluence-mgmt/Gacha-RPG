@@ -201,7 +201,8 @@ public sealed class FriendRulesTests
         world.Do(Odd.Unblock, 3, 4);
         world.Try(Odd.Accept, 4, 3).Refused(FriendRefusal.NoRequest);
         Assert.False(world.Do(Odd.Ask, 4, 3).Friends);
-        Assert.Equal(([4], []), (world.Seen(3).Waiting, world.Seen(3).Asked));
+        Assert.Equal([4], world.Seen(3).Waiting);
+        Assert.Empty(world.Seen(3).Asked);
         // Both may block each other.
         world.Do(Odd.Block, 3, 4);
         world.Do(Odd.Block, 4, 3);
@@ -243,7 +244,7 @@ public sealed class FriendRulesTests
     public void NobodyIsTwiceOnOnePage()
     {
         var joined = 0;
-        for (var seed = 0; seed < 400; seed++)
+        for (var seed = 0; seed < 1_200; seed++)
         {
             var random = new Random(seed);
             var world = new World(Odd);
@@ -256,7 +257,10 @@ public sealed class FriendRulesTests
                 if (me == other) continue;
                 if (random.Next(8) == 0 && !closed.Remove(me)) closed.Add(me);
                 if (closed.Contains(me)) continue;
-                Step ask = (one, two, now) => Odd.AskFromOutside(one, two, !closed.Contains(other), now);
+                // As the service does it: a friend who is closed is not there for the rules.
+                Step ask = (one, two, now) => closed.Contains(other)
+                    ? Odd.AskFromOutside(one with { Friends = [.. one.Friends.Where(friend => friend != other)] }, two with { Friends = [.. two.Friends.Where(friend => friend != me)] }, false, now)
+                    : Odd.AskFromOutside(one, two, true, now);
                 var steps = closed.Contains(other) ? [ask, Odd.Block, Odd.Unblock, Odd.TakeBack] : new[] { ask, ask, Odd.TakeBack, Odd.Accept, Odd.Decline, Odd.Unfriend, Odd.Block, Odd.Unblock };
                 var step = steps[random.Next(steps.Length)];
                 var were = world.Of(me).Friends.Contains(other);

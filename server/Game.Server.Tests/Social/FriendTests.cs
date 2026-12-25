@@ -313,9 +313,11 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
         var friendship = (await ann.LookAsync()).Friends[0].Id;
         foreach (var id in new[] { Guid.Empty, Guid.NewGuid(), friendship, late, metOfAnn, ann.Id })
         {
-            foreach (var call in new Func<Guid, Task>[] { dan.AcceptAsync, dan.DeclineAsync, dan.UnfriendAsync, dan.BlockAsync, dan.UnblockAsync, dan.TakeBackAsync })
+            foreach (var call in new Func<Guid, Task>[] { dan.AcceptAsync, dan.DeclineAsync, dan.UnfriendAsync, dan.BlockAsync, dan.UnblockAsync })
                 await RefusedAsync(ErrorCodes.NotFound, () => call(id));
             if (id != Guid.Empty) await RefusedAsync(ErrorCodes.NotFound, () => dan.AskMetAsync(id));
+            // One of these is what Dan asked Ann: only Dan can take it back.
+            foreach (var player in new[] { ann, bob }) await RefusedAsync(ErrorCodes.NotFound, () => player.TakeBackAsync(id));
         }
         await RefusedAsync(ErrorCodes.NotFound, () => ann.UnfriendAsync(late));
         await RefusedAsync(ErrorCodes.NotFound, () => ann.AcceptAsync(friendship));

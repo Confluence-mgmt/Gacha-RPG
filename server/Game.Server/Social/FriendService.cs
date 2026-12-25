@@ -74,7 +74,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
             if (seen.Other == null && code == null) throw RefusedException.NotFound();
             if (seen.Other == change.PlayerId) throw Refused(SocialErrorCodes.Self);
             // Whoever it belonged to then: else asking again would tell that the code was changed.
-            if (code != null && seen.Rows.Asks.Any(ask => ask.From == change.PlayerId && ask.Code == code && ask.To != seen.Other)) throw Refused(SocialErrorCodes.AlreadyAsked);
+            if (code != null && seen.Rows.Asks.Any(ask => ask.From == change.PlayerId && ask.Code == code && (seen.Other == null || ask.To != seen.Other))) throw Refused(SocialErrorCodes.AlreadyAsked);
             var between = new FriendPair(seen.Rows, seen.People, change.PlayerId, seen.Other);
             var answer = book.AskFromOutside(between.Me, between.Other, between.IsOpen, seen.Now);
             // That the other one is full can change during the wait. Everything else is the player's own.

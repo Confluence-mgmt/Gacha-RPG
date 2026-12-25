@@ -116,7 +116,7 @@ public sealed class FriendTraceTests(FriendServer server) : IClassFixture<Friend
             var id = (await ann.AskAsync(bob.Code)).Sent!.Id;
             var calls = new Task[] { ann.Friends.TakeBack(Entry(id)).ResponseAsync, bob.OnSecondPhone.AcceptFriend(Entry(id)).ResponseAsync };
             await Task.WhenAll(calls.Select(call => call.ContinueWith(_ => { })));
-            Assert.Single(calls, call => call.IsFaulted);
+            Assert.Equal(1, calls.Count(call => call.IsFaulted));
             var friends = calls[0].IsFaulted ? 1 : 0;
             foreach (var player in new[] { ann, bob }) AssertLists(await player.LookAsync(), friends, 0, 0);
         }
