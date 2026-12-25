@@ -1,6 +1,7 @@
 using Game.Config;
 using Game.Server.Battles;
 using Game.Server.Hosting;
+using Game.Server.Social;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
@@ -20,6 +21,7 @@ internal sealed class ProgressFeature : IFeature
         services.AddScoped<IStageGate>(s => s.GetRequiredService<StageEntry>());
         services.AddScoped<IStageCost>(s => s.GetRequiredService<StageEnergy>());
         services.AddScoped<IWinReport, StageWins>();
+        services.AddScoped<IStageWinners, StageWinners>();
         services.TryAddScoped<IAgeAnswer, NoAgeQuestion>();
         services.AddHostedService<CheckAtStart>();
     }

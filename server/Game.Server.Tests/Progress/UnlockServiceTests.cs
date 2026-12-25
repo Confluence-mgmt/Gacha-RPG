@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using Game.Contracts;
 using Game.Server.Progress;
+using Game.Server.Social;
 using Game.Server.Tests.Box;
 using Game.Server.Tests.Daily;
 using Game.Server.Tests.Summon;
+using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.PostgresFixture;
 using ServerFeature = Game.Server.Progress.Feature;
 
@@ -94,6 +96,25 @@ public sealed class UnlockServiceTests : IClassFixture<ProgressServer>
         // The win of t_b wrote it down, with nothing else in between.
         Assert.Contains("Shop", await walker.RowsAsync(), StringComparison.Ordinal);
         Assert.Contains("t_c,", await walker.RowsAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task FriendsHearWhoHasWonAStage()
+    {
+        using var winner = await world.PlayerAsync();
+        using var other = await world.PlayerAsync();
+        using var third = await world.PlayerAsync();
+        await SetAsync(winner, "won t_a, won t_b");
+        await SetAsync(third, "won t_a");
+        await winner.OpenAsync(); // t_c is open, which is no win
+        await using var scope = world.Server.Services.CreateAsyncScope();
+        var winners = Assert.Single(scope.ServiceProvider.GetServices<IStageWinners>().OfType<StageWinners>());
+        await using var database = Npgsql.NpgsqlDataSource.Create(world.Server.Database);
+        Assert.Equal([winner.Id], await AskAsync("t_b"));
+        Assert.Equal([winner.Id], await AskAsync("t_a")); // the third was not asked for
+        Assert.Empty(await AskAsync("t_c"));
+
+        Task<IReadOnlySet<Guid>> AskAsync(string stage) => winners.ReadAsync(sql => database.CreateCommand(sql), stage, [winner.Id, other.Id], default);
     }
 
     [Fact]
