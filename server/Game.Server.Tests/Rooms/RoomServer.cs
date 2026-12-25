@@ -491,6 +491,13 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
 
     public Task<int> EnergyAsync() => ScalarAsync<int>(server.Server.Database, "SELECT coalesce((SELECT points FROM energy WHERE player_id = @me), 60)", ("me", Id));
 
+    /// <summary>After a fight that was not won. It comes in a change of its own, so the results can be there a moment before it.</summary>
+    public async Task<int> EnergyAfterAsync()
+    {
+        await server.UntilAsync(() => LastAsync().Result is { EnergyComes: false }, what: "the energy");
+        return await EnergyAsync();
+    }
+
     public Task<long> HasAsync(string item) => ScalarAsync<long>(server.Server.Database, "SELECT coalesce((SELECT amount FROM wallet WHERE player_id = @me AND item = @item), 0)", ("me", Id), ("item", item));
 
     public async Task<LastRoomFight?> LastAsync()

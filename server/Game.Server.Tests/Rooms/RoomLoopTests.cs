@@ -29,7 +29,7 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         await server.FightAsync(cid);
         Array.Clear(server.Room(ann)!.Fight!.State.Units); // whatever a bug could do
         await server.UntilAsync(() => ann.Closed is not null && bob.Closed is not null && cid.Reward is not null, 66);
-        Assert.Equal((RoomsErrorCodes.Broken, false, RoomOutcome.Cancelled, RoomServer.FullEnergy), (ann.Closed!.Code, ann.Closed.Ends, ann.Result!.Outcome, await ann.EnergyAsync()));
+        Assert.Equal((RoomsErrorCodes.Broken, false, RoomOutcome.Cancelled, RoomServer.FullEnergy), (ann.Closed!.Code, ann.Closed.Ends, ann.Result!.Outcome, await ann.EnergyAfterAsync()));
         Assert.Equal((RoomOutcome.Won, null, 1), (cid.Reward!.Outcome, cid.Wrong, server.Keeper.RoomCount));
         Assert.Single(log.Lines, line => line.StartsWith("Error A raid room broke", StringComparison.Ordinal));
         // Both are free again.
@@ -51,7 +51,7 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         Assert.Null(players[1].Result);
         server.Knobs.TickMs = 7;
         await server.UntilAsync(() => players.All(player => player.Result is not null), 33);
-        Assert.Equal((RoomOutcome.Cancelled, RoomServer.FullEnergy, "cancelled none f"), (players[1].Result!.Outcome, await players[0].EnergyAsync(), await server.FightRowAsync(players[1].Id)));
+        Assert.Equal((RoomOutcome.Cancelled, RoomServer.FullEnergy, "cancelled none f"), (players[1].Result!.Outcome, await players[0].EnergyAfterAsync(), await server.FightRowAsync(players[1].Id)));
         await server.UntilAsync(() => players[1].Room!.Stage == RoomStage.Results);
     }
 

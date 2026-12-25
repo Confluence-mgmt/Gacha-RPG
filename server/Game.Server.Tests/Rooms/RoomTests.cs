@@ -220,7 +220,7 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
                     var sorry = await ann.OtherPhone(next).LastAsync();
                     Assert.Equal((RoomOutcome.Cancelled, RoomServer.Energy, false), (sorry!.Outcome, sorry.EnergyBack, sorry.RewardComes));
                     Assert.Equal((RoomOutcome.Cancelled, 0), ((await bob.OtherPhone(next).LastAsync())!.Outcome, (await bob.OtherPhone(next).LastAsync())!.EnergyBack));
-                    Assert.Equal(RoomServer.FullEnergy, await ann.EnergyAsync());
+                    Assert.Equal(RoomServer.FullEnergy, await ann.EnergyAfterAsync());
                     // And at once into the next one.
                     var phone = await ann.OtherPhone(next).ConnectAsync();
                     await next.RoomAsync("r_rats", phone);
