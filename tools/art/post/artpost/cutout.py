@@ -10,6 +10,8 @@ The method is published, nothing here is our own idea:
 The paper also shows the limit: one screen cannot tell a green coat from a see-through one. So a still with green in it is
 refused, and the way out is the usual one, a screen of another colour.
 """
+import functools
+
 import cv2
 import numpy as np
 
@@ -49,6 +51,13 @@ def screen_of(bgr, screen="green"):
     return key, float(np.percentile(np.abs(ring - key).max(axis=1), 85))
 
 
+@functools.lru_cache(maxsize=4)
+def _slopes(h, w):
+    """For each pixel 1, u, v, uu, uv, vv. The same for all frames of a clip, so it is worked out once."""
+    u, v = np.meshgrid(np.arange(w, dtype=np.float32) / w - .5, np.arange(h, dtype=np.float32) / h - .5)
+    return np.stack([np.ones_like(u), u, v, u * u, u * v, v * v], axis=2)
+
+
 def plate(raw, key):
     """The empty screen behind the figure: a gentle slope of light, fitted to the pixels that show it (a "clean plate")."""
     h, w = raw.shape[:2]
@@ -56,11 +65,9 @@ def plate(raw, key):
     some = raw[y, x]
     seen = np.abs(some - key).max(axis=2) < 30
     if seen.sum() < 50: return np.broadcast_to(key, raw.shape)
-    terms = lambda u, v: [np.ones_like(u), u, v, u * u, u * v, v * v]
-    t = np.stack(terms(x[seen] / w - .5, y[seen] / h - .5), axis=1).astype(np.float32)
-    fit = np.linalg.lstsq(t, some[seen], rcond=None)[0].astype(np.float32)
-    u, v = np.meshgrid(np.arange(w, dtype=np.float32) / w - .5, np.arange(h, dtype=np.float32) / h - .5)
-    return sum(k[..., None] * f for k, f in zip(terms(u, v), fit))
+    t = _slopes(h, w)
+    fit = np.linalg.lstsq(t[y[seen], x[seen]], some[seen], rcond=None)[0]
+    return t @ fit.astype(np.float32)
 
 
 def nearest_colors(bgr, good):
@@ -150,7 +157,9 @@ def known_colors(raw, back, alpha, colors, core):
 
 def far_from(bgr, colors):
     """How far each colour is from the nearest one of the palette."""
-    return np.sqrt(np.maximum((bgr * bgr).sum(axis=1) + ((colors * colors).sum(axis=1) - 2 * bgr @ colors.T).min(axis=1), 0))
+    # One row for each colour of the palette: the smallest along the short side is found four times faster than along rows.
+    off = (colors * colors).sum(axis=1)[:, None] - 2 * colors @ bgr.T
+    return np.sqrt(np.maximum((bgr * bgr).sum(axis=1) + off.min(axis=0), 0))
 
 
 def limit_tint(bgr, screen):

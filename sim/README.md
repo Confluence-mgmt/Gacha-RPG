@@ -87,7 +87,7 @@ Each part of a unit is written by one module. Everybody may read all of it.
 | `Break` | Break | Damage (broken factor), Flow (cannot act), Gauge (broken targets drop no orbs), Auto |
 | `Gauge` | Gauge | Flow (cost of Arts), Auto |
 | `Movement` | Movement | The screen |
-| `Action` | Flow | Movement: while `Approaching`, bring the unit into reach of `Target`; otherwise follow the style |
+| `Action` | Flow | Movement: while `Approaching`, bring the unit into reach of `Target`; otherwise follow the style. Damage: `ArtsChainBp` |
 | `Auto` | Auto | The screen |
 
 Three words that are easy to mix up: **`Present`** in the field now, dead or alive. **`Alive`** has not fallen; changes only in
@@ -139,6 +139,10 @@ what a unit gains by itself, without an effect.
   ailments: those stay until they are cleansed.
 - **End.** The last wave down is a victory, also when the last unit of the players falls in the same tick. Otherwise it is a defeat when all
   are down, or after `FlowRules.TimeLimitTicks`.
+- **Arts Chain.** One of the three Arts slots, begun by another player, at most `FlowRules.ArtsChainTicks` after the last ones that counted, is one link
+  more. Each link adds `ArtsChainStepBp` to the damage of all hits of that action, up to `ArtsChainMaxBp`; not to healing, gauge or break damage.
+  They count when they begin to perform. The same player again within that time gets nothing and changes nothing. After that time a new chain
+  begins without a link. Window or step 0: off. A value under 0, or a step above the limit: `Battle.Create` throws.
 - **Continue.** `BattleInput.Continue(State.Tick + 1, playerSlot)` in the next `Step` after a defeat, and only there: it counts from
   then on in `State.Continues`, fails the bonus goals (`State.BonusGoalsFailed`), gives everybody full health and starts the time limit anew.
   Wave, enemies and gauge stay as they were. The price, and how often it is allowed, is the business of the server: it writes the input.
@@ -196,6 +200,7 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 | `Pushed` | pusher > unit | Amount: distance, 1/1000 |
 | `UnitDied` | > unit | |
 | `UnitRevived` | > unit | Amount: health |
+| `ArtsChained` | unit > aimed at | ActionId, ActionSerial. Amount: links. Extra: what they add to the damage, basis points. Right after its `ActionStarted`, only with a link |
 
 `Flow` emits `Hit`, `CoverRedirected`, `HealthSpent`, everything about actions, waves, inputs, deaths and revives. The rest
 comes from the module of its section.

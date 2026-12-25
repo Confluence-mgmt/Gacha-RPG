@@ -4,7 +4,7 @@ namespace Game.Sim
 {
     /// <summary>
     /// The damage formula of the spec, section 6.5. Whole numbers: attack in 1/1000, then one factor after the other in the
-    /// printed order, rounded down after each. Another order gives other results and breaks every replay.
+    /// printed order, rounded down after each; the Arts Chain of section 13.3 comes last. Another order gives other results and breaks every replay.
     /// </summary>
     public sealed class DamageModule : BattleModule, IDamage
     {
@@ -30,6 +30,7 @@ namespace Game.Sim
             }
 
             damage = Times(damage, source.Setup.ContentBp);
+            damage = Times(damage, Bonus(source.Action.ArtsChainBp));
             return new DamageResult(Math.Max(rules.MinimumDamage, damage / SimInfo.Milli), flags);
         }
 

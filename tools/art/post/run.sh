@@ -15,11 +15,8 @@ if [ ! -d "$venv" ]; then
   # Built beside its place, then moved in one step: two runs at once cannot see a half made one.
   new=$(mktemp -d "$root/new-XXXXXX")
   python3 -m venv "$new"
-  "$new/bin/python" -m pip install -q --require-hashes --only-binary :all: --no-binary rectpack --no-build-isolation \
-    -r <(sed '/^rectpack==/,$d' "$here/requirements.txt")
-  "$new/bin/python" -m pip install -q --require-hashes --no-deps --no-binary rectpack --no-build-isolation \
-    -r <(sed -n '/^rectpack==/,$p' "$here/requirements.txt")
-  "$new/bin/python" -c 'import cv2, numpy, PIL, rectpack'
+  "$new/bin/python" -m pip install -q --require-hashes --no-deps --only-binary :all: -r "$here/requirements.txt"
+  "$new/bin/python" -c 'import cv2, numpy, PIL'
   python3 -c 'import os,sys
 try: os.rename(sys.argv[1], sys.argv[2])
 except OSError:
@@ -29,7 +26,17 @@ cd_to=$PWD
 if [ "${1:-}" = --test ]; then
   shift
   cd "$here"
-  [ $# -gt 0 ] || set -- tests.test_limits tests.test_post
-  exec "$venv/bin/python" -m unittest -v "$@"
+  [ $# = 0 ] || exec "$venv/bin/python" -m unittest -v "$@"
+  # Two at once, one core each: small pictures gain nothing from more, and the two would fight over them. Both reports are
+  # shown whole, and one red one is enough.
+  export OPENBLAS_NUM_THREADS=1 OPENCV_FOR_THREADS_NUM=1
+  logs=$(mktemp -d); bad=0
+  "$venv/bin/python" -m unittest -v tests.test_post > "$logs/post" 2>&1 & one=$!
+  "$venv/bin/python" -m unittest -v tests.test_limits tests.test_timing > "$logs/timing" 2>&1 & two=$!
+  trap 'kill $one $two 2>/dev/null || true' INT TERM
+  wait $one || bad=1
+  wait $two || bad=1
+  cat "$logs/post" "$logs/timing"; rm -r "$logs"
+  exit $bad
 fi
 cd "$cd_to" && PYTHONPATH="$here" exec "$venv/bin/python" -m artpost "$@"

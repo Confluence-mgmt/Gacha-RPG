@@ -12,7 +12,7 @@
 
 **Borrows:** none: `Game.Sim` runs on the server
 
-**Owns:** `server/Game.Server/Battles/` `server/Game.Server.Tests/Battles/` `shared/Game.Contracts/Battles/` `server/Game.Server/Migrations/0009_*.sql`
+**Owns:** `server/Game.Server/Battles/` `server/Game.Server.Tests/Battles/` `shared/Game.Contracts/Battles/` `server/Game.Server/Migrations/0009_*.sql` `server/Game.Server/Configs/` `server/Game.Server.Tests/Configs/ConfigArchiveTests.cs` `server/Game.Server/Game.Server.csproj` `server/Game.Server/Players/PlayerService.cs` `server/Game.Server.Tests/StateTests.cs`
 
 **Stays out of:** `sim/`, `config/`, `client/`, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 

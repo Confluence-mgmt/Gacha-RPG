@@ -15,5 +15,15 @@ namespace Game.Sim
         /// <summary>Health of every unit after a Continue, as a share of the most it can have.</summary>
         public int ContinueHealBp { get; init; }
         public bool ContinueFailsBonusGoals { get; init; }
+
+        /// <summary>
+        /// Arts Chain: Arts of another player that begin at most this long after the last ones that counted are one link more.
+        /// The chain is off while this or <see cref="ArtsChainStepBp"/> is 0.
+        /// </summary>
+        public int ArtsChainTicks { get; init; }
+
+        /// <summary>What each link adds to the damage, and the most that all of them add.</summary>
+        public int ArtsChainStepBp { get; init; }
+        public int ArtsChainMaxBp { get; init; }
     }
 }
