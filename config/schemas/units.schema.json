@@ -134,7 +134,7 @@
             ]
           },
           "basic": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "criticalBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+          "criticalChanceBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
           "resist": {
             "type": "array",
             "minItems": 0,

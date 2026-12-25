@@ -10,6 +10,7 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
     public IReadOnlyList<ConfigProblem> Run()
     {
         Rules();
+        foreach (var effect in tables.StatusEffectTable.All) CheckStatus(effect);
         foreach (var unit in tables.UnitTable.All) CheckUnit(unit);
         foreach (var skill in tables.SkillTable.All) CheckSkill(skill);
         foreach (var effect in tables.EffectTable.All) CheckEffect(effect);
@@ -77,7 +78,48 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         if (u.Tier == Tier.Awakened && u.TrueArts == null) Bad("units", u.Id, "an awakened unit needs trueArts");
         if (u.Tier != Tier.Ascended && u.SuperArts != null) Bad("units", u.Id, "only an ascended unit may have superArts");
         foreach (var passive in u.Passives) NeedSkill("units", u.Id, "passive", passive, ActionKind.Passive);
+        CheckGauge(u);
         foreach (var slot in u.Slots.Where(s => s.Start > s.Max)) Bad("units", u.Id, $"slot {slot.Type} starts at {slot.Start}, above its max {slot.Max}");
+    }
+
+    /// <summary>The category on the effects is what counts in battle. The one on the unit is for menus and must say the same.</summary>
+    private void CheckGauge(Unit u)
+    {
+        var found = new SortedSet<GaugeCategory>();
+        foreach (var id in new[] { u.Basic, u.Skill, u.Arts, u.TrueArts, u.SuperArts }.Concat(u.Passives))
+        {
+            if (id == null || !tables.SkillTable.TryFindById(id, out var skill)) continue;
+            foreach (var applied in skill.Effects)
+                if (tables.EffectTable.TryFindById(applied.Effect, out var e) && e is { Kind: EffectKind.GaugePerSecond, Category: { } category }) found.Add(category);
+        }
+        if (u.Gauge is { } said ? !found.SetEquals([said]) : found.Count > 0)
+            Bad("units", u.Id, $"gauge says {u.Gauge?.ToString() ?? "none"}, its effects say {(found.Count == 0 ? "none" : string.Join(", ", found))}");
+    }
+
+    private void CheckStatus(StatusEffect e)
+    {
+        void Needs(bool there, string key) { if (!there) Bad("status", Id(e.Id), $"{key} is missing"); }
+        void Blocks(Blocked what) { if (!e.Blocks.Contains(what)) Bad("status", Id(e.Id), $"it must block {what}"); }
+
+        // Only bleed stays until it is cleansed.
+        if (e.Id != StatusKind.Bleed) Needs(e.DurationMs != null, "durationMs");
+        switch (e.Id)
+        {
+            case StatusKind.Poison:
+                Needs(e.MaxHealthPerSecondBp != null, "maxHealthPerSecondBp");
+                Needs(e.BossCasterAttackPerSecondBp != null, "bossCasterAttackPerSecondBp");
+                break;
+            case StatusKind.Burn: Needs(e.CasterAttackPerSecondBp != null, "casterAttackPerSecondBp"); break;
+            case StatusKind.Paralysis or StatusKind.Freeze or StatusKind.Faint: Blocks(Blocked.Act); break;
+            case StatusKind.Seal: Blocks(Blocked.Skill); break;
+            case StatusKind.Curse: Blocks(Blocked.Equipment); break;
+            case StatusKind.Blind: Needs(e.MissBp != null, "missBp"); break;
+            case StatusKind.Disease: Needs(e.HealingReceivedBp != null, "healingReceivedBp"); break;
+            case StatusKind.Bleed: Needs(e.DamageTakenByLevelBp != null, "damageTakenByLevelBp"); break;
+            default: throw new InvalidOperationException($"no rule says what {e.Id} needs");
+        }
+
+        static string Id(StatusKind kind) => kind.ToString().ToLowerInvariant();
     }
 
     private void CheckSkill(Skill s)
@@ -99,6 +141,10 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         {
             var sum = s.Hits.Sum(h => (long)h.ShareBp);
             if (sum != Whole) Bad("skills", s.Id, $"the shares of its hits add up to {sum}, not {Whole}");
+            // Said, not guessed: a row that forgot them would hit as neutral, physical or for nothing.
+            if (s.Element == null) Bad("skills", s.Id, "it has hits, but element is missing");
+            if (s.DamageType == null) Bad("skills", s.Id, "it has hits, but damageType is missing");
+            if (s.PowerBp == null) Bad("skills", s.Id, "it has hits, but powerBp is missing (0 is allowed)");
             if (s.Area == null) Bad("skills", s.Id, "it has hits but no area");
             if (s.Hits.Any(h => h.AtTick >= s.DurationTicks)) Bad("skills", s.Id, "a hit comes after the action has ended");
         }
@@ -111,7 +157,7 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
             ActionKind.SuperArts => a.SuperArts, ActionKind.Equipment => a.Equipment, _ => null,
         };
         // No damage and no break are always allowed: a healer's skill has neither.
-        if (s.PowerBp > 0) Within(s.Id, "powerBp", s.PowerBp, limits?.PowerBp);
+        if (s.PowerBp is > 0 and var power) Within(s.Id, "powerBp", power, limits?.PowerBp);
         if (s.BreakValue > 0) Within(s.Id, "breakValue", s.BreakValue, limits?.BreakValue);
         Within(s.Id, "cooldownMs", s.CooldownMs, limits?.CooldownMs);
     }
@@ -137,7 +183,6 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
                 }
                 break;
             case EffectKind.Cleanse or EffectKind.Cover or EffectKind.SuperCritical: break;
-            case EffectKind.Barrier: Needs(e.Amount != null, "amount"); break;
             case EffectKind.GaugeGift: Needs(e.Gauge != null, "gauge"); break;
             case EffectKind.GaugePerSecond:
                 Needs(e.GaugeMilliPerSecond != null, "gaugeMilliPerSecond");

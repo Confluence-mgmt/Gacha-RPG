@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using NJsonSchema;
@@ -22,6 +23,7 @@ public sealed partial class ConfigValidator(bool finalArt = false) : IConfigChec
         var roots = new Dictionary<string, JObject>();
         foreach (var name in ConfigFiles.Names)
         {
+            if (NotStrictJson(files.Text(name)) is { } reason) { problems.Add(new(name, "-", reason)); continue; }
             try { roots.Add(name, ConfigLoader.Parse(files, name)); }
             catch (ConfigFormatException e) { problems.Add(new(e.File, "-", e.Reason)); }
         }
@@ -29,6 +31,10 @@ public sealed partial class ConfigValidator(bool finalArt = false) : IConfigChec
 
         foreach (var name in ConfigFiles.Names)
         {
+            var tooBig = TooBig(name, roots[name]).ToList();
+            problems.AddRange(tooBig);
+            // The schema library throws on a number above long, so it never sees one.
+            if (tooBig.Count > 0) continue;
             foreach (var error in Schemas.Value[name].Validate(roots[name]).SelectMany(Deepest))
                 problems.Add(new(name, RowId(roots[name], error.Path), Describe(error, roots[name])));
             problems.AddRange(DoubleIds(name, roots[name]));
@@ -38,6 +44,27 @@ public sealed partial class ConfigValidator(bool finalArt = false) : IConfigChec
         try { return new LinkCheck(ConfigLoader.Load(files), finalArt).Run(); }
         catch (ConfigFormatException e) { return [new(e.File, "-", e.Reason)]; }
     }
+
+    /// <summary>
+    /// The JSON reader of .NET keeps to the standard (RFC 8259). Newtonsoft, which the app shares, also takes comments,
+    /// single quotes, hex, and reads 010 as 8.
+    /// </summary>
+    private static string? NotStrictJson(string? text)
+    {
+        if (text == null) return null;
+        try
+        {
+            using var _ = JsonDocument.Parse(text);
+            return null;
+        }
+        // ArgumentException: half of a letter pair, which is no text at all.
+        catch (Exception e) when (e is JsonException or ArgumentException) { return "not readable as JSON: " + e.Message; }
+    }
+
+    private static IEnumerable<ConfigProblem> TooBig(string file, JObject root) =>
+        from number in root.Descendants().OfType<JValue>()
+        where number.Type == JTokenType.Integer && number.Value is not (long and >= int.MinValue and <= int.MaxValue)
+        select new ConfigProblem(file, RowId(root, number.Path), $"{number.Path}: {number} is too big");
 
     private static JsonSchema ReadSchema(string name)
     {

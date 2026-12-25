@@ -45,27 +45,37 @@ internal static class Sample
         const string Art = "\"art\": { \"placeholder\": true }";
         const string Hit = "\"durationTicks\": 30, \"area\": { \"type\": \"single\" }, \"hits\": [{ \"atTick\": 10, \"shareBp\": 4000 }, { \"atTick\": 14, \"shareBp\": 6000 }]";
         return Shipped
-            .With("units", $$"""{ "units": [{{SpecExamples.Unit}}] }""")
-            .With("banners", $$"""{ "banners": [{{SpecExamples.Banner}}] }""")
+            .With("units", $$"""
+                { "units": [{{SpecExamples.Unit}},
+                { "id": "u_gen", "stars": 5, "tier": "star5", "element": "water", "race": "spirit", "damageType": "magic", "role": "supporter", "movement": "ranged",
+                  "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "s_f01", "arts": "a_f01", "passives": ["p_gen"], "gauge": "no_ailment", "criticalChanceBp": 500,
+                  "slots": [{ "type": "magic", "start": 5, "max": 5 }, { "type": "heal", "start": 3, "max": 5 }, { "type": "support", "start": 2, "max": 4 }] }] }
+                """)
+            .With("banners", $$"""
+                { "banners": [{{SpecExamples.Banner}},
+                { "id": "ba_02", "kind": "standard", "pool": ["u_gen"], "ratesBp": { "star5": 1000, "star4": 9000 }, "softFrom": 60, "softStepBp": 600, "hardAt": 70,
+                  "featuredShareBp": 0, "carryGroup": "standard", "crystalsSingle": 5, "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star4" }] }
+                """)
             .With("skills", $$"""
                 { "skills": [
                   { "id": "s_f01", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 200000, "breakValue": 900, "cooldownMs": 12000, {{Hit}},
                     "effects": [{ "effect": "ef_burn", "chanceBp": 5000, "target": "hit" }], {{Art}} },
-                  { "id": "a_f01", "kind": "arts", "element": "fire", "powerBp": 2000000, "breakValue": 2000, {{Hit}}, {{Art}} },
-                  { "id": "t_f01", "kind": "true_arts", "element": "fire", "powerBp": 5000000, "breakValue": 3000, {{Hit}}, {{Art}} },
-                  { "id": "x_f01", "kind": "super_arts", "element": "fire", "powerBp": 15000000, "breakValue": 3000, {{Hit}}, "art": { "id": "u_fire_attacker_01_super_arts" } },
-                  { "id": "p_f01a", "kind": "passive", "effects": [{ "effect": "ef_gauge", "chanceBp": 10000, "target": "allies" }] },
+                  { "id": "a_f01", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 2000000, "breakValue": 2000, {{Hit}}, {{Art}} },
+                  { "id": "t_f01", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 5000000, "breakValue": 3000, {{Hit}}, {{Art}} },
+                  { "id": "x_f01", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 15000000, "breakValue": 3000, {{Hit}}, "art": { "id": "u_fire_attacker_01_super_arts" } },
+                  { "id": "p_f01a", "kind": "passive" },
+                  { "id": "p_gen", "kind": "passive", "effects": [{ "effect": "ef_gauge", "chanceBp": 10000, "target": "allies" }] },
                   { "id": "p_f01b", "kind": "passive" },
                   { "id": "p_f01c", "kind": "passive" },
                   { "id": "q_01", "kind": "equipment", "cooldownMs": 30000, "durationTicks": 10, "effects": [{ "effect": "ef_barrier", "chanceBp": 10000, "target": "allies" }], {{Art}} },
-                  { "id": "n_01", "kind": "enemy", "powerBp": 10000, {{Hit}}, {{Art}} }
+                  { "id": "n_01", "kind": "enemy", "element": "neutral", "damageType": "magic", "powerBp": 10000, {{Hit}}, {{Art}} }
                 ] }
                 """)
             .With("effects", """
                 { "effects": [
                   { "id": "ef_burn", "kind": "status", "stacks": false, "status": "burn" },
                   { "id": "ef_gauge", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 1500, "category": "no_ailment" },
-                  { "id": "ef_barrier", "kind": "barrier", "stacks": false, "durationMs": 10000, "amount": 500 }
+                  { "id": "ef_barrier", "kind": "barrier", "stacks": false, "durationMs": 10000, "amountBp": 1500 }
                 ] }
                 """)
             .With("equipment", """{ "equipment": [{ "id": "eq_01", "stars": 5, "type": "physical", "stats": { "hp": 0, "atk": 10, "def": 0 }, "skill": "q_01" }] }""")

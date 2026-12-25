@@ -50,7 +50,6 @@
           "stacks": { "type": "boolean" },
           "durationMs": { "type": "integer", "minimum": 100, "multipleOf": 100 },
           "amountBp": { "type": "integer", "minimum": 1 },
-          "amount": { "type": "integer", "minimum": 1 },
           "gauge": { "type": "integer", "minimum": 1 },
           "gaugeMilliPerSecond": { "type": "integer", "minimum": 1 },
           "category": {

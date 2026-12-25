@@ -47,8 +47,9 @@ namespace Game.Config
         public string? TrueArts { get; init; }
         public string? SuperArts { get; init; }
         public IReadOnlyList<string> Passives { get; init; } = new string[0];
+        /// <summary>A summary for menus. In battle the category on the gauge effect counts, and the validator keeps the two equal.</summary>
         public GaugeCategory? Gauge { get; init; }
-        public int CriticalBp { get; init; }
+        public int CriticalChanceBp { get; init; }
         public IReadOnlyList<StatusResist> Resist { get; init; } = new StatusResist[0];
         /// <summary>A new account may pick it, so no banner has to hold it.</summary>
         public bool Starter { get; init; }
@@ -95,9 +96,10 @@ namespace Game.Config
     {
         [PrimaryKey] public string Id { get; init; } = "";
         public ActionKind Kind { get; init; }
-        public Element Element { get; init; }
-        public DamageType DamageType { get; init; }
-        public int PowerBp { get; init; }
+        /// <summary>Element, DamageType and PowerBp are never null on a row that has hits.</summary>
+        public Element? Element { get; init; }
+        public DamageType? DamageType { get; init; }
+        public int? PowerBp { get; init; }
         public int BreakValue { get; init; }
         public int CooldownMs { get; init; }
         public int DurationTicks { get; init; }
@@ -116,9 +118,8 @@ namespace Game.Config
         public bool Stacks { get; init; }
         /// <summary>Null: at once, or for as long as the passive holds.</summary>
         public int? DurationMs { get; init; }
+        /// <summary>A share of what, for each kind: config/README.md.</summary>
         public int? AmountBp { get; init; }
-        /// <summary>Health a barrier absorbs.</summary>
-        public int? Amount { get; init; }
         public int? Gauge { get; init; }
         public int? GaugeMilliPerSecond { get; init; }
         public GaugeCategory? Category { get; init; }

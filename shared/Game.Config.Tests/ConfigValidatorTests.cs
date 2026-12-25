@@ -59,6 +59,12 @@ public class ConfigValidatorTests
         ["nobody can earn the unit"] = () => Case("banners", "-", "", r => r["banners"] = new JArray()) with { File = "units", Id = "u_fire_attacker_01", Reason = "nobody can earn it" },
         ["action without art"] = () => Row("skills", "s_f01", "no art", r => r.Remove("art")),
 
+        ["drop chances above the whole"] = () => Row("drops", "dr_01", "add up to 10001, not 10000", r => r["entries"]!.Last!["chanceBp"] = 7001),
+        ["banner rates below the whole"] = () => Row("banners", "banner_launch_limited", "add up to 9999, not 10000", r => r["ratesBp"]!["star4"] = 9299),
+        ["featured with a share of 0"] = () => Row("banners", "banner_launch_limited", "", r => r["featuredShareBp"] = 0) with { File = "units", Id = "u_fire_attacker_01", Reason = "nobody can earn it" },
+        ["pool of a tier with rate 0"] = () => Row("banners", "ba_02", "", r => r["ratesBp"] = new JObject { ["star5"] = 0, ["star4"] = 10000 }) with { File = "units", Id = "u_gen", Reason = "nobody can earn it" },
+        ["nobody can earn the material"] = () => Case("growth", "ma_02", "nobody can earn it", r => ((JArray)r["materials"]!).Add(new JObject { ["id"] = "ma_02" })),
+
         // Every other kind of link.
         ["passive"] = () => Row("units", "u_fire_attacker_01", "passive \"p_gone\"", r => r["passives"]![0] = "p_gone"),
         ["skill of the wrong kind"] = () => Row("units", "u_fire_attacker_01", "it must be Skill", r => r["skill"] = "a_f01"),
@@ -94,7 +100,46 @@ public class ConfigValidatorTests
         ["too many waves"] = () => Row("stages", "st_01", "has 6 waves", r => { while (((JArray)r["waves"]!).Count < 6) ((JArray)r["waves"]!).Add(r["waves"]![0]!.DeepClone()); }),
         ["min above max"] = () => Case("combat", "actions.skill.powerBp", "is above max", r => r["rules"]!["actions"]!["skill"]!["powerBp"]!["min"] = 350001),
 
+        ["place with enemy and boss"] = () => Row("stages", "st_01", "either enemy or boss", r => r["waves"]![0]!["enemies"]![0]!["boss"] = "bo_01"),
+        ["place with nobody"] = () => Row("stages", "st_01", "either enemy or boss", r => ((JObject)r["waves"]![0]!["enemies"]![0]!).Remove("enemy")),
+        ["hits without element"] = () => Row("skills", "a_f01", "element is missing", r => r.Remove("element")),
+        ["hits without damageType"] = () => Row("skills", "a_f01", "damageType is missing", r => r.Remove("damageType")),
+        ["hits without powerBp"] = () => Row("skills", "a_f01", "powerBp is missing", r => r.Remove("powerBp")),
+        ["power without hits"] = () => Row("skills", "s_f01", "power but no hits", r => r.Remove("hits")),
+        ["hits without area"] = () => Row("skills", "s_f01", "hits but no area", r => r.Remove("area")),
+        ["box without width"] = () => Row("skills", "s_f01", "needs widthMilli and depthMilli", r => r["area"] = new JObject { ["type"] = "box", ["depthMilli"] = 1 }),
+        ["box without depth"] = () => Row("skills", "s_f01", "needs widthMilli and depthMilli", r => r["area"] = new JObject { ["type"] = "box", ["widthMilli"] = 1 }),
+        ["action without duration"] = () => Row("skills", "q_01", "durationTicks is missing", r => r.Remove("durationTicks")),
+        ["hit after the end"] = () => Row("skills", "s_f01", "after the action has ended", r => r["durationTicks"] = 14),
+        ["passive that hits"] = () => Row("skills", "p_f01b", "a passive cannot hit", r => r["powerBp"] = 1),
+        ["art with id and placeholder"] = () => Row("skills", "x_f01", "can only be one", r => r["art"]!["placeholder"] = true),
+        ["barrier without amountBp"] = () => Row("effects", "ef_barrier", "amountBp is missing", r => r.Remove("amountBp")),
+        ["buff without amountBp"] = () => Row("effects", "ef_burn", "amountBp is missing", r => { r["kind"] = "atk_up"; r.Remove("status"); }),
+        ["bleed without level"] = () => Row("effects", "ef_burn", "level is missing", r => r["status"] = "bleed"),
+        ["bleed above its levels"] = () => Row("effects", "ef_burn", "level 4 is above the 3 levels", r => { r["status"] = "bleed"; r["level"] = 4; }),
+        ["soft start after the hard end"] = () => Row("banners", "banner_launch_limited", "softFrom 71 comes after hardAt 70", r => r["softFrom"] = 71),
+        ["slot starts above its max"] = () => Row("units", "u_fire_attacker_01", "above its max 4", r => r["slots"]![0]!["max"] = 4),
+        ["arts cost above the gauge"] = () => Case("combat", "actions.arts.gaugeCost", "above gauge.max", r => r["rules"]!["actions"]!["arts"]!["gaugeCost"] = 101),
+        ["trueArts cost above the gauge"] = () => Case("combat", "actions.trueArts.gaugeCost", "above gauge.maxAwakened", r => r["rules"]!["actions"]!["trueArts"]!["gaugeCost"] = 201),
+        ["superArts cost above the gauge"] = () => Case("combat", "actions.superArts.gaugeCost", "above gauge.maxAscended", r => r["rules"]!["actions"]!["superArts"]!["gaugeCost"] = 301),
+        ["gauge summary of another category"] = () => Row("units", "u_gen", "gauge says A, its effects say NoAilment", r => r["gauge"] = "a"),
+        ["gauge summary missing"] = () => Row("units", "u_gen", "gauge says none, its effects say NoAilment", r => r.Remove("gauge")),
+        ["gauge summary without an effect"] = () => Row("units", "u_fire_attacker_01", "gauge says Fire, its effects say none", r => r["gauge"] = "fire"),
+        ["poison without maxHealthPerSecondBp"] = () => Row("status", "poison", "maxHealthPerSecondBp is missing", r => r.Remove("maxHealthPerSecondBp")),
+        ["poison without bossCasterAttackPerSecondBp"] = () => Row("status", "poison", "bossCasterAttackPerSecondBp is missing", r => r.Remove("bossCasterAttackPerSecondBp")),
+        ["burn without casterAttackPerSecondBp"] = () => Row("status", "burn", "casterAttackPerSecondBp is missing", r => r.Remove("casterAttackPerSecondBp")),
+        ["blind without missBp"] = () => Row("status", "blind", "missBp is missing", r => r.Remove("missBp")),
+        ["disease without healingReceivedBp"] = () => Row("status", "disease", "healingReceivedBp is missing", r => r.Remove("healingReceivedBp")),
+        ["bleed without damageTakenByLevelBp"] = () => Row("status", "bleed", "damageTakenByLevelBp is missing", r => r.Remove("damageTakenByLevelBp")),
+        ["paralysis that blocks nothing"] = () => Row("status", "paralysis", "must block Act", r => r.Remove("blocks")),
+        ["freeze that blocks nothing"] = () => Row("status", "freeze", "must block Act", r => r.Remove("blocks")),
+        ["faint that blocks nothing"] = () => Row("status", "faint", "must block Act", r => r.Remove("blocks")),
+        ["seal that blocks nothing"] = () => Row("status", "seal", "must block Skill", r => r.Remove("blocks")),
+        ["curse that blocks nothing"] = () => Row("status", "curse", "must block Equipment", r => r.Remove("blocks")),
+        ["freeze for ever"] = () => Row("status", "freeze", "durationMs is missing", r => r["durationMs"] = null),
+
         // What the schema catches.
+        ["critical chance under the old name"] = () => Row("units", "u_gen", "no such key", r => r["criticalBp"] = 1),
         ["same id twice"] = () => Case("drops", "dr_01", "stands 2 times", r => ((JArray)r["drops"]!).Add(r["drops"]![0]!.DeepClone())),
         ["missing key"] = () => Row("units", "u_fire_attacker_01", "stats90.atk: is missing", r => ((JObject)r["stats90"]!).Remove("atk")),
         ["missing combat number"] = () => Case("combat", "-", "criticalBp: is missing", r => ((JObject)r["rules"]!["damage"]!).Remove("criticalBp")),
@@ -102,7 +147,8 @@ public class ConfigValidatorTests
         ["half a number"] = () => Row("units", "u_fire_attacker_01", "whole number", r => r["stats90"]!["atk"] = 0.5),
         ["negative number"] = () => Row("drops", "dr_01", "too small", r => r["entries"]![0]!["chanceBp"] = -1),
         ["unknown word"] = () => Row("units", "u_fire_attacker_01", "allowed values (is \"plasma\")", r => r["element"] = "plasma"),
-        ["number too big"] = () => Row("units", "u_fire_attacker_01", "stats90.atk", r => r["stats90"]!["atk"] = 3_000_000_000) with { Id = "-", Reason = "3000000000" },
+        ["number above int"] = () => Row("units", "u_fire_attacker_01", "units[0].stats90.atk: 3000000000 is too big", r => r["stats90"]!["atk"] = 3_000_000_000),
+        ["number above long"] = () => Row("units", "u_fire_attacker_01", "units[0].stats90.atk: 99999999999999999999 is too big", r => r["stats90"]!["atk"] = new JValue((object)System.Numerics.BigInteger.Parse("99999999999999999999"))),
         ["a list of nothing"] = () => Case("units", "units[0]", "object expected", r => r["units"] = new JArray(JValue.CreateNull())),
 
         // Files as a whole.
@@ -110,9 +156,22 @@ public class ConfigValidatorTests
         ["unknown file"] = () => new("flagz", "-", "no such config file", Sample.Full.With("flagz", "{}")),
         ["not JSON"] = () => new("flags", "-", "not readable", Sample.Full.With("flags", "{ \"flags\": [")),
         ["empty file"] = () => new("flags", "-", "not readable", Sample.Full.With("flags", "")),
+        ["leading zero"] = () => Text("combat", "\"unitsPerParty\": 4", "\"unitsPerParty\": 04"),
+        ["hex"] = () => Text("combat", "\"unitsPerParty\": 4", "\"unitsPerParty\": 0x4"),
+        ["single quotes"] = () => Text("combat", "\"unitsPerParty\"", "'unitsPerParty'"),
+        ["comma at the end"] = () => Text("combat", "\"timeLimitMs\": 600000", "\"timeLimitMs\": 600000,"),
+        ["broken letters"] = () => Text("shop", "crystals", "\ud800"),
         ["same key twice"] = () => new("flags", "-", "not readable", Sample.Full.With("flags", "{ \"flags\": [], \"flags\": [] }")),
         ["text after the end"] = () => new("flags", "-", "after", Sample.Full.With("flags", "{ \"flags\": [] } {}")),
     };
+
+    /// <summary>Text that is not strict JSON, though many readers let it pass.</summary>
+    private static Broken Text(string file, string from, string to)
+    {
+        var text = Sample.Full.Text(file)!;
+        Assert.Contains(from, text);
+        return new(file, "-", "not readable as JSON", Sample.Full.With(file, text.Replace(from, to)));
+    }
 
     public static TheoryData<string> CaseNames => new(Cases.Keys);
 
@@ -128,7 +187,7 @@ public class ConfigValidatorTests
     [Fact]
     public void AUnitThatLeftTheBannersStaysWithAReason()
     {
-        var files = Sample.Change(Sample.Changed("banners", r => r["banners"] = new JArray()), "units", r => r["units"]![0]!["unearnable"] = "left the banners");
+        var files = Sample.Change(Sample.Changed("banners", r => r["banners"] = new JArray()), "units", r => { foreach (var u in r["units"]!) u["unearnable"] = "left the banners"; });
         Assert.Empty(Check(files));
         Assert.True(ConfigLoader.Load(files).Tables.UnitTable.TryFindById("u_fire_attacker_01", out _));
     }
@@ -140,6 +199,10 @@ public class ConfigValidatorTests
         Assert.Equal(["a_f01", "n_01", "q_01", "s_f01", "t_f01"], problems.Select(p => p.Id));
         Assert.All(problems, p => Assert.Contains("placeholder", p.Reason));
     }
+
+    [Fact]
+    public void AHitMayStateThatItHasNoPower() =>
+        Assert.Empty(Check(Sample.Changed("skills", r => { r["skills"]![0]!["powerBp"] = 0; r["skills"]![0]!["breakValue"] = 0; })));
 
     /// <summary>Typed in from the spec by hand. A changed number is changed here too, on purpose.</summary>
     private static readonly Dictionary<string, object?> SpecNumbers = new()

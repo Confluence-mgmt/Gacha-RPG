@@ -36,14 +36,43 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 - Status on a boss: `bossCasterAttackPerSecondBp` takes the place of `maxHealthPerSecondBp`.
 - `durationMs: null` in `status` lasts until cleansed. An effect without `durationMs` uses the time in `status`, happens at
   once, or lasts as long as its passive.
+- `movement.depthMatters: false`: the row is ignored. An area then hits everything its width reaches, at any depth.
+- `damage.criticalDamageUpAdds`: true adds the bonus to the critical value (1.25 + 0.30 = 1.55). False multiplies them
+  (1.25 x 1.30 = 1.625).
+- A row in `skills` with hits always states `element`, `damageType` and `powerBp`. 0 power is allowed.
+- `unit.criticalChanceBp` is the chance to land one, `combat.damage.criticalBp` what one multiplies by. Critical resistance is no
+  stat of a unit or enemy: it exists only as the effect `critical_resistance_up`.
+- `category` on the gauge effect is what counts in battle. `unit.gauge` is only a summary for menus, and the validator refuses a
+  unit whose effects say something else.
 - `healingReceivedBp` is what is left of a heal. `damageTakenByLevelBp` is added to the "damage taken" bucket.
+
+## `amountBp` in `effects`: a share of what
+
+| Kind | 10,000 is |
+|---|---|
+| `heal` | The target's max health |
+| `barrier` | The caster's max health, fixed at the moment of casting |
+| `atk_up`, `atk_down` | The base attack of the unit that has it. All are summed first |
+| `def_up`, `def_down` | The base defense of the unit that has it. All are summed first |
+| `ignore_def` | The target's defense after buffs |
+| `damage_up`, `physical_damage_up`, `magic_damage_up`, `element_damage_up`, `arts_damage_up` | +1.0 in the "damage dealt" bucket, for hits of that kind |
+| `killer` | +1.0 in the bucket `damage.killerBucket`, against that `race` or `element` |
+| `damage_taken_up`, `resistance_down` | +1.0 in the "damage taken" bucket. With `element`: only for hits of it |
+| `mitigation`, `resistance_up` | -1.0 in the "damage taken" bucket. With `element`: only for hits of it |
+| `critical_up` | 100 points of critical chance, added to the unit's own |
+| `critical_resistance_up` | 100 points taken from the attacker's critical chance |
+| `critical_damage_up` | +1.0 on the critical value, see `criticalDamageUpAdds` |
+| `status_resistance_up` | 100 points taken from the chance of that `status` to land |
+| `status` | Not read. Damage over time and the rest have their strength in `status.json` |
+| `gauge_per_second`, `gauge_gift` | Not read. They use `gaugeMilliPerSecond` and `gauge` |
+| `cleanse`, `cover`, `super_critical` | Not read. They have no strength |
 
 ## Numbers the spec's sections 6.1 to 6.9 do not give
 
 - `battle.timeLimitMs`: 10 minutes, from the edge cases (section 23).
 - `damage.contentBp`: 10,000, no change, until a stage sets its own.
-- `movement.meleeReachMilli`, `walkMilliPerSecond`, `dashMilliPerSecond`: **start values of ours, not from the spec.**
-  Movement needs some number. T-019 tunes them.
+- `movement.meleeReachMilli`, `walkMilliPerSecond`, `dashMilliPerSecond`: **start values of ours, not from the spec
+  (ruling R17).** T-019 tunes them.
 
 Left out on purpose, because they only compare with another game: 1.3 for a Broken target, 20 auto rules, 8 to 10 gauge a second.
 
