@@ -69,30 +69,37 @@ public sealed class ArenaBook
     /// <summary>Takes a try and begins the fight. From here on it counts, whatever the player does.</summary>
     /// <param name="fight">A new id.</param>
     /// <param name="rival">The other player as saved now. Null for a house team, or if the account is gone.</param>
+    /// <see cref="WhyNoStart"/> comes first, so that no other reason hides what the screen says.
     public ArenaAnswer<ArenaChange> Start(
         ArenaState state, Guid fight, Rival against, ArenaState? rival, IReadOnlyList<long> units, Func<long, string?> kindOf, DateTimeOffset now)
     {
         Check(state);
         if (fight == Guid.Empty) throw new ArgumentException("no id", nameof(fight));
         CheckRival(against, rival);
-        if (IsOver(state, now)) return No<ArenaChange>(ArenaRefusal.SeasonOver);
-        if (state.Fight != null) return No<ArenaChange>(ArenaRefusal.FightOpen);
+        if (WhyNoStart(state, now) is { } always) return No<ArenaChange>(always);
         if (state.Offers.FirstOrDefault(offer => offer.Against == against) is not { } offer) return No<ArenaChange>(ArenaRefusal.NotOffered);
-        if (state.Defense is not { Count: > 0 }) return No<ArenaChange>(ArenaRefusal.NoDefense);
         if (Team(units, kindOf).Refused is { } broken) return No<ArenaChange>(broken);
         var master = state.Class == ArenaClass.Master;
         if (!against.IsHouse && (rival is not { Defense.Count: > 0 } || rival.Season != state.Season || (master && rival.Class != ArenaClass.Master) || OpponentList.IsResting(rules, rival.Lost, now)))
             return No<ArenaChange>(ArenaRefusal.RivalNotReady);
-        var deadline = now.AddMilliseconds(rules.FightMs);
-        if (deadline > calendar.EndOf(calendar.SeasonOf(now))) return No<ArenaChange>(ArenaRefusal.SeasonClosing);
-        if (TryBook.Use(state.Tries, rules, now) is not { } tries) return No<ArenaChange>(ArenaRefusal.NoTries);
         return Yes(ComeBack(state) with
         {
-            Tries = tries,
+            Tries = TryBook.Use(state.Tries, rules, now)!,
             Offers = [],
             Met = [.. state.Met.Where(one => OpponentList.IsRecent(rules, one, now)), new(against, now)],
-            Fight = new(fight, against, state.Season, deadline, master ? state.Rating : null, master ? rival?.Rating : null, offer.Copy, offer.TooWeak),
+            Fight = new(fight, against, state.Season, now.AddMilliseconds(rules.FightMs), master ? state.Rating : null, master ? rival?.Rating : null, offer.Copy, offer.TooWeak),
         });
+    }
+
+    /// <summary>Why no fight can begin now, whoever the opponent and whichever the team. Null: one can. For the screen before the tap, and for the tap.</summary>
+    public ArenaRefusal? WhyNoStart(ArenaState state, DateTimeOffset now)
+    {
+        Check(state);
+        if (IsOver(state, now)) return ArenaRefusal.SeasonOver;
+        if (state.Fight != null) return ArenaRefusal.FightOpen;
+        if (state.Defense is not { Count: > 0 }) return ArenaRefusal.NoDefense;
+        if (now.AddMilliseconds(rules.FightMs) > calendar.EndOf(calendar.SeasonOf(now))) return ArenaRefusal.SeasonClosing;
+        return TryBook.Use(state.Tries, rules, now) is null ? ArenaRefusal.NoTries : null;
     }
 
     /// <summary>Ends the open fight. After its time it is lost, whatever the report says.</summary>

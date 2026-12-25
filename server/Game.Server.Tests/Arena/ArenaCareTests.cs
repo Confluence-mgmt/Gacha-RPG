@@ -1,8 +1,13 @@
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Arena;
+using Game.Server.Battles;
+using Game.Server.Daily;
 using Game.Server.Tests.Battles;
+using Game.Server.Tests.Daily;
 using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 
@@ -119,6 +124,71 @@ public sealed class ArenaCareTests(PostgresFixture postgres)
         for (var i = 0; i < 4; i++) await ExecuteAsync(arena.Database, "UPDATE arena_fights SET replays = replays + 1 WHERE ended_at IS NULL");
         end = await me.FinishAsync(ArenaPlay.ToTheEnd(fight));
         Assert.Equal((ArenaResult.Differs, "too_many_replays", 1_280), (end.Result, await me.EndOfAsync(fight.Token), end.Now.Rating));
+    }
+
+    /// <summary>Our own time limit ends every replay. Nobody loses by that, but it does not go on for ever.</summary>
+    [Theory]
+    [InlineData(5, "not_counted")]
+    [InlineData(4, "won")]
+    public async Task ABusyServerCostsNothing(int times, string result)
+    {
+        // A fight that can last for hours, against somebody who does not fall: no server plays that before the limit ends it.
+        var content = TestConfig.With([.. BattleSamples.Files.Select(file => file.File == "combat" ? (file.File, file.Text.Replace("\"timeLimitMs\": 600000", "\"timeLimitMs\": 33000000", StringComparison.Ordinal)) : file)]);
+        await using var arena = await ArenaServer.StartAsync(postgres, ArenaServer.Terms with { Rules = ArenaServer.Rules with { FightMs = 34_000_000 } }, content, ("Battles:MostTicks", "1000000"));
+        using var me = await arena.NewMasterAsync(1_300);
+        using var other = await arena.NewMasterAsync(1_300, ["u_three"]);
+        var fight = await me.StartAsync(await me.OfferAsync(other));
+        var sent = ArenaPlay.ToTheEnd(fight, content);
+        Assert.True(sent.Won);
+        await HealthAsync(1L << 50);
+        var room = arena.Server.Services.GetRequiredService<IOptions<BattleSettings>>().Value;
+        var seconds = room.ReplaySeconds;
+        room.ReplaySeconds = 0;
+        for (var i = 0; i < times; i++)
+        {
+            await Refusal.IsAsync(StatusCode.Unavailable, ErrorCodes.TryAgain, () => me.FinishAsync(sent.Again(slow => slow.Ticks = 990_000)));
+            Assert.True(await ScalarAsync<bool>(arena.Database, "SELECT cut_short FROM arena_fights WHERE id = @id", ("id", sent.Token)));
+        }
+        await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(arena.Database, "UPDATE arena_fights SET cut_short = false"));
+        room.ReplaySeconds = seconds;
+        await HealthAsync(fight.Theirs[0].MaxHealth);
+
+        var end = await me.FinishAsync(sent);
+        var won = result == "won";
+        Assert.Equal((won ? ArenaResult.Won : ArenaResult.NotCounted, won ? 20 : 0, won ? 3 : 4), (end.Result, end.RatingMoved, end.Now.Tries));
+        Assert.Equal((result, won ? 1_280 : 1_300), (await me.EndOfAsync(sent.Token), await other.GetAsync<int>("rating")));
+
+        Task HealthAsync(long health) => ExecuteAsync(arena.Database,
+            $$"""
+            ALTER TABLE arena_fights DISABLE TRIGGER guard_arena_fight;
+            UPDATE arena_fights SET theirs = jsonb_set(theirs, '{0,MaxHealth}', '{{health}}');
+            ALTER TABLE arena_fights ENABLE ALWAYS TRIGGER guard_arena_fight;
+            """);
+    }
+
+    /// <summary>A fight played to its end counts once for the mission, won or lost. Giving up or an edited report does not.</summary>
+    [Fact]
+    public async Task TheMissionCountsPlayedFights()
+    {
+        await using var arena = await ArenaServer.StartAsync(postgres);
+        arena.Server.Services.GetRequiredService<DailyKnobs>().Rules =
+            DailyRules.From(BattleSamples.Load(BattleSamples.Content)) with { Missions = [new("fights", MissionPeriod.Once, MissionKinds.ArenaPlayed, 9, [new("gold", 1)])] };
+        using var me = await arena.NewAsync();
+        var win = ArenaPlay.ToTheEnd(await me.StartAsync(await me.OfferHouseAsync("soft")));
+        Assert.Equal(0, await CountAsync());
+        Assert.Equal(ArenaResult.Won, (await me.FinishAsync(win)).Result);
+        await me.FinishAsync(win);
+        Assert.Equal(1, await CountAsync());
+        Assert.Equal(ArenaResult.Lost, (await me.FightAsync(await me.OfferHouseAsync("hard"))).Result);
+        Assert.Equal(2, await CountAsync());
+
+        var fight = await me.StartAsync(await me.OfferHouseAsync("soft"));
+        await me.Calls.GiveUpArena(new() { RequestId = Guid.NewGuid(), Token = fight.Token });
+        var edited = ArenaPlay.ToTheEnd(await me.StartAsync(await me.OfferHouseAsync("soft"))).Again(sent => sent.Won = false);
+        Assert.Equal(ArenaResult.Differs, (await me.FinishAsync(edited)).Result);
+        Assert.Equal(2, await CountAsync());
+
+        Task<int> CountAsync() => ScalarAsync<int>(arena.Database, "SELECT coalesce(sum(done), 0)::int FROM missions WHERE player_id = @me", ("me", me.Id));
     }
 
     /// <summary>A fight that cannot be ended keeps the table back, but not for ever, and nobody else.</summary>

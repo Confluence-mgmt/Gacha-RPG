@@ -226,6 +226,21 @@ public sealed class ArenaStore(NpgsqlDataSource database)
         return await count.ExecuteNonQueryAsync(change.Cancel) == 1;
     }
 
+    /// <summary>Our own time limit ended a replay of this fight, so its count says nothing about the player.</summary>
+    public static async Task<bool> MarkCutShortAsync(Change change, Guid fight)
+    {
+        await using var mark = change.Command("UPDATE arena_fights SET cut_short = true WHERE player_id = @me AND id = @id AND ended_at IS NULL");
+        mark.Parameters.AddWithValue("id", fight);
+        return await mark.ExecuteNonQueryAsync(change.Cancel) == 1;
+    }
+
+    public static async Task<bool> WasCutShortAsync(Change change, Guid fight)
+    {
+        await using var read = change.Command("SELECT cut_short FROM arena_fights WHERE player_id = @me AND id = @id");
+        read.Parameters.AddWithValue("id", fight);
+        return await read.ExecuteScalarAsync(change.Cancel) is true;
+    }
+
     /// <summary>What it was at the start never changes, so it may be read outside a change.</summary>
     /// <param name="fight">Null: the open one.</param>
     /// <returns>Null when there is none, or it is not of this player.</returns>

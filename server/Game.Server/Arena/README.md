@@ -49,7 +49,7 @@ What is left, and accepted: two friends can meet by luck, and see it by the team
 
 ## Decisions
 
-- **Another end than the phone, or too many replays: lost.** Battles/ gives the cost back there. Here that would be the way out of every losing fight. So an old app loses, and the start refuses it before that: other config, other `StartHash`. Only when the server itself cannot play the fight, it is taken back with its try, and the log has an error.
+- **Another end than the phone, or too many replays: lost.** Battles/ gives the cost back there. Here that would be the way out of every losing fight. The start refuses an app with another config. An app with another version of the sim it cannot refuse, because no app says which one it has: such an app sees another `StartHash` and must not play on, and if it does, it loses. Only when the server itself cannot play the fight, or its own time limit (`Battles:ReplaySeconds`) ended one of the replays (`cut_short`), the fight is taken back with its try, and the log has an error.
 - **No check for a report that comes too early.** It wins nothing: a fight needs a try, and the replay decides.
 - **The power for the list** is that of the best team a player could make with the best equipment, worn or not. Else taking all off would bring easy prey.
 - A saved copy never changes, and is kept as long as it is the newest or a list has it. A begun fight keeps both teams itself.

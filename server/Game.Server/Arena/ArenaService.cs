@@ -70,8 +70,8 @@ public sealed class ArenaService(
         {
             var terms = door.Enter();
             if (request.ConfigHash != server.LiveHash.ToString()) throw Refused(BattleErrorCodes.OtherConfig);
-            // The start before took the whole list away.
-            if (held.State.Fight is not null) throw Refused(ArenaErrorCodes.FightOpen);
+            // What the screen said comes before what is wrong with the line: the start before took the whole list away.
+            if (keeper.Book.WhyNoStart(held.State, held.Now) is { } always) throw Refused(ArenaReplies.CodeOf(always));
             if (held.Mine.Offers.FirstOrDefault(row => row.Id == request.OpponentId) is not { } chosen) throw Refused(ArenaErrorCodes.NotOffered);
             var against = chosen.Offer.Against;
             var (mine, kindOf) = await TeamAsync(change, request.Units, request.Auto);

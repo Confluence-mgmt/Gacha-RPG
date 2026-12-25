@@ -27,7 +27,10 @@ namespace Game.Contracts
         /// <summary>The fight that was begun and is not over, for after the app was closed.</summary>
         UnaryResult<GetArenaFightReply> GetArenaFight();
 
-        /// <summary>ErrorCodes.TryAgain when the server is busy: nothing is lost, send the same request again after a pause.</summary>
+        /// <summary>
+        /// ErrorCodes.TryAgain when the server is busy: the fight is still open, send the same request again after a pause, before
+        /// FinishWithinMs is over. If the server stays too slow for this fight, the answer is ArenaResult.NotCounted, never a loss.
+        /// </summary>
         UnaryResult<ArenaFightReply> FinishArena(FinishArenaRequest request);
 
         /// <summary>The fight is lost at once.</summary>
@@ -192,6 +195,13 @@ namespace Game.Contracts
 
         /// <summary>The last season that this player fought in and that was paid.</summary>
         [Key(20)] public ArenaSeasonResult? LastSeason { get; set; }
+
+        /// <summary>
+        /// Why StartArena would be refused at NowMs, whoever is chosen: SeasonTurns, FightOpen, NoDefense, SeasonCloses or NoTries
+        /// of ArenaErrorCodes. Null: a fight can begin. NoTries ends at NextTryAtMs. SeasonCloses can come while the
+        /// screen is open, so open the Arena again when it has been there for long.
+        /// </summary>
+        [Key(21)] public string? Refused { get; set; }
     }
 
     [MessagePackObject]
@@ -282,7 +292,7 @@ namespace Game.Contracts
         Differs,
         /// <summary>Its time was over. It counts as lost.</summary>
         TooLate,
-        /// <summary>A fault of ours: the server cannot play this fight any more. Nothing moved, and the try is back.</summary>
+        /// <summary>A fault of ours: the server cannot play this fight, or is too slow for it. Nothing moved, and the try is back.</summary>
         NotCounted,
     }
 

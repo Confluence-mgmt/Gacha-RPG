@@ -87,6 +87,7 @@ CREATE TABLE arena_fights (
     started_at     timestamptz NOT NULL,
     deadline       timestamptz NOT NULL,
     replays        integer NOT NULL DEFAULT 0 CHECK (replays >= 0),
+    cut_short      boolean NOT NULL DEFAULT false,       -- our own time limit ended one of them. Too many are then no loss
 
     ended_at       timestamptz,
     result         text CHECK (result IN ('won', 'lost', 'differs', 'too_many_replays', 'given_up', 'too_late', 'not_counted')),
@@ -107,12 +108,15 @@ BEGIN
     IF OLD.ended_at IS NOT NULL THEN
         RAISE EXCEPTION 'fight % has ended', OLD.id USING ERRCODE = 'restrict_violation';
     END IF;
-    IF to_jsonb(NEW) - '{replays,ended_at,result,rating_moved,end_request}'::text[]
-        IS DISTINCT FROM to_jsonb(OLD) - '{replays,ended_at,result,rating_moved,end_request}'::text[] THEN
+    IF to_jsonb(NEW) - '{replays,cut_short,ended_at,result,rating_moved,end_request}'::text[]
+        IS DISTINCT FROM to_jsonb(OLD) - '{replays,cut_short,ended_at,result,rating_moved,end_request}'::text[] THEN
         RAISE EXCEPTION 'the start of fight % is fixed', OLD.id USING ERRCODE = 'restrict_violation';
     END IF;
     IF NEW.replays NOT IN (OLD.replays, OLD.replays + 1) THEN
         RAISE EXCEPTION 'the replays of fight % are counted one by one', OLD.id USING ERRCODE = 'restrict_violation';
+    END IF;
+    IF OLD.cut_short AND NOT NEW.cut_short THEN
+        RAISE EXCEPTION 'the mark of fight % stays', OLD.id USING ERRCODE = 'restrict_violation';
     END IF;
     RETURN NEW;
 END

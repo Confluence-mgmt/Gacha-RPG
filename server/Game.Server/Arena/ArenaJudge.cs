@@ -39,13 +39,20 @@ public sealed class ArenaJudge(ConfigArchive configs, ReplayRoom room, ChecksUnd
     private async Task<Verdict> ReplayAsync(SavedFight fight, FinishArenaRequest request)
     {
         Replayed? replayed;
+        var begun = false;
         try
         {
             var config = await configs.GetAsync(fight.Config, CancellationToken.None);
             BattleInput[] inputs = [.. request.Taps.Select(tap => Replay.ToSim(tap, 0))];
             replayed = await room.RunAsync(
                 stop => Replay.Run(ArenaFight.Begin(config, fight.Mine, fight.Theirs, fight.DamageBp, fight.HealingBp, fight.Seed).Create(), inputs, request.Ticks, stop),
-                CancellationToken.None, () => CountAsync(fight, BattleTerms.From(config).MostReplays));
+                CancellationToken.None, async () => begun = await CountAsync(fight, BattleTerms.From(config).MostReplays));
+        }
+        catch (RefusedException) when (begun)
+        {
+            // Not too full, but too slow: our own limit ended it. The app is told to send the same again.
+            await InChangeAsync(fight, ArenaStore.MarkCutShortAsync);
+            throw;
         }
         catch (Exception e) when (e is not (OperationCanceledException or RefusedException or NpgsqlException or TimeoutException))
         {
@@ -54,6 +61,11 @@ public sealed class ArenaJudge(ConfigArchive configs, ReplayRoom room, ChecksUnd
         }
         if (replayed is null)
         {
+            if (await InChangeAsync(fight, ArenaStore.WasCutShortAsync))
+            {
+                log.LogError("Arena fight {Token} is not counted: this server was too slow to play it again", fight.Id);
+                return new(BattleResult.CannotCheck, null, null);
+            }
             log.LogWarning("Arena fight {Token} of player {Player} is lost: it was played again too often", fight.Id, fight.Player);
             return new(BattleResult.CannotCheck, null, null, TooManyReplays: true);
         }
@@ -67,9 +79,11 @@ public sealed class ArenaJudge(ConfigArchive configs, ReplayRoom room, ChecksUnd
     }
 
     /// <summary>In a change of its own, before the replay: so it counts whatever becomes of the replay and of the call.</summary>
-    private Task<bool> CountAsync(SavedFight fight, int most) => changes.RunForJobAsync(
+    private Task<bool> CountAsync(SavedFight fight, int most) => InChangeAsync(fight, (change, id) => ArenaStore.CountReplayAsync(change, id, most));
+
+    private Task<bool> InChangeAsync(SavedFight fight, Func<Change, Guid, Task<bool>> work) => changes.RunForJobAsync(
         $"Arena.Replay.{fight.Id}.{Guid.NewGuid()}", DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), fight.Player,
-        (change, _) => ArenaStore.CountReplayAsync(change, fight.Id, most), CancellationToken.None);
+        (change, _) => work(change, fight.Id), CancellationToken.None);
 
     private static FinishBattleRequest Sent(FinishArenaRequest request) => new()
     {

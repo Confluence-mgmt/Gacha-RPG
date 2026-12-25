@@ -34,6 +34,7 @@ internal static class ArenaReplies
             Opponents = [.. row.Offers.Select(Line)],
             NewListAtMs = (row.Offers.Count == 0 ? now : state.OffersAt.AddMilliseconds(rules.ListRestMs)).ToUnixTimeMilliseconds(),
             FightEndsAtMs = state.Fight?.Deadline.ToUnixTimeMilliseconds(),
+            Refused = book.WhyNoStart(state, now) is { } reason ? CodeOf(reason) : null,
             LastSeason = paid is null ? null : new()
             {
                 Year = paid.Season / MonthsOfAYear,

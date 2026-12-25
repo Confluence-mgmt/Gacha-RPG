@@ -49,6 +49,7 @@ public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
             Tries = 4,
             TriesCap = 4,
             NewListAtMs = Ms(arena.Now),
+            Refused = ArenaErrorCodes.NoDefense,
         }, now);
 
         now = (await me.DefendAsync("u_mate", "u_ace")).Now;
@@ -158,6 +159,40 @@ public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal((0, "soft"), (info.Tries, Assert.Single(info.Opponents).House));
         arena.Now += TimeSpan.FromMilliseconds(ArenaServer.Rules.TryRegenMs);
         Assert.Equal(0, (await me.StartAsync(await me.OfferHouseAsync("soft"))).Now!.Tries);
+    }
+
+    /// <summary>What the screen says before the tap is what the tap gets, down to the millisecond, in the answer and beside the refusal.</summary>
+    [Fact]
+    public async Task TheScreenSaysItBeforeTheTap()
+    {
+        using var me = await arena.NewAsync(defense: false);
+        await BothAsync(ArenaErrorCodes.NoDefense);
+        await me.DefendAsync("u_ace");
+        await BothAsync(null);
+        await BothAsync(ArenaErrorCodes.FightOpen);
+        await me.Calls.GiveUpArena(new() { RequestId = Guid.NewGuid(), Token = (await me.Calls.GetArenaFight()).Fight!.Token });
+        await me.SetAsync("tries = 0, tries_at = @now", ("now", arena.Now));
+        arena.Now += TimeSpan.FromMilliseconds(ArenaServer.Rules.TryRegenMs - 1);
+        await BothAsync(ArenaErrorCodes.NoTries);
+        arena.Now += TimeSpan.FromMilliseconds(1);
+        await BothAsync(null);
+        await me.Calls.GiveUpArena(new() { RequestId = Guid.NewGuid(), Token = (await me.Calls.GetArenaFight()).Fight!.Token });
+
+        var end = ArenaSamples.T("2026-04-01 21:00");
+        arena.Now = end - TimeSpan.FromMilliseconds(ArenaServer.Rules.FightMs - 1);
+        await BothAsync(ArenaErrorCodes.SeasonCloses);
+        // Only a Master waits for the table. Everybody else is in the next season after OpenArena.
+        await me.SetAsync("class = 2, rating = 1300, season_fights = 1");
+        arena.Now = end;
+        await BothAsync(ArenaErrorCodes.SeasonTurns);
+
+        async Task BothAsync(string? code)
+        {
+            var offer = await me.OfferHouseAsync("soft");
+            Assert.Equal(code, (await me.OpenAsync()).Now.Refused);
+            if (code is null) Assert.Equal(ArenaErrorCodes.FightOpen, (await me.StartAsync(offer)).Now!.Refused);
+            else Assert.Equal(code, (await ArenaPlay.RefusedAsync(code, () => me.StartAsync(offer))).Refused);
+        }
     }
 
     /// <summary>Each with its code, with the screen beside it, and nothing changed.</summary>
