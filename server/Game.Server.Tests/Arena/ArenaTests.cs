@@ -1,0 +1,216 @@
+using Game.Contracts;
+using Game.Server.Arena;
+using Game.Server.Box;
+using Game.Server.Tests.Battles;
+using Game.Server.Tests.Box;
+using Grpc.Core;
+using static Game.Server.Tests.PostgresFixture;
+
+namespace Game.Server.Tests.Arena;
+
+/// <summary>The tests that the ticket names.</summary>
+[Collection(ServerTests.Name)]
+public sealed class ArenaTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    private ArenaServer arena = null!;
+
+    public async Task InitializeAsync() => arena = await ArenaServer.StartAsync(postgres);
+
+    public async Task DisposeAsync() => await arena.DisposeAsync();
+
+    /// <summary>Must-hold: the copy fights as it was saved, whatever becomes of the units it was made from.</summary>
+    [Fact]
+    public async Task SavedCopy()
+    {
+        using var me = await arena.NewAsync();
+        using var owner = await arena.NewAsync();
+        var saved = await ScalarAsync<string>(arena.Database, "SELECT team::text FROM arena_defenses WHERE player_id = @me", ("me", owner.Id));
+        var offer = await me.OfferAsync(owner);
+
+        // Undressed, grown, and used up.
+        await ExecuteAsync(arena.Database, "UPDATE equipment SET worn_by = NULL, worn_slot = NULL WHERE player_id = @me", ("me", owner.Id));
+        await BoxSamples.ChangeAsync(arena.Server, owner.Id, async (box, change, request) =>
+        {
+            var ace = (await box.UnitsAsync(change, [owner["u_ace"]]))[0];
+            await box.SaveAsync(change, request, "Test.Grow", ace.Id, ace.State with { Luck = 77, Boosts = new(500, 300, 100) });
+            await box.UseUpAsync(change, request, "Test.Use", [Thing.Unit(owner["u_mate"])]);
+        });
+
+        var fight = await me.StartAsync(offer);
+        Assert.Equal(["u_ace", "u_mate"], fight.Theirs.Select(unit => unit.Unit));
+        // Of TestNumbers. u_ace wears the shield: 700, 11 and 23 more.
+        Assert.Equal([(60_700, 20_011, 3_023), (50_000, 16_000, 2_000)], fight.Theirs.Select(unit => (unit.MaxHealth, unit.Attack, unit.Defense)));
+        Assert.Equal([[null, "eq_shield", null], [null, null, null]], fight.Theirs.Select(unit => unit.Items));
+        Assert.Equal(saved, await ScalarAsync<string>(arena.Database, "SELECT team::text FROM arena_defenses WHERE player_id = @me", ("me", owner.Id)));
+
+        // A new one meanwhile: the open fight goes on with the old one, the next one has the new one.
+        var now = (await owner.DefendAsync("u_three")).Now;
+        Assert.Equal((owner.Ids("u_three"), 1_000 * 1_000 + 1_000 * 20_000 + 100 * 5_000), (now.Defense, now.DefensePower * 10_000));
+        Assert.Equal(["u_ace", "u_mate"], (await me.Calls.GetArenaFight()).Fight!.Theirs.Select(unit => unit.Unit));
+        await me.FinishAsync(ArenaPlay.ToTheEnd(fight));
+        Assert.Equal(["u_three"], (await me.StartAsync(await me.OfferAsync(owner))).Theirs.Select(unit => unit.Unit));
+    }
+
+    /// <summary>Must-hold: the server plays the fight itself. Whatever else is sent is lost or refused, and gives nothing.</summary>
+    [Fact]
+    public async Task EditedResult()
+    {
+        using var me = await arena.NewAsync();
+        using var other = await arena.NewAsync();
+        await me.SetAsync("tries = 100");
+
+        var lost = ArenaPlay.ToTheEnd(await me.StartAsync(await me.OfferHouseAsync("hard")));
+        Assert.False(lost.Won);
+        var says = lost.Again(sent => sent.Won = true);
+        Assert.Equal((ArenaResult.Differs, 0), await EndAsync(says));
+        Assert.Equal("differs", await me.EndOfAsync(lost.Token));
+
+        foreach (var edit in new Action<FinishArenaRequest>[]
+        {
+            sent => sent.EndHash++, sent => sent.Ticks--, sent => sent.Taps = [.. sent.Taps.Skip(1)],
+            sent => sent.Taps = [.. sent.Taps, new() { Tick = sent.Ticks, UnitSlot = 0, Action = 0, Target = -1 }], sent => sent.Won = false,
+        })
+        {
+            var won = ArenaPlay.ToTheEnd(await me.StartAsync(await me.OfferHouseAsync("soft")));
+            Assert.True(won.Won);
+            var reply = await me.FinishAsync(won.Again(edit));
+            Assert.Equal(ArenaResult.Differs, reply.Result);
+            Assert.Empty(reply.Received.Lines);
+            // The honest report comes too late.
+            await ArenaPlay.RefusedAsync(ArenaErrorCodes.FightOver, () => me.FinishAsync(won));
+        }
+        Assert.Equal((0, 6), (await me.GetAsync<int>("season_wins"), await me.GetAsync<int>("season_fights")));
+        Assert.Equal(0, await me.HeldAsync("ma_tooth"));
+
+        // What no app sends is refused, and the fight is still open.
+        var good = ArenaPlay.ToTheEnd(await me.StartAsync(await me.OfferHouseAsync("soft")));
+        foreach (var edit in new Action<FinishArenaRequest>[]
+        {
+            sent => sent.Ticks = 0, sent => sent.Taps = null!, sent => sent.Taps = [null!], sent => sent.Taps = [.. sent.Taps.Reverse()],
+            sent => sent.Taps = [new() { Tick = 1, UnitSlot = 2, Action = 0, Target = -1 }], sent => sent.Taps = [new() { Tick = 1, UnitSlot = 0, Action = (int)Sim.InputAction.Continue, Target = -1 }],
+            sent => sent.Ticks = int.MaxValue,
+        })
+            await Refusal.IsAsync(StatusCode.InvalidArgument, BattleErrorCodes.BadLog, () => me.FinishAsync(good.Again(edit)));
+        await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => me.FinishAsync(good.Again(sent => sent.AppVersion = "a b")));
+        // The fight of somebody else is no fight.
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => other.FinishAsync(good.Again()));
+        await ArenaPlay.RefusedAsync(ArenaErrorCodes.FightOver, async () => await other.Calls.GiveUpArena(new() { RequestId = Guid.NewGuid(), Token = good.Token }));
+        Assert.Equal("open", await me.EndOfAsync(good.Token));
+
+        var end = await me.FinishAsync(good);
+        Assert.Equal((ArenaResult.Won, 1), (end.Result, end.Now.SeasonWins));
+        Assert.Equal("Goods ma_tooth 3", BoxSamples.Show(end.Received));
+        // The same request once more, on the other server, gives the same answer. Another one gives nothing.
+        using var there = me.On(arena.Second);
+        Assert.Equal(MessagePack.MessagePackSerializer.Serialize(end), MessagePack.MessagePackSerializer.Serialize(await there.FinishAsync(good)));
+        await ArenaPlay.RefusedAsync(ArenaErrorCodes.FightOver, () => there.FinishAsync(good.Again()));
+        Assert.Equal(3, await me.HeldAsync("ma_tooth"));
+
+        async Task<(ArenaResult, long)> EndAsync(FinishArenaRequest request) => ((await me.FinishAsync(request)).Result, await me.HeldAsync("ma_tooth"));
+    }
+
+    /// <summary>Must-hold: whoever closes the app loses, and the other one gets the points. By the job, or when the app opens.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task QuitIsALoss(bool byTheJob)
+    {
+        using var me = await arena.NewMasterAsync(1_300);
+        using var other = await arena.NewMasterAsync(1_350);
+        var fight = await me.StartAsync(await me.OfferAsync(other), "u_ace");
+        Assert.Equal(ArenaServer.Rules.FightMs, fight.FinishWithinMs);
+
+        arena.Now += TimeSpan.FromMilliseconds(ArenaServer.Rules.FightMs - 1);
+        Assert.Null((await me.OpenAsync()).Expired);
+        await arena.Job().RunOnceAsync(default);
+        Assert.Equal("open", await me.EndOfAsync(fight.Token));
+
+        arena.Now += TimeSpan.FromMilliseconds(1);
+        // 50 apart: the better one wins 60%, so a win of his brings 40 * 40%.
+        if (byTheJob)
+        {
+            await arena.Job().RunOnceAsync(default);
+            Assert.Null((await me.OpenAsync()).Expired);
+        }
+        else
+        {
+            var opened = await me.OpenAsync();
+            Assert.Equal((fight.Token, -16), (opened.Expired!.Token, opened.Expired.RatingMoved));
+        }
+        Assert.Equal("too_late", await me.EndOfAsync(fight.Token));
+        Assert.Equal((1_284, 1_366), (await me.GetAsync<int>("rating"), await other.GetAsync<int>("rating")));
+        Assert.Equal((2, 1), (await me.GetAsync<int>("season_fights"), await me.GetAsync<int>("season_wins")));
+        await ArenaPlay.RefusedAsync(ArenaErrorCodes.FightOver, () => me.FinishAsync(ArenaPlay.ToTheEnd(fight)));
+
+        // Giving up is the same at once, and so is a report that comes after the time.
+        var next = await me.StartAsync(await me.OfferAsync(other));
+        var given = await me.Calls.GiveUpArena(new() { RequestId = Guid.NewGuid(), Token = next.Token });
+        Assert.Equal((ArenaResult.Lost, "given_up", true), (given.Result, await me.EndOfAsync(next.Token), given.RatingMoved < 0));
+        var late = await me.StartAsync(await me.OfferAsync(other));
+        var won = ArenaPlay.ToTheEnd(late);
+        Assert.True(won.Won);
+        arena.Now += TimeSpan.FromMilliseconds(ArenaServer.Rules.FightMs);
+        var reply = await me.FinishAsync(won);
+        Assert.Equal((ArenaResult.TooLate, "too_late", true, 0), (reply.Result, await me.EndOfAsync(late.Token), reply.RatingMoved < 0, reply.Received.Lines.Length));
+        Assert.Equal(1_300 + 1_350, await me.GetAsync<int>("rating") + await other.GetAsync<int>("rating"));
+    }
+
+    /// <summary>Must-hold: two servers, two runs on different days, the first one killed half way, ten days late. Everybody is paid once.</summary>
+    [Fact]
+    public async Task SeasonOnce()
+    {
+        using var first = await arena.NewMasterAsync(1_400);
+        using var second = await arena.NewMasterAsync(1_390);
+        using var third = await arena.NewMasterAsync(1_390);
+        using var idler = await arena.NewMasterAsync(1_500);
+        await idler.SetAsync("season_wins = 0, season_fights = 0");
+        using var fighter = await arena.NewAsync();
+        await fighter.SetAsync("class = 1, rank = 1, season_fights = 5, season_wins = 1");
+        using var beginner = await arena.NewAsync();
+        await beginner.SetAsync("season_fights = 1, season_wins = 1");
+        using var loser = await arena.NewAsync();
+        await loser.SetAsync("season_fights = 2, season_wins = 0");
+
+        // The last fight of the season is never finished: it is lost before the table is made.
+        arena.Now = ArenaSamples.T("2026-03-31 20:45");
+        await first.StartAsync(await first.OfferAsync(second)); // 10 apart: 40 * 50% go over
+        ArenaPhone[] all = [first, second, third, idler, fighter, beginner, loser];
+
+        arena.Now = ArenaSamples.T("2026-04-10 21:00");
+        // The payment breaks for two of them, as if the server had died there.
+        await ExecuteAsync(arena.Database,
+            $"""
+            CREATE FUNCTION test_dies() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN IF NEW.player_id IN (''{second.Id}'', ''{fighter.Id}'') THEN RAISE EXCEPTION ''test: dies''; END IF; RETURN NEW; END';
+            CREATE TRIGGER test_dies BEFORE INSERT ON arena_paid FOR EACH ROW EXECUTE FUNCTION test_dies();
+            """);
+        await arena.Job().RunOnceAsync(default);
+        Assert.Equal(("", ""), (await second.MailAsync(), await fighter.MailAsync()));
+        Assert.True(await ScalarAsync<bool>(arena.Database, "SELECT done_at IS NULL FROM arena_seasons"));
+        await ExecuteAsync(arena.Database, "DROP TRIGGER test_dies ON arena_paid");
+
+        arena.Now += TimeSpan.FromDays(1);
+        await Task.WhenAll([arena.Job().RunOnceAsync(default), arena.Job(arena.Second).RunOnceAsync(default), .. all.Select(one => one.OpenAsync())]);
+        arena.Now += TimeSpan.FromDays(1);
+        foreach (var server in new[] { arena.Second, arena.Server }) Assert.True(await arena.Job(server).RunOnceAsync(default));
+
+        // 1380, 1410, 1390: the second is first now.
+        Assert.Equal([3, 1, 2, 0, 0, 0, 0], await Task.WhenAll(all.Select(PlaceAsync)));
+        const string season = "Arena.Season ";
+        string[] mails = [.. await Task.WhenAll(all.Select(one => one.MailAsync()))];
+        foreach (var (mail, holds) in mails.Zip<string, string[]>([["crystals", "43"], ["crystals", "37", "eq_sword"], ["crystals", "41"], [], ["gold", "19"], ["gold", "31"], []]))
+        {
+            if (holds.Length == 0) Assert.Equal("", mail);
+            else Assert.Equal(2, mail.Split(season).Length); // one, and nothing before it
+            foreach (var part in holds) Assert.Contains(part, mail, StringComparison.Ordinal);
+        }
+        Assert.Equal(6, await ScalarAsync<long>(arena.Database, "SELECT count(*) FROM arena_paid")); // all but the idler, who did not fight
+        Assert.True(await ScalarAsync<bool>(arena.Database, "SELECT done_at IS NOT NULL AND masters = 3 FROM arena_seasons"));
+
+        // Everybody stands in the new season, once: 30% of the way above 1300 is kept.
+        Assert.Equal([1_324, 1_333, 1_327], await Task.WhenAll(new[] { first, second, third }.Select(one => one.GetAsync<int>("rating"))));
+        Assert.Equal(("1 2", "1 0", "0 0"), (await idler.GetAsync<string>("class || ' ' || rank"), await fighter.GetAsync<string>("class || ' ' || rank"), await beginner.GetAsync<string>("class || ' ' || rank")));
+        foreach (var one in all) Assert.Equal((2026 * 12) + 3, await one.GetAsync<int>("season"));
+
+        async Task<int> PlaceAsync(ArenaPhone one) => (await one.OpenAsync()).Now.LastSeason?.Place ?? 0;
+    }
+}

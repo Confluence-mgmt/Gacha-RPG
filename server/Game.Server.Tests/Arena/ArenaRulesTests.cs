@@ -41,6 +41,22 @@ public sealed class ArenaRulesTests
         Assert.Equal(new(2, Noon.AddMinutes(130), 1_800_000, 5), Use(SpecBook, state, Noon).Tries);
     }
 
+    /// <summary>A fight that we cannot judge: nothing of it is left but the meeting, and the try is there again.</summary>
+    [Fact]
+    public void AFightCanBeTakenBack()
+    {
+        var before = Player(SpecBook, ArenaClass.Master) with { Tries = new(2, Noon, 1_800_000, 5) };
+        var begun = TryStart(SpecBook, before, null).Change!.After;
+        Assert.Equal(1, SpecBook.Tries(begun, Noon).Left);
+        var after = SpecBook.TakeBack(begun, Id(77), Noon.AddMinutes(1)).Change!.After;
+        Assert.Equal(new(2, 5, Noon.AddMinutes(30)), SpecBook.Tries(after, Noon.AddMinutes(1)));
+        Assert.Equal((null, 0, 0, 1_500), (after.Fight, after.SeasonFights, after.SeasonWins, after.Rating));
+        Assert.Equal(ArenaRefusal.NoFight, SpecBook.TakeBack(after, Id(77), Noon).Refused);
+        Assert.Equal(ArenaRefusal.OtherFight, SpecBook.TakeBack(begun, Id(78), Noon).Refused);
+        // It came back meanwhile: then it is one above the cap, and not lost.
+        Assert.Equal(6, SpecBook.TakeBack(begun, Id(77), Noon.AddDays(1)).Change!.After.Tries.Left);
+    }
+
     [Fact]
     public void TriesWithOtherNumbers()
     {

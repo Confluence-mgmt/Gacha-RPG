@@ -114,6 +114,16 @@ public sealed class ArenaBook
         return now < state.Fight.Deadline ? No<FightEnd>(ArenaRefusal.FightRunning) : End(state, state.Fight, rival, now, FightOutcome.TooLate);
     }
 
+    /// <summary>Takes a fight back that the server cannot judge, by a fault of ours: nothing counts, and the try is there again, also above the cap.</summary>
+    public ArenaAnswer<ArenaChange> TakeBack(ArenaState state, Guid fight, DateTimeOffset now)
+    {
+        Check(state);
+        if (state.Fight == null) return No<ArenaChange>(ArenaRefusal.NoFight);
+        if (state.Fight.Id != fight) return No<ArenaChange>(ArenaRefusal.OtherFight);
+        var tries = TryBook.Settle(state.Tries, rules, now);
+        return Yes(state with { Fight = null, Tries = tries with { Left = tries.Left + 1 } });
+    }
+
     /// <summary>The Masters of one season with enough wins, the best first. Keep it before the first player is taken into the next season.</summary>
     public IReadOnlyList<TablePlace> Table(IEnumerable<TableEntry> masters) => RatingBook.Table(rules, masters);
 

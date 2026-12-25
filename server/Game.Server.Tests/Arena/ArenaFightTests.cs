@@ -1,0 +1,114 @@
+using Game.Contracts;
+using Game.Server.Arena;
+using Game.Server.Battles;
+using Game.Server.Tests.Battles;
+using Game.Sim;
+using Game.Sim.FromConfig;
+
+namespace Game.Server.Tests.Arena;
+
+/// <summary>What goes into the sim, without a server.</summary>
+public sealed class ArenaFightTests
+{
+    private static readonly BattleUnit[] Mine = [ArenaServer.Unit("u_ace", 60_000, 20_000, 3_000, 0), ArenaServer.Unit("u_mate", 50_000, 16_000, 2_000, 1)];
+
+    private static readonly BattleUnit[] Theirs = [Worn(ArenaServer.Unit("u_three", 70_000, 9_000, 1_000, 0)), ArenaServer.Unit("u_four", 80_000, 8_000, 900, 1)];
+
+    [Fact]
+    public void TheOthersStandOnTheOtherSide()
+    {
+        var fight = Begin();
+        var width = fight.Rules.Movement.FieldWidthMilli;
+        var enemies = Assert.Single(fight.Setup.Waves).Enemies;
+        Assert.Equal([(70_000, 9_000, 1_000), (80_000, 8_000, 900)], enemies.Select(unit => ((int)unit.MaxHealth, (int)unit.Attack, (int)unit.Defense)));
+        // Places as for the players, seen from the other end.
+        Assert.Equal(fight.Setup.Players.Select(unit => (width - unit.StartX, unit.StartY)), enemies.Select(unit => (unit.StartX, unit.StartY)));
+        Assert.All(enemies, unit => Assert.True(unit.StartX > width / 2));
+    }
+
+    /// <summary>An enemy of the sim uses its skill and three more slots by itself, and nothing else.</summary>
+    [Fact]
+    public void TheirArtsAndItemsAreUsed()
+    {
+        var enemies = Begin().Setup.Waves[0].Enemies;
+        Assert.Equal([ActionSlot.Basic, ActionSlot.Skill, ActionSlot.EnemySkill2, ActionSlot.EnemySkill3], enemies[0].Unit.Actions.Select(action => action.Slot).Order());
+        Assert.Equal([ActionSlot.Basic, ActionSlot.Skill, ActionSlot.EnemySkill2], enemies[1].Unit.Actions.Select(action => action.Slot).Order());
+        // u_three has set True Arts, u_four nothing: then those of a new unit.
+        var made = SetupFromConfig.Make(BattleSamples.Load(BattleSamples.Content), "st_rats", [.. Theirs.Select(Fighters.ToSim)]).Players;
+        Assert.Equal(Of(made[0], ActionSlot.TrueArts) with { Slot = ActionSlot.EnemySkill2 }, Of(enemies[0], ActionSlot.EnemySkill2));
+        Assert.True(Of(enemies[0], ActionSlot.EnemySkill2).GaugeCostMilli > 0);
+        Assert.Equal(Of(made[0], ActionSlot.Equip2) with { Slot = ActionSlot.EnemySkill3 }, Of(enemies[0], ActionSlot.EnemySkill3));
+        Assert.Contains(ActionSlot.EnemySkill2, Begin().Rules.Damage.ArtsDamageUpSlots);
+
+        // And they do use them.
+        var battle = Begin(mine: [ArenaServer.Unit("u_ace", 90_000_000, 5_000, 3_000, 0)], theirs: [Theirs[0], ArenaServer.Unit("u_four", 90_000_000, 8_000, 900, 1)]).Create();
+        var used = new HashSet<int>();
+        while (battle.State.Outcome == BattleOutcome.Running && battle.State.Tick < 6_000)
+        {
+            battle.Step([]);
+            for (var i = 0; i < battle.Events.Count; i++)
+                if (battle.Events[i] is { Type: BattleEventType.ActionStarted } start && start.Source >= battle.State.PlayerCount) used.Add(start.Kind);
+        }
+        Assert.Superset(new HashSet<int> { (int)ActionSlot.Skill, (int)ActionSlot.EnemySkill2 }, used);
+    }
+
+    /// <summary>The numbers of the fight, on both sides: damage of hits, damage over time, healing.</summary>
+    [Fact]
+    public void DamageAndHealingAreLess()
+    {
+        var full = Begin(damageBp: 10_000, healingBp: 10_000);
+        var less = Begin();
+        Assert.All(less.Setup.Players.Concat(less.Setup.Waves[0].Enemies), unit => Assert.Equal(6_100, unit.ContentBp));
+        Assert.All(full.Setup.Players.Concat(full.Setup.Waves[0].Enemies), unit => Assert.Equal(10_000, unit.ContentBp));
+        Assert.Equal((8_300, 10_000), (less.Rules.Status.HealingBp, full.Rules.Status.HealingBp));
+        Assert.Equal(full.Rules.Status.Effects.Select(effect => (effect.MaxHealthPerSecondBp * 61 / 100, effect.CasterAttackPerSecondBp * 61 / 100, effect.BossCasterAttackPerSecondBp * 61 / 100)),
+            less.Rules.Status.Effects.Select(effect => (effect.MaxHealthPerSecondBp, effect.CasterAttackPerSecondBp, effect.BossCasterAttackPerSecondBp)));
+
+        // The first hit of one and the same fight.
+        var (before, after) = (FirstHit(full), FirstHit(less));
+        Assert.InRange(after, (before * 61 / 100) - 1, (before * 61 / 100) + 1);
+
+        static long FirstHit(Beginning begin)
+        {
+            var battle = begin.Create();
+            while (true)
+            {
+                battle.Step([]);
+                for (var i = 0; i < battle.Events.Count; i++)
+                    if (battle.Events[i] is { Type: BattleEventType.Damage } hit) return hit.Amount;
+            }
+        }
+    }
+
+    /// <summary>What the other player does not get changes nothing.</summary>
+    [Fact]
+    public void WhatIsNotShownIsNotNeeded()
+    {
+        var auto = new BattleAuto { Arts = 1, Modes = [0, 1, 2, 0], Rules = [new() { Condition = 0, Value = 0, Action = 1 }] };
+        BattleUnit[] all = [new() { Id = 912, Unit = "u_three", Tier = 3, MaxHealth = 70_000, Attack = 9_000, Defense = 1_000, Items = [null, "eq_shield", null], Worn = [null, new() { StrengthBp = 5 }, null], UnitSlot = 0, Luck = 55, Auto = auto }];
+        var shown = Assert.Single(ArenaFight.Shown(all));
+        Assert.Equal((0L, 0, 0, 1), (shown.Id, shown.Luck, shown.Worn.Length, shown.Auto!.Arts));
+        Assert.Empty(shown.Auto.Rules);
+        Assert.Empty(shown.Auto.Modes);
+        Assert.Equal(Begin(theirs: all).Fingerprint, Begin(theirs: [shown]).Fingerprint);
+    }
+
+    [Fact]
+    public void EverythingCountsInTheHash()
+    {
+        var hashes = new[] { Begin(), Begin(damageBp: 6_000), Begin(healingBp: 8_000), Begin(mine: Theirs), Begin(theirs: Mine), Begin(seed: 8) }.Select(one => one.Fingerprint);
+        Assert.Equal(6, hashes.Distinct().Count());
+    }
+
+    private static Beginning Begin(BattleUnit[]? mine = null, BattleUnit[]? theirs = null, int damageBp = 6_100, int healingBp = 8_300, ulong seed = 7) =>
+        ArenaFight.Begin(BattleSamples.Load(BattleSamples.Content), mine ?? Mine, theirs ?? Theirs, damageBp, healingBp, seed);
+
+    private static ActionConfig Of(UnitSetup unit, ActionSlot slot) => unit.Unit.Actions.Single(action => action.Slot == slot);
+
+    private static BattleUnit Worn(BattleUnit unit)
+    {
+        unit.Items = [null, "eq_shield", null];
+        unit.Auto = new() { Arts = 1 };
+        return unit;
+    }
+}
