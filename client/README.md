@@ -62,4 +62,5 @@ package: one line there, and its version in `Directory.Packages.props`. A new Un
 
 ## The Unity job
 
-`.github/workflows/client.yml` is off: it starts by hand only, and only when the repository variable `UNITY_LICENCE_READY` is `yes`, and only for main.
+`.github/workflows/client.yml` is off: it starts by hand only, only for main, and only when the repository
+variable `UNITY_LICENCE_READY` is `yes`.
