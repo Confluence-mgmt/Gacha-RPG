@@ -243,10 +243,12 @@ public sealed class StageRulesTests
         // The chapter has another stage, there is a new one before it, and a stage has moved.
         var next = new StageBook([new("x", 1, null, [], []), new("y", 2, null, [], []), new("a", 3, null, [], []), new("b", 5, null, ["a"], [])]);
         Assert.Equal((0, 2), (next.LastChapterWon(state with { Chapters = [] }), next.LastChapterWon(state)));
-        Assert.True(next.IsChapterWon(state, 2));
         Assert.False(next.IsChapterWon(state, 1));
         Assert.True(next.IsChapterWon(state, 3)); // but not in a row, so it is not written down
         Assert.Equal([2], next.Settle(state).Chapters);
+        // Nor does it hold up the chapter after it.
+        var longer = new StageBook([new("a", 2, null, [], []), new("y", 2, null, ["a"], []), new("b", 5, null, ["a"], [])]);
+        Assert.Equal(5, longer.LastChapterWon(state with { Won = ["a", "b"] }));
     }
 
     private static DailyStages Daily(DailyStage[] stages, Dictionary<DayOfWeek, IReadOnlyList<string>> week, GameCalendar calendar) => new(stages, week, calendar);

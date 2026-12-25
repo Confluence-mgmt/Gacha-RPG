@@ -90,9 +90,9 @@ public sealed class StageBook
 
     public bool HasChapter(int chapter) => stages.Any(stage => stage.Chapter == chapter && stage.HardOf == null);
 
-    /// <summary>All its Normal stages, or it was won once. The Hard ones are for later.</summary>
+    /// <summary>All its Normal stages, as this config has them. The Hard ones are for later.</summary>
     public bool IsChapterWon(StoryState state, int chapter) =>
-        state.Chapters.Contains(chapter) || (HasChapter(chapter) && stages.All(stage => stage.Chapter != chapter || stage.HardOf != null || state.Won.Contains(stage.Id)));
+        HasChapter(chapter) && stages.All(stage => stage.Chapter != chapter || stage.HardOf != null || state.Won.Contains(stage.Id));
 
     /// <summary>The last one that is or was won together with all chapters before it. It never goes back. 0: none.</summary>
     public int LastChapterWon(StoryState state) => state.Chapters.Union(ChaptersInARow(state)).DefaultIfEmpty().Max();
@@ -131,5 +131,5 @@ public sealed class StageBook
     public string? NextWithGoals(StoryState state) =>
         stages.FirstOrDefault(stage => state.Won.Contains(stage.Id) && stage.Goals.Any(goal => !state.Goals.Contains(new(stage.Id, goal.Id))))?.Id;
 
-    private IEnumerable<int> ChaptersInARow(StoryState state) => stages.Select(stage => stage.Chapter).Distinct().Order().TakeWhile(chapter => IsChapterWon(state, chapter));
+    private IEnumerable<int> ChaptersInARow(StoryState state) => stages.Select(stage => stage.Chapter).Distinct().Order().TakeWhile(chapter => state.Chapters.Contains(chapter) || IsChapterWon(state, chapter));
 }

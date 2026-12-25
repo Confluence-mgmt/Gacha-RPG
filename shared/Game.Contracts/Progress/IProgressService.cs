@@ -213,7 +213,7 @@ namespace Game.Contracts
         /// <summary>This stage has to be won.</summary>
         [Key(2)] public string? Stage { get; set; }
 
-        /// <summary>All Normal stages of this chapter have to be won, once: one that comes later takes nothing back. 0: none.</summary>
+        /// <summary>All Normal stages of this chapter have to be won. 0: none.</summary>
         [Key(3)] public int Chapter { get; set; }
 
         /// <summary>0: none.</summary>
