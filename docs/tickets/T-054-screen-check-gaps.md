@@ -8,7 +8,7 @@
 
 **Borrows:** `tools/ui/` as it is
 
-**Owns:** `tools/ui/` `scripts/check.d/62-ui.sh`
+**Owns:** `tools/ui/` `scripts/check.d/63-ui.sh`
 
 **Stays out of:** everything else
 

@@ -1,10 +1,11 @@
-"""Art jobs: one approved still and one action in, one clip and its asset.json out.
+"""Art jobs: one approved still and one action in, one clip and its asset.json out. Or words and references in, one still out.
 
   check  <job.json>             what a paid run would do and cost. Sends nothing
   run    <job.json> --pretend   the whole way with a pretend provider. Free, needs no key
   run    <job.json> --send      the paid run. Needs FAL_KEY
   resume <job.json>             fetches a clip that was paid but did not come back in time
   close  <job.json> --why ...   ends a request the provider has lost. It stays counted as paid and as a try
+  cancel <job.json>             asks the provider to stop. It stays counted as paid until a bill says otherwise
   still  ...                    takes a picture into art-src/ with its papers
   review <asset.json> ...       approves or rejects, by the founder or a reviewer
   change <asset.json> ...       writes down an edit made by hand
@@ -20,8 +21,9 @@ import traceback
 from pathlib import Path
 
 from . import JOBS, PROJECT, SETTINGS, Refused, guard, keys, record, stills
-from .job import JobFailed, MediaError, Studio, load
+from .job import JobFailed, Studio, load
 from .pretend import draw_still
+from .provider import ProviderError
 
 
 def demo(root):
@@ -43,7 +45,7 @@ def main(words):
     p = argparse.ArgumentParser(prog="run.sh", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", type=Path, default=PROJECT, help=argparse.SUPPRESS)
     sub = p.add_subparsers(dest="what", required=True)
-    for name in ("check", "run", "resume", "close"):
+    for name in ("check", "run", "resume", "close", "cancel"):
         c = sub.add_parser(name)
         c.add_argument("job")
         if name == "run":
@@ -73,8 +75,9 @@ def main(words):
     studio = Studio(root, pretend=getattr(a, "pretend", False))
     if a.what == "check": print(json.dumps(studio.plan(load(a.job)), indent=2, ensure_ascii=False))
     elif a.what == "run": show(*studio.run(load(a.job)))
-    elif a.what in ("resume", "close"):
-        out, about = studio.resume(load(a.job)) if a.what == "resume" else studio.close(load(a.job), a.why)
+    elif a.what in ("resume", "close", "cancel"):
+        job = load(a.job)
+        out, about = studio.close(job, a.why) if a.what == "close" else getattr(studio, a.what)(job)
         if about["file"]: show(out, about)
         else: print(f"closed as {about['outcome']}: {out / 'asset.json'}")
     elif a.what == "still":
@@ -85,7 +88,8 @@ def main(words):
     elif a.what == "status":
         for unit in studio.units():
             clips = studio.records(unit, "clips").values()
-            print(f"{unit}: {studio.spent(unit):.2f} of {SETTINGS['limits']['usd_per_unit']:.2f} USD, {len(clips)} clips sent, {sum(map(record.approved, clips))} approved")
+            stills = studio.records(unit, "still").values()
+            print(f"{unit}: {studio.spent(unit):.2f} of {SETTINGS['limits']['usd_per_unit']:.2f} USD, {len(clips)} clips sent, {sum(map(record.approved, clips))} approved, {len(stills)} stills, {sum(map(record.approved, stills))} approved")
         print(f"all: {sum(map(studio.spent, studio.units())):.2f} of {SETTINGS['limits']['usd_total']:.2f} USD")
     elif a.what == "demo": show(*demo(a.folder.resolve()))
     elif a.what == "fingerprint": print(guard.fingerprint(a.name))
@@ -98,7 +102,7 @@ def outermost(words):
     try:
         main(words)
         return 0
-    except (Refused, MediaError) as e: print(f"refused: {e}", file=sys.stderr); return 1
+    except (Refused, ProviderError) as e: print(f"refused: {e}", file=sys.stderr); return 1
     except JobFailed as e: print(f"failed: {e}", file=sys.stderr); return 2
     except KeyboardInterrupt: print("stopped. What was sent is in the ledger: run.sh status", file=sys.stderr); return 130
     except Exception: sys.stderr.write(traceback.format_exc()); return 3

@@ -1,19 +1,21 @@
 """A pretend fal.ai. It answers like the real one, costs nothing and never opens a connection.
 
-It speaks to the unchanged Forge code, so a pretend run walks the same way as a paid one: upload, submit, wait, download,
-bill. The clip it "makes" is the still itself, moved by code.
+It stands where provider.Transport stands, so a pretend run walks the same way as a paid one: upload, submit, wait,
+download, bill. The clip it "makes" is the still itself, moved by code.
 """
 import io
 import json
 import os
 import tempfile
-from contextlib import contextmanager
 from math import pi, sin
 from pathlib import Path
 
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw
+
+from .models import MODELS
+from .provider import QUEUE, ProviderError
 
 KEY = "pretend-key-that-opens-nothing"
 FPS = 24
@@ -49,54 +51,59 @@ def make_clip(still, seconds):
         return Path(name).read_bytes()
 
 
-@contextmanager
-def only_the_pretend_key():
-    """A pretend run must never see a real key, also when one is set on this machine."""
-    before = os.environ.get("FAL_KEY")
-    os.environ["FAL_KEY"] = KEY
-    try: yield
-    finally:
-        if before is None: os.environ.pop("FAL_KEY", None)
-        else: os.environ["FAL_KEY"] = before
+def make_picture(words, first):
+    """A drawn figure. With a reference: that one, turned round, so it is seen that it was used."""
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "picture.png"
+        if first:
+            with Image.open(io.BytesIO(first)) as img: img.convert("RGB").transpose(Image.Transpose.FLIP_LEFT_RIGHT).save(path)
+        else: draw_still(path, 320 + len(words) % 7)
+        return path.read_bytes()
 
 
 class PretendFal:
-    """Has the two doors of the Forge's Transport: api() and download()."""
+    """Has the two doors of provider.Transport, api() and download(), and answers in the shapes of fal.ai's documentation."""
 
     def __init__(self, bill=None, fail=None, stuck=False, billed_later=False, late=None):
         """fail: refused at the door. late: an HTTP number, the request is taken and its status then answers this."""
         self.bill, self.fail, self.stuck, self.billed_later, self.late = bill, fail, stuck, billed_later, late
         self.uploads, self.jobs, self.sent = {}, {}, []
 
-    def api(self, method, url, key, body=None, content_type="application/json", timeout=90, meta=None):
-        from media_providers import MediaError
-        assert key in (KEY, "pretend-upload-token"), "a pretend run was given a real key"
-        if url.startswith("https://rest.fal.ai/storage/auth/token"): return {"token": "pretend-upload-token", "token_type": "Bearer"}
-        if url == "https://v3.fal.media/files/upload":
-            self.uploads[f"https://v3.fal.media/pretend/{len(self.uploads)}.png"] = body
-            return {"access_url": list(self.uploads)[-1]}
-        if method == "POST" and url.startswith("https://queue.fal.run/"):
+    def api(self, method, url, key, body=None, content_type="application/json", headers=None, timeout=90):
+        if method == "PUT" and url.startswith("https://v3b.fal.media/pretend-upload/"):
+            assert key is None, "the key was sent to the file store"
+            self.uploads[url.replace("pretend-upload", "files")] = body
+            return {}
+        assert key == KEY, "a pretend run was given a real key"
+        if url == "https://rest.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3":
+            name = f"{len(self.uploads)}-{json.loads(body)['file_name']}"
+            return {"upload_url": f"https://v3b.fal.media/pretend-upload/{name}", "file_url": f"https://v3b.fal.media/files/{name}"}
+        if method == "POST" and url.startswith(QUEUE):
             fields = json.loads(body)
-            self.sent.append({"model": url[len("https://queue.fal.run/"):], **fields})
-            if self.fail: raise MediaError("pretend: refused", code=self.fail, sent=True, provider={"httpStatus": 400})
+            self.sent.append({"model": url[len(QUEUE):], **fields})
+            if self.fail: raise ProviderError("pretend: refused", code=self.fail, http=400)
             name = f"pretend-{os.urandom(6).hex()}"
-            self.jobs[name] = fields
-            base = f"https://queue.fal.run/pretend/requests/{name}"
-            return {"request_id": name, "status_url": base + "/status", "response_url": base}
-        if url.startswith("https://queue.fal.run/pretend/requests/"):
+            self.jobs[name] = {"model": url[len(QUEUE):], **fields}
+            base = f"{QUEUE}pretend/requests/{name}"
+            return {"status": "IN_QUEUE", "request_id": name, "status_url": base + "/status", "response_url": base, "cancel_url": base + "/cancel", "queue_position": 0}
+        if url.startswith(QUEUE + "pretend/requests/"):
+            if url.endswith("/cancel"): return {"status": "OK" if self.stuck else "CANCELLATION_REQUESTED"}
             # 422 comes with the result, as the real one does. Any other number comes with the status.
             if self.late and url.endswith("/status") != (self.late == 422):
-                raise MediaError(f"pretend: HTTP {self.late}", code="invalid_request", sent=True, provider={"httpStatus": self.late})
-            if url.endswith("/status"): return {"status": "IN_PROGRESS" if self.stuck else "COMPLETED"}
-            return {"video": {"url": f"https://v3.fal.media/pretend/{url.rsplit('/', 1)[1]}.mp4"}}
+                raise ProviderError(f"pretend: HTTP {self.late}", code="invalid_request", http=self.late)
+            name = url.split("/requests/")[1].split("/")[0]
+            if url.endswith("/status"): return {"status": "IN_PROGRESS" if self.stuck else "COMPLETED", "request_id": name}
+            if MODELS[self.jobs[name]["model"]]["kind"] == "still": return {"images": [{"url": f"https://v3b.fal.media/files/{name}.png", "content_type": "image/png"}]}
+            return {"video": {"url": f"https://v3b.fal.media/files/{name}.mp4", "content_type": "video/mp4"}}
         if url.startswith("https://api.fal.ai/v1/models/billing-events?"):
             asked = url.split("request_id=")[1].split("&")[0]
-            if self.billed_later or asked not in self.jobs: return {"billing_events": [], "has_more": False}
-            return {"billing_events": [{"request_id": asked, "cost_total": 0.3 if self.bill is None else self.bill, "quantity": 3, "unit": "second"}], "has_more": False}
+            if self.billed_later or asked not in self.jobs: return {"billing_events": [], "has_more": False, "next_cursor": None}
+            return {"billing_events": [{"request_id": asked, "cost_total": 0.3 if self.bill is None else self.bill, "quantity": 3, "unit": "second"}], "has_more": False, "next_cursor": None}
         raise AssertionError(f"the pretend provider does not know {method} {url}")
 
-    def download(self, url, timeout=90, auth=None):
-        fields = self.jobs[url.rsplit("/", 1)[1][:-4]]
-        first = next(v for v in fields.values() if isinstance(v, str) and v in self.uploads)
-        seconds = float(str(fields.get("duration", 3)).rstrip("s"))
-        return make_clip(self.uploads[first], seconds)
+    def download(self, url, timeout=300):
+        fields = self.jobs[url.rsplit("/", 1)[1].rsplit(".", 1)[0]]
+        model = MODELS[fields["model"]]
+        if model["kind"] == "still":
+            return make_picture(fields["prompt"], self.uploads[fields[model["references"]][0]] if "references" in model else None)
+        return make_clip(self.uploads[fields[model["first"]]], float(str(fields["duration"]).rstrip("s")))

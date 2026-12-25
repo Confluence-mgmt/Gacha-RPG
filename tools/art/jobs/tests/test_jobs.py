@@ -1,4 +1,4 @@
-"""Every test runs the real code and the unchanged Forge against the pretend provider. A connection to anywhere fails the test."""
+"""Every test runs the real code against the pretend provider. A connection to anywhere fails the test."""
 import hashlib
 import json
 import os
@@ -19,11 +19,9 @@ from urllib.error import HTTPError
 import cv2
 from PIL import Image, PngImagePlugin
 
-from artjobs import FORGE, JOBS, SETTINGS, Refused, __main__ as cli, guard, record, stills, terms
-from artjobs.job import FIELDS, JobFailed, Studio, load
+from artjobs import JOBS, SETTINGS, Refused, __main__ as cli, guard, models, provider, record, stills, terms
+from artjobs.job import FIELDS, JobFailed, Studio, code_sha256, load
 from artjobs.pretend import PretendFal, draw_still
-import generate_media
-import media_ledger
 
 MODEL = "fal-ai/kling-video/v3/pro/image-to-video"
 STILL = "art-src/units/u01/still/battle/battle.png"
@@ -36,7 +34,7 @@ class Case(unittest.TestCase):
         self.root = Path(folder.name).resolve()
         for patch in (mock.patch.object(socket.socket, "connect", side_effect=AssertionError("a test tried to reach the network")),
                       mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.root / "config")}),
-                      mock.patch.object(generate_media.time, "sleep", lambda _: None)):
+                      mock.patch.object(provider.time, "sleep", lambda _: None)):
             patch.start()
             self.addCleanup(patch.stop)
         os.environ.pop("FAL_KEY", None)
@@ -102,7 +100,7 @@ class Runs(Case):
         fal = PretendFal(stuck=True)
         studio = Studio(self.root, pretend=True, fal=fal)
         ticks = iter(range(0, 10**9, 500))
-        with mock.patch.object(generate_media.time, "monotonic", lambda: next(ticks)), self.assertRaisesRegex(JobFailed, "pending_timeout"):
+        with mock.patch.object(provider.time, "monotonic", lambda: next(ticks)), self.assertRaisesRegex(JobFailed, "pending_timeout"):
             studio.run(self.job())
         self.refused("First: run.sh resume", studio.run, self.job())
         self.assertAlmostEqual(studio.spent("u01"), 0.336)
@@ -133,7 +131,7 @@ class Records(Case):
     def test_asset_record_written(self):
         out, about = self.studio(bill=0.29).run(self.job())
         self.assertEqual(json.loads((out / "asset.json").read_text()), about)
-        self.assertEqual(about["tool"]["commit"], json.loads((FORGE / "SOURCE.json").read_text())["commit"])
+        self.assertEqual(about["tool"], {"name": "tools/art/jobs, our own", "code_sha256": code_sha256()})
         self.assertEqual(about["model"], MODEL)
         self.assertIn("One quick swing", about["prompt"])
         self.assertRegex(about["date"], r"^\d{4}-\d\d-\d\dT")
@@ -171,13 +169,6 @@ class Records(Case):
         record.review(paper, "approved", "founder", "hand is right now")
         self.studio().run(self.job())
 
-    def test_the_forge_is_unchanged(self):
-        source = json.loads((FORGE / "SOURCE.json").read_text())
-        for name, sha in source["files"].items(): self.assertEqual(guard.sha256(FORGE / name), sha, name)
-        there = {p.relative_to(FORGE).as_posix() for p in FORGE.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
-        self.assertEqual(there, {*source["files"], "SOURCE.json", "README.md"})
-        self.assertRegex(source["commit"], r"^[0-9a-f]{40}$")
-
 
 class Money(Case):
     def test_art_budget_stops(self):
@@ -214,7 +205,7 @@ class Money(Case):
         self.assertEqual((studio.spent("u01"), studio.tries("u01", "basic_1", 0)), (0.3, 1))
 
     def test_no_price_means_no(self):
-        with mock.patch.object(media_ledger, "estimate", return_value={"usd": None, "basis": "none"}):
+        with mock.patch.object(models, "estimate", return_value={"usd": None, "basis": "none"}):
             self.refused("no known price", self.studio().run, self.job())
 
 
@@ -356,7 +347,7 @@ class Round1(Case):
         for one, two, words in ((key[:14] + "\n" + key[14:], bill, "FAL_KEY holds"), (key, bill[:12] + "\r\n" + bill[12:], "FAL_BILLING_KEY holds"), (key + "\n", bill + "\n", "broke off")):
             os.environ["FAL_KEY"], os.environ["FAL_BILLING_KEY"] = one, two
             said = io.StringIO()
-            with redirect_stderr(said), redirect_stdout(said), mock.patch.object(generate_media, "Transport", Quotes), \
+            with redirect_stderr(said), redirect_stdout(said), mock.patch.object(provider, "Transport", Quotes), \
                     mock.patch.object(cli, "Studio", lambda root, pretend: Studio(root, pretend=pretend, get=Paid.pages(self))):
                 self.assertNotEqual(cli.outermost(["--root", str(self.root), "run", str(path), "--send"]), 0)
                 cli.outermost(["--root", str(self.root), "settle"])
@@ -398,7 +389,7 @@ class Round1(Case):
         fal = PretendFal(stuck=True)
         studio = Studio(self.root, pretend=True, fal=fal)
         ticks = iter(range(0, 10**9, 500))
-        with mock.patch.object(generate_media.time, "monotonic", lambda: next(ticks)):
+        with mock.patch.object(provider.time, "monotonic", lambda: next(ticks)):
             with self.assertRaises(JobFailed): studio.run(self.job())
             self.refused("not closed", studio.close, self.job(), "I am tired of waiting")
             fal.stuck = False
@@ -442,11 +433,12 @@ class Round1(Case):
         with mock.patch.dict(SETTINGS, prices=fresh): studio.run(job)
 
     def test_the_price_list_says_what_the_pages_say(self):
-        rows = json.loads((FORGE / "references/prices.json").read_text())["rows"]
+        self.assertEqual(set(models.MODELS), set(SETTINGS["prices"]["texts"]))
         for model, text in SETTINGS["prices"]["texts"].items():
             asked = [float(n) for n in re.findall(r"\$(\d+(?:\.\d+)?)", text)]
             asked += [n * 2.2 for n in asked if "2.2x" in text] + [n / 5 for n in asked if text.startswith("For 5s")]
-            mine = [r["usd"] for r in rows if (r["provider"], r["model"]) == ("fal", model)]
+            row = models.MODELS[model]
+            mine = [*row.get("usd_per_second", {}).values(), *row.get("usd_per_picture", {}).values(), *([row["usd_per_reference"]] if "usd_per_reference" in row else [])]
             self.assertTrue(mine, model)
             for usd in mine: self.assertTrue(any(abs(usd - n) < 1e-6 for n in asked), (model, usd))
 
@@ -493,7 +485,7 @@ class Round1(Case):
     def test_an_unknown_outcome_is_held_not_priced(self):
         class Silent(PretendFal):
             def api(self, method, url, *a, **k):
-                if method == "POST" and "queue.fal.run" in url: raise generate_media.MediaError("no answer", code="submit_unknown")
+                if method == "POST" and "queue.fal.run" in url: raise provider.ProviderError("no answer", code="submit_unknown")
                 return super().api(method, url, *a, **k)
         studio = Studio(self.root, pretend=True, fal=Silent())
         with self.assertRaises(JobFailed): studio.run(self.job())
@@ -537,7 +529,7 @@ class Round1(Case):
         path.write_text(json.dumps(self.job()))
         os.environ["FAL_KEY"] = "real-looking-key:0123456789"
         said = io.StringIO()
-        with redirect_stdout(said), mock.patch.object(generate_media, "Transport", side_effect=AssertionError("the paid door was opened")):
+        with redirect_stdout(said), mock.patch.object(provider, "Transport", side_effect=AssertionError("the paid door was opened")):
             self.assertEqual(cli.outermost(["--root", str(self.root), "run", str(path), "--pretend"]), 0)
             self.assertEqual(cli.outermost(["--root", str(self.root), "status", "--pretend"]), 0)
         self.assertIn("pretend", said.getvalue())
@@ -587,7 +579,7 @@ class Round2(Case):
         fal = PretendFal(late=422, billed_later=True)
         studio = Studio(self.root, pretend=True, fal=fal)
         with self.assertRaises(JobFailed): studio.run(self.job())
-        # As if the machine stopped after the Forge wrote "failed" and before the ledger and our record followed.
+        # As if the machine stopped after "failed" was known and before the ledger and our record followed.
         path = studio.ledger("u01").path
         path.write_text(path.read_text().splitlines()[0] + "\n")
         (paper,) = studio.records("u01", "clips")
