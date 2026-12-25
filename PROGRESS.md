@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:11Z | T-046 in both reviews, T-060 last check
+Heartbeat: 2026-12-25T12:15Z | T-018 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: review of T-058 with T-064, then of T-059, T-060, T-062; after T-043 the second parts of T-045, T-047, T-048, T-056, T-060; after T-018 T-019, T-052, T-050
+- Next up, one per free place: T-019, T-052, T-050, then the second parts of T-045, T-047, T-056, T-060, T-062, and T-063; reviews come first
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -29,7 +29,6 @@ Enough to pick each one up again after a crash.
 | T-044 (second part: contract, service, storage; stands on T-043, 0f98950) | worker | worker-T-044 | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
 | T-059 (first the pure rules; the service in a second PR after T-050) | worker | worker-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-062 (PR 38, round 1 findings being fixed) | worker | worker-T-062 | claude/T-062-privacy | ../Gacha-RPG-T-062 |
-| T-018 (PR 29, approved, merging) | orchestrator | main session | claude/T-018-battle | ../Gacha-RPG-T-018 |
 | T-037 (PR 34, round 1 findings being fixed) | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
 | T-064 (PR 40, c81b46d, one test, in review together with T-058) | reviewer | review-T-058 | claude/T-064-log-test-names | ../Gacha-RPG-T-064 |
 
