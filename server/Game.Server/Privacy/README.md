@@ -62,8 +62,9 @@ services.AddPlayerTables(
 
 - **Every column has a line**, but for those that hold the player. A sentence for the player, not for us.
 - `Hide` everything about another person, also an id, a code, a number of theirs in a list, or a mark that tells what somebody did (blocked, did not answer). Nothing can find that for you.
+- The id of another person in a row that is removed: `AlsoRemovedBy` if the row means nothing without them, `Hide(...).KeptByOthers()` if it is the record of the one who stays, such as a reward that was given once.
 - `Stays` is for histories that can only be added to. Each text in one needs `NoName()`: no name and nothing typed can be in it. What a player typed or is called belongs in a table that is `Removed`.
-- A trigger that keeps rows lets them go once the player has no row in `logins`. Those go first.
+- **A trigger that keeps rows** (open battles, paid rewards) must let them go once their player has no row in `logins`. That is the sign that the account is gone, and those rows go first. Else nobody could delete an account at once.
 - Whatever is not said stops every deletion and every export with a critical line, and turns `ExportTests.AllAndOnlyMine` and `DeleteTests.EveryTable` red. These two fill each table that the database has with rows of two players, so a new one needs no test of its own there.
 - **Logs** hold ids of players, never a name, a birth month or anything typed. They are not in the export and not deleted: whoever runs the server keeps them for days, not for ever.
 

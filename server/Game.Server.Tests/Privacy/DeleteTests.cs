@@ -56,7 +56,7 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         foreach (var table in tables)
         {
             if (table.NoPlayersBecause != null || table.Where != null) continue;
-            var mine = after.Where(row => row.StartsWith(table.Name + ":", StringComparison.Ordinal) && IsAnnas(row)).ToArray();
+            var mine = after.Where(row => row.StartsWith(table.Name + ":", StringComparison.Ordinal) && IsAnnas(Without(table, row))).ToArray();
             if (table.StaysBecause == null)
             {
                 Assert.True(mine.Length == 0, $"{table.Name} still has {string.Join('\n', mine)}");
@@ -71,13 +71,20 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         // Only histories may stay, in which nothing can be changed. One more of the others is a decision, not an oversight.
         Assert.Equal(["players", "privacy_deletions", "privacy_devices", "wallet"],
             tables.Where(table => table.StaysBecause != null && !filler.Catalog.AddOnly.Contains(table.Name)).Select(table => table.Name).Order(StringComparer.Ordinal));
-        Assert.Subset(tables.Where(table => table.StaysBecause != null).Select(table => table.Name).ToHashSet(), after.Where(IsAnnas).Select(row => row[..row.IndexOf(':')]).ToHashSet());
+        Assert.Subset(tables.Where(table => table.StaysBecause != null).Select(table => table.Name).ToHashSet(), after.Where(row => IsAnnas(tables.FirstOrDefault(table => row.StartsWith(table.Name + ":", StringComparison.Ordinal)) is { } table ? Without(table, row) : row))
+            .Select(row => row[..row.IndexOf(':')]).ToHashSet());
         // Everything of somebody else is as it was. What the device remembers is new, and says nothing about whose it was.
         var news = after.Where(row => !IsAnnas(row)).Except(before).ToArray();
         Assert.StartsWith("privacy_devices:", Assert.Single(news));
         Assert.Empty(before.Where(row => !IsAnnas(row)).Except(after));
         Assert.Contains("\"rank\": 1,", after.Single(row => row.StartsWith("players:", StringComparison.Ordinal) && row.Contains(anna.ToString(), StringComparison.Ordinal)));
 
+        static string Without(PlayerTable table, string row)
+        {
+            var cells = Newtonsoft.Json.Linq.JObject.Parse(row[(table.Name.Length + 2)..]);
+            foreach (var kept in table.Fields.Where(field => field.IsKeptByOthers)) cells.Remove(kept.Column);
+            return cells.ToString();
+        }
         bool IsAnnas(string row) => row.Contains(anna.ToString(), StringComparison.Ordinal) || row.Contains("anna", StringComparison.Ordinal)
             || row.Contains(Convert.ToHexString("anna"u8), StringComparison.OrdinalIgnoreCase);
     }
@@ -293,6 +300,7 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         foreach (var player in players[..3]) Assert.Equal(($"({player.Id},1,0,,f,,,)", true), (await player.RowAsync("privacy_players"), (await player.LookAsync()).Deletion.IsRunning));
         Assert.Single(log.Lines, line => line.StartsWith($"Critical The account {players[0].Id} could not be deleted", StringComparison.Ordinal) && line.Contains("on purpose", StringComparison.Ordinal));
         Assert.Single(log.Lines, line => line.StartsWith($"Warning The account {players[1].Id} could not be deleted", StringComparison.Ordinal));
+        Assert.DoesNotContain(log.Lines, line => line.Contains(players[2].Id.ToString(), StringComparison.Ordinal)); // busy is no trouble, and the job did not wait
         knobs.Trouble.Clear();
         Assert.Equal(3, await PrivacyServer.JobOf(server).RunOnceAsync(default));
         foreach (var player in players) await GoneAsync(player, server);

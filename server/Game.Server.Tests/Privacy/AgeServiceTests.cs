@@ -188,6 +188,15 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
         using var fifth = await fourth.AgainAsync();
         Assert.Equal(PlayerAgeBand.Adult, (await fifth.AnswerAsync(2001, 6)).Band);
 
+        // An older band that came into the table past the calls does not replace what the device remembers.
+        using var strange = await _privacy.PlayerAsync(AgeBand.Child);
+        await strange.DeleteAsync(DeletionChoice.Now);
+        using var stranger = await strange.AgainAsync();
+        await ExecuteAsync(_privacy.Server.Database, "INSERT INTO privacy_players (player_id, band) VALUES (@me, 2)", ("me", stranger.Id));
+        await stranger.DeleteAsync(DeletionChoice.Now);
+        using var last = await stranger.AgainAsync();
+        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => last.AnswerAsync(2010, 6));
+
         using var other = await _privacy.PlayerAsync(AgeBand.Child);
         await other.DeleteAsync(DeletionChoice.Now);
         _privacy.Now = PrivacySamples.Now.AddDays(47).AddSeconds(-1);

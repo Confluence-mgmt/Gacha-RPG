@@ -12,7 +12,7 @@ public sealed class PlayerTablesTests
 
     [Fact]
     public void AGoodEntryIsQuiet() => Assert.Empty(Problems(
-        PlayerTable.Removed("notes", "Your notes.", Me, Show("note", "What you wrote."), Hide("friend_id", "Another person."))));
+        PlayerTable.Removed("notes", "Your notes.", Me, Show("note", "What you wrote."), Hide("friend_id", "Another person.").KeptByOthers())));
 
     [Theory]
     [InlineData("nobody says what is shown", "none")]
@@ -28,11 +28,12 @@ public sealed class PlayerTablesTests
     [InlineData("notes: a column holds the player, so name it", "where")]
     [InlineData("notes: note: no words", "words")]
     [InlineData("notes: note: it holds no player", "wrong")]
+    [InlineData("notes: friend_id: when this other person's account goes", "gone")]
     [InlineData("more: there is no such table", "more")]
     [InlineData("notes: it stays, and rows of others are to be removed", "also")]
     public void EachMistakeIsNamed(string problem, string what)
     {
-        var (note, friend) = (Show("note", "What you wrote."), Hide("friend_id", "Another person."));
+        var (note, friend) = (Show("note", "What you wrote."), Hide("friend_id", "Another person.").KeptByOthers());
         PlayerTable[] said = what switch
         {
             "none" => [],
@@ -48,6 +49,7 @@ public sealed class PlayerTablesTests
             "where" => [PlayerTable.Removed("notes", "a", [], note, friend, Show("player_id", "x")) with { Where = "true" }],
             "words" => [PlayerTable.Removed("notes", "a", Me, Show("note", ""), friend)],
             "wrong" => [PlayerTable.Removed("notes", "a", ["player_id", "note"], friend)],
+            "gone" => [PlayerTable.Removed("notes", "a", Me, note, friend with { IsKeptByOthers = false })],
             "more" => [PlayerTable.Removed("notes", "a", Me, note, friend), PlayerTable.NotAboutPlayers("more", "x")],
             _ => [PlayerTable.Stays("notes", "a", "b", Me, note.NoName()) with { AlsoRemovedBy = ["friend_id"] }],
         };

@@ -76,6 +76,8 @@ public sealed class PlayerTables(IEnumerable<PlayerTable> said, IEnumerable<ILea
         if (table.StaysBecause == null)
         {
             if (catalog.AddOnly.Contains(table.Name)) yield return "nothing can be removed from it, so say why it stays";
+            foreach (var field in table.Fields.Where(field => toPlayers.Contains(field.Column) && !field.IsKeptByOthers))
+                yield return $"{field.Column}: when this other person's account goes, does the row go too (AlsoRemovedBy) or stay (KeptByOthers)";
             foreach (var link in catalog.Links.Where(link => link.To == table.Name && all.Any(one => one.Name == link.From && one.StaysBecause != null)))
                 yield return $"it is removed, and {link.From} stays and points at it";
         }

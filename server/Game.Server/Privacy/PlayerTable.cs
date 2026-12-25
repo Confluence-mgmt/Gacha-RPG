@@ -10,6 +10,12 @@ public sealed record PlayerField(string Column, string Text, bool IsShown)
     /// <summary>Only in a table that stays, and needed for every text there: no name and nothing typed by a player can be in it.</summary>
     public bool HoldsNoName { get; init; }
 
+    /// <summary>
+    /// Only for the id of another person in a table whose rows are removed: when that person's account goes, the row stays with
+    /// the player whose it is. The id then leads to nobody. The other choice is PlayerTable.AlsoRemovedBy.
+    /// </summary>
+    public bool IsKeptByOthers { get; init; }
+
     public static PlayerField Show(string column, string meaning) => new(column, meaning, true);
 
     /// <summary>
@@ -19,6 +25,8 @@ public sealed record PlayerField(string Column, string Text, bool IsShown)
     public static PlayerField Hide(string column, string why) => new(column, why, false);
 
     public PlayerField Cleared() => this with { IsCleared = true };
+
+    public PlayerField KeptByOthers() => this with { IsKeptByOthers = true };
 
     public PlayerField NoName() => this with { HoldsNoName = true };
 }
