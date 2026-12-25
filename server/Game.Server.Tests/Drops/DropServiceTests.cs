@@ -546,14 +546,15 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         using var me = await _server.WinnerAsync();
         using var other = await _server.WinnerAsync();
         var fight = Guid.NewGuid();
-        WinRequest Story() => new() { RequestId = Guid.NewGuid(), Fight = fight, Stage = "st_boss", Players = [first.Id, me.Id], Luck = [[12], [34]], Payer = first.Id };
+        WinRequest Story() => new() { RequestId = Guid.NewGuid(), Fight = fight, Stage = "st_boss", Players = [first.Id, me.Id], Luck = [[12], [34]], Payer = me.Id };
         await first.WinAsync(Story());
         var before = await me.EverythingAsync();
+        var refused = 0;
 
         await WrongAsync(story => story.Stage = "st_twin");
-        await WrongAsync(story => story.Players = [other.Id, me.Id], payer: other.Id);
+        await WrongAsync(story => story.Players = [other.Id, me.Id]);
         await WrongAsync(story => story.Players = [first.Id, me.Id, other.Id], luck: [[12], [34], [1]]);
-        await WrongAsync(story => story.Payer = me.Id);
+        await WrongAsync(story => story.Payer = first.Id);
         await WrongAsync(story => story.Luck = [[12], [35]]);
         await WrongAsync(story => story.Luck = [[13], [34]]);
         _server.Knobs().FightConfig = Load(Changed("drops", drops => drops.Row("d_side")["entries"]![0]!["reward"]!["count"] = 8));
@@ -562,12 +563,14 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         Assert.Equal(before, await me.EverythingAsync());
         await me.WinAsync(Story());
 
-        async Task WrongAsync(Action<WinRequest> change, Guid? payer = null, int[][]? luck = null)
+        async Task WrongAsync(Action<WinRequest> change, int[][]? luck = null)
         {
             var story = Story();
-            (story.Payer, story.Luck) = (payer ?? story.Payer, luck ?? story.Luck);
+            story.Luck = luck ?? story.Luck;
             change(story);
             await Refusal.IsAsync(StatusCode.Internal, "internal", () => me.WinAsync(story));
+            // By this check, and not by one of the database that comes later.
+            Assert.Equal(++refused, _log.Lines.Count(line => line.Contains($"Fight {fight} was another one")));
         }
     }
 
@@ -612,6 +615,7 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         await InternalAsync(stranger, new() { Fight = Guid.NewGuid(), Stage = "st_boss", Players = [stranger.Id, stranger.Id], Luck = [[1], [1]] });
         await InternalAsync(stranger, new() { Fight = Guid.NewGuid(), Stage = "st_boss", Players = [stranger.Id, a.Id, a.Id], Luck = [[1], [1], [1]] });
         await InternalAsync(stranger, new() { Fight = Guid.NewGuid(), Stage = "st_boss", Players = [stranger.Id], Luck = [[1]], Payer = a.Id });
+        Assert.Contains(_log.Lines, line => line.Contains("who paid is not in it"));
         await InternalAsync(stranger, new() { Stage = "st_boss", Players = [stranger.Id], Luck = [[215]] });
         await InternalAsync(stranger, new() { Fight = Guid.NewGuid(), Stage = "st_nowhere", Players = [stranger.Id], Luck = [[215]] });
         Assert.Equal(strangers, await stranger.EverythingAsync());
