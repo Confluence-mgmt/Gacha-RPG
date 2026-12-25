@@ -39,10 +39,21 @@ public sealed partial class BoxRulesTests
     [InlineData("u4", 4, ReceivedAs.Unit)]
     [InlineData("u4", 5, ReceivedAs.UnitAsTokens)]
     [InlineData("u5", 5, ReceivedAs.UnitAsTokens)]
+    [InlineData("uw", 4, ReceivedAs.Unit)]
+    [InlineData("uw", 5, ReceivedAs.UnitAsTokens)]
     [InlineData("ua", 6, ReceivedAs.Unit)]
     [InlineData("ua", 7, ReceivedAs.UnitAsTokens)]
     public void TokensOnlyAboveTheLastBreak(string unit, int breaks, ReceivedAs expected) =>
         Assert.Equal(expected, new Placing(Content, Rules, 1, 0, new Dictionary<string, int> { [unit] = breaks }).Give([Gift.Unit(unit, 1)]).Single().As);
+
+    [Fact]
+    public void EveryTypeOfUnitNeedsItsLine()
+    {
+        Rules.Check(Content);
+        foreach (var type in Rules.Duplicates)
+            Assert.Throws<InvalidOperationException>(() => (Rules with { Duplicates = [.. Rules.Duplicates.Where(line => line != type)] }).Check(Content));
+        Assert.Throws<InvalidOperationException>(() => (Rules with { DupeToken = "golb" }).Check(Content));
+    }
 
     /// <summary>A mail that stays must not use up places that the next one needs.</summary>
     [Fact]

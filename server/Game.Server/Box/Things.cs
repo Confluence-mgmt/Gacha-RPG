@@ -1,8 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Game.Config;
+using Game.Contracts;
 using Game.Server.Equipment;
+using Game.Server.Growth;
 using Game.Server.Wallet;
+using Npgsql;
 
 namespace Game.Server.Box;
 
@@ -85,14 +88,63 @@ public readonly record struct Thing
     public static Thing Item(long id) => new(false, id);
 }
 
-public sealed record Boosts(int Hp, int Atk, int Def);
-
-/// <summary>How far one unit has grown.</summary>
-/// <param name="Xp">Since the last level.</param>
-public sealed record UnitState(Tier Tier, int Level, int Xp, int Breaks, int Luck, Boosts Boosts);
-
+/// <summary>A unit of a player. Not Growth.OwnedUnit: that one also knows what the content says about it.</summary>
 /// <param name="Unit">The id in the config.</param>
-public sealed record OwnedUnit(long Id, string Unit, UnitState State, bool Locked, bool Equipped, bool InTeam);
+public sealed record BoxUnit(long Id, string Unit, GrowthState State, bool Locked = false, bool Equipped = false, bool InTeam = false)
+{
+    /// <summary>For the reply.</summary>
+    public UnitInfo ToInfo() => new()
+    {
+        Id = Id,
+        Unit = Unit,
+        Tier = (int)State.Tier,
+        Level = State.Level,
+        Xp = State.Xp,
+        Breaks = State.Breaks,
+        Luck = State.Luck,
+        BoostHp = State.Boosts.Hp,
+        BoostAtk = State.Boosts.Atk,
+        BoostDef = State.Boosts.Def,
+        Locked = Locked,
+    };
+}
+
+public static class ItemInfos
+{
+    /// <summary>For the reply.</summary>
+    public static ItemInfo ToInfo(this OwnedItem item) => new()
+    {
+        Id = item.Id,
+        Item = item.Kind,
+        Level = item.State.Level,
+        Breaks = item.State.Breaks,
+        Locked = item.Locked,
+        WornBy = item.Worn?.Unit ?? 0,
+        Slot = item.Worn?.Slot ?? 0,
+    };
+}
+
+/// <summary>How a row of the database becomes a unit or an item, for everybody who reads one.</summary>
+internal static class Rows
+{
+    public const string Units =
+        """
+        SELECT id, unit, tier, level, xp, breaks, luck, boost_hp, boost_atk, boost_def, locked,
+            EXISTS (SELECT FROM equipment e WHERE e.player_id = @me AND e.worn_by = u.id),
+            EXISTS (SELECT FROM teams t WHERE t.player_id = @me AND t.unit_id = u.id)
+        FROM units u WHERE player_id = @me
+        """;
+
+    public const string Items = "SELECT id, item, level, breaks, locked, worn_by, worn_slot FROM equipment WHERE player_id = @me";
+
+    public static BoxUnit Unit(NpgsqlDataReader row) => new(
+        row.GetInt64(0), row.GetString(1),
+        new((UnitTier)row.GetInt16(2), row.GetInt32(3), row.GetInt32(4), row.GetInt32(5), row.GetInt32(6), new(row.GetInt32(7), row.GetInt32(8), row.GetInt32(9))),
+        row.GetBoolean(10), row.GetBoolean(11), row.GetBoolean(12));
+
+    public static OwnedItem Item(NpgsqlDataReader row) => new(
+        row.GetInt64(0), row.GetString(1), new(row.GetInt32(2), row.GetInt32(3)), row.GetBoolean(4), row.IsDBNull(5) ? null : new(row.GetInt64(5), row.GetInt16(6)));
+}
 
 internal static class MailContents
 {

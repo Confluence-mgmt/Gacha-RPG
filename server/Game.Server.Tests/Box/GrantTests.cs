@@ -1,6 +1,8 @@
 using Game.Contracts;
 using Game.Server.Box;
-using Game.Server.Equipment;
+using Game.Server.Data;
+using Game.Server.Growth;
+using Game.Server.Tests.Growth;
 using Grpc.Core;
 using static Game.Server.Tests.Box.BoxSamples;
 using static Game.Server.Tests.PostgresFixture;
@@ -18,7 +20,7 @@ public sealed class BoxServer(PostgresFixture postgres) : IAsyncLifetime
 }
 
 [Collection(ServerTests.Name)]
-public sealed class GrantTests(BoxServer box) : IClassFixture<BoxServer>
+public sealed class GrantTests(BoxServer box, PostgresFixture postgres) : IClassFixture<BoxServer>
 {
     private readonly TestServer _server = box.Server;
 
@@ -77,7 +79,7 @@ public sealed class GrantTests(BoxServer box) : IClassFixture<BoxServer>
     {
         var player = await _server.NewPlayerAsync();
         using var phone = _server.Connect(player.Token);
-        foreach (var (unit, last, tokens) in new[] { ("u4", 5, 1), ("u5", 5, 10), ("ua", 7, 50) })
+        foreach (var (unit, last, tokens) in new[] { ("u4", 5, 1), ("u5", 5, 10), ("uw", 5, 10), ("ua", 7, 50) })
         {
             var id = (await phone.GiveAsync(Gift.Unit(unit, 1))).Lines[0].Unit!.Id;
             for (var i = 1; i < last; i++) await phone.RunAsync(new() { Grow = id });
@@ -88,8 +90,8 @@ public sealed class GrantTests(BoxServer box) : IClassFixture<BoxServer>
             var got = await phone.GiveAsync(Gift.Unit(unit, 3), Gift.Unit("ub", 1), Gift.Unit(unit, 2));
             Assert.Equal($"UnitAsTokens {unit} {tokens}, Unit ub 1, UnitAsTokens {unit} {tokens}", Show(got));
         }
-        Assert.Equal(2 * 61, (await phone.Service<IWalletService>().GetWallet()).Items.Single(i => i.Item == "dupe_token").Count);
-        Assert.Equal(6, await HistoryAsync(player.Id, "tokens"));
+        Assert.Equal(2 * 71, (await phone.Service<IWalletService>().GetWallet()).Items.Single(i => i.Item == "dupe_token").Count);
+        Assert.Equal(8, await HistoryAsync(player.Id, "tokens"));
 
         // Tokens need no place.
         await FillAsync(_server, player.Id, units: 1000);
@@ -98,6 +100,97 @@ public sealed class GrantTests(BoxServer box) : IClassFixture<BoxServer>
         // That of somebody else does not count.
         using var other = _server.Connect((await _server.NewPlayerAsync()).Token);
         Assert.Equal("Unit ua 1", Show(await other.GiveAsync(Gift.Unit("ua", 1))));
+    }
+
+    /// <summary>The tier in the config says how far a unit can go. New it is what its stars say, or nobody would have to grow it.</summary>
+    [Theory]
+    [InlineData("u4", UnitTier.Star4, UnitTier.Star4)]
+    [InlineData("u5", UnitTier.Star5, UnitTier.Star5)]
+    [InlineData("uw", UnitTier.Awakened, UnitTier.Star5)]
+    [InlineData("ua", UnitTier.Ascended, UnitTier.Star5)]
+    public async Task ANewUnitStartsAtTheBottom(string unit, UnitTier type, UnitTier start)
+    {
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
+        var direct = (await phone.GiveAsync(Gift.Unit(unit, 3))).Lines.Single().Unit!;
+        var mail = (await phone.RunAsync(new() { Mail = MailContents.Write([Gift.Unit(unit, 3)]) })).Lines.Single().MailId;
+        var claimed = (await phone.ClaimAsync(mail)).Received.Lines.Single().Unit!;
+        foreach (var info in new[] { direct, claimed }) Assert.Equal(((int)start, 1, 0, 0, 3), (info.Tier, info.Level, info.Xp, info.Breaks, info.Luck));
+
+        var kind = new GrowthUnit(unit, type, UnitElement.Fire, new(6_000, 3_100, 2_200), "fragment", Farmed: false);
+        await ChangeAsync(_server, player.Id, async (box, change, _) =>
+        {
+            foreach (var owned in await box.UnitsAsync(change, [direct.Id, claimed.Id]))
+            {
+                Assert.Equal(new(start, 1, 0, 0, 3, new(0, 0, 0)), owned.State);
+                var up = GrowthSamples.Spec.LevelUp(new(owned.Id, kind, owned.State), [("xp_big", 1)], GrowthSamples.Rich).Change!;
+                Assert.True(up.After.Level > 1);
+                // The next step of the ladder is there for whoever can go further, and only for them.
+                var top = new OwnedUnit(owned.Id, kind, owned.State with { Level = GrowthSamples.Spec.LevelCapOf(start) });
+                var next = start == UnitTier.Star4 ? GrowthSamples.Spec.Evolve(top, GrowthSamples.Rich) : GrowthSamples.Spec.Awaken(top, GrowthSamples.Rich);
+                Assert.Equal(unit == "u5" ? GrowthRefusal.LastTier : null, next.Refused);
+            }
+        });
+    }
+
+    /// <summary>Places on top of those of the config, for this player alone.</summary>
+    [Fact]
+    public async Task BoughtPlacesCount()
+    {
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
+        await FillAsync(_server, player.Id, units: 1000, items: 1000);
+        await ExecuteAsync(_server.Database, "UPDATE players SET unit_places_bought = 2, item_places_bought = 1 WHERE id = @me", ("me", player.Id));
+        Assert.Equal("Unit u4 1, Unit u4 1, UnitInMail u4 1, Item eq_1 1, ItemInMail eq_1 1",
+            Show(await phone.GiveAsync(Gift.Unit("u4", 1), Gift.Unit("u4", 1), Gift.Unit("u4", 1), Gift.Item("eq_1", 2))));
+        var box = await phone.BoxAsync();
+        Assert.Equal((1002, 1001), (box.UnitPlaces, box.ItemPlaces));
+        using var other = _server.Connect((await _server.NewPlayerAsync()).Token);
+        Assert.Equal(1000, (await other.BoxAsync()).UnitPlaces);
+    }
+
+    [Fact]
+    public async Task HeldIsWhatTheRulesAskFor()
+    {
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
+        using var other = _server.Connect((await _server.NewPlayerAsync()).Token);
+        await other.GiveAsync(Gift.Goods("ma_1", 9));
+        await phone.GiveAsync(Gift.Goods("gold", 5), Gift.Goods("crystals", 7));
+        await phone.Service<ITestWalletService>().Trade(new() { RequestId = Guid.NewGuid(), Buy = 4 });
+        await ChangeAsync(_server, player.Id, async (box, change, _) =>
+        {
+            var held = await box.HeldAsync(change);
+            Assert.Equal((5, 11, 0), (held("gold"), held("crystals"), held("ma_1")));
+        });
+    }
+
+    /// <summary>Else the first copy too many would fail a whole 10+1.</summary>
+    [Fact]
+    public async Task NoStartWithoutTheToken()
+    {
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await TestServer.StartAsync(await postgres.NewDatabaseAsync(), With("""{ "currencies": [{ "id": "crystals" }], "items": [] }""")));
+        Assert.Contains("dupe_token", e.Message);
+    }
+
+    [Fact]
+    public async Task TooMuchOrNothingIsAMistake()
+    {
+        var player = (await _server.NewPlayerAsync()).Id;
+        foreach (var gifts in new Gift[][] { [Gift.Item("eq_1", 1001)], [Gift.Item("eq_1", 1000), Gift.Unit("u4", 1)], [.. Enumerable.Repeat(Gift.Goods("gold", 1), 1001)] })
+        {
+            await Mistake((box, change, request) => box.GiveAsync(change, request, "Test", gifts));
+            await Mistake((box, change, request) => box.ExchangeAsync(change, request, "Test", [new("gold", 0)], gifts));
+            await Mistake((box, change, request) => box.MailAsync(change, request, "Test", gifts));
+        }
+        await Mistake((box, change, request) => box.MailAsync(change, request, "Test", []));
+        await Mistake((box, change, request) => box.MailAsync(change, request, "Test", [Gift.Goods("gold", 0)]));
+        await Mistake((box, change, request) => box.UseUpAsync(change, request, "Test", []));
+        await Mistake((box, change, request) => box.ExchangeAsync(change, request, "Test", [], [Gift.Goods("gold", 1)]));
+        Assert.Equal(0, await RowsAsync(player));
+
+        Task Mistake(Func<PlayerBox, Change, IChangeRequest, Task> work) => Assert.ThrowsAsync<ArgumentException>(() => ChangeAsync(_server, player, work));
     }
 
     /// <summary>Both calls see the last free place, unless one waits for the other.</summary>

@@ -3,6 +3,7 @@ using Game.Config;
 using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Equipment;
+using Game.Server.Growth;
 using Game.Server.Hosting;
 using Game.Server.Wallet;
 using Grpc.Core;
@@ -91,24 +92,14 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
         });
 
     /// <summary>In the order asked for. "not_found" if one is not there or not of this player.</summary>
-    public async Task<IReadOnlyList<OwnedUnit>> UnitsAsync(Change change, IReadOnlyCollection<long> ids)
+    public async Task<IReadOnlyList<BoxUnit>> UnitsAsync(Change change, IReadOnlyCollection<long> ids)
     {
         if (ids.Count == 0) return [];
-        await using var read = change.Command(
-            """
-            SELECT id, unit, tier, level, xp, breaks, luck, boost_hp, boost_atk, boost_def, locked,
-                EXISTS (SELECT FROM equipment e WHERE e.player_id = @me AND e.worn_by = u.id),
-                EXISTS (SELECT FROM teams t WHERE t.player_id = @me AND t.unit_id = u.id)
-            FROM units u WHERE player_id = @me AND id = ANY(@ids)
-            """);
+        await using var read = change.Command(Rows.Units + " AND id = ANY(@ids)");
         read.Parameters.AddWithValue("ids", ids.ToArray());
         await using var row = await read.ExecuteReaderAsync(change.Cancel);
-        var units = new Dictionary<long, OwnedUnit>();
-        while (await row.ReadAsync(change.Cancel))
-        {
-            var state = new UnitState((Tier)row.GetInt16(2), row.GetInt32(3), row.GetInt32(4), row.GetInt32(5), row.GetInt32(6), new(row.GetInt32(7), row.GetInt32(8), row.GetInt32(9)));
-            units.Add(row.GetInt64(0), new(row.GetInt64(0), row.GetString(1), state, row.GetBoolean(10), row.GetBoolean(11), row.GetBoolean(12)));
-        }
+        var units = new Dictionary<long, BoxUnit>();
+        while (await row.ReadAsync(change.Cancel)) units.Add(row.GetInt64(0), Rows.Unit(row));
         return [.. ids.Select(id => units.GetValueOrDefault(id) ?? throw RefusedException.NotFound())];
     }
 
@@ -123,8 +114,18 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
     /// <summary>All equipment of the player, as ItemWorkshop.Equip wants it.</summary>
     public Task<IReadOnlyList<OwnedItem>> AllItemsAsync(Change change) => ReadItemsAsync(change, null);
 
+    /// <summary>
+    /// How much the player has of something counted, as the rules of growth and equipment ask for it: "held". Crystals are paid
+    /// and free ones together. It is read once: ask again after anything was paid or given in this change.
+    /// </summary>
+    public async Task<Func<string, long>> HeldAsync(Change change)
+    {
+        var held = await ReadHeldAsync(change);
+        return item => held.GetValueOrDefault(item);
+    }
+
     /// <summary>What a unit has grown to. Work it out from what UnitsAsync gave in this same change.</summary>
-    public Task SaveAsync(Change change, IChangeRequest request, string reason, long unit, UnitState state) =>
+    public Task SaveAsync(Change change, IChangeRequest request, string reason, long unit, GrowthState state) =>
         change.MustSucceedAsync(() => WriteAsync(change, request, reason, [unit],
             $"""
             WITH u AS (UPDATE units SET tier = @tier, level = @level, xp = @xp, breaks = @breaks, luck = @luck, boost_hp = @hp, boost_atk = @atk, boost_def = @def
@@ -143,7 +144,10 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
             """,
             ("level", state.Level), ("breaks", state.Breaks)));
 
-    /// <summary>What ItemWorkshop.Equip and TakeOff worked out.</summary>
+    /// <summary>
+    /// What ItemWorkshop.Equip and TakeOff worked out. Refused with "box_slot_taken" when a slot is still taken afterwards by an
+    /// item that is not in the list: the player would not learn that it was taken off.
+    /// </summary>
     public Task WearAsync(Change change, WearChange moves) => change.MustSucceedAsync(async () =>
     {
         // Everything off first, so that two items can change places.
@@ -153,6 +157,17 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
 
         var on = moves.Moves.Where(m => m.To is not null).ToArray();
         await UnitsAsync(change, [.. on.Select(m => m.To!.Unit)]);
+        if (on.DistinctBy(m => m.To).Count() != on.Length) throw Refused(BoxErrorCodes.SlotTaken);
+        await using (var taken = change.Command(
+            """
+            SELECT count(*) FROM equipment e JOIN unnest(@units, @slots) AS line (unit, slot) ON (e.worn_by, e.worn_slot) = (line.unit, line.slot)
+            WHERE e.player_id = @me
+            """))
+        {
+            taken.Parameters.AddWithValue("units", on.Select(m => m.To!.Unit).ToArray());
+            taken.Parameters.AddWithValue("slots", on.Select(m => m.To!.Slot).ToArray());
+            if ((long)(await taken.ExecuteScalarAsync(change.Cancel))! > 0) throw Refused(BoxErrorCodes.SlotTaken);
+        }
         await using var wear = change.Command(
             """
             UPDATE equipment SET worn_by = line.unit, worn_slot = line.slot FROM unnest(@ids, @units, @slots) AS line (id, unit, slot)
@@ -169,7 +184,7 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
     internal Task<ClaimMailReply> ClaimAsync(Change change, IChangeRequest request, IReadOnlyList<long> ids) => change.MustSucceedAsync(async () =>
     {
         var mail = await ReadMailAsync(change, ids);
-        var placing = await PlacingAsync(change);
+        var placing = await PlacingAsync(change, await ReadHeldAsync(change));
         var (placed, claimed, left) = (new List<Placed>(), new List<long>(), new List<MailLeft>());
         foreach (var id in ids)
         {
@@ -207,36 +222,48 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
     }
 
     /// <summary>The caller holds the player's lock, so nobody else can take the last place meanwhile.</summary>
-    private async Task<Placing> PlacingAsync(Change change)
+    private async Task<Placing> PlacingAsync(Change change, IReadOnlyDictionary<string, long>? held = null)
     {
         await using var read = change.Command(
             """
             SELECT unit, count(*)::integer, max(breaks) FROM units WHERE player_id = @me GROUP BY unit
             UNION ALL SELECT NULL, count(*)::integer, 0 FROM equipment WHERE player_id = @me
+            UNION ALL SELECT '', unit_places_bought, item_places_bought FROM players WHERE id = @me
             """);
         await using var row = await read.ExecuteReaderAsync(change.Cancel);
-        var (units, items, breaks) = (0, 0, new Dictionary<string, int>(StringComparer.Ordinal));
+        var (unitsFree, itemsFree, breaks) = (rules.UnitPlaces, rules.ItemPlaces, new Dictionary<string, int>(StringComparer.Ordinal));
         while (await row.ReadAsync(change.Cancel))
         {
-            if (row.IsDBNull(0)) items = row.GetInt32(1);
+            if (row.IsDBNull(0)) itemsFree -= row.GetInt32(1);
+            else if (row.GetString(0).Length == 0)
+            {
+                unitsFree += row.GetInt32(1);
+                itemsFree += row.GetInt32(2);
+            }
             else
             {
-                units += row.GetInt32(1);
+                unitsFree -= row.GetInt32(1);
                 breaks.Add(row.GetString(0), row.GetInt32(2));
             }
         }
-        return new(config, rules, rules.UnitPlaces - units, rules.ItemPlaces - items, breaks);
+        return new(config, rules, unitsFree, itemsFree, breaks, held);
+    }
+
+    /// <summary>How much there is of all goods, by the names that gifts and costs use.</summary>
+    private static async Task<Dictionary<string, long>> ReadHeldAsync(Change change)
+    {
+        await using var read = change.Command("SELECT item, amount FROM wallet WHERE player_id = @me");
+        var held = await PlayerWallet.ReadAsync(read, change.Cancel);
+        var (paid, free) = (held.GetValueOrDefault(WalletItems.CrystalsPaid), held.GetValueOrDefault(WalletItems.CrystalsFree));
+        held[WalletItems.Crystals] = paid > long.MaxValue - free ? long.MaxValue : paid + free;
+        return held;
     }
 
     /// <summary>Writes down everything that was placed, and answers with a line for each.</summary>
     /// <param name="costs">Null: there is no price.</param>
     private async Task<Received> StoreAsync(Change change, IChangeRequest request, string reason, IReadOnlyCollection<Amount>? costs, List<Placed> placed)
     {
-        Amount[] goods =
-        [
-            .. placed.Where(p => p.As == ReceivedAs.Goods).Select(p => new Amount(p.Gift.Id, p.Gift.Count)),
-            .. placed.Where(p => p.As == ReceivedAs.UnitAsTokens).Select(p => new Amount(rules.DupeToken, p.Tokens)),
-        ];
+        Amount[] goods = [.. Placing.Amounts(rules, placed)];
         var balances = costs is null
             ? await wallet.GiveAsync(change, request, reason, goods)
             : await wallet.ExchangeAsync(change, request, reason, costs, goods);
@@ -252,15 +279,22 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
             As = p.As,
             Id = p.Gift.Id,
             Count = p.As == ReceivedAs.UnitAsTokens ? p.Tokens : p.Gift.Count,
-            Unit = p.As == ReceivedAs.Unit ? new() { Id = units.Dequeue(), Unit = p.Gift.Id, Tier = (int)TypeOf(p.Gift), Level = 1, Luck = p.Gift.Luck } : null,
-            Item = p.As == ReceivedAs.Item ? new() { Id = items.Dequeue(), Item = p.Gift.Id, Level = p.Gift.Level, Breaks = p.Gift.Breaks } : null,
+            Unit = p.As == ReceivedAs.Unit ? new BoxUnit(units.Dequeue(), p.Gift.Id, new(StartOf(p.Gift), 1, 0, 0, p.Gift.Luck, new(0, 0, 0))).ToInfo() : null,
+            Item = p.As == ReceivedAs.Item ? new OwnedItem(items.Dequeue(), p.Gift.Id, new(p.Gift.Level, p.Gift.Breaks)).ToInfo() : null,
             MailId = InMail(p.As) ? mail.Dequeue() : 0,
         };
     }
 
     private static bool InMail(ReceivedAs way) => way is ReceivedAs.UnitInMail or ReceivedAs.ItemInMail or ReceivedAs.GoodsInMail;
 
-    private Tier TypeOf(Gift unit) => config.Tables.UnitTable.FindById(unit.Id).Tier;
+    /// <summary>A new unit is what its stars say. The tier in the config is how far it can go, so an Ascended one also starts with 5 stars.</summary>
+    private UnitTier StartOf(Gift unit) => config.Tables.UnitTable.FindById(unit.Id).Stars switch
+    {
+        3 => UnitTier.Star3,
+        4 => UnitTier.Star4,
+        5 => UnitTier.Star5,
+        var stars => throw new InvalidOperationException($"{unit.Id}: a new unit with {stars} stars"),
+    };
 
     private async Task<List<long>> AddUnitsAsync(Change change, IChangeRequest request, string reason, List<Placed> placed)
     {
@@ -272,7 +306,7 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
             noted AS ({Note} SELECT @me, 'given', u.id, u.unit, {UnitState}, @reason, @request, line.mail FROM u JOIN line ON line.id = u.id)
             SELECT id FROM line ORDER BY place
             """,
-            ("kinds", Kinds(placed)), ("tiers", placed.Select(p => (short)TypeOf(p.Gift)).ToArray()),
+            ("kinds", Kinds(placed)), ("tiers", placed.Select(p => (short)StartOf(p.Gift)).ToArray()),
             ("luck", placed.Select(p => p.Gift.Luck).ToArray()), ("mail", placed.Select(p => p.FromMail).ToArray()));
         return await ReadIdsAsync(add, change.Cancel);
     }
@@ -352,13 +386,11 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
 
     private static async Task<IReadOnlyList<OwnedItem>> ReadItemsAsync(Change change, long[]? ids)
     {
-        await using var read = change.Command(
-            $"SELECT id, item, level, breaks, locked, worn_by, worn_slot FROM equipment WHERE player_id = @me{(ids is null ? "" : " AND id = ANY(@ids)")} ORDER BY id");
+        await using var read = change.Command(Rows.Items + (ids is null ? " ORDER BY id" : " AND id = ANY(@ids)"));
         if (ids is not null) read.Parameters.AddWithValue("ids", ids);
         await using var row = await read.ExecuteReaderAsync(change.Cancel);
         var items = new List<OwnedItem>();
-        while (await row.ReadAsync(change.Cancel))
-            items.Add(new(row.GetInt64(0), row.GetString(1), new(row.GetInt32(2), row.GetInt32(3)), row.GetBoolean(4), row.IsDBNull(5) ? null : new(row.GetInt64(5), row.GetInt16(6))));
+        while (await row.ReadAsync(change.Cancel)) items.Add(Rows.Item(row));
         return items;
     }
 

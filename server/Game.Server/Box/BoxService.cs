@@ -22,39 +22,21 @@ public sealed class BoxService(NpgsqlDataSource database, ChangeHandler changes,
         await using var read = new NpgsqlBatch(connection, view);
         foreach (var sql in (string[])
             [
-                "SELECT id, unit, tier, level, xp, breaks, luck, boost_hp, boost_atk, boost_def, locked FROM units WHERE player_id = $1 ORDER BY id",
-                "SELECT id, item, level, breaks, locked, coalesce(worn_by, 0), coalesce(worn_slot, 0) FROM equipment WHERE player_id = $1 ORDER BY id",
-                "SELECT team, place, unit_id FROM teams WHERE player_id = $1 ORDER BY team, place",
-                "SELECT count(*)::integer FROM mail WHERE player_id = $1 AND claimed_at IS NULL",
+                Rows.Units + " ORDER BY id",
+                Rows.Items + " ORDER BY id",
+                "SELECT team, place, unit_id FROM teams WHERE player_id = @me ORDER BY team, place",
+                """
+                SELECT unit_places_bought, item_places_bought, (SELECT count(*)::integer FROM mail WHERE player_id = @me AND claimed_at IS NULL)
+                FROM players WHERE id = @me
+                """,
             ])
-            read.BatchCommands.Add(new(sql) { Parameters = { new() { Value = PlayerId } } });
+            read.BatchCommands.Add(new(sql) { Parameters = { new("me", PlayerId) } });
 
         await using var row = await read.ExecuteReaderAsync(Cancel);
-        var units = await ListAsync(row, r => new UnitInfo
-        {
-            Id = r.GetInt64(0),
-            Unit = r.GetString(1),
-            Tier = r.GetInt16(2),
-            Level = r.GetInt32(3),
-            Xp = r.GetInt32(4),
-            Breaks = r.GetInt32(5),
-            Luck = r.GetInt32(6),
-            BoostHp = r.GetInt32(7),
-            BoostAtk = r.GetInt32(8),
-            BoostDef = r.GetInt32(9),
-            Locked = r.GetBoolean(10),
-        });
-        var items = await ListAsync(row, r => new ItemInfo
-        {
-            Id = r.GetInt64(0),
-            Item = r.GetString(1),
-            Level = r.GetInt32(2),
-            Breaks = r.GetInt32(3),
-            Locked = r.GetBoolean(4),
-            WornBy = r.GetInt64(5),
-            Slot = r.GetInt16(6),
-        });
+        var units = await ListAsync(row, r => Rows.Unit(r).ToInfo());
+        var items = await ListAsync(row, r => Rows.Item(r).ToInfo());
         var places = await ListAsync(row, r => (Team: r.GetInt16(0), Place: r.GetInt16(1), Unit: r.GetInt64(2)));
+        var (moreUnits, moreItems, mail) = (await ListAsync(row, r => (r.GetInt32(0), r.GetInt32(1), r.GetInt32(2)))).Single();
         return new()
         {
             Units = units,
@@ -64,9 +46,9 @@ public sealed class BoxService(NpgsqlDataSource database, ChangeHandler changes,
                 Number = team.Key,
                 Units = [.. Enumerable.Range(1, rules.TeamPlaces).Select(place => team.FirstOrDefault(p => p.Place == place).Unit)],
             })],
-            UnitPlaces = rules.UnitPlaces,
-            ItemPlaces = rules.ItemPlaces,
-            MailWaiting = (await ListAsync(row, r => r.GetInt32(0)))[0],
+            UnitPlaces = rules.UnitPlaces + moreUnits,
+            ItemPlaces = rules.ItemPlaces + moreItems,
+            MailWaiting = mail,
         };
     }
 

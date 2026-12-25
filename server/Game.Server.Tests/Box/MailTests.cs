@@ -88,6 +88,29 @@ public sealed class MailTests(BoxServer box) : IClassFixture<BoxServer>
         for (var i = 0; i < 5; i++) await phone.RunAsync(new() { Grow = unit });
         await FillAsync(_server, player.Id, units: 999);
         Assert.Equal("UnitAsTokens u4 1, UnitAsTokens u4 1", Show((await phone.ClaimAsync(mail)).Received));
+        Assert.Equal(2, await ScalarAsync<long>(_server.Database, "SELECT count(*) FROM box_history WHERE event = 'tokens' AND mail_id = @mail", ("mail", mail)));
+    }
+
+    /// <summary>A balance that is as high as can be. The mails that still can be paid are, in the order they are named.</summary>
+    [Theory]
+    [InlineData("gold", "gold")]
+    [InlineData("crystals", "crystals_free")]
+    [InlineData("dupe_token", "dupe_token")]
+    public async Task WhatCannotBePaidHoldsNobodyBack(string item, string row)
+    {
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
+        var unit = (await phone.GiveAsync(Gift.Unit("u4", 1))).Lines[0].Unit!.Id;
+        for (var i = 0; i < 5; i++) await phone.RunAsync(new() { Grow = unit });
+        var one = item == "dupe_token" ? Gift.Unit("u4", 1) : Gift.Goods(item, 1);
+        long[] mail = [await SendAsync(phone, one), await SendAsync(phone, Gift.Item("eq_1"), one, one), await SendAsync(phone, one), await SendAsync(phone, one), await SendAsync(phone, Gift.Goods("ma_1", 1))];
+        await ExecuteAsync(_server.Database, "INSERT INTO wallet (player_id, item, amount) VALUES (@me, @row, @most)", ("me", player.Id), ("row", row), ("most", long.MaxValue - 2));
+
+        var reply = await phone.ClaimAsync(mail);
+        Assert.Equal([(mail[1], BoxErrorCodes.Full), (mail[3], BoxErrorCodes.Full)], reply.Left.Select(l => (l.MailId, l.Why)));
+        Assert.Equal(3, reply.Received.Lines.Length);
+        Assert.Equal(long.MaxValue, await ScalarAsync<long>(_server.Database, "SELECT amount FROM wallet WHERE player_id = @me AND item = @row", ("me", player.Id), ("row", row)));
+        Assert.Empty((await phone.BoxAsync()).Items);
     }
 
     [Theory]

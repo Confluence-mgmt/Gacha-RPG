@@ -1,6 +1,8 @@
 using Game.Contracts;
 using Game.Server.Box;
+using Game.Server.Data;
 using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests.Box;
@@ -8,8 +10,11 @@ namespace Game.Server.Tests.Box;
 /// <summary>A config with a few units and items, until /config has some, and what the tests of the box do again and again.</summary>
 internal static class BoxSamples
 {
-    public static (string Name, string Value) Content { get; } = TestConfig.With(
-        ("units", $$"""{ "units": [{{Unit("u4", 4, "star4")}}, {{Unit("u4b", 4, "star4")}}, {{Unit("u5", 5, "star5")}}, {{Unit("ua", 5, "ascended")}}, {{Unit("ub", 5, "ascended")}}] }"""),
+    public static (string Name, string Value) Content { get; } = With("""{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "items": [] }""");
+
+    /// <summary>With another shop.json.</summary>
+    public static (string Name, string Value) With(string shop) => TestConfig.With(
+        ("units", $$"""{ "units": [{{Unit("u4", 4, "star4")}}, {{Unit("u4b", 4, "star4")}}, {{Unit("u5", 5, "star5")}}, {{Unit("ua", 5, "ascended")}}, {{Unit("ub", 5, "ascended")}}, {{Unit("uw", 5, "awakened")}}] }"""),
         ("skills", $$"""
             { "skills": [
               { "id": "s_1", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 200000, "breakValue": 900, "cooldownMs": 12000, {{Hit}} },
@@ -26,7 +31,7 @@ internal static class BoxSamples
               { "id": "eq_2", "stars": 5, "type": "magic", "stats": { "hp": 0, "atk": 10, "def": 0 }, "skill": "q_1", "unearnable": "test" }] }
             """),
         ("growth", """{ "materials": [{ "id": "ma_1", "unearnable": "test" }], "steps": [] }"""),
-        ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "items": [] }"""));
+        ("shop", shop));
 
     private const string Hit = """ "durationTicks": 30, "area": { "type": "single" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], "art": { "placeholder": true } """;
 
@@ -54,6 +59,19 @@ internal static class BoxSamples
 
     /// <summary>For example "Unit u4 1, Goods gold 5".</summary>
     public static string Show(Received got) => string.Join(", ", got.Lines.Select(line => $"{line.As} {line.Id} {line.Count}"));
+
+    /// <summary>Work on the box of this player, straight and without a service.</summary>
+    public static async Task ChangeAsync(TestServer server, Guid player, Func<PlayerBox, Change, IChangeRequest, Task> work)
+    {
+        await using var scope = server.Services.CreateAsyncScope();
+        var box = scope.ServiceProvider.GetRequiredService<PlayerBox>();
+        await scope.ServiceProvider.GetRequiredService<ChangeHandler>().RunForJobAsync($"Test.{Guid.NewGuid()}", DateOnly.FromDateTime(DateTime.UtcNow), player,
+            async (change, request) =>
+            {
+                await work(box, change, request);
+                return 0;
+            }, default);
+    }
 
     public static Task RefusedAsync(string code, Func<Task> call) => Refusal.IsAsync(StatusCode.FailedPrecondition, code, call);
 

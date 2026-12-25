@@ -33,7 +33,7 @@ namespace Game.Contracts
         /// <summary>The id in the config, such as u01.</summary>
         [Key(1)] public string Unit { get; set; } = "";
 
-        /// <summary>What it has grown to. The number of Tier in the config: 0 is 3 stars, 4 is Ascended.</summary>
+        /// <summary>What it is now, not how far it can go. 0 is 3 stars, 2 is 5 stars, 3 is awakened, 4 is Ascended.</summary>
         [Key(2)] public int Tier { get; set; }
 
         [Key(3)] public int Level { get; set; }
@@ -95,6 +95,7 @@ namespace Game.Contracts
         /// <summary>Those that have a unit in them.</summary>
         [Key(2)] public TeamInfo[] Teams { get; set; } = Array.Empty<TeamInfo>();
 
+        /// <summary>With those that were bought.</summary>
         [Key(3)] public int UnitPlaces { get; set; }
 
         [Key(4)] public int ItemPlaces { get; set; }
@@ -271,7 +272,10 @@ namespace Game.Contracts
         /// <summary>A unit wears it.</summary>
         public const string ItemWorn = "box_item_worn";
 
-        /// <summary>The mail stays: what is in it does not fit into the box. Make room, then claim it with a new request id.</summary>
+        /// <summary>Something else is worn there. Nothing changed. Ask for the state again.</summary>
+        public const string SlotTaken = "box_slot_taken";
+
+        /// <summary>The mail stays: what is in it does not fit into the box, or there is more of its goods than can be counted. Make room, then claim it with a new request id.</summary>
         public const string Full = "box_full";
 
         public const string MailClaimed = "box_mail_claimed";

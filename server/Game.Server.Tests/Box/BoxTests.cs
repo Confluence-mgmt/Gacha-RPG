@@ -3,9 +3,12 @@ using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Data;
 using Game.Server.Equipment;
+using Game.Server.Growth;
+using Game.Server.Hosting;
 using Grpc.Core;
 using MessagePack;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using static Game.Server.Tests.Box.BoxSamples;
 using static Game.Server.Tests.PostgresFixture;
 
@@ -117,12 +120,12 @@ public sealed class BoxTests(BoxServer box, Xunit.Abstractions.ITestOutputHelper
     {
         using var phone = _server.Connect((await _server.NewPlayerAsync()).Token);
         var (unit, _) = await OneOfEachAsync(phone);
-        await using var other = new Npgsql.NpgsqlConnection(_server.Database);
+        await using var other = new NpgsqlConnection(_server.Database);
         await other.OpenAsync();
         await using var transaction = await other.BeginTransactionAsync();
-        await using (var hold = new Npgsql.NpgsqlCommand("LOCK TABLE units", other, transaction)) await hold.ExecuteNonQueryAsync();
+        await using (var hold = new NpgsqlCommand("LOCK TABLE units", other, transaction)) await hold.ExecuteNonQueryAsync();
         var call = Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, () => phone.RunAsync(new() { UseUnits = [unit], Trouble = BoxTrouble.ForgetsToWait }));
-        while (!call.IsCompleted && await ScalarAsync<long>(_server.Database, "SELECT count(*) FROM pg_locks WHERE NOT granted") == 0) await Task.Delay(20);
+        await WaitingAsync(call);
         await Task.Delay(300);
         await transaction.CommitAsync();
         await call;
@@ -226,11 +229,197 @@ public sealed class BoxTests(BoxServer box, Xunit.Abstractions.ITestOutputHelper
         Assert.Equal("Test.Present", (await phone.MailAsync()).Single().Reason);
     }
 
+    /// <summary>Numbers that all differ, so that none can be left out or land in the place of another.</summary>
+    [Fact]
+    public async Task EveryNumberIsSavedAndReadBack()
+    {
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
+        var (unit, item) = await OneOfEachAsync(phone);
+        var (other, otherItem) = await OneOfEachAsync(phone);
+        var state = new GrowthState(UnitTier.Awakened, 81, 72, 5, 64, new(501, 302, 203));
+        var fresh = new GrowthState(UnitTier.Star4, 1, 0, 0, 1, new(0, 0, 0));
+        await ChangeAsync(_server, player.Id, async (box, change, request) =>
+        {
+            await box.SaveAsync(change, request, "Test", unit, state);
+            await box.SaveAsync(change, request, "Test", item, new ItemState(9, 8));
+            await box.WearAsync(change, new([new(item, null, new(other, 2))]));
+        });
+        await LockUnitAsync(phone, unit, true);
+        await LockItemAsync(phone, item, true);
+        await TeamAsync(phone, 1, other);
+
+        // Both ways round: whoever asks for "this one and its duplicate" must not get them the other way.
+        BoxUnit[] units = [new(unit, "u4", state, Locked: true), new(other, "u4", fresh, Equipped: true, InTeam: true)];
+        OwnedItem[] items = [new(item, "eq_1", new(9, 8), true, new(other, 2)), new(otherItem, "eq_1", new(1, 0))];
+        await ChangeAsync(_server, player.Id, async (box, change, _) =>
+        {
+            Assert.Equal(units, await box.UnitsAsync(change, [unit, other]));
+            Assert.Equal(units.Reverse(), await box.UnitsAsync(change, [other, unit]));
+            Assert.Equal(items, await box.ItemsAsync(change, [item, otherItem]));
+            Assert.Equal(items.Reverse(), await box.ItemsAsync(change, [otherItem, item]));
+        });
+
+        var now = await phone.BoxAsync();
+        var (unitInfo, itemInfo) = (now.Units.Single(u => u.Id == unit), now.Items.Single(i => i.Id == item));
+        Assert.Equivalent(new UnitInfo { Id = unit, Unit = "u4", Tier = 3, Level = 81, Xp = 72, Breaks = 5, Luck = 64, BoostHp = 501, BoostAtk = 302, BoostDef = 203, Locked = true }, unitInfo, strict: true);
+        Assert.Equivalent(new ItemInfo { Id = item, Item = "eq_1", Level = 9, Breaks = 8, Locked = true, WornBy = other, Slot = 2 }, itemInfo, strict: true);
+        Assert.Equal("3 81 72 5 64 501 302 203", await ScalarAsync<string>(_server.Database,
+            """
+            SELECT concat_ws(' ', state -> 'tier', state -> 'level', state -> 'xp', state -> 'breaks', state -> 'luck', state -> 'boost_hp', state -> 'boost_atk', state -> 'boost_def')
+            FROM box_history WHERE thing_id = @id AND event = 'changed'
+            """, ("id", unit)));
+    }
+
+    /// <summary>Straight on PlayerBox, without the reading before it: no call may reach another player, and a caught refusal still ends the change.</summary>
+    [Fact]
+    public async Task ACaughtRefusalStillUndoesEverything()
+    {
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
+        using var other = _server.Connect((await _server.NewPlayerAsync()).Token);
+        var (unit, item) = await OneOfEachAsync(other);
+        var before = await other.BoxAsync();
+        foreach (var work in new Func<PlayerBox, Change, IChangeRequest, Task>[]
+        {
+            (box, change, request) => box.SaveAsync(change, request, "Test", unit, new GrowthState(UnitTier.Star4, 2, 0, 0, 0, new(0, 0, 0))),
+            (box, change, request) => box.SaveAsync(change, request, "Test", item, new ItemState(2, 0)),
+            (box, change, _) => box.WearAsync(change, new([new(item, null, null)])),
+            (box, change, request) => box.UseUpAsync(change, request, "Test", [Thing.Unit(unit)]),
+        })
+        {
+            var refusal = await Assert.ThrowsAsync<RefusedException>(() => ChangeAsync(_server, player.Id, async (box, change, request) =>
+            {
+                await box.GiveAsync(change, request, "Test", [Gift.Unit("u4", 1)]);
+                await Assert.ThrowsAsync<RefusedException>(() => work(box, change, request));
+            }));
+            Assert.Equal(ErrorCodes.NotFound, refusal.Message);
+        }
+        Assert.Equivalent(before, await other.BoxAsync(), strict: true);
+        Assert.Empty((await phone.BoxAsync()).Units);
+    }
+
+    [Fact]
+    public async Task TooManyToUseUp()
+    {
+        var player = (await _server.NewPlayerAsync()).Id;
+        var refusal = await Assert.ThrowsAsync<RefusedException>(() => ChangeAsync(_server, player, (box, change, request) =>
+            box.UseUpAsync(change, request, "Test", [.. Enumerable.Range(1, 1001).Select(id => Thing.Unit(-id))])));
+        Assert.Equal(ErrorCodes.BadRequest, refusal.Message);
+    }
+
+    [Fact]
+    public async Task ATakenSlotIsRefused()
+    {
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
+        var (unit, item) = await OneOfEachAsync(phone);
+        var (_, second) = await OneOfEachAsync(phone);
+        await phone.RunAsync(new() { Wear = [item], WornBy = unit });
+        await RefusedAsync(BoxErrorCodes.SlotTaken, () => phone.RunAsync(new() { Wear = [second], WornBy = unit }));
+        // Two into one slot in the same list.
+        var refusal = await Assert.ThrowsAsync<RefusedException>(() => ChangeAsync(_server, player.Id, (box, change, _) =>
+            box.WearAsync(change, new([new(item, new(unit, 0), new(unit, 1)), new(second, null, new(unit, 1))]))));
+        Assert.Equal(BoxErrorCodes.SlotTaken, refusal.Message);
+        Assert.Equal([(item, unit, 0), (second, 0, 0)], (await phone.BoxAsync()).Items.Select(i => (i.Id, i.WornBy, i.Slot)));
+
+        // As the rules say it: the old one off, the new one on.
+        await ChangeAsync(_server, player.Id, (box, change, _) => box.WearAsync(change, new([new(item, new(unit, 0), null), new(second, null, new(unit, 0))])));
+        Assert.Equal([(item, 0, 0), (second, unit, 0)], (await phone.BoxAsync()).Items.Select(i => (i.Id, i.WornBy, i.Slot)));
+    }
+
+    /// <summary>
+    /// Somebody writes without the player's lock, by hand or by a mistake, between our reading and our writing. The row is held
+    /// until we wait for it, so it is surely between.
+    /// </summary>
+    [Theory]
+    [InlineData("UPDATE units SET locked = true WHERE id = @unit")]
+    [InlineData("UPDATE equipment SET locked = true WHERE id = @item")]
+    [InlineData("UPDATE equipment SET worn_by = @other, worn_slot = 0 WHERE id = @item")]
+    [InlineData("UPDATE mail SET claimed_at = now(), claimed_request = gen_random_uuid() WHERE id = @mail")]
+    public async Task ChangedBehindOurBack(string sql)
+    {
+        using var phone = _server.Connect((await _server.NewPlayerAsync()).Token);
+        var (unit, item) = await OneOfEachAsync(phone);
+        var (other, _) = await OneOfEachAsync(phone);
+        var mail = (await phone.RunAsync(new() { Mail = MailContents.Write([Gift.Unit("u4", 1)]) })).Lines[0].MailId;
+
+        await using var hand = new NpgsqlConnection(_server.Database);
+        await hand.OpenAsync();
+        await using var transaction = await hand.BeginTransactionAsync();
+        await using (var write = new NpgsqlCommand(sql, hand, transaction))
+        {
+            foreach (var (name, id) in new[] { ("unit", unit), ("item", item), ("other", other), ("mail", mail) })
+                if (sql.Contains("@" + name, StringComparison.Ordinal)) write.Parameters.AddWithValue(name, id);
+            Assert.Equal(1, await write.ExecuteNonQueryAsync());
+        }
+        var call = Assert.ThrowsAsync<RpcException>(() =>
+            sql.Contains("mail", StringComparison.Ordinal) ? phone.ClaimAsync(mail) : phone.RunAsync(new() { UseUnits = [unit], UseItems = [item] }));
+        await WaitingAsync(call);
+        await transaction.CommitAsync();
+        await call;
+        var now = await phone.BoxAsync();
+        Assert.Equal((2, 2), (now.Units.Length, now.Items.Length));
+    }
+
+    /// <summary>A unit that comes and joins a team while we read is in both or in neither.</summary>
+    [Fact]
+    public async Task TheBoxIsReadAsOfOneMoment()
+    {
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
+        await using var hand = new NpgsqlConnection(_server.Database);
+        await hand.OpenAsync();
+        await using var transaction = await hand.BeginTransactionAsync();
+        await using (var hold = new NpgsqlCommand("LOCK TABLE players", hand, transaction)) await hold.ExecuteNonQueryAsync();
+        var call = phone.BoxAsync(); // has read the units, and waits for the last of its reads
+        await WaitingAsync(call);
+        await using (var add = new NpgsqlCommand(
+            "INSERT INTO mail (player_id, id, contents, reason, request_id) VALUES (@me, nextval('box_id'), '[]', 'x', gen_random_uuid()); UPDATE players SET unit_places_bought = 5 WHERE id = @me",
+            hand, transaction))
+        {
+            add.Parameters.AddWithValue("me", player.Id);
+            await add.ExecuteNonQueryAsync();
+        }
+        await transaction.CommitAsync();
+        var seen = await call;
+        Assert.Equal((0, 1000), (seen.MailWaiting, seen.UnitPlaces));
+        Assert.Equal((1, 1005), ((await phone.BoxAsync()).MailWaiting, (await phone.BoxAsync()).UnitPlaces));
+    }
+
+    /// <summary>What the database itself refuses, whoever asks.</summary>
+    [Fact]
+    public async Task TheTablesGuardThemselves()
+    {
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
+        using var stranger = _server.Connect((await _server.NewPlayerAsync()).Token);
+        var (worn, item) = await OneOfEachAsync(phone);
+        var (inTeam, second) = await OneOfEachAsync(phone);
+        var (theirs, _) = await OneOfEachAsync(stranger);
+        await phone.RunAsync(new() { Wear = [item], WornBy = worn });
+        await TeamAsync(phone, 1, inTeam);
+
+        await Refuses(PostgresErrorCodes.ForeignKeyViolation, "DELETE FROM units WHERE id = @id", worn);
+        await Refuses(PostgresErrorCodes.ForeignKeyViolation, "DELETE FROM units WHERE id = @id", inTeam);
+        await Refuses(PostgresErrorCodes.ForeignKeyViolation, $"UPDATE equipment SET worn_by = {theirs}, worn_slot = 1 WHERE id = @id", second);
+        await Refuses(PostgresErrorCodes.ForeignKeyViolation, $"UPDATE teams SET unit_id = {theirs} WHERE unit_id = @id", inTeam);
+        await Refuses(PostgresErrorCodes.UniqueViolation, $"UPDATE equipment SET worn_by = {worn}, worn_slot = 0 WHERE id = @id", second);
+        foreach (var (what, id) in new[] { ("given", worn), ("used", -1) })
+            await Refuses(PostgresErrorCodes.UniqueViolation,
+                $"INSERT INTO box_history (player_id, event, thing_id, kind, state, reason, request_id) SELECT '{player.Id}', '{what}', @id, 'u4', '{{}}', 'x', gen_random_uuid() FROM generate_series(1, 2)", id);
+
+        async Task Refuses(string state, string sql, long id) =>
+            Assert.Equal(state, (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(_server.Database, sql, ("id", id)))).SqlState);
+    }
+
     [Fact]
     public async Task HistoryIsOnlyAddedTo()
     {
         foreach (var sql in new[] { "UPDATE box_history SET kind = 'x'", "DELETE FROM box_history", "TRUNCATE box_history" })
-            Assert.Equal(Npgsql.PostgresErrorCodes.RestrictViolation, (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => ExecuteAsync(_server.Database, sql))).SqlState);
+            foreach (var mode in new[] { "origin", "replica" }) // in replica mode ordinary triggers sleep
+                Assert.Equal(PostgresErrorCodes.RestrictViolation, (await Assert.ThrowsAsync<PostgresException>(() =>
+                    ExecuteAsync(_server.Database, $"SET session_replication_role = {mode}; {sql}"))).SqlState);
     }
 
     [Fact]
@@ -250,6 +439,14 @@ public sealed class BoxTests(BoxServer box, Xunit.Abstractions.ITestOutputHelper
             await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, async () =>
                 await phone.Service<IBoxService>().SaveTeam(new() { RequestId = Guid.NewGuid(), Number = number, Units = team! }));
         Assert.Equal(2, (await phone.BoxAsync()).Teams.Length);
+
+        // The same number of another player is another team.
+        using var other = _server.Connect((await _server.NewPlayerAsync()).Token);
+        var (theirs, _) = await OneOfEachAsync(other);
+        await TeamAsync(other, 1, theirs);
+        await TeamAsync(phone, 1);
+        await TeamAsync(phone, 1, units[2]);
+        Assert.Equal([theirs, 0, 0, 0], (await other.BoxAsync()).Teams.Single().Units);
     }
 
     /// <summary>
@@ -308,6 +505,13 @@ public sealed class BoxTests(BoxServer box, Xunit.Abstractions.ITestOutputHelper
             await call();
             return count;
         }
+    }
+
+    /// <summary>Until the call waits for a lock that somebody holds.</summary>
+    private async Task WaitingAsync(Task call)
+    {
+        while (!call.IsCompleted && await ScalarAsync<long>(_server.Database, "SELECT count(*) FROM pg_locks WHERE NOT granted") == 0) await Task.Delay(20);
+        Assert.False(call.IsCompleted, "it did not have to wait, so this test proves nothing");
     }
 
     private static async Task<(long Unit, long Item)> OneOfEachAsync(TestClient phone)

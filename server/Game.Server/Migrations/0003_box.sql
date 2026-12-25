@@ -1,6 +1,11 @@
 -- Units and pieces of equipment, each a row of its own, the teams, the mail, and how each thing came and went.
 -- Only the code in Box/ writes these tables. No ON DELETE CASCADE, because the history could not follow.
 
+-- What a player bought on top of the places that everybody has. How many those are is in the config.
+ALTER TABLE players
+    ADD COLUMN unit_places_bought integer NOT NULL DEFAULT 0 CHECK (unit_places_bought >= 0),
+    ADD COLUMN item_places_bought integer NOT NULL DEFAULT 0 CHECK (item_places_bought >= 0);
+
 -- One row of numbers for units, equipment and mail together. So the id of one can never be taken for another.
 CREATE SEQUENCE box_id;
 
@@ -9,7 +14,7 @@ CREATE TABLE units (
     player_id  uuid NOT NULL REFERENCES players (id),
     id         bigint NOT NULL UNIQUE,
     unit       text NOT NULL,                          -- the id in the config
-    tier       smallint NOT NULL CHECK (tier BETWEEN 0 AND 4), -- the number of Tier in the config, what it has grown to
+    tier       smallint NOT NULL CHECK (tier BETWEEN 0 AND 4), -- what it is now, the number of Growth.UnitTier. How far it can go is in the config
     level      integer NOT NULL DEFAULT 1 CHECK (level >= 1),
     xp         integer NOT NULL DEFAULT 0 CHECK (xp >= 0), -- since the last level
     breaks     integer NOT NULL DEFAULT 0 CHECK (breaks >= 0),

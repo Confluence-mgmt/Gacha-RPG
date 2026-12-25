@@ -1,5 +1,6 @@
 using Game.Config;
 using Game.Contracts;
+using Game.Server.Wallet;
 
 namespace Game.Server.Box;
 
@@ -15,20 +16,44 @@ internal sealed record Placed(Gift Gift, ReceivedAs As, int Tokens, long? FromMa
 /// </summary>
 /// <param name="unitsFree">Below zero when the places were made fewer later.</param>
 /// <param name="mostBreaks">For each kind of unit in the box, the breaks of the copy that has most.</param>
-internal sealed class Placing(GameConfig config, BoxRules rules, int unitsFree, int itemsFree, IReadOnlyDictionary<string, int> mostBreaks)
+/// <param name="held">For Claim: how much there is of each of the goods.</param>
+internal sealed class Placing(
+    GameConfig config, BoxRules rules, int unitsFree, int itemsFree, IReadOnlyDictionary<string, int> mostBreaks, IReadOnlyDictionary<string, long>? held = null)
 {
+    private Dictionary<string, long> goods = new(held ?? new Dictionary<string, long>(), StringComparer.Ordinal);
+
     /// <summary>What does not fit goes to the mail.</summary>
     public List<Placed> Give(IEnumerable<Gift> gifts) => Place(gifts, null);
 
     /// <summary>All of it, or null and nothing is counted.</summary>
     public List<Placed>? Claim(IEnumerable<Gift> gifts, long mail)
     {
-        var before = (unitsFree, itemsFree);
+        var before = (unitsFree, itemsFree, goods);
         var placed = Place(gifts, mail);
-        if (!placed.Exists(p => p.As is ReceivedAs.UnitInMail or ReceivedAs.ItemInMail)) return placed;
-        (unitsFree, itemsFree) = before;
+        if (!placed.Exists(p => p.As is ReceivedAs.UnitInMail or ReceivedAs.ItemInMail) && CountGoods(placed)) return placed;
+        (unitsFree, itemsFree, goods) = before;
         return null;
     }
+
+    /// <summary>False when a balance would become more than can be counted. The wallet would then refuse all mails together.</summary>
+    private bool CountGoods(List<Placed> placed)
+    {
+        goods = new(goods, StringComparer.Ordinal);
+        foreach (var amount in Amounts(rules, placed))
+        {
+            var has = goods.GetValueOrDefault(amount.Item);
+            if (has > long.MaxValue - amount.Count) return false;
+            goods[amount.Item] = has + amount.Count;
+        }
+        return true;
+    }
+
+    /// <summary>What the wallet has to give for these.</summary>
+    public static IEnumerable<Amount> Amounts(BoxRules rules, List<Placed> placed) =>
+    [
+        .. placed.Where(p => p.As == ReceivedAs.Goods).Select(p => new Amount(p.Gift.Id, p.Gift.Count)),
+        .. placed.Where(p => p.As == ReceivedAs.UnitAsTokens).Select(p => new Amount(rules.DupeToken, p.Tokens)),
+    ];
 
     private List<Placed> Place(IEnumerable<Gift> gifts, long? mail)
     {

@@ -1,8 +1,9 @@
 using Game.Config;
+using Game.Server.Wallet;
 
 namespace Game.Server.Box;
 
-/// <param name="Type">The tier in units.json, so what the unit is when it is new.</param>
+/// <param name="Type">The tier in units.json: how far the unit can go. Not what it is when it is new, that comes from its stars.</param>
 /// <param name="LastBreak">With so many breaks a copy can take no more, also not after its last tier.</param>
 /// <param name="Tokens">For one more of it.</param>
 public sealed record DuplicateLine(Tier Type, int LastBreak, int Tokens);
@@ -10,6 +11,7 @@ public sealed record DuplicateLine(Tier Type, int LastBreak, int Tokens);
 /// <summary>What /config will say about boxes, mail and teams.</summary>
 public sealed record BoxRules
 {
+    /// <summary>What every player has. Bought places come on top.</summary>
     public required int UnitPlaces { get; init; }
 
     public required int ItemPlaces { get; init; }
@@ -40,4 +42,15 @@ public sealed record BoxRules
         Duplicates = [new(Tier.Star4, 5, 1), new(Tier.Star5, 5, 10), new(Tier.Awakened, 5, 10), new(Tier.Ascended, 7, 50)],
         DupeToken = "dupe_token",
     };
+
+    /// <exception cref="InvalidOperationException">The config has units whose duplicates cannot become tokens.</exception>
+    internal void Check(GameConfig config)
+    {
+        var units = config.Tables.UnitTable.All;
+        if (units.Count > 0 && !WalletItems.IsKnown(config, DupeToken))
+            throw new InvalidOperationException($"The config has units, but no currency or material \"{DupeToken}\" for their duplicates");
+        foreach (var unit in units)
+            if (Duplicates.Count(line => line.Type == unit.Tier) != 1)
+                throw new InvalidOperationException($"{unit.Id}: not one line for duplicates of the type {unit.Tier}");
+    }
 }
