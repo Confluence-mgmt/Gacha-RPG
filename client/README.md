@@ -12,14 +12,15 @@ Unity 6000.3.31f1, URP with the 2D renderer, portrait only, iOS 16 and Android 1
 | The plain C# compiles as netstandard2.1 and C# 9, its tests pass | `ClientBuildCheck.Compiles`: every file with `using UnityEngine` or `UnityEditor` |
 | `.meta` files: none missing, left behind or doubled | `SceneTests.FourScenesLoad` and `PortraitAndSafeArea` |
 | Four scenes, in the build list, each with the `SceneFrame` | `SceneTests.FeatureRegistersItself`: that Unity calls a `Register` method |
-| `Game.Sim`, `Game.Contracts` and `Game.Strings`: links to the one source, no copy | That Unity compiles them, and that `SharedCodeTests` gives the same result there |
-| Settings in the text files: portrait, versions, ARM64, Force Text | `ProjectSetup`, which also has to make the URP asset. `ClientBuild` for iOS and Android |
-| | `ci/licence.sh`, `ci/unity-tests.sh`, `client.yml`. Only the download of the editor (`ci/install-unity.sh`) really ran |
+| `Game.Sim`, `Game.Config`, `Game.Contracts` and `Game.Strings`: links to the one source, no copy | That Unity compiles them, and that `SharedCodeTests` gives the same result there |
+| Settings in the text files: portrait, versions, ARM64, IL2CPP, Force Text. Every package pinned | `ProjectSetup`, which also has to make the URP asset. `ClientBuild` for iOS and Android |
+| The grammar of all C# files, those for Unity too, but not the names they use from Unity | `ci/licence.sh`, `ci/unity-tests.sh`, `client.yml`. Only the download of the editor (`ci/install-unity.sh`) really ran |
 
 The first time Unity opens it: `bash client/ci/prepare.sh`, open the project, menu Game > Apply project settings, run the tests,
 commit what Unity wrote (`Assets/Settings`, `Packages/packages-lock.json`, the rest of `ProjectSettings`).
 
-`Game.Config` is missing on purpose until T-053 is on main: MasterMemory 4 and MagicOnion 7.12 want different versions of MessagePack.
+`Game.Config` is linked in too. Newtonsoft.Json fills it through reflection, so `Assets/link.xml` tells IL2CPP to keep it. Whether
+that is enough shows only on a phone.
 
 ## Add a feature
 
@@ -61,4 +62,4 @@ package: one line there, and its version in `Directory.Packages.props`. A new Un
 
 ## The Unity job
 
-`.github/workflows/client.yml` is off: it starts by hand only, and only when the repository variable `UNITY_LICENCE_READY` is `yes`.
+`.github/workflows/client.yml` is off: it starts by hand only, and only when the repository variable `UNITY_LICENCE_READY` is `yes`, and only for main.

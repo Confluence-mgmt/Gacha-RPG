@@ -8,6 +8,9 @@ namespace Game.App.Tests
         [TestCase(0, 0, 1080, 1920, 1080, 1920, 0f, 0f, 1f, 1f)]
         [TestCase(0, 102, 1080, 2106, 1080, 2340, 0f, 0.04359f, 1f, 0.94359f)]
         [TestCase(0, 40, 1640, 2320, 1640, 2360, 0f, 0.01695f, 1f, 1f)]
+        // Something at the left, and something at both sides.
+        [TestCase(108, 0, 972, 1920, 1080, 1920, 0.1f, 0f, 1f, 1f)]
+        [TestCase(108, 192, 756, 1536, 1080, 1920, 0.1f, 0.1f, 0.8f, 0.9f)]
         // Bigger than the screen: cut off at its edge.
         [TestCase(-10, -10, 1100, 1940, 1080, 1920, 0f, 0f, 1f, 1f)]
         public void Shares(int x, int y, int width, int height, int screenWidth, int screenHeight, float left, float bottom, float right, float top)

@@ -15,7 +15,7 @@ run settings -quit -executeMethod Game.Editor.ProjectSetup.Apply
 for mode in EditMode PlayMode; do
   code=0; run "$mode" -runTests -testPlatform "$mode" -testResults "$log/$mode.xml" || code=$?
   # A run without tests also ends well, so the report must name some.
-  python3 -I - "$log/$mode.xml" <<'P' || code=1
+  python3 -I - "$log/$mode.xml" <<'P' 2>&1 | python3 -I ci/redact.py || code=1
 import sys, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
 for case in root.iter("test-case"): print(case.get("result"), case.get("fullname"), (case.findtext("failure/message") or "").strip()[:300])
