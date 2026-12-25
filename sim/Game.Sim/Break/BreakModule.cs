@@ -1,14 +1,131 @@
+using System;
+
 namespace Game.Sim
 {
-    // PLACEHOLDER until T-015: nothing breaks, bosses have no big attack.
+    /// <summary>The break bar, Broken, the orbs of a boss with its big attack, and which damage a puzzle boss takes.</summary>
     public sealed class BreakModule : BattleModule, IBreak
     {
-        public void AdvanceBossGauge(BattleContext ctx) { }
+        public override void OnBattleStart(BattleContext ctx)
+        {
+            foreach (UnitState unit in ctx.State.Units) Reset(ctx, unit);
+        }
 
-        public void AdvanceBreakTimers(BattleContext ctx) { }
+        public override void OnWaveStart(BattleContext ctx)
+        {
+            foreach (UnitState unit in ctx.State.Units)
+                if (unit.Present && unit.Side == Side.Enemies) Reset(ctx, unit);
+        }
 
-        public void AddBreakDamage(BattleContext ctx, UnitState source, UnitState target, long amount) { }
+        // Silent: UnitDied tells the screen that all of this is over.
+        public override void OnDeath(BattleContext ctx, UnitState unit) => Reset(ctx, unit);
 
-        public bool AllowsDamage(BattleContext ctx, UnitState target, DamageType? type) => true;
+        public override void OnRevive(BattleContext ctx, UnitState unit) => Reset(ctx, unit);
+
+        public void AdvanceBossGauge(BattleContext ctx)
+        {
+            BreakRules rules = ctx.Config.Break;
+            foreach (UnitState unit in ctx.State.Units)
+            {
+                BreakState state = unit.Break;
+                if (!unit.Targetable || !HasGauge(ctx, unit) || IsGaugeStopped(ctx, unit) || ctx.Tick < state.NextOrbTick) continue;
+
+                if (state.Orbs < rules.OrbsToCast)
+                {
+                    state.Orbs++;
+                    ctx.Emit(new BattleEvent(BattleEventType.BossOrbFilled, BattleEvent.NoUnit, unit.Index) { Amount = state.Orbs });
+                    bool full = state.Orbs == rules.OrbsToCast;
+                    state.NextOrbTick = Ticks.After(ctx.Tick, full ? rules.WarningTicks : OrbTicks(ctx, unit));
+                    if (full)
+                        ctx.Emit(new BattleEvent(BattleEventType.BossWarning, BattleEvent.NoUnit, unit.Index) { Amount = rules.WarningTicks });
+                }
+                else if (ctx.Modules.Actions.TryStart(ctx, unit, ActionSlot.BossAttack) == ActionRefusal.None)
+                {
+                    EmptyOrbs(ctx, unit);
+                }
+
+                // Refused, for example in the middle of a skill: the orbs stay full and it tries again in the next tick.
+            }
+        }
+
+        public void AdvanceBreakTimers(BattleContext ctx)
+        {
+            foreach (UnitState unit in ctx.State.Units)
+            {
+                if (!unit.Targetable) continue;
+                BreakState state = unit.Break;
+                if (state.IsBroken && ctx.Tick >= state.BrokenUntil)
+                {
+                    state.IsBroken = false;
+                    state.Bar = state.BarMax;
+                    ctx.Emit(new BattleEvent(BattleEventType.BreakRecovered, BattleEvent.NoUnit, unit.Index));
+                }
+
+                // Also in the tick in which the stop ends, so that the first orb takes its whole time from there.
+                bool stopped = IsGaugeStopped(ctx, unit);
+                if (stopped || state.GaugeStopped) EmptyOrbs(ctx, unit);
+                state.GaugeStopped = stopped;
+            }
+        }
+
+        public void AddBreakDamage(BattleContext ctx, UnitState source, UnitState target, long amount)
+        {
+            BreakState state = target.Break;
+            if (!target.Targetable || state.BarMax <= 0 || state.IsBroken) return;
+            long full = amount * (SimInfo.FullBp + source.Stats[StatKind.BreakDamageUp]) / SimInfo.FullBp;
+            long taken = Math.Min(full, state.Bar);
+            if (taken <= 0) return;
+            state.Bar -= taken;
+            ctx.Emit(new BattleEvent(BattleEventType.BreakDamaged, source.Index, target.Index) { Amount = taken, Extra = state.Bar });
+            if (state.Bar > 0) return;
+
+            int length = ctx.Config.Break.BrokenTicks;
+            state.IsBroken = true;
+            state.BrokenUntil = Ticks.After(ctx.Tick, length);
+            ctx.Emit(new BattleEvent(BattleEventType.Broken, source.Index, target.Index) { Amount = length });
+        }
+
+        public bool AllowsDamage(BattleContext ctx, UnitState target, DamageType? type)
+        {
+            BreakSpec spec = target.Config.Break;
+            if (spec.DamageOnlyWhileBroken && !target.Break.IsBroken) return false;
+            return spec.DamageOnlyFrom == null || spec.DamageOnlyFrom == type;
+        }
+
+        private static void Reset(BattleContext ctx, UnitState unit)
+        {
+            BreakState state = unit.Break;
+            state.BarMax = unit.Config.Break.BarMax;
+            state.Bar = state.BarMax;
+            state.IsBroken = false;
+            state.BrokenUntil = 0;
+            state.Orbs = 0;
+            state.GaugeStopped = false;
+            state.NextOrbTick = Ticks.After(ctx.Tick, OrbTicks(ctx, unit));
+        }
+
+        /// <summary>The next orb takes its whole time again, even when none was full yet.</summary>
+        private static void EmptyOrbs(BattleContext ctx, UnitState unit)
+        {
+            BreakState state = unit.Break;
+            state.NextOrbTick = Ticks.After(ctx.Tick, OrbTicks(ctx, unit));
+            if (state.Orbs == 0) return;
+            state.Orbs = 0;
+            ctx.Emit(new BattleEvent(BattleEventType.BossOrbsEmptied, BattleEvent.NoUnit, unit.Index));
+        }
+
+        private static bool HasGauge(BattleContext ctx, UnitState unit) =>
+            unit.Config.IsBoss && ctx.Config.Break.OrbsToCast > 0 && unit.Config.ActionIn(ActionSlot.BossAttack) != null;
+
+        private static int OrbTicks(BattleContext ctx, UnitState unit) =>
+            unit.Config.Break.OrbTicks > 0 ? unit.Config.Break.OrbTicks : ctx.Config.Break.OrbTicks;
+
+        private static bool IsGaugeStopped(BattleContext ctx, UnitState unit)
+        {
+            BreakRules rules = ctx.Config.Break;
+            if (rules.BrokenCancelsCast && unit.Break.IsBroken) return true;
+            foreach (StatusKind kind in rules.CastCancelledBy)
+                if (unit.Status.Has(kind)) return true;
+            return false;
+        }
     }
 }
