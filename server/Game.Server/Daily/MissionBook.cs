@@ -2,7 +2,12 @@ using System.Collections.Immutable;
 
 namespace Game.Server.Daily;
 
-public enum MissionPeriod { Daily, Weekly }
+public enum MissionPeriod
+{
+    Daily, Weekly,
+    /// <summary>Once for each account and without an end, such as the list of the first day. It counts from when it is in the config.</summary>
+    Once,
+}
 
 /// <summary>A mission as /config has it. For another period give it a new id: progress belongs to id and period.
 /// It is never taken out of the config but retired, or players would lose what they finished.</summary>
@@ -23,7 +28,7 @@ public sealed record MissionEvent(string Id, string Kind, int Count, DateTimeOff
 public sealed record CountedEvent(string Id, string Kind);
 
 /// <summary>How far one mission is on one day or in one week.</summary>
-/// <param name="From">The day, or the first day of the week.</param>
+/// <param name="From">The day, or the first day of the week. For a mission that is there once: <see cref="MissionBook.Always"/>.</param>
 /// <param name="Finished">Stays true when the config asks for more later.</param>
 public sealed record MissionRow(string Mission, MissionPeriod Period, DateOnly From, int Done, bool Finished = false, bool Claimed = false);
 
@@ -39,8 +44,9 @@ public sealed record MissionState(DateOnly? Day, DateOnly? Week, IReadOnlyList<M
 public sealed record MissionChange(MissionState After, IReadOnlyList<ItemAmount> Gets);
 
 /// <param name="Done">Never more than the goal.</param>
-/// <param name="EndsAt">From then on nothing can move it on.</param>
-public sealed record MissionLine(Mission Mission, DateOnly From, int Done, bool Finished, bool Claimed, DateTimeOffset EndsAt);
+/// <param name="EndsAt">From then on nothing can move it on. Null: never.</param>
+/// <param name="ClaimUntil">From then on its reward is lost. Null: never.</param>
+public sealed record MissionLine(Mission Mission, DateOnly From, int Done, bool Finished, bool Claimed, DateTimeOffset? EndsAt, DateTimeOffset? ClaimUntil);
 
 /// <summary>
 /// Counts what players do and gives each reward once. No clock and no database in here, and nothing is changed. An exception
@@ -50,6 +56,9 @@ public sealed class MissionBook
 {
     /// <summary>The config may not let a reward wait for more days or weeks than this.</summary>
     public const int LongestClaimableAfter = 4;
+
+    /// <summary>The "day" of missions that are there once. Before every real one.</summary>
+    public static readonly DateOnly Always = new(2000, 1, 1);
 
     /// <summary>
     /// Progress and the ids of events are kept for so many weeks, whatever the config says now: it can say more tomorrow. One
@@ -161,14 +170,18 @@ public sealed class MissionBook
         })];
 
         MissionLine Line(Mission mission, MissionRow row) => new(
-            mission, row.From, IsFinished(row, mission) ? mission.Goal : row.Done, IsFinished(row, mission), row.Claimed, calendar.StartOf(row.From.AddDays(DaysOf(mission.Period))));
+            mission, row.From, IsFinished(row, mission) ? mission.Goal : row.Done, IsFinished(row, mission), row.Claimed,
+            End(mission, row, 1), End(mission, row, 1 + claimableAfter));
+
+        DateTimeOffset? End(Mission mission, MissionRow row, int terms) =>
+            mission.Period == MissionPeriod.Once ? null : calendar.StartOf(row.From.AddDays(DaysOf(mission.Period) * terms));
     }
 
     /// <summary>Events from before this moment can be forgotten: with every config that is allowed a repeat is refused as too old.</summary>
     public DateTimeOffset ForgetBefore(MissionState state, DateTimeOffset now) =>
         calendar.StartOf(new[] { OldestKept(Open(state, now)), calendar.DayOf(now) }.Min());
 
-    private static int DaysOf(MissionPeriod period) => period == MissionPeriod.Daily ? 1 : 7;
+    private static int DaysOf(MissionPeriod period) => period switch { MissionPeriod.Daily => 1, MissionPeriod.Weekly => 7, _ => 0 };
 
     private static bool Same(MissionRow row, Mission mission) => row.Mission == mission.Id && row.Period == mission.Period;
 
@@ -177,9 +190,19 @@ public sealed class MissionBook
     private static MissionState Claimed(MissionState open, IReadOnlyCollection<MissionRow> now) =>
         open with { Rows = [.. open.Rows.Select(row => now.Contains(row) ? row with { Finished = true, Claimed = true } : row)] };
 
-    private static DateOnly Now(MissionState open, MissionPeriod period) => (period == MissionPeriod.Daily ? open.Day : open.Week)!.Value;
+    private static DateOnly Now(MissionState open, MissionPeriod period) => period switch
+    {
+        MissionPeriod.Daily => open.Day!.Value,
+        MissionPeriod.Weekly => open.Week!.Value,
+        _ => Always,
+    };
 
-    private DateOnly Term(MissionPeriod period, DateTimeOffset time) => period == MissionPeriod.Daily ? calendar.DayOf(time) : calendar.WeekOf(time);
+    private DateOnly Term(MissionPeriod period, DateTimeOffset time) => period switch
+    {
+        MissionPeriod.Daily => calendar.DayOf(time),
+        MissionPeriod.Weekly => calendar.WeekOf(time),
+        _ => Always,
+    };
 
     private DateOnly OldestFrom(MissionState open, MissionPeriod period) =>
         Now(open, period).AddDays(-DaysOf(period) * claimableAfter);
@@ -201,7 +224,7 @@ public sealed class MissionBook
         if (state.Rows.Any(row => row.Done < 0) || state.Rows.DistinctBy(row => (row.Mission, row.Period, row.From)).Count() != state.Rows.Count)
             throw new ArgumentException("progress below zero, or twice for the same day", nameof(state));
         var open = state with { Day = Later(state.Day, Term(MissionPeriod.Daily, now)), Week = Later(state.Week, Term(MissionPeriod.Weekly, now)) };
-        return open with { Rows = [.. state.Rows.Where(row => row.From >= OldestKept(open))] };
+        return open with { Rows = [.. state.Rows.Where(row => row.Period == MissionPeriod.Once || row.From >= OldestKept(open))] };
 
         static DateOnly Later(DateOnly? saved, DateOnly now) => saved > now ? saved.Value : now;
     }
