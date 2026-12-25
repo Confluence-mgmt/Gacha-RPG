@@ -13,7 +13,7 @@ namespace Game.Sim.Tests
 
         [Theory]
         [InlineData(AutoSlot.Skill, ActionSlot.Skill)]
-        [InlineData(AutoSlot.Arts, ActionSlot.SuperArts)]
+        [InlineData(AutoSlot.Arts, ActionSlot.TrueArts)]
         [InlineData(AutoSlot.Equip1, ActionSlot.Equip1)]
         [InlineData(AutoSlot.Equip2, ActionSlot.Equip2)]
         [InlineData(AutoSlot.Equip3, ActionSlot.Equip3)]
@@ -29,11 +29,11 @@ namespace Game.Sim.Tests
             Assert.Null(Acts(AutoMode.Off, Kit.Unit));
             Assert.Null(Acts(AutoMode.Off, Kit.Boss));
 
-            // The setting holds for rules too.
+            // For rules On and Boss only are the same, also without a boss (ruling R38). Off stops them.
             ActionSlot? ByRule(AutoMode mode, UnitConfig enemy) => new AutoBench(
                 new AutoSetup { Modes = AutoBench.Only(slot, mode), Rules = new[] { Always with { Action = action } } }, enemy).Next()?.Slot;
             Assert.Equal(action, ByRule(AutoMode.On, Kit.Unit));
-            Assert.Null(ByRule(AutoMode.BossOnly, Kit.Unit));
+            Assert.Equal(action, ByRule(AutoMode.BossOnly, Kit.Unit));
             Assert.Equal(action, ByRule(AutoMode.BossOnly, Kit.Boss));
             Assert.Null(ByRule(AutoMode.Off, Kit.Boss));
         }
@@ -56,19 +56,19 @@ namespace Game.Sim.Tests
         public void BossOnlyWaitsForALivingBossAndAimsAtIt()
         {
             var bench = new AutoBench(new AutoSetup(), Kit.Unit, Kit.Boss);
-            Assert.Equal((ActionSlot.SuperArts, (int?)bench.Enemy(1).Index), bench.Next());
+            Assert.Equal((ActionSlot.TrueArts, (int?)bench.Enemy(1).Index), bench.Next());
             bench.Enemy(1).Health = 0;
             Assert.Null(bench.Next());
         }
 
         [Fact]
-        public void WithoutRulesTheStrongestArtsComeFirst()
+        public void WithoutRulesArtsComeFirst()
         {
             var bench = new AutoBench(new AutoSetup { Modes = AutoBench.AllOn }, Kit.Unit);
             var refused = new List<ActionSlot>();
             bench.Actions.Answer = (_, slot) => refused.Contains(slot) ? ActionRefusal.NotEnoughGauge : ActionRefusal.None;
             foreach (ActionSlot slot in new[]
-                { ActionSlot.SuperArts, ActionSlot.TrueArts, ActionSlot.Arts, ActionSlot.Skill, ActionSlot.Equip1, ActionSlot.Equip2, ActionSlot.Equip3 })
+                { ActionSlot.TrueArts, ActionSlot.Skill, ActionSlot.Equip1, ActionSlot.Equip2, ActionSlot.Equip3 })
             {
                 Assert.Equal(slot, bench.Next()?.Slot);
                 refused.Add(slot);
@@ -95,7 +95,7 @@ namespace Game.Sim.Tests
             bench.Enemy().Break.IsBroken = true;
             Assert.Equal(ActionSlot.Arts, bench.Next()?.Slot);
 
-            // One that cannot start now, for its cooldown or cost, leaves the turn to the next.
+            // One that cannot start now leaves the turn to the next.
             bench.Actions.Answer = (_, slot) => slot == ActionSlot.Arts ? ActionRefusal.NotEnoughGauge : ActionRefusal.None;
             Assert.Equal(ActionSlot.Equip1, bench.Next()?.Slot);
 
@@ -140,7 +140,41 @@ namespace Game.Sim.Tests
             Assert.Equal(AutoProblem.BadCondition, FindRule(Always with { Condition = (AutoCondition)(-1) }));
             Assert.Equal(AutoProblem.BadMode, Find(new AutoSetup { Modes = new[] { (AutoMode)3 } }));
             Assert.Equal(AutoProblem.BadMode, Find(new AutoSetup { Modes = new[] { (AutoMode)(-1) } }));
+            Assert.Equal(AutoProblem.BadArts, Find(new AutoSetup { Arts = (AutoArts)3 }));
+            Assert.Equal(AutoProblem.BadArts, Find(new AutoSetup { Arts = (AutoArts)(-1) }));
             Assert.Equal(AutoProblem.TooManyModes, Find(new AutoSetup { Modes = new AutoMode[6] }));
+        }
+
+        [Fact]
+        public void MissingPartsAreRefused()
+        {
+            Assert.Equal(AutoProblem.NoSettings, AutoCheck.Find(AutoTestRules.Spec, null));
+            Assert.Equal(AutoProblem.NoRules, AutoCheck.Find(AutoTestRules.Spec, new AutoSetup { Rules = null! }));
+            Assert.Equal(AutoProblem.NoModes, AutoCheck.Find(AutoTestRules.Spec, new AutoSetup { Modes = null! }));
+            Assert.Equal(AutoProblem.EmptyRule, AutoCheck.Find(AutoTestRules.Spec, new AutoSetup { Rules = new[] { Always, null! } }));
+        }
+
+        [Theory]
+        [InlineData(AutoCondition.EnemyBroken, 0, long.MaxValue)]
+        [InlineData(AutoCondition.BossOrbsAtLeast, 0, long.MaxValue)]
+        [InlineData(AutoCondition.OwnHealthUnder, 0, 10_000)]
+        [InlineData(AutoCondition.AnyAllyHealthUnder, 0, 10_000)]
+        [InlineData(AutoCondition.OwnGaugeAtLeast, 0, long.MaxValue)]
+        [InlineData(AutoCondition.WaveIs, 1, long.MaxValue)]
+        [InlineData(AutoCondition.EnemiesAtLeast, 0, long.MaxValue)]
+        public void ValuesHaveARange(AutoCondition condition, long least, long most)
+        {
+            AutoProblem Find(long value) =>
+                AutoCheck.Find(AutoTestRules.Spec, new AutoSetup { Rules = new[] { Rule(condition, value, ActionSlot.Skill) } });
+            Assert.Equal(AutoProblem.None, Find(least));
+            Assert.Equal(AutoProblem.None, Find(most));
+            Assert.Equal(AutoProblem.BadValue, Find(least - 1));
+            Assert.Equal(AutoProblem.BadValue, Find(long.MinValue));
+            if (most < long.MaxValue)
+            {
+                Assert.Equal(AutoProblem.BadValue, Find(most + 1));
+                Assert.Equal(AutoProblem.BadValue, Find(long.MaxValue));
+            }
         }
 
         [Theory]
@@ -231,20 +265,23 @@ namespace Game.Sim.Tests
         [Fact]
         public void ReplayIsEqual()
         {
-            int autoActions = 0;
+            var autoActions = new int[ActionState.Slots];
             for (int number = 0; number < 400; number++)
             {
-                var random = new RandomBattle(number);
+                // One half with the rough modules, where much happens, the other with the real ones, where Arts can be paid.
+                bool real = number % 2 == 0;
+                var random = new RandomBattle(number, real ? 900 : 300);
                 BattleSetup setup = WithAuto(random.Setup, number);
                 var log = new List<BattleInput>(random.Inputs);
-                (ulong Hash, BattleEvent[] Events)[] first = Play(setup, random.Seed, log, () => autoActions++);
+                for (int i = 0; i < 4; i++) log.Add(BattleInput.SetAutoArts(50 + (i * 60), 0, (number + i) % 4, (AutoArts)((number + i) % 3)));
+                (ulong Hash, BattleEvent[] Events)[] first = Play(setup, random.Seed, log, real, slot => autoActions[(int)slot]++);
                 // The log alone, with new modules, gives every tick again: hash and events.
-                (ulong Hash, BattleEvent[] Events)[] again = Play(WithAuto(new RandomBattle(number).Setup, number), random.Seed, log);
+                (ulong Hash, BattleEvent[] Events)[] again = Play(WithAuto(new RandomBattle(number, random.Ticks).Setup, number), random.Seed, log, real);
                 Assert.Equal(first.Select(tick => tick.Hash), again.Select(tick => tick.Hash));
                 Assert.Equal(first.SelectMany(tick => tick.Events), again.SelectMany(tick => tick.Events));
             }
 
-            Assert.True(autoActions > 1_000, $"only {autoActions} actions came from auto play");
+            Assert.True(autoActions.Sum() > 1_000 && autoActions[(int)ActionSlot.Arts] > 50, $"auto play did only {string.Join(' ', autoActions)}");
         }
 
         // Auto play has no powers of its own: whoever taps the same at the same ticks gets the same fight.
@@ -307,10 +344,10 @@ namespace Game.Sim.Tests
             battle.Events.All(BattleEventType.ActionStarted).Where(e => e.Source == 0 && e.Kind != (int)ActionSlot.Basic).ToArray();
 
         // The busy modules with the real auto play: gauge, breaks and stuns come and go by themselves.
-        private static (ulong Hash, BattleEvent[] Events)[] Play(BattleSetup setup, ulong seed, List<BattleInput> log, Action? onAutoAction = null)
+        private static (ulong Hash, BattleEvent[] Events)[] Play(BattleSetup setup, ulong seed, List<BattleInput> log, bool real, Action<ActionSlot>? onAutoAction = null)
         {
             BattleModules busy = BusyModules.Create();
-            var modules = new BattleModules
+            BattleModules modules = real ? new BattleModules() : new BattleModules
             {
                 Movement = busy.Movement,
                 Damage = busy.Damage,
@@ -321,7 +358,8 @@ namespace Game.Sim.Tests
             };
             Battle battle = Battle.Create(Kit.Config, setup, seed, modules,
                 new BattleSteps(modules) { Auto = new CountedAuto(modules.Auto, onAutoAction) });
-            return Enumerable.Range(1, 300).Select(tick =>
+            int ticks = real ? 900 : 300;
+            return Enumerable.Range(1, ticks).Select(tick =>
             {
                 battle.Step(log.Where(input => input.Tick == tick).ToArray());
                 return (battle.StateHash(), battle.Events.All());
@@ -332,9 +370,9 @@ namespace Game.Sim.Tests
         private sealed class CountedAuto : IAutoStep
         {
             private readonly IAutoStep _auto;
-            private readonly Action? _onAction;
+            private readonly Action<ActionSlot>? _onAction;
 
-            public CountedAuto(IAutoStep auto, Action? onAction)
+            public CountedAuto(IAutoStep auto, Action<ActionSlot>? onAction)
             {
                 _auto = auto;
                 _onAction = onAction;
@@ -344,7 +382,8 @@ namespace Game.Sim.Tests
             {
                 int before = ctx.State.LastActionSerial;
                 _auto.ApplyAutoRules(ctx);
-                for (int i = before; i < ctx.State.LastActionSerial; i++) _onAction?.Invoke();
+                foreach (UnitState unit in ctx.State.Units)
+                    if (unit.Action.Serial > before) _onAction?.Invoke(unit.Action.Slot);
             }
         }
 
@@ -358,6 +397,7 @@ namespace Game.Sim.Tests
                     Auto = new AutoSetup
                     {
                         Modes = Enumerable.Range(0, AutoState.Slots).Select(_ => (AutoMode)random.Next(3)).ToArray(),
+                        Arts = random.Next(4) is var arts && arts == 3 ? null : (AutoArts)arts,
                         Rules = Enumerable.Range(0, random.Next(6)).Select(_ => RandomRule(random)).ToArray(),
                     },
                 }).ToArray(),

@@ -9,11 +9,7 @@ namespace Game.Sim
     /// </summary>
     public sealed class AutoModule : BattleModule, IAuto
     {
-        // Slots without a rule. Arts first, because gauge above the maximum is lost; the strongest that can be paid.
-        private static readonly ActionSlot[] Order =
-        {
-            ActionSlot.SuperArts, ActionSlot.TrueArts, ActionSlot.Arts, ActionSlot.Skill, ActionSlot.Equip1, ActionSlot.Equip2, ActionSlot.Equip3,
-        };
+        private static readonly ActionSlot[] AfterArts = { ActionSlot.Skill, ActionSlot.Equip1, ActionSlot.Equip2, ActionSlot.Equip3 };
 
         public override void OnBattleStart(BattleContext ctx)
         {
@@ -25,6 +21,8 @@ namespace Game.Sim
                 if (problem != AutoProblem.None) throw new ArgumentException(FormattableString.Invariant($"Auto settings of unit {u}: {problem}."));
                 for (int i = 0; i < AutoState.Slots; i++)
                     unit.Auto[(AutoSlot)i] = i < setup.Modes.Length ? setup.Modes[i] : ctx.Config.Auto.NewUnitMode;
+                unit.Auto.Arts = setup.Arts ?? ctx.Config.Auto.NewUnitArts;
+                unit.Auto.RulesHash = HashOf(setup.Rules);
             }
         }
 
@@ -40,36 +38,76 @@ namespace Game.Sim
 
         public void SetMode(BattleContext ctx, UnitState unit, AutoSlot slot, AutoMode mode) => unit.Auto[slot] = mode;
 
+        public void SetArts(BattleContext ctx, UnitState unit, AutoArts arts) => unit.Auto.Arts = arts;
+
         private static bool ActsByRule(BattleContext ctx, UnitState unit, UnitState? boss)
         {
+            bool savesGauge = false;
             foreach (AutoRule rule in unit.Setup.Auto.Rules)
-                if (IsAllowed(unit, rule.Action, boss) && AutoConditions.Holds(ctx, unit, rule, out UnitState? target)
-                    && Starts(ctx, unit, rule.Action, target ?? boss)) return true;
+            {
+                AutoSlot slot = SlotOf(rule.Action);
+                if (unit.Auto[slot] == AutoMode.Off || (savesGauge && slot == AutoSlot.Arts) || !CanEver(unit, rule.Action)) continue;
+                if (!AutoConditions.Holds(ctx, unit, rule, out UnitState? target)) continue;
+                ActionRefusal refusal = Start(ctx, unit, rule.Action, target ?? boss);
+                if (refusal == ActionRefusal.None) return true;
+                // The check of an action asks for the gauge last, so nothing else is missing. Save for it: no cheaper Arts now.
+                if (slot == AutoSlot.Arts && refusal == ActionRefusal.NotEnoughGauge) savesGauge = true;
+            }
+
             return false;
         }
 
+        // Arts first, because gauge above the maximum is lost. While it saves for them, the rest goes on.
         private static void ActsWhenReady(BattleContext ctx, UnitState unit, UnitState? boss)
         {
-            foreach (ActionSlot action in Order)
-                if (IsAllowed(unit, action, boss) && !HasRule(unit, SlotOf(action)) && Starts(ctx, unit, action, boss)) return;
+            if (IsFree(unit, AutoSlot.Arts, boss) && Start(ctx, unit, ArtsOf(unit), boss) == ActionRefusal.None) return;
+            foreach (ActionSlot action in AfterArts)
+                if (IsFree(unit, SlotOf(action), boss) && Start(ctx, unit, action, boss) == ActionRefusal.None) return;
         }
 
         // Without a target of its own an action goes to the boss, and without a boss to the nearest enemy.
-        private static bool Starts(BattleContext ctx, UnitState unit, ActionSlot action, UnitState? target) =>
-            ctx.Modules.Actions.TryStart(ctx, unit, action, target) == ActionRefusal.None;
+        private static ActionRefusal Start(BattleContext ctx, UnitState unit, ActionSlot action, UnitState? target) =>
+            ctx.Modules.Actions.TryStart(ctx, unit, action, target);
 
-        private static bool IsAllowed(UnitState unit, ActionSlot action, UnitState? boss)
+        /// <summary>The slot acts as soon as it is ready: its setting says so and no rule speaks for it.</summary>
+        private static bool IsFree(UnitState unit, AutoSlot slot, UnitState? boss)
         {
-            AutoMode mode = unit.Auto[SlotOf(action)];
-            return mode == AutoMode.On || (mode == AutoMode.BossOnly && boss != null);
+            AutoMode mode = unit.Auto[slot];
+            return (mode == AutoMode.On || (mode == AutoMode.BossOnly && boss != null)) && !HasRule(unit, slot);
         }
 
-        // A rule for something the unit does not have, such as an item that was taken off, holds nothing back.
+        // A rule for something the unit cannot do, such as an item that was taken off, holds nothing back.
         private static bool HasRule(UnitState unit, AutoSlot slot)
         {
             foreach (AutoRule rule in unit.Setup.Auto.Rules)
-                if (SlotOf(rule.Action) == slot && unit.Config.ActionIn(rule.Action) != null) return true;
+                if (SlotOf(rule.Action) == slot && CanEver(unit, rule.Action)) return true;
             return false;
+        }
+
+        /// <summary>The chosen Arts, or the next lower ones that the unit can use.</summary>
+        private static ActionSlot ArtsOf(UnitState unit)
+        {
+            ActionSlot action = ActionSlot.Arts + (int)unit.Auto.Arts;
+            while (action > ActionSlot.Arts && !CanEver(unit, action)) action--;
+            return action;
+        }
+
+        // Saving for Arts that cost more than the unit can hold would last for ever.
+        private static bool CanEver(UnitState unit, ActionSlot action) =>
+            unit.Config.ActionIn(action) is { } config && config.GaugeCostMilli <= unit.Gauge.MaxMilli;
+
+        private static ulong HashOf(AutoRule[] rules)
+        {
+            var hash = new StateHasher();
+            hash.Add(rules.Length);
+            foreach (AutoRule rule in rules)
+            {
+                hash.Add((int)rule.Condition);
+                hash.Add(rule.Value);
+                hash.Add((int)rule.Action);
+            }
+
+            return hash.Value;
         }
 
         private static AutoSlot SlotOf(ActionSlot action) => action switch
