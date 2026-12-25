@@ -126,7 +126,7 @@ long on a slow one:
 - The width of a body costs nothing. Units on auto make a tick dearer (7.6 microseconds against 5.0) and the fight shorter.
 - The balance tool's count (`Work.cs`) says 156 ms for this fight where the clock said 122, and 213 where it said 326: good for the size, not for the
   millisecond. Its limit is 8,600 for the dearest tick. This fight has 59,494 there and 7,277 on average, so no stage that passes the
-  tool comes near its peaks, and one that stayed at the limit for all ten minutes would cost about as much as this one.
+  tool comes near its peaks, and one that stayed at the limit for all ten minutes would cost about a third more than this one.
 - **For whoever makes content:** the number of effects that are active at once decides. When the same units had stacking effects of 30
   seconds on a basic attack that hits everybody, one replay took 35 seconds (on our busy machine, a Debug build; the fight above takes 0.6 there). That is
   over `ReplaySeconds`, so nobody could win such a stage. Each new stage should be measured like this before it goes live.
