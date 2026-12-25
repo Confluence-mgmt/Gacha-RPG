@@ -35,6 +35,9 @@ namespace Game.Sim
         public int NextHit;
         public bool EffectsDone;
 
+        /// <summary>What the Arts Chain adds to the damage of all its hits, in basis points. Fixed when it begins to perform.</summary>
+        public int ArtsChainBp;
+
         /// <summary>The slot can be used from this tick on.</summary>
         public int ReadyAt(ActionSlot slot) => _readyAt[(int)slot];
         public void SetReadyAt(ActionSlot slot, int tick) => _readyAt[(int)slot] = tick;
@@ -47,7 +50,7 @@ namespace Game.Sim
             hash.Add(Ally);
             hash.Add(StartTick);
             hash.Add(Serial);
-            hash.Add(NextHit);
+            hash.Add(NextHit, ArtsChainBp);
             hash.Add(EffectsDone);
             foreach (int tick in _readyAt) hash.Add(tick);
         }
