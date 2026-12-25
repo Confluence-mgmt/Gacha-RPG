@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: false # a run that is cut off could not give the licence back
 jobs:
   probe:
+    # Off until the founder has settled the licence: Unity refused the Personal file on 2026-12-25 (error 404, exit 198).
+    if: vars.UNITY_LICENCE_READY == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
