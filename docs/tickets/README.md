@@ -11,7 +11,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-003 | Sim core: ticks, random, hash | parallel | none | merged |
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
-| T-006 | Unity project and four scenes | serial | T-003, T-004 | todo |
+| T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | todo |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | todo |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
@@ -48,7 +48,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
 | T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | merged |
-| T-043 | Unit box, equipment box and mailbox | serial | T-042 | approved 0f989502a692da559b4d784ed2963f2493a71e1b |
+| T-043 | Unit box, equipment box and mailbox | serial | T-042 | merged |
 | T-044 | Growing a unit | parallel | T-043 | in flight |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | in flight |
@@ -67,5 +67,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-059 | Public raid matchmaking | parallel | T-004, T-053 | in flight |
 | T-060 | Shops and events | parallel | T-004, T-053 | in flight |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
-| T-062 | Age band, regions, export and deletion | parallel | T-004, T-053 | in flight |
+| T-062 | Age band, regions, export and deletion | parallel | T-004, T-053 | review |
 | T-063 | Admin page | parallel | T-043 | todo |
+| T-064 | The log test only asks for names that Unity can print | parallel | none | review |
