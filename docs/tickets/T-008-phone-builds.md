@@ -11,7 +11,7 @@
 
 **Borrows:** GameCI unity-builder (MIT), fastlane (MIT), GitHub macOS runners
 
-**Owns:** `tools/hygiene/hygiene.py` `.github/workflows/phone.yml` `client/Assets/Editor/Build/` `tools/phone/`
+**Owns:** `tools/hygiene/` `.github/workflows/phone.yml` `client/Assets/Editor/Build/` `tools/phone/`
 
 **Stays out of:** `.github/workflows/check.yml`, `.github/workflows/client.yml`
 
