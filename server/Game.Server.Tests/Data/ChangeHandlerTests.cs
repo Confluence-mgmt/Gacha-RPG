@@ -143,21 +143,14 @@ public sealed class ChangeHandlerTests(PostgresFixture postgres)
     [InlineData("one statement", true, "57014")]
     [InlineData("a lock of somebody else", false, "55P03")]
     [InlineData("a lock of somebody else", true, "55P03")]
-    [InlineData("no statement at all", false, "25P03")]
-    [InlineData("no statement at all", true, "25P03")]
     public async Task TooLongEnds(string slow, bool hungUp, string says)
     {
-        // The limits of the running server are longer, else they are the same: StartTests looks at them.
-        await using var world = await World.StartAsync(postgres, "-c statement_timeout=3s -c lock_timeout=2s -c idle_in_transaction_session_timeout=2s");
+        // Those of a real server are the same but longer. StartTests looks at them.
+        await using var world = await World.StartAsync(postgres, "-c statement_timeout=3s -c lock_timeout=2s");
         await using var hold = await world.HoldAsync("LOCK TABLE wallet IN ACCESS EXCLUSIVE MODE");
         var request = new StepRequest();
         var halfway = Halfway.Of(request, async change =>
         {
-            if (slow == "no statement at all")
-            {
-                await Task.Delay(TimeSpan.FromSeconds(4), CancellationToken.None);
-                return;
-            }
             await using var wait = change.Command(slow == "one statement" ? "SELECT pg_sleep(60)" : "SELECT count(*) FROM wallet");
             await wait.ExecuteScalarAsync(change.Cancel);
         });
@@ -166,13 +159,37 @@ public sealed class ChangeHandlerTests(PostgresFixture postgres)
 
         if (hungUp) await call.HangUpAsync();
         else await Refusal.IsAsync(StatusCode.Unavailable, ErrorCodes.TryAgain, () => call.Answer);
-        await UntilAsync(() => Task.FromResult(world.Log.Lines.Any(line => line.StartsWith("Warning /IStepService/TwoSteps failed", StringComparison.Ordinal))), "the log says so");
-        Assert.Contains(says, Assert.Single(world.Log.Lines, line => line.StartsWith("Warning", StringComparison.Ordinal)));
+        await UntilAsync(() => Task.FromResult(!world.Log.Lines.IsEmpty), "the log says so");
+        var line = Assert.Single(world.Log.Lines);
+        Assert.StartsWith("Warning /IStepService/TwoSteps failed", line);
+        Assert.Contains(says, line);
 
         // Nothing happened, and neither the player nor the id is locked.
         Assert.Equal((1, 0L), (await world.RankAsync(), await world.RememberedAsync(request)));
         Halfway.Of(request, _ => Task.CompletedTask);
         Assert.Equal(12, (await world.Phone.Service<IStepService>().TwoSteps(request)).Rank);
+    }
+
+    /// <summary>It hangs in our own code, so there is no statement to end. The database hangs up on us.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TooLongWithoutAStatementEnds(bool hungUp)
+    {
+        await using var world = await World.StartAsync(postgres, "-c idle_in_transaction_session_timeout=2s -c lock_timeout=60s -c statement_timeout=60s");
+        var request = new StepRequest();
+        var halfway = Halfway.Of(request);
+        var call = new Call(world, request);
+        await halfway.Started.Task.WaitAsync(Soon);
+        if (hungUp) await call.HangUpAsync();
+
+        // While it still hangs, the player can go on.
+        Assert.Equal(12, (await world.Phone.Service<IStepService>().TwoSteps(new())).Rank);
+        halfway.GoOn.SetResult();
+        if (!hungUp) await Refusal.IsAsync(StatusCode.Unavailable, ErrorCodes.TryAgain, () => call.Answer);
+        await UntilAsync(() => Task.FromResult(!world.Log.Lines.IsEmpty), "the log says so");
+        Assert.StartsWith("Warning /IStepService/TwoSteps failed", Assert.Single(world.Log.Lines));
+        Assert.Equal((12, 0L), (await world.RankAsync(), await world.RememberedAsync(request)));
     }
 
     // Done when 4.
