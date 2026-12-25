@@ -11,7 +11,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-003 | Sim core: ticks, random, hash | parallel | none | merged |
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
-| T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | in flight |
+| T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | approved 2e87852ab9c0bf55bc1b313090e64bd63c2188ea |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | todo |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
@@ -62,7 +62,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
 | T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | in flight |
 | T-056 | Friends and guilds | parallel | T-043 | approved cabb0902c4b374f41f6d2188e3e76e2b42217970 |
-| T-057 | Arena on the server | parallel | T-052 | approved 32f1a56827aedc0b068273e1d6f523a5dec4ecdd |
+| T-057 | Arena on the server | parallel | T-052 | approved 9b22f45bc6775432361eab46eb57e0834b544856 |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | merged |
 | T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | todo |
 | T-060 | Shops and events | parallel | T-043, T-048 | merged |

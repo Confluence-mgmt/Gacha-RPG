@@ -29,3 +29,4 @@ One list for the one review before launch (spec, Phase 9). Whoever finds a quest
 | Are backups of the database part of a deletion, and after how long must a deleted player be gone from them too? | They run out by themselves, the time is set with the backups | T-062 |
 | Google asks for a web page where an account can be deleted without the app. What must it say? | Not built yet, it needs a web address (your step) | T-062 |
 | The random id of an account tells when it was made, and histories keep it after a deletion. Does that make them pseudonymous, so that they are still personal data? | They stay, see above. The id leads to no name, login or device | T-062 |
+| Words that support took away from a guild (name, text) stay with us as proof, also after the player who typed them deleted the account. We do not keep who typed them. For how long may we? | They stay | T-056 |
