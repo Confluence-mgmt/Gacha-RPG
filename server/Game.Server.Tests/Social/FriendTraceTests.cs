@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-using System.Diagnostics;
 using Game.Contracts;
 using Game.Server.Privacy;
 using Game.Server.Social;
@@ -391,19 +389,7 @@ public sealed class FriendTraceTests(FriendServer server) : IClassFixture<Friend
     [Fact]
     public async Task TheSameStatementsForACodeThatNobodyHas()
     {
-        var asked = new ConcurrentQueue<string>();
-        // Its number goes along with the call and to every question that the call asks. Jobs ask on their own at any moment.
-        using var mine = new Activity("ask").SetIdFormat(ActivityIdFormat.W3C).Start();
-        using var listener = new ActivityListener
-        {
-            ShouldListenTo = source => source.Name is "Npgsql" or "Microsoft.AspNetCore", // without the second one a call has no number
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
-            ActivityStopped = activity =>
-            {
-                if (activity.TraceId == mine.TraceId && (activity.GetTagItem("db.query.text") ?? activity.GetTagItem("db.statement")) is string sql) asked.Enqueue(sql);
-            },
-        };
-        ActivitySource.AddActivityListener(listener);
+        await using var statements = new CallStatements(server);
         var all = new List<string[]>();
         foreach (var close in new Action<FriendPlayer>[] { _ => { }, player => player.Is(AgeBand.Child), player => player.Is(AgeBand.Adult, deletion: Leaving) })
         {
@@ -415,12 +401,7 @@ public sealed class FriendTraceTests(FriendServer server) : IClassFixture<Friend
         Assert.True(all[0].Length > 15, $"only {all[0].Length}");
         Assert.All(all, one => Assert.Equal(all[0], one));
 
-        async Task<string[]> OfAsync(FriendPlayer player, string code)
-        {
-            asked.Clear();
-            Assert.NotNull((await player.AskAsync(code)).Sent);
-            return [.. asked];
-        }
+        Task<string[]> OfAsync(FriendPlayer player, string code) => statements.OfAsync(async () => Assert.NotNull((await player.AskAsync(code)).Sent));
     }
 
     [Fact]
