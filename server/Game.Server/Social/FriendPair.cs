@@ -53,12 +53,11 @@ internal sealed class FriendPair
         }
         foreach (var gone in Me.Requests.Where(IsBetween).Where(request => !done.Me.Requests.Any(kept => (kept.From, kept.To) == (request.From, request.To))))
             await FriendStore.DropAskAsync(change, Row(gone.From, gone.To)!.Id);
-        if (other is not { } player) return made;
-
+        // From here on also for a code that nobody has, with an id that is nobody's: else the time would tell.
+        var player = other ?? Guid.Empty;
         if (done.Friends)
         {
-            await MakeRoomAsync(change, me, terms.Friends.MostFriends);
-            await MakeRoomAsync(change, player, terms.Friends.MostFriends);
+            await FriendStore.DropFriendsAsync(change, [.. Hidden(me, terms.Friends.MostFriends), .. Hidden(player, terms.Friends.MostFriends)]);
             made = await FriendStore.AddFriendAsync(change, player, now);
         }
         // Also one that is only hidden: whoever blocks or asks somebody again has not that friend any more.
@@ -74,18 +73,18 @@ internal sealed class FriendPair
     /// Friends who are closed do not count for the player, or "full" would tell that somebody is only hidden. They keep their
     /// place as long as nobody needs it, so that nobody can ever have more friends than there can be.
     /// </summary>
-    private async Task MakeRoomAsync(Change change, Guid player, int most)
+    /// <returns>Those that have to go now.</returns>
+    private IEnumerable<Guid> Hidden(Guid player, int most)
     {
-        var friends = rows.FriendsOf(player).ToArray();
-        foreach (var hidden in friends.Where(friend => !people.Open(player, friend)).Take(friends.Length + 1 - most))
-            await FriendStore.DropFriendAsync(change, player, hidden);
+        var friends = rows.Friends.Where(row => row.Low == player || row.High == player).ToArray();
+        return friends.Where(row => !people.Open(row.Low, row.High)).Take(friends.Length + 1 - most).Select(row => row.Id);
     }
 
     private FriendState State(Guid player) => new(
         numbers.Of(player),
         [.. rows.FriendsOf(player).Where(friend => people.Open(player, friend)).Select(numbers.Of)],
         [.. rows.Asks.Where(ask => ask.From == player || ask.To == player).Select(ask => new FriendRequest(
-            numbers.Of(ask.From), ask.To is { } to ? numbers.Of(to) : numbers.Nobody(), ask.At, ask.Hidden || !people.Open(ask.From, ask.To!.Value), ask.Dead))],
+            numbers.Of(ask.From), ask.To is { } to ? numbers.Of(to) : numbers.Nobody(), ask.At, ask.Hidden || !people.Open(ask.From, ask.To!.Value), ask.Dead, ask.Taken))],
         [.. rows.Blocks.Where(block => block.By == player).Select(block => numbers.Of(block.Other))]);
 
     private bool IsBetween(FriendRequest request) => (request.From, request.To) == (Me.Player, Other.Player) || (request.From, request.To) == (Other.Player, Me.Player);

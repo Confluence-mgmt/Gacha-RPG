@@ -9,6 +9,7 @@ internal sealed class SocialFeature : IFeature
     public void AddServices(IServiceCollection services)
     {
         services.AddSingleton(new CodeDice(FriendCode.New));
+        services.AddSingleton<FriendPlaces>();
         services.AddScoped(s => FriendTerms.From(s.GetRequiredService<GameConfig>()));
         services.TryAddScoped<IPlayersWho, NobodyKnown>();
         services.TryAddScoped<IStageWinners, NobodyWon>();

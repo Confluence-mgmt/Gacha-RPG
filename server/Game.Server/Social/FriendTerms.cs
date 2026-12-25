@@ -28,6 +28,9 @@ public sealed record FriendTerms
     /// <summary>So many people from battles are shown, the last ones.</summary>
     public required int MostMet { get; init; }
 
+    /// <summary>What friend_rewards.total can hold.</summary>
+    internal const long MostEver = 1_000;
+
     /// <summary>
     /// The one place to change when the config has these (T-055). 13, 100 friends, 1-10, rank 15 and 1 crystal up to 100: spec 5.2,
     /// 13.5 and 18.4. The bands: the sample values of Privacy/README.md. 14 days: the ticket. The others are start values of ours.
@@ -52,6 +55,7 @@ public sealed record FriendTerms
         _ = new FirstBattles(FirstBattle);
         _ = new AgeBook(Ages);
         Need(OnlineMinutes is >= 1 and <= 1_440 && MetHours is >= 1 and <= 720 && MostMet >= 1, "a time or limit for friends is too low or endless");
+        Need(FirstBattle.MostTotal <= MostEver, "first battles give more in all than the database takes (0010_friends.sql)");
         Need(WalletItems.IsKnown(config, FirstBattle.Each.Item), $"the first battle gives {WalletItems.ForText(FirstBattle.Each.Item)}, which the config does not know");
     }
 

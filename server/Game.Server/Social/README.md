@@ -23,12 +23,25 @@ reply.People = await friends.BattleOverAsync(change, request, others);
 if (await friends.IsBlockedAsync(change.Command, me, inside, cancel) || !await friends.AreFriendsAsync(change.Command, me, host, cancel)) throw RefusedException.NotFound();
 ```
 
+## For the deletion of an account (T-062)
+
+```csharp
+// In the change that saves that the deletion begins.
+await friends.AccountLeavesAsync(change);
+```
+
+Friendships, requests and the friend code end for good, **also when the player changes their mind**. The page of the deletion must say so before the player says yes. Blocks stay. Rows of `friend_met` and `friend_rewards` can be deleted only after the logins of the player.
+
 ## What a phone never learns
 
 - **Why there is no answer.** A code that nobody has, a child, somebody who blocks, who has not won the stage, who leaves or whose lists are full: each gives "sent", and the request waits its time in the list of the one who asked (`FriendBook.AskFromOutside`). As the OWASP cheat sheet on authentication asks for forgotten passwords: the same message whether the account exists or not. So the app says "if somebody has this code, they can see your request".
 - **That a friend became younger or leaves.** The friendship is gone from the list as if it had been ended. It is kept, and comes back with the age. It takes no place that is needed: with "full" the player could count that somebody is hidden.
 - **Why somebody who fought along cannot be asked.** `Met` lists everybody and says nothing about them.
+- **That somebody blocked them once.** Nobody has one person both in `Sent` and in `Waiting`. Whoever asks somebody who had asked them is a friend at once, also after an own block or after being closed for a while. A request of somebody who blocked since is no yes any more: a new one takes its place.
+- **Why a request or friend is gone.** A request can be taken back (`TakeBack`), a friendship can be ended.
 - **The id of a player.** Every entry has a random id of its own. It is also the mark of what the player saw: whoever acts on an entry that is gone gets `not_found`, as with If-Match (RFC 9110, 13.1.1).
+
+What is left, and accepted: a request or friend that goes and later comes back tells that the other one was closed for a while. Only an age that support puts right does that. A deletion of the account does not, because it ends everything for good (below).
 
 The player's own reasons are told: too young, stage not won, account leaves.
 
@@ -38,7 +51,9 @@ The player's own reasons are told: too young, stage not won, account leaves.
 |---|---|
 | Two players at once | One row of `friend_books` for each, locked together and in the order of the ids, after the player's own lock (lock order, 4). Everything is read again under both. No second row of `players` is locked |
 | Friends on one side only | One row for two players |
-| A second crystal for one person | `friend_met.paid` is never taken back, and the sum has a row of its own |
+| A second crystal for one person | `friend_met.paid` is never taken back, and the sum has a row of its own. Triggers refuse anything else while the account lives |
+| A friend beside a block | A block ends the friendship in the same change, and a trigger refuses the two together |
+| Many who ask one player | Whoever asked already is refused before the lock. For the lock of one player only a few wait on each server (`FriendPlaces`), the rest get `try_again` |
 | A server with a wrong clock | The time is always that of the database |
 | Guessing codes | 40 random bits and a check sign. Whoever guesses hears nothing, and each guess takes one of the `MostSent` requests until it runs out |
 

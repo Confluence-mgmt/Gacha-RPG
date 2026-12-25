@@ -53,6 +53,18 @@ public sealed class PlayerFriends(FriendTerms terms, FriendStore store, SocialPe
         };
     }
 
+    /// <summary>
+    /// The player starts the deletion of the account. Friendships, requests and the code end for good, also when the player
+    /// changes their mind: coming back would tell the others why somebody was gone. The page of the deletion must say so.
+    /// Call it in the change that saves the deletion. Blocks stay, and so does what was paid for a first battle.
+    /// </summary>
+    public async Task AccountLeavesAsync(Change change)
+    {
+        await store.LockAsync(change, change.PlayerId);
+        await store.EndAllAsync(change, await FriendStore.NowAsync(change.Command, change.Cancel));
+        await store.NewCodeAsync(change);
+    }
+
     private static async Task<bool> IsThereAsync(Func<string, NpgsqlCommand> command, string sql, Guid one, Guid other, CancellationToken cancel)
     {
         await using var read = command(sql);

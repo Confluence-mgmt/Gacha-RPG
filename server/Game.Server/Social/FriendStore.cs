@@ -11,7 +11,7 @@ public sealed record FriendRow(Guid Id, Guid Low, Guid High, DateTimeOffset Sinc
 
 /// <param name="To">Null: nobody has the code.</param>
 /// <param name="Code">Null: asked after a battle.</param>
-public sealed record AskRow(Guid Id, Guid From, Guid? To, string? Code, DateTimeOffset At, bool Hidden, bool Dead);
+public sealed record AskRow(Guid Id, Guid From, Guid? To, string? Code, DateTimeOffset At, bool Hidden, bool Dead, bool Taken);
 
 public sealed record BlockRow(Guid Id, Guid By, Guid Other, DateTimeOffset At);
 
@@ -21,6 +21,12 @@ public sealed record MetRow(Guid Id, Guid Other, DateTimeOffset At);
 public sealed record FriendRows(IReadOnlyList<FriendRow> Friends, IReadOnlyList<AskRow> Asks, IReadOnlyList<BlockRow> Blocks)
 {
     public IEnumerable<Guid> FriendsOf(Guid player) => Friends.Where(row => row.Low == player || row.High == player).Select(row => row.Other(player));
+
+    /// <summary>What this player asked and did not take back.</summary>
+    public IEnumerable<AskRow> SentBy(Guid player) => Asks.Where(ask => ask.From == player && !ask.Taken);
+
+    /// <summary>Who asked this player. Not somebody whom the player asked too: nobody is in both lists.</summary>
+    public IEnumerable<AskRow> WaitingFor(Guid player) => Asks.Where(ask => ask.To == player && !SentBy(player).Any(sent => sent.To == ask.From));
 
     public IEnumerable<Guid> Everybody() =>
         [.. Friends.SelectMany(row => new[] { row.Low, row.High }), .. Asks.SelectMany(row => new[] { row.From, row.To ?? row.From }), .. Blocks.Select(row => row.Other)];
@@ -120,11 +126,11 @@ public sealed class FriendStore(FriendTerms terms, CodeDice dice)
             row => new FriendRow(row.GetGuid(0), row.GetGuid(1), row.GetGuid(2), row.GetFieldValue<DateTimeOffset>(3)), cancel),
         await ListAsync(At(Of(
             """
-            SELECT id, from_id, to_id, code, asked_at, hidden, dead FROM friend_requests
+            SELECT id, from_id, to_id, code, asked_at, hidden, dead, taken FROM friend_requests
             WHERE (from_id = ANY(@players) OR (to_id = ANY(@players) AND NOT hidden)) AND asked_at > @oldest ORDER BY asked_at, id
             """), "oldest", now.AddDays(-terms.Friends.RequestDays)),
             row => new AskRow(row.GetGuid(0), row.GetGuid(1), row.IsDBNull(2) ? null : row.GetGuid(2), row.IsDBNull(3) ? null : row.GetString(3),
-                row.GetFieldValue<DateTimeOffset>(4), row.GetBoolean(5), row.GetBoolean(6)), cancel),
+                row.GetFieldValue<DateTimeOffset>(4), row.GetBoolean(5), row.GetBoolean(6), row.GetBoolean(7)), cancel),
         await ListAsync(Of("SELECT id, player_id, other_id, blocked_at FROM friend_blocks WHERE player_id = ANY(@players) ORDER BY blocked_at, id"),
             row => new BlockRow(row.GetGuid(0), row.GetGuid(1), row.GetGuid(2), row.GetFieldValue<DateTimeOffset>(3)), cancel));
 
@@ -162,7 +168,11 @@ public sealed class FriendStore(FriendTerms terms, CodeDice dice)
     }
 
     public static Task SaveAskAsync(Change change, Guid id, FriendRequest request) => RunAsync(change,
-        "UPDATE friend_requests SET hidden = @hidden, dead = @dead WHERE id = @id", new("id", id), new("hidden", request.Hidden), new("dead", request.Dead));
+        "UPDATE friend_requests SET hidden = @hidden, dead = @dead, taken = @taken WHERE id = @id",
+        new("id", id), new("hidden", request.Hidden), new("dead", request.Dead), new("taken", request.Taken));
+
+    public static Task TakeBackAsync(Change change, Guid id) => RunAsync(change,
+        "UPDATE friend_requests SET hidden = true, dead = true, taken = true WHERE id = @id AND from_id = @me", new NpgsqlParameter("id", id));
 
     public static Task DropAskAsync(Change change, Guid id) => RunAsync(change, "DELETE FROM friend_requests WHERE id = @id", new NpgsqlParameter("id", id));
 
@@ -179,6 +189,24 @@ public sealed class FriendStore(FriendTerms terms, CodeDice dice)
 
     public static Task DropFriendAsync(Change change, Guid one, Guid other) => RunAsync(change,
         "DELETE FROM friendships WHERE low = least(@one, @other) AND high = greatest(@one, @other)", new("one", one), new("other", other));
+
+    /// <summary>In one order, because these can also go when only the other one is locked.</summary>
+    public static Task DropFriendsAsync(Change change, Guid[] ids) => RunAsync(change,
+        "DELETE FROM friendships WHERE id IN (SELECT id FROM friendships WHERE id = ANY(@ids) ORDER BY id FOR UPDATE)", new NpgsqlParameter("ids", ids));
+
+    /// <summary>
+    /// Ends all friendships and requests of this player, with only the player's own lock. The requests first, as in every step
+    /// between two, and each kind in one order: another player may leave at the same moment.
+    /// </summary>
+    public async Task EndAllAsync(Change change, DateTimeOffset now)
+    {
+        await RunAsync(change,
+            """
+            UPDATE friend_requests SET hidden = true, dead = dead OR from_id = @me, taken = taken OR from_id = @me
+            WHERE id IN (SELECT id FROM friend_requests WHERE @me IN (from_id, to_id) AND asked_at > @oldest ORDER BY id FOR UPDATE)
+            """, Time("oldest", now.AddDays(-terms.Friends.RequestDays)));
+        await RunAsync(change, "DELETE FROM friendships WHERE id IN (SELECT id FROM friendships WHERE @me IN (low, high) ORDER BY id FOR UPDATE)");
+    }
 
     public static async Task<Guid> AddBlockAsync(Change change, Guid other, DateTimeOffset now)
     {

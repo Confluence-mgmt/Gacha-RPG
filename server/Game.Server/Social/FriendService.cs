@@ -8,7 +8,7 @@ using Npgsql;
 
 namespace Game.Server.Social;
 
-public sealed class FriendService(NpgsqlDataSource database, ChangeHandler changes, FriendTerms terms, FriendStore store, SocialPeople people)
+public sealed class FriendService(NpgsqlDataSource database, ChangeHandler changes, FriendTerms terms, FriendStore store, FriendPlaces places, SocialPeople people)
     : PlayerServiceBase<IFriendService>(changes), IFriendService
 {
     private readonly FriendBook book = new(terms.Friends);
@@ -45,8 +45,8 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
             Code = await FriendStore.CodeAsync(Command, Cancel),
             MostFriends = terms.Friends.MostFriends,
             Friends = [.. friends.Select(row => FriendReplies.Friend(row.Id, row.Other(me), row.Since, known))],
-            Waiting = [.. rows.Asks.Where(ask => ask.To == me && known.Open(me, ask.From)).Select(ask => new WaitingInfo { Id = ask.Id, Tag = FriendReplies.Tag(ask.From), Rank = known.Rank(ask.From) })],
-            Sent = [.. rows.Asks.Where(ask => ask.From == me).Select(ask => FriendReplies.Sent(ask.Id, ask.To, ask.Code, ask.At, terms.Friends.RequestDays))],
+            Waiting = [.. rows.WaitingFor(me).Where(ask => known.Open(me, ask.From)).Select(ask => new WaitingInfo { Id = ask.Id, Tag = FriendReplies.Tag(ask.From), Rank = known.Rank(ask.From) })],
+            Sent = [.. rows.SentBy(me).Select(ask => FriendReplies.Sent(ask.Id, ask.To, ask.Code, ask.At, terms.Friends.RequestDays))],
             Blocked = [.. rows.Blocks.Select(row => FriendReplies.Blocked(row.Id, row.Other, row.At))],
             Met = [.. met.Select(row => FriendReplies.Met(row, friends.Any(friend => friend.Other(me) == row.Other)))],
         };
@@ -58,19 +58,38 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
     {
         if (string.IsNullOrEmpty(request.Code) == (request.MetId == Guid.Empty)) throw RefusedException.BadRequest();
         var code = request.MetId == Guid.Empty ? FriendCode.Read(request.Code) ?? throw Refused(SocialErrorCodes.CodeWrong) : null;
-        var (now, other, rows, known) = await OpenWithAsync(change, at => code == null ? store.MetAsync(change, request.MetId, at) : FriendStore.WithCodeAsync(change, code));
-        if (other == null && code == null) throw RefusedException.NotFound();
-        if (other == change.PlayerId) throw Refused(SocialErrorCodes.Self);
-        // Whoever it belongs to by now: else asking again would tell that the code was changed.
-        if (code != null && rows.Asks.Any(ask => ask.From == change.PlayerId && ask.Code == code)) throw Refused(SocialErrorCodes.AlreadyAsked);
-
-        var pair = new FriendPair(rows, known, change.PlayerId, other);
-        var done = Done(book.AskFromOutside(pair.Me, pair.Other, pair.IsOpen, now));
+        // First without the locks: whoever asks again and again is refused before waiting for the other player.
+        var (now, other, rows, known) = await OpenWithAsync(
+            change, at => code == null ? store.MetAsync(change, request.MetId, at) : FriendStore.WithCodeAsync(change, code), seen => Answer(seen));
+        var (pair, answer) = Answer((now, other, rows, known));
+        var done = Done(answer);
         await store.DropOldAsksAsync(change, now);
         var made = (await pair.SaveAsync(change, done, code, terms, now))!.Value;
         return done.Friends
             ? new AskFriendReply { Friend = FriendReplies.Friend(made, other!.Value, now, known) }
             : new AskFriendReply { Sent = FriendReplies.Sent(made, other, code, now, terms.Friends.RequestDays) };
+
+        (FriendPair Pair, FriendAnswer Answer) Answer((DateTimeOffset Now, Guid? Other, FriendRows Rows, PeopleNow People) seen)
+        {
+            if (seen.Other == null && code == null) throw RefusedException.NotFound();
+            if (seen.Other == change.PlayerId) throw Refused(SocialErrorCodes.Self);
+            // Whoever it belonged to then: else asking again would tell that the code was changed.
+            if (code != null && seen.Rows.Asks.Any(ask => ask.From == change.PlayerId && ask.Code == code && ask.To != seen.Other)) throw Refused(SocialErrorCodes.AlreadyAsked);
+            var between = new FriendPair(seen.Rows, seen.People, change.PlayerId, seen.Other);
+            var answer = book.AskFromOutside(between.Me, between.Other, between.IsOpen, seen.Now);
+            // That the other one is full can change during the wait. Everything else is the player's own.
+            return answer.Refused is null or FriendRefusal.OtherFull ? (between, answer) : throw Reason(answer.Refused.Value);
+        }
+    });
+
+    /// <summary>Only the player's own lock, so nothing here depends on the other one.</summary>
+    public async UnaryResult<FriendDoneReply> TakeBack(FriendEntryRequest request) => await ChangeAsync("Social.TakeBack", request, async change =>
+    {
+        var me = change.PlayerId;
+        var now = await OpenAsync(change);
+        var sent = (await store.ReadAsync(change.Command, [me], now, change.Cancel)).SentBy(me).SingleOrDefault(ask => ask.Id == request.EntryId) ?? throw RefusedException.NotFound();
+        await FriendStore.TakeBackAsync(change, sent.Id);
+        return new FriendDoneReply { EntryId = request.EntryId };
     });
 
     public async UnaryResult<FriendInfo> AcceptFriend(FriendEntryRequest request) => await ChangeAsync("Social.AcceptFriend", request, async change =>
@@ -134,17 +153,25 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
     /// Finds the other player, takes both locks and reads everything under them. What was found has to be the same afterwards:
     /// the entry the player tapped, or the owner of the code, may have changed during the wait.
     /// </summary>
-    private async Task<(DateTimeOffset Now, Guid? Other, FriendRows Rows, PeopleNow People)> OpenWithAsync(Change change, Func<DateTimeOffset, Task<Guid?>> find)
+    /// <param name="first">Gets everything as it is before the locks, and may refuse.</param>
+    private async Task<(DateTimeOffset Now, Guid? Other, FriendRows Rows, PeopleNow People)> OpenWithAsync(
+        Change change, Func<DateTimeOffset, Task<Guid?>> find, Action<(DateTimeOffset Now, Guid? Other, FriendRows Rows, PeopleNow People)>? first = null)
     {
         var me = change.PlayerId;
-        var before = await find(await NowAsync(change));
+        var start = await NowAsync(change);
+        var before = await find(start);
         Guid[] both = before is { } one && one != me ? [me, one] : [me];
-        await store.LockAsync(change, both);
+        first?.Invoke(await ReadAsync(start, before));
+        using (places.Take(before ?? Guid.NewGuid())) await store.LockAsync(change, both);
         var now = await NowAsync(change);
-        var other = await find(now) == before ? before : null;
-        var rows = await store.ReadAsync(change.Command, both, now, change.Cancel);
-        var known = await people.ReadAsync(change.Command, [.. both, .. rows.Everybody()], now, change.Cancel);
-        return known.Closed(me) is { } closed ? throw Refused(closed) : (now, other, rows, known);
+        return await ReadAsync(now, await find(now) == before ? before : null);
+
+        async Task<(DateTimeOffset, Guid?, FriendRows, PeopleNow)> ReadAsync(DateTimeOffset at, Guid? other)
+        {
+            var rows = await store.ReadAsync(change.Command, both, at, change.Cancel);
+            var known = await people.ReadAsync(change.Command, [.. both, .. rows.Everybody()], at, change.Cancel);
+            return known.Closed(me) is { } closed ? throw Refused(closed) : (at, other, rows, known);
+        }
     }
 
     private static FriendChange Done(FriendAnswer answer) => answer.Refused is { } reason ? throw Reason(reason) : answer.Change!;

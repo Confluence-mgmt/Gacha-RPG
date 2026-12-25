@@ -61,6 +61,9 @@ internal sealed class FriendKnobsFeature : IFeature
 public interface ITestBattleService : IService<ITestBattleService>
 {
     UnaryResult<FirstBattleInfo> End(EndBattleRequest request);
+
+    /// <summary>The deletion of the account begins, as T-062 will do it.</summary>
+    UnaryResult<bool> Leave(LeaveRequest request);
 }
 
 [MessagePackObject]
@@ -71,12 +74,24 @@ public sealed class EndBattleRequest : IChangeRequest
     [Key(2)] public bool FailsAtTheEnd { get; set; }
 }
 
+[MessagePackObject]
+public sealed class LeaveRequest : IChangeRequest
+{
+    [Key(0)] public Guid RequestId { get; set; } = Guid.NewGuid();
+}
+
 public sealed class TestBattleService(ChangeHandler changes, PlayerFriends friends) : PlayerServiceBase<ITestBattleService>(changes), ITestBattleService
 {
     public async UnaryResult<FirstBattleInfo> End(EndBattleRequest request) => await ChangeAsync("Test.EndBattle", request, async change =>
     {
         var info = await friends.BattleOverAsync(change, request, request.Others);
         return request.FailsAtTheEnd ? throw new InvalidOperationException("on purpose") : info;
+    });
+
+    public async UnaryResult<bool> Leave(LeaveRequest request) => await ChangeAsync("Test.Leave", request, async change =>
+    {
+        await friends.AccountLeavesAsync(change);
+        return true;
     });
 }
 
@@ -105,7 +120,7 @@ public sealed class FriendServer(PostgresFixture postgres) : IAsyncLifetime
     public async Task InitializeAsync()
     {
         var database = await postgres.NewDatabaseAsync();
-        (Server, Second) = (await TestServer.StartAsync(database, BoxSamples.Content), await TestServer.StartAsync(database, BoxSamples.Content));
+        (Server, Second) = (await TestServer.StartAsync(database, BoxSamples.Content), await TestServer.StartAsync(database, BoxSamples.Content, Daily.DailyServer.AnyTime));
         foreach (var server in new[] { Server, Second }) server.Services.GetRequiredService<FriendKnobs>().Terms = Odd;
     }
 
@@ -153,12 +168,13 @@ public sealed class FriendServer(PostgresFixture postgres) : IAsyncLifetime
             (SELECT string_agg(w::text, ' ' ORDER BY id) FROM wallet_ledger w WHERE player_id = ANY(@all)))
         """, ("all", players.Select(player => player.Id).ToArray()));
 
-    /// <summary>What must never be, whoever did what: too many friends, a request between friends, a friend who is blocked.</summary>
+    /// <summary>What must never be, whoever did what: too many friends, a request between friends, a friend who is blocked, two who both see a request.</summary>
     public Task<long> WrongAsync() => ScalarAsync<long>(Database,
         """
         SELECT (SELECT count(*) FROM (SELECT p FROM friendships, unnest(ARRAY[low, high]) AS p GROUP BY p HAVING count(*) > 2) x)
              + (SELECT count(*) FROM friendships JOIN friend_requests ON (from_id, to_id) IN ((low, high), (high, low)))
              + (SELECT count(*) FROM friendships JOIN friend_blocks ON (player_id, other_id) IN ((low, high), (high, low)))
+             + (SELECT count(*) FROM friend_requests a JOIN friend_requests b ON (a.from_id, a.to_id) = (b.to_id, b.from_id) WHERE NOT a.hidden AND NOT b.hidden)
              + (SELECT count(*) FROM (SELECT from_id FROM friend_requests GROUP BY from_id HAVING count(*) > 4) x)
              + (SELECT count(*) FROM (SELECT player_id FROM friend_blocks GROUP BY player_id HAVING count(*) > 1) x)
         """);
@@ -198,6 +214,8 @@ public sealed class FriendPlayer(FriendServer server, TestPlayer account)
     public async Task<FriendDoneReply> DeclineAsync(Guid entry) => await Friends.DeclineFriend(Entry(entry));
 
     public async Task<FriendDoneReply> UnfriendAsync(Guid entry) => await Friends.Unfriend(Entry(entry));
+
+    public async Task<FriendDoneReply> TakeBackAsync(Guid entry) => await Friends.TakeBack(Entry(entry));
 
     public async Task<BlockedInfo> BlockAsync(Guid entry) => await Friends.Block(Entry(entry));
 

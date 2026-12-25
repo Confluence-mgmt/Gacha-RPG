@@ -25,6 +25,12 @@ namespace Game.Contracts
         /// </summary>
         UnaryResult<AskFriendReply> AskFriend(AskFriendRequest request);
 
+        /// <summary>
+        /// An entry of Sent. It is gone from both lists, and the other one is not told. It still counts until its end: this
+        /// player cannot ask the same person before, and it is one of those that TooManySent is about.
+        /// </summary>
+        UnaryResult<FriendDoneReply> TakeBack(FriendEntryRequest request);
+
         UnaryResult<FriendInfo> AcceptFriend(FriendEntryRequest request);
 
         /// <summary>The other one is not told.</summary>
@@ -98,7 +104,10 @@ namespace Game.Contracts
         /// <summary>What was typed, without spaces. Empty: asked after a battle, then there is a Tag.</summary>
         [Key(1)] public string Code { get; set; } = "";
 
-        /// <summary>0 when asked by code: nobody learns whose code it is before that one says yes.</summary>
+        /// <summary>
+        /// 0 when asked by code: this says nothing about whose code it is. Somebody who fought along with that person can still
+        /// find out: asking them after the battle is then AlreadyAsked.
+        /// </summary>
         [Key(2)] public int Tag { get; set; }
 
         [Key(3)] public long AtMs { get; set; }
@@ -231,7 +240,7 @@ namespace Game.Contracts
 
         public const string AlreadyFriends = "social_already_friends";
 
-        /// <summary>Wait until the end of the first request.</summary>
+        /// <summary>Wait until the end of the first request, also when it was taken back.</summary>
         public const string AlreadyAsked = "social_already_asked";
 
         /// <summary>Unblock first.</summary>
@@ -245,6 +254,7 @@ namespace Game.Contracts
         /// <summary>Only about somebody who asked this player. The request stays.</summary>
         public const string OtherFull = "social_other_full";
 
+        /// <summary>Also those that were taken back count until their end.</summary>
         public const string TooManySent = "social_too_many_sent";
 
         public const string TooManyBlocked = "social_too_many_blocked";

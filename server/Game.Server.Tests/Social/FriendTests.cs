@@ -270,7 +270,7 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
             () => ann.LookAsync(), async () => await ann.Friends.SayHere(new() { RequestId = Guid.NewGuid() }),
             async () => await ann.Friends.ChangeFriendCode(new() { RequestId = Guid.NewGuid(), SeenCode = ann.Code }),
             () => ann.AskAsync(cid.Code), () => ann.AskMetAsync(met), () => ann.AcceptAsync(page.Waiting[0].Id), () => ann.DeclineAsync(page.Waiting[0].Id),
-            () => ann.UnfriendAsync(page.Friends[0].Id), () => ann.BlockAsync(page.Friends[0].Id), () => ann.UnblockAsync(met),
+            () => ann.UnfriendAsync(page.Friends[0].Id), () => ann.BlockAsync(page.Friends[0].Id), () => ann.UnblockAsync(met), () => ann.TakeBackAsync(met),
         };
         var rows = await server.RowsAsync(ann, bob, cid);
         foreach (var (code, close) in new (string, Action)[]
@@ -313,7 +313,7 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
         var friendship = (await ann.LookAsync()).Friends[0].Id;
         foreach (var id in new[] { Guid.Empty, Guid.NewGuid(), friendship, late, metOfAnn, ann.Id })
         {
-            foreach (var call in new Func<Guid, Task>[] { dan.AcceptAsync, dan.DeclineAsync, dan.UnfriendAsync, dan.BlockAsync, dan.UnblockAsync })
+            foreach (var call in new Func<Guid, Task>[] { dan.AcceptAsync, dan.DeclineAsync, dan.UnfriendAsync, dan.BlockAsync, dan.UnblockAsync, dan.TakeBackAsync })
                 await RefusedAsync(ErrorCodes.NotFound, () => call(id));
             if (id != Guid.Empty) await RefusedAsync(ErrorCodes.NotFound, () => dan.AskMetAsync(id));
         }
@@ -560,13 +560,14 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
                 {
                     var page = await phone.GetFriends();
                     var id = Guid.NewGuid();
-                    switch (random.Next(9))
+                    switch (random.Next(10))
                     {
                         case 0 when page.Friends.Length > 0: await phone.Unfriend(new() { RequestId = id, EntryId = page.Friends[0].Id }); break;
                         case 1 when page.Waiting.Length > 0: await phone.DeclineFriend(new() { RequestId = id, EntryId = page.Waiting[0].Id }); break;
                         case 2 when page.Met.Length > 0: await phone.Block(new() { RequestId = id, EntryId = page.Met[random.Next(page.Met.Length)].Id }); break;
                         case 3 or 4 when page.Blocked.Length > 0: await phone.Unblock(new() { RequestId = id, EntryId = page.Blocked[0].Id }); break;
                         case 5 or 6 when page.Waiting.Length > 0: await phone.AcceptFriend(new() { RequestId = id, EntryId = page.Waiting[^1].Id }); break;
+                        case 9 when page.Sent.Length > 0: await phone.TakeBack(new() { RequestId = id, EntryId = page.Sent[0].Id }); break;
                         default: await phone.AskFriend(new() { RequestId = id, Code = players[random.Next(4)].Code }); break;
                     }
                     Interlocked.Increment(ref done);

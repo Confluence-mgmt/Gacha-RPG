@@ -27,11 +27,13 @@ CREATE TABLE friend_requests (
     code       text,                                   -- what was typed. Null: asked after a battle
     asked_at   timestamptz NOT NULL,
     hidden     boolean NOT NULL,                       -- the one who was asked does not see it. Never tell the other one
-    dead       boolean NOT NULL,                       -- it can never lead to a friendship
+    dead       boolean NOT NULL,                       -- the one who asked does not want it any more: it is no yes
+    taken      boolean NOT NULL DEFAULT false,         -- and took it back. The row stays, because it counts until it runs out
     UNIQUE (from_id, to_id),
     CHECK (from_id <> to_id),
     CHECK (to_id IS NOT NULL OR (code IS NOT NULL AND hidden)),
-    CHECK (hidden OR NOT dead)
+    CHECK (hidden OR NOT dead),
+    CHECK (dead OR NOT taken)
 );
 CREATE INDEX friend_requests_to ON friend_requests (to_id, hidden);
 
@@ -59,5 +61,52 @@ CREATE TABLE friend_met (
 -- The sum of all first battles, which has a limit. Of its own, because it counts on when the reward in the config changes.
 CREATE TABLE friend_rewards (
     player_id  uuid PRIMARY KEY REFERENCES players (id),
-    total      bigint NOT NULL CHECK (total > 0)
+    total      bigint NOT NULL CHECK (total BETWEEN 1 AND 1000) -- the limit that counts is in the config, this one is for a fault
 );
+
+-- What was given once stays written down while the account lives, or it could be given again. An account lives as long as
+-- there is a way into it: the row in players stays for ever (server/README.md, deleting an account). ALWAYS as in 0002.
+CREATE FUNCTION keep_friend_reward() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP = 'TRUNCATE' THEN
+        RAISE EXCEPTION '% refused on %', TG_OP, TG_TABLE_NAME USING ERRCODE = 'restrict_violation';
+    ELSIF TG_OP = 'DELETE' THEN
+        IF EXISTS (SELECT FROM logins WHERE player_id = OLD.player_id) THEN
+            RAISE EXCEPTION '% keeps what was given while the account lives', TG_TABLE_NAME USING ERRCODE = 'restrict_violation';
+        END IF;
+        RETURN OLD;
+    END IF;
+    RAISE EXCEPTION '% never goes back', TG_TABLE_NAME USING ERRCODE = 'restrict_violation';
+END
+$$;
+CREATE TRIGGER keep_paid BEFORE DELETE ON friend_met FOR EACH ROW WHEN (OLD.paid) EXECUTE FUNCTION keep_friend_reward();
+CREATE TRIGGER paid_stays BEFORE UPDATE ON friend_met FOR EACH ROW
+    WHEN (OLD.paid AND (NEW.player_id, NEW.other_id, NEW.paid) IS DISTINCT FROM (OLD.player_id, OLD.other_id, true)) EXECUTE FUNCTION keep_friend_reward();
+CREATE TRIGGER keep_all BEFORE TRUNCATE ON friend_met FOR EACH STATEMENT EXECUTE FUNCTION keep_friend_reward();
+CREATE TRIGGER keep_total BEFORE DELETE ON friend_rewards FOR EACH ROW EXECUTE FUNCTION keep_friend_reward();
+CREATE TRIGGER total_grows BEFORE UPDATE ON friend_rewards FOR EACH ROW
+    WHEN (NEW.player_id <> OLD.player_id OR NEW.total < OLD.total) EXECUTE FUNCTION keep_friend_reward();
+CREATE TRIGGER keep_all BEFORE TRUNCATE ON friend_rewards FOR EACH STATEMENT EXECUTE FUNCTION keep_friend_reward();
+ALTER TABLE friend_met ENABLE ALWAYS TRIGGER keep_paid;
+ALTER TABLE friend_met ENABLE ALWAYS TRIGGER paid_stays;
+ALTER TABLE friend_met ENABLE ALWAYS TRIGGER keep_all;
+ALTER TABLE friend_rewards ENABLE ALWAYS TRIGGER keep_total;
+ALTER TABLE friend_rewards ENABLE ALWAYS TRIGGER total_grows;
+ALTER TABLE friend_rewards ENABLE ALWAYS TRIGGER keep_all;
+
+-- No friendship beside a block. Two changes at one moment do not see each other here: against that both rows of friend_books
+-- are locked first.
+CREATE FUNCTION refuse_friend_beside_block() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    one   uuid := CASE TG_TABLE_NAME WHEN 'friendships' THEN to_jsonb(NEW) ->> 'low' ELSE to_jsonb(NEW) ->> 'player_id' END;
+    other uuid := CASE TG_TABLE_NAME WHEN 'friendships' THEN to_jsonb(NEW) ->> 'high' ELSE to_jsonb(NEW) ->> 'other_id' END;
+BEGIN
+    IF TG_TABLE_NAME = 'friendships' AND EXISTS (SELECT FROM friend_blocks WHERE (player_id, other_id) IN ((one, other), (other, one)))
+        OR TG_TABLE_NAME = 'friend_blocks' AND EXISTS (SELECT FROM friendships WHERE low = least(one, other) AND high = greatest(one, other)) THEN
+        RAISE EXCEPTION 'a friendship beside a block' USING ERRCODE = 'restrict_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+CREATE TRIGGER no_friend_beside_block BEFORE INSERT OR UPDATE ON friendships FOR EACH ROW EXECUTE FUNCTION refuse_friend_beside_block();
+CREATE TRIGGER no_friend_beside_block BEFORE INSERT OR UPDATE ON friend_blocks FOR EACH ROW EXECUTE FUNCTION refuse_friend_beside_block();
