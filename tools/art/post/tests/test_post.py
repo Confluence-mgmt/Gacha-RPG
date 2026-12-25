@@ -1,4 +1,5 @@
 """One test for each line of "Done when" in T-027, plus the inputs that must be refused. Limits: test_limits.py."""
+import hashlib
 import json
 import math
 import shutil
@@ -16,6 +17,7 @@ from artpost import checks, pack
 from artpost.clip import pick, read_clip
 from artpost.cutout import cut_out, excess
 from artpost.finish import finish, hold, nearest, palette_of, to_lab
+from artpost.notes import notes
 from artpost.run import Unit, run
 from artpost.settings import InputError, timing
 from tests import draw
@@ -25,6 +27,7 @@ TABLE = {"idle": (24, 0, []), "move": (16, 0, []), "basic_1": (12, None, [5]), "
          "skill": (20, None, [9]), "arts": (30, None, [14]), "true_arts": (36, None, [18]), "super_arts": (36, None, [18]),
          "hit": (6, None, []), "guard": (8, None, []), "victory": (24, 12, []), "ko": (16, None, [])}
 STRIKE, N = 13, 30
+SHA = lambda data: hashlib.sha256(data).hexdigest()[:12]  # Comparing the files themselves takes minutes when they differ.
 GREENER = lambda px: excess(px[..., :3].astype(int), "green")
 EFFECT = {"frame": 7, "id": "fx_fire_slash_m", "at": "weapon"}
 
@@ -196,11 +199,11 @@ class Post(unittest.TestCase):
         self.assertEqual(len(list(self.out.glob("atlas_*.png"))), len(doc["atlases"]))
         # What comes out of the atlas is exactly what the pipeline made, and a second run makes the same.
         for a, b in zip(self.frames("basic_1"), Unit(self.folder).action("basic_1")[0]):
-            np.testing.assert_array_equal(a[a[..., 3] > 0], b[b[..., 3] > 0])
+            self.assertEqual(SHA(a[a[..., 3] > 0].tobytes()), SHA(b[b[..., 3] > 0].tobytes()))
 
     def test_post_contact_sheet(self):
         sheet = cv2.imread(str(self.out / "contact_sheet.png"))
-        rows = 1 + sum(math.ceil((r["frames"] + 3) / 12) for n, r in timing("unit").items() if n in self.report["actions"])
+        rows = 1 + sum(math.ceil((r["frames"] + 5) / 12) for n, r in timing("unit").items() if n in self.report["actions"])
         self.assertGreater(sheet.shape[0], rows * 150)
         red = cv2.connectedComponents((np.abs(sheet.astype(int) - (0, 0, 255)).max(axis=2) == 0).astype(np.uint8))[0] - 1
         self.assertEqual(red, 2, "one red frame for each action that hits")
@@ -247,6 +250,17 @@ class Post(unittest.TestCase):
                 self.assertGreater((nearest(to_lab(px), to_lab(np.float32([cloth])))[1] < 15).sum(), 3300, "the usual blue coat on green keeps 3873")
                 self.assertGreater((done[0][..., 3] == 0)[275:330, 188:196].mean(), .9, "the gap between the legs is open")
 
+    def test_costume_colors_come_out_as_they_went_in(self):
+        for red, green, blue in ((20, 165, 150), (120, 215, 200), (200, 215, 60), (150, 70, 50), (245, 245, 240), (30, 30, 34)):
+            with self.subTest((red, green, blue)):
+                coat = (blue, green, red)
+                done, report = Unit(draw.write_unit(self.dir / "colors", {"hit": [{}] * 6}, master=dict(coat=coat))).action("hit")
+                self.assertTrue(report["ok"], report["checks"])
+                for d in (done[0], done[-1]):
+                    chest = d[172:194, 166:182].reshape(-1, 4)
+                    self.assertEqual(int(chest[:, 3].min()), 255, "the coat is part clear")
+                    self.assertLess(float(np.linalg.norm(to_lab(np.median(chest[:, :3], axis=0)[None]) - to_lab(np.float32([coat])))), 7, np.median(chest, axis=0))
+
     def test_see_through_cloth_stays_see_through(self):
         poses = [dict(dx=i / 3) for i in range(6)]
         folder = draw.write_unit(self.dir / "veil", {"hit": poses}, extra_part="cloth")
@@ -281,7 +295,7 @@ class Post(unittest.TestCase):
     def test_quick_look_leaves_the_pack_alone(self):
         out = self.dir / "looked_at"
         shutil.copytree(self.out, out); (out / "atlas_0.png.meta").write_text("Unity's own")
-        kept = lambda: {p.name: p.read_bytes() for p in out.iterdir() if p.name not in ("report.json", "contact_sheet.png")}
+        kept = lambda: {p.name: SHA(p.read_bytes()) for p in out.iterdir() if p.name not in ("report.json", "contact_sheet.png")}
         before = kept()
         report = run(self.folder, out, ["basic_1"])
         self.assertEqual((report["ok"], report["packed"], kept()), (True, False, before))
@@ -307,6 +321,18 @@ class Post(unittest.TestCase):
         boots = [np.where((np.abs(d[330:344, :, :3].astype(int) - draw.BOOT).max(axis=2) < 30) & (d[330:344, :, 3] > 200))[1] for d in done]
         self.assertLess(np.ptp([b.min() for b in boots]), 3, "the heel of the back foot, which the blade never covers")
 
+    def test_a_figure_that_jumps_for_a_moment_is_caught(self):
+        calm = [dict(dx=i / 6) for i in range(12)]
+        self.assertEqual(self.verdict("jump", "basic_1", calm, hit=5)[1], set())
+        for action, name, wrong, frames in (("basic_1", "40 across", dict(dx=40), 2), ("basic_1", "60 across", dict(dx=60), 2), ("guard", "60 across", dict(dx=60), 2),
+                                            ("basic_1", "80 across", dict(dx=80), 3), ("guard", "40 up", dict(dy=-40), 2), ("basic_1", "80 up", dict(dy=-80), 3),
+                                            ("basic_1", "no feet", dict(no_feet=True), 3)):
+                with self.subTest(f"{name}, {frames} frames, {action}"):
+                    poses = [{**p, **(wrong if 6 <= i < 6 + frames else {})} for i, p in enumerate(calm)]
+                    if action == "guard": poses = poses[2:10]
+                    bad = self.verdict("jump", action, poses, **({"hit": 5} if action == "basic_1" else {}))[1]
+                    self.assertTrue({"feet", "camera_pan"} & bad, bad)
+
     def test_both_feet_hold_still_where_they_must(self):
         step = [dict(front_step=1.2 * i) for i in range(8)]
         for action in ("guard", "hit"): self.assertIn("feet", self.verdict("step", action, step)[1])
@@ -326,6 +352,28 @@ class Post(unittest.TestCase):
         self.assertEqual(bad, set())
         ground = [np.where((d[..., 3] > 127).sum(axis=1) >= 6)[0][-1] for d in done]
         self.assertTrue(abs(ground[0] - 343) < 2 and abs(ground[-1] - 343) < 2 and ground[5] < 315, ground)
+
+    def test_changes_are_said_in_words(self):
+        low = [dict(dy=-10 * math.sin(math.pi * i / 11)) for i in range(12)]
+        folder = draw.write_unit(self.dir / "words", {"basic_1": (low, {"hit": 5})}, extra_part="strands")
+        said = Unit(folder).action("basic_1")[1]["notes"]
+        self.assertTrue(any("taken out as slow drift" in n for n in said) and any("thin parts" in n for n in said), said)
+        for n, r in self.report["actions"].items(): self.assertFalse(any("drift" in s or "thin" in s for s in r["notes"]), (n, r["notes"]))
+        unit = Unit(self.folder)
+        brown = unit.still.copy(); boots = (np.abs(brown[..., :3].astype(int) - draw.BOOT).max(axis=2) < 30) & (brown[..., 3] == 255)
+        brown[boots, :3] = (40, 75, 60)
+        said, place = notes(unit.still, brown, [0, 0])
+        self.assertTrue(any("brown and red" in n for n in said) and place[1] > 320, (said, place))
+        self.assertEqual(notes(unit.still, unit.still, [0, 1, 2])[0], [])
+
+    def test_a_still_that_cutting_changes_is_refused(self):
+        with mock.patch("artpost.cutout.limit_tint", lambda bgr, screen: bgr * np.float32([1, .8, 1])), self.assertRaisesRegex(InputError, "cutting out changes"):
+            Unit(self.folder)
+
+    def test_a_fault_of_our_own_is_exit_3(self):
+        code = "import artpost.run, runpy, sys\ndef boom(*a, **k): raise KeyError('boom')\nartpost.run.run = boom\nsys.argv = ['x', 'run', 'a', '--out', 'b']\nrunpy.run_module('artpost', run_name='__main__')"
+        go = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+        self.assertEqual((go.returncode, "not in the clip" in go.stderr), (3, True), go.stderr)
 
     def test_numbered_pictures_come_in_order(self):
         folder = self.dir / "numbered"; folder.mkdir()

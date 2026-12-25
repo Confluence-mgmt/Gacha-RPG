@@ -4,15 +4,16 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import cv2
 import numpy as np
 
 from artpost import checks, pack
-from artpost.align import drift, find_feet, measure
-from artpost.cutout import cut_out, place, resize
+from artpost.align import drift, find_feet, follow, measure
+from artpost.cutout import cut_out, matte, place, resize
 from artpost.finish import finish, fixed_noise, hold, palette_of, to_lab
-from artpost.settings import SETTINGS, timing
+from artpost.settings import timing
 from tests import draw
 
 PIVOT = [192, 344]
@@ -37,12 +38,12 @@ class Limits(unittest.TestCase):
             self.assertFalse(make(over)["ok"], (name, make(over)))
 
     def test_every_limit_from_both_sides(self):
-        master, limits = self.master, SETTINGS["limits"]
+        master = self.master
         by = lambda found, name: next(c for c in found if c["check"] == name)
 
         def feet(px):
             pics = [place(master, (px, 0), 384)] * 2
-            return checks.feet(drift(pics, None, find_feet(master, 260), {"foot": 0}, "both", PIVOT, 260))
+            return checks.feet(drift(pics, [self.marks] * 2, find_feet(master, 260), {"foot": 0}, "both", PIVOT, 260))
         self.sides("feet", feet, 1.8, 2.2)
 
         def height(k):
@@ -96,9 +97,47 @@ class Limits(unittest.TestCase):
         self.sides("edges_screen", lambda n: screen(rim=n)[0], 2, 3)
         self.sides("inside_screen", lambda n: screen(inside=n)[1], 20, 21)
         self.sides("screen_excess", lambda n: screen(rim=9, color=(70, 70 + n, 70))[0], 18, 19)
-        self.sides("edges_soft", lambda v: checks.edges([], [v], [0], "green")[2], limits["soft_edge_px"] - .1, limits["soft_edge_px"] + .1)
+        self.sides("edges_soft", lambda v: checks.edges([], [v], [0], "green")[2], 3.4, 3.6)
         self.sides("screen_spread", lambda v: checks.edges([], [0], [v], "green")[3], 11.9, 12.1)
         self.sides("cropped", lambda n: checks.cropped([], [flat(np.s_[0:50, 40:40 + n])]), 2, 3)
+
+    def test_lost_feet(self):
+        feet = find_feet(self.master, 260)
+        x0, y0, patch = feet[0]
+        box = np.s_[y0 - 4:y0 + patch.shape[0], x0 - 4:x0 + patch.shape[1] + 4]
+        cloak, gone = self.master.copy(), self.master.copy()
+        cloak[box] = (60, 200, 230, 1); cloak[345:] = 0
+        gone[box] = 0
+        off = lambda other, n: drift([other] * n + [self.master] * (12 - n), [self.marks] * 12, feet, {"foot": 0}, "both", PIVOT, 260)
+        self.assertLess(off(cloak, 4), .5, "something covers the foot for a moment")
+        self.assertEqual(off(cloak, 5), 99, "covered for too long")
+        self.assertGreater(off(gone, 1), 10, "a foot that is not there: lost, or taken for something far away")
+        high = drift([cloak] + [self.master] * 11, [dict(self.marks, bottom=PIVOT[1] - 5)] * 12, feet, {"foot": 0}, "both", PIVOT, 260)
+        self.assertEqual(high, 99, "covered, but the body does not stand on the ground")
+
+    def test_the_nearer_of_two_equal_feet(self):
+        pic = np.zeros((384, 384, 4), np.float32)
+        for x in (180, 197): pic[330:344, x:x + 12] = (40, 45, 70, 1)
+        feet = [(x - 5, 318, np.where(pic[..., 3:] > 0, pic[..., :3], np.float32([200, 0, 200]))[318:350, x - 5:x + 17].astype(np.float32)) for x in (180, 197)]
+        lone = [(x, y, p[:, 4:18]) for x, y, p in feet]  # Cut close, so that both fit equally well.
+        lone = [(x + 4, y, p) for x, y, p in lone]
+        found = follow([pic] * 3, lone, (0, 0), 260)[0]
+        self.assertLess(float(np.abs(found).max()), .5)
+
+    def test_a_slope_of_light_on_the_screen(self):
+        light = np.linspace(.86, 1.1, draw.W)[None, :, None]
+        lit = np.where((np.abs(draw.puppet().astype(int) - draw.GREEN).max(axis=2) < 3)[..., None], draw.puppet() * light, draw.puppet()).astype(np.uint8)
+        clean, sloped = (matte(p)[2] for p in (draw.puppet(), lit))
+        self.assertLess(float(np.abs(clean - sloped).mean()), .003)
+        self.assertEqual(float(sloped[20:380, 5:60].max()), 0)
+
+    def test_animation_json_is_moved_last(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            new, out, order = Path(tmp) / "new", Path(tmp) / "out", []
+            new.mkdir(); out.mkdir()
+            for n in ("animation.json", "atlas_0.png", "contact_sheet.png", "report.json"): (new / n).write_text(n)
+            with mock.patch.object(pack.os, "replace", lambda a, b: order.append(Path(a).name)): pack.swap_in(new, out, True)
+        self.assertEqual((len(order), order[-1]), (4, "animation.json"))
 
     def test_outline_on_thick_parts_only(self):
         pic = flat(np.s_[20:100, 20:80], (60, 200, 230))

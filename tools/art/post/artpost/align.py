@@ -68,27 +68,57 @@ def find_feet(master, figure):
     return feet
 
 
+def _best(area, patch, reach=None, taken=()):
+    """The place that fits best, how well, and the row and column of fits around it."""
+    fit = cv2.matchTemplate(area, patch, cv2.TM_CCOEFF_NORMED)
+    for x, y in taken:  # Here stands another foot, which may look the same, also in part.
+        h, w = (n * 2 // 3 for n in patch.shape[:2])
+        fit[max(0, y - h):max(0, y + h + 1), max(0, x - w):max(0, x + w + 1)] = -1
+    if reach:  # Of two places that fit alike, the nearer one: the other foot often looks the same.
+        y, x = np.mgrid[-reach:reach + 1, -reach:reach + 1]
+        r, c = np.unravel_index((fit - 0.15 * np.hypot(x, y) / reach).argmax(), fit.shape)
+    else: r, c = np.unravel_index(fit.argmax(), fit.shape)
+    return float(fit[r, c]), r + _peak(fit[:, c], r), c + _peak(fit[r], c)
+
+
 def follow(pics, feet, guess, figure):
-    """For each foot and each frame how far it is from its place in the approved still, as x and y. NaN: not found."""
-    out = np.full((len(feet), len(pics), 2), np.nan)
+    """For each foot and each frame how far it is from its place in the approved still, as x and y, near the place of the
+    frame before or else anywhere in the picture. NaN when it is nowhere. Second result: whether something covers a
+    foot that is not found, so that it may still stand there."""
+    out, covered = np.full((len(feet), len(pics), 2), np.nan), np.zeros((len(feet), len(pics)), bool)
     flats = [_flat(p) for p in pics]
     for f, (x0, y0, patch) in enumerate(feet):
         last, (h, w) = np.array(guess, float), patch.shape[:2]
+        solid = np.abs(patch - BACK).max(axis=2) > 60
         for i, flat in enumerate(flats):
             reach = int(figure * (0.12 if i == 0 else 0.08))
-            left, top = int(round(x0 + last[0])) - reach, int(round(y0 + last[1])) - reach
-            pad = max(0, -left, -top, left + w + 2 * reach - flat.shape[1], top + h + 2 * reach - flat.shape[0])
-            area = cv2.copyMakeBorder(flat, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=BACK.tolist()) if pad else flat
-            left, top = left + pad, top + pad
-            fit = cv2.matchTemplate(area[top:top + h + 2 * reach, left:left + w + 2 * reach], patch, cv2.TM_CCOEFF_NORMED)
-            # Of two places that fit alike, the nearer one: the other foot often looks the same.
-            y, x = np.mgrid[-reach:reach + 1, -reach:reach + 1]
-            near = fit - 0.15 * np.hypot(x, y) / reach
-            r, c = np.unravel_index(near.argmax(), near.shape)
-            if fit[r, c] < ALIGN["foot_match"]: continue
-            spot = np.array([left - pad + c + _peak(fit[r], c) - x0, top - pad + r + _peak(fit[:, c], r) - y0])
-            out[f, i] = last = spot
-    return out
+            pad = reach + max(h, w)
+            area = cv2.copyMakeBorder(flat, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=BACK.tolist())
+            left, top = (int(np.clip(round(v), -w, n)) + pad for v, n in ((x0 + last[0], flat.shape[1]), (y0 + last[1], flat.shape[0])))
+            good, r, c = _best(area[top - reach:top + h + reach, left - reach:left + w + reach], patch, reach)
+            r, c = r + top - reach, c + left - reach
+            if good < ALIGN["foot_match"]:
+                others = [(round(x + last[0]) + pad, round(y + last[1]) + pad) for k, (x, y, _) in enumerate(feet) if k != f]
+                good, r, c = _best(area, patch, taken=others)
+            if good >= ALIGN["foot_match"]:
+                out[f, i] = last = np.array([c - pad - x0, r - pad - y0])
+                continue
+            here = cv2.copyMakeBorder(pics[i][..., 3], pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)[top:top + h, left:left + w]
+            covered[f, i] = (here[solid] > .5).mean() >= ALIGN["foot_covered"]
+    return out, covered
+
+
+def jump(pics, figure):
+    """How far the whole body moves at once between two frames without changing its shape. A step or a swing changes it."""
+    worst, bodies = 0.0, [body_of(p[..., 3], figure) > 0.5 for p in pics]
+    for a, b in zip(bodies, bodies[1:]):
+        middle = [np.array([m.mean() for m in np.nonzero(s)]) for s in (a, b)]
+        y, x = np.round(middle[1] - middle[0])
+        if max(abs(x), abs(y)) <= ALIGN["jump_share"] * figure: continue
+        moved = cv2.warpAffine(a.astype(np.uint8), np.float32([[1, 0, x], [0, 1, y]]), a.shape[::-1]) > 0
+        same = lambda s: (s & b).sum() / max(1, (s | b).sum())
+        if same(moved) > .85 and same(moved) > same(a) + .1: worst = max(worst, float(np.hypot(x, y)))
+    return worst
 
 
 def _peak(line, i):
@@ -142,7 +172,7 @@ def plan(pics, marks, feet, guess, master, mode, pivot, figure):
         if mode == "stride": across, goal = smooth_path(col("chest")), pivot[0] + master["chest"] - master["middle"]
         else: across, goal = np.full(len(marks), col("middle")[0]), pivot[0]
         return dict(shifts=[(goal - x, pivot[1] - y) for x, y in zip(across, down)], foot=None, pan=max(span(across), span(path)))
-    tracks = follow(pics, feet, guess, figure)[:, 1:]
+    tracks = follow(pics, feet, guess, figure)[0][:, 1:]
     whole = np.stack([_whole(t) for t in tracks])
     lost = np.isnan(tracks[..., 0]).mean(axis=1)
     loose = [max(np.abs(w[:, k] - smooth_path(w[:, k])).max() for k in (0, 1)) + 10 * share for w, share in zip(whole, lost)]
@@ -154,10 +184,14 @@ def plan(pics, marks, feet, guess, master, mode, pivot, figure):
 
 
 def drift(pics, marks, feet, plan_, mode, pivot, figure):
-    """How far the feet still are from their place in the finished frames, at worst."""
-    if mode in ("stride", "fall"): return max(abs(m["bottom"] - pivot[1]) for m in marks)
-    tracks = np.abs(follow(pics, feet, (0, 0), figure))
-    tracks = tracks if mode == "both" else tracks[plan_["foot"]][None]
-    if mode == "leap": tracks = tracks[:, [0, -1]]
-    if np.isnan(tracks[..., 0]).mean(axis=1).max() > ALIGN["foot_lost_share"]: return 99.0
-    return float(np.nanmax(tracks))
+    """How far the feet still are from their place in the finished frames, at worst. A foot that cannot be found counts as
+    99, unless something covers it, the body still stands on the ground, and it is seen again in most frames."""
+    ground = np.array([abs(m["bottom"] - pivot[1]) for m in marks])  # marks: measured in the same finished frames.
+    if mode in ("stride", "fall"): return float(ground.max())
+    tracks, covered = follow(pics, feet, (0, 0), figure)
+    if mode != "both": tracks, covered = tracks[[plan_["foot"]]], covered[[plan_["foot"]]]
+    if mode == "leap": tracks, covered, ground = tracks[:, [0, -1]], covered[:, [0, -1]], ground[[0, -1]]
+    lost = np.isnan(tracks[..., 0])
+    excused = covered & (ground < SETTINGS["limits"]["feet_px"] + 1)[None]
+    if (lost & ~excused).any() or lost.mean(axis=1).max() > ALIGN["foot_lost_share"]: return 99.0
+    return float(np.nanmax(np.abs(tracks)))

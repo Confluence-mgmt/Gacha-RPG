@@ -20,9 +20,10 @@ def palette_of(master, colors=None):
     # Thin cloth counts too: half clear, but wider than any soft rim.
     veil = cv2.morphologyEx(((master[..., 3] > .2) & (master[..., 3] <= .98)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((7, 7), np.uint8)) > 0
     px = master[(master[..., 3] > 0.98) | veil][:, :3]
-    bins, count = np.unique((px / 8).astype(np.int32), axis=0, return_counts=True)
-    count, bins = count[count > 1], bins[count > 1]
-    data = np.repeat(to_lab(bins * 8.0 + 4), np.ceil(np.sqrt(count)).astype(int), axis=0).astype(np.float32)
+    bins, which, count = np.unique((px / 8).astype(np.int32), axis=0, return_inverse=True, return_counts=True)
+    means = np.stack([np.bincount(which.ravel(), weights=px[:, k]) for k in range(3)], axis=1) / count[:, None]
+    count, bins = count[count > 1], means[count > 1]
+    data = np.repeat(to_lab(bins), np.ceil(np.sqrt(count)).astype(int), axis=0).astype(np.float32)
     k = min(colors or FINISH["colors"], len(bins))
     cv2.setRNGSeed(27)
     _, _, lab = cv2.kmeans(data, k, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 40, 0.1), 3, cv2.KMEANS_PP_CENTERS)

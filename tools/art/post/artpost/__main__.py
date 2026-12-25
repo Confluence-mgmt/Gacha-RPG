@@ -19,6 +19,7 @@ except Exception:  # Our own mistake. Exit 1 would read as "retake the clip".
     print("art: this is a fault in the art tools, not in the clip", file=sys.stderr); sys.exit(3)
 for name, r in report["actions"].items():
     print(f"{name}: {'passed' if r['ok'] else 'FAILED'}" + (f" (guessed: {', '.join(r['guessed'])})" if r["guessed"] else ""))
+    for n in r["notes"]: print(f"  look here: {n}")
     for c in r["checks"]:
         if not c["ok"]: print(f"  {c['check']}: {c['say']} (measured {c['value']}, allowed {c['limit']})")
 sys.exit(0 if report["ok"] else 1)
