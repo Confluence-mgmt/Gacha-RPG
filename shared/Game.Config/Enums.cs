@@ -8,6 +8,10 @@ namespace Game.Config
     public enum DamageType { Physical, Magic }
     public enum Role { Attacker, SubAttacker, Supporter, Healer, Breaker, Defender }
     public enum Movement { Melee, Dash, Ranged, Float }
+    /// <summary>The rows of the difficulty table in section 6.10.</summary>
+    public enum EnemyKind { Mob, Elite, StoryBoss, GiantBossAdvanced, GiantBossPro, GiantBossAwakened, WeeklyRaid }
+    /// <summary>The three goals in combat.gauge.targetMilliPerSecond.</summary>
+    public enum GaugeStage { NewTeam, EndOfStory, RaidReady }
     public enum SlotType { Physical, Magic, Defense, Heal, Support }
     public enum GaugeCategory { A, B, Skill, Hp50, NoAilment, Fire, Water, Earth, Light, Dark, Human, Beast, God, Independent }
     public enum ActionKind { Basic, Skill, Arts, TrueArts, SuperArts, Equipment, Passive, Enemy }
