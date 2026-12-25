@@ -10,12 +10,16 @@ namespace Game.Server.Equipment;
 
 /// <summary>A step worked out but not done: the preview shows it, the step does it. There is only this one way for both.</summary>
 /// <param name="Seen">The mark of all that it touches.</param>
-/// <param name="Why">Empty: it can be done. Else the code.</param>
+/// <param name="Refused">The code. Null: it can be done.</param>
 /// <param name="Step">For the player. Also there when only goods are missing.</param>
 /// <param name="Change">What to save and to charge. Null when it cannot be done.</param>
-public sealed record Plan<TStep, TChange>(string Seen, string Why, TStep? Step, TChange? Change)
+public sealed record Plan<TStep, TChange>(string Seen, string? Refused, TStep? Step, TChange? Change)
     where TStep : class
-    where TChange : class;
+    where TChange : class
+{
+    /// <summary>How many more are needed.</summary>
+    public ItemCount[] Missing { get; init; } = [];
+}
 
 /// <summary>The rules of equipment with the items and units of one config, and what a screen shows of them. Adds no rule: it only asks ItemWorkshop.</summary>
 public sealed class EquipmentBook
@@ -71,6 +75,8 @@ public sealed class EquipmentBook
     public IEnumerable<string> Closed(bool noChapters)
     {
         if (EnhancingClosed) yield return "enhancing is closed, the config has no levels with prices";
+        else
+            foreach (var line in terms.Rules.Stars.Where(line => line.Levels.Count == 1)) yield return $"items with {line.Stars} stars cannot be enhanced, the config has only level 1 for them";
         if (StonesClosed) yield return $"limit breaks with stones are closed, the config has no material {string.Join(", ", unknownStones)}";
         if (terms.Rules.Recipes.Count == 0) yield return "crafting is closed, the config has no recipes";
         else if (noChapters && terms.Rules.Recipes.Any(recipe => recipe.AfterChapter > 0)) yield return "recipes that wait for a chapter are closed, nothing saves which chapters are won";
@@ -90,11 +96,11 @@ public sealed class EquipmentBook
         var seen = Mark("Equip", new { slot, itemId, takeFromOther, unit, wears = Content(InSlots(unit, items)), item = Content([item]), other, otherWears = other is null ? null : Content(InSlots(other, items)) });
         if (itemId != 0 && item is null) return new(seen, ErrorCodes.NotFound, null, null);
         var answer = item is null ? Rules.TakeOff(unit, slot, items) : Rules.Equip(unit, slot, item, items, takeFromOther);
-        if (answer.Change is not { } change) return new(seen, CodeOf(answer.Refused!.Value), null, null);
+        if (answer.Change is not { } change) return new(seen, CodeOf(answer.Refused), null, null);
 
         var moved = change.Moves.ToDictionary(move => move.Item, move => move.To);
         OwnedItem[] after = [.. items.Select(owned => moved.TryGetValue(owned.Id, out var to) ? owned with { Worn = to } : owned)];
-        return new(seen, "", new()
+        return new(seen, null, new()
         {
             Unit = Look(unit, after),
             Moved = [.. change.Moves.Select(move => Look(after.First(owned => owned.Id == move.Item)))],
@@ -125,8 +131,8 @@ public sealed class EquipmentBook
         return copies.Length < ids.Count ? new(seen, ErrorCodes.NotFound, null, null) : Grow(seen, item, copies, Rules.LimitBreak(item, copies), held);
     }
 
-    /// <summary>Why this item cannot be used up for the other one, whatever else is. Empty: it can.</summary>
-    public string WhyNot(OwnedItem item, OwnedItem copy) => Rules.LimitBreak(item, [copy]).Refused is { } reason ? CodeOf(reason) : "";
+    /// <summary>Why this item cannot be used up for the other one, whatever else is. Null: it can.</summary>
+    public string? WhyNot(OwnedItem item, OwnedItem copy) => CodeOf(Rules.LimitBreak(item, [copy]).Refused);
 
     /// <summary>The same for Craft.</summary>
     /// <param name="times">How often this player used the recipe. Without that a second tap would look like the first.</param>
@@ -136,13 +142,14 @@ public sealed class EquipmentBook
         var answer = Rules.Craft(recipe.Id, count, chaptersWon, held);
         var toMail = Math.Max(0, count - (long)Math.Max(0, places));
         var seen = Mark("Craft", new { recipe.Id, count, times, toMail, makes = kinds[recipe.Makes].Content });
-        return new(seen, answer.Refused is { } reason ? CodeOf(reason) : "", answer.Shown is not { } shown ? null : new()
+        return new(seen, CodeOf(answer.Refused), answer.Shown is not { } shown ? null : new()
         {
             Makes = shown.Kind,
             Count = shown.Count,
             ToMail = (int)toMail,
             Price = Price(shown.Costs, held),
-        }, answer.Change);
+        }, answer.Change)
+        { Missing = Counts(answer.Missing) };
     }
 
     public ItemLook Look(OwnedItem item)
@@ -171,7 +178,7 @@ public sealed class EquipmentBook
         var types = unit.Slots.Select(slot => slot.Type).ToHashSet();
         // The rules are asked once for each kind, free and worn by another unit: there is nothing else about such an item that
         // they look at. In a full box that is a few times and not thousands.
-        var others = new Dictionary<(string Kind, bool Worn), string[]>();
+        var others = new Dictionary<(string Kind, bool Worn), string?[]>();
         return
         [
             .. items.Where(item => types.Contains(KindOf(item.Kind).Kind.Type)).Select(item => new WearChoice
@@ -183,20 +190,20 @@ public sealed class EquipmentBook
             }),
         ];
 
-        string[] Ask(OwnedItem item) => [.. unit.Slots.Select((_, slot) => Rules.Equip(unit, slot, item, worn).Refused is { } reason ? CodeOf(reason) : "")];
+        string?[] Ask(OwnedItem item) => [.. unit.Slots.Select((_, slot) => CodeOf(Rules.Equip(unit, slot, item, worn).Refused))];
     }
 
     /// <param name="items">All that the player has.</param>
     public GetItemReply Screen(OwnedItem item, IReadOnlyList<OwnedItem> items)
     {
-        var copies = items.Where(copy => copy.Kind == item.Kind && copy.Id != item.Id).Select(copy => (Copy: copy, Why: WhyNot(item, copy)))
-            .OrderBy(line => line.Why.Length > 0).ThenBy(line => line.Copy.State.Breaks).ThenBy(line => line.Copy.State.Level).ThenBy(line => line.Copy.Id).ToArray();
+        var copies = items.Where(copy => copy.Kind == item.Kind && copy.Id != item.Id).Select(copy => (Copy: copy, Refused: WhyNot(item, copy)))
+            .OrderBy(line => line.Refused is not null).ThenBy(line => line.Copy.State.Breaks).ThenBy(line => line.Copy.State.Level).ThenBy(line => line.Copy.Id).ToArray();
         return new()
         {
             Item = Look(item),
             MaxLevel = Rules.MaxLevelOf(item.Kind),
             MaxBreaks = terms.Rules.MaxBreaks,
-            Copies = [.. copies.Take(GetItemReply.MostCopies).Select(line => new ItemCopy { Item = Look(line.Copy), Why = line.Why })],
+            Copies = [.. copies.Take(GetItemReply.MostCopies).Select(line => new ItemCopy { Item = Look(line.Copy), Refused = line.Refused })],
             MoreCopies = copies.Length > GetItemReply.MostCopies,
         };
     }
@@ -236,6 +243,8 @@ public sealed class EquipmentBook
         CooldownMs = numbers.CooldownMs,
     };
 
+    private static string? CodeOf(EquipRefusal? reason) => reason is { } known ? CodeOf(known) : null;
+
     public static string CodeOf(EquipRefusal reason) => reason switch
     {
         EquipRefusal.UnknownSlot => EquipmentErrorCodes.UnknownSlot,
@@ -264,10 +273,12 @@ public sealed class EquipmentBook
 
     private static ItemType TypeOf(EquipType type) => Enum.Parse<ItemType>(type.ToString());
 
-    private static ItemNeed[] Price(IEnumerable<ItemAmount> costs, Func<string, long> held) =>
+    private static NeedInfo[] Price(IEnumerable<ItemAmount> costs, Func<string, long> held) =>
     [
-        .. costs.Select(cost => new ItemNeed { Item = cost.Item, Count = cost.Count, Have = held(cost.Item), Missing = Math.Max(0, cost.Count - held(cost.Item)) }),
+        .. costs.Select(cost => new NeedInfo { Item = cost.Item, Count = cost.Count, Have = held(cost.Item), Missing = Math.Max(0, cost.Count - held(cost.Item)) }),
     ];
+
+    private static ItemCount[] Counts(IEnumerable<ItemAmount> amounts) => [.. amounts.Select(amount => new ItemCount { Item = amount.Item, Count = amount.Count })];
 
     private static OwnedItem?[] InSlots(EquipUnit unit, IEnumerable<OwnedItem> items)
     {
@@ -276,7 +287,7 @@ public sealed class EquipmentBook
     }
 
     private Plan<ItemStep, ItemChange> Grow(string seen, OwnedItem item, OwnedItem[] copies, EquipAnswer<ItemChange> answer, Func<string, long> held) => new(
-        seen, answer.Refused is { } reason ? CodeOf(reason) : "", answer.Shown is not { } shown ? null : new()
+        seen, CodeOf(answer.Refused), answer.Shown is not { } shown ? null : new()
         {
             Before = Show(shown.NumbersBefore),
             After = Look(item with { State = shown.After }),
@@ -286,7 +297,10 @@ public sealed class EquipmentBook
                 var copy = copies.First(copy => copy.Id == used.Id);
                 return new UsedCopy { Item = copy.ToInfo(), Gives = 1 + copy.State.Breaks - used.LostBreaks, LostBreaks = used.LostBreaks };
             })],
-        }, answer.Change);
+        }, answer.Change)
+    {
+        Missing = Counts(answer.Missing),
+    };
 
     private (ItemKind Kind, string Content) KindOf(string kind) =>
         kinds.TryGetValue(kind, out var found) ? found : throw new InvalidOperationException($"A player has the item \"{kind}\", which is not in the config");

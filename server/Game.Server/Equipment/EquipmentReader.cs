@@ -49,6 +49,28 @@ public sealed class EquipmentReader(EquipmentBook book, BoxRules boxRules, IChap
         return book.Craft(recipe, request.Count, row.GetInt64(0), boxRules.ItemPlaces + row.GetInt32(1), won, held);
     }
 
+    /// <summary>What a refused step brings along: small, because it goes into a trailer.</summary>
+    public async Task<EquipmentRefused> NowAsync(Source source, EquipRequest request)
+    {
+        var (unit, items) = (await UnitAsync(source, request.UnitId), await ItemsAsync(source));
+        return new()
+        {
+            Unit = book.Look(unit, items),
+            Choice = book.Choices(unit, [.. items.Where(item => item.Id == request.ItemId || item.Worn?.Unit == unit.Id)]).FirstOrDefault(choice => choice.Item.Item.Id == request.ItemId),
+        };
+    }
+
+    public async Task<EquipmentRefused> NowAsync(Source source, long item) => new() { Item = await ItemScreenAsync(source, item) };
+
+    public async Task<EquipmentRefused> NowAsync(Source source, CraftRequest request) =>
+        new() { Recipe = (await RecipesAsync(source)).First(recipe => recipe.Recipe == request.Recipe) };
+
+    public async Task<GetItemReply> ItemScreenAsync(Source source, long id)
+    {
+        var items = await ItemsAsync(source);
+        return book.Screen(items.Find(item => item.Id == id) ?? throw RefusedException.NotFound(), items);
+    }
+
     public async Task<EquipUnit> UnitAsync(Source source, long id)
     {
         await using var read = source.Command(Rows.Units + " AND id = @id");

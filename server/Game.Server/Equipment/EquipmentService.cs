@@ -6,6 +6,7 @@ using Game.Server.Hosting;
 using Game.Server.Wallet;
 using Grpc.Core;
 using MagicOnion;
+using MessagePack;
 using Npgsql;
 
 namespace Game.Server.Equipment;
@@ -21,24 +22,21 @@ public sealed class EquipmentService(
         return new GetUnitEquipmentReply { Unit = book.Look(unit, items), Choices = book.Choices(unit, items) };
     });
 
-    public async UnaryResult<GetItemReply> GetItem(GetItemRequest request) => await LookAsync(async source =>
-    {
-        var items = await EquipmentReader.ItemsAsync(source);
-        return book.Screen(items.Find(item => item.Id == request.ItemId) ?? throw RefusedException.NotFound(), items);
-    });
+    public async UnaryResult<GetItemReply> GetItem(GetItemRequest request) =>
+        await LookAsync(source => reader.ItemScreenAsync(source, request.ItemId));
 
     public async UnaryResult<GetRecipesReply> GetRecipes() => await LookAsync(async source => new GetRecipesReply { Recipes = await reader.RecipesAsync(source) });
 
     public async UnaryResult<EquipPreview> GetEquipPreview(EquipRequest request) => await LookAsync(async source =>
     {
         var plan = Shown(await reader.PlanAsync(source, request));
-        return new EquipPreview { Seen = plan.Seen, Why = plan.Why, Step = plan.Step };
+        return new EquipPreview { Seen = plan.Seen, Refused = plan.Refused, Step = plan.Step };
     });
 
     public async UnaryResult<ItemPreview> GetEnhancePreview(EnhanceRequest request) => await LookAsync(async source =>
     {
         var plan = Shown(await reader.PlanAsync(source, request));
-        return new ItemPreview { Seen = plan.Seen, Why = plan.Why, Step = plan.Step };
+        return new ItemPreview { Seen = plan.Seen, Refused = plan.Refused, Missing = plan.Missing, Step = plan.Step };
     });
 
     public async UnaryResult<ItemPreview> GetLimitBreakItemPreview(LimitBreakItemRequest request) => await LookAsync(async source =>
@@ -48,36 +46,39 @@ public sealed class EquipmentService(
         return new ItemPreview
         {
             Seen = plan.Seen,
-            Why = plan.Why,
+            Refused = plan.Refused,
+            Missing = plan.Missing,
             Step = plan.Step,
-            Blocked = [.. (await EquipmentReader.ItemsAsync(source, request.Copies)).Select(copy => new BlockedCopy { ItemId = copy!.Id, Why = book.WhyNot(item, copy) }).Where(copy => copy.Why.Length > 0)],
+            Blocked = [.. (await EquipmentReader.ItemsAsync(source, request.Copies)).Select(copy => new BlockedCopy { ItemId = copy!.Id, Refused = book.WhyNot(item, copy) ?? "" }).Where(copy => copy.Refused.Length > 0)],
         };
     });
 
     public async UnaryResult<CraftPreview> GetCraftPreview(CraftRequest request) => await LookAsync(async source =>
     {
         var plan = Shown(await reader.PlanAsync(source, request));
-        return new CraftPreview { Seen = plan.Seen, Why = plan.Why, Step = plan.Step };
+        return new CraftPreview { Seen = plan.Seen, Refused = plan.Refused, Missing = plan.Missing, Step = plan.Step };
     });
 
     public async UnaryResult<EquipStep> Equip(EquipRequest request) => await ChangeAsync("Equipment.Equip", request, async change =>
     {
-        var plan = Allowed(await reader.PlanAsync(new(change.Command, change.Cancel), request), request.Seen);
+        var plan = await AllowedAsync(change, request.Seen, source => reader.PlanAsync(source, request), source => reader.NowAsync(source, request));
         await box.WearAsync(change, plan.Change!);
         return plan.Step!;
     });
 
     public async UnaryResult<ItemReply> Enhance(EnhanceRequest request) =>
         await ChangeAsync("Equipment.Enhance", request, async change =>
-            await SaveAsync(change, "Equipment.Enhance", request, request.ItemId, Allowed(await reader.PlanAsync(new(change.Command, change.Cancel), request), request.Seen)));
+            await SaveAsync(change, "Equipment.Enhance", request, request.ItemId,
+                await AllowedAsync(change, request.Seen, source => reader.PlanAsync(source, request), source => reader.NowAsync(source, request.ItemId))));
 
     public async UnaryResult<ItemReply> LimitBreakItem(LimitBreakItemRequest request) =>
         await ChangeAsync("Equipment.LimitBreakItem", request, async change =>
-            await SaveAsync(change, "Equipment.LimitBreakItem", request, request.ItemId, Allowed(await reader.PlanAsync(new(change.Command, change.Cancel), request), request.Seen)));
+            await SaveAsync(change, "Equipment.LimitBreakItem", request, request.ItemId,
+                await AllowedAsync(change, request.Seen, source => reader.PlanAsync(source, request), source => reader.NowAsync(source, request.ItemId))));
 
     public async UnaryResult<CraftReply> Craft(CraftRequest request) => await ChangeAsync("Equipment.Craft", request, async change =>
     {
-        var plan = Allowed(await reader.PlanAsync(new(change.Command, change.Cancel), request), request.Seen);
+        var plan = await AllowedAsync(change, request.Seen, source => reader.PlanAsync(source, request), source => reader.NowAsync(source, request));
         var made = plan.Change!;
         var received = await box.ExchangeAsync(change, request, "Equipment.Craft", Amounts(made.Costs), [Gift.Item(made.Kind, made.Count, made.State)]);
         await using var count = change.Command(
@@ -87,20 +88,31 @@ public sealed class EquipmentService(
         return new CraftReply { Step = plan.Step!, Received = received };
     });
 
-    private static RefusedException Refused(string code) => new(StatusCode.FailedPrecondition, code);
-
     private static Amount[] Amounts(IEnumerable<ItemAmount> costs) => [.. costs.Select(cost => new Amount(cost.Item, cost.Count))];
 
     /// <summary>For a preview: a reason is part of it, but nothing can be shown of what is not there.</summary>
     private static Plan<TStep, TChange> Shown<TStep, TChange>(Plan<TStep, TChange> plan)
         where TStep : class
-        where TChange : class => plan.Why == ErrorCodes.NotFound ? throw RefusedException.NotFound() : plan;
+        where TChange : class => plan.Refused == ErrorCodes.NotFound ? throw RefusedException.NotFound() : plan;
 
-    /// <summary>For a step, under the player's lock. The mark first: after a second tap the copies are gone, and the player should learn that something changed.</summary>
-    private static Plan<TStep, TChange> Allowed<TStep, TChange>(Plan<TStep, TChange> plan, string seen)
+    /// <summary>
+    /// For a step, under the player's lock. The mark first: after a second tap the copies are gone, and the player should learn
+    /// that something changed. A refusal brings along how things are now.
+    /// </summary>
+    private async Task<Plan<TStep, TChange>> AllowedAsync<TStep, TChange>(
+        Change change, string seen, Func<Source, Task<Plan<TStep, TChange>>> planAsync, Func<Source, Task<EquipmentRefused>> nowAsync)
         where TStep : class
-        where TChange : class =>
-        seen != plan.Seen ? throw Refused(EquipmentErrorCodes.Changed) : plan.Why.Length > 0 ? throw Refused(plan.Why) : plan;
+        where TChange : class
+    {
+        var source = new Source(change.Command, change.Cancel);
+        var plan = await planAsync(source);
+        var same = seen == plan.Seen;
+        if (same && plan.Refused is null) return plan;
+        var more = await nowAsync(source);
+        if (same) more.Missing = plan.Missing;
+        Context.CallContext.ResponseTrailers.Add(EquipmentRefused.Trailer, MessagePackSerializer.Serialize(more, Wire.Options));
+        throw new RefusedException(StatusCode.FailedPrecondition, same ? plan.Refused! : EquipmentErrorCodes.Changed);
+    }
 
     private async Task<ItemReply> SaveAsync(Change change, string call, IChangeRequest request, long item, Plan<ItemStep, ItemChange> plan)
     {

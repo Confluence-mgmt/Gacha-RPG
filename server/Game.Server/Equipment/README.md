@@ -5,9 +5,10 @@
 ## For the app
 
 1. Load a screen: `GetUnitEquipment`, `GetItem` or `GetRecipes`.
-2. The player picks something: make the request once and send it to its preview, `Get<Step>Preview`. It answers with all that the step will answer, or with `Why` not. The app needs no rule of its own.
+2. The player picks something: make the request once and send it to its preview, `Get<Step>Preview`. It answers with all that the step will answer, or with `Refused`, the code why not, and `Missing`, what is short. The form is that of growth (ruling R51). The app needs no rule of its own.
 3. The player says yes: put the `Seen` of that preview into the same request and send it to the step. The mark stands for the step and all that it touches: the item, each copy, both units and what they wear, the rules and prices. The way of ETag and If-Match (RFC 9110, 13.1.1).
 4. `equipment_changed`: something is different by now. Nothing was charged. Ask for the preview again and let the player decide anew, never tap for them.
+5. Any refused step brings `EquipmentRefused.Of(refusal)`: what is missing, and the unit, item or recipe as it is now. After `Equip` the other items of the list are not in it, they are too many: load `GetUnitEquipment` again.
 
 - An item that another unit wears: ask for the preview with `TakeFromOther`. `Step.TakenFrom` is the unit that would lose it. Ask the player, then send it.
 - To empty a slot: `Equip` with item 0.

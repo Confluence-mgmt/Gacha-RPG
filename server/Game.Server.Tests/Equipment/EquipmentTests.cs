@@ -49,17 +49,17 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         Assert.Equal((true, ItemType.Heal, 3, "[99,0,7,10500,0,30000]"), (balm.Item.Locked, balm.Type, balm.Stars, Text(balm.Numbers)));
 
         const string Wrong = EquipmentErrorCodes.WrongType;
-        Assert.Equal([EquipmentErrorCodes.AlreadyThere, Wrong, Wrong], look.Choices[0].Slots);
-        Assert.Equal([Wrong, "", Wrong], look.Choices[1].Slots); // a locked one can be worn
-        Assert.Equal([Wrong, "", Wrong], look.Choices[2].Slots);
-        Assert.Equal([EquipmentErrorCodes.WornByOther, Wrong, Wrong], look.Choices[3].Slots);
-        Assert.Equal(["", Wrong, Wrong], look.Choices[4].Slots);
+        Assert.Equal([EquipmentErrorCodes.AlreadyThere, Wrong, Wrong], look.Choices[0].Slots.AsEnumerable());
+        Assert.Equal([Wrong, null, Wrong], look.Choices[1].Slots.AsEnumerable()); // a locked one can be worn
+        Assert.Equal([Wrong, null, Wrong], look.Choices[2].Slots.AsEnumerable());
+        Assert.Equal([EquipmentErrorCodes.WornByOther, Wrong, Wrong], look.Choices[3].Slots.AsEnumerable());
+        Assert.Equal([null, Wrong, Wrong], look.Choices[4].Slots.AsEnumerable());
         // Without breaks 4 stars are too many.
-        Assert.Equal([Wrong, EquipmentErrorCodes.TooManyStars, Wrong], (await me.UnitScreenAsync(other)).Choices.Single(choice => choice.Item.Item.Id == balm4).Slots);
+        Assert.Equal([Wrong, EquipmentErrorCodes.TooManyStars, Wrong], (await me.UnitScreenAsync(other)).Choices.Single(choice => choice.Item.Item.Id == balm4).Slots.AsEnumerable());
         // Two physical slots, and one sword is enough for a unit.
         var two = await me.UnitAsync("uw", 4);
         await me.Phone.RunAsync(new() { Wear = [sword], WornBy = two });
-        Assert.Equal([EquipmentErrorCodes.WornByOther, EquipmentErrorCodes.SameKindTwice, Wrong], (await me.UnitScreenAsync(two)).Choices.Single(choice => choice.Item.Item.Id == worn).Slots);
+        Assert.Equal([EquipmentErrorCodes.WornByOther, EquipmentErrorCodes.SameKindTwice, Wrong], (await me.UnitScreenAsync(two)).Choices.Single(choice => choice.Item.Item.Id == worn).Slots.AsEnumerable());
         await me.AllIsWellAsync();
     }
 
@@ -75,8 +75,8 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         var look = await me.ItemScreenAsync(item);
         Assert.Equal((item, "[910,227,30,9700,679000,34410]", 4, 4, false), (look.Item.Item.Id, Text(look.Item.Numbers), look.MaxLevel, look.MaxBreaks, look.MoreCopies));
         Assert.Equal(
-            [(fresh, "", 1), (grown, "", 3), (broken, "", 1), (locked, BoxErrorCodes.ItemLocked, 1), (worn, BoxErrorCodes.ItemWorn, 1)],
-            look.Copies.Select(copy => (copy.Item.Item.Id, copy.Why, copy.Item.Item.Level)));
+            [(fresh, null, 1), (grown, null, 3), (broken, null, 1), (locked, BoxErrorCodes.ItemLocked, 1), (worn, BoxErrorCodes.ItemWorn, 1)],
+            look.Copies.Select(copy => (copy.Item.Item.Id, copy.Refused, copy.Item.Item.Level)));
         Assert.Equal(2, (await me.ItemScreenAsync(await me.ItemAsync("twig"))).MaxLevel);
 
         // At its end no copy helps. Also above it, when the config was made smaller: it counts as at the limit.
@@ -84,7 +84,7 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         {
             var full = await me.ItemScreenAsync(await me.ItemAsync("sword", level, breaks));
             Assert.Equal("[1270,317,41,13100,917000,26640]", Text(full.Item.Numbers));
-            Assert.All(full.Copies, copy => Assert.NotEqual("", copy.Why));
+            Assert.All(full.Copies, copy => Assert.NotNull(copy.Refused));
         }
 
         // More copies than fit: the good ones stay.
@@ -94,10 +94,10 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         look = await me.ItemScreenAsync(axe);
         Assert.Equal((50, true), (look.Copies.Length, look.MoreCopies));
         Assert.Equal([1, .. Enumerable.Repeat(2, 48), 3], look.Copies.Select(copy => copy.Item.Item.Level));
-        Assert.All(look.Copies, copy => Assert.Equal("", copy.Why));
+        Assert.All(look.Copies, copy => Assert.Null(copy.Refused));
         await me.Phone.RunAsync(new() { UseItems = [got.Lines[0].Item!.Id] });
         look = await me.ItemScreenAsync(axe);
-        Assert.Equal((50, false, BoxErrorCodes.ItemLocked), (look.Copies.Length, look.MoreCopies, look.Copies[^1].Why));
+        Assert.Equal((50, false, BoxErrorCodes.ItemLocked), (look.Copies.Length, look.MoreCopies, look.Copies[^1].Refused));
         await me.AllIsWellAsync();
     }
 
@@ -209,12 +209,12 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         async Task Same(IEquipmentService work, IChangeRequest request)
         {
             var state = await me.StateAsync();
-            var (seen, why, shown) = await PreviewAsync(work, request);
+            var (seen, refused, shown) = await PreviewAsync(work, request);
             if (request is EquipRequest { TakeFromOther: false, ItemId: not 0, Slot: < 3 } wear) // the list of the unit says the same
-                Assert.Equal(why, (await me.UnitScreenAsync(wear.UnitId)).Choices.SingleOrDefault(choice => choice.Item.Item.Id == wear.ItemId)?.Slots[wear.Slot] ?? EquipmentErrorCodes.WrongType);
+                Assert.Equal(refused, (await me.UnitScreenAsync(wear.UnitId)).Choices.SingleOrDefault(choice => choice.Item.Item.Id == wear.ItemId) is { } choice ? choice.Slots[wear.Slot] : EquipmentErrorCodes.WrongType);
             Assert.Equal(state, await me.StateAsync()); // looking changes nothing
             request.GetType().GetProperty("Seen")!.SetValue(request, seen);
-            if (why == "")
+            if (refused is null)
             {
                 counts.Done++;
                 Assert.Equal(shown, await StepAsync(work, request));
@@ -224,7 +224,7 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
             else
             {
                 counts.Refused++;
-                await me.RefusedAsync(why, () => StepAsync(work, request));
+                await me.RefusedAsync(refused, () => StepAsync(work, request));
             }
         }
     }
@@ -361,12 +361,14 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         }
         // The preview says which one it is, and why.
         Assert.Equal([(worn, BoxErrorCodes.ItemWorn), (locked, BoxErrorCodes.ItemLocked)],
-            (await me.Work.GetLimitBreakItemPreview(Break(sword, 0, worn, good, locked))).Blocked.Select(copy => (copy.ItemId, copy.Why)));
+            (await me.Work.GetLimitBreakItemPreview(Break(sword, 0, worn, good, locked))).Blocked.Select(copy => (copy.ItemId, copy.Refused)));
 
         // Locked, or put on, while the player looked at it.
         var request = await me.SeeAsync(Break(sword, 0, good));
         await me.LockAsync(good);
-        await me.RefusedAsync(Changed, () => StepAsync(me.Work, request));
+        var now = (await me.TrailerAsync(Changed, request, () => StepAsync(me.Work, request))).Item!;
+        Assert.Equal([(sword, null), (good, BoxErrorCodes.ItemLocked)], now.Copies.Append(new() { Item = now.Item }).Where(copy => copy.Item.Item.Id == good || copy.Item.Item.Id == sword)
+            .OrderBy(copy => copy.Item.Item.Id).Select(copy => (copy.Item.Item.Id, copy.Refused)));
         await me.LockAsync(good, false);
         await me.Phone.RunAsync(new() { Wear = [good], WornBy = await me.UnitAsync() });
         await me.RefusedAsync(Changed, () => StepAsync(me.Work, request));
@@ -445,7 +447,12 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         {
             foreach (var request in looks) request.GetType().GetProperty("Seen")!.SetValue(request, (await PreviewAsync(me.Work, request)).Seen);
             await meanwhile();
-            foreach (var request in looks) await me.RefusedAsync(Changed, () => StepAsync(me.Work, request));
+            foreach (var request in looks)
+            {
+                var before = await me.StateAsync();
+                await me.TrailerAsync(Changed, request, () => StepAsync(me.Work, request));
+                Assert.Equal(before, await me.StateAsync());
+            }
         }
 
         async Task NotFor(IChangeRequest seen, IChangeRequest sent)
@@ -545,6 +552,8 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
             {
                 var shown = await me.RefusedAsync(WalletErrorCodes.NotEnough, request);
                 Assert.Contains($"""["{name}",{count},{count - 1},1]""", shown);
+                var tooFew = price.SkipWhile(line => line.Item != name).Select(line => $"{line.Item} 1");
+                Assert.Equal(string.Join(", ", tooFew), Show((await me.TrailerAsync(WalletErrorCodes.NotEnough, request, () => StepAsync(me.Work, request))).Missing));
                 await me.Phone.GiveAsync(Gift.Goods(name, 1));
             }
             await StepAsync(me.Work, request); // with the mark from before: more goods make it no other step
@@ -661,8 +670,9 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
 
         var config = Load(EquipmentContent.Config);
         var good = EquipmentContent.OddTerms;
-        Assert.Equal(["recipes that wait for a chapter are closed, nothing saves which chapters are won"], new EquipmentBook(good, config).Closed(noChapters: true));
-        Assert.Empty(new EquipmentBook(good, config).Closed(noChapters: false));
+        const string FourStars = "items with 4 stars cannot be enhanced, the config has only level 1 for them";
+        Assert.Equal([FourStars, "recipes that wait for a chapter are closed, nothing saves which chapters are won"], new EquipmentBook(good, config).Closed(noChapters: true));
+        Assert.Equal([FourStars], new EquipmentBook(good, config).Closed(noChapters: false));
         Bad("nobody_has_it", good.Rules with { Recipes = [new("craft_twig", "twig", 0, [new(1, "nobody_has_it")])] });
         Bad("what_magic", good.Rules with { Recipes = [new("craft_twig", "twig", 0, [new(1, ByType: EquipSamples.Each("what"))])] });
         Bad("no_dust", good.Rules with { Stars = [.. good.Rules.Stars.Skip(1), new(3, [new(1, 1, 1, []), new(2, 1, 1, [new(1, "no_dust")])])] });
@@ -671,6 +681,132 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         Bad("craft_secret", good.Rules with { Recipes = [.. good.Rules.Recipes.Where(recipe => recipe.Id != "craft_secret")] });
 
         void Bad(string problem, EquipRules rules) => Assert.Contains(problem, Assert.Throws<ArgumentException>(() => new EquipmentBook(good with { Rules = rules }, config)).Message);
+    }
+
+    /// <summary>From one slot of a unit into another of the same unit: nobody loses anything, so nobody has to be asked.</summary>
+    [Fact]
+    public async Task FromSlotToSlotOfOneUnit()
+    {
+        using var me = await NewAsync(_odd);
+        var (unit, sword, axe) = (await me.UnitAsync("uw", 4), await me.ItemAsync(), await me.ItemAsync("axe"));
+        await me.DoAsync(Equip(unit, 0, sword));
+        await me.DoAsync(Equip(unit, 1, axe));
+        var moved = await me.DoAsync(Equip(unit, 1, sword));
+        Assert.Null(moved.TakenFrom);
+        Assert.Equal([null, sword, null], moved.Unit.Slots.Select(slot => slot.Item?.Item.Id));
+        Assert.Equal([(axe, 0, 0), (sword, unit, 1)], moved.Moved.Select(item => (item.Item.Id, item.Item.WornBy, item.Item.Slot)));
+        await me.AllIsWellAsync();
+    }
+
+    /// <summary>Support reads these reasons. A name that is stored never changes.</summary>
+    [Fact]
+    public async Task TheReasonsThatAreWrittenDown()
+    {
+        using var me = await NewAsync(_odd, Rich);
+        var (sword, copy) = (await me.ItemAsync(), await me.ItemAsync());
+        await me.DoAsync(Enhance(sword, 2));
+        await me.DoAsync(Break(sword, 1));
+        await me.DoAsync(Break(sword, 0, copy));
+        await me.DoAsync(Craft("craft_twig"));
+        Assert.Equal("Equipment.Enhance gold -11, Equipment.Enhance ore_physical -3, Equipment.LimitBreakItem odd_physical -2, Equipment.Craft dust -3", await ScalarAsync<string>(_odd.Database,
+            "SELECT string_agg(concat_ws(' ', reason, item, change), ', ' ORDER BY array_position(ARRAY['Equipment.Enhance', 'Equipment.LimitBreakItem', 'Equipment.Craft'], reason), item) FROM wallet_ledger WHERE player_id = @me AND change < 0",
+            ("me", me.Me)));
+        Assert.Equal("Equipment.Enhance changed sword, Equipment.LimitBreakItem changed sword, Equipment.LimitBreakItem used sword, Equipment.LimitBreakItem changed sword, Equipment.Craft given twig", await ScalarAsync<string>(_odd.Database,
+            "SELECT string_agg(concat_ws(' ', reason, event, kind), ', ' ORDER BY id) FROM box_history WHERE player_id = @me AND reason LIKE 'Equipment.%'", ("me", me.Me)));
+        await me.AllIsWellAsync();
+    }
+
+    /// <summary>During a deploy the preview comes from a server whose sword is a better one. The rules and prices are the same.</summary>
+    [Fact]
+    public async Task ABetterSwordIsAnotherSword()
+    {
+        using var me = await NewAsync(_odd, Rich);
+        await using var next = await TestServer.StartAsync(_odd.Database, EquipmentContent.ConfigWithBetterSword, EquipmentContent.OddFromTheStart);
+        next.Services.GetRequiredService<EquipmentKnobs>().ChaptersWon = 2;
+        using var phone = me.SecondPhone(next);
+        var work = phone.Service<IEquipmentService>();
+        var (unit, bare, sword, copy, worn, axe) = (await me.UnitAsync(), await me.UnitAsync(), await me.ItemAsync(), await me.ItemAsync(), await me.ItemAsync(), await me.ItemAsync("axe"));
+        await me.DoAsync(Equip(unit, 0, worn));
+        foreach (var request in new IChangeRequest[] { Enhance(sword, 2), Break(sword, 1), Break(sword, 0, copy), Craft("craft_sword"), Equip(bare, 0, sword), Equip(unit, 0, 0), Equip(unit, 0, axe), Equip(bare, 0, worn, true) })
+        {
+            request.GetType().GetProperty("Seen")!.SetValue(request, (await PreviewAsync(work, request)).Seen);
+            await me.RefusedAsync(Changed, () => StepAsync(me.Work, request));
+        }
+        // What has nothing to do with a sword is the same on both.
+        foreach (var request in new IChangeRequest[] { Enhance(await me.ItemAsync("twig"), 2), Craft("craft_twig"), Equip(bare, 0, axe) })
+        {
+            request.GetType().GetProperty("Seen")!.SetValue(request, (await PreviewAsync(work, request)).Seen);
+            await StepAsync(me.Work, request);
+        }
+        await me.AllIsWellAsync();
+    }
+
+    /// <summary>All or none: with some of the stones the others are named, and no break with a stone is open.</summary>
+    [Fact]
+    public async Task SomeStonesAreNotEnough()
+    {
+        using var log = new LogCatcher();
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, EquipmentContent.ConfigWithSomeStones);
+        Assert.Single(log.Lines, "Error Equipment: limit breaks with stones are closed, the config has no material stone_defense, stone_support");
+        using var me = await NewAsync(server, ("stone_physical", 11));
+        await me.RefusedAsync(EquipmentErrorCodes.Closed, Break(await me.ItemAsync(), 1));
+        await me.AllIsWellAsync();
+    }
+
+    /// <summary>What a real start writes into the log: about recipes that nobody can open, and nothing while the config has no items.</summary>
+    [Fact]
+    public async Task TheLogOfTheStart()
+    {
+        using var log = new LogCatcher();
+        await using (await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, EquipmentContent.Config, EquipmentContent.OddFromTheStart)) { }
+        Assert.Equal(["items with 4 stars cannot be enhanced, the config has only level 1 for them", "recipes that wait for a chapter are closed, nothing saves which chapters are won"],
+            log.Lines.Where(line => line.StartsWith("Error Equipment: ", StringComparison.Ordinal)).Select(line => line["Error Equipment: ".Length..]));
+        using var today = new LogCatcher();
+        await using (await TestServer.StartAsync(await postgres.NewDatabaseAsync(), today)) { }
+        Assert.DoesNotContain(today.Lines, line => line.Contains("Equipment: ", StringComparison.Ordinal));
+    }
+
+    /// <summary>Another phone gets goods while this one looks. All that a look shows is from one moment.</summary>
+    [Fact]
+    public async Task OneMomentForTheWholeLook()
+    {
+        await using var server = await TestServer.StartAsync(_odd.Database, EquipmentContent.Config, EquipmentContent.OddFromTheStart);
+        var knobs = server.Services.GetRequiredService<EquipmentKnobs>();
+        knobs.ChaptersWon = 2;
+        using var me = await NewAsync(server, ("dust", 2));
+        knobs.Meanwhile = () => me.Phone.GiveAsync(Gift.Goods("dust", 5));
+        var shown = await me.Work.GetCraftPreview(Craft("craft_twig"));
+        Assert.Equal((null, WalletErrorCodes.NotEnough, "dust 1", "dust 3/2 -1"), (knobs.Meanwhile, shown.Refused, Show(shown.Missing), Show(shown.Step!.Price)));
+        Assert.Equal(7, await me.HasAsync("dust"));
+        Assert.Null((await me.Work.GetCraftPreview(Craft("craft_twig"))).Refused);
+    }
+
+    /// <summary>To the moment: a tick before its start nobody hears of a recipe.</summary>
+    [Fact]
+    public void ARecipeBeforeItOpens()
+    {
+        var book = new EquipmentBook(EquipmentContent.OddTerms, Load(EquipmentContent.Config));
+        var start = EquipmentContent.OddTerms.RecipeStarts["craft_secret"];
+        foreach (var early in new[] { start.AddDays(-1), start.AddTicks(-1) })
+        {
+            Assert.Null(book.Recipe("craft_secret", early));
+            Assert.Equal(4, book.Recipes(early).Count());
+        }
+        Assert.Equal("craft_secret", book.Recipe("craft_secret", start)!.Id);
+        Assert.Equal(5, book.Recipes(start).Count());
+    }
+
+    /// <summary>The largest one, an item with fifty copies and real ids, stays below what every proxy and client lets through (8 kB as text).</summary>
+    [Fact]
+    public async Task ARefusalFitsIntoATrailer()
+    {
+        using var me = await NewAsync(_odd);
+        var item = await me.ItemAsync();
+        await me.Phone.GiveAsync(Gift.Item("sword", 60, new(3, 3)));
+        await me.Phone.RunAsync(new() { Wear = [item], WornBy = await me.UnitAsync() });
+        var refusal = await Assert.ThrowsAsync<RpcException>(async () => await me.Work.Enhance(Enhance(item, 2)));
+        Assert.InRange(refusal.Trailers.Single(line => line.Key == EquipmentRefused.Trailer).ValueBytes.Length, 1_000, 6_000);
+        Assert.Equal(50, EquipmentRefused.Of(refusal)!.Item!.Copies.Length);
     }
 
     /// <summary>Both kinds of crystals together may be more than can be counted. No screen may fail for that.</summary>
@@ -699,10 +835,10 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
             Assert.Equal((choice.Item.Item.Item, choice.Item.Item.WornBy) switch
             {
                 ("sword", 1) => [EquipmentErrorCodes.AlreadyThere, EquipmentErrorCodes.TooManyStars, Wrong],
-                ("sword", 0) => ["", EquipmentErrorCodes.TooManyStars, Wrong],
-                ("twig", 0) => ["", "", Wrong],
+                ("sword", 0) => [null, EquipmentErrorCodes.TooManyStars, Wrong],
+                ("twig", 0) => [null, null, Wrong],
                 ("twig", _) => [EquipmentErrorCodes.WornByOther, EquipmentErrorCodes.WornByOther, Wrong],
-                _ => [Wrong, Wrong, ""],
+                _ => [Wrong, Wrong, null],
             }, choice.Slots);
         }
 

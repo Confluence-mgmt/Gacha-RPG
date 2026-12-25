@@ -1,4 +1,5 @@
 using System;
+using Grpc.Core;
 using MagicOnion;
 using MessagePack;
 
@@ -7,8 +8,9 @@ namespace Game.Contracts
     /// <summary>
     /// Wearing, enhancing, limit breaking and crafting. Before each step the app sends the same request to its preview, which
     /// answers with all that the step would do and why it cannot be done, by the same rules. So the app needs no rule of its own.
-    /// The step takes the mark of that preview along. Refused with EquipmentErrorCodes.Changed: ask for the preview again and let
-    /// the player decide anew, never tap for them.
+    /// The step takes the mark of that preview along. Every refused step brings EquipmentRefused: what is missing and how things
+    /// are now. With EquipmentErrorCodes.Changed ask for the preview again and let the player decide anew, never tap for them.
+    /// Previews and refusals have the form of IGrowthService (ruling R51).
     /// </summary>
     public interface IEquipmentService : IService<IEquipmentService>
     {
@@ -92,21 +94,6 @@ namespace Game.Contracts
         [Key(1)] public SlotLook[] Slots { get; set; } = Array.Empty<SlotLook>();
     }
 
-    /// <summary>One line of a price.</summary>
-    [MessagePackObject]
-    public sealed class ItemNeed
-    {
-        /// <summary>The id of a currency or a material in the config.</summary>
-        [Key(0)] public string Item { get; set; } = "";
-        [Key(1)] public long Count { get; set; }
-
-        /// <summary>How much of it the player has. In the answer of a step: had before it.</summary>
-        [Key(2)] public long Have { get; set; }
-
-        /// <summary>0: enough.</summary>
-        [Key(3)] public long Missing { get; set; }
-    }
-
     [MessagePackObject]
     public sealed class GetUnitEquipmentRequest
     {
@@ -127,8 +114,8 @@ namespace Game.Contracts
     {
         [Key(0)] public ItemLook Item { get; set; } = new ItemLook();
 
-        /// <summary>For each slot what EquipPreview.Why would be without TakeFromOther. Empty: it goes in.</summary>
-        [Key(1)] public string[] Slots { get; set; } = Array.Empty<string>();
+        /// <summary>For each slot what EquipPreview.Refused would be without TakeFromOther. Null: it goes in.</summary>
+        [Key(1)] public string?[] Slots { get; set; } = Array.Empty<string?>();
     }
 
     [MessagePackObject]
@@ -159,8 +146,8 @@ namespace Game.Contracts
         /// </summary>
         [Key(0)] public string Seen { get; set; } = "";
 
-        /// <summary>Empty: it can be done. Else the code that the step would answer.</summary>
-        [Key(1)] public string Why { get; set; } = "";
+        /// <summary>The code that the step would be refused with. Null: it can be done.</summary>
+        [Key(1)] public string? Refused { get; set; }
 
         /// <summary>What the step will answer. Null when it cannot be done.</summary>
         [Key(2)] public EquipStep? Step { get; set; }
@@ -208,8 +195,8 @@ namespace Game.Contracts
     {
         [Key(0)] public ItemLook Item { get; set; } = new ItemLook();
 
-        /// <summary>Empty: it can be used up. Else why not, one of the codes that LimitBreakItem answers.</summary>
-        [Key(1)] public string Why { get; set; } = "";
+        /// <summary>Why it cannot be used up, one of the codes that LimitBreakItem answers. Null: it can.</summary>
+        [Key(1)] public string? Refused { get; set; }
     }
 
     [MessagePackObject]
@@ -247,21 +234,24 @@ namespace Game.Contracts
         /// <summary>As EquipPreview.Seen.</summary>
         [Key(0)] public string Seen { get; set; } = "";
 
-        /// <summary>Empty: it can be done. Else the code that the step would answer.</summary>
-        [Key(1)] public string Why { get; set; } = "";
+        /// <summary>The code that the step would be refused with. Null: it can be done.</summary>
+        [Key(1)] public string? Refused { get; set; }
+
+        /// <summary>How many more are needed. Only with WalletErrorCodes.NotEnough.</summary>
+        [Key(2)] public ItemCount[] Missing { get; set; } = Array.Empty<ItemCount>();
 
         /// <summary>What the step will answer. Also there when only goods are missing, else null when it cannot be done.</summary>
-        [Key(2)] public ItemStep? Step { get; set; }
+        [Key(3)] public ItemStep? Step { get; set; }
 
         /// <summary>Those of the copies that cannot be used up, each with its own reason.</summary>
-        [Key(3)] public BlockedCopy[] Blocked { get; set; } = Array.Empty<BlockedCopy>();
+        [Key(4)] public BlockedCopy[] Blocked { get; set; } = Array.Empty<BlockedCopy>();
     }
 
     [MessagePackObject]
     public sealed class BlockedCopy
     {
         [Key(0)] public long ItemId { get; set; }
-        [Key(1)] public string Why { get; set; } = "";
+        [Key(1)] public string Refused { get; set; } = "";
     }
 
     [MessagePackObject]
@@ -269,7 +259,7 @@ namespace Game.Contracts
     {
         [Key(0)] public ItemNumbersInfo Before { get; set; } = new ItemNumbersInfo();
         [Key(1)] public ItemLook After { get; set; } = new ItemLook();
-        [Key(2)] public ItemNeed[] Price { get; set; } = Array.Empty<ItemNeed>();
+        [Key(2)] public NeedInfo[] Price { get; set; } = Array.Empty<NeedInfo>();
 
         /// <summary>In the order of their ids.</summary>
         [Key(3)] public UsedCopy[] Used { get; set; } = Array.Empty<UsedCopy>();
@@ -325,7 +315,7 @@ namespace Game.Contracts
         [Key(6)] public bool Open { get; set; }
 
         /// <summary>For one.</summary>
-        [Key(7)] public ItemNeed[] Price { get; set; } = Array.Empty<ItemNeed>();
+        [Key(7)] public NeedInfo[] Price { get; set; } = Array.Empty<NeedInfo>();
 
         /// <summary>How many can be made at once now. 0: none, it is not open or something is missing.</summary>
         [Key(8)] public int Most { get; set; }
@@ -348,11 +338,14 @@ namespace Game.Contracts
         /// <summary>As EquipPreview.Seen. A step makes it old, so a second tap makes no second item.</summary>
         [Key(0)] public string Seen { get; set; } = "";
 
-        /// <summary>Empty: it can be done. Else the code that the step would answer.</summary>
-        [Key(1)] public string Why { get; set; } = "";
+        /// <summary>The code that the step would be refused with. Null: it can be done.</summary>
+        [Key(1)] public string? Refused { get; set; }
+
+        /// <summary>How many more are needed. Only with WalletErrorCodes.NotEnough.</summary>
+        [Key(2)] public ItemCount[] Missing { get; set; } = Array.Empty<ItemCount>();
 
         /// <summary>What the step will answer. Also there when only goods are missing, else null when it cannot be done.</summary>
-        [Key(2)] public CraftStep? Step { get; set; }
+        [Key(3)] public CraftStep? Step { get; set; }
     }
 
     [MessagePackObject]
@@ -366,7 +359,7 @@ namespace Game.Contracts
         [Key(2)] public int ToMail { get; set; }
 
         /// <summary>For all of them.</summary>
-        [Key(3)] public ItemNeed[] Price { get; set; } = Array.Empty<ItemNeed>();
+        [Key(3)] public NeedInfo[] Price { get; set; } = Array.Empty<NeedInfo>();
     }
 
     [MessagePackObject]
@@ -377,6 +370,42 @@ namespace Game.Contracts
 
         /// <summary>A line for each item. Its Balances hold what is left of everything paid.</summary>
         [Key(1)] public Received Received { get; set; } = new Received();
+    }
+
+    /// <summary>
+    /// Comes with a refused step, beside the code, as GrowthRefused does. Nothing was charged and the request id is free again.
+    /// Draw from it what the step was about. It holds no new mark: that comes with the next preview.
+    /// </summary>
+    [MessagePackObject]
+    public sealed class EquipmentRefused
+    {
+        public const string Trailer = "equipment-refused-bin";
+
+        /// <summary>How many more are needed for what was asked. Only with WalletErrorCodes.NotEnough.</summary>
+        [Key(0)] public ItemCount[] Missing { get; set; } = Array.Empty<ItemCount>();
+
+        /// <summary>With Equip: the unit as it is now.</summary>
+        [Key(1)] public UnitSlotsLook? Unit { get; set; }
+
+        /// <summary>
+        /// With Equip: the line of the item asked for, as GetUnitEquipment has it now. Null: it is gone, or no slot takes its
+        /// type. The other lines are too many for here.
+        /// </summary>
+        [Key(2)] public WearChoice? Choice { get; set; }
+
+        /// <summary>With Enhance and LimitBreakItem: the screen of the item, as GetItem has it now.</summary>
+        [Key(3)] public GetItemReply? Item { get; set; }
+
+        /// <summary>With Craft: the recipe as it is now.</summary>
+        [Key(4)] public RecipeLook? Recipe { get; set; }
+
+        /// <summary>Null when the refusal brings none, such as not_found, bad_request or a recipe that is not there.</summary>
+        public static EquipmentRefused? Of(RpcException refusal)
+        {
+            foreach (var entry in refusal.Trailers)
+                if (entry.Key == Trailer) return MessagePackSerializer.Deserialize<EquipmentRefused>(entry.ValueBytes);
+            return null;
+        }
     }
 
     /// <summary>
