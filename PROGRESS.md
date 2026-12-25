@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T11:12Z | T-062 started
+Heartbeat: 2026-12-25T11:13Z | T-060 round 1 back to its builder
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,7 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-043 (PR 31, findings of both reviews being fixed; then the orchestrator or a fresh reviewer checks) | worker | worker-T-043 | claude/T-043-box | ../Gacha-RPG-T-043 |
 | T-056 (PR 33, 6258abd, round 1 done, the orchestrator checks and merges; service and storage in a second PR after T-043) | orchestrator | main session | claude/T-056-social | ../Gacha-RPG-T-056 |
-| T-060 (PR 32, 3a1f5ef, round 1, the pure rules; service and storage in a second PR after T-043 and T-048) | reviewer | reviewer-T-060 | claude/T-060-shops | ../Gacha-RPG-T-060 |
+| T-060 (PR 32, round 1 findings being fixed; service and storage in a second PR after T-043 and T-048) | worker | worker-T-060 | claude/T-060-shops | ../Gacha-RPG-T-060 |
 | T-057 (PR 35, 16b5684, round 1, the pure rules; service and storage in a second PR after T-052) | reviewer | reviewer-T-057 | claude/T-057-arena | ../Gacha-RPG-T-057 |
 | T-058 (first the pure rules; service and storage in a second PR after T-046 and T-052) | worker | worker-T-058 | claude/T-058-progress | ../Gacha-RPG-T-058 |
 | T-059 (first the pure rules; the service in a second PR after T-050) | worker | worker-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
