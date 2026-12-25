@@ -14,6 +14,12 @@ namespace Game.Sim
             BattleModules modules = ctx.Modules;
             UnitState source = ctx.State.Units[pending.Source];
             UnitState aimedAt = ctx.State.Units[pending.Target];
+            if (pending.IsEffects)
+            {
+                foreach (EffectConfig effect in pending.Action.Effects) modules.Effects.Apply(ctx, source, aimedAt, effect);
+                return;
+            }
+
             if (!aimedAt.Targetable) return;
             HitConfig hit = pending.Hit;
 

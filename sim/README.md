@@ -35,8 +35,8 @@ for all other modules. Set the rest by writing state: `boss.Break.IsBroken = tru
 
 ## Rules the tests enforce
 
-- No `float`, `double`, `decimal`, time, `System.Random`, LINQ, `Dictionary`, `HashSet`, threads, `GetHashCode` or unstable
-  `Sort`: the build fails (`BannedSymbols.txt`, `Game.Sim.Analyzers`).
+- No `float`, `double`, `decimal`, time, `System.Random`, LINQ, `Dictionary`, `HashSet`, threads, `GetHashCode` or `Sort`,
+  `[ThreadStatic]` or text in the language of the device: the build fails (`BannedSymbols.txt`, `Game.Sim.Analyzers`).
 - **Modules remember nothing.** What must last until the next tick is a field of your `XState`, and is added in its `AddTo`.
   `HashCoverageTests` fails for a forgotten field. Lists of running effects: `RefList<T>` of a struct that is `IHashed`, added
   with `hash.AddAll(list)`. A config object inside such a struct is hashed by its `Id`.
@@ -50,7 +50,7 @@ for all other modules. Set the rest by writing state: `boss.Break.IsBroken = tru
 | 2 | Auto rules | `IAuto.ApplyAutoRules` → `IActions` |
 | 3 | Enemy choices | `EnemyStep`: `IBreak.AdvanceBossGauge`, then enemy skills |
 | 4 | Movement | `IMovement.MoveUnits` |
-| 5 | Actions reach their hit tick | `ActionStep` → `IMovement.InReach`, `CollectTargets`; writes `ctx.PendingHits` |
+| 5 | Actions reach their hit tick | `ActionStep` → `IMovement.InReach`, `CollectTargets`; writes `ctx.PendingHits`, applies nothing |
 | 6 | Damage and break | `ResolveStep`, see below; writes `ctx.LandedHits` |
 | 7 | Ether orbs | `IGauge.DropEther`, reads `ctx.LandedHits` |
 | 8 | Timers | `TimerStep`: `IStatus.AdvanceStatusTimers`, then `IBreak.AdvanceBreakTimers`, then cooldown events |
@@ -61,6 +61,7 @@ for all other modules. Set the rest by writing state: `boss.Break.IsBroken = tru
 
 **One hit in step 6:** `IStatus.RollMiss` → `IStatus.RedirectHit` (cover) → `IBreak.AllowsDamage` → `IDamage.Calculate` →
 `IStatus.AbsorbWithBarrier` → health down → `LandedHit` → `IBreak.AddBreakDamage` → effects of the hit through `IEffects`.
+The `Effects` of an action stand in the same queue, before the hits of the same tick, and go straight to `IEffects`.
 
 **Ties:** go through `State.Units` from front to back. That order is players first, then slot. Never sort by anything else
 without falling back to `Index`.
@@ -92,11 +93,28 @@ step 10. **`Targetable`** present, alive and above 0 health: use this one to cho
 | Gauge, also costs and gains | 1/1000 of a point, `...Milli` |
 | Time | Ticks, 30 a second. Tables that say "seconds" are turned into ticks before they get here |
 
-**Durations.** Store the tick at which something ends: `Until = ctx.Tick + DurationTicks`, over in step 8 of the tick `Until`.
-`SimInfo.Forever` never ends: check for it before adding, or the sum overflows. **Per second** means on the ticks where
-`unit.IsSecond(ctx.Tick)` is true.
+**Durations.** Store the tick at which something ends: `Until = Ticks.After(ctx.Tick, DurationTicks)`, over in step 8 of the
+tick `Until` (gauge: step 9). `SimInfo.Forever` never ends, and `Ticks.After` keeps it that way.
+
+**Per second.** An effect that pays every second pays when `Ticks.PaysSecond(ctx.Tick, start, Until)`: 30, 60, 90 ticks after its
+start, `Until` included, so 10 seconds pay exactly 10 times. Pay first, then end it. `unit.IsSecond(ctx.Tick)` is only for
+what a unit gains by itself, without an effect.
 
 **Random.** `ctx.Rng.Crit`, `.Status`, `.Ether`, `.Enemy`: only for what the name says. Call it on the field, never on a copy.
+
+## Fight rules the spec leaves open (ruling R22)
+
+- **Fall.** `EffectConfig.SurvivesDeath` (duration `Forever`) stays on a unit that falls, does nothing while it is down, and
+  works again from `OnRevive` on. Every other effect on it ends in `OnDeath`. Passives are given once, at the start.
+- **Damage over time on puzzle bosses.** Ask `IBreak.AllowsDamage(ctx, target, null)` before taking health. "Only while Broken":
+  yes only while Broken. "Only one kind of damage": never, because damage over time is of no kind.
+- **Chance.** `EffectFlow` rolls `ChanceBp` once for each target, on `Rng.Status`, for every kind but `Ailment`. An ailment is rolled
+  by the status module, minus resistance, on the same stream. 10,000 or more is certain and rolls nothing. Not set: 10,000.
+- **Taunt.** An enemy skill with the area `Single` goes to a taunting unit. Other areas are aimed as if nobody taunted.
+- **Cooldown** runs from the tap. `Forever` means once; a skill is full again at the next wave, as the spec says.
+  `CooldownReady` comes only when a cooldown really ends.
+- **Actions.** While a unit is `Performing` it stays in its action: movement neither sends it home nor to another target until
+  `Phase` is `None` again. `ReachMilli` 0 means the reach of the unit's movement style.
 
 ## Events
 

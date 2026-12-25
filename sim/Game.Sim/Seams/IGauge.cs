@@ -9,7 +9,8 @@ namespace Game.Sim
         /// <summary>Takes gauge for an action. False, and nothing taken, when there is not enough.</summary>
         bool TrySpend(BattleContext ctx, UnitState unit, long amountMilli);
 
-        /// <summary>Starts a <see cref="EffectKind.GaugePerSecond"/> effect on a unit. The category rules decide who counts.</summary>
+        /// <summary>Starts a <see cref="EffectKind.GaugePerSecond"/> effect on a unit. The category rules decide who counts.
+        /// It pays when Ticks.PaysSecond says so.</summary>
         void AddGenerator(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect);
     }
 }

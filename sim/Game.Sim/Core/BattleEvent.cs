@@ -74,8 +74,8 @@ namespace Game.Sim
         public long Extra { get; init; }
         public HitFlags Flags { get; init; }
 
-        public override string ToString() =>
-            $"{Tick} {Type} {Source}>{Target} action {ActionId}#{ActionSerial}.{HitIndex} kind {Kind} {Amount}/{Extra} {Flags}";
+        public override string ToString() => FormattableString.Invariant(
+            $"{Tick} {Type} {Source}>{Target} action {ActionId}#{ActionSerial}.{HitIndex} kind {Kind} {Amount}/{Extra} {Flags}");
     }
 
     /// <summary>The events of the last Step, in the order they happened. Read or copy them before the next Step.</summary>

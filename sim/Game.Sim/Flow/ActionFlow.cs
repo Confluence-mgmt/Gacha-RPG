@@ -34,7 +34,7 @@ namespace Game.Sim
             action.Serial = ++ctx.State.LastActionSerial;
             action.NextHit = 0;
             action.EffectsDone = false;
-            action.SetReadyAt(slot, ctx.Tick + config.CooldownTicks);
+            action.SetReadyAt(slot, Ticks.After(ctx.Tick, config.CooldownTicks));
             return ActionRefusal.None;
         }
 

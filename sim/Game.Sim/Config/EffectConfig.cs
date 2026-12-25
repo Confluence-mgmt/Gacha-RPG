@@ -37,7 +37,7 @@ namespace Game.Sim
     public enum EffectTarget { HitTarget, Self, AllAllies, OtherAllies, LowestHealthAlly, AllEnemies }
 
     /// <summary>What RateBp is a share of.</summary>
-    public enum AmountBasis { None, SourceAttack, TargetMaxHealth }
+    public enum AmountBasis { None, SourceAttack, TargetMaxHealth, SourceMaxHealth }
 
     /// <summary>One effect of an action or a passive. Fields that its kind does not read stay 0. Read only.</summary>
     public sealed record EffectConfig
@@ -45,8 +45,18 @@ namespace Game.Sim
         public int Id { get; init; }
         public EffectKind Kind { get; init; }
         public EffectTarget Target { get; init; }
-        public int ChanceBp { get; init; }
+
+        /// <summary>
+        /// Rolled once for each target, on Rng.Status. From 10,000 up it is certain and nothing is rolled. The flow does this for
+        /// every kind but Ailment, where the status module first takes off the resistance.
+        /// </summary>
+        public int ChanceBp { get; init; } = SimInfo.FullBp;
+
+        /// <summary><see cref="SimInfo.Forever"/>: survives the fall of its unit and pauses while it is down.</summary>
         public int DurationTicks { get; init; }
+
+        /// <summary>Does it stay when its unit falls? Everything else ends in OnDeath.</summary>
+        public bool SurvivesDeath => DurationTicks == SimInfo.Forever;
         public long Amount { get; init; }
         public long RateBp { get; init; }
         public AmountBasis Basis { get; init; }

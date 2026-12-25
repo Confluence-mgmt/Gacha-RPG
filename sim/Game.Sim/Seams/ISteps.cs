@@ -13,7 +13,7 @@ namespace Game.Sim
     /// <summary>4. Moves everybody.</summary>
     public interface IMovementStep { void MoveUnits(BattleContext ctx); }
 
-    /// <summary>5. Starts, advances and ends actions, and collects the hits whose tick has come.</summary>
+    /// <summary>5. Starts, advances and ends actions, and collects the hits and effects whose tick has come. Applies nothing.</summary>
     public interface IActionStep { void AdvanceActions(BattleContext ctx); }
 
     /// <summary>6. Damage, break and the effects of those hits.</summary>

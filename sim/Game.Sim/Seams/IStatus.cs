@@ -6,11 +6,13 @@ namespace Game.Sim
     /// </summary>
     public interface IStatus : IBattleModule
     {
-        /// <summary>Part of step 8, first. Damage and healing over time, and the end of what ran out.</summary>
+        /// <summary>Part of step 8, first. Damage and healing over time (Ticks.PaysSecond), then the end of what ran out. Damage over
+        /// time asks IBreak.AllowsDamage with null before it takes health.</summary>
         void AdvanceStatusTimers(BattleContext ctx);
 
         /// <summary>
-        /// Ailment, StatBuff, Barrier, Cover, Taunt, Heal and Cleanse. Rolls ChanceBp of an ailment on Rng.Status.
+        /// Ailment, StatBuff, Barrier, Cover, Taunt, Heal and Cleanse. For an ailment it rolls ChanceBp
+        /// minus resistance on Rng.Status, and from 10,000 up it rolls nothing. For all others the flow has rolled already.
         /// </summary>
         void Apply(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect);
 

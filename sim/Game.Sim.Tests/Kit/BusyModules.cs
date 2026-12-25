@@ -119,7 +119,7 @@ namespace Game.Sim.Tests
                 target.Break.BrokenUntil = ctx.Tick + 60;
             }
 
-            public bool AllowsDamage(BattleContext ctx, UnitState target, DamageType type) => true;
+            public bool AllowsDamage(BattleContext ctx, UnitState target, DamageType? type) => true;
         }
 
         private sealed class BusyStatus : BattleModule, IStatus

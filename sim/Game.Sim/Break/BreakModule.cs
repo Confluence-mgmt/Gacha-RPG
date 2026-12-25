@@ -9,6 +9,6 @@ namespace Game.Sim
 
         public void AddBreakDamage(BattleContext ctx, UnitState source, UnitState target, long amount) { }
 
-        public bool AllowsDamage(BattleContext ctx, UnitState target, DamageType type) => true;
+        public bool AllowsDamage(BattleContext ctx, UnitState target, DamageType? type) => true;
     }
 }

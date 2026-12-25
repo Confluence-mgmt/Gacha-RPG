@@ -29,7 +29,7 @@ namespace Game.Sim
             Enemy.AddTo(ref hash);
         }
 
-        // SplitMix64 (Sebastiano Vigna, public domain): neighbouring battle seeds give unrelated streams.
+        // SplitMix64 (Sebastiano Vigna, public domain, https://prng.di.unimi.it/splitmix.c): neighbouring battle seeds give unrelated streams.
         private static ulong Mix(ref ulong state)
         {
             unchecked

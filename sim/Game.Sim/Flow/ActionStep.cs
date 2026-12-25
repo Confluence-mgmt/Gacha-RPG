@@ -1,6 +1,6 @@
 namespace Game.Sim
 {
-    /// <summary>Step 5. Runs every action and collects the hits whose tick has come, in unit order.</summary>
+    /// <summary>Step 5. Runs every action and collects the hits and effects whose tick has come, in unit order.</summary>
     public sealed class ActionStep : IActionStep
     {
         private readonly RefList<int> _targets = new RefList<int>(16);
@@ -50,7 +50,8 @@ namespace Game.Sim
             if (!action.EffectsDone && elapsed >= config.EffectsAtTick)
             {
                 action.EffectsDone = true;
-                foreach (EffectConfig effect in config.Effects) ctx.Modules.Effects.Apply(ctx, unit, target, effect);
+                if (config.Effects.Length > 0)
+                    ctx.PendingHits.Add(new PendingHit(unit.Index, target.Index, config, PendingHit.EffectsOfAction, action.Serial));
             }
 
             for (; action.NextHit < config.Hits.Length && config.Hits[action.NextHit].AtTick <= elapsed; action.NextHit++)

@@ -65,28 +65,30 @@ namespace Game.Sim.Tests
 
     public sealed class FakeBreak : BattleModule, IBreak
     {
-        public Func<UnitState, DamageType, bool>? Allows;
+        public Action? OnTimers;
+        public Func<UnitState, DamageType?, bool>? Allows;
         public List<(int Source, int Target, long Amount)> BreakDamage { get; } = new();
 
         public void AdvanceBossGauge(BattleContext ctx) { }
 
-        public void AdvanceBreakTimers(BattleContext ctx) { }
+        public void AdvanceBreakTimers(BattleContext ctx) => OnTimers?.Invoke();
 
         public void AddBreakDamage(BattleContext ctx, UnitState source, UnitState target, long amount) =>
             BreakDamage.Add((source.Index, target.Index, amount));
 
-        public bool AllowsDamage(BattleContext ctx, UnitState target, DamageType type) => Allows?.Invoke(target, type) ?? true;
+        public bool AllowsDamage(BattleContext ctx, UnitState target, DamageType? type) => Allows?.Invoke(target, type) ?? true;
     }
 
     /// <summary>To stun a unit or to buff it in a test, write its state: <c>unit.Status.Set(...)</c>, <c>unit.Stats[...] = </c>.</summary>
     public sealed class FakeStatus : BattleModule, IStatus
     {
+        public Action? OnTimers;
         public bool Misses;
         public long Absorbs;
         public Func<UnitState, UnitState>? Redirect;
         public List<(int Source, int Target, EffectConfig Effect)> Applied { get; } = new();
 
-        public void AdvanceStatusTimers(BattleContext ctx) { }
+        public void AdvanceStatusTimers(BattleContext ctx) => OnTimers?.Invoke();
 
         public void Apply(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect) =>
             Applied.Add((source.Index, target.Index, effect));

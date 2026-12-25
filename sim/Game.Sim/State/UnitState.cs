@@ -69,7 +69,8 @@ namespace Game.Sim
         /// <summary>Not stopped by a stun or by being Broken. Seal, Curse, cost and cooldown: IActions.Check.</summary>
         public bool CanAct => Targetable && !Status.IsStunned && !Break.IsBroken;
 
-        /// <summary>True on every 30th tick since it came. Every "per second" amount is given out on this tick.</summary>
+        /// <summary>True on every 30th tick since it came. For what a unit gains each second by itself. An effect that
+        /// pays each second counts from its own start: Ticks.PaysSecond.</summary>
         public bool IsSecond(int tick) => tick > SpawnTick && (tick - SpawnTick) % SimInfo.TicksPerSecond == 0;
 
         /// <summary>Takes health away, down to 0. The unit falls in step 10. Returns what was really lost.</summary>

@@ -28,7 +28,7 @@ namespace Game.Sim
         public BattleInput[] Inputs { get; private set; } = Array.Empty<BattleInput>();
         public int InputCount { get; private set; }
 
-        /// <summary>Hits whose moment came in this tick, by unit index. Step 5 writes, step 6 reads.</summary>
+        /// <summary>Hits and effects of actions whose moment came in this tick, by unit index. Step 5 writes, step 6 reads.</summary>
         public RefList<PendingHit> PendingHits { get; } = new RefList<PendingHit>(32);
 
         /// <summary>Hits that reached somebody in this tick, in order. Step 6 writes, step 7 reads.</summary>

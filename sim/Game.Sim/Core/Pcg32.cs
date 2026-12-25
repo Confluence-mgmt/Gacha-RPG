@@ -2,7 +2,8 @@ namespace Game.Sim
 {
     /// <summary>
     /// PCG32 (XSH-RR, 64 bit state, 32 bit output). Follows pcg_basic.c of the PCG library, Copyright 2014 Melissa
-    /// O'Neill, Apache License 2.0, https://www.pcg-random.org. Rewritten in C#; the results are the same.
+    /// O'Neill, Apache License 2.0 (Pcg32.LICENSE.txt beside this file), https://www.pcg-random.org. Changed: rewritten in
+    /// C#, one sequence of draws gives the same results.
     /// A struct with moving state: keep it in a field and never copy it.
     /// </summary>
     public struct Pcg32 : IHashed

@@ -18,7 +18,14 @@ namespace Game.Sim
         /// <summary>Takes from the bar. At 0 the unit is Broken. Does nothing to a unit without a bar or already Broken.</summary>
         void AddBreakDamage(BattleContext ctx, UnitState source, UnitState target, long amount);
 
-        /// <summary>False for a puzzle boss that does not take this kind of damage now. The hit still does break damage.</summary>
-        bool AllowsDamage(BattleContext ctx, UnitState target, DamageType type);
+        /// <summary>
+        /// False for a puzzle boss that does not take this damage now. A hit still does its break damage. Asked before every
+        /// loss of health: by step 6 for hits, by the status module for damage over time.
+        /// </summary>
+        /// <param name="type">
+        /// Null for damage over time, which is of no kind. A boss that takes damage only while Broken takes it only then; a boss
+        /// that takes one kind of damage never takes it.
+        /// </param>
+        bool AllowsDamage(BattleContext ctx, UnitState target, DamageType? type);
     }
 }

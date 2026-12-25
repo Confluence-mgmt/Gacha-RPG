@@ -35,6 +35,17 @@ namespace Game.Sim.Tests
                 if (other != drawn) Assert.Equal(untouched[other], Take(streams, other, 50));
         }
 
+        // Worked out by a second program, in Python, from the pages of PCG and SplitMix64. When these change, every saved replay is worth nothing.
+        [Fact]
+        public void StreamsOfASeedNeverChange()
+        {
+            var streams = new RngStreams(20261225);
+            uint[][] first = Enumerable.Range(0, 4).Select(stream => Take(streams, stream, 3)).ToArray();
+            Assert.Equal(
+                "1485437471 2568210125 3755091523 | 1444986116 1177291900 315267997 | 1855700583 3248585755 810249954 | 704606247 1491417771 1283569696",
+                string.Join(" | ", first.Select(values => string.Join(" ", values))));
+        }
+
         [Fact]
         public void StreamsAndSeedsDiffer()
         {

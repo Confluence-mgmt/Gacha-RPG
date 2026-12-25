@@ -1,8 +1,14 @@
 namespace Game.Sim
 {
-    /// <summary>A hit whose moment came in this tick, on one target. Lives only from step 5 to step 6.</summary>
+    /// <summary>
+    /// A hit whose moment came in this tick, on one target, or the <see cref="ActionConfig.Effects"/> of an action. Lives only
+    /// from step 5 to step 6.
+    /// </summary>
     public readonly struct PendingHit
     {
+        /// <summary>HitIndex of an entry that stands for the effects of the action and not for a hit.</summary>
+        public const int EffectsOfAction = -1;
+
         public PendingHit(int source, int target, ActionConfig action, int hitIndex, int actionSerial)
         {
             Source = source;
@@ -17,6 +23,9 @@ namespace Game.Sim
         public ActionConfig Action { get; }
         public int HitIndex { get; }
         public int ActionSerial { get; }
+        public bool IsEffects => HitIndex == EffectsOfAction;
+
+        /// <summary>Not for an entry with IsEffects.</summary>
         public HitConfig Hit => Action.Hits[HitIndex];
     }
 

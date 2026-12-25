@@ -32,6 +32,7 @@ namespace Game.Sim
         {
             // Everything needs a target that stands, except bringing one back.
             if (effect.Kind == EffectKind.Revive ? !target.Present || target.Targetable : !target.Targetable) return;
+            if (effect.Kind != EffectKind.Ailment && effect.ChanceBp < SimInfo.FullBp && !ctx.Rng.Status.Chance(effect.ChanceBp)) return;
             BattleModules modules = ctx.Modules;
             switch (effect.Kind)
             {
@@ -42,8 +43,9 @@ namespace Game.Sim
                 case EffectKind.Revive: target.ReviveHealth = Math.Max(1, ShareOf(target.MaxHealth, effect.RateBp)); break;
                 case EffectKind.SpendHealth: SpendHealth(ctx, source, target, effect); break;
                 case EffectKind.CooldownCut:
-                    long readyAt = target.Action.ReadyAt(ActionSlot.Skill) - effect.Amount;
-                    target.Action.SetReadyAt(ActionSlot.Skill, (int)Math.Max(ctx.Tick, readyAt));
+                    int readyAt = target.Action.ReadyAt(ActionSlot.Skill);
+                    if (readyAt > ctx.Tick && readyAt != SimInfo.Forever)
+                        target.Action.SetReadyAt(ActionSlot.Skill, (int)Math.Max(ctx.Tick, readyAt - effect.Amount));
                     break;
                 default: modules.Status.Apply(ctx, source, target, effect); break;
             }
@@ -53,6 +55,7 @@ namespace Game.Sim
         {
             long amount = effect.Amount;
             if (effect.Basis == AmountBasis.TargetMaxHealth) amount += ShareOf(target.MaxHealth, effect.RateBp);
+            if (effect.Basis == AmountBasis.SourceMaxHealth) amount += ShareOf(source.MaxHealth, effect.RateBp);
             if (effect.Basis == AmountBasis.SourceAttack)
                 amount += ShareOf(ctx.Modules.Damage.AttackPowerMilli(ctx, source), effect.RateBp) / SimInfo.Milli;
             long lost = target.LoseHealth(Math.Min(amount, target.Health - 1));
@@ -61,7 +64,7 @@ namespace Game.Sim
 
         private static long ShareOf(long whole, long bp) => whole * bp / SimInfo.FullBp;
 
-        /// <summary>By share of health, not by points. Compared by multiplying across, so nothing is rounded.</summary>
+        /// <summary>By share of health, not by points. Compared by multiplying across, so nothing is rounded. Right up to 3 billion health.</summary>
         private static UnitState? LowestHealthAlly(BattleContext ctx, UnitState source)
         {
             UnitState? lowest = null;

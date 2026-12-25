@@ -14,12 +14,14 @@ namespace Game.Sim
 
         /// <summary>Gauge it costs, in 1/1000 of a point.</summary>
         public int GaugeCostMilli { get; init; }
+
+        /// <summary>From the tap. <see cref="SimInfo.Forever"/>: once, for a skill once in each wave.</summary>
         public int CooldownTicks { get; init; }
 
         /// <summary>From the first tick of the action to the last. The unit does nothing else in between.</summary>
         public int DurationTicks { get; init; }
 
-        /// <summary>How far the target may be when it starts, in 1/1000 of a field unit. 0: anywhere.</summary>
+        /// <summary>How far the target may be when it starts, in 1/1000 of a field unit. 0: the reach of the unit's movement style.</summary>
         public int ReachMilli { get; init; }
         public AreaSpec Area { get; init; } = new AreaSpec();
 
