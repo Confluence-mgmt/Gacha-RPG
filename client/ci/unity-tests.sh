@@ -7,11 +7,12 @@ log=$(mktemp -d)
 run() {
   local name=$1 code=0; shift
   "$UNITY_ROOT/Editor/Unity" -batchmode -nographics -projectPath "$PWD" -logFile "$log/$name" "$@" > /dev/null 2>&1 || code=$?
-  python3 -I ci/redact.py < "$log/$name" | grep -E 'error|Exception|warning CS|project setup' | sort -u | head -n 60 || true
+  python3 -I ci/redact.py < "$log/$name" > "$log/$name.shown" || { echo "unity: no log of $name, or the filter failed"; code=1; }
+  grep -E 'error|Exception|warning CS|project setup' "$log/$name.shown" | sort -u | head -n 60 || true
   echo "unity: $name ended with $code"
   return $code
 }
-run settings -quit -executeMethod Game.Editor.ProjectSetup.Apply
+run settings -quit -executeMethod Game.Editor.ProjectSetup.Apply || exit 1
 for mode in EditMode PlayMode; do
   code=0; run "$mode" -runTests -testPlatform "$mode" -testResults "$log/$mode.xml" || code=$?
   # A run without tests also ends well, so the report must name some.

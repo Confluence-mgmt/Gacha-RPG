@@ -35,6 +35,8 @@ namespace Game.Client.Tests
                 ($"Serial {Base64(Serial)}", Base64(Serial)[8..20]),
                 ($"Serial {Base64("\u0001\0\0\0" + Serial)}", Base64("\u0001\0\0\0" + Serial)[8..20]),
                 ($"Token {Token}. Next", "aB3dE6gH"),
+                ($"Token {Token}", "aB3dE6gH"),
+                ($"Token {Token}\nnext line", "aB3dE6gH"),
                 ($"Token {Token}/x.cs", "aB3dE6gH"),
                 ($"Token Assets/{Token}.cs", "aB3dE6gH"),
                 ("Token " + "eyJ" + "hbGciOiJIUz" + ".short.part", "hbGci"),
@@ -53,6 +55,55 @@ namespace Game.Client.Tests
                 StringAssert.DoesNotContain(hidden, shown, text.Split(' ', '_')[0]);
                 StringAssert.StartsWith(text.Split(' ', '_')[0], shown);
             }
+        }
+
+        /// <summary>Random text must never pass for the name of a test. The same tokens in every run: the seed is fixed.</summary>
+        [TestCase("abcdefghijklmnopqrstuvwxyz234567", 0)]
+        [TestCase("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567", 0)]
+        [TestCase("0123456789abcdef", 0)]
+        [TestCase("0123456789ABCDEF", 0)]
+        [TestCase("abcdefghijklmnopqrstuvwxyz0123456789", 0)]
+        [TestCase("abcdefghijklmnopqrstuvwxyz", 0)]
+        [TestCase("ABCDEFGHIJKLMNOPQRSTUVWXYZ", 0)]
+        [TestCase("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", 0)]
+        [TestCase("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", 0)]
+        [TestCase("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", 0)]
+        [TestCase("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", 0, Description = "without digits: nearest to a name")]
+        public void HidesRandomTokens(string alphabet, int allowed)
+        {
+            var random = new Random(6);
+            var tokens = Enumerable.Range(0, 900).Select(i =>
+                string.Concat(Enumerable.Range(0, new[] { 40, 44, 64 }[i % 3]).Select(_ => alphabet[random.Next(alphabet.Length)]))).ToArray();
+            var starts = new[] { "Token ", "Token Assets/Game/", "Token Game.App.Tests." };
+            var shown = Redact(string.Join("\n", tokens.Select((t, i) => starts[i / 3 % 3] + t)), new Dictionary<string, string>()).Split('\n');
+            var seen = tokens.Where((t, i) => shown[i].Contains(t[10..30])).ToArray();
+            Assert.LessOrEqual(seen.Length, allowed, string.Join("\n", seen.Take(5)));
+        }
+
+        /// <summary>A password with a dash is searched for without it too, in any letter case.</summary>
+        [Test]
+        public void HidesAKnownValueWithoutItsDashes()
+        {
+            var word = "hunter" + "2";
+            foreach (var text in new[] { word + word, (word + word).ToUpperInvariant(), word.ToUpperInvariant() + "-" + word, Base64(word + word) })
+                Assert.AreEqual("Word (secret).", Redact($"Word {text}.", Login(word + "-" + word)));
+        }
+
+        [Test]
+        public void HidesAValueThatLooksLikeAColour()
+        {
+            foreach (var value in new[] { "\\e[31mkpqr", "kp\\x1b[0mqr", "\\033[1;2m" })
+                Assert.AreEqual("[ (secret) ]", Redact($"[ {value} ]", Login(value)));
+        }
+
+        /// <summary>Hiding three characters everywhere would hide the log, and showing them is worse.</summary>
+        [Test]
+        public void RefusesAValueThatIsTooShort()
+        {
+            var (code, shown) = ClientFolder.Python("redact.py", "a line with xyz in it", Login("xyz"));
+            Assert.AreNotEqual(0, code);
+            StringAssert.Contains("UNITY_PASSWORD", shown);
+            StringAssert.DoesNotContain("xyz", shown);
         }
 
         /// <summary>Values the filter knows, in every way a log can write them.</summary>
@@ -83,6 +134,20 @@ namespace Game.Client.Tests
             yield return ("XML hex", Each(c => $"&#x{(int)c:X};"));
             yield return ("JSON", System.Text.Json.JsonSerializer.Serialize(value).Trim('"'));
             yield return ("JSON in JSON", System.Text.Json.JsonSerializer.Serialize(System.Text.Json.JsonSerializer.Serialize(value).Trim('"')).Trim('"'));
+            var json = value;
+            for (var deep = 0; deep < 3; deep++) json = json.Replace("\\", "\\\\").Replace("\"", "\\\"");
+            yield return ("JSON, three deep", json);
+            json = value;
+            for (var deep = 0; deep < 3; deep++) json = System.Text.Json.JsonSerializer.Serialize(json).Trim('"');
+            yield return ("JSON, three deep, with numbers", json);
+            yield return ("base64 twice", Base64(Base64(value)));
+            yield return ("base64 of UTF-16", Convert.ToBase64String(Encoding.Unicode.GetBytes(value)));
+            yield return ("base64 of UTF-16, the other way round", Convert.ToBase64String(Encoding.BigEndianUnicode.GetBytes(value)));
+            yield return ("hex", Convert.ToHexString(Encoding.UTF8.GetBytes(value)));
+            yield return ("hex, small", Convert.ToHexString(Encoding.UTF8.GetBytes(value)).ToLowerInvariant());
+            yield return ("hex with dashes", BitConverter.ToString(Encoding.UTF8.GetBytes(value)));
+            yield return ("hex escapes", Each(c => $"\\x{(int)c:x2}"));
+            yield return ("two lines, Windows twice", value.Insert(half, "\r\r\n"));
             yield return ("JSON, all", Each(c => $"\\u{(int)c:x4}"));
             yield return ("base64", Base64(value));
             yield return ("base64 for addresses", Base64(value).Replace('+', '-').Replace('/', '_').TrimEnd('='));
