@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>netstandard2.1</TargetFramework></PropertyGroup>
+  <!-- Under the same watch as Game.Sim: what comes out of here decides fights too. Game.Sim itself does not know Game.Config. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <ProjectReference Include="../Game.Sim.Analyzers/Game.Sim.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="../Game.Sim/Game.Sim.csproj" />
+    <ProjectReference Include="../../shared/Game.Config/Game.Config.csproj" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)../Game.Sim/BannedSymbols.txt" />
+  </ItemGroup>
+</Project>

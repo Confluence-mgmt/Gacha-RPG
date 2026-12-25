@@ -107,6 +107,7 @@
     "auto": {
       "maxRulesPerUnit": 5,
       "newUnitSetting": "boss_only",
+      "newUnitArts": "true_arts",
       "conditions": [
         "enemy_broken",
         "orbs_at_least",
