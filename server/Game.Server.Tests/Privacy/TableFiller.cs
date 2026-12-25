@@ -35,7 +35,8 @@ internal sealed class TableFiller(string database, IReadOnlyList<PlayerTable> ta
     /// <param name="other">Stands in every column that holds somebody else.</param>
     public async Task FillAsync(Guid player, string name, Guid other)
     {
-        await using var source = NpgsqlDataSource.Create(database);
+        // Rows that no real change would write beside each other. Triggers and links that guard such changes rest meanwhile.
+        await using var source = NpgsqlDataSource.Create(database + ";Options=-c session_replication_role=replica");
         var account = ColumnsOf(TableCatalog.Players).ToDictionary(column => column.Name, column => (string?)Value(column, name));
         account["id"] = player.ToString();
         written[(TableCatalog.Players, player)] = account;

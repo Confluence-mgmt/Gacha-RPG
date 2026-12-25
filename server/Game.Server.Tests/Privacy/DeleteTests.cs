@@ -65,9 +65,10 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         }
         // A new table with a Where needs a test like TheExportShowsWhatTheDeviceRemembers, and then a place here.
         Assert.Equal(["privacy_devices"], tables.Where(table => table.Where != null).Select(table => table.Name));
-        // Only these stay at all. One more here is a decision, not an oversight.
-        Assert.Equal(["box_history", "players", "privacy_deletions", "pulls", "summon_choices", "wallet", "wallet_ledger"],
-            after.Where(IsAnnas).Select(row => row[..row.IndexOf(':')]).Distinct().Order(StringComparer.Ordinal));
+        // Only histories may stay, in which nothing can be changed. One more of the others is a decision, not an oversight.
+        Assert.Equal(["players", "privacy_deletions", "privacy_devices", "wallet"],
+            tables.Where(table => table.StaysBecause != null && !filler.Catalog.AddOnly.Contains(table.Name)).Select(table => table.Name).Order(StringComparer.Ordinal));
+        Assert.Subset(tables.Where(table => table.StaysBecause != null).Select(table => table.Name).ToHashSet(), after.Where(IsAnnas).Select(row => row[..row.IndexOf(':')]).ToHashSet());
         // Everything of somebody else is as it was. What the device remembers is new, and says nothing about whose it was.
         var news = after.Where(row => !IsAnnas(row)).Except(before).ToArray();
         Assert.StartsWith("privacy_devices:", Assert.Single(news));
