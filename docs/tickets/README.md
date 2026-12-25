@@ -42,7 +42,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033 | todo |
 | T-035 | Take out Agent Sprite Forge | serial | none | merged |
 | T-036 | Our own art client (D05) | parallel | T-035 | merged |
-| T-037 | Retiming and pose checks (D05) | parallel | T-027 | todo |
+| T-037 | Retiming and pose checks (D05) | parallel | T-027 | in flight |
 | T-038 | Screen capture and check tools | parallel | none | merged |
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | todo |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |

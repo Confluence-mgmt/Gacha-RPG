@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T09:01Z | T-017 is on main
+Heartbeat: 2026-12-25T09:03Z | T-037 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,6 +26,7 @@ Enough to pick each one up again after a crash.
 | T-006 (part without Unity and guards are on main; third PR: last gaps of the log filter) | worker | worker-T-006 | claude/T-006-filter (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
 | T-016 (PR 20, approved, merging after PR 19) | orchestrator | main session | claude/T-016-status | ../Gacha-RPG-T-016 |
 | T-018 (stands on the approved T-016 and T-017) | worker | worker-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
+| T-037 | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
 | T-044 (PR 26, 7ea8d02, round 1, only the pure rules; service and storage in a second PR after T-043) | reviewer | reviewer-T-044 | claude/T-044-growth | ../Gacha-RPG-T-044 |
 | T-045 (PR 27, round 1: preview of lost breaks and tests, then the orchestrator checks and merges; service in a second PR after T-043) | worker | worker-T-045 | claude/T-045-equipment | ../Gacha-RPG-T-045 |
 | T-048 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-048 | claude/T-048-daily | ../Gacha-RPG-T-048 |
