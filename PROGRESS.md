@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:48Z | T-027: two faults left
+Heartbeat: 2026-12-25T07:48Z | T-014 back with findings, R36
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-014 (PR 14, 75b2c64, round 1) | reviewer | reviewer-T-014 | claude/T-014-gauge | ../Gacha-RPG-T-014 |
+| T-014 (PR 14, round 1 changes) | worker | worker-T-014 | claude/T-014-gauge | ../Gacha-RPG-T-014 |
 | T-015 (PR 16, df4531f, round 1) | reviewer | reviewer-T-015 | claude/T-015-damage-break | ../Gacha-RPG-T-015 |
 | T-042 (built on T-053) | worker | worker-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
 | T-006 (PR 17, 4d5c44a, round 1, the part without Unity) | reviewer | reviewer-T-006 | claude/T-006-unity-project-b (never merge the branch without -b) | ../Gacha-RPG-T-006 |
@@ -42,7 +42,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-055 |
-| Ruling | R36 |
+| Ruling | R37 |
 
 ## Waiting
 
