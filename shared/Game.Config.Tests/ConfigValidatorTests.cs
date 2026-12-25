@@ -386,6 +386,44 @@ public class ConfigValidatorTests
         Assert.All(problems, p => Assert.NotEmpty(p.Reason));
     }
 
+    /// <summary>The table of section 11.1, without energy (energy.json) and what an event brings for itself.</summary>
+    [Fact]
+    public void EverythingCountableIsListed()
+    {
+        var tables = ConfigLoader.Load(Sample.Shipped).Tables;
+        Assert.Equal(["ArenaMedal arena_medal", "Crystals crystals", "DupeToken dupe_token", "Gold gold", "GuildMark guild_mark", "Soul soul"],
+            tables.CurrencyTable.All.Select(c => $"{c.Kind} {c.Id}").Order(StringComparer.Ordinal));
+        Assert.Equal(["BreakStone 1", "Boost 6", "Enhance 2", "EquipmentBreakStone 5", "Evolution 15", "Fragment 5", "RaidCore 1", "Xp 7"],
+            tables.MaterialTable.All.GroupBy(m => m.Kind).Select(g => $"{g.Key} {g.Count()}").OrderBy(line => line == "BreakStone 1" ? "" : line, StringComparer.Ordinal));
+        Assert.All(tables.CurrencyTable.All.Select(c => c.Limit).Concat(tables.MaterialTable.All.Select(m => m.Limit)), limit => Assert.True(limit > 0));
+        // Without them the schema says so.
+        foreach (var key in new[] { "kind", "limit" })
+            Assert.Contains(Check(Sample.Change(Sample.Shipped, "shop", r => ((JObject)r["currencies"]![1]!).Remove(key))), p => p is { File: "shop", Id: "gold" } && p.Reason.EndsWith($"{key}: is missing", StringComparison.Ordinal));
+    }
+
+    /// <summary>One sentence each: no source, no use, a price and a reward that name nothing. More of them stand in the cases above.</summary>
+    [Fact]
+    public void EarnedAndSpent()
+    {
+        void One(string id, string reason, ConfigFiles files) => Assert.Contains(Check(files), p => p.Id == id && p.Reason.StartsWith(reason, StringComparison.Ordinal));
+        Assert.Empty(Check(Sample.Full));
+        One("ma_02", "nobody can earn it: ", Cases["nobody can earn the material"]().Files);
+        One("ma_02", "nobody can use it: ", Cases["nobody can use the material"]().Files);
+        One("gr_01", "points at material \"ma_gone\", which does not exist", Cases["growth cost"]().Files);
+        One("sh_01", "points at material \"ma_gone\", which does not exist", Cases["shop reward"]().Files);
+    }
+
+    /// <summary>The code that makes the battle is asked about stages too, not only about units, items and enemies.</summary>
+    [Fact]
+    public void AStageThatCannotBePlayedIsNamed()
+    {
+        Assert.Empty(Game.Sim.FromConfig.SetupFromConfig.Refusals(ConfigLoader.Load(Sample.Full)));
+        var refused = Assert.Single(Game.Sim.FromConfig.SetupFromConfig.Refusals(ConfigLoader.Load(Cases["too many waves"]().Files)));
+        Assert.Equal(("stage st_01", "stage st_01"), (refused.Making, refused.Problem.Where));
+        Assert.Contains("number of waves", refused.Problem.Reason);
+        Assert.Single(Check(Cases["too many waves"]().Files), p => p is { File: "stages", Id: "st_01" });
+    }
+
     [Fact]
     public void AUnitThatLeftTheBannersStaysWithAReason()
     {

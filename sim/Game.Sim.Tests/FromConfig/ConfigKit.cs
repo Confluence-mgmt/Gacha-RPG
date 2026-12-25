@@ -87,14 +87,14 @@ namespace Game.Sim.Tests
             .With("equipment", """
                 { "equipment": [
                   { "id": "eq_knife", "stars": 5, "type": "physical", "stats": { "hp": 0, "atk": 10, "def": 0 }, "skill": "q_knife" },
-                  { "id": "eq_potion", "stars": 4, "type": "heal", "stats": { "hp": 1, "atk": 0, "def": 0 }, "skill": "q_potion", "unearnable": "of an old event" }] }
+                  { "id": "eq_potion", "stars": 4, "type": "heal", "stats": { "hp": 1, "atk": 0, "def": 0 }, "skill": "q_potion", "smallerOf": "eq_knife", "unearnable": "of an old event" }] }
                 """)
             .With("units", """
                 { "units": [
-                  { "id": "u_hero", "stars": 5, "tier": "ascended", "element": "fire", "race": "demon", "damageType": "physical", "role": "attacker", "movement": "dash", "starter": true,
+                  { "id": "u_hero", "stars": 5, "tier": "ascended", "element": "fire", "race": "demon", "damageType": "physical", "role": "attacker", "movement": "dash", "starter": true, "fragment": "ma_hero",
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "basic": "h_basic", "skill": "h_skill", "arts": "h_arts", "trueArts": "h_true", "superArts": "h_super",
                     "passives": ["p_one", "p_two"], "gauge": "no_ailment", "criticalChanceBp": 506, "resist": [{ "status": "blind", "bp": 3100 }, { "status": "curse", "bp": 3200 }],
-                    "slots": [{ "type": "magic", "start": 5, "max": 5 }] },
+                    "slots": [{ "type": "magic", "start": 5, "max": 5, "startAwakened": 5, "maxAwakened": 5 }] },
                   { "id": "u_plain", "stars": 4, "unearnable": "left the banners", "tier": "star4", "element": "water", "race": "spirit", "damageType": "magic", "role": "healer", "movement": "ranged",
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "h_skill", "arts": "h_arts", "passives": [], "slots": [] }] }
                 """)

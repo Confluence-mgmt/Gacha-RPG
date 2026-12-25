@@ -88,7 +88,7 @@ public sealed class GrowthBook
     {
         var rules = terms.Rules;
         var prices = rules.Tiers.SelectMany(tier => tier.Ways).SelectMany(way => way).SelectMany(cost => (IEnumerable<string>)
-            (cost.OfUnit ? kinds.Values.Select(kind => kind.Fragment!) : cost.ByElement?.Values ?? [cost.Item!]));
+            (cost.OfUnit ? kinds.Values.Select(kind => kind.Fragment).OfType<string>() : cost.ByElement?.Values ?? [cost.Item!]));
         return [.. rules.XpItems.Select(item => item.Id).Concat(rules.BoostItems.Select(item => item.Id)).Concat([rules.BreakStone, rules.DupeToken]).Concat(prices)
             .Distinct(StringComparer.Ordinal).Where(item => !WalletItems.IsKnown(config, item))];
     }

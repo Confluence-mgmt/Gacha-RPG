@@ -3,6 +3,22 @@ using Newtonsoft.Json.Linq;
 
 namespace Game.Config.Tests;
 
+/// <summary>XP that does not fit is given back as items, so their sizes must divide each other.</summary>
+public class XpItemTests
+{
+    [Fact]
+    public void SizesDivide()
+    {
+        var sizes = ConfigLoader.Load(Sample.Shipped).Growth!.Xp.Items.Where(i => i.Element == null).Select(i => i.Xp).Order().ToList();
+        Assert.True(sizes.Count > 1);
+        Assert.All(sizes.Zip(sizes.Skip(1)), pair => Assert.Equal(0, pair.Second % pair.First));
+
+        IReadOnlyList<ConfigProblem> With(int small) => new ConfigValidator().Check(Sample.Change(Sample.Shipped, "growth", r => r["rules"]!["xp"]!["items"]![0]!["xp"] = small));
+        Assert.Empty(With(500));
+        Assert.Contains(With(501), p => p is { File: "growth", Id: "rules.xp" });
+    }
+}
+
 /// <summary>What players own, how it grows and what that costs, as /config ships it.</summary>
 public class EconomyConfigTests
 {
@@ -10,7 +26,7 @@ public class EconomyConfigTests
 
     /// <summary>Sections 7.2 to 7.5 of the spec, written down here once more.</summary>
     [Fact]
-    public void GrowthNumbersAreThoseOfTheSpec()
+    public void GrowthNumbers()
     {
         var rules = Shipped.Growth!;
         Assert.Equal([(Tier.Star3, 40, 5, 0), (Tier.Star4, 60, 5, 0), (Tier.Star5, 70, 5, 0), (Tier.Awakened, 90, 5, 0), (Tier.Ascended, 120, 7, 1_000)],
@@ -43,7 +59,7 @@ public class EconomyConfigTests
 
     /// <summary>Section 8 and ruling R42.</summary>
     [Fact]
-    public void EquipmentNumbersAreThoseOfTheSpec()
+    public void EquipmentNumbers()
     {
         var rules = Shipped.Equipment!;
         Assert.Equal((3, 5, false, 10, 300, 1, false), (rules.Slots, rules.SlotsFullAtBreaks, rules.SameKindTwice, rules.MaxBreaks, rules.CooldownPerBreakBp, rules.StonesPerBreak, rules.CopyBreaksCount));

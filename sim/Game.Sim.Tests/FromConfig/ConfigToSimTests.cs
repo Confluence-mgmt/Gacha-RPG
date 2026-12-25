@@ -26,8 +26,8 @@ namespace Game.Sim.Tests
             ["status"] = Array.Empty<string>(),
             ["effects"] = Array.Empty<string>(),
             ["skills"] = new[] { "kind", "art", "healthShareBp" }, // decides which slot a row may stand in, and the validator watches that; the picture; for the balance tool
-            ["equipment"] = new[] { "stars", "type", "stats", "unearnable" }, // already in the numbers of PlayerUnit
-            ["units"] = new[] { "stars", "damageType", "role", "stats90", "slots", "gauge", "starter", "unearnable" },
+            ["equipment"] = new[] { "stars", "type", "stats", "smallerOf", "unearnable" }, // already in the numbers of PlayerUnit
+            ["units"] = new[] { "stars", "damageType", "role", "stats90", "slots", "gauge", "starter", "fragment", "unearnable" },
             ["enemies"] = new[] { "kind", "level" }, // which targets it is measured with
             ["stages"] = new[] { "energy", "drops", "level" },
         };
