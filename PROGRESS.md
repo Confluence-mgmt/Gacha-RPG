@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:05Z | T-062 round 1 back, ruling R46
+Heartbeat: 2026-12-25T12:06Z | Next free numbers corrected
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -43,8 +43,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-056 |
-| Ruling | R38 |
+| Ticket | T-065 |
+| Ruling | R47 |
 
 ## Waiting
 
