@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:15Z | The person decided how Unity runs on GitHub (R32)
+Heartbeat: 2026-12-25T07:17Z | Unity sign-in waits for the person's approval here; T-027 in round 2
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-006 (built on T-004) | worker | worker-T-006 | claude/T-006-unity-project | ../Gacha-RPG-T-006 |
 | T-012 (PR 12, c6a4eec) | reviewer | reviewer-T-012 | claude/T-012-movement | ../Gacha-RPG-T-012 |
 | T-013 (PR 13, 722a2f3) | reviewer | reviewer-T-013 | claude/T-013-damage | ../Gacha-RPG-T-013 |
-| T-027 (PR 7, round 1 changes) | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
+| T-027 (PR 7, round 1 changes) | reviewer | reviewer-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 | T-036 (PR 10, 1c7b311) | reviewer | reviewer-T-036 | claude/T-036-own-art-client | ../Gacha-RPG-T-036 |
 | T-038 (PR 11, round 1 changes) | worker | worker-T-038 | claude/T-038-ui-tools | ../Gacha-RPG-T-038 |
 
@@ -48,6 +48,7 @@ Only the orchestrator hands these out.
 
 | Ticket | Waiting on |
 |---|---|
+| T-006 in part, T-007, T-039, all screens | Unity sign-in: blocked by the session's permission check, the person must approve it here (QUESTIONS 1). Files in /home/user/held-T-006-licence |
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
 | T-030 | fal.ai key, the choice of direction (T-039) |
