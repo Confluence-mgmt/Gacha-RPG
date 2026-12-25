@@ -21,3 +21,4 @@ Small decisions, one line each, so that many agents build the same thing. In thi
 | R14 | Spending limits | $50 a month for AWS, $50 a month for GitHub, $150 of prepaid art credit for the art gate. Accounts for Apple and AWS come later | The person, 2026-12-25 |
 | R15 | Tier ids | In code and config the tier between 5 stars and Ascended is `awakened` / `Awakened`, never `awoken`, because that word is on the banned list and the scan refuses it as a whole word. Law 7 | Review of T-005 |
 | R16 | JSON in shared code | Newtonsoft.Json is pinned to 13.0.2, the version inside Unity's own package, so app and server read alike | Review of T-005 |
+| R17 | Movement start values | The spec gives no speeds. Start with melee reach 1.5 units, walk 6 units a second, dash 24 units a second, all in config. T-019 tunes them by looking at the fight | Default, proposed in T-002 |

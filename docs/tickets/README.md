@@ -7,7 +7,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | Ticket | Name | Lane | Blocked by | State |
 |---|---|---|---|---|
 | T-001 | Format and secret scan | parallel | none | review |
-| T-002 | Config: schemas, loader, validator | parallel | none | in flight |
+| T-002 | Config: schemas, loader, validator | parallel | none | review |
 | T-003 | Sim core: ticks, random, hash | parallel | none | in flight |
 | T-004 | Server: login and safe requests | parallel | none | in flight |
 | T-005 | Strings: names and text | parallel | none | review |
@@ -30,7 +30,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-022 | Server checks every battle | serial | T-009, T-018, T-020 | todo |
 | T-023 | Impact: pause, shake, flash, cut-in, sound | serial | T-021 | todo |
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
-| T-025 | Style guide with three directions | parallel | none | todo |
+| T-025 | Style guide with three directions | parallel | none | in flight |
 | T-026 | Art tools: clips from approved stills | parallel | none | in flight |
 | T-027 | Art tools: cut out, check, pack | parallel | none | in flight |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-027 | todo |
