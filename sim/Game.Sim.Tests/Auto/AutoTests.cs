@@ -162,7 +162,7 @@ namespace Game.Sim.Tests
             { AutoCondition.EnemyBroken, 0, "", "enemy broken" },
             { AutoCondition.EnemyBroken, 0, "broken enemy down", "boss broken" },
             { AutoCondition.BossOrbsAtLeast, 3, "orbs 2", "orbs 3" },
-            { AutoCondition.BossOrbsAtLeast, 3, "orbs 2", "orbs 5" },
+            { AutoCondition.BossOrbsAtLeast, 3, "minion-orbs 3", "orbs 5" },
             { AutoCondition.OwnHealthUnder, 5_000, "own 500", "own 499" },
             { AutoCondition.OwnHealthUnder, 5_000, "ally 1", "own 499" },
             { AutoCondition.AnyAllyHealthUnder, 5_000, "ally 500", "ally 499" },
@@ -184,6 +184,7 @@ namespace Game.Sim.Tests
                 case ("broken", _): (bench.Enemy().Break.IsBroken, bench.Enemy().Health) = (true, 0); break;
                 case ("enemy", "down"): bench.Enemy().Health = 0; break;
                 case ("enemy", "back"): bench.Enemy().Health = 1; break;
+                case ("minion-orbs", _): bench.Enemy().Break.Orbs = number; break;
                 case ("orbs", _): bench.Enemy(1).Break.Orbs = number; break;
                 case ("own", _): bench.Unit.Health = number; break;
                 case ("ally", _): bench.Ally.Health = number; break;
@@ -204,6 +205,10 @@ namespace Game.Sim.Tests
             AutoRule orbs = Rule(AutoCondition.BossOrbsAtLeast, 3, ActionSlot.Skill);
             bench = new AutoBench(new AutoSetup { Modes = AutoBench.Only(AutoSlot.Skill, AutoMode.On), Rules = new[] { orbs } }, Kit.Boss, Kit.Boss);
             bench.Enemy(1).Break.Orbs = 3;
+            Assert.Equal((ActionSlot.Skill, (int?)bench.Enemy(1).Index), bench.Next());
+
+            // Nobody in particular: the boss, not the nearest.
+            bench = new AutoBench(new AutoSetup { Modes = AutoBench.Only(AutoSlot.Skill, AutoMode.On), Rules = new[] { Always } }, Kit.Unit, Kit.Boss);
             Assert.Equal((ActionSlot.Skill, (int?)bench.Enemy(1).Index), bench.Next());
 
             // Nobody in particular, and no boss: the sim picks, as for a tap without a target.
