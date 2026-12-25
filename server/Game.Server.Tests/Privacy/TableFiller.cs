@@ -31,7 +31,7 @@ internal sealed class TableFiller(string database, IReadOnlyList<PlayerTable> ta
 
     /// <summary>All dates are far away, so that nothing goes because it is old.</summary>
     /// <remarks>Not into a table with a Where: no general row fits one. Each of those has a test of its own.</remarks>
-    /// <param name="name">Is in every text of the player.</param>
+    /// <param name="name">Is in every text of the player, but for a row that belongs to the other one too.</param>
     /// <param name="other">Stands in every column that holds somebody else.</param>
     public async Task FillAsync(Guid player, string name, Guid other)
     {
@@ -49,7 +49,7 @@ internal sealed class TableFiller(string database, IReadOnlyList<PlayerTable> ta
         {
             var table = left.First(one => !Catalog.Links.Any(link => link.From == one.Name && link.To != one.Name && left.Any(l => l.Name == link.To)));
             left.Remove(table);
-            var row = ColumnsOf(table.Name).ToDictionary(column => column.Name, column => (string?)Value(column, name));
+            var row = ColumnsOf(table.Name).ToDictionary(column => column.Name, column => (string?)Value(column, IsShared(table) ? "both" : name));
             foreach (var link in Catalog.Links.Where(link => link.From == table.Name && link.To != table.Name))
                 for (var i = 0; i < link.Columns.Length; i++)
                 {
@@ -71,6 +71,9 @@ internal sealed class TableFiller(string database, IReadOnlyList<PlayerTable> ta
             await insert.ExecuteNonQueryAsync();
         }
     }
+
+    /// <summary>A row that belongs to more than one player: two friends, a list of fighters.</summary>
+    public bool IsShared(PlayerTable table) => table.Whose.Count > 1 || ColumnsOf(table.Name).Any(column => column.Type == "uuid[]" && table.Whose.Contains(column.Name));
 
     /// <summary>What the row of this player has there.</summary>
     public string? Written(string table, Guid player, string column) => written[(table, player)][column];

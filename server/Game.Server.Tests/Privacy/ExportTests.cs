@@ -51,7 +51,7 @@ public sealed class ExportTests : IClassFixture<PrivacyServer>
         Assert.DoesNotContain(Convert.ToHexString("anna"u8), text, StringComparison.OrdinalIgnoreCase); // no secret, no packed bytes
         var parts = JObject.Parse(text)["parts"]!.ToDictionary(part => (string)part["name"]!);
         var about = tables.Where(table => table.NoPlayersBecause == null).ToArray();
-        Assert.Equal(filler.Catalog.Columns.Select(column => column.Table).Distinct().Except(["config_versions", "schemaversions"]).Order(), parts.Keys.Order());
+        Assert.Equal(filler.Catalog.Columns.Select(column => column.Table).Distinct().Except(tables.Where(table => table.NoPlayersBecause != null).Select(table => table.Name)).Order(), parts.Keys.Order());
         foreach (var table in about)
         {
             var part = parts[table.Name];
@@ -61,7 +61,8 @@ public sealed class ExportTests : IClassFixture<PrivacyServer>
             Assert.Equal(columns.Except(table.Whose).Except(table.AlsoRemovedBy).Order(), named.Select(field => field.Name).Order());
             Assert.All(named, field => Assert.True(((string)field.Value!).Length > 3, $"{table.Name}.{field.Name} has no explanation"));
             if (table.Where != null) continue; // DeleteTests has a test for each of these
-            var entry = Assert.IsType<JObject>(Assert.Single(part["entries"]!));
+            Assert.Equal(filler.IsShared(table) ? 2 : 1, part["entries"]!.Count());
+            var entry = (JObject)part["entries"]![0]!; // the one of anna, because all values count up and hers came first
             Assert.Equal(((JObject)part["fields"]!).Properties().Select(field => field.Name), entry.Properties().Select(field => field.Name));
             foreach (var field in entry.Properties().Where(field => filler.Catalog.Columns.Any(c => c.Table == table.Name && c.Name == field.Name && c.Type is "text" or "jsonb" or "bigint" or "integer" or "smallint")))
                 if (table.Name != "players") Assert.Contains(filler.Written(table.Name, anna, field.Name)!.Replace("\"", "").Replace(" ", ""), field.Value.ToString(Newtonsoft.Json.Formatting.None).Replace("\"", "").Replace(" ", ""));

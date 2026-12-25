@@ -34,7 +34,8 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
     public async Task EveryTable()
     {
         var database = await _postgres.NewDatabaseAsync();
-        await using var server = await PrivacyServer.StartAsync(database);
+        var log = new LogCatcher();
+        await using var server = await PrivacyServer.StartAsync(database, log);
         await using var scope = server.Services.CreateAsyncScope();
         var tables = scope.ServiceProvider.GetServices<PlayerTable>().ToArray();
         var filler = new TableFiller(database, tables);
@@ -48,7 +49,8 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         Assert.All(tables.Where(table => table.NoPlayersBecause == null && table.Where == null), table =>
             Assert.Contains(before, row => row.StartsWith(table.Name + ":", StringComparison.Ordinal) && row.Contains(anna.ToString(), StringComparison.Ordinal)));
 
-        Assert.Equal(1, await PrivacyServer.JobOf(server).RunOnceAsync(default));
+        var gone = await PrivacyServer.JobOf(server).RunOnceAsync(default);
+        Assert.True(gone == 1, string.Join('\n', log.Lines.Where(line => line.StartsWith("Critical", StringComparison.Ordinal))));
 
         var after = await filler.RowsAsync();
         foreach (var table in tables)
@@ -60,8 +62,9 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
                 Assert.True(mine.Length == 0, $"{table.Name} still has {string.Join('\n', mine)}");
                 continue;
             }
-            var row = Newtonsoft.Json.Linq.JObject.Parse(Assert.Single(mine)[(table.Name.Length + 2)..]);
-            foreach (var cleared in table.Fields.Where(field => field.IsCleared)) Assert.NotEqual(filler.Written(table.Name, anna, cleared.Column), row[cleared.Column]?.ToString());
+            Assert.Equal(filler.IsShared(table) ? 2 : 1, mine.Length);
+            foreach (var row in mine.Select(text => Newtonsoft.Json.Linq.JObject.Parse(text[(table.Name.Length + 2)..])))
+                foreach (var cleared in table.Fields.Where(field => field.IsCleared)) Assert.NotEqual(filler.Written(table.Name, anna, cleared.Column), row[cleared.Column]?.ToString());
         }
         // A new table with a Where needs a test like TheExportShowsWhatTheDeviceRemembers, and then a place here.
         Assert.Equal(["privacy_devices"], tables.Where(table => table.Where != null).Select(table => table.Name));
