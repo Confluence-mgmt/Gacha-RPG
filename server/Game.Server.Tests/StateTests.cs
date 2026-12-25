@@ -29,6 +29,7 @@ public sealed class StateTests(PostgresFixture postgres)
     {
         await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync());
         using var phone = server.Connect((await server.NewPlayerAsync()).Token);
+        await ExecuteAsync(server.Database, "DELETE FROM config_versions"); // the server published its own when it started
         var none = await phone.Player.GetConfigVersion();
         Assert.Equal((0, ""), (none.Version, none.ContentHash));
 
