@@ -1,0 +1,55 @@
+@page
+@model PlayerModel
+@{ ViewData["Title"] = "Find a player"; }
+@if (Model.Problem != null)
+{
+  <p class="box stop" role="alert">@Model.Problem</p>
+}
+<form method="post">
+  <p><label>@Model.SearchBy<br><input class="wide" name="typed" maxlength="@PlayerFinder.MostTyped" autocomplete="off" required></label></p>
+  <button>Find</button>
+</form>
+@if (Model.Player is { } player)
+{
+  <form method="post" action="/NewGift?handler=for">
+    <input type="hidden" name="player" value="@player"><p><button>Send this player a gift</button></p>
+    @Html.AntiForgeryToken()
+  </form>
+  @foreach (var (panel, rows) in Model.Panels)
+  {
+    <h2>@panel.Title</h2>
+    <p class="quiet">@panel.About</p>
+    if (rows == null)
+    {
+      <p class="box stop">This part could not be read just now. The rest of the page is right.</p>
+      continue;
+    }
+    if (rows.Rows.Count == 0)
+    {
+      <p>Nothing.</p>
+      continue;
+    }
+    <div class="table"><table>
+      <tr>@foreach (var column in rows.Columns)
+      {<th>@column</th>}</tr>
+      @foreach (var row in rows.Rows)
+      {
+        <tr>@foreach (var cell in row)
+        {<td>@cell</td>}</tr>
+      }
+    </table></div>
+    if (rows.OlderThan is { } older)
+    {
+      <form method="post" action="/Player?handler=older">
+        <input type="hidden" name="player" value="@player"><input type="hidden" name="panel" value="@panel.Title"><input type="hidden" name="before" value="@older">
+        <p><button>Older ones</button></p>
+        @Html.AntiForgeryToken()
+      </form>
+    }
+  }
+  @if (Model.NotThere.Count > 0)
+  {
+    <h2>Not on this page yet</h2>
+    <p>@string.Join(", ", Model.NotThere). These parts of the game are not finished, or do not show themselves here yet.</p>
+  }
+}
