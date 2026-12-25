@@ -80,6 +80,145 @@ namespace Game.Sim.Tests
             Assert.Equal(2_000, Player(ctx).PerSecondMilli);
         }
 
+        [Theory]
+        // Two units take turns in one category. The seconds go on, whoever counts.
+        [InlineData(32, 15)]
+        [InlineData(29, 14)]
+        public void TakingTurnsNeitherLosesNorDoublesPay(int first, int second)
+        {
+            BattleContext ctx = Start();
+            EffectConfig effect = Generator(1, GaugeCategory.A, 1_000, 15);
+            Player(ctx).MaxMilli = 1_000_000;
+            for (int tick = 1; tick <= 60 * Second; tick++)
+            {
+                ctx.NextTick();
+                if (tick == 1 || (tick >= first && (tick - first) % Second == 0)) Give(ctx, effect, source: 0);
+                if (tick == 14 || (tick >= second && (tick - second) % Second == 0)) Give(ctx, effect, source: 1);
+                ctx.Modules.Gauge.GainPerSecond(ctx);
+            }
+
+            Assert.InRange(Player(ctx).Milli, 59_000, 60_000);
+        }
+
+        [Fact]
+        public void WhoTakesOverPaysOnTheClockOfTheOneThatEnded()
+        {
+            BattleContext ctx = Start();
+            Give(ctx, Generator(1, GaugeCategory.A, 3_000, 2), source: 0);
+            Run(ctx, 1);
+            Give(ctx, Generator(2, GaugeCategory.A, 1_000, 4), source: 1);
+            // On its own clock it would pay one tick after the last pay of the winner.
+            Run(ctx, (2 * Second) + Second - 2);
+            Assert.Equal(6_000, Player(ctx).Milli);
+            Run(ctx, 1);
+            Assert.Equal(7_000, Player(ctx).Milli);
+        }
+
+        [Fact]
+        public void APassiveThatLostToATimedOnePaysAgainAfterAFall()
+        {
+            BattleContext ctx = Start();
+            UnitState unit = ctx.State.Units[0];
+            Give(ctx, Generator(2, GaugeCategory.A, 5_000, 60), source: 1);
+            Run(ctx, 10);
+            Give(ctx, Forever(1, 500), source: 0);
+            Assert.Equal(5_000, unit.Gauge.PerSecondMilli);
+
+            Fall(ctx, unit);
+            Run(ctx, 5);
+            Revive(ctx, unit);
+            Assert.Equal(500, unit.Gauge.PerSecondMilli);
+            // Tick 30 on the clock of the one that ended, not tick 40.
+            Run(ctx, 14);
+            Assert.Equal(0, unit.Gauge.Milli);
+            Run(ctx, 1);
+            Assert.Equal(500, unit.Gauge.Milli);
+            Run(ctx, Second);
+            Assert.Equal(1_000, unit.Gauge.Milli);
+        }
+
+        [Theory]
+        // Ruling R36: against one that lasts forever the gain per second decides.
+        [InlineData(500, 5_000, 5_000)]
+        [InlineData(5_000, 500, 5_000)]
+        public void ForeverAgainstTimedGoesByTheRate(long forever, long timed, long each)
+        {
+            foreach (bool foreverFirst in new[] { true, false })
+            {
+                BattleContext ctx = Start();
+                if (foreverFirst) Give(ctx, Forever(1, forever), source: 0);
+                Give(ctx, Generator(2, GaugeCategory.A, timed, 10), source: 1);
+                if (!foreverFirst) Give(ctx, Forever(1, forever), source: 0);
+                Assert.Equal(each, Player(ctx).PerSecondMilli);
+                Run(ctx, 10 * Second);
+                Assert.Equal(10 * each, Player(ctx).Milli);
+                Assert.Equal(forever, Player(ctx).PerSecondMilli);
+            }
+        }
+
+        [Fact]
+        public void WithEqualRatesTheLaterOfForeverAndTimedWins()
+        {
+            foreach (bool foreverLast in new[] { true, false })
+            {
+                BattleContext ctx = Start();
+                if (!foreverLast) Give(ctx, Forever(1, 1_000), source: 0);
+                Give(ctx, Generator(2, GaugeCategory.A, 1_000, 10), source: 1);
+                if (foreverLast) Give(ctx, Forever(1, 1_000), source: 0);
+                Assert.Equal(foreverLast ? 1 : 2, Winner(ctx));
+            }
+        }
+
+        [Theory]
+        [InlineData(new[] { 1, 2, 3 })]
+        [InlineData(new[] { 1, 3, 2 })]
+        [InlineData(new[] { 2, 1, 3 })]
+        [InlineData(new[] { 2, 3, 1 })]
+        [InlineData(new[] { 3, 1, 2 })]
+        [InlineData(new[] { 3, 2, 1 })]
+        public void TheOrderOfThoseThatWaitDoesNotMatter(int[] order)
+        {
+            // By pairs these go round in a circle: 1 beats 2 by total, 3 beats 1 by rate, 2 beats 3 by rate.
+            BattleContext ctx = Start();
+            Give(ctx, Generator(9, GaugeCategory.A, 900_000, 1), source: 0);
+            foreach (int id in order)
+            {
+                EffectConfig effect = id switch
+                {
+                    1 => Generator(1, GaugeCategory.A, 1_000, 60),
+                    2 => Generator(2, GaugeCategory.A, 3_000, 10),
+                    _ => Forever(3, 2_000),
+                };
+                Give(ctx, effect, source: id);
+            }
+
+            Run(ctx, Second);
+            Assert.Equal(3, Winner(ctx));
+        }
+
+        [Fact]
+        public void TwoEffectsOfOneUnitAreNoRefresh()
+        {
+            BattleContext ctx = Start();
+            Give(ctx, Generator(1, GaugeCategory.A, 1_000, 10));
+            Give(ctx, Generator(2, GaugeCategory.A, 3_000, 5));
+            Assert.Equal((2, 3_000), (Player(ctx).Generators.Count, Player(ctx).PerSecondMilli));
+            Assert.Equal(2, ctx.Events.All(BattleEventType.GeneratorStarted).Length);
+            Run(ctx, 5 * Second);
+            Assert.Equal((1, 1_000), (Player(ctx).Generators.Count, Player(ctx).PerSecondMilli));
+        }
+
+        [Fact]
+        public void EqualAtATakeoverTheLaterOneWins()
+        {
+            BattleContext ctx = Start();
+            Give(ctx, Generator(1, GaugeCategory.A, 9_000, 2), source: 0);
+            Give(ctx, Generator(2, GaugeCategory.A, 1_000, 8), source: 1);
+            Give(ctx, Generator(3, GaugeCategory.A, 1_000, 8), source: 2);
+            Run(ctx, 2 * Second);
+            Assert.Equal(3, Winner(ctx));
+        }
+
         // ---- Time
 
         [Fact]
@@ -206,6 +345,16 @@ namespace Game.Sim.Tests
         }
 
         [Fact]
+        public void AFullGaugePaysForExactlyAllOfIt()
+        {
+            BattleContext ctx = Start();
+            UnitState unit = ctx.State.Units[0];
+            unit.Gauge.Milli = 100_000;
+            Assert.True(ctx.Modules.Gauge.TrySpend(ctx, unit, 100_000));
+            Assert.Equal(0, unit.Gauge.Milli);
+        }
+
+        [Fact]
         public void GaugeGainUpCountsForEverySource()
         {
             BattleContext ctx = Start();
@@ -262,17 +411,13 @@ namespace Game.Sim.Tests
             Give(ctx, Generator(3, GaugeCategory.B, 4_000, 60));
             Assert.Equal(6_000, unit.Gauge.PerSecondMilli);
 
-            unit.Health = 0;
-            unit.Alive = false;
-            ctx.Modules.OnDeath(ctx, unit);
+            Fall(ctx, unit);
             Assert.Equal(0, unit.Gauge.PerSecondMilli);
             Assert.Equal((int)GaugeCategory.B, Assert.Single(ctx.Events.All(BattleEventType.GeneratorEnded)).Kind);
             Run(ctx, 5 * Second);
             Assert.Equal(0, unit.Gauge.Milli);
 
-            unit.Health = 1_000;
-            unit.Alive = true;
-            ctx.Modules.OnRevive(ctx, unit);
+            Revive(ctx, unit);
             Assert.Equal(2_000, unit.Gauge.PerSecondMilli);
             Run(ctx, Second);
             Assert.Equal(2_000, unit.Gauge.Milli);
@@ -304,6 +449,26 @@ namespace Game.Sim.Tests
         }
 
         private static GaugeState Player(BattleContext ctx) => ctx.State.Units[0].Gauge;
+
+        private static int Winner(BattleContext ctx) =>
+            Enumerable.Range(0, Player(ctx).Generators.Count).Select(i => Player(ctx).Generators[i]).Single(item => item.Counts).Effect.Id;
+
+        private static void Fall(BattleContext ctx, UnitState unit)
+        {
+            unit.Health = 0;
+            unit.Alive = false;
+            ctx.Modules.OnDeath(ctx, unit);
+        }
+
+        private static void Revive(BattleContext ctx, UnitState unit)
+        {
+            unit.Health = 1_000;
+            unit.Alive = true;
+            ctx.Modules.OnRevive(ctx, unit);
+        }
+
+        private static EffectConfig Forever(int id, long amount) =>
+            Generator(id, GaugeCategory.A, amount, 0) with { DurationTicks = SimInfo.Forever };
 
         private static EffectConfig Generator(int id, GaugeCategory category, long amount, int seconds) => new EffectConfig
         {

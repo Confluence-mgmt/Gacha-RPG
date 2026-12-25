@@ -18,7 +18,6 @@ namespace Game.Sim
             RefList<Generator> list = unit.Gauge.Generators;
             for (int i = list.Count - 1; i >= 0; i--)
                 if (!list[i].Effect.SurvivesDeath) End(ctx, unit, i);
-            FillEmptyCategories(ctx, list);
             ShowPerSecond(ctx, unit);
         }
 
@@ -129,7 +128,15 @@ namespace Game.Sim
                 ctx.Emit(EventOf(BattleEventType.GeneratorStarted, target, added));
             }
 
-            added.Counts = Wins(ctx, list, added);
+            int holder = FindHolder(list, effect.GaugeCategory);
+            added.Counts = holder < 0 || Beats(ctx, added, list[holder]);
+            if (added.Counts && holder >= 0)
+            {
+                // The seconds of a category go on when the winner changes. Two units taking turns would else lose or double pay.
+                added.StartTick = list[holder].StartTick;
+                list[holder].Counts = false;
+            }
+
             list.Add(added);
             ShowPerSecond(ctx, target);
         }
@@ -148,15 +155,11 @@ namespace Game.Sim
                         Gain(ctx, ctx.State.Units[generator.Source], unit, generator.Effect.Amount);
                 }
 
-                bool ended = false;
                 for (int i = list.Count - 1; i >= 0; i--)
                 {
-                    if (list[i].Until == SimInfo.Forever || list[i].Until > ctx.Tick) continue;
-                    End(ctx, unit, i);
-                    ended = true;
+                    if (list[i].Until != SimInfo.Forever && list[i].Until <= ctx.Tick) End(ctx, unit, i);
                 }
 
-                if (ended) FillEmptyCategories(ctx, list);
                 ShowPerSecond(ctx, unit);
             }
         }
@@ -171,16 +174,15 @@ namespace Game.Sim
             return -1;
         }
 
-        /// <summary>Compares a new one with the one that counts in its category, and takes its place when it gives as much or more.
-        /// Only then: comparing on every tick would drop a strong one shortly before its end.</summary>
-        private static bool Wins(BattleContext ctx, RefList<Generator> list, in Generator added)
-        {
-            int holder = FindHolder(list, added.Effect.GaugeCategory);
-            if (holder < 0) return true;
-            if (TotalLeft(ctx, added) < TotalLeft(ctx, list[holder])) return false;
-            list[holder].Counts = false;
-            return true;
-        }
+        /// <summary>
+        /// Does the later one win against the earlier one? It does when it gives as much or more in total. Against one that never
+        /// ends the gain per second decides (ruling R36), or a weak passive would switch off every skill.
+        /// Asked when one arrives or ends, not on every tick: that would drop a strong one shortly before its end.
+        /// </summary>
+        private static bool Beats(BattleContext ctx, in Generator later, in Generator earlier) =>
+            later.Effect.SurvivesDeath || earlier.Effect.SurvivesDeath
+                ? later.Effect.Amount >= earlier.Effect.Amount
+                : TotalLeft(ctx, later) >= TotalLeft(ctx, earlier);
 
         /// <summary>The one that counts in a category, or -1. Always -1 for Independent, where each one counts.</summary>
         private static int FindHolder(RefList<Generator> list, GaugeCategory category)
@@ -191,26 +193,35 @@ namespace Game.Sim
             return -1;
         }
 
-        /// <summary>Where the one that counted has ended, the best of those that waited takes over.</summary>
-        private static void FillEmptyCategories(BattleContext ctx, RefList<Generator> list)
+        /// <summary>The winner of a category has ended. The best of those that waited takes over, on the same clock.</summary>
+        private static void TakeOver(BattleContext ctx, RefList<Generator> list, in Generator ended)
         {
-            for (int i = 0; i < list.Count; i++)
-            {
-                GaugeCategory category = list[i].Effect.GaugeCategory;
-                if (list[i].Counts || FindHolder(list, category) >= 0) continue;
-                int best = i;
-                for (int other = i + 1; other < list.Count; other++)
-                    if (list[other].Effect.GaugeCategory == category && TotalLeft(ctx, list[other]) >= TotalLeft(ctx, list[best])) best = other;
-                list[best].Counts = true;
-            }
+            // The best of each sort first, then those two. All in one go could turn in a circle: total, rate, rate.
+            int timed = FindBest(ctx, list, ended.Effect.GaugeCategory, false);
+            int forever = FindBest(ctx, list, ended.Effect.GaugeCategory, true);
+            int best = Math.Max(timed, forever);
+            int other = Math.Min(timed, forever);
+            if (best < 0) return;
+            if (other >= 0 && !Beats(ctx, list[best], list[other])) best = other;
+            list[best].Counts = true;
+            list[best].StartTick = ended.StartTick;
         }
 
-        /// <summary>Amount per second times the time left, in ticks. Between two that never end, the amount decides.</summary>
-        private static long TotalLeft(BattleContext ctx, in Generator generator)
+        private static int FindBest(BattleContext ctx, RefList<Generator> list, GaugeCategory category, bool forever)
         {
-            long ticks = generator.Until == SimInfo.Forever ? SimInfo.Forever : generator.Until - ctx.Tick;
-            return generator.Effect.Amount * ticks;
+            int best = -1;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].Effect.GaugeCategory != category || list[i].Effect.SurvivesDeath != forever) continue;
+                if (best < 0 || Beats(ctx, list[i], list[best])) best = i;
+            }
+
+            return best;
         }
+
+        /// <summary>Amount per second times the time left, in ticks.</summary>
+        private static long TotalLeft(BattleContext ctx, in Generator generator) =>
+            generator.Effect.Amount * (generator.Until - ctx.Tick);
 
         private static bool Works(BattleContext ctx, UnitState unit, in Generator generator) =>
             generator.Counts && unit.Targetable && generator.Effect.GaugeCategory switch
@@ -231,8 +242,11 @@ namespace Game.Sim
 
         private static void End(BattleContext ctx, UnitState unit, int index)
         {
-            ctx.Emit(EventOf(BattleEventType.GeneratorEnded, unit, unit.Gauge.Generators[index]));
-            unit.Gauge.Generators.RemoveAt(index);
+            RefList<Generator> list = unit.Gauge.Generators;
+            Generator ended = list[index];
+            ctx.Emit(EventOf(BattleEventType.GeneratorEnded, unit, ended));
+            list.RemoveAt(index);
+            if (ended.Counts && ended.Effect.GaugeCategory != GaugeCategory.Independent) TakeOver(ctx, list, ended);
         }
 
         private static BattleEvent EventOf(BattleEventType type, UnitState unit, in Generator generator) =>
