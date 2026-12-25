@@ -1,10 +1,122 @@
+using System;
+
 namespace Game.Sim
 {
-    // PLACEHOLDER until T-017: settings are kept, nobody acts by them.
+    /// <summary>
+    /// Step 2. For each unit of the players: first its rules from the top, then the slots without a rule, as soon as they are
+    /// ready. At most one action comes of it, because a unit that acts is busy. A tap of the same tick came in step 1 and is
+    /// therefore stronger. Nothing here is random or remembered, so a replay needs only the setup and the inputs.
+    /// </summary>
     public sealed class AutoModule : BattleModule, IAuto
     {
-        public void ApplyAutoRules(BattleContext ctx) { }
+        private static readonly ActionSlot[] AfterArts = { ActionSlot.Skill, ActionSlot.Equip1, ActionSlot.Equip2, ActionSlot.Equip3 };
+
+        public override void OnBattleStart(BattleContext ctx)
+        {
+            for (int u = 0; u < ctx.State.PlayerCount; u++)
+            {
+                UnitState unit = ctx.State.Units[u];
+                AutoSetup setup = unit.Setup.Auto;
+                AutoProblem problem = AutoCheck.Find(ctx.Config.Auto, setup);
+                if (problem != AutoProblem.None) throw new ArgumentException(FormattableString.Invariant($"Auto settings of unit {u}: {problem}."));
+                for (int i = 0; i < AutoState.Slots; i++)
+                    unit.Auto[(AutoSlot)i] = i < setup.Modes.Length ? setup.Modes[i] : ctx.Config.Auto.NewUnitMode;
+                unit.Auto.Arts = setup.Arts ?? ctx.Config.Auto.NewUnitArts;
+                unit.Auto.RulesHash = HashOf(setup.Rules);
+            }
+        }
+
+        public void ApplyAutoRules(BattleContext ctx)
+        {
+            UnitState? boss = AutoConditions.FirstBoss(ctx);
+            for (int u = 0; u < ctx.State.PlayerCount; u++)
+            {
+                UnitState unit = ctx.State.Units[u];
+                if (unit.CanAct && !ActsByRule(ctx, unit, boss)) ActsWhenReady(ctx, unit, boss);
+            }
+        }
 
         public void SetMode(BattleContext ctx, UnitState unit, AutoSlot slot, AutoMode mode) => unit.Auto[slot] = mode;
+
+        public void SetArts(BattleContext ctx, UnitState unit, AutoArts arts) => unit.Auto.Arts = arts;
+
+        private static bool ActsByRule(BattleContext ctx, UnitState unit, UnitState? boss)
+        {
+            bool savesGauge = false;
+            foreach (AutoRule rule in unit.Setup.Auto.Rules)
+            {
+                AutoSlot slot = SlotOf(rule.Action);
+                if (unit.Auto[slot] == AutoMode.Off || (savesGauge && slot == AutoSlot.Arts) || !CanEver(unit, rule.Action)) continue;
+                if (!AutoConditions.Holds(ctx, unit, rule, out UnitState? target)) continue;
+                ActionRefusal refusal = Start(ctx, unit, rule.Action, target ?? boss);
+                if (refusal == ActionRefusal.None) return true;
+                // The check of an action asks for the gauge last, so nothing else is missing. Save for it: no cheaper Arts now.
+                if (slot == AutoSlot.Arts && refusal == ActionRefusal.NotEnoughGauge) savesGauge = true;
+            }
+
+            return false;
+        }
+
+        // Arts first, because gauge above the maximum is lost. While it saves for them, the rest goes on.
+        private static void ActsWhenReady(BattleContext ctx, UnitState unit, UnitState? boss)
+        {
+            if (IsFree(unit, AutoSlot.Arts, boss) && Start(ctx, unit, ArtsOf(unit), boss) == ActionRefusal.None) return;
+            foreach (ActionSlot action in AfterArts)
+                if (IsFree(unit, SlotOf(action), boss) && Start(ctx, unit, action, boss) == ActionRefusal.None) return;
+        }
+
+        // Without a target of its own an action goes to the boss, and without a boss to the nearest enemy.
+        private static ActionRefusal Start(BattleContext ctx, UnitState unit, ActionSlot action, UnitState? target) =>
+            ctx.Modules.Actions.TryStart(ctx, unit, action, target);
+
+        /// <summary>The slot acts as soon as it is ready: its setting says so and no rule speaks for it.</summary>
+        private static bool IsFree(UnitState unit, AutoSlot slot, UnitState? boss)
+        {
+            AutoMode mode = unit.Auto[slot];
+            return (mode == AutoMode.On || (mode == AutoMode.BossOnly && boss != null)) && !HasRule(unit, slot);
+        }
+
+        // A rule for something the unit cannot do, such as an item that was taken off, holds nothing back.
+        private static bool HasRule(UnitState unit, AutoSlot slot)
+        {
+            foreach (AutoRule rule in unit.Setup.Auto.Rules)
+                if (SlotOf(rule.Action) == slot && CanEver(unit, rule.Action)) return true;
+            return false;
+        }
+
+        /// <summary>The chosen Arts, or the next lower ones that the unit can use.</summary>
+        private static ActionSlot ArtsOf(UnitState unit)
+        {
+            ActionSlot action = ActionSlot.Arts + (int)unit.Auto.Arts;
+            while (action > ActionSlot.Arts && !CanEver(unit, action)) action--;
+            return action;
+        }
+
+        // Saving for Arts that cost more than the unit can hold would last for ever.
+        private static bool CanEver(UnitState unit, ActionSlot action) =>
+            unit.Config.ActionIn(action) is { } config && config.GaugeCostMilli <= unit.Gauge.MaxMilli;
+
+        private static ulong HashOf(AutoRule[] rules)
+        {
+            var hash = new StateHasher();
+            hash.Add(rules.Length);
+            foreach (AutoRule rule in rules)
+            {
+                hash.Add((int)rule.Condition);
+                hash.Add(rule.Value);
+                hash.Add((int)rule.Action);
+            }
+
+            return hash.Value;
+        }
+
+        private static AutoSlot SlotOf(ActionSlot action) => action switch
+        {
+            ActionSlot.Skill => AutoSlot.Skill,
+            ActionSlot.Equip1 => AutoSlot.Equip1,
+            ActionSlot.Equip2 => AutoSlot.Equip2,
+            ActionSlot.Equip3 => AutoSlot.Equip3,
+            _ => AutoSlot.Arts,
+        };
     }
 }

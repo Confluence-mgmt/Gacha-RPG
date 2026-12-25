@@ -4,6 +4,7 @@
   <ItemGroup>
     <Compile Include="../../Assets/Game/*/Logic/**/*.cs" LinkBase="Game" />
     <ProjectReference Include="../../../sim/Game.Sim/Game.Sim.csproj" />
+    <ProjectReference Include="../../../shared/Game.Config/Game.Config.csproj" />
     <ProjectReference Include="../../../shared/Game.Contracts/Game.Contracts.csproj" />
     <ProjectReference Include="../../../shared/Game.Strings/Game.Strings.csproj" />
     <PackageReference Include="MagicOnion.Client" />

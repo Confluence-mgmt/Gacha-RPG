@@ -105,6 +105,8 @@ namespace Game.Sim.Tests
         public void ApplyAutoRules(BattleContext ctx) { }
 
         public void SetMode(BattleContext ctx, UnitState unit, AutoSlot slot, AutoMode mode) => unit.Auto[slot] = mode;
+
+        public void SetArts(BattleContext ctx, UnitState unit, AutoArts arts) => unit.Auto.Arts = arts;
     }
 
     /// <summary>For testing who asks for actions, such as the auto rules and the boss gauge.</summary>

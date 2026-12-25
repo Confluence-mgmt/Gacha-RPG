@@ -1,5 +1,5 @@
 # Unity on GitHub's machines (R8, R24). OFF: it only starts by hand, and only when the repository variable UNITY_LICENCE_READY
-# is "yes". Unity refused the founder's Personal licence file on 2026-12-25 (exit 198, no entitlement). What is open: client/README.md.
+# is "yes", and only for main. Unity refused the founder's Personal licence file on 2026-12-25 (exit 198, no entitlement). What is open: client/README.md.
 # Never for pull requests, so a copy of the repo never gets the login. Only actions from GitHub itself.
 name: client
 on: workflow_dispatch
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false # a run that is cut off could not give it back
 jobs:
   unity:
-    if: vars.UNITY_LICENCE_READY == 'yes'
+    if: github.ref == 'refs/heads/main' && vars.UNITY_LICENCE_READY == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
