@@ -9,16 +9,18 @@
 | `PlayerProgress` | read under the lock, ask the rules, save. `IPlayerUnlocks` is its face for other features |
 | `StageEntry`, `StageWins` | the seams of Battles/: the door and the win |
 | `EventRelease` | since when players may know a stage: `IStageRelease` for the page of the odds and the door |
-| `StageWinners`, `StoryChapters` | who has won a stage, for friends. The last chapter that is won together with all before it, for recipes. A new Normal stage in an old chapter makes that one fall until it is won: put new stages into new chapters |
+| `StageWinners`, `StoryChapters` | who has won a stage, for friends. The last chapter that was won together with all before it, for recipes. It is written down in `progress_chapters`, so it never goes back when a stage comes into a chapter or moves |
 | `ProgressService` | the calls of the app |
 
 ## For the app
 
-1. `Open` once after `Login` and the login reward. Usually that is one look. It writes only when something has opened, and says what. A repeat after a lost answer can come without that message.
+1. `Open` once after `Login` and the login reward. Usually that is one look. It writes only when something has opened.
 2. `GetProgress` for every screen that is opened again, such as after a battle: the map, the daily stages, the unlocks and the one next goal.
 3. Each step of the first session sends `FirstSessionInfo.Seen` back. It stands for all that the screen showed: the step, the starters, the draw, the redraws and the chances. A refused step brings the screen as it is now in `ProgressRefused.Of(exception)`. `progress_changed`: draw it and let the player tap again, never tap for them.
-4. A draw is saved before the answer goes out. After a restart `FreeSummonInfo` has it with its number. Show it as new only when this number has not been shown on this phone.
+4. A draw is saved before the answer goes out. After a restart `FreeSummonInfo` has it. Show it as new only when its `Roll` is higher than the last one that this phone has shown. Not `Draws`: a draw that replaces a lost one keeps that number.
 5. A stage that cannot be played now is not in the answer. An event stage that is not out, a raid and a stage that is for nothing are refused with `not_found`, like one that does not exist. One whose event is over: `events_over`.
+6. **"Newly opened":** remember for each player what was announced, and compare it with `Unlocks[].Open` after every answer. Most things open at the end of a battle or in another feature, whose answers do not say so. `ProgressReply.Opened` is only what that one call wrote down.
+7. `try_again` (`Unavailable`), from every call here and from a battle: a newer server has moved the player to a step that this one does not know. It passes when the deploy is over. A battle stays open until then.
 
 ## One line for each feature
 
@@ -37,14 +39,14 @@ A locked feature is refused by the feature itself. These lines are not there yet
 | Rooms, making and joining one | `Feature.Coop`, then `IStageGate` for the stage, for each player |
 | Arena, raid | `Feature.Arena`, `Feature.WeeklyRaid` |
 
-Giant Bosses are refused here, at the door: a stage with a boss that is in no other list. The first session needs no line anywhere: a level up is read from `box_history` (reason `Growth.LevelUp`: do not rename it) and a worn item from `equipment`.
+Giant Bosses are refused here, at the door: a stage with a boss that is in no other list. The first session needs no line anywhere: a level up is read from `box_history` (reason `GrowthService.LevelUpCall`: its value is saved, so it never changes) and a worn item from `equipment`.
 
 `NeedAsync` is one statement, and a second one only when something is new. Without `SettleAsync` nothing is lost but the case that the unit is gone before the next battle or `Open`.
 
 ## When the others are on main
 
 - **A battle that uses everything (T-067)**: this folder takes no energy. Which stages are `EnergyUse.Story` and free in the first days says `ProgressContents.Of(config).UseOf(stage) == StageUse.Story`, all others are `Battle`. The door has refused a closed stage and an event that is over before `IStageCost` is asked. `StageWins` already reports `StageWon` or `BossWon` to the missions, once for each battle: do not do it again. Goals are in its gifts.
-- **Privacy (T-062)**: register an `IAgeAnswer`. Until then the step of the age question is passed without an answer, and the log warns at the start. The export and the deletion need `progress`, `progress_stages`, `progress_goals` and `progress_features`, each by `player_id`. Their triggers stop changes, not deletes.
+- **Privacy (T-062)**: register an `IAgeAnswer`. Until then the step of the age question is passed without an answer, and the log warns at the start. The export and the deletion need `progress`, `progress_stages`, `progress_goals`, `progress_features` and `progress_chapters`, each by `player_id`. Their triggers stop changes, not deletes.
 
 ## Until the config has it (T-055)
 
@@ -61,7 +63,8 @@ Missing: for each stage of the story its chapter, `hardOf`, after which stages i
 |---|---|
 | Two phones keep, draw or choose at one moment | The player's lock, and `Seen` is compared under it. The second gets `progress_changed` |
 | The phone dies between draw and keep | The draw is in `progress`, the next look has it |
-| A unit of the draw leaves the config | `Lost`. It cannot be kept, and the next draw takes its number, so no redraw is lost |
+| A unit of the draw leaves the config | `Lost`. It cannot be kept, and the next draw uses up no redraw |
+| Two servers with two configs, each without a unit of the other | Each draw keeps the number of its config (`config_versions.version`, ordered by when a config was first the newest). Only a server with a higher number can call a draw lost, and its own draw has that number then. So a config loses a draw once, however often a phone changes servers. An older server gives a draw that it knows and replaces none: `progress_changed`. The guard in the database holds the same |
 | The box is full | The units wait in the mail |
 | One battle is finished twice, or a stage is won again | A goal is a row with a key, so a second payment breaks the whole change |
 | The config changes in a battle | The win counts by the config it began with, then today's unlocks are written down too |

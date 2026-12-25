@@ -90,7 +90,7 @@ public sealed class UnlockServiceTests : IClassFixture<ProgressServer>
     }
 
     [Fact]
-    public async Task AWinTellsWhatItOpened()
+    public async Task AWinWritesDownWhatItOpened()
     {
         using var walker = await world.PlayerAsync();
         await walker.ToAsync(SessionStep.Home);
@@ -129,15 +129,41 @@ public sealed class UnlockServiceTests : IClassFixture<ProgressServer>
     {
         using var walker = await world.PlayerAsync();
         await SetAsync(walker, facts);
-        await using var scope = world.Server.Services.CreateAsyncScope();
+        Assert.Equal(chapter, await ChaptersAsync(world.Server, walker));
+    }
+
+    /// <summary>What a player can craft already never closes, whatever the next version of the game does with the chapters.</summary>
+    [Theory]
+    [InlineData("new_stage")]
+    [InlineData("moved_stage")]
+    [InlineData("chapter_between")]
+    public async Task AChapterThatWasWonStaysWon(string terms)
+    {
+        await using var next = await ProgressServer.StartAsync(world.Server.Database, terms);
+        using var walker = await world.PlayerAsync();
+        await walker.ToAsync(SessionStep.Finished);
+        Assert.Equal((0, 0), (await ChaptersAsync(world.Server, walker), await ChaptersAsync(next, walker)));
+        await walker.WinAsync("t_c");
+        Assert.Equal((4, 4), (await ChaptersAsync(world.Server, walker), await ChaptersAsync(next, walker)));
+        await walker.WinAsync("t_d");
+        Assert.Equal((7, 7), (await ChaptersAsync(world.Server, walker), await ChaptersAsync(next, walker)));
+        using var there = walker.On(next);
+        await there.OpenAsync();
+        Assert.Equal((7, 2), (await ChaptersAsync(next, walker), await walker.CountAsync("progress_chapters")));
+        Assert.Equal("t_x", (await there.LookAsync()).Next.Stage); // the new stage is there to play all the same
+    }
+
+    private static async Task<int> ChaptersAsync(TestServer server, Walker walker)
+    {
+        await using var scope = server.Services.CreateAsyncScope();
         var chapters = Assert.Single(scope.ServiceProvider.GetServices<IChaptersWon>().OfType<StoryChapters>());
-        await using var database = Npgsql.NpgsqlDataSource.Create(world.Server.Database);
-        Assert.Equal(chapter, await chapters.ReadAsync(sql =>
+        await using var database = Npgsql.NpgsqlDataSource.Create(server.Database);
+        return await chapters.ReadAsync(sql =>
         {
             var command = database.CreateCommand(sql);
             command.Parameters.AddWithValue("me", walker.Id);
             return command;
-        }, default));
+        }, default);
     }
 
     [Fact]

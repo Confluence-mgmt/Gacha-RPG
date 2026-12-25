@@ -131,6 +131,9 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
         ChoiceAfter = null,
     };
 
+    /// <summary>With one unit for the second line.</summary>
+    private static SummonRules BannerOf(string unit) => Banner with { Tiers = [Banner.Tiers[0], new(PullTier.Star4, 7_500, [unit])] };
+
     internal static ProgressTerms Odd { get; } = new()
     {
         Story =
@@ -171,6 +174,11 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
         ["odd_without_unlocks"] = _ => Odd with { Unlocks = null, Redraws = null },
         ["shorter"] = config => config.Tables.StageTable.TryFindById("t_a", out var _) ? Odd : Shorter,
         ["closed_later"] = config => config.Tables.StageTable.TryFindById("nobody", out var _) ? Odd : Odd with { Story = null },
+        ["only_twig"] = _ => Odd with { FreeBanner = BannerOf("w_twig") },
+        ["only_leaf"] = _ => Odd with { FreeBanner = BannerOf("w_leaf") },
+        ["new_stage"] = _ => Odd with { Story = [.. Odd.Story!, new("t_x", 4, null, ["t_c"], [])] },
+        ["moved_stage"] = _ => Odd with { Story = [.. Odd.Story!.Select(stage => stage.Id == "t_d" ? stage with { Chapter = 4 } : stage), new("t_x", 7, null, ["t_d"], [])] },
+        ["chapter_between"] = _ => Odd with { Story = [.. Odd.Story!, new("t_x", 5, null, ["t_c"], [])] },
         ["starter"] = _ => Odd with { Starters = ["w_sun", "w_ghost"] },
         ["pool"] = _ => Odd with { FreeBanner = Banner with { Tiers = [new(PullTier.Ascended, 2_500, ["w_king"]), new(PullTier.Star4, 7_500, ["w_leaf", "u_ace"])] } },
         ["pool_ghost"] = _ => Odd with { FreeBanner = Banner with { Tiers = [new(PullTier.Ascended, 2_500, ["w_king"]), new(PullTier.Star4, 7_500, ["w_ghost"])] } },
@@ -258,7 +266,7 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
     /// <summary>The config without these units and stages.</summary>
     public static (string File, string Text)[] FilesWithout(params string[] gone) =>
     [
-        .. BattleSamples.Files.Where(file => file.File is not ("units" or "stages" or "skills" or "enemies" or "shop")),
+        .. BattleSamples.Files.Where(file => file.File is not ("growth" or "units" or "stages" or "skills" or "enemies" or "shop")),
         ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "fair_coin" }], "items": [] }"""),
         ("enemies", """
             { "enemies": [{ "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 400000, "atk": 90, "def": 100 }, "skills": ["k_bite"] }] }
@@ -282,6 +290,7 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
             { "rules": { "brokenMs": 10000, "orbsToCast": 5, "orbMs": 5000, "bigAttackWarningMs": 2000, "castCancelledBy": ["broken"] },
               "bosses": [{ "id": "b_rat", "enemy": "e_rat", "breakBar": 32000, "orbMs": 29000, "bigAttack": "k_bite" }] }
             """),
+        ("growth", """{ "materials": [{ "id": "ma_tooth", "unearnable": "test" }, { "id": "xp_big", "unearnable": "test" }], "steps": [] }"""),
         ("events", """{ "events": [{ "id": "fair", "stages": ["v_fair"] }] }"""),
         ("raids", """{ "raids": [{ "id": "king", "stage": "r_king" }] }"""),
     ];
@@ -358,7 +367,7 @@ public sealed class Walker(TestServer server, TestPlayer player) : IDisposable
     }
 
     /// <summary>What Growth/ writes down for a level up, and with another reason what others write.</summary>
-    public async Task LevelUpAsync(string reason = "Growth.LevelUp")
+    public async Task LevelUpAsync(string reason = Game.Server.Growth.GrowthService.LevelUpCall)
     {
         await using var scope = server.Services.CreateAsyncScope();
         var today = DateOnly.FromDateTime(server.Services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime);
@@ -406,7 +415,8 @@ public sealed class Walker(TestServer server, TestPlayer player) : IDisposable
         """
         SELECT concat_ws(' / ', (SELECT p::text FROM progress p WHERE player_id = @me),
             (SELECT string_agg(s::text, ' ' ORDER BY stage) FROM progress_stages s WHERE player_id = @me), (SELECT string_agg(g::text, ' ' ORDER BY stage, goal) FROM progress_goals g WHERE player_id = @me),
-            (SELECT string_agg(feature, ' ' ORDER BY feature) FROM progress_features WHERE player_id = @me))
+            (SELECT string_agg(feature, ' ' ORDER BY feature) FROM progress_features WHERE player_id = @me),
+            (SELECT string_agg(c::text, ' ' ORDER BY chapter) FROM progress_chapters c WHERE player_id = @me))
         """, ("me", Id));
 
     public Task<string> UnitsAsync() => ScalarAsync<string>(server.Database, "SELECT coalesce(string_agg(unit, ' ' ORDER BY id), '') FROM units WHERE player_id = @me", ("me", Id));

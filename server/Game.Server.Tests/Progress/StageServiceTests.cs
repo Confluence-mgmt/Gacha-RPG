@@ -125,6 +125,41 @@ public sealed class StageServiceTests : IClassFixture<ProgressServer>
         Assert.Empty(StageWins.GoalsMet(goals, true, falls, ticks, units)); // after a continue nothing counts
     }
 
+    /// <summary>A continue cannot come over the phone yet, so the battle is played here and brought to the real report.</summary>
+    [Theory]
+    [InlineData(false, "gold 83, ma_tooth 2")]
+    [InlineData(true, "")]
+    public async Task AfterAContinueTheGoalsAreLostAndTheStageIsWon(bool goesOn, string gets)
+    {
+        using var walker = await world.PlayerAsync();
+        await walker.ToAsync(SessionStep.FirstStages);
+        await using var scope = world.Server.Services.CreateAsyncScope();
+        var config = scope.ServiceProvider.GetRequiredService<GameConfig>();
+        BattleUnit[] team = [new() { Unit = "u_ace", Tier = 3, MaxHealth = 9_000, Attack = 3_000, Defense = 500, Items = [null, null, null] }];
+        var battle = Replay.Begin(config, "t_a", team, 1).Create();
+        if (goesOn)
+        {
+            battle.State.Units[0].Health = 0;
+            battle.Step([]);
+            Assert.Equal(Game.Sim.BattleOutcome.Defeat, battle.State.Outcome);
+            battle.Step([Game.Sim.BattleInput.Continue(battle.State.Tick + 1, 0)]);
+        }
+        Assert.Equal((goesOn, goesOn ? 1 : 0), (battle.State.BonusGoalsFailed, battle.State.Continues));
+        battle.State.Units[1].Health = 0;
+        battle.Step([]);
+        Assert.Equal(Game.Sim.BattleOutcome.Victory, battle.State.Outcome);
+        while (battle.State.Tick < 40) battle.State.Tick++; // too slow for the goal "blink"
+
+        // No fall: the goals are lost by the continue alone.
+        var won = new WonBattle(Guid.NewGuid(), config.Tables.StageTable.FindById("t_a"), config, team, ProgressServer.Now, [0], battle.State);
+        var report = scope.ServiceProvider.GetServices<IWinReport>().OfType<StageWins>().Single();
+        var got = await scope.ServiceProvider.GetRequiredService<ChangeHandler>().RunForJobAsync(
+            $"Test.{Guid.NewGuid()}", DateOnly.FromDateTime(ProgressServer.Now.UtcDateTime), walker.Id, async (change, _) =>
+                string.Join(", ", (await report.WonAsync(change, won)).Select(gift => $"{gift.Id} {gift.Count}").Order(StringComparer.Ordinal)), default);
+        Assert.Equal(gets, got);
+        Assert.Equal((SessionStep.Grow, goesOn ? 0 : 2), ((await walker.SessionAsync()).Step, await walker.CountAsync("progress_goals")));
+    }
+
     [Fact]
     public async Task AWinCountsWithTheConfigThatItBeganWith()
     {

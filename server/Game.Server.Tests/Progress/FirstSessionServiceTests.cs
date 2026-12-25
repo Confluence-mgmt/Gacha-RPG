@@ -1,5 +1,6 @@
 using Game.Contracts;
 using Game.Server.Box;
+using Game.Server.Tests.Battles;
 using Game.Server.Tests.Box;
 using Game.Server.Tests.Summon;
 using Grpc.Core;
@@ -115,11 +116,11 @@ public sealed class FirstSessionServiceTests : IClassFixture<ProgressServer>
         // The phone dies here. The next one shows the same draw with the same number.
         using var other = walker.On(world.Twin);
         var back = (await other.SessionAsync()).Free!;
-        Assert.Equal((1, "w_king w_king w_king"), (back.Draws, Drawn(back)));
+        Assert.Equal((1, 1, "w_king w_king w_king"), (back.Draws, back.Roll, Drawn(back)));
 
         world.Server.Knobs().Dice = ProgressServer.High;
         free = (await walker.DrawAsync()).Progress.Session.Free!;
-        Assert.Equal((2, 1, "w_twig w_twig w_king"), (free.Draws, free.RedrawsLeft, Drawn(free)));
+        Assert.Equal((2, 2, 1, "w_twig w_twig w_king"), (free.Draws, free.Roll, free.RedrawsLeft, Drawn(free)));
         free = (await walker.DrawAsync()).Progress.Session.Free!;
         Assert.Equal((3, 0), (free.Draws, free.RedrawsLeft));
         await walker.RefusedAsync(ProgressErrorCodes.NoRedrawLeft, () => walker.DrawAsync());
@@ -168,7 +169,7 @@ public sealed class FirstSessionServiceTests : IClassFixture<ProgressServer>
     {
         using var walker = await world.PlayerAsync();
         var free = (await walker.ToAsync(SessionStep.FreeSummon)).Session.Free!;
-        Assert.Equal((0, 2, 3, false, ""), (free.Draws, free.RedrawsLeft, free.MultiCount, free.Lost, Drawn(free)));
+        Assert.Equal((0, 0, 2, 3, false, ""), (free.Draws, free.Roll, free.RedrawsLeft, free.MultiCount, free.Lost, Drawn(free)));
         Assert.Equal(1, free.Odds.FromPull);
         // 25 of 100 for the one king, 75 for two units, and the last of the three is a king for sure.
         Assert.Equal("Star4 75.00: w_twig 37.5000 False, w_leaf 37.5000 False | Ascended 25.00: w_king 25.0000 False", Show(free.Odds.Each));
@@ -209,7 +210,8 @@ public sealed class FirstSessionServiceTests : IClassFixture<ProgressServer>
     [Fact]
     public async Task AnotherConfigInTheMiddle()
     {
-        await using var server = await ProgressServer.StartAsync(await NewDatabaseAsync());
+        var database = await NewDatabaseAsync();
+        await using var server = await ProgressServer.StartAsync(database);
         server.Knobs().Dice = ProgressServer.High;
         using var walker = await world.PlayerAsync(server);
         var before = (await walker.ToAsync(SessionStep.Starter)).Session;
@@ -232,30 +234,181 @@ public sealed class FirstSessionServiceTests : IClassFixture<ProgressServer>
         var free = (await walker.SessionAsync()).Free!;
         Assert.Equal((1, 3, "w_twig w_twig w_king"), (free.Draws, free.RedrawsLeft, Drawn(free)));
 
-        // A unit of the draw is gone. It cannot be given, and nobody loses a redraw for it.
-        var files = ProgressServer.FilesWithout("w_twig");
-        ProgressServer.GoLive(server, ProgressServer.Odd with { FreeBanner = ProgressServer.Banner with { Tiers = [new(Server.Summon.PullTier.Ascended, 2_500, ["w_king"]), new(Server.Summon.PullTier.Star4, 7_500, ["w_leaf"])] } }, files);
-        free = (await walker.SessionAsync()).Free!;
-        Assert.Equal((1, 2, true), (free.Draws, free.RedrawsLeft, free.Lost));
-        await walker.RefusedAsync(ProgressErrorCodes.DrawLost, () => walker.KeepAsync());
-        free = (await walker.DrawAsync()).Progress.Session.Free!;
-        Assert.Equal((1, 2, false, "w_leaf w_leaf w_king"), (free.Draws, free.RedrawsLeft, free.Lost, Drawn(free)));
-        await walker.KeepAsync();
+        // A unit of the draw is gone in the next version of the game. It cannot be given, and nobody loses a redraw for it.
+        await using var next = await ProgressServer.StartAsync(database, "only_leaf", ProgressServer.FilesWithout("w_twig"));
+        next.Knobs().Dice = ProgressServer.High;
+        using var there = walker.On(next);
+        var lost = await there.SessionAsync();
+        free = lost.Free!;
+        Assert.Equal((1, 1, 2, true), (free.Draws, free.Roll, free.RedrawsLeft, free.Lost));
+        await there.RefusedAsync(ProgressErrorCodes.DrawLost, () => there.KeepAsync());
+        var replaced = (await there.DrawAsync()).Progress.Session;
+        free = replaced.Free!;
+        // The same number of draws, and still another mark: so the app knows that these units are new.
+        Assert.Equal((1, 2, 2, false, "w_leaf w_leaf w_king"), (free.Draws, free.Roll, free.RedrawsLeft, free.Lost, Drawn(free)));
+        await there.RefusedAsync(ProgressErrorCodes.Changed, () => there.KeepAsync(lost.Seen));
+        await there.KeepAsync();
         Assert.Equal("w_leaf w_leaf w_leaf w_king", await walker.UnitsAsync());
     }
 
     [Fact]
     public async Task ALostDrawAfterTheLastRedraw()
     {
-        await using var server = await ProgressServer.StartAsync(await NewDatabaseAsync());
+        var database = await NewDatabaseAsync();
+        await using var server = await ProgressServer.StartAsync(database);
         server.Knobs().Dice = ProgressServer.High;
         using var walker = await world.PlayerAsync(server);
         await walker.ToAsync(SessionStep.FreeSummon);
         for (var i = 0; i < 3; i++) await walker.DrawAsync();
-        ProgressServer.GoLive(server, ProgressServer.Odd with { FreeBanner = ProgressServer.Banner with { Tiers = [new(Server.Summon.PullTier.Ascended, 2_500, ["w_king"]), new(Server.Summon.PullTier.Star4, 7_500, ["w_leaf"])] } }, ProgressServer.FilesWithout("w_twig"));
-        var free = (await walker.DrawAsync()).Progress.Session.Free!;
-        Assert.Equal((3, 0, "w_leaf w_leaf w_king"), (free.Draws, free.RedrawsLeft, Drawn(free)));
-        await walker.RefusedAsync(ProgressErrorCodes.NoRedrawLeft, () => walker.DrawAsync());
+        await using var next = await ProgressServer.StartAsync(database, "only_leaf", ProgressServer.FilesWithout("w_twig"));
+        next.Knobs().Dice = ProgressServer.High;
+        using var there = walker.On(next);
+        var free = (await there.DrawAsync()).Progress.Session.Free!;
+        Assert.Equal((3, 4, 0, "w_leaf w_leaf w_king"), (free.Draws, free.Roll, free.RedrawsLeft, Drawn(free)));
+        await there.RefusedAsync(ProgressErrorCodes.NoRedrawLeft, () => there.DrawAsync());
+    }
+
+    /// <summary>During a deploy: neither server has the unit that the other one draws, and the phone gets one or the other.</summary>
+    [Fact]
+    public async Task TwoServersWithOtherUnitsGiveNoEndlessDraws()
+    {
+        var database = await NewDatabaseAsync();
+        await using var old = await ProgressServer.StartAsync(database, "only_twig", ProgressServer.FilesWithout("w_leaf"));
+        await using var newer = await ProgressServer.StartAsync(database, "only_leaf", ProgressServer.FilesWithout("w_twig"));
+        old.Knobs().Dice = newer.Knobs().Dice = ProgressServer.High;
+        using var walker = await world.PlayerAsync(old);
+        using var there = walker.On(newer);
+        await walker.ToAsync(SessionStep.FreeSummon);
+        var all = new List<string>();
+        for (var i = 0; i < 20; i++)
+        {
+            var (won, refused) = await Walker.TogetherAsync((i % 2 == 0 ? walker : there).DrawAsync());
+            all.Add(refused.SingleOrDefault() ?? Show(won[0].Progress.Session.Free!));
+        }
+        // The first draw is replaced once, because its unit is gone in the newer game. From then on the old server has no say.
+        string[] expected =
+        [
+            "1 of 1, 2 left: w_twig w_twig w_king", "1 of 2, 2 left: w_leaf w_leaf w_king", ProgressErrorCodes.Changed, "2 of 3, 1 left: w_leaf w_leaf w_king",
+            ProgressErrorCodes.Changed, "3 of 4, 0 left: w_leaf w_leaf w_king",
+        ];
+        Assert.Equal(expected, all.Take(6));
+        Assert.All(all.Skip(6).Where((_, i) => i % 2 == 0), code => Assert.Equal(ProgressErrorCodes.Changed, code));
+        Assert.All(all.Skip(6).Where((_, i) => i % 2 == 1), code => Assert.Equal(ProgressErrorCodes.NoRedrawLeft, code));
+
+        // The old one cannot give it, and does not say that it is lost.
+        Assert.False((await walker.SessionAsync()).Free!.Lost);
+        await walker.RefusedAsync(ProgressErrorCodes.Changed, () => walker.KeepAsync());
+        await there.KeepAsync();
+        Assert.Equal("w_moon w_leaf w_leaf w_king", await walker.UnitsAsync());
+
+        static string Show(FreeSummonInfo free) => $"{free.Draws} of {free.Roll}, {free.RedrawsLeft} left: {Drawn(free)}";
+    }
+
+    /// <summary>An older server gives a draw that it knows. It does not replace it: its own one could be lost for the newer one, and free again.</summary>
+    [Fact]
+    public async Task AnOlderServerKeepsWhatItKnowsAndDrawsNothing()
+    {
+        var database = await NewDatabaseAsync();
+        await using var old = await ProgressServer.StartAsync(database);
+        await using var newer = await ProgressServer.StartAsync(database, "only_twig", ProgressServer.FilesWithout("w_leaf"));
+        old.Knobs().Dice = newer.Knobs().Dice = ProgressServer.High;
+        using var walker = await world.PlayerAsync(old);
+        using var there = walker.On(newer);
+        await walker.ToAsync(SessionStep.FreeSummon);
+        await there.DrawAsync();
+        await walker.RefusedAsync(ProgressErrorCodes.Changed, () => walker.DrawAsync());
+        Assert.Equal("w_moon", await walker.UnitsAsync());
+        await walker.KeepAsync();
+        Assert.Equal("w_moon w_twig w_twig w_king", await walker.UnitsAsync());
+    }
+
+    /// <summary>The whole first session as an app does it. Nothing here writes to the database by itself.</summary>
+    [Fact]
+    public async Task TheWholeFirstSessionWithTheRealCalls()
+    {
+        using var walker = await world.PlayerAsync();
+        await walker.PassAsync(SessionStep.AgeQuestion);
+        await walker.PassAsync(SessionStep.OpeningFight);
+        await walker.PassAsync(SessionStep.StoryScene);
+        var unit = (await walker.ChooseAsync("w_sun")).Received.Lines.Single().Unit!.Id;
+        await walker.DrawAsync();
+        await walker.KeepAsync();
+        await walker.WinAsync("t_a");
+        Assert.Equal(SessionStep.Grow, (await walker.SessionAsync()).Step);
+
+        await walker.Phone.GiveAsync(Gift.Goods("xp_big", 3));
+        var growth = walker.Phone.Service<IGrowthService>();
+        var level = new LevelUpRequest { RequestId = Guid.NewGuid(), UnitId = unit, Items = [new() { Item = "xp_big", Count = 3 }] };
+        level.Seen = (await growth.GetLevelUpPreview(level)).Seen;
+        Assert.InRange((await growth.LevelUp(level)).Now.Unit.Level, 2, 60);
+        var session = await walker.SessionAsync();
+        Assert.Equal((SessionStep.Grow, true, false), (session.Step, session.LeveledUp, session.Equipped));
+
+        var sword = (await walker.Phone.GiveAsync(Gift.Item("eq_sword"))).Lines.Single().Item!.Id;
+        Assert.False((await walker.SessionAsync()).Equipped); // to have one is not enough
+        var equipment = walker.Phone.Service<IEquipmentService>();
+        var equip = new EquipRequest { RequestId = Guid.NewGuid(), UnitId = unit, Slot = 0, ItemId = sword };
+        equip.Seen = (await equipment.GetEquipPreview(equip)).Seen;
+        await equipment.Equip(equip);
+        Assert.Equal(SessionStep.LaterStages, (await walker.SessionAsync()).Step);
+        await walker.WinAsync("t_b");
+        await walker.PassAsync(SessionStep.Home);
+        Assert.Equal(SessionStep.Finished, (await walker.SessionAsync()).Step);
+        // It stands in box_history of all players: another name would forget who has done it already.
+        Assert.Equal("Growth.LevelUp", Game.Server.Growth.GrowthService.LevelUpCall);
+    }
+
+    [Fact]
+    public async Task UnitsGetTheLuckThatWasRolled()
+    {
+        // The numbers of the game: from 1 to 5.
+        foreach (var (roll, luck) in new[] { (0, 1), (2, 3), (4, 5) })
+        {
+            using var walker = await world.PlayerAsync();
+            await walker.ToAsync(SessionStep.Starter);
+            var asked = new List<int>();
+            world.Server.Knobs().Dice = limit =>
+            {
+                asked.Add(limit);
+                return roll;
+            };
+            Assert.Equal([luck], Lucks(await walker.ChooseAsync("w_sun")));
+            Assert.Equal([5], asked);
+            world.Server.Knobs().Dice = ProgressServer.High;
+            await walker.DrawAsync();
+            var next = roll;
+            world.Server.Knobs().Dice = limit => next++ % limit; // each unit its own
+            Assert.Equal([(roll % 5) + 1, ((roll + 1) % 5) + 1, ((roll + 2) % 5) + 1], Lucks(await walker.KeepAsync()));
+        }
+
+        static int[] Lucks(ProgressReply reply) => [.. reply.Received.Lines.Select(line => line.Unit!.Luck)];
+    }
+
+    /// <summary>During a deploy: a newer server has moved the player to a step that this one does not know.</summary>
+    [Fact]
+    public async Task AStepOfANewerServerIsLeftToIt()
+    {
+        using var walker = await world.PlayerAsync();
+        var seen = (await walker.ToAsync(SessionStep.LaterStages)).Session.Seen;
+        using var fighter = await walker.FighterAsync();
+        var played = (await fighter.StartAsync("t_b")).Play(ProgressServer.Content);
+        await StepAsync("Naming");
+        var before = await walker.RowsAsync();
+        var locked = walker.Phone.Service<ITestLockedService>();
+        Func<Task>[] calls =
+        [
+            () => walker.LookAsync(), () => walker.OpenAsync(), () => walker.PassAsync(SessionStep.Home, seen), () => walker.ChooseAsync("w_sun", seen), () => walker.DrawAsync(seen), () => walker.KeepAsync(seen),
+            async () => await locked.Use(new() { Feature = Game.Server.Progress.Feature.Shop }), async () => await locked.GetWhyClosed(Game.Server.Progress.Feature.Shop), () => fighter.FinishAsync(played),
+        ];
+        foreach (var call in calls) await Refusal.IsAsync(StatusCode.Unavailable, ErrorCodes.TryAgain, call);
+        Assert.Equal(before, await walker.RowsAsync());
+        Assert.Equal("open", await fighter.EndAsync(played.Token));
+
+        await StepAsync("LaterStages");
+        Assert.Equal(BattleResult.Won, (await fighter.FinishAsync(played.Again())).Result);
+        Assert.Equal(SessionStep.Home, (await walker.SessionAsync()).Step);
+
+        Task StepAsync(string step) => ExecuteAsync(world.Server.Database, "UPDATE progress SET step = @step WHERE player_id = @me", ("me", walker.Id), ("step", step));
     }
 
     [Fact]
@@ -333,7 +486,13 @@ public sealed class FirstSessionServiceTests : IClassFixture<ProgressServer>
         await walker.ToAsync(SessionStep.FreeSummon);
         await walker.DrawAsync();
         await Fails("starter = 'w_sun'");
-        await Fails("draws = 3");
+        await Fails("draws = 3, rolls = 3, drawn_with = 9");
+        await Fails("rolls = 2"); // a draw that costs no redraw, and no newer config
+        await Fails("rolls = 3, drawn_with = 9");
+        await Fails("draws = 2, rolls = 1, drawn_with = 9");
+        await Fails("draws = 2, rolls = 2, drawn_with = 0");
+        await Fails("drawn_with = 9");
+        await Fails("drawn = '[1]'");
         await Fails("step = 'FirstStages', kept = true, drawn = '[{\"Id\":\"w_king\",\"Tier\":\"Ascended\"}]'");
         await Fails("kept = true");
         await walker.ToAsync(SessionStep.FirstStages);
@@ -343,12 +502,32 @@ public sealed class FirstSessionServiceTests : IClassFixture<ProgressServer>
         await Refuses("UPDATE progress_stages SET won_at = NULL WHERE player_id = @me AND won_at IS NOT NULL");
         await Refuses("UPDATE progress_goals SET goal = 'x' WHERE player_id = @me");
         await Refuses("INSERT INTO progress_goals SELECT * FROM progress_goals WHERE player_id = @me");
+        await Refuses("UPDATE progress_stages SET opened_at = opened_at - interval '1 day' WHERE player_id = @me");
+        await walker.ToAsync(SessionStep.Home);
+        await walker.WinAsync("t_c"); // and with it chapter 4
+        foreach (var (table, column, other) in new[]
+        {
+            ("progress_features", "feature", "'x'"), ("progress_features", "opened_at", "opened_at - interval '1 day'"),
+            ("progress_chapters", "chapter", "7"), ("progress_chapters", "won_at", "won_at - interval '1 day'"),
+        })
+            await Refuses($"UPDATE {table} SET {column} = {other} WHERE player_id = @me");
+        // Also for a session in which other triggers rest, such as that of a copy of the database.
+        foreach (var change in new[]
+        {
+            "progress SET starter = 'w_sun'", "progress_stages SET won_at = NULL", "progress_goals SET goal = 'x'", "progress_features SET feature = 'x'", "progress_chapters SET chapter = 7",
+        })
+            await Refuses($"SET LOCAL session_replication_role = replica; UPDATE {change} WHERE player_id = @me");
         // An account can still be deleted (T-062).
-        foreach (var table in new[] { "progress", "progress_stages", "progress_goals", "progress_features" })
+        foreach (var table in new[] { "progress", "progress_stages", "progress_goals", "progress_features", "progress_chapters" })
             await ExecuteAsync(world.Server.Database, $"DELETE FROM {table} WHERE player_id = @me", ("me", walker.Id));
 
         Task Fails(string set) => Refuses($"UPDATE progress SET {set} WHERE player_id = @me");
-        Task Refuses(string sql) => Assert.ThrowsAsync<Npgsql.PostgresException>(() => ExecuteAsync(world.Server.Database, sql, ("me", walker.Id)));
+        async Task Refuses(string sql)
+        {
+            // Of a guard, a key or a check. Everything else is a mistake of this test.
+            var refusal = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => ExecuteAsync(world.Server.Database, sql, ("me", walker.Id)));
+            Assert.StartsWith("23", refusal.SqlState, StringComparison.Ordinal);
+        }
     }
 
     private Task<string> NewDatabaseAsync() => world.NewDatabaseAsync();

@@ -102,8 +102,8 @@ public sealed class ProgressContent
         : IsOfEvent(stage.Id) ? StageUse.Event
         : HasBoss(stage) ? StageUse.GiantBoss : StageUse.Nobody;
 
-    /// <summary>Whether a draw can no longer be given, because a unit has left the config.</summary>
-    public bool IsLost(FirstSummonState summon) => !summon.Kept && summon.Drawn.Any(unit => !config.Tables.UnitTable.TryFindById(unit.Id, out _));
+    /// <summary>Whether this config has all units of the last draw.</summary>
+    public bool Knows(FirstSummonState summon) => summon.Drawn.All(unit => config.Tables.UnitTable.TryFindById(unit.Id, out _));
 
     private static bool HasBoss(Stage stage) => stage.Waves.Any(wave => wave.Enemies.Any(spawn => spawn.Boss is not null));
 

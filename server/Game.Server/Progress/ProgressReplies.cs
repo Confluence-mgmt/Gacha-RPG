@@ -10,14 +10,15 @@ namespace Game.Server.Progress;
 internal static class ProgressReplies
 {
     /// <param name="content">An open one.</param>
+    /// <param name="number">Of its config.</param>
     /// <param name="state">Settled.</param>
-    public static ProgressInfo Info(ProgressContent content, ProgressState state, PlayerFacts facts, DateTimeOffset now)
+    public static ProgressInfo Info(ProgressContent content, int number, ProgressState state, PlayerFacts facts, DateTimeOffset now)
     {
         var (book, today, next) = (content.Book!, content.Daily!.Look(now), content.Book!.Next(state, now));
         return new()
         {
             ServerTimeMs = now.ToUnixTimeMilliseconds(),
-            Session = Session(content, state.Session),
+            Session = Session(content, number, state.Session),
             // Only what can be played: how much more there is, nobody can count.
             Stages = [.. content.Stages!.Look(state.Story).Where(line => book.CanEnter(state, line.Stage.Id, now)).Select(Stage)],
             Daily = [.. today.Open.Where(stage => book.CanEnter(state, stage.Id, now)).Select(stage => new DailyStageInfo { Id = stage.Id, Element = stage.Element })],
@@ -42,14 +43,14 @@ internal static class ProgressReplies
     }
 
     /// <summary>With the mark over all of it.</summary>
-    public static FirstSessionInfo Session(ProgressContent content, FirstSessionState at)
+    public static FirstSessionInfo Session(ProgressContent content, int number, FirstSessionState at)
     {
         var info = new FirstSessionInfo
         {
             Step = Same<SessionStep>(at.Next),
             Starters = at.Next == FirstStep.Starter ? [.. content.Session!.Starters] : [],
             Starter = at.Starter,
-            Free = at.Next == FirstStep.FreeSummon ? Free(content, at.Summon) : null,
+            Free = at.Next == FirstStep.FreeSummon ? Free(content, number, at.Summon) : null,
             LeveledUp = at.LeveledUp,
             Equipped = at.Equipped,
         };
@@ -60,7 +61,7 @@ internal static class ProgressReplies
     /// <summary>The enums have the same names. A test holds them together.</summary>
     public static T Same<T>(Enum one) where T : struct, Enum => Enum.Parse<T>(one.ToString());
 
-    private static FreeSummonInfo Free(ProgressContent content, FirstSummonState summon)
+    private static FreeSummonInfo Free(ProgressContent content, int number, FirstSummonState summon)
     {
         var shown = content.Session!.Summon.Show();
         var row = shown.Rows.Single(); // nothing rises, so the first pull has the chances of all
@@ -69,9 +70,10 @@ internal static class ProgressReplies
             Draws = summon.Number,
             Drawn = [.. summon.Drawn.Select(unit => new PulledOne { Id = unit.Id, Tier = SummonReplies.Tier(unit.Tier) })],
             RedrawsLeft = content.Session.Summon.RedrawsLeft(summon),
-            Lost = content.IsLost(summon),
+            Lost = summon.IsLost(number, content.Knows(summon)),
             MultiCount = shown.MultiCount,
             Odds = new() { FromPull = row.FromPull, Each = Tiers(row.Each), LastOfMulti = Tiers(row.LastOfMulti) },
+            Roll = summon.Roll,
         };
     }
 

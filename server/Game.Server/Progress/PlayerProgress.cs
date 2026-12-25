@@ -1,5 +1,6 @@
 using Game.Config;
 using Game.Contracts;
+using Game.Server.Configs;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Grpc.Core;
@@ -28,10 +29,13 @@ public interface IPlayerUnlocks
 }
 
 /// <summary>Everything that changes the progress of a player goes through here: read under the lock, ask the rules, save all of it.</summary>
-public sealed class PlayerProgress(GameConfig config, ProgressContents contents, ProgressStore store) : IPlayerUnlocks
+public sealed class PlayerProgress(GameConfig config, ProgressContents contents, ProgressStore store, ServerConfig server) : IPlayerUnlocks
 {
     /// <summary>Of the live config.</summary>
     public ProgressContent Content => contents.Of(config);
+
+    /// <summary>Its number. They are ordered, as config_versions has them: the higher one is the newer one.</summary>
+    public int ConfigNumber => server.Number;
 
     public Task NeedAsync(Change change, Feature feature) => ChangeAsync(change, (book, now) => book.Use(now.State, now.Facts, feature));
 

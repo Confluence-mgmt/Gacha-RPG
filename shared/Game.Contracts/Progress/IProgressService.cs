@@ -113,10 +113,10 @@ namespace Game.Contracts
     [MessagePackObject]
     public sealed class FreeSummonInfo
     {
-        /// <summary>So many draws were made. 0: none yet.</summary>
+        /// <summary>So many draws are used. 0: none yet. One that replaces a lost draw uses none, so this can stay the same: see Roll.</summary>
         [Key(0)] public int Draws { get; set; }
 
-        /// <summary>The last draw, in its order. Show it as new only when the app has not shown this number yet.</summary>
+        /// <summary>The last draw, in its order. Show it as new only when its Roll is higher than the last one that this app has shown.</summary>
         [Key(1)] public PulledOne[] Drawn { get; set; } = Array.Empty<PulledOne>();
 
         /// <summary>So many more after the last one. Before the first draw it is one more than this.</summary>
@@ -129,6 +129,9 @@ namespace Game.Contracts
 
         /// <summary>The chances of every draw, made by what rolls them.</summary>
         [Key(5)] public ChanceRow Odds { get; set; } = new ChanceRow();
+
+        /// <summary>One higher with every draw, also with one that replaces a lost draw. Only for telling a new draw from one that was shown.</summary>
+        [Key(6)] public int Roll { get; set; }
     }
 
     [MessagePackObject]
@@ -201,12 +204,16 @@ namespace Game.Contracts
     {
         [Key(0)] public Unlock What { get; set; }
 
+        /// <summary>
+        /// For the message "newly opened": the app remembers what it has announced, for each player, and compares it with this
+        /// after every answer. Many things open in calls that say nothing about it, such as the end of a battle.
+        /// </summary>
         [Key(1)] public bool Open { get; set; }
 
         /// <summary>This stage has to be won.</summary>
         [Key(2)] public string? Stage { get; set; }
 
-        /// <summary>All Normal stages of this chapter have to be won. 0: none.</summary>
+        /// <summary>All Normal stages of this chapter have to be won, once: one that comes later takes nothing back. 0: none.</summary>
         [Key(3)] public int Chapter { get; set; }
 
         /// <summary>0: none.</summary>
@@ -241,7 +248,7 @@ namespace Game.Contracts
         /// <summary>The starter or the units of the draw that was kept, and where each one is: in the box or in the mail.</summary>
         [Key(0)] public Received Received { get; set; } = new Received();
 
-        /// <summary>What this call has opened, for the message on the screen.</summary>
+        /// <summary>What this very call has written down as open. Most of it is written elsewhere, so not for a message: see UnlockInfo.Open.</summary>
         [Key(1)] public Unlock[] Opened { get; set; } = Array.Empty<Unlock>();
 
         /// <summary>Everything as it is after this change.</summary>
@@ -320,7 +327,10 @@ namespace Game.Contracts
         /// <summary>The server has no stages of the story yet. Nothing here can be done, and no battle begins.</summary>
         public const string Closed = "progress_closed";
 
-        /// <summary>The first session is not where the player saw it, or its units or chances are others by now.</summary>
+        /// <summary>
+        /// The first session is not where the player saw it, or its units or chances are others by now. Also when the draw is from
+        /// a newer version of the game than the server that was asked. Then nothing looks different: the next tap helps, or a later one.
+        /// </summary>
         public const string Changed = "progress_changed";
 
         public const string StepDone = "progress_step_done";

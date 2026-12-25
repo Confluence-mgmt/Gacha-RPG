@@ -69,7 +69,7 @@ public sealed class ProgressService(
         {
             // The mark holds the number of the draw on the phone, so the one here is the one that the player saw.
             var (done, facts) = await StepAsync(change, request.Seen, (book, now) =>
-                book.Draw(now.State, now.Facts, now.State.Session.Summon.Number, dice.Below, progress.Content.IsLost(now.State.Session.Summon)));
+                book.Draw(now.State, now.Facts, now.State.Session.Summon.Number, dice.Below, progress.ConfigNumber, progress.Content.Knows(now.State.Session.Summon)));
             return Reply(done, facts, new());
         });
     }
@@ -80,7 +80,7 @@ public sealed class ProgressService(
         return await ChangeAsync("Progress.KeepFree", request, async change =>
         {
             var (done, facts) = await StepAsync(change, request.Seen, (book, now) =>
-                book.Keep(now.State, now.Facts, now.State.Session.Summon.Number, progress.Content.IsLost(now.State.Session.Summon)));
+                book.Keep(now.State, now.Facts, now.State.Session.Summon.Number, progress.ConfigNumber, progress.Content.Knows(now.State.Session.Summon)));
             var received = await GiveAsync(change, request, "Progress.KeepFree", done.Units);
             await missions.ReportAsync(change, MissionKinds.Summoned, done.Units.Count);
             return Reply(done, facts, received);
@@ -115,14 +115,14 @@ public sealed class ProgressService(
 
     private ProgressState Settled(LoadedProgress now) => progress.Content.Book!.Settle(now.State, now.Facts).After;
 
-    private FirstSessionInfo Session(LoadedProgress now) => ProgressReplies.Session(progress.Content, Settled(now).Session);
+    private FirstSessionInfo Session(LoadedProgress now) => ProgressReplies.Session(progress.Content, progress.ConfigNumber, Settled(now).Session);
 
-    private ProgressInfo Info(LoadedProgress now) => ProgressReplies.Info(progress.Content, Settled(now), now.Facts, clock.GetUtcNow());
+    private ProgressInfo Info(LoadedProgress now) => ProgressReplies.Info(progress.Content, progress.ConfigNumber, Settled(now), now.Facts, clock.GetUtcNow());
 
     private ProgressReply Reply(ProgressChange done, PlayerFacts facts, Received received) => new()
     {
         Received = received,
         Opened = [.. done.Opened.Select(feature => ProgressReplies.Same<Unlock>(feature))],
-        Progress = ProgressReplies.Info(progress.Content, done.After, facts, clock.GetUtcNow()),
+        Progress = ProgressReplies.Info(progress.Content, progress.ConfigNumber, done.After, facts, clock.GetUtcNow()),
     };
 }

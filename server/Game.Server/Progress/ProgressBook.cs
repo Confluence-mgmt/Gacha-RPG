@@ -52,11 +52,11 @@ public sealed class ProgressBook
     public ProgressAnswer<ProgressChange> ChooseStarter(ProgressState state, PlayerFacts facts, string id) => Done(state, facts, session.ChooseStarter(state.Session, id));
 
     /// <summary>See <see cref="FirstSummon.Draw"/>. Save the change, then show it.</summary>
-    public ProgressAnswer<ProgressChange> Draw(ProgressState state, PlayerFacts facts, int seen, Func<int, int> below, bool lost = false) =>
-        Done(state, facts, session.Draw(state.Session, seen, below, lost));
+    public ProgressAnswer<ProgressChange> Draw(ProgressState state, PlayerFacts facts, int seen, Func<int, int> below, int config = 0, bool known = true) =>
+        Done(state, facts, session.Draw(state.Session, seen, below, config, known));
 
     /// <summary>See <see cref="FirstSummon.Keep"/>.</summary>
-    public ProgressAnswer<ProgressChange> Keep(ProgressState state, PlayerFacts facts, int seen, bool lost = false) => Done(state, facts, session.Keep(state.Session, seen, lost));
+    public ProgressAnswer<ProgressChange> Keep(ProgressState state, PlayerFacts facts, int seen, int config = 0, bool known = true) => Done(state, facts, session.Keep(state.Session, seen, config, known));
 
     /// <summary>The way every service asks before it does anything for a feature: the answer, and what to save with it.</summary>
     public ProgressAnswer<ProgressChange> Use(ProgressState state, PlayerFacts facts, Feature feature)

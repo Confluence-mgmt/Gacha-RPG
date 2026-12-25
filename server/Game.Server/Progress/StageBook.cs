@@ -30,9 +30,10 @@ public sealed record DoneGoal(string Stage, string Goal);
 
 /// <param name="Goals">Paid, so never again.</param>
 /// <param name="Opened">Stages that were open once, so they stay open when the config changes.</param>
-public sealed record StoryState(ImmutableHashSet<string> Won, ImmutableHashSet<DoneGoal> Goals, ImmutableHashSet<string> Opened)
+/// <param name="Chapters">Those that were won once, together with all before them. They stay won when a stage comes in or moves.</param>
+public sealed record StoryState(ImmutableHashSet<string> Won, ImmutableHashSet<DoneGoal> Goals, ImmutableHashSet<string> Opened, ImmutableHashSet<int> Chapters)
 {
-    public static StoryState New { get; } = new([], [], []);
+    public static StoryState New { get; } = new([], [], [], []);
 }
 
 /// <param name="GoalsDone">Of the goals the stage has now.</param>
@@ -89,20 +90,22 @@ public sealed class StageBook
 
     public bool HasChapter(int chapter) => stages.Any(stage => stage.Chapter == chapter && stage.HardOf == null);
 
-    /// <summary>All its Normal stages. The Hard ones are for later.</summary>
+    /// <summary>All its Normal stages, or it was won once. The Hard ones are for later.</summary>
     public bool IsChapterWon(StoryState state, int chapter) =>
-        HasChapter(chapter) && stages.All(stage => stage.Chapter != chapter || stage.HardOf != null || state.Won.Contains(stage.Id));
+        state.Chapters.Contains(chapter) || (HasChapter(chapter) && stages.All(stage => stage.Chapter != chapter || stage.HardOf != null || state.Won.Contains(stage.Id)));
 
-    /// <summary>The last one that is won together with all chapters before it. 0: none.</summary>
-    public int LastChapterWon(StoryState state) =>
-        stages.Select(stage => stage.Chapter).Distinct().Order().TakeWhile(chapter => IsChapterWon(state, chapter)).LastOrDefault();
+    /// <summary>The last one that is or was won together with all chapters before it. It never goes back. 0: none.</summary>
+    public int LastChapterWon(StoryState state) => state.Chapters.Union(ChaptersInARow(state)).DefaultIfEmpty().Max();
 
     public bool IsOpen(StoryState state, string id) =>
         byId.TryGetValue(id, out var stage) && (state.Opened.Contains(id) || state.Won.Contains(id) || stage.After.All(state.Won.Contains));
 
     /// <summary>Writes down what is open now. <see cref="ProgressBook"/> does it after every change.</summary>
-    public StoryState Settle(StoryState state) =>
-        state with { Opened = state.Opened.Union(stages.Where(stage => IsOpen(state, stage.Id)).Select(stage => stage.Id)) };
+    public StoryState Settle(StoryState state) => state with
+    {
+        Opened = state.Opened.Union(stages.Where(stage => IsOpen(state, stage.Id)).Select(stage => stage.Id)),
+        Chapters = state.Chapters.Union(ChaptersInARow(state)),
+    };
 
     /// <param name="goals">The goals that the checked battle met. Those paid before give nothing.</param>
     public ProgressAnswer<StoryChange> Win(StoryState state, string id, IEnumerable<string> goals)
@@ -127,4 +130,6 @@ public sealed class StageBook
     /// <summary>The first stage that was won and has a goal left. Null: none.</summary>
     public string? NextWithGoals(StoryState state) =>
         stages.FirstOrDefault(stage => state.Won.Contains(stage.Id) && stage.Goals.Any(goal => !state.Goals.Contains(new(stage.Id, goal.Id))))?.Id;
+
+    private IEnumerable<int> ChaptersInARow(StoryState state) => stages.Select(stage => stage.Chapter).Distinct().Order().TakeWhile(chapter => IsChapterWon(state, chapter));
 }
