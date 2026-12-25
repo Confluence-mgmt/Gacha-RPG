@@ -24,7 +24,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | merged |
 | T-017 | Auto play rules | parallel | T-002, T-003 | merged |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | merged |
-| T-019 | First fight content and balance bot | serial | T-018, T-053 | todo |
+| T-019 | First fight content and balance bot | serial | T-018, T-053 | in flight |
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | todo |
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | todo |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
@@ -67,6 +67,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-059 | Public raid matchmaking | parallel | T-004, T-053 | in flight |
 | T-060 | Shops and events | parallel | T-004, T-053 | review |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
-| T-062 | Age band, regions, export and deletion | parallel | T-004, T-053 | in flight |
+| T-062 | Age band, regions, export and deletion | parallel | T-004, T-053 | review |
 | T-063 | Admin page | parallel | T-043 | todo |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | review |
