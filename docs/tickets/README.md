@@ -50,7 +50,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | merged |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | merged |
 | T-044 | Growing a unit | parallel | T-043 | merged |
-| T-045 | Equipment: wear, enhance, craft | parallel | T-043 | review |
+| T-045 | Equipment: wear, enhance, craft | parallel | T-043 | in flight |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | merged |
 | T-047 | Drops and Luck | parallel | T-043 | in flight |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
@@ -68,7 +68,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-060 | Shops and events | parallel | T-043, T-048 | review |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | in flight |
-| T-063 | Admin page | parallel | T-043 | todo |
+| T-063 | Admin page | parallel | T-043 | in flight |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
 | T-065 | A change that has begun runs to its end | serial | T-046, T-048 | review |
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
