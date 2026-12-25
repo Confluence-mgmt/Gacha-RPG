@@ -29,6 +29,8 @@
 6. A win counts for the guild goal of the guild the player was in when the fight began, once → `RaidRewardTests.GuildCount`
 7. Below player rank 20 or without an awakened unit: refused by the server → `RaidWeekTests.Gate`
 
+**From T-058:** ask `IPlayerUnlocks` for `Feature.WeeklyRaid`, first in the change.
+
 **Must-hold:** 3, 5
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0014. Rooms come from T-050 and guild goals from T-056: use them, change nothing there.

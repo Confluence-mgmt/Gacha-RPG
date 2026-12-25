@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T18:30Z | T-045 merged
+Heartbeat: 2026-12-25T19:51Z | T-063 part 1 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: T-067 (after T-055, T-058, T-060), T-063 part 2 (after its part 1), T-051 and T-061 (after T-050)
+- Next up, one per free place: T-067 (after T-055, T-058), T-051 and T-061 (after T-050)
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -22,14 +22,15 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-062 (second part, PR 54: sixteen findings of both reviews on b6a785d being fixed) | worker | worker-T-062b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
-| T-056, guilds (PR 52, migration 0018, 6a156fe green, attack and correctness review) | reviewer | review-T-056g | claude/T-056-guilds | ../Gacha-RPG-T-056g |
-| T-060 (PR 50, b21216c approved, being merged after T-045) | orchestrator | - | claude/T-060-service | ../Gacha-RPG-T-060 |
-| T-058 (second part: contract, service, storage, migration 0012) | worker | worker-T-058b | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
-| T-068 (limits for reading and for stuck changes) | worker | worker-T-068 | claude/T-068-limits | ../Gacha-RPG-T-068 |
+| T-056, guilds (PR 52, migration 0018, round 1: nine findings on 6a156fe being fixed) | worker | worker-T-056g | claude/T-056-guilds | ../Gacha-RPG-T-056g |
+| T-006 (Unity sign-in, the person said "Run the Unity sign-in" on 25 Dec about 19:25Z. PR first, at most three attempts) | orchestrator | - | claude/T-006-serial-2 | ../Gacha-RPG-T-006 |
+| T-058, second part (PR 55, 7370934 green, attack and correctness review) | reviewer | review-T-058 | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
+| T-068 (PR 57, 2221ca1, attack review; correctness review in the next free place) | reviewer | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 (second part, migration 0008) | worker | worker-T-050b | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-057 (second part, migration 0011) | worker | worker-T-057b | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
 | T-055 (first part, stands on T-045 and T-060) | worker | worker-T-055 | claude/T-055-config | ../Gacha-RPG-T-055 |
-| T-063 (PR 53, first part, round 1: ten findings on aeb3666 being fixed; then switches, names, numbers with migration 0019) | worker | worker-T-063 | claude/T-063-admin | ../Gacha-RPG-T-063 |
+| T-063, first part (PR 56, 59321d8 green, read, last own breaks) | orchestrator | - | claude/T-063-admin-2 | scratchpad/T-063-own |
+| T-063, second part (switches, names, numbers, migration 0019, starts from 59321d8) | worker | worker-T-063 | claude/T-063-admin-part2 | ../Gacha-RPG-T-063 |
 
 ## Order into main
 
@@ -41,14 +42,14 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-069 |
+| Ticket | T-070 |
 | Ruling | R53 |
 
 ## Waiting
 
 | Ticket | Waiting on |
 |---|---|
-| T-006 in part, T-007, T-039, all screens | Unity sign-in: blocked by the session's permission check, the person must approve it here (QUESTIONS 1). Files in /home/user/held-T-006-licence |
+| T-006 in part, T-007, T-039, all screens | Unity sign-in on GitHub, see T-006 above. Second way: the PC of the person, only while they are at the office |
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
 | T-030 | fal.ai key, the choice of direction (T-039) |

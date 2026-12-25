@@ -11,7 +11,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-003 | Sim core: ticks, random, hash | parallel | none | merged |
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
-| T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | todo |
+| T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | in flight |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | todo |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
@@ -61,16 +61,17 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
 | T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | in flight |
-| T-056 | Friends and guilds | parallel | T-043 | review |
+| T-056 | Friends and guilds | parallel | T-043 | in flight |
 | T-057 | Arena on the server | parallel | T-052 | in flight |
-| T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | in flight |
+| T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | review |
 | T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | todo |
-| T-060 | Shops and events | parallel | T-043, T-048 | approved b21216cb31bd354879b4644e434e49eec595564d |
+| T-060 | Shops and events | parallel | T-043, T-048 | merged |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | review |
-| T-063 | Admin page | parallel | T-043 | in flight |
+| T-063 | Admin page | parallel | T-043 | approved 59321d8234a6a9a3f29786a65ca0d58588c5fa73 |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
 | T-065 | A change that has begun runs to its end | serial | T-046, T-048 | merged |
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
 | T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | todo |
-| T-068 | Limits for reading and for stuck changes | serial | T-065 | in flight |
+| T-068 | Limits for reading and for stuck changes | serial | T-065 | review |
+| T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067 | todo |
