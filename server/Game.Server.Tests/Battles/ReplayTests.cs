@@ -11,6 +11,7 @@ using Xunit.Abstractions;
 namespace Game.Server.Tests.Battles;
 
 /// <summary>Nobody can hold up the server with replays.</summary>
+[Collection(Alone.Name)]
 public sealed class ReplayTests(ITestOutputHelper output)
 {
     private static readonly BattleInfo Info = new()
