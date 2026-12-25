@@ -11,15 +11,18 @@ import ssl
 import subprocess
 import sys
 from contextlib import redirect_stdout
+from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
 from urllib import error, request
 from urllib.response import addinfourl
 
+import cv2
+import numpy as np
 from PIL import Image
 
-from artjobs import JOBS, SETTINGS, Refused, __main__ as cli, guard, models, provider, record
-from artjobs.job import STILL_FIELDS, JobFailed, Studio, load
+from artjobs import JOBS, SETTINGS, Refused, __main__ as cli, guard, models, provider, record, terms
+from artjobs.job import STILL_FIELDS, JobFailed, Studio, _Door, load
 from artjobs.ledger import Ledger
 from artjobs.pretend import KEY, PretendFal, draw_still
 from artjobs.provider import ProviderError, Transport
@@ -37,6 +40,8 @@ class Case(test_jobs.Case):
 
 class Web(request.HTTPSHandler):
     """Answers like https would, from a pretend fal.ai. faults: {(method, part of the address): [an answer or an error, ...]}, used up one by one."""
+
+    handler_order = 100  # before the real one
 
     def __init__(self, fal, faults=None):
         super().__init__()
@@ -70,8 +75,10 @@ class Web(request.HTTPSHandler):
 
 
 def on_the_web(fal, faults=None):
+    """The real Transport with its real openers. Only the step that would open a connection is ours."""
     door, web = Transport(), Web(fal, faults)
-    door.with_key, door.plain, door.web = request.build_opener(provider._StayHere(), web), request.build_opener(web), web
+    for opener in (door.with_key, door.plain): opener.add_handler(web)
+    door.web = web
     return door
 
 
@@ -89,7 +96,24 @@ class Skills(Case):
             self.assertNotIn("Image" + "Math", text)  # GHSA-rr9w-vmjp-9cg9, no fix yet
 
 
-class Offline(Case):
+class OverTheWeb(Case):
+    def ended(self, faults, **fal):
+        """Runs one job over the web with these faults. Gives (studio, web, problem)."""
+        self.n = getattr(self, "n", 0) + 1
+        unit = f"t{self.n}"
+        self.still(unit)
+        door = on_the_web(PretendFal(billed_later=True, **fal), faults)
+        studio, job = Studio(self.root, pretend=True, fal=door), self.job(unit=unit, still=STILL.replace("u01", unit))
+        try: studio.run(job); problem = None
+        except JobFailed as e: problem = str(e)
+        (about,) = studio.records(unit, "clips").values()
+        (line,) = studio.ledger(unit).entries().values()
+        self.assertEqual(about["ledger_status"], line["status"])
+        self.assertLessEqual(len(door.web.fal.sent), 1)
+        return studio, job, about, (line["status"], studio.spent(unit), studio.tries(unit, "basic_1", 0)), problem
+
+
+class Offline(OverTheWeb):
     def test_art_jobs_offline(self):
         """The whole paid way through our real client, with a pretend web below it."""
         self.still("u02", pretend=False)
@@ -108,21 +132,6 @@ class Offline(Case):
         self.assertEqual({k: sent[k] for k in ("duration", "generate_audio")}, {"duration": "3", "generate_audio": False})
         self.assertEqual(sent["start_image_url"], sent["end_image_url"])
         self.assertNotIn(KEY, "".join(p.read_text() for p in self.root.rglob("*.json*")))
-
-    def ended(self, faults, **fal):
-        """Runs one job over the web with these faults. Gives (studio, web, problem)."""
-        self.n = getattr(self, "n", 0) + 1
-        unit = f"t{self.n}"
-        self.still(unit)
-        door = on_the_web(PretendFal(billed_later=True, **fal), faults)
-        studio, job = Studio(self.root, pretend=True, fal=door), self.job(unit=unit, still=STILL.replace("u01", unit))
-        try: studio.run(job); problem = None
-        except JobFailed as e: problem = str(e)
-        (about,) = studio.records(unit, "clips").values()
-        (line,) = studio.ledger(unit).entries().values()
-        self.assertEqual(about["ledger_status"], line["status"])
-        self.assertLessEqual(len(door.web.fal.sent), 1)
-        return studio, job, about, (line["status"], studio.spent(unit), studio.tries(unit, "basic_1", 0)), problem
 
     def test_what_each_error_at_the_door_means_for_the_money(self):
         said = lambda code, body: [(code, json.dumps(body).encode())]
@@ -238,6 +247,9 @@ PICTURE = {"kind": "still", "unit": "u01", "name": "key_1", "prompt": "A short f
            "model": FLUX, "resolution": "1K", "shape": "3:4", "level": 0}
 
 
+SLOW = {**PICTURE, "model": FLUX_EDIT, "references": [STILL]}
+
+
 class Kept(PretendFal):
     """Remembers on the disk, as the real one would, when our side dies."""
 
@@ -292,6 +304,194 @@ def die_everywhere(root):
         ended = os.waitstatus_to_exitcode(os.waitpid(child, 0)[1])
         if ended == 0: print(at); return
         if ended != 9: sys.exit(f"step {at} ended with {ended}")
+
+
+class Slow(PretendFal):
+    """Stands still at one step until a file says go on. For a job that is really running in another process."""
+
+    def __init__(self, root, part):
+        super().__init__(billed_later=True)
+        self.root, self.part = root, part
+
+    def api(self, method, url, *a, **k):
+        if self.part in url:
+            (self.root / "is-there").touch()
+            while not (self.root / "go-on").exists(): REAL_SLEEP(0.02)
+        return super().api(method, url, *a, **k)
+
+
+REAL_SLEEP = provider.time.sleep
+
+
+class TwoAtOnce(Case):
+    def other_process(self, part):
+        for name in ("is-there", "go-on"): (self.root / name).unlink(missing_ok=True)
+        ran = subprocess.Popen([sys.executable, "-m", "tests.test_client", str(self.root), part], cwd=JOBS, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        self.addCleanup(ran.communicate)
+        self.addCleanup(ran.kill)
+        for _ in range(1500):
+            if (self.root / "is-there").exists(): return ran
+            if ran.poll() is not None: break
+            REAL_SLEEP(0.02)
+        self.fail("the other process did not come to its step: " + ran.communicate()[1])
+
+    def test_a_running_job_is_not_touched_by_another(self):
+        studio = self.studio()
+        for part in ("storage/upload", "queue.fal.run/blackforestlabs"):
+            with self.subTest(part):
+                picture = {**SLOW, "name": "one" if "upload" in part else "two"}
+                ran = self.other_process(part)
+                for work in (lambda: studio.run(picture), lambda: studio.resume(picture), lambda: studio.close(picture, "lost"), lambda: studio.cancel(picture)):
+                    self.refused("still running", work)
+                (self.root / "go-on").touch()
+                said, wrong = ran.communicate(timeout=60)
+                self.assertEqual((ran.returncode, said.strip()), (0, "done"), wrong)
+                (line,) = studio._entries("u01", f"still/{picture['name']}").values()
+                self.assertEqual(line["status"], "done")
+                self.assertTrue(line["requestId"])
+
+    def test_a_dead_process_holds_nothing(self):
+        ran = self.other_process("queue.fal.run/blackforestlabs")
+        studio, picture = self.studio(), {**SLOW, "name": "two"}
+        ran.kill()
+        ran.wait()
+        self.assertEqual(studio.resume(picture)[1]["outcome"], "closed")
+        self.assertEqual(studio.spent("u01"), 0.03)
+
+
+class Keys(Case):
+    """The ledger and the records are public. Whatever fal.ai answers, no key gets in."""
+    SECRET = "".join(f"{n:02x}" for n in range(16, 240, 14))  # made up, and put together here: written whole it looks like a real key to the secret scan
+    PARTS = (SECRET, "aaaabbbb-cccc-dddd-eeee-ffff00001111")
+
+    def test_a_key_in_every_field_fal_can_fill(self):
+        key = f"{self.PARTS[1]}:{self.SECRET}"
+        said = lambda code, body: (code, json.dumps(body).encode())
+        submit, status, result = ("POST", "queue.fal.run"), ("GET", "/status"), ("GET", "requests/pretend")
+        faults = []
+        for k in (key, self.SECRET, self.SECRET.upper(), self.PARTS[1]):
+            for code in (400, 401, 422, 500):
+                faults += [{submit: [said(code, {"detail": k, "error_type": k})]}, {submit: [said(code, {"error": k})]}, {submit: [said(code, {"detail": [{"msg": k, "type": k}]})]}]
+            faults += [{submit: [said(422, {"detail": "x" * n + k})]} for n in range(300 - len(k), 301, 7)]
+            faults += [{status: [said(404, {"detail": k, "error_type": k})]}, {result: [None, said(422, {"detail": [{"msg": k, "type": k}]})]}, {submit: [OSError(f"bad {k}")]}]
+            faults += [{submit: [said(200, {"request_id": k, "status_url": f"https://{k}/", "response_url": k, "cancel_url": k})]}, {result: [None, said(200, {"video": {"url": f"http://{k}"}})]}]
+        for n, fault in enumerate(faults):
+            unit = f"k{n}"
+            self.still(unit)
+            os.environ["FAL_KEY"] = key
+            studio = Studio(self.root, pretend=True, fal=on_the_web(PretendFal(billed_later=True), fault))
+            with self.subTest(fault), self.assertRaises(JobFailed): studio.run(self.job(unit=unit, still=STILL.replace("u01", unit)))
+            files = "".join(p.read_text() for p in studio.home.glob(f"{unit}/**/*.json*")).lower()
+            for part in self.PARTS:
+                for size in range(len(part), 8, -1): self.assertNotIn(part[:size], files, fault)
+
+    def test_the_ledger_cleans_and_takes_only_plain_codes(self):
+        os.environ["FAL_KEY"] = f"id-of-it:{self.SECRET}"
+        ledger = Ledger(self.root / "x")
+        number = ledger.reserve({"jobDir": "clips/a/level-0-1", "reservedUsd": 1})
+        ledger.commit(number, "unknown", code=self.SECRET, why=self.SECRET, more={"deep": [self.SECRET]})
+        self.assertNotIn(self.SECRET, ledger.path.read_text())
+        for code in ("Some Words", "a" * 61, "x-y", "", 7): self.assertEqual(ledger.commit(number, "unknown", code=code)["code"], "odd_code")
+        self.assertEqual(ledger.commit(number, "unknown", code="content_policy_violation")["code"], "content_policy_violation")
+
+    def test_a_record_is_cleaned_too(self):
+        os.environ["FAL_KEY"] = f"id-of-it:{self.SECRET}"
+        record.write(self.root, {"a": [self.SECRET]})
+        self.assertNotIn(self.SECRET, (self.root / "asset.json").read_text())
+
+    def test_the_door_cleans(self):
+        os.environ["FAL_KEY"] = f"id-of-it:{self.SECRET}"
+        for e in (ProviderError(f"bad {self.SECRET}", code="x"), ValueError(self.SECRET)):
+            for name in ("api", "download"):
+                with self.assertRaises(ProviderError) as caught: getattr(_Door(mock.Mock(**{f"{name}.side_effect": e})), name)("x")
+                self.assertNotIn(self.SECRET, str(caught.exception))
+
+
+class Round1(OverTheWeb):
+    """Faults the first review of T-036 found, and breaks that no test noticed."""
+
+    def test_a_number_that_cannot_be_written_down_is_said(self):
+        for part in ("note", "_append"):
+            fal, real = PretendFal(billed_later=True), getattr(Ledger, part)
+
+            def full(ledger, *a, **k):
+                if fal.jobs: raise OSError(28, "No space left on device")
+                return real(ledger, *a, **k)
+            self.still(f"n{part}".replace("_", ""))
+            unit = f"n{part}".replace("_", "")
+            with mock.patch.object(Ledger, part, full), self.assertRaises(JobFailed) as caught:
+                Studio(self.root, pretend=True, fal=fal).run(self.job(unit=unit, still=STILL.replace("u01", unit)))
+            (number,) = fal.jobs
+            self.assertIn(number, str(caught.exception))
+            self.assertAlmostEqual(self.studio().spent(unit), 0.336)
+
+    def test_a_download_stays_on_https(self):
+        to = lambda where: (302, b"", {"Location": where})
+        for where in ("http://v3b.fal.media/files/x.mp4", "ftp://v3b.fal.media/x"):
+            door = on_the_web(PretendFal(), {("GET", "/a.mp4"): [to(where)]})
+            with self.assertRaisesRegex(ProviderError, "https"): door.download("https://v3b.fal.media/files/a.mp4")
+            self.assertEqual(len(door.web.seen), 1)
+            with self.assertRaisesRegex(ProviderError, "https"): door.download(where)
+        door = on_the_web(PretendFal(), {("GET", "/a.mp4"): [to("https://v3b.fal.media/files/b.mp4")], ("GET", "/b.mp4"): [(200, b"film")]})
+        self.assertEqual(door.download("https://v3b.fal.media/files/a.mp4"), b"film")
+
+    def endless(self, door):
+        class Endless(io.RawIOBase):
+            given = 0
+            def read1(self, n=-1): Endless.given += 1000; return b"x" * 1000
+            def read(self, n=-1): Endless.given += max(n, 0) or 10**9; return b"x" * max(n, 0)
+        def https_open(ask):
+            answer = addinfourl(Endless(), email.message.Message(), ask.full_url, 200)
+            answer.msg = "pretend"
+            return answer
+        door.web.https_open = https_open
+        return Endless
+
+    def test_an_answer_has_a_largest_size_and_a_longest_time(self):
+        for name, work in (("LARGEST", lambda d: d.download("https://v3b.fal.media/x")), ("LARGEST_ANSWER", lambda d: d.api("GET", "https://queue.fal.run/x", KEY))):
+            door = Transport()
+            door.web = Web(PretendFal())
+            stream = self.endless(door)
+            for opener in (door.with_key, door.plain): opener.add_handler(door.web)
+            with mock.patch.object(provider, name, 50_000), self.assertRaisesRegex(ProviderError, "larger than"): work(door)
+            self.assertLess(stream.given, 200_000)
+            ticks = iter(range(0, 10**9, 60))
+            with mock.patch.object(provider.time, "monotonic", lambda: next(ticks)), self.assertRaisesRegex(ProviderError, "took too long") as caught: work(door)
+            self.assertEqual(caught.exception.code, "no_answer")
+
+    def test_files_of_the_wrong_shape(self):
+        for images in ({"url": "x"}, "text", 7, [], [None], ["x"], [{"url": 3}]):
+            fal = PretendFal(billed_later=True)
+            self.n = getattr(self, "n", 0) + 1
+            studio, picture = Studio(self.root, pretend=True, fal=on_the_web(fal, {("GET", "requests/pretend"): [None, (200, json.dumps({"images": images}).encode())]})), self.picture(name=f"p{self.n}")
+            with self.subTest(images), self.assertRaisesRegex(JobFailed, "names no file"): studio.run(picture)
+            (line,) = studio._entries("u01", f"still/p{self.n}").values()
+            self.assertEqual((line["status"], line["code"]), ("unknown", "no_file"))
+
+    def test_a_clip_must_be_an_mp4(self):
+        avi = self.root / "x.avi"
+        film = cv2.VideoWriter(str(avi), cv2.VideoWriter_fourcc(*"MJPG"), 24, (64, 64))
+        with Image.open(self.root / STILL) as img: frame = cv2.resize(np.array(img.convert("RGB")), (64, 64))
+        for _ in range(5): film.write(frame)
+        film.release()
+        self.assertTrue(cv2.VideoCapture(str(avi)).read()[0])  # it opens, and still it is not what we asked for
+        _, _, about, money, problem = self.ended({("GET", ".mp4"): [(200, avi.read_bytes())]})
+        self.assertIn("not a clip", problem)
+        self.assertEqual((about["file"], money), (None, ("reserved", 0.336, 1)))
+
+    def test_a_price_list_from_the_future_is_not_believed(self):
+        def down(url): raise OSError("no answer")
+        late = {**SETTINGS["prices"], "read_on": (date.today() + timedelta(days=3)).isoformat()}
+        with mock.patch.dict(SETTINGS, prices=late): self.refused("cannot be checked", terms.check_price, MODEL, down)
+
+    def test_a_picture_that_is_too_small_is_refused_first(self):
+        paper = (self.root / STILL).parent / "asset.json"
+        for size, words in ((299, "smaller than 300"), (300, None)):
+            draw_still(self.root / STILL, size)
+            record.change(paper, "another size", "founder")
+            record.review(paper, "approved", "founder", "good")
+            if words: self.refused(words, self.studio().plan, self.job())
+            else: self.studio().plan(self.job())
 
 
 class Crash(Case):
@@ -450,4 +650,9 @@ class Sameness(Case):
             guard.check_sameness(text, "test")
 
 
-if __name__ == "__main__": die_everywhere(Path(sys.argv[1]))
+def run_slowly(root, part):
+    picture = {**SLOW, "name": "one" if "upload" in part else "two"}
+    print(Studio(root, pretend=True, fal=Slow(root, part)).run(picture)[1]["outcome"])
+
+
+if __name__ == "__main__": run_slowly(Path(sys.argv[1]), sys.argv[2]) if len(sys.argv) > 2 else die_everywhere(Path(sys.argv[1]))

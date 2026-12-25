@@ -6,7 +6,7 @@ import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
-from . import Refused, amount, guard  # noqa: F401  (amount: money is checked where it is read)
+from . import Refused, amount, guard, keys  # noqa: F401  (amount: money is checked where it is read)
 
 WHO = ("founder", "reviewer", "agent")
 
@@ -15,17 +15,25 @@ def now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-@contextmanager
 def lock(root, wait=60):
     """One at a time, for spending and for changing a record. Others stand in line. Gives a function that lets go early."""
-    path = root / "artifacts" / "art" / "jobs.lock"
+    return _held(root / "artifacts" / "art" / "jobs.lock", wait, "another art job is just starting. Try again in a moment")
+
+
+def job_lock(root, name):
+    """Held by the living process for as long as it works on this job. The system lets go when the process ends, in any way."""
+    return _held(root / "artifacts" / "art" / "locks" / f"{name}.lock", 0, "this job is still running in another process. Let it come to its end")
+
+
+@contextmanager
+def _held(path, wait, busy):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a+b") as handle:
         end = time.monotonic() + wait
         while True:
             try: fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB); break
             except OSError:
-                if time.monotonic() >= end: raise Refused("another art job is just starting. Try again in a moment") from None
+                if time.monotonic() >= end: raise Refused(busy) from None
             time.sleep(0.1)
         free = [False]
 
@@ -50,7 +58,7 @@ def update(paper, work):
 def write(folder, record):
     new = folder / "asset.json.new"
     with open(new, "w", encoding="utf-8") as file:
-        file.write(json.dumps(record, ensure_ascii=False, indent=2) + "\n")
+        file.write(json.dumps(keys.clean_all(record), ensure_ascii=False, indent=2) + "\n")
         file.flush()
         os.fsync(file.fileno())
     os.replace(new, folder / "asset.json")

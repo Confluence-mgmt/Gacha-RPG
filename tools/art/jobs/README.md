@@ -65,6 +65,10 @@ so put such a key in `FAL_BILLING_KEY` and run `run.sh settle` within 90 days, t
 number for each reservation. Only a refusal at the door and a request that surely never left give money back. No answer, a
 crash, an error after the request number: held until a bill. The record follows the ledger, never the other way round.
 
+While a process works on a job it holds a lock on it, so nobody can close a job that is on its way: "still running". When
+the process ends in any way, the lock is gone and `resume` works. Both files are public: every text is cleaned of keys when
+it is written.
+
 ## The rule for paid jobs
 
 **All paid jobs run from one work folder, one at a time, started by the orchestrator only.** The lock and the ledger see
