@@ -346,6 +346,7 @@ public class ConfigValidatorTests
     private static readonly string[] NotInThoseSections =
     [
         "combat.battle.timeLimitMs", "combat.damage.contentBp",
+        "combat.auto.newUnitArts",
         "combat.movement.meleeReachMilli", "combat.movement.walkMilliPerSecond", "combat.movement.dashMilliPerSecond",
     ];
 

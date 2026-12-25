@@ -13,7 +13,12 @@ namespace Game.Sim
     public enum UnitTier { Base, Awakened, Ascended }
 
     /// <summary>The places an action can sit on a unit. Also the kind of the action.</summary>
-    public enum ActionSlot { Basic, Skill, Arts, TrueArts, SuperArts, Equip1, Equip2, Equip3, BossAttack }
+    public enum ActionSlot
+    {
+        Basic, Skill, Arts, TrueArts, SuperArts, Equip1, Equip2, Equip3, BossAttack,
+        // Only for enemies that know more than one skill.
+        EnemySkill2, EnemySkill3, EnemySkill4,
+    }
 
     public enum StatusKind { Poison, Burn, Paralysis, Freeze, Faint, Seal, Curse, Blind, Disease, Bleed }
 
