@@ -103,6 +103,12 @@ namespace Game.Sim
             return true;
         }
 
+        public void GiveBack(BattleContext ctx, UnitState unit, long amountMilli)
+        {
+            long added = Change(unit, amountMilli);
+            if (added > 0) EmitChange(ctx, unit.Index, unit, added);
+        }
+
         // ---- Generators
 
         public void AddGenerator(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect)

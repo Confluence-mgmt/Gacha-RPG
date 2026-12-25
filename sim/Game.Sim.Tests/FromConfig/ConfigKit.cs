@@ -1,0 +1,161 @@
+using System;
+using System.IO;
+using System.Linq;
+using Game.Config;
+using Game.Sim.FromConfig;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace Game.Sim.Tests
+{
+    /// <summary>The shipped rules, and on top of them made-up content that uses every key once.</summary>
+    internal static class ConfigKit
+    {
+        public static readonly ConfigFiles Shipped = ConfigFiles.FromFolder(Path.Combine(Root(), "config"));
+
+        public static readonly ConfigFiles Full = Shipped
+            .With("effects", """
+                { "effects": [
+                  { "id": "arts_up", "kind": "arts_damage_up", "stacks": true, "amountBp": 900, "durationMs": 9000 },
+                  { "id": "atk_down", "kind": "atk_down", "stacks": false, "amountBp": 1100, "durationMs": 5000 },
+                  { "id": "atk_up", "kind": "atk_up", "stacks": false, "amountBp": 1000 },
+                  { "id": "barrier", "kind": "barrier", "stacks": false, "durationMs": 10000, "amountBp": 1500 },
+                  { "id": "bleed", "kind": "status", "stacks": false, "status": "bleed", "level": 2 },
+                  { "id": "burn", "kind": "status", "stacks": false, "status": "burn", "durationMs": 7000 },
+                  { "id": "cleanse", "kind": "cleanse", "stacks": false },
+                  { "id": "cover", "kind": "cover", "stacks": false, "durationMs": 4000 },
+                  { "id": "crit_dmg", "kind": "critical_damage_up", "stacks": false, "amountBp": 1300 },
+                  { "id": "crit_res", "kind": "critical_resistance_up", "stacks": false, "amountBp": 1400 },
+                  { "id": "crit_up", "kind": "critical_up", "stacks": false, "amountBp": 1200 },
+                  { "id": "def_down", "kind": "def_down", "stacks": false, "amountBp": 1600, "durationMs": 5000 },
+                  { "id": "def_up", "kind": "def_up", "stacks": false, "amountBp": 1700 },
+                  { "id": "dmg_up", "kind": "damage_up", "stacks": false, "amountBp": 1800 },
+                  { "id": "fire_up", "kind": "element_damage_up", "stacks": false, "amountBp": 1900, "element": "fire" },
+                  { "id": "gauge_a", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 1500, "category": "no_ailment" },
+                  { "id": "gauge_b", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 1500, "category": "no_ailment" },
+                  { "id": "gift", "kind": "gauge_gift", "stacks": false, "gauge": 25 },
+                  { "id": "god_killer", "kind": "killer", "stacks": false, "amountBp": 2000, "race": "god" },
+                  { "id": "heal", "kind": "heal", "stacks": false, "amountBp": 2100 },
+                  { "id": "ignore", "kind": "ignore_def", "stacks": false, "amountBp": 2200 },
+                  { "id": "magic_up", "kind": "magic_damage_up", "stacks": false, "amountBp": 2300 },
+                  { "id": "mitigate", "kind": "mitigation", "stacks": false, "amountBp": 2400 },
+                  { "id": "mitigate_dark", "kind": "mitigation", "stacks": false, "amountBp": 2500, "element": "dark" },
+                  { "id": "phys_up", "kind": "physical_damage_up", "stacks": false, "amountBp": 2600 },
+                  { "id": "res_down", "kind": "resistance_down", "stacks": false, "amountBp": 2700, "element": "water", "durationMs": 5000 },
+                  { "id": "res_up", "kind": "resistance_up", "stacks": false, "amountBp": 2800, "element": "light" },
+                  { "id": "seal_res", "kind": "status_resistance_up", "stacks": false, "amountBp": 2900, "status": "seal" },
+                  { "id": "super_crit", "kind": "super_critical", "stacks": false },
+                  { "id": "taken_up", "kind": "damage_taken_up", "stacks": false, "amountBp": 3000, "durationMs": 5000 }
+                ] }
+                """)
+            .With("skills", """
+                { "skills": [
+                  { "id": "h_basic", "kind": "basic", "element": "fire", "damageType": "magic", "powerBp": 10000, "durationTicks": 20, "hits": [{ "atTick": 8, "shareBp": 10000 }], "art": { "id": "h_basic_art", "placeholder": true } },
+                  { "id": "h_skill", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 200001, "breakValue": 901, "cooldownMs": 12000, "durationTicks": 31,
+                    "area": { "type": "box", "widthMilli": 4000, "depthMilli": 2000, "ground": true },
+                    "hits": [{ "atTick": 10, "shareBp": 3333 }, { "atTick": 14, "shareBp": 3333 }, { "atTick": 20, "shareBp": 3334 }],
+                    "effects": [{ "effect": "burn", "chanceBp": 5000, "target": "hit" }, { "effect": "atk_down", "chanceBp": 10000, "target": "hit" },
+                                { "effect": "arts_up", "chanceBp": 10000, "target": "self" }, { "effect": "taken_up", "chanceBp": 10000, "target": "enemies" }] },
+                  { "id": "h_arts", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 2000000, "breakValue": 2000, "durationTicks": 40,
+                    "area": { "type": "line" }, "hits": [{ "atTick": 12, "shareBp": 10000 }], "effects": [{ "effect": "def_down", "chanceBp": 10000, "target": "hit" }] },
+                  { "id": "h_true", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 5000000, "breakValue": 3000, "durationTicks": 50,
+                    "area": { "type": "all" }, "hits": [{ "atTick": 30, "shareBp": 10000 }], "effects": [{ "effect": "res_down", "chanceBp": 10000, "target": "hit" }] },
+                  { "id": "h_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 15000000, "breakValue": 3000, "durationTicks": 60,
+                    "area": { "type": "all" }, "hits": [{ "atTick": 45, "shareBp": 10000 }], "effects": [{ "effect": "gift", "chanceBp": 10000, "target": "allies" }] },
+                  { "id": "p_one", "kind": "passive", "effects": [
+                    { "effect": "atk_up", "chanceBp": 10000, "target": "allies" }, { "effect": "gauge_a", "chanceBp": 10000, "target": "allies" },
+                    { "effect": "gauge_b", "chanceBp": 10000, "target": "self" }, { "effect": "crit_dmg", "chanceBp": 10000, "target": "self" },
+                    { "effect": "crit_res", "chanceBp": 10000, "target": "self" }, { "effect": "crit_up", "chanceBp": 10000, "target": "self" }] },
+                  { "id": "p_two", "kind": "passive", "effects": [
+                    { "effect": "def_up", "chanceBp": 10000, "target": "self" }, { "effect": "dmg_up", "chanceBp": 10000, "target": "self" },
+                    { "effect": "fire_up", "chanceBp": 10000, "target": "self" }, { "effect": "god_killer", "chanceBp": 10000, "target": "self" },
+                    { "effect": "ignore", "chanceBp": 10000, "target": "self" }, { "effect": "magic_up", "chanceBp": 10000, "target": "self" },
+                    { "effect": "mitigate", "chanceBp": 10000, "target": "self" }, { "effect": "mitigate_dark", "chanceBp": 10000, "target": "self" },
+                    { "effect": "phys_up", "chanceBp": 10000, "target": "self" }, { "effect": "res_up", "chanceBp": 10000, "target": "self" },
+                    { "effect": "seal_res", "chanceBp": 10000, "target": "self" }, { "effect": "super_crit", "chanceBp": 10000, "target": "self" }] },
+                  { "id": "q_potion", "kind": "equipment", "cooldownMs": 30000, "durationTicks": 11, "effects": [
+                    { "effect": "heal", "chanceBp": 10000, "target": "ally" }, { "effect": "cleanse", "chanceBp": 10000, "target": "ally" },
+                    { "effect": "cover", "chanceBp": 10000, "target": "ally" }, { "effect": "barrier", "chanceBp": 10000, "target": "allies" }] },
+                  { "id": "q_knife", "kind": "equipment", "cooldownMs": 20000, "breakValue": 700, "durationTicks": 9, "effects": [{ "effect": "bleed", "chanceBp": 6000, "target": "hit" }] },
+                  { "id": "n_basic", "kind": "enemy", "element": "neutral", "damageType": "physical", "powerBp": 9000, "durationTicks": 25, "hits": [{ "atTick": 9, "shareBp": 10000 }] },
+                  { "id": "n_one", "kind": "enemy", "element": "dark", "damageType": "magic", "powerBp": 30000, "cooldownMs": 9000, "durationTicks": 30, "hits": [{ "atTick": 9, "shareBp": 10000 }] },
+                  { "id": "n_two", "kind": "enemy", "element": "dark", "damageType": "magic", "powerBp": 40000, "cooldownMs": 15000, "durationTicks": 30, "hits": [{ "atTick": 9, "shareBp": 10000 }] },
+                  { "id": "n_big", "kind": "enemy", "element": "dark", "damageType": "magic", "powerBp": 90000, "durationTicks": 45, "area": { "type": "all" },
+                    "hits": [{ "atTick": 20, "shareBp": 5000 }, { "atTick": 30, "shareBp": 5000 }], "effects": [{ "effect": "burn", "chanceBp": 10000, "target": "hit" }] }
+                ] }
+                """)
+            .With("equipment", """
+                { "equipment": [
+                  { "id": "eq_knife", "stars": 5, "type": "physical", "stats": { "hp": 0, "atk": 10, "def": 0 }, "skill": "q_knife" },
+                  { "id": "eq_potion", "stars": 4, "type": "heal", "stats": { "hp": 1, "atk": 0, "def": 0 }, "skill": "q_potion", "unearnable": "of an old event" }] }
+                """)
+            .With("units", """
+                { "units": [
+                  { "id": "u_hero", "stars": 5, "tier": "ascended", "element": "fire", "race": "demon", "damageType": "physical", "role": "attacker", "movement": "dash", "starter": true,
+                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "basic": "h_basic", "skill": "h_skill", "arts": "h_arts", "trueArts": "h_true", "superArts": "h_super",
+                    "passives": ["p_one", "p_two"], "gauge": "no_ailment", "criticalChanceBp": 506, "resist": [{ "status": "blind", "bp": 3100 }, { "status": "curse", "bp": 3200 }],
+                    "slots": [{ "type": "magic", "start": 5, "max": 5 }] },
+                  { "id": "u_plain", "stars": 4, "unearnable": "left the banners", "tier": "star4", "element": "water", "race": "spirit", "damageType": "magic", "role": "healer", "movement": "ranged",
+                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "h_skill", "arts": "h_arts", "passives": [], "slots": [] }] }
+                """)
+            .With("enemies", """
+                { "enemies": [
+                  { "id": "e_dragon", "element": "dark", "race": "demon", "movement": "melee", "stats": { "hp": 900000, "atk": 4000, "def": 800 }, "skills": ["n_basic", "n_one", "n_two"],
+                    "resist": [{ "status": "poison", "bp": 2500 }] },
+                  { "id": "e_rat", "element": "neutral", "race": "beast", "movement": "float", "stats": { "hp": 30000, "atk": 500, "def": 100 }, "skills": ["n_basic"] }] }
+                """)
+            .With("stages", """
+                { "stages": [
+                  { "id": "s_one", "energy": 1, "drops": ["dr_one"], "waves": [
+                    { "enemies": [{ "enemy": "e_rat", "xMilli": 15000, "depthMilli": 2000 }, { "enemy": "e_rat", "xMilli": 16000, "depthMilli": 1000 }] },
+                    { "enemies": [{ "boss": "b_dragon", "xMilli": 17000, "depthMilli": 2501 }] }] },
+                  { "id": "s_hard", "energy": 1, "contentBp": 15000, "waves": [{ "enemies": [{ "boss": "b_dragon", "xMilli": 17000, "depthMilli": 2500 }] }] }] }
+                """)
+            .With("bosses", new JObject(ConfigLoader.Parse(Shipped, "bosses"))
+            {
+                ["bosses"] = JArray.Parse("""
+                    [{ "id": "b_dragon", "enemy": "e_dragon", "breakBar": 9100, "bigAttack": "n_big", "orbMs": 4000, "pushMilli": 2500, "damageOnlyWhileBroken": false, "damageOnlyFrom": "magic" }]
+                    """),
+            }.ToString());
+
+        public static PlayerUnit[] Party => new[]
+        {
+            new PlayerUnit
+            {
+                UnitId = "u_hero", MaxHealth = 9_000, Attack = 5_000, Defense = 700, Equipment = new[] { null, "eq_potion", "eq_knife" }, UnitSlot = 0, StartX = 4_000, StartY = 1_500,
+            },
+            new PlayerUnit { UnitId = "u_plain", MaxHealth = 8_000, Attack = 3_000, Defense = 900, UnitSlot = 1, StartX = 2_000, StartY = 2_500 },
+        };
+
+        /// <summary>The same with a rule for every condition there is.</summary>
+        public static PlayerUnit[] PartyWithRules => Party.Select((unit, i) => unit with
+        {
+            Auto = new AutoSetup
+            {
+                Rules = Enum.GetValues<AutoCondition>().Where(condition => (int)condition / 4 == i)
+                    .Select(condition => new AutoRule { Condition = condition, Value = 1, Action = ActionSlot.Skill }).ToArray(),
+            },
+        }).ToArray();
+
+        public static BattleSetup Setup(ConfigFiles files, string stage = "s_one") => SetupFromConfig.Make(ConfigLoader.Load(files), stage, Party);
+
+        public static BattleConfig Rules(ConfigFiles files) => RulesFromConfig.Make(ConfigLoader.Load(files));
+
+        public static ConfigFiles Changed(ConfigFiles files, string file, Action<JObject> change)
+        {
+            JObject root = ConfigLoader.Parse(files, file);
+            change(root);
+            return files.With(file, root.ToString());
+        }
+
+        /// <summary>Everything in it as text, so that two of them can be compared.</summary>
+        public static string Text(object anything) => JsonConvert.SerializeObject(anything, Formatting.Indented);
+
+        private static string Root()
+        {
+            string folder = AppContext.BaseDirectory;
+            while (!File.Exists(Path.Combine(folder, "Directory.Packages.props"))) folder = Path.GetDirectoryName(folder.TrimEnd('/'))!;
+            return folder;
+        }
+    }
+}

@@ -3,7 +3,8 @@ namespace Game.Sim
     /// <summary>What an effect does. The comment names the module that handles it and the fields it reads.</summary>
     public enum EffectKind
     {
-        /// <summary>Status: StatusKind, ChanceBp, DurationTicks, RateBp, Level.</summary>
+        /// <summary>Status: StatusKind, ChanceBp, DurationTicks, Level. An ailment does not read RateBp: how strong it is stands in
+        /// <see cref="StatusRules"/>. Without DurationTicks it lasts as long as it says there.</summary>
         Ailment,
         /// <summary>Status: StatKind, RateBp, DurationTicks, CanStack, StackGroup.</summary>
         StatBuff,
@@ -33,7 +34,10 @@ namespace Game.Sim
         CooldownCut,
     }
 
-    /// <summary>Who gets it, seen from the unit that acts. For the effects of a hit, HitTarget is whoever was hit.</summary>
+    /// <summary>
+    /// Who gets it, seen from the unit that acts. For the effects of a hit, HitTarget is whoever was hit. LowestHealthAlly is one
+    /// ally: the one the player dragged an item to, else the one with the smallest share of health. Revive takes a fallen one.
+    /// </summary>
     public enum EffectTarget { HitTarget, Self, AllAllies, OtherAllies, LowestHealthAlly, AllEnemies }
 
     /// <summary>What RateBp is a share of.</summary>
@@ -45,6 +49,10 @@ namespace Game.Sim
         public int Id { get; init; }
         public EffectKind Kind { get; init; }
         public EffectTarget Target { get; init; }
+
+        /// <summary>Only units of this element and this race get it. Null: everybody. Ruling R33.</summary>
+        public Element? OnlyElement { get; init; }
+        public Race? OnlyRace { get; init; }
 
         /// <summary>
         /// Rolled once for each target, on Rng.Status. From 10,000 up it is certain and nothing is rolled. The flow does this for
