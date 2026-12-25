@@ -161,6 +161,8 @@ namespace Game.Config
     {
         public int MaxRulesPerUnit { get; init; }
         public AutoSetting NewUnitSetting { get; init; }
+        /// <summary>Which Arts auto saves for on a new unit (ruling R38). Null in versions from before the key: the plain Arts.</summary>
+        public AutoArts? NewUnitArts { get; init; }
         public IReadOnlyList<AutoCondition> Conditions { get; init; } = new AutoCondition[0];
         public IReadOnlyList<int> SoloSpeeds { get; init; } = new int[0];
         public IReadOnlyList<int> CoopSpeeds { get; init; } = new int[0];

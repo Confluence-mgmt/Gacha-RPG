@@ -17,7 +17,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-004, T-053
+**Blocked by:** T-043
 
 **Done when:**
 1. Friends: 100 at most on both sides, by code or from the results screen; asking twice, asking each other at once and a blocked player are all answered right → `FriendRulesTests`
@@ -28,6 +28,8 @@
 6. Weekly goal: three steps, each paid once to every member who took part that week; leaving, joining another guild and coming back pays nothing twice → `GuildRulesTests.GoalOnce`, `GuildTests.GoalOnce`
 7. Names go through a filter (wide letters, look-alikes, spaces between letters), can be reported and reset by the admin → `NameTests.Filter`
 8. Nobody under 13 has friends or a guild (18.4), and an unlock below the rank of 5.2 is refused → `SocialTests.Gates`
+
+**Already on main (PR 33):** the pure rules in `server/Game.Server/Social/` with their tests. What is left: contract, service, storage, friend codes, reports, the admin reset of a name, and the attack review. The config also needs `LeastDaysToLead` and `AllowedWords`.
 
 **Must-hold:** 4, 5
 

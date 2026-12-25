@@ -1,5 +1,5 @@
 # Exact versions, with the fingerprints PyPI gives for every file, so a changed file is refused.
-# Licences: docs/BORROWED.md. setuptools only builds rectpack, which PyPI holds as source.
+# Licences: docs/BORROWED.md.
 numpy==2.5.5 \
     --hash=sha256:7da9a248f149cfbb220c6da964a59c8d051d516704f7758acfb81eb382a05d97 \
     --hash=sha256:b96e9ee49ccbdb5676359f852a4497f7a9c5df6c377d8877f5330d6fd3ff42e4 \
@@ -39,7 +39,3 @@ pillow==13.0.0 \
     --hash=sha256:d9b0a2bee3f3e03e9f29057aedb807dbf1e1d96ee1b9d0f422d9db6c8583271d \
     --hash=sha256:5933fcea5a5ba64c686f55c886a115cbfd92f2900460784a1e79909fdbafd7b6 \
     --hash=sha256:e91c2b1cbeae768c98752e67e717e283d68dae45717b41f2d91eaee648e37b7d
-setuptools==84.2.1 \
-    --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
-rectpack==0.2.2 \
-    --hash=sha256:15e383505fdfbaeb55ec640a5825d9ca2ce89019a6cdd552d6e57ec36c68ba2a

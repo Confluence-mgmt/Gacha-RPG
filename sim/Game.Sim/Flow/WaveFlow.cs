@@ -5,6 +5,7 @@ namespace Game.Sim
     {
         public static void StartBattle(BattleContext ctx)
         {
+            ArtsChainFlow.CheckRules(ctx.Config.Flow);
             ctx.Modules.OnBattleStart(ctx);
             ctx.Emit(new BattleEvent(BattleEventType.BattleStarted));
             for (int i = 0; i < ctx.State.PlayerCount; i++) ctx.State.Units[i].Present = true;
@@ -19,8 +20,7 @@ namespace Game.Sim
             {
                 if (unit.Side == Side.Players)
                 {
-                    // Skills are full at the start of every wave.
-                    if (unit.Action.ReadyAt(ActionSlot.Skill) > state.Tick) unit.Action.SetReadyAt(ActionSlot.Skill, state.Tick);
+                    if (ctx.Config.Flow.SkillsReadyAtWaveStart && unit.Action.ReadyAt(ActionSlot.Skill) > state.Tick) unit.Action.SetReadyAt(ActionSlot.Skill, state.Tick);
                     continue;
                 }
 
@@ -32,9 +32,11 @@ namespace Game.Sim
             ctx.Modules.OnWaveStart(ctx);
             foreach (UnitState unit in state.Units)
             {
-                // Players came with the first wave, and their passives run on.
-                if (!unit.Present || (unit.Side == Side.Players && wave > 0)) continue;
-                foreach (EffectConfig passive in unit.Config.Passives) ctx.Modules.Effects.Apply(ctx, unit, unit, passive);
+                if (!unit.Present) continue;
+                // Players came with the first wave, and their passives run on. Only the new enemies do not have them yet.
+                bool onlyForEnemies = unit.Side == Side.Players && wave > 0;
+                foreach (EffectConfig passive in unit.Config.Passives)
+                    if (!onlyForEnemies || passive.Target == EffectTarget.AllEnemies) ctx.Modules.Effects.Apply(ctx, unit, unit, passive);
             }
         }
     }

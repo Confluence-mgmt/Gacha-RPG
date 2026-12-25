@@ -37,8 +37,23 @@ namespace Game.Sim
         public int Wave;
         public BattleOutcome Outcome;
 
+        /// <summary>How often the players went on after a defeat, and whether that cost them the bonus goals of the stage.</summary>
+        public int Continues;
+        public bool BonusGoalsFailed;
+
+        /// <summary>The time limit counts from here: the start, or the last Continue.</summary>
+        public int ClockStart;
+
         /// <summary>Number of the last action that was started. Every action gets its own.</summary>
         public int LastActionSerial;
+
+        /// <summary>
+        /// The last Arts that counted for the Arts Chain: whose, when they began to perform (0: none so far), and how many links
+        /// the chain had with them. All 0 while the rule is off.
+        /// </summary>
+        public int ArtsChainPlayer;
+        public int ArtsChainTick;
+        public int ArtsChainLinks;
 
         /// <summary>
         /// Step 12 writes it. It is itself part of the next hash, so the last hash of a battle stands for every tick before
@@ -67,9 +82,12 @@ namespace Game.Sim
         public void AddTo(ref StateHasher hash)
         {
             hash.Add(Tick);
-            hash.Add(Wave);
+            hash.Add(Wave, ArtsChainPlayer);
             hash.Add((int)Outcome);
-            hash.Add(LastActionSerial);
+            hash.Add(Continues, ArtsChainTick);
+            hash.Add(BonusGoalsFailed);
+            hash.Add(ClockStart);
+            hash.Add(LastActionSerial, ArtsChainLinks);
             hash.Add(unchecked((long)Hash));
             Rng.AddTo(ref hash);
             foreach (UnitState unit in Units)

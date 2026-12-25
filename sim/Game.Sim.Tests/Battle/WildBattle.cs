@@ -1,0 +1,189 @@
+using System;
+using System.Linq;
+
+namespace Game.Sim.Tests
+{
+    /// <summary>
+    /// A fight with everything switched on: every kind of effect on every kind of target, items, all Arts, several skills of an
+    /// enemy, bosses with a big attack, auto rules, wrong taps and Continue. The same for the same number.
+    /// </summary>
+    public sealed class WildBattle
+    {
+        private readonly Random _random;
+        private int _id = 1;
+
+        public WildBattle(int number, int ticks)
+        {
+            _random = new Random(number);
+            Ticks = ticks;
+            Seed = (ulong)_random.NextInt64();
+            Setup = new BattleSetup
+            {
+                Players = Enumerable.Range(0, 4).Select(i => Place(Unit(false), 0, 6_000) with { PlayerSlot = i / 3, UnitSlot = i % 3, Auto = Auto() }).ToArray(),
+                Waves = Many(1, 5, () => new WaveSetup { Enemies = Many(1, 3, () => Place(Unit(true), 9_000, 20_000)) }),
+            };
+            Inputs = Enumerable.Range(0, ticks / 10).Select(_ => Input()).OrderBy(input => input.Tick).ToArray();
+        }
+
+        /// <summary>With the Arts Chain on, which the rules of the other tests leave off.</summary>
+        public static BattleConfig Config { get; } = Kit.Config with
+        {
+            Flow = Kit.Config.Flow with { ArtsChainTicks = 3 * SimInfo.TicksPerSecond, ArtsChainStepBp = 1_000, ArtsChainMaxBp = 3_000 },
+        };
+
+        public int Ticks { get; }
+        public ulong Seed { get; }
+        public BattleSetup Setup { get; }
+        public BattleInput[] Inputs { get; }
+
+        /// <summary>Plays it, and goes on after a defeat, twice at most.</summary>
+        /// <param name="config">Left out: <see cref="Config"/>.</param>
+        public void Play(Action<Battle> eachTick, BattleConfig? config = null)
+        {
+            Battle battle = Battle.Create(config ?? Config, Setup, Seed);
+            eachTick(battle);
+            int next = 0;
+            while (battle.State.Tick < Ticks)
+            {
+                int tick = battle.State.Tick + 1, first = next;
+                while (next < Inputs.Length && Inputs[next].Tick <= tick) next++;
+                if (battle.State.Outcome == BattleOutcome.Defeat && battle.State.Continues < 2) battle.Step(new[] { BattleInput.Continue(tick, 0) });
+                else if (battle.State.Outcome == BattleOutcome.Running) battle.Step(Inputs.AsSpan(first, next - first));
+                else return;
+                eachTick(battle);
+            }
+        }
+
+        private BattleInput Input()
+        {
+            int tick = _random.Next(1, Ticks + 1), player = _random.Next(2), unit = _random.Next(player == 0 ? 3 : 1);
+            return _random.Next(12) switch
+            {
+                0 => BattleInput.SetAuto(tick, player, unit, Any<AutoSlot>(), Any<AutoMode>()),
+                1 => BattleInput.SetAutoArts(tick, player, unit, Any<AutoArts>()),
+                // Nonsense: a wrong unit, tick, action and target.
+                2 => new BattleInput(tick - _random.Next(2), _random.Next(-1, 4), _random.Next(-1, 6), (InputAction)_random.Next(-2, 13), _random.Next(-9, 99)),
+                _ => new BattleInput(tick, player, unit, (InputAction)_random.Next((int)InputAction.SetAuto), _random.Next(-1, 4)),
+            };
+        }
+
+        private AutoSetup Auto() => new AutoSetup
+        {
+            Modes = Many(0, AutoState.Slots, Any<AutoMode>),
+            Arts = _random.Next(3) == 0 ? null : Any<AutoArts>(),
+            Rules = Many(0, 3, () => new AutoRule
+            {
+                Condition = Any<AutoCondition>(),
+                Value = _random.Next(1, 4) * (_random.Next(2) == 0 ? 1 : 2_500),
+                Action = (ActionSlot)_random.Next(1, 8),
+            }),
+        };
+
+        private UnitSetup Place(UnitConfig unit, int from, int to) =>
+            new UnitSetup { Unit = unit, StartX = _random.Next(from, to), StartY = _random.Next(0, 4_001), ContentBp = _random.Next(5_000, 20_000) };
+
+        private UnitConfig Unit(bool enemy)
+        {
+            bool boss = enemy && _random.Next(2) == 0;
+            ActionSlot[] slots = enemy
+                ? new[] { ActionSlot.Basic, ActionSlot.Skill, ActionSlot.EnemySkill2, ActionSlot.EnemySkill3, ActionSlot.EnemySkill4, ActionSlot.BossAttack }
+                : Enumerable.Range(0, 8).Select(slot => (ActionSlot)slot).ToArray();
+            return new UnitConfig
+            {
+                Id = _id++,
+                Element = Any<Element>(),
+                Race = Any<Race>(),
+                Tier = Any<UnitTier>(),
+                IsBoss = boss,
+                MaxHealth = _random.Next(1_000, enemy ? 30_000 : 8_000),
+                Attack = _random.Next(400, 5_000),
+                Defense = _random.Next(0, 2_000),
+                BaseStats = Many(0, 3, () => new StatValue(Any<StatKind>(), _random.Next(0, 5_000))),
+                Movement = new MovementSpec { Style = Any<MovementStyle>(), SpeedMilli = _random.Next(50, 900), HalfWidthMilli = _random.Next(3) * 900 },
+                Break = new BreakSpec
+                {
+                    BarMax = enemy ? _random.Next(0, 6_000) : 0,
+                    OrbTicks = _random.Next(0, 40),
+                    DamageOnlyWhileBroken = boss && _random.Next(8) == 0,
+                    DamageOnlyFrom = boss && _random.Next(8) == 0 ? Any<DamageType>() : null,
+                },
+                Passives = Many(0, 3, () => Effect(true)),
+                Actions = slots.Where(slot => slot == ActionSlot.Basic || _random.Next(4) > 0).Select(Action).ToArray(),
+            };
+        }
+
+        private ActionConfig Action(ActionSlot slot)
+        {
+            int gauge = slot >= ActionSlot.Arts && slot <= ActionSlot.SuperArts ? 100_000 * (1 + slot - ActionSlot.Arts) : 0;
+            int length = _random.Next(0, 50);
+            return new ActionConfig
+            {
+                Id = _id++,
+                Slot = slot,
+                Element = Any<Element>(),
+                DamageType = Any<DamageType>(),
+                GaugeCostMilli = gauge,
+                CooldownTicks = gauge > 0 || slot == ActionSlot.BossAttack ? 0 : _random.Next(15) == 0 ? SimInfo.Forever : _random.Next(20, 200),
+                DurationTicks = length,
+                ReachMilli = _random.Next(2) * _random.Next(500, 15_000),
+                Area = new AreaSpec
+                {
+                    Shape = Any<AreaShape>(),
+                    WidthMilli = _random.Next(0, 6_000),
+                    DepthMilli = _random.Next(0, 3_000),
+                    IsGround = _random.Next(4) == 0,
+                },
+                Hits = Many(0, 4, () => new HitConfig
+                {
+                    AtTick = _random.Next(0, length + 1),
+                    RateBp = _random.Next(10) == 0 ? 0 : _random.Next(5_000, gauge > 0 ? 400_000 : slot == ActionSlot.Basic ? 12_000 : 60_000),
+                    BreakDamage = _random.Next(2) * _random.Next(0, 1_500),
+                    Effects = Many(0, 2, () => Effect(false)),
+                }).OrderBy(hit => hit.AtTick).ToArray(),
+                Effects = slot == ActionSlot.Basic ? Array.Empty<EffectConfig>() : Many(0, 3, () => Effect(false)),
+                EffectsAtTick = _random.Next(0, length + 1),
+            };
+        }
+
+        private EffectConfig Effect(bool passive)
+        {
+            EffectKind kind = Any<EffectKind>();
+            // At the start nobody is down or hurt, so the kinds after this one would do little.
+            if (passive && kind > EffectKind.GaugePerSecond) kind = EffectKind.StatBuff;
+            return new EffectConfig
+            {
+                Id = _id++,
+                Kind = kind,
+                Target = Any<EffectTarget>(),
+                OnlyElement = _random.Next(6) == 0 ? Any<Element>() : null,
+                OnlyRace = _random.Next(6) == 0 ? Any<Race>() : null,
+                ChanceBp = _random.Next(2) == 0 ? SimInfo.FullBp : _random.Next(1_000, 12_000),
+                DurationTicks = passive || _random.Next(12) == 0 ? SimInfo.Forever : _random.Next(5) == 0 ? 0 : _random.Next(1, 200),
+                Amount = kind switch
+                {
+                    EffectKind.GaugeGift => _random.Next(1_000, 60_000),
+                    EffectKind.GaugePerSecond => _random.Next(500, 9_000),
+                    EffectKind.CooldownCut => _random.Next(1, 100),
+                    EffectKind.Heal => _random.Next(0, passive ? 20 : 300),
+                    _ => _random.Next(0, 1_200),
+                },
+                RateBp = _random.Next(0, passive ? 500 : kind == EffectKind.SpendHealth ? 1_500 : 4_000),
+                Basis = Any<AmountBasis>(),
+                Level = _random.Next(0, 4),
+                StatusKind = Any<StatusKind>(),
+                StatKind = Any<StatKind>(),
+                GaugeCategory = Any<GaugeCategory>(),
+                CanStack = _random.Next(2) == 0,
+                StackGroup = _random.Next(3),
+            };
+        }
+
+        private T Any<T>() where T : struct, Enum
+        {
+            T[] all = Enum.GetValues<T>();
+            return all[_random.Next(all.Length)];
+        }
+
+        private T[] Many<T>(int least, int most, Func<T> make) => Enumerable.Range(0, _random.Next(least, most + 1)).Select(_ => make()).ToArray();
+    }
+}

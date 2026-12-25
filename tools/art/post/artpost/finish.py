@@ -48,8 +48,10 @@ def fixed_noise(size):
     return np.tile(tile, (size // 64 + 1, size // 64 + 1))[:size, :size]
 
 
-def hold(pics, loops):
+def hold(pics, loops, afresh=()):
     """A pixel keeps its value until it has really changed. This takes out the noise of video between frames.
+    afresh: places in pics where a pose begins that stands still. It is taken as it is, because the slow steps before it are
+    too small to count and would leave pieces of older pictures in it.
     Next to a line inside the figure more is allowed, because there a hundredth of a pixel of movement already shows."""
     box, around = np.ones((3, 3), np.uint8), np.ones((11, 11), np.uint8)
 
@@ -60,7 +62,8 @@ def hold(pics, loops):
     held, held_soft, out = pics[0], soft[0], []
     for _ in range(2 if loops else 1):  # A loop goes round once first, so that its start also follows from its end.
         out = []
-        for now, now_soft in zip(pics, soft):
+        for i, (now, now_soft) in enumerate(zip(pics, soft)):
+            if i in afresh: held, held_soft = now, now_soft; out.append(held); continue
             # A line gives room only where both pictures have it. Otherwise the trace of a blade that has gone would stay.
             off = np.abs(now_soft - held_soft) - FINISH["hold_slope"] * np.minimum(spread(held_soft), spread(now_soft))
             new = (cv2.max(cv2.max(off[..., 0], off[..., 1]), off[..., 2]) > FINISH["hold_color"]) | (off[..., 3] > FINISH["hold_alpha"] * 255)
@@ -73,8 +76,8 @@ def hold(pics, loops):
     return out
 
 
-def finish(pics, palette, loops):
-    """loops: the last frame leads back to the first."""
+def finish(pics, palette, loops, afresh=()):
+    """loops: the last frame leads back to the first. afresh: see hold."""
     size = pics[0].shape[0]
     # Only the part of the canvas that is used, with room for the bleed. The noise stays tied to the canvas.
     used = np.max([p[..., 3] for p in pics], axis=0) > 0
@@ -83,7 +86,7 @@ def finish(pics, palette, loops):
     noise = fixed_noise(size)[part][..., None] * np.float32([FINISH["noise"], 0, 0])
     lab, dark = to_lab(palette), palette[palette.sum(axis=1).argmin()]
     out = []
-    for pic in hold([p[part] for p in pics], loops):
+    for pic in hold([p[part] for p in pics], loops, afresh):
         alpha = np.clip((pic[..., 3] - 0.06) / 0.88, 0, 1)
         color = pic[..., :3]
         depth = cv2.distanceTransform((alpha > 0.5).astype(np.uint8), cv2.DIST_L2, 5)

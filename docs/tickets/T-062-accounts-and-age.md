@@ -28,9 +28,13 @@
 7. `DeleteAccount` warns with crystals left, waits a time from the config in which it can be undone, then removes or makes nameless every table; the ledger still adds up → `DeleteTests.EveryTable`
 8. The optional monthly spending limit is kept by the server; raising it takes effect later, lowering at once → `SpendingLimitTests`
 
+**Already on main (PR 38):** the pure rules in `server/Game.Server/Privacy/` with their tests. What is left: contract, service, storage, the deletion job and both reviews.
+
 **Must-hold:** 5
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0015. Linking with Apple and Google needs their accounts and is a ticket of its own: leave the place for it. This is a build list, not legal advice: a lawyer looks at it before launch (18.4), so name in the report what they should look at.
+
+**From part 1, for part 2 and the config:** the store and the service ask `AccessTable` before every closed feature; a test goes over all calls and finds one that does not ask. Whoever is refused because of the other player gets the same answer as for an unknown or blocking player. Everyone starts with a made-up name, or a made-up name marks children. Free, gift and gift-card crystals, and tickets bought with paid ones, are counted so that the law on paid pulls holds. All linked devices are told of a deletion request. A payment under way when the account closes is still counted and granted. Apple gives 3-letter country codes: translate them. Google also wants a deletion link on the web. A child who turns 13 and an adult who typed a wrong month need support (the admin page). Missing in the config: three ages and the oldest age, the row of each feature with its youngest band, the days a country keeps counting (sample 3), the waits for a raise, for deletion and for an open payment. `regions.json` is empty: paid pulls are closed everywhere until a lawyer has filled it.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 

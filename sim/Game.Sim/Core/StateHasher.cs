@@ -24,6 +24,9 @@ namespace Game.Sim
             }
         }
 
+        /// <summary>Two numbers in one step. A <paramref name="second"/> of 0 changes nothing, so a rule that is off leaves the hash as it was.</summary>
+        public void Add(int first, int second) => Add(unchecked(first + ((long)second << 32)));
+
         public void Add(bool value) => Add(value ? 1L : 0L);
 
         public readonly ulong Value => _hash;

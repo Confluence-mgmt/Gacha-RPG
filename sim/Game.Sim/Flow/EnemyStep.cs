@@ -1,22 +1,49 @@
 namespace Game.Sim
 {
-    /// <summary>Step 3. The boss gauge first, then every enemy whose skill is ready uses it on a random player's unit.
+    /// <summary>Step 3. The boss gauge first, then every enemy with a skill that is ready uses it on a random player's unit.
     /// A skill that strikes one unit goes to one that taunts, if there is any.</summary>
     public sealed class EnemyStep : IEnemyStep
     {
+        private static readonly ActionSlot[] Skills =
+        {
+            ActionSlot.Skill, ActionSlot.EnemySkill2, ActionSlot.EnemySkill3, ActionSlot.EnemySkill4,
+        };
+
         public void ChooseForEnemies(BattleContext ctx)
         {
             ctx.Modules.Break.AdvanceBossGauge(ctx);
             for (int i = ctx.State.PlayerCount; i < ctx.State.Units.Length; i++)
             {
                 UnitState enemy = ctx.State.Units[i];
-                ActionConfig? skill = enemy.Config.ActionIn(ActionSlot.Skill);
-                if (!enemy.Present || skill == null || ctx.Modules.Actions.Check(ctx, enemy, ActionSlot.Skill) != ActionRefusal.None) continue;
+                // After the warning a boss starts nothing else, or the big attack would have to wait for it.
+                if (!enemy.Present || AllOrbsFull(ctx, enemy) || RandomSkill(ctx, enemy) is not { } skill) continue;
                 bool single = skill.Area.Shape == AreaShape.Single;
                 UnitState? target = RandomPlayer(ctx, single && AnyTaunts(ctx));
-                if (target != null) ctx.Modules.Actions.TryStart(ctx, enemy, ActionSlot.Skill, target);
+                if (target != null) ctx.Modules.Actions.TryStart(ctx, enemy, skill.Slot, target);
             }
         }
+
+        private static bool AllOrbsFull(BattleContext ctx, UnitState enemy)
+        {
+            int all = ctx.Config.Break.OrbsToCast;
+            return all > 0 && enemy.Break.Orbs >= all;
+        }
+
+        /// <summary>One of those that are ready. Draws only when there is a choice.</summary>
+        private static ActionConfig? RandomSkill(BattleContext ctx, UnitState enemy)
+        {
+            int count = 0;
+            foreach (ActionSlot slot in Skills)
+                if (IsReady(ctx, enemy, slot)) count++;
+            if (count == 0) return null;
+            int left = count == 1 ? 0 : ctx.Rng.Enemy.NextBelow(count);
+            foreach (ActionSlot slot in Skills)
+                if (IsReady(ctx, enemy, slot) && left-- == 0) return enemy.Config.ActionIn(slot);
+            return null;
+        }
+
+        private static bool IsReady(BattleContext ctx, UnitState enemy, ActionSlot slot) =>
+            ctx.Modules.Actions.Check(ctx, enemy, slot) == ActionRefusal.None;
 
         private static bool AnyTaunts(BattleContext ctx)
         {

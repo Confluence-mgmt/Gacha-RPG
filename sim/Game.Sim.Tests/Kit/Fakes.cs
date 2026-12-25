@@ -13,7 +13,7 @@ namespace Game.Sim.Tests
 
         public void MoveUnits(BattleContext ctx) { }
 
-        public UnitState? PickTarget(BattleContext ctx, UnitState unit) =>
+        public UnitState? PickTarget(BattleContext ctx, UnitState unit, ActionConfig? action = null) =>
             Array.Find(ctx.State.Units, other => other.Targetable && other.Side != unit.Side);
 
         public bool InReach(BattleContext ctx, UnitState unit, UnitState target, ActionConfig action) => Reaches;
@@ -58,6 +58,8 @@ namespace Game.Sim.Tests
             unit.Gauge.Milli -= amountMilli;
             return true;
         }
+
+        public void GiveBack(BattleContext ctx, UnitState unit, long amountMilli) => unit.Gauge.Milli += amountMilli;
 
         public void AddGenerator(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect) =>
             Generators.Add((source.Index, target.Index, effect));
@@ -118,7 +120,7 @@ namespace Game.Sim.Tests
 
         public ActionRefusal Check(BattleContext ctx, UnitState unit, ActionSlot slot) => Answer?.Invoke(unit, slot) ?? ActionRefusal.None;
 
-        public ActionRefusal TryStart(BattleContext ctx, UnitState unit, ActionSlot slot, UnitState? target = null)
+        public ActionRefusal TryStart(BattleContext ctx, UnitState unit, ActionSlot slot, UnitState? target = null, UnitState? ally = null)
         {
             ActionRefusal refusal = Check(ctx, unit, slot);
             if (refusal == ActionRefusal.None) Started.Add((unit.Index, slot, target?.Index));
