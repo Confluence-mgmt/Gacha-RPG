@@ -81,7 +81,7 @@ public sealed class StageBook
     public bool IsOpen(StoryState state, string id) =>
         byId.TryGetValue(id, out var stage) && (state.Opened.Contains(id) || state.Won.Contains(id) || stage.After.All(state.Won.Contains));
 
-    /// <summary>Writes down what is open now. Every change does this.</summary>
+    /// <summary>Writes down what is open now. <see cref="ProgressBook"/> does it after every change.</summary>
     public StoryState Settle(StoryState state) =>
         state with { Opened = state.Opened.Union(stages.Where(stage => IsOpen(state, stage.Id)).Select(stage => stage.Id)) };
 
@@ -95,7 +95,7 @@ public sealed class StageBook
             throw new ArgumentException($"{id} has no goal {unknown}", nameof(goals));
         StageGoal[] fresh = [.. stage.Goals.Where(goal => met.Contains(goal.Id) && !state.Goals.Contains(new(id, goal.Id)))];
         var after = state with { Won = state.Won.Add(id), Goals = state.Goals.Union(fresh.Select(goal => new DoneGoal(id, goal.Id))) };
-        return ProgressAnswer<StoryChange>.Yes(new(Settle(after), Amounts.Merge(fresh.SelectMany(goal => goal.Gets))));
+        return ProgressAnswer<StoryChange>.Yes(new(after, Amounts.Merge(fresh.SelectMany(goal => goal.Gets))));
     }
 
     /// <summary>For the map.</summary>
