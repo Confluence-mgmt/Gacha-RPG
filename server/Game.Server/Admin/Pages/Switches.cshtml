@@ -18,7 +18,7 @@
     }
     else
     {
-      <p>Move it to @AdminWords.Time(end.Needed) UTC or later@(Model.Off.Any(off => off.Key == end.Key) ? ". It is still off, so this time still grows" : ""). @(end.Live is { } live ? $"The live config says {AdminWords.Time(live)} UTC." : "") @(Model.Through(end) is { } its ? $"It closes some time after its event \"{its.Event}\", so move the end of that event to {AdminWords.Time(its.Needed)} UTC or later." : "") Do it with the next upload of the config.</p>
+      <p>Move it to @AdminWords.Time(end.Needed) UTC or later@(Model.Growing.Contains(end.Key) ? ". It is still off, so this time still grows" : ""). @(end.Live is { } live ? $"The live config says {AdminWords.Time(live)} UTC." : "") @(Model.Through(end) is { } its ? $"It closes some time after its event \"{its.Event}\", so move the end of that event to {AdminWords.Time(its.Needed)} UTC or later." : "") Do it with the next upload of the config.</p>
     }
   </div>
 }

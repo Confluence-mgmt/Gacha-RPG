@@ -56,10 +56,10 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
         return banner.RefusalAt(now) is { } refusal ? throw refusal : banner;
     }
 
-    /// <summary>When a banner opens and ends, open or not. Null: there is no such banner.</summary>
     /// <summary>When each banner opens and ends, also those that are not open.</summary>
     internal BannerTime[] Times => BannerTime.Of(config, terms);
 
+    /// <summary>When a banner opens and ends, open or not. Null: there is no such banner.</summary>
     public BannerTerms? TermsOf(string id) => config.Tables.BannerTable.TryFindById(id, out var row) ? terms.Of(row) : null;
 
     /// <summary>What a pull or a choice gives. A unit gets its first Luck here.</summary>

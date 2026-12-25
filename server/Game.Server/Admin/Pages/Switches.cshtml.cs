@@ -19,6 +19,9 @@ public sealed class SwitchesModel : AdminPage
 
     internal IReadOnlyList<EndToMove> Ends { get; private set; } = [];
 
+    /// <summary>What a switch closes at this moment, its own or a larger one: the time that its end needs still grows.</summary>
+    internal HashSet<SwitchKey> Growing { get; private set; } = [];
+
     /// <summary>For the shops of events, whose end the config does not have alone.</summary>
     internal Func<EndToMove, (string Event, DateTimeOffset Needed)?> Through { get; private set; } = _ => null;
 
@@ -69,6 +72,7 @@ public sealed class SwitchesModel : AdminPage
         ShortStopMinutes = Game.Get<IOptions<AdminSettings>>().Value.ShortStopMinutes;
         var times = (await SwitchStore.EndsAsync(database.CreateCommand, DaysToMoveAnEnd, Cancel)).ToLookup(IsShort);
         ShortStops = times[true].DistinctBy(time => time.Id).Count();
+        Growing = [.. times[false].Where(time => time.OnAt == null).Select(time => time.Key)];
         // What the config has no more was over before: BannerTime and EventBook let nothing go that players still see.
         (Ends, Through) = (board.EndsToMove(times[false], Now).FindAll(end => end.Live != null), board.Through);
 

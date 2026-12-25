@@ -253,6 +253,7 @@ public sealed partial class AdminTests
 
         await LongerOffAsync(database, "5 hours", "true");
         server.Knobs().Terms["lim_b"] = new(SummonContent.Hours(-2), SummonContent.Hours(30), true, null); // it opened while all was off
+        Assert.Matches("The banner &quot;lim_a&quot; was off for [^&]*It is still off, so this time still grows", (await browser.GetAsync("/Switches")).Text.ReplaceLineEndings(" "));
         await OnAsync(browser, 1);
         await OnAsync(browser, 2);
         page = (await browser.GetAsync("/Switches")).Text;
@@ -261,6 +262,7 @@ public sealed partial class AdminTests
         Assert.DoesNotContain("The banner &quot;gear&quot;", page); // over before
         Assert.DoesNotContain("The banner &quot;std_a&quot;", page); // no end
         Assert.DoesNotContain("less than 15 minutes", page);
+        Assert.DoesNotContain("still grows", page);
         Assert.Equal(2, await ScalarAsync<int>(database, "SELECT count(DISTINCT switch_id)::int FROM switch_ends"));
     }
 
