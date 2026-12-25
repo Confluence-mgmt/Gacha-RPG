@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Game.Config;
@@ -13,13 +14,19 @@ namespace Game.Server.Configs;
 /// </summary>
 public sealed class ServerConfig
 {
-    private readonly byte[] _contentHash;
+    private readonly byte[] _content;
 
-    private ServerConfig(ConfigStore store, byte[] contentHash) => (Store, _contentHash) = (store, contentHash);
+    private ServerConfig(ConfigStore store, byte[] content) => (Store, _content, LiveHash) = (store, content, new ContentHash(SHA256.HashData(content)));
 
     public ConfigStore Store { get; }
 
     public GameConfig Live => Store.Current!; // Load never returns one without
+
+    /// <summary>Of the live one. What a battle or room keeps, to find its config again: ConfigArchive.</summary>
+    public ContentHash LiveHash { get; }
+
+    /// <summary>The number that Publish gave to the live one, also when there is a newer one by now. 0 before that.</summary>
+    public int Number { get; private set; }
 
     /// <summary>Throws with every problem in the message when the config is not good.</summary>
     /// <param name="folder">Seen from the folder of the program, unless it is a whole path.</param>
@@ -32,12 +39,12 @@ public sealed class ServerConfig
         var problems = store.Upload(files);
         if (problems.Count > 0)
             throw new InvalidOperationException($"The config in {folder} is not good:\n  {string.Join("\n  ", problems)}");
-        return new ServerConfig(store, Hash(files));
+        return new ServerConfig(store, ContentOf(files));
     }
 
     /// <summary>
-    /// Gives this config the next version number, unless the newest one has the same content. Called at the start, with the
-    /// connection of the migrations.
+    /// Gives this config the next version number, unless the newest one has the same content, and keeps its content. Called at
+    /// the start, with the connection of the migrations.
     /// </summary>
     public void Publish(NpgsqlDataSource database)
     {
@@ -46,6 +53,14 @@ public sealed class ServerConfig
         // Servers that start together take turns. Readers are not held up.
         using (var takeTurn = new NpgsqlCommand("LOCK TABLE config_versions IN SHARE ROW EXCLUSIVE MODE", connection, transaction))
             takeTurn.ExecuteNonQuery();
+        // Also when the number is there already: a server from before the table of contents may have given it.
+        using (var keep = new NpgsqlCommand(
+            "INSERT INTO config_contents (content_hash, content) VALUES (@hash, @content) ON CONFLICT DO NOTHING", connection, transaction))
+        {
+            keep.Parameters.AddWithValue("hash", LiveHash.ToArray());
+            keep.Parameters.AddWithValue("content", _content);
+            keep.ExecuteNonQuery();
+        }
         using (var publish = new NpgsqlCommand(
             """
             INSERT INTO config_versions (version, content_hash)
@@ -53,19 +68,42 @@ public sealed class ServerConfig
             HAVING (SELECT content_hash FROM config_versions ORDER BY version DESC LIMIT 1) IS DISTINCT FROM @hash
             """, connection, transaction))
         {
-            publish.Parameters.AddWithValue("hash", _contentHash);
+            publish.Parameters.AddWithValue("hash", LiveHash.ToArray());
             publish.ExecuteNonQuery();
         }
+        // Now the newest one has our content, whether it came just now or before.
+        using var number = new NpgsqlCommand("SELECT max(version) FROM config_versions", connection, transaction);
+        var newest = (int)number.ExecuteScalar()!;
         transaction.Commit();
+        Number = newest;
     }
 
-    /// <summary>The whole SHA-256 that ConfigFiles.Version is the first half of. A test holds the two together.</summary>
-    internal static byte[] Hash(ConfigFiles files)
+    internal static byte[] Hash(ConfigFiles files) => SHA256.HashData(ContentOf(files));
+
+    /// <summary>The bytes whose SHA-256 ConfigFiles.Version is the first half of. A test holds the two together.</summary>
+    internal static byte[] ContentOf(ConfigFiles files)
     {
         var all = new StringBuilder();
         foreach (var name in files.Present)
             all.Append(name).Append(' ').Append(files.Text(name)!.Length).Append('\n').Append(files.Text(name));
-        return SHA256.HashData(Encoding.UTF8.GetBytes(all.ToString()));
+        return Encoding.UTF8.GetBytes(all.ToString());
+    }
+
+    /// <summary>The way back from ContentOf.</summary>
+    /// <exception cref="FormatException">It is something else.</exception>
+    internal static ConfigFiles FilesOf(byte[] content)
+    {
+        var (all, at, files) = (Encoding.UTF8.GetString(content), 0, new Dictionary<string, string>(StringComparer.Ordinal));
+        while (at < all.Length)
+        {
+            var line = all.IndexOf('\n', at);
+            var space = line < 0 ? -1 : all.LastIndexOf(' ', line, line - at);
+            if (space < 0 || !int.TryParse(all.AsSpan(space + 1, line - space - 1), NumberStyles.None, CultureInfo.InvariantCulture, out var length)
+                || length > all.Length - line - 1 || !files.TryAdd(all[at..space], all.Substring(line + 1, length)))
+                throw new FormatException("This is not the content of a config");
+            at = line + 1 + length;
+        }
+        return new ConfigFiles(files);
     }
 
     /// <summary>The project's check, and what only matters to the server.</summary>

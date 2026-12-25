@@ -3,6 +3,7 @@ using static Game.Server.Tests.Matching.MatchSamples;
 
 namespace Game.Server.Tests.Matching;
 
+[Collection(Alone.Name)]
 public sealed class MatchRulesTests
 {
     private static readonly string[] Regions = ["asia", "eu", "us"];

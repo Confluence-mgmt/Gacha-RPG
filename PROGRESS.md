@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T17:47Z | T-052 approved, T-050 second part started
+Heartbeat: 2026-12-25T18:21Z | T-055 started, T-062 round 1 complete
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: T-055 (after T-045), T-057 part 2 (after T-052), T-063 part 2 (after the review), T-067, T-051 (after T-050)
+- Next up, one per free place: T-067 (after T-055, T-058, T-060), T-063 part 2 (after its part 1), T-051 and T-061 (after T-050)
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -22,14 +22,15 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-045 (PR 47, 1614ee0 approved, waits for T-052, which fixes the random database timeouts of its check; own tests all green) | orchestrator | - | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
-| T-062 (second part, PR 54, b6a785d green, attack and correctness review; takes along claude/T-062-battles once T-052 is on main) | reviewer | review-T-062 a, b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
+| T-062 (second part, PR 54: sixteen findings of both reviews on b6a785d being fixed) | worker | worker-T-062b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
 | T-056, guilds (PR 52, migration 0018, 6a156fe green, attack and correctness review) | reviewer | review-T-056g | claude/T-056-guilds | ../Gacha-RPG-T-056g |
-| T-060 (PR 50, round 1: findings on dbab8d4 being fixed, with R52) | worker | worker-T-060b | claude/T-060-service | ../Gacha-RPG-T-060 |
-| T-052 (PR 46, 746c43e approved, being merged) | orchestrator | - | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
-| T-058 (second part: contract, service, storage, migration 0012; stands on T-052) | worker | worker-T-058b | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
+| T-060 (PR 50, b21216c approved, being merged after T-045) | orchestrator | - | claude/T-060-service | ../Gacha-RPG-T-060 |
+| T-058 (second part: contract, service, storage, migration 0012) | worker | worker-T-058b | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
 | T-068 (limits for reading and for stuck changes) | worker | worker-T-068 | claude/T-068-limits | ../Gacha-RPG-T-068 |
-| T-050 (second part, migration 0008, stands on T-052) | worker | worker-T-050b | claude/T-050-room-service | ../Gacha-RPG-T-050 |
-| T-063 (PR 53, aeb3666, first part: login, log, find a player, gifts; review round 1; then switches, names, numbers with migration 0019) | reviewer | review-T-063 | claude/T-063-admin | ../Gacha-RPG-T-063 |
+| T-050 (second part, migration 0008) | worker | worker-T-050b | claude/T-050-room-service | ../Gacha-RPG-T-050 |
+| T-057 (second part, migration 0011) | worker | worker-T-057b | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
+| T-055 (first part, stands on T-045 and T-060) | worker | worker-T-055 | claude/T-055-config | ../Gacha-RPG-T-055 |
+| T-063 (PR 53, first part, round 1: ten findings on aeb3666 being fixed; then switches, names, numbers with migration 0019) | worker | worker-T-063 | claude/T-063-admin | ../Gacha-RPG-T-063 |
 
 ## Order into main
 
