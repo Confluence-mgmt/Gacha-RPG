@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:17Z | T-026 back to its builder after review
+Heartbeat: 2026-12-25T06:18Z | T-001 in review round 2
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,7 +20,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-001 (PR 2, round 1 changes) | worker | worker-T-001 | claude/T-001-format-secrets | ../Gacha-RPG-T-001 |
+| T-001 (PR 2, 86f301a, round 2) | reviewer | reviewer-T-001 | claude/T-001-format-secrets | ../Gacha-RPG-T-001 |
 | T-002 (PR 3, 3cceb5d) | reviewer | reviewer-T-002 | claude/T-002-config | ../Gacha-RPG-T-002 |
 | T-003 (PR 6, 4c7deff) | reviewer | reviewer-T-003 | claude/T-003-sim-core | ../Gacha-RPG-T-003 |
 | T-004 (PR 5, c94ceb4) | two reviewers (R11) | reviewer-T-004, attacker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
