@@ -421,6 +421,36 @@ namespace Game.Sim.Tests
             Assert.InRange(landed, 160, 240);
         }
 
+        /// <summary>A passive and a timed one of the same worth: the newer one counts and the other waits, whichever came first.</summary>
+        [Theory]
+        [InlineData(EffectKind.StatBuff, false)]
+        [InlineData(EffectKind.StatBuff, true)]
+        [InlineData(EffectKind.Barrier, false)]
+        [InlineData(EffectKind.Barrier, true)]
+        [InlineData(EffectKind.Heal, false)]
+        [InlineData(EffectKind.Heal, true)]
+        public void EqualValues(EffectKind kind, bool passiveFirst)
+        {
+            EffectConfig effect = kind switch
+            {
+                EffectKind.StatBuff => StatusKit.Buff(StatKind.AttackUp, 1_000),
+                EffectKind.Barrier => StatusKit.Barrier(1_000),
+                _ => new EffectConfig { Id = 60, Kind = kind, Amount = 1_000, DurationTicks = 300, StackGroup = 1 },
+            };
+            var kit = new StatusKit();
+            kit.Give(passiveFirst ? StatusKit.Forever(effect) : effect);
+            kit.Give(passiveFirst ? effect : StatusKit.Forever(effect));
+            RefList<RunningEffect> list = kit[0].Status.Running;
+            Assert.Equal(2, list.Count);
+            Assert.Equal((true, false), (list[0].Waits, list[1].Waits));
+            if (kind == EffectKind.StatBuff) Assert.Equal(1_000, kit[0].Stats[StatKind.AttackUp]);
+            if (kind == EffectKind.Barrier) Assert.Equal(1_000, kit[0].Status.Barrier);
+
+            // The end of the timed one leaves the passive in charge.
+            kit.Run(300);
+            Assert.Equal((1, true, false), (list.Count, list[0].IsForever, list[0].Waits));
+        }
+
         [Fact]
         public void BossesResistOnlyStunsThisWay()
         {

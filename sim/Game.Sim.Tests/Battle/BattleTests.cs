@@ -127,7 +127,7 @@ namespace Game.Sim.Tests
         {
             BattleConfig config = Kit.Config with { Flow = Kit.Config.Flow with { SkillCancelsBasic = cancels } };
             Battle battle = Battle.Create(config, Kit.Setup(new[] { Everything }, Dummy).ByHand(), 1);
-            while (battle.State.Units[0].Action.Phase != ActionPhase.Performing) battle.Step();
+            while (battle.State.Units[0].Action.Phase != ActionPhase.Performing && battle.State.Tick < 1_000) battle.Step();
             Assert.Equal(cancels ? ActionRefusal.None : ActionRefusal.Busy, Tap(battle, InputAction.Skill));
             Assert.Equal(cancels ? ActionSlot.Skill : ActionSlot.Basic, battle.State.Units[0].Action.Slot);
         }
@@ -378,7 +378,8 @@ namespace Game.Sim.Tests
                     Players = new[] { At(player, 2_000, 2_000) },
                     Waves = new[] { new WaveSetup { Enemies = new[] { At(enemy, 14_000, 2_000) } } },
                 });
-                while (battle.State.Units[who].Action.Phase != ActionPhase.Performing) battle.Step();
+                while (battle.State.Units[who].Action.Phase != ActionPhase.Performing && battle.State.Tick < 1_000) battle.Step();
+                Assert.Equal(ActionPhase.Performing, battle.State.Units[who].Action.Phase);
                 return battle.State.Units[1].Movement.X - battle.State.Units[0].Movement.X;
             }
 
