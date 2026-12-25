@@ -17,7 +17,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-004, T-053
+**Blocked by:** T-052
 
 **Done when:**
 1. 5 tries stored, one back every 30 minutes from a time stamp, the part of a try already waited for is never lost → `ArenaRulesTests.Tries`
@@ -28,6 +28,8 @@
 6. The server replays each fight with the two teams it saved; an edited result, another opponent or a second report for one fight gives nothing → `ArenaTests.EditedResult`
 7. A fight begun and never finished counts as a loss after a while, so that nobody quits a losing fight for free → `ArenaTests.QuitIsALoss`
 8. The monthly reset pays medals and crystals once, on any number of servers, also when it runs days late → `ArenaTests.SeasonOnce`. The medal shop sells only through T-060
+
+**Already on main (PR 35):** the pure rules in `server/Game.Server/Arena/` with their tests. What is left: contract, service, storage, the job at the end of a season and the attack review.
 
 **Must-hold:** 3, 4, 5
 

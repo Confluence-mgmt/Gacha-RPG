@@ -22,6 +22,10 @@ namespace Game.Sim
 
         /// <summary>1/1000 of a field unit for each tick, before MoveSpeedUp. A dash is the same walk with a high speed.</summary>
         public int SpeedMilli { get; init; }
+
+        /// <summary>Half the width of its body across the field. 0: a point. Reach is measured from edge to edge, so nobody has to
+        /// stand inside a giant boss.</summary>
+        public int HalfWidthMilli { get; init; }
     }
 
     /// <summary>Movement numbers of the whole game: field size, distances of the ranged style, the switch for rows.</summary>

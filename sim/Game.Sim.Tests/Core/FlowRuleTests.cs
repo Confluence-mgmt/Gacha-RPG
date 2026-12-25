@@ -191,7 +191,7 @@ namespace Game.Sim.Tests
         [Fact]
         public void CuttingTheCooldownOfAReadySkillSaysNothing()
         {
-            BattleContext ctx = Kit.Context(setup: Kit.Setup(new[] { With(Skill) }, Kit.Boss));
+            BattleContext ctx = Kit.Context(setup: Kit.Setup(new[] { With(Skill with { CooldownTicks = 100 }) }, Kit.Boss));
             UnitState unit = ctx.State.Units[0];
             var cut = new EffectConfig { Kind = EffectKind.CooldownCut, Target = EffectTarget.Self, Amount = 30 };
             for (int i = 0; i < 10; i++) ctx.NextTick();

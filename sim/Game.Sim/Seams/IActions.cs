@@ -4,6 +4,7 @@ namespace Game.Sim
     public enum ActionRefusal
     {
         None, NoSuchUnit, NoSuchAction, WrongTick, UnitDown, CannotAct, Sealed, Cursed, OnCooldown, NotEnoughGauge, Busy, BadValue,
+        BadTarget, NotDefeated,
     }
 
     public enum CancelReason { Replaced, CannotAct, NoTarget, Down }
@@ -18,9 +19,13 @@ namespace Game.Sim
         /// Pays the cost and starts it. The target is replaced by the nearest one when it is null or gone. A running basic
         /// attack is cancelled.
         /// </summary>
-        ActionRefusal TryStart(BattleContext ctx, UnitState unit, ActionSlot slot, UnitState? target = null);
+        /// <param name="ally">Who gets the effects on one ally. Null, or gone by then: the effect chooses.</param>
+        ActionRefusal TryStart(BattleContext ctx, UnitState unit, ActionSlot slot, UnitState? target = null, UnitState? ally = null);
 
-        /// <summary>Stops what the unit is doing. Nothing happens when it does nothing.</summary>
+        /// <summary>
+        /// Stops what the unit is doing. Nothing happens when it does nothing. An action that was still on its way to its target
+        /// has cost nothing: gauge and cooldown come back.
+        /// </summary>
         void Cancel(BattleContext ctx, UnitState unit, CancelReason reason);
     }
 
@@ -28,6 +33,7 @@ namespace Game.Sim
     public interface IEffects
     {
         /// <param name="hitTarget">Who was hit. For the effects of an action: who it is aimed at. For passives: the unit itself.</param>
-        void Apply(BattleContext ctx, UnitState source, UnitState hitTarget, EffectConfig effect);
+        /// <param name="ally">The ally that a player chose, for effects on one ally.</param>
+        void Apply(BattleContext ctx, UnitState source, UnitState hitTarget, EffectConfig effect, UnitState? ally = null);
     }
 }
