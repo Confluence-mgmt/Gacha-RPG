@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:51Z | T-002 approved
+Heartbeat: 2026-12-25T06:56Z | T-002 approved again after a whitespace-only layout fix
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,7 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-003 (PR 6, 3ba8841, round 2) | reviewer | reviewer-T-003 | claude/T-003-sim-core | ../Gacha-RPG-T-003 |
 | T-004 (PR 5, round 1) | worker, findings of both reviews | worker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
-| T-027 (PR 7, b628ef5) | reviewer | reviewer-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
+| T-027 (PR 7, round 1 changes) | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 | T-036 (built on T-035) | worker | worker-T-036 | claude/T-036-own-art-client | ../Gacha-RPG-T-036 |
 | T-038 | worker | worker-T-038 | claude/T-038-ui-tools | ../Gacha-RPG-T-038 |
 
@@ -38,7 +38,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-042 |
-| Ruling | R29 |
+| Ruling | R30 |
 
 ## Waiting
 
