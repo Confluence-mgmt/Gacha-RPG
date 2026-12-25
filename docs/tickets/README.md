@@ -21,7 +21,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | merged |
 | T-015 | Break and the boss gauge | parallel | T-002, T-003 | merged |
-| T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | in flight |
+| T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | review |
 | T-017 | Auto play rules | parallel | T-002, T-003 | review |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | todo |
 | T-019 | First fight content and balance bot | serial | T-018, T-053 | todo |
@@ -49,7 +49,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
 | T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | in flight |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | todo |
-| T-044 | Growing a unit | parallel | T-043 | todo |
+| T-044 | Growing a unit | parallel | T-004, T-053 | in flight |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-004, T-053 | review |
 | T-047 | Drops and Luck | parallel | T-004, T-053 | approved ea4e9c4e429adc6b822e961cfab8e67445e5bf1b |
