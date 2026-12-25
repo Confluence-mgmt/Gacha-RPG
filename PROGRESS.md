@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:32Z | T-001 approved
+Heartbeat: 2026-12-25T06:34Z | T-001 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
