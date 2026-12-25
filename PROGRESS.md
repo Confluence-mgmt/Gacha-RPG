@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:59Z | T-058 rules are on main
+Heartbeat: 2026-12-25T12:59Z | T-046 findings being fixed
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-046 (PR 39, 2e6bee2, second part: attack review approved, correctness review running) | reviewer | review-T-046 | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
+| T-046 (PR 39, second part, findings of round 1 being fixed: `SeenPulls` and five smaller) | worker | worker-T-046 | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
 | T-048 (PR 42, second part, attack findings of round 1 being fixed, then the correctness review) | worker | worker-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
 | T-050 | worker | worker-T-050 | claude/T-050-raid-room | ../Gacha-RPG-T-050 |
 | T-044 (PR 41, 6cdc2db, second part: attack review asks for `DuplicateSeen`, the mark of the used-up copy; correctness review running) | reviewer | review-T-044 | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
