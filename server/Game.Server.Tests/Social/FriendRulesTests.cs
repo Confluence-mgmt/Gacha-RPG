@@ -243,6 +243,40 @@ public sealed class FriendRulesTests
         Assert.Throws<ArgumentException>(() => Spec.Ask(Alone(1) with { Requests = [new(2, 1, Start)] }, Alone(2), Start));
     }
 
+    /// <summary>Whoever cannot be asked gives the answer of one who only does not say yes. What is the player's own is told first.</summary>
+    [Fact]
+    public void FromOutsideNobodyIsRefusedBecauseOfTheOther()
+    {
+        var full = Alone(2) with { Friends = [50, 51] };
+        var asked = Alone(2) with { Requests = [.. Enumerable.Range(60, 3).Select(from => new FriendRequest(from, 2, Start))] };
+        foreach (var (other, can) in new[] { (full, true), (asked, true), (Alone(2), false), (full, false) })
+        {
+            var change = Odd.AskFromOutside(Alone(1), other, can, Start).Change!;
+            Assert.Equal((false, new FriendRequest(1, 2, Start, Hidden: true)), (change.Friends, change.Me.Requests.Single()));
+            Assert.Contains(new FriendRequest(1, 2, Start, Hidden: true), change.Other.Requests);
+            Odd.AskFromOutside(change.Me, change.Other, can, Start).Refused(FriendRefusal.AlreadyAsked);
+            // It is kept: when that one asks by itself, the two are friends.
+            Assert.True(Odd.AskFromOutside(change.Other with { Friends = [], Requests = [new(1, 2, Start, Hidden: true)] }, change.Me, true, Start).Change!.Friends);
+
+            var busy = Alone(1) with { Requests = [.. Enumerable.Range(70, 4).Select(to => new FriendRequest(1, to, Start))] };
+            Odd.AskFromOutside(busy, other, can, Start).Refused(FriendRefusal.TooManySent);
+            Odd.AskFromOutside(Alone(1) with { Friends = [80, 81] }, other, can, Start).Refused(FriendRefusal.Full);
+            Odd.AskFromOutside(Alone(1) with { Blocked = [2] }, other, can, Start).Refused(FriendRefusal.YouBlocked);
+            var blocks = Odd.AskFromOutside(Alone(1), other with { Blocked = [1] }, can, Start).Change!;
+            Assert.Equal(new(1, 2, Start, Hidden: true, Dead: true), blocks.Me.Requests.Single());
+        }
+        Odd.AskFromOutside(Alone(1), Alone(1), true, Start).Refused(FriendRefusal.Self);
+        Odd.AskFromOutside(Alone(1), Alone(1), false, Start).Refused(FriendRefusal.Self);
+        // One who can be asked is asked as ever.
+        Assert.Equal(new(1, 2, Start), Odd.AskFromOutside(Alone(1), Alone(2), true, Start).Change!.Me.Requests.Single());
+        // Who asked first may hear that there is no place, and gets no request that nobody sees.
+        var first = new FriendRequest(2, 1, Start);
+        Odd.AskFromOutside(Alone(1) with { Requests = [first] }, full with { Requests = [first] }, true, Start).Refused(FriendRefusal.OtherFull);
+        // Closed by now: the old request is no yes.
+        var hidden = first with { Hidden = true };
+        Assert.False(Odd.AskFromOutside(Alone(1) with { Requests = [hidden] }, Alone(2) with { Requests = [hidden] }, false, Start).Change!.Friends);
+    }
+
     [Fact]
     public void FirstBattleOnce()
     {
