@@ -24,5 +24,6 @@
 7. The most guests in a room and at most one main drop table for each stage → `ConfigValidatorTests.Drops`
 8. Growth of 7.2 to 7.5: XP curve, XP items and the +50%, the level limit for items (90), cap, breaks and bonus of each tier, last tier and tokens of each type, stat line, bonus per break, boost items and room, stone and token ids, fragment of each unit. A step can cost "material of the unit's element" or "this unit's fragment" and can have a second way to pay → `EconomyConfigTests.GrowthNumbers`
 9. Equipment of section 8: level table for each star count (stats, strength, price), breaks and their 3%, stones of each type and for each break, slot count, breaks at which slots are full, slots of a unit before and after awakening, recipes (chapter, price), most crafted at once, the two values of R42. The validator checks that a 3-star item has 60% of a 5-star one → `EconomyConfigTests.EquipmentNumbers`
+10. The sizes of the neutral XP items divide each other, so that leftover XP comes back in full; the validator refuses others → `XpItemTests.SizesDivide`
 
 **Must-hold:** 5

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T09:10Z | T-045 rules are on main
+Heartbeat: 2026-12-25T09:12Z | T-044 round 1 to the builder
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Enough to pick each one up again after a crash.
 | T-006 (PR 28, third part: log filter, review round 1; the rest waits for the sign-in) | reviewer | reviewer-T-006 | claude/T-006-filter (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
 | T-018 | worker | worker-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
 | T-037 | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
-| T-044 (PR 26, 7ea8d02, round 1, only the pure rules; service and storage in a second PR after T-043) | reviewer | reviewer-T-044 | claude/T-044-growth | ../Gacha-RPG-T-044 |
+| T-044 (PR 26, round 1: tests, then the orchestrator checks and merges; service in a second PR after T-043) | worker | worker-T-044 | claude/T-044-growth | ../Gacha-RPG-T-044 |
 | T-048 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-048 | claude/T-048-daily | ../Gacha-RPG-T-048 |
 | T-054 (PR 23, round 1: false alarms on outlined text) | worker | worker-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
 
