@@ -83,7 +83,7 @@
     { "id": "giant_water_fragment", "kind": "fragment", "limit": 999999, "unearnable": "the drops of the Giant Bosses come with part 2 of T-055" },
     { "id": "giant_earth_fragment", "kind": "fragment", "limit": 999999, "unearnable": "the drops of the Giant Bosses come with part 2 of T-055" },
     { "id": "giant_light_fragment", "kind": "fragment", "limit": 999999, "unearnable": "the drops of the Giant Bosses come with part 2 of T-055" },
-    { "id": "giant_dark_fragment", "kind": "fragment", "limit": 999999, "unearnable": "the drops of the Giant Bosses come with part 2 of T-055" },
+    { "id": "giant_dark_fragment", "kind": "fragment", "limit": 999999, "unearnable": "the drops of the Giant Bosses come with part 2 of T-055", "unspendable": "no unit of Dark yet" },
     { "id": "raid_core", "kind": "raid_core", "limit": 999999, "unearnable": "the Weekly Raid comes with T-061" }
   ],
   "steps": [

@@ -222,7 +222,7 @@ public sealed class ShopStartTests(PostgresFixture postgres)
         // Besides the places: the limit of every material, and of every currency that no event takes away again.
         Assert.Equal(["item_places 1000", "unit_places 1000"], content.Rules.MostHeld
             .Where(most => !tables.MaterialTable.TryFindById(most.Key, out _) && !tables.CurrencyTable.TryFindById(most.Key, out _)).Select(most => $"{most.Key} {most.Value}").Order(StringComparer.Ordinal));
-        Assert.All(tables.MaterialTable.All, row => Assert.Equal(row.Limit, content.Rules.MostHeld[row.Id]));
+        Assert.All(tables.MaterialTable.All, row => Assert.Equal((long)row.Limit!, content.Rules.MostHeld[row.Id]));
         Assert.All(tables.CurrencyTable.All, row => Assert.Equal(row.Kind == Game.Config.CurrencyKind.Event ? null : (long?)row.Limit, content.Rules.MostHeld.TryGetValue(row.Id, out var most) ? most : null));
         Assert.Contains(tables.CurrencyTable.All, row => row.Kind == Game.Config.CurrencyKind.Event);
     }

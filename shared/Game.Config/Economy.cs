@@ -42,7 +42,11 @@ namespace Game.Config
 
         public IReadOnlyDictionary<Element, string> All() => new Dictionary<Element, string>
         {
-            [Element.Fire] = Fire, [Element.Water] = Water, [Element.Earth] = Earth, [Element.Light] = Light, [Element.Dark] = Dark,
+            [Element.Fire] = Fire,
+            [Element.Water] = Water,
+            [Element.Earth] = Earth,
+            [Element.Light] = Light,
+            [Element.Dark] = Dark,
         };
     }
 
@@ -57,7 +61,11 @@ namespace Game.Config
 
         public IReadOnlyDictionary<SlotType, string> All() => new Dictionary<SlotType, string>
         {
-            [SlotType.Physical] = Physical, [SlotType.Magic] = Magic, [SlotType.Defense] = Defense, [SlotType.Heal] = Heal, [SlotType.Support] = Support,
+            [SlotType.Physical] = Physical,
+            [SlotType.Magic] = Magic,
+            [SlotType.Defense] = Defense,
+            [SlotType.Heal] = Heal,
+            [SlotType.Support] = Support,
         };
     }
 

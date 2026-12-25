@@ -201,7 +201,7 @@ public class ConfigValidatorTests
         ["duplicates that become gold"] = () => Case("growth", "rules.dupeToken", "it must be DupeToken", r => r["rules"]!["dupeToken"] = "gold"),
         ["a boost of nothing"] = () => Case("growth", "rules.boosts", "boost_hp adds nothing", r => r["rules"]!["boosts"]!["items"]![0]!["adds"]!["hp"] = 0),
         ["a boost twice"] = () => Case("growth", "rules.boosts", "2 times", r => r["rules"]!["boosts"]!["items"]![0]!["id"] = "boost_atk"),
-        ["a slot too many"] = () => Row("units", "u_gen", "has 4 slots, equipment.json says 3", r => ((JArray)r["slots"]!).Add(r["slots"]![0]!.DeepClone())),
+        ["another number of slots"] = () => Case("equipment", "-", "", r => r["rules"]!["slots"] = 2) with { File = "units", Id = "u_gen", Reason = "has 3 slots, equipment.json says 2" },
         ["a slot that awakening makes worse"] = () => Row("units", "u_gen", "slot Heal gets worse", r => r["slots"]![1]!["startAwakened"] = 2),
         ["a slot that starts above its max once awakened"] = () => Row("units", "u_gen", "starts at 5 once awakened, above its max 4", r => r["slots"]![2]!["startAwakened"] = 5),
         ["one stone for two types"] = () => Case("equipment", "rules.breakStones", "names \"stone_magic\" 2 times", r => r["rules"]!["breakStones"]!["physical"] = "stone_magic"),
