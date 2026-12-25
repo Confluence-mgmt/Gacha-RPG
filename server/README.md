@@ -111,6 +111,7 @@ internal sealed class SummonFeature : IFeature
 - **A job that tidies up**, such as deleting old rows, uses `BeginWriteAsync` and says so in its own file: `[WritingJob("why it may happen twice")]` on a sealed `BackgroundService`, in a file with the name of the class. A test refuses it anywhere else. It cannot reach the wallet: only `ChangeHandler` can make the `Change` that `PlayerWallet` asks for.
 - **Error codes:** a class `<Feature>ErrorCodes` in your contracts folder, each code starting with the feature's name: `SummonErrorCodes.BannerClosed = "summon_banner_closed"`. A test holds everyone to it, so two features can never choose the same code. Throw `new RefusedException(StatusCode.FailedPrecondition, SummonErrorCodes.BannerClosed)`.
 - **Tests:** `phone.Service<ISummonService>()` calls yours. Rows that `/config` does not have yet: `TestServer.StartAsync(database, TestConfig.With(("banners", "{ ... }")))`.
+  A test that takes all threads for more than a second (`Parallel.For`, a measurement) gets `[Collection(Alone.Name)]`. Beside others it starves those with a database until their connections time out.
 
 ## Taking and giving
 
@@ -156,7 +157,9 @@ How it stays right, and where that comes from:
 
 ## Which config is live
 
-The server checks the config with the same code as `scripts/check.sh`, before it touches the database. Then it gives it a number in `config_versions`: a new one if the content differs from the newest. `GetConfigVersion` answers with that. Going back to an older content is a new number too. During a deploy the newest number is that of the server that started last.
+The server checks the config with the same code as `scripts/check.sh`, before it touches the database. Then it gives it a number in `config_versions`: a new one if the content differs from the newest. Going back to an older content is a new number too. `GetConfigVersion` answers with the one that this server runs, also when another server has published a newer one: during a deploy two servers may answer differently, each with the truth about itself.
+
+`config_contents` keeps the content of each version, once for each hash and exactly as it was hashed. Something that begins with one config and ends later (a battle, a room, a fight of the Arena) stores `ServerConfig.LiveHash` in a column with a foreign key to it, and gets its config with `ConfigArchive.GetAsync(hash)`, also after a restart. That one can say `ConfigGoneException`: this version of the server cannot read the old content. End the thing without a loss for the player, and log it. For whatever begins now, inject `GameConfig`.
 
 ## Login and sessions
 
