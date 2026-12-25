@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:52Z | R47: energy given back, wrong clocks. T-048 being fixed
+Heartbeat: 2026-12-25T12:59Z | T-058 rules are on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,6 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-046 (PR 39, 2e6bee2, second part: attack review approved, correctness review running) | reviewer | review-T-046 | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
 | T-048 (PR 42, second part, attack findings of round 1 being fixed, then the correctness review) | worker | worker-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
-| T-058 (PR 36, a5466e1, the rules, approved, merging) | orchestrator | main session | claude/T-058-progress | ../Gacha-RPG-T-058 |
 | T-050 | worker | worker-T-050 | claude/T-050-raid-room | ../Gacha-RPG-T-050 |
 | T-044 (PR 41, 6cdc2db, second part: attack review asks for `DuplicateSeen`, the mark of the used-up copy; correctness review running) | reviewer | review-T-044 | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
 | T-066 | worker | worker-T-066 | claude/T-066-arts-chain | ../Gacha-RPG-T-066 |

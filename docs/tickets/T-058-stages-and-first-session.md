@@ -19,7 +19,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-004, T-053
+**Blocked by:** T-046, T-052
 
 **Done when:**
 1. First session: each step of 5.1 can be done once, in order, and goes on after the app was killed at any step → `FirstSessionTests.EveryStepResumes`
@@ -30,6 +30,8 @@
 6. Every unlock of 5.2 is one table in the config-like rules, tested just below and at the condition; the server refuses a locked feature, not just the screen → `UnlockRulesTests.EveryRow`
 7. One clear next goal is worked out for Home for every state, also when everything is done → `NextGoalTests.NeverEmpty`
 8. Daily stages: the element changes by weekday, all on weekends; an event day starts at 04:00 UTC → `StageRulesTests.Weekday`
+
+**Already on main (PR 36):** the pure rules in `server/Game.Server/Progress/` with their tests; a service asks only `ProgressBook`, and `Use` before anything for a feature. What is left: contract, service, storage and both reviews.
 
 **Must-hold:** 1, 5
 
