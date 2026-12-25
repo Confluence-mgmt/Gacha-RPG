@@ -1,1 +1,26 @@
-{ "$schema": "schemas/enemies.schema.json", "enemies": [] }
+{
+  "$schema": "schemas/enemies.schema.json",
+  "enemies": [
+    {
+      "id": "en_ember_hound", "element": "fire", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "kind": "mob",
+      "level": 70, "stats": { "hp": 1, "atk": 1, "def": 1000 }, "skills": ["en_ember_hound_bite"]
+    },
+    {
+      "id": "en_cinder_moth", "element": "fire", "race": "spirit", "movement": "float", "halfWidthMilli": 400, "kind": "mob",
+      "level": 70, "stats": { "hp": 1, "atk": 1, "def": 1000 }, "skills": ["en_cinder_moth_dust"]
+    },
+    {
+      "id": "en_slag_crab", "element": "fire", "race": "beast", "movement": "melee", "halfWidthMilli": 700, "kind": "mob",
+      "level": 70, "stats": { "hp": 1, "atk": 1, "def": 1000 }, "skills": ["en_slag_crab_claw"]
+    },
+    {
+      "id": "en_furnace_knight", "element": "fire", "race": "demon", "movement": "melee", "halfWidthMilli": 900, "kind": "elite",
+      "level": 70, "stats": { "hp": 1, "atk": 1, "def": 1000 }, "skills": ["en_furnace_knight_cut", "en_furnace_knight_slam"]
+    },
+    {
+      "id": "en_fire_giant_advanced", "element": "fire", "race": "demon", "movement": "melee", "halfWidthMilli": 3000,
+      "kind": "giant_boss_advanced", "level": 70, "stats": { "hp": 1, "atk": 1, "def": 1000 },
+      "skills": ["en_fire_giant_fist", "en_fire_giant_sweep", "en_fire_giant_breath"]
+    }
+  ]
+}

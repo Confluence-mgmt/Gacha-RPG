@@ -80,7 +80,7 @@ internal static class Sample
                 """)
             .With("equipment", """{ "equipment": [{ "id": "eq_01", "stars": 5, "type": "physical", "stats": { "hp": 0, "atk": 10, "def": 0 }, "skill": "q_01" }] }""")
             .With("enemies", """
-                { "enemies": [{ "id": "en_01", "element": "neutral", "race": "beast", "movement": "melee", "stats": { "hp": 1, "atk": 1, "def": 0 }, "skills": ["n_01"],
+                { "enemies": [{ "id": "en_01", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 700, "stats": { "hp": 1, "atk": 1, "def": 0 }, "skills": ["n_01"],
                   "resist": [{ "status": "poison", "bp": 2500 }] }] }
                 """)
             .With("stages", """

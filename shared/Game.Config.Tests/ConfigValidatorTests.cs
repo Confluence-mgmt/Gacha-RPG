@@ -20,6 +20,79 @@ public class ConfigValidatorTests
         Assert.Empty(Check(Sample.Shipped));
     }
 
+    /// <summary>Section 7.4 of the spec: health, attack and defense at level 90.</summary>
+    private static readonly Dictionary<Role, (int, int, int)> Budgets = new()
+    {
+        [Role.Attacker] = (6000, 3100, 2200), [Role.SubAttacker] = (6300, 2800, 2350), [Role.Supporter] = (6500, 2500, 2500),
+        [Role.Healer] = (6800, 2400, 2600), [Role.Breaker] = (6700, 2700, 2600), [Role.Defender] = (7600, 2200, 3100),
+    };
+
+    /// <summary>Section 21 for who they are, and nothing of a kit is missing.</summary>
+    [Theory]
+    [InlineData("u01", Element.Fire, Race.Human, DamageType.Physical, Role.Attacker, null)]
+    [InlineData("u02", Element.Water, Race.Spirit, DamageType.Magic, Role.Supporter, GaugeCategory.A)]
+    [InlineData("u04", Element.Earth, Race.Beast, DamageType.Physical, Role.Breaker, null)]
+    [InlineData("u05", Element.Light, Race.God, DamageType.Magic, Role.Healer, GaugeCategory.NoAilment)]
+    [InlineData("u06", Element.Fire, Race.Beast, DamageType.Physical, Role.SubAttacker, GaugeCategory.Fire)]
+    public void ShippedUnitsAreComplete(string id, Element element, Race race, DamageType type, Role role, GaugeCategory? gauge)
+    {
+        var tables = ConfigLoader.Load(Sample.Shipped).Tables;
+        var unit = tables.UnitTable.FindById(id);
+        Assert.Equal((5, Tier.Ascended, element, race, type, role, gauge), (unit.Stars, unit.Tier, unit.Element, unit.Race, unit.DamageType, unit.Role, unit.Gauge));
+        Assert.Equal(Budgets[role], (unit.Stats90.Hp, unit.Stats90.Atk, unit.Stats90.Def));
+        Assert.Equal(3, unit.Passives.Count);
+        Assert.Equal(3, unit.Slots.Count);
+        // Frames of the table in add-on 9.2 and spec 15.6, at 24 a second: length and hit. A tick is 1/30 of a second.
+        foreach (var (action, frames, hit) in new[] { (unit.Basic, 12, 5), (unit.Skill, 20, 9), (unit.Arts, 30, 14), (unit.TrueArts, 36, 18), (unit.SuperArts, 36, 18) })
+        {
+            var skill = tables.SkillTable.FindById(action!);
+            // Whole pictures: not over before the last one, and no hit before its own (frames count from 1, ruling R26).
+            Assert.Equal((int)Math.Ceiling(frames * 30 / 24m), skill.DurationTicks);
+            if (skill.Hits.Count > 0) Assert.Equal((int)Math.Ceiling((hit - 1) * 30 / 24m), skill.Hits[0].AtTick);
+        }
+    }
+
+    /// <summary>Ruling R33: u06 pays Fire units only.</summary>
+    [Fact]
+    public void OnlyElementOrRace()
+    {
+        var tables = ConfigLoader.Load(Sample.Shipped).Tables;
+        var given = tables.UnitTable.FindById("u06").Passives.SelectMany(p => tables.SkillTable.FindById(p).Effects).Select(e => tables.EffectTable.FindById(e.Effect)).ToList();
+        Assert.Contains(given, e => e is { Kind: EffectKind.GaugePerSecond, Category: GaugeCategory.Fire, OnlyElement: Element.Fire, OnlyRace: null });
+        Assert.Contains(given, e => e is { OnlyElement: null, OnlyRace: Race.Beast });
+
+        Assert.Empty(Check(Sample.Changed("effects", r => { r["effects"]![1]!["onlyElement"] = "dark"; r["effects"]![1]!["onlyRace"] = "god"; })));
+        foreach (var (key, word) in new[] { ("onlyElement", "plasma"), ("onlyElement", "neutral"), ("onlyElement", "god"), ("onlyRace", "ghost"), ("onlyRace", "dark") })
+        {
+            var problem = Assert.Single(Check(Sample.Changed("effects", r => r["effects"]![1]![key] = word)));
+            Assert.Equal(("effects", "ef_gauge", $"effects[1].{key}: is not one of the allowed values (is \"{word}\")"), (problem.File, problem.Id, problem.Reason));
+        }
+    }
+
+    [Fact]
+    public void RangedReach()
+    {
+        // u_gen is ranged and uses s_f01 and a_f01, en_01 is on foot and uses n_01, eq_01 can be worn by anybody.
+        foreach (var (skill, file, id) in new[] { ("a_f01", "units", "u_gen"), ("s_f01", "units", "u_gen"), ("q_01", "equipment", "eq_01") })
+        {
+            ConfigFiles With(int reach) => Sample.Changed("skills", r => r["skills"]!.Single(s => (string?)s["id"] == skill)["reachMilli"] = reach);
+            Assert.Empty(Check(With(8000)));
+            var problem = Assert.Single(Check(With(7999)));
+            Assert.Equal((file, id), (problem.File, problem.Id));
+            Assert.Contains($"\"{skill}\" reaches only 7999", problem.Reason);
+            Assert.Contains("reachMilli of 8000 or more", problem.Reason);
+        }
+
+        foreach (var style in new[] { "ranged", "float", "melee", "dash" })
+        {
+            var files = Sample.Change(Sample.Changed("skills", r => r["skills"]!.Last!["reachMilli"] = 4000), "enemies", r => r["enemies"]![0]!["movement"] = style);
+            Assert.Equal(style is "ranged" or "float" ? ["en_01"] : [], Check(files).Select(p => p.Id));
+        }
+        // The rule follows the distance they keep, whatever it is.
+        var near = Sample.Change(Sample.Changed("skills", r => r["skills"]!.Single(s => (string?)s["id"] == "a_f01")["reachMilli"] = 7000), "combat", r => r["rules"]!["movement"]!["rangedHoldMinMilli"] = 7000);
+        Assert.Empty(Check(near));
+    }
+
     [Fact]
     public void SpecExamplesLoad()
     {
@@ -42,7 +115,19 @@ public class ConfigValidatorTests
         Assert.Equal((5, 50, 11), (banner.CrystalsSingle, banner.CrystalsMulti, banner.MultiCount));
     }
 
-    private sealed record Broken(string File, string Id, string Reason, ConfigFiles Files);
+    private sealed record Broken(string File, string Id, string Reason, ConfigFiles Files)
+    {
+        /// <summary>The same with a second file changed.</summary>
+        public Broken Also(string file, Action<JObject> change) => this with { Files = Sample.Change(Files, file, change) };
+    }
+
+    private static JToken Copy(JToken skill, string id, int? cooldownMs = null)
+    {
+        var copy = (JObject)skill.DeepClone();
+        copy["id"] = id;
+        if (cooldownMs is { } ms) copy["cooldownMs"] = ms;
+        return copy;
+    }
 
     private static Broken Case(string file, string id, string reason, Action<JObject> change) => new(file, id, reason, Sample.Changed(file, change));
 
@@ -137,6 +222,25 @@ public class ConfigValidatorTests
         ["seal that blocks nothing"] = () => Row("status", "seal", "must block Skill", r => r.Remove("blocks")),
         ["curse that blocks nothing"] = () => Row("status", "curse", "must block Equipment", r => r.Remove("blocks")),
         ["freeze for ever"] = () => Row("status", "freeze", "durationMs is missing", r => r["durationMs"] = null),
+
+        ["killer against an element"] = () => Row("effects", "ef_barrier", "race is missing", r => { r["kind"] = "killer"; r["element"] = "dark"; }),
+        ["killer against a race and an element"] = () => Row("effects", "ef_barrier", "never against an element", r => { r["kind"] = "killer"; r["race"] = "god"; r["element"] = "dark"; }),
+        ["enemy with two skills without cooldown"] = () => Case("skills", "-", "", r => ((JArray)r["skills"]!).Add(Copy(r["skills"]!.Last!, "n_02")))
+            .Also("enemies", r => r["enemies"]![0]!["skills"] = new JArray("n_01", "n_02")) with { File = "enemies", Id = "en_01", Reason = "2 skills without cooldownMs" },
+        ["enemy with five skills with cooldown"] = () => Case("skills", "-", "", r => { for (var i = 2; i < 7; i++) ((JArray)r["skills"]!).Add(Copy(r["skills"]![9]!, "n_0" + i, 9000)); })
+            .Also("enemies", r => r["enemies"]![0]!["skills"] = new JArray("n_01", "n_02", "n_03", "n_04", "n_05", "n_06")) with { File = "enemies", Id = "en_01", Reason = "5 skills with cooldownMs, 4 are the most" },
+        ["enemy of a level without a row"] = () => Row("enemies", "en_01", "no row for level 71", r => r["level"] = 71),
+        ["enemy of a kind without a row"] = () => Row("enemies", "en_01", "no row for Elite", r => r["kind"] = "elite")
+            .Also("combat", r => ((JArray)r["rules"]!["difficulty"]!["targets"]!).RemoveAt(1)),
+        ["enemy without a body"] = () => Row("enemies", "en_01", "halfWidthMilli: is missing", r => r.Remove("halfWidthMilli")),
+        ["health share on a unit's action"] = () => Row("skills", "s_f01", "for the hits of enemies only", r => r["healthShareBp"] = 800),
+        ["a passive that never works"] = () => Row("units", "u_gen", "has 3 passives, but only 2 work before awakening", r => r["passives"] = new JArray("p_gen", "p_f01a", "p_f01b")),
+        ["no place for the last unit"] = () => Case("combat", "battle.partyPlaces", "has 3 places for 4 units", r => ((JArray)r["rules"]!["battle"]!["partyPlaces"]!).RemoveAt(0)),
+        ["a place outside the field"] = () => Case("combat", "battle.partyPlaces", "outside the field, at 5000, 4001", r => r["rules"]!["battle"]!["partyPlaces"]![0]!["depthMilli"] = 4001),
+        ["the same target twice"] = () => Case("combat", "difficulty.targets", "names Mob 2 times", r => r["rules"]!["difficulty"]!["targets"]![1]!["kind"] = "mob"),
+        ["the same level twice"] = () => Case("combat", "difficulty.points", "names level 15 2 times", r => r["rules"]!["difficulty"]!["points"]![0]!["level"] = 15),
+        ["hits that take less than they take"] = () => Case("combat", "difficulty.targets.Mob.hitBp", "is above max", r => r["rules"]!["difficulty"]!["targets"]![0]!["hitMinBp"] = 501),
+        ["no damage at all"] = () => Case("combat", "-", "minimumDamage: number too small", r => r["rules"]!["damage"]!["minimumDamage"] = 0),
 
         // What the schema catches.
         ["critical chance under the old name"] = () => Row("units", "u_gen", "no such key", r => r["criticalBp"] = 1),
@@ -299,6 +403,16 @@ public class ConfigValidatorTests
         ["bosses.orbMs"] = 5000,
         ["bosses.bigAttackWarningMs"] = 2000,
         ["bosses.castCancelledBy"] = "broken paralysis freeze faint",
+        // 6.10
+        ["combat.difficulty.points"] = "1>435>960>460 15>823>1816>1850 30>1238>2733>3550 45>1654>3649>5500 60>2069>4566>7570 70>2346>5178>9360 80>2623>5789>11200 90>2900>6400>13700",
+        ["combat.difficulty.targets"] = "mob>3>8>300>500 elite>1>15>600>600>2000 story_boss>1>45>800>800>3500 giant_boss_advanced>1>60>800>800>4500 "
+            + "giant_boss_pro>1>90>1000>1000>6000 giant_boss_awakened>1>120>1200>1200>7500 weekly_raid>1>180>1200>1200>8500",
+        ["combat.difficulty.limits.timeBp"] = 2000,
+        // 7.1: 2 passives at first and 1 more when awakened
+        ["combat.battle.passivesBeforeAwakening"] = 2,
+        // Ruling R29
+        ["combat.damage.criticalDamageUpOnSuper"] = true,
+        ["combat.damage.artsDamageUpOn"] = "arts true_arts super_arts",
         // 6.8
         ["status.stuns"] = "paralysis freeze faint",
         ["status.bossSameStunResistBp"] = 5000,
@@ -345,7 +459,9 @@ public class ConfigValidatorTests
     /// <summary>Numbers that sections 6.1 to 6.9 do not give. config/README.md says why each is there.</summary>
     private static readonly string[] NotInThoseSections =
     [
-        "combat.battle.timeLimitMs", "combat.damage.contentBp",
+        "combat.battle.timeLimitMs", "combat.battle.partyPlaces", "combat.damage.contentBp",
+        "combat.difficulty.limits.shareBp", "combat.difficulty.limits.stunShareBp", "combat.difficulty.limits.workPerTick",
+        "combat.difficulty.limits.autoWinBp", "combat.difficulty.limits.carefulWinBp",
         "combat.auto.newUnitArts",
         "combat.movement.meleeReachMilli", "combat.movement.walkMilliPerSecond", "combat.movement.dashMilliPerSecond",
     ];
@@ -401,7 +517,7 @@ public class ConfigValidatorTests
     }
 
     private static string Print(GameConfig c) =>
-        Newtonsoft.Json.JsonConvert.SerializeObject(new object[] { c.Combat, c.Bosses, c.Status, c.Tables.StatusEffectTable.All });
+        Newtonsoft.Json.JsonConvert.SerializeObject(new object[] { c.Combat, c.Bosses, c.Status, c.Tables.StatusEffectTable.All, c.Tables.BossTable.All });
 
     private static void Flatten(string path, JToken token, Dictionary<string, object?> into)
     {
