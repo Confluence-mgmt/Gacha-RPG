@@ -156,8 +156,10 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
         await Refused(GrowthErrorCodes.BadCount, low, seen => me.Growth.LevelUp(LevelUp(low, seen)));
         foreach (var count in new[] { 0, -1, int.MinValue })
             await Refused(GrowthErrorCodes.BadCount, low, seen => me.Growth.Boost(Boost(low, seen, "bun", count)));
-        foreach (var way in new[] { 2, -1, int.MaxValue })
-            await Refused(GrowthErrorCodes.UnknownWay, star5, seen => me.TierUp(star5, seen, TierCall.Awaken, way));
+        // How many ways there are, one below the first, and far too many.
+        foreach (var (unit, call, ways) in new[] { (star4, TierCall.Evolve, 1), (star5, TierCall.Awaken, 2), (awakened, TierCall.Ascend, 1) })
+            foreach (var way in new[] { ways, -1, int.MaxValue, int.MinValue })
+                await Refused(GrowthErrorCodes.UnknownWay, unit, seen => me.TierUp(unit, seen, call, way));
 
         await Refused(GrowthErrorCodes.LevelCap, star4, seen => me.Growth.LevelUp(LevelUp(star4, seen, ("loaf", 1))));
         await Refused(GrowthErrorCodes.OnlyBattles, high, seen => me.Growth.LevelUp(LevelUp(high, seen, ("loaf", 1))));
@@ -168,12 +170,12 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
         await Refused(GrowthErrorCodes.LastTier, lastOfFive, seen => me.TierUp(lastOfFive, seen, TierCall.Awaken));
 
         await Refused(GrowthErrorCodes.MaxBreaks, star5, seen => me.Growth.LimitBreak(Break(star5, seen, BreakWith.Stone)));
-        await Refused(GrowthErrorCodes.MaxBreaks, star5, seen => me.Growth.LimitBreak(Break(star5, seen, BreakWith.Duplicate, low)));
-        await Refused(GrowthErrorCodes.CanStillBreak, star5, seen => me.Growth.LimitBreak(Break(star5, seen, BreakWith.DuplicateForTokens, low)));
+        await Refused(GrowthErrorCodes.MaxBreaks, star5, seen => me.Growth.LimitBreak(Break(star5, seen, BreakWith.Duplicate, low)), seen: await me.SeenAsync(star5, low));
+        await Refused(GrowthErrorCodes.CanStillBreak, star5, seen => me.Growth.LimitBreak(Break(star5, seen, BreakWith.DuplicateForTokens, low)), seen: await me.SeenAsync(star5, low));
         foreach (var with in new[] { BreakWith.Duplicate, BreakWith.DuplicateForTokens })
         {
-            await Refused(GrowthErrorCodes.SameUnit, low, seen => me.Growth.LimitBreak(Break(low, seen, with, low)));
-            await Refused(GrowthErrorCodes.OtherKind, low, seen => me.Growth.LimitBreak(Break(low, seen, with, lastOfFive)));
+            await Refused(GrowthErrorCodes.SameUnit, low, seen => me.Growth.LimitBreak(Break(low, seen, with, low)), seen: await me.SeenAsync(low, low));
+            await Refused(GrowthErrorCodes.OtherKind, low, seen => me.Growth.LimitBreak(Break(low, seen, with, lastOfFive)), seen: await me.SeenAsync(low, lastOfFive));
         }
         await Refused(GrowthErrorCodes.BoostsFull, high, seen => me.Growth.Boost(Boost(high, seen, "bun", 1)));
 
@@ -186,23 +188,35 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
             foreach (var call in Enum.GetValues<TierCall>()) await NotFound(() => me.TierUp(id, good, call));
             await NotFound(() => me.Growth.LimitBreak(Break(id, good, BreakWith.Stone)));
             await NotFound(() => me.Growth.Boost(Boost(id, good, "bun", 1)));
+            foreach (var step in Steps(id, 0)) await NoPreview(StatusCode.NotFound, ErrorCodes.NotFound, step);
             if (id == 0) continue; // means none
-            await NotFound(() => me.Growth.LimitBreak(Break(low, good, BreakWith.Duplicate, id)));
-            await NotFound(() => me.Growth.LimitBreak(Break(low, good, BreakWith.DuplicateForTokens, id)));
+            foreach (var with in new[] { BreakWith.Duplicate, BreakWith.DuplicateForTokens })
+            {
+                await NoPreview(StatusCode.NotFound, ErrorCodes.NotFound, Break(low, "", with, id));
+                // A duplicate that is not there may be one that a second tap has used up. That of the neighbour is as little there as any.
+                await Refused(GrowthErrorCodes.Changed, low, seen => me.Growth.LimitBreak(Break(low, seen, with, id)));
+            }
         }
 
         // Requests that no app of ours sends.
-        await Nonsense(() => me.Growth.LevelUp(new() { RequestId = Guid.NewGuid(), UnitId = low, Seen = good, Items = null! }));
-        await Nonsense(() => me.Growth.LevelUp(new() { RequestId = Guid.NewGuid(), UnitId = low, Seen = good, Items = [null!] }));
-        await Nonsense(() => me.Growth.LevelUp(LevelUp(low, good, (null!, 1))));
-        await Nonsense(() => me.Growth.LevelUp(LevelUp(low, good, [.. Enumerable.Repeat(("crumb", 1L), 21)])));
-        await Nonsense(() => me.Growth.Boost(Boost(low, good, null!, 1)));
-        await Nonsense(() => me.Growth.LimitBreak(Break(low, good, BreakWith.Nothing)));
-        await Nonsense(() => me.Growth.LimitBreak(Break(low, good, BreakWith.Nothing, star4)));
-        await Nonsense(() => me.Growth.LimitBreak(Break(low, good, (BreakWith)4, star4)));
-        await Nonsense(() => me.Growth.LimitBreak(Break(low, good, BreakWith.Stone, star4)));
-        await Nonsense(() => me.Growth.LimitBreak(Break(low, good, BreakWith.Duplicate)));
-        await Nonsense(() => me.Growth.LimitBreak(Break(low, good, BreakWith.DuplicateForTokens)));
+        foreach (var step in new IGrowthRequest[]
+        {
+            new LevelUpRequest { RequestId = Guid.NewGuid(), UnitId = low, Seen = good, Items = null! }, new LevelUpRequest { RequestId = Guid.NewGuid(), UnitId = low, Seen = good, Items = [null!] },
+            LevelUp(low, good, (null!, 1)), LevelUp(low, good, [.. Enumerable.Repeat(("crumb", 1L), 21)]), Boost(low, good, null!, 1),
+            Break(low, good, BreakWith.Nothing), Break(low, good, BreakWith.Nothing, star4), Break(low, good, (BreakWith)4, star4), Break(low, good, BreakWith.Stone, star4),
+            Break(low, good, BreakWith.Duplicate), Break(low, good, BreakWith.DuplicateForTokens),
+        })
+        {
+            await me.NonsenseAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => me.RunAsync(step));
+            await NoPreview(StatusCode.InvalidArgument, ErrorCodes.BadRequest, step);
+        }
+        foreach (var nothing in new Func<Task>[]
+        {
+            async () => await me.Growth.GetGrowth(null!), async () => await me.Growth.LevelUp(null!), async () => await me.Growth.Evolve(null!), async () => await me.Growth.LimitBreak(null!),
+            async () => await me.Growth.Boost(null!), async () => await me.Growth.GetLevelUpPreview(null!), async () => await me.Growth.GetEvolvePreview(null!), async () => await me.Growth.GetAwakenPreview(null!),
+            async () => await me.Growth.GetAscendPreview(null!), async () => await me.Growth.GetLimitBreakPreview(null!), async () => await me.Growth.GetBoostPreview(null!),
+        })
+            await me.NonsenseAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, nothing);
 
         // After all that the same step works: 20 lines are still fine.
         await me.DoneAsync(me.Growth.LevelUp(LevelUp(low, good, [.. Enumerable.Repeat(("crumb", 1L), 20)])));
@@ -210,7 +224,174 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
 
         Task Refused(string code, long unit, Func<string, UnaryResult<GrowthReply>> step, string? seen = null) => me.RefusedAsync(code, unit, async s => await step(s), seen: seen);
         Task NotFound(Func<UnaryResult<GrowthReply>> step) => me.NonsenseAsync(StatusCode.NotFound, ErrorCodes.NotFound, async () => await step());
-        Task Nonsense(Func<UnaryResult<GrowthReply>> step) => me.NonsenseAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, async () => await step());
+        Task NoPreview(StatusCode status, string code, IGrowthRequest step) => me.NonsenseAsync(status, code, () => me.PreviewAsync(step));
+    }
+
+    /// <summary>One of each call.</summary>
+    private static IEnumerable<IGrowthRequest> Steps(long unit, int way) =>
+    [
+        LevelUp(unit, "", ("loaf", 1)), new EvolveRequest { UnitId = unit, Way = way }, new AwakenRequest { UnitId = unit, Way = way }, new AscendRequest { UnitId = unit, Way = way },
+        Break(unit, "", BreakWith.Stone), Boost(unit, "", "bun", 1),
+    ];
+
+    /// <summary>
+    /// For every call, in many states, on both servers: the preview changes nothing, and the step then answers exactly what it
+    /// showed, or is refused as it said. What the steps have to answer is checked by the other tests, in numbers worked out by hand.
+    /// </summary>
+    [Theory]
+    [InlineData(false, 11)]
+    [InlineData(true, 12)]
+    public async Task ThePreviewIsWhatTheStepDoes(bool spec, int seed)
+    {
+        var random = new Random(seed);
+        var server = spec ? servers.Spec : _odd;
+        var rules = spec ? GrowthTerms.From(ConfigLoader.Load(GrowthContent.Files)).Rules : GrowthContent.OddTerms.Rules;
+        using var me = await NewAsync(server);
+        var myBox = me.Phone.Service<IBoxService>();
+        var item = (await me.Phone.GiveAsync(Gift.Item("eq_1"))).Lines[0].Item!.Id;
+        string[] goods = [.. (spec ? GrowthContent.SpecItems : GrowthContent.OddItems), "gold"];
+        string[] kinds = ["ua", "ub", "u4", "u5", "uw"];
+        var seen = new HashSet<string>();
+        for (var round = 0; round < 40; round++)
+        {
+            // A little of everything, so that now and then something is missing. Later there is plenty.
+            await me.Phone.GiveAsync([.. goods.Select(good => Gift.Goods(good, random.Next(good == "gold" ? 100_000 : round < 10 ? 3 : 40)))]);
+            var kind = kinds[random.Next(kinds.Length)];
+            var (unit, other) = (await me.UnitAsync(kind, State(kind)), await me.UnitAsync(random.Next(8) == 0 ? kinds[random.Next(kinds.Length)] : kind, State("ua")));
+            var blocked = random.Next(8);
+            if (blocked == 0) await myBox.LockUnit(new() { RequestId = Guid.NewGuid(), UnitId = other, Locked = true });
+            if (blocked == 1) await me.Phone.RunAsync(new() { Wear = [item], WornBy = other });
+            if (blocked == 2) await myBox.SaveTeam(new() { RequestId = Guid.NewGuid(), Number = 1, Units = [other, 0, 0, 0] });
+
+            var xp = rules.XpItems;
+            var lines = Enumerable.Range(0, random.Next(1, 4)).Select(_ => (xp[random.Next(xp.Count)].Id, (long)random.Next(1, 1 << random.Next(1, 12)))).ToArray();
+            var (boost, count, way) = (rules.BoostItems[random.Next(rules.BoostItems.Count)].Id, random.Next(1, 30), random.Next(8) == 0 ? 1 : 0);
+            Func<string, IGrowthRequest>[] steps =
+            [
+                mark => LevelUp(unit, mark, lines), mark => Boost(unit, mark, boost, count), mark => Break(unit, mark, BreakWith.Stone),
+                mark => new EvolveRequest { RequestId = Guid.NewGuid(), UnitId = unit, Seen = mark, Way = way }, mark => new AwakenRequest { RequestId = Guid.NewGuid(), UnitId = unit, Seen = mark, Way = way },
+                mark => new AscendRequest { RequestId = Guid.NewGuid(), UnitId = unit, Seen = mark, Way = way },
+                mark => Break(unit, mark, BreakWith.DuplicateForTokens, other), mark => Break(unit, mark, BreakWith.Duplicate, round % 13 == 0 ? unit : other),
+            ];
+            random.Shuffle(steps.AsSpan(0, 6)); // the duplicate comes last: it may be gone after that
+            foreach (var step in steps)
+            {
+                if (step("") is LimitBreakRequest { DuplicateId: var id } && id == other && (await me.Phone.BoxAsync()).Units.All(there => there.Id != other)) continue;
+                var name = step("") switch { LimitBreakRequest { With: var with } => $"{with}", var request => request.GetType().Name };
+                seen.Add($"{name} {await me.LookThenStepAsync(step)}");
+            }
+        }
+        // It did come across everything.
+        string[] steady = ["LevelUpRequest", "EvolveRequest", "AwakenRequest", "AscendRequest", "Stone", "Duplicate", "DuplicateForTokens", "BoostRequest"];
+        Assert.Empty(steady.Select(name => $"{name} ").Except(seen));
+        string[] codes =
+        [
+            WalletErrorCodes.NotEnough, GrowthErrorCodes.LevelCap, GrowthErrorCodes.LevelTooLow, GrowthErrorCodes.WrongTier, GrowthErrorCodes.LastTier, GrowthErrorCodes.MaxBreaks, GrowthErrorCodes.CanStillBreak,
+            GrowthErrorCodes.SameUnit, GrowthErrorCodes.OtherKind, BoxErrorCodes.UnitLocked, BoxErrorCodes.UnitEquipped, BoxErrorCodes.UnitInTeam,
+        ];
+        Assert.Empty(codes.Except(seen.Select(line => line.Split(' ')[1])));
+        await me.AllIsWellAsync();
+
+        GrowthState State(string of)
+        {
+            var last = rules.Types.Single(type => type.Type == of switch { "u4" => UnitTier.Star4, "u5" => UnitTier.Star5, "uw" => UnitTier.Awakened, _ => UnitTier.Ascended }).Last;
+            var now = (UnitTier)random.Next((int)last + 1);
+            var tier = rules.Tiers.Single(line => line.Tier == now);
+            var level = random.Next(2) == 0 ? tier.LevelCap : random.Next(1, tier.LevelCap);
+            return new(tier.Tier, level, level < tier.LevelCap ? random.Next(7) : 0, random.Next(3) == 0 ? tier.MaxBreaks : random.Next(tier.MaxBreaks + 1), random.Next(1, 40), new(random.Next(50), random.Next(20), random.Next(20)));
+        }
+    }
+
+    /// <summary>What the preview of a duplicate and of XP items says, in numbers worked out by hand.</summary>
+    [Fact]
+    public async Task ThePreviewSaysWhatIsLost()
+    {
+        using var me = await NewAsync(_odd, ("loaf", 1), ("crumb", 9));
+        var unit = await me.UnitAsync("ua", new(UnitTier.Star5, 5, 2, 1, 28, None));
+        var other = await me.UnitAsync("ua", new(UnitTier.Ascended, 9, 3, 4, 7, new(5, 6, 7)));
+        var fuse = await me.PreviewAsync(Break(unit, "", BreakWith.Duplicate, other));
+        Assert.Null(fuse.Refused);
+        Assert.Equal((unit, 1, 28), (fuse.Now.Unit.Id, fuse.Now.Unit.Breaks, fuse.Now.Unit.Luck));
+        Assert.Equal((unit, 2, 31), (fuse.After!.Now.Unit.Id, fuse.After.Now.Unit.Breaks, fuse.After.Now.Unit.Luck));
+        var lost = fuse.After.Duplicate!;
+        Assert.Equal((other, 4, 9, 3, 4, 7, 5, 3, 4), (lost.Unit.Id, lost.Unit.Tier, lost.Unit.Level, lost.Unit.Xp, lost.Unit.Breaks, lost.Unit.Luck, lost.Unit.BoostHp, lost.KeptLuck, lost.LostLuck));
+
+        // 13 are needed: one loaf and one crumb, 2 too much, which are too little for an item.
+        var level = await me.PreviewAsync(LevelUp(unit, "", ("loaf", 1), ("crumb", 9)));
+        Assert.Equal((6, 0, 2, "loaf 1, crumb 1"), (level.After!.Now.Unit.Level, level.After.Now.Unit.Xp, level.After.LostXp, Show(level.After.Used)));
+        Assert.Equal("crumb 8, loaf 0", Show(level.After.Received.Balances.Items));
+        Assert.Equal(Text(level.Now.Stats), Text(level.After.StatsBefore));
+        var many = await me.PreviewAsync(LevelUp(unit, "", ("loaf", 3)));
+        // Two are enough, one is there.
+        Assert.Equal((WalletErrorCodes.NotEnough, "loaf 1"), (many.Refused, Show(many.Missing)));
+        Assert.Null(many.After);
+
+        await me.Phone.Service<IBoxService>().LockUnit(new() { RequestId = Guid.NewGuid(), UnitId = other, Locked = true });
+        var locked = await me.PreviewAsync(Break(unit, "", BreakWith.Duplicate, other));
+        Assert.Equal(BoxErrorCodes.UnitLocked, locked.Refused);
+        Assert.Null(locked.After);
+        await me.AllIsWellAsync();
+    }
+
+    /// <summary>The duplicate grew after the player saw it. It stays, whatever it was that grew, and the mark of the unit alone never uses one up.</summary>
+    [Theory]
+    [InlineData(BreakWith.Duplicate)]
+    [InlineData(BreakWith.DuplicateForTokens)]
+    public async Task ADuplicateThatGrewIsNotUsedUp(BreakWith with)
+    {
+        using var me = await NewAsync(_odd, Rich);
+        var unit = await me.UnitAsync("ua", new(UnitTier.Ascended, 1, 0, with == BreakWith.Duplicate ? 2 : 4, 2, None));
+        var other = await me.UnitAsync("ua", new(UnitTier.Star5, 1, 0, 0, 3, None));
+        await Old(await me.SeenAsync(unit));
+        foreach (var grow in new Func<Task>[]
+        {
+            () => me.LevelUpAsync(other, ("crumb", 1)), () => me.BreakAsync(other, BreakWith.Stone), () => me.BoostAsync(other, "rye", 1),
+            () => me.LevelUpAsync(other, ("loaf", 50)), () => me.StepAsync(other, TierCall.Awaken),
+        })
+        {
+            var seen = await me.SeenAsync(unit, other);
+            await grow();
+            await Old(seen);
+        }
+        var fresh = await me.SeenAsync(unit, other);
+        // And the other way round: the one that grows is another one by now.
+        await me.LevelUpAsync(unit, ("crumb", 1));
+        await Old(fresh);
+        var gone = (await me.BreakAsync(unit, with, other)).Duplicate!.Unit;
+        Assert.Equal((3, 6, 1), (gone.Tier, gone.Level, gone.Breaks));
+        await me.AllIsWellAsync();
+
+        Task Old(string seen) => me.RefusedAsync(GrowthErrorCodes.Changed, unit, async _ => await me.Growth.LimitBreak(Break(unit, seen, with, other)), seen: seen);
+    }
+
+    /// <summary>At one moment the duplicate gets a break and is used up. Whichever comes first, no break is lost that the player did not see.</summary>
+    [Fact]
+    public async Task ADuplicateGrowsAtTheSameMoment()
+    {
+        using var me = await NewAsync(_odd, ("odd_stone", 100));
+        for (var round = 0; round < 12; round++)
+        {
+            var (unit, other) = (await me.UnitAsync("ua", new(UnitTier.Ascended, 1, 0, 0, 2, None)), await me.UnitAsync("ua", new(UnitTier.Star5, 1, 0, 0, 3, None)));
+            var (both, single) = (await me.SeenAsync(unit, other), await me.SeenAsync(other));
+            var answers = await Task.WhenAll(CodeAsync(Break(other, single, BreakWith.Stone)), CodeAsync(Break(unit, both, BreakWith.Duplicate, other)));
+            var left = (await me.Phone.BoxAsync()).Units.Where(there => there.Id == unit || there.Id == other).OrderBy(there => there.Id).Select(there => there.Breaks);
+            if (answers[0] is null) Assert.Equal((GrowthErrorCodes.Changed, "0 1"), (answers[1], string.Join(' ', left)));
+            else Assert.Equal((ErrorCodes.NotFound, null, "1"), (answers[0], answers[1], string.Join(' ', left)));
+        }
+        await me.AllIsWellAsync();
+
+        async Task<string?> CodeAsync(LimitBreakRequest request)
+        {
+            try
+            {
+                await me.Growth.LimitBreak(request);
+                return null;
+            }
+            catch (RpcException e)
+            {
+                return e.Status.Detail;
+            }
+        }
     }
 
     /// <summary>One too few of each thing in turn. The refusal names it, and with one more the same step goes through.</summary>
@@ -266,16 +447,17 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
             await Once(small, seen => LevelUp(small, seen, ("crumb", 1)), r => me.Growth.LevelUp(r), "crumb 100"); // the level stays, only its XP rises
             await Once(small, seen => Break(small, seen, BreakWith.Stone), r => me.Growth.LimitBreak(r), "odd_stone 105");
             await Once(small, seen => Boost(small, seen, "bun", 2), r => me.Growth.Boost(r), "bun 102");
-            await Once(small, seen => Break(small, seen, BreakWith.Duplicate, food), r => me.Growth.LimitBreak(r), "odd_stone 105");
+            await Once(small, seen => Break(small, seen, BreakWith.Duplicate, food), r => me.Growth.LimitBreak(r), "odd_stone 105", food);
             var after = (await me.LookAsync(small)).Unit;
             Assert.Equal((7, 5, 2, 5, 22), (after.Level, after.Xp, after.Breaks, after.Luck, after.BoostHp));
             // The one step that leaves the unit as it was: nothing tells the taps apart but the duplicate, which is gone.
-            await Once(full, seen => Break(full, seen, BreakWith.DuplicateForTokens, food2), r => me.Growth.LimitBreak(r), "dupe_token 23", "not_found");
+            await Once(full, seen => Break(full, seen, BreakWith.DuplicateForTokens, food2), r => me.Growth.LimitBreak(r), "dupe_token 23", food2);
             await me.AllIsWellAsync();
 
-            async Task Once<T>(long unit, Func<string, T> make, Func<T, UnaryResult<GrowthReply>> call, string left, string others = GrowthErrorCodes.Changed)
+            async Task Once<T>(long unit, Func<string, T> make, Func<T, UnaryResult<GrowthReply>> call, string left, long duplicate = 0)
             {
-                var seen = await me.SeenAsync(unit);
+                var others = GrowthErrorCodes.Changed;
+                var seen = await me.SeenAsync(unit, duplicate);
                 var one = make(seen);
                 var answers = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
                 {
@@ -304,7 +486,7 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
         var food = await me.UnitAsync("ua", new(UnitTier.Star5, 1, 0, 0, 3, None));
         var requests = (LevelUp(unit, await me.SeenAsync(unit), ("loaf", 1)), Break(unit, "", BreakWith.Duplicate, food));
         var first = Text(await me.Growth.LevelUp(requests.Item1));
-        requests.Item2.Seen = await me.SeenAsync(unit);
+        requests.Item2.Seen = await me.SeenAsync(unit, food);
         var second = Text(await me.Growth.LimitBreak(requests.Item2));
         await me.BreakAsync(unit, BreakWith.Stone);
         var state = await me.StateAsync();
@@ -339,7 +521,7 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
         for (var i = 0; i < 8; i++)
         {
             var id = await me.UnitAsync("ua", new(UnitTier.Ascended, 1, 0, i % 2 == 0 ? 0 : 4, 2, None));
-            eaters.Add((id, await me.SeenAsync(id)));
+            eaters.Add((id, await me.SeenAsync(id, food)));
         }
         var won = await Task.WhenAll(eaters.Select((unit, i) => WonAsync(unit.Id, unit.Seen, i % 2 == 0 ? BreakWith.Duplicate : BreakWith.DuplicateForTokens, food)));
         Assert.Single(won, true);
@@ -352,7 +534,7 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
         for (var round = 0; round < 6; round++)
         {
             var (a, b) = (await me.UnitAsync("u5", new(UnitTier.Star5, 1, 0, 0, 2, None)), await me.UnitAsync("u5", new(UnitTier.Star5, 1, 0, 0, 2, None)));
-            var (seenA, seenB) = (await me.SeenAsync(a), await me.SeenAsync(b));
+            var (seenA, seenB) = (await me.SeenAsync(a, b), await me.SeenAsync(b, a));
             var both = await Task.WhenAll(WonAsync(a, seenA, BreakWith.Duplicate, b), WonAsync(b, seenB, BreakWith.Duplicate, a));
             Assert.Single(both, true);
             Assert.Equal((both[0] ? a : b, 1, 4), (await me.Phone.BoxAsync()).Units.Where(unit => unit.Id == a || unit.Id == b).Select(unit => (unit.Id, unit.Breaks, unit.Luck)).Single());
@@ -366,7 +548,7 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
                 await me.Growth.LimitBreak(Break(unit, seen, with, duplicate));
                 return true;
             }
-            catch (RpcException e) when (e.Status.Detail == ErrorCodes.NotFound)
+            catch (RpcException e) when (e.Status.Detail is ErrorCodes.NotFound or GrowthErrorCodes.Changed)
             {
                 return false;
             }
@@ -414,6 +596,7 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
         var unit = await me.UnitAsync("ua", new(UnitTier.Ascended, 1, 0, with == BreakWith.Duplicate ? 3 : 4, 2, None));
         var other = await me.UnitAsync("ua", new(UnitTier.Star5, 1, 0, 0, 5, None));
         var item = (await me.Phone.GiveAsync(Gift.Item("eq_1"))).Lines[0].Item!.Id;
+        var free = await me.SeenAsync(unit, other);
 
         await box.LockUnit(new() { RequestId = Guid.NewGuid(), UnitId = other, Locked = true });
         await Blocked(BoxErrorCodes.UnitLocked);
@@ -435,7 +618,12 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
         Assert.Equal((unit, unit), (state.Items.Single().WornBy, state.Teams.Single().Units[0]));
         await me.AllIsWellAsync();
 
-        Task Blocked(string code) => me.RefusedAsync(code, unit, async seen => await me.Growth.LimitBreak(Break(unit, seen, with, other)));
+        // The lock, the item or the team came after the look: the player learns which it is, not only that something changed.
+        async Task Blocked(string code)
+        {
+            await me.RefusedAsync(code, unit, async seen => await me.Growth.LimitBreak(Break(unit, seen, with, other)), seen: free);
+            Assert.Equal(code, await me.LookThenStepAsync(seen => Break(unit, seen, with, other)));
+        }
     }
 
     /// <summary>LuckRules.Fuse decides, with the cap of the stars it has now. What the duplicate had besides is lost, and said.</summary>
@@ -563,6 +751,17 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
                 terms with { Luck = terms.Luck with { Caps = [new(3, 13, 12), new(4, 19, 18), new(5, 32, 27)] } }, terms with { Farmed = _ => true }, terms with { Fragment = _ => "leaf" },
             }.Select(other => Mark(new(other, config), unit)),
         ];
+        // With a duplicate: every number of that one too, and which of the two grows.
+        var other = new BoxUnit(9, "ua", state);
+        marks =
+        [
+            .. marks, book.Mark(book.Owned(unit), book.Owned(other)), book.Mark(book.Owned(other), book.Owned(unit)), book.Mark(book.Owned(unit), book.Owned(other with { Id = 10 })),
+            .. new[]
+            {
+                state with { Tier = UnitTier.Awakened }, state with { Level = 3 }, state with { Xp = 2 }, state with { Breaks = 2 }, state with { Luck = 5 },
+                state with { Boosts = new(6, 5, 7) }, state with { Boosts = new(5, 7, 6) },
+            }.Select(grown => book.Mark(book.Owned(unit), book.Owned(other with { State = grown }))),
+        ];
         Assert.Equal(marks.Length, marks.Distinct().Count());
         Assert.Equal(marks[0], Mark(new(terms, ConfigLoader.Load(GrowthContent.Files)), unit)); // the same on every server
         Assert.Equal(marks[0], Mark(book, unit with { Locked = true, Equipped = true, InTeam = true })); // these change no step of its own
@@ -665,6 +864,45 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
             string.Join(", ", config.Tables.UnitTable.All.Select(unit => $"{unit.Id} {terms.Farmed(unit)}").Order(StringComparer.Ordinal)));
 
         static string Json<T>(T value) => System.Text.Json.JsonSerializer.Serialize(value);
+    }
+
+    /// <summary>
+    /// What we guess about a unit until the config says it (T-055): the fragment by its element, and farmed only what neither the
+    /// player starts with nor any banner has, as the featured one or in the pool.
+    /// </summary>
+    [Fact]
+    public void WhatIsGuessedOfAUnit()
+    {
+        var units = System.Text.Json.Nodes.JsonNode.Parse(GrowthContent.Files.Text("units")!)!;
+        foreach (var unit in units["units"]!.AsArray())
+        {
+            var id = (string)unit!["id"]!;
+            if (id is "u4b" or "uw") unit.AsObject().Remove("unearnable");
+            if (id == "u4b") unit["starter"] = true;
+            if (id == "uw") unit["element"] = "dark";
+        }
+        var banners = System.Text.Json.Nodes.JsonNode.Parse(GrowthContent.Files.Text("banners")!)!;
+        var featured = banners["banners"]![0]!.DeepClone();
+        (featured["id"], featured["kind"], featured["featured"], featured["featuredShareBp"]) = ("feat", "limited", "uw", 5_000);
+        banners["banners"]!.AsArray().Add(featured);
+        var config = ConfigLoader.Load(GrowthContent.Files.With("units", units.ToJsonString()).With("banners", banners.ToJsonString()));
+        Assert.DoesNotContain(config.Tables.BannerTable.All, banner => banner.Pool.Contains("uw"));
+
+        var terms = GrowthTerms.From(config);
+        Assert.Equal(
+            "u4 False giant_fire_fragment, u4b False giant_fire_fragment, u5 False giant_fire_fragment, ua False giant_fire_fragment, ub True giant_water_fragment, uw False giant_dark_fragment",
+            string.Join(", ", config.Tables.UnitTable.All.OrderBy(unit => unit.Id, StringComparer.Ordinal).Select(unit => $"{unit.Id} {terms.Farmed(unit)} {terms.Fragment(unit)}")));
+    }
+
+    /// <summary>Until GrowthTerms.From reads them (T-055), nobody may believe that they count.</summary>
+    [Fact]
+    public async Task StepsInTheConfigThatNobodyReadsAreRefusedAtTheStart()
+    {
+        var steps = GrowthContent.Files.Text("growth")!.Replace("\"steps\": []", """ "steps": [{ "id": "gr_01", "costs": [{ "kind": "material", "id": "ma_1", "count": 3 }] }] """, StringComparison.Ordinal);
+        var database = await postgres.NewDatabaseAsync();
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => TestServer.StartAsync(database, TestConfig.With(("growth", steps))));
+        Assert.Contains("growth.json has \"steps\"", refusal.Message);
+        Assert.Contains("GrowthTerms.From", refusal.Message);
     }
 
     [Fact]

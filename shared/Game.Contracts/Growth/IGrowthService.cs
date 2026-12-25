@@ -8,6 +8,8 @@ namespace Game.Contracts
     /// <summary>
     /// Growing one unit, a step at a time. The app opens the screen with GetGrowth. From then on every answer brings the next
     /// screen with it, and every refusal brings GrowthRefused: what is missing and how things are now.
+    /// Each step has a Get...Preview: it takes the request of the step and answers what the step would do, with the same rules.
+    /// It changes nothing and does not look at RequestId and Seen. For the step itself put in the Seen of the preview.
     /// </summary>
     public interface IGrowthService : IService<IGrowthService>
     {
@@ -28,6 +30,15 @@ namespace Game.Contracts
 
         /// <summary>With boost items of one kind. No more are used than still help.</summary>
         UnaryResult<GrowthReply> Boost(BoostRequest request);
+
+        UnaryResult<GrowthPreview> GetLevelUpPreview(LevelUpRequest request);
+        UnaryResult<GrowthPreview> GetEvolvePreview(EvolveRequest request);
+        UnaryResult<GrowthPreview> GetAwakenPreview(AwakenRequest request);
+        UnaryResult<GrowthPreview> GetAscendPreview(AscendRequest request);
+
+        /// <summary>With a duplicate it has to come before the step: only here the player sees what is used up and lost.</summary>
+        UnaryResult<GrowthPreview> GetLimitBreakPreview(LimitBreakRequest request);
+        UnaryResult<GrowthPreview> GetBoostPreview(BoostRequest request);
     }
 
     /// <summary>What all steps have in common.</summary>
@@ -37,9 +48,10 @@ namespace Game.Contracts
         long UnitId { get; }
 
         /// <summary>
-        /// GrowthInfo.Seen of the screen on which the player tapped. If the unit or a price is another one by now, the step is
-        /// refused with GrowthErrorCodes.Changed. So a second tap never takes a second step, and nobody pays a price that they
-        /// did not see.
+        /// GrowthPreview.Seen, or GrowthInfo.Seen, of what was on the screen when the player tapped. If the unit, the duplicate
+        /// or a price is another one by now, the step is refused with GrowthErrorCodes.Changed. So a second tap never takes a
+        /// second step, and nobody pays a price or loses a unit that they did not see. GrowthInfo.Seen knows of no duplicate, so
+        /// a step that uses one up needs that of its preview.
         /// </summary>
         string Seen { get; }
     }
@@ -201,7 +213,7 @@ namespace Game.Contracts
     {
         [Key(0)] public UnitInfo Unit { get; set; } = new UnitInfo();
 
-        /// <summary>Stands for exactly this unit and these prices. Send it back with the step, as it is.</summary>
+        /// <summary>Stands for exactly this unit and these prices. Send it back with a step that uses up no duplicate, as it is.</summary>
         [Key(1)] public string Seen { get; set; } = "";
 
         /// <summary>What the unit has in a battle, before equipment.</summary>
@@ -260,10 +272,30 @@ namespace Game.Contracts
         [Key(5)] public UsedDuplicate? Duplicate { get; set; }
     }
 
+    /// <summary>What a step would do if it came now.</summary>
+    [MessagePackObject]
+    public sealed class GrowthPreview
+    {
+        /// <summary>Stands for all units that the step touches, and the prices. Send it back with the step, as it is.</summary>
+        [Key(0)] public string Seen { get; set; } = "";
+
+        /// <summary>The unit before the step.</summary>
+        [Key(1)] public GrowthInfo Now { get; set; } = new GrowthInfo();
+
+        /// <summary>The code that the step would be refused with, such as BoxErrorCodes.UnitLocked for the duplicate. Null: it can be done.</summary>
+        [Key(2)] public string? Refused { get; set; }
+
+        /// <summary>How many more are needed. Only with WalletErrorCodes.NotEnough.</summary>
+        [Key(3)] public ItemCount[] Missing { get; set; } = Array.Empty<ItemCount>();
+
+        /// <summary>Exactly what the step would answer: the unit after it, what is used, comes back and is lost. Null when it is refused.</summary>
+        [Key(4)] public GrowthReply? After { get; set; }
+    }
+
     [MessagePackObject]
     public sealed class UsedDuplicate
     {
-        /// <summary>As it was. It is gone now.</summary>
+        /// <summary>As it was before the step. All of it is gone afterwards but KeptLuck.</summary>
         [Key(0)] public UnitInfo Unit { get; set; } = new UnitInfo();
 
         /// <summary>How much of its Luck went into the other unit.</summary>
@@ -302,7 +334,7 @@ namespace Game.Contracts
     /// </summary>
     public static class GrowthErrorCodes
     {
-        /// <summary>The unit or the prices are not what the player saw. Draw the screen again and let the player decide anew.</summary>
+        /// <summary>The unit, the duplicate or the prices are not what the player saw, or the duplicate is gone. Draw the screen again and let the player decide anew.</summary>
         public const string Changed = "growth_changed";
 
         public const string UnknownItem = "growth_unknown_item";

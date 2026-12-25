@@ -22,8 +22,12 @@ public sealed record GrowthTerms
     /// Ours, because the spec has none: the ids of the items, how much XP an item gives, and one fragment for each element until
     /// each unit names its boss.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The config has steps of growth, which nobody reads yet.</exception>
     public static GrowthTerms From(GameConfig config)
     {
+        // Else the server would run with the prices below while everybody believes in those of the config.
+        if (config.Tables.GrowthStepTable.Count > 0)
+            throw new InvalidOperationException("growth.json has \"steps\", but the server does not read them yet: GrowthTerms.From has its own prices. Teach it to read them, or leave \"steps\" empty");
         var box = BoxRules.From(config);
         return new()
         {

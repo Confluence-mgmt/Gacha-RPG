@@ -180,15 +180,70 @@ internal sealed class Grower : IDisposable
 
     public async Task<GrowthInfo> LookAsync(long unit) => await Growth.GetGrowth(new() { UnitId = unit });
 
-    public async Task<string> SeenAsync(long unit) => (await LookAsync(unit)).Seen;
+    /// <param name="duplicate">The one that the step uses up. 0: none.</param>
+    public async Task<string> SeenAsync(long unit, long duplicate = 0) =>
+        duplicate == 0 ? (await LookAsync(unit)).Seen : (await Growth.GetLimitBreakPreview(Break(unit, "", BreakWith.Duplicate, duplicate))).Seen;
 
     public async Task<long> HasAsync(string item) => (await Phone.Service<IWalletService>().GetWallet()).Items.SingleOrDefault(line => line.Item == item)?.Count ?? 0;
 
     public async Task<GrowthReply> LevelUpAsync(long unit, params (string Item, long Count)[] items) => await DoneAsync(Growth.LevelUp(LevelUp(unit, await SeenAsync(unit), items)));
 
-    public async Task<GrowthReply> BreakAsync(long unit, BreakWith with, long duplicate = 0) => await DoneAsync(Growth.LimitBreak(Break(unit, await SeenAsync(unit), with, duplicate)));
+    public async Task<GrowthReply> BreakAsync(long unit, BreakWith with, long duplicate = 0) => await DoneAsync(Growth.LimitBreak(Break(unit, await SeenAsync(unit, duplicate), with, duplicate)));
 
     public async Task<GrowthReply> BoostAsync(long unit, string item, int count) => await DoneAsync(Growth.Boost(Boost(unit, await SeenAsync(unit), item, count)));
+
+    public async Task<GrowthPreview> PreviewAsync(IGrowthRequest step) => step switch
+    {
+        LevelUpRequest request => await Growth.GetLevelUpPreview(request),
+        EvolveRequest request => await Growth.GetEvolvePreview(request),
+        AwakenRequest request => await Growth.GetAwakenPreview(request),
+        AscendRequest request => await Growth.GetAscendPreview(request),
+        LimitBreakRequest request => await Growth.GetLimitBreakPreview(request),
+        BoostRequest request => await Growth.GetBoostPreview(request),
+        _ => throw new ArgumentOutOfRangeException(nameof(step)),
+    };
+
+    public async Task<GrowthReply> RunAsync(IGrowthRequest step) => step switch
+    {
+        LevelUpRequest request => await Growth.LevelUp(request),
+        EvolveRequest request => await Growth.Evolve(request),
+        AwakenRequest request => await Growth.Awaken(request),
+        AscendRequest request => await Growth.Ascend(request),
+        LimitBreakRequest request => await Growth.LimitBreak(request),
+        BoostRequest request => await Growth.Boost(request),
+        _ => throw new ArgumentOutOfRangeException(nameof(step)),
+    };
+
+    /// <summary>
+    /// Looks at a step, which changes nothing, and then takes it with the mark that the preview gave. Both say the same, a
+    /// refusal too. Returns the code of the refusal, or null.
+    /// </summary>
+    public async Task<string?> LookThenStepAsync(Func<string, IGrowthRequest> make)
+    {
+        var before = await StateAsync();
+        var look = await PreviewAsync(make("not looked at"));
+        Assert.Equal(before, await StateAsync());
+        var unit = make("").UnitId;
+        Assert.Equal(Text(await LookAsync(unit)), Text(look.Now));
+        try
+        {
+            var done = await RunAsync(make(look.Seen));
+            Assert.Null(look.Refused);
+            Assert.Empty(look.Missing);
+            Assert.Equal(Text(done), Text(look.After));
+            Assert.Equal(Text(await LookAsync(unit)), Text(done.Now));
+            return null;
+        }
+        catch (RpcException refusal)
+        {
+            Assert.Equal(refusal.Status.Detail, look.Refused);
+            Assert.Null(look.After);
+            var more = GrowthRefused.Of(refusal)!;
+            Assert.Equal((Show(more.Missing), Text(more.Now)), (Show(look.Missing), Text(look.Now)));
+            Assert.Equal(before, await StateAsync());
+            return look.Refused;
+        }
+    }
 
     public static LevelUpRequest LevelUp(long unit, string seen, params (string Item, long Count)[] items) =>
         new() { RequestId = Guid.NewGuid(), UnitId = unit, Seen = seen, Items = [.. items.Select(line => new ItemCount { Item = line.Item, Count = line.Count })] };
