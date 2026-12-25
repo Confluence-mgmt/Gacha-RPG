@@ -159,6 +159,9 @@ class Faults(Base):
     def test_wide_gap_does_not_hide_a_covered_word(self):
         s = Shot(); s.text("T", 100, 400, "HP        3 200 of 5 000 left"); s.paint(395, 380, 100, 90, "enamel"); s.add("Art", "art", (395, 380, 100, 90)); self.only("contrast", s, "cannot be seen", ["T"])
 
+    def test_wide_gap_is_as_wide_as_its_spaces(self):
+        s = Shot(); s.text("T", 100, 400, "HP    3 200 of 5 000 left"); x = 175; s.paint(x, 380, 200, 90, "enamel"); s.add("Art", "art", (x, 380, 200, 90)); self.only("contrast", s, "cannot be seen", ["T"])
+
     # exactly at the limits
     def test_text_size_limit(self):
         for size, ok in ((30, True), (29.9, False)):
