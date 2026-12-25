@@ -127,13 +127,16 @@ public sealed class LeftoverJob(
     /// <summary>Undoes the change, so that the name of the job is not used up for this day.</summary>
     private sealed class NothingNow : Exception;
 
-    /// <summary>The next players, and who of them has something left.</summary>
+    /// <summary>
+    /// The next players, and who of them has something left. Without a login the account was deleted: what is in its wallet stays
+    /// there, and a change for it is refused.
+    /// </summary>
     /// <returns>The last player of this bite. Null: there are no more.</returns>
     private async Task<(Guid? Last, List<(Guid Player, string Currency)> Found)> NextAsync(Guid after, string[] currencies, CancellationToken cancel)
     {
         await using var next = database.CreateCommand(
             """
-            SELECT p.id, w.item FROM (SELECT id FROM players WHERE id > @after ORDER BY id LIMIT @count) p
+            SELECT p.id, w.item FROM (SELECT id FROM players WHERE id > @after AND EXISTS (SELECT FROM logins WHERE player_id = players.id) ORDER BY id LIMIT @count) p
             LEFT JOIN wallet w ON w.player_id = p.id AND w.item = ANY(@currencies) AND w.amount > 0 ORDER BY p.id, w.item
             """);
         next.Parameters.AddWithValue("after", after);

@@ -3,6 +3,7 @@ using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 using Game.Server.Wallet;
 using Grpc.Core;
 using MagicOnion;
@@ -12,6 +13,9 @@ using Npgsql;
 namespace Game.Server.Equipment;
 
 /// <summary>Each step and its preview read with the same code and ask for the same plan. The step then compares the mark and saves.</summary>
+[AsksNobody(
+    "a player alone with their own things, and nothing here costs money",
+    nameof(GetUnitEquipment), nameof(GetItem), nameof(GetRecipes), nameof(GetEquipPreview), nameof(GetEnhancePreview), nameof(GetLimitBreakItemPreview), nameof(GetCraftPreview), nameof(Equip), nameof(Enhance), nameof(LimitBreakItem), nameof(Craft))]
 public sealed class EquipmentService(
     NpgsqlDataSource database, ChangeHandler changes, EquipmentBook book, EquipmentReader reader, PlayerBox box, PlayerWallet wallet)
     : PlayerServiceBase<IEquipmentService>(changes), IEquipmentService
