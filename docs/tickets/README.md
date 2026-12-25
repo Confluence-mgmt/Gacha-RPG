@@ -61,9 +61,9 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
 | T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | in flight |
-| T-056 | Friends and guilds | parallel | T-043 | review |
-| T-057 | Arena on the server | parallel | T-052 | review |
-| T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | review |
+| T-056 | Friends and guilds | parallel | T-043 | approved cabb0902c4b374f41f6d2188e3e76e2b42217970 |
+| T-057 | Arena on the server | parallel | T-052 | approved 32f1a56827aedc0b068273e1d6f523a5dec4ecdd |
+| T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | merged |
 | T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | todo |
 | T-060 | Shops and events | parallel | T-043, T-048 | merged |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
@@ -78,3 +78,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069 | todo |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
 | T-072 | The check runs in parts | serial | none | merged |
+| T-073 | Unity runs after every change to the app | serial | T-006 | todo |

@@ -9,12 +9,22 @@ public sealed record FirstSummonRules(SummonRules Banner, int Redraws);
 public sealed record DrawnUnit(string Id, PullTier Tier);
 
 /// <summary>What is saved, before the answer goes to the phone. A phone that comes back shows exactly this.</summary>
-/// <param name="Number">Of the last draw, from 1. 0: nothing is drawn yet.</param>
+/// <param name="Number">So many draws are used, from 1. 0: nothing is drawn yet. One that replaces a lost draw uses none.</param>
 /// <param name="Drawn">All units of the last draw, in their order. Earlier draws are gone.</param>
 /// <param name="Kept">The last draw is in the box. For ever.</param>
-public sealed record FirstSummonState(int Number, IReadOnlyList<DrawnUnit> Drawn, bool Kept)
+/// <param name="Roll">So often it was rolled, with those that replaced a lost draw. Another one with every draw.</param>
+/// <param name="Config">The number of the config that the last draw was made with. They are ordered: ServerConfig.Publish. It never goes down.</param>
+public sealed record FirstSummonState(int Number, IReadOnlyList<DrawnUnit> Drawn, bool Kept, int Roll, int Config)
 {
-    public static FirstSummonState New { get; } = new(0, [], false);
+    public static FirstSummonState New { get; } = new(0, [], false, 0, 0);
+
+    /// <summary>
+    /// Whether the last draw can never be given again: a newer config has not all of its units. An older one that does not have
+    /// them does not have them yet, or two servers in a deploy would each call the draw of the other one lost, without end.
+    /// </summary>
+    /// <param name="config">The number of the one that is asked.</param>
+    /// <param name="known">It has all units of the draw.</param>
+    public bool IsLost(int config, bool known) => !Kept && !known && config > Config;
 }
 
 /// <param name="Units">For the box. Empty for a draw: it only shows.</param>
@@ -55,30 +65,37 @@ public sealed class FirstSummon
 
     /// <summary>The first draw, or another one instead of the last. Nothing of the next draw exists before this.</summary>
     /// <param name="seen">The number of the draw on the phone, 0 before the first.</param>
-    public ProgressAnswer<FirstSummonChange> Draw(FirstSummonState state, int seen, Func<int, int> below)
+    /// <param name="config">See <see cref="FirstSummonState.IsLost"/>. A draw that is lost costs no redraw. One of a newer config is not replaced.</param>
+    /// <param name="known">The same.</param>
+    public ProgressAnswer<FirstSummonChange> Draw(FirstSummonState state, int seen, Func<int, int> below, int config = 0, bool known = true)
     {
         Check(state);
         if (state.Kept) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.AlreadyKept);
-        if (seen != state.Number) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.OldDraw);
-        if (state.Number > 0 && RedrawsLeft(state) == 0) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.NoRedrawLeft);
+        var lost = state.IsLost(config, known);
+        if (seen != state.Number || config < state.Config || (!known && !lost)) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.OldDraw);
+        if (state.Number > 0 && !lost && RedrawsLeft(state) == 0) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.NoRedrawLeft);
         var rolled = banner.Pull(SummonCounters.New, count, below).Results;
-        return ProgressAnswer<FirstSummonChange>.Yes(new(new(state.Number + 1, [.. rolled.Select(unit => new DrawnUnit(unit.Id, unit.Tier))], false), []));
+        return ProgressAnswer<FirstSummonChange>.Yes(new(new(lost ? state.Number : state.Number + 1, [.. rolled.Select(unit => new DrawnUnit(unit.Id, unit.Tier))], false, state.Roll + 1, config), []));
     }
 
     /// <summary>Gives the last draw as it was saved, whatever the config says now.</summary>
     /// <param name="seen">The number of the draw on the phone.</param>
-    public ProgressAnswer<FirstSummonChange> Keep(FirstSummonState state, int seen)
+    /// <param name="config">See <see cref="FirstSummonState.IsLost"/>: then draw again. An older one gives what it knows.</param>
+    /// <param name="known">The same.</param>
+    public ProgressAnswer<FirstSummonChange> Keep(FirstSummonState state, int seen, int config = 0, bool known = true)
     {
         Check(state);
         if (state.Kept) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.AlreadyKept);
         if (state.Number == 0) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.NothingDrawn);
         if (seen != state.Number) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.OldDraw);
+        if (!known) return ProgressAnswer<FirstSummonChange>.No(state.IsLost(config, known) ? ProgressRefusal.DrawLost : ProgressRefusal.OldDraw);
         return ProgressAnswer<FirstSummonChange>.Yes(new(state with { Kept = true }, [.. state.Drawn.Select(unit => unit.Id)]));
     }
 
     private static void Check(FirstSummonState state)
     {
-        if (state.Number < 0 || state.Number == 0 != (state.Drawn.Count == 0) || (state.Kept && state.Number == 0))
-            throw new ArgumentException($"draw {state.Number} with {state.Drawn.Count} units, kept: {state.Kept}, cannot be", nameof(state));
+        if (state.Number < 0 || state.Number == 0 != (state.Drawn.Count == 0) || (state.Kept && state.Number == 0)
+            || state.Roll < state.Number || state.Number == 0 != (state.Roll == 0) || state.Config < 0)
+            throw new ArgumentException($"draw {state.Number} of {state.Roll} with {state.Drawn.Count} units, kept: {state.Kept}, cannot be", nameof(state));
     }
 }
