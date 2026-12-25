@@ -32,12 +32,14 @@ public sealed class ShopStartTests(PostgresFixture postgres)
     public async Task ItemsThatNobodyReadsStopTheServer()
     {
         var database = await postgres.NewDatabaseAsync();
-        var config = TestConfig.With(
-            ("economy", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "items": [] }"""),
-            ("shop", """{ "products": [], "items": [{ "id": "sh_medal", "shop": "arena", "reward": [{ "item": "gold", "count": 2 }], "price": { "item": "crystals", "count": 3 } }] }"""));
+        var config = TestConfig.With(("shop", """
+            { "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "items": [{ "id": "sh_medal", "price": { "kind": "currency", "id": "crystals", "count": 3 }, "reward": { "kind": "currency", "id": "dupe_token", "count": 2 } }] }
+            """));
         var refused = await Assert.ThrowsAnyAsync<Exception>(() => TestServer.StartAsync(database, config));
-        Assert.Contains("shop.json has items", refused.ToString(), StringComparison.Ordinal);
+        Assert.True(refused.ToString().Contains("shop.json has items", StringComparison.Ordinal), refused.ToString());
     }
+
+    private const string Waves = """[{ "enemies": [{ "enemy": "e_1", "xMilli": 17000, "depthMilli": 2500 }] }]""";
 
     [Fact]
     public async Task EventsThatNobodyReadsStayClosedAndTheLogNamesThem()
@@ -45,7 +47,13 @@ public sealed class ShopStartTests(PostgresFixture postgres)
         var log = new LogCatcher();
         var config = TestConfig.With(
             ("events", """{ "events": [{ "id": "ev_one", "stages": ["st_event"] }] }"""),
-            ("stages", """{ "stages": [{ "id": "st_event", "energy": 6 }, { "id": "st_story", "energy": 6 }] }"""));
+            ("skills", """
+                { "skills": [{ "id": "n_1", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 10000, "durationTicks": 30, "area": { "type": "single" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], "art": { "placeholder": true } }] }
+                """),
+            ("enemies", """
+                { "enemies": [{ "id": "e_1", "element": "fire", "race": "demon", "movement": "melee", "stats": { "hp": 9, "atk": 9, "def": 9 }, "skills": ["n_1"] }] }
+                """),
+            ("stages", $$"""{ "stages": [{ "id": "st_event", "energy": 6, "waves": {{Waves}} }, { "id": "st_story", "energy": 6, "waves": {{Waves}} }] }"""));
         await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, config);
         Assert.Contains(log.Lines, line => line.Contains("ev_one", StringComparison.Ordinal) && line.Contains("stay closed", StringComparison.Ordinal));
         using var player = await server.PlayerAsync();
