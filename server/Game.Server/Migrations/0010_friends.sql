@@ -30,7 +30,7 @@ CREATE TABLE friend_requests (
     dead       boolean NOT NULL,                       -- it can never lead to a friendship
     UNIQUE (from_id, to_id),
     CHECK (from_id <> to_id),
-    CHECK (to_id IS NOT NULL OR (code IS NOT NULL AND hidden AND dead)),
+    CHECK (to_id IS NOT NULL OR (code IS NOT NULL AND hidden)),
     CHECK (hidden OR NOT dead)
 );
 CREATE INDEX friend_requests_to ON friend_requests (to_id, hidden);

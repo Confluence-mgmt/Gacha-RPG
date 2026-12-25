@@ -139,7 +139,7 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
             first ??= all;
             Assert.True(first == all, $"{name}\n{all}\nbut\n{first}");
             if (seen != null) Assert.Equal(name == "does not answer" || name == "had declined" ? 1 : 0, (await other.LookAsync()).Waiting.Length - seen.Waiting.Length);
-            Assert.Contains(SocialErrorCodes.TooManySent, all);
+            Assert.True(all.Contains(SocialErrorCodes.TooManySent, StringComparison.Ordinal), all);
             Assert.Contains(SocialErrorCodes.AlreadyAsked, all);
 
             async Task TellAsync(Func<Task<AskFriendReply>> ask)

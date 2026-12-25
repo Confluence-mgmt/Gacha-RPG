@@ -130,8 +130,8 @@ public sealed class FriendStore(FriendTerms terms, CodeDice dice)
     }
 
     /// <summary>The last ones, the newest first.</summary>
-    /// <param name="only">Null: all.</param>
-    public async Task<IReadOnlyList<MetRow>> MetAsync(Func<string, NpgsqlCommand> command, DateTimeOffset now, CancellationToken cancel, IEnumerable<Guid>? only = null)
+    /// <param name="only">These, and then all of them.</param>
+    public async Task<IReadOnlyList<MetRow>> MetAsync(Func<string, NpgsqlCommand> command, DateTimeOffset now, CancellationToken cancel, IReadOnlyCollection<Guid>? only = null)
     {
         var read = At(command(
             """
@@ -139,7 +139,7 @@ public sealed class FriendStore(FriendTerms terms, CodeDice dice)
             ORDER BY met_at DESC, id LIMIT @most
             """), "oldest", now.AddHours(-terms.MetHours));
         read.Parameters.Add(new("only", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = (object?)only?.ToArray() ?? DBNull.Value });
-        read.Parameters.AddWithValue("most", terms.MostMet);
+        read.Parameters.AddWithValue("most", only?.Count ?? terms.MostMet);
         return await ListAsync(read, row => new MetRow(row.GetGuid(0), row.GetGuid(1), row.GetFieldValue<DateTimeOffset>(2)), cancel);
     }
 

@@ -37,13 +37,13 @@ public sealed class FriendStartTests(PostgresFixture postgres)
         TestPeople.Set(player.Id, new(new(AgeBand.Adult), RegionState.None, DeletionState.None), "2-3");
         using var phone = server.Connect(player.Token);
         await Refusal.IsAsync(StatusCode.FailedPrecondition, SocialErrorCodes.FriendsClosed, async () => await phone.Service<IFriendService>().GetFriends());
-        Assert.Contains("the table of features has no row for them", terms.ClosedBecause(server.Services.GetRequiredService<GameConfig>(), new TestPeople(), new TestPeople()));
+        Assert.Contains("the table of features has no row for them", terms.ClosedBecause(ConfigLoader.Load(TestConfig.Shipped), new TestPeople(), new TestPeople()));
     }
 
     [Fact]
     public void NonsenseStopsTheStart()
     {
-        var config = Game.Config.ConfigLoader.Load(TestConfig.Shipped);
+        var config = ConfigLoader.Load(TestConfig.Shipped);
         var good = FriendTerms.From(config);
         good.Check(config);
         foreach (var bad in new[]
