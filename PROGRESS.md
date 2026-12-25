@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T15:45Z | T-055, T-063: notes from T-047, T-060, T-065
+Heartbeat: 2026-12-25T15:53Z | T-052: heavy tests run alone
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
