@@ -1,0 +1,68 @@
+@page
+@using Game.Contracts
+@using Game.Server.Switches
+@model SwitchesModel
+@{ ViewData["Title"] = "Switches"; }
+@if (Model.Problem != null)
+{
+  <p class="box stop" role="alert">@Model.Problem Nothing was changed.</p>
+}
+<p>What is off cannot be begun by any player, on all servers, from this moment. What has begun goes on: a battle can be finished or given up, with its reward. Logging in, blocking somebody, this page and the gifts always work.</p>
+@foreach (var end in Model.Ends)
+{
+  <div class="box @(end.Done ? "" : "stop")">
+    <p><strong>@AdminSwitches.Name(end.Key) was off for @AdminWords.Lasted(end.Off).</strong> The players had seen its end, so that end must be later by at least that time.</p>
+    @if (end.Done)
+    {
+      <p>Done: the live config has moved it far enough.</p>
+    }
+    else
+    {
+      <p>Move it to @AdminWords.Time(end.Needed) UTC or later@(Model.Off.Any(off => off.Key == end.Key) ? ". It is still off, so this time still grows" : ""). @(end.Live is { } live ? $"The live config says {AdminWords.Time(live)} UTC." : "The live config does not have it any more.") Do it with the next upload of the config.</p>
+    }
+  </div>
+}
+<h2>Off now</h2>
+@if (Model.Off.Count == 0)
+{
+  <p>Nothing. The whole game is open.</p>
+}
+@foreach (var off in Model.Off)
+{
+  <div class="box stop">
+    <p><strong>@AdminSwitches.Name(off.Key)</strong>, off for @AdminWords.Lasted(Model.Now - off.OffAt), since @AdminWords.Time(off.OffAt) UTC.@(off.Until is { } until ? $" The players read that it is thought to be over at {AdminWords.Time(until)} UTC. It does not come back by itself." : "")</p>
+    <form method="post" action="/Switches?handler=text">
+      <input type="hidden" name="id" value="@off.Id">
+      <p><label>What the players read<br><input class="wide" name="text" maxlength="@AdminSwitches.MostText" value="@off.Text" autocomplete="off"></label></p>
+      <p><label>Over in about so many minutes from now, or empty<br><input name="minutes" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off"></label></p>
+      <button>Change the text</button>
+      @Html.AntiForgeryToken()
+    </form>
+    <form method="post" action="/Switches?handler=on">
+      <input type="hidden" name="id" value="@off.Id">
+      <p><button>Switch on again</button></p>
+      @Html.AntiForgeryToken()
+    </form>
+  </div>
+}
+<h2>Switch something off</h2>
+<form method="post" action="/Switches">
+  <p><label>What<br>
+    <select name="what">
+      <option value="">Choose</option>
+      @foreach (var group in Model.Choices)
+      {
+        <optgroup label="@group.Key">
+          @foreach (var (value, name) in group)
+          {
+            <option value="@value" selected="@(value == Model.What)">@name</option>
+          }
+        </optgroup>
+      }
+    </select></label></p>
+  <p><label>What the players read, in one line<br><input class="wide" name="text" maxlength="@AdminSwitches.MostText" value="@Model.Text" autocomplete="off"></label></p>
+  <p><label>Over in about so many minutes, or empty if you do not know<br><input name="minutes" inputmode="numeric" pattern="[0-9]*" maxlength="5" value="@Model.Minutes" autocomplete="off"></label></p>
+  <button>Switch it off</button>
+  @Html.AntiForgeryToken()
+</form>
+<p class="quiet">Maintenance closes everything at once. Players still get into the game, read the text, and can end what they have begun.</p>

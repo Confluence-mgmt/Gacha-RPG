@@ -19,7 +19,8 @@ internal sealed record AdminWho(Guid? Session, string Address)
 /// <summary>One line of the log.</summary>
 /// <param name="Action">A fixed word, such as "gift.send".</param>
 /// <param name="Why">A fixed word when it was refused, else empty. Never anything that was typed: no line can be deleted.</param>
-internal sealed record AdminDeed(string Action, string Why = "", Guid? Player = null, Guid? Gift = null)
+/// <param name="Switch">A row of switches.</param>
+internal sealed record AdminDeed(string Action, string Why = "", Guid? Player = null, Guid? Gift = null, long? Switch = null)
 {
     public bool Done { get; init; } = Why.Length == 0;
 }
@@ -29,7 +30,7 @@ internal sealed record AdminDeed(string Action, string Why = "", Guid? Player = 
 /// transaction. The players themselves are only touched through ChangeHandler.RunForJobAsync, once each (ruling R45).
 /// Every server runs the job, also one whose admin page is off.
 /// </summary>
-[WritingJob("It writes only the admin log and the orders for gifts. An order has the id of its form as its key, so the same form counts once. What a player gets goes through ChangeHandler.")]
+[WritingJob("It writes only the admin log, the orders for gifts and what an action of the page asks for in ActAsync. An order has the id of its form as its key, so the same form counts once. What a player gets goes through ChangeHandler.")]
 internal sealed class AdminJob(
     NpgsqlDataSource database, ChangeHandler changes, IServiceScopeFactory scopes, SummonDice dice,
     IOptions<AdminSettings> settings, IOptions<ServerSettings> server, TimeProvider clock, ILogger<AdminJob> log) : BackgroundService
@@ -58,6 +59,16 @@ internal sealed class AdminJob(
     {
         await NoteAsync(write, who, deed);
         return true;
+    });
+
+    /// <summary>For an action on tables that are not of this file: the work and its line in the log are one transaction.</summary>
+    /// <param name="work">Uses only the command it gets. A refusal must come before anything is written.</param>
+    /// <returns>Why not, or null.</returns>
+    public Task<string?> ActAsync(AdminWho who, Func<Func<string, NpgsqlCommand>, CancellationToken, Task<AdminDeed>> work) => WriteAsync(async write =>
+    {
+        var deed = await work(write.Command, write.Cancel);
+        await NoteAsync(write, who, deed);
+        return deed.Done ? null : deed.Why;
     });
 
     /// <summary>
@@ -422,7 +433,7 @@ internal sealed class AdminJob(
     {
         await using var note = write.Command(
             """
-            WITH line AS (INSERT INTO admin_log (session_id, action, done, why, player_id, gift_id) VALUES (@session, @action, @done, @why, @player, @gift) RETURNING id)
+            WITH line AS (INSERT INTO admin_log (session_id, action, done, why, player_id, gift_id, switch_id) VALUES (@session, @action, @done, @why, @player, @gift, @switch) RETURNING id)
             INSERT INTO admin_log_addresses (log_id, address) SELECT id, @address FROM line WHERE @address <> ''
             """);
         note.Parameters.AddWithValue("address", who.Address);
@@ -431,6 +442,7 @@ internal sealed class AdminJob(
         note.Parameters.AddWithValue("why", deed.Why);
         foreach (var (name, id) in new[] { ("session", who.Session), ("player", deed.Player), ("gift", deed.Gift) })
             note.Parameters.Add(new(name, NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)id ?? DBNull.Value });
+        note.Parameters.Add(new("switch", NpgsqlTypes.NpgsqlDbType.Bigint) { Value = (object?)deed.Switch ?? DBNull.Value });
         await note.ExecuteNonQueryAsync(write.Cancel);
     }
 

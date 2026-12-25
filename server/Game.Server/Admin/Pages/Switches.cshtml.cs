@@ -1,0 +1,76 @@
+using System.Globalization;
+using Game.Contracts;
+using Game.Server.Switches;
+using Microsoft.AspNetCore.Mvc;
+using Npgsql;
+
+namespace Game.Server.Admin.Pages;
+
+/// <summary>Switches the game or a part of it off and on, with a text for the players.</summary>
+public sealed class SwitchesModel : AdminPage
+{
+    private const int DaysToMoveAnEnd = 60;
+
+    internal IReadOnlyList<OffTime> Off { get; private set; } = [];
+
+    /// <summary>What is on and can be switched off.</summary>
+    internal ILookup<string, (string Value, string Name)> Choices { get; private set; } = Array.Empty<Switchable>().ToLookup(_ => "", _ => ("", ""));
+
+    internal IReadOnlyList<EndToMove> Ends { get; private set; } = [];
+
+    internal DateTimeOffset Now { get; private set; }
+
+    internal string? What { get; private set; }
+
+    internal string? Text { get; private set; }
+
+    internal string? Minutes { get; private set; }
+
+    public Task OnGetAsync() => ReadAsync();
+
+    public async Task<IActionResult> OnPostAsync(string? what, string? text, string? minutes)
+    {
+        (What, Text, Minutes) = (what, text, minutes);
+        var thing = Game.Get<SwitchBoard>().At(Game.Get<TimeProvider>().GetUtcNow()).Find(one => Value(one.Key) == what);
+        return await DoneAsync(await AdminSwitches.OffAsync(Job, Who, thing, text, Read(minutes)));
+    }
+
+    public async Task<IActionResult> OnPostTextAsync(long id, string? text, string? minutes) => await DoneAsync(await AdminSwitches.TextAsync(Job, Who, id, text, Read(minutes)));
+
+    public async Task<IActionResult> OnPostOnAsync(long id) => await DoneAsync(await AdminSwitches.OnAsync(Job, Who, id));
+
+    private async Task<IActionResult> DoneAsync(string? refused)
+    {
+        if (refused == null) return Redirect("/Switches");
+        Problem = AdminWords.Reason(refused);
+        Response.StatusCode = StatusCodes.Status409Conflict;
+        await ReadAsync();
+        return Page();
+    }
+
+    private async Task ReadAsync()
+    {
+        var (board, database) = (Game.Get<SwitchBoard>(), Game.Get<NpgsqlDataSource>());
+        Now = await SwitchStore.NowAsync(database.CreateCommand, Cancel);
+        var times = await SwitchStore.LatelyAsync(database.CreateCommand, DaysToMoveAnEnd, Cancel);
+        Off = times.FindAll(time => time.OnAt == null);
+        Choices = board.At(Game.Get<TimeProvider>().GetUtcNow()).Where(thing => !Off.Any(off => off.Key == thing.Key))
+            .ToLookup(thing => Group(thing.Key.Kind), thing => (Value(thing.Key), thing.Key.Kind is SwitchKinds.All or SwitchKinds.Feature ? thing.About : thing.Key.Name));
+        Ends = board.EndsToMove(times, Now);
+    }
+
+    private static string Value(SwitchKey key) => $"{key.Kind}:{key.Name}";
+
+    private static string Group(string kind) => kind switch
+    {
+        SwitchKinds.All => "Maintenance",
+        SwitchKinds.Feature => "Parts of the game",
+        SwitchKinds.Event => "Events that run now, with their stages and shop",
+        SwitchKinds.Shop => "Shops that are open now",
+        _ => "Banners that are open now",
+    };
+
+    /// <returns>Null: nothing was typed. 0, which is refused: it is no number.</returns>
+    private static int? Read(string? minutes) =>
+        string.IsNullOrWhiteSpace(minutes) ? null : int.TryParse(minutes, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0;
+}
