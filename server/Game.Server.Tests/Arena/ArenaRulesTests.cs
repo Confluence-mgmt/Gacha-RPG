@@ -41,6 +41,22 @@ public sealed class ArenaRulesTests
         Assert.Equal(new(2, Noon.AddMinutes(130), 1_800_000, 5), Use(SpecBook, state, Noon).Tries);
     }
 
+    /// <summary>A fight that we cannot judge: nothing of it is left but the meeting, and the try is there again.</summary>
+    [Fact]
+    public void AFightCanBeTakenBack()
+    {
+        var before = Player(SpecBook, ArenaClass.Master) with { Tries = new(2, Noon, 1_800_000, 5) };
+        var begun = TryStart(SpecBook, before, null).Change!.After;
+        Assert.Equal(1, SpecBook.Tries(begun, Noon).Left);
+        var after = SpecBook.TakeBack(begun, Id(77), Noon.AddMinutes(1)).Change!.After;
+        Assert.Equal(new(2, 5, Noon.AddMinutes(30)), SpecBook.Tries(after, Noon.AddMinutes(1)));
+        Assert.Equal((null, 0, 0, 1_500), (after.Fight, after.SeasonFights, after.SeasonWins, after.Rating));
+        Assert.Equal(ArenaRefusal.NoFight, SpecBook.TakeBack(after, Id(77), Noon).Refused);
+        Assert.Equal(ArenaRefusal.OtherFight, SpecBook.TakeBack(begun, Id(78), Noon).Refused);
+        // It came back meanwhile: then it is one above the cap, and not lost.
+        Assert.Equal(6, SpecBook.TakeBack(begun, Id(77), Noon.AddDays(1)).Change!.After.Tries.Left);
+    }
+
     [Fact]
     public void TriesWithOtherNumbers()
     {
@@ -251,10 +267,11 @@ public sealed class ArenaRulesTests
         var poor = SpecBook.Finish(begun with { Rating = 1_003 }, Id(77), won: false, friend, Noon).Change!;
         Assert.Equal((1_000, -3, 1_703), (poor.After.Rating, poor.RatingMoved, poor.Rival!.Rating));
         // Nobody is there to give points: none are made. A loss still costs.
+        // But the deletion of an account takes nothing from anybody else, so a win against it counts.
         foreach (var gone in new[] { null, friend with { Class = ArenaClass.Fighter }, friend with { Season = friend.Season + 1 } })
         {
             var end = Won(gone);
-            Assert.Equal((1_500, 0, null, "medal 3"), (end.After.Rating, end.RatingMoved, end.Rival, Text(end.Gives)));
+            Assert.Equal(gone == null ? (1_524, 24, null, "medal 3") : (1_500, 0, null, "medal 3"), (end.After.Rating, end.RatingMoved, end.Rival, Text(end.Gives)));
             end = SpecBook.Finish(begun, Id(77), won: false, gone, Noon).Change!;
             Assert.Equal((1_492, -8, null), (end.After.Rating, end.RatingMoved, end.Rival));
         }

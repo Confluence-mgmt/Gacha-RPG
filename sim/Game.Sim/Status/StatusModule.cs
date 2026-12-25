@@ -94,6 +94,7 @@ namespace Game.Sim
         {
             RunningEffect run = NewRun(ctx, source, effect, effect.DurationTicks);
             run.Amount = Share(AmountOf(ctx, source, target, effect), SimInfo.FullBp + source.Stats[StatKind.HealingUp]);
+            run.Amount = Share(run.Amount, ctx.Config.Status.HealingBp);
             if (run.Amount <= 0) return;
             if (effect.DurationTicks > 0) Start(ctx, target, run);
             else Heal(ctx, target, run);
