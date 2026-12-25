@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T08:06Z | R38: auto saves for the chosen Arts; T-017 round 1
+Heartbeat: 2026-12-25T08:06Z | T-042: attack findings to the builder, T-009 extended
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-047 | worker | worker-T-047 | claude/T-047-drops | ../Gacha-RPG-T-047 |
-| T-042 (PR 21, 9e4b3f5, round 1; both reviews) | reviewer, reviewer | reviewer-T-042, attacker-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
+| T-042 (PR 21, round 1: attack findings being fixed, not pushed until the correctness review of 9e4b3f5 is in) | worker, reviewer | worker-T-042, reviewer-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
 | T-006 (PR 17 with the part without Unity: approved, merging; second PR: log filter and guards) | worker | worker-T-006 | claude/T-006-guards (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
 | T-016 (PR 20, 8732fcc, round 1) | reviewer | reviewer-T-016 | claude/T-016-status | ../Gacha-RPG-T-016 |
 | T-054 | worker | worker-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
