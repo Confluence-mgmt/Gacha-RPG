@@ -197,10 +197,10 @@ The server checks the config with the same code as `scripts/check.sh`, before it
 | Message size 64 KB, login 256 bytes, no packed messages | `Hosting/ServerApp.cs`, gRPC's own | learn.microsoft.com/aspnet/core/grpc/security |
 | Logins per minute and address, calls per second and player | `Hosting/RateLimits.cs`, ASP.NET Core's middleware | learn.microsoft.com/aspnet/core/performance/rate-limit |
 | Logins, session lookups and changes of one player at once | `Data/DatabasePlaces.cs`, the same library, only around the database work | the same page |
-| Reading calls of one player: 2 at once (`ReadsAtOncePerPlayer`), 30 in line, then `too_many_requests` | `Hosting/ReadLimit.cs`, a filter around every call, with places from `DatabasePlaces` | learn.microsoft.com/dotnet/api/system.threading.ratelimiting.concurrencylimiter |
+| Reading calls of one player: 2 at once (`ReadsAtOncePerPlayer`), 38 in line, then `too_many_requests` | `Hosting/ReadLimit.cs`, a filter around every call, with places from `DatabasePlaces` | learn.microsoft.com/dotnet/api/system.threading.ratelimiting.concurrencylimiter |
 | A whole change: 20 seconds | "A change that hangs" above | learn.microsoft.com/dotnet/standard/threading/cancellation-in-managed-threads |
 
-- Reads and changes have places of their own. The line for reading holds every reading call there is, 32 of them, because a screen may ask for several at once. `ReadLimitTests.OpeningAScreen` turns red when there are more.
+- Reads and changes have places of their own. The line for reading has room for the 40 calls that a player may send at one moment, so a screen that asks for several things at once never meets this limit. `ReadLimitTests.OpeningAScreen` holds the two numbers together.
 - A place is taken after the message has arrived and given back before the answer is sent. So a slow phone holds none.
 - gRPC switches the data rate and body size off for live connections. A quiet co-op room stays open; a test holds one open while a stalled login is cut off.
 - The counters live in the memory of each server. With two servers a player gets up to twice as much. That is fine at launch, because 3.2 has no shared cache.

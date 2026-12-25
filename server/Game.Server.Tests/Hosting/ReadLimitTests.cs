@@ -1,5 +1,5 @@
-using System.Reflection;
 using Game.Contracts;
+using Game.Server.Hosting;
 using Game.Server.Tests.Data;
 using Grpc.Core;
 using MagicOnion;
@@ -15,7 +15,7 @@ namespace Game.Server.Tests.Limits;
 [Collection(ServerTests.Name)]
 public sealed class ReadLimitTests(PostgresFixture postgres)
 {
-    private const int AtOnce = 2, InLine = 30;
+    private const int AtOnce = 2, InLine = 38;
 
     /// <summary>Whoever reads a box waits here, whoever reads something else does not.</summary>
     private const string HoldBoxes = "LOCK TABLE units IN ACCESS EXCLUSIVE MODE";
@@ -133,19 +133,19 @@ public sealed class ReadLimitTests(PostgresFixture postgres)
         foreach (var phone in phones) phone.Dispose();
     }
 
-    /// <summary>No screen asks for more than everything there is to read. A new reading call that no longer fits turns this red.</summary>
+    /// <summary>
+    /// Whatever a player may send at one moment at all (<see cref="RateLimits"/>) has room here, so no screen meets this limit.
+    /// </summary>
     [Fact]
     public async Task OpeningAScreen()
     {
-        var reading = typeof(IAccountService).Assembly.GetTypes().Where(t => t.IsInterface && typeof(IServiceMarker).IsAssignableFrom(t))
-            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-            .Count(call => call.Name.StartsWith("Get", StringComparison.Ordinal) || call.Name.StartsWith("List", StringComparison.Ordinal));
-        Assert.InRange(reading, 16, AtOnce + InLine);
+        var most = 2 * new ServerSettings().CallsPerSecondPerPlayer;
+        Assert.Equal(AtOnce + InLine, most);
 
         // The slowest case: none of them ends before all have come.
         await using var world = await World.StartAsync(postgres, Patient);
         await using var hold = await world.HoldAsync(HoldBoxes);
-        var calls = Boxes(world.Phone, reading);
+        var calls = Boxes(world.Phone, most);
         await UntilAsync(async () => await world.WaitingAsync() == AtOnce, "as many read as may");
         await StaysAsync(() => Task.FromResult(!calls.Any(call => call.IsCompleted)), "nobody is refused");
         await hold.DisposeAsync();

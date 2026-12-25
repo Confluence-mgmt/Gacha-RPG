@@ -11,7 +11,7 @@ namespace Game.Server.Data;
 public sealed class DatabasePlaces : IDisposable
 {
     private const int WaitingForEachRunning = 4;
-    private const int ReadsWaitingForEachRunning = 15; // a screen may ask for everything at once, and there are 16 reading calls
+    private const int ReadsWaitingForEachRunning = 19; // 40 in all: as many as RateLimits lets in at one moment, so no screen meets this
     private const int LookupsWaitingForEachRunning = 64; // they are quick, and many players may come back at once
 
     private readonly ConcurrencyLimiter _logins;
