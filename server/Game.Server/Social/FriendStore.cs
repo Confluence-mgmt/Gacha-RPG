@@ -59,13 +59,20 @@ public sealed class FriendStore(FriendTerms terms, CodeDice dice)
         throw new InvalidOperationException("No free friend code was found");
     }
 
-    public async Task<string> CodeAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    /// <summary>The time of the database: one clock for all servers, so a server with a wrong one ends no request too early.</summary>
+    public static async Task<DateTimeOffset> NowAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        await using var read = command("SELECT clock_timestamp()");
+        return new((DateTime)(await read.ExecuteScalarAsync(cancel))!);
+    }
+
+    public static async Task<string> CodeAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
     {
         await using var read = command("SELECT code FROM friend_books WHERE player_id = @me");
         return await read.ExecuteScalarAsync(cancel) as string ?? "";
     }
 
-    public async Task SeenAsync(Change change, DateTimeOffset now)
+    public static async Task SeenAsync(Change change, DateTimeOffset now)
     {
         await using var save = At(change.Command("UPDATE friend_books SET seen_at = greatest(seen_at, @now) WHERE player_id = @me"), "now", now);
         await save.ExecuteNonQueryAsync(change.Cancel);

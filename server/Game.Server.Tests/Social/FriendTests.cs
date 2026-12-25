@@ -81,6 +81,32 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
         Assert.True(Assert.Single((await ann.LookAsync()).Friends).Online);
     }
 
+    /// <summary>One of the two servers is days ahead or behind, and nothing ends too early or lives too long.</summary>
+    [Fact]
+    public async Task TheClockOfAServerDoesNotCount()
+    {
+        var clock = server.Second.Services.GetRequiredService<Daily.DailyKnobs>();
+        try
+        {
+            foreach (var days in new[] { 40, -40 })
+            {
+                clock.Off = TimeSpan.FromDays(days);
+                var (ann, bob, cid) = (await server.PlayerAsync(), await server.PlayerAsync(), await server.PlayerAsync());
+                await ann.AskAsync(bob.Code);
+                var met = await ann.MetAsync(cid);
+                var sent = (await bob.OnSecondPhone.AskFriend(new() { RequestId = Guid.NewGuid(), Code = cid.Code })).Sent!;
+                Assert.InRange(sent.AtMs, DateTimeOffset.UtcNow.AddHours(-1).ToUnixTimeMilliseconds(), DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                Assert.Equal((1, met), ((await bob.OnSecondPhone.GetFriends()).Waiting.Length, (await ann.OnSecondPhone.GetFriends()).Met.Single().Id));
+                Assert.True((await bob.OnSecondPhone.AcceptFriend(Entry((await bob.LookAsync()).Waiting.Single().Id))).Online);
+                Assert.Equal(met, (await ann.SecondPhone.Service<ITestBattleService>().End(new() { Others = [cid.Id] })).People.Single().Id);
+            }
+        }
+        finally
+        {
+            clock.Off = TimeSpan.Zero;
+        }
+    }
+
     /// <summary>
     /// The same story with everybody who cannot be asked, and with one who only does not answer. Every answer and every page of
     /// the one who asks is the same, and the other one sees something only in the last case.

@@ -7,8 +7,8 @@ namespace Game.Contracts
     /// <summary>
     /// Friends, requests and blocks. Other players come only with the id of an entry in one of the lists of GetFriends, never
     /// with an id of the player. An entry that is not there any more is ErrorCodes.NotFound: ask for the lists again.
-    /// Every call but SayHere and GetFriends may be refused with one of SocialErrorCodes. Those about the own account
-    /// (TooYoung, StageNotWon, AccountLeaves, FriendsClosed) come from every call here.
+    /// Refusals: SocialErrorCodes. Those about the own account (TooYoung, StageNotWon, AccountLeaves, FriendsClosed) come from
+    /// every call here, also from the two that only read or say here: then show no friends.
     /// </summary>
     public interface IFriendService : IService<IFriendService>
     {

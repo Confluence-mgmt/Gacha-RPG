@@ -39,6 +39,7 @@ The player's own reasons are told: too young, stage not won, account leaves.
 | Two players at once | One row of `friend_books` for each, locked together and in the order of the ids, after the player's own lock (lock order, 4). Everything is read again under both. No second row of `players` is locked |
 | Friends on one side only | One row for two players |
 | A second crystal for one person | `friend_met.paid` is never taken back, and the sum has a row of its own |
+| A server with a wrong clock | The time is always that of the database |
 | Guessing codes | 40 random bits and a check sign. Whoever guesses hears nothing, and each guess takes one of the `MostSent` requests until it runs out |
 
 - A feature that locks guilds and friends in one change locks `friend_books` first.

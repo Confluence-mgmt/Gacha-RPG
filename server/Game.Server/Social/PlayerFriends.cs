@@ -6,13 +6,13 @@ using Npgsql;
 namespace Game.Server.Social;
 
 /// <summary>For other features: what they must ask about two players, and what they tell. How to use it: README.md.</summary>
-public sealed class PlayerFriends(FriendTerms terms, FriendStore store, SocialPeople people, PlayerWallet wallet, TimeProvider clock)
+public sealed class PlayerFriends(FriendTerms terms, FriendStore store, SocialPeople people, PlayerWallet wallet)
 {
     /// <summary>For a room that is open to friends. False also when friends are closed for one of the two by now.</summary>
     /// <param name="command">Makes a command for the connection in use.</param>
     public async Task<bool> AreFriendsAsync(Func<string, NpgsqlCommand> command, Guid one, Guid other, CancellationToken cancel) =>
         await IsThereAsync(command, "SELECT 1 FROM friendships WHERE low = least(@one, @other) AND high = greatest(@one, @other)", one, other, cancel)
-        && (await people.ReadAsync(command, [one, other], clock.GetUtcNow(), cancel)).Open(one, other);
+        && (await people.ReadAsync(command, [one, other], await FriendStore.NowAsync(command, cancel), cancel)).Open(one, other);
 
     /// <summary>
     /// Whether one of the two blocks the other, whoever it is. Then they must not come together, and the answer is the same as
@@ -31,7 +31,7 @@ public sealed class PlayerFriends(FriendTerms terms, FriendStore store, SocialPe
         var me = change.PlayerId;
         others = others.Distinct().ToArray();
         if (others.Contains(me)) throw new ArgumentException("a player met itself", nameof(others));
-        var now = clock.GetUtcNow();
+        var now = await FriendStore.NowAsync(change.Command, change.Cancel);
         var known = await people.ReadAsync(change.Command, [me, .. others], now, change.Cancel);
         // Only about this player. What is closed for one of the others is not told: that one is listed and pays like anybody.
         if (known.Closed(me) != null || others.Count == 0) return new();

@@ -8,22 +8,22 @@ using Npgsql;
 
 namespace Game.Server.Social;
 
-public sealed class FriendService(NpgsqlDataSource database, ChangeHandler changes, FriendTerms terms, FriendStore store, SocialPeople people, TimeProvider clock)
+public sealed class FriendService(NpgsqlDataSource database, ChangeHandler changes, FriendTerms terms, FriendStore store, SocialPeople people)
     : PlayerServiceBase<IFriendService>(changes), IFriendService
 {
     private readonly FriendBook book = new(terms.Friends);
 
     public async UnaryResult<HereReply> SayHere(HereRequest request) => await ChangeAsync("Social.SayHere", request, async change =>
     {
-        await OpenAsync(change);
-        await store.SeenAsync(change, clock.GetUtcNow());
-        return Here(await store.CodeAsync(change.Command, change.Cancel));
+        var now = await OpenAsync(change);
+        await FriendStore.SeenAsync(change, now);
+        return Here(await FriendStore.CodeAsync(change.Command, change.Cancel));
     });
 
     public async UnaryResult<HereReply> ChangeFriendCode(ChangeFriendCodeRequest request) => await ChangeAsync("Social.ChangeFriendCode", request, async change =>
     {
         await OpenAsync(change);
-        if (await store.CodeAsync(change.Command, change.Cancel) != request.SeenCode) throw Refused(SocialErrorCodes.CodeChanged);
+        if (await FriendStore.CodeAsync(change.Command, change.Cancel) != request.SeenCode) throw Refused(SocialErrorCodes.CodeChanged);
         return Here(await store.NewCodeAsync(change));
     });
 
@@ -32,7 +32,8 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
         await using var connection = await database.OpenConnectionAsync(Cancel);
         // One view for all the reads, or a friend could still be there as a request.
         await using var view = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, Cancel);
-        var (me, now) = (PlayerId, clock.GetUtcNow());
+        var me = PlayerId;
+        var now = await FriendStore.NowAsync(Command, Cancel);
         var rows = await store.ReadAsync(Command, [me], now, Cancel);
         var met = await store.MetAsync(Command, now, Cancel);
         var known = await people.ReadAsync(Command, [me, .. rows.Everybody(), .. met.Select(row => row.Other)], now, Cancel);
@@ -41,7 +42,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
         var friends = rows.Friends.Where(row => known.Open(me, row.Other(me))).ToArray();
         return new()
         {
-            Code = await store.CodeAsync(Command, Cancel),
+            Code = await FriendStore.CodeAsync(Command, Cancel),
             MostFriends = terms.Friends.MostFriends,
             Friends = [.. friends.Select(row => FriendReplies.Friend(row.Id, row.Other(me), row.Since, known))],
             Waiting = [.. rows.Asks.Where(ask => ask.To == me && !ask.Hidden && known.Open(me, ask.From)).Select(ask => new WaitingInfo { Id = ask.Id, Tag = FriendReplies.Tag(ask.From), Rank = known.Rank(ask.From) })],
@@ -120,11 +121,14 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
     }
 
     /// <summary>Only this player's own things.</summary>
-    private async Task OpenAsync(Change change)
+    private async Task<DateTimeOffset> OpenAsync(Change change)
     {
         await store.LockAsync(change, change.PlayerId);
-        if ((await people.ReadAsync(change.Command, [change.PlayerId], clock.GetUtcNow(), change.Cancel)).Closed(change.PlayerId) is { } closed) throw Refused(closed);
+        var now = await NowAsync(change);
+        return (await people.ReadAsync(change.Command, [change.PlayerId], now, change.Cancel)).Closed(change.PlayerId) is { } closed ? throw Refused(closed) : now;
     }
+
+    private static Task<DateTimeOffset> NowAsync(Change change) => FriendStore.NowAsync(change.Command, change.Cancel);
 
     /// <summary>
     /// Finds the other player, takes both locks and reads everything under them. What was found has to be the same afterwards:
@@ -133,10 +137,10 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
     private async Task<(DateTimeOffset Now, Guid? Other, FriendRows Rows, PeopleNow People)> OpenWithAsync(Change change, Func<DateTimeOffset, Task<Guid?>> find)
     {
         var me = change.PlayerId;
-        var before = await find(clock.GetUtcNow());
+        var before = await find(await NowAsync(change));
         Guid[] both = before is { } one && one != me ? [me, one] : [me];
         await store.LockAsync(change, both);
-        var now = clock.GetUtcNow();
+        var now = await NowAsync(change);
         var other = await find(now) == before ? before : null;
         var rows = await store.ReadAsync(change.Command, both, now, change.Cancel);
         var known = await people.ReadAsync(change.Command, [.. both, .. rows.Everybody()], now, change.Cancel);
