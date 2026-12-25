@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T08:27Z | T-047 rules are on main
+Heartbeat: 2026-12-25T08:33Z | T-045 started with the rules
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,6 +26,7 @@ Enough to pick each one up again after a crash.
 | T-006 (part without Unity is on main; PR 24 guards, b8b37e1, round 1) | reviewer | reviewer-T-006 | claude/T-006-guards (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
 | T-016 (PR 20, a5c7d7d, round 2) | reviewer | reviewer-T-016 | claude/T-016-status | ../Gacha-RPG-T-016 |
 | T-044 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-044 | claude/T-044-growth | ../Gacha-RPG-T-044 |
+| T-045 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-045 | claude/T-045-equipment | ../Gacha-RPG-T-045 |
 | T-054 (PR 23, a774315, round 1) | reviewer | reviewer-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
 | T-027 (PR 7, round 2 used up: two faults, then the orchestrator checks and merges) | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 | T-017 (PR 19, 81047b9, round 2) | reviewer | reviewer-T-017 | claude/T-017-auto | ../Gacha-RPG-T-017 |
