@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T23:08Z | T-063 part 2: second round
+Heartbeat: 2026-12-25T23:10Z | T-055 part 1 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,6 @@ Enough to pick each one up again after a crash.
 | T-073 Unity after every change to the app (run 3 of Unity is going on) | worker | - | claude/T-073-unity-auto | ../Gacha-RPG-T-073 |
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 raid rooms (PR 58, review of 0717de0: 1 critical, 1 high, 3 medium. Being fixed, joins main, closes the hole for all jobs at once: R45) | worker | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
-| T-055 part 1 of 4 (PR 64 approved, waits for its merge behind PR 68; the index goes back to in flight afterwards) | orchestrator | - | claude/T-055-config | ../Gacha-RPG-T-055 |
 | T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
 | T-067 a battle uses everything (PR 69, joins 5b01ffe, then two reviews) | worker | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
 | T-061 weekly raid, first part: pure rules (PR 66, 3a9f774, review running) | reviewer | - | claude/T-061-weekly-raid | ../Gacha-RPG-T-061 |
@@ -41,8 +40,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-070 |
-| Ruling | R53 |
+| Ticket | T-075 |
+| Ruling | R56 |
 
 ## Waiting
 
