@@ -115,6 +115,7 @@ public sealed class ArenaRulesTests
         }
         Assert.Equal((ArenaClass.Master, 90), (state.Class, state.Rating));
         // The first way up is over: against players, every class has its own reward.
+        state = state with { Tries = new(1, Noon, 700, 3) };
         Assert.Equal("shell 9, tooth 1", Text(Fight(OddBook, state, Player(OddBook, ArenaClass.Master, Friend, 90), won: true).Gives));
         Assert.Equal("shell 7", Text(Fight(OddBook, state with { Class = ArenaClass.Fighter }, Player(OddBook, ArenaClass.Master, Friend, 90), won: true).Gives));
         Assert.Equal("", Text(Fight(OddBook, state with { Class = ArenaClass.Beginner, Wins = 0 }, Player(OddBook, ArenaClass.Master, Friend, 90), won: true).Gives));

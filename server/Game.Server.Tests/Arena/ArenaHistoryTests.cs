@@ -40,7 +40,7 @@ public sealed class ArenaHistoryTests
             var masters = 0;
             for (var step = 0; step < 400; step++)
             {
-                var wait = random.Next(4) == 0 ? random.Next(900) : random.Next(60);
+                var wait = random.Next(12) == 0 ? random.Next(3_000) : random.Next(12);
                 now = now.AddMilliseconds(wait);
                 foreach (var one in plain) one.Wait(wait);
                 var i = random.Next(Count);
@@ -64,7 +64,7 @@ public sealed class ArenaHistoryTests
                     continue;
                 }
                 var other = Array.FindIndex(real, one => one.Player == twin.Against);
-                var won = random.Next(100) < 70;
+                var won = random.Next(100) < 60 + (seed % 40);
                 var end = OddBook.Finish(me, Id(77), won, other < 0 ? null : real[other], now);
                 Assert.Equal(twin.Deadline == null ? ArenaRefusal.NoFight : null, end.Refused);
                 if (end.Change == null) continue;
@@ -111,7 +111,7 @@ public sealed class ArenaHistoryTests
             }
         }
         // The histories really went everywhere.
-        Assert.Equal(13, seen.Count);
+        Assert.True(seen.Count == 4 + 9, string.Join(", ", seen));
     }
 
     /// <summary>Ten years of Masters with new ones all the time, some feeding others: the average stays where it began.</summary>
