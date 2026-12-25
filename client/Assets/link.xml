@@ -1,0 +1,4 @@
+<!-- IL2CPP removes code that nobody calls by name. Game.Config is filled by Newtonsoft.Json through reflection. -->
+<linker>
+  <assembly fullname="Game.Config" preserve="all" />
+</linker>

@@ -1,0 +1,6 @@
+# Made by client/ci/prepare.sh from /sim, /shared and the NuGet packages. Never edited, never committed.
+/Assets/Plugins/NuGet/
+/Assets/Plugins/NuGet.meta
+/Packages/com.game.shared/*/Linked/
+/Packages/com.game.shared/*/Linked.meta
+/Dotnet/sim-result.txt
