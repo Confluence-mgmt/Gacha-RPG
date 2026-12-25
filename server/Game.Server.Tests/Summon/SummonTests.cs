@@ -330,11 +330,12 @@ public sealed class SummonTests : IClassFixture<SummonServer>, IDisposable
         // Not of this banner, though the unit exists and another banner has it, made up, and nothing at all.
         foreach (var id in new[] { "ua", "u9", "", null! }) await Refused("summon_not_in_pool", "std_a", id);
         await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => phone.ChooseAsync("std_z", "uw"));
-        _server.Knobs().Terms["std_a"] = new(null, Hours(-0.01), false, 13);
+        var open = _server.Knobs().Terms["std_a"];
+        _server.Knobs().Terms["std_a"] = open with { EndsAt = Hours(-0.01) };
         await Refused("summon_banner_closed", "std_a", "uw");
-        _server.Knobs().Terms["std_a"] = new(Hours(0.01), null, false, 13);
+        _server.Knobs().Terms["std_a"] = open with { StartsAt = Hours(0.01) };
         await Refused("summon_banner_not_started", "std_a", "uw");
-        OpenAll(_server);
+        _server.Knobs().Terms["std_a"] = open;
         await second.PullAsync("std_a", multi: true);
         await second.PullAsync("std_a");
         await second.PullAsync("std_a");

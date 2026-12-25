@@ -164,9 +164,7 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
     {
         var (player, phone) = await _server.PlayerAsync(100);
         using var _1 = phone;
-        var end = DateTimeOffset.UtcNow.AddSeconds(3);
-        _server.Knobs().Terms["lim_a"] = new(Hours(-1), end, true, null);
-        var request = await phone.RequestAsync("lim_a");
+        await phone.PageAsync("lim_a");
         var before = await EverythingAsync(_server, player.Id);
 
         await using var source = NpgsqlDataSource.Create(_server.Database);
@@ -177,7 +175,10 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
             hold.Parameters.AddWithValue("me", player.Id);
             await hold.ExecuteScalarAsync();
         }
-        var pull = phone.PullAsync(request);
+        // Everything slow is done. A server waits 5 seconds for a lock, so the end must come before that.
+        var end = DateTimeOffset.UtcNow.AddSeconds(3);
+        _server.Knobs().Terms["lim_a"] = new(Hours(-1), end, true, null);
+        var pull = phone.PullAsync(await phone.RequestAsync("lim_a"));
         while (!pull.IsCompleted && await ScalarAsync<long>(_server.Database, "SELECT count(*) FROM pg_locks WHERE NOT granted") == 0) await Task.Delay(20);
         Assert.True(!pull.IsCompleted && DateTimeOffset.UtcNow < end, "it did not wait before the end, so this test proves nothing");
         while (DateTimeOffset.UtcNow < end) await Task.Delay(20);
