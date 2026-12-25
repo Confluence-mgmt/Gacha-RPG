@@ -17,7 +17,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-009 | Server on AWS | serial | T-004 | todo |
 | T-010 | Agent test A: build info panel | parallel | T-007 | todo |
 | T-011 | Agent test B: comfort settings | parallel | T-007 | todo |
-| T-012 | Movement and reach | parallel | T-002, T-003 | review |
+| T-012 | Movement and reach | parallel | T-002, T-003 | approved df1d400c96633249704f26e8beffc86e1c053046 |
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | review |
 | T-015 | Break and the boss gauge | parallel | T-002, T-003 | review |
@@ -59,4 +59,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | todo |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
-| T-054 | Four gaps in the screen check | parallel | T-038 | todo |
+| T-054 | Four gaps in the screen check | parallel | T-038 | in flight |

@@ -30,6 +30,7 @@
 9. A hit whose plain product passes the 64-bit limit, but whose result fits, is still right: guards the split in `Times` → `DamageTests.NoOverflow`
 10. While all its orbs are full a boss starts no other skill, so the big attack comes exactly 2 seconds after the warning. `BreakRules` is filled from `bosses.rules` with all four cancellers → `BattleTests.WarningIsKept`
 11. Taunt changes the target of `Single` actions only (R22): `Flow/ActionStep.cs` picks again through `PickTarget` for every area today → `BattleTests.TauntOnlySingle`
+12. A ranged unit 10 beyond its target, on the wrong side, ends 8 away, not 10 → `MovementTests.WrongSideNearestSpot`
 
 **Must-hold:** 1, 3, 5
 
