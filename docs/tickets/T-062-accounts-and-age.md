@@ -16,7 +16,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-043
+**Blocked by:** T-004, T-053
 
 **Done when:**
 1. The age question takes month and year without a hint; only the band is stored, never the date, not in a log either → `AgeRulesTests.OnlyTheBand`

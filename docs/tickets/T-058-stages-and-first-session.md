@@ -35,6 +35,8 @@
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0012. Winning a stage is said by T-052 (the checked battle), never by the phone. The roll itself is the class of T-046. Text of the story scenes is not here.
 
+**From part 1, for part 2:** save the whole `ProgressState` after every change, and call `Settle` at login, at a new player rank and after a unit grew, or something that was open can close again. A battle is finished with the book of the config it began with. The service asks `UnlockBook.Check` before anything of a feature. Ten redraws are eleven draws. Stage 1-1 must give an XP item and a piece of equipment, or step 8 of the first session cannot be done: T-055 checks that when loading. Missing in the config: chapter, `hardOf`, `after` and goals of a stage, the unlock table, the starters, the stages of the first session, the free banner (without `hardAt`) and its redraws, the daily stages with their elements.
+
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
 ---
