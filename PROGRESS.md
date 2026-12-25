@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T08:33Z | T-045 started with the rules
+Heartbeat: 2026-12-25T08:43Z | R41, T-055 extended with growth
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
