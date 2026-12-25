@@ -33,4 +33,6 @@
 
 **Shops and events (T-060):** shops with line order and times, prices of several items, goods with counts and box places, stock and period, most at once and most held. Events: template, times, shop, currency, leftover gold, currency for each stage or energy, co-op boss, unit, shop days, levels, bosses, copies; gold worth of each stage; start Luck. See `server/Game.Server/Shops/README.md`.
 
+**Halved rewards (R50):** the chance with which each drop of an idle player stays (one half), and the wins with full reward each day (3).
+
 **Must-hold:** 5

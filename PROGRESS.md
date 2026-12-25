@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T15:53Z | T-052: heavy tests run alone
+Heartbeat: 2026-12-25T15:53Z | T-047 round 1 findings
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | T-045 (PR 47, 358eb27, attack points fixed; correctness review of ce4662c still running) | reviewer | review-T-045 | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
 | T-062 (second part: contract, service, storage, deletion job) | worker | worker-T-062b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
 | T-056 (PR 48, friends: attack findings being fixed, then the correctness review; then guilds with migration 0018) | worker | worker-T-056b | claude/T-056-friends-service | ../Gacha-RPG-T-056 |
-| T-047 (PR 49, fdd934a, second part, review round 1) | reviewer | review-T-047 | claude/T-047-drops-service | ../Gacha-RPG-T-047 |
+| T-047 (PR 49, round 1: findings on fdd934a being fixed, with R50) | worker | worker-T-047 | claude/T-047-drops-service | ../Gacha-RPG-T-047 |
 | T-060 (PR 50, dbab8d4, review round 1; with the fixes: "ub" in GrowthContent.cs from an event reward, not a stage drop, because T-047 refuses it) | reviewer | review-T-060 | claude/T-060-service | ../Gacha-RPG-T-060 |
 | T-065 (PR 51, fde051b, review round 1) | reviewer | review-T-065 | claude/T-065-runs-to-end | ../Gacha-RPG-T-065 |
 | T-052 (PR 46, round 1: findings of both reviews being fixed) | worker | worker-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
