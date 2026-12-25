@@ -174,6 +174,26 @@ public sealed class BattleRefusalTests(PostgresFixture postgres) : IAsyncLifetim
         Assert.Equal("open", await fighter.EndAsync(played.Token));
     }
 
+    /// <summary>The sim could do it, but this game does not offer it.</summary>
+    [Fact]
+    public async Task AnAutoConditionThatIsNotOffered()
+    {
+        var combat = TestConfig.Shipped.Text("combat")!.Replace("\"wave_number\",", "", StringComparison.Ordinal);
+        await using var without = await TestServer.StartAsync(_database, TestConfig.With([.. BattleSamples.Files, ("combat", combat)]));
+        using var fighter = await _server.NewFighterAsync();
+        using var there = fighter.On(without);
+        await BoxSamples.RefusedAsync(BattleErrorCodes.BadAuto, async () => await there.Battles.StartBattle(With(there)));
+        Assert.Null((await fighter.Battles.GetOpenBattle()).Battle);
+        await fighter.Battles.StartBattle(With(fighter)); // this server offers it
+
+        static StartBattleRequest With(Fighter phone)
+        {
+            var request = phone.Start();
+            request.Auto = [null, new() { Modes = [0, 0, 0, 0, 0], Rules = [new() { Condition = (int)Sim.AutoCondition.WaveIs, Value = 1, Action = (int)ActionSlot.Skill }] }];
+            return request;
+        }
+    }
+
     /// <summary>Nobody can fill the database with logs that we keep to look at.</summary>
     [Fact]
     public async Task FewLogsAreKept()
@@ -196,6 +216,8 @@ public sealed class BattleRefusalTests(PostgresFixture postgres) : IAsyncLifetim
     public static TheoryData<string, string> Guards => new()
     {
         { "UPDATE battles SET seed = seed + 1 WHERE id = @open", PostgresErrorCodes.RestrictViolation },
+        { "UPDATE battles SET seed_since = now() WHERE id = @open", PostgresErrorCodes.RestrictViolation },
+        { "UPDATE battles SET paid = 99 WHERE id = @open", PostgresErrorCodes.RestrictViolation },
         { "UPDATE battles SET team = '[]' WHERE id = @open", PostgresErrorCodes.RestrictViolation },
         { "UPDATE battles SET stage = 'st_more' WHERE id = @open", PostgresErrorCodes.RestrictViolation },
         { "UPDATE battles SET finish_by = finish_by + interval '1 day' WHERE id = @open", PostgresErrorCodes.RestrictViolation },
@@ -227,7 +249,7 @@ public sealed class BattleRefusalTests(PostgresFixture postgres) : IAsyncLifetim
     };
 
     private const string Copy =
-        "INSERT INTO battles (player_id, id, stage, seed, start_hash, start_request, finish_by, config_hash, team, ended_at, result, end_request) SELECT player_id, gen_random_uuid(), stage, seed, start_hash, start_request, ";
+        "INSERT INTO battles (player_id, id, stage, seed, seed_since, paid, start_hash, start_request, finish_by, config_hash, team, ended_at, result, end_request) SELECT player_id, gen_random_uuid(), stage, seed, seed_since, paid, start_hash, start_request, ";
 
     /// <summary>Straight in SQL, so they hold whatever the code does.</summary>
     [Theory]

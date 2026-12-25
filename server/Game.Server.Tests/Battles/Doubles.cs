@@ -52,23 +52,25 @@ internal sealed class GoldCost(PlayerWallet wallet, IPlayerEnergy energy) : ISta
 {
     private sealed record Paying(Guid RequestId) : IChangeRequest;
 
-    public async Task<int> TakeAsync(Change change, Guid token, Stage stage)
+    public async Task<EnergyMove> TakeAsync(Change change, Guid token, Stage stage)
     {
-        if (Knobs.Of(change.PlayerId).RealEnergy) return (await energy.SpendAsync(change, token, EnergyUse.Battle, stage.Energy)).Points;
+        if (Knobs.Of(change.PlayerId).RealEnergy) return Moved(await energy.SpendAsync(change, token, EnergyUse.Battle, stage.Energy));
         await wallet.TakeAsync(change, new Paying(token), "Test.Energy", new Amount("gold", stage.Energy));
-        return stage.Energy;
+        return new(stage.Energy, null);
     }
 
-    public async Task<int> GiveBackAsync(Change change, Guid token)
+    public async Task<EnergyMove> GiveBackAsync(Change change, Guid token)
     {
-        if (Knobs.Of(change.PlayerId).RealEnergy) return (await energy.GiveBackAsync(change, token)).Points;
+        if (Knobs.Of(change.PlayerId).RealEnergy) return Moved(await energy.GiveBackAsync(change, token));
         // What was paid, and not what the stage costs today: it may be gone.
         await using var read = change.Command("SELECT -change FROM wallet_ledger WHERE player_id = @me AND request_id = @id AND reason = 'Test.Energy'");
         read.Parameters.AddWithValue("id", token);
-        if (await read.ExecuteScalarAsync(change.Cancel) is not long back) return 0;
+        if (await read.ExecuteScalarAsync(change.Cancel) is not long back) return EnergyMove.None;
         await wallet.GiveAsync(change, new Paying(token), "Test.EnergyBack", new Amount("gold", back));
-        return (int)back;
+        return new((int)back, null);
     }
+
+    private static EnergyMove Moved(EnergyMoved moved) => new(moved.Points, moved.Now);
 }
 
 internal sealed class TestGate : IStageGate

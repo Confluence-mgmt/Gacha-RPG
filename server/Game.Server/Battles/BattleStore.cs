@@ -11,10 +11,13 @@ namespace Game.Server.Battles;
 /// <param name="Left">Time to finish it, by the clock of the database. Zero: too late.</param>
 /// <param name="Ended">Nothing can change any more.</param>
 /// <param name="Age">Time since the start, by the same clock.</param>
+/// <param name="CheckedRefunds">Of this player in the last 24 hours, whatever the battle.</param>
 public sealed record SavedBattle(
-    Guid Token, string Stage, ContentHash Config, ulong Seed, BattleUnit[] Units, ulong StartHash, DateTimeOffset StartedAt, TimeSpan Left, bool Ended, TimeSpan Age)
+    Guid Token, string Stage, ContentHash Config, ulong Seed, BattleUnit[] Units, ulong StartHash, DateTimeOffset StartedAt, TimeSpan Left, bool Ended, TimeSpan Age,
+    int Paid, int Replays, int CheckedRefunds)
 {
-    public BattleInfo ToInfo() => new()
+    /// <param name="costBack">If it were given up now.</param>
+    public BattleInfo ToInfo(int costBack) => new()
     {
         Token = Token,
         Stage = Stage,
@@ -23,13 +26,14 @@ public sealed record SavedBattle(
         Units = Units,
         StartHash = StartHash,
         FinishWithinMs = (long)Left.TotalMilliseconds,
+        CostBack = costBack,
     };
 }
 
 /// <summary>How a battle can end. The names stand in the database.</summary>
 internal static class Ends
 {
-    public const string Won = "won", Lost = "lost", Differs = "differs", CannotCheck = "cannot_check", GivenUp = "given_up", TooLate = "too_late";
+    public const string Won = "won", Lost = "lost", Differs = "differs", CannotCheck = "cannot_check", TooManyReplays = "too_many_replays", GivenUp = "given_up", TooLate = "too_late";
 }
 
 /// <summary>The only SQL for the table of battles. All times are those of the database: servers may have clocks that differ.</summary>
@@ -41,7 +45,8 @@ public sealed class BattleStore(NpgsqlDataSource database)
     private const string Select =
         """
         SELECT id, stage, config_hash, seed, team::text, start_hash, started_at, greatest(finish_by - clock_timestamp(), interval '0'), ended_at IS NOT NULL,
-            greatest(clock_timestamp() - started_at, interval '0')
+            greatest(clock_timestamp() - started_at, interval '0'), paid, replays,
+            (SELECT count(*)::integer FROM battles WHERE player_id = @me AND checked_refund AND ended_at > clock_timestamp() - interval '1 day')
         FROM battles WHERE player_id = @me
         """;
 
@@ -70,34 +75,45 @@ public sealed class BattleStore(NpgsqlDataSource database)
     }
 
     /// <summary>
-    /// The seed of the last battle of this stage, if that one came to no result. Else null. So nobody can give up again and
-    /// again, for nothing, until a lucky seed comes.
+    /// The seed that the next battle of this stage has to take, or null for a new one. So nobody can give up again and again,
+    /// for nothing, until a lucky seed comes. A new one comes after a win or a loss, after a fault of ours, with another
+    /// config, and after a day.
     /// </summary>
-    public async Task<ulong?> UnusedSeedAsync(Change change, string stage)
+    public static async Task<(ulong Number, DateTimeOffset? Since)?> UnusedSeedAsync(Change change, string stage, ContentHash config)
     {
         await using var read = change.Command(
-            "SELECT CASE WHEN result NOT IN ('won', 'lost') THEN seed END FROM battles WHERE player_id = @me AND stage = @stage ORDER BY started_at DESC LIMIT 1");
+            """
+            SELECT seed, seed_since FROM (SELECT * FROM battles WHERE player_id = @me AND stage = @stage ORDER BY started_at DESC LIMIT 1) AS last
+            WHERE result NOT IN ('won', 'lost', 'cannot_check') AND config_hash = @config AND seed_since > clock_timestamp() - interval '1 day'
+            """);
         read.Parameters.AddWithValue("stage", stage);
-        return await read.ExecuteScalarAsync(change.Cancel) is long seed ? unchecked((ulong)seed) : null;
+        read.Parameters.AddWithValue("config", config.ToArray());
+        await using var row = await read.ExecuteReaderAsync(change.Cancel);
+        return await row.ReadAsync(change.Cancel) ? (unchecked((ulong)row.GetInt64(0)), row.GetFieldValue<DateTimeOffset>(1)) : null;
     }
 
+    /// <param name="seed">Since null: it is new.</param>
     /// <param name="within">From now on.</param>
-    public async Task<SavedBattle> BeginAsync(Change change, IChangeRequest request, SavedBattle battle, TimeSpan within)
+    public async Task<SavedBattle> BeginAsync(
+        Change change, IChangeRequest request, Guid token, string stage, ContentHash config, (ulong Number, DateTimeOffset? Since) seed, BattleUnit[] units,
+        ulong startHash, int paid, TimeSpan within)
     {
         await using (var begin = change.Command(
             """
-            INSERT INTO battles (player_id, id, stage, config_hash, seed, team, start_hash, start_request, started_at, finish_by)
-            SELECT @me, @id, @stage, @config, @seed, @team::jsonb, @hash, @request, begun, begun + @within FROM clock_timestamp() AS begun
+            INSERT INTO battles (player_id, id, stage, config_hash, seed, seed_since, paid, team, start_hash, start_request, started_at, finish_by)
+            SELECT @me, @id, @stage, @config, @seed, coalesce(@since, begun), @paid, @team::jsonb, @hash, @request, begun, begun + @within FROM clock_timestamp() AS begun
             """))
         {
-            begin.Parameters.AddWithValue("id", battle.Token);
-            begin.Parameters.AddWithValue("stage", battle.Stage);
-            begin.Parameters.AddWithValue("config", battle.Config.ToArray());
-            begin.Parameters.AddWithValue("seed", unchecked((long)battle.Seed));
-            begin.Parameters.AddWithValue("team", JsonSerializer.Serialize(battle.Units));
-            begin.Parameters.AddWithValue("hash", unchecked((long)battle.StartHash));
+            begin.Parameters.AddWithValue("id", token);
+            begin.Parameters.AddWithValue("stage", stage);
+            begin.Parameters.AddWithValue("config", config.ToArray());
+            begin.Parameters.AddWithValue("seed", unchecked((long)seed.Number));
+            begin.Parameters.AddWithValue("team", JsonSerializer.Serialize(units));
+            begin.Parameters.AddWithValue("hash", unchecked((long)startHash));
             begin.Parameters.AddWithValue("request", request.RequestId);
             begin.Parameters.AddWithValue("within", within);
+            begin.Parameters.AddWithValue("paid", paid);
+            begin.Parameters.Add(new NpgsqlParameter<DateTimeOffset?>("since", seed.Since));
             await begin.ExecuteNonQueryAsync(change.Cancel);
         }
         return (await FindOpenAsync(change))!;
@@ -126,21 +142,6 @@ public sealed class BattleStore(NpgsqlDataSource database)
         count.Parameters.AddWithValue("id", token);
         count.Parameters.AddWithValue("most", most);
         return await count.ExecuteNonQueryAsync(change.Cancel) == 1;
-    }
-
-    /// <summary>What decides about the refund of an open battle. Null when it is not open.</summary>
-    /// <param name="CheckedRefunds">Of this player in the last 24 hours.</param>
-    public static async Task<(int Replays, TimeSpan Age, int CheckedRefunds)?> RefundFactsAsync(Change change, Guid token)
-    {
-        await using var read = change.Command(
-            """
-            SELECT replays, greatest(clock_timestamp() - started_at, interval '0'),
-                (SELECT count(*)::integer FROM battles WHERE player_id = @me AND checked_refund AND ended_at > clock_timestamp() - interval '1 day')
-            FROM battles WHERE player_id = @me AND id = @id AND ended_at IS NULL
-            """);
-        read.Parameters.AddWithValue("id", token);
-        await using var row = await read.ExecuteReaderAsync(change.Cancel);
-        return await row.ReadAsync(change.Cancel) ? (row.GetInt32(0), row.GetTimeSpan(1), row.GetInt32(2)) : null;
     }
 
     /// <summary>Once for each battle: "battle_over" when it has ended already, "not_found" when it is not of this player.</summary>
@@ -185,6 +186,7 @@ public sealed class BattleStore(NpgsqlDataSource database)
         return new(
             row.GetGuid(0), row.GetString(1), new(row.GetFieldValue<byte[]>(2)), unchecked((ulong)row.GetInt64(3)),
             JsonSerializer.Deserialize<BattleUnit[]>(row.GetString(4))!, unchecked((ulong)row.GetInt64(5)),
-            row.GetFieldValue<DateTimeOffset>(6), row.GetTimeSpan(7), row.GetBoolean(8), row.GetTimeSpan(9));
+            row.GetFieldValue<DateTimeOffset>(6), row.GetTimeSpan(7), row.GetBoolean(8), row.GetTimeSpan(9),
+            row.GetInt32(10), row.GetInt32(11), row.GetInt32(12));
     }
 }

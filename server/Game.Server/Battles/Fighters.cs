@@ -21,11 +21,13 @@ public sealed class Fighters(IUnitNumbers units, IItemNumbers items)
         var (stats, workshop) = (growth.StatsOf(owned.Kind, owned.State), items.Of(config));
         var (hp, atk, def) = ((long)stats.Hp, (long)stats.Atk, (long)stats.Def);
         var slots = new string?[config.Tables.UnitTable.FindById(unit.Unit).Slots.Count];
+        var abilities = new BattleItem?[slots.Length];
         foreach (var item in worn.Where(item => item.Worn?.Unit == unit.Id))
         {
-            var adds = workshop.NumbersOf(item.Kind, item.State).Stats;
-            (hp, atk, def) = (hp + adds.Hp, atk + adds.Atk, def + adds.Def);
+            var worth = workshop.NumbersOf(item.Kind, item.State);
+            (hp, atk, def) = (hp + worth.Stats.Hp, atk + worth.Stats.Atk, def + worth.Stats.Def);
             slots[item.Worn!.Slot] = item.Kind;
+            abilities[item.Worn.Slot] = new() { StrengthBp = worth.StrengthBp, PowerBp = worth.PowerBp, CooldownMs = worth.CooldownMs };
         }
         return new()
         {
@@ -36,6 +38,7 @@ public sealed class Fighters(IUnitNumbers units, IItemNumbers items)
             Attack = atk,
             Defense = def,
             Items = slots,
+            Worn = abilities,
             PlayerSlot = playerSlot,
             UnitSlot = unitSlot,
             Luck = unit.State.Luck,

@@ -1,9 +1,13 @@
 using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Configs;
+using Game.Server.Hosting;
 using Game.Server.Tests.Box;
+using Game.Server.Tests.Equipment;
 using Game.Sim;
+using Game.Sim.FromConfig;
 using Grpc.Core;
+using MessagePack;
 using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.PostgresFixture;
 
@@ -36,13 +40,17 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.NotEqual(Guid.Empty, info.Token);
         Assert.Equal(("st_rats", fighter.BattleHash), (info.Stage, info.ConfigHash));
         Assert.InRange(info.FinishWithinMs, (TimeLimit + Resume).TotalMilliseconds - 60_000, (TimeLimit + Resume).TotalMilliseconds);
-        Assert.Equal(BattleSamples.Create(BattleSamples.Content, info).StateHash(), info.StartHash);
+        var (rules, setup) = BattleSamples.Begin(BattleSamples.Content, info);
+        Assert.Equal(BattleFingerprint.Of(rules, setup, info.Seed), info.StartHash);
+        Assert.Null(info.Closed);
         Assert.Equal(BattleSamples.Purse - BattleSamples.Energy, await fighter.GoldAsync());
 
         var played = info.Play();
         Assert.True(played.Won, "the sample battle has to be one that is won");
         Assert.InRange(played.Taps.Length, 5, 1_000);
-        Assert.Equal(BattleResult.Won, (await fighter.FinishAsync(played)).Result);
+        var answer = await fighter.FinishAsync(played);
+        Assert.Equal((BattleResult.Won, 0, null), (answer.Result, answer.CostBack, answer.Energy));
+        Assert.Equal(played.RequestId, await ScalarAsync<Guid>(_database, "SELECT end_request FROM battles WHERE id = @id", ("id", info.Token)));
 
         // The server's own numbers stand in the row, not those that were sent.
         Assert.Equal("won", await fighter.EndAsync(info.Token));
@@ -73,6 +81,7 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Empty(Knobs.Of(fighter.Id).Wins);
         await BoxSamples.RefusedAsync(BattleErrorCodes.Over, () => fighter.GiveUpAsync(info.Token)); // so there is no way to get it back
         Assert.Equal(BattleSamples.Purse - 11, await fighter.GoldAsync());
+        Assert.NotEqual(info.Seed, (await fighter.StartAsync("st_giant")).Seed); // it was paid for
     }
 
     public static TheoryData<string> Edits => new(
@@ -119,7 +128,7 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("differs", await fighter.EndAsync(info.Token));
         Assert.Empty(Knobs.Of(fighter.Id).Wins);
         Assert.Contains(_log.Lines, line => line.StartsWith("Warning", StringComparison.Ordinal) && line.Contains(info.Token.ToString(), StringComparison.Ordinal) && line.Contains("1.2.3-test", StringComparison.Ordinal));
-        Assert.True(await ScalarAsync<bool>(_database, "SELECT phone_log IS NOT NULL FROM battles WHERE id = @id", ("id", info.Token)));
+        Assert.Equal(MessagePackSerializer.Serialize(sent, Wire.Options), await ScalarAsync<byte[]>(_database, "SELECT phone_log FROM battles WHERE id = @id", ("id", info.Token)));
         // It cannot be tried once more with a better log, and the next battle has the same seed.
         await BoxSamples.RefusedAsync(BattleErrorCodes.Over, () => fighter.FinishAsync(sent.Again()));
         if (edit != "played with another seed") Assert.Equal(info.Seed, (await fighter.StartAsync(info.Stage)).Seed);
@@ -172,7 +181,9 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         await BoxSamples.RefusedAsync("test_closed", () => fighter.StartAsync("st_more"));
         Assert.Equal(("open", BattleSamples.Purse - BattleSamples.Energy), (await fighter.EndAsync(late.Token), await fighter.GoldAsync()));
 
-        await fighter.StartAsync("st_giant");
+        var closed = (await fighter.StartAsync("st_giant")).Closed!;
+        Assert.Equal((late.Token, "st_rats", BattleSamples.Energy), (closed.Token, closed.Stage, closed.CostBack));
+        Assert.Null((await fighter.Battles.GetOpenBattle()).Battle!.Closed); // only the start says it
         Assert.Equal(("too_late", BattleSamples.Purse - 11), (await fighter.EndAsync(late.Token), await fighter.GoldAsync()));
         await BoxSamples.RefusedAsync(BattleErrorCodes.Over, () => fighter.GiveUpAsync(late.Token));
         Assert.Equal(BattleSamples.Purse - 11, await fighter.GoldAsync());
@@ -263,6 +274,9 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(new[] { 4, 6 }, won.Units.Select(unit => unit.Luck));
         Assert.Equal(info.Token, won.Token);
         Assert.Equal(played.Ticks, won.End.Tick);
+        Assert.Equal("st_rats", won.Stage.Id);
+        Assert.Equal(await ScalarAsync<DateTime>(_database, "SELECT started_at FROM battles WHERE id = @id", ("id", info.Token)), won.StartedAt.UtcDateTime);
+        Assert.Equal(new[] { 0, 0 }, won.Falls);
         Assert.Equal(await LevelsAsync(fighter), (2, 90, 2, 90)); // level 1 takes 40 of the 130
         Assert.Equal((1, 0, 1, 0), await LevelsAsync(other));
 
@@ -315,6 +329,10 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         // 15% of 60000, 20000 and 3000 at level 1, and the shield: 700, 11 and 23.
         var (ace, mate) = (info.Units[0], info.Units[1]);
         Assert.Equal((9_700, 3_011, 473), (ace.MaxHealth, ace.Attack, ace.Defense));
+        Assert.Equal((2, 2), (ace.Tier, mate.Tier)); // five stars
+        Assert.Equal(new[] { null, "10000 0 30000", null }, ace.Worn.Select(Show));
+        Assert.Equal(new string?[3], mate.Worn.Select(Show));
+        static string? Show(BattleItem? item) => item is null ? null : $"{item.StrengthBp} {item.PowerBp} {item.CooldownMs}";
         Assert.Equal((7_500, 2_400, 300), (mate.MaxHealth, mate.Attack, mate.Defense));
         Assert.Equal(new string?[] { null, "eq_shield", null }, ace.Items);
         Assert.Equal(new string?[3], mate.Items);
@@ -330,6 +348,38 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         var answer = await fighter.FinishAsync(info.Play());
         Assert.Equal(BattleResult.Won, answer.Result);
         Assert.Equal((fighter.Ace, 9, 130), (Assert.Single(answer.Units).Id, answer.Units[0].Level, answer.Units[0].Xp)); // the one that is left, on top of what it is now
+    }
+
+    /// <summary>What the item does, with its level and breaks: worked out by hand from section 8.</summary>
+    [Fact]
+    public async Task AGrownItemIsWorthMore()
+    {
+        using var fighter = await _server.NewFighterAsync();
+        await ExecuteAsync(_database, "UPDATE equipment SET level = 5, breaks = 2 WHERE id = @id", ("id", fighter.Items["eq_shield"]));
+        await ExecuteAsync(_database, "UPDATE units SET tier = 4 WHERE id = @id", ("id", fighter.Mate));
+        var info = await fighter.StartAsync();
+        var expected = EquipSamples.Rules.Stars.Single(stars => stars.Stars == 5).Levels[4];
+        Assert.NotEqual(10_000, expected.StrengthBp);
+        var item = info.Units[0].Worn[1]!;
+        Assert.Equal((expected.StrengthBp, 0, 28_200), (item.StrengthBp, item.PowerBp, item.CooldownMs)); // 6% of 30 seconds less
+        Assert.Equal((2, 4), (info.Units[0].Tier, info.Units[1].Tier));
+    }
+
+    /// <summary>In the order of the team, whatever the ids are.</summary>
+    [Fact]
+    public async Task TheXpAnswerIsInTheOrderOfTheTeam()
+    {
+        using var fighter = await _server.NewFighterAsync();
+        foreach (var team in new[] { new[] { fighter.Ace, fighter.Mate }, [fighter.Mate, fighter.Ace] })
+        {
+            var request = fighter.Start();
+            request.Units = team;
+            var info = await fighter.StartAsync(request);
+            Assert.Equal(team, info.Units.Select(unit => unit.Id));
+            var answer = await fighter.FinishAsync(info.Play());
+            Assert.Equal(BattleResult.Won, answer.Result);
+            Assert.Equal(team, answer.Units.Select(unit => unit.Id));
+        }
     }
 
     [Fact]
@@ -410,8 +460,8 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         var hash = await ConfigArchiveTests.StoreAsync(_database, "of last year");
         await ExecuteAsync(_database,
             """
-            INSERT INTO battles (player_id, id, stage, config_hash, seed, team, start_hash, start_request, finish_by)
-            VALUES (@me, @id, 'st_rats', @hash, 1, '[{"Id":1,"Unit":"u_ace","Items":[]}]', 2, gen_random_uuid(), now() + interval '9 minutes')
+            INSERT INTO battles (player_id, id, stage, config_hash, seed, seed_since, paid, team, start_hash, start_request, finish_by)
+            VALUES (@me, @id, 'st_rats', @hash, 1, now(), 0, '[{"Id":1,"Unit":"u_ace","Items":[]}]', 2, gen_random_uuid(), now() + interval '9 minutes')
             """, ("me", fighter.Id), ("id", token), ("hash", hash.ToArray()));
 
         Assert.Equal(hash.ToString(), (await fighter.Battles.GetOpenBattle()).Battle!.ConfigHash);
@@ -422,6 +472,71 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal("cannot_check", await fighter.EndAsync(token));
         Assert.Contains(_log.Lines, line => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains(token.ToString(), StringComparison.Ordinal));
         await fighter.StartAsync(); // and life goes on
+    }
+
+    /// <summary>A mistake in the sim or in the content is ours: the player gets it back, and does not have to play the same seed again.</summary>
+    [Fact]
+    public async Task AFaultOfOursFreesTheSeed()
+    {
+        using var fighter = await _server.NewFighterAsync();
+        var info = await fighter.StartAsync();
+        await ExecuteAsync(_database,
+            "ALTER TABLE battles DISABLE TRIGGER guard_battle; UPDATE battles SET team = replace(team::text, 'u_mate', 'u_gone')::jsonb WHERE id = @id; ALTER TABLE battles ENABLE ALWAYS TRIGGER guard_battle", ("id", info.Token));
+
+        var answer = await fighter.FinishAsync(info.Play());
+
+        Assert.Equal((BattleResult.CannotCheck, BattleSamples.Energy), (answer.Result, answer.CostBack));
+        Assert.Equal(("cannot_check", BattleSamples.Purse), (await fighter.EndAsync(info.Token), await fighter.GoldAsync()));
+        Assert.Contains(_log.Lines, line => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains(info.Token.ToString(), StringComparison.Ordinal));
+        Assert.NotEqual(info.Seed, (await fighter.StartAsync()).Seed);
+    }
+
+    [Fact]
+    public async Task ASeedIsOfOneConfig()
+    {
+        using var fighter = await _server.NewFighterAsync();
+        await using var newer = await TestServer.StartAsync(_database, BattleSamples.Newer);
+        using var there = fighter.On(newer);
+        var info = await fighter.StartAsync();
+        await fighter.GiveUpAsync(info.Token);
+        Assert.NotEqual(info.Seed, (await there.StartAsync()).Seed);
+    }
+
+    /// <summary>A day from when the player first got it, however often it was begun again.</summary>
+    [Fact]
+    public async Task ASeedLivesForADay()
+    {
+        using var fighter = await _server.NewFighterAsync();
+        var first = await fighter.Battles.StartBattle(fighter.Start());
+        await fighter.GiveUpAsync(first.Token);
+        await fighter.LaterAsync(TimeSpan.FromHours(23));
+        var second = await fighter.Battles.StartBattle(fighter.Start());
+        Assert.Equal(first.Seed, second.Seed);
+        await fighter.GiveUpAsync(second.Token);
+        await fighter.LaterAsync(TimeSpan.FromHours(2));
+        Assert.NotEqual(first.Seed, (await fighter.StartAsync()).Seed);
+    }
+
+    /// <summary>With the energy of T-048: every answer says what moved and what there is now.</summary>
+    [Fact]
+    public async Task TheAnswersShowTheEnergy()
+    {
+        using var fighter = await _server.NewFighterAsync();
+        Knobs.Of(fighter.Id).RealEnergy = true;
+        using var phone = _server.Connect(fighter.Player.Token);
+        var full = (await phone.Service<IDailyService>().GetDaily()).Energy.Points;
+
+        var info = await fighter.StartAsync();
+        Assert.Equal((full - BattleSamples.Energy, BattleSamples.Energy), (info.Energy!.Points, info.CostBack));
+        var open = (await fighter.Battles.GetOpenBattle()).Battle!;
+        Assert.Equal((BattleSamples.Energy, null), (open.CostBack, open.Energy));
+        var back = await fighter.Battles.GiveUpBattle(new() { RequestId = Guid.NewGuid(), Token = info.Token });
+        Assert.Equal((BattleSamples.Energy, full), (back.CostBack, back.Energy!.Points));
+
+        var differs = (await fighter.StartAsync()).Play();
+        differs.EndHash++;
+        var answer = await fighter.FinishAsync(differs);
+        Assert.Equal((BattleSamples.Energy, full), (answer.CostBack, answer.Energy!.Points));
     }
 
     private static async Task<(int, int, int, int)> LevelsAsync(Fighter fighter)

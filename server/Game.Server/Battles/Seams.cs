@@ -14,17 +14,23 @@ namespace Game.Server.Battles;
 public interface IStageCost
 {
     /// <summary>Takes it from the player of this change, or refuses.</summary>
-    /// <returns>What was really paid.</returns>
-    Task<int> TakeAsync(Change change, Guid token, Stage stage);
+    /// <returns>What was really paid, and what there is now.</returns>
+    Task<EnergyMove> TakeAsync(Change change, Guid token, Stage stage);
 
     /// <summary>
     /// For a battle that ended without a result. Called at most once for each. There is no stage here, because it may be gone
     /// from the live config by now: keep the sum that was paid, under the token, and give back that one. If nothing is known of
-    /// the payment, return 0: a refusal here would keep the player from ever starting again. It is not called for a battle that
+    /// the payment, return none: a refusal here would keep the player from ever starting again. It is not called for a battle that
     /// began longer ago than IPlayerEnergy keeps its payments.
     /// </summary>
-    /// <returns>What came back.</returns>
-    Task<int> GiveBackAsync(Change change, Guid token);
+    /// <returns>What really came back, and what there is now.</returns>
+    Task<EnergyMove> GiveBackAsync(Change change, Guid token);
+}
+
+/// <param name="Now">For the answer. Null when nothing moved.</param>
+public sealed record EnergyMove(int Points, EnergyInfo? Now)
+{
+    public static readonly EnergyMove None = new(0, null);
 }
 
 /// <summary>Whether the player may enter a stage now.</summary>
@@ -53,8 +59,10 @@ public interface IWinReport
 
 /// <param name="Config">The one it began with, perhaps not the live one.</param>
 /// <param name="Units">As they were at the start, with their Luck.</param>
-/// <param name="End">What the server's own replay came to.</param>
-public sealed record WonBattle(Guid Token, Stage Stage, GameConfig Config, IReadOnlyList<BattleUnit> Units, DateTimeOffset StartedAt, Sim.BattleState End);
+/// <param name="Falls">How often each of Units fell in the whole battle, also when it was revived. For goals like "nobody fell".</param>
+/// <param name="End">What the server's own replay came to: the time, who stands, how many continues.</param>
+public sealed record WonBattle(
+    Guid Token, Stage Stage, GameConfig Config, IReadOnlyList<BattleUnit> Units, DateTimeOffset StartedAt, IReadOnlyList<int> Falls, Sim.BattleState End);
 
 /// <summary>The rules of growing, and a unit of the box as they want it.</summary>
 public interface IUnitNumbers
@@ -74,9 +82,9 @@ public interface IItemNumbers
 /// </summary>
 internal sealed class StandIns : IStageCost, IStageGate, IStageDrops, IItemNumbers
 {
-    public Task<int> TakeAsync(Change change, Guid token, Stage stage) => Task.FromResult(0);
+    public Task<EnergyMove> TakeAsync(Change change, Guid token, Stage stage) => Task.FromResult(EnergyMove.None);
 
-    public Task<int> GiveBackAsync(Change change, Guid token) => Task.FromResult(0);
+    public Task<EnergyMove> GiveBackAsync(Change change, Guid token) => Task.FromResult(EnergyMove.None);
 
     public Task EnterAsync(Change change, Stage stage) => Task.CompletedTask;
 

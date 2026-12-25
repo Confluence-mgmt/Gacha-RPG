@@ -86,7 +86,7 @@ namespace Game.Contracts
 
         [Key(5)] public long Defense { get; set; }
 
-        /// <summary>What it wears, by the ids in the config. One for each slot, null when it is empty.</summary>
+        /// <summary>What it wears, by the ids in the config. One for each slot, null when it is empty. Worn has what they do.</summary>
         [Key(6)] public string?[] Items { get; set; } = Array.Empty<string?>();
 
         [Key(7)] public int PlayerSlot { get; set; }
@@ -96,6 +96,22 @@ namespace Game.Contracts
         [Key(9)] public int Luck { get; set; }
 
         [Key(10)] public BattleAuto? Auto { get; set; }
+
+        /// <summary>What the abilities of the worn items are worth, by slot like Items. Their HP, ATK and DEF are in the numbers above.</summary>
+        [Key(11)] public BattleItem?[] Worn { get; set; } = Array.Empty<BattleItem?>();
+    }
+
+    /// <summary>The ability of a worn item, with its level and breaks in it.</summary>
+    [MessagePackObject]
+    public sealed class BattleItem
+    {
+        /// <summary>For heals and effects, against level 1. 10000 is as written in the config.</summary>
+        [Key(0)] public int StrengthBp { get; set; }
+
+        /// <summary>Of its damage. 0: it does none.</summary>
+        [Key(1)] public int PowerBp { get; set; }
+
+        [Key(2)] public int CooldownMs { get; set; }
     }
 
     [MessagePackObject]
@@ -108,19 +124,42 @@ namespace Game.Contracts
 
         [Key(2)] public ulong Seed { get; set; }
 
-        /// <summary>The battle is played and proved with this config, also when a newer one comes meanwhile.</summary>
+        /// <summary>
+        /// The battle is played and proved with this config, also when a newer one comes meanwhile. An app that no longer has it
+        /// cannot go on: give up, and what the battle cost comes back.
+        /// </summary>
         [Key(3)] public string ConfigHash { get; set; } = "";
 
         [Key(4)] public BattleUnit[] Units { get; set; } = Array.Empty<BattleUnit>();
 
         /// <summary>
-        /// Battle.StateHash() right after Battle.Create. If the app gets another one, its fight would come out differently: give
-        /// up at once, nothing is lost, and ask the player to update the app.
+        /// BattleFingerprint.Of the rules, the setup and the seed that go into Battle.Create. If the app gets another one, its
+        /// fight would come out differently: give up at once, nothing is lost, and ask the player to update the app.
         /// </summary>
         [Key(5)] public ulong StartHash { get; set; }
 
         /// <summary>How much time was left when the server answered. 0: it can only be given up.</summary>
         [Key(6)] public long FinishWithinMs { get; set; }
+
+        /// <summary>Energy that would come back if it were given up now.</summary>
+        [Key(7)] public int CostBack { get; set; }
+
+        /// <summary>Only from StartBattle: the energy after paying. Null when the stage took none.</summary>
+        [Key(8)] public EnergyInfo? Energy { get; set; }
+
+        /// <summary>Only from StartBattle: an older battle that this start has ended, because its time was over. Tell the player.</summary>
+        [Key(9)] public ClosedBattle? Closed { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class ClosedBattle
+    {
+        [Key(0)] public Guid Token { get; set; }
+
+        [Key(1)] public string Stage { get; set; } = "";
+
+        /// <summary>Energy that came back.</summary>
+        [Key(2)] public int CostBack { get; set; }
     }
 
     [MessagePackObject]
@@ -197,6 +236,9 @@ namespace Game.Contracts
 
         /// <summary>Energy that came back. 0 also when that has happened too often today.</summary>
         [Key(3)] public int CostBack { get; set; }
+
+        /// <summary>The energy after that. Null when nothing came back.</summary>
+        [Key(4)] public EnergyInfo? Energy { get; set; }
     }
 
     [MessagePackObject]
@@ -212,6 +254,9 @@ namespace Game.Contracts
     {
         /// <summary>Energy that came back. 0 also when the battle was sent to be checked before, and that has happened too often today.</summary>
         [Key(0)] public int CostBack { get; set; }
+
+        /// <summary>The energy after that. Null when nothing came back.</summary>
+        [Key(1)] public EnergyInfo? Energy { get; set; }
     }
 
     /// <summary>Nothing changed after any of these.</summary>

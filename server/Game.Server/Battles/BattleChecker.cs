@@ -13,7 +13,8 @@ using Npgsql;
 namespace Game.Server.Battles;
 
 /// <param name="Replayed">Null only when it cannot be checked, like the config.</param>
-public sealed record Verdict(BattleResult Result, Replayed? Replayed, GameConfig? Config);
+/// <param name="TooManyReplays">That is why it cannot be checked, and not a fault of ours.</param>
+public sealed record Verdict(BattleResult Result, Replayed? Replayed, GameConfig? Config, bool TooManyReplays = false);
 
 /// <summary>Plays a finished battle again and says how it ended. It changes nothing, so it runs before the change.</summary>
 public sealed class BattleChecker(
@@ -59,7 +60,7 @@ public sealed class BattleChecker(
             // One player alone: all units have the slot of the first player.
             BattleInput[] inputs = [.. request.Taps.Select(tap => Replay.ToSim(tap, 0))];
             replayed = await room.RunAsync(
-                stop => Replay.Run(Replay.Begin(config, battle.Stage, battle.Units, battle.Seed), inputs, request.Ticks, stop), CancellationToken.None,
+                stop => Replay.Run(Replay.Begin(config, battle.Stage, battle.Units, battle.Seed).Create(), inputs, request.Ticks, stop), CancellationToken.None,
                 () => CountAsync(player, battle.Token, terms.MostReplays));
         }
         catch (Exception e) when (e is not (OperationCanceledException or RefusedException or NpgsqlException or TimeoutException))
@@ -70,7 +71,7 @@ public sealed class BattleChecker(
         if (replayed is null)
         {
             log.LogWarning("Battle {Token} ends without a result: it was played again {Most} times", battle.Token, terms.MostReplays);
-            return new(BattleResult.CannotCheck, null, null);
+            return new(BattleResult.CannotCheck, null, null, TooManyReplays: true);
         }
 
         var won = replayed.Outcome == BattleOutcome.Victory;

@@ -20,7 +20,7 @@ public sealed class BattleSettings
     /// <summary>About seven a second for ten minutes. All of them fit into a message.</summary>
     [Range(1, 9_000)] public int MostTaps { get; set; } = 4_000;
 
-    /// <summary>For a config without a time limit. The usual limit of ten minutes is 18,000.</summary>
+    /// <summary>Not less than the time limit in the config, or the server does not start. Ten minutes are 18,000.</summary>
     [Range(1, 1_000_000)] public int MostTicks { get; set; } = 36_000;
 
     /// <summary>How long an ended battle is kept. More than the seven days in which the database refuses to delete it.</summary>

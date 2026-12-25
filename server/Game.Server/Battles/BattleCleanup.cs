@@ -5,10 +5,7 @@ using Npgsql;
 
 namespace Game.Server.Battles;
 
-/// <summary>
-/// Deletes battles that ended more than KeepDays ago, once an hour, in small bites, the oldest first. The newest of a player in
-/// a stage stays while it has no result, because the next battle there gets its seed.
-/// </summary>
+/// <summary>Deletes battles that ended more than KeepDays ago, once an hour, in small bites. No seed is lost with them: one is used for a day.</summary>
 [WritingJob("Removes old rows that nobody asks for any more. Doing it twice changes nothing.")]
 public sealed class BattleCleanup(NpgsqlDataSource database, IOptions<BattleSettings> settings, ILogger<BattleCleanup> log) : BackgroundService
 {
@@ -52,11 +49,7 @@ public sealed class BattleCleanup(NpgsqlDataSource database, IOptions<BattleSett
         await using var delete = new NpgsqlCommand(
             """
             DELETE FROM battles WHERE id IN (
-                SELECT id FROM battles old
-                WHERE ended_at < now() - make_interval(days => @days)
-                    AND (result IN ('won', 'lost')
-                        OR EXISTS (SELECT FROM battles b WHERE (b.player_id, b.stage) = (old.player_id, old.stage) AND b.started_at > old.started_at))
-                ORDER BY ended_at LIMIT @bite)
+                SELECT id FROM battles WHERE ended_at < now() - make_interval(days => @days) ORDER BY ended_at LIMIT @bite)
             """, connection, transaction);
         delete.Parameters.AddWithValue("days", settings.Value.KeepDays);
         delete.Parameters.AddWithValue("bite", Bite);

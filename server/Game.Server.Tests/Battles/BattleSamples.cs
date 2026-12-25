@@ -86,10 +86,10 @@ internal static class BattleSamples
             .Split(',').Select(one => one.Split(' ')).ToDictionary(one => one[0], one => long.Parse(one[1]));
 
     /// <summary>What a phone makes of the answer. Written out here and not taken from the server.</summary>
-    public static Battle Create((string Name, string Value) content, BattleInfo info)
+    public static (BattleConfig Rules, BattleSetup Setup) Begin((string Name, string Value) content, BattleInfo info)
     {
         var config = Load(content);
-        return Battle.Create(RulesFromConfig.Make(config), SetupFromConfig.Make(config, info.Stage, [.. info.Units.Select(unit => new PlayerUnit
+        return (RulesFromConfig.Make(config), SetupFromConfig.Make(config, info.Stage, [.. info.Units.Select(unit => new PlayerUnit
         {
             UnitId = unit.Unit, MaxHealth = unit.MaxHealth, Attack = unit.Attack, Defense = unit.Defense, Equipment = unit.Items,
             PlayerSlot = unit.PlayerSlot, UnitSlot = unit.UnitSlot,
@@ -99,10 +99,16 @@ internal static class BattleSamples
                 Arts = (Sim.AutoArts?)auto.Arts,
                 Rules = [.. auto.Rules.Select(rule => new AutoRule { Condition = (Sim.AutoCondition)rule.Condition, Value = rule.Value, Action = (ActionSlot)rule.Action })],
             },
-        })]), info.Seed);
+        })]));
     }
 
-    /// <summary>Plays to the end. Both units use their skill as soon as they can, and Arts now and then.</summary>
+    public static Battle Create((string Name, string Value) content, BattleInfo info)
+    {
+        var (rules, setup) = Begin(content, info);
+        return Battle.Create(rules, setup, info.Seed);
+    }
+
+    /// <summary>Plays to the end. Both units use their skill as soon as they can, Arts now and then, and u_ace its shield, which heals.</summary>
     public static FinishBattleRequest Play(this BattleInfo info, (string Name, string Value)? content = null)
     {
         var battle = Create(content ?? Content, info);
@@ -114,6 +120,7 @@ internal static class BattleSamples
             if (tick % 40 == 5) now.Add(new() { Tick = tick, UnitSlot = 0, Action = (int)InputAction.Skill, Target = BattleInput.AnyTarget });
             if (tick % 50 == 7) now.Add(new() { Tick = tick, UnitSlot = 1, Action = (int)InputAction.Skill, Target = BattleInput.AnyTarget });
             if (tick % 90 == 7) now.Add(new() { Tick = tick, UnitSlot = 0, Action = (int)InputAction.Arts, Target = BattleInput.AnyTarget });
+            if (tick % 300 == 95) now.Add(new() { Tick = tick, UnitSlot = 0, Action = (int)InputAction.Equip2, Target = BattleInput.AnyTarget });
             battle.Step([.. now.Where(tap => tap.UnitSlot < info.Units.Length).Select(tap => new BattleInput(tap.Tick, 0, tap.UnitSlot, (InputAction)tap.Action, tap.Target))]);
             taps.AddRange(now.Where(tap => tap.UnitSlot < info.Units.Length));
         }
@@ -145,7 +152,7 @@ internal static class BattleSamples
     public static Task AgeAsync(TestServer server, Guid token, TimeSpan by) => ExecuteAsync(server.Database,
         """
         ALTER TABLE battles DISABLE TRIGGER guard_battle;
-        UPDATE battles SET started_at = started_at - @by, finish_by = finish_by - @by WHERE id = @token;
+        UPDATE battles SET started_at = started_at - @by, seed_since = seed_since - @by, finish_by = finish_by - @by WHERE id = @token;
         ALTER TABLE battles ENABLE ALWAYS TRIGGER guard_battle;
         """, ("by", by), ("token", token));
 }
@@ -193,6 +200,14 @@ internal sealed record Fighter(TestServer Server, TestPlayer Player, long Ace, l
     public Task<long> HeldAsync(string item) => ScalarAsync<long>(Server.Database, "SELECT coalesce((SELECT amount FROM wallet WHERE player_id = @me AND item = @item), 0)", ("me", Id), ("item", item));
 
     public Task<string> EndAsync(Guid token) => ScalarAsync<string>(Server.Database, "SELECT coalesce(result, 'open') FROM battles WHERE id = @token", ("token", token));
+
+    /// <summary>As if all that this player has ended had happened that much earlier.</summary>
+    public Task LaterAsync(TimeSpan by) => ExecuteAsync(Server.Database,
+        """
+        ALTER TABLE battles DISABLE TRIGGER guard_battle;
+        UPDATE battles SET started_at = started_at - @by, seed_since = seed_since - @by, finish_by = finish_by - @by, ended_at = ended_at - @by WHERE player_id = @me AND ended_at IS NOT NULL;
+        ALTER TABLE battles ENABLE ALWAYS TRIGGER guard_battle;
+        """, ("by", by), ("me", Id));
 
     public void Dispose() => _phone.Dispose();
 }

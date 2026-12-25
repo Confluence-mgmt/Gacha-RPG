@@ -65,7 +65,7 @@ public sealed class ReplayTests(ITestOutputHelper output)
         {
             while (true)
             {
-                Replay.Run(Replay.Begin(config, Info.Stage, Info.Units, Info.Seed), [], 100_000, stop);
+                Replay.Run(Replay.Begin(config, Info.Stage, Info.Units, Info.Seed).Create(), [], 100_000, stop);
                 played++;
             }
 #pragma warning disable CS0162 // the compiler wants to know what it would return
@@ -97,7 +97,7 @@ public sealed class ReplayTests(ITestOutputHelper output)
     [Fact]
     public void StopsAtTheLastTickAsked()
     {
-        var replayed = Replay.Run(Replay.Begin(BattleSamples.Load(BattleSamples.Content), Info.Stage, Info.Units, Info.Seed), [new(31, 0, 0, InputAction.Skill)], 30, default);
+        var replayed = Replay.Run(Replay.Begin(BattleSamples.Load(BattleSamples.Content), Info.Stage, Info.Units, Info.Seed).Create(), [new(31, 0, 0, InputAction.Skill)], 30, default);
         Assert.Equal((BattleOutcome.Running, 30, 0), (replayed.Outcome, replayed.Ticks, replayed.Taps));
     }
 
@@ -108,7 +108,7 @@ public sealed class ReplayTests(ITestOutputHelper output)
         var config = BattleSamples.Load(BattleSamples.Content);
         var played = Info.Play();
         BattleInput[] inputs = [.. played.Taps.Select(tap => Replay.ToSim(tap, 0))];
-        var battle = Replay.Begin(config, Info.Stage, Info.Units, Info.Seed);
+        var battle = Replay.Begin(config, Info.Stage, Info.Units, Info.Seed).Create();
         var taken = new List<BattleInput>();
         while (battle.State.Outcome == BattleOutcome.Running)
         {
@@ -118,8 +118,58 @@ public sealed class ReplayTests(ITestOutputHelper output)
             taken.AddRange(now.Where(input => !refused.Contains((input.UnitSlot, (int)input.Action))));
         }
         Assert.InRange(taken.Count, 1, inputs.Length - 1);
-        var replayed = Replay.Run(Replay.Begin(config, Info.Stage, Info.Units, Info.Seed), [.. taken], played.Ticks, default);
+        var replayed = Replay.Run(Replay.Begin(config, Info.Stage, Info.Units, Info.Seed).Create(), [.. taken], played.Ticks, default);
         Assert.Equal((played.Won, played.Ticks, played.EndHash), (replayed.Outcome == BattleOutcome.Victory, replayed.Ticks, replayed.Hash));
+    }
+
+    /// <summary>The shield that u_ace wears heals, in the replay of the server as on the phone.</summary>
+    [Fact]
+    public void AWornItemWorks()
+    {
+        var played = Info.Play();
+        BattleInput[] inputs = [.. played.Taps.Select(tap => Replay.ToSim(tap, 0))];
+        var item = Assert.Single(inputs, input => input.Action == InputAction.Equip2 && input.Tick == 95);
+        long Healed(BattleInput[] taps)
+        {
+            var (battle, healed) = (Replay.Begin(BattleSamples.Load(BattleSamples.Content), Info.Stage, Info.Units, Info.Seed).Create(), 0L);
+            while (battle.State.Tick < 120)
+            {
+                battle.Step([.. taps.Where(input => input.Tick == battle.State.Tick + 1)]);
+                healed += Enumerable.Range(0, battle.Events.Count).Select(i => battle.Events[i]).Where(one => one.Type == BattleEventType.Healed && one.Source == 0).Sum(one => one.Amount);
+            }
+            return healed;
+        }
+        Assert.True(Healed(inputs) > 0);
+        Assert.Equal(0, Healed([.. inputs.Where(input => !input.Equals(item))]));
+    }
+
+    /// <summary>A unit that was stood up again has fallen all the same, and an enemy is no unit of the player.</summary>
+    [Fact]
+    public void FallsAreCountedOverTheWholeBattle()
+    {
+        var config = BattleSamples.Load(BattleSamples.Content);
+        Assert.Equal(new[] { 0, 0 }, Run(Info.Stage, setup => setup).Falls); // both rats fell
+        Assert.Equal(new[] { 1, 1 }, Run("st_giant", setup => setup).Falls);
+
+        // Its skill stands the other one up, and it lives for ever itself.
+        var revive = new EffectConfig { Id = 900, Kind = Sim.EffectKind.Revive, Target = Sim.EffectTarget.OtherAllies, RateBp = 5_000 };
+        var replayed = Run("st_giant", setup => setup with
+        {
+            Players = [setup.Players[0], setup.Players[1] with { Unit = setup.Players[1].Unit with
+            {
+                MaxHealth = 900_000_000_000,
+                Actions = [.. setup.Players[1].Unit.Actions.Select(action => action.Slot == ActionSlot.Skill ? action with { Effects = [revive] } : action)],
+            } }],
+        });
+        Assert.InRange(replayed.Falls[0], 2, 100);
+        Assert.Equal(0, replayed.Falls[1]);
+
+        Replayed Run(string stage, Func<BattleSetup, BattleSetup> change)
+        {
+            var begin = Replay.Begin(config, stage, Info.Units, Info.Seed);
+            BattleInput[] taps = [.. Enumerable.Range(1, 5_999).Select(tick => new BattleInput(tick, 0, tick % 2, InputAction.Skill))];
+            return Replay.Run((begin with { Setup = change(begin.Setup) }).Create(), taps, 6_000, default);
+        }
     }
 
     /// <summary>Writes down how many replays one core does in a second. README.md has the numbers.</summary>
@@ -140,7 +190,7 @@ public sealed class ReplayTests(ITestOutputHelper output)
         var (clock, count) = (Stopwatch.StartNew(), 0);
         while (count < 3 || clock.ElapsedMilliseconds < 1_500)
         {
-            var replayed = Replay.Run(Replay.Begin(config, info.Stage, info.Units, info.Seed), inputs, played.Ticks, default);
+            var replayed = Replay.Run(Replay.Begin(config, info.Stage, info.Units, info.Seed).Create(), inputs, played.Ticks, default);
             Assert.Equal((played.Ticks, played.EndHash, played.Taps.Length), (replayed.Ticks, replayed.Hash, replayed.Taps));
             count++;
         }

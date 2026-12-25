@@ -20,6 +20,8 @@ CREATE TABLE battles (
     stage         text NOT NULL,                       -- the id in the config
     config_hash   bytea NOT NULL REFERENCES config_contents (content_hash),
     seed          bigint NOT NULL,                     -- the same 64 bits, read as a signed number
+    seed_since    timestamptz NOT NULL,                -- when the player first got it: a battle may take it over from the one before
+    paid          integer NOT NULL CHECK (paid >= 0),  -- energy, only to show it. What comes back is what the payment itself says
     team          jsonb NOT NULL CHECK (jsonb_typeof(team) = 'array'), -- BattleUnit[] with all numbers, as the phone got them
     start_hash    bigint NOT NULL,
     start_request uuid NOT NULL,
@@ -28,7 +30,7 @@ CREATE TABLE battles (
     replays       integer NOT NULL DEFAULT 0 CHECK (replays >= 0), -- begun, also those that came to no end
 
     ended_at      timestamptz,
-    result        text CHECK (result IN ('won', 'lost', 'differs', 'cannot_check', 'given_up', 'too_late')),
+    result        text CHECK (result IN ('won', 'lost', 'differs', 'cannot_check', 'too_many_replays', 'given_up', 'too_late')),
     end_request   uuid,
     ticks         integer CHECK (ticks >= 0),          -- what the server came to, like the next one
     end_hash      bigint,
@@ -56,8 +58,8 @@ BEGIN
     IF OLD.ended_at IS NOT NULL THEN
         RAISE EXCEPTION 'battle % has ended', OLD.id USING ERRCODE = 'restrict_violation';
     END IF;
-    IF (NEW.player_id, NEW.id, NEW.stage, NEW.config_hash, NEW.seed, NEW.team, NEW.start_hash, NEW.start_request, NEW.started_at, NEW.finish_by)
-        IS DISTINCT FROM (OLD.player_id, OLD.id, OLD.stage, OLD.config_hash, OLD.seed, OLD.team, OLD.start_hash, OLD.start_request, OLD.started_at, OLD.finish_by) THEN
+    IF (NEW.player_id, NEW.id, NEW.stage, NEW.config_hash, NEW.seed, NEW.seed_since, NEW.paid, NEW.team, NEW.start_hash, NEW.start_request, NEW.started_at, NEW.finish_by)
+        IS DISTINCT FROM (OLD.player_id, OLD.id, OLD.stage, OLD.config_hash, OLD.seed, OLD.seed_since, OLD.paid, OLD.team, OLD.start_hash, OLD.start_request, OLD.started_at, OLD.finish_by) THEN
         RAISE EXCEPTION 'the start of battle % is fixed', OLD.id USING ERRCODE = 'restrict_violation';
     END IF;
     IF NEW.replays NOT IN (OLD.replays, OLD.replays + 1) THEN
@@ -69,16 +71,11 @@ $$;
 CREATE TRIGGER guard_battle BEFORE UPDATE ON battles FOR EACH ROW EXECUTE FUNCTION guard_battle();
 ALTER TABLE battles ENABLE ALWAYS TRIGGER guard_battle;
 
--- Only BattleCleanup deletes, and only what nobody needs: long over, and not the row whose seed the next battle of the stage gets.
+-- Only BattleCleanup deletes, and only what is long over. All limits and seeds look back one day at most.
 CREATE FUNCTION guard_old_battles() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF EXISTS (SELECT FROM gone WHERE ended_at IS NULL OR ended_at > now() - interval '7 days') THEN
         RAISE EXCEPTION 'a battle that is open or young stays' USING ERRCODE = 'restrict_violation';
-    END IF;
-    IF EXISTS (SELECT FROM gone g WHERE result NOT IN ('won', 'lost')
-        AND NOT EXISTS (SELECT FROM battles b WHERE (b.player_id, b.stage) = (g.player_id, g.stage) AND b.started_at > g.started_at)
-        AND NOT EXISTS (SELECT FROM gone b WHERE (b.player_id, b.stage) = (g.player_id, g.stage) AND b.started_at > g.started_at)) THEN
-        RAISE EXCEPTION 'the seed of a battle without a result is still needed' USING ERRCODE = 'restrict_violation';
     END IF;
     RETURN NULL;
 END

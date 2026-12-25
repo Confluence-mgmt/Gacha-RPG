@@ -19,13 +19,14 @@ gets only what the player tapped, plays the battle again with `Game.Sim`, and an
 ## The same fight in the app
 
 The app works out no numbers. `BattleInfo.Units` holds HP, ATK and DEF with level, breaks, boosts and items in them, and the worn
-items by slot. The app does two things, and gets the same fight:
+items by slot, with what their abilities are worth (`Worn`). The app does two things, and gets the same fight:
 
 1. each `BattleUnit` becomes a `PlayerUnit`, field by field, like `Fighters.ToSim`;
 2. `Battle.Create(RulesFromConfig.Make(config), SetupFromConfig.Make(config, info.Stage, units), info.Seed)`, with the config whose
    hash is `info.ConfigHash`.
 
-Then `StateHash()` has to be `info.StartHash`. If it is not, this app would fight another fight: give up at once, nothing is lost,
+`BattleFingerprint.Of(rules, setup, info.Seed)` (`sim/Game.Sim.FromConfig`) of what went into `Create` has to be `info.StartHash`. It covers
+every number of the rules and both teams, every action, item and auto setting. If it is another one, this app would fight another fight: give up at once, nothing is lost,
 and ask for the update. To show the numbers of a unit outside a battle, use `UnitGrowth.StatsOf` and `ItemWorkshop.NumbersOf` as
 `Fighters.Make` does: whole numbers, unit first, then the stats of each item added.
 
@@ -42,7 +43,10 @@ Rooms and the Arena call `Fighters.Make` too, with their own `playerSlot`, and k
   in the same change. A battle that was fought and lost brings nothing back.
 - `try_again` means that the server is busy. Nothing has changed, send the same request again.
 - A newer config does not matter: `Configs/ConfigArchive.cs` finds the old one. If this server cannot read it any more, the battle
-  ends as `CannotCheck`: no reward, the cost comes back, and it is logged as an error, because it is our fault.
+  ends as `CannotCheck`: no reward, the cost comes back, and it is logged as an error, because it is our fault. An app that no longer
+  has the config of its open battle gives it up.
+- Every answer says what energy moved and what there is now. `BattleInfo.CostBack` is what giving up would bring, and
+  `BattleInfo.Closed` names an older battle that this start has ended.
 - A bad line: send the same finish again, as often as needed. It waits for the replay that is under way, or finds its verdict.
 
 ## When the server comes to another end
@@ -63,7 +67,9 @@ Holds:
 - A battle ends once: the row is locked, the end is written once, and a trigger refuses a second one. The rewards are in the same
   change. Another request id gets `battle_over`, the same one gets the first answer.
 - Drops are rolled at the end with random numbers of the server, never from the seed. Nobody can know them before.
-- Giving up again and again brings no better seed. The next battle in that stage has the same one, until one was really won or lost.
+- Giving up again and again brings no better seed. The next battle in that stage has the same one, until one was won or lost, ended by a
+  fault of ours (`cannot_check`), another config came, or a day has passed since the player first got it. Not when it was checked too
+  often (`too_many_replays`): that lies in the hand of the player.
 - One open battle, so no energy can be stored in open ones (R47). The unique index `battles_one_open` holds it too.
 
 Does not hold, and cannot in this design (spec 4.4 has the phone play first):
@@ -96,12 +102,12 @@ Guests are free, so one player may not cost more than a little. What a finish ha
 |---|---|---|
 | message | 64 KB | for every call, `Wire` |
 | `MostTaps` | 4,000 | seven a second for ten minutes |
-| `MostTicks` | 36,000 | twice the time limit of today. A replay also stops at the tick that the phone names |
+| `MostTicks` | 36,000 | twice the time limit of today. With less than the time limit the server does not start. A replay also stops at the tick that the phone names |
 | `ReplaysAtOnce` | 2 | each keeps one core busy. Set it to the cores minus one or two |
 | `ReplaysWaiting` | 64 | the next one gets `try_again` at once |
 | `ReplayWaitSeconds` | 10 | then `try_again` |
 | `ReplaySeconds` | 5 | then the replay is ended, `try_again`, and an error in the log |
-| `KeepDays` | 30 | then `BattleCleanup` deletes the row, but never the one whose seed the next battle gets |
+| `KeepDays` | 30 | then `BattleCleanup` deletes the row |
 
 A replay holds no connection and no lock. The counts of a battle and a player are in the database, so they hold for all servers
 together. The line and the verdicts under way are of one server.
@@ -126,7 +132,7 @@ Each has one method that matters, a stand-in in `Seams.cs`, and a double in the 
 
 | Seam | Who | Stand-in |
 |---|---|---|
-| `IStageCost` | energy, T-048 | costs nothing |
+| `IStageCost` | energy, T-048. Returns what really moved, and the new state for the answer | costs nothing |
 | `IStageGate` | stages, T-058 | everything is open |
 | `IStageDrops` | drops, with `StageDrops` | nothing. It rolls below a number with `RandomNumberGenerator` |
 | `IWinReport` | missions, progress, first clear. Any number of them | nobody listens |
@@ -138,8 +144,12 @@ Each has one method that matters, a stand-in in `Seams.cs`, and a double in the 
 - `IPlayerEnergy` is there now, but nobody has said yet which stages are `EnergyUse.Story`, so it is not plugged in here.
 - They run inside the change. If one throws, everything is taken back and the battle is still open.
 - `WonBattle.StartedAt` is the time of the start: a daily stage counts for the day on which it began.
+- `WonBattle.Falls` says how often each unit fell, also when it was revived: for goals like "nobody fell". Time, survivors and continues are
+  in `End`.
 - A drop that the live config no longer knows is left out and logged, so that it does not keep back the rest.
 
 ## Not here
 
+- The strength and cooldown of a worn item go to the app and stay in the row, but `PlayerUnit` has no place for them yet: in a fight every
+  item works as written in the config. The day the sim takes them, `Fighters.ToSim` and the app pass `Worn` on.
 - To continue after a defeat for crystals (spec 17.3). A tap with `Continue` is refused.

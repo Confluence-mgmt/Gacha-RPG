@@ -14,7 +14,7 @@ using Microsoft.Extensions.Options;
 namespace Game.Server.Battles;
 
 public sealed class BattleService(
-    ChangeHandler changes, GameConfig config, ServerConfig server, IOptions<BattleSettings> settings, IOptions<ServerSettings> serverSettings, BattleStore store, BattleChecker checker, ReplayRoom room,
+    ChangeHandler changes, GameConfig config, ServerConfig server, IOptions<ServerSettings> serverSettings, BattleStore store, BattleChecker checker, ReplayRoom room,
     PlayerBox box, Fighters fighters, IStageGate gate, IStageCost cost, BattleRewards rewards, ILogger<BattleService> log)
     : PlayerServiceBase<IBattleService>(changes), IBattleService
 {
@@ -29,6 +29,7 @@ public sealed class BattleService(
 
             if (await BattleStore.StartsWithoutResultAsync(change) >= BattleTerms.From(config).StartsWithoutResultAnHour)
                 throw new RefusedException(StatusCode.ResourceExhausted, BattleErrorCodes.TooManyStarts);
+            ClosedBattle? closed = null;
             if (await store.FindOpenAsync(change) is { } open)
             {
                 if (open.Left > TimeSpan.Zero)
@@ -36,7 +37,7 @@ public sealed class BattleService(
                     Context.CallContext.ResponseTrailers.Add(BattleTrailers.OpenBattle, open.Token.ToString());
                     throw Refused(BattleErrorCodes.StillOpen);
                 }
-                await EndWithoutResultAsync(change, request, open.Token, Ends.TooLate);
+                closed = new() { Token = open.Token, Stage = open.Stage, CostBack = (await EndWithoutResultAsync(change, request, open.Token, Ends.TooLate)).Points };
             }
             await gate.EnterAsync(change, stage);
 
@@ -45,16 +46,22 @@ public sealed class BattleService(
             var items = await box.AllItemsAsync(change);
             BattleUnit[] fight = [.. units.Select((unit, place) => fighters.Make(config, unit, items, team[place], playerSlot: 0, unitSlot: place))];
 
-            var seed = await store.UnusedSeedAsync(change, stage.Id) ?? BinaryPrimitives.ReadUInt64LittleEndian(RandomNumberGenerator.GetBytes(sizeof(ulong)));
-            var battle = Replay.Begin(config, stage.Id, fight, seed);
-            var limit = config.Combat.Battle.TimeLimitMs is > 0 and var ms ? TimeSpan.FromMilliseconds(ms) : TimeSpan.FromSeconds((double)settings.Value.MostTicks / Sim.SimInfo.TicksPerSecond);
+            var seed = await BattleStore.UnusedSeedAsync(change, stage.Id, server.LiveHash)
+                ?? (BinaryPrimitives.ReadUInt64LittleEndian(RandomNumberGenerator.GetBytes(sizeof(ulong))), null);
+            var beginning = Replay.Begin(config, stage.Id, fight, seed.Number);
+            _ = beginning.Create(); // what the sim cannot play fails here, and the change with it
+            var token = Guid.NewGuid();
+            var paid = await cost.TakeAsync(change, token, stage);
             var saved = await store.BeginAsync(
-                change, request, new(Guid.NewGuid(), stage.Id, server.LiveHash, seed, fight, battle.StateHash(), default, default, false, default), limit + BattleTerms.From(config).ResumeWithin);
-            await cost.TakeAsync(change, saved.Token, stage);
-            return saved.ToInfo();
+                change, request, token, stage.Id, server.LiveHash, seed, fight, beginning.Fingerprint, paid.Points,
+                TimeSpan.FromMilliseconds(config.Combat.Battle.TimeLimitMs) + BattleTerms.From(config).ResumeWithin);
+            var info = saved.ToInfo(BackIfGivenUp(saved));
+            (info.Energy, info.Closed) = (paid.Now, closed);
+            return info;
         });
 
-    public async UnaryResult<GetOpenBattleReply> GetOpenBattle() => new() { Battle = (await store.FindOpenAsync(PlayerId, Cancel))?.ToInfo() };
+    public async UnaryResult<GetOpenBattleReply> GetOpenBattle() =>
+        new() { Battle = await store.FindOpenAsync(PlayerId, Cancel) is { } open ? open.ToInfo(BackIfGivenUp(open)) : null };
 
     public async UnaryResult<FinishBattleReply> FinishBattle(FinishBattleRequest request)
     {
@@ -77,39 +84,48 @@ public sealed class BattleService(
             if (verdict.Result is BattleResult.Differs or BattleResult.CannotCheck)
             {
                 var differs = verdict.Result == BattleResult.Differs;
-                var back = await EndWithoutResultAsync(change, request, battle.Token, differs ? Ends.Differs : Ends.CannotCheck, verdict.Replayed,
+                var back = await EndWithoutResultAsync(change, request, battle.Token, differs ? Ends.Differs : verdict.TooManyReplays ? Ends.TooManyReplays : Ends.CannotCheck, verdict.Replayed,
                     differs ? MessagePackSerializer.Serialize(request, Wire.Options, change.Cancel) : null);
-                return new FinishBattleReply { Result = verdict.Result, CostBack = back };
+                return new FinishBattleReply { Result = verdict.Result, CostBack = back.Points, Energy = back.Now };
             }
 
             var won = verdict.Result == BattleResult.Won;
             await store.EndAsync(change, request, battle.Token, won ? Ends.Won : Ends.Lost, verdict.Replayed);
             if (!won) return new() { Result = BattleResult.Lost };
             var (received, units) = await rewards.GiveAsync(change, request, Finish, new(
-                battle.Token, verdict.Config!.Tables.StageTable.FindById(battle.Stage), verdict.Config, battle.Units, battle.StartedAt, verdict.Replayed!.End));
+                battle.Token, verdict.Config!.Tables.StageTable.FindById(battle.Stage), verdict.Config, battle.Units, battle.StartedAt, verdict.Replayed!.Falls, verdict.Replayed.End));
             return new() { Result = BattleResult.Won, Received = received, Units = units };
         });
     }
 
     public async UnaryResult<GiveUpBattleReply> GiveUpBattle(GiveUpBattleRequest request) =>
         await ChangeAsync("Battles.GiveUp", request, async change =>
-            new GiveUpBattleReply { CostBack = await EndWithoutResultAsync(change, request, request.Token, Ends.GivenUp) });
+        {
+            var back = await EndWithoutResultAsync(change, request, request.Token, Ends.GivenUp);
+            return new GiveUpBattleReply { CostBack = back.Points, Energy = back.Now };
+        });
 
     /// <summary>First the end, which works only once, then what it cost, if that comes back.</summary>
-    private async Task<int> EndWithoutResultAsync(Change change, IChangeRequest request, Guid token, string end, Replayed? replayed = null, byte[]? phoneLog = null)
+    private async Task<EnergyMove> EndWithoutResultAsync(Change change, IChangeRequest request, Guid token, string end, Replayed? replayed = null, byte[]? phoneLog = null)
     {
-        var (comesBack, counts) = (false, false);
-        if (await BattleStore.RefundFactsAsync(change, token) is { } facts)
-        {
-            counts = facts.Replays > 0 || end is Ends.Differs or Ends.CannotCheck;
-            // Payments are forgotten after RequestDays (Daily/PlayerEnergy.cs). By then the energy is long full again.
-            var isKnown = facts.Age < TimeSpan.FromDays(serverSettings.Value.RequestDays) - TimeSpan.FromHours(1);
-            comesBack = isKnown && (!counts || facts.CheckedRefunds < BattleTerms.From(config).CheckedRefundsADay);
-            if (isKnown && !comesBack) log.LogWarning("Battle {Token} ends as {End} without a refund: too many of player {Player} today", token, end, change.PlayerId);
-        }
-        await store.EndAsync(change, request, token, end, replayed, comesBack && counts, phoneLog);
-        return comesBack ? await cost.GiveBackAsync(change, token) : 0;
+        // Another one, or none: then EndAsync refuses.
+        var open = await store.FindOpenAsync(change) is { } found && found.Token == token ? found : null;
+        var comesBack = open is not null && ComesBack(open, end);
+        await store.EndAsync(change, request, token, end, replayed, comesBack && Counts(open!, end), phoneLog);
+        if (comesBack) return await cost.GiveBackAsync(change, token);
+        log.LogWarning("Battle {Token} of player {Player} ends as {End} without a refund: too old, or too many of them today", token, change.PlayerId, end);
+        return EnergyMove.None;
     }
+
+    private int BackIfGivenUp(SavedBattle open) => ComesBack(open, Ends.GivenUp) ? open.Paid : 0;
+
+    private bool ComesBack(SavedBattle open, string end) =>
+        // Payments are forgotten after RequestDays (Daily/PlayerEnergy.cs). By then the energy is long full again.
+        open.Age < TimeSpan.FromDays(serverSettings.Value.RequestDays) - TimeSpan.FromHours(1)
+        && (!Counts(open, end) || open.CheckedRefunds < BattleTerms.From(config).CheckedRefundsADay);
+
+    /// <summary>The server had work with it, so its refund is one of the few of the day.</summary>
+    private static bool Counts(SavedBattle open, string end) => open.Replays > 0 || end is Ends.Differs or Ends.CannotCheck or Ends.TooManyReplays;
 
     /// <returns>The auto settings for each unit.</returns>
     private BattleAuto?[] CheckTeam(StartBattleRequest request)

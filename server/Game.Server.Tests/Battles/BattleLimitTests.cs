@@ -121,8 +121,41 @@ public sealed class BattleLimitTests(PostgresFixture postgres) : IAsyncLifetime
         var answer = await fighter.FinishAsync(played);
 
         Assert.Equal((BattleResult.CannotCheck, BattleSamples.Energy, 0), (answer.Result, answer.CostBack, answer.Received.Lines.Length));
-        Assert.Equal(("cannot_check", BattleSamples.Purse, 0), (await fighter.EndAsync(played.Token), await fighter.GoldAsync(), Room.Begun));
+        Assert.Equal(("too_many_replays", BattleSamples.Purse, 0), (await fighter.EndAsync(played.Token), await fighter.GoldAsync(), Room.Begun));
         Assert.Equal(5, await ReplaysAsync(played.Token));
+        // Or burning replays would be the way to another seed.
+        Assert.Equal(await ScalarAsync<long>(_database, "SELECT seed FROM battles WHERE id = @id", ("id", played.Token)), unchecked((long)(await fighter.StartAsync()).Seed));
+    }
+
+    /// <summary>Two different finishes of one player come one after the other, so nobody has two replays at a time.</summary>
+    [Fact]
+    public async Task OnePlayerHasOneFinishAtATime()
+    {
+        using var fighter = await _server.NewFighterAsync();
+        using var other = await _server.NewFighterAsync();
+        var (mine, theirs) = ((await fighter.StartAsync()).Play(), (await other.StartAsync()).Play());
+        Task<FinishBattleReply> finish;
+        using (await Room.ForPlayerAsync(fighter.Id, default)) // as if another finish were being checked
+        {
+            finish = fighter.FinishAsync(mine);
+            Assert.Equal(BattleResult.Won, (await other.FinishAsync(theirs)).Result);
+            await Task.Delay(300);
+            Assert.False(finish.IsCompleted);
+            Assert.Equal(0, await ReplaysAsync(mine.Token));
+        }
+        Assert.Equal(BattleResult.Won, (await finish).Result);
+    }
+
+    /// <summary>Checked when the server starts, and not when the first player needs it.</summary>
+    [Theory]
+    [InlineData("Battles:MostTicks", "17999", "18000")] // the time limit of the config is 18,000 ticks
+    [InlineData("Battles:ReplaysAtOnce", "0", "1")]
+    [InlineData("Battles:KeepDays", "7", "8")]
+    public async Task SettingsThatCannotWorkStopTheStart(string name, string bad, string good)
+    {
+        var refused = await Assert.ThrowsAnyAsync<Exception>(() => TestServer.StartAsync(_database, BattleSamples.Content, (name, bad)));
+        Assert.Contains(name.Split(':')[1], refused.Message);
+        await (await TestServer.StartAsync(_database, BattleSamples.Content, (name, good))).DisposeAsync();
     }
 
     /// <summary>Giving up is free, but not after the server had the work of a replay.</summary>
@@ -227,7 +260,7 @@ public sealed class BattleLimitTests(PostgresFixture postgres) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task OldBattlesAreDeletedButNotTheSeedInUse()
+    public async Task OldBattlesAreDeleted()
     {
         using var fighter = await _server.NewFighterAsync();
         var won = await fighter.StartAsync();
@@ -242,16 +275,12 @@ public sealed class BattleLimitTests(PostgresFixture postgres) : IAsyncLifetime
         await other.FinishAsync(young.Play());
         var open = await other.StartAsync();
 
-        Assert.Equal(2, await _server.Services.GetRequiredService<BattleCleanup>().RunOnceAsync(default));
+        Assert.Equal(3, await _server.Services.GetRequiredService<BattleCleanup>().RunOnceAsync(default));
 
         var left = await ScalarAsync<Guid[]>(_database, "SELECT array_agg(id) FROM battles");
-        Assert.Equal(new[] { newest.Token, young.Token, open.Token }.Order(), left.Order());
-        Assert.Equal(newest.Seed, (await fighter.StartAsync("st_more")).Seed);
-
-        // Nor by hand, however old it is.
+        Assert.Equal(new[] { young.Token, open.Token }.Order(), left.Order());
         await ShiftAsync("ended_at = ended_at - interval '31 days', started_at = started_at - interval '31 days', finish_by = finish_by - interval '31 days'", other.Id, "id = @id", ("id", young.Token));
         Assert.Equal(1, await ExecuteAsync(_database, "DELETE FROM battles WHERE id = @id", ("id", young.Token)));
-        Assert.Equal(1, await ExecuteAsync(_database, "DELETE FROM battles WHERE id = @id", ("id", newest.Token))); // there is a newer one now
     }
 
     [Fact]
@@ -260,9 +289,10 @@ public sealed class BattleLimitTests(PostgresFixture postgres) : IAsyncLifetime
         using var fighter = await _server.NewFighterAsync();
         var info = await fighter.StartAsync();
         await fighter.GiveUpAsync(info.Token);
-        await ShiftAsync("ended_at = ended_at - interval '90 days', started_at = started_at - interval '90 days', finish_by = finish_by - interval '90 days'", fighter.Id);
+        await fighter.LaterAsync(TimeSpan.FromHours(23));
         var refused = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => ExecuteAsync(_database, "DELETE FROM battles WHERE id = @id", ("id", info.Token)));
-        Assert.Contains("seed", refused.MessageText);
+        Assert.Equal(Npgsql.PostgresErrorCodes.RestrictViolation, refused.SqlState);
+        Assert.Equal(info.Seed, (await fighter.StartAsync()).Seed);
     }
 
     /// <summary>
@@ -280,7 +310,7 @@ public sealed class BattleLimitTests(PostgresFixture postgres) : IAsyncLifetime
         var ready = new ConcurrentQueue<BattleInfo>();
         foreach (var cheater in cheaters) ready.Enqueue(await cheater.StartAsync("st_giant"));
         var infos = ready.ToArray();
-        using var over = new CancellationTokenSource();
+        using var over = new CancellationTokenSource(TimeSpan.FromMinutes(3)); // so a broken rule fails and does not hang
         var refusals = 0;
         var attacks = cheaters.Select((cheater, i) => Task.Run(async () =>
         {
@@ -301,7 +331,7 @@ public sealed class BattleLimitTests(PostgresFixture postgres) : IAsyncLifetime
                 }
             }
         })).ToArray();
-        while (Volatile.Read(ref refusals) < Crowd) await Task.Delay(5); // all of them are at it
+        while (Volatile.Read(ref refusals) < Crowd) await Task.Delay(5, over.Token); // all of them are at it
 
         var before = Room.Begun;
         var answer = await honest.FinishAsync(played);
