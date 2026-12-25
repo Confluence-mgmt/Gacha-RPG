@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T17:00Z | T-058 second part started
+Heartbeat: 2026-12-25T17:02Z | R52, T-060 round 1 findings
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Enough to pick each one up again after a crash.
 | T-056 (PR 48, friends: last points of the correctness review of 083eb96 being fixed, then my own check) | worker | worker-T-056b | claude/T-056-friends-service | ../Gacha-RPG-T-056 |
 | T-056, guilds (PR 52, migration 0018, stacked on friends, first version there) | worker | worker-T-056b | claude/T-056-guilds | ../Gacha-RPG-T-056g |
 | T-047 (PR 49, round 1: findings on fdd934a being fixed, with R50) | worker | worker-T-047 | claude/T-047-drops-service | ../Gacha-RPG-T-047 |
-| T-060 (PR 50, dbab8d4, review round 1; with the fixes: "ub" in GrowthContent.cs from an event reward, not a stage drop, because T-047 refuses it) | reviewer | review-T-060 | claude/T-060-service | ../Gacha-RPG-T-060 |
+| T-060 (PR 50, round 1: findings on dbab8d4 being fixed, with R52) | worker | worker-T-060b | claude/T-060-service | ../Gacha-RPG-T-060 |
 | T-065 (PR 51, fde051b, review round 1) | reviewer | review-T-065 | claude/T-065-runs-to-end | ../Gacha-RPG-T-065 |
 | T-052 (PR 46, 120757f, round 1 fixed, my own check) | orchestrator | - | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
 | T-058 (second part: contract, service, storage, migration 0012; stands on T-052) | worker | worker-T-058b | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
@@ -43,7 +43,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-069 |
-| Ruling | R52 |
+| Ruling | R53 |
 
 ## Waiting
 
