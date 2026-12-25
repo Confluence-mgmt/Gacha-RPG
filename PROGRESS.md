@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:23Z | Research-first rule for all agents (R19)
+Heartbeat: 2026-12-25T06:23Z | T-007 told about retries with the same bytes
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
