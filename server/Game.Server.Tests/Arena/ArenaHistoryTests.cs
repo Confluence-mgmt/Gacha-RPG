@@ -51,9 +51,10 @@ public sealed class ArenaHistoryTests(Xunit.Abstractions.ITestOutputHelper outpu
                     if (j == i) continue;
                     var rival = j == Count ? null : real[j];
                     var both = j < Count && twin.Rating >= 0 && plain[j].Rating >= 0;
+                    // What holds against everybody comes before what is wrong with this one: the screen has said it already.
                     var expected = twin.Deadline != null ? ArenaRefusal.FightOpen
-                        : twin.Rating >= 0 && j < Count && plain[j].Rating < 0 ? ArenaRefusal.RivalNotReady
-                        : twin.Tries == 0 ? ArenaRefusal.NoTries : (ArenaRefusal?)null;
+                        : twin.Tries == 0 ? ArenaRefusal.NoTries
+                        : twin.Rating >= 0 && j < Count && plain[j].Rating < 0 ? ArenaRefusal.RivalNotReady : (ArenaRefusal?)null;
                     var start = TryStart(OddBook, me, rival, now);
                     Assert.Equal(expected, start.Refused);
                     seen.Add($"start {expected}");
