@@ -96,6 +96,17 @@ A feature whose players choose names registers an `INameDesk`: its open reports,
 - "Played" means a stored request that no job made, so a login counts.
 - A feature brings its own with `services.AddDailyNumber(new("rooms_filled", "Time until ...", "A sentence for the founder.", "SELECT '', count(*), NULL::bigint FROM ... WHERE at >= @from AND at < @until"))`. The same key as in `BasicNumbers.Expected` takes that one's place. Have an index on the time.
 
+## Measured
+
+With 1 million players, and on one day 200,000 of them with 2.4 million changes, 1 million battles and 1 million pulls, on a busy machine with 4 cores (25 December 2026):
+
+| What | Time |
+|---|---|
+| `NumbersJob` for that day and five quiet ones | 37 s in all, once a day |
+| The same again, when all is counted | 42 ms |
+| The pages: numbers, switches, names, start, log | 7 to 50 ms |
+| The question for each change, whether it is switched off | 0.2 ms in the middle, 0.8 ms for 99 of 100 |
+
 ## What is about a person
 
 | What | How long |
