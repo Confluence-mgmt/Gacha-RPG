@@ -14,6 +14,9 @@ public static class DropTable
 {
     /// <summary>All chances of a table together, as the validator of the config has it.</summary>
     public const int Whole = 10_000;
+
+    /// <summary>For example "2.50".</summary>
+    public static string Percent(int bp) => FormattableString.Invariant($"{bp / 100}.{bp % 100:00}");
 }
 
 /// <summary>
@@ -50,7 +53,7 @@ public sealed class DropTable<T>
     }
 
     public ShownTable<T> Show() =>
-        new(Id, [.. lines.Select(line => new ShownLine<T>(line.Reward, line.ChanceBp, Percent(line.ChanceBp), line.Main))]);
+        new(Id, [.. lines.Select(line => new ShownLine<T>(line.Reward, line.ChanceBp, DropTable.Percent(line.ChanceBp), line.Main))]);
 
     private static DropLine<T> Pick(DropLine<T>[] from, int whole, Func<int, int> below)
     {
@@ -63,6 +66,4 @@ public sealed class DropTable<T>
         }
         throw new ArgumentOutOfRangeException(nameof(below), "the source gave a number that is not below the limit");
     }
-
-    private static string Percent(int bp) => FormattableString.Invariant($"{bp / 100}.{bp % 100:00}");
 }
