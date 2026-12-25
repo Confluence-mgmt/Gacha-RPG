@@ -14,6 +14,9 @@ namespace Game.Server.Growth;
 public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler changes, GrowthBook book, PlayerBox box)
     : PlayerServiceBase<IGrowthService>(changes), IGrowthService
 {
+    /// <summary>Stands in box_history of every player, and the first session looks for it there. Never another value.</summary>
+    public const string LevelUpCall = "Growth.LevelUp";
+
     private delegate GrowthAnswer Rule(OwnedUnit unit, Func<string, long> held, OwnedUnit? duplicate);
 
     private UnitGrowth Rules => book.Rules;
@@ -42,7 +45,7 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
     {
         if (request?.Items is not { Length: <= LevelUpRequest.MostLines } items || Array.Exists(items, line => line?.Item is null)) throw RefusedException.BadRequest();
         // More than the rules can count is as impossible as less than one.
-        return new("Growth.LevelUp", request, (unit, held, _) =>
+        return new(LevelUpCall, request, (unit, held, _) =>
             Rules.LevelUp(unit, [.. items.Select(line => (line.Item, line.Count is > 0 and <= int.MaxValue ? (int)line.Count : 0))], held));
     }
 

@@ -52,10 +52,11 @@ public sealed class ProgressBook
     public ProgressAnswer<ProgressChange> ChooseStarter(ProgressState state, PlayerFacts facts, string id) => Done(state, facts, session.ChooseStarter(state.Session, id));
 
     /// <summary>See <see cref="FirstSummon.Draw"/>. Save the change, then show it.</summary>
-    public ProgressAnswer<ProgressChange> Draw(ProgressState state, PlayerFacts facts, int seen, Func<int, int> below) => Done(state, facts, session.Draw(state.Session, seen, below));
+    public ProgressAnswer<ProgressChange> Draw(ProgressState state, PlayerFacts facts, int seen, Func<int, int> below, int config = 0, bool known = true) =>
+        Done(state, facts, session.Draw(state.Session, seen, below, config, known));
 
     /// <summary>See <see cref="FirstSummon.Keep"/>.</summary>
-    public ProgressAnswer<ProgressChange> Keep(ProgressState state, PlayerFacts facts, int seen) => Done(state, facts, session.Keep(state.Session, seen));
+    public ProgressAnswer<ProgressChange> Keep(ProgressState state, PlayerFacts facts, int seen, int config = 0, bool known = true) => Done(state, facts, session.Keep(state.Session, seen, config, known));
 
     /// <summary>The way every service asks before it does anything for a feature: the answer, and what to save with it.</summary>
     public ProgressAnswer<ProgressChange> Use(ProgressState state, PlayerFacts facts, Feature feature)
@@ -79,6 +80,18 @@ public sealed class ProgressBook
     /// <summary>Before a battle begins, in the change that makes it.</summary>
     public ProgressAnswer<ProgressChange> Enter(ProgressState state, PlayerFacts facts, string stage, DateTimeOffset now) =>
         WhyClosed(state, stage, now) is { } reason ? ProgressAnswer<ProgressChange>.No(reason) : ProgressAnswer<ProgressChange>.Yes(Settle(state, facts));
+
+    /// <summary>The same for a stage that is neither one of the story nor a daily one: a Giant Boss, or one of an event.</summary>
+    /// <param name="feature">What has to be open for it. Null: nothing but the first session.</param>
+    public ProgressAnswer<ProgressChange> EnterOther(ProgressState state, PlayerFacts facts, string stage, Feature? feature)
+    {
+        if (daily.Has(stage) || stages.Find(stage) != null) throw new ArgumentException($"{stage} is one of the story or a daily one", nameof(stage));
+        if (session.IsTooEarly(session.Settle(state.Session, state.Story), state.Story, stage)) return ProgressAnswer<ProgressChange>.No(ProgressRefusal.StepNotYet);
+        return feature is { } needed ? Use(state, facts, needed) : ProgressAnswer<ProgressChange>.Yes(Settle(state, facts));
+    }
+
+    /// <summary>For the screen: whether <see cref="Enter"/> would say yes.</summary>
+    public bool CanEnter(ProgressState state, string stage, DateTimeOffset now) => WhyClosed(state, stage, now) == null;
 
     /// <summary>After the server has checked the battle, in the change that finishes it.</summary>
     /// <param name="goals">Bonus goals that the checked battle met.</param>

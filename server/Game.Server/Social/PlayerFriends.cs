@@ -6,7 +6,7 @@ using Npgsql;
 namespace Game.Server.Social;
 
 /// <summary>For other features: what they must ask about two players, and what they tell. How to use it: README.md.</summary>
-public sealed class PlayerFriends(FriendTerms terms, FriendStore store, SocialPeople people, PlayerWallet wallet)
+public sealed class PlayerFriends(FriendTerms terms, FriendStore store, SocialPeople people, PlayerWallet wallet, PlayerGuild guild)
 {
     /// <summary>For a room that is open to friends. False also when friends are closed for one of the two by now.</summary>
     /// <param name="command">Makes a command for the connection in use.</param>
@@ -67,8 +67,9 @@ public sealed class PlayerFriends(FriendTerms terms, FriendStore store, SocialPe
     }
 
     /// <summary>
-    /// The player starts the deletion of the account. Friendships, requests and the code end for good, also when the player
-    /// changes their mind: coming back would tell the others why somebody was gone. The page of the deletion must say so.
+    /// The player starts the deletion of the account. Friendships, requests, the code and the place in the guild end for good,
+    /// also when the player changes their mind: coming back would tell the others why somebody was gone. A guild gets its next
+    /// leader at once, and closes with the last member. The page of the deletion must say so.
     /// Call it in the change that saves the deletion. Blocks stay, and so does what was paid for a first battle.
     /// </summary>
     public async Task AccountLeavesAsync(Change change)
@@ -76,6 +77,7 @@ public sealed class PlayerFriends(FriendTerms terms, FriendStore store, SocialPe
         await store.LockAsync(change, change.PlayerId);
         await store.EndAllAsync(change, await FriendStore.NowAsync(change.Command, change.Cancel));
         await store.NewCodeAsync(change);
+        await guild.LeaveAsync(change);
     }
 
     private static async Task<bool> IsThereAsync(Func<string, NpgsqlCommand> command, string sql, Guid one, Guid other, CancellationToken cancel)

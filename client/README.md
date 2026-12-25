@@ -2,22 +2,30 @@
 
 Unity 6000.3.31f1, URP with the 2D renderer, portrait only, iOS 16 and Android 10 or newer.
 
-## What no Unity has confirmed yet
+## What the first real run showed
 
-**This project has never been opened in Unity.** Unity refused the founder's Personal licence on GitHub's machine on 2026-12-25
-("Found 0 entitlement groups and 0 free entitlements", exit 198). Its files were written by hand from Unity's documentation.
+On 2026-12-25 Unity 6000.3.31f1 opened this project on GitHub's machine for the first time (attempt 1 of 3). It took the licence and
+gave it back. One test was red: Unity counts the scene that its test runner plays in as a fifth scene. The test now leaves out that
+one, and has not run in Unity since.
 
-| Proved by `dotnet` in `scripts/check.d/50-client.sh` | Written, but never run |
+| Proved in Unity | Still open |
 |---|---|
-| The plain C# compiles as netstandard2.1 and C# 9, its tests pass | `ClientBuildCheck.Compiles`: every file with `using UnityEngine` or `UnityEditor` |
-| `.meta` files: none missing, left behind or doubled | `SceneTests.FourScenesLoad` and `PortraitAndSafeArea` |
-| Four scenes, in the build list, each with the `SceneFrame` | `SceneTests.FeatureRegistersItself`: that Unity calls a `Register` method |
-| `Game.Sim`, `Game.Config`, `Game.Contracts` and `Game.Strings`: links to the one source, no copy | That Unity compiles them, and that `SharedCodeTests` gives the same result there |
-| Settings in the text files: portrait, versions, ARM64, IL2CPP, Force Text. Every package pinned | `ProjectSetup`, which also has to make the URP asset. `ClientBuild` for iOS and Android |
-| The grammar of all C# files, those for Unity too, but not the names they use from Unity | `ci/licence.sh`, `ci/unity-tests.sh`, `client.yml`. Only the download of the editor (`ci/install-unity.sh`) really ran |
+| Everything compiles, `Game.Sim`, `Game.Config`, `Game.Contracts` and `Game.Strings` too: `ClientBuildCheck.Compiles` | `SceneTests.FourScenesLoad`, from its first line on: Boot and Home were never loaded, nor a UI Toolkit menu |
+| `ProjectSetup` ran and made the URP assets. Portrait, versions, ARM64, Force Text: `PortraitOnlyOnTheRightPhones` | What Unity wrote is not in the repo yet, see below |
+| Unity calls a `Register` method: `SceneTests.FeatureRegistersItself` | `ci/handover.py` and the upload have not run on GitHub |
+| The safe area on three screens, in the Battle scene: `SceneTests.PortraitAndSafeArea` | `ClientBuild` for iOS and Android: never run. The job installs neither of the two build modules |
+| The sim gives the same result as in `dotnet`: `SharedCodeTests` | A phone: IL2CPP, frame rate, touch, how it looks. The runs have no screen |
 
-The first time Unity opens it: `bash client/ci/prepare.sh`, open the project, menu Game > Apply project settings, run the tests,
-commit what Unity wrote (`Assets/Settings`, `Packages/packages-lock.json`, the rest of `ProjectSettings`).
+`dotnet` checks on every push, in `scripts/check.d/50-client.sh`: the plain C# and its tests, the `.meta` files, the build list, the
+settings in the text files, pinned packages, the links to the one source, and the grammar of the C# for Unity, but not Unity's names.
+
+**To commit after a run:** the job hands over what Unity wrote as `from-unity`, a download at the bottom of the run's page, for three
+days, also when a test was red: `Assets/Settings`, the two files that URP makes in `Assets`, `Packages/packages-lock.json`, all of
+`ProjectSettings` and the two test reports. Compare it with the repo, commit it without `Build/`. **Everybody can download it**, so
+`ci/handover.py` takes only these paths and looks through each file for the login, the licence and ids of the account. One find stops
+it all. The log also names what else Unity changed.
+
+On a computer with Unity: `bash client/ci/prepare.sh`, open the project, menu Game > Apply project settings, run the tests.
 
 `Game.Config` is linked in too. Newtonsoft.Json fills it through reflection, so `Assets/link.xml` tells IL2CPP to keep it. Whether
 that is enough shows only on a phone.
@@ -72,6 +80,9 @@ addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours
 - a value with an empty line, a time or a line number in the middle;
 - a value packed any other way: written for JSON or XML first and then as base64, hex of UTF-16, zip, a hash, backwards;
 - a part of a password. Half a serial it does find;
-- a value it was not told, without the look of a login: a word, or a random text of under 40 characters, like `kp4qr`.
+- a value it was not told, without the look of a login: a word, or a random text of under 40 characters, like `kp4qr`. What follows
+  "access token" it does hide, unless it is a plain word.
+
+`ci/handover.py` looks for the same, but lets a long random text pass: Unity's files are full of ids and commits.
 
 A login value of under 4 characters stops it, and then nothing of the log is shown.
