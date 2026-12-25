@@ -27,7 +27,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-019 | First fight content and balance bot | serial | T-018 | todo |
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | todo |
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | todo |
-| T-022 | Server checks every battle | serial | T-009, T-018, T-020 | todo |
+| T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
 | T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | todo |
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
 | T-025 | Style guide with three directions | parallel | none | parked |
@@ -47,3 +47,14 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038 | todo |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
+| T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004 | todo |
+| T-043 | Unit box, equipment box and mailbox | serial | T-042 | todo |
+| T-044 | Growing a unit | parallel | T-043 | todo |
+| T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
+| T-046 | Summon: banners, guarantee, choice | parallel | T-043 | todo |
+| T-047 | Drops and Luck | parallel | T-043 | todo |
+| T-048 | Energy, login rewards and missions | parallel | T-043 | todo |
+| T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048 | todo |
+| T-050 | Raid room on the server | serial | T-018, T-043 | todo |
+| T-051 | A thousand rooms of bots | parallel | T-050 | todo |
+| T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | todo |

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:09Z | Away mode. Recording described. Unity refuses the Personal licence on GitHub
+Heartbeat: 2026-12-25T07:12Z | Eleven server tickets for Phases 2 to 4, T-042 to T-052, so work goes on without Unity
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium, medium or full (`docs/addons/MANY-AGENTS.md`). Add-ons: recovery, 
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: T-014, T-015, T-016, T-017. Then T-037 after T-027. No Unity yet, so next write the server tickets of Phases 2 to 5 (T-042 on)
+- Next up, one per free place: T-014, T-015, T-016, T-017. Then T-037 after T-027. T-042 as soon as T-004 is merged, then the server tickets T-043 to T-052
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -39,7 +39,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-042 |
+| Ticket | T-053 |
 | Ruling | R31 |
 
 ## Waiting
