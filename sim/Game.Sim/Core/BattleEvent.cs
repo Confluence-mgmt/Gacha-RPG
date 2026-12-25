@@ -8,7 +8,7 @@ namespace Game.Sim
         // Battle
         BattleStarted, WaveStarted, WaveCleared, BattleEnded, BattleContinued,
         // Inputs and actions
-        InputRejected, AutoChanged, ActionStarted, ActionCancelled, ActionFinished, CooldownReady,
+        InputRejected, AutoChanged, AutoArtsChanged, ActionStarted, ActionCancelled, ActionFinished, CooldownReady,
         // Hits
         Hit, BarrierAbsorbed, CoverRedirected, DamageOverTime, Healed, HealthSpent,
         // Break and boss
