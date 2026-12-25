@@ -25,7 +25,7 @@ Enough to pick each one up again after a crash.
 | T-056 guilds (PR 52, b2fc9e0 green and read, last own breaks) | orchestrator | - | claude/T-056-guilds | ../Gacha-RPG-T-056g |
 | T-006 (Unity sign-in, the person said "Run the Unity sign-in" on 25 Dec about 19:25Z. PR first, at most three attempts) | orchestrator | - | claude/T-006-serial-2 | ../Gacha-RPG-T-006 |
 | T-072 (check in parts) | orchestrator | - | claude/T-072-faster-check | ../Gacha-RPG-T-072 |
-| T-058, second part (PR 55, 7370934 green, attack and correctness review) | reviewer | review-T-058 | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
+| T-058, second part (PR 55, six findings on 7370934 being fixed) | worker | worker-T-058b | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
 | T-068 (PR 57, 2221ca1, attack review; correctness review in the next free place) | reviewer | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 (second part, migration 0008) | worker | worker-T-050b | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-057 (PR 59, 231fe8c green, review running) | reviewer | - | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
