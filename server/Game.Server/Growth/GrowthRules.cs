@@ -104,9 +104,9 @@ public enum GrowthRefusal
     SameUnit, OtherKind, Locked, Equipped, InTeam, BoostsFull,
 }
 
-/// <param name="LostBreaks">The breaks it had itself. It counts as one, whatever it had.</param>
+/// <param name="Was">All it had grown to. Except for the kept Luck this is lost: it counts as one break, whatever it had.</param>
 /// <param name="KeptLuck">How much of its Luck went into the other unit.</param>
-public sealed record UsedUnit(long Id, int LostBreaks, int KeptLuck, int LostLuck);
+public sealed record UsedUnit(long Id, GrowthState Was, int KeptLuck, int LostLuck);
 
 /// <param name="Costs">Each item once.</param>
 /// <param name="Gives">What the player gets: XP of used items that did not fit, as items, or tokens.</param>

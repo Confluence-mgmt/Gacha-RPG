@@ -230,10 +230,60 @@ public sealed class GrowthRulesTests
         Assert.Equal([new("xp_small", 6)], fire.Gives);
         Assert.Equal(32, fire.LostXp);
 
+        // The second kind has to fill only what the first left: 4,052, so 3 x 1,500. 448 too much is 298 without the bonus.
+        var two = Spec.LevelUp(unit, [("xp_big", 10), ("xp_fire", 999)], Rich).Change!;
+        Assert.Equal([new("xp_big", 10), new("xp_fire", 3)], two.Costs);
+        Assert.Equal([new("xp_small", 2)], two.Gives);
+        Assert.Equal(98, two.LostXp);
+
+        // Nothing is left for the second: it is not on the bill, not even with 0.
+        Assert.Equal([new("xp_big", 14)], Spec.LevelUp(Unit(UnitTier.Star3, 39, xp: 52), [("xp_big", 14), ("xp_small", 5)], Rich).Change!.Costs);
+
         // Exactly enough.
         var exact = Spec.LevelUp(Unit(UnitTier.Star3, 39, xp: 52), [("xp_big", 14)], Rich).Change!;
         Assert.Equal((40, 0, 0), (exact.After.Level, exact.After.Xp, exact.LostXp));
         Assert.Empty(exact.Gives);
+    }
+
+    /// <summary>7 with the bonus is 10.5, and counts as 10. Three sizes to give back: the largest first.</summary>
+    [Fact]
+    public void OddSizesOfXpItems()
+    {
+        var growth = Of(Rules with { XpItems = [new("nine", 9, null), new("three", 3, null), new("big", 27, null), new("seven", 7, UnitElement.Fire)] });
+        var exact = growth.LevelUp(Lacks(60), [("seven", 99)], Rich).Change!;
+        Assert.Equal([new("seven", 6)], exact.Costs);
+        Assert.Empty(exact.Gives);
+        Assert.Equal((40, 0), (exact.After.Level, exact.LostXp));
+        Assert.Equal((39, 14_051), Reached(growth.LevelUp(Lacks(61), [("seven", 6)], Rich)));
+
+        var change = growth.LevelUp(Lacks(28), [("big", 99)], Rich).Change!;
+        Assert.Equal([new("big", 2)], change.Costs);
+        Assert.Equal([new("nine", 2), new("three", 2)], change.Gives); // 26 too much
+        Assert.Equal(2, change.LostXp);
+
+        static OwnedUnit Lacks(int xp) => Unit(UnitTier.Star3, 39, xp: 14_052 - xp);
+
+        static (int, int) Reached(GrowthAnswer answer) => (answer.Change!.After.Level, answer.Change.After.Xp);
+    }
+
+    /// <summary>The level cap was lowered later, so the unit has XP at its cap or a level above it. Both stay, and count after the next tier.</summary>
+    [Fact]
+    public void LeftoverXpAtACapStays()
+    {
+        var unit = Unit(UnitTier.Star3, 40, xp: 500);
+        var idle = Spec.AddBattleXp(unit, 100);
+        Assert.Equal((unit.State, 100), (idle.After, idle.LostXp));
+        var evolved = Spec.Evolve(unit, Rich).Change!.After;
+        Assert.Equal(unit.State with { Tier = UnitTier.Star4 }, evolved);
+        var step = Spec.TotalXp(41) - Spec.TotalXp(40);
+        Assert.Equal((40, step - 1), At(Spec.AddBattleXp(unit with { State = evolved }, step - 501)));
+        Assert.Equal((41, 0), At(Spec.AddBattleXp(unit with { State = evolved }, step - 500)));
+
+        var above = Unit(UnitTier.Star3, 45, xp: 500);
+        var same = Spec.AddBattleXp(above, 100);
+        Assert.Equal((above.State, 100), (same.After, same.LostXp));
+
+        static (int, int) At(GrowthChange change) => (change.After.Level, change.After.Xp);
     }
 
     /// <summary>Ruling R41: only used items come back. Else units at their cap would make XP items for ever.</summary>
@@ -264,11 +314,16 @@ public sealed class GrowthRulesTests
     public void PreviewSaysWhatADuplicateLoses()
     {
         var growth = new UnitGrowth(Rules, (luck, duplicate, _, _) => Math.Min(luck + duplicate, 60));
-        var other = Unit(UnitTier.Star5, 50, breaks: 3, luck: 9, id: 2);
-        Assert.Equal(new UsedUnit(2, LostBreaks: 3, KeptLuck: 9, LostLuck: 0), growth.LimitBreak(Unit(UnitTier.Star5, 1, luck: 51), other).Shown!.Used);
-        Assert.Equal(new UsedUnit(2, 3, 8, 1), growth.LimitBreak(Unit(UnitTier.Star5, 1, luck: 52), other).Shown!.Used);
-        Assert.Equal(new UsedUnit(2, 3, 0, 9), growth.LimitBreak(Unit(UnitTier.Star5, 1, luck: 60), other).Shown!.Used);
-        Assert.Equal(new UsedUnit(2, 3, 0, 9), growth.TradeDuplicate(Unit(UnitTier.Ascended, 1, breaks: 7, luck: 5), other).Shown!.Used);
+        var other = Unit(UnitTier.Awakened, 80, xp: 12, breaks: 3, luck: 9, boosts: new(7, 6, 3), id: 2);
+        Assert.Equal(new UsedUnit(2, other.State, KeptLuck: 9, LostLuck: 0), growth.LimitBreak(Unit(UnitTier.Star5, 1, luck: 51), other).Shown!.Used);
+        Assert.Equal(new UsedUnit(2, other.State, 8, 1), growth.LimitBreak(Unit(UnitTier.Star5, 1, luck: 52), other).Shown!.Used);
+        Assert.Equal(new UsedUnit(2, other.State, 0, 9), growth.LimitBreak(Unit(UnitTier.Star5, 1, luck: 60), other).Shown!.Used);
+        // Its own breaks count for nothing, neither as breaks nor as tokens.
+        var unit = Unit(UnitTier.Star5, 1, breaks: 1, luck: 51);
+        Assert.Equal(unit.State with { Breaks = 2, Luck = 60 }, growth.LimitBreak(unit, other).Change!.After);
+        var trade = growth.TradeDuplicate(Unit(UnitTier.Ascended, 1, breaks: 7, luck: 5), other).Change!;
+        Assert.Equal(new UsedUnit(2, other.State, 0, 9), trade.Used);
+        Assert.Equal([new("dupe_token", 50)], trade.Gives);
     }
 
     [Fact]
@@ -318,7 +373,7 @@ public sealed class GrowthRulesTests
         Assert.Equal([new("break_stone", 1)], stone.Costs);
         var change = Spec.LimitBreak(last, other).Change!;
         Assert.Equal(last.State with { Breaks = most, Luck = 7 }, change.After);
-        Assert.Equal(new UsedUnit(2, 0, 3, 0), change.Used);
+        Assert.Equal(new UsedUnit(2, other.State, KeptLuck: 3, LostLuck: 0), change.Used);
         Assert.Empty(change.Costs);
         foreach (var breaks in new[] { most, most + 1 })
         {
@@ -435,8 +490,8 @@ public sealed class GrowthRulesTests
         // 14 are needed: 10 from the first, then 27 from the one with the bonus.
         var cap = Odd.LevelUp(Unit(UnitTier.Star5, 4, kind: OddUnit), [("loaf", 1), ("wet_loaf", 8)], Rich).Change!;
         Assert.Equal([new("loaf", 1), new("wet_loaf", 1)], cap.Costs);
-        Assert.Equal([new("crumb", 2)], cap.Gives); // 23 too much is 8 without the bonus
-        Assert.Equal(2, cap.LostXp);
+        Assert.Equal([new("crumb", 1)], cap.Gives); // 23 too much is 8 without the bonus
+        Assert.Equal(3, cap.LostXp);
     }
 
     /// <summary>The curve got flatter while the unit had more XP than a level now needs.</summary>
@@ -498,6 +553,8 @@ public sealed class GrowthRulesTests
         ["XP item gives 0"] = r => r with { XpItems = [r.XpItems[0], new("x", 0, null)] },
         ["XP item of no element"] = r => r with { XpItems = [r.XpItems[0], new("x", 1, (UnitElement)9)] },
         ["no XP item to give back"] = r => r with { XpItems = [new("x", 1, UnitElement.Fire)] },
+        ["sizes do not divide"] = r => r with { XpItems = [new("x", 3, null), new("y", 10, null)] },
+        ["sizes do not divide 2"] = r => r with { XpItems = [new("x", 2, null), new("y", 3, null), new("z", 12, null)] },
         ["item without id"] = r => r with { XpItems = [new("", 1, null)] },
         ["item twice"] = r => r with { XpItems = [r.XpItems[0], new("break_stone", 1, null)] },
         ["same element gives less"] = r => r with { SameElementBp = 9_999 },

@@ -45,7 +45,7 @@ internal static class GrowthSamples
     {
         XpFactor = 7,
         XpPowerTenths = 5,
-        XpItems = [new("crumb", 3, null), new("loaf", 10, null), new("wet_loaf", 10, UnitElement.Water)],
+        XpItems = [new("crumb", 5, null), new("loaf", 10, null), new("wet_loaf", 10, UnitElement.Water)],
         SameElementBp = 27_000,
         ItemLevelCap = 9,
         Tiers =

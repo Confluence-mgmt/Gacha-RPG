@@ -56,6 +56,8 @@ public sealed class UnitGrowth
         boostItems = rules.BoostItems.ToDictionary(item => item.Id, StringComparer.Ordinal);
         xpBack = [.. rules.XpItems.Where(item => item.Element == null).OrderByDescending(item => item.Xp)];
         Need(xpBack.Length > 0, "no XP item without an element, so XP could not be given back");
+        // 3 and 10 would give back 12 as one 10, although four 3s fit.
+        Need(xpBack.Zip(xpBack.Skip(1)).All(pair => pair.First.Xp % pair.Second.Xp == 0), "the sizes of the XP items without an element do not divide each other");
         Need(rules.SameElementBp >= Whole, "the same element would give less");
         Need(rules.ItemLevelCap > 1, "XP items would never help");
 
@@ -232,7 +234,7 @@ public sealed class UnitGrowth
     private static GrowthAnswer Refuse(GrowthRefusal reason) => new(reason, null, []);
 
     private static UsedUnit Using(OwnedUnit duplicate, int keptLuck) =>
-        new(duplicate.Id, duplicate.State.Breaks, keptLuck, duplicate.State.Luck - keptLuck);
+        new(duplicate.Id, duplicate.State, keptLuck, duplicate.State.Luck - keptLuck);
 
     private static GrowthRefusal? Blocked(OwnedUnit unit, OwnedUnit duplicate) =>
         duplicate.Id == unit.Id ? GrowthRefusal.SameUnit
