@@ -10,7 +10,7 @@ public static class Migrator
 {
     internal const long LockKey = 0x47616D65_4D696772; // "GameMigr"
 
-    public static void Run(NpgsqlDataSource database)
+    public static void Run(NpgsqlDataSource database, ILogger? log = null)
     {
         // Two servers that start together take turns. If this server dies, the lock ends with its connection.
         using var guard = database.OpenConnection();
@@ -27,11 +27,24 @@ public static class Migrator
         }
         finally
         {
-            // Closing is not enough: the connection goes back to the pool, still open and still holding the lock.
+            Unlock(guard, log);
+        }
+    }
+
+    /// <summary>Closing is not enough: the connection goes back to the pool, still open and still holding the lock.</summary>
+    private static void Unlock(NpgsqlConnection guard, ILogger? log)
+    {
+        try
+        {
             using var release = guard.CreateCommand();
             release.CommandText = "SELECT pg_advisory_unlock(@key)";
             release.Parameters.AddWithValue("key", LockKey);
             release.ExecuteNonQuery();
+        }
+        catch (Exception e)
+        {
+            // Only logged, or it would hide why the migration failed. A connection that is gone holds no lock.
+            log?.LogWarning(e, "The unlock after the migrations failed");
         }
     }
 

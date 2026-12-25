@@ -16,7 +16,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features. `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-004, T-053
+**Blocked by:** T-043
 
 **Done when:**
 1. XP and stats give the exact numbers of 7.2 at levels 20, 40, 60, 70, 90 and 120 → `GrowthRulesTests.SpecNumbers`
@@ -26,6 +26,8 @@
 5. Evolving keeps the level. XP over the cap comes back as XP items → `GrowthTests.OverflowComesBack`
 6. A locked, equipped or team unit cannot be used up, and the answer says why → `GrowthTests.BlockedUnits`
 7. The stats the server works out are the ones the sim gets → `GrowthTests.SameAsSim`
+
+**Already on main (PR 26):** the pure rules in `server/Game.Server/Growth/` with their tests. What is left: contract, service, storage and the attack review. The same duplicate used in two calls must be stopped by the service, under the lock. `LuckRules.Fuse` gets wired in here.
 
 **Must-hold:** 4, 5
 

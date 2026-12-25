@@ -58,6 +58,33 @@ public sealed class WalletMistakeTests(PostgresFixture postgres)
         await NothingChanged(player);
     }
 
+    [Theory]
+    [InlineData(5)]
+    [InlineData(1001)]
+    public async Task WalletWorkThatIsNotAwaitedIsRefused(int price)
+    {
+        var log = new LogCatcher();
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log);
+        var (player, phone) = await RichPlayer(server);
+        using var _ = phone;
+
+        // The table is locked until the change has long ended, so that the wallet is surely still at work then.
+        await using var other = new NpgsqlConnection(server.Database);
+        await other.OpenAsync();
+        await using var transaction = await other.BeginTransactionAsync();
+        await using (var hold = new NpgsqlCommand("LOCK TABLE wallet", other, transaction)) await hold.ExecuteNonQueryAsync();
+        var call = Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, async () =>
+            await phone.Service<ITestShopService>().ForgetToWait(Request(price, 0)));
+        while (!call.IsCompleted && await ScalarAsync<long>(server.Database, "SELECT count(*) FROM pg_locks WHERE NOT granted") == 0)
+            await Task.Delay(20);
+        await Task.Delay(300);
+        await transaction.CommitAsync();
+        await call;
+
+        await NothingChanged(player, server);
+        Assert.Contains(log.Lines, l => l.Contains("is not awaited", StringComparison.Ordinal));
+    }
+
     /// <summary>TakeAsync(change, request, "x") must not compile: a list with "params" may be left out.</summary>
     [Fact]
     public void AmountsCannotBeLeftOut()
@@ -161,8 +188,7 @@ public sealed class WalletMistakeTests(PostgresFixture postgres)
         var log = new LogCatcher();
         using var logs = LoggerFactory.Create(b => b.AddProvider(log));
         var clock = new Clock(new DateTimeOffset(2026, 12, 25, 1, 0, 0, TimeSpan.Zero));
-        using var proof = new LedgerProof(server.Services.GetRequiredService<NpgsqlDataSource>(),
-            Options.Create(new ServerSettings { LedgerProofHourUtc = 3 }), logs.CreateLogger<LedgerProof>(), clock);
+        using var proof = ProofAtThree(server, logs, clock);
         await proof.StartAsync(default);
 
         await clock.SomebodyWaits();
@@ -177,6 +203,53 @@ public sealed class WalletMistakeTests(PostgresFixture postgres)
         }
         await proof.StopAsync(default);
     }
+
+    [Fact]
+    public async Task ProofThatBreaksOffIsTriedAgainAfterAnHour()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var server = await TestServer.StartAsync(database);
+        var player = (await server.NewPlayerAsync()).Id;
+        await ExecuteAsync(database, "INSERT INTO wallet VALUES (@id, 'gold', 7); ALTER TABLE players RENAME TO away", ("id", player));
+        var log = new LogCatcher();
+        using var logs = LoggerFactory.Create(b => b.AddProvider(log));
+        var clock = new Clock(new DateTimeOffset(2026, 12, 25, 2, 0, 0, TimeSpan.Zero));
+        using var proof = ProofAtThree(server, logs, clock);
+        await proof.StartAsync(default);
+
+        await clock.SomebodyWaits();
+        clock.Advance(TimeSpan.FromHours(1));
+        await clock.SomebodyWaits();
+        Assert.Contains("incomplete: it broke off after 0 players", Assert.Single(Critical(log)));
+
+        await ExecuteAsync(database, "ALTER TABLE away RENAME TO players");
+        clock.Advance(new TimeSpan(0, 59, 59));
+        Assert.Single(Critical(log));
+        clock.Advance(TimeSpan.FromSeconds(1));
+        await clock.SomebodyWaits();
+        Assert.Contains($"Wrong balance: player {player} has 7 gold", Critical(log)[1]);
+        await proof.StopAsync(default);
+    }
+
+    /// <summary>A fault that hits everybody must not write a million lines, and must not look like a finished proof.</summary>
+    [Fact]
+    public async Task ProofStopsWhenAlmostEverythingIsWrong()
+    {
+        var log = new LogCatcher();
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log);
+        await Fill(server.Database);
+        await ExecuteAsync(server.Database, "UPDATE wallet SET amount = 31");
+
+        var wrong = await server.Services.GetServices<IHostedService>().OfType<LedgerProof>().Single().RunOnceAsync(default);
+
+        Assert.Equal(200, wrong.Count); // the first group
+        Assert.Equal(201, Critical(log).Length);
+        Assert.Contains("incomplete: it stopped after 200 wrong balances", Critical(log)[^1]);
+    }
+
+    private static LedgerProof ProofAtThree(TestServer server, ILoggerFactory logs, TimeProvider clock) => new(
+        server.Services.GetRequiredService<NpgsqlDataSource>(), Options.Create(new ServerSettings { LedgerProofHourUtc = 3 }),
+        logs.CreateLogger<LedgerProof>(), clock);
 
     private static string[] Critical(LogCatcher log) =>
         [.. log.Lines.Where(l => l.StartsWith("Critical ", StringComparison.Ordinal))];
@@ -195,10 +268,11 @@ public sealed class WalletMistakeTests(PostgresFixture postgres)
 
     private static TestShopRequest Request(int price, int count) => new() { RequestId = Guid.NewGuid(), Price = price, Count = count };
 
-    private async Task<(TestPlayer Player, TestClient Phone)> RichPlayer()
+    private async Task<(TestPlayer Player, TestClient Phone)> RichPlayer(TestServer? server = null)
     {
-        var player = await postgres.Server.NewPlayerAsync();
-        var phone = postgres.Server.Connect(player.Token);
+        server ??= postgres.Server;
+        var player = await server.NewPlayerAsync();
+        var phone = server.Connect(player.Token);
         await phone.Service<ITestWalletService>().Trade(new TradeRequest
         {
             RequestId = Guid.NewGuid(),
@@ -207,8 +281,8 @@ public sealed class WalletMistakeTests(PostgresFixture postgres)
         return (player, phone);
     }
 
-    private async Task NothingChanged(TestPlayer player) => Assert.Equal("crystals_free 1000, 1 row", await ScalarAsync<string>(
-        postgres.Shared,
+    private async Task NothingChanged(TestPlayer player, TestServer? server = null) => Assert.Equal("crystals_free 1000, 1 row", await ScalarAsync<string>(
+        (server ?? postgres.Server).Database,
         """
         SELECT (SELECT string_agg(item || ' ' || amount, ', ') FROM wallet WHERE player_id = @id)
             || ', ' || (SELECT count(*) FROM wallet_ledger WHERE player_id = @id) || ' row'
