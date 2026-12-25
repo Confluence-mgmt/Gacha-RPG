@@ -11,7 +11,7 @@ Dial: medium, medium or full (`docs/addons/MANY-AGENTS.md`). Add-ons: recovery, 
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up: T-036 after T-035, T-038, T-037 after T-027, T-012 to T-017 when T-002 and T-003 are on main
+- Next up, one per free place: T-014, T-015, T-016, T-017. Then T-037 after T-027, T-039 after T-006 and T-038
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -26,7 +26,7 @@ Enough to pick each one up again after a crash.
 | T-012 | worker | worker-T-012 | claude/T-012-movement | ../Gacha-RPG-T-012 |
 | T-013 | worker | worker-T-013 | claude/T-013-damage | ../Gacha-RPG-T-013 |
 | T-027 (PR 7, round 1 changes) | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
-| T-036 (built on T-035) | worker | worker-T-036 | claude/T-036-own-art-client | ../Gacha-RPG-T-036 |
+| T-036 (PR 10, 1c7b311) | reviewer | reviewer-T-036 | claude/T-036-own-art-client | ../Gacha-RPG-T-036 |
 | T-038 | worker | worker-T-038 | claude/T-038-ui-tools | ../Gacha-RPG-T-038 |
 
 ## Order into main
