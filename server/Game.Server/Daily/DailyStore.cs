@@ -1,23 +1,10 @@
-using System.ComponentModel.DataAnnotations;
 using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Hosting;
-using Grpc.Core;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Game.Server.Daily;
-
-/// <summary>The "Daily" section of the settings.</summary>
-public sealed class DailySettings
-{
-    /// <summary>
-    /// How far the clock of a server may be from the database's (ruling R47). Further, and it saves nothing here. Ahead, it
-    /// would lock players out until those days have come. Behind, it would open days again that are over, and the hours
-    /// between the two clocks would give energy twice.
-    /// </summary>
-    [Range(1, int.MaxValue)] public int MostSecondsApart { get; set; } = 60;
-}
 
 /// <param name="Now">The time of the server at which this is true.</param>
 /// <param name="Energy">Null: no row yet.</param>
@@ -25,11 +12,11 @@ public sealed class DailySettings
 public sealed record DailyState(DateTimeOffset Now, int Rank, DateTimeOffset MadeAt, EnergyState? Energy, LoginState Login, MissionState Missions);
 
 /// <summary>The only SQL that writes the tables of 0007_daily.sql.</summary>
-public sealed class DailyStore(TimeProvider clock, IOptions<DailySettings> settings, IOptions<ServerSettings> server, ILogger<DailyStore> log)
+public sealed class DailyStore(TimeProvider clock, IOptions<ServerSettings> server)
 {
     private const string Player =
         """
-        SELECT p.rank, p.created_at, clock_timestamp(), e.points, e.counted_at, e.regen_ms, e.cap, e.refill_day, e.refills, l.last_day, l.claimed, d.day, d.week
+        SELECT p.rank, p.created_at, e.points, e.counted_at, e.regen_ms, e.cap, e.refill_day, e.refills, l.last_day, l.claimed, d.day, d.week
         FROM players p LEFT JOIN energy e ON e.player_id = p.id LEFT JOIN login_rewards l ON l.player_id = p.id LEFT JOIN mission_days d ON d.player_id = p.id
         WHERE p.id = @me
         """;
@@ -37,18 +24,11 @@ public sealed class DailyStore(TimeProvider clock, IOptions<DailySettings> setti
     private const string Missions = "SELECT mission, period, from_day, done, finished, claimed_at IS NOT NULL FROM missions WHERE player_id = @me";
 
     /// <summary>Under the player's lock. The time is taken now, not when the request came: it may have waited for the lock.</summary>
-    public async Task<DailyState> LoadAsync(Change change, bool missions)
-    {
-        var (state, database) = await ReadAsync(change.Command, missions, change.Cancel);
-        if ((state.Now - database).Duration().TotalSeconds <= settings.Value.MostSecondsApart) return state;
-        log.LogCritical("The clock of this server is at {Now:O}, that of the database at {Database:O}. Nothing daily is saved until it is right", state.Now, database);
-        throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
-    }
+    public Task<DailyState> LoadAsync(Change change, bool missions) => ReadAsync(change.Command, missions, change.Cancel);
 
     /// <summary>Only to show it.</summary>
     /// <param name="command">In a transaction with one view for all its reads.</param>
-    public async Task<DailyState> LookAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) =>
-        (await ReadAsync(command, true, cancel)).State;
+    public Task<DailyState> LookAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) => ReadAsync(command, true, cancel);
 
     public async Task SaveAsync(Change change, EnergyState energy)
     {
@@ -171,31 +151,29 @@ public sealed class DailyStore(TimeProvider clock, IOptions<DailySettings> setti
 
     private static (string, MissionPeriod, DateOnly) Key(MissionRow row) => (row.Mission, row.Period, row.From);
 
-    private async Task<(DailyState State, DateTimeOffset Database)> ReadAsync(Func<string, NpgsqlCommand> command, bool missions, CancellationToken cancel)
+    private async Task<DailyState> ReadAsync(Func<string, NpgsqlCommand> command, bool missions, CancellationToken cancel)
     {
         DailyState state;
-        DateTimeOffset database;
         await using (var read = command(Player))
         await using (var row = await read.ExecuteReaderAsync(cancel))
         {
             if (!await row.ReadAsync(cancel)) throw RefusedException.NotLoggedIn();
-            database = Time(2);
             state = new(
                 clock.GetUtcNow(), row.GetInt32(0), Time(1),
-                row.IsDBNull(3) ? null : new(row.GetInt32(3), Time(4), row.GetInt32(5), row.GetInt32(6), Day(7), row.GetInt32(8)),
-                row.IsDBNull(9) ? new() : new(Day(9), row.GetInt32(10)),
-                MissionState.Empty with { Day = Day(11), Week = Day(12) });
+                row.IsDBNull(2) ? null : new(row.GetInt32(2), Time(3), row.GetInt32(4), row.GetInt32(5), Day(6), row.GetInt32(7)),
+                row.IsDBNull(8) ? new() : new(Day(8), row.GetInt32(9)),
+                MissionState.Empty with { Day = Day(10), Week = Day(11) });
 
             DateTimeOffset Time(int i) => row.GetFieldValue<DateTimeOffset>(i);
             DateOnly? Day(int i) => row.IsDBNull(i) ? null : row.GetFieldValue<DateOnly>(i);
         }
-        if (!missions) return (state, database);
+        if (!missions) return state;
 
         var rows = new List<MissionRow>();
         await using (var read = command(Missions))
         await using (var row = await read.ExecuteReaderAsync(cancel))
             while (await row.ReadAsync(cancel))
                 rows.Add(new(row.GetString(0), (MissionPeriod)row.GetInt16(1), row.GetFieldValue<DateOnly>(2), row.GetInt32(3), row.GetBoolean(4), row.GetBoolean(5)));
-        return (state with { Missions = state.Missions with { Rows = rows } }, database);
+        return state with { Missions = state.Missions with { Rows = rows } };
     }
 }
