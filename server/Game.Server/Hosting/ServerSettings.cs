@@ -24,4 +24,10 @@ public sealed class ServerSettings
 
     /// <summary>Twice as many may come at one moment, for example when the app starts.</summary>
     [Range(1, 1_000_000)] public int CallsPerSecondPerPlayer { get; set; } = 20;
+
+    /// <summary>Seen from the folder of the program, where the build puts a copy of /config.</summary>
+    [Required] public string ConfigFolder { get; set; } = "config";
+
+    /// <summary>When the nightly proof of the ledger runs.</summary>
+    [Range(0, 23)] public int LedgerProofHourUtc { get; set; } = 3;
 }
