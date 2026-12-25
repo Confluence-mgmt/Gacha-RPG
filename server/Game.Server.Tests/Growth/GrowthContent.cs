@@ -74,7 +74,7 @@ internal static class GrowthContent
 
     public static (string Name, string Value) Config { get; } = TestConfig.With(
         ("units", Files.Text("units")!), ("skills", Files.Text("skills")!), ("effects", Files.Text("effects")!), ("equipment", Files.Text("equipment")!),
-        ("growth", Files.Text("growth")!), ("shop", Files.Text("shop")!), ("banners", Files.Text("banners")!), ("missions", Files.Text("missions")!));
+        ("growth", Files.Text("growth")!), ("shop", Files.Text("shop")!), ("banners", Files.Text("banners")!));
 
     /// <summary>From level 1 a level needs 7, 9, 12, 14, 15, 17, 18, 19, 21, 22, 23.</summary>
     public static GrowthTerms OddTerms { get; } = new()
@@ -110,7 +110,7 @@ internal static class GrowthContent
         Farmed = unit => unit.Id == "ub",
     };
 
-    /// <summary>The units of the box tests with stats of their own. "ub" is of another element, and only a mission gives it.</summary>
+    /// <summary>The units of the box tests with stats of their own. "ub" is of another element, and only a shop gives it, no banner.</summary>
     private static ConfigFiles MakeFiles()
     {
         var files = ConfigFiles.FromFolder(BoxSamples.Content.Value);
@@ -123,8 +123,10 @@ internal static class GrowthContent
             if (id is "ub" or "u5" or "u4") unit.AsObject().Remove("unearnable");
         }
         return files.With("units", units.ToJsonString())
-            .With("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "items": [] }""")
-            .With("missions", """{ "missions": [{ "id": "mi_1", "rewards": [{ "kind": "unit", "id": "ub", "count": 1 }] }] }""")
+            .With("shop", """
+                { "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }],
+                  "items": [{ "id": "si_1", "reward": { "kind": "unit", "id": "ub", "count": 1 }, "price": { "kind": "currency", "id": "dupe_token", "count": 50 } }] }
+                """)
             .With("banners", """
                 { "banners": [{ "id": "std", "kind": "standard", "pool": ["u5", "u4"], "ratesBp": { "star5": 1300, "star4": 8700 }, "softFrom": 0, "softStepBp": 0, "hardAt": 1,
                   "featuredShareBp": 0, "carryGroup": "std", "crystalsSingle": 3, "crystalsMulti": 29, "multiCount": 10, "multiFloor": "star5" }] }
