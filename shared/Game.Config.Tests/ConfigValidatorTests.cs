@@ -248,7 +248,8 @@ public class ConfigValidatorTests
         ["hits that take less than they take"] = () => Case("combat", "difficulty.targets.Mob.hitBp", "is above max", r => r["rules"]!["difficulty"]!["targets"]![0]!["hitMinBp"] = 501),
         ["a place outside the field, across"] = () => Case("combat", "battle.partyPlaces", "outside the field, at 20001, 1500", r => r["rules"]!["battle"]!["partyPlaces"]![0]!["xMilli"] = 20001),
         ["health share without hits"] = () => Case("skills", "-", "", r => ((JArray)r["skills"]!).Add(JToken.Parse(
-            """{ "id": "n_none", "kind": "enemy", "durationTicks": 10, "cooldownMs": 9000, "healthShareBp": 500, "art": { "placeholder": true } }"""))) with { Id = "n_none", Reason = "for the hits of enemies only" },
+            """{ "id": "n_none", "kind": "enemy", "durationTicks": 10, "cooldownMs": 9000, "healthShareBp": 500, "art": { "placeholder": true } }"""))) with
+        { Id = "n_none", Reason = "for the hits of enemies only" },
         ["a body wider than the field"] = () => Row("enemies", "en_01", "its body is 20002 wide, and the field only 20000", r => r["halfWidthMilli"] = 10001),
         ["a giant with company"] = () => Row("stages", "st_01", "en_01 has company in its wave", r => ((JArray)r["waves"]![1]!["enemies"]!).Add(JToken.Parse(
             """{ "enemy": "en_01", "xMilli": 19000, "depthMilli": 2000 }"""))).Also("enemies", r => r["enemies"]![0]!["kind"] = "weekly_raid"),
@@ -260,9 +261,11 @@ public class ConfigValidatorTests
         ["a buff without an end"] = () => Row("effects", "ef_barrier", "no battle can be made with it: it needs \"durationMs\"", r => r.Remove("durationMs")),
         ["a debuff of an enemy without an end"] = () => Case("effects", "-", "", r => ((JArray)r["effects"]!).Add(JToken.Parse(
             """{ "id": "ef_weak", "kind": "atk_down", "stacks": false, "amountBp": 100 }"""))).Also("skills", r => r["skills"]!.Last!["effects"] = JArray.Parse(
-            """[{ "effect": "ef_weak", "chanceBp": 10000, "target": "hit" }]""")) with { Id = "ef_weak", Reason = "it needs \"durationMs\"" },
+            """[{ "effect": "ef_weak", "chanceBp": 10000, "target": "hit" }]""")) with
+        { Id = "ef_weak", Reason = "it needs \"durationMs\"" },
         ["a passive for whoever is hit"] = () => Case("skills", "-", "", r => r["skills"]!.Single(s => (string?)s["id"] == "p_gen")["effects"]![0]!["target"] = "hit")
-            with { File = "effects", Id = "ef_gauge", Reason = "a passive hits nobody" },
+            with
+        { File = "effects", Id = "ef_gauge", Reason = "a passive hits nobody" },
         ["a push without a hit"] = () => Row("bosses", "bo_01", "pushMilli needs a big attack that hits", r => r["pushMilli"] = 100)
             .Also("bosses", r => r["bosses"]![0]!["bigAttack"] = "n_none").Also("skills", r => ((JArray)r["skills"]!).Add(JToken.Parse(
             """{ "id": "n_none", "kind": "enemy", "durationTicks": 10, "cooldownMs": 9000, "art": { "placeholder": true } }"""))),
