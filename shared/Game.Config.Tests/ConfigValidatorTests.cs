@@ -246,6 +246,27 @@ public class ConfigValidatorTests
         ["the same target twice"] = () => Case("combat", "difficulty.targets", "names Mob 2 times", r => r["rules"]!["difficulty"]!["targets"]![1]!["kind"] = "mob"),
         ["the same level twice"] = () => Case("combat", "difficulty.points", "names level 15 2 times", r => r["rules"]!["difficulty"]!["points"]![0]!["level"] = 15),
         ["hits that take less than they take"] = () => Case("combat", "difficulty.targets.Mob.hitBp", "is above max", r => r["rules"]!["difficulty"]!["targets"]![0]!["hitMinBp"] = 501),
+        ["a place outside the field, across"] = () => Case("combat", "battle.partyPlaces", "outside the field, at 20001, 1500", r => r["rules"]!["battle"]!["partyPlaces"]![0]!["xMilli"] = 20001),
+        ["health share without hits"] = () => Case("skills", "-", "", r => ((JArray)r["skills"]!).Add(JToken.Parse(
+            """{ "id": "n_none", "kind": "enemy", "durationTicks": 10, "cooldownMs": 9000, "healthShareBp": 500, "art": { "placeholder": true } }"""))) with { Id = "n_none", Reason = "for the hits of enemies only" },
+        ["a body wider than the field"] = () => Row("enemies", "en_01", "its body is 20002 wide, and the field only 20000", r => r["halfWidthMilli"] = 10001),
+        ["a giant with company"] = () => Row("stages", "st_01", "en_01 has company in its wave", r => ((JArray)r["waves"]![1]!["enemies"]!).Add(JToken.Parse(
+            """{ "enemy": "en_01", "xMilli": 19000, "depthMilli": 2000 }"""))).Also("enemies", r => r["enemies"]![0]!["kind"] = "weekly_raid"),
+        ["a heal of nearly nothing"] = () => Row("effects", "ef_barrier", "a heal of 499 is outside 500 to 5000", r => { r["kind"] = "heal"; r["amountBp"] = 499; }),
+        ["a heal of too much"] = () => Row("effects", "ef_barrier", "a heal of 5001 is outside 500 to 5000", r => { r["kind"] = "heal"; r["amountBp"] = 5001; }),
+        ["heals the wrong way round"] = () => Case("combat", "actions.healBp", "is above max", r => r["rules"]!["actions"]!["healBp"]!["min"] = 5001),
+
+        // What only the code that makes the battle knows. Each through another door: a unit, an item, an enemy, the rules.
+        ["a buff without an end"] = () => Row("effects", "ef_barrier", "no battle can be made with it: it needs \"durationMs\"", r => r.Remove("durationMs")),
+        ["a debuff of an enemy without an end"] = () => Case("effects", "-", "", r => ((JArray)r["effects"]!).Add(JToken.Parse(
+            """{ "id": "ef_weak", "kind": "atk_down", "stacks": false, "amountBp": 100 }"""))).Also("skills", r => r["skills"]!.Last!["effects"] = JArray.Parse(
+            """[{ "effect": "ef_weak", "chanceBp": 10000, "target": "hit" }]""")) with { Id = "ef_weak", Reason = "it needs \"durationMs\"" },
+        ["a passive for whoever is hit"] = () => Case("skills", "-", "", r => r["skills"]!.Single(s => (string?)s["id"] == "p_gen")["effects"]![0]!["target"] = "hit")
+            with { File = "effects", Id = "ef_gauge", Reason = "a passive hits nobody" },
+        ["a push without a hit"] = () => Row("bosses", "bo_01", "pushMilli needs a big attack that hits", r => r["pushMilli"] = 100)
+            .Also("bosses", r => r["bosses"]![0]!["bigAttack"] = "n_none").Also("skills", r => ((JArray)r["skills"]!).Add(JToken.Parse(
+            """{ "id": "n_none", "kind": "enemy", "durationTicks": 10, "cooldownMs": 9000, "art": { "placeholder": true } }"""))),
+        ["a status that blocks more than the sim knows"] = () => Case("status", "effects", "\"blocks\" says something else", r => r["effects"]![0]!["blocks"] = new JArray("act")),
         ["no damage at all"] = () => Case("combat", "-", "minimumDamage: number too small", r => r["rules"]!["damage"]!["minimumDamage"] = 0),
 
         // What the schema catches.
@@ -410,12 +431,16 @@ public class ConfigValidatorTests
         ["bosses.bigAttackWarningMs"] = 2000,
         ["bosses.castCancelledBy"] = "broken paralysis freeze faint",
         // 6.10
-        ["combat.difficulty.points"] = "1>435>960>460 15>823>1816>1850 30>1238>2733>3550 45>1654>3649>5500 60>2069>4566>7570 70>2346>5178>9360 80>2623>5789>11200 90>2900>6400>13700",
+        ["combat.difficulty.points"] = "1>435>960>460>new_team 15>823>1816>1850>new_team 30>1238>2733>3550>end_of_story 45>1654>3649>5500>end_of_story 60>2069>4566>7570>end_of_story 70>2346>5178>9360>end_of_story 80>2623>5789>11200>raid_ready 90>2900>6400>13700>raid_ready",
         ["combat.difficulty.targets"] = "mob>3>8>300>500 elite>1>15>600>600>2000 story_boss>1>45>800>800>3500 giant_boss_advanced>1>60>800>800>4500 "
             + "giant_boss_pro>1>90>1000>1000>6000 giant_boss_awakened>1>120>1200>1200>7500 weekly_raid>1>180>1200>1200>8500",
         ["combat.difficulty.limits.timeBp"] = 2000,
         // 7.1: 2 passives at first and 1 more when awakened
         ["combat.battle.passivesBeforeAwakening"] = 2,
+        // Ruling R48
+        ["combat.auto.newUnitSlots.skill"] = "on",
+        ["combat.auto.newUnitSlots.arts"] = "boss_only",
+        ["combat.auto.newUnitSlots.equipment"] = "on",
         // Ruling R29
         ["combat.damage.criticalDamageUpOnSuper"] = true,
         ["combat.damage.artsDamageUpOn"] = "arts true_arts super_arts",
@@ -467,7 +492,8 @@ public class ConfigValidatorTests
     [
         "combat.battle.timeLimitMs", "combat.battle.partyPlaces", "combat.damage.contentBp",
         "combat.difficulty.limits.shareBp", "combat.difficulty.limits.stunShareBp", "combat.difficulty.limits.workPerTick",
-        "combat.difficulty.limits.autoWinBp", "combat.difficulty.limits.carefulWinBp",
+        "combat.difficulty.limits.autoWinBp", "combat.difficulty.limits.carefulWinBp", "combat.difficulty.limits.lowerWinBp",
+        "combat.actions.healBp.min", "combat.actions.healBp.max",
         "combat.auto.newUnitArts",
         "combat.movement.meleeReachMilli", "combat.movement.walkMilliPerSecond", "combat.movement.dashMilliPerSecond",
     ];

@@ -1,3 +1,5 @@
+using Game.Sim.FromConfig;
+
 namespace Game.Config.Validator;
 
 /// <summary>What a schema cannot see: links between files, sums, and rows that do not make sense together.</summary>
@@ -28,8 +30,40 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         foreach (var drop in tables.DropTable.All) CheckDrop(drop);
         Rewards();
         Earnable();
+        Fights();
         return problems;
     }
+
+    /// <summary>
+    /// What a battle would refuse, asked of the code that makes the battle, so that no rule stands here a second time. Rows that a check above
+    /// has named already are left out: a row that points at nothing cannot be built either.
+    /// </summary>
+    private void Fights()
+    {
+        var known = problems.Select(p => (p.File, p.Id)).ToHashSet();
+        foreach (var (making, problem) in SetupFromConfig.Refusals(config))
+        {
+            var (file, id) = Place(problem.Where) ?? Place(making) ?? ("combat", problem.Where);
+            // "No such row": the checks above name the row that points there, not everything that is made with it.
+            if (known.Contains((file, id)) || (problem.Where.StartsWith('"') && known.Count > 0)) continue;
+            var found = new ConfigProblem(file, id, $"no battle can be made with it: {problem.Reason}");
+            // One bad effect stops every unit that has it.
+            if (!problems.Contains(found)) problems.Add(found);
+        }
+    }
+
+    /// <summary>"effect ef_1" is the row ef_1 of effects.json.</summary>
+    private static (string File, string Id)? Place(string text) => text.Split(' ', 2) switch
+    {
+        ["effect", var id] => ("effects", id),
+        ["unit", var id] => ("units", id),
+        ["item", var id] => ("equipment", id),
+        ["enemy", var id] => ("enemies", id),
+        ["boss", var id] => ("bosses", id),
+        ["stage", var id] => ("stages", id),
+        [var path] when path.IndexOf('.') is > 0 and var dot => (path[..dot], path[(dot + 1)..]),
+        _ => null,
+    };
 
     private void Bad(string file, string id, string reason) => problems.Add(new(file, id, reason));
 
@@ -52,6 +86,7 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
 
         Order("battle.waves", c.Battle.WavesMin, c.Battle.WavesMax);
         if (c.Battle.WavesUsual < c.Battle.WavesMin || c.Battle.WavesUsual > c.Battle.WavesMax) Bad("combat", "battle.wavesUsual", "is outside wavesMin to wavesMax");
+        Range("actions.healBp", c.Actions.HealBp);
         Order("movement.rangedHold", c.Movement.RangedHoldMinMilli, c.Movement.RangedHoldMaxMilli);
         if (c.Battle.PartyPlaces is { } places)
         {
@@ -227,6 +262,8 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
                 break;
             default:
                 Needs(e.AmountBp != null, "amountBp");
+                if (e.Kind == EffectKind.Heal && e.AmountBp is { } heal && config.Combat.Actions.HealBp is { } span && (heal < span.Min || heal > span.Max))
+                    Bad("effects", e.Id, $"a heal of {heal} is outside {span.Min} to {span.Max}, combat.actions.healBp");
                 if (e.Kind == EffectKind.ElementDamageUp) Needs(e.Element != null, "element");
                 if (e.Kind == EffectKind.Killer)
                 {
@@ -247,6 +284,8 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
             var always = known.Count(s => s.CooldownMs == 0);
             if (always > 1) Bad("enemies", enemy.Id, $"has {always} skills without cooldownMs. Only its basic attack may have none");
             if (known.Count - always > SkillsOfAnEnemy) Bad("enemies", enemy.Id, $"has {known.Count - always} skills with cooldownMs, {SkillsOfAnEnemy} are the most");
+            if (2L * enemy.HalfWidthMilli > config.Combat.Movement.FieldWidthMilli)
+                Bad("enemies", enemy.Id, $"its body is {2L * enemy.HalfWidthMilli} wide, and the field only {config.Combat.Movement.FieldWidthMilli}. halfWidthMilli is half of it");
             CheckReach("enemies", enemy.Id, enemy.Movement, enemy.Skills);
             if (enemy.Kind is { } kind && config.Combat.Difficulty?.Targets.Any(t => t.Kind == kind) != true) Bad("enemies", enemy.Id, $"combat.difficulty.targets has no row for {kind}");
             if (enemy.Level is { } level && config.Combat.Difficulty?.Points.Any(p => p.Level == level) != true) Bad("enemies", enemy.Id, $"combat.difficulty.points has no row for level {level}");
@@ -271,7 +310,17 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
             if (spawn.Boss != null) Need("stages", stage.Id, tables.BossTable.TryFindById(spawn.Boss, out _), $"boss \"{spawn.Boss}\"");
             if (spawn.XMilli > field.FieldWidthMilli || spawn.DepthMilli > field.FieldDepthMilli) Bad("stages", stage.Id, $"places an enemy outside the field, at {spawn.XMilli}, {spawn.DepthMilli}");
         }
+        // An area lies around the middle of its target. Beside a body as wide as that nobody else would be in it.
+        foreach (var wave in stage.Waves.Where(w => w.Enemies.Count > 1))
+            foreach (var giant in wave.Enemies.Select(Who).Where(e => e?.Kind is EnemyKind.GiantBossAdvanced or EnemyKind.GiantBossPro or EnemyKind.GiantBossAwakened or EnemyKind.WeeklyRaid))
+                Bad("stages", stage.Id, $"{giant!.Id} has company in its wave. A {giant.Kind} stands alone");
         foreach (var drop in stage.Drops) Need("stages", stage.Id, tables.DropTable.TryFindById(drop, out _), $"drop \"{drop}\"");
+    }
+
+    private Enemy? Who(Spawn spawn)
+    {
+        var id = spawn.Boss != null && tables.BossTable.TryFindById(spawn.Boss, out var boss) ? boss.Enemy : spawn.Enemy;
+        return id != null && tables.EnemyTable.TryFindById(id, out var enemy) ? enemy : null;
     }
 
     private void CheckBanner(Banner b)

@@ -22,7 +22,7 @@ namespace Game.Sim.Tests
                 "continueHealBp": 8001, "continueFailsBonusGoals": false, "timeLimitMs": 500000, "partyPlaces": [{ "xMilli": 127, "depthMilli": 128 }], "passivesBeforeAwakening": 129 },
               "movement": { "fieldWidthMilli": 21001, "fieldDepthMilli": 5002, "depthMatters": false, "rangedHoldMinMilli": 7003, "rangedHoldMaxMilli": 11004, "lineAreaDepthMilli": 1105,
                 "floatIgnoresGroundAreas": false, "pushRecoverMs": 1200, "meleeReachMilli": 1606, "walkMilliPerSecond": 3000, "dashMilliPerSecond": 9000 },
-              "actions": { "basicPowerBp": 10007, "skillCancelsBasic": false,
+              "actions": { "basicPowerBp": 10007, "skillCancelsBasic": false, "healBp": { "min": 146, "max": 147 },
                 "skill": { "gaugeCost": 11, "powerBp": { "min": 101, "max": 102 }, "cooldownMs": { "min": 103, "max": 104 }, "breakValue": { "min": 105, "max": 106 } },
                 "arts": { "gaugeCost": 12, "powerBp": { "min": 107, "max": 108 }, "breakValue": { "min": 109, "max": 110 } },
                 "trueArts": { "gaugeCost": 13, "powerBp": { "min": 111, "max": 112 }, "breakValue": { "min": 113, "max": 114 } },
@@ -36,10 +36,10 @@ namespace Game.Sim.Tests
                 "criticalChanceMinBp": 213, "criticalChanceMaxBp": 9014, "criticalDamageUpAdds": false, "killerBucket": "damage_taken", "brokenBp": 13015, "contentBp": 12345,
                 "criticalDamageUpOnSuper": false, "artsDamageUpOn": ["super_arts", "arts"] },
               "elements": { "advantageBp": 12016, "disadvantageBp": 8017, "neutralBp": 10018, "beats": [{ "attacker": "dark", "target": "water" }, { "attacker": "light", "target": "earth" }] },
-              "auto": { "maxRulesPerUnit": 10, "newUnitSetting": "off", "newUnitArts": "super_arts", "conditions": ["wave_number"], "soloSpeeds": [16], "coopSpeeds": [17] },
-              "difficulty": { "points": [{ "level": 131, "unitAtk": 132, "unitHp": 133, "partyDamagePerSecond": 134 }],
+              "auto": { "maxRulesPerUnit": 10, "newUnitSetting": "off", "newUnitSlots": { "skill": "boss_only", "arts": "on", "equipment": "off" }, "newUnitArts": "super_arts", "conditions": ["wave_number"], "soloSpeeds": [16], "coopSpeeds": [17] },
+              "difficulty": { "points": [{ "level": 131, "unitAtk": 132, "unitHp": 133, "partyDamagePerSecond": 134, "gauge": "raid_ready" }],
                 "targets": [{ "kind": "elite", "perWave": 135, "seconds": 136, "hitMinBp": 137, "hitMaxBp": 138, "bigBp": 139 }],
-                "limits": { "timeBp": 140, "shareBp": 141, "stunShareBp": 142, "workPerTick": 143, "autoWinBp": 144, "carefulWinBp": 145 } }
+                "limits": { "timeBp": 140, "shareBp": 141, "stunShareBp": 142, "workPerTick": 143, "autoWinBp": 144, "carefulWinBp": 145, "lowerWinBp": 148 } }
             }
             """;
 
@@ -272,7 +272,8 @@ namespace Game.Sim.Tests
                 StartX = 4_004,
                 StartY = 1_505,
                 ContentBp = 12_345,
-                Auto = auto,
+                // Two of them are his own, the items are as on a new unit.
+                Auto = auto with { Modes = new[] { AutoMode.Off, AutoMode.On, AutoMode.Off, AutoMode.Off, AutoMode.Off } },
             };
             Assert.Equal(ConfigKit.Text(expected), ConfigKit.Text(unit));
             Assert.Equal(

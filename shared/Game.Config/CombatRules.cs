@@ -79,6 +79,8 @@ namespace Game.Config
     {
         public int BasicPowerBp { get; init; }
         public bool SkillCancelsBasic { get; init; }
+        /// <summary>The span of a heal, as a share of the target's health. For the validator. Null in versions from before the key.</summary>
+        public IntRange? HealBp { get; init; }
         public ActionRules Skill { get; init; } = new ActionRules();
         public ActionRules Arts { get; init; } = new ActionRules();
         public ActionRules TrueArts { get; init; } = new ActionRules();
@@ -178,11 +180,22 @@ namespace Game.Config
     {
         public int MaxRulesPerUnit { get; init; }
         public AutoSetting NewUnitSetting { get; init; }
+        /// <summary>The same for each kind of slot (ruling R48). Null in versions from before the key: NewUnitSetting for all.</summary>
+        public NewUnitSlots? NewUnitSlots { get; init; }
         /// <summary>Which Arts auto saves for on a new unit (ruling R38). Null in versions from before the key: the plain Arts.</summary>
         public AutoArts? NewUnitArts { get; init; }
         public IReadOnlyList<AutoCondition> Conditions { get; init; } = new AutoCondition[0];
         public IReadOnlyList<int> SoloSpeeds { get; init; } = new int[0];
         public IReadOnlyList<int> CoopSpeeds { get; init; } = new int[0];
+    }
+
+    [MessagePackObject(true)]
+    public sealed record NewUnitSlots
+    {
+        public AutoSetting Skill { get; init; }
+        /// <summary>All three Arts.</summary>
+        public AutoSetting Arts { get; init; }
+        public AutoSetting Equipment { get; init; }
     }
 
     /// <summary>Section 6.10: how long each enemy should last and how hard it hits, and how far the balance bot may be off.</summary>
@@ -202,6 +215,8 @@ namespace Game.Config
         public int UnitAtk { get; init; }
         public int UnitHp { get; init; }
         public int PartyDamagePerSecond { get; init; }
+        /// <summary>What generators should give a unit at this level. Null in versions from before the key.</summary>
+        public GaugeStage? Gauge { get; init; }
     }
 
     [MessagePackObject(true)]
@@ -232,6 +247,8 @@ namespace Game.Config
         /// <summary>The bots must win at least this often at the level of the stage.</summary>
         public int AutoWinBp { get; init; }
         public int CarefulWinBp { get; init; }
+        /// <summary>And a party ten levels lower at most this often, or the stage would not be hard. Null in versions from before the key.</summary>
+        public int? LowerWinBp { get; init; }
     }
 
     /// <summary>The "rules" part of status.json, one row. Section 6.8.</summary>

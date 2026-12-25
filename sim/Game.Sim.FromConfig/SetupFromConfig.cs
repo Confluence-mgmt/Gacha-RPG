@@ -46,14 +46,12 @@ namespace Game.Sim.FromConfig
             C.BattleRules rules = _config.Combat.Battle;
             C.Stage stage = _config.Tables.StageTable.All[ActionFromConfig.IndexOf(_config.Tables.StageTable.All, stageId, row => row.Id)];
             if (party.Count < 1 || party.Count > rules.UnitsPerParty) throw new ConfigToSimException("party", "combat.battle.unitsPerParty allows no party of this size");
-            if (stage.Waves.Count < rules.WavesMin || stage.Waves.Count > rules.WavesMax)
-                throw new ConfigToSimException("stage " + stageId, "combat.battle.wavesMin and wavesMax allow no such number of waves");
             CheckParty(party);
             int content = stage.ContentBp ?? _config.Combat.Damage.ContentBp;
             return new BattleSetup
             {
                 Players = Players(party, content),
-                Waves = Units.Map(stage.Waves, wave => new WaveSetup { Enemies = Units.Map(wave.Enemies, spawn => Spawn(spawn, content)) }),
+                Waves = Waves(stage, content),
             };
         }
 
@@ -70,6 +68,53 @@ namespace Game.Sim.FromConfig
                     if (party[j].PlayerSlot == unit.PlayerSlot && party[j].UnitSlot == unit.UnitSlot)
                         throw new ConfigToSimException("unit " + unit.UnitId, "another unit has the same slots, and an input could not tell them apart");
             }
+        }
+
+        /// <summary>
+        /// Every unit, item, enemy, boss and stage once, with the same code as a battle. For the check of a config: what is refused here
+        /// would be refused when somebody wants to play. The text says what was being made.
+        /// </summary>
+        public static IEnumerable<(string Making, ConfigToSimException Problem)> Refusals(C.GameConfig config)
+        {
+            var found = new List<(string, ConfigToSimException)>();
+            void Try(string making, Action make)
+            {
+                try
+                {
+                    make();
+                }
+                catch (ConfigToSimException e)
+                {
+                    found.Add((making, e));
+                }
+            }
+
+            var setup = new SetupFromConfig(config);
+            Try("combat", () => RulesFromConfig.Make(config));
+            // As far grown as it can be, so with all it has.
+            foreach (C.Unit row in config.Tables.UnitTable.All)
+                Try("unit " + row.Id, () => setup.Player(new PlayerUnit { UnitId = row.Id, MaxHealth = row.Stats90.Hp, Attack = row.Stats90.Atk, Defense = row.Stats90.Def, StartX = 0, StartY = 0 }, 0, 0));
+            foreach (C.Equipment row in config.Tables.EquipmentTable.All) Try("item " + row.Id, () => setup._actions.Make(row.Skill, ActionSlot.Equip1));
+            foreach (C.Enemy row in config.Tables.EnemyTable.All) Try("enemy " + row.Id, () => setup.Enemy(row.Id, null));
+            foreach (C.Boss row in config.Tables.BossTable.All) Try("boss " + row.Id, () => setup.Enemy(row.Enemy, row));
+            foreach (C.Stage row in config.Tables.StageTable.All) Try("stage " + row.Id, () => setup.Waves(row, 0));
+            return found;
+        }
+
+        private WaveSetup[] Waves(C.Stage stage, int content)
+        {
+            C.BattleRules rules = _config.Combat.Battle;
+            if (stage.Waves.Count < rules.WavesMin || stage.Waves.Count > rules.WavesMax)
+                throw new ConfigToSimException("stage " + stage.Id, "combat.battle.wavesMin and wavesMax allow no such number of waves");
+            return Units.Map(stage.Waves, wave => new WaveSetup { Enemies = Units.Map(wave.Enemies, spawn => Spawn(spawn, content)) });
+        }
+
+        /// <summary>The settings of the player. Where there are none, those of a new unit.</summary>
+        private AutoSetup Auto(AutoSetup given)
+        {
+            AutoMode[] modes = AutoFromConfig.NewUnitModes(_config.Combat.Auto);
+            Array.Copy(given.Modes, modes, given.Modes.Length);
+            return given with { Modes = modes };
         }
 
         private UnitSetup[] Players(IReadOnlyList<PlayerUnit> party, int content)
@@ -95,7 +140,7 @@ namespace Game.Sim.FromConfig
                 StartX = unit.StartX ?? places[place].XMilli,
                 StartY = unit.StartY ?? places[place].DepthMilli,
                 ContentBp = content,
-                Auto = unit.Auto,
+                Auto = Auto(unit.Auto),
             };
         }
 

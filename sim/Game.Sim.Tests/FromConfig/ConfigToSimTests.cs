@@ -20,7 +20,7 @@ namespace Game.Sim.Tests
                 // Spans and goals for whoever makes the content: the validator and the balance bot read them.
                 "actions.basicPowerBp", "actions.skill.powerBp", "actions.skill.cooldownMs", "actions.skill.breakValue", "actions.arts.powerBp", "actions.arts.breakValue",
                 "actions.trueArts.powerBp", "actions.trueArts.breakValue", "actions.superArts.powerBp", "actions.equipment.cooldownMs", "actions.equipment.breakValue",
-                "gauge.targetMilliPerSecond", "difficulty",
+                "gauge.targetMilliPerSecond", "difficulty", "actions.healBp",
             },
             ["bosses"] = Array.Empty<string>(),
             ["status"] = Array.Empty<string>(),
@@ -193,6 +193,24 @@ namespace Game.Sim.Tests
             // A battle from before the keys still plays as it did.
             DamageRules old = ConfigKit.Rules(Other(damage => { damage.Remove("criticalDamageUpOnSuper"); damage.Remove("artsDamageUpOn"); })).Damage;
             Assert.Equal(ConfigKit.Text(shipped), ConfigKit.Text(old));
+        }
+
+        /// <summary>Ruling R48: each kind of slot has its own setting on a new unit. What the player has set himself stays.</summary>
+        [Fact]
+        public void WhatANewUnitDoesOnAuto()
+        {
+            AutoMode[] Modes(Action<JObject> change, params AutoMode[] own)
+            {
+                GameConfig config = ConfigLoader.Load(ConfigKit.Changed(ConfigKit.Full, "combat", root => change((JObject)root["rules"]!["auto"]!)));
+                return SetupFromConfig.Make(config, "s_one", new[] { ConfigKit.Party[0] with { Auto = new AutoSetup { Modes = own } } }).Players[0].Auto.Modes;
+            }
+
+            const AutoMode On = AutoMode.On, Boss = AutoMode.BossOnly, Off = AutoMode.Off;
+            Assert.Equal(new[] { On, Boss, On, On, On }, Modes(_ => { }));
+            Assert.Equal(new[] { Boss, Off, On, On, On }, Modes(auto => auto["newUnitSlots"] = JObject.Parse("{ \"skill\": \"boss_only\", \"arts\": \"off\", \"equipment\": \"on\" }")));
+            Assert.Equal(new[] { Off, On, Off, On, On }, Modes(_ => { }, Off, On, Off));
+            // A battle from before the key: one setting for all.
+            Assert.Equal(new[] { Boss, Boss, Boss, Boss, Boss }, Modes(auto => auto.Remove("newUnitSlots")));
         }
 
         // ---- Content

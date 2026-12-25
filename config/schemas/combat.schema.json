@@ -135,6 +135,7 @@
           "required": [
             "basicPowerBp",
             "skillCancelsBasic",
+            "healBp",
             "skill",
             "arts",
             "trueArts",
@@ -144,6 +145,7 @@
           "properties": {
             "basicPowerBp": { "type": "integer", "minimum": 1 },
             "skillCancelsBasic": { "type": "boolean" },
+            "healBp": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
             "skill": {
               "type": "object",
               "additionalProperties": false,
@@ -647,6 +649,7 @@
           "required": [
             "maxRulesPerUnit",
             "newUnitSetting",
+            "newUnitSlots",
             "newUnitArts",
             "conditions",
             "soloSpeeds",
@@ -657,6 +660,16 @@
             "newUnitSetting": {
               "type": "string",
               "enum": ["on", "boss_only", "off"]
+            },
+            "newUnitSlots": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["skill", "arts", "equipment"],
+              "properties": {
+                "skill": { "type": "string", "enum": ["on", "boss_only", "off"] },
+                "arts": { "type": "string", "enum": ["on", "boss_only", "off"] },
+                "equipment": { "type": "string", "enum": ["on", "boss_only", "off"] }
+              }
             },
             "newUnitArts": {
               "type": "string",
@@ -710,12 +723,13 @@
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["level", "unitAtk", "unitHp", "partyDamagePerSecond"],
+                "required": ["level", "unitAtk", "unitHp", "partyDamagePerSecond", "gauge"],
                 "properties": {
                   "level": { "type": "integer", "minimum": 1 },
                   "unitAtk": { "type": "integer", "minimum": 1 },
                   "unitHp": { "type": "integer", "minimum": 1 },
-                  "partyDamagePerSecond": { "type": "integer", "minimum": 1 }
+                  "partyDamagePerSecond": { "type": "integer", "minimum": 1 },
+                  "gauge": { "type": "string", "enum": ["new_team", "end_of_story", "raid_ready"] }
                 }
               }
             },
@@ -739,14 +753,15 @@
             "limits": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["timeBp", "shareBp", "stunShareBp", "workPerTick", "autoWinBp", "carefulWinBp"],
+              "required": ["timeBp", "shareBp", "stunShareBp", "workPerTick", "autoWinBp", "carefulWinBp", "lowerWinBp"],
               "properties": {
                 "timeBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
                 "shareBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
                 "stunShareBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
                 "workPerTick": { "type": "integer", "minimum": 1 },
                 "autoWinBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
-                "carefulWinBp": { "type": "integer", "minimum": 0, "maximum": 10000 }
+                "carefulWinBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+                "lowerWinBp": { "type": "integer", "minimum": 0, "maximum": 10000 }
               }
             }
           }
