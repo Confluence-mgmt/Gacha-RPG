@@ -12,6 +12,8 @@ namespace Game.Sim
 
         /// <summary>After one of these lands on a boss, the boss resists the same one for a while. Nobody can lock it for ever.</summary>
         public StatusKind[] BossResists { get; init; } = Array.Empty<StatusKind>();
+
+        /// <summary>Added with each landing of the same one within the time, which starts again. 100% at most (ruling R40).</summary>
         public int BossSameStunResistBp { get; init; }
         public int BossSameStunResistTicks { get; init; }
 
@@ -73,6 +75,9 @@ namespace Game.Sim
         /// <summary>For the events: how long it was given for.</summary>
         public int Length;
 
+        /// <summary>A larger rival counts now: a passive and a timed one of the same group do not add. It does nothing until then.</summary>
+        public bool Waits;
+
         public readonly bool IsForever => Until == SimInfo.Forever;
 
         public readonly void AddTo(ref StateHasher hash)
@@ -85,6 +90,7 @@ namespace Game.Sim
             hash.Add(Amount);
             hash.Add(Left);
             hash.Add(Length);
+            hash.Add(Waits);
         }
     }
 
@@ -94,6 +100,7 @@ namespace Game.Sim
         private const int Stuns = (1 << (int)StatusKind.Paralysis) | (1 << (int)StatusKind.Freeze) | (1 << (int)StatusKind.Faint);
 
         private readonly int[] _resistsUntil = new int[Kinds];
+        private readonly int[] _resistBp = new int[Kinds];
 
         public const int Kinds = (int)StatusKind.Bleed + 1;
 
@@ -106,7 +113,7 @@ namespace Game.Sim
         /// <summary>One bit for each StatusKind that is on the unit now. Read it with <see cref="Has"/>.</summary>
         public int ActiveMask;
 
-        /// <summary>What all barriers together can still take.</summary>
+        /// <summary>What all barriers that count can still take together. One that waits for a larger one is not in it.</summary>
         public long Barrier;
 
         /// <summary>Enemies go for it first.</summary>
@@ -114,7 +121,14 @@ namespace Game.Sim
 
         /// <summary>A boss resists this stun before this tick, because it was hit by one.</summary>
         public int ResistsUntil(StatusKind kind) => _resistsUntil[(int)kind];
-        public void SetResistsUntil(StatusKind kind, int tick) => _resistsUntil[(int)kind] = tick;
+        public long StunResistBp(StatusKind kind, int tick) => tick < ResistsUntil(kind) ? _resistBp[(int)kind] : 0;
+
+        /// <summary>For the status module: this stun has landed on a boss.</summary>
+        public void RaiseStunResist(StatusKind kind, int tick, StatusRules rules)
+        {
+            _resistBp[(int)kind] = (int)Math.Min(SimInfo.FullBp, StunResistBp(kind, tick) + rules.BossSameStunResistBp);
+            _resistsUntil[(int)kind] = Ticks.After(tick, rules.BossSameStunResistTicks);
+        }
 
         public bool Has(StatusKind kind) => (ActiveMask & (1 << (int)kind)) != 0;
 
@@ -138,6 +152,7 @@ namespace Game.Sim
             hash.Add(IsTaunting);
             hash.AddAll(Running);
             foreach (int tick in _resistsUntil) hash.Add(tick);
+            foreach (int bp in _resistBp) hash.Add(bp);
         }
     }
 }

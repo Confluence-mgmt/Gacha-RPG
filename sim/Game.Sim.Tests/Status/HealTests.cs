@@ -58,5 +58,37 @@ namespace Game.Sim.Tests
             kit.Give(Heal);
             Assert.Equal(0, kit[0].Health);
         }
+
+        // ---- A passive against a timed one, ruling R39
+
+        [Fact]
+        public void TheSecondsGoOnWhenThePassiveAndATimedHealChangePlaces()
+        {
+            var kit = new StatusKit();
+            kit[0].MaxHealth = 1_000_000;
+            EffectConfig heal = Heal with { Basis = AmountBasis.None, StackGroup = 3 };
+            kit.Give(Forever(heal with { Amount = 10 }));
+            kit.Run(40);
+            kit.Give(heal with { Amount = 50, DurationTicks = 2 * Second }); // until 100
+            kit.Run(75);
+            kit.Give(heal with { Amount = 5, DurationTicks = 2 * Second }); // at 115: weaker, never pays
+            kit.Run(95);
+            Assert.Equal(
+                new[] { (30, 10L), (60, 50L), (90, 50L), (120, 10L), (150, 10L), (180, 10L), (210, 10L) },
+                kit.All(BattleEventType.Healed).Select(e => (e.Tick, e.Amount)));
+        }
+
+        [Fact]
+        public void APassiveThatComesInBetweenKeepsTheSecondsToo()
+        {
+            var kit = new StatusKit();
+            kit[0].MaxHealth = 1_000_000;
+            EffectConfig heal = Heal with { Basis = AmountBasis.None, StackGroup = 3 };
+            kit.Give(heal with { Amount = 50, DurationTicks = 2 * Second });
+            kit.Run(20);
+            kit.Give(Forever(heal with { Amount = 10 }));
+            kit.Run(100);
+            Assert.Equal(new[] { (30, 50L), (60, 50L), (90, 10L), (120, 10L) }, kit.All(BattleEventType.Healed).Select(e => (e.Tick, e.Amount)));
+        }
     }
 }

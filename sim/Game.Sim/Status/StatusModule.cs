@@ -61,14 +61,14 @@ namespace Game.Sim
             bool bossRule = target.Config.IsBoss && Array.IndexOf(rules.BossResists, kind) >= 0;
             long chance = effect.ChanceBp + source.Stats[StatKind.StatusChanceUp];
             if (spec.UnitsCanResist) chance -= target.Stats[StatKinds.Resist(kind)];
-            if (bossRule && ctx.Tick < target.Status.ResistsUntil(kind)) chance -= rules.BossSameStunResistBp;
+            if (bossRule) chance = Math.Min(chance, SimInfo.FullBp) - target.Status.StunResistBp(kind, ctx.Tick);
             if (chance < SimInfo.FullBp && !ctx.Rng.Status.Chance(chance))
             {
                 ctx.Emit(EventOf(BattleEventType.StatusResisted, target, run));
                 return;
             }
 
-            if (bossRule) target.Status.SetResistsUntil(kind, Ticks.After(ctx.Tick, rules.BossSameStunResistTicks));
+            if (bossRule) target.Status.RaiseStunResist(kind, ctx.Tick, rules);
             Start(ctx, target, run);
         }
 
@@ -101,25 +101,21 @@ namespace Game.Sim
         private static void Start(BattleContext ctx, UnitState target, RunningEffect run)
         {
             RefList<RunningEffect> list = target.Status.Running;
+            int giver = run.Source;
+            // The seconds go on when one takes the place of another. With a new start every 29 ticks it would never pay.
+            for (int i = 0; i < list.Count; i++)
+                if (!list[i].Waits && Replaces(run, list[i])) run.StartTick = list[i].StartTick;
+
             for (int i = 0; i < list.Count;)
             {
                 RunningEffect old = list[i];
-                // A passive lost for ever to a short buff would be a trap: it waits below the new one, see Counts.
-                bool waits = !IsState(old.Effect.Kind) && old.IsForever && !run.IsForever;
-                if (!Replaces(run, old) || waits)
+                if (!Replaces(run, old) || AreRivals(run, old))
                 {
                     i++;
-                    continue;
                 }
-
-                // With a new start every 29 ticks it would never pay, so the old start stays.
-                run.StartTick = old.StartTick;
-                if (IsState(old.Effect.Kind))
+                else if (IsState(old.Effect.Kind))
                 {
-                    // Being hit by a shorter one again must not help: the longer time stays.
-                    run.Level = NextLevel(ctx, old, run);
-                    run.Until = Math.Max(run.Until, old.Until);
-                    run.Length = run.IsForever ? SimInfo.Forever : run.Until - ctx.Tick;
+                    Merge(ctx, old, ref run);
                     list.RemoveAt(i);
                 }
                 else
@@ -129,8 +125,21 @@ namespace Game.Sim
             }
 
             list.Add(run);
+            Elect(list, run);
+            run.Source = giver;
             EmitStart(ctx, target, run);
             Refresh(ctx, target);
+        }
+
+        /// <summary>Being hit by a shorter or weaker one again must not help: the longer time and the stronger damage stay.</summary>
+        private static void Merge(BattleContext ctx, in RunningEffect old, ref RunningEffect run)
+        {
+            run.Level = NextLevel(ctx, old, run);
+            run.Until = Math.Max(run.Until, old.Until);
+            run.Length = run.IsForever ? SimInfo.Forever : run.Until - ctx.Tick;
+            if (old.Amount <= run.Amount) return;
+            run.Amount = old.Amount;
+            run.Source = old.Source;
         }
 
         /// <summary>Bleed adds up to the highest level there is, whoever gave it (ruling R37). Others keep the higher one.</summary>
@@ -155,18 +164,52 @@ namespace Game.Sim
                 EffectKind.Taunt => true,
                 EffectKind.Cover => newer.Source == older.Source,
                 // An effect may raise two stats with one group, so the stat counts too.
-                _ => !b.CanStack && a.StackGroup == b.StackGroup && a.StatKind == b.StatKind,
+                _ => !b.CanStack && SameGroup(a, b),
             };
         }
 
-        /// <summary>False for one that lasts for ever and waits until a newer one of its group is over.</summary>
-        private static bool Counts(RefList<RunningEffect> list, int index)
+        private static bool SameGroup(EffectConfig a, EffectConfig b) =>
+            a.Kind == b.Kind && a.StackGroup == b.StackGroup && a.StatKind == b.StatKind;
+
+        /// <summary>
+        /// One without an end against a timed one: neither replaces the other. The larger one counts and the other waits (ruling
+        /// R39), or a 5% skill would switch off a 30% passive.
+        /// </summary>
+        private static bool AreRivals(in RunningEffect a, in RunningEffect b) => !IsState(a.Effect.Kind) && a.IsForever != b.IsForever;
+
+        /// <summary>
+        /// Decides again who counts and who waits among the rivals of this one. Asked when one comes, ends or is used up, and not
+        /// on every hit: a barrier that counts goes on until it is empty. Who takes over goes on with the seconds of
+        /// <paramref name="changed"/>, so no payment is lost or doubled.
+        /// </summary>
+        private static void Elect(RefList<RunningEffect> list, in RunningEffect changed)
         {
-            if (!list[index].IsForever) return true;
-            for (int i = index + 1; i < list.Count; i++)
-                if (Replaces(list[i], list[index])) return false;
-            return true;
+            if (IsState(changed.Effect.Kind)) return;
+            for (int i = 0; i < list.Count; i++)
+            {
+                ref RunningEffect one = ref list[i];
+                if (!SameGroup(one.Effect, changed.Effect) || IsUsedUp(one)) continue;
+                bool waits = false;
+                for (int j = 0; j < list.Count; j++)
+                {
+                    if (!AreRivals(one, list[j]) || IsUsedUp(list[j]) || !Replaces(list[Math.Max(i, j)], list[Math.Min(i, j)])) continue;
+                    // Equal: the newer one.
+                    waits |= j > i ? ValueOf(list[j]) >= ValueOf(one) : ValueOf(list[j]) > ValueOf(one);
+                }
+
+                if (one.Waits && !waits) one.StartTick = changed.StartTick;
+                one.Waits = waits;
+            }
         }
+
+        private static long ValueOf(in RunningEffect run) => run.Effect.Kind switch
+        {
+            EffectKind.StatBuff => run.Effect.RateBp,
+            EffectKind.Barrier => run.Left,
+            _ => run.Amount,
+        };
+
+        private static bool IsUsedUp(in RunningEffect run) => run.Effect.Kind == EffectKind.Barrier && run.Left <= 0;
 
         // ---- Time
 
@@ -177,7 +220,7 @@ namespace Game.Sim
                 RefList<RunningEffect> list = unit.Status.Running;
                 // Who is at 0 health falls in step 10, and OnDeath ends what has to end.
                 for (int i = 0; i < list.Count && unit.Targetable; i++)
-                    if (Ticks.PaysSecond(ctx.Tick, list[i].StartTick, list[i].Until) && Counts(list, i)) Pay(ctx, unit, list[i]);
+                    if (Ticks.PaysSecond(ctx.Tick, list[i].StartTick, list[i].Until) && !list[i].Waits) Pay(ctx, unit, list[i]);
 
                 if (!unit.Targetable) continue;
                 if (EndAll(ctx, unit, EndReason.Over)) Refresh(ctx, unit);
@@ -225,20 +268,36 @@ namespace Game.Sim
         /// <summary>The oldest barrier first. An empty one stays in the list until step 8, so nothing is removed while others count.</summary>
         private static long Absorb(BattleContext ctx, UnitState target, long amount)
         {
-            StatusState status = target.Status;
+            RefList<RunningEffect> list = target.Status.Running;
             long before = amount;
-            for (int i = 0; i < status.Running.Count && amount > 0; i++)
+            for (int i = 0; i < list.Count && amount > 0; i++)
             {
-                if (status.Running[i].Effect.Kind != EffectKind.Barrier || !Counts(status.Running, i)) continue;
-                long taken = Math.Min(amount, status.Running[i].Left);
-                status.Running[i].Left -= taken;
-                status.Barrier -= taken;
+                if (list[i].Effect.Kind != EffectKind.Barrier || list[i].Waits || IsUsedUp(list[i])) continue;
+                long taken = Math.Min(amount, list[i].Left);
+                list[i].Left -= taken;
                 amount -= taken;
+                if (!IsUsedUp(list[i])) continue;
+                // One that waited may stand before this one, and takes the rest of the same hit.
+                Elect(list, list[i]);
+                i = -1;
             }
 
-            if (amount < before)
-                ctx.Emit(new BattleEvent(BattleEventType.BarrierAbsorbed, BattleEvent.NoUnit, target.Index) { Amount = before - amount, Extra = status.Barrier });
+            if (amount == before) return amount;
+            target.Status.Barrier = BarrierLeft(list);
+            ctx.Emit(new BattleEvent(BattleEventType.BarrierAbsorbed, BattleEvent.NoUnit, target.Index)
+            {
+                Amount = before - amount,
+                Extra = target.Status.Barrier,
+            });
             return amount;
+        }
+
+        private static long BarrierLeft(RefList<RunningEffect> list)
+        {
+            long sum = 0;
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].Effect.Kind == EffectKind.Barrier && !list[i].Waits) sum += list[i].Left;
+            return sum;
         }
 
         // ---- Ending
@@ -249,7 +308,7 @@ namespace Game.Sim
         {
             EndReason.Fall => !run.IsForever,
             EndReason.Cleanse => run.Effect.Kind == EffectKind.Ailment,
-            _ => run.Until <= ctx.Tick || (run.Effect.Kind == EffectKind.Barrier && run.Left <= 0),
+            _ => run.Until <= ctx.Tick || IsUsedUp(run),
         };
 
         /// <summary>The caller refreshes the unit afterwards.</summary>
@@ -270,6 +329,7 @@ namespace Game.Sim
         {
             RunningEffect run = unit.Status.Running[index];
             unit.Status.Running.RemoveAt(index);
+            if (!run.Waits) Elect(unit.Status.Running, run);
             switch (run.Effect.Kind)
             {
                 case EffectKind.Ailment: ctx.Emit(EventOf(BattleEventType.StatusEnded, unit, run)); break;
@@ -316,10 +376,11 @@ namespace Game.Sim
             foreach (StatValue stat in unit.Config.BaseStats) unit.Stats[stat.Kind] += stat.Bp;
             if (!unit.Alive) return;
 
+            status.Barrier = BarrierLeft(status.Running);
             for (int i = 0; i < status.Running.Count; i++)
             {
-                if (!Counts(status.Running, i)) continue;
                 RunningEffect run = status.Running[i];
+                if (run.Waits) continue;
                 switch (run.Effect.Kind)
                 {
                     case EffectKind.Ailment:
@@ -327,7 +388,6 @@ namespace Game.Sim
                         unit.Stats[StatKind.DamageTakenUp] += DamageTaken(ctx.Config.Status.Of(run.Effect.StatusKind), run.Level);
                         break;
                     case EffectKind.StatBuff: unit.Stats[run.Effect.StatKind] += run.Effect.RateBp; break;
-                    case EffectKind.Barrier: status.Barrier += run.Left; break;
                     case EffectKind.Taunt: status.IsTaunting = true; break;
                 }
             }

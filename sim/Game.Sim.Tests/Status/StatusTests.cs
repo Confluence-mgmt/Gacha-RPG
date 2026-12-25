@@ -320,5 +320,116 @@ namespace Game.Sim.Tests
             Assert.Equal(4 * Second, stunned);
             Assert.Equal(100_000 - 100 - (10 * 1_500), battle.State.Units[1].Health);
         }
+
+        // ---- The same one again
+
+        [Theory]
+        [InlineData(StatusKind.Burn)]
+        [InlineData(StatusKind.Poison)]
+        public void TheStrongerDamageAndItsCasterStay(StatusKind kind)
+        {
+            var damage = new FakeDamage { Power = 5_000 * SimInfo.Milli };
+            var ctx = Kit.Context(Kit.Fakes(status: new StatusModule(), damage: damage));
+            UnitState boss = ctx.State.Units[Boss];
+            int each = kind == StatusKind.Burn ? 7_500 : 10_000;
+            void Give(int source) => ctx.Modules.Status.Apply(ctx, ctx.State.Units[source], boss, Ailment(kind));
+            BattleEvent Pay()
+            {
+                for (int i = 0; i < Second; i++)
+                {
+                    ctx.NextTick();
+                    ctx.Modules.Status.AdvanceStatusTimers(ctx);
+                }
+
+                return Assert.Single(ctx.Events.All(BattleEventType.DamageOverTime));
+            }
+
+            Give(1);
+            damage.Power = 1_000 * SimInfo.Milli;
+            Give(2);
+            Assert.Equal(new[] { 1, 2 }, ctx.Events.All(BattleEventType.StatusLanded).Select(item => item.Source)); // who landed it now
+            BattleEvent paid = Pay();
+            Assert.Equal((1, each), (paid.Source, paid.Amount));
+            damage.Power = 6_000 * SimInfo.Milli;
+            Give(3);
+            paid = Pay();
+            Assert.Equal((3, each / 5 * 6), (paid.Source, paid.Amount));
+        }
+
+        [Fact]
+        public void LengthAfterARefreshIsTheTimeThatIsLeft()
+        {
+            var kit = new StatusKit();
+            kit.Give(Ailment(StatusKind.Seal));
+            kit.Run(100);
+            kit.Give(Ailment(StatusKind.Seal) with { DurationTicks = 50 });
+            kit.Give(Ailment(StatusKind.Seal));
+            Assert.Equal(new[] { 300L, 200L, 300L }, kit.All(BattleEventType.StatusLanded).Select(item => item.Amount));
+            kit.Give(Forever(Ailment(StatusKind.Seal)));
+            kit.Give(Ailment(StatusKind.Seal));
+            Assert.Equal(SimInfo.Forever, kit.All(BattleEventType.StatusLanded).Last().Amount);
+        }
+
+        [Fact]
+        public void DamageOverTimeHasTheSmallestDamageOfAHit()
+        {
+            var kit = new StatusKit();
+            kit[0].MaxHealth = kit[0].Health = 50; // 1% is less than 1
+            kit.Give(Ailment(StatusKind.Poison));
+            kit.Give(Ailment(StatusKind.Seal)); // no damage stays no damage
+            kit.Run(Second);
+            Assert.Equal(1, Assert.Single(kit.All(BattleEventType.DamageOverTime)).Amount);
+        }
+
+        // ---- The boss rule, ruling R40
+
+        [Fact]
+        public void TheThirdSameStunCannotLandAndEachLandingRenewsTheTime()
+        {
+            for (ulong seed = 0; seed < 20; seed++)
+            {
+                var kit = new StatusKit(seed);
+                int Landed() => kit.All(BattleEventType.StatusLanded).Length;
+                kit.Give(Ailment(StatusKind.Freeze), Boss);
+                kit.Run(10 * Second);
+                for (int i = 0; i < 100 && Landed() < 2; i++) kit.Give(Ailment(StatusKind.Freeze), Boss);
+                Assert.Equal((2, 30 * Second), (Landed(), kit[Boss].Status.ResistsUntil(StatusKind.Freeze)));
+                kit.Run((20 * Second) - 1);
+                for (int i = 0; i < 100; i++) kit.Give(Ailment(StatusKind.Freeze), Boss);
+                Assert.Equal((2, 30 * Second), (Landed(), kit[Boss].Status.ResistsUntil(StatusKind.Freeze)));
+
+                // Over: it starts from the first step again.
+                kit.Run(1);
+                kit.Give(Ailment(StatusKind.Freeze), Boss);
+                Assert.Equal(3, Landed());
+                for (int i = 0; i < 100 && Landed() < 4; i++) kit.Give(Ailment(StatusKind.Freeze), Boss);
+                Assert.Equal(4, Landed());
+            }
+        }
+
+        [Fact]
+        public void AChanceAboveCertainDoesNotBeatTheBossRule()
+        {
+            int landed = Enumerable.Range(0, 400).Count(seed =>
+            {
+                var kit = new StatusKit((ulong)seed);
+                kit[1].Stats[StatKind.StatusChanceUp] = 20_000;
+                kit.Give(Ailment(StatusKind.Freeze), Boss);
+                kit.Give(Ailment(StatusKind.Freeze), Boss);
+                return kit.All(BattleEventType.StatusLanded).Length == 2;
+            });
+            Assert.InRange(landed, 160, 240);
+        }
+
+        [Fact]
+        public void BossesResistOnlyStunsThisWay()
+        {
+            foreach (StatusKind kind in new[] { StatusKind.Poison, StatusKind.Burn, StatusKind.Seal, StatusKind.Curse, StatusKind.Blind, StatusKind.Disease, StatusKind.Bleed })
+            {
+                var kit = new StatusKit();
+                for (int i = 0; i < 20; i++) kit.Give(Ailment(kind), Boss);
+                Assert.Equal(20, kit.All(BattleEventType.StatusLanded).Length);
+            }
+        }
     }
 }

@@ -110,5 +110,56 @@ namespace Game.Sim.Tests
             Assert.Same(kit[1], kit.Status.RedirectHit(kit.Ctx, kit[0]));
             Assert.Same(kit[0], kit.Status.RedirectHit(kit.Ctx, kit[1]));
         }
+
+        // ---- A passive against a timed one, ruling R39
+
+        [Theory]
+        [InlineData(500, 300)]
+        [InlineData(300, 500)]
+        public void TheLargerBarrierCountsAndTheOtherTakesTheRestOfTheHit(long passive, long timed)
+        {
+            var kit = new StatusKit();
+            kit.Give(Forever(Barrier(passive)));
+            kit.Give(Barrier(timed));
+            Assert.Equal(500, kit[0].Status.Barrier);
+            Assert.Equal(0, kit.Status.AbsorbWithBarrier(kit.Ctx, kit[0], 400));
+            Assert.Equal(100, kit[0].Status.Barrier);
+            Assert.Equal((timed == 500 ? 100L : 300L, passive == 500 ? 100L : 300L), (LeftOf(kit, false), LeftOf(kit, true)));
+            Assert.Equal(0, kit.Status.AbsorbWithBarrier(kit.Ctx, kit[0], 150));
+            Assert.Equal(250, kit[0].Status.Barrier);
+            Assert.Equal(50, kit.Status.AbsorbWithBarrier(kit.Ctx, kit[0], 300));
+            Assert.Equal(new[] { (400L, 100L), (150L, 250L), (250L, 0L) }, kit.All(BattleEventType.BarrierAbsorbed).Select(e => (e.Amount, e.Extra)));
+            kit.Run(1);
+            Assert.Equal(0, kit[0].Status.Running.Count);
+        }
+
+        [Fact]
+        public void WhatIsLeftDecidesWhenANewBarrierComes()
+        {
+            var kit = new StatusKit();
+            kit.Give(Forever(Barrier(500)));
+            kit.Status.AbsorbWithBarrier(kit.Ctx, kit[0], 400);
+            kit.Give(Barrier(300, seconds: 1));
+            Assert.Equal(300, kit[0].Status.Barrier);
+            kit.Run(Second);
+            Assert.Equal(100, kit[0].Status.Barrier);
+        }
+
+        [Fact]
+        public void CoverSaysWhenItStarts()
+        {
+            var kit = new StatusKit();
+            kit.Give(Cover, target: 0, source: 2);
+            BattleEvent started = Assert.Single(kit.All(BattleEventType.CoverStarted));
+            Assert.Equal((2, 0, 300L), (started.Source, started.Target, started.Amount));
+        }
+
+        private static long LeftOf(StatusKit kit, bool forever)
+        {
+            RefList<RunningEffect> list = kit[0].Status.Running;
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].IsForever == forever) return list[i].Left;
+            return -1;
+        }
     }
 }
