@@ -53,7 +53,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | review |
 | T-047 | Drops and Luck | parallel | T-043 | todo |
-| T-048 | Energy, login rewards and missions | parallel | T-043 | review |
+| T-048 | Energy, login rewards and missions | parallel | T-043 | in flight |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-018, T-043 | in flight |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
@@ -70,5 +70,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | todo |
 | T-063 | Admin page | parallel | T-043 | todo |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
-| T-065 | A change that has begun runs to its end | serial | T-046 | todo |
+| T-065 | A change that has begun runs to its end | serial | T-046, T-048 | todo |
 | T-066 | Arts Chain in the fight | serial | T-018 | in flight |
