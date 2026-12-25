@@ -11,10 +11,16 @@ NAMES = ("UNITY_LICENSE", "UNITY_EMAIL", "UNITY_PASSWORD", "UNITY_SERIAL")
 EDGE, END = r"(?<![A-Za-z0-9])", r"(?![A-Za-z0-9])"
 SERIAL = EDGE + r"[A-Z][A-Z0-9](?:-[A-Z0-9]{4}){2,}" + END  # also half of it, or half hidden
 MAIL = r"[\w.+%-]{1,64}(?:@|%40|\\u0040|&#64;|&#x40;)(?:[\w-]{1,63}\.){1,8}[A-Z]{2,24}"  # name@1.20.2 is a package, no address
+# "access token pmuZ...": Unity prints the first ten characters, too few for any other rule. After = or in JSON all of it goes. After a
+# space only what is no plain word: "the access token is missing" has to stay.
+TOKEN = r"(\baccess[ \t_-]{0,9}token"
+PLAIN_WORD = r"(?-i:[A-Z]?[a-z]{1,20}|[A-Z]{1,20})(?:'[a-z]{1,2})?(?![\"')\]]?\.\.)[.,;:!?)\]'\"]{0,3}(?:\s|$)"
 SHAPES = [(re.compile(shape, re.I), instead) for shape, instead in [
     (SERIAL, "(hidden)"),
     (MAIL, "(hidden)"),
     (r"\beyJ[\w-]{10,}(?:\.[\w-]+)*", "(hidden)"),  # a session token
+    (TOKEN + r"(?:[\"']?[ \t]{0,9}=|[\"'][ \t]{0,9}:)[ \t]{0,9}[\"']?)[^\s\"',;<&]+", r"\1(hidden)"),
+    (TOKEN + r"[\"']?[ \t]{0,9}:?[ \t]{0,9}(?:\b(?:is|was)[ \t]{1,9})?(?<!\w)[\"'(\[]?)(?![\"'(\[])(?!" + PLAIN_WORD + r")[+/-]?\w\S*", r"\1(hidden)"),
     (r"(\bbearer\s{1,9})\S+", r"\1(hidden)"),
     # Always after a sign, and after a space only when there is a digit: "'userId' does not exist" is a compile error.
     (r"((?:machine ?id|userid)[\"']?\s{0,9}(?:value\s{0,9})?[:=>]\s{0,9})[^\s<]+", r"\1(hidden)"),
@@ -76,10 +82,11 @@ def packed(value):
         yield r"(?i:(?:0x|\\{1,4}x)?" + r"[ :,-]?(?:0x|\\{1,4}x)?".join("%02x" % b for b in data) + ")"
 
 
-def known(env):
+def known(env, more=()):
     values = {name: env.get(name, "").strip() for name in NAMES}
     for name, value in values.items():
         if 0 < len(value) < 4: sys.exit(f"redact: {name} has fewer than 4 characters. Nothing is shown, because it could not be hidden.")
+    values.update(enumerate(more))
     lines = {line.strip() for value in values.values() for line in value.splitlines()}
     lines = sorted((line for line in lines if len(line) >= 4), key=lambda line: (-len(line), line))
     # A licence file has a hundred lines, and packed as base64 it is long enough for RUN.

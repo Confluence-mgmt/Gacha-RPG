@@ -58,6 +58,28 @@ namespace Game.Client.Tests
             }
         }
 
+        /// <summary>
+        /// Unity prints the first ten characters of its session token, seen in the first real run. Too short for the other rules.
+        /// </summary>
+        [Test]
+        public void HidesAnAccessToken()
+        {
+            foreach (var start in new[] { "aB3dE6gH" + "iJ", "aBcdEfgh" + "Ij", "Abcdefgh" + "ij", "4711471147", "x-" + "aB3dE6" })
+            {
+                foreach (var before in new[]
+                {
+                    "access token ", "Access Token: ", "access token:", "access token = ", "access_token=", "accessToken=", "access-token ", "\"access_token\": \"",
+                    "'accessToken' : '", "access token is ", "access token '", "access token (", "access token\t",
+                })
+                {
+                    var shown = Redact($"[Licensing::Module] Successfully updated the {before}{start}... and more", new Dictionary<string, string>());
+                    StringAssert.DoesNotContain(start[..4], shown, before);
+                    StringAssert.StartsWith("[Licensing::Module] Successfully updated the ", shown);
+                    StringAssert.EndsWith(" and more", shown);
+                }
+            }
+        }
+
         /// <summary>Random text must never pass for the name of a test. The same tokens in every run: the seed is fixed.</summary>
         [TestCase("abcdefghijklmnopqrstuvwxyz234567", 0)]
         [TestCase("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567", 0)]
@@ -187,6 +209,11 @@ namespace Game.Client.Tests
                 "Library/PackageCache/com.unity.inputsystem@1.20.2/InputSystem/Plugins/UI/InputSystemUIInputModule.cs(3,4): warning CS0618",
                 "Failed Game.App.Tests.SceneTests.PortraitAndSafeArea(\"Home\") on 1080 x 2340",
                 "  Expected: 0.1f +/- 0.001f  But was: 0.25f",
+                "[Licensing::Client] Successfully updated the access token",
+                "[Licensing::Client] Error: the access token is missing",
+                "Access token expired. Failed to refresh access token: Unauthorized",
+                "access token was not found, access token isn't valid, no access token",
+                "ACCESS TOKEN IS MISSING",
                 "Error: Code 404 while processing request (status: Found 0 entitlement groups)",
             };
             // The tests that Unity runs: only their names can be in its log. The long ones below keep this strict while there are few.
@@ -199,6 +226,8 @@ namespace Game.Client.Tests
             {
                 "ShopBookTests.AShortenedEventStillPaysWhatWasEntered", "MissionTests.ARetiredMissionShowsOnlyWhileItsRewardWaits",
                 "FriendBookTests.SomebodyWhoIsBlockedGetsTheSameAnswers", "WholeBattleTests.PassivesOfEnemiesEndWithTheirWave",
+                "GaugeTests.APassiveThatLostToATimedOnePaysAgainAfterAFall", "GuildRulesTests.DeadInvitationsCountWhileTheInviterIsHere",
+                "StartTests.OnlyABackgroundJobMayDeclareThatItWrites", "EquipRulesTests.AnotherUnitsItemIsTakenOnlyWhenThePlayerAgreed",
             }).ToArray();
             lines.AddRange(names.SelectMany(n => new[] { "Failed Game.Sim.Tests." + n, "Failed Game.Sim.Tests.Outer+" + n, "at " + n.Replace('.', '/') }));
             lines.Add("Failed A.ARefreshedLoserMustAlsoBeatTheForeverOneThatWaits");

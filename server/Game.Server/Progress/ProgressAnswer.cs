@@ -20,6 +20,8 @@ public enum ProgressRefusal
     /// <summary>The phone shows another draw than the last one. Show the last one and ask again.</summary>
     OldDraw,
     NoRedrawLeft,
+    /// <summary>The last draw holds a unit that is not in the game any more. Another draw costs nothing.</summary>
+    DrawLost,
     UnknownStage,
     /// <summary>A stage before it is not won.</summary>
     StageClosed,

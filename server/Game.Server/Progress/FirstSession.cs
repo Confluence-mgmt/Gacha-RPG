@@ -78,20 +78,20 @@ public sealed class FirstSession
     }
 
     /// <summary>See <see cref="FirstSummon.Draw"/>.</summary>
-    public ProgressAnswer<FirstSessionChange> Draw(FirstSessionState state, int seen, Func<int, int> below)
+    public ProgressAnswer<FirstSessionChange> Draw(FirstSessionState state, int seen, Func<int, int> below, int config = 0, bool known = true)
     {
         Check(state);
         if (state.Next < FirstStep.FreeSummon) return No(ProgressRefusal.StepNotYet);
-        var answer = Summon.Draw(state.Summon, seen, below);
+        var answer = Summon.Draw(state.Summon, seen, below, config, known);
         return answer.Change is { } drawn ? Yes(state with { Summon = drawn.After }) : No(answer.Refused!.Value);
     }
 
     /// <summary>See <see cref="FirstSummon.Keep"/>.</summary>
-    public ProgressAnswer<FirstSessionChange> Keep(FirstSessionState state, int seen)
+    public ProgressAnswer<FirstSessionChange> Keep(FirstSessionState state, int seen, int config = 0, bool known = true)
     {
         Check(state);
         if (state.Next < FirstStep.FreeSummon) return No(ProgressRefusal.StepNotYet);
-        var answer = Summon.Keep(state.Summon, seen);
+        var answer = Summon.Keep(state.Summon, seen, config, known);
         return answer.Change is { } kept ? Yes(state with { Next = FirstStep.FirstStages, Summon = kept.After }, kept.Units) : No(answer.Refused!.Value);
     }
 

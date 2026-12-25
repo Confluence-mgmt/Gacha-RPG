@@ -20,7 +20,8 @@ public sealed record GuildMember(long Player, GuildRole Role, DateTimeOffset Joi
 public sealed record GuildInvite(long Player, long By, DateTimeOffset At, bool Hidden = false, bool Dead = false);
 
 /// <param name="Hidden">It was declined. The player must not be told.</param>
-public sealed record JoinRequest(long Player, DateTimeOffset At, bool Hidden = false);
+/// <param name="Taken">The player took it back: it lets nobody in, and only remembers a no until it runs out.</param>
+public sealed record JoinRequest(long Player, DateTimeOffset At, bool Hidden = false, bool Taken = false);
 
 public sealed record Removal(long Player, DateTimeOffset At, DateOnly Day);
 
@@ -37,7 +38,7 @@ public sealed record GuildView(IReadOnlyList<long> Invited, IReadOnlyList<long> 
 /// <summary>A player as seen by a guild that he or she may join.</summary>
 /// <param name="Guild">The one of now. Null: none.</param>
 /// <param name="LeftAt">When the player last left a guild. Null: never, or was removed from the last one.</param>
-/// <param name="RequestsSent">Open ones, to all guilds, hidden ones too.</param>
+/// <param name="RequestsSent">Open ones, to all guilds, hidden ones too, without those taken back.</param>
 /// <param name="InvitesWaiting">Open ones, from all guilds, without the hidden ones.</param>
 public sealed record GuildSeeker(long Player, long? Guild, DateTimeOffset? LeftAt, PlayerWeek? Week, int RequestsSent, int InvitesWaiting);
 
