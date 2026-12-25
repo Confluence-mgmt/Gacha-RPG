@@ -24,6 +24,13 @@ internal static class Sample
         return files.With(file, root.ToString());
     }
 
+    /// <summary>The shipped rules name it, so it must be there, but nothing in the sample gives it or costs it.</summary>
+    private static JToken Resting(JToken row)
+    {
+        row["unearnable"] = row["unspendable"] = "not in the sample";
+        return row;
+    }
+
     private static string FindRoot()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
@@ -78,7 +85,11 @@ internal static class Sample
                   { "id": "ef_barrier", "kind": "barrier", "stacks": false, "durationMs": 10000, "amountBp": 1500 }
                 ] }
                 """)
-            .With("equipment", """{ "equipment": [{ "id": "eq_01", "stars": 5, "type": "physical", "stats": { "hp": 0, "atk": 10, "def": 0 }, "skill": "q_01" }] }""")
+            .With("equipment", Change(Shipped, "equipment", e =>
+            {
+                e["equipment"] = JArray.Parse("""[{ "id": "eq_01", "stars": 5, "type": "physical", "stats": { "hp": 0, "atk": 10, "def": 0 }, "skill": "q_01" }]""");
+                e["recipes"] = JArray.Parse("""[{ "id": "re_01", "makes": "eq_01", "afterChapter": 1, "costs": [{ "kind": "material", "id": "ma_01", "count": 2 }] }]""");
+            }).Text("equipment"))
             .With("enemies", """
                 { "enemies": [{ "id": "en_01", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 700, "stats": { "hp": 1, "atk": 1, "def": 0 }, "skills": ["n_01"],
                   "resist": [{ "status": "poison", "bp": 2500 }] }] }
@@ -96,11 +107,19 @@ internal static class Sample
                   { "reward": { "kind": "nothing", "count": 0 }, "chanceBp": 7000 }
                 ] }] }
                 """)
-            .With("growth", """{ "materials": [{ "id": "ma_01" }], "steps": [{ "id": "gr_01", "costs": [{ "kind": "material", "id": "ma_01", "count": 3 }] }] }""")
-            .With("shop", """
-                { "currencies": [{ "id": "crystals" }],
-                  "items": [{ "id": "sh_01", "reward": { "kind": "material", "id": "ma_01", "count": 1 }, "price": { "kind": "currency", "id": "crystals", "count": 1 } }] }
-                """)
+            .With("growth", Change(Shipped, "growth", g =>
+            {
+                g["materials"] = new JArray(new[] { JToken.Parse("""{ "id": "ma_01", "kind": "evolution", "limit": 99 }""") }.Concat(g["materials"]!.Select(Resting)));
+                g["steps"] = new JArray(new[] { "star3", "star4", "star5", "awakened" }.Select((from, i) => JToken.Parse(
+                    $$"""{ "id": "gr_0{{i + 1}}", "from": "{{from}}", "costs": [{ "kind": "material", "id": "ma_01", "count": 3 }] }""")));
+            }).Text("growth"))
+            .With("shop", Change(Shipped, "shop", s =>
+            {
+                foreach (var currency in s["currencies"]!) Resting(currency);
+                foreach (var key in new[] { "unearnable", "unspendable" }) ((JObject)s["currencies"]![0]!).Remove(key);
+                s["items"] = JArray.Parse(
+                    """[{ "id": "sh_01", "reward": { "kind": "material", "id": "ma_01", "count": 1 }, "price": { "kind": "currency", "id": "crystals", "count": 1 } }]""");
+            }).Text("shop"))
             .With("missions", """{ "missions": [{ "id": "mi_01", "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }""")
             .With("events", """{ "events": [{ "id": "ev_01", "stages": ["st_01"] }] }""")
             .With("arena", """{ "ranks": [{ "id": "ar_01", "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }""")

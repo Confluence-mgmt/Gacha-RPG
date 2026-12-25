@@ -17,10 +17,10 @@
 ## For other features
 
 - **Battles (T-052):** `EquipmentBook.Of(config).Rules` is the `ItemWorkshop`. `NumbersOf` gives what an item is worth. The seam `IItemNumbers` wants exactly that.
-- **The story (T-058):** register an `IChaptersWon`. Until then nobody has won a chapter, and recipes that wait for one stay closed. The unlock `EquipmentUpgrade` is not asked for yet: nothing saves unlocks.
+- **The story:** `Progress/StoryAnswers.cs` registers its `IChaptersWon`, so a recipe opens once its chapter is won. The unlock `EquipmentUpgrade` is not asked for yet.
 
-## Until the config has the numbers (T-055)
+## The numbers
 
-`EquipmentTerms.From` is the one place. The spec has the slots, 10 breaks and the 3%, ruling R42 the rest of the wearing. Missing, and so closed with an error in the log when the config has items: the levels with their prices (enhancing), a material for each stone (breaking with stones), and the recipes (crafting). A recipe also needs the moment from which players may hear of it, and there must be a limit for how many are crafted at once.
+All in `config/equipment.json`: `rules` (slots, breaks, stones, one table of levels with prices for each number of stars) and `recipes`. What is ours and not from the spec stands in `config/README.md`. `EquipmentTerms.From` reads them, and `EconomyIsReadTests` changes each once to see that it counts. The server does not start when a price, a stone or a unit's slots do not fit. A recipe with `startsAt` is unknown to everybody before that moment. From awakening on `startAwakened` and `maxAwakened` of a slot count.
 
-The server does not start when a price names an unknown item, when a unit has slots that do not fit, or when `growth.json` has `steps`, because no code of equipment reads them yet.
+Still closed: the recipes, because all of them wait for chapter 1 and the config has no story yet (part 2 of T-055). The log of `Progress/` says so at the start.

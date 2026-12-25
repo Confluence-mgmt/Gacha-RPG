@@ -269,11 +269,13 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         _server.Knobs().Dice = Unlucky;
         await phone.PullAsync("lim_far");
         await phone.PullAsync("lim_far");
+        _server.Knobs().Terms["lim_far"] = new(Hours(-2), Hours(-1), true, null); // over. Before that it could not go (ruling R52)
         GoLive(_server, Changed("lim_far", null));
         Assert.DoesNotContain((await phone.Service<ISummonService>().GetBanners()).Banners, b => b.Id == "lim_far");
         Assert.Equal(["lim_far", "lim_far"], (await phone.PullsAsync()).Pulls.Select(p => p.BannerId));
         await phone.PullAsync("lim_a"); // the others go on
         GoLive(_server, AsItIs);
+        OpenAll(_server);
         Assert.Equal("since 2, sure False, pulls 2", Show((await phone.PageAsync("lim_far")).Info.Counters));
     }
 
@@ -438,7 +440,10 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
     public void AWrongBannerStaysClosed(string banner, string why, Action<JObject> change)
     {
         // Not through the validator: this is the second line, for what it does not look at.
-        var files = Changed(banner, change).With("units", AsItIs.Text("units")!.Replace("\"id\": \"u4b\", \"stars\": 4, \"tier\": \"star4\"", "\"id\": \"ux3\", \"stars\": 3, \"tier\": \"star3\"", StringComparison.Ordinal));
+        var units = JObject.Parse(AsItIs.Text("units")!);
+        var small = units["units"]!.Single(unit => (string?)unit["id"] == "u4b");
+        (small["id"], small["stars"], small["tier"]) = ("ux3", 3, "star3");
+        var files = Changed(banner, change).With("units", units.ToString());
         if (why == "can never come") files = files.With("banners", files.Text("banners")!.Replace("\"u4b\",", "", StringComparison.Ordinal));
         var book = Book(files, new(null, null, true, null));
         Assert.Contains(why, Assert.ThrowsAny<ArgumentException>(book.Check).Message);

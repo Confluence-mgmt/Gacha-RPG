@@ -611,17 +611,16 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         using var log = new LogCatcher();
         await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, EquipmentContent.Config);
         string[] lines = [.. log.Lines.Where(line => line.StartsWith("Error Equipment: ", StringComparison.Ordinal))];
-        Assert.Equal(3, lines.Length);
+        Assert.Equal(2, lines.Length);
         Assert.Contains("enhancing is closed", lines[0]);
-        Assert.Contains("stone_physical, stone_magic, stone_defense, stone_heal, stone_support", lines[1]);
-        Assert.Contains("crafting is closed", lines[2]);
+        Assert.Contains("crafting is closed", lines[1]);
 
         using var me = await NewAsync(server, Rich);
         var (sword, copy, unit) = (await me.ItemAsync(), await me.ItemAsync(), await me.UnitAsync());
         var look = await me.ItemScreenAsync(sword);
         Assert.Equal((1, 10), (look.MaxLevel, look.MaxBreaks));
         await me.RefusedAsync(EquipmentErrorCodes.Closed, Enhance(sword, 2));
-        await me.RefusedAsync(EquipmentErrorCodes.Closed, Break(sword, 1));
+        await me.RefusedAsync(WalletErrorCodes.NotEnough, Break(sword, 1)); // the stones are there, the player has none
         Assert.Empty((await me.Work.GetRecipes()).Recipes);
         await me.RefusedAsync(EquipmentErrorCodes.UnknownRecipe, () => StepAsync(me.Work, Craft("craft_twig")));
         Assert.Equal((1, 35_890), ((await me.DoAsync(Break(sword, 0, copy))).Step.After.Item.Breaks, (await me.ItemScreenAsync(sword)).Item.Numbers.CooldownMs)); // 3% off 37,000
@@ -633,11 +632,11 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
     }
 
     /// <summary>
-    /// What stands in the code until the config has it, compared with the spec, ruling R42 and our own names, written down here
-    /// once more. Then the same through a step: once the config has the stones, breaking with them opens by itself.
+    /// What comes out of equipment.json, compared with the spec, ruling R42 and our own names, written down here once more. TestConfig
+    /// leaves only level 1, so that items have the numbers their test wrote. Then the same through a step.
     /// </summary>
     [Fact]
-    public async Task TheValuesUntilTheConfigHasThem()
+    public async Task TheValuesOfTheConfig()
     {
         var terms = EquipmentTerms.From(Load(EquipmentContent.Config));
         Assert.Equal(JsonSerializer.Serialize(new EquipRules
@@ -645,7 +644,7 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
             SlotCount = 3,                      // spec 8
             SlotsFullAtBreaks = 5,              // R42
             SameKindTwice = false,              // R42
-            Stars = [new(3, [new(1, 10_000, 10_000, [])]), new(4, [new(1, 10_000, 10_000, [])]), new(5, [new(1, 10_000, 10_000, [])])], // no numbers in the spec
+            Stars = [new(3, [new(1, 10_000, 10_000, [])]), new(4, [new(1, 10_000, 10_000, [])]), new(5, [new(1, 10_000, 10_000, [])])],
             MaxBreaks = 10,                     // spec 8
             CooldownPerBreakBp = 300,           // spec 8
             BreakStones = new Dictionary<EquipType, string>
@@ -674,9 +673,8 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
     public async Task WhatDoesNotFitStopsTheStart()
     {
         var database = await postgres.NewDatabaseAsync();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => TestServer.StartAsync(database, EquipmentContent.ConfigWithSteps)); // growth refuses them too
-        var refused = Assert.Throws<InvalidOperationException>(() => EquipmentTerms.From(Load(EquipmentContent.ConfigWithSteps)));
-        Assert.Contains("growth.json has steps, such as sword_2, but equipment does not read them yet", refused.Message);
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => TestServer.StartAsync(database, EquipmentContent.ConfigWithSteps));
+        Assert.Contains("growth.json, sword_2: steps[0].from: is missing", refused.Message);
 
         var config = Load(EquipmentContent.Config);
         var good = EquipmentContent.OddTerms;
@@ -686,9 +684,16 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         Bad("nobody_has_it", good.Rules with { Recipes = [new("craft_twig", "twig", 0, [new(1, "nobody_has_it")])] });
         Bad("what_magic", good.Rules with { Recipes = [new("craft_twig", "twig", 0, [new(1, ByType: EquipSamples.Each("what"))])] });
         Bad("no_dust", good.Rules with { Stars = [.. good.Rules.Stars.Skip(1), new(3, [new(1, 1, 1, []), new(2, 1, 1, [new(1, "no_dust")])])] });
+        Bad("odd_heal", good.Rules with { BreakStones = EquipSamples.Each("odd").ToDictionary(pair => pair.Key, pair => pair.Key == EquipType.Heal ? "odd_heall" : pair.Value) });
         Bad("1001", good.Rules with { MostCraftedAtOnce = 1_001 });
         Bad("number of slots", good.Rules with { SlotCount = 2 });
         Bad("craft_secret", good.Rules with { Recipes = [.. good.Rules.Recipes.Where(recipe => recipe.Id != "craft_secret")] });
+
+        // The slots of an awakened unit are looked at too, not only those it begins with.
+        var units = ConfigLoader.Parse(TestConfig.Shipped, "units");
+        units["units"]![0]!["slots"]![0]!["maxAwakened"] = 6;
+        var awakened = ConfigLoader.Load(TestConfig.Shipped.With("units", units.ToString()));
+        Assert.Contains("the stars do not fit", Assert.Throws<ArgumentException>(() => new EquipmentBook(EquipmentTerms.From(awakened), awakened)).Message);
 
         void Bad(string problem, EquipRules rules) => Assert.Contains(problem, Assert.Throws<ArgumentException>(() => new EquipmentBook(good with { Rules = rules }, config)).Message);
     }
@@ -751,16 +756,17 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         await me.AllIsWellAsync();
     }
 
-    /// <summary>All or none: with some of the stones the others are named, and no break with a stone is open.</summary>
+    /// <summary>All or none: with some of the stones the server does not start, and the others are named.</summary>
     [Fact]
     public async Task SomeStonesAreNotEnough()
     {
-        using var log = new LogCatcher();
-        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, EquipmentContent.ConfigWithSomeStones);
-        Assert.Single(log.Lines, line => line.TrimEnd() == "Error Equipment: limit breaks with stones are closed, the config has no material stone_defense, stone_support");
-        using var me = await NewAsync(server, ("stone_physical", 11));
-        await me.RefusedAsync(EquipmentErrorCodes.Closed, Break(await me.ItemAsync(), 1));
-        await me.AllIsWellAsync();
+        var growth = ConfigLoader.Parse(TestConfig.Shipped, "growth");
+        foreach (var row in growth["materials"]!.Where(row => (string?)row["id"] is "stone_defense" or "stone_support").ToArray()) row.Remove();
+        var database = await postgres.NewDatabaseAsync();
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => TestServer.StartAsync(database, TestConfig.With(("growth", growth.ToString()))));
+        Assert.Contains("equipment.json, rules.breakStones: points at Defense \"stone_defense\"", refused.Message);
+        Assert.Contains("equipment.json, rules.breakStones: points at Support \"stone_support\"", refused.Message);
+        Assert.DoesNotContain("stone_magic", refused.Message);
     }
 
     /// <summary>What a real start writes into the log: about recipes that nobody can open, and nothing while the config has no items.</summary>

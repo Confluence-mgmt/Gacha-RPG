@@ -111,6 +111,9 @@ internal sealed partial class AdminBrowser(Uri address) : IDisposable
     public Task<AdminAnswer> GiftAsync(Guid id, string? to, params (string What, string Count)[] lines) => PostAsync("/NewGift", "/NewGift",
         [("id", id.ToString()), ("whom", to == null ? "all" : "one"), ("player", to), ("note", "a test"), .. lines.SelectMany(l => new (string, string?)[] { ("what", l.What), ("count", l.Count) })]);
 
+    /// <param name="what">For example "event:kaeda_farm".</param>
+    public Task<AdminAnswer> SwitchOffAsync(string what, string text, string? minutes = null) => PostAsync("/Switches", "/Switches", ("what", what), ("text", text), ("minutes", minutes));
+
     public Task<AdminAnswer> ConfirmAsync(Guid id) => PostAsync($"/Gift?id={id}", "/Gift", ("id", id.ToString()));
 
     public async Task<AdminAnswer> SendAsync(HttpRequestMessage request)
