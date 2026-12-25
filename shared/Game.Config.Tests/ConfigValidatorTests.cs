@@ -101,8 +101,8 @@ public class ConfigValidatorTests
         ["half a number"] = () => Row("units", "u_fire_attacker_01", "whole number", r => r["stats90"]!["atk"] = 0.5),
         ["negative number"] = () => Row("drops", "dr_01", "too small", r => r["entries"]![0]!["chanceBp"] = -1),
         ["unknown word"] = () => Row("units", "u_fire_attacker_01", "allowed values (is \"plasma\")", r => r["element"] = "plasma"),
-        ["number too big"] = () => Row("units", "u_fire_attacker_01", "stats90.atk", r => r["stats90"]!["atk"] = 3_000_000_000) with { Id = "-", Reason = "" },
-        ["a list of nothing"] = () => Case("units", "units[0]", "", r => r["units"] = new JArray(JValue.CreateNull())),
+        ["number too big"] = () => Row("units", "u_fire_attacker_01", "stats90.atk", r => r["stats90"]!["atk"] = 3_000_000_000) with { Id = "-", Reason = "3000000000" },
+        ["a list of nothing"] = () => Case("units", "units[0]", "object expected", r => r["units"] = new JArray(JValue.CreateNull())),
 
         // Files as a whole.
         ["missing file"] = () => new("flags", "-", "missing", Sample.Full.With("flags", null)),
@@ -110,7 +110,7 @@ public class ConfigValidatorTests
         ["not JSON"] = () => new("flags", "-", "not readable", Sample.Full.With("flags", "{ \"flags\": [")),
         ["empty file"] = () => new("flags", "-", "not readable", Sample.Full.With("flags", "")),
         ["same key twice"] = () => new("flags", "-", "not readable", Sample.Full.With("flags", "{ \"flags\": [], \"flags\": [] }")),
-        ["text after the end"] = () => new("flags", "-", "", Sample.Full.With("flags", "{ \"flags\": [] } {}")),
+        ["text after the end"] = () => new("flags", "-", "after", Sample.Full.With("flags", "{ \"flags\": [] } {}")),
     };
 
     public static TheoryData<string> CaseNames => new(Cases.Keys);
