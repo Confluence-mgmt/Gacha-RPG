@@ -154,7 +154,9 @@ How it stays right, and where that comes from:
 
 ## Which config is live
 
-The server checks the config with the same code as `scripts/check.sh`, before it touches the database. Then it gives it a number in `config_versions`: a new one if the content differs from the newest. `GetConfigVersion` answers with that. Going back to an older content is a new number too. During a deploy the newest number is that of the server that started last.
+The server checks the config with the same code as `scripts/check.sh`, before it touches the database. Then it gives it a number in `config_versions`: a new one if the content differs from the newest. Going back to an older content is a new number too. `GetConfigVersion` answers with the one that this server runs, also when another server has published a newer one: during a deploy two servers may answer differently, each with the truth about itself.
+
+`config_contents` keeps the content of each version, once for each hash and exactly as it was hashed. Something that begins with one config and ends later (a battle, a room, a fight of the Arena) stores `ServerConfig.LiveHash` in a column with a foreign key to it, and gets its config with `ConfigArchive.GetAsync(hash)`, also after a restart. That one can say `ConfigGoneException`: this version of the server cannot read the old content. End the thing without a loss for the player, and log it. For whatever begins now, inject `GameConfig`.
 
 ## Login and sessions
 
