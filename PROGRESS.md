@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:43Z | T-053 is on main
+Heartbeat: 2026-12-25T07:44Z | T-036 approved, T-006 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,11 +24,11 @@ Enough to pick each one up again after a crash.
 | T-014 (PR 14, 75b2c64, round 1) | reviewer | reviewer-T-014 | claude/T-014-gauge | ../Gacha-RPG-T-014 |
 | T-015 (PR 16, df4531f, round 1) | reviewer | reviewer-T-015 | claude/T-015-damage-break | ../Gacha-RPG-T-015 |
 | T-042 (built on T-053) | worker | worker-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
-| T-006 (PR 17, 4d5c44a; part without Unity, review next) | none yet | - | claude/T-006-unity-project-b (never merge the branch without -b) | ../Gacha-RPG-T-006 |
+| T-006 (PR 17, 4d5c44a, round 1, the part without Unity) | reviewer | reviewer-T-006 | claude/T-006-unity-project-b (never merge the branch without -b) | ../Gacha-RPG-T-006 |
 | T-016 | worker | worker-T-016 | claude/T-016-status | ../Gacha-RPG-T-016 |
 | T-012 (PR 12, df1d400, round 2) | reviewer | reviewer-T-012 | claude/T-012-movement | ../Gacha-RPG-T-012 |
 | T-027 (PR 7, round 1 changes) | reviewer | reviewer-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
-| T-036 (PR 18, 81fab9d, round 2; never merge the branch without -b) | reviewer | reviewer-T-036 | claude/T-036-own-art-client-b | ../Gacha-RPG-T-036 |
+| T-036 (PR 18, 81fab9d, approved, merging; never merge the branch without -b) | reviewer | reviewer-T-036 | claude/T-036-own-art-client-b | ../Gacha-RPG-T-036 |
 | T-017 | worker | worker-T-017 | claude/T-017-auto | ../Gacha-RPG-T-017 |
 
 ## Order into main
