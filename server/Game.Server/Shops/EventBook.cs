@@ -12,11 +12,16 @@ public sealed class EventBook
     private readonly FrozenDictionary<string, StageFacts> stages;
 
     /// <param name="stages">Every stage there is.</param>
+    /// <param name="now">
+    /// An event that is over by then is not compared with the stages and numbers of today, or they could never change again.
+    /// What it needs itself, above all for left-over currency, is always checked. ShopBook uses the same moment.
+    /// </param>
     /// <exception cref="ArgumentException">The rules, events and stages do not fit together.</exception>
-    public EventBook(EventRules rules, IEnumerable<EventPlan> plans, IEnumerable<StageFacts> stages)
+    public EventBook(EventRules rules, IEnumerable<EventPlan> plans, IEnumerable<StageFacts> stages, DateTimeOffset now)
     {
         this.rules = rules;
-        this.plans = [.. plans.Select(plan => plan with { Stages = [.. plan.Stages] })];
+        LoadedAt = now;
+        this.plans = [.. plans.Select(plan => plan with { Start = plan.Start.ToUniversalTime(), End = plan.End.ToUniversalTime(), Stages = [.. plan.Stages] })];
         StageFacts[] all = [.. stages];
         Need(rules.ShopStaysOpen >= TimeSpan.Zero, "the shop closes before the event ends");
         Need(!string.IsNullOrWhiteSpace(rules.Gold), "gold has no name");
@@ -30,16 +35,25 @@ public sealed class EventBook
         {
             Need(!string.IsNullOrWhiteSpace(plan.Id) && !string.IsNullOrWhiteSpace(plan.Shop) && !string.IsNullOrWhiteSpace(plan.Currency), $"event {plan.Id}: a name is missing");
             Need(plan.Start < plan.End, $"event {plan.Id}: it ends before it starts");
+            Need(DateTimeOffset.MaxValue - plan.End >= rules.ShopStaysOpen, $"event {plan.Id}: its end is too late to count");
             Need(plan.Currency != rules.Gold, $"event {plan.Id}: gold is its currency");
             Need(plan.LeftoverGold >= 1, $"event {plan.Id}: what is left over would vanish");
             Need(plan.Stages.All(stage => stage.Currency >= 1), $"event {plan.Id}: a stage gives no currency");
-            Need(plan.Stages.All(stage => this.stages.ContainsKey(stage.Stage)), $"event {plan.Id}: a stage is not there");
             Need(Unique(plan.Stages.Select(stage => stage.Stage)), $"event {plan.Id}: it has a stage twice");
+            if (now < plan.End)
+            {
+                foreach (var (stage, _, _) in plan.Stages)
+                {
+                    Need(this.stages.TryGetValue(stage, out var facts), $"event {plan.Id}: stage {stage} is not there");
+                    Need(facts?.EventOnly == true, $"event {plan.Id}: stage {stage} is not only for events");
+                }
+            }
             switch (plan.Template)
             {
                 case EventTemplate.Unit:
                     Need(!string.IsNullOrWhiteSpace(plan.Unit), $"event {plan.Id}: a unit event without a unit");
                     Need(plan.CurrencyPerEnergy == 0, $"event {plan.Id}: a unit event gives currency only in its own stages");
+                    if (now >= plan.End) break;
                     Need(plan.Stages.Count(stage => !stage.CoopBoss) == rules.UnitLevels, $"event {plan.Id}: it needs {rules.UnitLevels} levels");
                     Need(plan.Stages.Count(stage => stage.CoopBoss) == rules.UnitBosses, $"event {plan.Id}: it needs {rules.UnitBosses} co-op bosses");
                     break;
@@ -56,6 +70,8 @@ public sealed class EventBook
         Need(Unique(this.plans.Select(plan => plan.Shop)), "two events have the same shop");
         Need(Unique(this.plans.Select(plan => plan.Currency)), "two events have the same currency");
 
+        Need(!this.plans.Any(plan => this.plans.Any(other => other.Unit == plan.Currency)), "the currency of an event is the unit of one");
+
         static bool Unique(IEnumerable<string> ids) => ids.GroupBy(id => id, StringComparer.Ordinal).All(same => same.Count() == 1);
 
         static void Need(bool good, string problem)
@@ -63,6 +79,9 @@ public sealed class EventBook
             if (!good) throw new ArgumentException(problem, nameof(plans));
         }
     }
+
+    /// <summary>The moment for which everything was checked.</summary>
+    internal DateTimeOffset LoadedAt { get; }
 
     internal EventRules Rules => rules;
 
@@ -84,8 +103,9 @@ public sealed class EventBook
         if (!stages.TryGetValue(stage ?? "", out var facts)) return new(EventRefusal.UnknownStage, []);
         EventPlan[] owners = [.. plans.Where(plan => plan.Stages.Any(own => own.Stage == stage))];
         EventPlan[] running = [.. plans.Where(plan => plan.Start <= now && now < plan.End)];
-        if (owners.Length > 0 && !owners.Any(running.Contains))
+        if (facts.EventOnly && !owners.Any(running.Contains))
         {
+            if (owners.Length == 0) return new(EventRefusal.NoEvent, []);
             DateTimeOffset[] starts = [.. owners.Select(plan => plan.Start).Where(start => start > now)];
             return starts.Length > 0 ? new(EventRefusal.NotStarted, [], starts.Min()) : new(EventRefusal.Over, []);
         }
@@ -100,6 +120,8 @@ public sealed class EventBook
     /// <exception cref="ArgumentException">The new events break a promise of the old ones.</exception>
     public void CheckFollows(EventBook before, DateTimeOffset now)
     {
+        if (rules.Gold != before.rules.Gold && Array.Exists(before.plans, plan => plan.Start <= now))
+            throw new ArgumentException("left-over currency would turn into something else than gold was before", nameof(before));
         foreach (var old in before.plans.Where(plan => plan.Start <= now))
         {
             var plan = Array.Find(plans, plan => plan.Id == old.Id);
@@ -107,16 +129,15 @@ public sealed class EventBook
             if (plan == null) throw Broken("it has begun and is gone");
             if ((plan.Template, plan.Start, plan.Shop, plan.Currency, plan.Unit) != (old.Template, old.Start, old.Shop, old.Currency, old.Unit))
                 throw Broken("it has begun, only its end, stages and amounts may change");
+            if (now < old.End && old.Stages.FirstOrDefault(stage => !plan.Stages.Any(other => other.Stage == stage.Stage)) is { } gone) throw Broken($"stage {gone.Stage} was taken out while it runs");
             if (plan.LeftoverGold < old.LeftoverGold) throw Broken("what is left over would be worth less");
             var (closed, closes) = (before.ShopCloses(old), ShopCloses(plan));
             if (closed <= now && closes > now) throw Broken("its shop is closed and would open again");
-            if (plan.End < Earlier(old.End, now)) throw Broken("it would end in the past");
-            if (closes < Earlier(closed, now + before.rules.ShopStaysOpen)) throw Broken("its shop would close too early");
+            if (plan.End < old.End && plan.End < now) throw Broken("it would end in the past");
+            if (closes < closed && closes - now < before.rules.ShopStaysOpen) throw Broken("its shop would close too early");
 
             ArgumentException Broken(string problem) => new($"event {old.Id}: {problem}", nameof(before));
         }
-
-        static DateTimeOffset Earlier(DateTimeOffset a, DateTimeOffset b) => a < b ? a : b;
     }
 
     /// <summary>Every stage in which this event gives currency, and how much.</summary>

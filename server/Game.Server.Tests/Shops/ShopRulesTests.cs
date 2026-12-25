@@ -256,7 +256,7 @@ public sealed class ShopRulesTests
         Assert.Contains("snow, snow_gold: the currency of stage story_1 is worth more gold than the stage", Load(Gold(1_001, 10)));
         Assert.Null(Load(Gold(300, 3)));
         Assert.Contains("worth more gold than the stage", Load(Gold(301, 3)));
-        Assert.Contains("snow, what is left over: the currency of stage story_1", Load(SnowShop, Snow with { LeftoverGold = 101 }));
+        Assert.Contains("snow, left-over snowflake: the currency of stage story_1", Load(SnowShop, Snow with { LeftoverGold = 101 }));
         Assert.Contains("worth more gold than the stage", Load(SnowShop, Snow with { CurrencyPerEnergy = 11 }));
         // Not only as the last line, and also in the shop of a unit event. kaeda_boss gives 30 for 9,000: 300 each.
         Assert.Contains("snow, trick: the currency", Load(SnowShop with { Lines = [new("trick", [new("gold", 101)], [new("snowflake", 1)]), .. SnowShop.Lines] }));
@@ -283,16 +283,16 @@ public sealed class ShopRulesTests
     {
         // Two shops: 10 a buy 5 b, 4 b buy 9 a. One b more is all it takes.
         Assert.Null(Load(Line("a", 10, "b", 5), Line("b", 5, "a", 10)));
-        Assert.Matches("buying in a loop makes more out of nothing: (a > b > a|b > a > b) ", Load(Line("a", 10, "b", 5), Line("b", 4, "a", 9)));
+        Assert.Contains("buying in a loop makes more out of nothing: a_b + b_a (", Load(Line("a", 10, "b", 5), Line("b", 4, "a", 9)));
         // Three shops, and a way out that is no part of the loop.
         Assert.Null(Load(Line("a", 3, "b", 1), Line("b", 1, "c", 7), Line("c", 7, "a", 3), Line("c", 1, "d", 1_000)));
-        Assert.Matches("(a > b > c > a|b > c > a > b|c > a > b > c) ", Load(Line("a", 3, "b", 1), Line("b", 1, "c", 7), Line("c", 7, "a", 4), Line("c", 1, "d", 1_000)));
+        Assert.Contains("nothing: a_b + b_c + c_a (", Load(Line("a", 3, "b", 1), Line("b", 1, "c", 7), Line("c", 7, "a", 4), Line("c", 1, "d", 1_000)));
         // Too close for fractions with a point: 2,147,483,647 against 2,147,483,646.
         Assert.Null(Load(Line("a", int.MaxValue, "b", int.MaxValue), Line("b", 1, "a", 1)));
         Assert.NotNull(Load(Line("a", int.MaxValue - 1, "b", int.MaxValue), Line("b", 1, "a", 1)));
         // A bundle: each half gives back 6 of 10, both together 12.
         ShopLine bundle = new("bundle", [new("b", 6), new("c", 6)], [new("a", 10)]);
-        Assert.Contains("loop", Load(bundle, Line("b", 1, "a", 1), Line("c", 1, "a", 1)));
+        Assert.Contains("nothing: bundle + b_a + c_a (", Load(bundle, Line("b", 1, "a", 1), Line("c", 1, "a", 1)));
         // A stock does not make it right.
         Assert.Contains("loop", Load(Line("a", 10, "b", 5) with { Stock = new(1, StockPer.Ever) }, Line("b", 4, "a", 9)));
 
@@ -300,7 +300,7 @@ public sealed class ShopRulesTests
         static string? Load(params ShopLine[] lines) => Record.Exception(() => Book([.. lines.Select((line, i) => new Shop($"s{i}", [line]))]))?.Message;
     }
 
-    /// <summary>Compared with trying it out: random shops with small numbers, bought at random by a player who wants more.</summary>
+    /// <summary>Trying it out on larger ones: random shops with small numbers, bought at random by a player who wants more.</summary>
     [Fact]
     public void NoLoopEscapes()
     {

@@ -17,7 +17,7 @@ internal static class ShopSamples
     public static StageFacts[] Stages { get; } =
     [
         new("story_1", 5, 1_000), new("farm", 10, 3_000), new("tutorial", 0, 50),
-        new("kaeda_1", 10, 2_000), new("kaeda_2", 10, 2_500), new("kaeda_3", 10, 3_000), new("kaeda_4", 10, 3_500), new("kaeda_boss", 20, 9_000),
+        new("kaeda_1", 10, 2_000, EventOnly: true), new("kaeda_2", 10, 2_500, EventOnly: true), new("kaeda_3", 10, 3_000, EventOnly: true), new("kaeda_4", 10, 3_500, EventOnly: true), new("kaeda_boss", 20, 9_000, EventOnly: true),
     ];
 
     /// <summary>Two weeks from the 5th, shop until the 26th.</summary>
@@ -55,7 +55,7 @@ internal static class ShopSamples
 
     public static Func<string, long> Rich { get; } = item => item is "box_space" ? 100 : 1_000_000;
 
-    public static EventBook Events(params EventPlan[] plans) => new(SevenDays, plans, Stages);
+    public static EventBook Events(params EventPlan[] plans) => new(SevenDays, plans, Stages, Noon);
 
     public static ShopBook Book(params Shop[] shops) => new(Rules, shops, Events());
 

@@ -10,10 +10,10 @@ public sealed class EventRulesTests
     public void OnlyConfig()
     {
         var rules = new EventRules(TimeSpan.FromHours(50), "money", 2, 0, 11);
-        StageFacts[] stages = [new("l1", 3, 90), new("l2", 4, 80), new("any", 7, 700)];
+        StageFacts[] stages = [new("l1", 3, 90, EventOnly: true), new("l2", 4, 80, EventOnly: true), new("any", 7, 700)];
         EventPlan unit = new("e1", EventTemplate.Unit, Noon, Noon.AddHours(5), "shop1", "t1", 9, [new("l1", 10), new("l2", 8)], Unit: "u9");
         EventPlan collect = new("e2", EventTemplate.Collection, Noon.AddHours(1), Noon.AddDays(3), "shop2", "t2", 6, [], CurrencyPerEnergy: 3);
-        var events = new EventBook(rules, [unit, collect], stages);
+        var events = new EventBook(rules, [unit, collect], stages, Noon);
         var book = new ShopBook(Rules,
             [
                 new("shop1", [new("copies", [new("u9", 4)], [new("t1", 2)], new(3, StockPer.Event))]),
@@ -193,7 +193,7 @@ public sealed class EventRulesTests
 
         static string? Change(EventPlan old, EventPlan? plan, DateTimeOffset now, int days = 7)
         {
-            var after = new EventBook(SevenDays with { ShopStaysOpen = TimeSpan.FromDays(days) }, plan == null ? [] : [plan], Stages);
+            var after = new EventBook(SevenDays with { ShopStaysOpen = TimeSpan.FromDays(days) }, plan == null ? [] : [plan], Stages, Noon);
             return Record.Exception(() => after.CheckFollows(Events(old), now))?.Message;
         }
     }
@@ -223,13 +223,13 @@ public sealed class EventRulesTests
     [Fact]
     public void BrokenEventsAreRefusedWhenLoading()
     {
-        Is("the shop closes before the event ends", () => new EventBook(SevenDays with { ShopStaysOpen = -Tick }, [], []));
-        Is("gold has no name", () => new EventBook(SevenDays with { Gold = "" }, [], []));
+        Is("the shop closes before the event ends", () => new EventBook(SevenDays with { ShopStaysOpen = -Tick }, [], [], Noon));
+        Is("gold has no name", () => new EventBook(SevenDays with { Gold = "" }, [], [], Noon));
         foreach (var broken in new[] { SevenDays with { UnitLevels = 0 }, SevenDays with { UnitBosses = -1 }, SevenDays with { UnitCopies = 0 } })
-            Is("the numbers of a unit event are too low", () => new EventBook(broken, [], []));
+            Is("the numbers of a unit event are too low", () => new EventBook(broken, [], [], Noon));
         foreach (var broken in new StageFacts[] { new(" ", 1, 1), new("x", -1, 1), new("x", 1, -1) })
-            Is("a stage has no id or a number below 0", () => new EventBook(SevenDays, [], [broken]));
-        Is("a stage is there twice", () => new EventBook(SevenDays, [], [Stages[0], Stages[0]]));
+            Is("a stage has no id or a number below 0", () => new EventBook(SevenDays, [], [broken], Noon));
+        Is("a stage is there twice", () => new EventBook(SevenDays, [], [Stages[0], Stages[0]], Noon));
 
         foreach (var broken in new[] { Snow with { Shop = "" }, Snow with { Currency = " " } }) Is("event snow: a name is missing", () => Events(broken));
         Is("event : a name is missing", () => Events(Snow with { Id = "" }));
@@ -246,7 +246,7 @@ public sealed class EventRulesTests
         Is("event kaeda_farm: it needs 4 levels", () => Events(Kaeda with { Stages = [.. Kaeda.Stages.Skip(1)] }));
         Is("event kaeda_farm: it needs 1 co-op bosses", () => Events(Kaeda with { Stages = [.. Kaeda.Stages.SkipLast(1)] }));
         Is("event kaeda_farm: a stage gives no currency", () => Events(Kaeda with { Stages = [new("kaeda_1", 0), .. Kaeda.Stages.Skip(1)] }));
-        Is("event kaeda_farm: a stage is not there", () => Events(Kaeda with { Stages = [new("nowhere", 1), .. Kaeda.Stages.Skip(1)] }));
+        Is("event kaeda_farm: stage nowhere is not there", () => Events(Kaeda with { Stages = [new("nowhere", 1), .. Kaeda.Stages.Skip(1)] }));
         Is("event kaeda_farm: it has a stage twice", () => Events(Kaeda with { Stages = [Kaeda.Stages[1], .. Kaeda.Stages.Skip(1)] }));
 
         Is("an event is there twice", () => Events(Snow, Snow with { Shop = "b", Currency = "b" }));

@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Numerics;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -23,6 +24,11 @@ public sealed class ShopBook
         this.events = events;
         Shop[] all = [.. shops.Select(shop => shop with { Lines = [.. shop.Lines.Select(Copy)] })];
         ShopLine[] lines = [.. all.SelectMany(shop => shop.Lines)];
+        var (now, gold) = (events.LoadedAt, events.Rules.Gold);
+        var owners = events.Plans.ToDictionary(plan => plan.Shop, StringComparer.Ordinal);
+        var currencies = events.Plans.ToDictionary(plan => plan.Currency, StringComparer.Ordinal);
+        // A shop that is closed for good is only a memory: it is not compared with the numbers of today.
+        Shop[] open = [.. all.Where(shop => !((owners.TryGetValue(shop.Id, out var plan) ? events.ShopCloses(plan) : shop.Closes) <= now))];
         Need(rules.MostAtOnce >= 1 && rules.MostHeld.Values.All(most => most >= 1), "a limit is below 1");
         Need(all.All(shop => !string.IsNullOrWhiteSpace(shop.Id)) && Unique(all.Select(shop => shop.Id)), "a shop has no id or that of another");
         Need(lines.All(line => !string.IsNullOrWhiteSpace(line.Id)) && Unique(lines.Select(line => line.Id)), "a line has no id or that of another");
@@ -33,11 +39,10 @@ public sealed class ShopBook
             Need(!line.Price.Any(cost => line.Gives.Any(gain => gain.Item == cost.Item)), $"line {line.Id}: it gives what it costs");
             Need(line.Stock is null or { Count: >= 1 }, $"line {line.Id}: a stock below 1");
             Need(line.Stock is null || Enum.IsDefined(line.Stock.Per), $"line {line.Id}: there is no such time for a stock");
-            Need(line.Gives.All(gain => gain.Count <= Most(gain.Item)), $"line {line.Id}: nobody could hold it");
         }
+        foreach (var line in open.SelectMany(shop => shop.Lines)) Need(line.Gives.All(gain => gain.Count <= Most(gain.Item)), $"line {line.Id}: nobody could hold it");
+        foreach (var item in rules.MostHeld.Keys) Need(!currencies.ContainsKey(item), $"{item} is the currency of an event and has a limit, so it is something else too");
 
-        var owners = events.Plans.ToDictionary(plan => plan.Shop, StringComparer.Ordinal);
-        var currencies = events.Plans.ToDictionary(plan => plan.Currency, StringComparer.Ordinal);
         foreach (var shop in all)
         {
             var owner = owners.GetValueOrDefault(shop.Id);
@@ -52,13 +57,18 @@ public sealed class ShopBook
         {
             var shop = Array.Find(all, shop => shop.Id == plan.Shop);
             Need(shop != null, $"event {plan.Id}: its shop is not there");
-            if (shop != null) CheckTemplate(plan, shop);
+            if (shop != null && now < plan.End) CheckTemplate(plan, shop);
         }
 
         // Left-over currency is a trade too: gold for currency, wait, and more gold.
-        var loop = ShopLoops.Find(lines.Select(line => (line.Price, line.Gives))
-            .Concat(events.Plans.Select(plan => ((IReadOnlyList<ItemAmount>)[new(plan.Currency, 1)], (IReadOnlyList<ItemAmount>)[new(events.Rules.Gold, plan.LeftoverGold)]))));
-        Need(loop == null, $"buying in a loop makes more out of nothing: {string.Join(" > ", loop ?? [])}");
+        Trade[] trades =
+        [
+            .. open.SelectMany(shop => shop.Lines).Select(line => new Trade(line.Id, line.Price, line.Gives)),
+            .. events.Plans.Where(plan => now < events.ShopCloses(plan)).Select(plan => new Trade($"left-over {plan.Currency}", [new(plan.Currency, 1)], [new(gold, plan.LeftoverGold)])),
+        ];
+        var loop = ShopLoops.Find(trades);
+        Need(loop == null, $"buying in a loop makes more out of nothing: {string.Join(" + ", loop ?? [])}");
+        foreach (var plan in events.Plans.Where(plan => now < plan.End)) CheckGold(plan);
 
         this.shops = all.ToFrozenDictionary(
             shop => shop.Id,
@@ -67,11 +77,13 @@ public sealed class ShopBook
 
         void CheckTemplate(EventPlan plan, Shop shop)
         {
-            var gold = events.Rules.Gold;
             if (plan.Template == EventTemplate.Unit)
             {
-                var copies = shop.Lines.Sum(line => (line.Stock?.Count ?? int.MaxValue) * line.Gives.Where(gain => gain.Item == plan.Unit).Sum(gain => (decimal)gain.Count));
-                Need(copies >= events.Rules.UnitCopies, $"event {plan.Id}: its shop has {copies} copies of the unit, full Limit Break needs {events.Rules.UnitCopies}");
+                ShopLine[] copies = [.. shop.Lines.Where(line => line.Gives.Any(gain => gain.Item == plan.Unit))];
+                var others = copies.Where(line => line.Price.Any(cost => cost.Item != plan.Currency)).ToArray();
+                var count = copies.Except(others).Sum(line => (decimal)TimesNew(line.Stock, plan.End - plan.Start) * line.Gives.First(gain => gain.Item == plan.Unit).Count);
+                var why = others.Length == 0 ? "" : $". Not counted, because they do not cost {plan.Currency} alone: {string.Join(", ", others.Select(line => line.Id))}";
+                Need(count >= events.Rules.UnitCopies, $"event {plan.Id}: its shop has {count} copies of the unit, full Limit Break needs {events.Rules.UnitCopies}{why}");
             }
             else
             {
@@ -79,15 +91,31 @@ public sealed class ShopBook
                 Need(last.Stock == null && last.Gives.Count == 1 && last.Gives[0].Item == gold && last.Price.Count == 1 && last.Price[0].Item == plan.Currency,
                     $"event {plan.Id}: the last line of its shop is not gold without end for its currency");
             }
+        }
 
-            // Else the event would be a better place for gold than the game itself, without end.
-            var rates = shop.Lines.Where(line => line.Stock == null)
-                .Select(line => (line.Id, Gold: line.Gives.Where(gain => gain.Item == gold).Sum(gain => gain.Count), For: line.Price.Where(cost => cost.Item == plan.Currency).Sum(cost => cost.Count)))
-                .Where(rate => rate.For > 0)
-                .Append(("what is left over", plan.LeftoverGold, 1));
-            foreach (var (name, gives, costs) in rates)
+        // How many copies a player surely gets in this time, who may come on any day of the week or month.
+        static long TimesNew(Stock? stock, TimeSpan length) => stock == null ? int.MaxValue : stock.Count * (long)Math.Max(1, stock.Per switch
+        {
+            StockPer.Day => length.Days,
+            StockPer.Week => length.Days / 7,
+            StockPer.Month => length.Days / 31,
+            _ => 1,
+        });
+
+        // Else the event would be a better place for gold than the game itself. By any chain of lines, in all shops.
+        void CheckGold(EventPlan plan)
+        {
+            var (most, one, with) = ShopLoops.MostGold(trades, plan.Currency, gold);
+            Fits(most, one, string.Join(" + ", with));
+            // The chain leaves out a line that also costs what the currency cannot buy. Its gold still counts in full.
+            foreach (var line in trades.Where(line => line.Price.Any(cost => cost.Item == plan.Currency)))
+                Fits(line.NetOf(gold), -line.NetOf(plan.Currency), line.Name);
+
+            void Fits(BigInteger gives, BigInteger costs, string name)
+            {
                 foreach (var (stage, currency) in events.Sources(plan))
-                    Need((Int128)currency * gives <= (Int128)stage.GoldWorth * costs, $"event {plan.Id}, {name}: the currency of stage {stage.Id} is worth more gold than the stage");
+                    Need(currency * gives <= stage.GoldWorth * costs, $"event {plan.Id}, {name}: the currency of stage {stage.Id} is worth more gold than the stage");
+            }
         }
 
         static void Need(bool good, string problem)

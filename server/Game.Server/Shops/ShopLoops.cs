@@ -2,59 +2,65 @@ using System.Numerics;
 
 namespace Game.Server.Shops;
 
-/// <summary>
-/// Finds a chain of purchases that ends with more of an item than it began with. The usual way to find arbitrage: a longest
-/// path that still grows after as many rounds as there are items lies on a loop (Bellman-Ford; Cormen et al., Introduction to
-/// Algorithms, problem "Arbitrage"). With exact fractions instead of logarithms, so a loop that gives back exactly
-/// what it took is told from one that gives a little more.
-/// </summary>
+/// <param name="Name">For the message: the line, or what else trades one thing for another.</param>
+internal sealed record Trade(string Name, IReadOnlyList<ItemAmount> Price, IReadOnlyList<ItemAmount> Gives)
+{
+    public long NetOf(string item) => Gives.Where(gain => gain.Item == item).Sum(gain => gain.Count) - Price.Where(cost => cost.Item == item).Sum(cost => cost.Count);
+}
+
+/// <summary>What a player can reach with many purchases one after the other. Every line counts as if it had no stock.</summary>
 internal static class ShopLoops
 {
     /// <summary>
-    /// For bundles it is careful: each part counts as if all parts were worth as much as it. So it finds every loop, and with
-    /// bundles it may also refuse one that is only nearly a loop.
+    /// The trades of a loop that ends with more of something and less of nothing, or null. None is there exactly when every
+    /// item can have a price above zero at which no trade gains (Stiemke 1915, in finance the theorem of no arbitrage).
     /// </summary>
-    /// <returns>The items of the loop in order, or null.</returns>
-    public static IReadOnlyList<string>? Find(IEnumerable<(IReadOnlyList<ItemAmount> Price, IReadOnlyList<ItemAmount> Gives)> trades)
+    /// <returns>Only trades without which there would be no loop.</returns>
+    public static IReadOnlyList<string>? Find(IEnumerable<Trade> trades)
     {
-        Step[] steps =
-        [
-            .. from trade in trades
-               from cost in trade.Price
-               from gain in trade.Gives
-               select new Step(cost.Item, gain.Item, new BigInteger(gain.Count) * trade.Gives.Count, cost.Count),
-        ];
-        string[] items = [.. steps.SelectMany(step => new[] { step.From, step.To }).Distinct(StringComparer.Ordinal)];
-        var best = items.ToDictionary(item => item, _ => (Up: BigInteger.One, Down: BigInteger.One), StringComparer.Ordinal);
-        var from = new Dictionary<string, string>(StringComparer.Ordinal);
-        for (var round = 0; round < items.Length; round++)
+        if (AnyLoop(trades) is not { } loop) return null;
+        for (var i = loop.Length - 1; i >= 0; i--)
         {
-            var next = new Dictionary<string, (BigInteger Up, BigInteger Down)>(best, StringComparer.Ordinal);
-            string? grew = null;
-            foreach (var step in steps)
-            {
-                var (up, down) = (best[step.From].Up * step.Up, best[step.From].Down * step.Down);
-                if (up * next[step.To].Down <= next[step.To].Up * down) continue;
-                next[step.To] = (up, down);
-                from[step.To] = step.From;
-                grew = step.To;
-            }
-            if (grew == null) return null;
-            best = next;
-            if (round == items.Length - 1) return LoopBefore(grew, from, items.Length);
+            Trade[] fewer = [.. loop.Where((_, at) => at != i)];
+            if (AnyLoop(fewer) != null) loop = fewer;
         }
-        return null;
+        return [.. loop.Select(trade => trade.Name)];
     }
 
-    private static List<string> LoopBefore(string item, Dictionary<string, string> from, int items)
+    private static Trade[]? AnyLoop(IEnumerable<Trade> trades)
     {
-        for (var i = 0; i < items; i++) item = from[item]; // now surely inside the loop
-        var loop = new List<string> { item };
-        for (var at = from[item]; at != item; at = from[at]) loop.Add(at);
-        loop.Add(item);
-        loop.Reverse();
-        return loop;
+        var usable = Usable(trades, []);
+        string[] items = [.. usable.SelectMany(trade => trade.Price).Select(cost => cost.Item).Distinct(StringComparer.Ordinal)];
+        var more = usable.Select(trade => (BigInteger)(trade.Gives.Sum(gain => gain.Count) - trade.Price.Sum(cost => cost.Count))).ToArray();
+        // The player may begin with one of each item. What that brings has an end, or there is a loop and it goes on for ever.
+        var most = Simplex.Maximize(more, [.. items.Select(item => (Needs(usable, item), BigInteger.One))]);
+        return most.Endless ? [.. most.Used.Select(x => usable[x])] : null;
     }
 
-    private readonly record struct Step(string From, string To, BigInteger Up, BigInteger Down);
+    /// <summary>The most gold that one piece of a currency can become, and with which trades. Only without a loop.</summary>
+    public static (BigInteger Gold, BigInteger For, IReadOnlyList<string> With) MostGold(IEnumerable<Trade> trades, string currency, string gold)
+    {
+        var usable = Usable(trades, [currency, gold]);
+        string[] items = [.. usable.SelectMany(trade => trade.Price).Select(cost => cost.Item).Where(item => item != gold).Distinct(StringComparer.Ordinal)];
+        var most = Simplex.Maximize(
+            [.. usable.Select(trade => (BigInteger)trade.NetOf(gold))],
+            [.. items.Select(item => (Needs(usable, item), item == currency ? BigInteger.One : BigInteger.Zero))]);
+        if (most.Endless) throw new InvalidOperationException("there is a loop");
+        return (most.Up, most.Down, [.. most.Used.Select(x => usable[x].Name)]);
+    }
+
+    private static BigInteger[] Needs(Trade[] trades, string item) => [.. trades.Select(trade => (BigInteger)(-trade.NetOf(item)))];
+
+    /// <summary>Without the trades that cost something no other one gives. In a real game that leaves only a few.</summary>
+    private static Trade[] Usable(IEnumerable<Trade> trades, string[] has)
+    {
+        Trade[] left = [.. trades];
+        while (true)
+        {
+            var made = left.SelectMany(trade => trade.Gives).Select(gain => gain.Item).Concat(has).ToHashSet(StringComparer.Ordinal);
+            Trade[] next = [.. left.Where(trade => trade.Price.All(cost => made.Contains(cost.Item)))];
+            if (next.Length == left.Length) return left;
+            left = next;
+        }
+    }
 }
