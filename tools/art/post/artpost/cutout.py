@@ -214,7 +214,7 @@ def refuse_screen_color(master, screen, see_through):
         inside = alpha > 0.5
         tint = excess(cv2.GaussianBlur(raw, (3, 3), 0), screen)
         # Greener than a costume may be, or not at all clear but plainly another shade than the screen.
-        wrong = (tint > CUT["own_tint"]) & (alpha > 0) | (alpha == 0) & (np.abs(raw - back).max(axis=2) > 24)
+        wrong = (tint > CUT["own_tint"]) & (alpha > 0) | (alpha == 0) & (np.abs(cv2.blur(raw, (5, 5)) - back).max(axis=2) > 10)
     size = max(5, int(0.02 * inside.any(axis=1).sum()) | 1)  # An ordinary soft rim is thinner than this.
     wide = cv2.morphologyEx(wrong.astype(np.uint8), cv2.MORPH_OPEN, np.ones((size, size), np.uint8))
     if wide.sum() > 0.0015 * inside.sum() and not see_through:
