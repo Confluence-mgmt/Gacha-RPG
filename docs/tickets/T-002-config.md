@@ -103,7 +103,7 @@ Config is versioned. The app downloads the current version at start. A battle re
 
 ##### 6.1 Shape
 
-- Real time, side view. Players' units on the left, enemies on the right [GS].
+- Real time, side view. On screen: enemies on the left, the party on the right, facing left [GS] (add-on C2). The sim keeps its own coordinates, the client mirrors the view.
 - **4 units, all yours.** There is no borrowed fifth unit [GS].
 - Usually 3 waves, with the boss in the last [GS]. Config allows 1 to 5.
 - Skills are fully charged at the start of every wave [GS].
@@ -127,7 +127,7 @@ Config is versioned. The app downloads the current version at start. A battle re
 | Arts | 100 gauge | Swipe up | 15,000 to 30,000% [GS] |
 | True Arts, Awoken units | 200 gauge | Swipe up twice | 30,000 to 100,000% [GS] |
 | Super Arts, Ascended units | 300 gauge | Swipe up three times | 100,000 to 180,000% [OURS] |
-| Equipment 1 to 3 | Own cooldown, 20 to 60 s | Tap the item | Varies |
+| Equipment 1 to 3 | Own cooldown, 20 to 60 s | Tap the item, or drag it onto the column of an ally. Hold to read it (add-on C4) | Varies |
 
 - Using a skill cancels the unit's basic attack in progress.
 - Arts play a cut-in of 0.8 s. True Arts 1.2 s. Super Arts 2.0 s. In solo play the battle pauses for the cut-in. In co-op it does not pause, and only the caster sees the full cut-in.

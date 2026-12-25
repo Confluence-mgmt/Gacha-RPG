@@ -52,7 +52,7 @@ Breaking one of these makes the game wrong, not just unfinished. Each has an aut
 - There are four scenes: Boot, Home, Battle, ArtLab. Everything else is built from code, UI files and config, so most tickets only add new files.
 - Each feature folder has its own `.asmdef`.
 - Logic lives in plain C# classes with tests. MonoBehaviours stay thin.
-- Use Unity's official command line tool and its built-in MCP mode first. Community bridges are a fallback.
+- Use Unity's official command line tool and its built-in MCP mode only. No community bridge (add-on C8).
 
 ##### 14.4 Comfort settings
 
