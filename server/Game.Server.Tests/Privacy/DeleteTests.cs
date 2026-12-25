@@ -69,7 +69,8 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         // A new table with a Where needs a test like TheExportShowsWhatTheDeviceRemembers, and then a place here.
         Assert.Equal(["privacy_devices"], tables.Where(table => table.Where != null).Select(table => table.Name));
         // Only histories may stay, in which nothing can be changed. One more of the others is a decision, not an oversight.
-        Assert.Equal(["players", "privacy_deletions", "privacy_devices", "wallet"],
+        // room_fights: the others of that fight get their rewards by it. It goes some weeks after the fight (RoomJob).
+        Assert.Equal(["players", "privacy_deletions", "privacy_devices", "room_fights", "wallet"],
             tables.Where(table => table.StaysBecause != null && !filler.Catalog.AddOnly.Contains(table.Name)).Select(table => table.Name).Order(StringComparer.Ordinal));
         Assert.Subset(tables.Where(table => table.StaysBecause != null).Select(table => table.Name).ToHashSet(), after.Where(row => IsAnnas(tables.FirstOrDefault(table => row.StartsWith(table.Name + ":", StringComparison.Ordinal)) is { } table ? Without(table, row) : row))
             .Select(row => row[..row.IndexOf(':')]).ToHashSet());

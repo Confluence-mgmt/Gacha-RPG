@@ -11,6 +11,9 @@ CREATE TABLE room_fights (
     payer_id    uuid NOT NULL REFERENCES players (id),
     paid        integer NOT NULL CHECK (paid >= 0), -- energy, only to show it. What comes back is what the payment itself says
     team        jsonb NOT NULL CHECK (jsonb_typeof(team) = 'array'), -- BattleUnit[] with all numbers and the Luck
+    -- Who fought, and in which seat, also when one of them deletes the account: the others are paid by it.
+    players     uuid[] NOT NULL,
+    seats       smallint[] NOT NULL,
     start_hash  bigint NOT NULL,
     started_at  timestamptz NOT NULL DEFAULT clock_timestamp(),
     -- The server that plays it says again and again that it is still there. When it falls silent, another one ends the fight.
@@ -20,7 +23,11 @@ CREATE TABLE room_fights (
     result      text CHECK (result IN ('won', 'lost', 'cancelled')),
     ticks       integer CHECK (ticks >= 0),
     end_hash    bigint,
+    -- What the payer got back for a fight that was not won, in a change of their own after the end. Null: it is still owed.
+    energy_back integer CHECK (energy_back >= 0),
 
+    CHECK (cardinality(players) > 0 AND cardinality(players) = cardinality(seats) AND payer_id = ANY(players)),
+    CHECK (energy_back IS NULL OR (result IS NOT NULL AND result <> 'won')),
     CHECK ((ended_at IS NULL) = (result IS NULL)),
     CHECK (result NOT IN ('won', 'lost') OR (ticks IS NOT NULL AND end_hash IS NOT NULL))
 );
@@ -36,7 +43,8 @@ END
 $$;
 CREATE TRIGGER room_fight_config BEFORE INSERT ON room_fights FOR EACH ROW EXECUTE FUNCTION room_fight_config();
 ALTER TABLE room_fights ENABLE ALWAYS TRIGGER room_fight_config;
-CREATE INDEX room_fights_open ON room_fights (alive_at) WHERE ended_at IS NULL;
+CREATE INDEX room_fights_open ON room_fights (id) WHERE ended_at IS NULL;
+CREATE INDEX room_fights_energy ON room_fights (id) WHERE result IN ('lost', 'cancelled') AND energy_back IS NULL;
 CREATE INDEX room_fights_old ON room_fights (ended_at) WHERE ended_at IS NOT NULL;
 
 CREATE TABLE room_fighters (
@@ -57,17 +65,18 @@ CREATE TABLE room_fighters (
 );
 -- Nobody is in two fights, whatever rooms on whatever servers.
 CREATE UNIQUE INDEX room_fighters_one_fight ON room_fighters (player_id) WHERE state = 'fighting';
-CREATE INDEX room_fighters_owed ON room_fighters (fight_id) WHERE state = 'owed';
+CREATE INDEX room_fighters_owed ON room_fighters (fight_id, player_id) WHERE state = 'owed';
 CREATE INDEX room_fighters_newest ON room_fighters (player_id, started_at DESC);
 CREATE INDEX room_fighters_idle ON room_fighters (player_id, idle_win) WHERE idle_win IS NOT NULL;
 
 CREATE FUNCTION guard_room_fight() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF OLD.ended_at IS NOT NULL THEN
+    IF OLD.ended_at IS NOT NULL AND (OLD.energy_back IS NOT NULL -- after the end only this, and once
+        OR (NEW.alive_at, NEW.ended_at, NEW.result, NEW.ticks, NEW.end_hash) IS DISTINCT FROM (OLD.alive_at, OLD.ended_at, OLD.result, OLD.ticks, OLD.end_hash)) THEN
         RAISE EXCEPTION 'room fight % has ended', OLD.id USING ERRCODE = 'restrict_violation';
     END IF;
-    IF (NEW.id, NEW.raid, NEW.stage, NEW.config_hash, NEW.seed, NEW.payer_id, NEW.paid, NEW.team, NEW.start_hash, NEW.started_at)
-        IS DISTINCT FROM (OLD.id, OLD.raid, OLD.stage, OLD.config_hash, OLD.seed, OLD.payer_id, OLD.paid, OLD.team, OLD.start_hash, OLD.started_at) THEN
+    IF (NEW.id, NEW.raid, NEW.stage, NEW.config_hash, NEW.seed, NEW.payer_id, NEW.paid, NEW.team, NEW.players, NEW.seats, NEW.start_hash, NEW.started_at)
+        IS DISTINCT FROM (OLD.id, OLD.raid, OLD.stage, OLD.config_hash, OLD.seed, OLD.payer_id, OLD.paid, OLD.team, OLD.players, OLD.seats, OLD.start_hash, OLD.started_at) THEN
         RAISE EXCEPTION 'the start of room fight % is fixed', OLD.id USING ERRCODE = 'restrict_violation';
     END IF;
     RETURN NEW;
@@ -91,10 +100,12 @@ CREATE TRIGGER guard_room_fighter BEFORE UPDATE ON room_fighters FOR EACH ROW EX
 ALTER TABLE room_fighters ENABLE ALWAYS TRIGGER guard_room_fighter;
 
 -- Only RoomJob deletes, and only what is long over and settled with everybody. The half rewards look back one day.
+-- Whoever has no login any more has deleted the account (0015_privacy.sql), and is owed nothing.
 CREATE FUNCTION guard_old_room_fight() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF OLD.ended_at IS NULL OR OLD.ended_at > now() - interval '7 days'
-        OR EXISTS (SELECT FROM room_fighters WHERE fight_id = OLD.id AND state NOT IN ('paid', 'none')) THEN
+        OR EXISTS (SELECT FROM room_fighters WHERE fight_id = OLD.id AND state NOT IN ('paid', 'none'))
+        OR (OLD.result <> 'won' AND OLD.energy_back IS NULL AND EXISTS (SELECT FROM logins WHERE player_id = OLD.payer_id)) THEN
         RAISE EXCEPTION 'a room fight that is open, young or not settled stays' USING ERRCODE = 'restrict_violation';
     END IF;
     RETURN OLD;
@@ -103,10 +114,10 @@ $$;
 CREATE TRIGGER guard_old_room_fight BEFORE DELETE ON room_fights FOR EACH ROW EXECUTE FUNCTION guard_old_room_fight();
 ALTER TABLE room_fights ENABLE ALWAYS TRIGGER guard_old_room_fight;
 
--- A row of a player goes only with its fight.
+-- A row of a player goes only with its fight, or with the account.
 CREATE FUNCTION guard_room_fighter_stays() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF EXISTS (SELECT FROM room_fights WHERE id = OLD.fight_id) THEN
+    IF EXISTS (SELECT FROM room_fights WHERE id = OLD.fight_id) AND EXISTS (SELECT FROM logins WHERE player_id = OLD.player_id) THEN
         RAISE EXCEPTION 'player % stays in room fight %', OLD.player_id, OLD.fight_id USING ERRCODE = 'restrict_violation';
     END IF;
     RETURN OLD;

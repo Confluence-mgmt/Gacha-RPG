@@ -1,9 +1,11 @@
 using Game.Contracts;
 using Game.Server.Accounts;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 using Grpc.Core;
 using MagicOnion;
 using MagicOnion.Server;
+using MagicOnion.Server.Features;
 using MagicOnion.Server.Hubs;
 
 namespace Game.Server.Rooms;
@@ -15,9 +17,12 @@ namespace Game.Server.Rooms;
 /// </summary>
 [Heartbeat]
 [RoomFaultFilter]
+[AsksNobody("whoever sits in the room was asked at the door and is asked again before each fight, together with the others there. Alone in an own room there is nobody else",
+    nameof(Create), nameof(Leave), nameof(ChooseRaid), nameof(ChooseUnits), nameof(SetReady), nameof(Remove), nameof(Tap), nameof(PlayAgain))]
 public sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoomHubReceiver>, IRoomHub
 {
     private RoomPhone? _phone;
+    private IMagicOnionHeartbeatFeature? _beat;
 
     private RoomPhone Phone => _phone ?? throw new ReturnStatusException(StatusCode.FailedPrecondition, RoomsErrorCodes.NotInRoom);
 
@@ -25,11 +30,12 @@ public sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoo
 
     public Task<RoomAnswer> Create(CreateRoomRequest request) => AnswerAsync(keeper.CreateAsync(Phone, request, Cancel));
 
+    [Asks(Feature.CoopWithStrangers)]
     public Task<RoomAnswer> Join(JoinRoomRequest request) => AnswerAsync(keeper.JoinAsync(Phone, request, Cancel));
 
     public Task<RoomAnswer> Leave(RoomRequest request) => Answer(keeper.Leave(Phone));
 
-    public Task<RoomAnswer> ChooseRaid(ChooseRaidRequest request) => AnswerAsync(keeper.ChooseRaidAsync(Phone, request.Raid));
+    public Task<RoomAnswer> ChooseRaid(ChooseRaidRequest request) => AnswerAsync(keeper.ChooseRaidAsync(Phone, request.Raid, Cancel));
 
     public Task<RoomAnswer> ChooseUnits(ChooseRoomUnitsRequest request) => AnswerAsync(keeper.ChooseUnitsAsync(Phone, request, Cancel));
 
@@ -39,7 +45,8 @@ public sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoo
 
     public Task<RoomAnswer> Tap(RoomTapRequest request) => Answer(keeper.Tap(Phone, request));
 
-    public Task<RoomAnswer> Say(SayInRoomRequest request) => Answer(keeper.Say(Phone, request.Phrase));
+    [Asks(Feature.ChatSigns)]
+    public Task<RoomAnswer> Say(SayInRoomRequest request) => AnswerAsync(keeper.SayAsync(Phone, request.Phrase, Cancel));
 
     public Task<RoomAnswer> PlayAgain(RoomRequest request) => Answer(keeper.PlayAgain(Phone));
 
@@ -50,15 +57,21 @@ public sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoo
     {
         var http = Context.CallContext.GetHttpContext();
         var player = SessionAuthentication.PlayerIdOrNull(http.User) ?? throw RefusedException.NotLoggedIn();
-        _phone = keeper.Open(player, ConnectionId, Client, http.Abort);
+        var phone = _phone = keeper.Open(player, ConnectionId, Client, http.Abort, SessionOf(http));
+        _beat = http.Features.Get<IMagicOnionHeartbeatFeature>();
+        _beat?.SetAckCallback(_ => phone.Heard(keeper.Now));
         return default;
     }
 
     protected override ValueTask OnDisconnected()
     {
-        if (_phone is { } phone) keeper.Gone(phone);
+        if (_phone is { } phone) keeper.Gone(phone, wasSilent: _beat?.TimeoutToken.IsCancellationRequested == true);
         return default;
     }
+
+    /// <summary>The hash of the token that this connection came with. SessionAuthentication has let it in by it.</summary>
+    private static byte[] SessionOf(HttpContext http) =>
+        http.Request.Headers.Authorization.ToString() is { } header && header.LastIndexOf(' ') is var space && Secrets.FromText(header[(space + 1)..]) is { } token ? Secrets.Hash(token) : [];
 
     private static Task<RoomAnswer> Answer(string? refused) => Task.FromResult(new RoomAnswer { Refused = refused });
 

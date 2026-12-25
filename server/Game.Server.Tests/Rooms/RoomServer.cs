@@ -6,17 +6,22 @@ using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Configs;
 using Game.Server.Daily;
+using Game.Server.Data;
 using Game.Server.Drops;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
+using Game.Server.Progress;
 using Game.Server.Rooms;
 using Game.Server.Tests.Battles;
 using Game.Server.Tests.Box;
 using Game.Server.Tests.Daily;
 using Game.Server.Tests.Drops;
+using Game.Server.Tests.Privacy;
+using Game.Server.Tests.Progress;
 using Game.Server.Tests.Social;
 using Game.Sim;
 using Game.Sim.FromConfig;
+using Grpc.Core;
 using Grpc.Net.Client;
 using MagicOnion.Client;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -24,7 +29,9 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
+using Feature = Game.Server.Privacy.Feature;
 
 namespace Game.Server.Tests.Rooms;
 
@@ -53,6 +60,12 @@ internal sealed class RoomKnobs
     /// <summary>How long the loops take for a round.</summary>
     public double LoopMs { get; set; }
 
+    /// <summary>Null: the feature that has the raid is not there.</summary>
+    public IRoomRaids? Raids { get; set; }
+
+    /// <summary>The code with which rooms are switched off. Null: they are on.</summary>
+    public string? Off { get; set; }
+
     public RoomClock Clock => new(() => Now) { Stamp = Stamp, Wait = WaitAsync };
 
     public void Move(long ms) => Interlocked.Add(ref _now, ms);
@@ -77,7 +90,41 @@ internal sealed class RoomKnobsFeature : IFeature
         services.AddSingleton(s => s.GetRequiredService<RoomKnobs>().Clock);
         services.AddSingleton(s => new RoomLoad(() => s.GetRequiredService<RoomKnobs>().LoopMs));
         services.AddSingleton<ILogicLooperPool>(s => Is(s, RoomKnobs.RealLoop) ? new LogicLooperPool(SimInfo.TicksPerSecond, 2, RoundRobinLogicLooperPoolBalancer.Instance) : s.GetRequiredService<RoomKnobs>().Loop);
+        // The door of Progress/, where a test has a story. Else everything is open but what the test closes.
+        services.AddScoped<IRoomGate>(s => s.GetRequiredService<ProgressKnobs>().Terms is null ? new TestRoomGate() : s.GetRequiredService<StageEntry>());
+        services.AddScoped<IRoomRaids>(s => s.GetRequiredService<RoomKnobs>().Raids ?? new NoRaids());
+        services.AddScoped<IRoomSwitch, TestSwitch>();
         services.AddSingleton(s => new RoomTermsOf(config => Is(s, RoomKnobs.OddTerms) ? Odd : RoomTerms.From(config)));
+    }
+
+    private sealed class TestSwitch(RoomKnobs knobs) : IRoomSwitch
+    {
+        public Task<string?> WhyOffAsync(string raid, CancellationToken cancel) => Task.FromResult(knobs.Off);
+    }
+
+    private sealed class TestRoomGate : IRoomGate
+    {
+        public Task EnterAsync(Change change, Stage stage) =>
+            Knobs.Of(change.PlayerId).Closed == stage.Id ? throw new RefusedException(StatusCode.FailedPrecondition, "test_closed") : Task.CompletedTask;
+
+        public Task<string?> WhyClosedAsync(Func<string, NpgsqlCommand> command, Stage stage, CancellationToken cancel)
+        {
+            using var ask = command("SELECT 1");
+            return Task.FromResult(Knobs.Of((Guid)ask.Parameters["me"].Value!).Closed == stage.Id ? "test_closed" : null);
+        }
+    }
+
+    private sealed class NoRaids : IRoomRaids
+    {
+        public bool Has(string raid) => false;
+
+        public Task<string?> WhyClosedAsync(Func<string, NpgsqlCommand> command, string raid, CancellationToken cancel) => throw new NotSupportedException();
+
+        public Task<RoomRaidRules> RulesAsync(FightOrder order, CancellationToken cancel) => throw new NotSupportedException();
+
+        public Task BeginAsync(Change change, FightOrder order, RoomRaidRules rules) => throw new NotSupportedException();
+
+        public Task<RoomRaidReward?> WonAsync(Change change, IChangeRequest request, RoomRaidWin win) => throw new NotSupportedException();
     }
 
     private static bool Is(IServiceProvider services, string setting) => services.GetRequiredService<IConfiguration>()[setting] is not null;
@@ -119,7 +166,10 @@ internal sealed class RoomServer : IAsyncDisposable
 
     public static readonly GameConfig Config = BattleSamples.Load(Content);
 
-    private RoomServer(TestServer server) => Server = server;
+    private RoomServer(TestServer server, (string Name, string Value) content) => (Server, Played) = (server, content);
+
+    /// <summary>The config that the phones have too.</summary>
+    public (string Name, string Value) Played { get; }
 
     public TestServer Server { get; }
 
@@ -147,7 +197,10 @@ internal sealed class RoomServer : IAsyncDisposable
     {
         var server = await TestServer.StartAsync(database, log,
             [Content, (DropContent.Test, "yes"), DailyServer.AnyTime, ("Rooms:JobSeconds", "60"), ("Rooms:SilentSeconds", "180"), ("Rooms:HeartbeatMs", "600000"), ("Rooms:WrongCodesSeconds", "80000"), .. settings]);
-        server.Services.GetRequiredService<FriendKnobs>().Terms = FriendServer.Odd with { FirstBattle = new(new("ma_tooth", 100), 1_000) };
+        var social = server.Services.GetRequiredService<FriendKnobs>();
+        (social.Terms, social.Guilds) = (FriendServer.Odd with { FirstBattle = new(new("ma_tooth", 100), 1_000) },
+            GuildSamples.Odd with { Guild = GuildSamples.Odd.Guild with { GoalSteps = [new(99, [new("dupe_token", 1)])] } });
+        social.Rooms = ActivatorUtilities.CreateInstance<RoomsOfGuild>(server.Services);
         server.Services.GetRequiredService<DropKnobs>().Terms = config => DropTerms.From(config) is var terms ? terms with
         {
             Of = stage => new(LuckTable: stage.Id == "st_rats" ? "d_luck" : null, MainItem: null),
@@ -156,21 +209,48 @@ internal sealed class RoomServer : IAsyncDisposable
         // Energy does not grow while a test runs, and no game day begins in the middle of it.
         var (now, daily) = (DateTimeOffset.UtcNow, server.Services.GetRequiredService<DailyKnobs>());
         (daily.Now, daily.Rules) = (now, DailyRules.From(Config) with { DayStartsAtUtcHour = (now.Hour + 12) % 24 });
-        return new(server);
+        server.Services.GetRequiredService<PrivacyKnobs>().Terms = PrivacyTerms.From(Config, daily.Rules) with { Rows = [.. PrivacySamples.Rows.Where(row => row.Feature != Feature.ChatSigns), new(Feature.ChatSigns, AgeBand.OldTeen)] };
+        return new(server, settings.LastOrDefault(setting => setting.Name == Content.Name) is { Name: not null } own ? own : Content);
     }
 
     /// <summary>An adult with four units, all energy, and a phone that is connected.</summary>
-    public async Task<RoomPlayer> PlayerAsync(bool connected = true)
+    public async Task<RoomPlayer> PlayerAsync(bool connected = true, bool bare = false)
     {
         var account = await Server.NewPlayerAsync();
         TestPeople.Set(account.Id, new(new(AgeBand.Adult), RegionState.None, DeletionState.None), "2-3");
+        await AgeAsync(account.Id, AgeBand.Adult);
         await BoxSamples.ChangeAsync(Server, account.Id, (box, change, request) => box.GiveAsync(change, request, "Test.New",
-            [Gift.Unit("u_ace", 4), Gift.Unit("u_mate", 6), Gift.Unit("u_three", 1), Gift.Unit("u_four", 2), Gift.Item("eq_shield")]));
+            [Gift.Unit("u_ace", 4), Gift.Unit("u_mate", 6), Gift.Unit("u_three", 1), Gift.Unit("u_four", 2), .. bare ? Array.Empty<Gift>() : [Gift.Item("eq_shield")]]));
         var units = await BattleSamples.IdsAsync(Server, account.Id, "units", "unit");
-        await BattleSamples.WearAsync(Server, (await BattleSamples.IdsAsync(Server, account.Id, "equipment", "item"))["eq_shield"], units["u_ace"], 1);
+        if (!bare) await BattleSamples.WearAsync(Server, (await BattleSamples.IdsAsync(Server, account.Id, "equipment", "item"))["eq_shield"], units["u_ace"], 1);
         var player = new RoomPlayer(this, account, [units["u_ace"], units["u_mate"], units["u_three"], units["u_four"]]);
         if (connected) await player.ConnectAsync();
         return player;
+    }
+
+    /// <summary>What this player has answered about their age. Null: nothing yet.</summary>
+    public Task AgeAsync(Guid player, AgeBand? band) => ExecuteAsync(Server.Database,
+        "INSERT INTO privacy_players (player_id, band) VALUES (@me, @band::smallint) ON CONFLICT (player_id) DO UPDATE SET band = excluded.band", ("me", player), ("band", (object?)(int?)band ?? DBNull.Value));
+
+    /// <summary>They are in one guild, and the first one leads it.</summary>
+    public async Task GuildAsync(params RoomPlayer[] players)
+    {
+        await ExecuteAsync(Server.Database, "UPDATE players SET rank = 19 WHERE id = ANY(@all)", ("all", players.Select(player => player.Id).ToArray()));
+        using var phone = Server.Connect(players[0].Account.Token);
+        await phone.Service<IGuildService>().FoundGuild(new() { RequestId = Guid.NewGuid(), Name = GuildSamples.NewName(), About = "", Open = true });
+        var guild = (await phone.Service<IGuildService>().GetGuild()).Guild!.Info;
+        foreach (var player in players[1..])
+        {
+            using var other = Server.Connect(player.Account.Token);
+            Assert.True((await other.Service<IGuildService>().JoinGuild(new() { RequestId = Guid.NewGuid(), GuildId = guild.Id, Mark = guild.Mark })).Joined);
+        }
+    }
+
+    /// <summary>What the page of the guild shows this player.</summary>
+    public async Task<GuildRoomInfo[]> GuildRoomsAsync(RoomPlayer player)
+    {
+        using var phone = Server.Connect(player.Account.Token);
+        return (await phone.Service<IGuildService>().GetGuild()).Guild!.Rooms;
     }
 
     public async Task<RoomPlayer[]> PlayersAsync(int count)
@@ -318,6 +398,9 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
 
     public List<BattleEvent> Events { get; } = [];
 
+    /// <summary>What this phone knows to do for each name in RoomFightInfo.Rules.</summary>
+    public Dictionary<string, Func<BattleSetup, BattleSetup>> RaidRules { get; } = [];
+
     /// <summary>Hashes that were right. A wrong one is in Wrong.</summary>
     public int Hashes { get; private set; }
 
@@ -425,9 +508,10 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
 
     void IRoomHubReceiver.OnFight(RoomFightInfo fight)
     {
-        var rules = RulesFromConfig.Make(RoomServer.Config);
+        var rules = RulesFromConfig.Make(BattleSamples.Load(server.Played));
         rules = rules with { Flow = rules.Flow with { ArtsChainTicks = fight.ArtsChain.Ticks, ArtsChainStepBp = fight.ArtsChain.StepBp, ArtsChainMaxBp = fight.ArtsChain.MostBp } };
-        var setup = BattleSamples.Begin(RoomServer.Content, new() { Stage = fight.Stage, Seed = fight.Seed, Units = fight.Units }).Setup;
+        var setup = BattleSamples.Begin(server.Played, new() { Stage = fight.Stage, Seed = fight.Seed, Units = fight.Units }).Setup;
+        foreach (var rule in fight.Rules) setup = RaidRules[rule](setup);
         if (BattleFingerprint.Of(rules, setup, fight.Seed) != fight.StartHash) Wrong ??= "another beginning";
         var battle = Battle.Create(rules, setup, fight.Seed);
         Inputs.Clear();

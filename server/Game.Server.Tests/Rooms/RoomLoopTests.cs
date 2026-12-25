@@ -116,6 +116,68 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         await Task.WhenAll(slow);
     }
 
+    /// <summary>A session ends with the next login and after some hours, for a live connection too. The fight goes on as after a hang-up.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnOldSessionIsClosed(bool byLogin)
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var players = await server.PlayersAsync(2);
+        var (ann, bob) = (players[0], players[1]);
+        await server.RoomAsync("r_tough", players);
+        await server.FightAsync(players);
+        await server.RunJobAsync();
+        await server.PassAsync(300);
+        Assert.Null(ann.Closed);
+
+        if (byLogin)
+        {
+            using var phone = server.Server.Connect();
+            await phone.Account.Login(new() { RequestId = Guid.NewGuid(), DeviceSecret = ann.Account.Secret });
+        }
+        else await PostgresFixture.ExecuteAsync(server.Server.Database, "UPDATE logins SET session_expires_at = now() WHERE player_id = @me", ("me", ann.Id));
+        await server.RunJobAsync();
+        await server.UntilAsync(() => ann.Closed is not null && server.Keeper.PhoneCount == 1);
+        Assert.Equal((ErrorCodes.NotLoggedIn, true, null), (ann.Closed!.Code, ann.Closed.Ends, bob.Closed));
+        await server.PassAsync(3_100);
+        Assert.Equal(RoomPhase.Fighting, server.Room(bob)!.Phase);
+        Assert.Contains(bob.Inputs, input => input.PlayerSlot == 0); // auto plays for her
+    }
+
+    /// <summary>A phone that says nothing any more, without hanging up: real time, but only as long as the server needs to be sure.</summary>
+    [Fact]
+    public async Task ASilentPhoneIsGoneSinceItsLastSign()
+    {
+        await using var server = await RoomServer.StartAsync(postgres, ("Rooms:HeartbeatMs", "300"));
+        var all = server.Server.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<MagicOnion.Server.MagicOnionOptions>>().Value;
+        Assert.Equal((300.0, 600.0), (all.StreamingHubHeartbeatInterval!.Value.TotalMilliseconds, all.StreamingHubHeartbeatTimeout!.Value.TotalMilliseconds));
+
+        var ann = await server.PlayerAsync(connected: false);
+        using var channel = GrpcChannel.ForAddress(server.Address, new() { HttpHandler = new SocketsHttpHandler { UseProxy = false }, DisposeHttpClient = true });
+        var bytes = new Marshaller<byte[]>(one => one, one => one);
+        var method = new Method<byte[], byte[]>(MethodType.DuplexStreaming, nameof(IRoomHub), "Connect", bytes, bytes);
+        using var call = channel.CreateCallInvoker().AsyncDuplexStreamingCall(method, null, new(new() { { "authorization", "Bearer " + ann.Account.Token }, { "x-magiconion-streaminghub-version", "2" } }));
+        await server.UntilAsync(() => server.Keeper.PhoneCount == 1);
+        var phone = server.Keeper.Phones.Single();
+        Assert.Equal(server.Knobs.Now, phone.HeardAt);
+        server.Knobs.Move(2_000);
+        await server.UntilAsync(() => server.Keeper.PhoneCount == 0, what: "it is given up");
+        Assert.Equal((true, server.Knobs.Now - 2_000), (phone.IsGone, phone.GoneAt));
+    }
+
+    /// <summary>The shipped numbers: silent for two of them and noticed, there is a rest of the three seconds of 13.4.</summary>
+    [Fact]
+    public void TheHeartbeatFitsIntoTheThreeSeconds() => Assert.InRange(3 * new RoomSettings().HeartbeatMs, 0, RoomSamples.Spec.AutoAfterMs);
+
+    /// <summary>MagicOnion says each message for a method that is not there as Information. A phone could fill the disk with that.</summary>
+    [Fact]
+    public void TheShippedLogLeavesOutWhatAPhoneCanRepeat()
+    {
+        var shipped = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(FeatureTests.ServerSource(), "appsettings.json")));
+        Assert.Equal("Warning", shipped.RootElement.GetProperty("Logging").GetProperty("LogLevel").GetProperty("MagicOnion").GetString());
+    }
+
     [Fact]
     public async Task APhoneInNoRoomIsHungUpAfterAWhile()
     {

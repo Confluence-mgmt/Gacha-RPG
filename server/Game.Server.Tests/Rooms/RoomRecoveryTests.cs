@@ -1,7 +1,10 @@
 using Game.Contracts;
 using Game.Server.Hosting;
+using Game.Server.Daily;
+using Game.Server.Privacy;
 using Game.Server.Rooms;
 using Game.Server.Tests.Battles;
+using Game.Server.Tests.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
@@ -76,6 +79,161 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         Assert.Equal((RoomOutcome.Won, false, 2), (last!.Outcome, last.RewardComes, last.Reward!.First.People.Length));
     }
 
+    /// <summary>The host uses up the names of every change that could end the fight, for days. All are easy to work out.</summary>
+    [Fact]
+    public async Task TheHostCannotFreezeTheGuests()
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var players = await server.PlayersAsync(3);
+        var (eve, bob, cid) = (players[0], players[1], players[2]);
+        await server.RoomAsync("r_rats", players);
+        await server.FightAsync(players);
+        var (fight, today) = (eve.Fight!.Fight, DateOnly.FromDateTime(DateTime.UtcNow));
+        var jobs = new[] { "Rooms.End.{0}.", "Rooms.End.{0}", "Rooms.Win.{0}", "Rooms.Back.{0}" }.Select(job => string.Format(null, job, fight)).ToArray();
+        using (var phone = server.Server.Connect(eve.Account.Token))
+            foreach (var job in jobs)
+                await JobIds.TurnedAwayAsync(job, today, eve.Id, async id => await phone.Service<IBoxService>().LockUnit(new() { RequestId = id, UnitId = eve.Units[0], Locked = true }));
+        // And even if she could: the others do not depend on her.
+        await JobIds.UseUpAsync(server.Server.Database, eve.Id, [.. jobs.SelectMany(job => Enumerable.Range(-1, 4).Select(day => JobIds.Of(job, today.AddDays(day), eve.Id)))]);
+        await server.ToTheEndAsync(bob, cid);
+        Assert.Equal(("won paid f", "won paid f"), (await server.FightRowAsync(bob.Id), await server.FightRowAsync(cid.Id)));
+    }
+
+    /// <summary>18.4: an account can be deleted at any moment. What the others are owed does not hang on it, and what stays names nobody.</summary>
+    [Theory]
+    [InlineData("r_rats", 0)]
+    [InlineData("r_rats", 1)]
+    [InlineData("r_giant", 0)]
+    public async Task SomebodyDeletesTheAccountInTheFight(string raid, int who)
+    {
+        var log = new LogCatcher();
+        await using var server = await RoomServer.StartAsync(postgres, log);
+        await using var other = await RoomServer.OnAsync(server.Server.Database, log);
+        var players = await server.PlayersAsync(3);
+        await server.RoomAsync(raid, players);
+        await server.FightAsync(players);
+        await EraseAsync(server, players[who].Id);
+        await server.RunJobAsync();
+        await server.UntilAsync(() => players[who].Closed is not null);
+        var others = players.Where(player => player != players[who]).ToArray();
+        await server.ToTheEndAsync(others);
+        var end = raid == "r_rats" ? "won paid f" : "lost paid f";
+        foreach (var player in others) Assert.Equal(end, await server.FightRowAsync(player.Id));
+        await server.UntilAsync(() => server.Keeper.OpenFights.Count == 0);
+        await server.AgeAsync(Later);
+        await other.RunJobAsync();
+        Assert.DoesNotContain(log.Lines, line => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains("Room", StringComparison.OrdinalIgnoreCase) && !line.Contains("closed for everybody", StringComparison.Ordinal));
+        Assert.Equal(0L, await ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM room_fighters WHERE player_id = @me", ("me", players[who].Id)));
+
+        // Nobody waits for anything, so it goes away like any other.
+        await server.AgeAsync(TimeSpan.FromDays(31));
+        await server.Server.Services.GetRequiredService<RoomJob>().CleanAsync(default);
+        Assert.Equal(0L, await ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM room_fights"));
+    }
+
+    /// <summary>It was full meanwhile, or the payment is not there any more. The app says what really came back, and nobody tries for ever.</summary>
+    [Fact]
+    public async Task EnergyThatCannotComeBackIsSaidOnce()
+    {
+        var log = new LogCatcher();
+        await using var server = await RoomServer.StartAsync(postgres, log);
+        var players = await server.PlayersAsync(2);
+        await server.RoomAsync("r_giant", players);
+        await server.FightAsync(players);
+        await ExecuteAsync(server.Server.Database, "DELETE FROM energy_payments WHERE player_id = @me", ("me", players[0].Id));
+        await server.ToTheEndAsync(players);
+        await server.UntilAsync(() => players[0].LastAsync().Result is { EnergyComes: false });
+        Assert.Equal((0, "lost paid f"), ((await players[0].LastAsync())!.EnergyBack, await server.FightRowAsync(players[1].Id)));
+        await server.AgeAsync(Later);
+        await server.RunJobAsync();
+        Assert.Single(log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TheAppIsToldWhatReallyCameBack()
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var ann = await server.PlayerAsync();
+        await server.RoomAsync("r_giant", ann);
+        await BreakAsync(server, "room_fights", "NEW.energy_back IS NOT NULL");
+        await server.FightAsync(ann);
+        await server.ToTheEndAsync(ann);
+        Assert.Equal((true, 0), ((await ann.LastAsync())!.EnergyComes, (await ann.LastAsync())!.EnergyBack));
+        await RepairAsync(server, "room_fights");
+        await server.AgeAsync(Later);
+        await server.RunJobAsync();
+        var last = (await ann.LastAsync())!;
+        Assert.Equal((false, 13, RoomServer.FullEnergy), (last.EnergyComes, last.EnergyBack, await ann.EnergyAsync()));
+    }
+
+    /// <summary>The answer to the commit is lost. Nobody knows whether it happened, so the same change is asked for once more.</summary>
+    [Fact]
+    public async Task ABrokenCommitIsTriedAgain()
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var ann = await server.PlayerAsync();
+        await server.RoomAsync("r_tough", ann);
+        await ExecuteAsync(server.Server.Database,
+            """
+            CREATE SEQUENCE tries;
+            GRANT ALL ON tries TO PUBLIC;
+            CREATE FUNCTION breaks() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF nextval('tries') = 1 THEN RAISE EXCEPTION 'on purpose' USING ERRCODE = '57P01'; END IF; RETURN NULL; END $$;
+            CREATE CONSTRAINT TRIGGER breaks AFTER INSERT ON room_fights DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION breaks()
+            """);
+        await server.FightAsync(ann);
+        Assert.Equal((RoomServer.FullEnergy - 11, 2L), (await ann.EnergyAsync(), await ScalarAsync<long>(server.Server.Database, "SELECT last_value FROM tries")));
+    }
+
+    /// <summary>More that always fail than one look takes. Whoever comes after them still gets theirs.</summary>
+    [Fact]
+    public async Task ThoseThatAlwaysFailStandInNobodysWay()
+    {
+        var log = new LogCatcher();
+        await using var server = await RoomServer.StartAsync(postgres, log);
+        var ann = await server.PlayerAsync();
+        await server.RoomAsync("r_rats", ann);
+        await server.FightAsync(ann);
+        await BreakAsync(server, "room_fighters", "NEW.state = 'paid'");
+        await server.UntilAsync(() => ann.Result is not null, 66);
+        await server.UntilAsync(() => server.Keeper.RoomCount == 1);
+        // The same fight many times more, and all of them before hers. Their config is gone.
+        await ExecuteAsync(server.Server.Database,
+            """
+            ALTER TABLE room_fights DISABLE TRIGGER room_fight_config;
+            INSERT INTO room_fights (id, raid, stage, config_hash, seed, payer_id, paid, team, players, seats, start_hash, started_at, alive_at, ended_at, result, ticks, end_hash)
+                SELECT ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid, raid, stage, decode(repeat('00', 32), 'hex'), seed, payer_id, paid, team, players, seats, start_hash, started_at, alive_at, ended_at, result, ticks, end_hash
+                FROM room_fights, generate_series(1, 520) AS n;
+            INSERT INTO room_fighters (fight_id, player_id, seat, started_at, state, acted)
+                SELECT f.id, p.player_id, p.seat, p.started_at, p.state, p.acted FROM room_fighters p, room_fights f WHERE f.id <> p.fight_id;
+            ALTER TABLE room_fights ENABLE ALWAYS TRIGGER room_fight_config;
+            """);
+        await RepairAsync(server, "room_fighters");
+        await server.AgeAsync(Later);
+        await server.RunJobAsync();
+        Assert.Equal((1L, 520L), (await CountAsync("paid"), await CountAsync("owed")));
+
+        // Each is one line now, and none of them is tried again with the next look.
+        var said = log.Lines.Count(line => line.Contains("failed and is still owed", StringComparison.Ordinal));
+        await server.RunJobAsync();
+        Assert.Equal((520, 520), (said, log.Lines.Count(line => line.Contains("failed and is still owed", StringComparison.Ordinal))));
+
+        Task<long> CountAsync(string state) => ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM room_fighters WHERE state = @state", ("state", state));
+    }
+
+    [Fact]
+    public async Task AWinMovesTheMissionsOn()
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var daily = server.Server.Services.GetRequiredService<Daily.DailyKnobs>();
+        daily.Rules = daily.Rules! with { Missions = [new("coop", MissionPeriod.Once, MissionKinds.CoopWon, 3, [new("gold", 1)]), new("boss", MissionPeriod.Once, MissionKinds.BossWon, 3, [new("gold", 1)])] };
+        var players = await server.PlayersAsync(2);
+        await server.RoomAsync("r_rats", players);
+        await server.FightAsync(players);
+        await server.ToTheEndAsync(players);
+        foreach (var player in players)
+            Assert.Equal("boss 1, coop 1", await ScalarAsync<string>(server.Server.Database, "SELECT coalesce(string_agg(mission || ' ' || done, ', ' ORDER BY mission), '') FROM missions WHERE player_id = @me", ("me", player.Id)));
+    }
+
     /// <summary>The same end again and again, from many sides at once.</summary>
     [Fact]
     public async Task TwiceIsOnce()
@@ -90,7 +248,7 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         {
             await using var scope = server.Server.Services.CreateAsyncScope();
             var ender = scope.ServiceProvider.GetRequiredService<RoomEnder>();
-            var lost = new FightReport(fight, players[0].Id, i % 3 == 0 ? RoomEnds.Cancelled : RoomEnds.Lost, 1, 1, []);
+            var lost = new FightReport(fight, i % 3 == 0 ? RoomEnds.Cancelled : RoomEnds.Lost, 1, 1, []);
             var saved = await ender.EndAsync(lost, default);
             var reward = await ender.PayAsync(fight, players[i % 2].Id, default);
             return (saved.Result, reward!.Loot.Luck.Single().Count);
@@ -102,7 +260,7 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         await using (var scope = server.Server.Services.CreateAsyncScope())
         {
             var ender = scope.ServiceProvider.GetRequiredService<RoomEnder>();
-            Assert.Equal(RoomEnds.Won, (await ender.EndAsync(FightReport.Cancelled(fight, players[0].Id), default)).Result);
+            Assert.Equal(RoomEnds.Won, (await ender.EndAsync(FightReport.Cancelled(fight), default)).Result);
             Assert.Equal(5, (await ender.PayAsync(fight, players[1].Id, default))!.Loot.Luck.Single().Count);
         }
         Assert.Equal((103, 5), (await players[1].HasAsync("ma_tooth"), await players[1].HasAsync("dupe_token")));
@@ -145,8 +303,7 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
             await server.PassAsync(500);
             await ann.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
             await bob.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
-            await server.UntilAsync(() => server.FightRowAsync(bob.Id).Result == "lost none f", 33);
-            Assert.Equal(0, server.Keeper.RoomCount);
+            await server.UntilAsync(() => server.FightRowAsync(bob.Id).Result == "lost none f" && server.Keeper.RoomCount == 0, 33);
         }
         else
         {
@@ -154,7 +311,9 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
             Assert.Equal((RoomOutcome.Lost, "lost paid f"), (ann.Result!.Outcome, await server.FightRowAsync(bob.Id)));
             Assert.Equal((100, 0), (await bob.HasAsync("ma_tooth"), await bob.HasAsync("dupe_token"))); // they have met, and that is all
         }
-        Assert.Equal((RoomServer.FullEnergy, RoomServer.FullEnergy), (await ann.EnergyAsync(), await bob.EnergyAsync()));
+        // Not in one change with the rewards, so it can come a moment after them.
+        await server.UntilAsync(() => ann.EnergyAsync().Result == RoomServer.FullEnergy, what: "the energy");
+        Assert.Equal(RoomServer.FullEnergy, await bob.EnergyAsync());
     }
 
     /// <summary>No fight, no payment, and the players hear why.</summary>
@@ -169,10 +328,9 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
 
         await ExecuteAsync(server.Server.Database, "INSERT INTO energy (player_id, points, counted_at, regen_ms, cap, refills) VALUES (@me, 6, @now, 180000, 60, 0)",
             ("me", ann.Id), ("now", server.Server.Services.GetRequiredService<TimeProvider>().GetUtcNow()));
-        Knobs.Of(ann.Id).Closed = "st_rats"; // she has not reached it. Of a guest nobody asks that
+        Knobs.Of(ann.Id).Closed = "st_rats"; // she has not reached it. For the guests: RoomGateTests
         await ReadyAndFailAsync("test_closed");
         Knobs.Of(ann.Id).Closed = "";
-        Knobs.Of(bob.Id).Closed = "st_rats";
         await ReadyAndFailAsync(DailyErrorCodes.NotEnoughEnergy);
         Assert.Equal(6, await ann.EnergyAsync());
         await ExecuteAsync(server.Server.Database, "UPDATE energy SET points = 60 WHERE player_id = @me", ("me", ann.Id));
@@ -234,7 +392,7 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
             await let.ExecuteNonQueryAsync();
             await stop;
         }
-        if (!serverStops) await server.UntilAsync(() => server.Keeper.RoomCount == 0 && server.Keeper.OpenFights.Count == 0, 33);
+        if (!serverStops) await server.UntilAsync(() => server.Keeper.RoomCount == 0 && server.Keeper.OpenFights.Count == 0 && ann.EnergyAsync().Result == RoomServer.FullEnergy, 33);
         Assert.Equal((RoomServer.FullEnergy, serverStops ? "cancelled none f" : "lost none f"), (await ann.EnergyAsync(), await server.FightRowAsync(ann.Id)));
     }
 
@@ -247,7 +405,8 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
     [InlineData("DELETE FROM room_fights")]
     [InlineData("DELETE FROM room_fighters")]
     [InlineData("TRUNCATE room_fights CASCADE")]
-    [InlineData("INSERT INTO room_fights (id, raid, stage, config_hash, seed, payer_id, paid, team, start_hash) SELECT gen_random_uuid(), raid, stage, '\\x00', seed, payer_id, paid, team, start_hash FROM room_fights")]
+    [InlineData("UPDATE room_fights SET energy_back = 5")]
+    [InlineData("INSERT INTO room_fights (id, raid, stage, config_hash, seed, payer_id, paid, team, players, seats, start_hash) SELECT gen_random_uuid(), raid, stage, '\\x00', seed, payer_id, paid, team, players, seats, start_hash FROM room_fights")]
     public async Task AFightThatIsOverStaysAsItIs(string sql)
     {
         await using var server = await RoomServer.StartAsync(postgres);
@@ -278,6 +437,23 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         await server.AgeAsync(TimeSpan.FromDays(2));
         await job.CleanAsync(default);
         Assert.Equal((null, "won owed f"), (await players[0].LastAsync(), await server.FightRowAsync(players[1].Id)));
+    }
+
+    /// <summary>All of it, as the job of Privacy/ does it.</summary>
+    private static async Task EraseAsync(RoomServer server, Guid player)
+    {
+        await using var scope = server.Server.Services.CreateAsyncScope();
+        await using var connection = new NpgsqlConnection(server.Server.Database);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await using (var write = new NpgsqlCommand("SET TRANSACTION READ WRITE", connection, transaction)) await write.ExecuteNonQueryAsync();
+        await scope.ServiceProvider.GetRequiredService<AccountEraser>().EraseAsync(sql =>
+        {
+            var command = new NpgsqlCommand(sql, connection, transaction);
+            command.Parameters.AddWithValue("me", player);
+            return command;
+        }, DateTimeOffset.UtcNow, default);
+        await transaction.CommitAsync();
     }
 
     private static Task BreakAsync(RoomServer server, string table, string when, string deed = "UPDATE") => ExecuteAsync(server.Server.Database,

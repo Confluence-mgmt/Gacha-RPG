@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Game.Contracts;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 using Game.Server.Rooms;
 using Npgsql;
 using Microsoft.Extensions.DependencyInjection;
@@ -100,6 +101,56 @@ public sealed class RoomDoorTests(PostgresFixture postgres)
         }
     }
 
+    /// <summary>18.4: with strangers only from a certain age on. The own reason is told, the one of somebody else looks like a wrong code.</summary>
+    [Fact]
+    public async Task WhoeverMayNotPlayWithStrangersPlaysAlone()
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var players = await server.PlayersAsync(3);
+        var (ann, kid, bob) = (players[0], players[1], players[2]);
+        await server.AgeAsync(kid.Id, AgeBand.Child);
+        var code = await server.RoomAsync("r_rats", ann);
+        // The same answer for a room and for none, so it is no way to try codes.
+        foreach (var one in new[] { code, "ZZZZZZ" }) Assert.Equal(PrivacyErrorCodes.NotForThisAccount, await kid.AskAsync(hub => hub.Join(kid.Code(one))));
+        await server.AgeAsync(kid.Id, null);
+        Assert.Equal(PrivacyErrorCodes.NotForThisAccount, await kid.AskAsync(hub => hub.Join(kid.Code(code)))); // no answer counts as a child
+
+        // Alone it is open to everybody, and nobody gets in to them.
+        await server.RoomAsync("r_rats", kid);
+        Assert.Equal(RoomsErrorCodes.NoRoom, await bob.AskAsync(hub => hub.Join(bob.Code(kid.Room!.Code))));
+        await server.FightAsync(kid);
+        await server.ToTheEndAsync(kid);
+
+        // Support has corrected an age while they sat together.
+        await bob.DoAsync(hub => hub.Join(bob.Code(code)));
+        await bob.ChooseAsync();
+        await server.AgeAsync(bob.Id, AgeBand.Child);
+        await server.ReadyAsync(ann, bob);
+        await server.PassAsync(3_100);
+        await server.UntilAsync(() => bob.Closed is not null && ann.Room!.Seats.Length == 1);
+        Assert.Equal((RoomsErrorCodes.Barred, RoomServer.FullEnergy), (bob.Closed!.Code, await ann.EnergyAsync()));
+    }
+
+    /// <summary>Stickers have an age of their own (18.4), and nobody is told who does not see them.</summary>
+    [Fact]
+    public async Task APhraseReachesOnlyThoseWhoMaySeeIt()
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var players = await server.PlayersAsync(4);
+        var (ann, bob, teen, cid) = (players[0], players[1], players[2], players[3]);
+        await server.AgeAsync(teen.Id, AgeBand.YoungTeen); // may play along
+        await server.RoomAsync("r_rats", players);
+        await BlockAsync(server, cid, ann);
+        await SayAsync(ann, 3);
+        await server.UntilAsync(() => bob.Phrases.Count == 1 && ann.Phrases.Count == 1);
+        Assert.Equal(PrivacyErrorCodes.NotForThisAccount, await teen.AskAsync(hub => hub.Say(new() { RequestId = Guid.NewGuid(), Phrase = 3 })));
+        await SayAsync(bob, 4);
+        await server.UntilAsync(() => cid.Phrases.Count == 1);
+        Assert.Equal((4, 0), (cid.Phrases.Single().Phrase, teen.Phrases.Count));
+
+        Task SayAsync(RoomPlayer player, int phrase) => player.DoAsync(hub => hub.Say(new() { RequestId = Guid.NewGuid(), Phrase = phrase }));
+    }
+
     [Fact]
     public async Task ClosedIsClosed()
     {
@@ -109,6 +160,7 @@ public sealed class RoomDoorTests(PostgresFixture postgres)
             Assert.Equal(RoomsErrorCodes.KindClosed, await ann.AskAsync(hub => hub.Create(ann.NewRoom("r_rats", kind))));
         foreach (var raid in new[] { "r_none", "", null, "st_rats" })
             Assert.Equal(RoomsErrorCodes.RaidClosed, await ann.AskAsync(hub => hub.Create(ann.NewRoom(raid!))));
+        server.Knobs.Move(5_000);
         await ann.DoAsync(hub => hub.Create(ann.NewRoom("r_rats")));
         Assert.Equal(RoomsErrorCodes.RaidClosed, await ann.AskAsync(hub => hub.ChooseRaid(new() { RequestId = Guid.NewGuid(), Raid = "r_none" })));
         await ann.DoAsync(hub => hub.ChooseRaid(new() { RequestId = Guid.NewGuid(), Raid = "r_giant" }));

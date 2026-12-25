@@ -4,6 +4,9 @@ using Cysharp.Threading;
 using Game.Config;
 using Game.Server.Configs;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
+using Game.Server.Progress;
+using Game.Server.Social;
 using Game.Sim;
 using MagicOnion.Server;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -18,7 +21,7 @@ public sealed class RoomsFeature : IFeature
         services.AddOptions<RoomSettings>().BindConfiguration("Rooms").ValidateDataAnnotations()
             .Validate(s => s.SilentSeconds >= 3 * s.JobSeconds, "Rooms:SilentSeconds must be three times Rooms:JobSeconds at least").ValidateOnStart();
         services.AddOptions<MagicOnionOptions>().Configure<IOptions<RoomSettings>>((all, mine) => // only hubs that say [Heartbeat]
-            all.StreamingHubHeartbeatInterval = all.StreamingHubHeartbeatTimeout = TimeSpan.FromMilliseconds(mine.Value.HeartbeatMs));
+            (all.StreamingHubHeartbeatInterval, all.StreamingHubHeartbeatTimeout) = (TimeSpan.FromMilliseconds(mine.Value.HeartbeatMs), TimeSpan.FromMilliseconds(2.0 * mine.Value.HeartbeatMs)));
         services.AddSingleton(new RoomTermsOf(RoomTerms.From));
         services.AddSingleton(new RoomClock(() => (long)Stopwatch.GetElapsedTime(0).TotalMilliseconds));
         services.AddSingleton<ILogicLooperPool>(s =>
@@ -33,7 +36,10 @@ public sealed class RoomsFeature : IFeature
             s.GetRequiredService<RoomRules>(), s.GetRequiredService<IOptions<RoomSettings>>().Value is var set ? set.LoopCount * set.RoomsPerLoop : 0, RandomNumberGenerator.GetInt32));
         services.AddSingleton<RoomKeeper>();
 
-        services.TryAddScoped<IGuildRooms, NoGuildRooms>();
+        services.AddPlayerTables(RoomTables.All);
+        services.AddScoped<IRoomGate>(s => s.GetRequiredService<StageEntry>());
+        services.TryAddScoped<IRoomSwitch, AlwaysOn>();
+        services.AddScoped<IGuildRooms, RoomsOfGuild>();
         services.AddSingleton<RoomStore>();
         services.AddScoped<RoomDoor>();
         services.AddScoped<RoomStarter>();
@@ -54,7 +60,6 @@ public sealed class RoomsFeature : IFeature
             await using var scope = scopes.CreateAsyncScope();
             var get = scope.ServiceProvider;
             if (get.GetRequiredService<GameConfig>().Tables.RaidTable.Count == 0) log.LogError("Raid rooms are closed for everybody: raids.json has no raid");
-            if (!get.GetRequiredService<IGuildRooms>().AreOpen) log.LogWarning("Raid rooms for a guild are closed: no feature says who is in which guild yet");
         }
 
         public Task StoppingAsync(CancellationToken cancel) => keeper.StopAsync(cancel);

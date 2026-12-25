@@ -32,7 +32,7 @@ namespace Game.Contracts
 
         [Key(3)] public long StartedAtMs { get; set; }
 
-        /// <summary>Energy that this player paid and got back.</summary>
+        /// <summary>Energy that this player paid and really got back.</summary>
         [Key(4)] public int EnergyBack { get; set; }
 
         /// <summary>Null: nothing yet, or nothing at all because the player left.</summary>
@@ -40,5 +40,8 @@ namespace Game.Contracts
 
         /// <summary>The reward is still being given. Ask again in a moment.</summary>
         [Key(6)] public bool RewardComes { get; set; }
+
+        /// <summary>This player paid for a fight that was not won, and the energy is still on its way back. Ask again in a moment.</summary>
+        [Key(7)] public bool EnergyComes { get; set; }
     }
 }

@@ -1,6 +1,5 @@
-using System.Security.Cryptography;
-using System.Text;
 using Game.Contracts;
+using Game.Server.Tests.Data;
 using Game.Server.Data;
 using Game.Server.Privacy;
 using Game.Server.Social;
@@ -140,7 +139,7 @@ public sealed class GuildJobTests(FriendServer server, PostgresFixture postgres)
         Assert.Equal([waits, now], await ScalarAsync<Guid[]>(server.Database, "SELECT array_agg(fight_id ORDER BY begun_at) FROM guild_wins WHERE player_id = @me", ("me", bob.Id)));
     }
 
-    /// <summary>Somebody has used the request id of the job first. One line a day and no trace, not one at every look.</summary>
+    /// <summary>The request id of the job is used up, whoever did it. One line a day and no trace, not one at every look.</summary>
     [Fact]
     public async Task AUsedRequestIdIsLoggedOnce()
     {
@@ -160,8 +159,8 @@ public sealed class GuildJobTests(FriendServer server, PostgresFixture postgres)
         try
         {
             knobs.Now = noon;
-            var id = new Guid(SHA256.HashData(Encoding.UTF8.GetBytes($"Guild.Goal.{week:yyyy-MM-dd}.0\n{noon:yyyy-MM-dd}\n{ann.Id}")).AsSpan(0, 16));
-            await ann.Phone.Service<ITestBattleService>().End(new() { RequestId = id });
+            var id = await JobIds.TurnedAwayAsync($"Guild.Goal.{week:yyyy-MM-dd}.0", DateOnly.FromDateTime(noon.UtcDateTime), ann.Id, async id => await ann.Phone.Service<ITestBattleService>().End(new() { RequestId = id }));
+            await JobIds.UseUpAsync(server.Database, ann.Id, id);
             for (var i = 0; i < 3; i++) Assert.Equal(0, await mail.RunOnceAsync(default));
             knobs.Now = noon.AddHours(11.9);
             Assert.Equal(0, await mail.RunOnceAsync(default));

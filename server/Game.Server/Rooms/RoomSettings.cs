@@ -32,10 +32,11 @@ public sealed class RoomSettings
     [Range(1, 86_400)] public int IdlePhoneSeconds { get; set; } = 300;
 
     /// <summary>
-    /// How often a phone is asked whether it is there, and how long it may take to answer. The 3 seconds until auto takes over begin
-    /// when the server knows that the phone is gone.
+    /// How often a phone is asked whether it is there. One that is silent for two of these is gone. The 3 seconds until auto takes over
+    /// count from its last sign of life, so three of these must fit into them. Longer than any phone needs for an answer: MagicOnion takes
+    /// only the answer to the newest question.
     /// </summary>
-    [Range(100, 600_000)] public int HeartbeatMs { get; set; } = 3_000;
+    [Range(100, 600_000)] public int HeartbeatMs { get; set; } = 1_000;
 
     /// <summary>Messages of one phone. Twice as many may come at once.</summary>
     [Range(1, 1_000)] public int MessagesPerSecond { get; set; } = 20;

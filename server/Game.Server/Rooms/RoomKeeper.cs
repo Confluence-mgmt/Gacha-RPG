@@ -14,7 +14,7 @@ namespace Game.Server.Rooms;
 /// beside the loop. No lock belongs to two rooms: each has its gate, and <see cref="RaidRooms"/> never holds its own while it waits for one.
 /// </summary>
 public sealed class RoomKeeper(
-    RaidRooms rooms, IOptions<RoomSettings> options, RoomClock clock, RoomLoad load, ILogicLooperPool loops, IServiceScopeFactory scopes, ServerConfig server,
+    RaidRooms rooms, RoomRules rules, IOptions<RoomSettings> options, RoomClock clock, RoomLoad load, ILogicLooperPool loops, IServiceScopeFactory scopes, ServerConfig server,
     ILogger<RoomKeeper> log) : IDisposable
 {
     private const int WeightOfDatabase = 4, WeightOfFight = 10;
@@ -39,15 +39,19 @@ public sealed class RoomKeeper(
 
     public int PhoneCount => _phones.Count;
 
+    public IReadOnlyCollection<RoomPhone> Phones => [.. _phones.Values];
+
+    public int MostPlayers => rules.Units;
+
     public long Now => clock.Now();
 
     // ---- Phones
 
     /// <summary>The newest phone of a player counts. The one before it is told so and hangs up.</summary>
     /// <returns>Null: no room for one more, and it has been told why.</returns>
-    public RoomPhone Open(Guid player, Guid id, IRoomHubReceiver screen, Action cut)
+    public RoomPhone Open(Guid player, Guid id, IRoomHubReceiver screen, Action cut, IReadOnlyList<byte>? session = null)
     {
-        var phone = new RoomPhone(player, id, screen, cut, _settings.MessagesPerSecond, clock.Now());
+        var phone = new RoomPhone(player, id, screen, cut, _settings.MessagesPerSecond, clock.Now(), session, log);
         if (_stops) phone.Close(RoomsErrorCodes.ServerStops);
         else if (_phones.Count >= _settings.MostPhones && !_phones.ContainsKey(player)) phone.Close(RoomsErrorCodes.ServerFull);
         else
@@ -65,9 +69,10 @@ public sealed class RoomKeeper(
     }
 
     /// <summary>The connection has ended, whoever ended it.</summary>
-    public void Gone(RoomPhone phone)
+    /// <param name="wasSilent">It did not hang up, it stopped to answer. Then it was gone long before we knew.</param>
+    public void Gone(RoomPhone phone, bool wasSilent = false)
     {
-        phone.Gone(); // first, so that a room it is just entering sees it
+        phone.Gone(wasSilent ? phone.HeardAt : clock.Now()); // first, so that a room it is just entering sees it
         _phones.TryRemove(new(phone.Player, phone));
         if (phone.Room is not { } room) return;
         room.Lost(phone, clock.Now());
@@ -92,19 +97,22 @@ public sealed class RoomKeeper(
     {
         if (!phone.MayAsk(clock.Now(), WeightOfDatabase)) return ErrorCodes.TooManyRequests;
         if (WrongApp(request.Version, request.ConfigHash) is { } wrong) return wrong;
+        Guid? guild = null;
         await using (var scope = scopes.CreateAsyncScope())
         {
             var door = scope.ServiceProvider.GetRequiredService<RoomDoor>();
-            if (!door.IsOpen(request.Kind)) return RoomsErrorCodes.KindClosed;
-            if (door.StageOf(request.Raid) is null) return RoomsErrorCodes.RaidClosed;
+            if (request.Kind is not (RoomKind.Code or RoomKind.Friends or RoomKind.Guild)) return RoomsErrorCodes.KindClosed; // Public: T-051
+            if (request.Kind == RoomKind.Guild && (guild = await door.GuildOfAsync(phone.Player, cancel)) is null) return RoomsErrorCodes.KindClosed;
+            if (await door.WhyLockedAsync(phone.Player, request.Raid, cancel) is { } locked) return locked;
+            if (await door.WhyOffAsync(request.Raid, cancel) is { } off) return off;
         }
         cancel.ThrowIfCancellationRequested();
-        if (phone.IsClosed) return RoomsErrorCodes.OtherPhone;
+        if (phone.ClosedFor is { } closed) return closed;
         if (_stops) return RoomsErrorCodes.ServerStops;
         if (IsBusy) return RoomsErrorCodes.ServerFull;
         var (room, refused) = rooms.Create(phone.Player, request.Raid, phone.Id, clock.Now());
         if (room is null) return refused;
-        var live = new LiveRoom(room, request.Kind, _settings.MostTickMs, clock.Stamp, log);
+        var live = new LiveRoom(room, request.Kind, _settings.MostTickMs, clock.Stamp, log, guild);
         _live[room] = live;
         live.EnterFirst(phone, clock.Now());
         _ = loops.RegisterActionAsync((in LogicLooperActionContext _) => Frame(live));
@@ -129,6 +137,8 @@ public sealed class RoomKeeper(
             if (!may.IsAcquired) return ErrorCodes.TooManyRequests;
         await using var scope = scopes.CreateAsyncScope();
         var door = scope.ServiceProvider.GetRequiredService<RoomDoor>();
+        // First what is about this player alone. It is the same answer for every code, so it says nothing about a room.
+        if (await door.WhyAloneAsync(me, cancel) is { } alone) return alone;
         var room = request.Friend is not { } entry ? rooms.Find(request.Code)
             : await door.FriendAsync(me, entry, cancel) is { } friend && rooms.Of(friend) is { } his && HostOf(his) == friend ? his : null;
         // With the code of a friend's other room it would be told apart from one that is not there.
@@ -136,9 +146,10 @@ public sealed class RoomKeeper(
 
         for (var look = 0; look < LooksAtTheDoor; look++)
         {
-            var kind = room is null ? RoomKind.Code : _live.GetValueOrDefault(room)?.Kind ?? RoomKind.Code;
+            var live = room is null ? null : _live.GetValueOrDefault(room);
             var (host, people) = room is null ? (null, []) : PeopleIn(room);
-            if (!await door.MayMeetAsync(me, kind, host, people, cancel)) break;
+            if (!await door.MayMeetAsync(me, live?.Kind ?? RoomKind.Code, live?.Guild, host, people, cancel)) break;
+            if (await door.WhyLockedAsync(me, RaidOf(room!), cancel) is { } locked) return locked; // only for somebody who may know of the room
             var refused = Enter(phone, room!, people);
             if (refused == RoomsErrorCodes.NoRoom) break; // closed meanwhile
             if (refused != ErrorCodes.TryAgain || look == LooksAtTheDoor - 1) return refused;
@@ -149,11 +160,16 @@ public sealed class RoomKeeper(
 
     public string? Leave(RoomPhone phone) => In(phone, room => room.Leave(phone, clock.Now()));
 
-    public async Task<string?> ChooseRaidAsync(RoomPhone phone, string? raid)
+    public async Task<string?> ChooseRaidAsync(RoomPhone phone, string? raid, CancellationToken cancel)
     {
+        if (!phone.MayAsk(clock.Now(), WeightOfDatabase)) return ErrorCodes.TooManyRequests;
+        if (phone.Room is not { } here) return NotIn(phone);
+        var (host, people) = PeopleIn(here.Room);
+        if (host != phone.Player) return RoomsErrorCodes.OnlyHost;
         await using var scope = scopes.CreateAsyncScope();
-        var isOpen = scope.ServiceProvider.GetRequiredService<RoomDoor>().StageOf(raid) is not null;
-        return In(phone, room => isOpen ? room.Do(phone, clock.Now(), rules => rules.ChooseRaid(phone.Player, phone.Id, raid!, clock.Now())) : RoomsErrorCodes.RaidClosed);
+        if (await scope.ServiceProvider.GetRequiredService<RoomDoor>().WhyLockedAsync(phone.Player, people, raid, cancel) is { } locked) return locked;
+        // Somebody can sit down meanwhile who has not unlocked it. The start asks once more.
+        return phone.Room is { } room ? Tidied(room, room.Do(phone, clock.Now(), rules => rules.ChooseRaid(phone.Player, phone.Id, raid!, clock.Now()))) : NotIn(phone);
     }
 
     public async Task<string?> ChooseUnitsAsync(RoomPhone phone, ChooseRoomUnitsRequest request, CancellationToken cancel)
@@ -172,12 +188,30 @@ public sealed class RoomKeeper(
 
     public string? PlayAgain(RoomPhone phone) => In(phone, room => room.Do(phone, clock.Now(), rules => rules.Again(phone.Player, phone.Id, clock.Now())));
 
-    public string? Say(RoomPhone phone, int phrase) => In(phone, room => room.Say(phone, phrase, clock.Now()));
+    public async Task<string?> SayAsync(RoomPhone phone, int phrase, CancellationToken cancel)
+    {
+        if (!phone.MayAsk(clock.Now(), WeightOfDatabase)) return ErrorCodes.TooManyRequests;
+        if (phone.Room is not { } here) return NotIn(phone);
+        await using var scope = scopes.CreateAsyncScope();
+        var (refused, hear) = await scope.ServiceProvider.GetRequiredService<RoomDoor>().HearAsync(phone.Player, PeopleIn(here.Room).People, cancel);
+        if (refused is not null) return refused;
+        return phone.Room is { } room ? Tidied(room, room.Say(phone, phrase, hear, clock.Now())) : NotIn(phone);
+    }
 
     public string? Tap(RoomPhone phone, RoomTapRequest request) => In(phone, room => room.Do(phone, clock.Now(), rules =>
         rules.Offer(phone.Player, phone.Id, new(request.RequestId, request.SeenTick, request.Unit, (Sim.InputAction)request.Action, request.Target))));
 
-    // ---- What the job and the end of the server ask
+    // ---- What the job, the page of a guild and the end of the server ask
+
+    /// <summary>The rooms of this guild in which this member could still sit down, as far as the rooms themselves know.</summary>
+    public IReadOnlyList<GuildRoom> RoomsFor(Guid guild, Guid viewer)
+    {
+        var found = new List<GuildRoom>();
+        foreach (var live in _live.Values.Where(live => live.Guild == guild))
+            lock (live.Room.Gate)
+                if (live.Room.HasSeatFor(viewer)) found.Add(new(live.Room.Code, live.Room.Raid, live.Room.Host, [.. live.Room.Seats.Select(seat => seat.Player)]));
+        return found;
+    }
 
     /// <summary>Saved by whatever server. The phone of this player may be here.</summary>
     public void Show(Guid player, RoomReward reward)
@@ -276,7 +310,7 @@ public sealed class RoomKeeper(
             live.DidNotBegin(order, why, putOut, clock.Now());
             Tidy(live);
         }
-        else if (!Begin(live, paid)) await EndAsync(live, FightReport.Cancelled(order.FightId, order.Payer));
+        else if (!Begin(live, paid)) await EndAsync(live, FightReport.Cancelled(order.FightId));
     }
 
     /// <summary>From here on somebody has paid. Whatever goes wrong, the fight has to get an end.</summary>
@@ -294,14 +328,20 @@ public sealed class RoomKeeper(
         }
     }
 
-    /// <summary>First the end, once and for all. Then to everybody what it brings, one after the other.</summary>
+    /// <summary>First the end, once and for all. Then to everybody what it brings, each by themselves: nobody waits for another one.</summary>
     private async Task EndAsync(LiveRoom live, FightReport report)
     {
         if (await SaveEndAsync(report) is not { } saved) return;
         _open.TryRemove(report.Fight, out _);
-        live.Settled(report.Fight, RoomEnds.ToOutcome(saved.Result), clock.Now());
-        Tidy(live);
-        foreach (var player in saved.Players.Where(one => one.State == RoomStore.Owed)) await PayAsync(report.Fight, player.Player);
+        try
+        {
+            live.Settled(report.Fight, RoomEnds.ToOutcome(saved.Result), clock.Now());
+            Tidy(live);
+        }
+        finally // whatever is wrong with the room, they get it
+        {
+            await Task.WhenAll([.. saved.Players.Where(one => one.State == RoomStore.Owed).Select(one => PayAsync(report.Fight, one.Player)), GiveBackAsync(saved)]);
+        }
     }
 
     /// <summary>Until it is saved: a win is not lost because the database is away for a minute. RoomJob keeps the fight alive meanwhile.</summary>
@@ -341,6 +381,20 @@ public sealed class RoomKeeper(
         }
     }
 
+    private async Task GiveBackAsync(SavedFight saved)
+    {
+        if (!saved.OwesEnergy) return;
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<RoomEnder>().GiveBackAsync(saved.Id, saved.Payer, _stopping.Token);
+        }
+        catch (Exception e)
+        {
+            log.LogWarning(e, "Player {Player} is still owed the energy of room fight {Fight}. RoomJob tries again", saved.Payer, saved.Id);
+        }
+    }
+
     private void CloseForStop(LiveRoom live)
     {
         if (live.Close(RoomsErrorCodes.ServerStops) is { } end) Work(() => EndAsync(live, end.Report));
@@ -369,7 +423,7 @@ public sealed class RoomKeeper(
         return phone.Room is { } room ? Tidied(room, deed(room)) : NotIn(phone);
     }
 
-    private static string NotIn(RoomPhone phone) => phone.IsClosed ? RoomsErrorCodes.OtherPhone : RoomsErrorCodes.NotInRoom;
+    private static string NotIn(RoomPhone phone) => phone.ClosedFor ?? RoomsErrorCodes.NotInRoom;
 
     private string? Enter(RoomPhone phone, RaidRoom room, HashSet<Guid>? met)
     {
@@ -382,6 +436,11 @@ public sealed class RoomKeeper(
     private static Guid HostOf(RaidRoom room)
     {
         lock (room.Gate) return room.Host;
+    }
+
+    private static string RaidOf(RaidRoom room)
+    {
+        lock (room.Gate) return room.Raid;
     }
 
     private static (Guid? Host, HashSet<Guid> People) PeopleIn(RaidRoom room)

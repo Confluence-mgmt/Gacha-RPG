@@ -10,43 +10,54 @@ using Microsoft.Extensions.Options;
 namespace Game.Server.Rooms;
 
 /// <summary>
-/// The end of a fight, and what everybody gets for it. Each step is a change of its own that works once, however often it is asked
-/// for and on whatever server: so the one that made the fight does it, and when that one is gone, any other.
+/// The end of a fight, and what everybody gets for it. Each step works once, however often it is asked for and on whatever server: so
+/// the one that made the fight does it, and when that one is gone, any other. No step waits for a player that it is not about.
 /// </summary>
 public sealed class RoomEnder(
-    ChangeHandler changes, RoomStore store, RoomTerms terms, DailyRules daily, ConfigArchive archive, StageLooter looter, IPlayerEnergy energy, IMissionReports missions,
-    PlayerFriends friends, IOptions<ServerSettings> settings, TimeProvider clock, ILogger<RoomEnder> log)
+    RoomJob job, ChangeHandler changes, RoomStore store, RoomDoor door, RoomTerms terms, DailyRules daily, ConfigArchive archive, StageLooter looter, IPlayerEnergy energy,
+    IMissionReports missions, PlayerFriends friends, PlayerGuild guild, IOptions<ServerSettings> settings, TimeProvider clock, ILogger<RoomEnder> log)
 {
     /// <summary>Also the reason in the ledger, the box and the mail. Stored: never rename them.</summary>
-    private const string End = "Rooms.End", Win = "Rooms.Win";
+    private const string Back = "Rooms.Back", Win = "Rooms.Win";
 
-    /// <summary>In one change of the host: how it ended, who is owed something, and the energy back if it was not won.</summary>
+    /// <summary>How it ended, and who is owed something for it. It is about everybody in the fight, so it is in the change of none of them.</summary>
     /// <returns>How it really ended. That can be something else, if another server was first.</returns>
-    public Task<SavedFight> EndAsync(FightReport report, CancellationToken cancel) => EndAsync(report, givesBack: true, cancel);
-
-    private async Task<SavedFight> EndAsync(FightReport report, bool givesBack, CancellationToken cancel)
+    public async Task<SavedFight> EndAsync(FightReport report, CancellationToken cancel)
     {
+        await job.EndAsync(report, cancel);
+        return await store.FindAsync(report.Fight, cancel) ?? throw new InvalidOperationException($"Room fight {report.Fight} is not there");
+    }
+
+    /// <summary>In one change of the payer: the energy of a fight that was not won.</summary>
+    public async Task GiveBackAsync(Guid fight, Guid payer, CancellationToken cancel)
+    {
+        if (await store.FindAsync(fight, cancel) is not { OwesEnergy: true } saved || saved.Payer != payer) return;
+        // Payments are forgotten after RequestDays (Daily/PlayerEnergy.cs). By then the energy is long full again.
+        if (saved.Age >= TimeSpan.FromDays(settings.Value.RequestDays) - TimeSpan.FromHours(1))
+        {
+            log.LogError("Room fight {Fight} is {Age} old, too late to give the energy back to {Player}", fight, saved.Age, payer);
+            await SaveAsync("Late", _ => Task.FromResult(0));
+            return;
+        }
         try
         {
-            await changes.RunForJobAsync($"{End}.{report.Fight}.{(givesBack ? "" : "NoEnergy")}", Today, report.Payer, async (change, _) =>
-            {
-                var saved = await RoomStore.LoadAsync(change, report.Fight);
-                if (saved.Result is not null) return false;
-                await RoomStore.EndAsync(change, report);
-                if (report.Result == RoomEnds.Won || !givesBack) return true;
-                // Payments are forgotten after RequestDays (Daily/PlayerEnergy.cs). By then the energy is long full again.
-                if (saved.Age < TimeSpan.FromDays(settings.Value.RequestDays) - TimeSpan.FromHours(1)) await energy.GiveBackAsync(change, report.Fight);
-                else log.LogError("Room fight {Fight} ends after {Age} as {Result}, too late to give the energy back to {Player}", report.Fight, saved.Age, report.Result, report.Payer);
-                return true;
-            }, cancel);
+            await SaveAsync("", async change => (await energy.GiveBackAsync(change, fight)).Points);
         }
-        catch (RefusedException e) when (givesBack && e.Message is ErrorCodes.NotFound or DailyErrorCodes.TooMuchEnergy)
+        catch (RefusedException e) when (e.Message is ErrorCodes.NotFound or DailyErrorCodes.TooMuchEnergy)
         {
-            // It can never come back. Without its end the players could never fight again, so it ends all the same, and somebody looks.
-            log.LogCritical("The energy for room fight {Fight} does not go back to {Player}: {Code}", report.Fight, report.Payer, e.Message);
-            return await EndAsync(report, givesBack: false, cancel);
+            // It can never come back. So the player is told of none, nobody tries for ever, and somebody looks.
+            log.LogCritical("The energy for room fight {Fight} does not go back to {Player}: {Code}", fight, payer, e.Message);
+            await SaveAsync("Never", _ => Task.FromResult(0));
         }
-        return (await store.FindAsync(report.Fight, cancel))!;
+
+        Task<int> SaveAsync(string how, Func<Change, Task<int>> give) => changes.RunForJobAsync($"{Back}{how}.{fight}", Today, payer, async (change, _) =>
+        {
+            var now = await RoomStore.LoadAsync(change, fight); // again, now that nobody else is at it
+            if (!now.OwesEnergy) return now.EnergyBack ?? 0;
+            var points = await give(change);
+            await RoomStore.GaveBackAsync(change, fight, points);
+            return points;
+        }, cancel);
     }
 
     /// <summary>In one change of this player: everything for one fight. Only what the server wrote down counts.</summary>
@@ -76,9 +87,11 @@ public sealed class RoomEnder(
                         one.Player, [.. saved.Team.Where(unit => unit.PlayerSlot == one.Seat).Select(unit => unit.Luck)], one.Player == player && share < RoomRules.FullBp))]));
                 await missions.ReportAsync(change, MissionKinds.CoopWon, at: endedAt);
                 await missions.ReportAsync(change, MissionKinds.BossWon, at: endedAt);
+                if (me.Acted) await guild.WonAsync(change, fight);
+                if (door.OwnerOf(saved.Raid) is { } owner) reward.Raid = await owner.WonAsync(change, request, new(fight, saved.Raid, config!, endedAt, me.Acted, idle, share < RoomRules.FullBp));
             }
             // Fought to its end, won or lost: they have met.
-            reward.First = await friends.BattleOverAsync(change, request, [.. saved.Players.Where(one => one.Player != player).Select(one => one.Player)]);
+            reward.First = await friends.BattleOverAsync(change, request, [.. saved.Players.Where(one => one.Player != player && one.State != RoomStore.Gone).Select(one => one.Player)]);
             await RoomStore.PaidAsync(change, fight, reward, won && !me.Acted ? endedAt : null);
             return reward;
         }, cancel);

@@ -124,15 +124,19 @@ public sealed class RaidRoom
         return Done(now);
     }
 
+    /// <summary>Whether this player could take a new seat now, as far as the room itself knows.</summary>
+    public bool HasSeatFor(Guid player) => Phase != RoomPhase.Closed && !IsUnderWay && _seats.Count < _rules.Units && SeatOf(player) is null && !_barred.Contains(player);
+
     /// <summary>The connection is gone, and nobody knows why. The seat stays for a while, in a fight until its end.</summary>
-    public void Lost(Guid player, Guid connection, long now)
+    /// <param name="at">When it was there for the last time, if that was before now.</param>
+    public void Lost(Guid player, Guid connection, long now, long? at = null)
     {
         // An old phone that closes after the new one has come takes nothing away.
         if (SeatOf(player) is not { LostAt: null, Left: false } seat || seat.Connection != connection) return;
-        seat.LostAt = now;
+        seat.LostAt = Math.Min(now, at ?? now);
         // The countdown goes on: else pulling the plug would be a way to spoil it.
         if (Phase == RoomPhase.Lobby) seat.Ready = false;
-        Fight?.Lost(seat.Number);
+        Fight?.Lost(seat.Number, now - seat.LostAt.Value);
         Version++;
     }
 

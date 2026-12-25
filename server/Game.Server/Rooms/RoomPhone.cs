@@ -4,7 +4,8 @@ namespace Game.Server.Rooms;
 
 /// <summary>One live connection of a player. The hub says what it asks for, one thing after the other. The room says what it sees.</summary>
 /// <param name="cut">Ends the connection at once.</param>
-public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Action cut, int perSecond, long now)
+/// <param name="session">The hash of the session it came with, as logins has it. Empty: there is none to look at.</param>
+public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Action cut, int perSecond, long now, IReadOnlyList<byte>? session = null, ILogger? log = null)
 {
     /// <summary>So many refused in a row is no hurry any more, that is a program.</summary>
     private const int MostRefused = 200;
@@ -16,7 +17,9 @@ public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Act
     private long _tokens = 2 * perSecond * 1000;
     private long _countedAt = now;
     private int _refused;
-    private int _closed;
+    private string? _closedFor;
+    private long _heardAt = now;
+    private long _goneAt;
     private volatile bool _isGone;
     private volatile LiveRoom? _room;
 
@@ -32,13 +35,24 @@ public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Act
         set => _room = value;
     }
 
+    public IReadOnlyList<byte> Session { get; } = session ?? [];
+
     /// <summary>The network says so. It never comes back.</summary>
     public bool IsGone => _isGone;
 
-    public bool IsClosed => Volatile.Read(ref _closed) != 0;
+    /// <summary>When it was there for the last time. Means something once it is gone.</summary>
+    public long GoneAt => Volatile.Read(ref _goneAt);
+
+    /// <summary>When the last word came from it, also one that only its app says by itself.</summary>
+    public long HeardAt => Volatile.Read(ref _heardAt);
+
+    /// <summary>The code with which we ended it, or null. From then on it has no say.</summary>
+    public string? ClosedFor => Volatile.Read(ref _closedFor);
 
     /// <summary>Since when it has been in no room, as the last look found it. Only for that look.</summary>
     public long? IdleSince { get; set; }
+
+    public void Heard(long at) => Volatile.Write(ref _heardAt, at);
 
     /// <summary>May this phone ask for one thing more now? Whoever goes on and on is cut off.</summary>
     /// <param name="weight">How many ordinary messages it is worth.</param>
@@ -46,6 +60,7 @@ public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Act
     {
         _tokens = Math.Min(_most, _tokens + (Math.Max(0, now - _countedAt) * perSecond));
         _countedAt = now;
+        Heard(now);
         if (_tokens < weight * 1000L)
         {
             if (++_refused >= MostRefused) Close(ErrorCodes.TooManyRequests);
@@ -58,7 +73,7 @@ public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Act
     /// <summary>Only puts it into the queue of this connection, so a slow phone holds up nobody. If the queue is too long, MagicOnion ends the connection.</summary>
     public void Show(Action<IRoomHubReceiver> what)
     {
-        if (IsClosed || IsGone) return;
+        if (ClosedFor is not null || IsGone) return;
         try
         {
             what(screen);
@@ -67,24 +82,32 @@ public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Act
         {
             // It ended at this very moment. OnDisconnected says so to the room.
         }
+        catch (Exception e)
+        {
+            // From here on it would miss something. So it goes, and gets everything when it comes back. The room and the others go on.
+            log?.LogError(e, "Player {Player} could not be told something. The connection is ended", Player);
+            Close(RoomsErrorCodes.Broken);
+        }
     }
 
-    public void Gone()
+    /// <param name="at">When it was there for the last time.</param>
+    public void Gone(long at)
     {
+        Volatile.Write(ref _goneAt, at);
         lock (_cutting) _isGone = true;
     }
 
     /// <summary>Tells the player why, and ends the connection. The first reason counts.</summary>
     public void Close(string code)
     {
-        if (Interlocked.Exchange(ref _closed, 1) != 0 || IsGone) return;
+        if (Interlocked.CompareExchange(ref _closedFor, code, null) is not null || IsGone) return;
         try
         {
             screen.OnClosed(new() { Code = code, Ends = true });
         }
-        catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException)
+        catch (Exception e)
         {
-            // Gone already.
+            log?.LogDebug(e, "Player {Player} did not hear why the connection ends", Player); // gone already
         }
         _ = CutAsync();
     }

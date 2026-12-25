@@ -15,10 +15,12 @@ for which fight, how it ended, and who still gets something for it.
 | `RoomPhone` | One connection: its queue, its flood limit, how it is ended |
 | `RoomKeeper` | All live rooms and phones, the door, and the work for the database beside the loop |
 | `LiveRoom` | One room with its phones: plays the ticks, tells everybody. Holds only its own gate, waits for nothing |
-| `RoomDoor` | Who may be together: blocks, friends, guild. Which raids are open |
+| `RoomDoor` | Who may be together: age, blocks, friends, guild. Which raids are open, and for whom |
+| `RoomsOfGuild` | The list of open rooms on the page of a guild |
+| `RoomSeams.cs` | What other features can bring: the door of the stages, raids of their own, a switch |
 | `RoomStarter`, `RoomEnder` | The changes: pay and begin, end, give the rewards |
 | `RoomStore` | All SQL for `room_fights` and `room_fighters` (0008) |
-| `RoomJob` | Says that the fights are alive, finishes what a dead server left behind |
+| `RoomJob` | Says that the fights are alive, saves their ends, closes phones whose session is over, finishes what a dead server left behind |
 | `RoomTerms`, `RoomSettings` | Numbers of the game (for `/config`), and what this server can bear (section `Rooms` of the settings) |
 
 The first group is pure rules: no network, no database, no clock. A request gives `null`, or a code of `RoomsErrorCodes`, and then nothing changed.
@@ -45,6 +47,10 @@ The first group is pure rules: no network, no database, no clock. A request give
 | Lobby, results | Not ready any more. The seat waits `HoldSeatMs`, in the results counted from the end of the fight |
 | Countdown | It goes on. Pulling the plug must not be a way to spoil it |
 | Starting, fighting | The seat waits to the end. Auto takes over `AutoAfterMs` after the loss, coming back brings the old settings back |
+
+A phone that hangs up is lost at that moment. One that falls silent is given up after two `HeartbeatMs` and counts as lost since its last sign of life: any request,
+or its app's answer to the heartbeat. So auto comes three seconds after the last sign (13.4) in both cases. The session is looked at every `JobSeconds`: a
+new login or its 24 hours end a live connection too, with `not_logged_in`, and the fight goes on as after a hang-up.
 
 | On purpose | What happens |
 |---|---|
@@ -75,6 +81,7 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
 
 - A round plays the ticks that are due by the clock, five at most. After a pause of the server a fight goes on where it was: nobody could tap in a race.
 - No database and no waiting in it. `Frame` returns what there is to do (`RoomWork`), and `RoomKeeper` does it on another thread and tells the room.
+- What `Frame` has found to do is never lost, also when a phone cannot be told: that phone is cut off, comes back and gets everything.
 - A room that throws cancels its fight, closes, and is said once in the log. One whose ticks take longer than `MostTickMs` on average is cancelled too. A
   tick that never returns cannot be stopped: C# has no way to end a thread. The sim has limits against that (T-042).
 - A new room is refused with `rooms_server_full` past `Loops` x `RoomsPerLoop`, and while a round takes longer than `BusyFromMs`. Open rooms go on.
@@ -84,9 +91,17 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
 
 | Step | One change of | What is in it |
 |---|---|---|
-| `Rooms.Start.<fight>` | The host | Stage gate, energy, `room_fights` with team, seed and config, all `room_fighters` as "fighting" |
-| `Rooms.End.<fight>.` | The host | How it ended, who is owed, and the energy back if it was not won |
-| `Rooms.Win.<fight>` | Each player, for themselves | Drops, missions, the first battle with somebody, "paid". From the saved row only, never from the memory of the room |
+| `Rooms.Start.<fight>` | The host | Stage gate, the raid's own `BeginAsync`, energy, `room_fights` with team, seed and config, all `room_fighters` as "fighting", who is in which guild |
+| The end | Nobody: `RoomJob.EndAsync` | How it ended, and who is owed something |
+| `Rooms.Back.<fight>` | The host | The energy back if it was not won, and how much that really was |
+| `Rooms.Win.<fight>` | Each player, for themselves | Drops, missions, the guild's goal, the raid's own `WonAsync`, the first battle with somebody, "paid". From the saved row only, never from the memory of the room |
+
+- **Nobody waits for somebody else's change.** The end is about everybody, so it is in no player's change: the host could make that one fail, or delete the account.
+  The energy and each reward are steps of their own, side by side.
+- Whoever deletes the account in the middle of it is owed nothing any more, and holds up nobody. `room_fights` stays for the others until it is old, without a name.
+- Energy that cannot come back (the payment is not there any more, or it would be more than anybody can hold) is one critical line, and `EnergyBack` is 0.
+- What fails is tried again after a minute and then ever more rarely. `RoomJob` goes through all that is due, bite by bite, so failures never stand before the others.
+- A win moves the guild's goal on (13.6) for each member who did something in the fight. The table of the guild counts a fight once, whoever reports it.
 
 - The server says every `JobSeconds` that its fights are alive. After `SilentSeconds` without that any other server cancels the fight, and the energy goes
   back. What is owed for `SilentSeconds` is paid by any server too. Each step works once, whoever does it.
@@ -98,13 +113,26 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
 
 ## Who meets whom
 
+- **Age (18.4):** playing with others needs `Feature.CoopWithStrangers`, with each person in the room, whatever kind it is: in a room for friends sit people too who
+  are no friends of each other. Alone in one's own room nobody is asked. One's own reason is told, before the room is looked for; the reason of somebody else looks like
+  a wrong code. Before each fight everybody is asked again. Stickers and phrases need `Feature.ChatSigns`: whoever may not see them does not, and nobody hears of it.
 - A block works in both directions and against everybody in the room. The answer is that of a code that nobody has, after the same number of questions to
   the database. If the block comes when both sit there already, the later one is put out at the start, and it looks as if the host had done it.
-- `RoomKind.Friends`: only friends of the host, by `JoinRoomRequest.Friend` (the entry in one's own list) or by code. `RoomKind.Guild`: whoever registers an
-  `IGuildRooms` (T-056) opens them. `RoomKind.Public`: closed until T-051.
-- Only the host needs to have reached the stage. Guests may help with a boss that they cannot start themselves.
+- `RoomKind.Friends`: only friends of the host, by `JoinRoomRequest.Friend` (the entry in one's own list) or by code. `RoomKind.Guild`:
+  for the guild that the host is in when the room is opened, while both are still in it. Its page lists these rooms, but none in which the member could not sit down: so a
+  room with somebody who blocks you is just not there. The list knows only the rooms of this server. `RoomKind.Public`: closed until T-051.
+- Host and guests need co-op unlocked, and the Giant Bosses for a raid with a boss: `IRoomGate`, which is `Progress/StageEntry`. Asked when a room is opened, a raid is chosen
+  and somebody sits down, and at the start for all. Nobody needs to have won a certain stage. The door of `Battles/` stays shut for every raid.
 - The others are a number of the seat and the tag that friends show (`FriendReplies.Tag`). No player id, no unit id and no Luck of somebody else.
 - After `WrongCodes` wrong codes in `WrongCodesSeconds` no code works for that player, not even a right one.
+
+## For other features
+
+- **A raid with rules or rewards of its own** (T-061): register an `IRoomRaids` with `AddScoped`. It says which raids are its own, who may play them, which rules go into the
+  `BattleSetup` before the fingerprint is taken, and it writes in the change of the start and in that of each winner. What it gives stands in `RoomReward.Raid`, and the
+  names of its rules in `RoomFightInfo.Rules`. A raid with an enemy of the kind `weekly_raid` that nobody claims is closed.
+- **Switches** (T-063, part 2): `RoomStarter.StartAsync` asks `IRoomSwitch` right at its beginning, because `RunForJobAsync` does not go through the switches of `ChangeAsync`.
+  Opening a room asks it too. Whoever registers one with `AddScoped` wins, today `AlwaysOn` answers. The end never asks: what is running is finished and paid.
 
 ## Several servers, and updates
 
@@ -130,7 +158,8 @@ One server has one config from start to end. If that changes one day, `RoomTerms
 |---|---|---|
 | State outside the connection | A hub method only finds the room and calls it ("Hub-Context pattern"). The room lives on when the phone is gone | MagicOnion 7.12.0, `docs/docs/best-practices/hub-context-pattern.md` |
 | A slow phone holds up nobody | Sending only puts into a queue. Past 1,024 messages or 16 MB MagicOnion ends that connection | `MagicOnionOptions.cs`, `ServiceContext.Streaming.cs` |
-| A dead phone is noticed | `[Heartbeat]`, `HeartbeatMs`. The 3 seconds until auto begin when it is noticed | `docs/docs/streaminghub/heartbeat.md` |
+| A dead phone is noticed | `[Heartbeat]`, `HeartbeatMs`. `IMagicOnionHeartbeatFeature` says when an answer came, and whether the time ran out | `docs/docs/streaminghub/heartbeat.md`, `Features/IMagicOnionHeartbeatFeature.cs` |
+| Messages for a method that is not there | They are answered before any filter and with no place to hook in, so `RoomPhone` cannot count them. Each was one line in the log: `MagicOnion` is on `Warning` in `appsettings.json`, keep it there | `src/MagicOnion.Server/Hubs/StreamingHub.cs` |
 | Requests of one phone | One after the other, from a queue of 10. An exception is logged as an error, a `ReturnStatusException` is not | `src/MagicOnion.Server/Hubs/StreamingHub.cs` |
 | Disconnect | `OnDisconnected` runs after a crash of the app too | `docs/docs/streaminghub/server-events.md` |
 | No multicast groups | Every phone gets its own `RoomInfo` and `RoomFightInfo`, and somebody has to know who is there anyway | `docs/docs/streaminghub/group-application-managed.md` |

@@ -8,14 +8,15 @@ using Game.Server.Configs;
 using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Social;
 using Grpc.Core;
 
 namespace Game.Server.Rooms;
 
 /// <summary>Makes a fight out of an order: who may fight together, the units as they are now, and the energy of the host.</summary>
 public sealed class RoomStarter(
-    ChangeHandler changes, GameConfig config, ServerConfig server, RoomTerms terms, RoomDoor door, RoomStore store, Fighters fighters, IStageGate gate, IPlayerEnergy energy,
-    TimeProvider clock)
+    ChangeHandler changes, GameConfig config, ServerConfig server, RoomTerms terms, RoomDoor door, RoomStore store, Fighters fighters, IRoomGate gate, PlayerGuild guild,
+    IPlayerEnergy energy, TimeProvider clock)
 {
     /// <summary>The name of the change, and the reason that others see for it. Stored: never rename it.</summary>
     private const string Name = "Rooms.Start";
@@ -38,7 +39,12 @@ public sealed class RoomStarter(
     {
         var (order, auto) = (start.Order, start.Auto);
         if (door.StageOf(order.Raid) is not { } stage) throw Refused(RoomsErrorCodes.RaidClosed);
+        // The one place for a switch (T-063). Everything after the start goes on when somebody turns it.
+        if (await door.WhyOffAsync(order.Raid, cancel) is { } off) throw Refused(off);
         if (await door.ApartAsync(order, cancel) is { } putOut) return (null, putOut);
+        if (await door.WhyLockedAsync(order.Payer, order.Fighters.Select(fighter => fighter.Player), order.Raid, cancel) is { } locked) throw Refused(locked);
+        var owner = door.OwnerOf(order.Raid);
+        var rules = owner is null ? null : await owner.RulesAsync(order, cancel);
 
         var team = new List<BattleUnit>();
         foreach (var fighter in order.Fighters)
@@ -48,7 +54,7 @@ public sealed class RoomStarter(
             team.AddRange(units.Select((unit, place) => fighters.Make(config, unit, items, auto.GetValueOrDefault(unit.Id), fighter.Seat, place)));
         }
         var made = Replay.Begin(config, stage.Id, team, BinaryPrimitives.ReadUInt64LittleEndian(RandomNumberGenerator.GetBytes(sizeof(ulong))));
-        var beginning = made with { Rules = terms.With(made.Rules) };
+        var beginning = made with { Rules = terms.With(made.Rules), Setup = rules is null ? made.Setup : rules.Apply(made.Setup) };
         // What the sim cannot play fails here, before anybody pays.
         var fight = new RaidFight(terms.Rules, beginning.Rules, beginning.Setup, beginning.Seed);
 
@@ -63,13 +69,16 @@ public sealed class RoomStarter(
         {
             await PayAsync();
         }
-        return (new(order, stage.Id, server.LiveHash.ToString(), beginning, team, fight), null);
+        return (new(order, stage.Id, server.LiveHash.ToString(), beginning, team, fight) { RaidRules = rules?.Names ?? [] }, null);
 
         Task<bool> PayAsync() => changes.RunForJobAsync($"{Name}.{order.FightId}", day, order.Payer, async (change, _) =>
         {
             await gate.EnterAsync(change, stage);
+            if (owner is not null) await owner.BeginAsync(change, order, rules!);
             var paid = await energy.SpendAsync(change, order.FightId, EnergyUse.Battle, stage.Energy);
             await RoomStore.BeginAsync(change, order, stage.Id, server.LiveHash, beginning.Seed, team, beginning.Fingerprint, paid.Points);
+            // Who is in which guild now: a win counts for that one (13.6).
+            await guild.BeginAsync(change, order.FightId, [.. order.Fighters.Select(fighter => fighter.Player).Where(player => player != order.Payer)]);
             return true;
         }, cancel);
     }

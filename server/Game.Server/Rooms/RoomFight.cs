@@ -24,6 +24,9 @@ public static class RoomEnds
 /// <param name="Units">Of all players, with ids and Luck: only for the server.</param>
 public sealed record PaidFight(FightOrder Order, string Stage, string ConfigHash, Beginning Beginning, IReadOnlyList<BattleUnit> Units, RaidFight Fight)
 {
+    /// <summary>The names of the rules that the feature of this raid has put into the setup.</summary>
+    public IReadOnlyList<string> RaidRules { get; init; } = [];
+
     /// <summary>For the phone of this seat, as the fight is now.</summary>
     public RoomFightInfo ToInfo(int seat) => new()
     {
@@ -41,6 +44,7 @@ public sealed record PaidFight(FightOrder Order, string Stage, string ConfigHash
         StartHash = Beginning.Fingerprint,
         Tick = Fight.Tick,
         Inputs = Inputs(0),
+        Rules = [.. RaidRules],
     };
 
     /// <summary>From this place in the log on.</summary>
@@ -74,9 +78,9 @@ public sealed record PaidFight(FightOrder Order, string Stage, string ConfigHash
 /// <summary>What there is to save about the end of a fight.</summary>
 /// <param name="Result">One of <see cref="RoomEnds"/>.</param>
 /// <param name="Players">Everybody who began it. Empty when nobody knows any more what they did: only for a cancelled one.</param>
-public sealed record FightReport(Guid Fight, Guid Payer, string Result, int? Ticks, ulong? Hash, IReadOnlyList<FighterReport> Players)
+public sealed record FightReport(Guid Fight, string Result, int? Ticks, ulong? Hash, IReadOnlyList<FighterReport> Players)
 {
-    public static FightReport Cancelled(Guid fight, Guid payer) => new(fight, payer, RoomEnds.Cancelled, null, null, []);
+    public static FightReport Cancelled(Guid fight) => new(fight, RoomEnds.Cancelled, null, null, []);
 }
 
 /// <param name="Left">On purpose, and that before the last tick.</param>

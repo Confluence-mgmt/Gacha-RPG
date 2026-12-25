@@ -11,8 +11,9 @@ namespace Game.Contracts
     /// After connecting, ask <see cref="Join"/> with an empty code first: a player who is in a room gets back into it.
     /// </summary>
     /// <remarks>
-    /// Every request has an id like any other that changes something. Here it matters for <see cref="Tap"/>, where the same id counts
-    /// once. All others say how something should be, so twice is the same as once.
+    /// Every request has an id like any other that changes something. Here only that of <see cref="Tap"/> is remembered: the same id counts
+    /// once. All others are done again when they come again, and a second one can be refused: "leave" twice says "rooms_not_in_room", and
+    /// a phrase is shown twice. So after a hole in the network look at OnRoom first, and ask again only if it does not show the deed.
     /// </remarks>
     public interface IRoomHub : IStreamingHub<IRoomHub, IRoomHubReceiver>
     {
@@ -39,6 +40,7 @@ namespace Game.Contracts
         /// </summary>
         Task<RoomAnswer> Tap(RoomTapRequest request);
 
+        /// <summary>It is done also when somebody in the room may not see it. Nobody hears of that.</summary>
         Task<RoomAnswer> Say(SayInRoomRequest request);
 
         /// <summary>After the results: back to the lobby with the same people.</summary>
@@ -325,6 +327,9 @@ namespace Game.Contracts
 
         /// <summary>All inputs until then, in their order.</summary>
         [Key(8)] public RoomInput[] Inputs { get; set; } = Array.Empty<RoomInput>();
+
+        /// <summary>The names of the rules of this raid. They go into the BattleSetup before the battle is made. Empty for most raids.</summary>
+        [Key(9)] public string[] Rules { get; set; } = Array.Empty<string>();
     }
 
     /// <summary>As in Game.Sim.FlowRules.</summary>
@@ -390,6 +395,30 @@ namespace Game.Contracts
 
         /// <summary>For people whom the player had never fought with, and who can be asked to be friends.</summary>
         [Key(4)] public FirstBattleInfo First { get; set; } = new FirstBattleInfo();
+
+        /// <summary>What a raid with rewards of its own gave, such as the weekly raid. Null for all others.</summary>
+        [Key(5)] public RoomRaidReward? Raid { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class RoomRaidReward
+    {
+        /// <summary>One of the full rewards of this week.</summary>
+        [Key(0)] public bool Full { get; set; }
+
+        [Key(1)] public bool Halved { get; set; }
+
+        /// <summary>On top of RoomReward.Received.</summary>
+        [Key(2)] public Received Received { get; set; } = new Received();
+
+        /// <summary>The id of a frame that is new. Null: none.</summary>
+        [Key(3)] public string? Frame { get; set; }
+
+        /// <summary>Full rewards of this week, with this one.</summary>
+        [Key(4)] public int WinsOfWeek { get; set; }
+
+        /// <summary>Crystals from this raid in this week, with these.</summary>
+        [Key(5)] public int CrystalsOfWeek { get; set; }
     }
 
     [MessagePackObject]
@@ -406,6 +435,8 @@ namespace Game.Contracts
         /// <summary>
         /// "rooms_barred": the host asked the player to go. "rooms_no_room": the room is over. "rooms_other_phone": the player is on
         /// another phone now. "rooms_server_stops": an update; an open fight costs nobody anything. "rooms_broken": a fault of ours.
+        /// "not_logged_in": the session has ended, by a login elsewhere or because it was too old. Log in and connect again. A fight goes on
+        /// meanwhile as after a hang-up.
         /// </summary>
         [Key(0)] public string Code { get; set; } = "";
 

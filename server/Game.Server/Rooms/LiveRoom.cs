@@ -10,7 +10,8 @@ namespace Game.Server.Rooms;
 /// A room with the phones in it: it plays the ticks and tells everybody what happens. The rules are those of <see cref="RaidRoom"/>.
 /// Everything in here holds the gate of its own room and no other lock, waits for nothing and knows no database.
 /// </summary>
-public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Func<long> stamp, ILogger log)
+/// <param name="guild">Of a room for a guild: that of the host when it was opened.</param>
+public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Func<long> stamp, ILogger log, Guid? guild = null)
 {
     /// <summary>The phones hear of the ticks ten times a second, and at once of every input.</summary>
     private const int TicksInOneMessage = 3;
@@ -34,6 +35,8 @@ public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Fu
 
     public RoomKind Kind { get; } = kind;
 
+    public Guid? Guild { get; } = guild;
+
     /// <summary>One round of the loop.</summary>
     /// <returns>What there is to do now, outside.</returns>
     public RoomWork? Frame(long now)
@@ -41,10 +44,11 @@ public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Fu
         lock (Room.Gate)
         {
             if (_isBroken) return BreakUp();
+            RoomWork? work = null;
             try
             {
                 Room.Advance(now);
-                RoomWork? work = Room.Phase == RoomPhase.Starting && _asked != Room.Order!.FightId ? AskForStart(Room.Order) : Play(now);
+                work = Room.Phase == RoomPhase.Starting && _asked != Room.Order!.FightId ? AskForStart(Room.Order) : Play(now);
                 Show(now);
                 return work;
             }
@@ -52,7 +56,7 @@ public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Fu
             {
                 log.LogError(e, "A raid room broke in phase {Phase}. Its fight is cancelled, the other rooms go on", Room.Phase);
                 _isBroken = true;
-                return BreakUp();
+                return work ?? BreakUp(); // what the room has asked for it will not ask for again
             }
         }
     }
@@ -62,7 +66,7 @@ public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Fu
     {
         lock (Room.Gate)
         {
-            if (phone.IsClosed) return RoomsErrorCodes.OtherPhone;
+            if (phone.ClosedFor is { } why) return why;
             var refused = deed(Room);
             Show(now);
             return refused;
@@ -86,11 +90,12 @@ public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Fu
         lock (Room.Gate) Attach(phone, now);
     }
 
+    /// <summary>The connection is gone. The three seconds of 13.4 count from the last sign of it.</summary>
     public void Lost(RoomPhone phone, long now)
     {
         lock (Room.Gate)
         {
-            Room.Lost(phone.Player, phone.Id, now);
+            Room.Lost(phone.Player, phone.Id, now, phone.GoneAt);
             if (_phones.GetValueOrDefault(phone.Player) == phone) _phones.Remove(phone.Player);
             Show(now);
         }
@@ -112,11 +117,12 @@ public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Fu
         return null;
     });
 
-    public string? Say(RoomPhone phone, int phrase, long now) => Do(phone, now, room =>
+    /// <param name="hear">Who may see it. Somebody who sat down since then does not.</param>
+    public string? Say(RoomPhone phone, int phrase, IReadOnlySet<Guid> hear, long now) => Do(phone, now, room =>
     {
         if (room.Say(phone.Player, phone.Id, phrase, now) is { } no) return no;
         var said = new RoomPhrase { Seat = room.SeatOf(phone.Player)!.Number, Phrase = phrase };
-        ToAll(screen => screen.OnPhrase(said));
+        foreach (var other in _phones.Values.Where(other => hear.Contains(other.Player))) other.Show(screen => screen.OnPhrase(said));
         return null;
     });
 
@@ -189,7 +195,7 @@ public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Fu
         if (_phones.GetValueOrDefault(phone.Player) is { } older && older != phone) older.Room = null;
         _phones[phone.Player] = phone;
         phone.Room = this;
-        if (phone.IsGone) Room.Lost(phone.Player, phone.Id, now); // it hung up on the way in, and found no room to say so
+        if (phone.IsGone) Room.Lost(phone.Player, phone.Id, now, phone.GoneAt); // it hung up on the way in, and found no room to say so
         Show(now);
         // Up to this tick. The next steps have no input from before it: an input is told in the same round in which it is played.
         if (_playing is { } playing) phone.Show(screen => screen.OnFight(playing.Paid.ToInfo(Room.SeatOf(phone.Player)!.Number)));
@@ -245,14 +251,14 @@ public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Fu
         TellSteps();
         playing.IsOver = true;
         var (order, fight) = (playing.Paid.Order, playing.Paid.Fight);
-        return new(new(order.FightId, order.Payer, fight.IsWon ? RoomEnds.Won : RoomEnds.Lost, fight.Tick, fight.Hash,
+        return new(new(order.FightId, fight.IsWon ? RoomEnds.Won : RoomEnds.Lost, fight.Tick, fight.Hash,
             [.. order.Fighters.Select(one => new FighterReport(one.Player, fight.HasLeft(one.Seat), fight.Acted(one.Seat)))]));
     }
 
     private RoomWork.End Cancel()
     {
         _playing!.IsOver = true;
-        return new(FightReport.Cancelled(_playing.Paid.Order.FightId, _playing.Paid.Order.Payer));
+        return new(FightReport.Cancelled(_playing.Paid.Order.FightId));
     }
 
     /// <summary>After an error nobody knows what is still right in here. First its fight is cancelled, then the room closes.</summary>
