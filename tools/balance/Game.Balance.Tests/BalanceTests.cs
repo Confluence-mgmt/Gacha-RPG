@@ -6,12 +6,18 @@ namespace Game.Balance.Tests;
 /// <summary>All fights of the shipped config, played once for all tests.</summary>
 public sealed class ShippedReport
 {
-    public Report Report { get; } = new(Kit.Config, Party.Shipped, Kit.Fights);
+    public Report Report { get; } = Report.Play(Kit.Config, Party.Shipped, Kit.Fights, Kit.Sure);
 }
 
 internal static class Kit
 {
-    public const int Fights = 60;
+    /// <summary>
+    /// Fewer than the tool plays, so the limits here are wider: a right game breaks one of them less than once in 10,000 sets of seeds.
+    /// For the three limits of wins ATestIsNotAGameOfDice works that out exactly, for a game that lies on the limit itself. All other
+    /// numbers lie at least 13 standard deviations of 200 fights from their limit (200 drawn 200 times out of 1,000 played fights, 2026-12-25).
+    /// </summary>
+    public const int Fights = 200;
+    public const double Sure = 4.5;
 
     public static ConfigFiles Shipped { get; } = ConfigFiles.FromFolder(Path.Combine(AppContext.BaseDirectory, "config"));
     public static GameConfig Config { get; } = ConfigLoader.Load(Shipped);
@@ -100,7 +106,7 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
     public void WithinTwentyPercent()
     {
         var counted = _report.Reports.Where(Report.Counts).ToList();
-        Assert.Equal([Style.Auto, Style.Careful], counted.Select(r => r.Style));
+        Assert.Equal([Style.NewUnits, Style.Careful], counted.Select(r => r.Style));
         foreach (var r in counted)
         {
             Assert.Equal((70, 8 + 15 + 60, Kit.Fights), (r.PartyLevel, r.TargetSeconds, r.Fights.Count));
@@ -108,10 +114,10 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
             Assert.Equal(r.Ticks, Enumerable.Range(0, 3).Sum(r.WaveTicks), 3);
         }
 
-        // Who plays well wins more often, and a weaker team less often.
-        double Wins(Style style, int level) => _report.Reports.Single(r => r.Style == style && r.PartyLevel == level).WinBp;
-        Assert.True(Wins(Style.Careful, 70) >= Wins(Style.Auto, 70));
-        Assert.True(Wins(Style.Auto, 70) > Wins(Style.Auto, 60));
+        // A weaker team wins less often. That who plays well does not win less often is one of the problems: 97.7% and 89.2% lie too near
+        // to each other to compare the averages of 200 fights.
+        double Wins(int level) => _report.Reports.Single(r => r.Style == Style.NewUnits && r.PartyLevel == level).WinBp;
+        Assert.True(Wins(70) > Wins(60));
         Assert.Empty(_report.Problems());
     }
 
@@ -125,7 +131,7 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
             [EnemyKind.Elite] = (600, 600, 2_000),
             [EnemyKind.GiantBossAdvanced] = (800, 800, 4_500),
         };
-        var auto = _report.Reports.First(r => r.Style == Style.Auto && Report.Counts(r));
+        var auto = _report.Reports.First(r => r.Style == Style.NewUnits && Report.Counts(r));
         var skills = _report.SkillsOf(auto.Stage).ToList();
         Assert.Equal(9, skills.Count);
         foreach (var (enemy, skill, isBig) in skills)
@@ -139,10 +145,18 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
         Assert.Equal(["en_furnace_knight_slam", "en_fire_giant_eruption"], skills.Where(s => s.IsBig).Select(s => s.Skill.Id));
     }
 
+    /// <summary>Section 6.4: 3 to 4 at the end of the story, from generators alone (ruling R49). Orbs and gifts come on top.</summary>
     [Fact]
     public void GaugeTarget()
     {
-        foreach (var r in _report.Reports.Where(Report.Counts)) Assert.InRange(r.GaugePerSecond, 6.0, 8.0);
+        foreach (var r in _report.Reports.Where(Report.Counts))
+        {
+            Assert.InRange(r.FromGenerators, 3.0, 4.0);
+            Assert.True(r.FromOrbs > 0 && r.FromGifts > 0);
+        }
+
+        Assert.Equal(new[] { GaugeStage.NewTeam, GaugeStage.NewTeam, GaugeStage.EndOfStory, GaugeStage.EndOfStory, GaugeStage.EndOfStory, GaugeStage.EndOfStory, GaugeStage.RaidReady, GaugeStage.RaidReady },
+            Kit.Config.Combat.Difficulty!.Points.Select(point => point.Gauge!.Value));
     }
 
     /// <summary>Counted anew from the gauge of the units: what they have, and what they paid for Arts, is what they gained. Orbs above a full gauge are lost.</summary>
@@ -175,13 +189,13 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
 
         var log = Fight.Play(Kit.Config, Sim.FromConfig.RulesFromConfig.Make(Kit.Config), setup, 1, Style.Auto);
         Assert.Equal(battle.State.Tick, log.Ticks);
-        Assert.InRange(log.GaugeMilli, gained, gained * 1.15);
+        Assert.InRange(log.GeneratorMilli / 30 + log.OrbMilli + log.GiftMilli, gained, gained * 1.15);
     }
 
     [Fact]
     public void TheSameTableEveryTime()
     {
-        Report Again() => new(Kit.Config, Party.Shipped, 8);
+        Report Again() => Report.Play(Kit.Config, Party.Shipped, 8);
         var first = Again().Tables();
         Assert.Equal(first, Again().Tables());
         Assert.DoesNotContain(first.Split('\n'), line => line.Length > 200);
@@ -220,7 +234,7 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
         { "combat", "rules.difficulty.limits.timeBp", "it should take 83 s" },
         { "combat", "rules.difficulty.limits.workPerTick", "Give the stage fewer enemies" },
         { "combat", "rules.difficulty.limits.stunShareBp", "Give the actions with a stun longer cooldowns" },
-        { "combat", "rules.gauge.targetMilliPerSecond.raidReady.max", "Change gaugeMilliPerSecond" },
+        { "combat", "rules.gauge.targetMilliPerSecond.endOfStory.max", "Change gaugeMilliPerSecond" },
         { "combat", "rules.difficulty.limits.shareBp", "Look at its element" },
     };
 
@@ -230,7 +244,7 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
     public void SaysWhatToChange(string file, string path, string sentence)
     {
         var files = Kit.Changed(file, r => r.SelectToken(path)!.Replace(1));
-        var problems = new Report(ConfigLoader.Load(files), Party.Shipped, 4).Problems().ToList();
+        var problems = new Report(ConfigLoader.Load(files), Party.Shipped, _report.Reports).Problems().ToList();
         Assert.NotEmpty(problems);
         Assert.All(problems, p => Assert.StartsWith(Stage, p));
         Assert.Contains(problems, p => p.Contains(sentence));
@@ -243,8 +257,8 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
         {
             foreach (var heal in r["effects"]!.Where(e => (string?)e["kind"] is "heal" or "mitigation")) heal["amountBp"] = 1;
         });
-        files = files.With("skills", Kit.Shipped.Text("skills")!.Replace("\"cooldownMs\": 7000", "\"cooldownMs\": 100"));
-        var problems = new Report(ConfigLoader.Load(files), Party.Shipped, 20).Problems().ToList();
+        files = files.With("skills", Kit.Shipped.Text("skills")!.Replace("\"cooldownMs\": 6000", "\"cooldownMs\": 100"));
+        var problems = Report.Play(ConfigLoader.Load(files), Party.Shipped, 20).Problems().ToList();
         Assert.Contains(problems, p => p.Contains("of the fights, and 70% is the least"));
     }
 
