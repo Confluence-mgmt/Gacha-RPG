@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T22:16Z | T-067 and the first part of T-061 started
+Heartbeat: 2026-12-25T22:16Z | T-056 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,6 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-056 guilds (PR 52, cabb090 approved, merging) | orchestrator | - | claude/T-056-guilds | ../Gacha-RPG-T-056g |
 | T-006 (PR 65, 2e87852 approved, merges after T-056; the merge itself starts Unity run 2) | orchestrator | - | claude/T-006-first-run | ../Gacha-RPG-T-006 |
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 (PR 58, 0717de0 green, attack and correctness review running) | reviewer | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
