@@ -4,14 +4,17 @@ import json
 import os
 import io
 import re
+import shutil
 import socket
 import tempfile
 import threading
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import date, timedelta
+from http.client import IncompleteRead
 from pathlib import Path
 from unittest import mock
+from urllib.error import HTTPError
 
 import cv2
 from PIL import Image, PngImagePlugin
@@ -541,6 +544,71 @@ class Round1(Case):
         self.assertIn("u01: 0.30 of 40.00 USD, 1 clips sent", said.getvalue())
         self.assertFalse((self.root / "art-src/units/u01/clips").exists())
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit): cli.outermost(["run", str(path)])
+
+
+class Round2(Case):
+    def test_deleted_clips_free_no_money_and_no_try(self):
+        fal = PretendFal(bill=0.3)
+        studio, said = Studio(self.root, pretend=True, fal=fal), []
+        for _ in range(6):
+            try: said.append(studio.run(self.job())[0].name)
+            except Refused as e: said.append(str(e))
+            shutil.rmtree(studio.home / "u01/clips", ignore_errors=True)
+        self.assertEqual(said[:3], ["level-0-1", "level-0-2", "level-0-3"])
+        for text in said[3:]: self.assertIn("Simplify the action", text)
+        self.assertEqual((len(fal.sent), studio.tries("u01", "basic_1", 0), studio.spent("u01")), (3, 3, 0.9))
+
+    def test_two_lines_with_one_name_both_count(self):
+        studio = self.studio()
+        for _ in range(2):
+            studio.ledger("u01").reserve({"jobDir": "clips/basic_1/level-0-1", "fingerprint": "0" * 64, "provider": "fal", "model": MODEL, "kind": "video", "route": "rest", "reservedUsd": 0.336})
+        self.assertEqual((studio.spent("u01"), studio.tries("u01", "basic_1", 0)), (0.672, 2))
+
+    def test_the_higher_of_ledger_and_record_counts(self):
+        studio = self.studio(billed_later=True)
+        out, _ = studio.run(self.job())
+        for usd in (0.1, 0.9):
+            record.update(out / "asset.json", lambda r: r["cost"].update(usd=usd))
+            self.assertEqual(studio.spent("u01"), max(usd, 0.336))
+        number = next(iter(studio.ledger("u01").entries()))
+        studio.ledger("u01").commit(number, status="done", actual_usd=1.5)
+        self.assertEqual(studio.spent("u01"), 1.5)
+        record.update(out / "asset.json", lambda r: r["cost"].update(usd=0.2, state="billed"))
+        self.assertEqual(studio.spent("u01"), 1.5)
+
+    def test_a_billed_cost_stays_when_written_down_again(self):
+        studio = self.studio(bill=0.29)
+        out, about = studio.run(self.job())
+        studio._write_down(out, about)
+        cost = record.read(out / "asset.json")["cost"]
+        self.assertEqual((cost["usd"], cost["state"], studio.spent("u01")), (0.29, "billed", 0.29))
+
+    def test_resume_after_a_crash_on_a_failed_job(self):
+        fal = PretendFal(late=422, billed_later=True)
+        studio = Studio(self.root, pretend=True, fal=fal)
+        with self.assertRaises(JobFailed): studio.run(self.job())
+        # As if the machine stopped after the Forge wrote "failed" and before the ledger and our record followed.
+        path = studio.ledger("u01").path
+        path.write_text(path.read_text().splitlines()[0] + "\n")
+        (paper,) = studio.records("u01", "clips")
+        record.update(paper, lambda r: r.update(outcome="sent", ledger_status="reserved"))
+        self.refused("run.sh resume", studio.run, self.job())
+        _, about = studio.resume(self.job())
+        self.assertEqual((about["outcome"], about["ledger_status"], about["cost"]["state"], about["cost"]["usd"]), ("closed", "unknown", "held", 0.336))
+        self.assertEqual((studio.spent("u01"), studio.tries("u01", "basic_1", 0), len(fal.sent)), (0.336, 1, 1))
+
+    def test_only_a_page_that_does_not_come_gets_the_30_days(self):
+        def answer(what):
+            def get(url):
+                if isinstance(what, Exception): raise what
+                return what
+            return get
+        fresh = {**SETTINGS["prices"], "read_on": date.today().isoformat()}
+        with mock.patch.dict(SETTINGS, prices=fresh):
+            for down in (OSError("no answer"), TimeoutError(), HTTPError("a page", 503, "busy", {}, None), IncompleteRead(b"")):
+                self.assertIn("could not be read", terms.check_price(MODEL, answer(down)))
+            for there in (b"<html>a new design</html>", b"", HTTPError("a page", 404, "gone", {}, None)):
+                self.refused("price of .* is not", terms.check_price, MODEL, answer(there))
 
 
 if __name__ == "__main__":

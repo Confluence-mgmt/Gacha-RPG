@@ -42,7 +42,7 @@ failure is a try and holds its full price until a bill says otherwise: fal.ai ma
 ## asset.json
 
 One for each asset, in the folder of its file. `file` (name, sha256, bytes), `tool` with its commit, `provider`, `model`,
-`motion` and full `prompt`, `date`, `terms`, `settings`, `references` with sha256, `request_id`, `try`, `level`, `outcome`,
+`motion` and full `prompt`, `date`, `terms`, `settings`, `references` with sha256, `request_id`, `reservation` (its number in the ledger), `try`, `level`, `outcome`,
 `review` (verdict, by, why), `changes`, `pretend`.
 
 `cost.state` says how sure the number is: `held` (on its way or unknown, counts in full), `list_price` (done, price

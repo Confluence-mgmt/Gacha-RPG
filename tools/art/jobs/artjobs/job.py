@@ -61,16 +61,17 @@ class Studio:
         return {p: record.read(p) for p in sorted(self.home.glob(f"{unit}/{kind}/**/asset.json"))}
 
     def spent(self, unit):
-        """Clip by clip, from ledger and record. If one was lost or they differ, the higher counts, so a lost file never frees money."""
-        clips = {}
-        for line in self.ledger(unit).entries().values():
-            if line["status"] == "not_sent": continue
+        """Summed by reservation, whose number is never used twice, from ledger and record. A lost or deleted file never frees money."""
+        lines, clips = {k: v for k, v in self.ledger(unit).entries().items() if v["status"] != "not_sent"}, {}
+        for number, line in lines.items():
             usd = line.get("actualUsd")
             if usd is None: usd = 0 if line["status"] == "failed" else line.get("reservedUsd")
-            clips[line["jobDir"]] = record.amount(usd, f"ledger of {unit}: the cost of {line['jobDir']}")
+            clips[number] = record.amount(usd, f"ledger of {unit}: the cost of {line['jobDir']}")
         for paper, about in self.records(unit, "clips").items():
-            name, usd = paper.parent.relative_to(self.home / unit).as_posix(), record.amount(about["cost"]["usd"], f"{paper}: cost.usd")
-            clips[name] = usd if about["cost"]["state"] == "billed" else max(usd, clips.get(name, 0))
+            number, usd = about.get("reservation") or str(paper), record.amount(about["cost"]["usd"], f"{paper}: cost.usd")
+            # A bill beats what was only held. In every other case the higher one counts.
+            only_held = about["cost"]["state"] == "billed" and lines.get(number, {}).get("actualUsd") is None
+            clips[number] = usd if only_held else max(usd, clips.get(number, 0))
         stills = (record.amount((r.get("cost") or {}).get("usd", 0), f"{p}: cost.usd") for p, r in self.records(unit, "still").items())
         return round(sum(clips.values()) + sum(stills), 6)
 
@@ -81,7 +82,7 @@ class Studio:
         return {k: v for k, v in self.ledger(unit).entries().items() if v["jobDir"].startswith(f"clips/{action}/")}
 
     def tries(self, unit, action, level):
-        """Counted twice as well: by ledger lines and by folders."""
+        """Counted by reservation as well, from the ledger and from the records."""
         def used(name, status):
             if not name.startswith(f"level-{level}-"): return False
             if status in ("done", "reserved", "unknown"): return True
@@ -89,8 +90,8 @@ class Studio:
             try: code = json.loads((self.home / unit / "clips" / action / name / "job.json").read_text(encoding="utf-8"))["receipt"]["outcomeCode"]
             except (OSError, ValueError, KeyError): code = None
             return code not in NOT_A_TRY
-        lines = {e["jobDir"].split("/")[2] for e in self._entries(unit, action).values() if used(e["jobDir"].split("/")[2], e["status"])}
-        folders = {p.parent.name for p, r in self.records(unit, f"clips/{action}").items() if used(p.parent.name, r["ledger_status"])}
+        lines = {k for k, e in self._entries(unit, action).items() if used(e["jobDir"].split("/")[2], e["status"])}
+        folders = {r.get("reservation") or str(p) for p, r in self.records(unit, f"clips/{action}").items() if used(p.parent.name, r["ledger_status"])}
         return len(lines | folders)
 
     # ---- everything that can say no
@@ -159,19 +160,21 @@ class Studio:
             price = "pretend" if self.pretend else terms.check_price(job["model"], self.get)
             paper = {"read_on": record.now()[:10], "note": "pretend run: nothing was bought, no terms apply"} if self.pretend else terms.read(self.root, job["model"], self.get)
             place = self.home / job["unit"] / "clips" / job["action"]
-            number = 1 + max([int(p.name.rsplit("-", 1)[1]) for p in place.glob("level-*-*")] or [0])
+            names = [p.name for p in place.glob("level-*-*")] + [e["jobDir"] for e in self._entries(job["unit"], job["action"]).values()]
+            number = 1 + max([int(n.rsplit("-", 1)[1]) for n in names] or [0])  # A deleted folder never gives its number back.
             out = place / f"level-{job['level']}-{number}"
             about = {"schema": "asset.v1", "kind": "clip", "unit": job["unit"], "action": job["action"], "level": job["level"], "try": plan["try"], "file": None,
                      "tool": {"name": SOURCE["name"], "commit": SOURCE["commit"], "page": SOURCE["page"], "called_by": "tools/art/jobs"}, "provider": "fal.ai",
                      "model": job["model"], "motion": job["motion"], "prompt": plan["prompt"], "date": record.now(), "terms": paper,
                      "settings": {k: job[k] for k in ("seconds", "resolution")}, "references": [{"path": job["still"], "sha256": guard.sha256(self.root / job["still"])}],
-                     "request_id": None, "outcome": "sent", "ledger_status": "reserved", "cost": {"usd": plan["usd"], "state": "held", "estimate_usd": plan["usd"], "basis": f"{plan['price']}; {price}"},
+                     "request_id": None, "reservation": None, "outcome": "sent", "ledger_status": "reserved", "cost": {"usd": plan["usd"], "state": "held", "estimate_usd": plan["usd"], "basis": f"{plan['price']}; {price}"},
                      "review": None, "changes": [], "pretend": self.pretend}
             words = Path(tmp) / "prompt.txt"
             words.write_text(plan["prompt"], encoding="utf-8")
             args = self._arguments(job, words, out, True)
 
             def first_call():
+                about["reservation"] = json.loads((out / "job.json").read_text(encoding="utf-8"))["ledger"]["reservationId"]
                 try: record.write(out, about)
                 finally: release()
             return self._finish(out, about, lambda door: generate_media.execute(args, door), first_call)
@@ -206,8 +209,8 @@ class Studio:
         # The project is public: no folder names of this machine in a file that is committed.
         (out / "job.json").write_text(text.replace(json.dumps(str(self.root))[1:-1] + "/", ""), encoding="utf-8")
         sent = json.loads(text)
-        ledger, name = self.ledger(about["unit"]), f"clips/{about['action']}/{out.name}"
-        key, line = next(((k, e) for k, e in ledger.entries().items() if e["jobDir"] == name), (None, {"status": "unknown"}))
+        ledger, key = self.ledger(about["unit"]), about["reservation"]
+        line = ledger.entries().get(key, {"status": "unknown"})
         if line["status"] == "failed" and sent.get("requestId"):
             # The provider took it, and says that a failed one may still be charged. So the money stays held until a bill.
             line = ledger.commit(key, status="unknown", job_id=sent["requestId"])
@@ -286,9 +289,9 @@ class Studio:
             if not lines:
                 still_open += 1
                 continue
-            ledger, name = self.ledger(about["unit"]), paper.parent.relative_to(self.home / about["unit"]).as_posix()
-            for number, line in ledger.entries().items():
-                if line["jobDir"] == name: ledger.commit(number, status=line["status"], actual_usd=usd, job_id=about["request_id"], sha256=line.get("sha256"))
+            ledger, number = self.ledger(about["unit"]), about["reservation"]
+            line = ledger.entries().get(number)
+            if line: ledger.commit(number, status=line["status"], actual_usd=usd, job_id=about["request_id"], sha256=line.get("sha256"))
             record.update(paper, lambda r: r["cost"].update(usd=usd, state="billed", basis=f"billed by the provider, asked on {record.now()[:10]}"))
         return still_open
 
