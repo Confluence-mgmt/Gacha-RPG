@@ -38,11 +38,11 @@ public sealed record TableCatalog(IReadOnlyList<TableColumn> Columns, IReadOnlyL
         WHERE k.contype = 'f' ORDER BY 1, k.conname
         """;
 
-    // {0}: a bit of pg_trigger.tgtype, 8 for DELETE and 16 for UPDATE.
+    // @bit@: a bit of pg_trigger.tgtype, 8 for DELETE and 16 for UPDATE.
     private static readonly string RefusedSql =
         $"""
         SELECT DISTINCT {Of("c")} FROM pg_trigger g JOIN pg_class c ON c.oid = g.tgrelid JOIN pg_proc p ON p.oid = g.tgfoid
-        WHERE p.proname = 'refuse_change' AND NOT g.tgisinternal AND g.tgtype & {{0}} <> 0 AND g.tgqual IS NULL -- every one. Some only refuse TRUNCATE
+        WHERE p.proname = 'refuse_change' AND NOT g.tgisinternal AND g.tgtype & @bit@ <> 0 AND g.tgqual IS NULL -- every one. Some only refuse TRUNCATE
         """;
 
     /// <param name="command">Makes a command for the connection in use.</param>
@@ -55,7 +55,7 @@ public sealed record TableCatalog(IReadOnlyList<TableColumn> Columns, IReadOnlyL
     };
 
     private static async Task<HashSet<string>> RefusedAsync(Func<string, NpgsqlCommand> command, string bit, CancellationToken cancel) =>
-        [.. await ReadAsync(command, RefusedSql.Replace("{0}", bit, StringComparison.Ordinal), row => row.GetString(0), cancel)];
+        [.. await ReadAsync(command, RefusedSql.Replace("@bit@", bit, StringComparison.Ordinal), row => row.GetString(0), cancel)];
 
     private static string Of(string alias) => Name.Replace("{0}", alias, StringComparison.Ordinal);
 
