@@ -62,8 +62,8 @@
     },
     "gauge": {
       "max": 100,
-      "maxAwoken": 200,
-      "maxAscended": 300,
+      "maxWithTrueArts": 200,
+      "maxWithSuperArts": 300,
       "hp50ThresholdBp": 5000,
       "targetMilliPerSecond": {
         "newTeam": { "min": 1000, "max": 2000 },

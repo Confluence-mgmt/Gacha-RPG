@@ -166,7 +166,7 @@ public class ConfigValidatorTests
         ["combat.cutIn.artsMs"] = 800, ["combat.cutIn.trueArtsMs"] = 1200, ["combat.cutIn.superArtsMs"] = 2000,
         ["combat.cutIn.pausesSolo"] = true, ["combat.cutIn.pausesCoop"] = false, ["combat.cutIn.coopOnlyCasterSeesFull"] = true,
         // 6.4
-        ["combat.gauge.max"] = 100, ["combat.gauge.maxAwoken"] = 200, ["combat.gauge.maxAscended"] = 300, ["combat.gauge.hp50ThresholdBp"] = 5000,
+        ["combat.gauge.max"] = 100, ["combat.gauge.maxWithTrueArts"] = 200, ["combat.gauge.maxWithSuperArts"] = 300, ["combat.gauge.hp50ThresholdBp"] = 5000,
         ["combat.gauge.targetMilliPerSecond.newTeam.min"] = 1000, ["combat.gauge.targetMilliPerSecond.newTeam.max"] = 2000,
         ["combat.gauge.targetMilliPerSecond.endOfStory.min"] = 3000, ["combat.gauge.targetMilliPerSecond.endOfStory.max"] = 4000,
         ["combat.gauge.targetMilliPerSecond.raidReady.min"] = 6000, ["combat.gauge.targetMilliPerSecond.raidReady.max"] = 8000,

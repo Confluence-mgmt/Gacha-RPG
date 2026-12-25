@@ -61,8 +61,8 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         Range("gauge.targetMilliPerSecond.raidReady", c.Gauge.TargetMilliPerSecond.RaidReady);
         // An action that costs more than the gauge holds could never be used.
         if (c.Actions.Arts.GaugeCost > c.Gauge.Max) Bad("combat", "actions.arts.gaugeCost", "is above gauge.max");
-        if (c.Actions.TrueArts.GaugeCost > c.Gauge.MaxAwoken) Bad("combat", "actions.trueArts.gaugeCost", "is above gauge.maxAwoken");
-        if (c.Actions.SuperArts.GaugeCost > c.Gauge.MaxAscended) Bad("combat", "actions.superArts.gaugeCost", "is above gauge.maxAscended");
+        if (c.Actions.TrueArts.GaugeCost > c.Gauge.MaxWithTrueArts) Bad("combat", "actions.trueArts.gaugeCost", "is above gauge.maxWithTrueArts");
+        if (c.Actions.SuperArts.GaugeCost > c.Gauge.MaxWithSuperArts) Bad("combat", "actions.superArts.gaugeCost", "is above gauge.maxWithSuperArts");
     }
 
     private void CheckUnit(Unit u)
