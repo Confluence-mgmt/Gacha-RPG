@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:49Z | T-035 merged, the Forge is gone
+Heartbeat: 2026-12-25T06:51Z | T-002 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,6 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-002 (PR 3, d744113, round 2) | reviewer | reviewer-T-002 | claude/T-002-config | ../Gacha-RPG-T-002 |
 | T-003 (PR 6, 3ba8841, round 2) | reviewer | reviewer-T-003 | claude/T-003-sim-core | ../Gacha-RPG-T-003 |
 | T-004 (PR 5, round 1) | worker, findings of both reviews | worker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
 | T-027 (PR 7, b628ef5) | reviewer | reviewer-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
