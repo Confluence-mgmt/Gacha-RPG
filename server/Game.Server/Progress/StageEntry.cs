@@ -4,22 +4,30 @@ using Game.Server.Battles;
 using Game.Server.Box;
 using Game.Server.Daily;
 using Game.Server.Data;
+using Game.Server.Drops;
 using Game.Server.Hosting;
 using Game.Sim;
 
 namespace Game.Server.Progress;
 
 /// <summary>Whether this player may enter this stage now. The one answer for battles and rooms.</summary>
-internal sealed class StageEntry(PlayerProgress progress, TimeProvider clock) : IStageGate
+internal sealed class StageEntry(PlayerProgress progress, GameConfig config, IStageRelease release, TimeProvider clock) : IStageGate
 {
-    public Task EnterAsync(Change change, Stage stage) => progress.ChangeAsync(change, (book, now) => progress.Content.UseOf(stage) switch
+    public Task EnterAsync(Change change, Stage stage) => progress.ChangeAsync(change, (book, now) => IsOut(stage) ? Ask(book, now, stage) : Unknown);
+
+    private static ProgressAnswer<ProgressChange> Unknown => ProgressAnswer<ProgressChange>.No(ProgressRefusal.UnknownStage);
+
+    private ProgressAnswer<ProgressChange> Ask(ProgressBook book, LoadedProgress now, Stage stage) => progress.Content.UseOf(stage) switch
     {
         StageUse.Story or StageUse.Daily => book.Enter(now.State, now.Facts, stage.Id, clock.GetUtcNow()),
         StageUse.GiantBoss => book.EnterOther(now.State, now.Facts, stage.Id, Feature.GiantBosses),
-        // An event stage has times that nobody here can say. Like the other two it is refused as if it were not there, so that
-        // nobody finds out by guessing what is coming.
-        _ => ProgressAnswer<ProgressChange>.No(ProgressRefusal.UnknownStage),
-    });
+        // That the event is over says whoever writes down what the fight earns.
+        StageUse.Event => book.EnterOther(now.State, now.Facts, stage.Id, null),
+        _ => Unknown,
+    };
+
+    /// <summary>One that is not out yet is refused as if it were not there, so that nobody finds out by guessing what is coming.</summary>
+    private bool IsOut(Stage stage) => release.OutFrom(config, stage) is { } from && from <= clock.GetUtcNow();
 }
 
 /// <summary>The energy of a stage, and that the story is free in the first week.</summary>

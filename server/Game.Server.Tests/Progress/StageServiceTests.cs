@@ -4,6 +4,7 @@ using Game.Server.Progress;
 using Game.Server.Tests.Battles;
 using Game.Server.Tests.Box;
 using Game.Server.Tests.Daily;
+using Game.Server.Tests.Drops;
 using Game.Server.Tests.Summon;
 using Grpc.Core;
 
@@ -221,6 +222,33 @@ public sealed class StageServiceTests : IClassFixture<ProgressServer>
             var before = (await walker.RowsAsync(), await walker.CountAsync("energy_payments"));
             await BoxSamples.RefusedAsync(code, () => EnterAsync(walker, stage));
             Assert.Equal(before, (await walker.RowsAsync(), await walker.CountAsync("energy_payments")));
+        }
+    }
+
+    [Fact]
+    public async Task AnEventStageOpensAtItsTime()
+    {
+        var knobs = world.Server.Services.GetRequiredService<DropKnobs>();
+        knobs.Terms = Game.Server.Drops.DropTerms.From;
+        try
+        {
+            using var walker = await world.PlayerAsync();
+            await walker.ToAsync(SessionStep.FirstStages);
+            knobs.OutFrom["v_fair"] = ProgressServer.Now;
+            await BoxSamples.RefusedAsync(ProgressErrorCodes.StepNotYet, () => EnterAsync(walker, "v_fair"));
+            await walker.ToAsync(SessionStep.LaterStages);
+            await EnterAsync(walker, "v_fair");
+            knobs.OutFrom["v_fair"] = ProgressServer.Now.AddMilliseconds(1);
+            await NotThereAsync();
+            knobs.OutFrom["v_fair"] = null;
+            await NotThereAsync();
+
+            Task NotThereAsync() => Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => EnterAsync(walker, "v_fair"));
+        }
+        finally
+        {
+            knobs.Terms = null;
+            knobs.OutFrom.Clear();
         }
     }
 

@@ -16,7 +16,7 @@
 2. `GetProgress` for every screen that is opened again, such as after a battle: the map, the daily stages, the unlocks and the one next goal.
 3. Each step of the first session sends `FirstSessionInfo.Seen` back. It stands for all that the screen showed: the step, the starters, the draw, the redraws and the chances. A refused step brings the screen as it is now in `ProgressRefused.Of(exception)`. `progress_changed`: draw it and let the player tap again, never tap for them.
 4. A draw is saved before the answer goes out. After a restart `FreeSummonInfo` has it with its number. Show it as new only when this number has not been shown on this phone.
-5. A stage that cannot be played now is not in the answer. An event stage, a raid and a stage that is for nothing are refused with `not_found`, like one that does not exist.
+5. A stage that cannot be played now is not in the answer. An event stage that is not out, a raid and a stage that is for nothing are refused with `not_found`, like one that does not exist.
 
 ## One line for each feature
 
@@ -42,7 +42,7 @@ Giant Bosses are refused here, at the door: a stage with a boss that is in no ot
 
 - **Equipment (`IChaptersWon`)**: the last chapter whose Normal stages are all won, from `progress_stages`. Beware: a new Normal stage in an old chapter would make it fall. Write such a chapter down before that is allowed.
 - **Friends (`IStageWinners`)**: `SELECT player_id FROM progress_stages WHERE stage = @stage AND won_at IS NOT NULL AND player_id = ANY(@players)`. For "has unlocked Friends" ask `progress_features`.
-- **Odds page and events (`IStageRelease`)**: `StageEntry` refuses every event stage until somebody can say when it is out. Then it asks `IStageRelease` and lets it in with `ProgressBook.EnterOther(..., feature: null)`. All other stages of the config are out, and which one is open for a player says `IStageGate`. Event earnings: `BeginAsync` belongs into `StageEnergy.TakeAsync` after the energy, `WonAsync` into an `IWinReport` of its own.
+- **Events (T-060)**: `StageEntry` asks `IStageRelease` of Drops/ for every stage, as the page of the odds does. Until T-060 registers its own, no event stage has an answer, so nobody enters one. That interface knows no end. So in the same change `EventEarnings.BeginAsync(change, token, stage.Id)` has to go into `StageEnergy.TakeAsync` after the energy (it refuses an event that is over), and `WonAsync(change, won.Token)` into an `IWinReport` of its own. Else an event would stay open for ever.
 - **Privacy (T-062)**: register an `IAgeAnswer`. Until then the step of the age question is passed without an answer, and the log warns at the start. The export and the deletion need `progress`, `progress_stages`, `progress_goals` and `progress_features`, each by `player_id`. Their triggers stop changes, not deletes.
 
 ## Until the config has it (T-055)
