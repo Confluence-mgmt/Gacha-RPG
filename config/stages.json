@@ -18,7 +18,7 @@
       "firstStages": ["s1_1"], "laterStages": ["s1_2", "s1_3"],
       "freeSummon": {
         "id": "free_first_summon", "pool": ["u01", "u02", "u04", "u05", "u06"],
-        "ratesBp": { "ascended": 10000, "star5": 0, "star4": 0, "star3": 0 }, "multiCount": 11, "multiFloor": "star5", "redraws": 10
+        "ratesBp": { "ascended": 10000, "star5": 0, "star4": 0, "star3": 0 }, "multiCount": 11, "multiFloor": "ascended", "redraws": 10
       }
     },
     "week": {

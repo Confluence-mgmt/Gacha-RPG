@@ -54,7 +54,7 @@ public class ProgressConfigTests
         var session = Shipped.Story!.FirstSession;
         Assert.Equal((["s1_1"], ["s1_2", "s1_3"]), (session.FirstStages, session.LaterStages), new Lists());
         Assert.Equal(3, Shipped.Tables.UnitTable.All.Count(unit => unit.Starter));
-        Assert.Equal((11, 10, Tier.Star5), (session.FreeSummon.MultiCount, session.FreeSummon.Redraws, session.FreeSummon.MultiFloor));
+        Assert.Equal((11, 10, Tier.Ascended), (session.FreeSummon.MultiCount, session.FreeSummon.Redraws, session.FreeSummon.MultiFloor));
     }
 
     /// <summary>Section 12: gold, XP, items every day, and what a unit needs to grow on the day of its element. All five on the weekend.</summary>
@@ -152,7 +152,7 @@ public class ProgressConfigTests
         ["nothing to grow with"] = Of("s1_1", "", s => ((JArray)s["drops"]!).RemoveAt(0)) with { Item2 = "rules.firstSession", Item3 = "gives an XP item for sure" },
         ["nothing to wear"] = ("units", "rules.firstSession", "what the starter u02 can wear", r => r["units"]!.Single(u => (string?)u["id"] == "u02")["slots"]![0]!["start"] = 1),
         ["odds of the free draw"] = Free("rates add up to 9999", r => r["ratesBp"]!["ascended"] = 9_999),
-        ["a promise nobody can keep"] = Free("promises Star5, but none as good has a chance", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 0, "star4": 10000, "star3": 0 }""")),
+        ["a promise nobody can keep"] = Free("promises Ascended, which has no chance", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 0, "star4": 10000, "star3": 0 }""")),
         ["a free unit of nowhere"] = Free("u99", r => ((JArray)r["pool"]!).Add("u99")),
         ["a free unit twice"] = Free("u01", r => ((JArray)r["pool"]!).Add("u01")),
         ["a free unit without a chance"] = Free("is in the pool, but Ascended has no chance", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 10000, "star4": 0, "star3": 0 }""")),

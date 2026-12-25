@@ -137,7 +137,7 @@ internal sealed partial class LinkCheck
         const string Id = "rules.firstSession.freeSummon";
         var rates = new Dictionary<Tier, int> { [Tier.Ascended] = free.RatesBp.Ascended, [Tier.Star5] = free.RatesBp.Star5, [Tier.Star4] = free.RatesBp.Star4, [Tier.Star3] = free.RatesBp.Star3 };
         if (rates.Values.Sum() is not Whole and var sum) Bad("stages", Id, $"rates add up to {sum}, not {Whole}");
-        if (rates.Where(rate => rate.Key >= free.MultiFloor).Sum(rate => rate.Value) == 0) Bad("stages", Id, $"promises {free.MultiFloor}, but none as good has a chance");
+        if (rates.GetValueOrDefault(free.MultiFloor) == 0) Bad("stages", Id, $"promises {free.MultiFloor}, which has no chance");
         if (tables.BannerTable.TryFindById(free.Id, out _)) Bad("stages", Id, $"has the id of the banner {free.Id}");
         Once("stages", Id, free.Pool);
         foreach (var id in free.Pool)

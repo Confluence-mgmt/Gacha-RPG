@@ -131,10 +131,10 @@ internal static class DropContent
 
     private const string Stages = """
         { "stages": [
-          { "id": "st_boss", "energy": 3, "drops": ["d_side", "d_boss"], "waves": [{ "enemies": [{ "boss": "b_rat", "xMilli": 9000, "depthMilli": 2000 }] }] },
-          { "id": "st_twin", "energy": 3, "drops": ["d_side", "d_boss"], "waves": [{ "enemies": [{ "boss": "b_rat", "xMilli": 9000, "depthMilli": 2000 }] }] },
-          { "id": "st_plain", "energy": 4, "drops": ["d_side"], "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }] }] },
-          { "id": "st_event", "energy": 5, "drops": ["d_side"], "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }] }] },
+          { "id": "st_boss", "energy": 3, "drops": ["d_side", "d_boss"], "luckTable": "d_luck", "waves": [{ "enemies": [{ "boss": "b_rat", "xMilli": 9000, "depthMilli": 2000 }] }] },
+          { "id": "st_twin", "energy": 3, "drops": ["d_side", "d_boss"], "luckTable": "d_luck", "waves": [{ "enemies": [{ "boss": "b_rat", "xMilli": 9000, "depthMilli": 2000 }] }] },
+          { "id": "st_plain", "energy": 4, "drops": ["d_side"], "luckTable": "d_luck", "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }] }] },
+          { "id": "st_event", "energy": 5, "drops": ["d_side"], "luckTable": "d_luck", "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }] }] },
           { "id": "st_bare", "energy": 6, "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }] }] }
         ] }
         """;
