@@ -17,6 +17,9 @@ namespace Game.Sim
         public int BossSameStunResistBp { get; init; }
         public int BossSameStunResistTicks { get; init; }
 
+        /// <summary>What is left of each heal in this fight, for both sides. An Arena fight is given less than all of it. Not for a Revive or a Continue.</summary>
+        public int HealingBp { get; init; } = SimInfo.FullBp;
+
         public StatusSpec Of(StatusKind kind)
         {
             foreach (StatusSpec spec in Effects)

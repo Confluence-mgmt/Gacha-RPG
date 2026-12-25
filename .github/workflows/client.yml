@@ -36,6 +36,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: bash client/ci/licence.sh take
       - name: Settings, then every test in edit and play mode
+        id: tests
         run: bash client/ci/unity-tests.sh
       - name: Give the licence back
         if: always() && steps.licence.outcome != 'skipped'
@@ -46,3 +47,23 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: bash client/ci/licence.sh return
+      # From here on the licence is back already. Also after a red test: what Unity wrote is worth a whole run.
+      # Everybody can download it. handover.py takes named files only and looks through each of them for the login first.
+      - name: Look through what Unity wrote
+        id: handover
+        if: always() && steps.tests.outcome != 'skipped'
+        timeout-minutes: 10
+        env:
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: python3 -I client/ci/handover.py "$RUNNER_TEMP/from-unity"
+      - name: Hand it over
+        if: always() && steps.handover.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: from-unity
+          path: ${{ runner.temp }}/from-unity
+          if-no-files-found: error
+          retention-days: 3

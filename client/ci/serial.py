@@ -34,7 +34,8 @@ def forms(serial):
         yield "-".join(parts[:-hidden])
 
 
-def main(target, env, out):
+def masked(env, out):
+    """(serial, other values in the licence file), after GitHub was told to hide them all. Ends here when there is no serial."""
     serial, others = env.get("UNITY_SERIAL", "").strip(), []
     if not serial and env.get("UNITY_LICENSE"): serial, others = from_file(env["UNITY_LICENSE"])
     good = bool(SERIAL.fullmatch(serial))
@@ -43,6 +44,11 @@ def main(target, env, out):
             if len(line) >= 6: out.write(f"::add-mask::{line.replace('%', '%25')}\n")
     out.flush()
     if not good: sys.exit("serial: no serial found in the secrets")
+    return serial, others
+
+
+def main(target, env, out):
+    serial, _ = masked(env, out)
     fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as file: file.write(serial)
     out.write("serial: found\n")
