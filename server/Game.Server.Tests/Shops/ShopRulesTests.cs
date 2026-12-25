@@ -167,21 +167,40 @@ public sealed class ShopRulesTests
         Assert.Null(Everything().Buy("space_shop", "space_5", 2, Noon, Has(("crystals", 9), ("box_space", 390))).Refused);
     }
 
+    /// <summary>Price, goods, stock, and what is left of it: all that the player saw of the line.</summary>
     [Fact]
     public void AnotherPriceThanOnTheScreen()
     {
         var seen = Book(Sells(new(5, StockPer.Day))).Show("s", [], Rich, Time(Noon))!.Lines[0].Mark;
         var line = Sells(new(5, StockPer.Day)).Lines[0];
         Assert.Null(Try(line));
-        Assert.Null(Try(line with { Stock = new(9, StockPer.Week) }));
         ShopLine[] changed =
         [
             line with { Price = [new("coin", 6)] }, line with { Price = [new("coin", 8)] }, line with { Price = [new("cap", 7)] },
             line with { Price = [new("coin", 7), new("cap", 1)] }, line with { Gives = [new("thing", 1)] }, line with { Gives = [new("junk", 2)] },
+            line with { Stock = new(9, StockPer.Day) }, line with { Stock = new(5, StockPer.Week) }, line with { Stock = new(5, StockPer.Ever) }, line with { Stock = null },
         ];
         Assert.All(changed, other => Assert.Equal(ShopRefusal.PriceChanged, Try(other)));
         Assert.Equal(changed.Length, changed.Select(other => Book(new Shop("s", [other])).Show("s", [], Rich, Time(Noon))!.Lines[0].Mark).Distinct().Count());
         Assert.Equal(ShopRefusal.PriceChanged, Everything().Buy(new("arena_shop", "medal_gold", 1, null!), [], Rich, Time(Noon)).Refused);
+
+        // Bought meanwhile, or another day, also when as many are left.
+        foreach (var stock in new[] { new Stock(5, StockPer.Day), null })
+        {
+            var book = Book(Sells(stock));
+            var mark = book.Show("s", [], Rich, Time(Noon))!.Lines[0].Mark;
+            Assert.Equal(ShopRefusal.PriceChanged, book.Buy(new("s", "a", 1, mark), [new("a", new(2027, 1, 7), 1)], Rich, Time(Noon)).Refused);
+            Assert.Null(book.Buy(new("s", "a", 1, mark), [new("other", new(2027, 1, 7), 1)], Rich, Time(At("2027-01-08T04:00Z") - Tick)).Refused);
+            Assert.Equal(stock == null ? null : ShopRefusal.PriceChanged, book.Buy(new("s", "a", 1, mark), [], Rich, Time(At("2027-01-08T04:00Z"))).Refused);
+        }
+
+        // The stock is another one, but as many are left and nothing new comes before the shop closes.
+        var closes = Noon.AddDays(1);
+        var first = new Bought("a", new(2027, 1, 1), 1);
+        var ever = Book(Sells(new(5, StockPer.Ever)) with { Closes = closes }).Show("s", [first], Rich, Time(Noon))!.Lines[0];
+        var week = Book(Sells(new(4, StockPer.Week)) with { Closes = closes });
+        Assert.Equal((4L, 4L, null, null), (ever.Left, week.Show("s", [first], Rich, Time(Noon))!.Lines[0].Left, ever.NewStock, week.Show("s", [first], Rich, Time(Noon))!.Lines[0].NewStock));
+        Assert.Equal(ShopRefusal.PriceChanged, week.Buy(new("s", "a", 1, ever.Mark), [first], Rich, Time(Noon)).Refused);
 
         ShopRefusal? Try(ShopLine now) => Book(new Shop("s", [now])).Buy(new("s", "a", 1, seen), [], Rich, Time(Noon)).Refused;
     }
@@ -196,6 +215,58 @@ public sealed class ShopRulesTests
         Assert.Equal(ShopRefusal.UnknownLine, book.Buy(new("arena_shop", null!, 1, ""), [], Rich, Time(Noon)).Refused);
         Assert.Null(book.Show("nowhere", [], Rich, Time(Noon)));
         Assert.Null(book.Show(null!, [], Rich, Time(Noon)));
+    }
+
+    /// <summary>An end that players have seen never moves earlier (ruling R52).</summary>
+    [Fact]
+    public void AShopMayChangeWhileItIsOpen()
+    {
+        var old = Medals with { Opens = Noon, Closes = Noon.AddDays(5) };
+        var closes = old.Closes!.Value;
+        const string seen = "shop arena_shop: players have seen its end, which may only move later";
+        Assert.Null(Change(old, old, Noon));
+        Assert.Contains(seen, Change(old, old with { Closes = closes - Tick }, Noon));
+        Assert.Contains(seen, Change(old, old with { Closes = closes - Tick }, closes - Tick));
+        Assert.Null(Change(old, old with { Closes = closes + Tick }, Noon));
+        Assert.Null(Change(old, old with { Closes = null }, Noon));
+        Assert.Contains("shop arena_shop: it is open and gone", Change(old, null, closes - Tick));
+        Assert.Contains("shop arena_shop: it is open and would open later", Change(old, old with { Opens = Noon + Tick }, Noon));
+        Assert.Null(Change(old, old with { Opens = null }, Noon));
+        // Nobody has seen it yet, or it is over, or it never said when it ends.
+        Assert.Null(Change(old, old with { Closes = closes - Tick }, Noon - Tick));
+        Assert.Null(Change(old, null, Noon - Tick));
+        Assert.Null(Change(old, null, closes));
+        Assert.Null(Change(Medals, old, Noon));
+        Assert.Null(Change(Medals, null, Noon));
+        // The events are compared too.
+        var events = new ShopBook(Rules, [KaedaShop with { Lines = [.. KaedaShop.Lines] }], Events(Kaeda));
+        Assert.Contains("event kaeda_farm: it has begun and is gone", Record.Exception(() => Book(Medals).CheckFollows(Events(Kaeda), events.Ends, Noon))?.Message);
+        Assert.Empty(events.Ends);
+
+        static string? Change(Shop before, Shop? after, DateTimeOffset now) =>
+            Record.Exception(() => Book(after == null ? [BoxSpace] : [BoxSpace, after]).CheckFollows(Events(), Book(before).Ends, now))?.Message;
+    }
+
+    /// <summary>With a copy that has every break, one more unit is only tokens (spec 7.5). The page says so before.</summary>
+    [Fact]
+    public void AUnitTooManyBecomesSomethingElse()
+    {
+        var copies = new Dictionary<string, ItemAmount> { ["unit_a"] = new("token", 7), ["unit_b"] = new("token", 3) };
+        Shop shop = new("s", [new("two", [new("unit_a", 2), new("unit_b", 1), new("soul", 4)], [new("coin", 5)])]);
+        var book = new ShopBook(new(9, new Dictionary<string, long> { ["token"] = 100 }), [shop], Events(), copies);
+        ShownLine Show(Func<string, bool>? full, long tokens = 0) => book.Show("s", [], Has(("coin", 1_000), ("token", tokens)), Time(Noon), full)!.Lines[0];
+        Assert.Empty(Show(null).Becomes);
+        Assert.Empty(Show(_ => false).Becomes);
+        Assert.Equal([new("unit_a", new("token", 14))], Show(unit => unit == "unit_a").Becomes);
+        Assert.Equal([new("unit_a", new("token", 14)), new("unit_b", new("token", 3))], Show(_ => true).Becomes);
+        // The player saw units, and meanwhile the last break was made.
+        Assert.Equal(ShopRefusal.PriceChanged, book.Buy(new("s", "two", 1, Show(null).Mark), [], Rich, Time(Noon), _ => true).Refused);
+        // 17 tokens come, for two pieces 34.
+        Assert.Null(Show(_ => true, 83).One.Refused);
+        Assert.Equal((ShopRefusal.NoRoom, "token"), (Show(_ => true, 84).One.Refused, Show(_ => true, 84).One.Full));
+        Assert.Null(Show(null, 84).One.Refused);
+        Assert.Equal(ShopRefusal.NoRoom, book.Buy(new("s", "two", 2, Show(_ => true, 67).Mark), [], Has(("coin", 1_000), ("token", 67)), Time(Noon), _ => true).Refused);
+        Assert.Null(book.Buy(new("s", "two", 2, Show(_ => true, 66).Mark), [], Has(("coin", 1_000), ("token", 66)), Time(Noon), _ => true).Refused);
     }
 
     [Fact]
@@ -224,7 +295,9 @@ public sealed class ShopRulesTests
         var sharp = Book(Sells(new(1, StockPer.Day)) with { Closes = At("2027-01-08T04:00Z") });
         Assert.Null(sharp.Show("s", [], Rich, Time(Noon))!.Lines[0].NewStock);
 
-        ShopAnswer Try(DateTimeOffset now) => book.Buy(new("s", "a", 1, mark), [], Rich, Time(now));
+        // With what the page says at that moment, or said last.
+        ShopAnswer Try(DateTimeOffset now) =>
+            book.Buy(new("s", "a", 1, book.Show("s", [], Rich, Time(now))!.Lines is [var line] ? line.Mark : mark), [], Rich, Time(now));
     }
 
     [Fact]
