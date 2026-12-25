@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T11:13Z | T-060 round 1 back to its builder
+Heartbeat: 2026-12-25T11:13Z | T-018 round 1 back to its builder
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-058 (first the pure rules; service and storage in a second PR after T-046 and T-052) | worker | worker-T-058 | claude/T-058-progress | ../Gacha-RPG-T-058 |
 | T-059 (first the pure rules; the service in a second PR after T-050) | worker | worker-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-062 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-062 | claude/T-062-privacy | ../Gacha-RPG-T-062 |
-| T-018 (PR 29, 149dc0e, round 1) | reviewer | reviewer-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
+| T-018 (PR 29, round 1 findings being fixed: config mapper, its proof, replay limit) | worker | worker-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
 | T-037 (PR 34, c4c28f0, round 1) | reviewer | reviewer-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
 
 ## Order into main
