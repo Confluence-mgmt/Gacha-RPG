@@ -32,16 +32,46 @@ public sealed record Rival
 
 /// <summary>One line of the list. Mark it for the player if <see cref="Rival.IsHouse"/>.</summary>
 /// <param name="Rating">Null: this fight moves no rating.</param>
-public sealed record Offer(Rival Against, long Power, int? Rating);
+/// <param name="Copy">
+/// Which saved defense team of the player was shown: <see cref="ArenaState.DefenseCopy"/> at that moment. The fight is against
+/// this one, also when a newer one was saved since. So the service keeps every copy, with the numbers of its units, for as
+/// long as an offer or an open fight of anybody names it. Null for a house team.
+/// </param>
+/// <param name="TooWeak">A house team below the fair range. Beating it counts for nothing.</param>
+public sealed record Offer(Rival Against, long Power, int? Rating, int? Copy, bool TooWeak = false);
 
 /// <param name="Rating">Of the player when it began, null if not a Master. The rating moves by what was true then.</param>
 /// <param name="AgainstRating">Null: this fight moves no rating.</param>
-public sealed record OpenFight(Guid Id, Rival Against, int Season, DateTimeOffset Deadline, int? Rating, int? AgainstRating);
+/// <param name="Copy">The defense team to fight, from the <see cref="Offer"/>.</param>
+/// <param name="TooWeak">From the <see cref="Offer"/>.</param>
+public sealed record OpenFight(Guid Id, Rival Against, int Season, DateTimeOffset Deadline, int? Rating, int? AgainstRating, int? Copy, bool TooWeak);
 
 /// <param name="Kind">The same for all copies of a unit, whatever tier they have.</param>
 public sealed record TeamUnit(long Id, string Kind);
 
 public sealed record Meeting(Rival With, DateTimeOffset At);
+
+/// <summary>Defenses that cost rating since the player came back last.</summary>
+/// <param name="LastAt">The last of them.</param>
+public sealed record LostDefenses(int Count, DateTimeOffset LastAt);
+
+/// <summary>What the kept table of a season says about a player.</summary>
+public sealed record SeasonPlace
+{
+    private SeasonPlace() { }
+
+    public int? Place { get; private init; }
+
+    /// <summary>The table was made and the player is not in it: no reward for a place.</summary>
+    public static SeasonPlace NotInTable { get; } = new();
+
+    /// <summary>A Master has to wait for it.</summary>
+    public static SeasonPlace NoTableYet { get; } = new() { Place = 0 };
+
+    /// <param name="place">From 1.</param>
+    public static SeasonPlace At(int place) =>
+        place < 1 ? throw new ArgumentOutOfRangeException(nameof(place), place, "below 1") : new() { Place = place };
+}
 
 /// <summary>The Arena of one player.</summary>
 /// <param name="Season">What is written here belongs to it. See <see cref="SeasonCalendar"/>.</param>
@@ -51,7 +81,9 @@ public sealed record Meeting(Rival With, DateTimeOffset At);
 /// <param name="RanksPaid">For so many ranks, from the lowest on, the first reward was given.</param>
 /// <param name="SeasonFights">Fights that this player began and that are over.</param>
 /// <param name="Defense">Which units it was saved from. The saved copy with their numbers stands apart. Null: none yet.</param>
-/// <param name="Offers">Only these can be fought.</param>
+/// <param name="DefenseCopy">The number of that copy, one more each time. See <see cref="Offer.Copy"/> for how long to keep it.</param>
+/// <param name="Lost">Null: none since the player came back.</param>
+/// <param name="Offers">Only these can be fought. They stay until a fight, a new list or the end of the season.</param>
 /// <param name="Met">Begun fights, as far back as they matter.</param>
 /// <param name="Fight">At most one.</param>
 public sealed record ArenaState(
@@ -67,6 +99,8 @@ public sealed record ArenaState(
     int SeasonWins,
     TryState Tries,
     IReadOnlyList<TeamUnit>? Defense,
+    int DefenseCopy,
+    LostDefenses? Lost,
     IReadOnlyList<Offer> Offers,
     DateTimeOffset OffersAt,
     IReadOnlyList<Meeting> Met,
@@ -76,7 +110,8 @@ public sealed record ArenaState(
 /// <param name="Season">Up to which season this player is settled.</param>
 /// <param name="Power">Of the saved defense team. 0: there is none.</param>
 /// <param name="Rating">Counts for Masters only.</param>
-public sealed record Candidate(Guid Player, ArenaClass Class, int Season, long Power, int? Rating, DateTimeOffset LastSeen);
+/// <param name="Copy">Of the defense team that has this power.</param>
+public sealed record Candidate(Guid Player, ArenaClass Class, int Season, long Power, int? Rating, DateTimeOffset LastSeen, int Copy, LostDefenses? Lost);
 
 public sealed record HouseTeam(string Id, long Power);
 
@@ -90,8 +125,8 @@ public enum ArenaRefusal
     SeasonClosing,
     /// <summary>The season of this player is not over yet.</summary>
     SeasonRunning,
-    /// <summary>A Master with a claim to a reward, but the caller did not say which place it is.</summary>
-    PlaceMissing,
+    /// <summary>A Master, and the table of the old season is not made yet.</summary>
+    TableMissing,
     /// <summary>One was begun before. End it first, or let it expire.</summary>
     FightOpen,
     NoFight,
@@ -103,7 +138,7 @@ public enum ArenaRefusal
     /// <summary>The list was made a moment ago and no fight was begun since.</summary>
     ListStillGood,
     NotOffered,
-    /// <summary>The opponent has changed since the list was made: no team, another class, not settled, or gone.</summary>
+    /// <summary>The opponent has changed since the list was made: another class, not settled, resting after lost defenses, or gone.</summary>
     RivalNotReady,
     /// <summary>Who has no defense team could not be attacked, and so never lose rating.</summary>
     NoDefense,

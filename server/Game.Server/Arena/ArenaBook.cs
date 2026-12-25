@@ -32,22 +32,25 @@ public sealed class ArenaBook
         if (player == Guid.Empty) throw new ArgumentException("no player", nameof(player));
         if (playerRank < rules.UnlockRank) return No<ArenaChange>(ArenaRefusal.Locked);
         TryState full = new(rules.StoredTries, now, rules.TryRegenMs, rules.StoredTries);
-        return Yes(new ArenaState(player, calendar.SeasonOf(now), ArenaClass.Beginner, 0, 0, 0, null, 0, 0, 0, full, null, [], now, [], null));
+        return Yes(new ArenaState(player, calendar.SeasonOf(now), ArenaClass.Beginner, 0, 0, 0, null, 0, 0, 0, full, null, 0, null, [], now, [], null));
     }
+
+    /// <summary>When the app opens: from here on lost defenses count anew. Asking for a list and beginning a fight do the same.</summary>
+    public ArenaState ComeBack(ArenaState state) => state with { Lost = null };
 
     /// <summary>For the screen. The app may count on by itself from here, the server never believes it.</summary>
     public TriesNow Tries(ArenaState state, DateTimeOffset now) => TryBook.Look(state.Tries, now);
 
     /// <summary>
     /// Saves the team that others fight. Make the copy with the numbers of the units in the same change. It stays when a unit
-    /// is used up later, and a begun fight keeps the copy that it began with.
+    /// is used up later. Whoever was offered the copy before still fights that one: see <see cref="Offer.Copy"/>.
     /// </summary>
     /// <param name="kindOf">The kind of a unit of this player. Null: the player does not have it.</param>
     public ArenaAnswer<ArenaChange> SetDefense(ArenaState state, IReadOnlyList<long> units, Func<long, string?> kindOf)
     {
         Check(state);
         var (refused, team) = Team(units, kindOf);
-        return refused is { } reason ? No<ArenaChange>(reason) : Yes(state with { Defense = team });
+        return refused is { } reason ? No<ArenaChange>(reason) : Yes(state with { Defense = team, DefenseCopy = state.DefenseCopy + 1 });
     }
 
     /// <summary>Draws who can be fought next.</summary>
@@ -60,7 +63,7 @@ public sealed class ArenaBook
         ArgumentOutOfRangeException.ThrowIfLessThan(power, 1);
         if (IsOver(state, now)) return No<ArenaChange>(ArenaRefusal.SeasonOver);
         if (state.Offers.Count > 0 && now < state.OffersAt.AddMilliseconds(rules.ListRestMs)) return No<ArenaChange>(ArenaRefusal.ListStillGood);
-        return Yes(state with { Offers = OpponentList.Make(rules, state, power, players, house, now, below), OffersAt = now });
+        return Yes(ComeBack(state) with { Offers = OpponentList.Make(rules, state, power, players, house, now, below), OffersAt = now });
     }
 
     /// <summary>Takes a try and begins the fight. From here on it counts, whatever the player does.</summary>
@@ -74,21 +77,21 @@ public sealed class ArenaBook
         CheckRival(against, rival);
         if (IsOver(state, now)) return No<ArenaChange>(ArenaRefusal.SeasonOver);
         if (state.Fight != null) return No<ArenaChange>(ArenaRefusal.FightOpen);
-        if (!state.Offers.Any(offer => offer.Against == against)) return No<ArenaChange>(ArenaRefusal.NotOffered);
+        if (state.Offers.FirstOrDefault(offer => offer.Against == against) is not { } offer) return No<ArenaChange>(ArenaRefusal.NotOffered);
         if (state.Defense is not { Count: > 0 }) return No<ArenaChange>(ArenaRefusal.NoDefense);
         if (Team(units, kindOf).Refused is { } broken) return No<ArenaChange>(broken);
         var master = state.Class == ArenaClass.Master;
-        if (!against.IsHouse && (rival is not { Defense.Count: > 0 } || rival.Season != state.Season || (master && rival.Class != ArenaClass.Master)))
+        if (!against.IsHouse && (rival is not { Defense.Count: > 0 } || rival.Season != state.Season || (master && rival.Class != ArenaClass.Master) || OpponentList.IsResting(rules, rival.Lost, now)))
             return No<ArenaChange>(ArenaRefusal.RivalNotReady);
         var deadline = now.AddMilliseconds(rules.FightMs);
         if (deadline > calendar.EndOf(calendar.SeasonOf(now))) return No<ArenaChange>(ArenaRefusal.SeasonClosing);
         if (TryBook.Use(state.Tries, rules, now) is not { } tries) return No<ArenaChange>(ArenaRefusal.NoTries);
-        return Yes(state with
+        return Yes(ComeBack(state) with
         {
             Tries = tries,
             Offers = [],
             Met = [.. state.Met.Where(one => OpponentList.IsRecent(rules, one, now)), new(against, now)],
-            Fight = new(fight, against, state.Season, deadline, master ? state.Rating : null, master ? rival?.Rating : null),
+            Fight = new(fight, against, state.Season, deadline, master ? state.Rating : null, master ? rival?.Rating : null, offer.Copy, offer.TooWeak),
         });
     }
 
@@ -100,7 +103,7 @@ public sealed class ArenaBook
         Check(state);
         if (state.Fight == null) return No<FightEnd>(ArenaRefusal.NoFight);
         if (state.Fight.Id != fight) return No<FightEnd>(ArenaRefusal.OtherFight);
-        return End(state, state.Fight, rival, now >= state.Fight.Deadline ? FightOutcome.TooLate : won ? FightOutcome.Won : FightOutcome.Lost);
+        return End(state, state.Fight, rival, now, now >= state.Fight.Deadline ? FightOutcome.TooLate : won ? FightOutcome.Won : FightOutcome.Lost);
     }
 
     /// <summary>Ends a fight that nobody reported. For the job, and before a player starts the next one.</summary>
@@ -108,7 +111,7 @@ public sealed class ArenaBook
     {
         Check(state);
         if (state.Fight == null) return No<FightEnd>(ArenaRefusal.NoFight);
-        return now < state.Fight.Deadline ? No<FightEnd>(ArenaRefusal.FightRunning) : End(state, state.Fight, rival, FightOutcome.TooLate);
+        return now < state.Fight.Deadline ? No<FightEnd>(ArenaRefusal.FightRunning) : End(state, state.Fight, rival, now, FightOutcome.TooLate);
     }
 
     /// <summary>The Masters of one season with enough wins, the best first. Keep it before the first player is taken into the next season.</summary>
@@ -118,20 +121,23 @@ public sealed class ArenaBook
     /// Takes a player into the season of now, and gives the reward for the one that was played. Once only: afterwards the
     /// season of the player is running. Late or after many months gives the same as in time and one month after the other.
     /// </summary>
-    /// <param name="place">From <see cref="Table"/> of the player's season. Null: not in it.</param>
-    public ArenaAnswer<SeasonEnd> EndSeason(ArenaState state, int? place, DateTimeOffset now)
+    /// <param name="place">
+    /// Counts for a Master. From the kept <see cref="Table"/> of the player's season, and only that decides: the config can have
+    /// changed since.
+    /// </param>
+    public ArenaAnswer<SeasonEnd> EndSeason(ArenaState state, SeasonPlace place, DateTimeOffset now)
     {
         Check(state);
-        if (place < 1) throw new ArgumentOutOfRangeException(nameof(place), place, "below 1");
+        ArgumentNullException.ThrowIfNull(place);
         if (!IsOver(state, now)) return No<SeasonEnd>(ArenaRefusal.SeasonRunning);
         if (state.Fight != null) return No<SeasonEnd>(ArenaRefusal.FightOpen);
         var enough = state.SeasonWins >= rules.SeasonMinWins;
-        if (enough && state.Class == ArenaClass.Master && place == null) return No<SeasonEnd>(ArenaRefusal.PlaceMissing);
-        var gives = !enough ? [] : state.Class switch
+        if (state.Class == ArenaClass.Master && place == SeasonPlace.NoTableYet) return No<SeasonEnd>(ArenaRefusal.TableMissing);
+        var gives = state.Class switch
         {
-            ArenaClass.Beginner => rules.BeginnerSeasonReward,
-            ArenaClass.Fighter => rules.Ranks[RankOf(state)].SeasonReward,
-            _ => rules.Places.FirstOrDefault(line => place <= line.UpToPlace && state.Rating >= line.MinRating)?.Reward ?? [],
+            ArenaClass.Beginner => enough ? rules.BeginnerSeasonReward : [],
+            ArenaClass.Fighter => enough ? rules.Ranks[RankOf(state)].SeasonReward : [],
+            _ => rules.Places.FirstOrDefault(line => place.Place <= line.UpToPlace && state.Rating >= line.MinRating)?.Reward ?? [],
         };
         var season = calendar.SeasonOf(now);
         var after = state;
@@ -157,11 +163,14 @@ public sealed class ArenaBook
         };
     }
 
-    private ArenaAnswer<FightEnd> End(ArenaState state, OpenFight fight, ArenaState? rival, FightOutcome outcome)
+    private ArenaAnswer<FightEnd> End(ArenaState state, OpenFight fight, ArenaState? rival, DateTimeOffset now, FightOutcome outcome)
     {
         CheckRival(fight.Against, rival);
         var won = outcome == FightOutcome.Won;
-        var after = state with { Fight = null, SeasonFights = state.SeasonFights + 1, SeasonWins = state.SeasonWins + (won ? 1 : 0) };
+        var after = state with { Fight = null, SeasonFights = state.SeasonFights + 1 };
+        // Else a house team that is far too weak would lead all the way up.
+        if (won && fight.TooWeak) return ArenaAnswer<FightEnd>.Yes(new(after, null, outcome, 0, Merge(rules.WeakWinReward)));
+        after = after with { SeasonWins = state.SeasonWins + (won ? 1 : 0) };
         var gives = new List<ItemAmount>();
         var moved = 0;
         ArenaState? rivalAfter = null;
@@ -186,14 +195,18 @@ public sealed class ArenaBook
                 var there = rival is { Class: ArenaClass.Master } && rival.Season == fight.Season ? rival : null;
                 var move = won ? RatingBook.Move(rules, mine, theirs) : RatingBook.Move(rules, theirs, mine);
                 moved = won
-                    ? there == null ? 0 : RatingBook.CanLose(rules, there.Rating!.Value, move)
+                    // Many can have begun before the first of them won, so the limit has to hold here too.
+                    ? there == null || OpponentList.IsResting(rules, there.Lost, now) ? 0 : RatingBook.CanLose(rules, there.Rating!.Value, move)
                     : -RatingBook.CanLose(rules, state.Rating!.Value, move);
                 after = after with { Rating = state.Rating + moved };
-                if (moved != 0 && there != null) rivalAfter = there with { Rating = there.Rating - moved };
+                if (moved != 0 && there != null) rivalAfter = there with { Rating = there.Rating - moved, Lost = won ? OneMore(there.Lost, now) : there.Lost };
                 break;
         }
         return ArenaAnswer<FightEnd>.Yes(new(after, rivalAfter, outcome, moved, Merge(gives)));
     }
+
+    private LostDefenses OneMore(LostDefenses? lost, DateTimeOffset now) =>
+        new(lost == null || OpponentList.IsForgotten(rules, lost, now) ? 1 : lost.Count + 1, now);
 
     private ArenaState WinBadge(ArenaState state, List<ItemAmount> gives)
     {
@@ -243,7 +256,7 @@ public sealed class ArenaBook
     {
         ArgumentNullException.ThrowIfNull(state);
         if (state.Player == Guid.Empty || state.Wins < 0 || state.Rank < 0 || state.Badges < 0 || state.RanksPaid < 0 || state.SeasonFights < 0
-            || state.SeasonWins < 0 || state.SeasonWins > state.SeasonFights || !Enum.IsDefined(state.Class) || (state.Class == ArenaClass.Master && state.Rating == null))
+            || state.SeasonWins < 0 || state.SeasonWins > state.SeasonFights || state.DefenseCopy < 0 || state.Lost is { Count: < 1 } || !Enum.IsDefined(state.Class) || (state.Class == ArenaClass.Master && state.Rating == null))
             throw new ArgumentException($"{state} cannot be", nameof(state));
     }
 

@@ -131,7 +131,7 @@ public sealed class ArenaRulesTests
         var high = Player(OddBook, ArenaClass.Fighter) with { Rank = 8, Badges = 30, RanksPaid = 9 };
         Assert.Equal((ArenaClass.Fighter, 2, 29), Of(Fight(OddBook, high, null, won: false).After));
         Assert.Equal((ArenaClass.Master, 2, 0), Of(Fight(OddBook, high, null, won: true).After));
-        Assert.Equal((ArenaClass.Fighter, 1, 0), Of(OddBook.EndSeason(high, null, Noon.AddDays(30)).Change!.After));
+        Assert.Equal((ArenaClass.Fighter, 1, 0), Of(OddBook.EndSeason(high, SeasonPlace.NotInTable, Noon.AddDays(30)).Change!.After));
 
         static (ArenaClass, int, int) Of(ArenaState one) => (one.Class, one.Rank, one.Badges);
     }
@@ -247,6 +247,9 @@ public sealed class ArenaRulesTests
         Assert.Equal(1_524, Won(friend with { Rating = 1_100 }).After.Rating);
         var little = Won(friend with { Rating = 1_005 });
         Assert.Equal((1_505, 1_000), (little.After.Rating, little.Rival!.Rating));
+        // Others won against me while I fought: I lose only what is left.
+        var poor = SpecBook.Finish(begun with { Rating = 1_003 }, Id(77), won: false, friend, Noon).Change!;
+        Assert.Equal((1_000, -3, 1_703), (poor.After.Rating, poor.RatingMoved, poor.Rival!.Rating));
         // Nobody is there to give points: none are made. A loss still costs.
         foreach (var gone in new[] { null, friend with { Class = ArenaClass.Fighter }, friend with { Season = friend.Season + 1 } })
         {
@@ -333,10 +336,10 @@ public sealed class ArenaRulesTests
         var friend = Player(SpecBook, ArenaClass.Master, Friend);
         var begun = TryStart(SpecBook, me, friend, T("2026-04-01 03:50")).Change!.After;
         var late = T("2026-04-03 10:00");
-        Assert.Equal(ArenaRefusal.FightOpen, SpecBook.EndSeason(begun, null, late).Refused);
+        Assert.Equal(ArenaRefusal.FightOpen, SpecBook.EndSeason(begun, SeasonPlace.NotInTable, late).Refused);
         var settled = SpecBook.Finish(begun, Id(77), won: true, friend with { Season = friend.Season + 1 }, late).Change!;
         Assert.Equal((FightOutcome.TooLate, 1_484, null), (settled.Outcome, settled.After.Rating, settled.Rival));
-        Assert.Equal(1_492, SpecBook.EndSeason(settled.After, null, late).Change!.After.Rating);
+        Assert.Equal(1_492, SpecBook.EndSeason(settled.After, SeasonPlace.NotInTable, late).Change!.After.Rating);
     }
 
     [Fact]
@@ -387,6 +390,7 @@ public sealed class ArenaRulesTests
         {
             good with { Wins = -1 }, good with { Rank = -1 }, good with { Badges = -1 }, good with { RanksPaid = -1 }, good with { SeasonFights = -1, SeasonWins = -1 },
             good with { SeasonWins = 1 }, good with { SeasonWins = -1 }, good with { Rating = null }, good with { Class = (ArenaClass)3 }, good with { Player = Guid.Empty },
+            good with { DefenseCopy = -1 }, good with { Lost = new(0, Noon) },
             good with { Tries = new(-1, Noon, 1, 1) }, good with { Tries = new(1, Noon, 0, 1) }, good with { Tries = new(1, Noon, 1, 0) },
         })
             Assert.Contains("cannot be", Assert.Throws<ArgumentException>(() => TryStart(SpecBook, bad, null)).Message, StringComparison.Ordinal);
@@ -413,6 +417,15 @@ public sealed class ArenaRulesTests
             (Spec with { Ranks = [Spec.Ranks[0], Spec.Ranks[0]] }, "two ranks have one name"),
             (Spec with { LowestRating = 1_500 }, "start rating"),
             (Spec with { LowestRating = -1 }, "start rating"),
+            (Spec with { StartRating = 1_000_001 }, "too high to count"),
+            (Spec with { SameOpponentRestMs = 315_619_200_001 }, "same opponent rests for more than ten years"),
+            (Spec with { MostIdleDays = 3_654 }, "away for more than ten years"),
+            (Spec with { MostLostDefenses = 0 }, "nobody could be attacked"),
+            (Spec with { LostDefenseRestMs = 0 }, "forgotten at once"),
+            (Spec with { WeakWinReward = none }, "a broken reward"),
+            (Spec with { WeakWinReward = [new("medal", 2)] }, "too easy"),
+            (Spec with { WeakWinReward = [new("gold", 1)] }, "too easy"), // only house teams give any
+            (Spec with { Places = [new(5, 0, []), new(5, 0, [new("medal", 1)])] }, "two lines for the same places"),
             (Spec with { RatingStep = 0 }, "moves no rating"),
             (Spec with { Expected = [] }, "equals do not win"),
             (Spec with { Expected = [new(0, 5_100)] }, "equals do not win"),
@@ -451,9 +464,105 @@ public sealed class ArenaRulesTests
             Assert.Contains(problem, Assert.Throws<ArgumentException>(() => new ArenaBook(rules)).Message, StringComparison.Ordinal);
     }
 
+    /// <summary>The highest numbers that can be loaded are still no reason to fail.</summary>
+    [Fact]
+    public void NothingOverflowsAtTheLimits()
+    {
+        ItemAmount[] much = [new("medal", int.MaxValue)];
+        var book = new ArenaBook(Spec with
+        {
+            StoredTries = int.MaxValue,
+            TryRegenMs = int.MaxValue,
+            FightMs = 86_400_000,
+            BeginnerWins = int.MaxValue,
+            StartRating = 1_000_000,
+            RatingStep = int.MaxValue,
+            ListRestMs = int.MaxValue,
+            SameOpponentRestMs = 315_619_200_000,
+            MostIdleDays = 3_653,
+            HighestPowerBp = int.MaxValue,
+            RatingRange = int.MaxValue,
+            MostLostDefenses = int.MaxValue,
+            LostDefenseRestMs = int.MaxValue,
+            RanksLostPerSeason = int.MaxValue,
+            RatingKeptBp = 9_999,
+            BeginnerWinReward = much,
+            HouseWinReward = much,
+            FighterWinReward = [.. much, .. much],
+        });
+        var (me, friend) = (Player(book, ArenaClass.Master, rating: 1_000_000), Player(book, ArenaClass.Master, Friend, 1_000_000));
+        var end = Fight(book, me, friend, won: true);
+        Assert.Equal((1_999_000, 1_000), (end.After.Rating, end.Rival!.Rating));
+        var next = book.EndSeason(end.After, SeasonPlace.At(1), Noon.AddYears(5)).Change!.After;
+        Assert.Equal(5, book.MakeList(next, long.MaxValue, [new(Id(3), ArenaClass.Fighter, next.Season, long.MaxValue, null, Noon.AddYears(5), 1, end.Rival.Lost)],
+            [new("a", 1), new("b", 2), new("c", long.MaxValue), new("d", 4)], Noon.AddYears(5), _ => 0).Change!.After.Offers.Count);
+        Assert.Equal("medal 4294967294", Text(Fight(book, Player(book, ArenaClass.Fighter), friend, won: true).Gives));
+        Assert.Equal(ArenaClass.Beginner, Fight(book, Player(book, ArenaClass.Beginner), friend, won: true).After.Class);
+    }
+
+    /// <summary>40 begin at the same moment against somebody who sleeps. The first five take rating, then no more is taken.</summary>
+    [Fact]
+    public void ASleepingDefenderLosesOnlySoMuch()
+    {
+        var friend = Player(SpecBook, ArenaClass.Master, Friend, 1_700);
+        ArenaState[] begun = [.. Enumerable.Range(10, 40).Select(id => TryStart(SpecBook, Player(SpecBook, ArenaClass.Master, Id(id)), friend).Change!.After)];
+        for (var i = 0; i < 40; i++)
+        {
+            var end = SpecBook.Finish(begun[i], Id(77), won: true, friend, Noon.AddSeconds(i)).Change!;
+            Assert.Equal((i < 5 ? 24 : 0, "medal 3"), (end.RatingMoved, Text(end.Gives)));
+            Assert.Equal(i < 5, end.Rival != null);
+            friend = end.Rival ?? friend;
+        }
+        Assert.Equal((1_580, new LostDefenses(5, Noon.AddSeconds(4))), (friend.Rating, friend.Lost));
+        // A lost attack on somebody who rests still costs.
+        Assert.Equal((-8, 1_588), (SpecBook.Finish(begun[0], Id(77), won: false, friend, Noon).Change!.RatingMoved, SpecBook.Finish(begun[0], Id(77), won: false, friend, Noon).Change!.Rival!.Rating));
+
+        // Nobody can begin another fight, whatever the class. The day is over 24 hours after the last lost one.
+        var over = Noon.AddSeconds(4).AddDays(1);
+        foreach (var kind in Enum.GetValues<ArenaClass>())
+        {
+            Assert.Equal(ArenaRefusal.RivalNotReady, TryStart(SpecBook, Player(SpecBook, kind), friend, over.AddTicks(-1)).Refused);
+            Assert.Null(TryStart(SpecBook, Player(SpecBook, kind), friend, over).Refused);
+        }
+        var again = Fight(SpecBook, Player(SpecBook, ArenaClass.Master), friend, won: true, over);
+        Assert.Equal(new LostDefenses(1, over), again.Rival!.Lost);
+
+        // Coming back does the same: opening the app, asking for a list, beginning a fight.
+        Assert.Null(SpecBook.ComeBack(friend).Lost);
+        Assert.Null(SpecBook.MakeList(friend, 1_000, [], [], Noon, _ => 0).Change!.After.Lost);
+        Assert.Null(TryStart(SpecBook, friend, null).Change!.After.Lost);
+        Assert.Null(TryStart(SpecBook, Player(SpecBook, ArenaClass.Master), SpecBook.ComeBack(friend)).Refused);
+
+        // Won defenses and fights that cost nothing do not count.
+        var fresh = Player(SpecBook, ArenaClass.Master, Friend, 1_700) with { Lost = new(4, Noon) };
+        Assert.Equal(4, Fight(SpecBook, Player(SpecBook, ArenaClass.Master), fresh, won: false).Rival!.Lost!.Count);
+        Assert.Null(Fight(SpecBook, Player(SpecBook, ArenaClass.Master), fresh with { Rating = 1_000 }, won: true).Rival);
+        // With another number.
+        var two = new ArenaBook(Odd with { MostLostDefenses = 2, LostDefenseRestMs = 30 });
+        var odd = Player(two, ArenaClass.Master, Friend, 90) with { Lost = new(2, Noon) };
+        Assert.Equal(ArenaRefusal.RivalNotReady, TryStart(two, Player(two, ArenaClass.Master, rating: 90), odd, Noon.AddMilliseconds(29)).Refused);
+        Assert.Null(TryStart(two, Player(two, ArenaClass.Master, rating: 90), odd, Noon.AddMilliseconds(30)).Refused);
+        Assert.Null(TryStart(two, Player(two, ArenaClass.Master, rating: 90), odd with { Lost = new(1, Noon) }).Refused);
+    }
+
+    /// <summary>Whoever is offered a team fights that one, also when its owner has saved another since.</summary>
+    [Fact]
+    public void TheShownDefenseIsFought()
+    {
+        var friend = Player(SpecBook, ArenaClass.Fighter, Friend);
+        Assert.Equal(1, friend.DefenseCopy);
+        friend = SpecBook.SetDefense(friend, [3], Mine).Change!.After;
+        Assert.Equal(2, friend.DefenseCopy);
+        var me = SpecBook.MakeList(Player(SpecBook, ArenaClass.Fighter), 1_000, [new(Friend, ArenaClass.Fighter, friend.Season, 1_000, null, Noon, friend.DefenseCopy, null)], [], Noon, _ => 0).Change!.After;
+        friend = SpecBook.SetDefense(friend, [4], Mine).Change!.After;
+        Assert.Equal(3, friend.DefenseCopy);
+        Assert.Equal(2, SpecBook.Start(me, Id(77), Rival.OfPlayer(Friend), friend, [1], Mine, Noon).Change!.After.Fight!.Copy);
+        Assert.Null(TryStart(SpecBook, me, null).Change!.After.Fight!.Copy);
+    }
+
     internal static string Text(IReadOnlyList<ItemAmount> gives) => string.Join(", ", gives.Select(line => $"{line.Item} {line.Count}"));
 
     private static ArenaState Use(ArenaBook book, ArenaState state, DateTimeOffset now) => TryStart(book, state, null, now).Change!.After with { Fight = null };
 
-    private static ArenaState Rested(ArenaBook book, ArenaState state) => state with { Tries = book.Open(Me, 99, Noon).Change!.After.Tries };
+    private static ArenaState Rested(ArenaBook book, ArenaState state) => book.ComeBack(state) with { Tries = book.Open(Me, 99, Noon).Change!.After.Tries };
 }

@@ -7,9 +7,10 @@ public sealed record TablePlace(Guid Player, int Rating, int Place);
 
 /// <summary>
 /// The method of Elo as FIDE uses it (handbook.fide.com/chapter/B022024, 8.1.2 and 8.3): the change is K times result minus
-/// expected result, and the expected result comes from a table of whole numbers. Ours differs in two ways. K is one number
-/// for everybody and nobody gets what another does not lose, so points are never made by fighting. And every month all
-/// ratings go a part of the way back to the start.
+/// expected result, and the expected result comes from a table of whole numbers. Ours differs in three ways. K is one number
+/// for everybody and nobody gets what another does not lose, so points are never made by fighting. Every month all ratings
+/// go a part of the way back to the start. And ratings further apart than 400 are not counted as 400 (8.3.1), only the end of
+/// our table is a limit: else a win over somebody far too weak would always bring something.
 /// </summary>
 internal static class RatingBook
 {

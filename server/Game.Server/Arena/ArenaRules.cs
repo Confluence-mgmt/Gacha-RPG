@@ -54,13 +54,19 @@ public sealed record ArenaRules
     /// <summary>A list can be asked for anew after this time, or after a fight. Else a player could ask until a friend is on it.</summary>
     public required int ListRestMs { get; init; }
 
-    /// <summary>For so long an opponent is not offered to the same player again.</summary>
+    /// <summary>For so long another player is not offered to the same one again. House teams that were met come after the others.</summary>
     public required long SameOpponentRestMs { get; init; }
 
     /// <summary>Who was not here for so long is not offered. At least a season, or the best could hide by staying away.</summary>
     public required int MostIdleDays { get; init; }
 
-    /// <summary>Of the power of the player who asks. For Beginners and Fighters.</summary>
+    /// <summary>After so many lost defenses since they came back last, players are offered to nobody and lose no more rating.</summary>
+    public required int MostLostDefenses { get; init; }
+
+    /// <summary>That lasts until they come back, or until this time after the last lost one.</summary>
+    public required int LostDefenseRestMs { get; init; }
+
+    /// <summary>Of the power of the player who asks. For house teams always, for players among Beginners and Fighters.</summary>
     public required int LowestPowerBp { get; init; }
 
     public required int HighestPowerBp { get; init; }
@@ -74,13 +80,16 @@ public sealed record ArenaRules
 
     public required IReadOnlyList<ItemAmount> MasterWinReward { get; init; }
 
-    /// <summary>For beating a house team, in every class.</summary>
+    /// <summary>For beating a fair house team, in every class.</summary>
     public required IReadOnlyList<ItemAmount> HouseWinReward { get; init; }
+
+    /// <summary>For beating a house team that is too weak to be fair. Such a win counts for nothing else. No other win gives less.</summary>
+    public required IReadOnlyList<ItemAmount> WeakWinReward { get; init; }
 
     /// <summary>Once in the life of an account.</summary>
     public required IReadOnlyList<ItemAmount> FirstMasterReward { get; init; }
 
-    /// <summary>With fewer wins in a season there is no reward for it and no place in the table.</summary>
+    /// <summary>With fewer wins in a season there is no reward for it. For Masters: no place in the table, when that is made.</summary>
     public required int SeasonMinWins { get; init; }
 
     public required IReadOnlyList<ItemAmount> BeginnerSeasonReward { get; init; }
@@ -102,6 +111,11 @@ public sealed record ArenaRules
     internal const int Whole = 10_000;
     private const int DaysOfLongestSeason = 31;
 
+    // Far above anything that makes sense. They only keep every sum of times and ratings from overflowing.
+    private const int DaysOfTenYears = 3_653;
+    private const long MsPerDay = 86_400_000;
+    private const int HighestStartRating = 1_000_000;
+
     /// <exception cref="ArgumentException">Says what is wrong.</exception>
     internal void Check()
     {
@@ -109,11 +123,12 @@ public sealed record ArenaRules
         Need(TeamSize >= 1, "a team without units");
         Need(StoredTries >= 1, "no tries");
         Need(TryRegenMs >= 1, "a try takes no time");
-        Need(FightMs is >= 1 and <= 86_400_000, "a fight takes no time or more than a day");
+        Need(FightMs is >= 1 and <= (int)MsPerDay, "a fight takes no time or more than a day");
         Need(BeginnerWins >= 1, "Beginners have nothing to do");
         Need(Ranks is { Count: > 0 } && Ranks.All(rank => rank is { Badges: >= 1 } && !string.IsNullOrWhiteSpace(rank.Id)), "no ranks, or one without a name or badges");
         Need(Ranks.Select(rank => rank.Id).Distinct(StringComparer.Ordinal).Count() == Ranks.Count, "two ranks have one name");
         Need(LowestRating >= 0 && StartRating > LowestRating, "the start rating is not above the lowest");
+        Need(StartRating <= HighestStartRating, "the start rating is too high to count with");
         Need(RatingStep >= 1, "a fight moves no rating");
         Need(Expected is { Count: > 0 } && Expected[0] == new ExpectedLine(0, Whole / 2), "equals do not win every second fight");
         Need(Expected.Zip(Expected.Skip(1)).All(two => two.Second.FromDifference > two.First.FromDifference && two.Second.StrongerWinsBp > two.First.StrongerWinsBp), "the expected wins do not rise");
@@ -121,6 +136,10 @@ public sealed record ArenaRules
         Need(ListSize >= 1, "an empty list");
         Need(ListRestMs >= 1, "the list can be asked for without end");
         Need(SameOpponentRestMs >= 1, "the same opponent at once again");
+        Need(SameOpponentRestMs <= DaysOfTenYears * MsPerDay, "the same opponent rests for more than ten years");
+        Need(MostIdleDays <= DaysOfTenYears, "somebody is offered who was away for more than ten years");
+        Need(MostLostDefenses >= 1, "nobody could be attacked");
+        Need(LostDefenseRestMs >= 1, "lost defenses are forgotten at once");
         Need(MostIdleDays >= DaysOfLongestSeason, "the best can hide by staying away");
         Need(LowestPowerBp >= 1 && LowestPowerBp <= Whole && HighestPowerBp >= Whole, "somebody with the same power is not a fair opponent");
         Need(RatingRange >= 0, "somebody with the same rating is not a fair opponent");
@@ -129,18 +148,23 @@ public sealed record ArenaRules
         Need(RatingKeptBp is >= 0 and < Whole, "ratings are never pulled back");
         Need(DayStartsAtUtcHour is >= 0 and <= 23, "not an hour");
         Need(Places != null && Places.All(line => line is { UpToPlace: >= 1, MinRating: >= 0 }), "a place below 1");
-        Need(Places.Zip(Places.Skip(1)).All(two => two.Second.UpToPlace >= two.First.UpToPlace && two.Second.MinRating <= two.First.MinRating && two.First != two.Second), "a better place stands after a worse one");
+        Need(Places.Zip(Places.Skip(1)).All(two => two.Second.UpToPlace >= two.First.UpToPlace && two.Second.MinRating <= two.First.MinRating), "a better place stands after a worse one");
+        Need(Places.Select(line => (line.UpToPlace, line.MinRating)).Distinct().Count() == Places.Count, "two lines for the same places");
         IReadOnlyList<ItemAmount>?[] rewards =
         [
-            BeginnerWinReward, FighterWinReward, MasterWinReward, HouseWinReward, FirstMasterReward, BeginnerSeasonReward,
+            BeginnerWinReward, FighterWinReward, MasterWinReward, HouseWinReward, WeakWinReward, FirstMasterReward, BeginnerSeasonReward,
             .. Ranks.SelectMany(rank => new[] { rank.FirstReward, rank.SeasonReward }), .. Places.Select(line => line.Reward),
         ];
         Need(Array.TrueForAll(rewards, Good), "a broken reward");
+        IReadOnlyList<ItemAmount>[] wins = [BeginnerWinReward, FighterWinReward, MasterWinReward, HouseWinReward];
+        Need(Array.TrueForAll(wins, win => WeakWinReward.All(line => Of(WeakWinReward, line.Item) <= Of(win, line.Item))), "a win that is too easy gives more than another");
 
         static void Need([System.Diagnostics.CodeAnalysis.DoesNotReturnIf(false)] bool good, string problem)
         {
             if (!good) throw new ArgumentException(problem);
         }
+
+        static long Of(IReadOnlyList<ItemAmount> list, string item) => list.Where(line => line.Item == item).Sum(line => line.Count);
 
         // May be empty. The limit keeps every later sum far from overflowing.
         static bool Good(IReadOnlyList<ItemAmount>? list) =>

@@ -33,6 +33,8 @@ internal static class ArenaSamples
         ListRestMs = 300_000,
         SameOpponentRestMs = 86_400_000,
         MostIdleDays = 31,
+        MostLostDefenses = 5,
+        LostDefenseRestMs = 86_400_000,
         LowestPowerBp = 8_000,
         HighestPowerBp = 12_500,
         RatingRange = 200,
@@ -40,6 +42,7 @@ internal static class ArenaSamples
         FighterWinReward = [new("medal", 2)],
         MasterWinReward = [new("medal", 3)],
         HouseWinReward = [new("medal", 1), new("gold", 100)],
+        WeakWinReward = [new("medal", 1)],
         FirstMasterReward = [new("crystals", 50)],
         SeasonMinWins = 5,
         BeginnerSeasonReward = [new("medal", 10)],
@@ -66,6 +69,8 @@ internal static class ArenaSamples
         ListRestMs = 50,
         SameOpponentRestMs = 1_000,
         MostIdleDays = 40,
+        MostLostDefenses = 1_000_000,
+        LostDefenseRestMs = 1,
         LowestPowerBp = 5_000,
         HighestPowerBp = 30_000,
         RatingRange = 20,
@@ -73,6 +78,7 @@ internal static class ArenaSamples
         FighterWinReward = [new("shell", 7)],
         MasterWinReward = [new("shell", 9), new("tooth", 1)],
         HouseWinReward = [new("dust", 4)],
+        WeakWinReward = [],
         FirstMasterReward = [new("tooth", 6), new("shell", 2)],
         SeasonMinWins = 1,
         BeginnerSeasonReward = [new("dust", 3)],
@@ -107,7 +113,7 @@ internal static class ArenaSamples
     }
 
     public static ArenaState Offering(this ArenaState state, params Rival[] rivals) =>
-        state with { Offers = [.. rivals.Select(rival => new Offer(rival, 100, null))] };
+        state with { Offers = [.. rivals.Select(rival => new Offer(rival, 100, null, rival.IsHouse ? null : 1))] };
 
     public static ArenaAnswer<ArenaChange> TryStart(ArenaBook book, ArenaState me, ArenaState? rival, DateTimeOffset? now = null)
     {
