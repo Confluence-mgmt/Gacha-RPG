@@ -75,8 +75,8 @@ def measure(folder, size, tokens, excused):
     except L.Bad as e: return [Fault("format", "layout.json", str(e))]
 
     faults = []
-    flat = lambda im: all(a == b for a, b in im.getextrema())
-    if flat(pic.resize((60, 120), 0)) and flat(pic):       # a few pixels first: that is mostly the answer already return [Fault("picture", "picture.png", "the whole picture is one color: nothing was drawn")]
+    flat = lambda im: all(a == b for a, b in im.getextrema())        # a few pixels first: mostly they are the answer already
+    if flat(pic.resize((60, 120), 0)) and flat(pic): return [Fault("picture", "picture.png", "the whole picture is one color: nothing was drawn")]
     for e in all_e: faults += token_faults(e, tokens)
     for e in live:
         if e.kind == "text": faults += text_faults(e, live)

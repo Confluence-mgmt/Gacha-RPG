@@ -188,17 +188,27 @@ class Faults(Base):
 
     # what the file says about a box against the picture
     def test_painted_is_no_way_out(self):
-        def s(color, **more): s = Shot(); s.box("Panel", 60, 300, 960, 600); s.box("Panel/Go", 300, 500, 400, 160, "molten", part="main-button", tap=True); s.paint(300, 500, 400, 160, color); s.elements[-1].update(more); return s
-        def painted(a): a.elements[-1].pop("color"); a.elements[-1].pop("tokens"); a.elements[-1]["painted"] = True; return a
-        self.good(s("molten")); self.only("token", painted(s("#FF80C0")), "painted, but it is one flat color, #FF80C0", ["Panel/Go"]); self.only("token", painted(s("enamel")), "painted, but", ["Panel/Go"])
-        a = painted(s("#FF80C0")); a.box("Panel/Go/Icon", 320, 520, 90, 90, "mist"); a.text("Panel/Go/Label", 440, 550, "Go", "button", "night"); self.only("token", a, "one flat color", ["Panel/Go"])
-        a = painted(s("#FF80C0")); a.paint(300, 500, 400, 3, "night"); a.paint(300, 657, 400, 3, "night"); self.only("token", a, "one flat color", ["Panel/Go"])       # a hair of a border is no painting
-        a = painted(s("enamel")); photo(a, 300, 500, 400, 160, ["#F27A45", "#E06A38", "#FF9A60"], 20); self.good(a)
-        self.only("token", s("#FF80C0"), "is #FF80C0 in the picture, not #F27A45", ["Panel/Go"]); self.only("token", s("enamel"), "#F27A45 is not in the picture", ["Panel/Go"])
-        a = s("enamel"); photo(a, 300, 500, 400, 160, ["#40586C", "#50687C", "#30485C"], 20); self.only("token", a, "is not in the picture", ["Panel/Go"])
-        a = s("#FF80C0"); a.paint(300, 500, 400, 8, "molten"); self.only("token", a, "is #FF80C0 in the picture", ["Panel/Go"])
-        a = Shot(); a.box("A", 100, 400, 300, 200, "night"); a.paint(100, 400, 300, 200, "enamel"); self.only("token", a, "is #1B2C3A in the picture", ["A"])       # the two closest tokens
-        a = s("#FF80C0"); a.paint(0, 0, 1080, 2340, "#000000", .1); a.add("Shade", "art", (0, 0, 1080, 2340)); self.only("token", a, ids=["Panel/Go"])           # art over the whole screen hides nothing
+        """One screen with a button for each case. A word: what is said of it, None: nothing"""
+        s, want = Shot(), {}; s.box("Panel", 0, 200, 1080, 1800)
+        def go(name, color, said, painted=False, named="molten"):
+            n = len(want); x, y = 40 + 520 * (n % 2), 240 + 200 * (n // 2); want[f"Panel/{name}"] = said
+            s.box(f"Panel/{name}", x, y, 400, 160, named, part="main-button", tap=True); s.paint(x, y, 400, 160, color)
+            if painted: e = s.elements[-1]; del e["color"], e["tokens"]; e["painted"] = True
+            return x, y
+        pink, flat = "#FF80C0", "is painted, but it is one flat color, #FF80C0"
+        go("Right", "molten", None); go("Flat", pink, flat, True); go("Nothing", "enamel", "is painted, but", True)
+        x, y = go("Covered", pink, flat, True); s.box("Panel/Covered/Icon", x + 20, y + 20, 90, 90, "mist"); s.text("Panel/Covered/Label", x + 140, y + 50, "Go", "button", "night")
+        x, y = go("Edged", pink, flat, True); s.paint(x, y, 400, 3, "night"); s.paint(x, y + 157, 400, 3, "night")              # a hair of a border is no painting
+        x, y = go("Painting", pink, None, True); photo(s, x, y, 400, 160, ["#F27A45", "#E06A38", "#FF9A60"], 20)
+        go("Pink", pink, "is #FF80C0 in the picture, not #F27A45"); go("Gone", "enamel", "#F27A45 is not in the picture")
+        x, y = go("Tiles", pink, "#F27A45 is not in the picture"); photo(s, x, y, 400, 160, ["#40586C", "#50687C", "#30485C"], 20)
+        x, y = go("Striped", pink, "is #FF80C0 in the picture"); s.paint(x, y, 400, 8, "molten")
+        go("Closest", "chalk", "is #EEF2EC in the picture, not #A3B6BC", named="mist"); go("Night", "enamel", "#101B26 is not in the picture", named="night")
+        found = {f.id: f for f in self.faults(s)}; self.assertEqual({f.check for f in found.values()}, {"token"}); self.assertEqual(set(found), {k for k, v in want.items() if v})
+        for k, v in want.items():
+            if v: self.assertIn(v, found[k].say)
+        s = Shot(); s.box("A", 100, 400, 300, 200, "night"); s.paint(100, 400, 300, 200, "enamel"); self.only("token", s, "is #1B2C3A in the picture", ["A"])       # the two closest tokens
+        s = Shot(); s.box("A", 100, 400, 300, 200, "molten"); s.paint(100, 400, 300, 200, pink); s.paint(0, 0, 1080, 2340, "#000000", .1); s.add("Shade", "art", (0, 0, 1080, 2340)); self.only("token", s, ids=["A"])      # a veil hides nothing
 
     def test_hidden_behind_mask(self):
         def s(**more): s = Shot(); s.text("T", 100, 700, "Nobody sees this", clip=[0, 400, 1080, 200], **more); s.box("B", 100, 900, 200, 200); return s
@@ -299,6 +309,7 @@ class NoFalseAlarm(Base):
                 for y, (size, wide) in enumerate((("body", 3), ("section", 4), ("battle", 6))): s.text(f"{words} {size}", 100 + 150 * x, 300 + 150 * y, words, size, outline=(wide, "#101B26"))
             with self.subTest(ground): self.good(s)
         s = Shot("tablet", "chalk", 1.5); s.text("T", 100, 400, "I", outline=(3, "#101B26")); s.box("B", 100, 900, 200, 200); self.good(s, "tablet-normal")
+        s = Shot(ground="chalk"); s.text("T", 100, 400, "Two lines of words\nshort", "section", outline=(8, "#101B26")); s.box("B", 100, 900, 200, 200); self.good(s)      # the outline of the next line is not ours
         for outline, alpha in (("#C8CEC8", 1), ("#101B26", .3)):
             with self.subTest(outline): s = Shot(ground="chalk"); s.text("T", 100, 400, "I", "battle", outline=(6, outline), alpha=alpha); s.box("B", 100, 900, 200, 200); self.only("contrast", s, ids=["T"])
     def test_color_of_a_box(self):

@@ -41,7 +41,8 @@ def changed_outside(pic, bare, boxes):
     for x0, y0, x1, y1 in boxes:
         x0, y0, x1, y1 = max(0, int(x0)), max(0, int(y0)), min(d.width, int(x1)), min(d.height, int(y1))
         if x1 > x0 and y1 > y0: d.paste(0, (x0, y0, x1, y1))
-    return d.histogram()[255], d.getbbox()
+    at = d.getbbox()        # mostly there is none, and nothing to count
+    return d.histogram()[255] if at else 0, at
 
 
 class Line:
@@ -142,7 +143,10 @@ def ink(pic, bare, line, others, size, color, slack):
     fits, near = c.fits & ours, part(line, 0)
     strong = fits & (c.a >= .5 * (strength(c.a[fits]) if fits.sum() >= 5 else 1))       # weaker is a glow, or the edge of a letter
     outlined = (c.other & ours).sum() > .08 * max(1, (c.changed & ours).sum())
-    if outlined and (~c.known[near]).mean() > .02: strong = (strong | c.other) & ours      # on its own color only the outline shows
+    if outlined and (~c.known[near]).mean() > .02:      # on its own color only the outline shows. That of the next line is not ours
+        for o in others: ours[part(o, slack + .2 * size)] = False
+        ours[part(line, slack)] = True
+        strong = (strong | c.other) & ours
     ys, xs = np.where(strong.any(axis=1))[0], np.where(strong.any(axis=0))[0]
     if not len(ys): return None
     return (x0 + int(xs[0]), y0 + int(ys[0]), x0 + int(xs[-1]) + 1, y0 + int(ys[-1]) + 1), (.2 * size if outlined else 0)
