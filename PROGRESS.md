@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T18:53Z | T-063 second part started
+Heartbeat: 2026-12-25T18:56Z | T-063: one gate for the switches
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
