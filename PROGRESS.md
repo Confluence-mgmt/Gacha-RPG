@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T23:10Z | T-039 started
+Heartbeat: 2026-12-25T23:15Z | T-075: players go up a rank (R56)
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 raid rooms (PR 58, review of 0717de0: 1 critical, 1 high, 3 medium. Being fixed, joins main, closes the hole for all jobs at once: R45) | worker | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
-| T-067 a battle uses everything (PR 69, joins 5b01ffe, then two reviews) | worker | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
+| T-067 a battle uses everything (PR 69, d0b7772 green, first of two fresh reviews running) | reviewer | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
 | T-061 weekly raid, first part: pure rules (PR 66, 3a9f774, review running) | reviewer | - | claude/T-061-weekly-raid | ../Gacha-RPG-T-061 |
 | T-063 part 2 (PR 63, 9750bd6 green, second round by me: two tiny fixes, own breaks running, then merge) | orchestrator | - | claude/T-063-admin-part2 | ../Gacha-RPG-T-063 |
 
@@ -41,8 +41,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-075 |
-| Ruling | R56 |
+| Ticket | T-076 |
+| Ruling | R57 |
 
 ## Waiting
 
