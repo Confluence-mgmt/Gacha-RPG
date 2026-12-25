@@ -3,7 +3,7 @@
 -- Lock order: friend_books of the players, sorted, then the one row of guilds (server/README.md, 4). Whatever belongs to a
 -- guild changes only under the lock of that row.
 
--- A guild that is closed keeps its row, because wins, rewards and reports point at it. It has no name any more.
+-- A guild that is closed keeps its row, because wins, rewards and reports point at it. Its words go when it closes.
 CREATE TABLE guilds (
     id         uuid PRIMARY KEY DEFAULT gen_random_uuid(), -- random, and so nobody can count guilds
     name       text NOT NULL CHECK (octet_length(name) BETWEEN 1 AND 200),
@@ -65,17 +65,17 @@ ALTER TABLE guild_members ENABLE ALWAYS TRIGGER count_move;
 CREATE TABLE guild_invites (
     id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     guild_id   uuid NOT NULL REFERENCES guilds (id),
-    player_id  uuid REFERENCES players (id),           -- null: nobody has this code. The guild must not notice
+    to_id      uuid REFERENCES players (id),           -- null: nobody has this code. The guild must not notice
     code       text,                                   -- what was typed. Null: from a list
     by_id      uuid NOT NULL REFERENCES players (id),
     invited_at timestamptz NOT NULL,
     hidden     boolean NOT NULL,                       -- the player does not see it. Never tell the guild
     dead       boolean NOT NULL,                       -- the one who invited may not any more: it lets nobody in
-    UNIQUE (guild_id, player_id),
-    CHECK (player_id IS NOT NULL OR (code IS NOT NULL AND hidden)),
+    UNIQUE (guild_id, to_id),
+    CHECK (to_id IS NOT NULL OR (code IS NOT NULL AND hidden)),
     CHECK (hidden OR NOT dead)
 );
-CREATE INDEX guild_invites_player ON guild_invites (player_id);
+CREATE INDEX guild_invites_player ON guild_invites (to_id);
 
 CREATE TABLE guild_requests (
     id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),

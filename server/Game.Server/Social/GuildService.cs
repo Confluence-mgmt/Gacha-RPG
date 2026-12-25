@@ -3,6 +3,7 @@ using Game.Config;
 using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 using Grpc.Core;
 using MagicOnion;
 using Npgsql;
@@ -15,6 +16,7 @@ public sealed class GuildService(
 {
     private readonly GuildHall hall = new(terms.Guild);
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<GetGuildReply> GetGuild() => await LookAsync(async (command, now) =>
     {
         var me = PlayerId;
@@ -37,6 +39,7 @@ public sealed class GuildService(
         };
     });
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<ListGuildsReply> ListGuilds(ListGuildsRequest request) => await LookAsync(async (command, now) =>
     {
         var key = new NameFilter(terms.Names).Search(request.Search);
@@ -53,6 +56,7 @@ public sealed class GuildService(
         };
     });
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<GuildDoneReply> FoundGuild(FoundGuildRequest request) => await ChangeAsync("Social.FoundGuild", request, async change =>
     {
         var step = await OpenAsync(change, null);
@@ -65,6 +69,7 @@ public sealed class GuildService(
         return new GuildDoneReply { GuildId = guild };
     });
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<JoinGuildReply> JoinGuild(JoinGuildRequest request) => await ChangeAsync("Social.JoinGuild", request, async change =>
     {
         var step = await OpenAsync(change, request.GuildId);
@@ -75,6 +80,7 @@ public sealed class GuildService(
         return guild.Find(change.PlayerId) != null ? new JoinGuildReply { Joined = true } : new JoinGuildReply { EndsAtMs = GuildReplies.EndMs(step.Now.Now, terms) };
     });
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<GuildDoneReply> TakeBackGuildRequest(GuildEntryRequest request) => await ChangeAsync("Social.TakeBackGuildRequest", request, async change =>
     {
         var step = await OpenAsync(change, now => store.AskedAsync(change.Command, change.PlayerId, request.EntryId, now, change.Cancel));
@@ -84,6 +90,7 @@ public sealed class GuildService(
         return new GuildDoneReply { GuildId = guild.Id };
     });
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<GuildDoneReply> DeclineGuildInvite(GuildEntryRequest request) => await ChangeAsync("Social.DeclineGuildInvite", request, async change =>
     {
         var step = await OpenAsync(change, now => store.InvitingAsync(change.Command, change.PlayerId, request.EntryId, now, change.Cancel));
@@ -93,6 +100,7 @@ public sealed class GuildService(
         return new GuildDoneReply { GuildId = guild.Id };
     });
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<InviteToGuildReply> InviteToGuild(InviteToGuildRequest request) => await ChangeAsync("Social.InviteToGuild", request, async change =>
     {
         if (string.IsNullOrEmpty(request.Code) == (request.PersonId == Guid.Empty)) throw RefusedException.BadRequest();
@@ -133,6 +141,7 @@ public sealed class GuildService(
         }
     });
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<GuildDoneReply> AcceptMember(GuildEntryRequest request) => await ChangeAsync("Social.AcceptMember", request, async change =>
     {
         var step = await OpenAsync(change, MineAsync(change), _ => GuildStore.AskingAsync(change.Command, request.EntryId, change.Cancel));
@@ -146,6 +155,7 @@ public sealed class GuildService(
         return new GuildDoneReply { GuildId = guild.Id };
     });
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<GuildDoneReply> DeclineMember(GuildEntryRequest request) => await ChangeAsync("Social.DeclineMember", request, async change =>
     {
         var step = await OpenAsync(change, MineAsync(change), _ => GuildStore.AskingAsync(change.Command, request.EntryId, change.Cancel));
@@ -158,15 +168,19 @@ public sealed class GuildService(
         return new GuildDoneReply { GuildId = guild.Id };
     });
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<GuildDoneReply> RemoveMember(GuildEntryRequest request) => await ChangeAsync("Social.RemoveMember", request,
         change => WithMemberAsync(change, request.EntryId, (guild, me, member, now) => hall.Remove(guild, me, member, now)));
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<GuildDoneReply> SetOfficer(SetOfficerRequest request) => await ChangeAsync("Social.SetOfficer", request,
         change => WithMemberAsync(change, request.EntryId, (guild, me, member, now) => hall.SetRole(guild, me, member, request.Officer ? GuildRole.Officer : GuildRole.Member, now)));
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<GuildDoneReply> HandOverGuild(GuildEntryRequest request) => await ChangeAsync("Social.HandOverGuild", request,
         change => WithMemberAsync(change, request.EntryId, (guild, me, member, now) => hall.HandOver(guild, me, member, now)));
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<GuildDoneReply> EditGuild(EditGuildRequest request) => await ChangeAsync("Social.EditGuild", request, async change =>
     {
         var step = await OpenAsync(change, request.GuildId);
@@ -184,6 +198,7 @@ public sealed class GuildService(
         return new GuildDoneReply { GuildId = guild.Id };
     });
 
+    [Asks(Feature.Guild)]
     public async UnaryResult<GuildDoneReply> LeaveGuild(LeaveGuildRequest request) => await ChangeAsync("Social.LeaveGuild", request, async change =>
     {
         var step = await OpenAsync(change, request.GuildId);
@@ -195,6 +210,7 @@ public sealed class GuildService(
     });
 
     /// <summary>Without the lock of the guild: a report changes nothing in it.</summary>
+    [Asks(Feature.Guild)]
     public async UnaryResult<GuildDoneReply> ReportGuild(ReportGuildRequest request) => await ChangeAsync("Social.ReportGuild", request, async change =>
     {
         if (request.Reason is not (GuildReportReason.Name or GuildReportReason.About)) throw RefusedException.BadRequest();
