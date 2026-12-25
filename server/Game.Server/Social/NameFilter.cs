@@ -110,6 +110,18 @@ public sealed class NameFilter
         return HasBadWord(cells) ? Refuse(NameRefusal.BadWord) : new(null, name, Key(cells));
     }
 
+    /// <summary>For a name that the server made up.</summary>
+    internal static string KeyOf(string name) => Key(Cells(name));
+
+    /// <summary>The beginning of the keys of the names that somebody looks for. Null: no name begins so.</summary>
+    public string? Search(string? sent)
+    {
+        // Everything that is no letter of ours is no part of a key. A bad word finds nothing by itself: no name has it.
+        if (sent == null || Encoding.UTF8.GetByteCount(sent) > rules.MaxBytes || sent.EnumerateRunes().Any(rune => rune == Rune.ReplacementChar || (rune.Value & 0xFFFE) == 0xFFFE)) return null;
+        var key = Key(Cells(string.Concat(compose(sent).Where(sign => IsLetter(sign) || char.IsAsciiDigit(sign) || sign == ' '))));
+        return key.Length == 0 ? null : key;
+    }
+
     private static NameAnswer Refuse(NameRefusal reason) => new(reason, null, null);
 
     /// <summary>A to Z, also with accents, and the few others of <see cref="Latin"/>.</summary>

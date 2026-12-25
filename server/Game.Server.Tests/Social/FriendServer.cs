@@ -22,6 +22,10 @@ public sealed class FriendKnobs
     /// <summary>Null: the real ones.</summary>
     public FriendTerms? Terms { get; set; }
 
+    public GuildTerms? Guilds { get; set; }
+
+    public IGuildRooms? Rooms { get; set; }
+
     /// <summary>These codes come first, then random ones.</summary>
     public ConcurrentQueue<string> Codes { get; } = [];
 
@@ -46,7 +50,9 @@ internal sealed class TestPeople(FriendKnobs? knobs = null) : IPlayersWho, IStag
             knobs.Meanwhile = null;
             await meanwhile();
         }
-        return players.Where(All.ContainsKey).ToDictionary(player => player, player => All[player].Who);
+        // A deletion that was really asked for counts as in the feature that this one stands for.
+        var real = await new PlayersWho().ReadAsync(command, players, cancel);
+        return players.Where(All.ContainsKey).ToDictionary(player => player, player => real[player].Deletion is { } leaves && leaves != DeletionState.None ? All[player].Who with { Deletion = leaves } : All[player].Who);
     }
 
     public Task<IReadOnlySet<Guid>> ReadAsync(Func<string, NpgsqlCommand> command, string stage, IReadOnlyCollection<Guid> players, CancellationToken cancel) =>
@@ -59,6 +65,8 @@ internal sealed class FriendKnobsFeature : IFeature
     {
         services.AddSingleton<FriendKnobs>();
         services.AddScoped(s => s.GetRequiredService<FriendKnobs>().Terms ?? FriendTerms.From(s.GetRequiredService<GameConfig>()));
+        services.AddScoped(s => s.GetRequiredService<FriendKnobs>().Guilds ?? GuildTerms.From(s.GetRequiredService<GameConfig>()));
+        services.AddScoped(s => s.GetRequiredService<FriendKnobs>().Rooms ?? new NoGuildRooms());
         services.AddSingleton(s => new CodeDice(() => s.GetRequiredService<FriendKnobs>().Codes.TryDequeue(out var code) ? code : FriendCode.New()));
         services.AddScoped<IPlayersWho>(s => HasStandIns(s) ? new NobodyKnown() : new TestPeople(s.GetRequiredService<FriendKnobs>()));
         services.AddScoped<IStageWinners>(s => HasStandIns(s) ? new NobodyWon() : new TestPeople());
@@ -72,7 +80,7 @@ public interface ITestBattleService : IService<ITestBattleService>
 {
     UnaryResult<FirstBattleInfo> End(EndBattleRequest request);
 
-    /// <summary>The deletion of the account begins, as T-062 will do it.</summary>
+    /// <summary>What the deletion of an account does here, without the rest. GuildLeaveTests has the real one.</summary>
     UnaryResult<bool> Leave(LeaveRequest request);
 }
 
@@ -114,7 +122,7 @@ public sealed class FriendServer(PostgresFixture postgres) : IAsyncLifetime
         Gates = new(MinAge: 17, FriendsStage: "2-3", GuildRank: 19),
         Friends = new() { MostFriends = 2, MostSent = 4, MostWaiting = 3, RequestDays = 5, MostBlocked = 1 },
         FirstBattle = new(new("ma_1", 30), 70),
-        Access = new([new(Feature.Friends, AgeBand.YoungTeen)], new RegionBook([], TimeSpan.FromDays(6))),
+        Access = new([new(Feature.Friends, AgeBand.YoungTeen), new(Feature.Guild, AgeBand.OldTeen)], new RegionBook([], TimeSpan.FromDays(6))),
         Ages = new() { YoungTeenFrom = 14, OldTeenFrom = 17, AdultFrom = 21, Oldest = 90 },
         OnlineMinutes = 8,
         MetHours = 11,
@@ -127,11 +135,21 @@ public sealed class FriendServer(PostgresFixture postgres) : IAsyncLifetime
 
     public string Database => Server.Database;
 
+    /// <summary>How often the jobs of the guilds look on the second server. Normally only when a test says so.</summary>
+    public int SecondLooksEvery { get; init; } = 86_400;
+
     public async Task InitializeAsync()
     {
         var database = await postgres.NewDatabaseAsync();
-        (Server, Second) = (await TestServer.StartAsync(database, BoxSamples.Content), await TestServer.StartAsync(database, BoxSamples.Content, Daily.DailyServer.AnyTime));
-        foreach (var server in new[] { Server, Second }) server.Services.GetRequiredService<FriendKnobs>().Terms = Odd;
+        var content = BoxSamples.With("""{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "guild_mark" }], "items": [] }""");
+        // The jobs of the guilds run when a test says so.
+        (string, string) asleep = ("Guilds:GoalSeconds", "86400");
+        (Server, Second) = (await TestServer.StartAsync(database, content, asleep), await TestServer.StartAsync(database, content, ("Guilds:GoalSeconds", $"{SecondLooksEvery}"), Daily.DailyServer.AnyTime));
+        foreach (var server in new[] { Server, Second })
+        {
+            var knobs = server.Services.GetRequiredService<FriendKnobs>();
+            (knobs.Terms, knobs.Guilds) = (Odd, GuildSamples.Odd);
+        }
     }
 
     public async Task DisposeAsync()
@@ -192,7 +210,7 @@ public sealed class FriendServer(PostgresFixture postgres) : IAsyncLifetime
 }
 
 /// <summary>A player with two phones, each on another server.</summary>
-public sealed class FriendPlayer(FriendServer server, TestPlayer account)
+public sealed partial class FriendPlayer(FriendServer server, TestPlayer account)
 {
     private readonly TestClient first = server.Server.Connect(account.Token);
     private readonly TestClient second = server.Second.Connect(account.Token);

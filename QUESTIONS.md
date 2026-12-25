@@ -6,7 +6,7 @@ Only money, legal agreements, public or irreversible steps, and taste.
 
 | # | Question | Why it matters | My suggestion |
 |---|---|---|---|
-| 1 | Unity works on GitHub: sign-in and return fine on 25 December. May it now run for every finished change to the app, instead of three times in all? | Every screen needs many Unity runs | Until you answer: at most two more runs. Safer, two minutes for you: on GitHub under Settings, Environments, open `unity`, allow only the branch `main`, and move the Unity secrets there |
+| 1 | Optional, two minutes: on GitHub under Settings, Environments, open `unity`, allow only the branch `main`, and move the Unity secrets there | Until then, anybody with write access to the repo could read the login | Today that is only you and this project's agents, so it can wait |
 
 ## Decided while you were away
 
