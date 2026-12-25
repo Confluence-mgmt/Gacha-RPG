@@ -70,6 +70,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | todo |
 | T-063 | Admin page | parallel | T-043 | todo |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
-| T-065 | A change that has begun runs to its end | serial | T-046, T-048 | in flight |
+| T-065 | A change that has begun runs to its end | serial | T-046, T-048 | review |
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
 | T-067 | A battle uses everything the player has | serial | T-052, T-055 | todo |

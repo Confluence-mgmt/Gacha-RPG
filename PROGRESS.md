@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T15:03Z | T-060 may fix the growth sample
+Heartbeat: 2026-12-25T15:04Z | T-065 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,7 @@ Enough to pick each one up again after a crash.
 | T-056 (PR 48, 1f872dd, friends complete, attack review, round 1; then guilds with migration 0018) | reviewer | attack-T-056 | claude/T-056-friends-service | ../Gacha-RPG-T-056 |
 | T-047 (second part: contract, service, storage) | worker | worker-T-047b | claude/T-047-drops-service | ../Gacha-RPG-T-047 |
 | T-060 (second part: contract, service, storage) | worker | worker-T-060b | claude/T-060-service | ../Gacha-RPG-T-060 |
-| T-065 | worker | worker-T-065 | claude/T-065-runs-to-end | ../Gacha-RPG-T-065 |
+| T-065 (PR 51, fde051b, review round 1) | reviewer | review-T-065 | claude/T-065-runs-to-end | ../Gacha-RPG-T-065 |
 | T-052 (PR 46, round 1: findings of both reviews being fixed) | worker | worker-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
 | T-019 (PR 45, findings of round 1 being fixed, with rulings R48 and R49) | worker | worker-T-019 | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
 
