@@ -31,6 +31,8 @@
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. One server at launch, so the queue lives in memory and starts empty after a restart; players are told and queue again. Look first whether MagicOnion or LogicLooper bring something for it. No bought matchmaking service.
 
+**From part 1, for part 2 and the config:** only who can pay joins, since anyone may become host. Refuse somebody who is in a room already. Save lent units without personal data, never those of children. Call `Leave` when an age band changes while waiting, and `Borrowing.Fill` when the fight begins. Missing in the config: `Seats`, `Steps`, `OfferAfterMs`, `FreeLeaves`, `LeaveWindowMs`, `PauseMs`, `RecentMs`, `BorrowPowerBp`, the regions and the level of a raid. A "yes" to borrowed units also takes along who has not answered: real players are better than lent units.
+
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
 ---
