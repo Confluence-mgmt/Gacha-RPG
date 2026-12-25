@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:27Z | T-002 in review round 2
+Heartbeat: 2026-12-25T06:29Z | T-026 approved by the orchestrator after round 2
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,6 @@ Enough to pick each one up again after a crash.
 | T-003 (PR 6, 4c7deff) | reviewer | reviewer-T-003 | claude/T-003-sim-core | ../Gacha-RPG-T-003 |
 | T-004 (PR 5, round 1) | worker, findings of both reviews | worker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
 | T-025 | worker | worker-T-025 | claude/T-025-style-guide | ../Gacha-RPG-T-025 |
-| T-026 (PR 4, round 2 changes) | worker | worker-T-026 | claude/T-026-art-tools | ../Gacha-RPG-T-026 |
 | T-027 (PR 7, b628ef5) | reviewer | reviewer-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 
 ## Order into main
