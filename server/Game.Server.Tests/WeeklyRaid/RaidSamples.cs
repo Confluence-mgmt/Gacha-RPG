@@ -32,6 +32,8 @@ internal static class RaidSamples
         CrystalsPerWeek = 7,
         LevelsPerBoss = 5,
         RulesPerBoss = 3,
+        MostRiseBp = 10_000,
+        MostCutBp = 5_000,
         Rules =
         [
             Rule("hard_shell", boss: [Buff(901, StatKind.PhysicalResistUp, 3_000)]), Rule("wild", boss: [Buff(902, StatKind.AttackUp, 2_000)], team: [Buff(903, StatKind.GaugeGainUp, 1_500)]),
@@ -53,9 +55,11 @@ internal static class RaidSamples
         CrystalsPerWeek = 11,
         LevelsPerBoss = 2,
         RulesPerBoss = 1,
+        MostRiseBp = 9_000,
+        MostCutBp = 9_999,
         Bosses =
         [
-            new("wyrm", [new("wyrm_1", [new("gold", 9)], [new("raid_core", 5)], 4, null), new("wyrm_2", [new("dust", 2)], [], 9, "wyrm_frame")], ["cold"]),
+            new("wyrm", [new("wyrm_1", [new("gold", 9)], [new("raid_core", 5)], 6, null), new("wyrm_2", [new("dust", 2)], [], 9, "wyrm_frame")], ["cold"]),
         ],
         Weeks = [new(new(2027, 3, 4), [new("wyrm")])],
     };
@@ -74,6 +78,8 @@ internal static class RaidSamples
     public static GameConfig MakeConfig(string stageDrops = "[]", string drops = """{ "drops": [] }""")
     {
         var shipped = TestConfig.Shipped;
+        var growth = ConfigLoader.Parse(shipped, "growth");
+        ((JArray)growth["materials"]!).Add(new JObject { ["id"] = "dust", ["kind"] = "evolution", ["limit"] = 999_999, ["unearnable"] = "only in tests" });
         var stages = ConfigLoader.Parse(shipped, "stages");
         var rows = (JArray)stages["stages"]!;
         var raids = new JArray();
@@ -94,8 +100,7 @@ internal static class RaidSamples
             .With("stages", stages.ToString())
             .With("raids", new JObject { ["raids"] = raids }.ToString())
             .With("drops", drops)
-            .With("growth", """{ "materials": [{ "id": "raid_core" }, { "id": "break_stone" }, { "id": "dust" }], "steps": [] }""")
-            .With("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "gold" }, { "id": "dupe_token" }, { "id": "guild_mark" }], "items": [] }"""));
+            .With("growth", growth.ToString()));
     }
 
     public static RaidRule Rule(string id, EffectConfig[]? boss = null, EffectConfig[]? team = null) => new(id, boss ?? [], team ?? []);
@@ -139,7 +144,7 @@ internal static class RaidSamples
 
     private static RaidBoss Boss(string id, string[] rules) => new(id,
         [.. Enumerable.Range(1, 5).Select(level => new RaidLevel(
-            $"{id}_{level}", [new(WalletItems.Gold, 1_001 * level), new("dust", 10 * level)], [new("raid_core", level), new("break_stone", 1)], level < 4 ? 1 : 3, level == 5 ? $"{id}_frame" : null))],
+            $"{id}_{level}", [new(WalletItems.Gold, 1_001 * level), new("dust", 10 * level)], [new("raid_core", level), new("break_stone", 1)], 3, level == 5 ? $"{id}_frame" : null))],
         rules);
 
     private static RoomRules Rooms(int idleWinsInFull, int idleShareBp) => new()

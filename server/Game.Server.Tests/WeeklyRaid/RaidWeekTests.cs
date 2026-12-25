@@ -180,6 +180,9 @@ public sealed class RaidWeekTests
         Bad("as many units", Spec with { Rooms = Spec.Rooms with { Units = 5 } });
         Bad("chance of a halved", Spec with { HalvedKeepsBp = 10_001 });
         Bad("no win of a week", Spec with { FullWinsPerWeek = 0 });
+        Bad("the share of", Spec with { Rooms = Spec.Rooms with { IdleShareBp = 0 } });
+        Bad("nearly all are", Spec with { FullWinsPerWeek = 1_001 });
+        Bad("too many to count", Spec with { CrystalsPerWeek = int.MaxValue + 1L });
         Bad("less than no crystals", Spec with { CrystalsPerWeek = -1 });
         Bad("without levels", Spec with { LevelsPerBoss = 0 });
         Bad("wyrm has 5 levels", Spec with { LevelsPerBoss = 4 });
@@ -194,6 +197,8 @@ public sealed class RaidWeekTests
             Bad("no change of a stat", Spec with { Rules = [.. Spec.Rules, Rule("more", team: [effect])] });
         Bad("does not stack", Spec with { Rules = [.. Spec.Rules, Rule("more", boss: [Buff(1, StatKind.AttackUp, 1) with { CanStack = false }])] });
         Bad("have one number", Spec with { Rules = [Rule("hard_shell", boss: [Buff(902, StatKind.AttackUp, 5)]), .. Spec.Rules.Skip(1)] });
+        Bad("have one number", Spec with { Rules = [.. Spec.Rules.Select(rule => rule.Id == "thin_air" ? rule with { Team = [Buff(903, StatKind.AttackUp, 5)] } : rule)] });
+        Bad("the place of a passive", Spec with { Rules = [.. Spec.Rules, Rule("more", team: [Buff(1, StatKind.AttackUp, 1) with { StackGroup = 0 }])] });
         Bad("3 different rules", WithWyrm(wyrm with { Rules = ["wild", "cold"] }));
         Bad("3 different rules", WithWyrm(wyrm with { Rules = ["wild", "cold", "wild"] }));
         Bad("a rule none", WithWyrm(wyrm with { Rules = ["wild", "cold", "none"] }));
@@ -212,7 +217,21 @@ public sealed class RaidWeekTests
         Bad("nobody counts", WithLevel(level => level with { Full = [new("crystals", 1)] }));
         Bad("less than no crystals", WithLevel(level => level with { Crystals = -1 }));
         Bad("fewer crystals", WithLevel(level => level with { Crystals = 4 }));
-        Bad("all crystals of a week", Spec with { CrystalsPerWeek = 10 });
+        Bad("wyrm_1: nobody can get all", WithLevel(level => level with { Crystals = 2 })); // the others give enough
+        Bad("nobody can get all", Spec with { CrystalsPerWeek = 10 });
+        (Spec with { CrystalsPerWeek = 9 }).Check(Content, OfDrops);
+        // Only the last level gives the core as a full reward, and the first one with every win.
+        Bad("wyrm_1: more than gold and materials", WithWyrm(wyrm with
+        {
+            Levels =
+            [
+                wyrm.Levels[0] with { Always = [new("raid_core", 1)], Full = [] },
+                .. wyrm.Levels.Skip(1).Select(level => level == wyrm.Levels[^1] ? level : level with { Full = [] }),
+            ],
+        }, kraken with { Levels = [.. kraken.Levels.Select(level => level with { Full = [] })] }));
+        // Else one line of the answer would be there twice, and be halved in two parts.
+        Bad("gold is no full reward", WithLevel(level => level with { Full = [new("gold", 5)] }));
+        Bad("more than gold and materials", WithLevel(level => level with { Always = [new("dust", 1)], Full = [new("dust", 1)] }));
         Bad("the last level has a frame", WithLevel(level => level with { Frame = "early" }));
         Bad("the last level has a frame", WithWyrm(wyrm with { Levels = [.. wyrm.Levels.SkipLast(1), wyrm.Levels[^1] with { Frame = null }] }));
 
@@ -223,9 +242,72 @@ public sealed class RaidWeekTests
         Bad("no such boss", Spec with { Weeks = [new(Monday, [new("whale")])] });
         Bad("3 different rules", Spec with { Weeks = [new(Monday, [new("wyrm", ["wild"])])] });
 
-        RaidTerms WithWyrm(RaidBoss boss) => Spec with { Bosses = [boss, kraken] };
+        RaidTerms WithWyrm(RaidBoss boss, RaidBoss? other = null) => Spec with { Bosses = [boss, other ?? kraken] };
 
         RaidTerms WithLevel(Func<RaidLevel, RaidLevel> first) => WithWyrm(wyrm with { Levels = [first(wyrm.Levels[0]), .. wyrm.Levels.Skip(1)] });
+    }
+
+    /// <summary>A week that nobody can win must not begin. Each change alone, and those of a week together.</summary>
+    [Fact]
+    public void RulesHaveALimit()
+    {
+        Bad("not between", Spec with { MostRiseBp = 0 });
+        Bad("not between", Spec with { MostCutBp = 0 });
+        Bad("not between", Spec with { MostCutBp = 10_000 });
+
+        // One change alone. 10,000 for what adds, 5,000 for what takes away.
+        foreach (var (stat, most) in new[]
+        {
+            (StatKind.AttackUp, 10_000), (StatKind.DefenseUp, 10_000), (StatKind.MoveSpeedUp, 10_000), (StatKind.FreezeResist, 10_000), (StatKind.DefenseDown, 10_000), (StatKind.DamageTakenUp, 10_000),
+            (StatKind.AttackDown, 5_000), (StatKind.DamageTakenDown, 5_000), (StatKind.PhysicalResistUp, 5_000), (StatKind.MagicResistUp, 5_000), (StatKind.NeutralResistUp, 5_000), (StatKind.DarkResistUp, 5_000),
+        })
+            foreach (var isBoss in new[] { true, false })
+            {
+                Alone(stat, most).Check(Content, OfDrops);
+                Bad("too much", Alone(stat, most + 1));
+
+                RaidTerms Alone(StatKind stat, int bp) => Spec with { Rules = [.. Spec.Rules, Rule("more", isBoss ? [Buff(1, stat, bp)] : [], isBoss ? [] : [Buff(1, stat, bp)])] };
+            }
+
+        // What meets in one hit counts together, over all rules of the week.
+        Fine((StatKind.PhysicalResistUp, 2_000), (StatKind.FireResistUp, 2_000), (StatKind.DamageTakenDown, 1_000));
+        TooMuch((StatKind.PhysicalResistUp, 2_000), (StatKind.FireResistUp, 2_000), (StatKind.DamageTakenDown, 1_001));
+        TooMuch((StatKind.PhysicalResistUp, 2_501), (StatKind.PhysicalResistUp, 2_500), (StatKind.AttackUp, 1));
+        TooMuch((StatKind.AttackDown, 2_501), (StatKind.AttackDown, 2_500), (StatKind.AttackUp, 1));
+        // No hit is of two elements, or physical and magic.
+        Fine((StatKind.PhysicalResistUp, 5_000), (StatKind.MagicResistUp, 5_000), (StatKind.AttackUp, 1));
+        Fine((StatKind.FireResistUp, 5_000), (StatKind.WaterResistUp, 5_000), (StatKind.AttackUp, 1));
+
+        static void Fine(params (StatKind Stat, int Bp)[] changes)
+        {
+            With(changes, true).Check(Content, OfDrops);
+            With(changes, false).Check(Content, OfDrops);
+        }
+
+        static void TooMuch(params (StatKind Stat, int Bp)[] changes)
+        {
+            Bad("together", With(changes, true));
+            Bad("together", With(changes, false));
+        }
+
+        // Only one week has them.
+        static RaidTerms With((StatKind Stat, int Bp)[] changes, bool isBoss)
+        {
+            var rules = changes.Select((change, i) => new[] { Buff(i + 1, change.Stat, change.Bp) }).Select((effects, i) => Rule($"new_{i}", isBoss ? effects : [], isBoss ? [] : effects)).ToArray();
+            return Spec with { Rules = [.. Spec.Rules, .. rules], Weeks = [new(Monday, [new("wyrm"), new("kraken", [.. rules.Select(rule => rule.Id)])])] };
+        }
+    }
+
+    /// <summary>A core that only another level gives in a full win. The first level gives none, so its own rewards say nothing about it.</summary>
+    [Fact]
+    public void DropsThatAnotherLevelGives()
+    {
+        var config = MakeConfig("""["dr"]""", """{ "drops": [{ "id": "dr", "entries": [{ "reward": { "kind": "material", "id": "raid_core", "count": 1 }, "chanceBp": 10000 }] }] }""");
+        var drops = OfDrops with { Of = stage => new StageTerms(stage.Id == "st_wyrm_1" ? "dr" : null, null) };
+        var bare = Spec.Bosses.Select(boss => boss with { Levels = [.. boss.Levels.Select(level => level with { Full = [] })] }).ToArray();
+        (Spec with { Bosses = bare }).Check(config, drops); // nobody calls it special
+        var last = bare[1] with { Levels = [.. bare[1].Levels.SkipLast(1), bare[1].Levels[^1] with { Full = [new("raid_core", 1)] }] };
+        Assert.Contains("drops raid_core", Assert.Throws<ArgumentException>(() => (Spec with { Bosses = [bare[0], last] }).Check(config, drops)).Message, StringComparison.Ordinal);
     }
 
     /// <summary>The room rolls the drops of the stage with every win. So a core there would come back again and again.</summary>

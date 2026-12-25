@@ -25,7 +25,7 @@ public sealed class RaidRewardTests
             Assert.False(end.IsHalved);
             Assert.Equal(win, end.After.Wins);
             Dictionary<string, long> gives = new() { ["gold"] = 2_002, ["dust"] = 20 };
-            if (win <= 3) (gives["raid_core"], gives["break_stone"], gives["crystals"]) = (2, 1, 1);
+            if (win <= 3) (gives["raid_core"], gives["break_stone"], gives["crystals"]) = (2, 1, win < 3 ? 3 : 1);
             Assert.Equal(gives, Of(end));
             state = end.After;
         }
@@ -56,6 +56,10 @@ public sealed class RaidRewardTests
         var third = Did(Book.End(second.After, Entry("wyrm_5"), Won(), NoDice));
         Assert.Equal((1L, 7L, null), (Of(third)["crystals"], third.After.Crystals, third.Frame));
         Assert.True(third.IsFull);
+
+        // The seven are there at every level, for whoever has only the first one open too.
+        foreach (var level in Enumerable.Range(1, 5))
+            Assert.Equal(7, Enumerable.Range(0, 3).Aggregate(New, (state, _) => Did(Book.End(state, Entry($"wyrm_{level}"), Won(), NoDice)).After).Crystals);
 
         // All seven given, by whatever config: no line with zero.
         var none = Did(Book.End(New with { Crystals = 7 }, Entry("wyrm_5"), Won(), NoDice));
@@ -167,6 +171,8 @@ public sealed class RaidRewardTests
         {
             var end = Did(Book.End(New, entry, report, NoDice));
             Refused(RaidRefusal.AlreadySettled, Book.End(end.After, end.Entry, Won(), NoDice));
+            // Also while the raid is closed: a repeat is a repeat whatever the config says.
+            Refused(RaidRefusal.AlreadySettled, new RaidBook(new(null, ["all"])).End(end.After, end.Entry, Won(), NoDice));
         }
     }
 

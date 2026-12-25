@@ -15,7 +15,7 @@ namespace Game.Server.WeeklyRaid;
 /// <param name="Raid">Its id in raids.json, which names the stage. The room is opened with it.</param>
 /// <param name="Always">With every win: gold and materials.</param>
 /// <param name="Full">On top of that with the first wins of a week: cores and stones.</param>
-/// <param name="Crystals">The same, but never more than are left of those of the week.</param>
+/// <param name="Crystals">The same, but never more than are left of those of the week. Enough at every level to get all of them (R55).</param>
 /// <param name="Frame">The same, but once for ever. Only the last level has one.</param>
 public sealed record RaidLevel(string Raid, IReadOnlyList<Amount> Always, IReadOnlyList<Amount> Full, long Crystals, string? Frame);
 
@@ -59,6 +59,15 @@ public sealed record RaidTerms
 
     public required int RulesPerBoss { get; init; }
 
+    /// <summary>One change of a rule adds at most so much to a stat.</summary>
+    public required int MostRiseBp { get; init; }
+
+    /// <summary>
+    /// All rules of a week together take at most so much off the damage of a hit, and off the attack of a team. Less than all of it,
+    /// or nobody could win that week.
+    /// </summary>
+    public required int MostCutBp { get; init; }
+
     public required IReadOnlyList<RaidRule> Rules { get; init; }
 
     public required IReadOnlyList<RaidBoss> Bosses { get; init; }
@@ -80,7 +89,7 @@ public sealed record RaidTerms
         "raids.json: gold and materials of each level for every win",
         "raids.json: cores, stones and crystals of each level for a full win, and the frame of the last one",
         "raids.json: how many wins of a week are full, and how many crystals a week has",
-        "raids.json: the rules, with what they do to the boss and to the team",
+        "raids.json: the rules, with what they do to the boss and to the team, and the most that they may change",
         "raids.json: from which week on which boss comes, and with which rules",
         "the row for the Weekly Raid in the table of the unlocks: rank and awakened unit",
     ]);
@@ -101,6 +110,8 @@ public sealed record RaidTerms
         Need(CrystalsPerWeek is >= 0 and <= MostOfOneItem, "a week has less than no crystals, or too many to count");
         Need(LevelsPerBoss >= 1 && RulesPerBoss >= 0, "a boss without levels");
 
+        Need(MostRiseBp is >= 1 and <= SimInfo.FullBp && MostCutBp is >= 1 and < SimInfo.FullBp, "the most that a rule may change is not between nothing and all");
+
         Need(Rules != null && AreNames(Rules.Select(rule => rule?.Id)), "a rule without a name, or two with the same");
         foreach (var rule in Rules)
         {
@@ -111,6 +122,9 @@ public sealed record RaidTerms
                 Need(effect is { Kind: EffectKind.StatBuff, Target: EffectTarget.Self, DurationTicks: SimInfo.Forever, ChanceBp: SimInfo.FullBp, RateBp: > 0, Id: > 0 },
                     $"rule {rule.Id} has an effect that is no change of a stat from the start to the end, or has no number");
                 Need(effect.CanStack, $"rule {rule.Id} has an effect that does not stack, so another one could take its place");
+                // In group 0 stand the passives of the units, and there it would take the place of one of them.
+                Need(effect.StackGroup == effect.Id, $"rule {rule.Id} has an effect without a group of its own, so it could take the place of a passive");
+                Need(effect.RateBp <= (IsCut(effect.StatKind) ? MostCutBp : MostRiseBp), $"rule {rule.Id} changes {effect.StatKind} by too much");
             }
         }
 
@@ -123,7 +137,6 @@ public sealed record RaidTerms
             CheckRules(boss.Id, boss.Rules);
             foreach (var level in boss.Levels) CheckLevel(level, level == boss.Levels[^1]);
             Need(boss.Levels.Zip(boss.Levels.Skip(1)).All(two => two.First.Crystals <= two.Second.Crystals), $"{boss.Id}: a harder level gives fewer crystals");
-            Need(boss.Levels[^1].Crystals * FullWinsPerWeek >= CrystalsPerWeek, $"{boss.Id}: nobody can get all crystals of a week");
         }
 
         Need(Weeks is { Count: > 0 } && Weeks.All(plan => plan is { Turns.Count: > 0 } && plan.Turns.All(turn => turn != null)), "the list of the weeks is empty, or a part of it");
@@ -140,8 +153,15 @@ public sealed record RaidTerms
             Need(names != null && AreNames(names) && names.Count == RulesPerBoss, $"{who} does not have {RulesPerBoss} different rules");
             foreach (var name in names) Need(Rules.Any(rule => rule.Id == name), $"{who} has a rule {name}, and there is none");
             var effects = names.Select(name => Rules.Single(rule => rule.Id == name)).ToArray();
-            foreach (var side in new[] { effects.SelectMany(rule => rule.Boss), effects.SelectMany(rule => rule.Team) })
-                Need(side.Select(effect => effect.Id).Distinct().Count() == side.Count(), $"{who}: two effects of the rules have one number, and the sim could not tell them apart");
+            foreach (var side in new EffectConfig[][] { [.. effects.SelectMany(rule => rule.Boss)], [.. effects.SelectMany(rule => rule.Team)] })
+            {
+                Need(side.DistinctBy(effect => effect.Id).Count() == side.Length, $"{who}: two effects of the rules have one number, and the sim could not tell them apart");
+                // What the sim adds up for one hit: DamageModule.TakenBp and AttackMilli.
+                var taken = Sum(StatKind.DamageTakenDown) + Enum.GetValues<Sim.DamageType>().Max(type => Sum(StatKinds.ResistUp(type))) + Enum.GetValues<Sim.Element>().Max(element => Sum(StatKinds.ResistUp(element)));
+                Need(taken <= MostCutBp && Sum(StatKind.AttackDown) <= MostCutBp, $"{who}: the rules together take too much away");
+
+                long Sum(StatKind stat) => side.Where(effect => effect.StatKind == stat).Sum(effect => effect.RateBp);
+            }
         }
 
         void CheckLevel(RaidLevel level, bool isLast)
@@ -152,7 +172,11 @@ public sealed record RaidTerms
             Need(Good(level.Always) && Good(level.Full), $"{level.Raid}: a broken reward, or one that the config does not know");
             Need(level.Always.All(line => IsPlain(line.Item)), $"{level.Raid}: more than gold and materials with every win, or something that only full wins give");
             Need(level.Full.All(line => line.Item != WalletItems.Crystals), $"{level.Raid}: crystals that nobody counts for the week");
+            // Nothing else can be in both lists: what is in Full of any level may not be in Always of any.
+            Need(level.Full.All(line => line.Item != WalletItems.Gold), $"{level.Raid}: gold is no full reward, it comes with every win");
             Need(level.Crystals is >= 0 and <= MostOfOneItem, $"{level.Raid}: less than no crystals, or too many to count");
+            // Ruling R55: also for whoever has only the first level open.
+            Need(level.Crystals * FullWinsPerWeek >= CrystalsPerWeek, $"{level.Raid}: nobody can get all crystals of a week with it");
             Need(isLast ? !string.IsNullOrWhiteSpace(level.Frame) : level.Frame == null, $"{level.Raid}: the last level has a frame, and no other");
             // The room rolls the drops of the stage with every win, also after the full ones.
             IEnumerable<string> tables = drops.Of(stage).LuckTable is { } luck ? stage.Drops.Append(luck) : stage.Drops;
@@ -160,6 +184,10 @@ public sealed record RaidTerms
                 Need(reward.Kind == RewardKind.Nothing || (reward.Kind is RewardKind.Material or RewardKind.Currency && IsPlain(reward.Id!)),
                     $"{level.Raid}: its stage drops {reward.Id} with every win, which is more than gold and materials");
         }
+
+        // The more of them, the less of a hit is left.
+        static bool IsCut(StatKind stat) =>
+            stat is StatKind.AttackDown or StatKind.DamageTakenDown or StatKind.PhysicalResistUp or StatKind.MagicResistUp or (>= StatKind.NeutralResistUp and <= StatKind.DarkResistUp);
 
         bool IsPlain(string item) => item == WalletItems.Gold || (config.Tables.MaterialTable.TryFindById(item, out _) && !special.Contains(item));
 
