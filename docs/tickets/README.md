@@ -66,7 +66,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | merged |
 | T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | todo |
 | T-060 | Shops and events | parallel | T-043, T-048 | merged |
-| T-061 | Weekly Raid | parallel | T-050, T-056 | approved 2f2184bcdf2dc99c083f4d1844fb2e5b44976bf1 |
+| T-061 | Weekly Raid | parallel | T-050, T-056 | in flight |
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | merged |
 | T-063 | Admin page | parallel | T-043 | merged |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
@@ -80,4 +80,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | review |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
-| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | todo |
+| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | in flight |

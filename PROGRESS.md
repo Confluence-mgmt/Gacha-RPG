@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T23:44Z | T-061 part 1 approved
+Heartbeat: 2026-12-25T23:51Z | T-061 part 1 merged, T-075 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: second review of T-067, T-051 (after T-050), T-061 second part (after T-050)
+- Next up, one per free place: second review of T-067, T-051 (after T-050), T-061 second part (after T-050, first part is on main)
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -27,8 +27,8 @@ Enough to pick each one up again after a crash.
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 raid rooms (PR 58, review of 0717de0: 1 critical, 1 high, 3 medium. Being fixed, joins main, closes the hole for all jobs at once: R45) | worker | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
+| T-075 players go up a rank (rules, table, config first; battle and rooms when T-067 and T-050 are on main) | worker | - | claude/T-075-player-rank | ../Gacha-RPG-T-075 |
 | T-067 a battle uses everything (PR 69, first review approved d0b7772, small gaps + R57 + event switches being built, then second fresh review) | worker | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
-| T-061 weekly raid, first part: pure rules (PR 66, 2f2184b approved, being merged. Part 2 after T-050) | orchestrator | - | claude/T-061-weekly-raid | ../Gacha-RPG-T-061 |
 
 ## Order into main
 
