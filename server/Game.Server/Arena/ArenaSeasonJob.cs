@@ -99,7 +99,7 @@ public sealed class ArenaSeasonJob(
     {
         await using var read = database.CreateCommand(
             """
-            SELECT s FROM generate_series((SELECT min(season) FROM arena_players), @running - 1) AS s
+            SELECT s FROM generate_series(least((SELECT min(season) FROM arena_players), (SELECT min(season) FROM arena_seasons WHERE done_at IS NULL)), @running - 1) AS s
             WHERE NOT EXISTS (SELECT FROM arena_seasons WHERE season = s AND done_at IS NOT NULL) ORDER BY s
             """);
         read.Parameters.AddWithValue("running", running);

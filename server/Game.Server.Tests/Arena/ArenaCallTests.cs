@@ -41,16 +41,24 @@ public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
         var now = (await me.OpenAsync()).Now;
         Same(new()
         {
-            NowMs = Ms(arena.Now), SeasonEndsAtMs = Ms(ArenaSamples.T("2026-04-01 21:00")), League = ArenaLeague.Beginner, WinsNeeded = 2, SeasonWinsNeeded = 1, Tries = 4, TriesCap = 4, NewListAtMs = Ms(arena.Now),
+            NowMs = Ms(arena.Now),
+            SeasonEndsAtMs = Ms(ArenaSamples.T("2026-04-01 21:00")),
+            League = ArenaLeague.Beginner,
+            WinsNeeded = 2,
+            SeasonWinsNeeded = 1,
+            Tries = 4,
+            TriesCap = 4,
+            NewListAtMs = Ms(arena.Now),
         }, now);
 
         now = (await me.DefendAsync("u_mate", "u_ace")).Now;
-        Assert.Equal((me.Ids("u_mate", "u_ace"), Saved), (now.Defense, now.DefensePower));
+        Assert.Equal(me.Ids("u_mate", "u_ace"), now.Defense);
+        Assert.Equal(Saved, now.DefensePower);
 
         // As a Fighter with a list, an open fight and one try less.
         await me.SetAsync("class = 1, rank = 1, badges = 0, season_fights = 9, season_wins = 6, wins = 1");
         now = (await me.FindAsync()).Now;
-        Assert.Equal(["soft", "hard", "prey"], now.Opponents.Select(line => line.House).OrderDescending());
+        Assert.Equal(["soft", "prey", "hard"], now.Opponents.Select(line => line.House).OrderDescending());
         Assert.Equal((ArenaLeague.Fighter, "mid", 0, 1, 0, 0, null, 6), (now.League, now.Rank, now.Badges, now.BadgesNeeded, now.Wins, now.WinsNeeded, now.Rating, now.SeasonWins));
         Assert.Equal(Ms(arena.Now) + ArenaServer.Rules.ListRestMs, now.NewListAtMs);
         var fight = await me.StartAsync(now.Opponents.Single(line => line.House == "hard").Id);
@@ -246,7 +254,8 @@ public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task TheListIsMadeForTheBestTeam()
     {
         using var me = await arena.NewAsync(defends: ["u_three"]);
-        const long best = (Ace + Mate + Three + Shield + Sword) / 10_000;
+        // The sword, which nobody wears. Not the shield: it has too many stars for the slots of a new unit, only the test could put it on.
+        const long best = (Ace + Mate + Three + Sword) / 10_000;
         using var low = await arena.NewAsync();
         using var high = await arena.NewAsync();
         using var below = await arena.NewAsync();

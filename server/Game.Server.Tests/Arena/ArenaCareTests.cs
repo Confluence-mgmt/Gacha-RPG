@@ -156,6 +156,30 @@ public sealed class ArenaCareTests(PostgresFixture postgres)
         Assert.True(await ScalarAsync<bool>(arena.Database, "SELECT done_at IS NOT NULL FROM arena_seasons"));
     }
 
+    /// <summary>What the job does is no visit. Who has been away for long is left alone, and catches up months later.</summary>
+    [Fact]
+    public async Task TheJobIsNoVisit()
+    {
+        await using var arena = await ArenaServer.StartAsync(postgres);
+        using var fought = await arena.NewMasterAsync(1_400);
+        using var away = await arena.NewMasterAsync(1_500);
+        foreach (var one in new[] { fought, away }) await one.SetAsync("lost_count = 2, lost_at = seen_at");
+        await away.SetAsync("season_fights = 0, season_wins = 0");
+        var (seen, march, may) = (await fought.GetAsync<DateTime>("seen_at"), (2026 * 12) + 2, (2026 * 12) + 4);
+        arena.Now = ArenaSamples.T("2026-05-15 12:00"); // more than 40 days later, two seasons later
+        await arena.Job().RunOnceAsync(default);
+        Assert.Equal((may, seen, 2), (await fought.GetAsync<int>("season"), await fought.GetAsync<DateTime>("seen_at"), await fought.GetAsync<int>("lost_count")));
+        Assert.Equal(march, await away.GetAsync<int>("season"));
+
+        var info = (await away.OpenAsync()).Now;
+        Assert.Equal((ArenaLeague.Fighter, "mid", false, null), (info.League, info.Rank, info.SeasonTurns, info.LastSeason)); // down after a month without a fight, and one more after the next
+        Assert.Equal((may, "Fighter"), (await away.GetAsync<int>("season"), info.League.ToString()));
+        Assert.True(await away.GetAsync<bool>("seen_at > '2026-05-15' AND lost_count IS NULL"));
+        // March was paid, once, and April had nothing for anybody.
+        Assert.Equal(1, await ScalarAsync<long>(arena.Database, "SELECT count(*) FROM arena_paid"));
+        Assert.Equal(2, await ScalarAsync<long>(arena.Database, "SELECT count(*) FROM arena_seasons WHERE done_at IS NOT NULL"));
+    }
+
     /// <summary>A copy stays as long as a list has it. Old fights go after some weeks.</summary>
     [Fact]
     public async Task WhatNobodyNeedsIsRemoved()

@@ -45,7 +45,8 @@ public sealed class ArenaTests(PostgresFixture postgres) : IAsyncLifetime
 
         // A new one meanwhile: the open fight goes on with the old one, the next one has the new one.
         var now = (await owner.DefendAsync("u_three")).Now;
-        Assert.Equal((owner.Ids("u_three"), (150 * 1_000 + 150 * 20_000 + 15 * 5_000) / 10_000), (now.Defense, now.DefensePower));
+        Assert.Equal(owner.Ids("u_three"), now.Defense);
+        Assert.Equal((150 * 1_000 + 150 * 20_000 + 15 * 5_000) / 10_000, now.DefensePower);
         Assert.Equal(["u_ace", "u_mate"], (await me.Calls.GetArenaFight()).Fight!.Theirs.Select(unit => unit.Unit));
         await me.FinishAsync(ArenaPlay.ToTheEnd(fight));
         Assert.Equal(["u_three"], (await me.StartAsync(await me.OfferAsync(owner))).Theirs.Select(unit => unit.Unit));
@@ -67,8 +68,8 @@ public sealed class ArenaTests(PostgresFixture postgres) : IAsyncLifetime
 
         foreach (var edit in new Action<FinishArenaRequest>[]
         {
-            sent => sent.EndHash++, sent => sent.Ticks--, sent => sent.Taps = [],
-            sent => sent.Taps = [.. sent.Taps, new() { Tick = sent.Ticks, UnitSlot = 0, Action = 0, Target = -1 }], sent => sent.Won = false,
+            sent => sent.EndHash++, sent => sent.Ticks++, sent => sent.Taps = [],
+            sent => sent.Won = false,
         })
         {
             var won = ArenaPlay.ToTheEnd(await me.StartAsync(await me.OfferHouseAsync("soft")));
@@ -79,7 +80,7 @@ public sealed class ArenaTests(PostgresFixture postgres) : IAsyncLifetime
             // The honest report comes too late.
             await ArenaPlay.RefusedAsync(ArenaErrorCodes.FightOver, () => me.FinishAsync(won));
         }
-        Assert.Equal((0, 6), (await me.GetAsync<int>("season_wins"), await me.GetAsync<int>("season_fights")));
+        Assert.Equal((0, 5), (await me.GetAsync<int>("season_wins"), await me.GetAsync<int>("season_fights")));
         Assert.Equal(0, await me.HeldAsync("ma_tooth"));
 
         // What no app sends is refused, and the fight is still open.

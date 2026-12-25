@@ -159,7 +159,14 @@ public sealed class ArenaServer : IAsyncDisposable
 
     internal static BattleUnit Unit(string id, long health, long attack, long defense, int slot) => new()
     {
-        Unit = id, Tier = 3, MaxHealth = health, Attack = attack, Defense = defense, UnitSlot = slot, Items = new string?[3], Worn = new BattleItem?[3],
+        Unit = id,
+        Tier = 3,
+        MaxHealth = health,
+        Attack = attack,
+        Defense = defense,
+        UnitSlot = slot,
+        Items = new string?[3],
+        Worn = new BattleItem?[3],
     };
 }
 
@@ -190,7 +197,10 @@ internal sealed class ArenaPhone(ArenaServer arena, TestServer server, TestPlaye
 
     public StartArenaRequest Start(Guid opponent, params string[] kinds) => new()
     {
-        RequestId = Guid.NewGuid(), OpponentId = opponent, Units = Ids(kinds is { Length: > 0 } ? kinds : ["u_ace", "u_mate"]), ConfigHash = ConfigHash,
+        RequestId = Guid.NewGuid(),
+        OpponentId = opponent,
+        Units = Ids(kinds is { Length: > 0 } ? kinds : ["u_ace", "u_mate"]),
+        ConfigHash = ConfigHash,
     };
 
     public string ConfigHash => server.Services.GetRequiredService<Game.Server.Configs.ServerConfig>().LiveHash.ToString();
@@ -258,7 +268,13 @@ internal static class ArenaPlay
         }
         return new()
         {
-            RequestId = Guid.NewGuid(), Token = fight.Token, Taps = [.. taps], Won = battle.State.Outcome == BattleOutcome.Victory, Ticks = battle.State.Tick, EndHash = battle.StateHash(), AppVersion = "1.2.3-test",
+            RequestId = Guid.NewGuid(),
+            Token = fight.Token,
+            Taps = [.. taps],
+            Won = battle.State.Outcome == BattleOutcome.Victory,
+            Ticks = battle.State.Tick,
+            EndHash = battle.StateHash(),
+            AppVersion = "1.2.3-test",
         };
     }
 

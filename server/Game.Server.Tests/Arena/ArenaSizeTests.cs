@@ -72,9 +72,9 @@ public sealed class ArenaSizeTests(PostgresFixture postgres, ITestOutputHelper o
             SET statement_timeout = 0;
             CREATE TEMP TABLE new_ones AS SELECT gen_random_uuid() AS id, i FROM generate_series(1, {Players}) i;
             INSERT INTO players (id) SELECT id FROM new_ones;
-            INSERT INTO arena_defenses (player_id, copy, power, team, saved_at) SELECT id, 1, 60000 + i % 50000, (SELECT team FROM arena_defenses LIMIT 1), now() FROM new_ones;
+            INSERT INTO arena_defenses (player_id, copy, power, team, saved_at) SELECT id, 1, 10000 + i % 30000, (SELECT team FROM arena_defenses LIMIT 1), now() FROM new_ones;
             INSERT INTO arena_players (player_id, season, class, wins, rank, badges, rating, ranks_paid, season_fights, season_wins, tries, tries_at, tries_ms, tries_cap, defense, defense_copy, power, offers_at, met, seen_at)
-            SELECT id, p.season, {kind}, 0, 0, 0, 1200 + i % 200, 0, {fights}, {fights}, 4, p.tries_at, p.tries_ms, p.tries_cap, '[]', 1, 60000 + i % 50000, p.offers_at, '[]', p.seen_at
+            SELECT id, p.season, {kind}, 0, 0, 0, 1200 + i % 200, 0, {fights}, {fights}, 4, p.tries_at, p.tries_ms, p.tries_cap, '[]', 1, 10000 + i % 30000, p.offers_at, '[]', p.seen_at
             FROM new_ones, (SELECT * FROM arena_players LIMIT 1) p;
             ANALYZE arena_players; ANALYZE arena_defenses; ANALYZE players;
             """);
