@@ -73,6 +73,30 @@ public sealed class ReadLimitTests(PostgresFixture postgres)
         }
     }
 
+    /// <summary>While others still read, too: whoever dies in the line makes room in it at once.</summary>
+    [Fact]
+    public async Task TheDeadLeaveTheLine()
+    {
+        await using var world = await World.StartAsync(postgres, Patient);
+        var hold = await world.HoldAsync(HoldBoxes);
+        var reading = Boxes(world.Phone, AtOnce);
+        await UntilAsync(async () => await world.WaitingAsync() == AtOnce, "as many read as may");
+        using var gone = new CancellationTokenSource();
+        using var phone = world.Server.Connect(world.Player.Token);
+        var service = phone.Service<IBoxService>().WithCancellationToken(gone.Token);
+        var line = Enumerable.Range(0, InLine + 1).Select(_ => TryAsync(service.GetBox())).ToList();
+        Assert.Equal(TooMany, await NextAsync(line));
+
+        await gone.CancelAsync();
+        await UntilAsync(async () =>
+        {
+            var next = TryAsync(world.Phone.Service<IBoxService>().GetBox());
+            return await Task.WhenAny(next, Task.Delay(500)) != next; // it waits, so it was not refused
+        }, "there is room in the line");
+        await hold.DisposeAsync();
+        Assert.All(await Task.WhenAll(reading), answer => Assert.Equal("", answer));
+    }
+
     /// <summary>A read that fails gives its place back too.</summary>
     [Fact]
     public async Task AFaultGivesThePlaceBack()
