@@ -25,8 +25,10 @@
 
 A battle that began in time pays after the end too. So what a win gives is written down when it begins. Ask for `EventEarnings`, and call it only inside your own `Change`:
 
-1. **When the fight begins**, in the change that takes the energy: `await events.BeginAsync(change, fightId, stageId)`. It refuses a closed stage with `not_found` or `events_over`, and then nothing of your change stays. `fightId` is a new Guid of the server, one for each fight. Call it for every stage, also for one that is in no event: Collection events pay for all of them.
+1. **When the fight begins**, in the change that takes the energy: `await events.BeginAsync(change, fightId, stageId, paid)`, with the energy that was really paid. It refuses a closed stage with `not_found` or `events_over`, and then nothing of your change stays. `fightId` is a new Guid of the server, one for each fight. Call it for every stage, also for one that is in no event: Collection events pay for all of them.
    - A room: the change of the host, with the other players at the end, `BeginAsync(change, fightId, stageId, others)`. Call it when the fight really starts, with all who are in it.
+   - **Free battles** (ruling R57): what was not paid is promised for the first win of the stage only (`OnlyFirstWin`). Which win is the first is asked when it is won, in `progress_stages`, so two fights at once pay it once. The rule is in `EventBook.Enter`. A room leaves `paid` out: all the energy of the stage counts for everybody.
+   - **Switches** (ruling R52): a fight that begins while an event or the whole game is switched off is promised nothing from it. One that began before gives what was promised.
    - In T-052 the place is `IStageCost.TakeAsync`, because it has the token of the battle. `IStageGate` has none.
 2. **When it is won**, in the change that gives the goods: `await events.WonAsync(change, fightId)` returns the gifts. Give all of them in the same change, together with your own, so that the player gets one list. In T-052: return them from `IWinReport.WonAsync`. If you give nothing else, `GiveAsync(change, request, reason, fightId)` does both.
    - A room: once in the `RunForJobAsync` change of each winner.

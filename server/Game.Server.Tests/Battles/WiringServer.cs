@@ -22,6 +22,9 @@ namespace Game.Server.Tests.Wiring
     /// <summary>With this setting a server has none of the doubles at the seams of Battles/, but what it has without any tests.</summary>
     internal sealed class RealSeamsFeature : IFeature
     {
+        /// <summary>With the name of a seam: nobody has plugged it in.</summary>
+        public const string Missing = "BattleTest:Missing";
+
         public static (string Name, string Value) Setting { get; } = ("BattleTest:Real", "yes");
 
         public void AddServices(IServiceCollection services)
@@ -44,7 +47,8 @@ namespace Game.Server.Tests.Wiring
                 where T : class
             {
                 var (real, last) = (services.Last(one => one.ServiceType == typeof(T) && IsOfTheServer(one)), services.Last(one => one.ServiceType == typeof(T)));
-                services.Add(new(typeof(T), s => Make(s, IsReal(s) ? real : last), last.Lifetime));
+                // Without one of them: a container takes null as "nobody has it".
+                services.Add(new(typeof(T), s => s.GetRequiredService<IConfiguration>()[Missing] == typeof(T).Name ? null! : Make(s, IsReal(s) ? real : last), last.Lifetime));
             }
         }
 
@@ -81,7 +85,7 @@ namespace Game.Server.Tests.Battles
 
         internal LogCatcher Log { get; } = new();
 
-        /// <summary>One event that is on and pays for every stage, and one that ended an hour ago. Of a third the config has only the stage.</summary>
+        /// <summary>One event that is on and pays for every stage, one that is on with a stage of its own, and one that ended an hour ago. Of a fourth the config has only the stage.</summary>
         private static ShopContent Events
         {
             get
@@ -94,11 +98,13 @@ namespace Game.Server.Tests.Battles
                     Events =
                     [
                         new("snow", EventTemplate.Collection, now.AddDays(-1), now.AddDays(20), "snow_shop", "flake", 1, [], CurrencyPerEnergy: 2),
+                        new("wild", EventTemplate.Unit, now.AddDays(-1), now.AddDays(20), "wild_shop", "wild_coin", 1, [new("v_wild", 17)], Unit: "w_twig"),
                         new("fair", EventTemplate.Unit, now.AddHours(-2), now.AddHours(-1), "fair_shop", "fair_coin", 1, [new("v_fair", 1)], Unit: "w_leaf"),
                     ],
                     Shops =
                     [
                         new("snow_shop", [new("snow_gold", [new("gold", 1)], [new("flake", 1)])]),
+                        new("wild_shop", [new("twig", [new("w_twig", 1)], [new("wild_coin", 1)], new(1, StockPer.Event))]),
                         new("fair_shop", [new("copy", [new("w_leaf", 1)], [new("fair_coin", 1)], new(1, StockPer.Event))]),
                     ],
                     Stages = [.. bare.Stages.Select(stage => stage with { GoldWorth = 1_000_000 })],
@@ -194,12 +200,18 @@ namespace Game.Server.Tests.Battles
             Change("stages", root =>
             {
                 foreach (var id in new[] { "t_b", "x_giant" }) Row(root["stages"]!, id)["drops"] = new JArray("d_side", "d_boss");
-                var lost = Row(root["stages"]!, "v_fair").DeepClone();
-                lost["id"] = "v_lost";
-                ((JArray)root["stages"]!).Add(lost);
+                foreach (var id in new[] { "v_lost", "v_wild" })
+                {
+                    var stage = Row(root["stages"]!, "v_fair").DeepClone();
+                    stage["id"] = id;
+                    ((JArray)root["stages"]!).Add(stage);
+                }
             });
-            Change("shop", root => ((JArray)root["currencies"]!).Add(new JObject { ["id"] = "flake" }));
-            files["events"] = """{ "events": [{ "id": "fair", "stages": ["v_fair"] }, { "id": "lost", "stages": ["v_lost"] }] }""";
+            Change("shop", root =>
+            {
+                foreach (var id in new[] { "flake", "wild_coin" }) ((JArray)root["currencies"]!).Add(new JObject { ["id"] = id });
+            });
+            files["events"] = """{ "events": [{ "id": "fair", "stages": ["v_fair"] }, { "id": "lost", "stages": ["v_lost"] }, { "id": "wild", "stages": ["v_wild"] }] }""";
             files["drops"] = """
                 { "drops": [
                   { "id": "d_side", "entries": [{ "reward": { "kind": "currency", "id": "dupe_token", "count": 7 }, "chanceBp": 10000 }] },

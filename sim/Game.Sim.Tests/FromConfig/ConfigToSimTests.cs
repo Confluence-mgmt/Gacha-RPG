@@ -306,6 +306,16 @@ namespace Game.Sim.Tests
             Assert.Equal(ConfigKit.Text(written), ConfigKit.Text(Hero(null, new ItemPower(10_000, 0, 30_000), new ItemPower(10_000, 90_000, 20_000))));
             foreach (ItemPower broken in new[] { new ItemPower(0, 1, 1), new ItemPower(1, -1, 1), new ItemPower(1, 1, 0) })
                 Assert.Contains("eq_potion", Assert.Throws<ConfigToSimException>(() => Hero(null, broken)).Message);
+
+            // Without hits there is one moment for all of it, like the Yoke Hammer: 73% of a break of 1,500.
+            files = ConfigKit.Changed(files, "skills", root =>
+            {
+                var hammer = (JObject)root["skills"]!.Single(row => (string?)row["id"] == "q_knife");
+                foreach (string key in new[] { "hits", "powerBp", "element", "damageType" }) hammer.Remove(key);
+                hammer["breakValue"] = 1_500;
+            });
+            Assert.Equal(1_500, Assert.Single(Hero().ActionIn(ActionSlot.Equip3)!.Hits).BreakDamage);
+            Assert.Equal(1_095, Assert.Single(Hero(null, null, new ItemPower(7_300, 0, 14_000)).ActionIn(ActionSlot.Equip3)!.Hits).BreakDamage);
         }
 
         /// <summary>How far each unit has grown, and the place that belongs to its place in the party, not to the unit.</summary>

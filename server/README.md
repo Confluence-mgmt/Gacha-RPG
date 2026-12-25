@@ -49,7 +49,7 @@ there one row is of several players: the one in `drop_fights`, for which the oth
 
 | | Order |
 |---|---|
-| A battle begins | `battles` (an old one ends, with `energy_payments` and `energy`), `progress...`, `event_fights`, `energy`, `energy_payments`, `battles` |
+| A battle begins | `battles` (an old one ends, with `energy_payments` and `energy`), `progress...`, `energy`, `energy_payments`, `event_fights`, `battles` |
 | A battle is won | `battles`, `drop_fights`, `drop_clears` and `drop_counters`, `units`, `event_fights`, `missions`, `progress...`, then all gifts at once: `wallet`, `units`, `equipment`, `mail` |
 
 A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the app gets `try_again`.

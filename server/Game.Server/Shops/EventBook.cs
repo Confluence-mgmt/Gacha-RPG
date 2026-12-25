@@ -98,7 +98,8 @@ public sealed class EventBook
     /// Call it when a battle begins, keep the answer with the battle, and give exactly that after a win. So a battle begun in
     /// time counts however long it takes, also when the event is made shorter meanwhile.
     /// </summary>
-    public EventEntry Enter(string stage, DateTimeOffset now)
+    /// <param name="paid">The energy that was really paid. What it lacks to all that the stage costs counts for the first win only (ruling R57). Null: all of it counts.</param>
+    public EventEntry Enter(string stage, DateTimeOffset now, int? paid = null)
     {
         if (!stages.TryGetValue(stage ?? "", out var facts)) return new(EventRefusal.UnknownStage, []);
         EventPlan[] owners = [.. plans.Where(plan => plan.Stages.Any(own => own.Stage == stage))];
@@ -111,7 +112,13 @@ public sealed class EventBook
                 ? new(EventRefusal.NotStarted, [], starts.Min()) { WasOn = starts.Length < owners.Length }
                 : new(EventRefusal.Over, []);
         }
-        return new(null, [.. running.Select(plan => new EventEarning(plan.Id, new(plan.Currency, CurrencyOf(plan, facts)))).Where(earning => earning.Gives.Count > 0)]);
+        return new(null, [.. running.SelectMany(Earns).Where(earning => earning.Gives.Count > 0)]);
+
+        IEnumerable<EventEarning> Earns(EventPlan plan)
+        {
+            var (all, sure) = (CurrencyOf(plan, facts, facts.Energy), CurrencyOf(plan, facts, Math.Clamp(paid ?? facts.Energy, 0, facts.Energy)));
+            return [new(plan.Id, new(plan.Currency, sure)), new(plan.Id, new(plan.Currency, all - sure), OnlyFirstWin: true)];
+        }
     }
 
     /// <summary>
@@ -145,10 +152,11 @@ public sealed class EventBook
 
     /// <summary>Every stage in which this event gives currency, and how much.</summary>
     internal IEnumerable<(StageFacts Stage, long Currency)> Sources(EventPlan plan) =>
-        stages.Values.Select(stage => (stage, CurrencyOf(plan, stage))).Where(source => source.Item2 > 0);
+        stages.Values.Select(stage => (stage, CurrencyOf(plan, stage, stage.Energy))).Where(source => source.Item2 > 0);
 
-    private static long CurrencyOf(EventPlan plan, StageFacts stage) =>
-        plan.Template == EventTemplate.Collection
-            ? (long)plan.CurrencyPerEnergy * stage.Energy
-            : plan.Stages.FirstOrDefault(own => own.Stage == stage.Id)?.Currency ?? 0;
+    /// <param name="energy">What counts of that of the stage. A stage of the event itself gives its fixed sum, or nothing when it was free.</param>
+    private static long CurrencyOf(EventPlan plan, StageFacts stage, int energy) =>
+        plan.Template == EventTemplate.Collection ? (long)plan.CurrencyPerEnergy * energy
+        : energy > 0 || stage.Energy == 0 ? plan.Stages.FirstOrDefault(own => own.Stage == stage.Id)?.Currency ?? 0
+        : 0;
 }

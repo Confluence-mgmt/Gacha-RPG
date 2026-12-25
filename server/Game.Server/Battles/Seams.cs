@@ -8,7 +8,19 @@ using Game.Server.Growth;
 namespace Game.Server.Battles;
 
 // What battles need from other features: Plugs.cs has what is plugged in, and Progress/ the door. There is no stand-in, so a server
-// where one is missing does not start. All of them run inside the change that starts or ends the battle: README.md.
+// where one is missing does not start: NeedAll. All of them run inside the change that starts or ends the battle: README.md.
+
+internal static class Seams
+{
+    /// <summary>Makes each of them once. Some are only asked for in the middle of a battle, or by one feature alone.</summary>
+    /// <exception cref="InvalidOperationException">One is not plugged in, or lacks something itself.</exception>
+    public static void NeedAll(IServiceProvider scope)
+    {
+        if (!scope.GetServices<IWinReport>().Any()) throw new InvalidOperationException($"No {nameof(IWinReport)} is plugged in, so nobody would hear of a won battle");
+        foreach (var seam in (Type[])[typeof(IStageGate), typeof(IStageCost), typeof(IStageDrops), typeof(IUnitNumbers), typeof(IItemNumbers)])
+            scope.GetRequiredService(seam);
+    }
+}
 
 /// <summary>What a stage costs. The token names the fight, so that it is paid once and comes back once.</summary>
 public interface IStageCost

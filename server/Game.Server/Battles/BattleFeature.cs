@@ -29,15 +29,15 @@ internal sealed class BattleFeature : IFeature
         services.AddScoped<IWinReport, EventWins>();
     }
 
-    /// <summary>With fewer ticks than a battle can last, a long one could never be finished.</summary>
-    private sealed class CheckAtStart(IOptions<BattleSettings> settings, ServerConfig server) : IHostedService
+    /// <summary>A part that is missing would show in the first battle. And with fewer ticks than a battle can last, a long one could never be finished.</summary>
+    private sealed class CheckAtStart(IOptions<BattleSettings> settings, ServerConfig server, IServiceScopeFactory scopes) : IHostedService
     {
-        public Task StartAsync(CancellationToken cancel)
+        public async Task StartAsync(CancellationToken cancel)
         {
+            await using (var scope = scopes.CreateAsyncScope()) Seams.NeedAll(scope.ServiceProvider);
             var (most, limit) = (settings.Value.MostTicks, RulesFromConfig.Make(server.Live).Flow.TimeLimitTicks);
-            return most >= limit
-                ? Task.CompletedTask
-                : throw new InvalidOperationException($"Battles:MostTicks is {most}, but a battle can last {limit} ticks (battle.timeLimitMs in combat.json)");
+            if (most < limit)
+                throw new InvalidOperationException($"Battles:MostTicks is {most}, but a battle can last {limit} ticks (battle.timeLimitMs in combat.json)");
         }
 
         public Task StopAsync(CancellationToken cancel) => Task.CompletedTask;

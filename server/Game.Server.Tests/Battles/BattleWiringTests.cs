@@ -39,6 +39,9 @@ public sealed class BattleWiringTests(WiringServer world) : IClassFixture<Wiring
             (Name<IStageCost>(), Name<IStageGate>(), Name<IStageDrops>(), Name<IUnitNumbers>(), Name<IItemNumbers>()));
         Assert.Equal(["EventWins", "StageWins"], scope.ServiceProvider.GetServices<IWinReport>().Select(one => one.GetType().Name).Order(StringComparer.Ordinal));
         ActivatorUtilities.CreateInstance<BattleService>(scope.ServiceProvider);
+        // The config has no XP for stages yet, and a server does not make some up. T-055 brings the numbers and changes this line.
+        var config = BattleSamples.Load(WiringServer.Content);
+        Assert.All(config.Tables.StageTable.All, stage => Assert.Equal(0, scope.ServiceProvider.GetRequiredService<StageXpOf>().Units(config, stage)));
 
         // And they are what the servers of this class have.
         await using var here = world.Server.Services.CreateAsyncScope();
@@ -47,6 +50,59 @@ public sealed class BattleWiringTests(WiringServer world) : IClassFixture<Wiring
 
         string Name<T>()
             where T : notnull => scope.ServiceProvider.GetRequiredService<T>().GetType().Name;
+    }
+
+    /// <summary>Nobody finds out in the middle of a battle that a part is not there.</summary>
+    [Theory]
+    [InlineData(nameof(IStageGate))]
+    [InlineData(nameof(IStageCost))]
+    [InlineData(nameof(IStageDrops))]
+    [InlineData(nameof(IUnitNumbers))]
+    [InlineData(nameof(IItemNumbers))]
+    public async Task AServerWithoutAPartDoesNotStart(string part)
+    {
+        var refused = await Assert.ThrowsAnyAsync<Exception>(async () =>
+        {
+            await using var server = await TestServer.StartAsync(world.Server.Database, null, WiringServer.Content, DailyServer.AnyTime, Wiring.RealSeamsFeature.Setting, (Wiring.RealSeamsFeature.Missing, part));
+        });
+        Assert.Contains(part, refused.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NorOneInWhichNobodyHearsOfAWin() =>
+        Assert.Contains(nameof(IWinReport), Assert.Throws<InvalidOperationException>(() => Seams.NeedAll(new ServiceCollection().BuildServiceProvider())).Message, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Ruling R57 in the free first days: the first win of a stage counts like a paid one, the next give drops alone. One that
+    /// was given up is no win. Once the days are over, and it is paid, it counts each time.
+    /// </summary>
+    [Fact]
+    public async Task AFreeStageGivesItsEventCurrencyOnce()
+    {
+        using var fighter = await world.FighterAsync(ProgressServer.Now.AddDays(-1));
+        using var there = fighter.On(world.Twin);
+        await fighter.GiveUpAsync((await fighter.StartAsync("t_b")).Token);
+
+        // Another fight in the same stage began before the first win, as if it were a battle on another phone.
+        using var phone = world.Server.Connect(fighter.Player.Token);
+        var other = Guid.NewGuid();
+        await phone.Service<Shops.ITestEventFightService>().Begin(new() { Fight = other, Stage = "t_b", Paid = 0 });
+        var info = await fighter.StartAsync("t_b");
+        Assert.Equal(0, info.CostBack);
+        var played = info.Play(WiringServer.Content);
+        Assert.Equal(["battle_over", "ok"], (await TogetherAsync([() => fighter.FinishAsync(played), () => there.FinishAsync(played.Again())])).Order(StringComparer.Ordinal));
+        Assert.Equal((12, 7), (await fighter.HeldAsync("flake"), await fighter.HeldAsync("dupe_token")));
+
+        Assert.Empty((await phone.Service<Shops.ITestEventFightService>().Win(new() { Fight = other })).Lines);
+        for (var wins = 2; wins <= 3; wins++)
+        {
+            Assert.Equal(BattleResult.Won, (await WinAsync(fighter, await fighter.StartAsync("t_b"))).Item1);
+            Assert.Equal((12, 7 * wins), (await fighter.HeldAsync("flake"), await fighter.HeldAsync("dupe_token")));
+        }
+
+        await ExecuteAsync(world.Server.Database, "UPDATE players SET created_at = @at WHERE id = @me", ("me", fighter.Id), ("at", ProgressServer.Now.AddDays(-40)));
+        await WinAsync(fighter, await fighter.StartAsync("t_b"));
+        Assert.Equal((24, WiringServer.FullEnergy - WiringServer.StoryEnergy), (await fighter.HeldAsync("flake"), await EnergyAsync(fighter)));
     }
 
     /// <summary>What the player reads on the two screens, added up by hand, is what fights.</summary>
@@ -157,7 +213,7 @@ public sealed class BattleWiringTests(WiringServer world) : IClassFixture<Wiring
     public async Task OnlyTheStoryIsFreeForANewPlayer()
     {
         using var fighter = await world.FighterAsync(ProgressServer.Now.AddDays(-1), "t_b", "t_c");
-        foreach (var (stage, cost) in new[] { ("t_a", 0), ("t_a_hard", 0), ("n_sun", WiringServer.StoryEnergy), ("x_giant", WiringServer.GiantEnergy) })
+        foreach (var (stage, cost) in new[] { ("t_a", 0), ("t_a_hard", 0), ("n_sun", WiringServer.StoryEnergy), ("x_giant", WiringServer.GiantEnergy), ("v_wild", WiringServer.StoryEnergy) })
         {
             var info = await fighter.StartAsync(stage);
             Assert.Equal((cost, WiringServer.FullEnergy - cost), (info.CostBack, info.Energy!.Points));
@@ -231,7 +287,7 @@ public sealed class BattleWiringTests(WiringServer world) : IClassFixture<Wiring
     {
         using var fighter = await world.FighterAsync();
         using var there = fighter.On(world.Twin);
-        await ExecuteAsync(world.Server.Database, "UPDATE units SET luck = 70 WHERE id = @ace", ("ace", fighter.Ace)); // two slots
+        await ExecuteAsync(world.Server.Database, "UPDATE units SET luck = 70 WHERE id = @mate", ("mate", fighter.Mate)); // two slots, and the highest counts, wherever it stands
         var info = await fighter.StartAsync("t_b");
         var played = info.Play(WiringServer.Content);
         Assert.True(played.Won);
@@ -342,7 +398,7 @@ public sealed class BattleWiringTests(WiringServer world) : IClassFixture<Wiring
         Assert.Contains(world.Log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal) && line.Contains("t_b", StringComparison.Ordinal));
         knobs.Terms = DropContent.Terms;
 
-        // Too little energy: by then the event has written down what a win would give, and that must go too.
+        // Too little energy.
         for (var left = WiringServer.FullEnergy; left >= WiringServer.StoryEnergy; left -= WiringServer.StoryEnergy)
             Assert.Equal(BattleResult.Won, (await WinAsync(fighter, await fighter.StartAsync("t_a"))).Item1);
         await RefusedAsync(StatusCode.FailedPrecondition, DailyErrorCodes.NotEnoughEnergy, "t_a");

@@ -62,6 +62,9 @@ public sealed class EventFightRequest : IChangeRequest
 
     /// <summary>The caller goes on after a refusal, as if nothing had happened.</summary>
     [Key(4)] public bool CatchesTheRefusal { get; set; }
+
+    /// <summary>The energy, for a battle alone. Null: a room.</summary>
+    [Key(5)] public int? Paid { get; set; }
 }
 
 public sealed class TestEventFightService(ChangeHandler changes, EventEarnings events) : PlayerServiceBase<ITestEventFightService>(changes), ITestEventFightService
@@ -70,8 +73,8 @@ public sealed class TestEventFightService(ChangeHandler changes, EventEarnings e
     {
         try
         {
-            var earns = await events.BeginAsync(change, request.Fight, request.Stage, request.Others);
-            return earns.Select(earning => new ItemCount { Item = $"{earning.Event}/{earning.Gives.Item}", Count = earning.Gives.Count }).ToArray();
+            var earns = request.Paid is { } paid ? await events.BeginAsync(change, request.Fight, request.Stage, paid) : await events.BeginAsync(change, request.Fight, request.Stage, request.Others);
+            return earns.Select(earning => new ItemCount { Item = $"{(earning.OnlyFirstWin ? "first " : "")}{earning.Event}/{earning.Gives.Item}", Count = earning.Gives.Count }).ToArray();
         }
         catch (RefusedException) when (request.CatchesTheRefusal)
         {
@@ -257,6 +260,9 @@ public sealed class ShopPlayer(TestServer server, TestPlayer account) : IDisposa
 
     public async Task<string> BeginAsync(Guid fight, string stage, params Guid[] others) =>
         ShopContents.Show(await Phone.Service<ITestEventFightService>().Begin(new() { Fight = fight, Stage = stage, Others = others }));
+
+    public async Task<string> BeginAloneAsync(Guid fight, string stage, int paid) =>
+        ShopContents.Show(await Phone.Service<ITestEventFightService>().Begin(new() { Fight = fight, Stage = stage, Paid = paid }));
 
     public async Task<string> WinAsync(Guid fight) => BoxSamples.Show(await Phone.Service<ITestEventFightService>().Win(new() { Fight = fight }));
 

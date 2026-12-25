@@ -36,9 +36,10 @@ internal sealed class EnergyCost(IPlayerEnergy energy, EventEarnings events, Pro
 {
     public async Task<EnergyMove> TakeAsync(Change change, Guid token, Stage stage)
     {
-        await events.BeginAsync(change, token, stage.Id);
         var use = contents.Of(config).UseOf(stage) == StageUse.Story ? EnergyUse.Story : EnergyUse.Battle;
-        return Moved(await energy.SpendAsync(change, token, use, stage.Energy));
+        var paid = await energy.SpendAsync(change, token, use, stage.Energy);
+        await events.BeginAsync(change, token, stage.Id, paid.Points);
+        return Moved(paid);
     }
 
     /// <summary>

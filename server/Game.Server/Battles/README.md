@@ -135,19 +135,19 @@ long on a slow one:
 ## What is plugged in
 
 `Seams.cs` says what a battle needs, `Plugs.cs` passes it on to the feature that has the rules. A rule in there would be in the wrong
-place. There is no stand-in: a server in which one is missing does not start.
+place. There is no stand-in: a server in which one is missing does not start (`Seams.NeedAll`).
 
 | Seam | Plugged in | What it asks |
 |---|---|---|
 | `IStageGate` | `StageEntry` of Progress/ | is the stage open, today, and in an event that is on; may players know of it |
 | `IStageDrops.NeedOdds` | `LootDrops` | `DropBook`: can the drops be shown and rolled. If not: `not_found`, and a critical line in the log |
 | `IUnitNumbers`, `IItemNumbers` | `GrowthNumbers`, `EquipmentNumbers` | the books of the two screens, so the numbers are the same |
-| `IStageCost` | `EnergyCost` | `EventEarnings.BeginAsync`, then `IPlayerEnergy`. `EnergyUse.Story` where Progress/ says that the stage is of the story, else `Battle` |
+| `IStageCost` | `EnergyCost` | `IPlayerEnergy`, then `EventEarnings.BeginAsync` with what was really paid. `EnergyUse.Story` where Progress/ says that the stage is of the story, else `Battle` |
 | `IStageDrops.RollAsync` | `LootDrops` | `StageLooter`, and `StageXpOf` for the XP of the units |
 | `IWinReport`, any number of them | `EventWins`, and `StageWins` of Progress/ | what the event promised at the start; the win, the goals, and the missions |
 
 **A start**, in this order, all in one change: an older battle that is too late is closed, the door, the odds, the team and its numbers,
-the seed, the event, the energy, the row. Whatever refuses takes back all of it, also the closing.
+the seed, the energy, the event, the row. Whatever refuses takes back all of it, also the closing.
 
 **A win:** the end in the row, the drops, the XP, the reports, and last all gifts in one list. If one of them fails, everything is taken
 back and the battle is still open. The XP comes before the reports, because a unit that reaches its cap can open something.
