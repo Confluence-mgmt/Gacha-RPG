@@ -1,0 +1,252 @@
+using System;
+using MagicOnion;
+using MessagePack;
+
+namespace Game.Contracts
+{
+    /// <summary>
+    /// Friends, requests and blocks. Other players come only with the id of an entry in one of the lists of GetFriends, never
+    /// with an id of the player. An entry that is not there any more is ErrorCodes.NotFound: ask for the lists again.
+    /// Refusals: SocialErrorCodes. Those about the own account (TooYoung, StageNotWon, AccountLeaves, FriendsClosed) come from
+    /// every call here, also from the two that only read or say here: then show no friends.
+    /// </summary>
+    public interface IFriendService : IService<IFriendService>
+    {
+        /// <summary>Once after each Login, and then again after RepeatAfterMs while the app is open. Friends see "online" from this.</summary>
+        UnaryResult<HereReply> SayHere(HereRequest request);
+
+        /// <summary>All of it as it was at one moment.</summary>
+        UnaryResult<GetFriendsReply> GetFriends();
+
+        /// <summary>
+        /// By code or after a battle. "Sent" never says that somebody will see it: a code that nobody has, a player who blocks
+        /// and one who cannot have friends give the same answer. So say "if somebody has this code, they can see your request".
+        /// Two who ask each other are friends at once.
+        /// </summary>
+        UnaryResult<AskFriendReply> AskFriend(AskFriendRequest request);
+
+        UnaryResult<FriendInfo> AcceptFriend(FriendEntryRequest request);
+
+        /// <summary>The other one is not told.</summary>
+        UnaryResult<FriendDoneReply> DeclineFriend(FriendEntryRequest request);
+
+        /// <summary>Ends it for both.</summary>
+        UnaryResult<FriendDoneReply> Unfriend(FriendEntryRequest request);
+
+        /// <summary>Somebody from Friends, Waiting or Met. The other one is not told, and a friendship ends.</summary>
+        UnaryResult<BlockedInfo> Block(FriendEntryRequest request);
+
+        UnaryResult<FriendDoneReply> Unblock(FriendEntryRequest request);
+
+        /// <summary>From now on nobody has the old code. Friends and blocks stay.</summary>
+        UnaryResult<HereReply> ChangeFriendCode(ChangeFriendCodeRequest request);
+    }
+
+    [MessagePackObject]
+    public sealed class GetFriendsReply
+    {
+        /// <summary>The player's own, nine signs, to show in groups of three. Empty before the first SayHere.</summary>
+        [Key(0)] public string Code { get; set; } = "";
+
+        [Key(1)] public int MostFriends { get; set; }
+
+        /// <summary>The oldest friend first.</summary>
+        [Key(2)] public FriendInfo[] Friends { get; set; } = Array.Empty<FriendInfo>();
+
+        /// <summary>Who asked this player, the oldest first. One can be gone before it was answered.</summary>
+        [Key(3)] public WaitingInfo[] Waiting { get; set; } = Array.Empty<WaitingInfo>();
+
+        /// <summary>Whom this player asked, the oldest first.</summary>
+        [Key(4)] public SentInfo[] Sent { get; set; } = Array.Empty<SentInfo>();
+
+        [Key(5)] public BlockedInfo[] Blocked { get; set; } = Array.Empty<BlockedInfo>();
+
+        /// <summary>From battles a short time ago, the newest first.</summary>
+        [Key(6)] public MetInfo[] Met { get; set; } = Array.Empty<MetInfo>();
+    }
+
+    [MessagePackObject]
+    public sealed class FriendInfo
+    {
+        [Key(0)] public Guid Id { get; set; }
+
+        /// <summary>Six digits, always the same ones for one player, to tell people apart until players have names. It says nothing and finds nobody.</summary>
+        [Key(1)] public int Tag { get; set; }
+
+        [Key(2)] public int Rank { get; set; }
+
+        [Key(3)] public bool Online { get; set; }
+
+        [Key(4)] public long SinceMs { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class WaitingInfo
+    {
+        [Key(0)] public Guid Id { get; set; }
+
+        [Key(1)] public int Tag { get; set; }
+
+        [Key(2)] public int Rank { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class SentInfo
+    {
+        [Key(0)] public Guid Id { get; set; }
+
+        /// <summary>What was typed, without spaces. Empty: asked after a battle, then there is a Tag.</summary>
+        [Key(1)] public string Code { get; set; } = "";
+
+        /// <summary>0 when asked by code: nobody learns whose code it is before that one says yes.</summary>
+        [Key(2)] public int Tag { get; set; }
+
+        [Key(3)] public long AtMs { get; set; }
+
+        /// <summary>From then on the player can ask again.</summary>
+        [Key(4)] public long EndsAtMs { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class BlockedInfo
+    {
+        [Key(0)] public Guid Id { get; set; }
+
+        [Key(1)] public int Tag { get; set; }
+
+        [Key(2)] public long AtMs { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class MetInfo
+    {
+        [Key(0)] public Guid Id { get; set; }
+
+        [Key(1)] public int Tag { get; set; }
+
+        [Key(2)] public long AtMs { get; set; }
+
+        /// <summary>A friend already, so the results screen offers nothing.</summary>
+        [Key(3)] public bool IsFriend { get; set; }
+    }
+
+    /// <summary>For the results screen. The call that ends a battle has it in its answer.</summary>
+    [MessagePackObject]
+    public sealed class FirstBattleInfo
+    {
+        /// <summary>For people the player had never fought with. Empty: nobody new, or the most was reached.</summary>
+        [Key(0)] public ItemCount[] Gives { get; set; } = Array.Empty<ItemCount>();
+
+        /// <summary>After Gives. Null when there was nothing.</summary>
+        [Key(1)] public Balances? Balances { get; set; }
+
+        /// <summary>Everybody who fought along. AskFriend takes the Id.</summary>
+        [Key(2)] public MetInfo[] People { get; set; } = Array.Empty<MetInfo>();
+    }
+
+    [MessagePackObject]
+    public sealed class HereRequest : IChangeRequest
+    {
+        [Key(0)] public Guid RequestId { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class HereReply
+    {
+        /// <summary>The player's own friend code.</summary>
+        [Key(0)] public string Code { get; set; } = "";
+
+        [Key(1)] public long RepeatAfterMs { get; set; }
+    }
+
+    /// <summary>One of the two, never both.</summary>
+    [MessagePackObject]
+    public sealed class AskFriendRequest : IChangeRequest
+    {
+        [Key(0)] public Guid RequestId { get; set; }
+
+        /// <summary>As typed. Small letters, spaces and dashes do not matter, O is 0, I and L are 1.</summary>
+        [Key(1)] public string Code { get; set; } = "";
+
+        /// <summary>The Id of an entry in Met.</summary>
+        [Key(2)] public Guid MetId { get; set; }
+    }
+
+    /// <summary>One of the two is there.</summary>
+    [MessagePackObject]
+    public sealed class AskFriendReply
+    {
+        [Key(0)] public SentInfo? Sent { get; set; }
+
+        /// <summary>The other one had asked too: friends now.</summary>
+        [Key(1)] public FriendInfo? Friend { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class FriendEntryRequest : IChangeRequest
+    {
+        [Key(0)] public Guid RequestId { get; set; }
+
+        /// <summary>Of the entry the player tapped. So it is about what the player saw, also when another phone was faster.</summary>
+        [Key(1)] public Guid EntryId { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class FriendDoneReply
+    {
+        /// <summary>This one is gone from the list.</summary>
+        [Key(0)] public Guid EntryId { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class ChangeFriendCodeRequest : IChangeRequest
+    {
+        [Key(0)] public Guid RequestId { get; set; }
+
+        /// <summary>The one on the screen. If it is another by now, the player sees that one first.</summary>
+        [Key(1)] public string SeenCode { get; set; } = "";
+    }
+
+    public static class SocialErrorCodes
+    {
+        /// <summary>Nobody can have friends now.</summary>
+        public const string FriendsClosed = "social_friends_closed";
+
+        /// <summary>This player's own age, or the age question has no answer yet.</summary>
+        public const string TooYoung = "social_too_young";
+
+        public const string StageNotWon = "social_stage_not_won";
+
+        /// <summary>This player's account is about to be deleted.</summary>
+        public const string AccountLeaves = "social_account_leaves";
+
+        /// <summary>No code looks like that: a typing mistake. It says nothing about whether somebody has a code.</summary>
+        public const string CodeWrong = "social_code_wrong";
+
+        /// <summary>The own code is another one by now.</summary>
+        public const string CodeChanged = "social_code_changed";
+
+        /// <summary>The player's own code.</summary>
+        public const string Self = "social_self";
+
+        public const string AlreadyFriends = "social_already_friends";
+
+        /// <summary>Wait until the end of the first request.</summary>
+        public const string AlreadyAsked = "social_already_asked";
+
+        /// <summary>Unblock first.</summary>
+        public const string YouBlocked = "social_you_blocked";
+
+        public const string AlreadyBlocked = "social_already_blocked";
+
+        /// <summary>This player has as many friends as there can be.</summary>
+        public const string FriendsFull = "social_friends_full";
+
+        /// <summary>Only about somebody who asked this player. The request stays.</summary>
+        public const string OtherFull = "social_other_full";
+
+        public const string TooManySent = "social_too_many_sent";
+
+        public const string TooManyBlocked = "social_too_many_blocked";
+    }
+}

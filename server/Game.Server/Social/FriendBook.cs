@@ -68,6 +68,32 @@ public sealed class FriendBook
         return Done(me with { Requests = [.. me.Requests, request] }, other with { Requests = [.. other.Requests, request] });
     }
 
+    /// <summary>
+    /// What a phone may ask. Whoever cannot be asked, for whatever reason, gives the answer of somebody who only does not say
+    /// yes: the asker sees a request that waits. So a code that does not exist, a child, somebody who blocks and somebody
+    /// whose lists are full are one and the same from outside.
+    /// </summary>
+    /// <param name="other">Nobody has this code: somebody made up, with nothing.</param>
+    /// <param name="canBeAsked">False: there is no such player, or friends are closed for that one.</param>
+    public FriendAnswer AskFromOutside(FriendState me, FriendState other, bool canBeAsked, DateTimeOffset now)
+    {
+        if (canBeAsked)
+        {
+            var answer = Ask(me, other, now);
+            if (answer.Refused is not (FriendRefusal.OtherFull or FriendRefusal.OtherHasTooMany)) return answer;
+            // That one asked first, so there is nothing to hide, and "their list is full" helps.
+            if (Between(Open(me, now), other.Player, me.Player) is { Dead: false }) return answer;
+        }
+        if (Start(ref me, ref other, now) is { } self) return Refuse(self);
+        if (me.Blocked.Contains(other.Player)) return Refuse(FriendRefusal.YouBlocked);
+        if (Between(me, me.Player, other.Player) != null) return Refuse(FriendRefusal.AlreadyAsked);
+        if (me.Friends.Count >= rules.MostFriends) return Refuse(FriendRefusal.Full);
+        if (Sent(me).Count() >= rules.MostSent) return Refuse(FriendRefusal.TooManySent);
+        // Never shown to the other one, but if they ask by themselves it counts as a yes.
+        var request = new FriendRequest(me.Player, other.Player, now, Hidden: true, Dead: other.Blocked.Contains(me.Player));
+        return Done(me with { Requests = [.. me.Requests, request] }, other with { Requests = [.. other.Requests, request] });
+    }
+
     public FriendAnswer Accept(FriendState me, FriendState other, DateTimeOffset now)
     {
         if (Start(ref me, ref other, now) is { } self) return Refuse(self);
