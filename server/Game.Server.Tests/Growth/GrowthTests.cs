@@ -5,6 +5,7 @@ using Game.Server.Box;
 using Game.Server.Drops;
 using Game.Server.Growth;
 using Game.Server.Tests.Box;
+using Game.Server.Tests.Drops;
 using Grpc.Core;
 using MagicOnion;
 using Microsoft.Extensions.DependencyInjection;
@@ -489,12 +490,12 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
         var some = await me.BoostAsync(unit, "bun", 3);
         Assert.Equal((33, 6, 0, "bun 3", 37), (some.Now.Unit.BoostHp, some.Now.Unit.BoostAtk, some.Now.Unit.BoostDef, Show(some.Used), some.Received.Balances.Items.Single().Count));
         Assert.Equal((33, 6, 0), (some.Now.Stats.Hp - some.StatsBefore.Hp, some.Now.Stats.Atk - some.StatsBefore.Atk, some.Now.Stats.Def - some.StatsBefore.Def));
-        // Room for 120, 24 and 36: 87 to go is 8 of 11.
+        // Room for 120, 24 and 36. 87 HP to go are 8 buns, but 18 ATK are 9.
         var full = await me.BoostAsync(unit, "bun", int.MaxValue);
-        Assert.Equal((120, 22, "bun 8"), (full.Now.Unit.BoostHp, full.Now.Unit.BoostAtk, Show(full.Used)));
+        Assert.Equal((120, 24, "bun 9"), (full.Now.Unit.BoostHp, full.Now.Unit.BoostAtk, Show(full.Used)));
         var rye = await me.BoostAsync(unit, "rye", 9);
         Assert.Equal((36, "rye 9"), (rye.Now.Unit.BoostDef, Show(rye.Used)));
-        Assert.Equal((29, 32), (await me.HasAsync("bun"), await me.HasAsync("rye")));
+        Assert.Equal((28, 32), (await me.HasAsync("bun"), await me.HasAsync("rye")));
         await me.AllIsWellAsync();
     }
 
