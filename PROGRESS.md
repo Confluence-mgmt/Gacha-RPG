@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T14:05Z | T-065 started, T-059 in its last check
+Heartbeat: 2026-12-25T14:09Z | T-052 attack findings being fixed
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-044 (PR 41, 1fdc9fc, findings fixed, GitHub green, last check) | orchestrator | main session | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
 | T-059 (PR 37, a7c8990, the pure rules, findings fixed, GitHub green, last check) | orchestrator | main session | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-065 | worker | worker-T-065 | claude/T-065-runs-to-end | ../Gacha-RPG-T-065 |
-| T-052 (PR 46, 13ec25f, round 1: attack review and correctness review) | reviewer | attack-T-052, review-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
+| T-052 (PR 46, round 1: findings of the attack review being fixed, correctness review of 13ec25f still running) | worker, reviewer | worker-T-052, review-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
 | T-019 (PR 45, 0f2bf44, review round 1; to decide after it: what new units do on auto, first of four settings with 70% wins) | reviewer | review-T-019 | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
 
 ## Order into main
