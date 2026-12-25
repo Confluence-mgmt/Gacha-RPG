@@ -84,7 +84,7 @@ For comparison, GS's Awoken giant bosses run 650,000 to 5,000,000 health, and la
 | Arts | 100 gauge | Swipe up | 15,000 to 30,000% [GS] |
 | True Arts, Awoken units | 200 gauge | Swipe up twice | 30,000 to 100,000% [GS] |
 | Super Arts, Ascended units | 300 gauge | Swipe up three times | 100,000 to 180,000% [OURS] |
-| Equipment 1 to 3 | Own cooldown, 20 to 60 s | Tap the item | Varies |
+| Equipment 1 to 3 | Own cooldown, 20 to 60 s | Tap the item, or drag it onto the column of an ally. Hold to read it (add-on C4) | Varies |
 
 - Using a skill cancels the unit's basic attack in progress.
 - Arts play a cut-in of 0.8 s. True Arts 1.2 s. Super Arts 2.0 s. In solo play the battle pauses for the cut-in. In co-op it does not pause, and only the caster sees the full cut-in.

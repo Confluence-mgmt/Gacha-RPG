@@ -9,7 +9,7 @@
 - R3: Unity 6000.3.31f1, .NET SDK 10.0.405, MagicOnion 7.12.0, LogicLooper 1.7.0, MasterMemory 4.0.0, Npgsql 11.0.0. A MagicOnion call was run on .NET 10 before choosing. No previews
 - R8: Client logic is plain C# compiled and tested by `dotnet` too. Unity builds run in their own GitHub workflow, so the fast check stays under 5 minutes (19.1)
 
-**Borrows:** GameCI unity-builder (MIT), fastlane (MIT), GitHub macOS runners
+**Borrows:** Unity's own command line, Apple's own `xcodebuild` and App Store Connect upload, GitHub macOS runners
 
 **Owns:** `tools/hygiene/` `.github/workflows/phone.yml` `client/Assets/Editor/Build/` `tools/phone/`
 
@@ -26,7 +26,7 @@
 
 **Must-hold:** 2
 
-**Notes:** From the review of T-001, do these too: the finished app files (`.apk`, `.aab`, `.ipa`) are unpacked and scanned for keys before they go to anybody; in `hygiene.py` the made-up key gets a name no file can have (one with `\0`), `-c log.showRoot=true` is added, and a test puts a key in the last file of the first commit. macOS minutes cost about ten times Linux minutes ($0.062 against $0.006), so never build iOS on every push. Internal testers only. An external test group or a store page is public, and nothing public happens before Phase 9 is done.
+**Notes:** No community action or plugin gets the signing keys or the Unity login (ruling R24). From the review of T-001, do these too: the finished app files (`.apk`, `.aab`, `.ipa`) are unpacked and scanned for keys before they go to anybody; in `hygiene.py` the made-up key gets a name no file can have (one with `\0`), `-c log.showRoot=true` is added, and a test puts a key in the last file of the first commit. macOS minutes cost about ten times Linux minutes ($0.062 against $0.006), so never build iOS on every push. Internal testers only. An external test group or a store page is public, and nothing public happens before Phase 9 is done.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
@@ -78,4 +78,4 @@ Breaking one of these makes the game wrong, not just unfinished. Each has an aut
 - There are four scenes: Boot, Home, Battle, ArtLab. Everything else is built from code, UI files and config, so most tickets only add new files.
 - Each feature folder has its own `.asmdef`.
 - Logic lives in plain C# classes with tests. MonoBehaviours stay thin.
-- Use Unity's official command line tool and its built-in MCP mode first. Community bridges are a fallback.
+- Use Unity's official command line tool and its built-in MCP mode only. No community bridge (add-on C8).

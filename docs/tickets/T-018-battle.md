@@ -29,7 +29,7 @@
 
 **Must-hold:** 1, 3, 5
 
-**Notes:** Config has no key for the moment of an action's own effects: they land with its first hit, or, without hits, halfway through the action. Phone call, resume after 10 minutes and the energy refund belong to the app and server (T-021, T-022). Here only: same-tick death, two breaks, revive at wave change, healing, the 10 minute limit.
+**Notes:** From the design add-on (C4): an equipment input may name an ally. For `Equip1` to `Equip3` with an effect on one ally, `targetSlot` is the slot of that ally; with no choice the rule of the item decides. A wrong or fallen target is refused like any wrong input. `Flow/InputStep.cs` looks only among enemies today. Test: `BattleTests.ItemOnChosenAlly`. Config has no key for the moment of an action's own effects: they land with its first hit, or, without hits, halfway through the action. Phone call, resume after 10 minutes and the energy refund belong to the app and server (T-021, T-022). Here only: same-tick death, two breaks, revive at wave change, healing, the 10 minute limit.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
@@ -65,7 +65,7 @@ Ties resolve by side (players first), then slot number.
 
 ##### 6.1 Shape
 
-- Real time, side view. Players' units on the left, enemies on the right [GS].
+- Real time, side view. On screen: enemies on the left, the party on the right, facing left [GS] (add-on C2). The sim keeps its own coordinates, the client mirrors the view.
 - **4 units, all yours.** There is no borrowed fifth unit [GS].
 - Usually 3 waves, with the boss in the last [GS]. Config allows 1 to 5.
 - Skills are fully charged at the start of every wave [GS].
@@ -80,7 +80,7 @@ Ties resolve by side (players first), then slot number.
 | Arts | 100 gauge | Swipe up | 15,000 to 30,000% [GS] |
 | True Arts, Awoken units | 200 gauge | Swipe up twice | 30,000 to 100,000% [GS] |
 | Super Arts, Ascended units | 300 gauge | Swipe up three times | 100,000 to 180,000% [OURS] |
-| Equipment 1 to 3 | Own cooldown, 20 to 60 s | Tap the item | Varies |
+| Equipment 1 to 3 | Own cooldown, 20 to 60 s | Tap the item, or drag it onto the column of an ally. Hold to read it (add-on C4) | Varies |
 
 - Using a skill cancels the unit's basic attack in progress.
 - Arts play a cut-in of 0.8 s. True Arts 1.2 s. Super Arts 2.0 s. In solo play the battle pauses for the cut-in. In co-op it does not pause, and only the caster sees the full cut-in.
@@ -89,3 +89,17 @@ Ties resolve by side (players first), then slot number.
 #### 23. Edge cases (each one becomes a test)
 
 **Battle.** App killed mid-battle: offer to resume from the saved inputs within 10 minutes, or give up and refund the energy. Phone call: pause. Everyone dies on the same tick as the boss: the player wins. Two breaks in one tick: count one. Revive at the moment of wave change: allowed. Healing above maximum: ignored. Battle longer than 10 minutes: ends as a loss.
+
+
+---
+
+# Copied from docs/DESIGN_ADDON.md, version 1.1
+
+It wins over the spec text above in the eight points of its section 1. Pictures named here are in `docs/design-reference/`: position, size, order and time only, never their look.
+
+#### 1. Corrections to the spec that apply here
+
+| # | Spec section | The spec says | Correct version |
+|---|---|---|---|
+| C2 | 6.1 | Players' units on the left, enemies on the right | **Enemies on the left, the party on the right, facing left** [GS]. This is a drawing change only. `Game.Sim` keeps its coordinates and the client mirrors the view. No combat test changes |
+| C4 | 6.3 | Tap an equipment item to use it | Tap still works. Also **drag an item onto an ally's column to choose who gets it, and hold an item to read what it does** [GS]. In solo, the fight pauses while the text is open. A quick drag does not pause it. Co-op never pauses. The existing `targetSlot` input carries the choice |

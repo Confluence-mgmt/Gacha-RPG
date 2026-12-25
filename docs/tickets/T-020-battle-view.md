@@ -9,24 +9,26 @@
 - R6: A solo cut-in is a pause of the display. The sim does not tick during it, so length and skipping never change a result or a replay
 - R8: Client logic is plain C# compiled and tested by `dotnet` too. Unity builds run in their own GitHub workflow, so the fast check stays under 5 minutes (19.1)
 
-**Borrows:** Unity 2D sprites and the seams of T-006
+**Borrows:** Unity 2D sprites and the seams of T-006. Layout: `01_battle_gs_and_ours.png`
 
 **Owns:** `client/Assets/Game/BattleView/` `client/Assets/Scenes/Battle.unity`
 
 **Stays out of:** `client/Assets/Game/BattleOverlay/` (T-021), `client/Assets/Game/FramePlayer/` (T-028)
 
-**Blocked by:** T-007, T-019
+**Blocked by:** T-007, T-019, T-038
 
 **Done when:**
 1. Draws only from `Events` and state. No damage is computed here → `BattleViewTests.NoGameRules`
 2. 60 frames blend between 30 ticks without a jump → `BattleViewTests.Interpolates`
 3. The hash at the end equals the same battle run without a screen → `BattleViewTests.SameHashAsHeadless`
-4. 1x and 2x speed, pause, and pause on a phone call → `BattleViewTests.SpeedAndPause`
-5. Loads in under 4 seconds and holds 60 frames on the reference phone → `device check, by hand`
+4. Portrait. Enemies left, party right facing left, by mirroring the view only: no sim file and no combat test changes → `BattleViewTests.MirrorsOnlyTheView`
+5. Field from 0 to 1190 on 1080 x 2340, 870 high on 1080 x 1920. Depth rows in a ground band of about 420 px. Figures 180 to 220 px, a giant boss up to half the field's width → `BattleViewTests.FieldLayout`
+6. 1x and 2x speed, pause, and pause on a phone call → `BattleViewTests.SpeedAndPause`
+7. Loads in under 4 seconds and holds 60 frames on the reference phone → `device check, by hand`
 
 **Must-hold:** 3
 
-**Notes:** Units are colored shapes with the size of the later art: about 260 px tall inside 384 x 384, boss 768. T-034 swaps them for sprites with no change in code.
+**Notes:** Units are colored shapes in frames of the later art: about 260 px tall inside 384 x 384, boss 768, scaled to the sizes above. T-034 swaps them for sprites with no change in code.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
@@ -55,7 +57,7 @@ Breaking one of these makes the game wrong, not just unfinished. Each has an aut
 - There are four scenes: Boot, Home, Battle, ArtLab. Everything else is built from code, UI files and config, so most tickets only add new files.
 - Each feature folder has its own `.asmdef`.
 - Logic lives in plain C# classes with tests. MonoBehaviours stay thin.
-- Use Unity's official command line tool and its built-in MCP mode first. Community bridges are a fallback.
+- Use Unity's official command line tool and its built-in MCP mode only. No community bridge (add-on C8).
 
 ##### 4.3 The combat library
 
@@ -90,6 +92,43 @@ Ties resolve by side (players first), then slot number.
 
 New and ours. Clean and modern menus around rich characters. The style guide is written in Phase 1 and approved by the founder before menu work starts. It sets colors, type sizes, spacing, buttons, frames for each rarity, icons, motion speeds, and the battle overlay.
 
-- Battle is landscape. Menus are portrait and work with one thumb.
+- The whole app is portrait, the battle too (add-on C1). Everything works with one thumb.
 - Any two screens are at most 3 taps apart.
 - A menu opens in under 300 ms. A battle loads in under 4 seconds.
+
+
+---
+
+# Copied from docs/DESIGN_ADDON.md, version 1.1
+
+It wins over the spec text above in the eight points of its section 1. Pictures named here are in `docs/design-reference/`: position, size, order and time only, never their look.
+
+#### 1. Corrections to the spec that apply here
+
+| # | Spec section | The spec says | Correct version |
+|---|---|---|---|
+| C1 | 14.1 | Battle is landscape | **Battle is portrait** [GS]. The whole app is locked to portrait |
+| C2 | 6.1 | Players' units on the left, enemies on the right | **Enemies on the left, the party on the right, facing left** [GS]. This is a drawing change only. `Game.Sim` keeps its coordinates and the client mirrors the view. No combat test changes |
+| C3 | 14.3 | Boss bar at the top of the screen | **Boss bar sits under the field, directly above the unit cards** [GS]. Layout in section 6 |
+
+##### 6.1 Layout, on a 1080 x 2340 canvas
+
+GS gives about half the screen to the fight and the lower half to the thumbs [GS]. We keep that.
+
+| Area | From | To | Content |
+|---|---|---|---|
+| Field | 0 | 1190 | The fight. The background runs under the notch |
+| Top strip, over the field | 140 | 220 | Loot count left. Speed and pause right. In co-op, connection state |
+| Boss strip | 1190 | 1330 | Element, name, health with bars left, five orbs, Break bar. **Auto** sits at the right edge above it |
+| Unit cards | 1340 | 1700 | Four cards, 249 wide, 12 apart |
+| Equipment | 1710 | 2202 | 3 rows of 4. Each button 249 x 156. Each column belongs to the card above it |
+| Safe area | 2210 | 2340 | Empty |
+
+**Short phones, 1080 x 1920:** the field shrinks to 870. Cards and equipment keep their size. **Tablets:** the controls keep their width and sit centred, and the field fills the sides.
+
+##### 6.2 The field
+
+- Enemies left, party right, in a loose two by two group. The four depth rows of the field become a ground band about 420 px tall.
+- A normal figure stands about 180 to 220 px tall on this canvas. GS figures measure about one sixth of the screen width [GS]. A giant boss fills up to half the field's width and may be cut by the edge, which makes it feel huge.
+- The frames from spec 15.6 stay at 384 with a 260 px figure. That is slightly larger than needed, so they stay sharp.
+- Backgrounds are quieter than characters: less contrast, softer edges, no pure white, no saturated color behind the party.

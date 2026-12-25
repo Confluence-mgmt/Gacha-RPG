@@ -26,7 +26,7 @@
 
 **Must-hold:** 2
 
-**Notes:** The menu, colors and overlay can be drawn in code now. Character pictures need the image key. The person picks one. After that the choice becomes rulings.
+**Notes:** PARKED on 2026-12-25: the design add-on of the person replaces this ticket with T-039 and T-040. PR 8 is closed without a merge, its branch stays. The menu, colors and overlay can be drawn in code now. Character pictures need the image key. The person picks one. After that the choice becomes rulings.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
@@ -51,7 +51,7 @@ Breaking one of these makes the game wrong, not just unfinished. Each has an aut
 
 New and ours. Clean and modern menus around rich characters. The style guide is written in Phase 1 and approved by the founder before menu work starts. It sets colors, type sizes, spacing, buttons, frames for each rarity, icons, motion speeds, and the battle overlay.
 
-- Battle is landscape. Menus are portrait and work with one thumb.
+- The whole app is portrait, the battle too (add-on C1). Everything works with one thumb.
 - Any two screens are at most 3 taps apart.
 - A menu opens in under 300 ms. A battle loads in under 4 seconds.
 
@@ -84,7 +84,7 @@ GS separates the **body** from the **effects**. That also suits AI. Current guid
 |---|---|---|---|
 | 1 Brief | Role, element, race, personality, shape, 5-color palette, weapon, 3 things nobody else has | Agent | Unlike every existing unit's outline |
 | 2 Key art | 8 designs, pick 1, refine | Image model | Founder approves for 5★ and Ascended |
-| 3 Battle still | Same character in battle style, side view, flat green background, whole body, nothing cropped | Image model with the style sheet and key art as references | Matches the master character's proportions and light |
+| 3 Battle still | Same character in battle style, side view facing LEFT (add-on C6), flat green background, whole body, nothing cropped | Image model with the style sheet and key art as references | Matches the master character's proportions and light |
 | 4 Clean-up | Fix hands, weapon, eyes. Save the edit record | Image editing by agent or founder | No errors at 200% zoom |
 | 5 Clips | One image-to-video clip for each action from the approved still. Camera locked. No effects in the clip | Video model | Passes the checks in 15.4 |
 | 6 Cut out | Remove background, line up the feet, fix scale and color | Scripts | Feet drift under 2 px. No green edge |
@@ -94,7 +94,7 @@ GS separates the **body** from the **effects**. That also suits AI. Current guid
 | 10 Effects | Built separately (15.5) | Agent | Readable in a crowded fight |
 | 11 Review | Contact sheet and in-game clip | A reviewer agent that did not make it, then the founder | Score of 8 of 10 or better in every row of 15.4 |
 
-**Start from Agent Sprite Forge** (MIT). It already does one approved still, one clip per action, automatic retakes, cut-out, loops, timing and atlas export. Copy one fixed version into `/tools/art`. Its public notes say several parts were not yet tested live, and it has no Unity export, so write our own Unity importer. It can use fal.ai, BytePlus, Google, OpenAI or xAI keys. Higgsfield works through its MCP or CLI, and needs a small adapter that drops finished clips into step 6.
+**We write our own scripts** in `/tools/art`, one for each step (add-on C8 and section 13). No Agent Sprite Forge.
 
 **Never put GS images into a prompt or a reference slot** (law 7).
 

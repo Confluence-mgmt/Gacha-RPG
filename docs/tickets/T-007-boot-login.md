@@ -25,7 +25,7 @@
 
 **Must-hold:** 4
 
-**Notes:** Only Boot, Home, offline and update required of 14.2 are in this ticket, plain but tidy. From T-004: the server remembers a request id for 7 days, so the app drops a waiting request older than one day instead of sending it again. A retry sends exactly the same bytes, never a newly built message, because the server compares a checksum of what it received (see `server/README.md`).
+**Notes:** Plain stand-in screens: the real look comes with T-039 and T-040. Portrait only. Only Boot, Home, offline and update required of 14.2 are in this ticket, plain but tidy. From T-004: the server remembers a request id for 7 days, so the app drops a waiting request older than one day instead of sending it again. A retry sends exactly the same bytes, never a newly built message, because the server compares a checksum of what it received (see `server/README.md`).
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
@@ -54,7 +54,7 @@ Breaking one of these makes the game wrong, not just unfinished. Each has an aut
 - There are four scenes: Boot, Home, Battle, ArtLab. Everything else is built from code, UI files and config, so most tickets only add new files.
 - Each feature folder has its own `.asmdef`.
 - Logic lives in plain C# classes with tests. MonoBehaviours stay thin.
-- Use Unity's official command line tool and its built-in MCP mode first. Community bridges are a fallback.
+- Use Unity's official command line tool and its built-in MCP mode only. No community bridge (add-on C8).
 
 ##### 14.2 Screens
 

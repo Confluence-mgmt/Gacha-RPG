@@ -9,19 +9,20 @@
 - R2: Real units use the ids of section 21 (`u01` ... `e01`). `u_fire_attacker_01` in 15.6 and 17.1 is a format example. Section 21 says "Ids are final"
 - R10: Prepaid fal.ai credits with automatic top-up off are the budget cap, because per-key limits there are an enterprise feature. Every job logs its cost in its `asset.json`
 
-**Borrows:** T-026
+**Borrows:** T-036. No skills or prompt packs from others
 
 **Owns:** `art-src/u01/`
 
 **Stays out of:** `client/`
 
-**Blocked by:** T-025, T-026
+**Blocked by:** T-036, T-039
 
 **Done when:**
 1. 8 designs, one refined, with the rejected ones and reasons kept → `art-src/u01/asset.json`
-2. Battle still: side view, flat green, whole body, no error at 200% zoom → `art-src/u01/review.md`
-3. A blind judge gives 8 or more and names no existing character → `art-src/u01/review.md`
-4. The person approves the key art → `QUESTIONS.md, answered`
+2. Battle still: side view facing left, light from above and slightly in front, flat green, whole body, no error at 200% zoom → `art-src/u01/review.md`
+3. Every point of 9.1 is answered: one big idea (her weapon shows that she grows stronger while the boss is Broken), about 70% calm and 30% busy, everything connects → `art-src/u01/review.md`
+4. A blind judge gives 8 or more and names no existing character → `art-src/u01/review.md`
+5. The person approves the key art → `QUESTIONS.md, answered`
 
 **Must-hold:** 2
 
@@ -60,7 +61,7 @@ It must feel as good as GS. It must not look like a GS character.
 |---|---|---|---|
 | 1 Brief | Role, element, race, personality, shape, 5-color palette, weapon, 3 things nobody else has | Agent | Unlike every existing unit's outline |
 | 2 Key art | 8 designs, pick 1, refine | Image model | Founder approves for 5★ and Ascended |
-| 3 Battle still | Same character in battle style, side view, flat green background, whole body, nothing cropped | Image model with the style sheet and key art as references | Matches the master character's proportions and light |
+| 3 Battle still | Same character in battle style, side view facing LEFT (add-on C6), flat green background, whole body, nothing cropped | Image model with the style sheet and key art as references | Matches the master character's proportions and light |
 | 4 Clean-up | Fix hands, weapon, eyes. Save the edit record | Image editing by agent or founder | No errors at 200% zoom |
 | 5 Clips | One image-to-video clip for each action from the approved still. Camera locked. No effects in the clip | Video model | Passes the checks in 15.4 |
 | 6 Cut out | Remove background, line up the feet, fix scale and color | Scripts | Feet drift under 2 px. No green edge |
@@ -70,7 +71,7 @@ It must feel as good as GS. It must not look like a GS character.
 | 10 Effects | Built separately (15.5) | Agent | Readable in a crowded fight |
 | 11 Review | Contact sheet and in-game clip | A reviewer agent that did not make it, then the founder | Score of 8 of 10 or better in every row of 15.4 |
 
-**Start from Agent Sprite Forge** (MIT). It already does one approved still, one clip per action, automatic retakes, cut-out, loops, timing and atlas export. Copy one fixed version into `/tools/art`. Its public notes say several parts were not yet tested live, and it has no Unity export, so write our own Unity importer. It can use fal.ai, BytePlus, Google, OpenAI or xAI keys. Higgsfield works through its MCP or CLI, and needs a small adapter that drops finished clips into step 6.
+**We write our own scripts** in `/tools/art`, one for each step (add-on C8 and section 13). No Agent Sprite Forge.
 
 **Never put GS images into a prompt or a reference slot** (law 7).
 
@@ -128,3 +129,43 @@ Starters are u08 (Fire), u10 (Water) and u12 (Earth). Launch limited banners are
 **Kit rule:** a skill, Arts or True Arts does one damage job and one team job. A True Arts text fits in two lines on a phone.
 
 **Story brief.** The great bells that held the sky in place are going silent, and islands are falling. A bell-keeper's apprentice gathers fighters from islands that blame each other. Chapter 1: the first bell. Chapter 2: someone is silencing them on purpose. Chapter 3: that person was right about one thing. Short scenes, at most 12 lines, always skippable, with humor.
+
+
+---
+
+# Copied from docs/DESIGN_ADDON.md, version 1.1
+
+It wins over the spec text above in the eight points of its section 1. Pictures named here are in `docs/design-reference/`: position, size, order and time only, never their look.
+
+#### 1. Corrections to the spec that apply here
+
+| # | Spec section | The spec says | Correct version |
+|---|---|---|---|
+| C6 | 15.3 | No facing direction given | Battle figures are drawn **facing left**. Light comes from above and slightly in front, so a mirrored figure still looks right |
+| C7 | 2, law 7 | No GS screenshots in the repo, prompts or reference images | Law 7 stands for the repo and for every image or video generator. One clarification: a design or review agent may **look at** public GS screenshots, or ones the founder supplies, to study layout and flow. Rules in section 11. The drawings in `/docs/design-reference/` are our own work, so they may be committed and shown to any tool |
+| C8 | 4.2, 15.3, 15.5 | Start from Agent Sprite Forge. Try `effekseer-vfx-skill`. Community Unity bridges as a fallback | **No third-party skills, agent plugins or community MCP servers. Founder decision.** We write our own. Section 13 has the replacement for each |
+
+##### 9.1 Design
+
+- **Outline test.** All 23 units as black shapes in one row at 120 px. A person who has seen each once must name at least 20. Any two that get confused are redesigned.
+- **One big idea each,** taken from the unit's fighting idea, not from decoration. u01 grows stronger while the boss is Broken, so her weapon shows it. u03 spends health, so the costume shows it.
+- **Quiet and busy areas.** About 70% of the figure is calm shapes, 30% carries detail. Detail sits at the face, the weapon and one more place. Even detail everywhere is the clearest sign of generated art.
+- **Everything connects.** Straps go somewhere. Belts hold something. Armor could be taken off. Hands really hold the weapon.
+- **Asymmetry with a reason.**
+- **A range of people.** Across the roster: at least 5 body shapes, 4 age groups, 6 face types. If two heads could be swapped, one changes.
+- **One light, one line.** Same light direction, line weight and number of shades as the master.
+- **Words that produce sameness.** Do not use "epic", "highly detailed", "masterpiece", "trending" or artists' names in prompts. Describe shape, material, use and personality.
+
+##### 11.4 Rules for any screenshot of another game
+
+- Kept in a folder named `gs-reference` **outside the repo**, and listed in `.gitignore`.
+- Opened only by design and review agents, to study layout, order, size and density.
+- Never uploaded to an image or video generator, traced, cropped, color-picked, committed or shown in the store.
+- **Final check:** our screen beside theirs. Same job and equal quality, clearly different look. If a GS player could mistake ours for GS, it fails.
+
+##### 12.3 Making interface art with AI
+
+- Generate **empty** pieces: one frame, one plate, one icon. Never a finished screen.
+- Pieces that stretch are cut into nine parts so corners keep their shape. Bars are filled by code, not by pictures.
+- Icons are made as a full set in one session from one approved master icon, then redrawn to a shared grid.
+- Every piece gets a clean-up pass and an asset record (law 8).

@@ -61,7 +61,7 @@ Breaking one of these makes the game wrong, not just unfinished. Each has an aut
 
 New and ours. Clean and modern menus around rich characters. The style guide is written in Phase 1 and approved by the founder before menu work starts. It sets colors, type sizes, spacing, buttons, frames for each rarity, icons, motion speeds, and the battle overlay.
 
-- Battle is landscape. Menus are portrait and work with one thumb.
+- The whole app is portrait, the battle too (add-on C1). Everything works with one thumb.
 - Any two screens are at most 3 taps apart.
 - A menu opens in under 300 ms. A battle loads in under 4 seconds.
 
@@ -73,4 +73,4 @@ New and ours. Clean and modern menus around rich characters. The style guide is 
 - There are four scenes: Boot, Home, Battle, ArtLab. Everything else is built from code, UI files and config, so most tickets only add new files.
 - Each feature folder has its own `.asmdef`.
 - Logic lives in plain C# classes with tests. MonoBehaviours stay thin.
-- Use Unity's official command line tool and its built-in MCP mode first. Community bridges are a fallback.
+- Use Unity's official command line tool and its built-in MCP mode only. No community bridge (add-on C8).

@@ -9,7 +9,7 @@
 - R2: Real units use the ids of section 21 (`u01` ... `e01`). `u_fire_attacker_01` in 15.6 and 17.1 is a format example. Section 21 says "Ids are final"
 - R10: Prepaid fal.ai credits with automatic top-up off are the budget cap, because per-key limits there are an enterprise feature. Every job logs its cost in its `asset.json`
 
-**Borrows:** T-026, T-027
+**Borrows:** T-036, T-037
 
 **Owns:** `art-src/u01/` `client/Assets/Art/Units/u01/`
 
@@ -18,11 +18,12 @@
 **Blocked by:** T-030, T-028
 
 **Done when:**
-1. All 252 frames, every script check green → `post_timing_table`
+1. All 252 frames, retimed as in 9.2, every script check green → `post_timing_table`
 2. A reviewer who did not make it gives 8 of 10 or better in every row of 15.4 → `art-src/u01/review.md`
-3. Portrait, icon and three cut-ins → `asset_records_complete`
-4. True cost and number of hand fixes written down → `art-src/u01/asset.json`
-5. Loads in ArtLab with no code change → `ArtImportTests.NoCodeChange`
+3. The five checks of 9.3, with the held hit pose judged as a still → `art-src/u01/review.md`
+4. Portrait, icon and three cut-ins, each cut-in in three layers → `asset_records_complete`
+5. True cost and number of hand fixes written down → `art-src/u01/asset.json`
+6. Loads in ArtLab with no code change → `ArtImportTests.NoCodeChange`
 
 **Must-hold:** 2
 
@@ -62,7 +63,7 @@ GS separates the **body** from the **effects**. That also suits AI. Current guid
 |---|---|---|---|
 | 1 Brief | Role, element, race, personality, shape, 5-color palette, weapon, 3 things nobody else has | Agent | Unlike every existing unit's outline |
 | 2 Key art | 8 designs, pick 1, refine | Image model | Founder approves for 5★ and Ascended |
-| 3 Battle still | Same character in battle style, side view, flat green background, whole body, nothing cropped | Image model with the style sheet and key art as references | Matches the master character's proportions and light |
+| 3 Battle still | Same character in battle style, side view facing LEFT (add-on C6), flat green background, whole body, nothing cropped | Image model with the style sheet and key art as references | Matches the master character's proportions and light |
 | 4 Clean-up | Fix hands, weapon, eyes. Save the edit record | Image editing by agent or founder | No errors at 200% zoom |
 | 5 Clips | One image-to-video clip for each action from the approved still. Camera locked. No effects in the clip | Video model | Passes the checks in 15.4 |
 | 6 Cut out | Remove background, line up the feet, fix scale and color | Scripts | Feet drift under 2 px. No green edge |
@@ -72,7 +73,7 @@ GS separates the **body** from the **effects**. That also suits AI. Current guid
 | 10 Effects | Built separately (15.5) | Agent | Readable in a crowded fight |
 | 11 Review | Contact sheet and in-game clip | A reviewer agent that did not make it, then the founder | Score of 8 of 10 or better in every row of 15.4 |
 
-**Start from Agent Sprite Forge** (MIT). It already does one approved still, one clip per action, automatic retakes, cut-out, loops, timing and atlas export. Copy one fixed version into `/tools/art`. Its public notes say several parts were not yet tested live, and it has no Unity export, so write our own Unity importer. It can use fal.ai, BytePlus, Google, OpenAI or xAI keys. Higgsfield works through its MCP or CLI, and needs a small adapter that drops finished clips into step 6.
+**We write our own scripts** in `/tools/art`, one for each step (add-on C8 and section 13). No Agent Sprite Forge.
 
 **Never put GS images into a prompt or a reference slot** (law 7).
 
@@ -145,4 +146,44 @@ One Ascended attacker, one supporter and one boss are made completely, put in a 
 - There are four scenes: Boot, Home, Battle, ArtLab. Everything else is built from code, UI files and config, so most tickets only add new files.
 - Each feature folder has its own `.asmdef`.
 - Logic lives in plain C# classes with tests. MonoBehaviours stay thin.
-- Use Unity's official command line tool and its built-in MCP mode first. Community bridges are a fallback.
+- Use Unity's official command line tool and its built-in MCP mode only. No community bridge (add-on C8).
+
+
+---
+
+# Copied from docs/DESIGN_ADDON.md, version 1.1
+
+It wins over the spec text above in the eight points of its section 1. Pictures named here are in `docs/design-reference/`: position, size, order and time only, never their look.
+
+#### 1. Corrections to the spec that apply here
+
+| # | Spec section | The spec says | Correct version |
+|---|---|---|---|
+| C6 | 15.3 | No facing direction given | Battle figures are drawn **facing left**. Light comes from above and slightly in front, so a mirrored figure still looks right |
+
+##### 9.2 Motion: the most important fix
+
+Picture: `08_attack_timing.png`.
+
+Video models make movement that is smooth and even. That floaty look is what gives it away. Great game animation is **uneven**: slow wind-up, almost no frames for the strike, then a held pose. Step 7 of spec 15.3 must retime every clip like this:
+
+| Action, at 24 fps | Wind-up | Held | Smear | Hit | Held | Recover |
+|---|---|---|---|---|---|---|
+| basic, 12 frames | 1 to 3 | | 4 | **5** | 6 to 7 | 8 to 12 |
+| skill, 20 frames | 1 to 6 | 7 | 8 | **9** | 10 to 12 | 13 to 20 |
+| arts, 30 frames | 1 to 9 | 10 to 12 | 13 | **14** | 15 to 19 | 20 to 30 |
+
+- The wind-up leans **away** from the enemy.
+- The smear frame is drawn on purpose: a stretched weapon arc in the unit's color. It may look strange when paused.
+- The held hit pose must read as a statue. If it does not look good as a still, the action fails.
+- Hair, cloth and tails arrive 2 to 3 frames after the body.
+- Idle has a personality. Two units may not share an idle.
+- Heavy units use fewer, longer poses. Light units use more, shorter ones.
+
+##### 9.3 Checks added to spec 15.4
+
+1. Held pose judged as a still.
+2. Clip watched at quarter speed: no melting, no changing costume parts, no sliding feet.
+3. Clip watched in the real battle with three others on a phone: found within one second.
+4. Hands, weapon and eyes checked on every frame, by looking and not by sampling.
+5. Beside the master figure: a person cannot tell which was made first.
