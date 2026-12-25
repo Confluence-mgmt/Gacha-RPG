@@ -1,8 +1,10 @@
 using System.Diagnostics;
 using Game.Contracts;
 using Game.Server.Box;
+using Game.Server.Data;
 using Grpc.Core;
 using MessagePack;
+using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.Box.BoxSamples;
 using static Game.Server.Tests.PostgresFixture;
 
@@ -92,6 +94,10 @@ public sealed class BoxTests(BoxServer box, Xunit.Abstractions.ITestOutputHelper
         foreach (var twice in new BoxTestRequest[] { new() { UseUnits = [unit, unit] }, new() { UseItems = [item, item] } })
             await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => phone.RunAsync(twice));
 
+        // Forgotten to wait for: nothing is given for a unit that may still be there.
+        await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, () => phone.RunAsync(new() { UseUnits = [unit], Trouble = BoxTrouble.ForgetsToWait }));
+        Assert.Single((await phone.BoxAsync()).Units);
+
         var won = 0;
         await Task.WhenAll(Enumerable.Range(0, 12).Select(async _ =>
         {
@@ -172,6 +178,25 @@ public sealed class BoxTests(BoxServer box, Xunit.Abstractions.ITestOutputHelper
         Assert.Equal((7, 1, 1), (state.Units[1].Level, state.Units[1].Breaks, state.Units[1].Luck));
         Assert.Equal(1, state.Units[0].Level);
         Assert.Equal(0, await WrongAsync(_server));
+    }
+
+    /// <summary>A present to everybody from a nightly job, which runs on every server. Its overflow waits in the mail like any other.</summary>
+    [Fact]
+    public async Task AJobGivesOnce()
+    {
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
+        await FillAsync(_server, player.Id, units: 1000);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        for (var i = 0; i < 3; i++)
+        {
+            await using var scope = _server.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ChangeHandler>().RunForJobAsync("Test.Present", today, player.Id, (change, request) =>
+                scope.ServiceProvider.GetRequiredService<PlayerBox>().GiveAsync(change, request, "Test.Present", [Gift.Unit("u5", 1), Gift.Item("eq_1")]), default);
+        }
+        var state = await phone.BoxAsync();
+        Assert.Equal((1, 1), (state.Items.Length, state.MailWaiting));
+        Assert.Equal("Test.Present", (await phone.MailAsync()).Single().Reason);
     }
 
     [Fact]

@@ -16,7 +16,7 @@ public interface ITestBoxService : IService<ITestBoxService>
     UnaryResult<Received> Run(BoxTestRequest request);
 }
 
-public enum BoxTrouble { None, FailsAtTheEnd, CatchesTheRefusal }
+public enum BoxTrouble { None, FailsAtTheEnd, CatchesTheRefusal, ForgetsToWait }
 
 [MessagePackObject]
 public sealed class BoxTestRequest : IChangeRequest
@@ -49,6 +49,11 @@ public sealed class TestBoxService(ChangeHandler changes, PlayerBox box, GameCon
 
     public async UnaryResult<Received> Run(BoxTestRequest request) => await ChangeAsync(Why, request, async change =>
     {
+        if (request.Trouble == BoxTrouble.ForgetsToWait)
+        {
+            _ = box.UseUpAsync(change, request, Why, [.. request.UseUnits.Select(Thing.Unit)]);
+            return new();
+        }
         if (request.UseUnits.Length + request.UseItems.Length > 0) await UseUp(change, request);
         if (request.Grow != 0)
         {
