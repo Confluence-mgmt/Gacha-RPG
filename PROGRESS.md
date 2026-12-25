@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T08:47Z | T-044 rules in review
+Heartbeat: 2026-12-25T08:52Z | T-027 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-044 (PR 26, 7ea8d02, round 1, only the pure rules; service and storage in a second PR after T-043) | reviewer | reviewer-T-044 | claude/T-044-growth | ../Gacha-RPG-T-044 |
 | T-045 (PR 27, d2866da, round 1, only the pure rules; service and storage in a second PR after T-043) | reviewer | reviewer-T-045 | claude/T-045-equipment | ../Gacha-RPG-T-045 |
 | T-054 (PR 23, a774315, round 1) | reviewer | reviewer-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
-| T-027 (PR 7, round 2 used up: two faults, then the orchestrator checks and merges) | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
+| T-027 (PR 7, approved, merging) | orchestrator | main session | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 | T-017 (PR 19, 81047b9, round 2) | reviewer | reviewer-T-017 | claude/T-017-auto | ../Gacha-RPG-T-017 |
 
 ## Order into main
