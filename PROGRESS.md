@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:39Z | T-044 in both reviews, T-048 waits for its attack review
+Heartbeat: 2026-12-25T12:39Z | T-052 may change three more files
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
