@@ -255,19 +255,20 @@ internal sealed class AdminJob(
     /// <returns>False: something is left that did not work.</returns>
     internal async Task<bool> TellAsync(CancellationToken cancel)
     {
-        var waiting = new List<(long Id, Guid Player)>();
-        await using (var read = database.CreateCommand("SELECT id, player_id FROM name_notices WHERE told_at IS NULL ORDER BY id LIMIT 500"))
+        var waiting = new List<(long Id, Guid Player, DateTime At)>();
+        await using (var read = database.CreateCommand("SELECT id, player_id, at FROM name_notices WHERE told_at IS NULL ORDER BY id LIMIT 500"))
         await using (var row = await read.ExecuteReaderAsync(cancel))
-            while (await row.ReadAsync(cancel)) waiting.Add((row.GetInt64(0), row.GetGuid(1)));
+            while (await row.ReadAsync(cancel)) waiting.Add((row.GetInt64(0), row.GetGuid(1), row.GetDateTime(2)));
         if (waiting.Count == 0) return true;
 
         await using var scope = scopes.CreateAsyncScope();
         var (box, all) = (scope.ServiceProvider.GetRequiredService<PlayerBox>(), true);
-        foreach (var (id, player) in waiting)
+        foreach (var (id, player, at) in waiting)
         {
             try
             {
-                await changes.RunForJobAsync($"{NameReason}.{id}", DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), player, async (change, request) =>
+                // The day of the notice and not today: two servers with midnight between them would ask for two mails.
+                await changes.RunForJobAsync($"{NameReason}.{id}", DateOnly.FromDateTime(at), player, async (change, request) =>
                 {
                     await using var note = change.Command(
                         """

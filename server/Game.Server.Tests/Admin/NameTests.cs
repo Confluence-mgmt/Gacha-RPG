@@ -57,6 +57,10 @@ public sealed partial class AdminTests
         var mail = Assert.Single((await phone.Service<IBoxService>().GetMail(new())).Mail);
         Assert.Equal(("Admin.NameReset", "gold", 1L), (mail.Reason, mail.Things.Single().Id, mail.Things.Single().Count));
         Assert.Equal(1L, await ScalarAsync<long>(database, "SELECT count(*) FROM mail"));
+        // Also when a server has an old list, or lost the note: the request of the mail is the same one.
+        await ExecuteAsync(database, "UPDATE name_notices SET told_at = NULL");
+        await two.Job().TellAsync(default);
+        Assert.Equal(1L, await ScalarAsync<long>(database, "SELECT count(*) FROM mail"));
 
         // The two that were pressed at one moment are written down in the order in which the database let them in.
         Assert.Equal(["name.reset false other_name", "name.reset true", "name.reset false other_name", "name.reset true", "name.close true", "name.close false no_report"], await one.LogAsync(line));
