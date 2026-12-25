@@ -23,8 +23,12 @@ public class ConfigValidatorTests
     /// <summary>Section 7.4 of the spec: health, attack and defense at level 90.</summary>
     private static readonly Dictionary<Role, (int, int, int)> Budgets = new()
     {
-        [Role.Attacker] = (6000, 3100, 2200), [Role.SubAttacker] = (6300, 2800, 2350), [Role.Supporter] = (6500, 2500, 2500),
-        [Role.Healer] = (6800, 2400, 2600), [Role.Breaker] = (6700, 2700, 2600), [Role.Defender] = (7600, 2200, 3100),
+        [Role.Attacker] = (6000, 3100, 2200),
+        [Role.SubAttacker] = (6300, 2800, 2350),
+        [Role.Supporter] = (6500, 2500, 2500),
+        [Role.Healer] = (6800, 2400, 2600),
+        [Role.Breaker] = (6700, 2700, 2600),
+        [Role.Defender] = (7600, 2200, 3100),
     };
 
     /// <summary>Section 21 for who they are, and nothing of a kit is missing.</summary>
@@ -226,9 +230,11 @@ public class ConfigValidatorTests
         ["killer against an element"] = () => Row("effects", "ef_barrier", "race is missing", r => { r["kind"] = "killer"; r["element"] = "dark"; }),
         ["killer against a race and an element"] = () => Row("effects", "ef_barrier", "never against an element", r => { r["kind"] = "killer"; r["race"] = "god"; r["element"] = "dark"; }),
         ["enemy with two skills without cooldown"] = () => Case("skills", "-", "", r => ((JArray)r["skills"]!).Add(Copy(r["skills"]!.Last!, "n_02")))
-            .Also("enemies", r => r["enemies"]![0]!["skills"] = new JArray("n_01", "n_02")) with { File = "enemies", Id = "en_01", Reason = "2 skills without cooldownMs" },
+            .Also("enemies", r => r["enemies"]![0]!["skills"] = new JArray("n_01", "n_02")) with
+        { File = "enemies", Id = "en_01", Reason = "2 skills without cooldownMs" },
         ["enemy with five skills with cooldown"] = () => Case("skills", "-", "", r => { for (var i = 2; i < 7; i++) ((JArray)r["skills"]!).Add(Copy(r["skills"]![9]!, "n_0" + i, 9000)); })
-            .Also("enemies", r => r["enemies"]![0]!["skills"] = new JArray("n_01", "n_02", "n_03", "n_04", "n_05", "n_06")) with { File = "enemies", Id = "en_01", Reason = "5 skills with cooldownMs, 4 are the most" },
+            .Also("enemies", r => r["enemies"]![0]!["skills"] = new JArray("n_01", "n_02", "n_03", "n_04", "n_05", "n_06")) with
+        { File = "enemies", Id = "en_01", Reason = "5 skills with cooldownMs, 4 are the most" },
         ["enemy of a level without a row"] = () => Row("enemies", "en_01", "no row for level 71", r => r["level"] = 71),
         ["enemy of a kind without a row"] = () => Row("enemies", "en_01", "no row for Elite", r => r["kind"] = "elite")
             .Also("combat", r => ((JArray)r["rules"]!["difficulty"]!["targets"]!).RemoveAt(1)),

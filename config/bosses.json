@@ -13,6 +13,6 @@
     ]
   },
   "bosses": [
-    { "id": "fire_giant_advanced", "enemy": "en_fire_giant_advanced", "breakBar": 18000, "bigAttack": "en_fire_giant_eruption", "pushMilli": 3000 }
+    { "id": "fire_giant_advanced", "enemy": "en_fire_giant_advanced", "breakBar": 24000, "orbMs": 3500, "bigAttack": "en_fire_giant_eruption", "pushMilli": 3000 }
   ]
 }
