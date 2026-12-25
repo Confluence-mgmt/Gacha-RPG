@@ -1,0 +1,42 @@
+@page
+@model NewGiftModel
+@{ ViewData["Title"] = "Send a gift"; }
+@if (Model.Problem != null)
+{
+  <p class="box stop" role="alert">@Model.Problem Nothing was sent.</p>
+}
+<p>It comes as mail. It counts for a player only once they claim it, and it is then in their ledger. A gift on its way can be stopped, but whoever has it keeps it.</p>
+<p>Given in the last 24 hours to all: @Model.RecentToAll.@(Model.RecentToPlayer == null ? "" : $" To this player, with that: {Model.RecentToPlayer}.")</p>
+<form method="post">
+  <input type="hidden" name="id" value="@Model.Id">
+  <fieldset>
+    <legend>For whom</legend>
+    <p><label><input type="radio" name="whom" value="one" checked="@(Model.Whom == "one")"> One player, by @Model.SearchBy</label><br>
+      <input class="wide" name="player" value="@Model.Typed" maxlength="@PlayerFinder.MostTyped" autocomplete="off"></p>
+    <p><label><input type="radio" name="whom" value="all" checked="@(Model.Whom == "all")"> All players. Accounts made in the last few minutes are left out</label></p>
+  </fieldset>
+  <fieldset>
+    <legend>What each of them gets</legend>
+    @for (var i = 0; i < NewGiftModel.MostLines; i++)
+    {
+      <p>
+        <select name="what" aria-label="Thing @(i + 1)">
+          <option value="">Nothing</option>
+          @foreach (var group in Model.Choices)
+          {
+            <optgroup label="@group.Key">
+              @foreach (var (value, name) in group)
+              {
+                <option value="@value" selected="@(value == Model.What.ElementAtOrDefault(i))">@name</option>
+              }
+            </optgroup>
+          }
+        </select>
+        <input name="count" inputmode="numeric" pattern="[0-9]*" maxlength="10" value="@Model.Count.ElementAtOrDefault(i)" aria-label="How many of thing @(i + 1)" autocomplete="off">
+      </p>
+    }
+  </fieldset>
+  <p><label>Why, for yourself. The players do not see it. Please no names<br><input class="wide" name="note" maxlength="@GiftOrder.MostNote" value="@Model.Note" autocomplete="off"></label></p>
+  <button>Send it</button>
+  <p class="quiet">A large gift is shown once more before it goes. So is a small one when there were many in the last 24 hours.</p>
+</form>

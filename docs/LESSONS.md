@@ -31,3 +31,4 @@ When the same mistake has happened twice, add a row and add the check. The check
 | Mistake | Happened on | The check that now stops it |
 |---|---|---|
 | A note in a file outside the list of notes (`NOTES` in `scripts/lib.sh`) restarted the check of a waiting merge | T-052, twice | None yet: while a merge waits, save only files on that list. Collect questions for the lawyer in the ticket, and move them over when no merge waits |
+| A run with `turn.sh --long` waited 26 minutes and never started: only lane 0 is for long ones, and short runs take that lane too | T-063 | None yet: split a long series into short turns (`TURN_SECONDS=900` for each step). The repair: short runs leave lane 0 alone while a long one waits |
