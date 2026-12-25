@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:31Z | T-044 service in attack review
+Heartbeat: 2026-12-25T12:32Z | T-060 rules approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-046 (PR 39, 2e6bee2, second part: attack review and correctness review, round 1) | reviewer | attack-T-046, review-T-046 | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
-| T-060 (PR 32, 725314e, the pure rules, last check) | orchestrator | main session | claude/T-060-shops | ../Gacha-RPG-T-060 |
+| T-060 (PR 32, approved, merging) | orchestrator | main session | claude/T-060-shops | ../Gacha-RPG-T-060 |
 | T-048 (second part: contract, service, storage) | worker | worker-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
 | T-058 (PR 36, 803a445, the pure rules, round 1) | reviewer | review-T-058 | claude/T-058-progress | ../Gacha-RPG-T-058 |
 | T-044 (PR 41, 6cdc2db, second part: attack review; the correctness review still needs a place) | reviewer | attack-T-044 | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
