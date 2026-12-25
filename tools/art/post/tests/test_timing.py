@@ -11,6 +11,7 @@ from PIL import Image
 
 from artpost import checks
 from artpost.clip import pick, read_clip, stiff_end
+from artpost.finish import finish
 from artpost.run import Unit, run
 from artpost.review import GREY, on, stands
 from artpost.settings import InputError, phases, timing
@@ -158,8 +159,11 @@ class Timing(Packed):
         # The switch turns still and clip. What comes out is the figure that was drawn facing left.
         (folder / "unit.json").write_text(json.dumps({**json.loads((folder / "unit.json").read_text()), "mirror": True}))
         unit = Unit(folder)
-        with mock.patch.object(checks, "strikes_left", wraps=checks.strikes_left) as way: done, report = unit.action("basic_1")
+        with mock.patch.object(checks, "strikes_left", wraps=checks.strikes_left) as way, mock.patch("artpost.run.finish", wraps=finish) as made:
+            done, report = unit.action("basic_1")
         for pic, n in zip(way.call_args[0], (3, 5)): self.assertTrue(np.array_equal(pic, done[n - 1]), "the way is measured from the wound pose to the hit")
+        # Both stand on the screen, so each looks as if it were finished alone: nothing is left of the slow steps before it.
+        for n in (3, 5): self.assertTrue(np.array_equal(done[n - 1], finish([made.call_args[0][0][n - 1]], unit.palette, False)[0]), f"frame {n} keeps old pixels")
         self.assertTrue(report["ok"], report["checks"]); self.assertFalse(any("lean" in n for n in report["notes"]))
         self.assertGreater(((unit.still[..., 3] > 127) == (self.unit.still[..., 3] > 127)).mean(), .995)
         self.assertLess(((unit.still[..., 3] > 127) == (self.unit.still[:, ::-1, 3] > 127)).mean(), .98, "the figure is too even for this test")
