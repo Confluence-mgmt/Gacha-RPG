@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T19:24Z | T-006 sign-in approved by the person, T-056 guilds round 1
+Heartbeat: 2026-12-25T19:26Z | T-006: the person's PC is the second way
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
