@@ -10,6 +10,9 @@ public sealed class GiftModel : AdminPage
     /// <summary>What was given before it, in the last 24 hours.</summary>
     internal string Recent { get; private set; } = "";
 
+    /// <summary>The same for all gifts to single players. Null: this one is for all.</summary>
+    internal string? RecentToSingles { get; private set; }
+
     public Task<IActionResult> OnGetAsync(Guid id) => ShowAsync(id, null);
 
     public async Task<IActionResult> OnPostAsync(Guid id) =>
@@ -21,7 +24,11 @@ public sealed class GiftModel : AdminPage
     private async Task<IActionResult> ShowAsync(Guid id, string? refused)
     {
         Gift = await Job.FindAsync(id, Cancel);
-        if (Gift?.State == GiftState.Waiting) Recent = AdminWords.Recent(await Job.RecentAsync(Gift.Player, Cancel));
+        if (Gift?.State == GiftState.Waiting)
+        {
+            Recent = AdminWords.Recent(await Job.RecentAsync(Gift.Player, Cancel));
+            if (Gift.Player != null) RecentToSingles = AdminWords.Recent(await Job.RecentToSinglesAsync(Cancel));
+        }
         refused ??= Gift == null ? "no_gift" : null;
         if (refused == null) return Page();
         Problem = AdminWords.Reason(refused);

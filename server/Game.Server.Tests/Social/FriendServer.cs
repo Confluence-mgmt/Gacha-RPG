@@ -138,13 +138,16 @@ public sealed class FriendServer(PostgresFixture postgres) : IAsyncLifetime
     /// <summary>How often the jobs of the guilds look on the second server. Normally only when a test says so.</summary>
     public int SecondLooksEvery { get; init; } = 86_400;
 
+    /// <summary>More of them for the first server.</summary>
+    public (string Name, string Value)[] Settings { get; init; } = [];
+
     public async Task InitializeAsync()
     {
         var database = await postgres.NewDatabaseAsync();
         var content = BoxSamples.With("""{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "guild_mark" }], "items": [] }""");
         // The jobs of the guilds run when a test says so.
         (string, string) asleep = ("Guilds:GoalSeconds", "86400");
-        (Server, Second) = (await TestServer.StartAsync(database, content, asleep), await TestServer.StartAsync(database, content, ("Guilds:GoalSeconds", $"{SecondLooksEvery}"), Daily.DailyServer.AnyTime));
+        (Server, Second) = (await TestServer.StartAsync(database, [content, asleep, .. Settings]), await TestServer.StartAsync(database, content, ("Guilds:GoalSeconds", $"{SecondLooksEvery}"), Daily.DailyServer.AnyTime));
         foreach (var server in new[] { Server, Second })
         {
             var knobs = server.Services.GetRequiredService<FriendKnobs>();
