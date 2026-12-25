@@ -120,6 +120,11 @@ namespace Game.Sim.Tests
                 Refuse(other);
                 Assert.Equal(ActionSlot.Arts, bench.Next()?.Slot);
             }
+
+            // A skill or an item that costs gauge saves nothing: only Arts do.
+            bench = new AutoBench(new AutoSetup { Modes = AutoBench.AllOn, Rules = new[] { rules[2], rules[1] } }, Kit.Boss);
+            bench.Actions.Answer = (_, slot) => slot == ActionSlot.Equip2 ? ActionRefusal.NotEnoughGauge : ActionRefusal.None;
+            Assert.Equal(ActionSlot.Arts, bench.Next()?.Slot);
         }
 
         [Fact]
