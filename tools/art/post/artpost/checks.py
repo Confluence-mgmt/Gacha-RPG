@@ -36,9 +36,18 @@ def shape(first, master):
     return result("shape", off, LIMITS["shape_share"], "the first frame does not have the build of the approved still")
 
 
+def _groups(lab, room=20.0):
+    """A few clearly different colours of the palette. Two shades of one cloth must not count as two colours, or noise
+    would move the cloth from one to the other."""
+    kept = [lab[0]]
+    for c in lab[1:]:
+        if min(np.linalg.norm(c - k) for k in kept) >= room: kept.append(c)
+    return np.float32(kept)
+
+
 def colors(pics, master, palette):
     lab = to_lab(palette)
-    groups = to_lab(palette[np.linspace(0, len(palette) - 1, min(12, len(palette))).astype(int)])
+    groups = _groups(lab)
 
     def look(pic):
         px = to_lab(cv2.GaussianBlur(pic[..., :3], (3, 3), 0)[cv2.erode(pic[..., 3], np.ones((5, 5))) > 0.98])[::3]
