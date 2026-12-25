@@ -1,0 +1,103 @@
+using System.Text.RegularExpressions;
+using Newtonsoft.Json.Linq;
+
+namespace Game.Config.Tests;
+
+/// <summary>
+/// The config in /config, and a made-up one with a row of every kind. The made-up one holds the two examples of
+/// section 17.1, read from the spec itself, so nobody can bend them to fit the code.
+/// </summary>
+internal static class Sample
+{
+    public static readonly string Root = FindRoot();
+    public static readonly ConfigFiles Shipped = ConfigFiles.FromFolder(Path.Combine(Root, "config"));
+    public static readonly (string Unit, string Banner) SpecExamples = ReadSpecExamples();
+    public static readonly ConfigFiles Full = BuildFull();
+
+    /// <summary>The full sample with one file changed.</summary>
+    public static ConfigFiles Changed(string file, Action<JObject> change) => Change(Full, file, change);
+
+    public static ConfigFiles Change(ConfigFiles files, string file, Action<JObject> change)
+    {
+        var root = ConfigLoader.Parse(files, file);
+        change(root);
+        return files.With(file, root.ToString());
+    }
+
+    private static string FindRoot()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (folder != null && !File.Exists(Path.Combine(folder.FullName, "Directory.Packages.props"))) folder = folder.Parent;
+        return folder?.FullName ?? throw new InvalidOperationException("the project folder was not found");
+    }
+
+    private static (string, string) ReadSpecExamples()
+    {
+        var spec = File.ReadAllText(Path.Combine(Root, "docs", "GACHA_RPG_SPEC.md"));
+        var section = spec[spec.IndexOf("### 17.1", StringComparison.Ordinal)..spec.IndexOf("### 17.2", StringComparison.Ordinal)];
+        var blocks = Regex.Matches(section, "```json\n(.*?)```", RegexOptions.Singleline);
+        Assert.Equal(2, blocks.Count);
+        return (blocks[0].Groups[1].Value, blocks[1].Groups[1].Value);
+    }
+
+    private static ConfigFiles BuildFull()
+    {
+        const string Art = "\"art\": { \"placeholder\": true }";
+        const string Hit = "\"durationTicks\": 30, \"area\": { \"type\": \"single\" }, \"hits\": [{ \"atTick\": 10, \"shareBp\": 4000 }, { \"atTick\": 14, \"shareBp\": 6000 }]";
+        return Shipped
+            .With("units", $$"""{ "units": [{{SpecExamples.Unit}}] }""")
+            .With("banners", $$"""{ "banners": [{{SpecExamples.Banner}}] }""")
+            .With("skills", $$"""
+                { "skills": [
+                  { "id": "s_f01", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 200000, "breakValue": 900, "cooldownMs": 12000, {{Hit}},
+                    "effects": [{ "effect": "ef_burn", "chanceBp": 5000, "target": "hit" }], {{Art}} },
+                  { "id": "a_f01", "kind": "arts", "element": "fire", "powerBp": 2000000, "breakValue": 2000, {{Hit}}, {{Art}} },
+                  { "id": "t_f01", "kind": "true_arts", "element": "fire", "powerBp": 5000000, "breakValue": 3000, {{Hit}}, {{Art}} },
+                  { "id": "x_f01", "kind": "super_arts", "element": "fire", "powerBp": 15000000, "breakValue": 3000, {{Hit}}, "art": { "id": "u_fire_attacker_01_super_arts" } },
+                  { "id": "p_f01a", "kind": "passive", "effects": [{ "effect": "ef_gauge", "chanceBp": 10000, "target": "allies" }] },
+                  { "id": "p_f01b", "kind": "passive" },
+                  { "id": "p_f01c", "kind": "passive" },
+                  { "id": "q_01", "kind": "equipment", "cooldownMs": 30000, "durationTicks": 10, "effects": [{ "effect": "ef_barrier", "chanceBp": 10000, "target": "allies" }], {{Art}} },
+                  { "id": "n_01", "kind": "enemy", "powerBp": 10000, {{Hit}}, {{Art}} }
+                ] }
+                """)
+            .With("effects", """
+                { "effects": [
+                  { "id": "ef_burn", "kind": "status", "stacks": false, "status": "burn" },
+                  { "id": "ef_gauge", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 1500, "category": "no_ailment" },
+                  { "id": "ef_barrier", "kind": "barrier", "stacks": false, "durationMs": 10000, "amount": 500 }
+                ] }
+                """)
+            .With("equipment", """{ "equipment": [{ "id": "eq_01", "stars": 5, "type": "physical", "stats": { "hp": 0, "atk": 10, "def": 0 }, "skill": "q_01" }] }""")
+            .With("enemies", """
+                { "enemies": [{ "id": "en_01", "element": "neutral", "race": "beast", "movement": "melee", "stats": { "hp": 1, "atk": 1, "def": 0 }, "skills": ["n_01"],
+                  "resist": [{ "status": "poison", "bp": 2500 }] }] }
+                """)
+            .With("stages", """
+                { "stages": [{ "id": "st_01", "energy": 1, "drops": ["dr_01"], "waves": [
+                  { "enemies": [{ "enemy": "en_01", "xMilli": 15000, "depthMilli": 2000 }] },
+                  { "enemies": [{ "boss": "bo_01", "xMilli": 15000, "depthMilli": 2000 }] }
+                ] }] }
+                """)
+            .With("drops", """
+                { "drops": [{ "id": "dr_01", "entries": [
+                  { "reward": { "kind": "equipment", "id": "eq_01", "count": 1 }, "chanceBp": 1 },
+                  { "reward": { "kind": "material", "id": "ma_01", "count": 2 }, "chanceBp": 2999 },
+                  { "reward": { "kind": "nothing", "count": 0 }, "chanceBp": 7000 }
+                ] }] }
+                """)
+            .With("growth", """{ "materials": [{ "id": "ma_01" }], "steps": [{ "id": "gr_01", "costs": [{ "kind": "material", "id": "ma_01", "count": 3 }] }] }""")
+            .With("shop", """
+                { "currencies": [{ "id": "crystals" }],
+                  "items": [{ "id": "sh_01", "reward": { "kind": "material", "id": "ma_01", "count": 1 }, "price": { "kind": "currency", "id": "crystals", "count": 1 } }] }
+                """)
+            .With("missions", """{ "missions": [{ "id": "mi_01", "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }""")
+            .With("events", """{ "events": [{ "id": "ev_01", "stages": ["st_01"] }] }""")
+            .With("arena", """{ "ranks": [{ "id": "ar_01", "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }""")
+            .With("raids", """{ "raids": [{ "id": "ra_01", "stage": "st_01" }] }""")
+            .With("regions", """{ "regions": [{ "id": "re_01", "paidRandomItems": false }] }""")
+            .With("flags", """{ "flags": [{ "id": "fl_01", "on": true }] }""")
+            .With("bosses", Change(Shipped, "bosses", b => b["bosses"] = JArray.Parse(
+                """[{ "id": "bo_01", "enemy": "en_01", "breakBar": 9000, "bigAttack": "n_01", "damageOnlyFrom": "magic" }]""")).Text("bosses"));
+    }
+}
