@@ -304,6 +304,17 @@ public sealed class GuildRefusalTests(FriendServer server) : IClassFixture<Frien
         await ExecuteAsync(server.Database, "UPDATE friend_books SET code = @code WHERE player_id = @me", ("me", dan.Id), ("code", next));
         Assert.Equal(next, (await eve.InviteAsync(next)).Invited!.Code);
         Assert.Single((await dan.GuildPageAsync()).Invites);
+
+        // Fay asked, could not be in a guild when she was invited, and her question has run out since.
+        var fay = await server.GuestAsync();
+        await fay.JoinAsync((await eve.HomeAsync()).Info);
+        fay.Is(AgeBand.Child);
+        await eve.InviteAsync(fay.Code);
+        fay.Is(AgeBand.Adult);
+        await ExecuteAsync(server.Database, "UPDATE guild_requests SET asked_at = asked_at - interval '5 days' WHERE player_id = @me", ("me", fay.Id));
+        next = FriendCode.New();
+        await ExecuteAsync(server.Database, "UPDATE friend_books SET code = @code WHERE player_id = @me", ("me", fay.Id), ("code", next));
+        Assert.Equal(next, (await eve.InviteAsync(next)).Invited!.Code);
     }
 
     /// <summary>A dead invitation is not in the way of somebody who asks.</summary>
