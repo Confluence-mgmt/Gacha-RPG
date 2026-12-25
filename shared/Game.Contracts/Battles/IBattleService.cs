@@ -239,6 +239,9 @@ namespace Game.Contracts
 
         /// <summary>The energy after that. Null when nothing came back.</summary>
         [Key(4)] public EnergyInfo? Energy { get; set; }
+
+        // Key 5 is kept for "StageLoot? Loot" of the drops (T-047): what came from Luck, and the count to the guaranteed item. A new
+        // key at the end needs no new contract version. An older app leaves it out, and for a newer one it is null until then.
     }
 
     [MessagePackObject]

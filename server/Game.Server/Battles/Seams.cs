@@ -48,6 +48,7 @@ public interface IStageDrops
 }
 
 /// <param name="UnitXp">For each unit of the team.</param>
+/// <remarks>StageLoot of T-047 comes here as a third one that may be null, and goes to key 5 of FinishBattleReply as it is.</remarks>
 public sealed record StageWin(IReadOnlyList<Gift> Gifts, int UnitXp);
 
 /// <summary>Hears of every won battle, once, in the change that ends it. Any number of features may register one.</summary>
