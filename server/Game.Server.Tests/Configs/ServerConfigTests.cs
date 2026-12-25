@@ -58,6 +58,33 @@ public sealed class ServerConfigTests(PostgresFixture postgres)
         Assert.Equal((3, first.ContentHash), await StartAndAsk(database)); // going back is one, so the number only ever goes up
     }
 
+    /// <summary>/config as it is, nothing replaced: the server starts with the real fight.</summary>
+    [Fact]
+    public async Task StartsWithTheShippedFight()
+    {
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync());
+        var live = server.Services.GetRequiredService<ServerConfig>().Live;
+        Assert.Equal(TestConfig.Shipped.Version, live.Version);
+        Assert.Equal(3, live.Tables.StageTable.FindById("fire_giant_advanced").Waves.Count);
+        Assert.Equal("fire_giant_advanced", live.Tables.StageTable.FindById("fire_giant_advanced").Waves[2].Enemies.Single().Boss);
+    }
+
+    /// <summary>TestConfig empties the enemies for a test with its own skills, but never what the test brings itself.</summary>
+    [Fact]
+    public void ATestKeepsTheEnemiesItBrings()
+    {
+        const string none = """{ "skills": [] }""", stages = """{ "stages": [{ "id": "of_the_test" }] }""", enemies = """{ "enemies": [{ "id": "of_the_test" }] }""";
+        Game.Config.ConfigFiles Made(params (string, string)[] changes) => Game.Config.ConfigFiles.FromFolder(TestConfig.With(changes).Value);
+
+        var own = Made(("stages", stages), ("skills", none), ("enemies", enemies));
+        Assert.Equal((stages, enemies), (own.Text("stages"), own.Text("enemies")));
+        Assert.DoesNotContain("fire_giant_advanced", own.Text("bosses"));
+        var units = """{ "units": [{ "id": "of_the_test" }] }""";
+        Assert.Equal(units, Made(("units", units), ("shop", """{ "currencies": [], "items": [] }""")).Text("units"));
+        Assert.Equal(TestConfig.Shipped.Text("stages"), Made(("growth", OneMaterial)).Text("stages"));
+        Assert.Equal(TestConfig.Shipped.Text("units"), Made(("growth", OneMaterial)).Text("units"));
+    }
+
     [Fact]
     public async Task ServersThatStartTogetherPublishOnce()
     {

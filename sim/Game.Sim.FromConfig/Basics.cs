@@ -14,7 +14,13 @@ namespace Game.Sim.FromConfig
     {
         public ConfigToSimException(string where, string reason) : base(where + ": " + reason)
         {
+            Where = where;
+            Reason = reason;
         }
+
+        /// <summary>For example "effect eq_ward": the kind of row and its id. Or a path in the rules, such as "status.effects".</summary>
+        public string Where { get; }
+        public string Reason { get; }
     }
 
     internal static class Units

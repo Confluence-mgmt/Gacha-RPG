@@ -12,7 +12,7 @@
 
 **Borrows:** What is there: the change handler, wallet and box, the config types, the rules in `Drops`, `Growth` and `Equipment` for shape and names. Look up how it is usually done before you write it (R19)
 
-**Owns:** `server/Game.Server/Admin/` `server/Game.Server.Tests/Admin/` `shared/Game.Contracts/Admin/` `server/Game.Server/Migrations/0016_*.sql`
+**Owns:** `server/Game.Server/Admin/` `server/Game.Server.Tests/Admin/` `shared/Game.Contracts/Admin/` `server/Game.Server/Migrations/0016_*.sql` `server/Game.Server/Migrations/0019_*.sql`
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
@@ -29,6 +29,12 @@
 8. No player call ever reaches an admin function, and the page can never write a balance other than through the ledger → `AdminSecurityTests.TwoWorlds`
 
 **Events (T-060):** whoever uploads a config live compares the promises of running events first (`EventPromises`, `server/Game.Server/Shops/README.md`).
+
+**Second part:** 3 switches and maintenance, 4 names and reports, 5 the numbers of 19.4, with migration 0019 (0016 belongs to the first part, PR 53).
+
+**Emergency (R52):** switching off one event, shop or banner is one of the switches; the page says that its end must then be moved later by that time.
+
+**Banners (R52):** nothing on main keeps the shown end of a banner, so a new config could still make it shorter. The second part compares it with the config that was live before (`config_contents`, T-052), when the server starts and when a config goes live; the check itself belongs in `server/Game.Server/Summon/` and is allowed there.
 
 **Must-hold:** 4, 5
 

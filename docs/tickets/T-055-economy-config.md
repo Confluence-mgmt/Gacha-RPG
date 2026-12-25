@@ -35,4 +35,6 @@
 
 **Halved rewards (R50):** the chance with which each drop of an idle player stays (one half), and the wins with full reward each day (3).
 
+**Two small things left by T-019:** no test goes red when `SetupFromConfig.Refusals` no longer builds the stages (a stage with too many waves must be refused by the validator with its name); `sim/README.md` line 156 describes only `NewUnitMode`, and there is `newUnitSlots` now (R48).
+
 **Must-hold:** 5
