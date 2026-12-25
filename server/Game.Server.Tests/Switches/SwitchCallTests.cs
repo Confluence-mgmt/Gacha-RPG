@@ -99,6 +99,6 @@ public sealed partial class SwitchCallTests
 
     private static string Name(MethodInfo call) => $"{call.DeclaringType!.Name}.{call.Name}";
 
-    [GeneratedRegex("\"([A-Z][A-Za-z]+)\\.[A-Z][A-Za-z]+\"")]
+    [GeneratedRegex("(?<!cref=)\"([A-Z][A-Za-z]+)\\.[A-Z][A-Za-z]+\"")]
     private static partial Regex CallName();
 }

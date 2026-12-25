@@ -46,7 +46,7 @@ public sealed partial class AdminTests
         await PulledAsync(3, anna, 11, "std_a", 1);
         await PulledAsync(1, dora, 1, "std_a", 2);
         await PulledAsync(3, dora, 3, "std_a", 1); // begun just before midnight: she did not play on day 3, so she is no part of those who did
-        await RunAsync($"INSERT INTO progress (player_id, step) VALUES ('{ben}', 'StoryScene')");
+        await RunAsync($"INSERT INTO progress (player_id, step, draws, rolls, drawn, drawn_with, kept, leveled_up, equipped) VALUES ('{ben}', 'StoryScene', 0, 0, '[]', 0, false, false, false)");
 
         await Task.WhenAll(Enumerable.Range(0, 6).Select(i => CountAsync(i % 2 == 0 ? one : two)));
         await CountAsync(one); // whoever came while another one counted had left it to that one

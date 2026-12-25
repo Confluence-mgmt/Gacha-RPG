@@ -241,7 +241,7 @@ public sealed partial class AdminTests
         await using var server = await TestServer.StartAsync(database, [SummonContent.Setting(SummonContent.AsItIs), .. AdminOn]);
         SummonContent.OpenAll(server);
         server.Knobs().Terms["lim_b"] = new(SummonContent.Hours(1), SummonContent.Hours(30), true, null);
-        server.Knobs().Terms["gear"] = new(SummonContent.Hours(-5), SummonContent.Hours(-1), true, null);
+        server.Knobs().Terms["gear"] = new(SummonContent.Hours(-9), SummonContent.Hours(-6), true, null);
         using var browser = await server.LoggedInAsync();
         await browser.SwitchOffAsync("all:", "Maintenance");
         await browser.SwitchOffAsync("feature:Summon", "No summoning"); // at the same time: that takes nothing more away
@@ -256,7 +256,7 @@ public sealed partial class AdminTests
         await OnAsync(browser, 1);
         await OnAsync(browser, 2);
         page = (await browser.GetAsync("/Switches")).Text;
-        Assert.Contains("The banner &quot;lim_a&quot; was off for 5 hours 14 minutes", page);
+        Assert.Contains("The banner &quot;lim_a&quot; was off for 5 hours 15 minutes", page); // begun ones count
         Assert.Matches("The banner &quot;lim_b&quot; was off for (2 hours|1 hour 59 minutes)", page);
         Assert.DoesNotContain("The banner &quot;gear&quot;", page); // over before
         Assert.DoesNotContain("The banner &quot;std_a&quot;", page); // no end

@@ -162,7 +162,7 @@ public sealed partial class AdminTests
             // Guilds have a switch of their own. Friends go on, and nobody is kept in a guild.
             await browser.SwitchOffAsync("feature:Guilds", "No guilds today");
             await RefusedAsync(SwitchesErrorCodes.Off, SwitchKinds.Feature, "Guilds", "No guilds today", () => leader.EditAsync(about: "Hello"));
-            await all[2].Friends.ChangeFriendCode(new() { RequestId = Guid.NewGuid() });
+            await all[2].Friends.SayHere(new() { RequestId = Guid.NewGuid() });
             await all[2].LeaveGuildAsync();
 
             Task<AdminAnswer> ResetAsync(GuildInfo seen) => browser.PostAsync("/Names", "/Names?handler=reset", ("kind", "Guilds"), ("about", seen.Id.ToString()), ("mark", seen.Mark.ToString()));
