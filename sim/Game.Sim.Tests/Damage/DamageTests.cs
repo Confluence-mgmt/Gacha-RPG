@@ -44,6 +44,9 @@ namespace Game.Sim.Tests
             Assert.Equal(BigDamage / 2, Bench(defense: 10_000).With(StatKind.IgnoreDefense, 5_000).Damage);
             Assert.Equal(BigDamage, Bench(defense: 1_000).With(StatKind.IgnoreDefense, 12_000).Damage);
             Assert.Equal(BigDamage, Bench(defense: 1_000).Against(StatKind.DefenseDown, 12_000).Damage);
+
+            // Two shares under 0 do not turn into defense again.
+            Assert.Equal(BigDamage, Bench(defense: 9_000).Against(StatKind.DefenseDown, 20_000).With(StatKind.IgnoreDefense, 20_000).Damage);
         }
 
         [Fact]
