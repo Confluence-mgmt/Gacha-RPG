@@ -23,7 +23,7 @@
 3. `single`, `line`, `box` and `all` hit exactly what they cover, and an enemy on another row can be missed → `AreaTests.EachArea`
 4. The row rule can be switched off in config → `AreaTests.DepthRuleIsConfig`
 5. After a push a unit is back within 30 ticks → `MovementTests.RecoversInOneSecond`
-6. Nobody leaves the 20 by 4 field in 10,000 random fights → `MovementTests.StaysInField`
+6. Nobody leaves the 20 by 4 field in 500 (R35) random fights → `MovementTests.StaysInField`
 
 **Must-hold:** 3, 5
 

@@ -15,7 +15,7 @@
 
 **Stays out of:** `client/Assets/Game/BattleView/`, `client/Assets/Scenes/`
 
-**Blocked by:** T-006, T-038
+**Blocked by:** T-006, T-038, T-054
 
 **Done when:**
 1. Home and Battle in A Bell Foundry, B Sky Chart and C Island Festival, in Unity, with the same placeholder character, in the exact layout of 5.3 and 6.1 → `ScreenshotTests.StyleLab`
@@ -24,10 +24,11 @@
 4. Every check of `tools/ui` passes → `scripts/check.d/63-ui.sh`
 5. A fresh judge scores each with 12.1 and names no existing game → `docs/style/judge.md`
 6. The person picks one, seen on his phone → `QUESTIONS.md, answered`
+7. The capture writer takes the ink of the glyphs (glyph metrics of TextMeshPro, not the advance) for `lines`, and time stands still between the two pictures → `CaptureTests.LinesAreInk`
 
 **Must-hold:** 2
 
-**Notes:** A is the default until the person picks. Icons are our own drawings: stock icons fail 12.2, so nothing from Phosphor or another icon set. The placeholder character is called a stand-in. Pictures and clips can be shown to the person in the chat first; the pick is confirmed in the app when the first phone build exists. Lessons from the parked T-025: a light edge around figures, a quiet ground behind the fight, no burst over the boss's head.
+**Notes:** Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. A is the default until the person picks. Icons are our own drawings: stock icons fail 12.2, so nothing from Phosphor or another icon set. The placeholder character is called a stand-in. Pictures and clips can be shown to the person in the chat first; the pick is confirmed in the app when the first phone build exists. Lessons from the parked T-025: a light edge around figures, a quiet ground behind the fight, no burst over the boss's head.
 
 **Levels in the add-on:** [GS] and [STD] build as written. [GS~] allow a few percent. [OURS] build it, keep the value in a token or config file.
 

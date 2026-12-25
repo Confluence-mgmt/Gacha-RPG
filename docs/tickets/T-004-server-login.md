@@ -9,7 +9,7 @@
 - R3: Unity 6000.3.31f1, .NET SDK 10.0.405, MagicOnion 7.12.0, LogicLooper 1.7.0, MasterMemory 4.0.0, Npgsql 11.0.0. A MagicOnion call was run on .NET 10 before choosing. No previews
 - R4: Code shared with Unity (`/sim`, `/shared`) is netstandard2.1 and C# 9, because that is what Unity 6.3 compiles
 - R7: Each ticket adds its own file in `scripts/check.d/`. Nobody edits `scripts/check.sh`
-- R11: Private repo and strict review (`docs/STRICT-MODE.md`) apply to wallet, summon, purchase and account code from its first ticket
+- R11: Strict review (`docs/STRICT-MODE.md`) apply to wallet, summon, purchase and account code from its first ticket
 
 **Borrows:** MagicOnion 7 (MIT), Npgsql (PostgreSQL licence), a maintained migration library (DbUp, MIT, or better)
 
