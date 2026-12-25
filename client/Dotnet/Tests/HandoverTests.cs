@@ -1,0 +1,185 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using NUnit.Framework;
+
+namespace Game.Client.Tests
+{
+    /// <summary>
+    /// The real client/ci/handover.py on a small pretend project. Everybody can download what it copies. The login is made up and put
+    /// together here, as in LicenceTests.
+    /// </summary>
+    public sealed class HandoverTests
+    {
+        private const string Mail = "somebody@example.com";
+        private const string Machine = "machine-of-nobody";
+        private const string Disk = "disk-of-nobody";
+        private const string Settings = "ProjectSettings/ProjectSettings.asset";
+        private static readonly string Password = new string('n', 6) + "&" + new string('m', 6);
+        private static readonly string Serial = "F4-" + string.Join("-", "AB12", "CD34", "EF56", "GH78", "JK90");
+        private static readonly string Packed = Convert.ToBase64String(new byte[] { 1, 0, 0, 0 }.Concat(Encoding.ASCII.GetBytes(Serial)).ToArray());
+
+        private static readonly string Licence =
+            $"<?xml version=\"1.0\" encoding=\"UTF-8\"?><root>\n  <License id=\"Terms\">\n    <MachineBindings>\n      <Binding Key=\"1\" Value=\"{Disk}\"/>\n    </MachineBindings>\n" +
+            $"    <MachineID Value=\"{Machine}\"/>\n    <SerialHash Value=\"hash-of-nobody\"/>\n    <DeveloperData Value=\"{Packed}\"/>\n    <SerialMasked Value=\"{Serial[..^4]}XXXX\"/>\n" +
+            "    <StartDate Value=\"2026-12-25T00:00:00\"/>\n  </License>\n</root>\n";
+
+        /// <summary>What goes over. The texts look like Unity's own: fields without a value, commits, ids, names of tests.</summary>
+        private static readonly Dictionary<string, string> Wanted = new()
+        {
+            ["Assets/Settings.meta"] = "fileFormatVersion: 2\nguid: 0123456789abcdef0123456789abcdef\n",
+            ["Assets/Settings/Pipeline.asset"] = "%YAML 1.1\n  m_Script: {fileID: 11500000, guid: bf2edee5c58d82540a51f03df9d42094, type: 3}\n",
+            ["Assets/Settings/Deep/Renderer2D.asset"] = "  _typelessdata: " + string.Concat(Enumerable.Repeat("00ff3c", 40)) + "\n",
+            ["Assets/UniversalRenderPipelineGlobalSettings.asset"] = "  m_Name: UniversalRenderPipelineGlobalSettings\n",
+            ["Assets/UniversalRenderPipelineGlobalSettings.asset.meta"] = "guid: 1123456789abcdef0123456789abcdef\n",
+            ["Assets/DefaultVolumeProfile.asset"] = "  m_Name: DefaultVolumeProfile\n",
+            ["Assets/DefaultVolumeProfile.asset.meta"] = "guid: 2123456789abcdef0123456789abcdef\n",
+            ["Packages/packages-lock.json"] = "{ \"com.cysharp.yetanotherhttphandler\": {\n  \"version\": \"https://github.com/Cysharp/YetAnotherHttpHandler.git?path=src/YetAnotherHttpHandler#c386c1cc48d2e56711c15286cf2769353fdccf07\",\n" +
+                "  \"source\": \"git\",\n  \"hash\": \"c386c1cc48d2e56711c15286cf2769353fdccf07\" },\n  \"com.unity.burst\": { \"version\": \"1.8.25\", \"url\": \"https://packages.unity.com\" } }\n",
+            [Settings] = "PlayerSettings:\n  companyName: Game\n  cloudProjectId: \n  framebufferDepthMemorylessMode: 0\n  projectName: \n  organizationId: \n  cloudEnabled: 0\n",
+            ["ProjectSettings/Packages/com.unity.services/Settings.json"] = "{ \"projectId\": \"\", \"organizationId\": null, \"userId\": 0 }\r\n",
+            ["Build/tests/EditMode.xml"] = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<test-run id=\"2\" start-time=\"2026-12-25 20:43:59Z\"><test-case fullname=\"A.B\" result=\"Passed\"/></test-run>",
+            ["Build/tests/PlayMode.xml"] = "<test-case fullname=\"Game.App.Tests.BuildListTests.AnyOtherExtraSceneStays(&quot;Assets/Scenes/InitTestScene0f8fad5b-d9cb-469f-a165-70867728950e.unity&quot;)\"/>\n" +
+                "  at /home/runner/work/Gacha-RPG/Gacha-RPG/client/Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/A.cs:120\n",
+        };
+
+        [Test]
+        public void TakesTheNamedFilesAndNothingElse()
+        {
+            var run = Run(root =>
+            {
+                foreach (var other in new[]
+                {
+                    "Library/ArtifactDB", "Logs/AssetImportWorker0.log", "Build/tests/raw.log", "Build/other.txt", "UserSettings/a", "Packages/manifest.json", "Assets/Game/A.cs",
+                    "Assets/SettingsOfOurs.asset", "Assets/InitTestScene1.unity", "Unity_lic.ulf",
+                }) Write(root, other, "x");
+            });
+            Assert.AreEqual(0, run.Code, run.Shown);
+            Assert.AreEqual(Wanted.OrderBy(w => w.Key, StringComparer.Ordinal), run.Handed.OrderBy(w => w.Key, StringComparer.Ordinal), run.Shown);
+            foreach (var file in Wanted.Keys) StringAssert.Contains($"handover: {file}\n", run.Shown);
+        }
+
+        /// <summary>Each of them in a settings file, in a report and in a file name.</summary>
+        [Test]
+        public void OneFindStopsEverything()
+        {
+            foreach (var (what, text) in new[]
+            {
+                ("mail", Mail), ("another mail", "some.one" + "@" + "example.org"), ("password", Password), ("password in XML", Password.Replace("&", "&amp;")),
+                ("serial", Serial), ("serial without dashes", Serial.Replace("-", "")), ("half a serial", Serial[..12]), ("packed serial", Packed),
+                ("packed serial of another", Convert.ToBase64String(Encoding.ASCII.GetBytes("xx" + Serial.Replace("F4", "F5")))),
+                ("machine", Machine), ("machine, packed", Convert.ToBase64String(Encoding.ASCII.GetBytes(Machine))), ("disk", Disk), ("hash", "hash-of-nobody"),
+                ("colour", Mail.Insert(4, "\u001b[0m")), ("far behind", new string('.', 9000) + Mail),
+                ("project", "\n  cloudProjectId: 4711-kp"), ("project name", "\n  projectName: Kpqr"), ("organisation", "\n  organizationId: kpqr"),
+                ("project in JSON", "{\"projectId\":\"4711-kp\",\"x\":1}"), ("organisation in JSON", "{\"organization_id\": \"kpqr\"}"), ("user", "\n  userId: kpqr"),
+                ("session", "access token " + "aB3dE6gH" + "iJ..."),
+            })
+            {
+                foreach (var file in new[] { Settings, "Build/tests/PlayMode.xml", "Assets/Settings/Pipeline.asset" })
+                {
+                    var run = Run(root => File.AppendAllText(Path.Combine(root, file), " " + text + "\n"));
+                    Assert.AreEqual(1, run.Code, $"{what} in {file}: {run.Shown}");
+                    Assert.IsEmpty(run.Handed, what);
+                    StringAssert.Contains($"handover: {file} holds ", run.Shown);
+                    StringAssert.DoesNotContain(text.Trim(), run.Shown, what);
+                }
+            }
+            var named = Run(root => Write(root, $"ProjectSettings/{Mail}.json", "{}"));
+            Assert.AreEqual(1, named.Code);
+            StringAssert.DoesNotContain(Mail, named.Shown);
+        }
+
+        /// <summary>Nobody can look through them, and a link could lead anywhere.</summary>
+        [Test]
+        public void LinksAndPackedFilesStayHere()
+        {
+            var run = Run(root =>
+            {
+                Write(root, "secret.txt", "x");
+                Directory.CreateDirectory(root + "/home");
+                Write(root, "home/licence", "x");
+                File.CreateSymbolicLink(root + "/ProjectSettings/link.asset", root + "/secret.txt");
+                Directory.CreateSymbolicLink(root + "/Assets/Settings/folder", root + "/home");
+                File.WriteAllBytes(root + "/ProjectSettings/packed.asset", new byte[] { 65, 0, 66 });
+                File.WriteAllBytes(root + "/ProjectSettings/strange.asset", new byte[] { 65, 0xff, 66 });
+            });
+            Assert.AreEqual(0, run.Code, run.Shown);
+            Assert.That(run.Handed.Keys, Is.EquivalentTo(Wanted.Keys));
+            foreach (var file in new[] { "a link: ProjectSettings/link.asset", "a link: Assets/Settings/folder", "no plain text: ProjectSettings/packed.asset", "no plain text: ProjectSettings/strange.asset" })
+                StringAssert.Contains(file, run.Shown);
+        }
+
+        /// <summary>A search for nothing finds nothing.</summary>
+        [TestCase("UNITY_EMAIL", "")]
+        [TestCase("UNITY_PASSWORD", " ")]
+        [TestCase("UNITY_PASSWORD", "xyz")]
+        [TestCase("UNITY_LICENSE", "")]
+        [TestCase("UNITY_LICENSE", "no licence file")]
+        public void WithoutTheLoginNothingGoesOver(string name, string value)
+        {
+            var run = Run(_ => { }, new() { [name] = value });
+            Assert.AreNotEqual(0, run.Code);
+            Assert.IsEmpty(run.Handed);
+        }
+
+        [Test]
+        public void OnlyIntoANewFolder()
+        {
+            var run = Run(root => Write(root, "../out/old.txt", "x"));
+            Assert.AreNotEqual(0, run.Code);
+            Assert.AreEqual(new[] { "old.txt" }, run.Handed.Keys);
+        }
+
+        [Test]
+        public void SettingsAloneAreEnough()
+        {
+            var run = Run(root => Directory.Delete(root + "/Build", true));
+            Assert.AreEqual(0, run.Code, run.Shown);
+            Assert.AreEqual(Wanted.Count - 2, run.Handed.Count);
+        }
+
+        /// <summary>So that a file nobody thought of shows up in the log.</summary>
+        [Test]
+        public void NamesWhatElseUnityWrote()
+        {
+            var run = Run(root =>
+            {
+                Assert.AreEqual(0, ClientFolder.Run("git", "", null, "init", "-q", root).Code);
+                Write(root, "Assets/Surprise.asset", "x");
+            });
+            Assert.AreEqual(0, run.Code, run.Shown);
+            StringAssert.Contains("it stays here: ?? Assets/Surprise.asset", run.Shown);
+            StringAssert.DoesNotContain("it stays here: ?? " + Settings, run.Shown);
+        }
+
+        private static void Write(string root, string name, string text)
+        {
+            var path = Path.GetFullPath(Path.Combine(root, name));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text);
+        }
+
+        private static (int Code, string Shown, Dictionary<string, string> Handed) Run(Action<string> change, Dictionary<string, string>? login = null)
+        {
+            var temp = Directory.CreateTempSubdirectory("client-handover-").FullName;
+            try
+            {
+                var root = temp + "/client";
+                foreach (var file in new[] { "handover.py", "serial.py", "redact.py" }) Write(root, "ci/" + file, ClientFolder.Read("ci/" + file));
+                foreach (var (name, text) in Wanted) Write(root, name, text);
+                change(root);
+                var environment = new Dictionary<string, string> { ["UNITY_SERIAL"] = "", ["UNITY_LICENSE"] = Licence, ["UNITY_EMAIL"] = Mail, ["UNITY_PASSWORD"] = Password };
+                foreach (var (name, value) in login ?? new()) environment[name] = value;
+                var (code, all) = ClientFolder.Run("python3", "", environment, "-I", root + "/ci/handover.py", temp + "/out");
+                // Orders to GitHub's machine, which hides these values from there on: LicenceTests.
+                var shown = string.Join("\n", all.Split('\n').Where(l => !l.StartsWith("::add-mask::", StringComparison.Ordinal)));
+                var handed = !Directory.Exists(temp + "/out") ? new() : Directory.GetFiles(temp + "/out", "*", SearchOption.AllDirectories)
+                    .ToDictionary(f => Path.GetRelativePath(temp + "/out", f), File.ReadAllText);
+                return (code, shown, handed);
+            }
+            finally { Directory.Delete(temp, true); }
+        }
+    }
+}

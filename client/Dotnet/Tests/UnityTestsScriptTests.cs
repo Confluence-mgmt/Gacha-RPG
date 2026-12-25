@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 
 namespace Game.Client.Tests
@@ -59,7 +61,41 @@ namespace Game.Client.Tests
             }
         }
 
-        private static (int Code, string Text) Run(string mode, string? report, int unity, string? filter = null, string secret = "")
+        /// <summary>For ci/handover.py. A red run needs its report the most.</summary>
+        [TestCase(Good, "EditMode PlayMode")]
+        [TestCase(Bad, "EditMode PlayMode")]
+        [TestCase(null, "EditMode")]
+        public void TheReportsStay(string? report, string kept)
+        {
+            var left = Run("PlayMode", report, 0).Left;
+            Assert.AreEqual(kept.Split(' ').Select(k => k + ".xml"), left.Keys.OrderBy(k => k, StringComparer.Ordinal), "reports only, never a log");
+            if (report != null) Assert.AreEqual(report, left["PlayMode.xml"]);
+        }
+
+        /// <summary>The lines are from the first real run. One of them with a real error behind it stays.</summary>
+        [Test]
+        public void OnlyTheKnownNoiseIsLeftOut()
+        {
+            var import = $"Start importing Packages/com.unity.burst/ValidationExceptions.json using Guid({new string('a', 32)}) (TextScriptImporter) -> (artifact id: '{new string('b', 32)}') in 0.000760194 seconds";
+            var noise = new[]
+            {
+                "ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory",
+                "ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory",
+                "ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings", import,
+            };
+            var real = new[]
+            {
+                "ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directoryAssets/A.cs(1,2): error CS0103: no Foo",
+                "ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings. NullReferenceException", import + "error: it broke",
+                import.Replace("in 0.000760194 seconds", "failed"), import.Replace("Packages/com.unity.burst", "Assets/Game"), "x" + noise[1],
+                "Assets/A.cs(1,2): error CS0103: no Foo",
+            };
+            var shown = Run("EditMode", Good, 0, null, "", string.Join("\n", noise.Concat(real))).Text.Split('\n');
+            foreach (var line in noise) CollectionAssert.DoesNotContain(shown, line);
+            foreach (var line in real) CollectionAssert.Contains(shown, line);
+        }
+
+        private static (int Code, string Text, Dictionary<string, string> Left) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "")
         {
             var temp = Directory.CreateTempSubdirectory("client-unity-").FullName;
             try
@@ -72,6 +108,7 @@ namespace Game.Client.Tests
                 File.WriteAllText(temp + "/client/ci/versions.sh", $"UNITY_ROOT={temp}/unity\n");
                 File.WriteAllText(temp + "/good.xml", Good);
                 if (report != null) File.WriteAllText(temp + "/report.xml", report);
+                File.WriteAllText(temp + "/log", "pretend log, no error\n" + log + "\n");
                 // Everything is well, except in the one run that the test is about.
                 File.WriteAllText(temp + "/unity/Editor/Unity", $@"#!/usr/bin/env bash
 mode=settings
@@ -79,13 +116,14 @@ while [ $# -gt 0 ]; do
   case $1 in -logFile) log=$2;; -testPlatform) mode=$2;; -testResults) xml=$2;; esac
   shift
 done
-echo 'pretend log, no error' > ""$log""
+cat {temp}/log > ""$log""
 if [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
 [ $mode = settings ] || [ ! -f {temp}/report.xml ] || cat {temp}/report.xml > ""$xml""
 exit {unity}
 ");
                 ClientFolder.Run("chmod", "", null, "+x", temp + "/unity/Editor/Unity");
-                return ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret }, temp + "/client/ci/unity-tests.sh");
+                var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret }, temp + "/client/ci/unity-tests.sh");
+                return (code, text, Directory.GetFiles(temp + "/client/Build", "*", SearchOption.AllDirectories).ToDictionary(f => Path.GetFileName(f), File.ReadAllText));
             }
             finally { Directory.Delete(temp, true); }
         }
