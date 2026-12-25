@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T09:16Z | Test clock package noted
+Heartbeat: 2026-12-25T09:16Z | The package row comes with the wallet
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
