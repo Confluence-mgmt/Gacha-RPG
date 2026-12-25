@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T09:41Z | R45: nightly jobs
+Heartbeat: 2026-12-25T09:42Z | Eight new server tickets T-056 to T-063, T-056 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,8 +22,9 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-046 (PR 25, round 1: tests and edges, then the orchestrator checks and merges; service, storage and attack review in a second PR after T-043) | worker | worker-T-046 | claude/T-046-summon | ../Gacha-RPG-T-046 |
-| T-042 (PR 21, ae58141: correctness approved; nightly jobs and small extras being fixed, then the orchestrator checks and merges) | worker | worker-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
+| T-042 (PR 21, a364b28, all findings closed, the orchestrator checks and merges) | orchestrator | main session | claude/T-042-wallet | ../Gacha-RPG-T-042 |
 | T-043 (stands on T-042, ae58141) | worker | worker-T-043 | claude/T-043-box | ../Gacha-RPG-T-043 |
+| T-056 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-056 | claude/T-056-social | ../Gacha-RPG-T-056 |
 | T-006 (PR 28, round 1 findings being fixed) | worker | worker-T-006 | claude/T-006-filter (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
 | T-018 | worker | worker-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
 | T-037 | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
