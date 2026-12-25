@@ -151,6 +151,8 @@ namespace Game.Config
         public string Skill { get; init; } = "";
         /// <summary>The 5-star item it is a smaller copy of. All its numbers are the share that its stars have in the rules.</summary>
         public string? SmallerOf { get; init; }
+        /// <summary>Why an item with fewer than 5 stars is no smaller copy, so that nothing holds its power to that share.</summary>
+        public string? OwnPower { get; init; }
         public string? Unearnable { get; init; }
     }
 

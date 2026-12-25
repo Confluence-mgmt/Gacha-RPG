@@ -39,9 +39,9 @@
             "support": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
           }
         },
-        "stonesPerBreak": { "type": "integer", "minimum": 1 },
+        "stonesPerBreak": { "type": "integer", "minimum": 1, "maximum": 1000000 },
         "copyBreaksCount": { "type": "boolean" },
-        "mostCraftedAtOnce": { "type": "integer", "minimum": 1 },
+        "mostCraftedAtOnce": { "type": "integer", "minimum": 1, "maximum": 1000 },
         "stars": {
           "type": "array",
           "minItems": 1,
@@ -60,8 +60,8 @@
                   "additionalProperties": false,
                   "required": ["statBp", "strengthBp", "costs"],
                   "properties": {
-                    "statBp": { "type": "integer", "minimum": 0 },
-                    "strengthBp": { "type": "integer", "minimum": 1 },
+                    "statBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+                    "strengthBp": { "type": "integer", "minimum": 1, "maximum": 10000 },
                     "costs": {
                       "type": "array",
                       "minItems": 0,
@@ -71,7 +71,7 @@
                         "required": ["kind", "count"],
                         "properties": {
                           "kind": { "type": "string", "enum": ["material", "currency"] },
-                          "count": { "type": "integer", "minimum": 1 },
+                          "count": { "type": "integer", "minimum": 1, "maximum": 1000000 },
                           "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
                           "byType": {
                             "type": "object",
@@ -123,6 +123,11 @@
             "pattern": "^[a-z][a-z0-9_]*$",
             "description": "The 5-star item it is a smaller copy of"
           },
+          "ownPower": {
+            "type": "string",
+            "minLength": 3,
+            "description": "Only below 5 stars and without smallerOf: why its power is no share of a 5-star item"
+          },
           "unearnable": {
             "type": "string",
             "minLength": 3,
@@ -151,7 +156,7 @@
               "required": ["kind", "count"],
               "properties": {
                 "kind": { "type": "string", "enum": ["material", "currency"] },
-                "count": { "type": "integer", "minimum": 1 },
+                "count": { "type": "integer", "minimum": 1, "maximum": 1000000 },
                 "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
                 "byType": {
                   "type": "object",
