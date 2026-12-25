@@ -28,7 +28,7 @@
 
 **Must-hold:** 3
 
-**Notes:** Units are colored shapes in frames of the later art: about 260 px tall inside 384 x 384, boss 768, scaled to the sizes above. T-034 swaps them for sprites with no change in code.
+**Notes:** Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. Units are colored shapes in frames of the later art: about 260 px tall inside 384 x 384, boss 768, scaled to the sizes above. T-034 swaps them for sprites with no change in code.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 

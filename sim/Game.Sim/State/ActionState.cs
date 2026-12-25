@@ -1,0 +1,51 @@
+namespace Game.Sim
+{
+    public enum ActionPhase
+    {
+        /// <summary>Nothing. The unit follows its movement style.</summary>
+        None,
+        /// <summary>Chosen and paid. Movement brings the unit into reach; step 5 starts it when IMovement.InReach says so.</summary>
+        Approaching,
+        /// <summary>Running: the hits come at their ticks after StartTick.</summary>
+        Performing,
+    }
+
+    /// <summary>What a unit is doing. Written by the flow only. Movement reads Phase and Target.</summary>
+    public sealed class ActionState : IHashed
+    {
+        public const int Slots = (int)ActionSlot.BossAttack + 1;
+        public const int NoTarget = -1;
+
+        private readonly int[] _readyAt = new int[Slots];
+
+        public ActionPhase Phase;
+
+        /// <summary>Which action. Means something only when Phase is not None.</summary>
+        public ActionSlot Slot;
+
+        /// <summary>Index of the unit it is aimed at.</summary>
+        public int Target = NoTarget;
+        public int StartTick;
+
+        /// <summary>The number of this action, the same in its events and hits.</summary>
+        public int Serial;
+        public int NextHit;
+        public bool EffectsDone;
+
+        /// <summary>The slot can be used from this tick on.</summary>
+        public int ReadyAt(ActionSlot slot) => _readyAt[(int)slot];
+        public void SetReadyAt(ActionSlot slot, int tick) => _readyAt[(int)slot] = tick;
+
+        public void AddTo(ref StateHasher hash)
+        {
+            hash.Add((int)Phase);
+            hash.Add((int)Slot);
+            hash.Add(Target);
+            hash.Add(StartTick);
+            hash.Add(Serial);
+            hash.Add(NextHit);
+            hash.Add(EffectsDone);
+            foreach (int tick in _readyAt) hash.Add(tick);
+        }
+    }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "equipment.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["equipment"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "equipment": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "stars", "type", "stats", "skill"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "stars": { "type": "integer", "minimum": 3, "maximum": 5 },
+          "type": {
+            "type": "string",
+            "enum": ["physical", "magic", "defense", "heal", "support"]
+          },
+          "stats": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["hp", "atk", "def"],
+            "properties": {
+              "hp": { "type": "integer", "minimum": 0 },
+              "atk": { "type": "integer", "minimum": 0 },
+              "def": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "skill": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "unearnable": {
+            "type": "string",
+            "minLength": 3,
+            "description": "Why nobody can get it now. Owned copies keep working."
+          }
+        }
+      }
+    }
+  }
+}

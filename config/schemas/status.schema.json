@@ -1,0 +1,99 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "status.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rules", "effects"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stuns", "bossSameStunResistBp", "bossSameStunResistMs"],
+      "properties": {
+        "stuns": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "string",
+            "enum": [
+              "poison",
+              "burn",
+              "paralysis",
+              "freeze",
+              "faint",
+              "seal",
+              "curse",
+              "blind",
+              "disease",
+              "bleed"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "bossSameStunResistBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "bossSameStunResistMs": { "type": "integer", "minimum": 100, "multipleOf": 100 }
+      }
+    },
+    "effects": {
+      "type": "array",
+      "minItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "durationMs", "unitsCanResist"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "poison",
+              "burn",
+              "paralysis",
+              "freeze",
+              "faint",
+              "seal",
+              "curse",
+              "blind",
+              "disease",
+              "bleed"
+            ]
+          },
+          "durationMs": {
+            "type": ["integer", "null"],
+            "minimum": 100,
+            "multipleOf": 100
+          },
+          "unitsCanResist": { "type": "boolean" },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": ["act", "skill", "equipment"]
+            },
+            "uniqueItems": true
+          },
+          "maxHealthPerSecondBp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "casterAttackPerSecondBp": { "type": "integer", "minimum": 1 },
+          "bossCasterAttackPerSecondBp": { "type": "integer", "minimum": 1 },
+          "missBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+          "healingReceivedBp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "damageTakenByLevelBp": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "integer", "minimum": 1 }
+          }
+        }
+      },
+      "maxItems": 10
+    }
+  }
+}

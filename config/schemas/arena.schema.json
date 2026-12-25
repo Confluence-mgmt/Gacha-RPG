@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "arena.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ranks"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "ranks": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "rewards"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "rewards": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "count"],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "nothing",
+                    "unit",
+                    "equipment",
+                    "material",
+                    "currency"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
