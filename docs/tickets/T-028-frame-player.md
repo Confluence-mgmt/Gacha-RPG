@@ -26,7 +26,7 @@
 
 **Must-hold:** none
 
-**Notes:** Test with the drawn clips of T-027.
+**Notes:** Test with the drawn clips of T-027. Ruling R21: A boss in parts is 2 or 3 normal sets, each packed by itself (`boss_fire_body`, `boss_fire_arm`), and one small `parts.json` in the boss folder that lists them with offset and depth. All parts run on one clock. The packer needs no change. Splitting is optional (15.6).
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
