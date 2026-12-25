@@ -237,7 +237,7 @@ public sealed class EnergyTests
             Energy with { RegenMs = 0 }, Energy with { CapAtRankOne = 0 }, Energy with { CapPerRank = -1 }, Energy with { HighestCap = 59 },
             Energy with { RefillPoints = 0 }, Energy with { RefillsPerDay = -1 }, Energy with { FreeStoryDays = -1 },
             Energy with { RefillPrice = [] }, Energy with { RefillPrice = [new(Crystal, 0)] }, Energy with { RefillPrice = [new(" ", 1)] },
-            Energy with { RefillPrice = [new(Crystal, int.MaxValue), new(Crystal, 1)] }, Energy with { RefillPrice = [new(Crystal, long.MaxValue)] },
+            Energy with { RefillPrice = [new(Crystal, int.MaxValue), new(Crystal, 1)] }, Energy with { RefillPrice = [new(Crystal, long.MaxValue), new(Crystal, 1)] },
         ];
         Assert.All(broken, rules => Assert.ThrowsAny<ArgumentException>(() => new EnergyBook(rules, Calendar)));
 

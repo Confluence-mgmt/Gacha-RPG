@@ -28,7 +28,7 @@ public sealed class DayTests
             Assert.Equal(D(date), calendar.DayOf(start));
             Assert.Equal(D(date), calendar.DayOf(start.AddMilliseconds(1)));
             Assert.Equal(D(date), calendar.DayOf(start.AddDays(1).AddMilliseconds(-1)));
-            Assert.Equal(D(date), calendar.DayOf(start.ToOffset(TimeSpan.FromHours(13)))); // the same moment on another clock
+            Assert.Equal(D(date), calendar.DayOf(start.ToOffset(TimeSpan.FromHours(-13)))); // the same moment on another clock
         }
     }
 

@@ -90,6 +90,10 @@ public sealed class MissionTests
 
         Assert.Equal([new(Crystal, 1)], SpecMission.ClaimAll(state, now.AddMilliseconds(1)).Change!.Gets);
         Assert.Equal(DailyRefusal.NothingToClaim, SpecMission.ClaimAll(state, now.AddDays(1).AddMilliseconds(1)).Refused);
+        // Reported in the wrong order, shown and given in the right one.
+        var mixed = Do(Do(Do(MissionState.Empty, Battle, 3, now), Battle, 3, Noon, now), Battle, 1, now);
+        Assert.Equal([new(D("2026-03-03"), true), new(D("2026-03-04"), true)], Lines(mixed, now));
+        Assert.Equal(D("2026-03-04"), Assert.Single(Lines(SpecMission.Claim(mixed, "day_win", now).Change!.After, now)).From);
         // Two years later nothing is left, and nothing came by itself.
         var years = Do(state, Login, 1, now.AddYears(2));
         Assert.Equal(["day_login", "week_login"], years.Rows.Select(row => row.Mission));
