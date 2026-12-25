@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T18:03Z | T-060 approved, T-062 correctness review
+Heartbeat: 2026-12-25T18:08Z | Lesson: notes that restart a check
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
