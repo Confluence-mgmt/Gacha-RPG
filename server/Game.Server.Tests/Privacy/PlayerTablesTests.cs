@@ -54,6 +54,15 @@ public sealed class PlayerTablesTests
         Assert.Contains(Problems(said), found => found.Contains(problem, StringComparison.Ordinal));
     }
 
+    /// <summary>An id without a link to players may still be one.</summary>
+    [Fact]
+    public void AnIdCountsAsAPlayer()
+    {
+        TableCatalog catalog = new([new("rooms", "host", "uuid", false), new("rooms", "seat", "integer", false)], [], new HashSet<string>());
+        Assert.Equal(["rooms: it is said to be not about players, and has host"], new PlayerTables([PlayerTable.NotAboutPlayers("rooms", "x")], []).Problems(catalog));
+        Assert.Empty(new PlayerTables([PlayerTable.NotAboutPlayers("rooms", "x", "host")], []).Problems(catalog));
+    }
+
     [Fact]
     public void HistoriesAndWhatPointsAtThem()
     {

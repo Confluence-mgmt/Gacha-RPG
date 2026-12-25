@@ -29,17 +29,21 @@ internal sealed class TableFiller(string database, IReadOnlyList<PlayerTable> ta
         await drop.ExecuteNonQueryAsync();
     }
 
+    /// <summary>All dates are far away, so that nothing goes because it is old.</summary>
+    /// <remarks>Not into a table with a Where: no general row fits one. Each of those has a test of its own.</remarks>
     /// <param name="name">Is in every text of the player.</param>
     /// <param name="other">Stands in every column that holds somebody else.</param>
     public async Task FillAsync(Guid player, string name, Guid other)
     {
         await using var source = NpgsqlDataSource.Create(database);
-        written[(TableCatalog.Players, player)] = new() { ["id"] = player.ToString() };
-        written[(TableCatalog.Players, other)] = new() { ["id"] = other.ToString() };
-        await using (var update = source.CreateCommand($"UPDATE players SET {string.Join(", ", ColumnsOf(TableCatalog.Players).Where(c => c.Name != "id").Select(c => $"{c.Name} = {Literal(Value(c, name))}::{c.Type}"))} WHERE id = '{player}'"))
+        var account = ColumnsOf(TableCatalog.Players).ToDictionary(column => column.Name, column => (string?)Value(column, name));
+        account["id"] = player.ToString();
+        written[(TableCatalog.Players, player)] = account;
+        written.TryAdd((TableCatalog.Players, other), new() { ["id"] = other.ToString() });
+        await using (var update = source.CreateCommand($"UPDATE players SET {string.Join(", ", account.Where(cell => cell.Key != "id").Select(cell => $"{cell.Key} = {Typed(TableCatalog.Players, cell)}"))} WHERE id = '{player}'"))
             await update.ExecuteNonQueryAsync();
 
-        var left = tables.Where(table => table.NoPlayersBecause == null && table.Name != TableCatalog.Players).ToList();
+        var left = tables.Where(table => table is { NoPlayersBecause: null, Where: null } && table.Name != TableCatalog.Players).ToList();
         while (left.Count > 0)
         {
             var table = left.First(one => !Catalog.Links.Any(link => link.From == one.Name && link.To != one.Name && left.Any(l => l.Name == link.To)));
@@ -55,8 +59,14 @@ internal sealed class TableFiller(string database, IReadOnlyList<PlayerTable> ta
                 row[whose] = ColumnsOf(table.Name).Single(c => c.Name == whose).Type == "uuid[]" ? $"{{{player},{other}}}" : (i == 0 ? player : other).ToString();
             foreach (var also in table.AlsoRemovedBy) row[also] = other.ToString();
             written[(table.Name, player)] = row;
+            // What making the account wrote goes first: one row for each player and table.
+            if (table.StaysBecause == null)
+            {
+                await using var clean = source.CreateCommand($"DELETE FROM {table.Name} WHERE player_id = '{player}'");
+                if (row.ContainsKey("player_id")) await clean.ExecuteNonQueryAsync();
+            }
             await using var insert = source.CreateCommand(
-                $"INSERT INTO {table.Name} ({string.Join(", ", row.Keys)}) OVERRIDING SYSTEM VALUE VALUES ({string.Join(", ", row.Select(cell => $"{Literal(cell.Value)}::{ColumnsOf(table.Name).Single(c => c.Name == cell.Key).Type}"))})");
+                $"INSERT INTO {table.Name} ({string.Join(", ", row.Keys)}) OVERRIDING SYSTEM VALUE VALUES ({string.Join(", ", row.Select(cell => Typed(table.Name, cell)))})");
             await insert.ExecuteNonQueryAsync();
         }
     }
@@ -78,6 +88,8 @@ internal sealed class TableFiller(string database, IReadOnlyList<PlayerTable> ta
         return [.. rows];
     }
 
+    private string Typed(string table, KeyValuePair<string, string?> cell) => $"{Literal(cell.Value)}::{ColumnsOf(table).Single(column => column.Name == cell.Key).Type}";
+
     private IEnumerable<TableColumn> ColumnsOf(string table) => Catalog.Columns.Where(column => column.Table == table);
 
     private string Value(TableColumn column, string name)
@@ -89,8 +101,8 @@ internal sealed class TableFiller(string database, IReadOnlyList<PlayerTable> ta
             "uuid[]" or "text[]" or "integer[]" or "bigint[]" => "{}",
             "boolean" => "true",
             "smallint" or "integer" or "bigint" or "xid8" or "numeric" or "double precision" or "real" => number.ToString(),
-            "date" => new DateOnly(2001, 1, 1).AddDays(number).ToString("yyyy-MM-dd"),
-            "timestamp with time zone" => new DateTime(2001, 1, 1).AddHours(number).ToString("yyyy-MM-dd HH:00:00+00"),
+            "date" => new DateOnly(2041, 1, 1).AddDays(number).ToString("yyyy-MM-dd"),
+            "timestamp with time zone" => new DateTime(2041, 1, 1).AddHours(number).ToString("yyyy-MM-dd HH:00:00+00"),
             "json" or "jsonb" => $$"""{"of": "{{name}} {{number}}"}""",
             "bytea" => @"\x" + Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes($"{name} {number}")),
             "text" => $"{name} {number}",

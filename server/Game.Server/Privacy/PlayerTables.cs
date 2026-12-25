@@ -51,8 +51,9 @@ public sealed class PlayerTables(IEnumerable<PlayerTable> said, IEnumerable<ILea
         var toPlayers = catalog.Links.Where(link => link.From == table.Name && link.To == TableCatalog.Players).SelectMany(link => link.Columns).ToHashSet();
         if (table.NoPlayersBecause != null)
         {
-            // A list of ids has no link that the database could check.
-            foreach (var column in columns.Where(column => toPlayers.Contains(column.Name) || column.Type == "uuid[]" || column.Name.Contains("player", StringComparison.OrdinalIgnoreCase)))
+            // Not every feature links its ids to players, and for a list of them the database cannot.
+            foreach (var column in columns.Where(column => toPlayers.Contains(column.Name) || column.Name.Contains("player", StringComparison.OrdinalIgnoreCase)
+                || (column.Type is "uuid" or "uuid[]" && !table.OtherIds.Contains(column.Name))))
                 yield return $"it is said to be not about players, and has {column.Name}";
             yield break;
         }

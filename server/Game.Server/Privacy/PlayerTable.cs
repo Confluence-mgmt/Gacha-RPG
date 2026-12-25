@@ -52,6 +52,8 @@ public sealed record PlayerTable
     /// <summary>Null: it is about players.</summary>
     public string? NoPlayersBecause { get; private init; }
 
+    internal IReadOnlyList<string> OtherIds { get; private init; } = [];
+
     public IReadOnlyList<PlayerField> Fields { get; private init; } = [];
 
     /// <summary>The rows go with the account. The normal case.</summary>
@@ -68,7 +70,8 @@ public sealed record PlayerTable
     public static PlayerTable Stays(string name, string about, string because, string[] whose, params PlayerField[] fields) =>
         new(name) { About = about, StaysBecause = because, Whose = whose, Fields = fields };
 
-    public static PlayerTable NotAboutPlayers(string name, string because) => new(name) { NoPlayersBecause = because };
+    /// <param name="ids">Columns with an id that is none of a player. An id that is not named here counts as a player.</param>
+    public static PlayerTable NotAboutPlayers(string name, string because, params string[] ids) => new(name) { NoPlayersBecause = because, OtherIds = ids };
 }
 
 public static class PlayerTableServices

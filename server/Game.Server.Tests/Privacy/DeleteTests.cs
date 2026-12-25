@@ -53,22 +53,25 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         var after = await filler.RowsAsync();
         foreach (var table in tables)
         {
+            if (table.NoPlayersBecause != null || table.Where != null) continue;
             var mine = after.Where(row => row.StartsWith(table.Name + ":", StringComparison.Ordinal) && IsAnnas(row)).ToArray();
             if (table.StaysBecause == null)
             {
                 Assert.True(mine.Length == 0, $"{table.Name} still has {string.Join('\n', mine)}");
                 continue;
             }
-            foreach (var row in mine)
-                foreach (var cleared in table.Fields.Where(field => field.IsCleared && filler.Written(table.Name == "players" ? "logins" : table.Name, anna, "player_id") != null))
-                    Assert.DoesNotContain("anna", Newtonsoft.Json.Linq.JObject.Parse(row[(table.Name.Length + 2)..])[cleared.Column]?.ToString() ?? "", StringComparison.Ordinal);
+            var row = Newtonsoft.Json.Linq.JObject.Parse(Assert.Single(mine)[(table.Name.Length + 2)..]);
+            foreach (var cleared in table.Fields.Where(field => field.IsCleared)) Assert.NotEqual(filler.Written(table.Name, anna, cleared.Column), row[cleared.Column]?.ToString());
         }
+        // A new table with a Where needs a test like TheExportShowsWhatTheDeviceRemembers, and then a place here.
+        Assert.Equal(["privacy_devices"], tables.Where(table => table.Where != null).Select(table => table.Name));
         // Only these stay at all. One more here is a decision, not an oversight.
         Assert.Equal(["box_history", "players", "privacy_deletions", "pulls", "summon_choices", "wallet", "wallet_ledger"],
             after.Where(IsAnnas).Select(row => row[..row.IndexOf(':')]).Distinct().Order(StringComparer.Ordinal));
-        // Everything of somebody else is as it was. Only privacy_devices got a new row.
-        Assert.Equal(before.Where(row => !IsAnnas(row)).Order(StringComparer.Ordinal), after.Where(row => !IsAnnas(row) && !row.StartsWith("privacy_devices:", StringComparison.Ordinal)
-            || before.Contains(row)).Where(row => !IsAnnas(row)).Order(StringComparer.Ordinal));
+        // Everything of somebody else is as it was. What the device remembers is new, and says nothing about whose it was.
+        var news = after.Where(row => !IsAnnas(row)).Except(before).ToArray();
+        Assert.StartsWith("privacy_devices:", Assert.Single(news));
+        Assert.Empty(before.Where(row => !IsAnnas(row)).Except(after));
         Assert.Contains("\"rank\": 1,", after.Single(row => row.StartsWith("players:", StringComparison.Ordinal) && row.Contains(anna.ToString(), StringComparison.Ordinal)));
 
         bool IsAnnas(string row) => row.Contains(anna.ToString(), StringComparison.Ordinal) || row.Contains("anna", StringComparison.Ordinal)
