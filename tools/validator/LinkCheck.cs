@@ -153,8 +153,12 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         var a = config.Combat.Actions;
         var limits = s.Kind switch
         {
-            ActionKind.Skill => a.Skill, ActionKind.Arts => a.Arts, ActionKind.TrueArts => a.TrueArts,
-            ActionKind.SuperArts => a.SuperArts, ActionKind.Equipment => a.Equipment, _ => null,
+            ActionKind.Skill => a.Skill,
+            ActionKind.Arts => a.Arts,
+            ActionKind.TrueArts => a.TrueArts,
+            ActionKind.SuperArts => a.SuperArts,
+            ActionKind.Equipment => a.Equipment,
+            _ => null,
         };
         // No damage and no break are always allowed: a healer's skill has neither.
         if (s.PowerBp is > 0 and var power) Within(s.Id, "powerBp", power, limits?.PowerBp);
