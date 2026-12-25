@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T15:45Z | T-060 in review
+Heartbeat: 2026-12-25T15:45Z | T-055, T-063: notes from T-047, T-060, T-065
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
