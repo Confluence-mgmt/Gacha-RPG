@@ -109,7 +109,7 @@ namespace Game.Sim.Tests
                 .With(StatKind.HumanKiller, 5_000).With(StatKind.DamageUp, 2_000).Against(StatKind.DamageTakenUp, 3_000);
             Assert.Equal(Times(1.7m * 1.3m), In(DamageBucket.DamageDealt).Damage);
             Assert.Equal(Times(1.2m * 1.8m), In(DamageBucket.DamageTaken).Damage);
-            Assert.Equal(477_272L * 12 / 10 * 13 / 10, In(DamageBucket.Atk).Damage);
+            Assert.Equal((long)(477_272 * 1.56m), In(DamageBucket.Atk).Damage);
         }
 
         [Fact]
