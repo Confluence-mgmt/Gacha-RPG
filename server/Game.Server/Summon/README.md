@@ -3,6 +3,7 @@
 - `SummonRules`, `SummonBanner`, `ShownBanner`: the pure rules. What is rolled and what is shown come from the same lines of `SummonBanner`.
 - `SummonBook`: makes a row of `banners.json` into those rules, or says why it must never open. The server does not start with such a banner.
 - `SummonService`, `SummonStore`: the calls and the only SQL that writes `pulls`, `summon_counters` and `summon_choices`. `SummonReplies` only copies.
+- `BannerPromises`, `BannerShelf`: an end that players have seen never moves earlier (ruling R52). The server does not start with such a config, and one that goes live changes no banner. `banner_books` keeps the times of the newest config that a server started with. **Whoever builds the upload of a config must call `BannerPromises.KeepAsync` after it went live, as `EventPromises.KeepAsync`:** else a later end that it promised is forgotten at the next restart.
 - `SummonTerms`: what the config cannot say yet. The one place to change with T-055.
 
 | What could go wrong | What holds |
@@ -15,6 +16,6 @@
 | Two pulls with one counter | The player's lock. Behind it a unique key on `pulls` |
 | A counter goes where it must not | Its key is player, kind and carry group. Banners of one group must have the same best tier |
 | Two free choices | The key of `summon_choices` is the player |
-| A banner leaves the config | The counter stays for the next one of the group. The history needs no config |
+| A banner leaves the config | Only when it is over. The counter stays for the next one of the group. The history needs no config |
 
 **A new thing that players are shown before paying** belongs into `SummonBook.VersionOf` too.

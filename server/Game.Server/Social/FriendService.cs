@@ -126,6 +126,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
     });
 
     [Asks(Feature.Friends)]
+    [Switch(StaysOpen = "nobody waits until they may keep a person away")]
     public async UnaryResult<BlockedInfo> Block(FriendEntryRequest request) => await ChangeAsync("Social.Block", request, async change =>
     {
         var (made, other, now, _) = await EntryAsync(change, at => store.AnybodyAsync(change, request.EntryId, at), book.Block, at => store.MetAsync(change, request.EntryId, at));
@@ -133,6 +134,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
     });
 
     [Asks(Feature.Friends)]
+    [Switch(StaysOpen = "nobody waits until they may keep a person away")]
     public async UnaryResult<FriendDoneReply> Unblock(FriendEntryRequest request) => await ChangeAsync("Social.Unblock", request, async change =>
     {
         await EntryAsync(change, _ => FriendStore.BlockedAsync(change, request.EntryId), book.Unblock, _ => FriendStore.BlockedAsync(change, request.EntryId));
