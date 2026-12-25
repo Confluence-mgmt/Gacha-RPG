@@ -1,6 +1,7 @@
 using Game.Config;
 using Game.Server.Daily;
 using Game.Server.Hosting;
+using Game.Server.Social;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
@@ -15,6 +16,7 @@ internal sealed class PrivacyFeature : IFeature
         services.AddScoped<PrivacyRules>();
         services.AddScoped(s => s.GetRequiredService<PrivacyRules>().Access); // for a feature that asks the table itself
         services.AddScoped<PlayersWho>();
+        services.AddScoped<IPlayersWho>(s => s.GetRequiredService<PlayersWho>());
         services.AddScoped<PlayerAccess>();
         services.AddScoped<PlayerSpending>();
         services.AddPlayerTables(TablesBefore.All);

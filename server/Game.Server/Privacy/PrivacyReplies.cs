@@ -14,16 +14,22 @@ internal static class PrivacyReplies
         (PrivacyDoor.PaidPull, Feature.PaidPull), (PrivacyDoor.ChatSigns, Feature.ChatSigns), (PrivacyDoor.NameChoice, Feature.NameChoice),
     ];
 
-    public static PrivacyInfo Info(PrivacyRules rules, Who who, SpendingState spending, StoredExport? export, DateTimeOffset now) => new()
+    public static PrivacyInfo Info(PrivacyRules rules, Who who, SpendingState spending, StoredExport? export, DateTimeOffset now)
+    {
+        var last = export != null && rules.Terms.ExportEvery is { } every && now < export.MadeAt + every ? Export(export, every) : null;
+        return new()
     {
         NowMs = now.ToUnixTimeMilliseconds(),
         AgeAnswered = who.Age.Answer != null,
-        Band = Band(who.Age.Band),
+        Band = who.Age.Answer == null ? null : Band(who.Age.Band),
         Doors = [.. Doors.Select(door => Door(door.Door, rules.Access.Ask(door.Feature, who, now)))],
-        Spending = Spending(rules.Spending.Look(spending, now)),
+        Spending = Spending(rules.Spending.Look(spending, now), rules.Terms.RaiseWait == null ? PrivacyErrorCodes.Closed : null),
         Deletion = Deletion(who.Deletion),
-        Export = export != null && rules.Terms.ExportEvery is { } every && now < export.MadeAt + every ? Export(export, every) : null,
+        Export = last,
+        AgeRefused = rules.Age == null ? PrivacyErrorCodes.Closed : null,
+        ExportRefused = rules.Terms.ExportEvery == null ? PrivacyErrorCodes.Closed : last != null ? PrivacyErrorCodes.ExportTooSoon : null,
     };
+    }
 
     public static DeletionInfo Deletion(DeletionState state) => new()
     {
@@ -34,7 +40,7 @@ internal static class PrivacyReplies
         IsDone = state.IsDone,
     };
 
-    public static DeletionWarningInfo Warning(DeletionWarning warning) => new()
+    public static DeletionWarningInfo Warning(DeletionWarning warning, string? refused, DeletionState running) => new()
     {
         Choice = (DeletionChoice)warning.Way,
         PaidCrystals = warning.Loses.PaidCrystals,
@@ -42,7 +48,9 @@ internal static class PrivacyReplies
         CardDays = warning.Loses.CardDays,
         OpenPayments = warning.Loses.OpenPayments,
         LeadsGuild = warning.Loses.LeadsGuild,
-        WaitMs = (long)warning.Wait.TotalMilliseconds,
+        WaitMs = refused == PrivacyErrorCodes.Closed ? 0 : (long)warning.Wait.TotalMilliseconds, // the config has none
+        Refused = refused,
+        Running = Deletion(running),
     };
 
     /// <summary>What the phone says it has shown. It is only compared, so nonsense is simply another warning.</summary>
@@ -76,7 +84,7 @@ internal static class PrivacyReplies
         },
     };
 
-    private static SpendingInfo Spending(SpendingNow now) => new()
+    private static SpendingInfo Spending(SpendingNow now, string? raiseRefused) => new()
     {
         LimitCents = now.Limit,
         UsedCents = now.Used,
@@ -85,5 +93,6 @@ internal static class PrivacyReplies
         RaiseToCents = now.Raise?.To,
         RaiseAtMs = now.Raise?.From.ToUnixTimeMilliseconds() ?? 0,
         NextMonthAtMs = now.NextMonthAt.ToUnixTimeMilliseconds(),
+        RaiseRefused = raiseRefused,
     };
 }

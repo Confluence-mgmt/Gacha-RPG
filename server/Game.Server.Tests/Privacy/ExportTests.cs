@@ -124,10 +124,11 @@ public sealed class ExportTests : IClassFixture<PrivacyServer>
         var first = await ExportAsync();
         _privacy.Now = PrivacySamples.Now.AddHours(11).AddMilliseconds(-1);
         await RefusedAsync(PrivacyErrorCodes.ExportTooSoon, ExportAsync);
+        Assert.Equal(PrivacyErrorCodes.ExportTooSoon, (await player.LookAsync()).ExportRefused); // before the tap
         Assert.NotEmpty((await player.Privacy.GetExportPart(new() { Id = first.Id })).Content);
         _privacy.Now = PrivacySamples.Now.AddHours(11);
         await GoneAsync(); // also when the job is late
-        Assert.Null((await player.LookAsync()).Export);
+        Assert.Equal((null, null), ((await player.LookAsync()).Export, (await player.LookAsync()).ExportRefused));
         await _privacy.Job.RunOnceAsync(default);
         Assert.Equal("", await player.RowAsync("privacy_exports"));
         var second = await ExportAsync();

@@ -26,7 +26,7 @@ public sealed record PrivacyTerms
     /// <summary>Null: an account can only be deleted at once.</summary>
     public TimeSpan? DeletionWait { get; init; }
 
-    /// <summary>So much longer for a payment that is under way. Null: not at all.</summary>
+    /// <summary>So much longer for a payment that is under way. Null: no purchase may start.</summary>
     public TimeSpan? PaymentWait { get; init; }
 
     /// <summary>One export in this time, and it is kept as long. Null: none.</summary>
@@ -54,7 +54,7 @@ public sealed record PrivacyTerms
         if (CountryCounts == null) yield return "how long a country goes on counting: no country is saved, so nothing random can be bought";
         if (RaiseWait == null) yield return "the wait for a higher spending limit: a limit can only be lowered";
         if (DeletionWait == null) yield return "the wait before an account is deleted: it can only be deleted at once";
-        if (PaymentWait == null) yield return "the extra time for a payment under way: a deletion does not wait for it";
+        if (PaymentWait == null) yield return "the extra time for a payment under way: a deletion could not wait for it, so nothing can be bought for money";
         if (ExportEvery == null) yield return "how often an export can be made: nobody can make one";
         if (DeviceRemembers == null) yield return "how long a device remembers the band of a deleted account: it is never forgotten";
     }
@@ -70,7 +70,7 @@ public sealed class PrivacyRules
         Terms = terms;
         Age = terms.Ages == null ? null : new(terms.Ages);
         Regions = new(terms.Countries, terms.CountryCounts ?? NeverUsed); // without it no state is ever saved, so nothing is allowed
-        Access = new(terms.Rows, Regions);
+        Access = new([.. terms.Rows.Where(row => row.Feature != Feature.Purchase || terms.PaymentWait != null)], Regions); // else the app would show a shop that refuses
         Spending = new(terms.RaiseWait ?? NeverUsed, terms.Calendar); // without it nobody may ask for a raise
         Deletion = new(terms.DeletionWait ?? NeverUsed, terms.PaymentWait ?? TimeSpan.Zero); // without it only "at once" is offered
         if (terms.ExportEvery <= TimeSpan.Zero) throw new ArgumentException("an export at any time", nameof(terms));

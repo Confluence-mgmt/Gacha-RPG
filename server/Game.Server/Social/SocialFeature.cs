@@ -1,5 +1,6 @@
 using Game.Config;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Game.Server.Social;
@@ -16,6 +17,8 @@ internal sealed class SocialFeature : IFeature
         services.AddScoped<SocialPeople>();
         services.AddScoped<FriendStore>();
         services.AddScoped<PlayerFriends>();
+        services.AddPlayerTables(FriendsLeave.Tables);
+        services.AddScoped<ILeavingAccount, FriendsLeave>();
         services.AddHostedService<CheckAtStart>();
     }
 

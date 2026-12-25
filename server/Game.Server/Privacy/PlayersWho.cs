@@ -1,3 +1,4 @@
+using Game.Server.Social;
 using Npgsql;
 
 namespace Game.Server.Privacy;
@@ -6,8 +7,7 @@ namespace Game.Server.Privacy;
 /// Age, countries and a running deletion of players, as the database has them at this moment. Nothing is kept, so what depends
 /// on them changes for everybody at once.
 /// </summary>
-/// <remarks>As soon as T-056 is on main this is its IPlayersWho: README.md says which two lines that takes.</remarks>
-public sealed class PlayersWho
+public sealed class PlayersWho : IPlayersWho
 {
     // One statement, so that nobody is seen with an old age and a new country.
     private const string Sql =

@@ -64,9 +64,11 @@ CREATE TABLE privacy_devices (
     device     bytea PRIMARY KEY CHECK (octet_length(device) = 32),
     band       smallint NOT NULL CHECK (band BETWEEN 0 AND 3),
     correction integer NOT NULL CHECK (correction >= 0),
-    kept_since timestamptz NOT NULL
+    kept_month date NOT NULL CHECK (extract(day FROM kept_month) = 1), -- the first month after the deletion. The moment itself is
+                                                          -- in privacy_deletions, and would lead from a new account to the old one
+    is_new     boolean NOT NULL DEFAULT true              -- until the job has written the row anew, outside that transaction
 );
-CREATE INDEX privacy_devices_kept_since ON privacy_devices (kept_since);
+CREATE INDEX privacy_devices_kept_month ON privacy_devices (kept_month);
 
 -- Every change ends with a row in "requests". So a call or a job that was already on its way when the account went, or a live
 -- connection that is still open, cannot write anything for it: the whole change is undone.

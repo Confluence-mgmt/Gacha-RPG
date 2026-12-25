@@ -1,4 +1,5 @@
 using System;
+using Grpc.Core;
 using MagicOnion;
 using MessagePack;
 
@@ -7,6 +8,8 @@ namespace Game.Contracts
     /// <summary>
     /// The age question, the monthly spending limit, the player's own data and deleting the account. All of it is open to
     /// everybody at any age, and stays open while the account is about to be deleted.
+    /// What cannot be done now has its code in a field "...Refused" of the screen, so the app shows it before the tap. A step
+    /// that is refused all the same brings PrivacyRefused: how things are now.
     /// </summary>
     public interface IPrivacyService : IService<IPrivacyService>
     {
@@ -29,10 +32,17 @@ namespace Game.Contracts
         UnaryResult<DeletionWarningInfo> GetDeletionWarning(GetDeletionWarningRequest request);
 
         /// <summary>
-        /// Deletes the account, after a wait or at once. Friendships, requests and codes end now and do not come back, also if
-        /// the player changes their mind: say so on the page. At once and with no payment under way, everything is gone with this
-        /// answer, the session and the stored answer too. So a repeat gets NotLoggedIn: log in, and another PlayerId means that it
-        /// was done.
+        /// Deletes the account, after a wait or at once. The page says all of this before the player says yes:
+        /// - Friendships, requests and codes end now and do not come back, also if the player changes their mind.
+        /// - Bought crystals end with the account and are not paid back by us. A refund is a matter of the store. Days of a monthly
+        ///   card that are left end too.
+        /// - What stays, for as long as the game runs: the history of the crystals and items that came and went, of the units
+        ///   and equipment, of every pull and of the drops, with the balances. They prove that nothing was made or lost. They
+        ///   are under the number of the account, without a login or a name. The number tells when the account was made.
+        /// - The age group stays for a while with a checksum of this device, so that deleting and starting again is no way to
+        ///   another one. The next account on this device can see it in its export.
+        /// At once and with no payment under way, everything is gone with this answer, the session and the stored answer too. So a
+        /// repeat gets NotLoggedIn. What to do then: DeletionInfo.IsRunning.
         /// </summary>
         UnaryResult<DeletionInfo> DeleteAccount(DeleteAccountRequest request);
 
@@ -75,8 +85,12 @@ namespace Game.Contracts
         /// <summary>False: ask the age question.</summary>
         [Key(1)] public bool AgeAnswered { get; set; }
 
-        /// <summary>Keep it on the phone, and send it with the next answer after the app was installed again.</summary>
-        [Key(2)] public PlayerAgeBand Band { get; set; }
+        /// <summary>
+        /// Null before the answer: then nothing is known, and only what a child may do is open. Else keep it where it outlives
+        /// the app, and send it as PhoneSays with the first answer after the app was installed again. Never keep or send a
+        /// band that did not come from here.
+        /// </summary>
+        [Key(2)] public PlayerAgeBand? Band { get; set; }
 
         /// <summary>What is open to this player. The server asks again at every use.</summary>
         [Key(3)] public DoorInfo[] Doors { get; set; } = Array.Empty<DoorInfo>();
@@ -87,6 +101,12 @@ namespace Game.Contracts
 
         /// <summary>The last export. Null: none, or it is gone again.</summary>
         [Key(6)] public ExportInfo? Export { get; set; }
+
+        /// <summary>Null: the age question can be answered. Else the code: do not ask it now.</summary>
+        [Key(7)] public string? AgeRefused { get; set; }
+
+        /// <summary>Null: ExportData would make a file now. Else the code. ExportTooSoon: Export says from when on.</summary>
+        [Key(8)] public string? ExportRefused { get; set; }
     }
 
     [MessagePackObject]
@@ -127,12 +147,21 @@ namespace Game.Contracts
 
         /// <summary>Then the count starts again.</summary>
         [Key(6)] public long NextMonthAtMs { get; set; }
+
+        /// <summary>Null: a higher limit can be asked for. Else the code: then a limit that is set now can only be lowered. Say so first.</summary>
+        [Key(7)] public string? RaiseRefused { get; set; }
     }
 
     [MessagePackObject]
     public sealed class DeletionInfo
     {
-        /// <summary>The account is about to go. Show it at each login.</summary>
+        /// <summary>
+        /// The account is about to go. Show it at each login, and keep EndsAtMs and the PlayerId on the phone. The job deletes
+        /// it, and then a call gets NotLoggedIn, as after a session that has ended. So: with NotLoggedIn after EndsAtMs do not
+        /// log in by itself. Say that the account was to be deleted on that day, with a button to go on. The login behind the
+        /// button gives the same PlayerId (it is still there) or another one: then say that the old account was deleted, and
+        /// that this is a new game.
+        /// </summary>
         [Key(0)] public bool IsRunning { get; set; }
 
         [Key(1)] public long EndsAtMs { get; set; }
@@ -142,7 +171,10 @@ namespace Game.Contracts
 
         [Key(3)] public bool CanTakeBack { get; set; }
 
-        /// <summary>Everything is gone. Forget the session and the secret of this device, and do not log in again by itself.</summary>
+        /// <summary>
+        /// Everything is gone. Forget the session. Keep the secret of this device: a new game on it logs in with the same one.
+        /// Do not log in by itself, only when the player taps "new game".
+        /// </summary>
         [Key(4)] public bool IsDone { get; set; }
     }
 
@@ -247,6 +279,38 @@ namespace Game.Contracts
 
         /// <summary>So long it can be taken back. 0: never.</summary>
         [Key(6)] public long WaitMs { get; set; }
+
+        /// <summary>Null: DeleteAccount would do it now. Else the code.</summary>
+        [Key(7)] public string? Refused { get; set; }
+
+        /// <summary>
+        /// A deletion that runs already, with its own time. WaitMs is what a new one would have. What is promised never moves later.
+        /// </summary>
+        [Key(8)] public DeletionInfo Running { get; set; } = new DeletionInfo();
+    }
+
+    /// <summary>
+    /// Comes with a refusal that has a code of PrivacyErrorCodes, from a call of IPrivacyService that changes something: a binary
+    /// trailer, as GrowthRefused. Nothing changed and the request id is free again.
+    /// </summary>
+    [MessagePackObject]
+    public sealed class PrivacyRefused
+    {
+        public const string Trailer = "privacy-refused-bin";
+
+        /// <summary>Draw the screen from this.</summary>
+        [Key(0)] public PrivacyInfo Now { get; set; } = new PrivacyInfo();
+
+        /// <summary>From DeleteAccount: the warning as it is now. Show it, and let the player say yes again. Never do it for them.</summary>
+        [Key(1)] public DeletionWarningInfo? Warning { get; set; }
+
+        /// <summary>Null when the refusal brings none, such as not_logged_in or bad_request.</summary>
+        public static PrivacyRefused? Of(RpcException refusal)
+        {
+            foreach (var entry in refusal.Trailers)
+                if (entry.Key == Trailer) return MessagePackSerializer.Deserialize<PrivacyRefused>(entry.ValueBytes);
+            return null;
+        }
     }
 
     [MessagePackObject]
@@ -326,7 +390,7 @@ namespace Game.Contracts
         /// <summary>The request carries no warning.</summary>
         public const string NotWarned = "privacy_not_warned";
 
-        /// <summary>What would be lost has changed. Load the warning again and show it.</summary>
+        /// <summary>What would be lost has changed. PrivacyRefused.Warning is the new one.</summary>
         public const string WarningChanged = "privacy_warning_changed";
 
         public const string DeletionRuns = "privacy_deletion_runs";

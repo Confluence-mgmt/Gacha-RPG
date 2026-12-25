@@ -71,7 +71,7 @@ public sealed record PlayerTable
         new(name) { About = about, Whose = whose, Fields = fields };
 
     /// <summary>
-    /// The rows stay with the id of the player, which is a random number that leads to nobody once the logins are gone. For a
+    /// The rows stay with the id of the player, which leads to nobody once the logins are gone. It holds the time at which the account was made (README.md). For a
     /// history that can only be added to.
     /// </summary>
     /// <param name="because">For the player too, in the export.</param>

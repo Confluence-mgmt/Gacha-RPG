@@ -15,14 +15,16 @@ public sealed class AccountEraser(PlayerTables tables, IEnumerable<ILeavingAccou
         var known = await tables.ReadAsync(command, cancel);
         foreach (var feature in leaving) await feature.GoesAsync(command, cancel);
 
+        // Only a month, and the next one: the moment would lead from the next account on this device to this one, and a month that
+        // is too early would forget too early.
         // Before the logins go, because they say which device it is. The answer that AgeState.Join would choose holds: whoever
         // starts again and deletes that account too, without an answer, does not make the device forget.
         await RunAsync(
             $"""
-            INSERT INTO privacy_devices AS d (device, band, correction, kept_since)
-            SELECT {PrivacyStore.DeviceOfLogin}, p.band, p.correction, @now
+            INSERT INTO privacy_devices AS d (device, band, correction, kept_month)
+            SELECT {PrivacyStore.DeviceOfLogin}, p.band, p.correction, (date_trunc('month', @now AT TIME ZONE 'UTC') + interval '1 month')::date
             FROM logins JOIN privacy_players p USING (player_id) WHERE player_id = @me AND (p.band < @oldest OR p.correction > 0)
-            ON CONFLICT (device) DO UPDATE SET band = excluded.band, correction = excluded.correction, kept_since = excluded.kept_since
+            ON CONFLICT (device) DO UPDATE SET band = excluded.band, correction = excluded.correction, kept_month = excluded.kept_month, is_new = true
             WHERE (excluded.correction, -excluded.band) >= (d.correction, -d.band)
             """, ("oldest", (short)AgeBand.Adult), ("now", now.ToUniversalTime()));
 

@@ -20,6 +20,8 @@ public sealed class PlayerSpending(PrivacyRules rules, PlayersWho players, TimeP
     /// <param name="random">What the shop in /config says: the content is random. Never what the phone says.</param>
     public async Task StartAsync(Change change, string id, long cents, bool random)
     {
+        // Without it a deletion would not wait for this payment, and the player would pay for an account that is gone.
+        if (rules.Terms.PaymentWait == null) throw PlayerAccess.Refusal(AccessRefusal.Closed);
         var now = clock.GetUtcNow();
         var who = await players.ReadAsync(change.Command, change.PlayerId, change.Cancel);
         var allowed = rules.Access.Ask(random ? Feature.PaidPull : Feature.Purchase, who, now);

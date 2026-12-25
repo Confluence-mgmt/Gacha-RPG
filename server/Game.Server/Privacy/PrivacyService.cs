@@ -5,6 +5,7 @@ using Game.Server.Hosting;
 using Game.Server.Wallet;
 using Grpc.Core;
 using MagicOnion;
+using MessagePack;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
@@ -15,7 +16,7 @@ namespace Game.Server.Privacy;
     nameof(DeleteAccount), nameof(KeepAccount), nameof(ExportData), nameof(GetExportPart))]
 public sealed class PrivacyService(
     NpgsqlDataSource database, ChangeHandler changes, PrivacyRules rules, TimeProvider clock, PlayersWho players, AccountEraser eraser,
-    DataExport export, IEnumerable<ILeavingAccount> leaving, IOptions<PrivacySettings> settings, ILogger<PrivacyService> log)
+    DataExport export, IEnumerable<ILeavingAccount> leaving, IOptions<PrivacySettings> settings)
     : PlayerServiceBase<IPrivacyService>(changes), IPrivacyService
 {
     private const int SaltBytes = 32;
@@ -23,19 +24,24 @@ public sealed class PrivacyService(
 
     public async UnaryResult<PrivacyInfo> GetPrivacy() => await LookAsync(command => InfoAsync(command, clock.GetUtcNow(), Cancel));
 
-    public async UnaryResult<PrivacyInfo> AnswerAge(AnswerAgeRequest request) => await ChangeAsync("Privacy.AnswerAge", request, async change =>
+    public async UnaryResult<PrivacyInfo> AnswerAge(AnswerAgeRequest request) => await StepAsync("Privacy.AnswerAge", request, async change =>
     {
         // The check sum of the request is stored beside its id. Without a salt the few months of a life could be tried out.
         if (request.Salt is not { Length: SaltBytes } salt || salt.Distinct().Count() < FewestDifferentBytes) throw RefusedException.BadRequest();
         var phone = request.PhoneSays is { } said ? Enum.IsDefined(said) ? (AgeBand)said : throw RefusedException.BadRequest() : (AgeBand?)null;
         var book = rules.Age ?? throw Refused(PrivacyErrorCodes.Closed);
         var now = clock.GetUtcNow();
-        var before = (await WhoAsync(change)).Age.Join(await PrivacyStore.DeviceAgeAsync(change));
-        await PrivacyStore.SaveAsync(change, Done(book.Answer(before, new(request.Year, request.Month), now)).JoinPhone(phone));
+        var mine = (await WhoAsync(change)).Age;
+        var known = mine.Join(await PrivacyStore.DeviceAgeAsync(change));
+        var answer = book.Answer(known, new(request.Year, request.Month), now);
+        // Younger because of what this device remembers of an account that is gone: no word about it, as with the phone's own
+        // band. A refusal would tell what to type, and the question would come back for ever.
+        var after = mine.Answer == null && answer.Refused == PrivacyRefusal.OlderThanBefore ? known : Done(answer);
+        await PrivacyStore.SaveAsync(change, after.JoinPhone(phone));
         return await InfoAsync(change.Command, now, change.Cancel);
     });
 
-    public async UnaryResult<PrivacyInfo> SayCountry(SayCountryRequest request) => await ChangeAsync("Privacy.SayCountry", request, async change =>
+    public async UnaryResult<PrivacyInfo> SayCountry(SayCountryRequest request) => await StepAsync("Privacy.SayCountry", request, async change =>
     {
         var now = clock.GetUtcNow();
         if (rules.Terms.CountryCounts != null)
@@ -43,7 +49,7 @@ public sealed class PrivacyService(
         return await InfoAsync(change.Command, now, change.Cancel);
     });
 
-    public async UnaryResult<PrivacyInfo> SetSpendingLimit(SetSpendingLimitRequest request) => await ChangeAsync("Privacy.SetSpendingLimit", request, async change =>
+    public async UnaryResult<PrivacyInfo> SetSpendingLimit(SetSpendingLimitRequest request) => await StepAsync("Privacy.SetSpendingLimit", request, async change =>
     {
         var now = clock.GetUtcNow();
         var before = await PrivacyStore.SpendingAsync(change.Command, change.Cancel);
@@ -54,17 +60,16 @@ public sealed class PrivacyService(
     });
 
     public async UnaryResult<DeletionWarningInfo> GetDeletionWarning(GetDeletionWarningRequest request) => await LookAsync(async command =>
-        PrivacyReplies.Warning(rules.Deletion.Warn(await LossesAsync(command, Cancel), WayOf(request.Choice))));
+        await WarningAsync(command, WayOf(request.Choice), Cancel));
 
-    public async UnaryResult<DeletionInfo> DeleteAccount(DeleteAccountRequest request) => await ChangeAsync("Privacy.DeleteAccount", request, async change =>
+    public async UnaryResult<DeletionInfo> DeleteAccount(DeleteAccountRequest request) => await StepAsync("Privacy.DeleteAccount", request, async change =>
     {
         var way = WayOf(request.Choice);
+        if (IsClosed(way)) throw Refused(PrivacyErrorCodes.Closed);
         var now = clock.GetUtcNow();
         var losses = await LossesAsync(change.Command, change.Cancel);
         var state = Done(rules.Deletion.Ask((await WhoAsync(change)).Deletion, way, losses, PrivacyReplies.Seen(request.Seen), now));
 
-        if (leaving.All(feature => feature.Ends != ILeavingAccount.Friendships))
-            log.LogWarning("An account is about to be deleted, and nothing ends its friendships: no ILeavingAccount for {Ends}", ILeavingAccount.Friendships);
         foreach (var feature in leaving) await feature.AskedAsync(change);
 
         // With a payment under way the job does it, when that has ended or its time is over.
@@ -75,16 +80,16 @@ public sealed class PrivacyService(
         }
         await PrivacyStore.SaveAsync(change, state);
         return PrivacyReplies.Deletion(state);
-    });
+    }, request.Choice);
 
-    public async UnaryResult<DeletionInfo> KeepAccount(KeepAccountRequest request) => await ChangeAsync("Privacy.KeepAccount", request, async change =>
+    public async UnaryResult<DeletionInfo> KeepAccount(KeepAccountRequest request) => await StepAsync("Privacy.KeepAccount", request, async change =>
     {
         var kept = Done(rules.Deletion.TakeBack((await WhoAsync(change)).Deletion));
         await PrivacyStore.SaveAsync(change, kept);
         return PrivacyReplies.Deletion(kept);
     });
 
-    public async UnaryResult<ExportInfo> ExportData(ExportDataRequest request) => await ChangeAsync("Privacy.ExportData", request, async change =>
+    public async UnaryResult<ExportInfo> ExportData(ExportDataRequest request) => await StepAsync("Privacy.ExportData", request, async change =>
     {
         var every = rules.Terms.ExportEvery ?? throw Refused(PrivacyErrorCodes.Closed);
         var now = clock.GetUtcNow();
@@ -113,33 +118,67 @@ public sealed class PrivacyService(
 
     /// <summary>What the rules decided, or the refusal for the app.</summary>
     internal static T Done<T>(PrivacyAnswer<T> answer)
-        where T : class => answer.Refused switch
-        {
-            null => answer.Change!,
-            PrivacyRefusal.NoSuchMonth => throw Refused(PrivacyErrorCodes.NoSuchMonth),
-            PrivacyRefusal.NotBornYet => throw Refused(PrivacyErrorCodes.NotBornYet),
-            PrivacyRefusal.TooLongAgo => throw Refused(PrivacyErrorCodes.TooLongAgo),
-            PrivacyRefusal.OlderThanBefore => throw Refused(PrivacyErrorCodes.AnsweredBefore),
-            PrivacyRefusal.NoSuchLimit => throw Refused(PrivacyErrorCodes.NoSuchLimit),
-            PrivacyRefusal.OverLimit => throw Refused(PrivacyErrorCodes.OverLimit),
-            PrivacyRefusal.AlreadyCounted => throw Refused(PrivacyErrorCodes.PurchaseKnown),
-            PrivacyRefusal.NotWarned => throw Refused(PrivacyErrorCodes.NotWarned),
-            PrivacyRefusal.WarningChanged => throw Refused(PrivacyErrorCodes.WarningChanged),
-            PrivacyRefusal.AlreadyAsked => throw Refused(PrivacyErrorCodes.DeletionRuns),
-            PrivacyRefusal.NotAsked => throw Refused(PrivacyErrorCodes.NoDeletion),
-            PrivacyRefusal.NoWayBack => throw Refused(PrivacyErrorCodes.NoWayBack),
-            var other => throw new InvalidOperationException($"No answer for {other}"), // NoSuchWay: WayOf. AlreadyDeleted: nobody is logged in
-        };
+        where T : class => answer.Refused is { } reason ? throw Refused(CodeOf(reason)) : answer.Change!;
+
+    private static string CodeOf(PrivacyRefusal reason) => reason switch
+    {
+        PrivacyRefusal.NoSuchMonth => PrivacyErrorCodes.NoSuchMonth,
+        PrivacyRefusal.NotBornYet => PrivacyErrorCodes.NotBornYet,
+        PrivacyRefusal.TooLongAgo => PrivacyErrorCodes.TooLongAgo,
+        PrivacyRefusal.OlderThanBefore => PrivacyErrorCodes.AnsweredBefore,
+        PrivacyRefusal.NoSuchLimit => PrivacyErrorCodes.NoSuchLimit,
+        PrivacyRefusal.OverLimit => PrivacyErrorCodes.OverLimit,
+        PrivacyRefusal.AlreadyCounted => PrivacyErrorCodes.PurchaseKnown,
+        PrivacyRefusal.NotWarned => PrivacyErrorCodes.NotWarned,
+        PrivacyRefusal.WarningChanged => PrivacyErrorCodes.WarningChanged,
+        PrivacyRefusal.AlreadyAsked => PrivacyErrorCodes.DeletionRuns,
+        PrivacyRefusal.NotAsked => PrivacyErrorCodes.NoDeletion,
+        PrivacyRefusal.NoWayBack => PrivacyErrorCodes.NoWayBack,
+        _ => throw new InvalidOperationException($"No answer for {reason}"), // NoSuchWay: WayOf. AlreadyDeleted: nobody is logged in
+    };
 
     private static RefusedException Refused(string code) => new(StatusCode.FailedPrecondition, code);
 
     private DeletionWay WayOf(DeletionChoice choice) => choice switch
     {
-        DeletionChoice.AfterWait when rules.Terms.DeletionWait == null => throw Refused(PrivacyErrorCodes.Closed),
         DeletionChoice.AfterWait => DeletionWay.AfterWait,
         DeletionChoice.Now => DeletionWay.Now,
         _ => throw Refused(PrivacyErrorCodes.NoSuchChoice),
     };
+
+    private bool IsClosed(DeletionWay way) => way == DeletionWay.AfterWait && rules.Terms.DeletionWait == null;
+
+    /// <summary>A change that brings PrivacyRefused with a refusal of ours.</summary>
+    /// <param name="deletion">Not null: with the warning for this choice.</param>
+    private Task<TAnswer> StepAsync<TRequest, TAnswer>(string call, TRequest request, Func<Change, Task<TAnswer>> step, DeletionChoice? deletion = null)
+        where TRequest : IChangeRequest => ChangeAsync(call, request, async change =>
+        {
+            try
+            {
+                return await step(change);
+            }
+            catch (RefusedException e) when (e.Message.StartsWith("privacy_", StringComparison.Ordinal))
+            {
+                var more = new PrivacyRefused
+                {
+                    Now = await InfoAsync(change.Command, clock.GetUtcNow(), change.Cancel),
+                    Warning = deletion is DeletionChoice.AfterWait or DeletionChoice.Now ? await WarningAsync(change.Command, WayOf(deletion.Value), change.Cancel) : null,
+                };
+                Context.CallContext.ResponseTrailers.Add(PrivacyRefused.Trailer, MessagePackSerializer.Serialize(more, Wire.Options));
+                throw;
+            }
+        });
+
+    /// <summary>What DeleteAccount would answer now comes from the same rule.</summary>
+    private async Task<DeletionWarningInfo> WarningAsync(Func<string, NpgsqlCommand> command, DeletionWay way, CancellationToken cancel)
+    {
+        var losses = await LossesAsync(command, cancel);
+        var warning = rules.Deletion.Warn(losses, way);
+        var running = (await players.ReadAsync(command, PlayerId, cancel)).Deletion;
+        var refused = IsClosed(way) ? PrivacyErrorCodes.Closed
+            : rules.Deletion.Ask(running, way, losses, warning, clock.GetUtcNow()).Refused is { } reason ? CodeOf(reason) : null;
+        return PrivacyReplies.Warning(warning, refused, running);
+    }
 
     /// <summary>Null when nobody says it. The country that the phone names never counts alone.</summary>
     private string? CountryOfConnection() => settings.Value.CountryHeader is { Length: > 0 } header

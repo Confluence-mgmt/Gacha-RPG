@@ -90,7 +90,7 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
     {
         using var player = await _privacy.PlayerAsync(country: "DE");
         var before = await player.LookAsync();
-        Assert.Equal((false, PlayerAgeBand.Child, ""), (before.AgeAnswered, before.Band, await player.OpenAsync()));
+        Assert.Equal((false, null, ""), (before.AgeAnswered, before.Band, await player.OpenAsync()));
 
         var after = await player.AnswerAsync(year, month);
 
@@ -159,34 +159,40 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
         }
     }
 
+    /// <summary>
+    /// With exactly what the contract says: the app keeps the secret, and after "new game" logs in with it. The device answers
+    /// for the account that is gone. That is quiet and counts as an answer, or the app would ask for ever.
+    /// </summary>
     [Fact]
     public async Task DeletingAndStartingAgainIsNoWayUp()
     {
+        Assert.Contains("Keep the secret of this device", await File.ReadAllTextAsync(Path.Combine(FeatureTests.ServerSource(), "../../shared/Game.Contracts/Privacy/IPrivacyService.cs")));
         using var player = await _privacy.PlayerAsync(AgeBand.YoungTeen);
         Assert.True((await player.DeleteAsync(DeletionChoice.Now)).IsDone);
         using var second = await player.AgainAsync();
         Assert.NotEqual(player.Id, second.Id);
-        Assert.False((await second.LookAsync()).AgeAnswered);
-        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => second.AnswerAsync(2001, 6));
+        Assert.Equal((false, null), ((await second.LookAsync()).AgeAnswered, (await second.LookAsync()).Band));
 
-        // Not either by deleting an account in which nothing was answered.
+        // Deleting an account in which nothing was answered does not make the device forget.
         await second.DeleteAsync(DeletionChoice.Now);
         using var third = await second.AgainAsync();
-        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => third.AnswerAsync(2001, 6));
-        Assert.Equal(PlayerAgeBand.YoungTeen, (await third.AnswerAsync(2010, 6)).Band);
+        await IsAsync(third, 2001, PlayerAgeBand.YoungTeen);
+        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => third.AnswerAsync(2001, 6)); // now it is this account's own
 
         // Younger stays younger too.
-        await third.AnswerAsync(2020, 6);
+        await IsAsync(third, 2020, PlayerAgeBand.Child);
         await third.DeleteAsync(DeletionChoice.Now);
         using var fourth = await third.AgainAsync();
-        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => fourth.AnswerAsync(2010, 6));
+        await IsAsync(fourth, 2010, PlayerAgeBand.Child);
 
-        // What support has put right holds on this device too, and an age is not remembered for ever: 47 days.
-        await fourth.AnswerAsync(2020, 6);
+        // What support has put right holds on this device too.
         await ExecuteAsync(_privacy.Server.Database, "UPDATE privacy_players SET band = 3, correction = 1 WHERE player_id = @me", ("me", fourth.Id));
         await fourth.DeleteAsync(DeletionChoice.Now);
         using var fifth = await fourth.AgainAsync();
-        Assert.Equal(PlayerAgeBand.Adult, (await fifth.AnswerAsync(2001, 6)).Band);
+        await IsAsync(fifth, 2001, PlayerAgeBand.Adult);
+        await fifth.DeleteAsync(DeletionChoice.Now);
+        using var sixth = await fifth.AgainAsync();
+        await IsAsync(sixth, 2020, PlayerAgeBand.Child); // and younger is possible after that as well
 
         // An older band that came into the table past the calls does not replace what the device remembers.
         using var strange = await _privacy.PlayerAsync(AgeBand.Child);
@@ -195,17 +201,45 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
         await ExecuteAsync(_privacy.Server.Database, "INSERT INTO privacy_players (player_id, band) VALUES (@me, 2)", ("me", stranger.Id));
         await stranger.DeleteAsync(DeletionChoice.Now);
         using var last = await stranger.AgainAsync();
-        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => last.AnswerAsync(2010, 6));
+        await IsAsync(last, 2010, PlayerAgeBand.Child);
 
-        using var other = await _privacy.PlayerAsync(AgeBand.Child);
-        await other.DeleteAsync(DeletionChoice.Now);
-        _privacy.Now = PrivacySamples.Now.AddDays(47).AddSeconds(-1);
-        await _privacy.Job.RunOnceAsync(default);
-        using var tooSoon = await other.AgainAsync();
-        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => tooSoon.AnswerAsync(2001, 6));
-        _privacy.Now = PrivacySamples.Now.AddDays(47);
-        await _privacy.Job.RunOnceAsync(default);
-        Assert.Equal(PlayerAgeBand.Adult, (await tooSoon.AnswerAsync(2001, 6)).Band);
+        static async Task IsAsync(PrivacyPlayer player, int year, PlayerAgeBand band)
+        {
+            var info = await player.AnswerAsync(year, 6);
+            Assert.Equal((true, band), (info.AgeAnswered, info.Band));
+            Assert.Equal((true, band), ((await player.LookAsync()).AgeAnswered, (await player.LookAsync()).Band));
+        }
+    }
+
+    /// <summary>
+    /// The deletion was on 25 December. The device keeps only the next month, and forgets 47 days after its first day: never
+    /// too early. Neither a time nor the number of a transaction leads from the new account to the old one.
+    /// </summary>
+    [Fact]
+    public async Task TheDeviceDoesNotLeadToTheOldAccount()
+    {
+        var database = await _postgres.NewDatabaseAsync();
+        await using var server = await PrivacyServer.StartAsync(database);
+        var clock = server.Services.GetRequiredService<Daily.DailyKnobs>();
+        using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        await player.AnswerAsync(2020, 6);
+        await player.DeleteAsync(DeletionChoice.Now);
+        var row = await ScalarAsync<string>(database, "SELECT (to_jsonb(d) - 'device')::text FROM privacy_devices d");
+        Assert.Equal("""{"band": 0, "is_new": true, "correction": 0, "kept_month": "2027-01-01"}""", row);
+
+        const string SameTransaction = "SELECT count(*)::int FROM privacy_devices v, privacy_deletions d, players p WHERE v.xmin IN (d.xmin, p.xmin) OR v.xmin::text = d.gone_in::text";
+        Assert.Equal(1, await ScalarAsync<int>(database, SameTransaction)); // so the question finds it
+        await PrivacyServer.JobOf(server).RunOnceAsync(default);
+        Assert.Equal(0, await ScalarAsync<int>(database, SameTransaction));
+
+        clock.Now = T("2027-02-17 00:00").AddSeconds(-1);
+        await PrivacyServer.JobOf(server).RunOnceAsync(default);
+        Assert.Equal(1L, await ScalarAsync<long>(database, "SELECT count(*) FROM privacy_devices"));
+        clock.Now = T("2027-02-17 00:00");
+        await PrivacyServer.JobOf(server).RunOnceAsync(default);
+        Assert.Equal(0L, await ScalarAsync<long>(database, "SELECT count(*) FROM privacy_devices"));
+        using var again = await player.AgainAsync();
+        Assert.Equal(PlayerAgeBand.Adult, (await again.AnswerAsync(2001, 6)).Band);
     }
 
     /// <summary>On every server, at the next call, without a new login.</summary>
@@ -306,11 +340,16 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
         await RefusedAsync(PrivacyErrorCodes.Closed, () => player.AnswerAsync(1980, 6));
         await player.LandAsync("DE", "DE");
         await RefusedAsync(PrivacyErrorCodes.Closed, async () => await player.Privacy.ExportData(new() { RequestId = Guid.NewGuid() }));
-        await RefusedAsync(PrivacyErrorCodes.Closed, () => player.WarningAsync(DeletionChoice.AfterWait));
+        await RefusedAsync(PrivacyErrorCodes.Closed, () => player.DeleteAsync(DeletionChoice.AfterWait));
+        // The app sees all of it before the tap.
+        var warning = await player.WarningAsync(DeletionChoice.AfterWait);
+        Assert.Equal((PrivacyErrorCodes.Closed, 0L, null), (warning.Refused, warning.WaitMs, (await player.WarningAsync(DeletionChoice.Now)).Refused));
+        var before = await player.LookAsync();
+        Assert.Equal((PrivacyErrorCodes.Closed, PrivacyErrorCodes.Closed, PrivacyErrorCodes.Closed), (before.AgeRefused, before.ExportRefused, before.Spending.RaiseRefused));
         await player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 7 });
         await RefusedAsync(PrivacyErrorCodes.Closed, async () => await player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 8 }));
         var info = await player.LookAsync();
-        Assert.Equal((false, PlayerAgeBand.Child, 7L), (info.AgeAnswered, info.Band, info.Spending.LimitCents));
+        Assert.Equal((false, null, 7L), (info.AgeAnswered, info.Band, info.Spending.LimitCents));
         Assert.All(info.Doors, door => Assert.Equal((false, DoorReason.Closed), (door.IsOpen, door.Why)));
         Assert.Equal("", await player.RowAsync("privacy_countries"));
 

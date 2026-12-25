@@ -8,14 +8,14 @@ namespace Game.Server.Privacy;
 /// </summary>
 internal static class TablesBefore
 {
-    private const string History = "It can only be added to, so that nobody can change it later, and it proves that every balance is right. It stays without your logins, under a random number that leads to nobody.";
+    private const string History = "It can only be added to, so that nobody can change it later, and it proves that every balance is right. It stays without your logins, under the number of the account. That number tells when the account was made, and nothing else about you.";
     private const string RequestId = "The random number of the call that did it.";
 
     private static readonly string[] Player = ["player_id"];
 
     public static PlayerTable[] All { get; } =
     [
-        PlayerTable.Stays("players", "Your account.", "The history of the account points at this row. The logins are gone, so its random number leads to nobody.", ["id"],
+        PlayerTable.Stays("players", "Your account.", "The history of the account points at this row. The logins are gone, so its number leads to nobody. It tells when the account was made.", ["id"],
             Show("rank", "Your player rank.").Cleared(),
             Show("created_at", "When the account was made.").Cleared(),
             Show("unit_places_bought", "Places for units that you bought.").Cleared(),
@@ -175,7 +175,8 @@ internal static class TablesBefore
             Hide("device", "A check sum of the secret on your device. It is a part of the lock of your account.").NoName(),
             Show("band", "The age group: 0, 1, 2 or 3, the youngest first."),
             Show("correction", "How often support had corrected it."),
-            Show("kept_since", "When that account was deleted.")) with
+            Show("kept_month", "The month after that account was deleted."),
+            Hide("is_new", "A mark for our own work. It says nothing about you.")) with
         { Where = $"device IN (SELECT {PrivacyStore.DeviceOfLogin} FROM logins WHERE player_id = @me)" },
 
         PlayerTable.NotAboutPlayers("config_versions", "The numbers of the game's own content."),

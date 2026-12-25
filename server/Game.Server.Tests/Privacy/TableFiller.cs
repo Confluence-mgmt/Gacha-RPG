@@ -35,8 +35,9 @@ internal sealed class TableFiller(string database, IReadOnlyList<PlayerTable> ta
     /// <param name="other">Stands in every column that holds somebody else.</param>
     public async Task FillAsync(Guid player, string name, Guid other)
     {
-        // Rows that no real change would write beside each other. Triggers and links that guard such changes rest meanwhile.
-        await using var source = NpgsqlDataSource.Create(database + ";Options=-c session_replication_role=replica");
+        // Rows that no real change would write beside each other. The triggers that guard such changes rest meanwhile.
+        await using var source = NpgsqlDataSource.Create(database);
+        var modes = await TriggersRestAsync(source);
         var account = ColumnsOf(TableCatalog.Players).ToDictionary(column => column.Name, column => (string?)Value(column, name));
         account["id"] = player.ToString();
         written[(TableCatalog.Players, player)] = account;
@@ -70,6 +71,28 @@ internal sealed class TableFiller(string database, IReadOnlyList<PlayerTable> ta
                 $"INSERT INTO {table.Name} ({string.Join(", ", row.Keys)}) OVERRIDING SYSTEM VALUE VALUES ({string.Join(", ", row.Select(cell => Typed(table.Name, cell)))})");
             await insert.ExecuteNonQueryAsync();
         }
+        await using var on = source.CreateCommand(modes);
+        await on.ExecuteNonQueryAsync();
+    }
+
+    /// <returns>What makes them work again, each as it was.</returns>
+    private static async Task<string> TriggersRestAsync(NpgsqlDataSource source)
+    {
+        await using var read = source.CreateCommand(
+            """
+            SELECT coalesce(string_agg(format('ALTER TABLE %s ENABLE %s TRIGGER %I;', tgrelid::regclass, CASE tgenabled WHEN 'A' THEN 'ALWAYS' WHEN 'R' THEN 'REPLICA' ELSE '' END, tgname), ' '), ''),
+                coalesce(string_agg(format('ALTER TABLE %s DISABLE TRIGGER %I;', tgrelid::regclass, tgname), ' '), '')
+            FROM pg_trigger WHERE NOT tgisinternal AND tgenabled <> 'D'
+            """);
+        string again, rest;
+        await using (var row = await read.ExecuteReaderAsync())
+        {
+            await row.ReadAsync();
+            (again, rest) = (row.GetString(0), row.GetString(1));
+        }
+        await using var stop = source.CreateCommand(rest);
+        await stop.ExecuteNonQueryAsync();
+        return again;
     }
 
     /// <summary>A row that belongs to more than one player: two friends, a list of fighters.</summary>
@@ -101,10 +124,11 @@ internal sealed class TableFiller(string database, IReadOnlyList<PlayerTable> ta
         var number = ++next;
         return column.Type switch
         {
+            var list when list.EndsWith("[]", StringComparison.Ordinal) =>
+                $"{{\"{Value(column with { Type = list[..^2] }, name).Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal)}\"}}",
             "uuid" => Guid.NewGuid().ToString(),
-            "uuid[]" or "text[]" or "integer[]" or "bigint[]" => "{}",
             "boolean" => "true",
-            "smallint" or "integer" or "bigint" or "xid8" or "numeric" or "double precision" or "real" => number.ToString(),
+            "smallint" or "integer" or "bigint" or "xid8" or "numeric" or "oid" or "double precision" or "real" => number.ToString(),
             "date" => new DateOnly(2041, 1, 1).AddDays(number).ToString("yyyy-MM-dd"),
             "timestamp with time zone" => new DateTime(2041, 1, 1).AddHours(number).ToString("yyyy-MM-dd HH:00:00+00"),
             "json" or "jsonb" => $$"""{"of": "{{name}} {{number}}"}""",

@@ -121,18 +121,21 @@ public sealed class DeletionJob(
     /// <summary>What may be kept for some days only. A value that the config does not have means: not yet.</summary>
     private async Task TidyAsync(PrivacyTerms terms, DateTimeOffset now, CancellationToken cancel)
     {
-        await RemoveAsync("DELETE FROM privacy_countries WHERE last <= @before", terms.CountryCounts);
-        await RemoveAsync("DELETE FROM privacy_exports WHERE made_at <= @before", terms.ExportEvery);
-        await RemoveAsync("DELETE FROM privacy_devices WHERE kept_since <= @before", terms.DeviceRemembers);
+        await ChangeAsync("DELETE FROM privacy_countries WHERE last <= @before", terms.CountryCounts);
+        await ChangeAsync("DELETE FROM privacy_exports WHERE made_at <= @before", terms.ExportEvery);
+        await ChangeAsync("DELETE FROM privacy_devices WHERE kept_month <= (@before AT TIME ZONE 'UTC')", terms.DeviceRemembers);
+        // Written in the change that deleted the account, the row has the same number of the transaction (xmin) as that one. A new
+        // version of the row has another.
+        await ChangeAsync("UPDATE privacy_devices SET is_new = false WHERE is_new AND @before IS NOT NULL", TimeSpan.Zero);
 
-        async Task RemoveAsync(string sql, TimeSpan? kept)
+        async Task ChangeAsync(string sql, TimeSpan? kept)
         {
             if (kept == null) return;
             await using var connection = await database.OpenConnectionAsync(cancel);
             await using var transaction = await connection.BeginWriteAsync(cancel);
-            await using var remove = new NpgsqlCommand(sql, connection, transaction);
-            remove.Parameters.AddWithValue("before", (now - kept.Value).ToUniversalTime());
-            await remove.ExecuteNonQueryAsync(cancel);
+            await using var run = new NpgsqlCommand(sql, connection, transaction);
+            run.Parameters.AddWithValue("before", (now - kept.Value).ToUniversalTime());
+            await run.ExecuteNonQueryAsync(cancel);
             await transaction.CommitAsync(cancel);
         }
     }

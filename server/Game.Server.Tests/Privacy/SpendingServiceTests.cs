@@ -77,6 +77,19 @@ public sealed class SpendingServiceTests : IClassFixture<PrivacyServer>
         async Task<long> UsedAsync() => (await player.LookAsync()).Spending.UsedCents;
     }
 
+    /// <summary>A deletion could not wait for the payment, and the player would pay for an account that is gone.</summary>
+    [Fact]
+    public async Task NoPurchaseWithoutTheTimeToWaitForIt()
+    {
+        using var player = await _privacy.PlayerAsync(AgeBand.Adult, "DE");
+        await player.UseAsync(PrivacyUse.Start, "old", 5);
+        _privacy.Knobs.Terms = PrivacyServer.Odd with { PaymentWait = null };
+        await RefusedAsync(PrivacyErrorCodes.Closed, () => player.UseAsync(PrivacyUse.Start, "a", 5));
+        await RefusedAsync(PrivacyErrorCodes.Closed, () => player.UseAsync(PrivacyUse.StartRandom, "b", 5));
+        Assert.Equal(DoorReason.Closed, (await player.LookAsync()).Doors.Single(door => door.Door == PrivacyDoor.Purchase).Why);
+        Assert.Equal("ok", await player.UseAsync(PrivacyUse.Paid, "old", 5)); // what was taken is always counted
+    }
+
     /// <summary>Two phones on two servers, and every request twice.</summary>
     [Fact]
     public async Task TwoPhonesShareOneLimit()
