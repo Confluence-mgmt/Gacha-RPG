@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T18:08Z | Lesson: notes that restart a check
+Heartbeat: 2026-12-25T18:19Z | T-052 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,11 +25,10 @@ Enough to pick each one up again after a crash.
 | T-062 (second part, PR 54: nine findings of the correctness review on b6a785d being fixed, attack review still runs) | worker | worker-T-062b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
 | T-056, guilds (PR 52, migration 0018, 6a156fe green, attack and correctness review) | reviewer | review-T-056g | claude/T-056-guilds | ../Gacha-RPG-T-056g |
 | T-060 (PR 50, b21216c approved, being merged after T-045) | orchestrator | - | claude/T-060-service | ../Gacha-RPG-T-060 |
-| T-052 (PR 46, 746c43e approved, being merged) | orchestrator | - | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
-| T-058 (second part: contract, service, storage, migration 0012; stands on T-052) | worker | worker-T-058b | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
+| T-058 (second part: contract, service, storage, migration 0012) | worker | worker-T-058b | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
 | T-068 (limits for reading and for stuck changes) | worker | worker-T-068 | claude/T-068-limits | ../Gacha-RPG-T-068 |
-| T-050 (second part, migration 0008, stands on T-052) | worker | worker-T-050b | claude/T-050-room-service | ../Gacha-RPG-T-050 |
-| T-057 (second part, migration 0011, stands on T-052) | worker | worker-T-057b | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
+| T-050 (second part, migration 0008) | worker | worker-T-050b | claude/T-050-room-service | ../Gacha-RPG-T-050 |
+| T-057 (second part, migration 0011) | worker | worker-T-057b | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
 | T-063 (PR 53, first part, round 1: ten findings on aeb3666 being fixed; then switches, names, numbers with migration 0019) | worker | worker-T-063 | claude/T-063-admin | ../Gacha-RPG-T-063 |
 
 ## Order into main
