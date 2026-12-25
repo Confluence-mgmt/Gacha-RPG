@@ -15,7 +15,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features. `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-043
+**Blocked by:** T-004, T-053
 
 **Done when:**
 1. One point every 3 minutes, worked out from the clock of the server, never above the cap unless a refill put it there → `EnergyTests.Refills`

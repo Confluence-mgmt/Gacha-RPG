@@ -1,3 +1,5 @@
+using System;
+
 namespace Game.Sim
 {
     /// <summary>Break and boss gauge of one enemy.</summary>
@@ -5,11 +7,34 @@ namespace Game.Sim
     {
         /// <summary>0: it has no break bar.</summary>
         public long BarMax { get; init; }
+
+        /// <summary>Time of one orb of this boss. 0: the time in <see cref="BreakRules"/>.</summary>
+        public int OrbTicks { get; init; }
+
+        /// <summary>Puzzle boss: loses health only while Broken.</summary>
+        public bool DamageOnlyWhileBroken { get; init; }
+
+        /// <summary>Puzzle boss: loses health only to this kind of damage. Null: to every kind.</summary>
+        public DamageType? DamageOnlyFrom { get; init; }
     }
 
     /// <summary>Break numbers of the whole game: how long Broken lasts, the time of an orb and of the warning.</summary>
     public sealed record BreakRules
     {
+        public int BrokenTicks { get; init; }
+
+        /// <summary>So many full orbs, and the boss prepares its big attack. 0: no boss has a gauge.</summary>
+        public int OrbsToCast { get; init; }
+        public int OrbTicks { get; init; }
+
+        /// <summary>From the last orb to the big attack.</summary>
+        public int WarningTicks { get; init; }
+
+        /// <summary>Does breaking the boss empty its orbs?</summary>
+        public bool BrokenCancelsCast { get; init; }
+
+        /// <summary>The statuses that empty the orbs.</summary>
+        public StatusKind[] CastCancelledBy { get; init; } = Array.Empty<StatusKind>();
     }
 
     /// <summary>Written by the break module only. More fields of its own may follow.</summary>
@@ -28,6 +53,12 @@ namespace Game.Sim
         /// <summary>Full orbs of the boss gauge, 0 to 5.</summary>
         public int Orbs;
 
+        /// <summary>The tick the next orb fills. With all orbs full: the tick the big attack starts.</summary>
+        public int NextOrbTick;
+
+        /// <summary>Something held the gauge at 0 at the end of the last tick. It starts anew when that is over.</summary>
+        public bool GaugeStopped;
+
         public void AddTo(ref StateHasher hash)
         {
             hash.Add(Bar);
@@ -35,6 +66,8 @@ namespace Game.Sim
             hash.Add(IsBroken);
             hash.Add(BrokenUntil);
             hash.Add(Orbs);
+            hash.Add(NextOrbTick);
+            hash.Add(GaugeStopped);
         }
     }
 }

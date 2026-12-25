@@ -25,6 +25,8 @@
 4. Resume within 10 minutes from the saved inputs, or give up → `BattleApiTests.ResumeWindow`
 5. A battle is replayed with the config version it began with → `BattleApiTests.UsesOwnConfigVersion`
 6. Rewards come through the one class of T-043, in the same change as the finish → `BattleApiTests.RewardsOnce`
+7. `config_versions` keeps the content of each version, not only number and hash, so that a battle from an older config can be replayed after a restart → `BattleApiTests.OldConfigAfterRestart`
+8. While two servers run different config versions, `GetConfigVersion` answers with the one this server runs, never with a newer one it does not know → `BattleApiTests.VersionIsTheOneThatRuns`
 
 **Must-hold:** 3, 4
 
