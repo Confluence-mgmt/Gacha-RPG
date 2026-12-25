@@ -32,6 +32,10 @@
 
 **Notes:** Read `server/README.md` first. Migration number: 0009. Drops come from T-047; until it is merged use its interface with a fixed table in the tests. A replay may not hold up the server: run it off the request threads, with a time limit. Rewards come in Phase 3: here `FinishBattle` stores the proven result. There is no energy yet, so "refund the energy" becomes a seam with a test name for Phase 4. Limit the length of the log and the work of a replay, so a huge log cannot stop the server.
 
+**From T-044:** put `StatsOf` and the worn items into `PlayerUnit` of `Game.Sim.FromConfig`, and give the XP of a battle to the units; above level 90 that is the only way to XP. `GrowthTests.SameAsSim` builds its unit by hand until then. The end of an Arena fight goes through this check too (T-057).
+
+**The config of a battle:** a battle is checked and ends with the config it began with, also after a restart of the server or a new config (T-058). `ServerConfig` keeps only the live one: store each config under its hash when the server loads it, keep the hash with the battle, and keep stored ones at least as long as a battle can be open. Rooms (T-050) and the Arena (T-057) use the same store.
+
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
 ---

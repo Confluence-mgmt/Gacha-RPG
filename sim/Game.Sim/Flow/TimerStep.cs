@@ -11,9 +11,12 @@ namespace Game.Sim
             {
                 if (!unit.Present) continue;
                 for (int slot = (int)ActionSlot.Skill; slot < ActionState.Slots; slot++)
-                    if (unit.Action.ReadyAt((ActionSlot)slot) == ctx.Tick)
+                    if (unit.Action.ReadyAt((ActionSlot)slot) == ctx.Tick && HasCooldown(unit, (ActionSlot)slot))
                         ctx.Emit(new BattleEvent(BattleEventType.CooldownReady, unit.Index) { Kind = slot });
             }
         }
+
+        // Arts cost gauge and are ready again in the tick they start. That is no end of a cooldown.
+        private static bool HasCooldown(UnitState unit, ActionSlot slot) => unit.Config.ActionIn(slot) is { CooldownTicks: > 0 };
     }
 }

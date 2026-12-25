@@ -21,12 +21,16 @@ namespace Game.Sim
                 if (unit.ReviveHealth <= 0) continue;
                 long health = Math.Min(unit.ReviveHealth, unit.MaxHealth);
                 unit.ReviveHealth = 0;
-                if (!unit.Present || unit.Alive) continue;
-                unit.Alive = true;
-                unit.Health = health;
-                ctx.Modules.OnRevive(ctx, unit);
-                ctx.Emit(new BattleEvent(BattleEventType.UnitRevived, BattleEvent.NoUnit, unit.Index) { Amount = health });
+                if (unit.Present && !unit.Alive) StandUp(ctx, unit, health);
             }
+        }
+
+        internal static void StandUp(BattleContext ctx, UnitState unit, long health)
+        {
+            unit.Alive = true;
+            unit.Health = health;
+            ctx.Modules.OnRevive(ctx, unit);
+            ctx.Emit(new BattleEvent(BattleEventType.UnitRevived, BattleEvent.NoUnit, unit.Index) { Amount = health });
         }
     }
 }

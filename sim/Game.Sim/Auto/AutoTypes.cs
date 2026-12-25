@@ -12,7 +12,8 @@ namespace Game.Sim
     /// <summary>Arts stands for all three kinds of Arts.</summary>
     public enum AutoSlot { Skill, Arts, Equip1, Equip2, Equip3 }
 
-    /// <summary>Which of the three Arts auto play uses and saves gauge for. One the unit cannot use stands for the next lower one.</summary>
+    /// <summary>Which of the three Arts auto play uses and saves gauge for. One the unit cannot use stands for the next lower one,
+    /// and with nothing lower for the next higher one.</summary>
     public enum AutoArts { Arts, TrueArts, SuperArts }
 
     /// <summary>"Under" is less than, not equal. "Any ally" counts the unit itself, but nobody who has fallen.</summary>
