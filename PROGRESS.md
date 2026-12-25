@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T10:24Z | T-006 log filter approved, Unicode borrowed
+Heartbeat: 2026-12-25T10:31Z | T-006 log filter on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,6 @@ Enough to pick each one up again after a crash.
 | T-056 (PR 33, 356cb65, round 1, the pure rules; service and storage in a second PR after T-043) | reviewer | reviewer-T-056 | claude/T-056-social | ../Gacha-RPG-T-056 |
 | T-060 (PR 32, 3a1f5ef, round 1, the pure rules; service and storage in a second PR after T-043 and T-048) | reviewer | reviewer-T-060 | claude/T-060-shops | ../Gacha-RPG-T-060 |
 | T-057 (first the pure rules; service and storage in a second PR after T-052) | worker | worker-T-057 | claude/T-057-arena | ../Gacha-RPG-T-057 |
-| T-006 (PR 28, the log filter: approved, merging; the rest waits for the Unity sign-in) | orchestrator | main session | claude/T-006-filter (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
 | T-018 (PR 29, 149dc0e, round 1) | reviewer | reviewer-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
 | T-037 | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
 | T-054 (PR 23, round 1: false alarms on outlined text) | worker | worker-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
