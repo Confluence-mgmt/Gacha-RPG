@@ -55,7 +55,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-047 | Drops and Luck | parallel | T-043 | todo |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | review |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
-| T-050 | Raid room on the server | serial | T-018, T-043 | todo |
+| T-050 | Raid room on the server | serial | T-018, T-043 | in flight |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | in flight |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
