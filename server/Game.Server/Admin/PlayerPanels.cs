@@ -45,6 +45,7 @@ public static class PlayerPanelServices
 
     private sealed class SqlPanel(NpgsqlDataSource database, string title, string about, string[] columns, string sql) : IPlayerPanel
     {
+        private const string Reason = "Why"; // such a column holds the fixed name of a call, which AdminWords puts into words
         private const int RowsOnAPage = 50;
         private const int MostSigns = 300; // of one text, or a single row could fill the page
 
@@ -70,7 +71,7 @@ public static class PlayerPanelServices
                     break;
                 }
                 last = row.GetInt64(0);
-                rows.Add([.. columns.Select((_, i) => row.IsDBNull(i + 1) ? "" : Short(row.GetString(i + 1)))]);
+                rows.Add([.. columns.Select((_, i) => row.IsDBNull(i + 1) ? "" : Short(columns[i] == Reason ? AdminWords.Cause(row.GetString(i + 1)) : row.GetString(i + 1)))]);
             }
             return new(columns, rows, more ? last : null);
         }
@@ -85,7 +86,7 @@ internal static class BasicPanels
     private const string Time = "'YYYY-MM-DD HH24:MI:SS'";
 
     /// <summary>Parts that the founder expects here and that do not exist yet. A panel with the same title takes its place.</summary>
-    public static readonly string[] Expected = ["Name and reports", "Friends", "Guild", "Energy and missions", "Pulls", "Shops", "Battles", "Age band and privacy"];
+    public static readonly string[] Expected = ["Name and reports", "Guild", "Energy and missions", "Pulls", "Shops", "Battles", "Age band and privacy"];
 
     public static void Add(IServiceCollection services) => services
         .AddPlayerPanel("Account", "Who this is to the server. The id is a random number. An account without a way to log in was deleted.",
@@ -128,6 +129,19 @@ internal static class BasicPanels
                     THEN (SELECT string_agg(concat(thing ->> 'count', ' x ', thing ->> 'id'), ', ') FROM jsonb_array_elements(contents) thing) ELSE 'cannot be read' END,
                 reason, to_char(claimed_at AT TIME ZONE 'UTC', {Time})
             FROM mail WHERE player_id = @me AND id < @before ORDER BY id DESC LIMIT @most
+            """)
+        .AddPlayerPanel("Gifts from this page", "What the player was sent from here, and the note that was written with it.", ["Given (UTC)", "What", "Note", "For"],
+            $"""
+            SELECT g.number, to_char(g.given_at AT TIME ZONE 'UTC', {Time}),
+                (SELECT string_agg(concat(thing ->> 'count', ' x ', thing ->> 'id'), ', ') FROM jsonb_array_elements(o.contents) thing),
+                o.note, CASE WHEN o.player_id IS NULL THEN 'all players' ELSE 'this player' END
+            FROM admin_gift_players g JOIN admin_gifts o ON o.id = g.gift_id WHERE g.player_id = @me AND g.number < @before ORDER BY g.number DESC LIMIT @most
+            """)
+        .AddPlayerPanel("Friends", "Who this player is friends with. The code is what other players type to find this one.", ["Since (UTC)", "Friend", "Code of this player"],
+            $"""
+            SELECT place, to_char(since AT TIME ZONE 'UTC', {Time}), friend::text, (SELECT code FROM friend_books WHERE player_id = @me)
+            FROM (SELECT row_number() OVER (ORDER BY since, id) AS place, since, CASE low WHEN @me THEN high ELSE low END AS friend FROM friendships WHERE @me IN (low, high)) f
+            WHERE place < @before ORDER BY place DESC LIMIT @most
             """)
         .AddPlayerPanel("Box history", "How each unit and item came, changed and went. Nobody can change or delete a line.", ["When (UTC)", "What happened", "Number", "What", "Why"],
             $"""

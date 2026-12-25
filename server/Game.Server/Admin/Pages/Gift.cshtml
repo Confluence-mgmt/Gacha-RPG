@@ -19,14 +19,15 @@
     }
     @foreach (var line in gift.Lines)
     {
-      <tr><th>Each gets</th><td>@AdminWords.Number(line.Count) x @line.Id. Together: @AdminWords.Number((decimal)line.Count * gift.Players)</td></tr>
+      <tr><th>Each gets</th><td>@AdminWords.Number(line.Count) x @line.Id. Together: @AdminWords.Number((BigInteger)line.Count * gift.Players)</td></tr>
     }
     <tr><th>Why</th><td>@gift.Note</td></tr>
   </table></div>
   @if (gift.State == GiftState.Waiting)
   {
     <form method="post" action="/Gift" class="box stop">
-      <p><strong>This is a large gift. Nothing has been sent yet.</strong> Look at the lines above. Once it is on its way it cannot be taken back.</p>
+      <p><strong>This is a large gift. Nothing has been sent yet.</strong> Look at the lines above. Whoever has it keeps it.</p>
+      <p>Given before this one in the last 24 hours, @(gift.Player == null ? "to all" : "to this player"): @Model.Recent. That counts towards the limit.</p>
       <input type="hidden" name="id" value="@gift.Id">
       <button>Yes, send this to @AdminWords.Number(gift.Players) @(gift.Players == 1 ? "player" : "players")</button>
       @Html.AntiForgeryToken()
@@ -36,9 +37,14 @@
   else if (gift.State == GiftState.Running)
   {
     <p>Load this page again to see how far it is.</p>
+    <form method="post" action="/Gift?handler=stop" class="box stop">
+      <p>Those who have it keep it, the others will not get it.</p>
+      <input type="hidden" name="id" value="@gift.Id"><button>Stop</button>
+      @Html.AntiForgeryToken()
+    </form>
   }
   else if (gift.Given < gift.Players)
   {
-    <p>@AdminWords.Number(gift.Players - gift.Given) did not get it: their account was deleted meanwhile, or it did not work for some days. The server's log says more.</p>
+    <p>@AdminWords.Number(gift.Players - gift.Given) did not get it: it was stopped, their account was deleted meanwhile, or it did not work for some days. The server's log says more.</p>
   }
 }

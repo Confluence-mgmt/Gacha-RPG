@@ -1,3 +1,4 @@
+using System.Numerics;
 using Game.Config;
 using Game.Server.Admin;
 using Game.Server.Box;
@@ -10,23 +11,37 @@ public sealed class GiftOrderTests
 {
     private static readonly GameConfig Content = ConfigLoader.Load(ConfigFiles.FromFolder(BoxSamples.Content.Value));
 
-    /// <summary>The limit is for all players together, and exactly the limit is still small.</summary>
-    [Theory]
-    [InlineData(100, 0, 100, false)]
-    [InlineData(100, 0, 101, true)]
-    [InlineData(10_000, 0, 1, false)]
-    [InlineData(10_001, 0, 1, true)]
-    [InlineData(0, 10, 1, false)]
-    [InlineData(0, 1, 11, true)]
-    [InlineData(1, 1, 10, false)]
-    [InlineData(long.MaxValue, 0, long.MaxValue, true)]
-    public void LargeIsMoreThanTheLimit(long gold, long units, long players, bool large) => Assert.Equal(large, GiftOrder.IsLarge(
-        new GiftLine[] { new(GiftKind.Goods, "gold", gold), new(GiftKind.Unit, "u5", units) }, players, new() { GiftLimitGoods = 10_000, GiftLimitThings = 10 }));
+    private static readonly AdminSettings Limits = new() { GiftLimitCrystals = 100, GiftLimitGold = 10_000, GiftLimitMaterials = 50, GiftLimitUnits = 2, GiftLimitEquipment = 10 };
 
-    /// <summary>Two lines of the same are together one large gift.</summary>
-    [Fact]
-    public void LinesCountTogether() => Assert.True(GiftOrder.IsLarge(
-        new GiftLine[] { new(GiftKind.Goods, "gold", 6_000), new(GiftKind.Goods, "gold", 6_000) }, 1, new() { GiftLimitGoods = 10_000 }));
+    private static bool IsLarge(long players, IReadOnlyDictionary<GiftSort, BigInteger> recent, params GiftLine[] lines) => GiftOrder.IsLarge(lines, players, recent, Limits);
+
+    /// <summary>The limit is for all players together, exactly the limit is still small, and each sort of thing has its own.</summary>
+    [Theory]
+    [InlineData("Goods:gold", 10_000)]
+    [InlineData("Goods:crystals", 100)]
+    [InlineData("Goods:ma_1", 50)]
+    [InlineData("Goods:arena_token", 50)]
+    [InlineData("Unit:u5", 2)]
+    [InlineData("Item:eq_1", 10)]
+    public void LargeIsMoreThanTheLimit(string what, long limit)
+    {
+        var none = new Dictionary<GiftSort, BigInteger>();
+        GiftLine Line(long count) => new(Enum.Parse<GiftKind>(what.Split(':')[0]), what.Split(':')[1], count);
+        Assert.False(IsLarge(1, none, Line(limit)));
+        Assert.True(IsLarge(1, none, Line(limit + 1)));
+        Assert.False(IsLarge(limit, none, Line(1)));
+        Assert.True(IsLarge(limit + 1, none, Line(1)));
+        Assert.True(IsLarge(long.MaxValue, none, Line(long.MaxValue)));
+        Assert.True(IsLarge(1, none, Line(limit), Line(1))); // two lines are one gift
+
+        // What was given before counts too, but only of the same sort.
+        var recent = new Dictionary<GiftSort, BigInteger>();
+        GiftOrder.Add(recent, [Line(limit - 1)], 1);
+        Assert.False(IsLarge(1, recent, Line(1)));
+        Assert.True(IsLarge(1, recent, Line(2)));
+        var others = Enum.GetValues<GiftSort>().Except(recent.Keys).ToDictionary(sort => sort, _ => (BigInteger)long.MaxValue);
+        Assert.False(IsLarge(1, others, Line(limit)));
+    }
 
     [Fact]
     public void EachUnitHasItsOwnLuck()

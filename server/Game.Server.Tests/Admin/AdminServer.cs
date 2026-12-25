@@ -24,7 +24,7 @@ public sealed class AdminServer(PostgresFixture postgres) : IAsyncLifetime
     public static Task<TestServer> StartAsync(string database, params (string Name, string Value)[] settings) => StartAsync(database, null, settings);
 
     public static Task<TestServer> StartAsync(string database, ILoggerProvider? log, params (string Name, string Value)[] settings) => TestServer.StartAsync(database, log,
-        [BoxSamples.Content, ("Admin:Secret", Secret), ("Admin:Port", "0"), ("Admin:LoginTries", "1000"), ("Admin:SettleSeconds", "0"), .. settings]);
+        [BoxSamples.Content, ("Admin:Secret", Secret), ("Admin:Port", "0"), ("Admin:LoginTries", "1000"), ("Admin:SettleSeconds", "0"), ("Admin:GiftLimitGold", "10000"), .. settings]);
 }
 
 internal static class AdminSteps
@@ -57,6 +57,22 @@ internal static class AdminSteps
         }
         Assert.Fail("It never came: " + what);
     }
+
+    /// <summary>The same as if they had come through the game, but fast.</summary>
+    public static Task ManyPlayersAsync(this TestServer server, int count) => ExecuteAsync(server.Database,
+        """
+        WITH made AS (INSERT INTO players (id) SELECT gen_random_uuid() FROM generate_series(1, @count) RETURNING id)
+        INSERT INTO logins (player_id, secret_hash) SELECT id, sha256(id::text::bytea) FROM made
+        """, ("count", count));
+
+    /// <summary>Each player of a gift takes a while, so that a test can do something in the middle.</summary>
+    public static Task SlowGiftsAsync(this TestServer server) => ExecuteAsync(server.Database,
+        """
+        CREATE FUNCTION slow() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(0.005); RETURN NEW; END $$;
+        CREATE TRIGGER slow BEFORE INSERT ON admin_gift_players FOR EACH ROW EXECUTE FUNCTION slow()
+        """);
+
+    public static AdminJob Job(this TestServer server) => server.Services.GetRequiredService<AdminJob>();
 
     public static Task EndedAsync(this TestServer server, Guid gift) => UntilAsync("the end of the gift", () =>
         ScalarAsync<bool>(server.Database, "SELECT ended_at IS NOT NULL FROM admin_gifts WHERE id = @gift", ("gift", gift)));

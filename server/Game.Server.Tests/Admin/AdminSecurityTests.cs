@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Game.Contracts;
@@ -39,6 +40,7 @@ public sealed partial class AdminSecurityTests(AdminServer admin, PostgresFixtur
     [Theory]
     [InlineData("Secret", "short")]
     [InlineData("Secret", "                                                  ")]
+    [InlineData("Secret", "a long sentence that somebody made up 1234567890")]
     [InlineData("Secret", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
     [InlineData("Address", "0.0.0.0")]
     [InlineData("Address", "::")]
@@ -53,6 +55,19 @@ public sealed partial class AdminSecurityTests(AdminServer admin, PostgresFixtur
         Assert.Contains(name, e.ToString());
         if (name == "Secret") Assert.DoesNotContain(value, e.ToString());
         Assert.DoesNotContain(AdminServer.Secret, e.ToString());
+    }
+
+    /// <summary>One byte less than needed, and enough of them in another form.</summary>
+    [Fact]
+    public async Task ASecretThatIsNoneOfOursStopsTheStart()
+    {
+        var bytes = RandomNumberGenerator.GetBytes(32);
+        foreach (var value in new[] { Convert.ToBase64String(bytes.AsSpan(1)), Convert.ToBase64String(bytes) + " ", Convert.ToBase64String(bytes)[..^1] })
+        {
+            var e = await Assert.ThrowsAnyAsync<Exception>(() => AdminServer.StartAsync(postgres.Shared, ("Admin:Secret", value)));
+            Assert.Contains("openssl rand -base64 32", e.ToString());
+            Assert.DoesNotContain(value, e.ToString());
+        }
     }
 
     /// <summary>Also on another address of this machine, where the system would allow it.</summary>
@@ -75,7 +90,7 @@ public sealed partial class AdminSecurityTests(AdminServer admin, PostgresFixtur
     public async Task EveryPageNeedsALogin()
     {
         var pages = Endpoints(_server).Select(endpoint => "/" + endpoint.RoutePattern.RawText!.TrimStart('/')).ToArray();
-        Assert.Superset(new HashSet<string> { "/", "/Player", "/NewGift", "/Gift", "/Log", "/Login" }, pages.ToHashSet());
+        Assert.Superset(new HashSet<string> { "/", "/Player", "/NewGift", "/Gift", "/Log", "/Login", "/Logout" }, pages.ToHashSet());
         var player = await _server.NewPlayerAsync();
         var token = AdminBrowser.Token((await _server.Browser().GetAsync("/Login")).Text);
         foreach (var page in pages.Except(["/Login", "/style.css"]).Append("/nothing"))
@@ -99,14 +114,78 @@ public sealed partial class AdminSecurityTests(AdminServer admin, PostgresFixtur
         using var browser = server.Browser();
         foreach (var wrong in new[] { "", AdminServer.Secret[..^1], AdminServer.Secret + "a" })
             Assert.Equal(HttpStatusCode.Unauthorized, (await browser.LoginAsync(wrong)).Status);
-        // The right one does not help any more either, or trying would go on.
-        for (var i = 0; i < 100; i++) Assert.Equal(HttpStatusCode.TooManyRequests, (await browser.LoginAsync(i % 2 == 0 ? "x" : AdminServer.Secret)).Status);
+        for (var i = 0; i < 100; i++) Assert.Equal(HttpStatusCode.TooManyRequests, (await browser.LoginAsync("x")).Status);
         for (var i = 0; i < 100; i++) await browser.SubmitAsync("/Player", null, ("typed", "x"));
         for (var i = 0; i < 100; i++) await browser.SubmitAsync("/Login", null, ("secret", "x"));
         var log = await server.LogAsync();
         Assert.Equal(3, log.Count(line => line == "login.try false wrong_secret"));
         Assert.Contains("login.try false too_many_tries", log);
         Assert.Equal(3 + 10, log.Length); // the tries, and the first ten of all the rest
+
+        // A stranger who tries for ever does not lock the founder out: behind HTTPS both have one address.
+        for (var i = 0; i < 10; i++) using (await server.LoggedInAsync()) { }
+        using var founder = await server.LoggedInAsync();
+        var after = await server.LogEndAsync();
+        for (var i = 0; i < 15; i++) await founder.SubmitAsync("/Player", null, ("typed", "x"));
+        Assert.Equal(Enumerable.Repeat("page.form false foreign_form", 15), await server.LogAsync(after)); // whoever is logged in has no such limit
+    }
+
+    /// <summary>A sign that no form of ours can send still leaves a line for each time.</summary>
+    [Fact]
+    public async Task ABrokenFormOfTheFounderIsWrittenDown()
+    {
+        using var browser = await _server.LoggedInAsync();
+        var player = (await _server.NewPlayerAsync()).Id.ToString();
+        foreach (var (what, count, to, note) in new[] { ("Goods:\0", "1", player, ""), ("Goods:gold", "\0", player, ""), ("Goods:gold", "1", "\0", ""), ("Goods:gold", "1", player, "\0") })
+        {
+            var before = await _server.LogEndAsync();
+            var answer = await browser.PostAsync("/NewGift", "/NewGift",
+                ("id", Guid.NewGuid().ToString()), ("whom", "one"), ("player", to), ("what", what), ("count", count), ("note", note));
+            Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+            Assert.Single(await _server.LogAsync(before));
+        }
+        foreach (var page in new[] { "/Player", "/Player?handler=older", "/Gift", "/Gift?handler=stop" })
+        {
+            var before = await _server.LogEndAsync();
+            await browser.PostAsync("/NewGift", page, ("typed", "\0"), ("id", "\0"), ("player", "\0"), ("panel", "\0"), ("before", "\0"));
+            Assert.Single(await _server.LogAsync(before));
+        }
+    }
+
+    /// <summary>The players come first: without its port there is no admin page, but there is a game.</summary>
+    [Fact]
+    public async Task ATakenPortDoesNotStopTheGame()
+    {
+        using var other = new TcpListener(IPAddress.Loopback, 0);
+        other.Start();
+        var log = new LogCatcher();
+        await using var server = await AdminServer.StartAsync(await postgres.NewDatabaseAsync(), log, ("Admin:Port", ((IPEndPoint)other.LocalEndpoint).Port.ToString()));
+        Assert.Null(server.Host().Address);
+        Assert.Single(log.Lines, line => line.StartsWith("Critical There is no admin page", StringComparison.Ordinal));
+        await server.NewPlayerAsync();
+    }
+
+    [Fact]
+    public async Task ConnectionsThatSayNothingDoNotShutTheFounderOut()
+    {
+        await using var server = await AdminServer.StartAsync(await postgres.NewDatabaseAsync());
+        var address = server.Host().Address!;
+        var silent = new List<TcpClient>();
+        try
+        {
+            for (var i = 0; i < 300; i++)
+            {
+                silent.Add(new());
+                await silent[^1].ConnectAsync(address.Host, address.Port);
+            }
+            using (await server.LoggedInAsync()) { }
+            // And they do not stay: the server closes them, so the read ends.
+            Assert.Equal(0, await silent[0].GetStream().ReadAsync(new byte[1]).AsTask().WaitAsync(TimeSpan.FromSeconds(60)));
+        }
+        finally
+        {
+            foreach (var client in silent) client.Dispose();
+        }
     }
 
     /// <summary>Changing the address does not help for ever: all together have a limit too.</summary>
@@ -114,7 +193,7 @@ public sealed partial class AdminSecurityTests(AdminServer admin, PostgresFixtur
     public void LoginHasALimitForAllAddressesTogether()
     {
         using var tries = new AdminTries(Options.Create(new AdminSettings { LoginTries = 3, Secret = AdminServer.Secret }));
-        Assert.Equal(12, Enumerable.Range(1, 200).Count(i => tries.MayTry(new IPAddress([10, 0, 0, (byte)i]))));
+        Assert.Equal(12, Enumerable.Range(1, 200).Count(i => tries.MayTryAgain(new IPAddress([10, 0, 0, (byte)i]))));
         Assert.True(tries.IsSecret(AdminServer.Secret));
         foreach (var wrong in new[] { null, "", AdminServer.Secret.ToLowerInvariant(), AdminServer.Secret + "\0", new string('x', 1_000_000) }) Assert.False(tries.IsSecret(wrong));
     }
@@ -127,8 +206,16 @@ public sealed partial class AdminSecurityTests(AdminServer admin, PostgresFixtur
         using var browser = await server.LoggedInAsync();
         using var thief = new AdminBrowser(server.Host().Address!) { Cookies = new(browser.Cookies) };
         Assert.Equal(HttpStatusCode.OK, (await thief.GetAsync("/")).Status);
-        Assert.Equal("/Login", (await browser.PostAsync("/", "/Login?handler=out")).Location);
+        Assert.Equal("/Login", (await browser.PostAsync("/", "/Logout")).Location);
         Assert.Equal("/Login", (await thief.GetAsync("/")).Location);
+
+        // Logging in again in the same browser is a new session with a new key, so a copy of the old one is worth nothing.
+        await browser.LoginAsync(AdminServer.Secret);
+        using var copy = new AdminBrowser(server.Host().Address!) { Cookies = new(browser.Cookies) };
+        Assert.Equal(HttpStatusCode.OK, (await copy.GetAsync("/")).Status);
+        Assert.Equal("/", (await browser.LoginAsync(AdminServer.Secret)).Location);
+        Assert.Equal("/Login", (await copy.GetAsync("/")).Location);
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/")).Status);
 
         // One session at a time: a new login ends the one before.
         using var second = await server.LoggedInAsync();
@@ -167,7 +254,7 @@ public sealed partial class AdminSecurityTests(AdminServer admin, PostgresFixtur
         using var other = _server.Browser();
         var foreign = AdminBrowser.Token((await other.GetAsync("/Login")).Text); // from another browser
         var gifts = await ScalarAsync<long>(_server.Database, "SELECT count(*) FROM admin_gifts");
-        foreach (var page in new[] { "/Player", "/Player?handler=older", "/NewGift", "/NewGift?handler=for", "/Gift", "/Login", "/Login?handler=out" })
+        foreach (var page in new[] { "/Player", "/Player?handler=older", "/NewGift", "/NewGift?handler=for", "/Gift", "/Gift?handler=stop", "/Login", "/Logout" })
             foreach (var token in new[] { null, "", "x", foreign })
             {
                 var answer = await browser.SubmitAsync(page, token,
@@ -269,7 +356,7 @@ public sealed partial class AdminSecurityTests(AdminServer admin, PostgresFixtur
         Assert.Contains("The admin page listens on", lines);
         Assert.DoesNotContain(log.Lines, line => line.StartsWith("Warning", StringComparison.Ordinal) && line.Contains("Cache-Control", StringComparison.Ordinal)); // one for each page
         foreach (var hidden in (string[])[AdminServer.Secret, "a wrong secret", "a private note", player, .. browser.Cookies.Values]) Assert.DoesNotContain(hidden, lines);
-        var rows = await ScalarAsync<string>(server.Database, "SELECT string_agg(l::text, ' ') FROM admin_log l");
+        var rows = await ScalarAsync<string>(server.Database, "SELECT string_agg(l::text || coalesce(a::text, ''), ' ') FROM admin_log l LEFT JOIN admin_log_addresses a ON a.log_id = l.id");
         foreach (var hidden in (string[])[AdminServer.Secret, "a wrong secret", "a private note", .. browser.Cookies.Values]) Assert.DoesNotContain(hidden, rows);
     }
 

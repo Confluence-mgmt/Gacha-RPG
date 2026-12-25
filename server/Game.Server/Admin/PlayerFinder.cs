@@ -1,3 +1,4 @@
+using Game.Server.Social;
 using Npgsql;
 
 namespace Game.Server.Admin;
@@ -25,5 +26,19 @@ internal sealed class PlayerFinder(NpgsqlDataSource database, IEnumerable<IPlaye
         await using var look = database.CreateCommand("SELECT EXISTS (SELECT FROM players WHERE id = @id)");
         look.Parameters.AddWithValue("id", id);
         return (bool)(await look.ExecuteScalarAsync(cancel))!;
+    }
+}
+
+/// <summary>By the code that players give to their friends.</summary>
+internal sealed class FriendCodeSearch(NpgsqlDataSource database) : IPlayerSearch
+{
+    public string By => "friend code";
+
+    public async Task<Guid?> FindAsync(string typed, CancellationToken cancel)
+    {
+        if (FriendCode.Read(typed) is not { } code) return null;
+        await using var find = database.CreateCommand("SELECT player_id FROM friend_books WHERE code = @code");
+        find.Parameters.AddWithValue("code", code);
+        return await find.ExecuteScalarAsync(cancel) as Guid?;
     }
 }

@@ -14,6 +14,7 @@ internal sealed class AdminFeature : IFeature
         services.AddSingleton<AdminHost>();
         services.AddHostedService(s => s.GetRequiredService<AdminHost>());
         services.AddScoped<PlayerFinder>();
+        services.AddScoped<IPlayerSearch, FriendCodeSearch>();
         BasicPanels.Add(services);
     }
 }
