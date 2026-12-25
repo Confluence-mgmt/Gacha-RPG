@@ -24,10 +24,13 @@ public sealed class FriendKnobs
 
     /// <summary>These codes come first, then random ones.</summary>
     public ConcurrentQueue<string> Codes { get; } = [];
+
+    /// <summary>Runs once, in the middle of the next look at a page.</summary>
+    public Func<Task>? Meanwhile { get; set; }
 }
 
 /// <summary>In the place of the features that will save ages and stages. For all servers, as one database would be.</summary>
-internal sealed class TestPeople : IPlayersWho, IStageWinners
+internal sealed class TestPeople(FriendKnobs? knobs = null) : IPlayersWho, IStageWinners
 {
     /// <summary>For a server on which nobody has brought these features along.</summary>
     public const string StandIns = "Test:FriendStandIns";
@@ -36,8 +39,15 @@ internal sealed class TestPeople : IPlayersWho, IStageWinners
 
     public static void Set(Guid player, Who who, string won) => All[player] = (who, won);
 
-    public Task<IReadOnlyDictionary<Guid, Who>> ReadAsync(Func<string, NpgsqlCommand> command, IReadOnlyCollection<Guid> players, CancellationToken cancel) =>
-        Task.FromResult<IReadOnlyDictionary<Guid, Who>>(players.Where(All.ContainsKey).ToDictionary(player => player, player => All[player].Who));
+    public async Task<IReadOnlyDictionary<Guid, Who>> ReadAsync(Func<string, NpgsqlCommand> command, IReadOnlyCollection<Guid> players, CancellationToken cancel)
+    {
+        if (knobs?.Meanwhile is { } meanwhile)
+        {
+            knobs.Meanwhile = null;
+            await meanwhile();
+        }
+        return players.Where(All.ContainsKey).ToDictionary(player => player, player => All[player].Who);
+    }
 
     public Task<IReadOnlySet<Guid>> ReadAsync(Func<string, NpgsqlCommand> command, string stage, IReadOnlyCollection<Guid> players, CancellationToken cancel) =>
         Task.FromResult<IReadOnlySet<Guid>>(players.Where(player => All.TryGetValue(player, out var one) && one.Won == stage).ToHashSet());
@@ -50,7 +60,7 @@ internal sealed class FriendKnobsFeature : IFeature
         services.AddSingleton<FriendKnobs>();
         services.AddScoped(s => s.GetRequiredService<FriendKnobs>().Terms ?? FriendTerms.From(s.GetRequiredService<GameConfig>()));
         services.AddSingleton(s => new CodeDice(() => s.GetRequiredService<FriendKnobs>().Codes.TryDequeue(out var code) ? code : FriendCode.New()));
-        services.AddScoped<IPlayersWho>(s => HasStandIns(s) ? new NobodyKnown() : new TestPeople());
+        services.AddScoped<IPlayersWho>(s => HasStandIns(s) ? new NobodyKnown() : new TestPeople(s.GetRequiredService<FriendKnobs>()));
         services.AddScoped<IStageWinners>(s => HasStandIns(s) ? new NobodyWon() : new TestPeople());
 
         static bool HasStandIns(IServiceProvider s) => s.GetRequiredService<IConfiguration>()[TestPeople.StandIns] != null;
@@ -174,6 +184,7 @@ public sealed class FriendServer(PostgresFixture postgres) : IAsyncLifetime
         SELECT (SELECT count(*) FROM (SELECT p FROM friendships, unnest(ARRAY[low, high]) AS p GROUP BY p HAVING count(*) > 2) x)
              + (SELECT count(*) FROM friendships JOIN friend_requests ON (from_id, to_id) IN ((low, high), (high, low)))
              + (SELECT count(*) FROM friendships JOIN friend_blocks ON (player_id, other_id) IN ((low, high), (high, low)))
+             + (SELECT count(*) FROM friend_requests JOIN friend_blocks ON (player_id, other_id) IN ((from_id, to_id), (to_id, from_id)) WHERE NOT hidden)
              + (SELECT count(*) FROM friend_requests a JOIN friend_requests b ON (a.from_id, a.to_id) = (b.to_id, b.from_id) WHERE NOT a.hidden AND NOT b.hidden)
              + (SELECT count(*) FROM (SELECT from_id FROM friend_requests GROUP BY from_id HAVING count(*) > 4) x)
              + (SELECT count(*) FROM (SELECT player_id FROM friend_blocks GROUP BY player_id HAVING count(*) > 1) x)
