@@ -1,0 +1,335 @@
+using System.Collections.Generic;
+using MasterMemory;
+using MessagePack;
+
+// One record for each kind of row. Units of every number: config/README.md.
+namespace Game.Config
+{
+    [MessagePackObject(true)]
+    public sealed record Stats
+    {
+        public int Hp { get; init; }
+        public int Atk { get; init; }
+        public int Def { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record EquipSlot
+    {
+        public SlotType Type { get; init; }
+        public int Start { get; init; }
+        public int Max { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record StatusResist
+    {
+        public StatusKind Status { get; init; }
+        public int Bp { get; init; }
+    }
+
+    [MemoryTable("unit"), MessagePackObject(true)]
+    public sealed record Unit
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public int Stars { get; init; }
+        public Tier Tier { get; init; }
+        public Element Element { get; init; }
+        public Race Race { get; init; }
+        public DamageType DamageType { get; init; }
+        public Role Role { get; init; }
+        public Movement Movement { get; init; }
+        public Stats Stats90 { get; init; } = new Stats();
+        public IReadOnlyList<EquipSlot> Slots { get; init; } = new EquipSlot[0];
+        public string? Basic { get; init; }
+        public string Skill { get; init; } = "";
+        public string Arts { get; init; } = "";
+        public string? TrueArts { get; init; }
+        public string? SuperArts { get; init; }
+        public IReadOnlyList<string> Passives { get; init; } = new string[0];
+        public GaugeCategory? Gauge { get; init; }
+        public int CriticalBp { get; init; }
+        public IReadOnlyList<StatusResist> Resist { get; init; } = new StatusResist[0];
+        /// <summary>A new account may pick it, so no banner has to hold it.</summary>
+        public bool Starter { get; init; }
+        /// <summary>Why nobody can get it now, for example "left the banners". Owned copies keep working.</summary>
+        public string? Unearnable { get; init; }
+    }
+
+    /// <summary>Either a picture id, or a placeholder that says so.</summary>
+    [MessagePackObject(true)]
+    public sealed record ArtRef
+    {
+        public string? Id { get; init; }
+        public bool Placeholder { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record Area
+    {
+        public AreaType Type { get; init; }
+        public int WidthMilli { get; init; }
+        public int DepthMilli { get; init; }
+        /// <summary>Units that float are not hit.</summary>
+        public bool Ground { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record Hit
+    {
+        public int AtTick { get; init; }
+        /// <summary>This hit's part of the power. The hits of one action add up to 10,000.</summary>
+        public int ShareBp { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record AppliedEffect
+    {
+        public string Effect { get; init; } = "";
+        public int ChanceBp { get; init; }
+        public EffectTarget Target { get; init; }
+    }
+
+    [MemoryTable("skill"), MessagePackObject(true)]
+    public sealed record Skill
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public ActionKind Kind { get; init; }
+        public Element Element { get; init; }
+        public DamageType DamageType { get; init; }
+        public int PowerBp { get; init; }
+        public int BreakValue { get; init; }
+        public int CooldownMs { get; init; }
+        public int DurationTicks { get; init; }
+        public Area? Area { get; init; }
+        public IReadOnlyList<Hit> Hits { get; init; } = new Hit[0];
+        public IReadOnlyList<AppliedEffect> Effects { get; init; } = new AppliedEffect[0];
+        public ArtRef? Art { get; init; }
+    }
+
+    [MemoryTable("effect"), MessagePackObject(true)]
+    public sealed record Effect
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public EffectKind Kind { get; init; }
+        /// <summary>False: the newest replaces the old one.</summary>
+        public bool Stacks { get; init; }
+        /// <summary>Null: at once, or for as long as the passive holds.</summary>
+        public int? DurationMs { get; init; }
+        public int? AmountBp { get; init; }
+        /// <summary>Health a barrier absorbs.</summary>
+        public int? Amount { get; init; }
+        public int? Gauge { get; init; }
+        public int? GaugeMilliPerSecond { get; init; }
+        public GaugeCategory? Category { get; init; }
+        public StatusKind? Status { get; init; }
+        public int? Level { get; init; }
+        public Element? Element { get; init; }
+        public Race? Race { get; init; }
+    }
+
+    [MemoryTable("equipment"), MessagePackObject(true)]
+    public sealed record Equipment
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public int Stars { get; init; }
+        public SlotType Type { get; init; }
+        public Stats Stats { get; init; } = new Stats();
+        public string Skill { get; init; } = "";
+        public string? Unearnable { get; init; }
+    }
+
+    [MemoryTable("enemy"), MessagePackObject(true)]
+    public sealed record Enemy
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public Element Element { get; init; }
+        public Race Race { get; init; }
+        public Movement Movement { get; init; }
+        public Stats Stats { get; init; } = new Stats();
+        public IReadOnlyList<string> Skills { get; init; } = new string[0];
+        public IReadOnlyList<StatusResist> Resist { get; init; } = new StatusResist[0];
+    }
+
+    /// <summary>What an enemy has on top when it is a boss.</summary>
+    [MemoryTable("boss"), MessagePackObject(true)]
+    public sealed record Boss
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public string Enemy { get; init; } = "";
+        public int BreakBar { get; init; }
+        public string BigAttack { get; init; } = "";
+        /// <summary>Null: the time in the boss rules.</summary>
+        public int? OrbMs { get; init; }
+        public bool DamageOnlyWhileBroken { get; init; }
+        public DamageType? DamageOnlyFrom { get; init; }
+        public int PushMilli { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record Spawn
+    {
+        /// <summary>Exactly one of Enemy and Boss is set.</summary>
+        public string? Enemy { get; init; }
+        public string? Boss { get; init; }
+        public int XMilli { get; init; }
+        public int DepthMilli { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record Wave
+    {
+        public IReadOnlyList<Spawn> Enemies { get; init; } = new Spawn[0];
+    }
+
+    [MemoryTable("stage"), MessagePackObject(true)]
+    public sealed record Stage
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public int Energy { get; init; }
+        /// <summary>Null: the content multiplier in the combat rules.</summary>
+        public int? ContentBp { get; init; }
+        public IReadOnlyList<Wave> Waves { get; init; } = new Wave[0];
+        public IReadOnlyList<string> Drops { get; init; } = new string[0];
+    }
+
+    [MessagePackObject(true)]
+    public sealed record TierRates
+    {
+        public int Ascended { get; init; }
+        public int Star5 { get; init; }
+        public int Star4 { get; init; }
+        public int Star3 { get; init; }
+    }
+
+    [MemoryTable("banner"), MessagePackObject(true)]
+    public sealed record Banner
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public BannerKind Kind { get; init; }
+        public string? Featured { get; init; }
+        public IReadOnlyList<string> Pool { get; init; } = new string[0];
+        public TierRates RatesBp { get; init; } = new TierRates();
+        public int SoftFrom { get; init; }
+        public int SoftStepBp { get; init; }
+        public int HardAt { get; init; }
+        public int FeaturedShareBp { get; init; }
+        public string CarryGroup { get; init; } = "";
+        public int CrystalsSingle { get; init; }
+        public int CrystalsMulti { get; init; }
+        public int MultiCount { get; init; }
+        public Tier MultiFloor { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record Reward
+    {
+        public RewardKind Kind { get; init; }
+        /// <summary>Null only for Nothing.</summary>
+        public string? Id { get; init; }
+        public int Count { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record DropEntry
+    {
+        public Reward Reward { get; init; } = new Reward();
+        public int ChanceBp { get; init; }
+    }
+
+    /// <summary>One roll. Its chances add up to 10,000.</summary>
+    [MemoryTable("drop"), MessagePackObject(true)]
+    public sealed record Drop
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public IReadOnlyList<DropEntry> Entries { get; init; } = new DropEntry[0];
+    }
+
+    [MemoryTable("material"), MessagePackObject(true)]
+    public sealed record Material
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public string? Unearnable { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record Cost
+    {
+        public RewardKind Kind { get; init; }
+        public string Id { get; init; } = "";
+        public int Count { get; init; }
+    }
+
+    [MemoryTable("growth_step"), MessagePackObject(true)]
+    public sealed record GrowthStep
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public IReadOnlyList<Cost> Costs { get; init; } = new Cost[0];
+    }
+
+    [MemoryTable("energy"), MessagePackObject(true)]
+    public sealed record EnergyRules
+    {
+        public const string OnlyId = "energy";
+        [PrimaryKey] public string Id { get; init; } = OnlyId;
+        /// <summary>Null until the energy system is built.</summary>
+        public int? RegenMs { get; init; }
+    }
+
+    [MemoryTable("currency"), MessagePackObject(true)]
+    public sealed record Currency
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+    }
+
+    [MemoryTable("shop_item"), MessagePackObject(true)]
+    public sealed record ShopItem
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public Reward Reward { get; init; } = new Reward();
+        public Cost Price { get; init; } = new Cost();
+    }
+
+    [MemoryTable("mission"), MessagePackObject(true)]
+    public sealed record Mission
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public IReadOnlyList<Reward> Rewards { get; init; } = new Reward[0];
+    }
+
+    [MemoryTable("game_event"), MessagePackObject(true)]
+    public sealed record GameEvent
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public IReadOnlyList<string> Stages { get; init; } = new string[0];
+        public IReadOnlyList<Reward> Rewards { get; init; } = new Reward[0];
+    }
+
+    [MemoryTable("arena_rank"), MessagePackObject(true)]
+    public sealed record ArenaRank
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public IReadOnlyList<Reward> Rewards { get; init; } = new Reward[0];
+    }
+
+    [MemoryTable("raid"), MessagePackObject(true)]
+    public sealed record Raid
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public string Stage { get; init; } = "";
+    }
+
+    [MemoryTable("region"), MessagePackObject(true)]
+    public sealed record Region
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public bool PaidRandomItems { get; init; }
+    }
+
+    [MemoryTable("flag"), MessagePackObject(true)]
+    public sealed record Flag
+    {
+        [PrimaryKey] public string Id { get; init; } = "";
+        public bool On { get; init; }
+    }
+}

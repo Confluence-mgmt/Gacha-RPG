@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "skills.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["skills"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "skills": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "basic",
+              "skill",
+              "arts",
+              "true_arts",
+              "super_arts",
+              "equipment",
+              "passive",
+              "enemy"
+            ]
+          },
+          "element": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "fire",
+              "water",
+              "earth",
+              "light",
+              "dark"
+            ]
+          },
+          "damageType": { "type": "string", "enum": ["physical", "magic"] },
+          "powerBp": { "type": "integer", "minimum": 0 },
+          "breakValue": { "type": "integer", "minimum": 0 },
+          "cooldownMs": { "type": "integer", "minimum": 100, "multipleOf": 100 },
+          "durationTicks": { "type": "integer", "minimum": 1 },
+          "area": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type"],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "single",
+                  "line",
+                  "box",
+                  "all"
+                ]
+              },
+              "widthMilli": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "depthMilli": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "ground": { "type": "boolean" }
+            }
+          },
+          "hits": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["atTick", "shareBp"],
+              "properties": {
+                "atTick": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "shareBp": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10000
+                }
+              }
+            }
+          },
+          "effects": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["effect", "chanceBp", "target"],
+              "properties": {
+                "effect": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                "chanceBp": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10000
+                },
+                "target": {
+                  "type": "string",
+                  "enum": [
+                    "hit",
+                    "self",
+                    "ally",
+                    "allies",
+                    "enemies"
+                  ]
+                }
+              }
+            }
+          },
+          "art": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "placeholder": { "type": "boolean" }
+            },
+            "description": "Either a picture id, or \"placeholder\": true"
+          }
+        }
+      }
+    }
+  }
+}

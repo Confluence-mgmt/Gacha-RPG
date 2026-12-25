@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- Runs on servers and build machines only, never in Unity. -->
+    <LangVersion>14.0</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NJsonSchema" />
+    <PackageReference Include="Newtonsoft.Json" />
+    <ProjectReference Include="../../shared/Game.Config/Game.Config.csproj" />
+    <!-- Built in, so an upload can never bring its own rules. -->
+    <EmbeddedResource Include="../../config/schemas/*.schema.json" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

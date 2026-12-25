@@ -1,0 +1,123 @@
+{
+  "$schema": "schemas/combat.schema.json",
+  "rules": {
+    "battle": {
+      "unitsPerParty": 4,
+      "wavesUsual": 3,
+      "wavesMin": 1,
+      "wavesMax": 5,
+      "skillsReadyAtWaveStart": true,
+      "continueCostCrystals": 5,
+      "continueCostStepCrystals": 0,
+      "continueHealBp": 10000,
+      "continueFailsBonusGoals": true,
+      "timeLimitMs": 600000
+    },
+    "movement": {
+      "fieldWidthMilli": 20000,
+      "fieldDepthMilli": 4000,
+      "depthMatters": true,
+      "rangedHoldMinMilli": 8000,
+      "rangedHoldMaxMilli": 12000,
+      "lineAreaDepthMilli": 1000,
+      "floatIgnoresGroundAreas": true,
+      "pushRecoverMs": 1000,
+      "meleeReachMilli": 1500,
+      "walkMilliPerSecond": 6000,
+      "dashMilliPerSecond": 24000
+    },
+    "actions": {
+      "basicPowerBp": 10000,
+      "skillCancelsBasic": true,
+      "skill": {
+        "gaugeCost": 0,
+        "powerBp": { "min": 180000, "max": 350000 },
+        "cooldownMs": { "min": 10000, "max": 18000 },
+        "breakValue": { "min": 600, "max": 1800 }
+      },
+      "arts": {
+        "gaugeCost": 100,
+        "powerBp": { "min": 1500000, "max": 3000000 },
+        "breakValue": { "min": 1000, "max": 3000 }
+      },
+      "trueArts": {
+        "gaugeCost": 200,
+        "powerBp": { "min": 3000000, "max": 10000000 },
+        "breakValue": { "min": 2000, "max": 4000 }
+      },
+      "superArts": { "gaugeCost": 300, "powerBp": {"min": 10000000, "max": 18000000} },
+      "equipment": {
+        "gaugeCost": 0,
+        "cooldownMs": { "min": 20000, "max": 60000 },
+        "breakValue": { "min": 0, "max": 1500 }
+      }
+    },
+    "cutIn": {
+      "artsMs": 800,
+      "trueArtsMs": 1200,
+      "superArtsMs": 2000,
+      "pausesSolo": true,
+      "pausesCoop": false,
+      "coopOnlyCasterSeesFull": true
+    },
+    "gauge": {
+      "max": 100,
+      "maxAwoken": 200,
+      "maxAscended": 300,
+      "hp50ThresholdBp": 5000,
+      "targetMilliPerSecond": {
+        "newTeam": { "min": 1000, "max": 2000 },
+        "endOfStory": { "min": 3000, "max": 4000 },
+        "raidReady": { "min": 6000, "max": 8000 }
+      }
+    },
+    "ether": {
+      "gaugePerOrb": 10,
+      "powerPerOrbBp": 66000,
+      "maxOrbsPerAction": 5,
+      "brokenTargetsDrop": false
+    },
+    "damage": {
+      "attackScale": 700,
+      "attackHalf": 3500,
+      "defenseHalf": 5000,
+      "minimumDamage": 1,
+      "criticalBp": 12500,
+      "superCriticalBp": 30000,
+      "criticalIgnoresDefense": true,
+      "criticalChanceMinBp": 0,
+      "criticalChanceMaxBp": 10000,
+      "criticalDamageUpAdds": true,
+      "killerBucket": "damage_dealt",
+      "brokenBp": 12500,
+      "contentBp": 10000
+    },
+    "elements": {
+      "advantageBp": 12000,
+      "disadvantageBp": 8000,
+      "neutralBp": 10000,
+      "beats": [
+        { "attacker": "fire", "target": "earth" },
+        { "attacker": "earth", "target": "water" },
+        { "attacker": "water", "target": "fire" },
+        { "attacker": "light", "target": "dark" },
+        { "attacker": "dark", "target": "light" }
+      ]
+    },
+    "auto": {
+      "maxRulesPerUnit": 5,
+      "newUnitSetting": "boss_only",
+      "conditions": [
+        "enemy_broken",
+        "orbs_at_least",
+        "own_health_under",
+        "any_ally_health_under",
+        "own_gauge_at_least",
+        "wave_number",
+        "enemy_count"
+      ],
+      "soloSpeeds": [1, 2],
+      "coopSpeeds": [1]
+    }
+  }
+}

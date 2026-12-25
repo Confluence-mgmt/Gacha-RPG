@@ -1,0 +1,288 @@
+namespace Game.Config.Validator;
+
+/// <summary>What a schema cannot see: links between files, sums, and rows that do not make sense together.</summary>
+internal sealed class LinkCheck(GameConfig config, bool finalArt)
+{
+    private const int Whole = 10_000;
+    private readonly MemoryDatabase tables = config.Tables;
+    private readonly List<ConfigProblem> problems = [];
+
+    public IReadOnlyList<ConfigProblem> Run()
+    {
+        Rules();
+        foreach (var unit in tables.UnitTable.All) CheckUnit(unit);
+        foreach (var skill in tables.SkillTable.All) CheckSkill(skill);
+        foreach (var effect in tables.EffectTable.All) CheckEffect(effect);
+        foreach (var item in tables.EquipmentTable.All) NeedSkill("equipment", item.Id, "skill", item.Skill, ActionKind.Equipment);
+        Enemies();
+        foreach (var stage in tables.StageTable.All) CheckStage(stage);
+        foreach (var banner in tables.BannerTable.All) CheckBanner(banner);
+        foreach (var drop in tables.DropTable.All) CheckDrop(drop);
+        Rewards();
+        Earnable();
+        return problems;
+    }
+
+    private void Bad(string file, string id, string reason) => problems.Add(new(file, id, reason));
+
+    private void Need(string file, string id, bool found, string what)
+    {
+        if (!found) Bad(file, id, $"points at {what}, which does not exist");
+    }
+
+    private void NeedSkill(string file, string id, string key, string skillId, ActionKind kind)
+    {
+        if (!tables.SkillTable.TryFindById(skillId, out var skill)) Need(file, id, false, $"{key} \"{skillId}\"");
+        else if (skill.Kind != kind) Bad(file, id, $"{key} \"{skillId}\" is of the kind {skill.Kind}, it must be {kind}");
+    }
+
+    private void Rules()
+    {
+        var c = config.Combat;
+        void Order(string key, int min, int max) { if (min > max) Bad("combat", key, $"min {min} is above max {max}"); }
+        void Range(string key, IntRange? r) { if (r != null) Order(key, r.Min, r.Max); }
+
+        Order("battle.waves", c.Battle.WavesMin, c.Battle.WavesMax);
+        if (c.Battle.WavesUsual < c.Battle.WavesMin || c.Battle.WavesUsual > c.Battle.WavesMax) Bad("combat", "battle.wavesUsual", "is outside wavesMin to wavesMax");
+        Order("movement.rangedHold", c.Movement.RangedHoldMinMilli, c.Movement.RangedHoldMaxMilli);
+        Order("damage.criticalChance", c.Damage.CriticalChanceMinBp, c.Damage.CriticalChanceMaxBp);
+        foreach (var (key, action) in new[]
+        {
+            ("skill", c.Actions.Skill), ("arts", c.Actions.Arts), ("trueArts", c.Actions.TrueArts),
+            ("superArts", c.Actions.SuperArts), ("equipment", c.Actions.Equipment),
+        })
+        {
+            Range($"actions.{key}.powerBp", action.PowerBp);
+            Range($"actions.{key}.cooldownMs", action.CooldownMs);
+            Range($"actions.{key}.breakValue", action.BreakValue);
+        }
+        Range("gauge.targetMilliPerSecond.newTeam", c.Gauge.TargetMilliPerSecond.NewTeam);
+        Range("gauge.targetMilliPerSecond.endOfStory", c.Gauge.TargetMilliPerSecond.EndOfStory);
+        Range("gauge.targetMilliPerSecond.raidReady", c.Gauge.TargetMilliPerSecond.RaidReady);
+        // An action that costs more than the gauge holds could never be used.
+        if (c.Actions.Arts.GaugeCost > c.Gauge.Max) Bad("combat", "actions.arts.gaugeCost", "is above gauge.max");
+        if (c.Actions.TrueArts.GaugeCost > c.Gauge.MaxAwoken) Bad("combat", "actions.trueArts.gaugeCost", "is above gauge.maxAwoken");
+        if (c.Actions.SuperArts.GaugeCost > c.Gauge.MaxAscended) Bad("combat", "actions.superArts.gaugeCost", "is above gauge.maxAscended");
+    }
+
+    private void CheckUnit(Unit u)
+    {
+        if (u.Stars != (u.Tier == Tier.Star4 ? 4 : 5)) Bad("units", u.Id, $"{u.Stars} stars do not fit the tier {u.Tier}");
+        if (u.Basic != null) NeedSkill("units", u.Id, "basic", u.Basic, ActionKind.Basic);
+        NeedSkill("units", u.Id, "skill", u.Skill, ActionKind.Skill);
+        NeedSkill("units", u.Id, "arts", u.Arts, ActionKind.Arts);
+        if (u.TrueArts != null) NeedSkill("units", u.Id, "trueArts", u.TrueArts, ActionKind.TrueArts);
+        if (u.SuperArts != null) NeedSkill("units", u.Id, "superArts", u.SuperArts, ActionKind.SuperArts);
+        if (u.Tier == Tier.Ascended && (u.TrueArts == null || u.SuperArts == null)) Bad("units", u.Id, "an ascended unit needs trueArts and superArts");
+        if (u.Tier != Tier.Ascended && u.SuperArts != null) Bad("units", u.Id, "only an ascended unit may have superArts");
+        foreach (var passive in u.Passives) NeedSkill("units", u.Id, "passive", passive, ActionKind.Passive);
+        foreach (var slot in u.Slots.Where(s => s.Start > s.Max)) Bad("units", u.Id, $"slot {slot.Type} starts at {slot.Start}, above its max {slot.Max}");
+    }
+
+    private void CheckSkill(Skill s)
+    {
+        foreach (var e in s.Effects) Need("skills", s.Id, tables.EffectTable.TryFindById(e.Effect, out _), $"effect \"{e.Effect}\"");
+        if (s.Kind == ActionKind.Passive)
+        {
+            if (s.PowerBp > 0 || s.Hits.Count > 0) Bad("skills", s.Id, "a passive cannot hit");
+            return;
+        }
+
+        if (s.Art == null || (s.Art.Id == null && !s.Art.Placeholder)) Bad("skills", s.Id, "the action has no art. Until it is made: \"art\": { \"placeholder\": true }");
+        else if (s.Art.Id != null && s.Art.Placeholder) Bad("skills", s.Id, "art has an id and is a placeholder. It can only be one");
+        else if (finalArt && s.Art.Placeholder) Bad("skills", s.Id, "the art is still a placeholder");
+
+        if (s.DurationTicks == 0) Bad("skills", s.Id, "durationTicks is missing");
+        if (s.PowerBp > 0 && s.Hits.Count == 0) Bad("skills", s.Id, "it has power but no hits");
+        if (s.Hits.Count > 0)
+        {
+            var sum = s.Hits.Sum(h => (long)h.ShareBp);
+            if (sum != Whole) Bad("skills", s.Id, $"the shares of its hits add up to {sum}, not {Whole}");
+            if (s.Area == null) Bad("skills", s.Id, "it has hits but no area");
+            if (s.Hits.Any(h => h.AtTick >= s.DurationTicks)) Bad("skills", s.Id, "a hit comes after the action has ended");
+        }
+        if (s.Area is { Type: AreaType.Box, WidthMilli: 0 } or { Type: AreaType.Box, DepthMilli: 0 }) Bad("skills", s.Id, "a box area needs widthMilli and depthMilli");
+
+        var a = config.Combat.Actions;
+        var limits = s.Kind switch
+        {
+            ActionKind.Skill => a.Skill, ActionKind.Arts => a.Arts, ActionKind.TrueArts => a.TrueArts,
+            ActionKind.SuperArts => a.SuperArts, ActionKind.Equipment => a.Equipment, _ => null,
+        };
+        // No damage and no break are always allowed: a healer's skill has neither.
+        if (s.PowerBp > 0) Within(s.Id, "powerBp", s.PowerBp, limits?.PowerBp);
+        if (s.BreakValue > 0) Within(s.Id, "breakValue", s.BreakValue, limits?.BreakValue);
+        Within(s.Id, "cooldownMs", s.CooldownMs, limits?.CooldownMs);
+    }
+
+    private void Within(string id, string key, int value, IntRange? range)
+    {
+        if (range != null && (value < range.Min || value > range.Max))
+            Bad("skills", id, $"{key} {value} is outside {range.Min} to {range.Max}, the span in combat.json");
+    }
+
+    private void CheckEffect(Effect e)
+    {
+        void Needs(bool there, string key) { if (!there) Bad("effects", e.Id, $"{key} is missing, {e.Kind} needs it"); }
+        switch (e.Kind)
+        {
+            case EffectKind.Status:
+                Needs(e.Status != null, "status");
+                if (e.Status == StatusKind.Bleed)
+                {
+                    Needs(e.Level != null, "level");
+                    var levels = tables.StatusEffectTable.FindById(StatusKind.Bleed).DamageTakenByLevelBp?.Count ?? 0;
+                    if (e.Level > levels) Bad("effects", e.Id, $"level {e.Level} is above the {levels} levels in status.json");
+                }
+                break;
+            case EffectKind.Cleanse or EffectKind.Cover or EffectKind.SuperCritical: break;
+            case EffectKind.Barrier: Needs(e.Amount != null, "amount"); break;
+            case EffectKind.GaugeGift: Needs(e.Gauge != null, "gauge"); break;
+            case EffectKind.GaugePerSecond:
+                Needs(e.GaugeMilliPerSecond != null, "gaugeMilliPerSecond");
+                Needs(e.Category != null, "category");
+                break;
+            default:
+                Needs(e.AmountBp != null, "amountBp");
+                if (e.Kind == EffectKind.ElementDamageUp) Needs(e.Element != null, "element");
+                if (e.Kind == EffectKind.Killer) Needs(e.Race != null || e.Element != null, "race or element");
+                if (e.Kind == EffectKind.StatusResistanceUp) Needs(e.Status != null, "status");
+                break;
+        }
+    }
+
+    private void Enemies()
+    {
+        foreach (var enemy in tables.EnemyTable.All)
+            foreach (var skill in enemy.Skills) NeedSkill("enemies", enemy.Id, "skill", skill, ActionKind.Enemy);
+        foreach (var boss in tables.BossTable.All)
+        {
+            Need("bosses", boss.Id, tables.EnemyTable.TryFindById(boss.Enemy, out _), $"enemy \"{boss.Enemy}\"");
+            NeedSkill("bosses", boss.Id, "bigAttack", boss.BigAttack, ActionKind.Enemy);
+        }
+    }
+
+    private void CheckStage(Stage stage)
+    {
+        var battle = config.Combat.Battle;
+        var field = config.Combat.Movement;
+        if (stage.Waves.Count < battle.WavesMin || stage.Waves.Count > battle.WavesMax)
+            Bad("stages", stage.Id, $"has {stage.Waves.Count} waves, combat.json allows {battle.WavesMin} to {battle.WavesMax}");
+        foreach (var spawn in stage.Waves.SelectMany(w => w.Enemies))
+        {
+            if ((spawn.Enemy == null) == (spawn.Boss == null)) Bad("stages", stage.Id, "each place in a wave needs either enemy or boss");
+            if (spawn.Enemy != null) Need("stages", stage.Id, tables.EnemyTable.TryFindById(spawn.Enemy, out _), $"enemy \"{spawn.Enemy}\"");
+            if (spawn.Boss != null) Need("stages", stage.Id, tables.BossTable.TryFindById(spawn.Boss, out _), $"boss \"{spawn.Boss}\"");
+            if (spawn.XMilli > field.FieldWidthMilli || spawn.DepthMilli > field.FieldDepthMilli) Bad("stages", stage.Id, $"places an enemy outside the field, at {spawn.XMilli}, {spawn.DepthMilli}");
+        }
+        foreach (var drop in stage.Drops) Need("stages", stage.Id, tables.DropTable.TryFindById(drop, out _), $"drop \"{drop}\"");
+    }
+
+    private void CheckBanner(Banner b)
+    {
+        var kind = b.Kind == BannerKind.Equipment ? RewardKind.Equipment : RewardKind.Unit;
+        var sum = (long)b.RatesBp.Ascended + b.RatesBp.Star5 + b.RatesBp.Star4 + b.RatesBp.Star3;
+        if (sum != Whole) Bad("banners", b.Id, $"the rates add up to {sum}, not {Whole}");
+        if (b.Featured != null) Need("banners", b.Id, Exists(kind, b.Featured), $"{Name(kind)} \"{b.Featured}\"");
+        if (b.Kind == BannerKind.Limited && b.Featured == null) Bad("banners", b.Id, "a limited banner needs featured");
+        foreach (var id in b.Pool) Need("banners", b.Id, Exists(kind, id), $"{Name(kind)} \"{id}\"");
+        if (b.SoftFrom > b.HardAt) Bad("banners", b.Id, $"softFrom {b.SoftFrom} comes after hardAt {b.HardAt}");
+    }
+
+    private void CheckDrop(Drop d)
+    {
+        var sum = d.Entries.Sum(e => (long)e.ChanceBp);
+        if (sum != Whole) Bad("drops", d.Id, $"the chances add up to {sum}, not {Whole}");
+        foreach (var entry in d.Entries) CheckReward("drops", d.Id, entry.Reward);
+    }
+
+    private void Rewards()
+    {
+        foreach (var item in tables.ShopItemTable.All)
+        {
+            CheckReward("shop", item.Id, item.Reward);
+            Need("shop", item.Id, Exists(item.Price.Kind, item.Price.Id), $"{Name(item.Price.Kind)} \"{item.Price.Id}\"");
+        }
+        foreach (var step in tables.GrowthStepTable.All)
+            foreach (var cost in step.Costs) Need("growth", step.Id, Exists(cost.Kind, cost.Id), $"{Name(cost.Kind)} \"{cost.Id}\"");
+        foreach (var mission in tables.MissionTable.All)
+            foreach (var reward in mission.Rewards) CheckReward("missions", mission.Id, reward);
+        foreach (var rank in tables.ArenaRankTable.All)
+            foreach (var reward in rank.Rewards) CheckReward("arena", rank.Id, reward);
+        foreach (var e in tables.GameEventTable.All)
+        {
+            foreach (var reward in e.Rewards) CheckReward("events", e.Id, reward);
+            foreach (var stage in e.Stages) Need("events", e.Id, tables.StageTable.TryFindById(stage, out _), $"stage \"{stage}\"");
+        }
+        foreach (var raid in tables.RaidTable.All) Need("raids", raid.Id, tables.StageTable.TryFindById(raid.Stage, out _), $"stage \"{raid.Stage}\"");
+    }
+
+    private void CheckReward(string file, string id, Reward r)
+    {
+        if (r.Kind == RewardKind.Nothing)
+        {
+            if (r.Id != null || r.Count != 0) Bad(file, id, "a reward of nothing has no id and the count 0");
+            return;
+        }
+        if (r.Id == null) Bad(file, id, $"a reward of the kind {Name(r.Kind)} needs an id");
+        else Need(file, id, Exists(r.Kind, r.Id), $"{Name(r.Kind)} \"{r.Id}\"");
+        if (r.Count == 0) Bad(file, id, $"gives 0 of {Name(r.Kind)} \"{r.Id}\"");
+    }
+
+    private static string Name(RewardKind kind) => kind.ToString().ToLowerInvariant();
+
+    private bool Exists(RewardKind kind, string id) => kind switch
+    {
+        RewardKind.Unit => tables.UnitTable.TryFindById(id, out _),
+        RewardKind.Equipment => tables.EquipmentTable.TryFindById(id, out _),
+        RewardKind.Material => tables.MaterialTable.TryFindById(id, out _),
+        RewardKind.Currency => tables.CurrencyTable.TryFindById(id, out _),
+        _ => false,
+    };
+
+    private void Earnable()
+    {
+        var sources = new HashSet<(RewardKind, string)>();
+        void Give(IEnumerable<Reward> rewards) { foreach (var r in rewards) if (r.Id != null) sources.Add((r.Kind, r.Id)); }
+
+        foreach (var b in tables.BannerTable.All)
+        {
+            var kind = b.Kind == BannerKind.Equipment ? RewardKind.Equipment : RewardKind.Unit;
+            // A featured share of 0 means that the banner never gives it.
+            if (b.Featured != null && b.FeaturedShareBp > 0) sources.Add((kind, b.Featured));
+            foreach (var id in b.Pool.Where(id => RateOf(b, kind, id) > 0)) sources.Add((kind, id));
+        }
+        // Only drops that a stage really gives.
+        var used = tables.StageTable.All.SelectMany(s => s.Drops).ToHashSet(StringComparer.Ordinal);
+        foreach (var drop in tables.DropTable.All.Where(d => used.Contains(d.Id))) Give(drop.Entries.Select(e => e.Reward));
+        Give(tables.ShopItemTable.All.Select(i => i.Reward));
+        foreach (var mission in tables.MissionTable.All) Give(mission.Rewards);
+        foreach (var e in tables.GameEventTable.All) Give(e.Rewards);
+        foreach (var rank in tables.ArenaRankTable.All) Give(rank.Rewards);
+
+        void Check(string file, RewardKind kind, string id, string? unearnable)
+        {
+            if (unearnable == null && !sources.Contains((kind, id)))
+                Bad(file, id, "nobody can earn it: no banner, stage drop, shop, mission, event or arena rank gives it. If that is meant, say why in \"unearnable\"");
+        }
+        foreach (var u in tables.UnitTable.All.Where(u => !u.Starter)) Check("units", RewardKind.Unit, u.Id, u.Unearnable);
+        foreach (var e in tables.EquipmentTable.All) Check("equipment", RewardKind.Equipment, e.Id, e.Unearnable);
+        foreach (var m in tables.MaterialTable.All) Check("growth", RewardKind.Material, m.Id, m.Unearnable);
+    }
+
+    private int RateOf(Banner b, RewardKind kind, string id)
+    {
+        Tier tier;
+        if (kind == RewardKind.Unit)
+        {
+            if (!tables.UnitTable.TryFindById(id, out var unit)) return 0;
+            tier = unit.Tier;
+        }
+        else
+        {
+            if (!tables.EquipmentTable.TryFindById(id, out var item)) return 0;
+            tier = item.Stars switch { 5 => Tier.Star5, 4 => Tier.Star4, _ => Tier.Star3 };
+        }
+        return tier switch { Tier.Ascended => b.RatesBp.Ascended, Tier.Star5 => b.RatesBp.Star5, Tier.Star4 => b.RatesBp.Star4, _ => b.RatesBp.Star3 };
+    }
+}

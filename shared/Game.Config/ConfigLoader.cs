@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Serialization;
+
+namespace Game.Config
+{
+    public sealed class ConfigFormatException : Exception
+    {
+        public ConfigFormatException(string file, string reason, Exception? inner = null) : base(file + ".json: " + reason, inner)
+        {
+            File = file;
+            Reason = reason;
+        }
+
+        public string File { get; }
+        public string Reason { get; }
+    }
+
+    /// <summary>Turns the JSON files into tables. Whether they make sense is the validator's question (tools/validator).</summary>
+    public static class ConfigLoader
+    {
+        private static readonly JsonSerializer Serializer = JsonSerializer.Create(new JsonSerializerSettings
+        {
+            ContractResolver = new CamelCasePropertyNamesContractResolver(),
+            Converters = { new StringEnumConverter(new SnakeCaseNamingStrategy(), allowIntegerValues: false) },
+            // A key that no record knows would be a number the game silently ignores.
+            MissingMemberHandling = MissingMemberHandling.Error,
+            // Else a list in the file is added to the list that is already there.
+            ObjectCreationHandling = ObjectCreationHandling.Replace,
+        });
+
+        public static GameConfig Load(ConfigFiles files)
+        {
+            var builder = new DatabaseBuilder();
+            builder.Append(Rows<Unit>(files, "units", "units"));
+            builder.Append(Rows<Skill>(files, "skills", "skills"));
+            builder.Append(Rows<Effect>(files, "effects", "effects"));
+            builder.Append(Rows<Equipment>(files, "equipment", "equipment"));
+            builder.Append(Rows<Enemy>(files, "enemies", "enemies"));
+            builder.Append(Rows<Stage>(files, "stages", "stages"));
+            builder.Append(One<BossRules>(files, "bosses", "rules"));
+            builder.Append(Rows<Boss>(files, "bosses", "bosses"));
+            builder.Append(Rows<Banner>(files, "banners", "banners"));
+            builder.Append(Rows<Drop>(files, "drops", "drops"));
+            builder.Append(Rows<Material>(files, "growth", "materials"));
+            builder.Append(Rows<GrowthStep>(files, "growth", "steps"));
+            builder.Append(One<EnergyRules>(files, "energy", "rules"));
+            builder.Append(Rows<Currency>(files, "shop", "currencies"));
+            builder.Append(Rows<ShopItem>(files, "shop", "items"));
+            builder.Append(Rows<Mission>(files, "missions", "missions"));
+            builder.Append(Rows<GameEvent>(files, "events", "events"));
+            builder.Append(Rows<ArenaRank>(files, "arena", "ranks"));
+            builder.Append(Rows<Raid>(files, "raids", "raids"));
+            builder.Append(One<StatusRules>(files, "status", "rules"));
+            builder.Append(Rows<StatusEffect>(files, "status", "effects"));
+            builder.Append(One<CombatRules>(files, "combat", "rules"));
+            builder.Append(Rows<Region>(files, "regions", "regions"));
+            builder.Append(Rows<Flag>(files, "flags", "flags"));
+            return new GameConfig(files.Version, new MemoryDatabase(builder.Build()));
+        }
+
+        /// <summary>The file as JSON. Refuses a key that stands twice, which JSON readers normally let pass.</summary>
+        public static JObject Parse(ConfigFiles files, string file)
+        {
+            var text = files.Text(file) ?? throw new ConfigFormatException(file, "the file is missing");
+            try
+            {
+                using var reader = new JsonTextReader(new StringReader(text)) { DateParseHandling = DateParseHandling.None };
+                var root = JObject.Load(reader, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
+                while (reader.Read())
+                {
+                    if (reader.TokenType != JsonToken.Comment) throw new ConfigFormatException(file, "there is text after the last bracket");
+                }
+                return root;
+            }
+            catch (JsonException e)
+            {
+                throw new ConfigFormatException(file, "not readable as JSON: " + e.Message, e);
+            }
+        }
+
+        private static List<T> Rows<T>(ConfigFiles files, string file, string key) where T : class
+        {
+            if (!(Parse(files, file)[key] is JArray rows)) throw new ConfigFormatException(file, "the list \"" + key + "\" is missing");
+            var result = new List<T>(rows.Count);
+            foreach (var row in rows) result.Add(Read<T>(file, row));
+            return result;
+        }
+
+        private static T[] One<T>(ConfigFiles files, string file, string key) where T : class =>
+            new[] { Read<T>(file, Parse(files, file)[key] ?? throw new ConfigFormatException(file, "\"" + key + "\" is missing")) };
+
+        private static T Read<T>(string file, JToken token) where T : class
+        {
+            try
+            {
+                return token.ToObject<T>(Serializer) ?? throw new ConfigFormatException(file, "an entry is empty");
+            }
+            catch (Exception e) when (e is JsonException || e is OverflowException || e is FormatException)
+            {
+                throw new ConfigFormatException(file, e.Message, e);
+            }
+        }
+    }
+}

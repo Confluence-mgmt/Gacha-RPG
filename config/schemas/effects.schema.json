@@ -1,0 +1,110 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "effects.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["effects"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "effects": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "stacks"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "status",
+              "cleanse",
+              "heal",
+              "barrier",
+              "cover",
+              "gauge_per_second",
+              "gauge_gift",
+              "atk_up",
+              "atk_down",
+              "def_up",
+              "def_down",
+              "ignore_def",
+              "damage_up",
+              "physical_damage_up",
+              "magic_damage_up",
+              "element_damage_up",
+              "arts_damage_up",
+              "killer",
+              "damage_taken_up",
+              "resistance_down",
+              "resistance_up",
+              "mitigation",
+              "critical_up",
+              "critical_resistance_up",
+              "critical_damage_up",
+              "super_critical",
+              "status_resistance_up"
+            ]
+          },
+          "stacks": { "type": "boolean" },
+          "durationMs": { "type": "integer", "minimum": 100, "multipleOf": 100 },
+          "amountBp": { "type": "integer", "minimum": 1 },
+          "amount": { "type": "integer", "minimum": 1 },
+          "gauge": { "type": "integer", "minimum": 1 },
+          "gaugeMilliPerSecond": { "type": "integer", "minimum": 1 },
+          "category": {
+            "type": "string",
+            "enum": [
+              "a",
+              "b",
+              "skill",
+              "hp50",
+              "no_ailment",
+              "fire",
+              "water",
+              "earth",
+              "light",
+              "dark",
+              "human",
+              "beast",
+              "god",
+              "independent"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "poison",
+              "burn",
+              "paralysis",
+              "freeze",
+              "faint",
+              "seal",
+              "curse",
+              "blind",
+              "disease",
+              "bleed"
+            ]
+          },
+          "level": { "type": "integer", "minimum": 1 },
+          "element": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "fire",
+              "water",
+              "earth",
+              "light",
+              "dark"
+            ]
+          },
+          "race": {
+            "type": "string",
+            "enum": ["human", "beast", "god", "demon", "spirit"]
+          }
+        }
+      }
+    }
+  }
+}
