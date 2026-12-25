@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T09:16Z | The package row comes with the wallet
+Heartbeat: 2026-12-25T09:19Z | T-006 filter round 1 in, wallet round 2 with both reviewers
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,8 +22,8 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-046 (PR 25, bd2d168, round 1, only the pure rules; service, storage and attack review in a second PR after T-043) | reviewer | reviewer-T-046 | claude/T-046-summon | ../Gacha-RPG-T-046 |
-| T-042 (PR 21, ae58141, round 2, the last: attack now, correctness next) | reviewer | reviewers-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
-| T-006 (PR 28, third part: log filter, review round 1; the rest waits for the sign-in) | reviewer | reviewer-T-006 | claude/T-006-filter (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
+| T-042 (PR 21, ae58141, round 2, the last: attack and correctness) | reviewer | reviewers-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
+| T-006 (PR 28, bd7e42d, round 1 is in: random tokens of small letters pass as names, a lost test case, a test for `unity-tests.sh` with a fake Unity; the builder goes on with the next free place) | orchestrator | main session | claude/T-006-filter (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
 | T-018 | worker | worker-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
 | T-037 | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
 | T-044 (PR 26, round 1: tests, then the orchestrator checks and merges; service in a second PR after T-043) | worker | worker-T-044 | claude/T-044-growth | ../Gacha-RPG-T-044 |
