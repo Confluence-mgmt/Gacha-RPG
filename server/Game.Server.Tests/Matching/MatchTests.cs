@@ -1,0 +1,131 @@
+using Game.Server.Matching;
+using static Game.Server.Tests.Matching.MatchSamples;
+
+namespace Game.Server.Tests.Matching;
+
+public sealed class MatchTests
+{
+    [Fact]
+    public void NoGhosts()
+    {
+        // Twice from two phones: one seat, the newest phone has it, the place in the line stays.
+        var queue = Line(Spec, Who(1), Who(2), Who(3));
+        var twice = Spec.Join(queue, Who(1) with { Connection = "new" }, After(5_000));
+        Assert.Equal((null, "phone1"), (twice.Refused, twice.Closed));
+        Assert.Empty(twice.Queue.Look(Spec, 5_000).Starts);
+        queue = twice.Queue.With(Spec, Who(4), 5_000);
+        var match = Assert.Single(queue.Look(Spec, 5_000).Starts);
+        Assert.Equal(["new", "phone2", "phone3", "phone4"], match.Players.Select(one => one.Connection));
+
+        // What still comes from the old phone changes nothing for the new one.
+        Assert.Same(queue, Spec.Lost(queue, 1, "phone1"));
+        Assert.Equal(new(MatchRefusal.NotWaiting, queue), Spec.Leave(queue, 1, "phone1", After(5_000)));
+
+        // Leaving, and losing the connection: gone from the line.
+        var left = Spec.Leave(queue, 2, "phone2", After(5_000));
+        Assert.Null(left.Refused);
+        Assert.Equal([1L, 3L, 4L], left.Queue.Waiting.Keys.Order());
+        Assert.Empty(left.Queue.Look(Spec, 5_000).Starts);
+        Assert.Equal([1L, 2L, 3L], Spec.Lost(queue, 4, "phone4").Waiting.Keys.Order());
+        Assert.Equal(MatchRefusal.NotWaiting, Spec.Leave(left.Queue, 2, "phone2", After(5_000)).Refused);
+        Assert.Same(left.Queue, Spec.Lost(left.Queue, 2, "phone2"));
+    }
+
+    [Fact]
+    public void LostWhileTheGroupStarts()
+    {
+        var round = Line(Spec, Who(1), Who(2), Who(3), Who(4)).Look(Spec, 0);
+        var match = Assert.Single(round.Starts);
+        Assert.Equal(1, match.Host);
+        // In the line there is nothing left to do. In the group the seat becomes free and another host is drawn.
+        Assert.Same(round.Queue, Spec.Lost(round.Queue, 1, "phone1"));
+        var after = match.Without(1, "phone1", Last)!;
+        Assert.Equal([2L, 3L, 4L], after.Players.Select(one => one.Player));
+        Assert.Equal((4L, 1), (after.Host, after.FreeSeats));
+        // The host stays when somebody else goes. An older phone of a player changes nothing.
+        Assert.Equal(4, after.Without(2, "phone2", First)!.Host);
+        Assert.Same(match, match.Without(1, "older", First));
+        Assert.Same(match, match.Without(99, "phone99", First));
+        Assert.Null(after.Without(2, "phone2", First)!.Without(3, "phone3", First)!.Without(4, "phone4", First));
+        // It can join again at once.
+        Assert.Null(Spec.Join(round.Queue, Who(1) with { Connection = "new" }, After(10)).Refused);
+    }
+
+    [Fact]
+    public void JoiningAgain()
+    {
+        // The same call twice, on a bad network: also the answer to the offer stays.
+        var queue = Line(Spec, Who(1)).Look(Spec, 20_000).Queue.Say(Spec, 1, true);
+        var again = Spec.Join(queue, Who(1), After(20_100));
+        Assert.Null(again.Closed);
+        Assert.Equal(["1"], again.Queue.Look(Spec, 20_200).Groups());
+        // Another phone has not seen the offer, so it comes again.
+        var other = Spec.Join(queue, Who(1) with { Connection = "new" }, After(20_100)).Queue;
+        Assert.Equal(MatchRefusal.NotOffered, Spec.Answer(other, 1, "new", true).Refused);
+        Assert.Equal([new(1, "new")], other.Look(Spec, 20_200).Offers);
+        // For another raid it is a new wait.
+        var golem = queue.With(Spec, Who(1) with { Raid = Golem }, 20_100);
+        Assert.Empty(golem.Look(Spec, 40_099).Offers);
+        Assert.Equal([1L], golem.Look(Spec, 40_100).Offered());
+        // What a new call says counts.
+        Assert.Equal(1_300, queue.With(Spec, Who(1, 1_300)).Waiting[1].Who.Power);
+    }
+
+    [Fact]
+    public void AnswersThatCannotBe()
+    {
+        var queue = Line(Spec, Who(1)).Look(Spec, 19_999).Queue;
+        Assert.Equal(new(MatchRefusal.NotOffered, queue), Spec.Answer(queue, 1, "phone1", true));
+        queue = queue.Look(Spec, 20_000).Queue;
+        Assert.Equal(new(MatchRefusal.NotWaiting, queue), Spec.Answer(queue, 1, "older", true));
+        Assert.Equal(new(MatchRefusal.NotWaiting, queue), Spec.Answer(queue, 2, "phone2", true));
+        // Yes and then no, before the round: no counts.
+        Assert.Empty(queue.Say(Spec, 1, true).Say(Spec, 1, false).Look(Spec, 20_001).Starts);
+        // Yes comes when the group has started with others.
+        var started = queue.With(Spec, Who(2)).With(Spec, Who(3)).With(Spec, Who(4)).Look(Spec, 20_002);
+        Assert.Equal(MatchRefusal.NotWaiting, Spec.Answer(started.Queue, 1, "phone1", true).Refused);
+    }
+
+    [Fact]
+    public void LeavingToChooseTheOthers()
+    {
+        // Five times in five minutes are free, the sixth costs 30 seconds. In the line and in the group count the same.
+        var queue = MatchQueue.Empty;
+        for (var i = 1; i <= 5; i++)
+        {
+            queue = queue.With(Spec, Who(1), i * 1_000);
+            queue = i % 2 == 0
+                ? Spec.LeftGroup(Spec.Lost(queue, 1, "phone1"), 1, After(i * 1_000))
+                : Spec.Leave(queue, 1, "phone1", After(i * 1_000)).Queue;
+        }
+        queue = Spec.Leave(queue.With(Spec, Who(1), 6_000), 1, "phone1", After(6_000)).Queue;
+        Assert.Equal(new(MatchRefusal.Paused, queue, PauseLeft: TimeSpan.FromMilliseconds(29_999)), Spec.Join(queue, Who(1), After(6_001)));
+        Assert.Null(Spec.Join(queue, Who(2), After(6_001)).Refused); // others are not touched
+        queue = queue.Look(Spec, 35_999).Queue;
+        Assert.Equal(TimeSpan.FromMilliseconds(1), Spec.Join(queue, Who(1), After(35_999)).PauseLeft);
+        // The next one within the five minutes costs again.
+        queue = Spec.Leave(queue.With(Spec, Who(1), 36_000), 1, "phone1", After(36_000)).Queue;
+        Assert.Equal(MatchRefusal.Paused, Spec.Join(queue, Who(1), After(65_999)).Refused);
+        // Five minutes later all is forgotten, and takes no place any more.
+        Assert.NotEmpty(queue.Look(Spec, 335_999).Queue.Leaves);
+        Assert.Empty(queue.Look(Spec, 336_000).Queue.Leaves);
+        // Whoever loses the connection again and again is not punished.
+        for (var i = 0; i < 20; i++) queue = Spec.Lost(queue.With(Spec, Who(3), 400_000), 3, "phone3");
+    }
+
+    [Fact]
+    public void LeavingAsTheConfigSays()
+    {
+        var queue = Odd.Leave(Line(Odd, Who(1)), 1, "phone1", Noon).Queue;
+        var late = Odd.Leave(queue.With(Odd, Who(1), 5_000), 1, "phone1", After(5_000)).Queue;
+        Assert.Null(Odd.Join(late, Who(1), After(5_000)).Refused); // the first is five seconds ago
+        queue = Odd.Leave(queue.With(Odd, Who(1), 4_999), 1, "phone1", After(4_999)).Queue;
+        Assert.Equal(TimeSpan.FromMilliseconds(2_000), Odd.Join(queue, Who(1), After(4_999)).PauseLeft);
+        Assert.Null(Odd.Join(queue, Who(1), After(6_999)).Refused);
+        // A pause that is longer than the window still lasts to its end.
+        var maker = Maker(OddRules with { FreeLeaves = 0, LeaveWindowMs = 10, PauseMs = 500 });
+        queue = maker.Leave(Line(maker, Who(1)), 1, "phone1", Noon).Queue.Look(maker, 499).Queue;
+        Assert.Equal(TimeSpan.FromMilliseconds(1), maker.Join(queue, Who(1), After(499)).PauseLeft);
+        Assert.Empty(queue.Look(maker, 500).Queue.Leaves);
+    }
+}
