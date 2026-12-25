@@ -94,6 +94,9 @@ public sealed class MissionTests
         var mixed = Do(Do(Do(MissionState.Empty, Battle, 3, now), Battle, 3, Noon, now), Battle, 1, now);
         Assert.Equal([new(D("2026-03-03"), true), new(D("2026-03-04"), true)], Lines(mixed, now));
         Assert.Equal(D("2026-03-04"), Assert.Single(Lines(SpecMission.Claim(mixed, "day_win", now).Change!.After, now)).From);
+        var patient = new MissionBook(Missions[..1], Kinds, 2, Calendar);
+        mixed = new(null, null, [.. new[] { "2026-03-04", "2026-03-02", "2026-03-03" }.Select(day => new MissionRow("day_win", MissionPeriod.Daily, D(day), 3))]);
+        Assert.Equal([D("2026-03-03"), D("2026-03-04"), D("2026-03-05")], patient.Look(mixed, now.AddDays(1)).Select(line => line.From));
         // Two years later nothing is left, and nothing came by itself.
         var years = Do(state, Login, 1, now.AddYears(2));
         Assert.Equal(["day_login", "week_login"], years.Rows.Select(row => row.Mission));
@@ -153,6 +156,7 @@ public sealed class MissionTests
         // More to do: who was finished stays finished. Another reward: the one of now.
         var harder = Book(Missions[0] with { Goal = 10, Gets = [new("gem", 4)] });
         Assert.Equal([new("gem", 4)], harder.Claim(state, "day_win", Noon).Change!.Gets);
+        Assert.NotNull(harder.Claim(harder.Record(state, new("more", Battle, 1, Noon), None, Noon).Change!.After, "day_win", Noon).Change);
         Assert.Equal((10, true), harder.Look(state, Noon).Select(line => (line.Done, line.Finished)).Single());
         Assert.Equal(DailyRefusal.NotFinished, harder.Claim(Do(MissionState.Empty, Battle, 2, Noon), "day_win", Noon).Refused);
         // Less to do: who did enough is finished, and what was done before counts.
@@ -192,7 +196,8 @@ public sealed class MissionTests
         Assert.Equal([new("a", int.MaxValue)], book.Claim(state, "odd", end.AddMilliseconds(-1)).Change!.Gets);
         Assert.Equal(DailyRefusal.NotFinished, book.Claim(state, "odd", end).Refused);
         // A limit so long that it never ends.
-        Assert.NotNull(new MissionBook(Missions, Kinds, int.MaxValue, Calendar).Claim(Do(MissionState.Empty, Battle, 3, Noon), "day_win", Noon.AddYears(500)).Change);
+        foreach (var most in new[] { int.MaxValue, 613_566_757 }) // seven times the second one is 3 when it does not fit
+            Assert.Equal([new(Crystal, 4), new("gold", 50)], new MissionBook(Missions, Kinds, most, Calendar).ClaimAll(Do(MissionState.Empty, Battle, 20, Noon), Noon.AddYears(500)).Change!.Gets);
     }
 
     [Fact]
