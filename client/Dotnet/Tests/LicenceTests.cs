@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using NUnit.Framework;
+
+namespace Game.Client.Tests
+{
+    /// <summary>
+    /// The real client/ci/licence.sh and serial.py with a pretend Unity and a made-up serial. What it prints is public. A line that
+    /// begins with ::add-mask:: is an order to GitHub's machine, which hides the value there and in everything after it.
+    /// </summary>
+    public sealed class LicenceTests
+    {
+        private const string Mask = "::add-mask::";
+        private const string Mail = "somebody@example.com";
+        private const string Password = Mail + "-too";
+
+        /// <summary>Put together here, so that no text in the repo looks like a serial.</summary>
+        private static readonly string Serial = "F4-" + string.Join("-", "AB12", "CD34", "EF56", "GH78", "JK90");
+
+        private static readonly string Packed = Convert.ToBase64String(new byte[] { 1, 0, 0, 0 }.Concat(Encoding.ASCII.GetBytes(Serial)).ToArray());
+
+        private static readonly string Licence =
+            $"<?xml version=\"1.0\" encoding=\"UTF-8\"?><root>\n  <License id=\"Terms\">\n    <MachineID Value=\"machine-of-nobody\"/>\n" +
+            $"    <SerialHash Value=\"hash-of-nobody\"/>\n    <DeveloperData Value=\"{Packed}\"/>\n    <SerialMasked Value=\"{Serial[..^4]}XXXX\"/>\n  </License>\n</root>\n";
+
+        [TestCase("take", true)]
+        [TestCase("take", false)]
+        [TestCase("return", true)]
+        [TestCase("return", false)]
+        public void UnityGetsTheSerialAndTheLogDoesNot(string what, bool fromFile)
+        {
+            var run = Run(what, fromFile ? Licence : "", fromFile ? "" : Serial);
+            Assert.AreEqual(0, run.Code, run.Shown);
+            StringAssert.Contains($"licence: {what} ok", run.Shown);
+            StringAssert.Contains(what == "take" ? $"-serial {Serial} " : "-returnlicense ", run.Arguments);
+            StringAssert.Contains("license", run.Shown, "the lines about the licence are what we need to see");
+            foreach (var hidden in new[] { Serial, Serial.Replace("-", ""), Serial[..12], Packed, Mail, Password, "hash-of-nobody", "machine-of-nobody" })
+                StringAssert.DoesNotContain(hidden, run.Shown);
+        }
+
+        /// <summary>GitHub must know them before Unity prints its first line.</summary>
+        [Test]
+        public void EveryFormIsMaskedFirst()
+        {
+            var run = Run("take", Licence, "");
+            var masks = run.Lines.TakeWhile(l => l.StartsWith(Mask, StringComparison.Ordinal)).Select(l => l[Mask.Length..]).ToArray();
+            Assert.AreEqual(masks.Length, run.Lines.Count(l => l.Contains(Mask)));
+            foreach (var form in new[] { Serial, Serial.Replace("-", ""), Serial[..^5], Serial[..^4] + "XXXX", Packed, "hash-of-nobody", "machine-of-nobody" })
+                CollectionAssert.Contains(masks, form);
+        }
+
+        [TestCase("no licence file")]
+        [TestCase("<root><DeveloperData Value=\"" + "AQAA" + "AG5vbmU=" + "\"/></root>")]
+        [TestCase("<root/>")]
+        [TestCase("")]
+        public void WithoutASerialNobodyLogsIn(string licence)
+        {
+            var run = Run("take", licence, "");
+            Assert.AreEqual(9, run.Code);
+            Assert.AreEqual("", run.Arguments, "Unity was started");
+        }
+
+        [TestCase("take")]
+        [TestCase("return")]
+        public void ARefusalIsRedAndTriedOnce(string what)
+        {
+            var run = Run(what, Licence, "", unity: 198);
+            Assert.AreEqual(9, run.Code);
+            Assert.AreEqual(1, run.Arguments.Split('\n').Count(l => l != ""));
+            StringAssert.Contains($"licence: {what} FAILED, Unity ended with 198", run.Shown);
+        }
+
+        [Test]
+        public void ACrashedFilterIsRedAndShowsNothing()
+        {
+            var run = Run("take", Licence, "", filter: "import sys\nprint('license half a line')\nsys.exit(3)");
+            Assert.AreEqual(9, run.Code);
+            StringAssert.DoesNotContain("half a line", run.Shown);
+        }
+
+        [Test]
+        public void NothingStaysBehind() => Assert.IsEmpty(Run("take", Licence, "").Left);
+
+        private static (int Code, string Shown, string[] Lines, string Arguments, string[] Left) Run(
+            string what, string licence, string serial, int unity = 0, string? filter = null)
+        {
+            var temp = Directory.CreateTempSubdirectory("client-licence-").FullName;
+            try
+            {
+                foreach (var folder in new[] { "/ci", "/unity/Editor", "/home", "/tmp" }) Directory.CreateDirectory(temp + folder);
+                foreach (var file in new[] { "licence.sh", "serial.py", "redact.py" }) File.Copy(Path.Combine(ClientFolder.Path, "ci", file), $"{temp}/ci/{file}");
+                if (filter != null) File.WriteAllText(temp + "/ci/redact.py", filter);
+                File.WriteAllText(temp + "/ci/versions.sh", $"UNITY_ROOT={temp}/unity\n");
+                File.WriteAllText(temp + "/unity/Editor/Unity", $@"#!/usr/bin/env bash
+echo ""$*"" >> {temp}/arguments
+echo ""printed license {Serial}""
+while [ $# -gt 0 ]; do case $1 in -logFile) log=$2;; esac; shift; done
+cat > ""$log"" <<'L'
+COMMAND LINE ARGUMENTS: license -serial {Serial} -username {Mail} -password {Password}
+[Licensing] license {Serial[..^4]}XXXX of {Mail}, {Packed}
+[Licensing] license machineId: machine-of-nobody
+[Licensing] license is fine
+L
+exit {unity}
+");
+                ClientFolder.Run("chmod", "", null, "+x", temp + "/unity/Editor/Unity");
+                var run = ClientFolder.Run("bash", "", new()
+                {
+                    ["UNITY_LICENSE"] = licence,
+                    ["UNITY_SERIAL"] = serial,
+                    ["UNITY_EMAIL"] = Mail,
+                    ["UNITY_PASSWORD"] = Password,
+                    ["HOME"] = temp + "/home",
+                    ["TMPDIR"] = temp + "/tmp",
+                }, temp + "/ci/licence.sh", what);
+                var lines = run.Text.Split('\n');
+                var arguments = File.Exists(temp + "/arguments") ? File.ReadAllText(temp + "/arguments") : "";
+                return (run.Code, string.Join("\n", lines.Where(l => !l.StartsWith(Mask, StringComparison.Ordinal))), lines, arguments, Directory.GetFileSystemEntries(temp + "/tmp"));
+            }
+            finally { Directory.Delete(temp, true); }
+        }
+    }
+}

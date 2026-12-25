@@ -1,8 +1,12 @@
-# Unity on GitHub's machines (R8, R24). OFF: it only starts by hand, and only when the repository variable UNITY_LICENCE_READY
-# is "yes", and only for main. Unity refused the founder's Personal licence file on 2026-12-25 (exit 198, no entitlement). What is open: client/README.md.
-# Never for pull requests, so a copy of the repo never gets the login. Only actions from GitHub itself.
+# Unity on GitHub's machines (R8, R24, R32). One run for each new number in client/ci/run-number.txt on main, or by hand on main.
+# Never on another branch and never for pull requests, so neither a copy of the repo nor a branch of ours gets the login.
+# Only actions from GitHub itself. More in client/README.md.
 name: client
-on: workflow_dispatch
+on:
+  push:
+    branches: [main]
+    paths: [client/ci/run-number.txt]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -10,7 +14,7 @@ concurrency:
   cancel-in-progress: false # a run that is cut off could not give it back
 jobs:
   unity:
-    if: github.ref == 'refs/heads/main' && vars.UNITY_LICENCE_READY == 'yes'
+    if: github.ref == 'refs/heads/main'
     # GitHub makes a missing environment by itself, without any protection: it guards only once the founder limits it to main.
     environment: unity
     runs-on: ubuntu-24.04
@@ -26,6 +30,7 @@ jobs:
         id: licence
         env:
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: bash client/ci/licence.sh take
@@ -35,6 +40,7 @@ jobs:
         if: always() && steps.licence.outcome != 'skipped'
         env:
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: bash client/ci/licence.sh return
