@@ -10,12 +10,12 @@
 
 | What | Who brings it |
 |---|---|
-| `IPlayersWho`: age, countries and deletion of a list of players, from the database, at every call | The feature that saves them (T-062), in its `IFeature` |
+| `IPlayersWho`: age, countries and deletion of a list of players, from the database, at every call | `Privacy/`, it is there. The age limits themselves come with T-055 |
 | `IStageWinners`: who of a list has won a stage | The feature that saves the story (T-058) |
 | `IGuildRooms`: open rooms of a guild | The feature with rooms (T-050). Without it the list is empty |
 | The item `guild_mark` in the config | T-055. Without it guilds are closed |
 
-Until the first two are there, friends are closed for everybody, and the log says so at the start. Register them with `AddScoped`, no line here changes.
+Until the winners and the age limits are there, friends are closed for everybody, and the log says so at the start. Register them with `AddScoped`, no line here changes.
 
 ## For a battle or a room
 
@@ -28,19 +28,18 @@ if (await friends.IsBlockedAsync(change.Command, me, inside, cancel) || !await f
 if (!(await friends.FriendsAsync(change.Command, me, cancel)).TryGetValue(request.FriendId, out var friend)) throw RefusedException.NotFound();
 ```
 
-## For the deletion of an account (T-062)
+## When an account is deleted
 
-```csharp
-// In the change that saves that the deletion begins.
-await friends.AccountLeavesAsync(change);
-```
+`FriendsLeave` and `GuildsLeave` say it to `Privacy/`: what the export shows of each table, and what becomes of it. The change that asks for the deletion runs `AccountLeavesAsync`, also when the player waits first and then wants it at once. Friendships, requests, the friend code and the place in the guild end for good, **also when the player changes their mind**. The page of the deletion must say so before the player says yes. Blocks stay. The warning says it to somebody who leads a guild (`LeadsGuild`).
 
-Friendships, requests, the friend code and the place in the guild end for good, **also when the player changes their mind**. The page of the deletion must say so before the player says yes. Blocks stay. For the tables of T-062:
-
-- Rows of `friend_met` and `friend_rewards` can be deleted only after the logins of the player.
-- Paid rows of `friend_met` that a **living** player has about the deleted one stay, else that player could be paid again. So do not put `other_id` among the columns by which rows of others are removed.
-- Requests to and from the account are worth nothing from the start of the deletion. Whoever asked still has the entry until T-062 removes the row or it runs out. That an entry goes early is accepted (below).
-- Rows of `guild_pays` can be deleted only after the logins too. All other `guild_*` rows with the player can go at any time, except the row of `guild_members` while it has a guild: `AccountLeavesAsync` has ended that. An invitation or request that goes early is accepted in the same way.
+- **The guild goes on.** The next one leads in the same change. With the last one it closes: its name and text are emptied, and the name is free. While others are in it, what the old leader wrote stays, it is the text of the guild.
+- Rows of `friend_met`, `friend_rewards` and `guild_pays` can be deleted only after the logins of the player. Triggers see to it.
+- Paid rows of `friend_met` that a **living** player has about the deleted one stay, else that player could be paid again. So `other_id` is `KeptByOthers`.
+- Requests to and from the account are worth nothing from the start of the deletion. Whoever asked still has the entry until the account goes or it runs out. That an entry goes early is accepted (below).
+- An invitation has two players: `by_id` and `to_id`. It goes with either of them, early for the officer or the player who is left. That is accepted too.
+- **The export is no way around the game.** Whoever asked a guild reads when, not that it said no. An officer reads that somebody was invited, not whom. Whoever was invited finds nothing about it there, because that could be an invitation that the game did not show.
+- Before the rows go, `GuildStore.LockAllOfAsync` takes the lock of the player and then those of all guilds that have a row with them, in the order of their ids. It is the only place that holds more than one guild.
+- `guild_resets` keeps the words that support took away, for good, without saying who wrote them.
 
 ## Guilds for other features
 

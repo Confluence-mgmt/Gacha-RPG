@@ -24,8 +24,9 @@ internal sealed class SocialFeature : IFeature
         services.AddScoped<GuildStore>();
         services.AddScoped<PlayerGuild>();
         services.AddScoped<GuildNames>();
-        services.AddPlayerTables(FriendsLeave.Tables);
+        services.AddPlayerTables([.. FriendsLeave.Tables, .. GuildsLeave.Tables]);
         services.AddScoped<ILeavingAccount, FriendsLeave>();
+        services.AddScoped<ILeavingAccount, GuildsLeave>();
         services.AddHostedService<CheckAtStart>();
         services.AddHostedService<GuildKeeper>();
         services.AddHostedService<GuildMail>();
