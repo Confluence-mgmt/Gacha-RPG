@@ -5,6 +5,17 @@ internal sealed partial class LinkCheck
 {
     private const int TopStars = 5;
 
+    /// <summary>Section 8: an item is enhanced to level 10. A line with one level is meant as closed, the server says so in its log.</summary>
+    private const int ItemLevels = 10;
+
+    /// <summary>Ruling R54: which Giant Boss a unit needs. There are only these three.</summary>
+    private static Element BossOf(Element unit) => unit switch
+    {
+        Element.Earth => Element.Water,
+        Element.Light => Element.Dark,
+        _ => unit,
+    };
+
     private void Economy()
     {
         // The schemas want both, and without them nobody gets here.
@@ -26,6 +37,10 @@ internal sealed partial class LinkCheck
             NeedMaterial("growth", "rules.boosts", "item", boost.Id, MaterialKind.Boost);
             if (boost.Adds is { Hp: 0, Atk: 0, Def: 0 }) Bad("growth", "rules.boosts", $"{boost.Id} adds nothing");
         }
+        foreach (var material in tables.MaterialTable.All)
+            if (material.Kind == MaterialKind.Fragment != material.Boss.HasValue) Bad("growth", material.Id, material.Boss.HasValue ? "has a boss, but only a fragment is dropped by one" : "is a fragment without the boss that drops it");
+        foreach (var twice in tables.MaterialTable.All.Where(m => m.Boss.HasValue).GroupBy(m => m.Boss).Where(g => g.Count() > 1))
+            Bad("growth", twice.Last().Id, $"is one more fragment of the {twice.Key} boss");
         foreach (var unit in tables.UnitTable.All) CheckGrowing(unit, growth, equipment);
 
         CheckLevels(equipment);
@@ -92,7 +107,15 @@ internal sealed partial class LinkCheck
             if (start > max && slot.Start <= slot.Max) Bad("units", unit.Id, $"slot {slot.Type} starts at {start} once awakened, above its max {max}");
             if (start < slot.Start || max < slot.Max) Bad("units", unit.Id, $"slot {slot.Type} gets worse by awakening");
         }
-        if (unit.Fragment != null) NeedMaterial("units", unit.Id, "fragment", unit.Fragment, MaterialKind.Fragment);
+        if (unit.Fragment != null)
+        {
+            NeedMaterial("units", unit.Id, "fragment", unit.Fragment, MaterialKind.Fragment);
+            if (tables.MaterialTable.TryFindById(unit.Fragment, out var fragment) && fragment.Boss is { } boss && boss != BossOf(unit.Element))
+                Bad("units", unit.Id, $"takes the fragment of the {boss} boss, but a unit of {unit.Element} takes that of the {BossOf(unit.Element)} boss (ruling R54)");
+        }
+        var topLine = equipment.Stars.Max(line => line.Stars);
+        foreach (var slot in unit.Slots.Where(slot => Math.Max(slot.Max, slot.MaxAwakened ?? 0) > topLine))
+            Bad("units", unit.Id, $"slot {slot.Type} goes to {Math.Max(slot.Max, slot.MaxAwakened ?? 0)} stars, but rules.stars in equipment.json ends at {topLine}");
         var last = growth.Types.FirstOrDefault(line => line.Type == unit.Tier)?.Last ?? unit.Tier;
         if (unit.Fragment == null && tables.GrowthStepTable.All.FirstOrDefault(step => step.From < last && Prices(step).Any(cost => cost.OfUnit)) is { } asks)
             Bad("units", unit.Id, $"has no fragment, but the step \"{asks.Id}\" in growth.json costs one");
@@ -105,6 +128,10 @@ internal sealed partial class LinkCheck
         if ((long)rules.CooldownPerBreakBp * rules.MaxBreaks >= Whole) Bad("equipment", "rules.cooldownPerBreakBp", $"{rules.MaxBreaks} breaks would leave no cooldown");
         foreach (var twice in rules.Stars.GroupBy(line => line.Stars).Where(g => g.Count() > 1)) Bad("equipment", "rules.stars", $"has {twice.Count()} lines for {twice.Key} stars");
         foreach (var line in rules.Stars)
+        {
+            if (line.Levels.Count is not (1 or ItemLevels)) Bad("equipment", "rules.stars", $"{line.Stars} stars have {line.Levels.Count} levels, section 8 says {ItemLevels}, or 1 as long as enhancing is closed");
+            // The numbers written at an item are those of its last level.
+            if (line.Levels[^1] is { StatBp: not Whole } or { StrengthBp: not Whole }) Bad("equipment", "rules.stars", $"the last level of {line.Stars} stars gives {line.Levels[^1].StatBp} and {line.Levels[^1].StrengthBp}, it must be {Whole} of both");
             for (var i = 0; i < line.Levels.Count; i++)
             {
                 var (level, name) = (line.Levels[i], $"level {i + 1} of {line.Stars} stars");
@@ -116,7 +143,13 @@ internal sealed partial class LinkCheck
                 if (level.Costs.Count == 0) Bad("equipment", "rules.stars", $"{name} costs nothing");
                 if (level.StatBp < line.Levels[i - 1].StatBp || level.StrengthBp < line.Levels[i - 1].StrengthBp) Bad("equipment", "rules.stars", $"{name} is worse than the one before");
                 CheckPrice("equipment", "rules.stars", name, level.Costs);
+                foreach (var was in line.Levels[i - 1].Costs.GroupBy(KeyOf))
+                    if (level.Costs.Where(cost => KeyOf(cost) == was.Key).Sum(cost => (long)cost.Count) is var now && now < was.Sum(cost => (long)cost.Count))
+                        Bad("equipment", "rules.stars", $"{name} costs {now} {was.Key}, less than the one before");
             }
+        }
+
+        static string KeyOf(Cost cost) => cost.ByType == null ? cost.Id : string.Join("/", cost.ByType.All().Values);
     }
 
     /// <summary>Section 8: an item with fewer stars is the 5-star one with a share of its power.</summary>
@@ -127,7 +160,12 @@ internal sealed partial class LinkCheck
             Bad("equipment", item.Id, $"has {item.Stars} stars, and rules.stars has no line for them");
             return;
         }
-        if (item.SmallerOf == null) return;
+        if (item.OwnPower != null && (item.SmallerOf != null || item.Stars >= TopStars)) Bad("equipment", item.Id, "ownPower is only for an item with fewer than 5 stars that is no smaller copy");
+        if (item.SmallerOf == null)
+        {
+            if (item.Stars < TopStars && item.OwnPower == null) Bad("equipment", item.Id, $"has {item.Stars} stars, but no smallerOf that holds its power to {line.PowerBp} of 10000. If that is meant, say why in \"ownPower\"");
+            return;
+        }
         if (!tables.EquipmentTable.TryFindById(item.SmallerOf, out var big))
         {
             Need("equipment", item.Id, false, $"smallerOf \"{item.SmallerOf}\"");
@@ -145,6 +183,7 @@ internal sealed partial class LinkCheck
         if (!tables.SkillTable.TryFindById(item.Skill, out var small) || !tables.SkillTable.TryFindById(big.Skill, out var full)) return;
         Share("powerBp", small.PowerBp ?? 0, full.PowerBp ?? 0);
         Share("breakValue", small.BreakValue, full.BreakValue);
+        Same("cooldownMs", small.CooldownMs, full.CooldownMs);
         if (small.Effects.Count != full.Effects.Count)
         {
             Bad("equipment", item.Id, $"its ability has {small.Effects.Count} effects, that of {big.Id} has {full.Effects.Count}");
@@ -156,6 +195,15 @@ internal sealed partial class LinkCheck
             if (a.Kind != b.Kind) Bad("equipment", item.Id, $"its effect {a.Id} is {a.Kind}, but {b.Id} is {b.Kind}");
             Share($"amountBp of {a.Id}", a.AmountBp ?? 0, b.AmountBp ?? 0);
             Share($"gauge of {a.Id}", a.Gauge ?? 0, b.Gauge ?? 0);
+            // Fewer stars make it weaker, not something else.
+            Same($"durationMs of {a.Id}", a.DurationMs ?? 0, b.DurationMs ?? 0);
+            Same($"chanceBp of {a.Id}", mine.ChanceBp, its.ChanceBp);
+            if (mine.Target != its.Target) Bad("equipment", item.Id, $"its effect {a.Id} goes to {mine.Target}, that of {big.Id} to {its.Target}");
+        }
+
+        void Same(string what, long has, long needs)
+        {
+            if (has != needs) Bad("equipment", item.Id, $"its {what} is {has}. It must be the {needs} of {big.Id}");
         }
     }
 
@@ -199,10 +247,12 @@ internal sealed partial class LinkCheck
         var prices = tables.GrowthStepTable.All.SelectMany(Prices)
             .Concat(equipment.Stars.SelectMany(line => line.Levels).SelectMany(level => level.Costs))
             .Concat(tables.CraftRecipeTable.All.SelectMany(recipe => recipe.Costs));
-        var uses = prices.SelectMany(cost => Items(cost).Select(item => (cost.Kind, item))).ToHashSet();
+        // What only one element needs is of no use while no unit has it.
+        var elements = tables.UnitTable.All.Select(unit => unit.Element).ToHashSet();
+        var uses = prices.SelectMany(cost => (cost.ByElement is { } ids ? ids.All().Where(pair => elements.Contains(pair.Key)).Select(pair => pair.Value) : Items(cost)).Select(item => (cost.Kind, item))).ToHashSet();
         // A fragment is of use only where a step costs that of the unit.
         var fragments = tables.GrowthStepTable.All.SelectMany(Prices).Any(cost => cost.OfUnit) ? tables.UnitTable.All.Select(u => u.Fragment).OfType<string>() : [];
-        foreach (var item in growth.Xp.Items.Select(i => i.Id).Concat(growth.Boosts.Items.Select(i => i.Id)).Append(growth.BreakStone)
+        foreach (var item in growth.Xp.Items.Where(i => i.Element is not { } its || elements.Contains(its)).Select(i => i.Id).Concat(growth.Boosts.Items.Select(i => i.Id)).Append(growth.BreakStone)
             .Concat(equipment.BreakStones.All().Values).Concat(fragments)) uses.Add((RewardKind.Material, item));
         foreach (var item in tables.ShopItemTable.All) uses.Add((item.Price.Kind, item.Price.Id));
         if (config.Combat.Battle.ContinueCostCrystals > 0 || tables.BannerTable.All.Any(b => b.CrystalsSingle > 0))

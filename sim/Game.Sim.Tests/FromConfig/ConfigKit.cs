@@ -87,7 +87,7 @@ namespace Game.Sim.Tests
             .With("equipment", """
                 { "equipment": [
                   { "id": "eq_knife", "stars": 5, "type": "physical", "stats": { "hp": 0, "atk": 10, "def": 0 }, "skill": "q_knife" },
-                  { "id": "eq_potion", "stars": 4, "type": "heal", "stats": { "hp": 1, "atk": 0, "def": 0 }, "skill": "q_potion", "smallerOf": "eq_knife", "unearnable": "of an old event" }] }
+                  { "id": "eq_potion", "stars": 4, "type": "heal", "stats": { "hp": 1, "atk": 0, "def": 0 }, "skill": "q_potion", "smallerOf": "eq_knife", "ownPower": "of an old event", "unearnable": "of an old event" }] }
                 """)
             .With("units", """
                 { "units": [

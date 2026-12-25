@@ -90,6 +90,11 @@ public sealed record NameRules(int MinLetters, int MaxLetters, int MaxBytes, str
 /// <param name="WholeOnly">True for short words that are also a part of harmless ones.</param>
 public sealed record BadWord(string Word, bool WholeOnly);
 
+/// <summary>Reports of names and texts, and what happens to a name that was taken away.</summary>
+/// <param name="MostPerDay">Of one player.</param>
+/// <param name="EditWaitDays">After an admin took the name away, for so long nobody changes it.</param>
+public sealed record ReportRules(int MostPerDay, int EditWaitDays);
+
 internal static class SocialCheck
 {
     public static void Need(bool good, string problem)

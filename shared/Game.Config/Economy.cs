@@ -29,6 +29,8 @@ namespace Game.Config
         public int? Limit { get; init; }
         public string? Unearnable { get; init; }
         public string? Unspendable { get; init; }
+        /// <summary>Of a fragment: the element of the Giant Boss that drops it. Null: it is none, or the version is from before the key.</summary>
+        public Element? Boss { get; init; }
     }
 
     [MessagePackObject(true)]

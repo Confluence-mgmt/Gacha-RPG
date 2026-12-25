@@ -267,7 +267,7 @@ public sealed class FriendStore(FriendTerms terms, CodeDice dice)
         await run.ExecuteNonQueryAsync(change.Cancel);
     }
 
-    private static async Task<IReadOnlyList<T>> ListAsync<T>(NpgsqlCommand command, Func<NpgsqlDataReader, T> read, CancellationToken cancel)
+    internal static async Task<IReadOnlyList<T>> ListAsync<T>(NpgsqlCommand command, Func<NpgsqlDataReader, T> read, CancellationToken cancel)
     {
         await using var all = command;
         var list = new List<T>();

@@ -13,13 +13,22 @@ namespace Game.App.Tests
         [TearDown]
         public void RealPhoneAgain() => SafeArea.Phone = null;
 
+        /// <summary>Exactly our four, in this order, each of them loads. Only the scene of the test runner is left out: BuildListTests.</summary>
         [UnityTest]
         public IEnumerator FourScenesLoad()
         {
-            Assert.AreEqual(SceneNames.All.Count, SceneManager.sceneCountInBuildSettings);
-            for (var i = 0; i < SceneNames.All.Count; i++)
+            var four = SceneNames.All.Select(BuildListTests.PathOf).ToArray();
+#if UNITY_EDITOR
+            // The list of the project itself. The runner's scene is not in it.
+            Assert.AreEqual(four, UnityEditor.EditorBuildSettings.scenes.Select(s => s.path).ToArray());
+            Assert.IsTrue(UnityEditor.EditorBuildSettings.scenes.All(s => s.enabled), "a scene is switched off");
+#endif
+            var list = Enumerable.Range(0, SceneManager.sceneCountInBuildSettings).Select(SceneUtility.GetScenePathByBuildIndex).ToArray();
+            var ours = BuildListTests.Ours(list);
+            Assert.AreEqual(four, ours.Select(s => s.Path).ToArray(), "Unity plays with: " + string.Join(", ", list));
+            for (var i = 0; i < ours.Length; i++)
             {
-                yield return SceneManager.LoadSceneAsync(i, LoadSceneMode.Single);
+                yield return SceneManager.LoadSceneAsync(ours[i].Index, LoadSceneMode.Single);
                 Assert.AreEqual(SceneNames.All[i], SceneManager.GetActiveScene().name);
                 var frame = Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single();
                 Assert.AreEqual(SceneNames.All[i], frame.SceneName);

@@ -140,6 +140,11 @@ public class ConfigValidatorTests
 
     private static JObject Material(string id) => new() { ["id"] = id, ["kind"] = "evolution", ["limit"] = 9 };
 
+    private static ConfigFiles LongerWard => Sample.Change(Sample.Shipped, "effects", r => r["effects"]!.Single(e => (string?)e["id"] == "eq_worn_ward")["durationMs"] = 99_000);
+
+    private static void ByElement(JObject growth) => growth["steps"]![0]!["costs"] = JArray.Parse(
+        """[{ "kind": "material", "count": 1, "byElement": { "fire": "small_fire", "water": "small_water", "earth": "small_earth", "light": "small_light", "dark": "small_dark" } }]""");
+
     /// <summary>With eq_02, a copy of eq_01 with 3 stars that says it is a smaller one.</summary>
     private static Broken Small(string reason, Action<JToken> change) => Case("equipment", "eq_02", reason, r =>
     {
@@ -238,6 +243,34 @@ public class ConfigValidatorTests
         ["a small item that gives too much gauge"] = () => new("equipment", "eq_worn_tuning_fork", "its gauge of eq_worn_tune is 7. With 3 stars it must be 6000 of 10000 of the 10",
             Sample.Change(Sample.Shipped, "effects", r => r["effects"]!.Single(e => (string?)e["id"] == "eq_worn_tune")["gauge"] = 7)),
         ["a small item with the ability of the big one"] = () => Small("its amountBp of ef_barrier is 1500", _ => { }),
+
+        ["a small item that is too weak"] = () => Small("its atk is 5. With 3 stars it must be 6000 of 10000 of the 10 of eq_01", r => r["stats"]!["atk"] = 5),
+        ["a small item that is ready sooner"] = () => Small("its cooldownMs is 1000. It must be the 30000 of eq_01", r => r["skill"] = "q_02").Also("skills", Ability(q => q["cooldownMs"] = 1000)),
+        ["a small item that more often works"] = () => Small("its chanceBp of ef_barrier is 5000. It must be the 10000 of eq_01", r => r["skill"] = "q_02").Also("skills", Ability(q => q["effects"]![0]!["chanceBp"] = 5000)),
+        ["a small item for somebody else"] = () => Small("its effect ef_barrier goes to Self, that of eq_01 to Allies", r => r["skill"] = "q_02").Also("skills", Ability(q => q["effects"]![0]!["target"] = "self")),
+        ["a small item that lasts longer"] = () => new("equipment", "eq_worn_warding_bell", "its durationMs of eq_worn_ward is 99000", LongerWard),
+        ["an item with few stars and the whole power"] = () => Small("has 3 stars, but no smallerOf", r => ((JObject)r).Remove("smallerOf")),
+        ["an item with a reason that it does not need"] = () => Small("ownPower is only for", r => r["ownPower"] = "because"),
+        ["a big item with a reason that it does not need"] = () => Row("equipment", "eq_01", "ownPower is only for", r => r["ownPower"] = "because"),
+        ["a level that makes weaker"] = () => Case("equipment", "rules.stars", "level 2 of 3 stars is worse", r => r["rules"]!["stars"]![0]!["levels"]![1]!["strengthBp"] = 7299),
+        ["a level too few"] = () => Case("equipment", "rules.stars", "4 stars have 9 levels, section 8 says 10", r => r["rules"]!["stars"]![1]!["levels"]![4]!.Remove()),
+        ["a last level with half the stats"] = () => Case("equipment", "rules.stars", "the last level of 5 stars gives 9999 and 10000", r => r["rules"]!["stars"]![2]!["levels"]![9]!["statBp"] = 9999),
+        ["a last level with less strength"] = () => Case("equipment", "rules.stars", "the last level of 5 stars gives 10000 and 9999", r => r["rules"]!["stars"]![2]!["levels"]![9]!["strengthBp"] = 9999),
+        ["a level that is cheaper"] = () => Case("equipment", "rules.stars", "level 3 of 3 stars costs 499 gold, less than the one before", r => r["rules"]!["stars"]![0]!["levels"]![2]!["costs"]![1]!["count"] = 499),
+        ["a level without one of the goods"] = () => Case("equipment", "rules.stars", "level 8 of 3 stars costs 0 enhance_large", r => r["rules"]!["stars"]![0]!["levels"]![7]!["costs"]![1]!.Remove()),
+        ["slots for more stars than there are"] = () => Row("units", "u_gen", "slot Heal goes to 5 stars, but rules.stars in equipment.json ends at 4", _ => { }).Also("equipment", r => r["rules"]!["stars"]![2]!.Remove()),
+        ["the fragment of the wrong boss"] = () => Row("units", "u_gen", "takes the fragment of the Dark boss, but a unit of Water takes that of the Water boss", r => r["fragment"] = "giant_dark_fragment"),
+        ["a fragment of its own for Earth"] = () => Row("units", "u_gen", "a unit of Earth takes that of the Water boss", r => (r["element"], r["fragment"]) = ("earth", "giant_fire_fragment")),
+        ["a fragment of the wrong boss for Light"] = () => Row("units", "u_gen", "a unit of Light takes that of the Dark boss", r => (r["element"], r["fragment"]) = ("light", "giant_water_fragment")),
+        ["a fragment without a boss"] = () => Row("growth", "giant_fire_fragment", "without the boss that drops it", r => r.Remove("boss")),
+        ["a boss that drops something else"] = () => Row("growth", "ma_01", "only a fragment is dropped by one", r => r["boss"] = "fire"),
+        ["two fragments of one boss"] = () => Row("growth", "giant_water_fragment", "one more fragment of the Fire boss", r => r["boss"] = "fire"),
+        ["a fragment that no step costs"] = () => Row("growth", "giant_water_fragment", "nobody can use it", r => r.Remove("unspendable")).Also("units", r => r["units"]![1]!["fragment"] = "giant_water_fragment"),
+        ["goods of an element that no unit has"] = () => Row("growth", "xp_dark", "nobody can use it", r => r.Remove("unspendable")),
+        ["goods that a step costs only for an element that no unit has"] = () => Row("growth", "small_dark", "nobody can use it", r => r.Remove("unspendable")).Also("growth", ByElement),
+        ["a recipe of which only one good can be earned"] = () => Case("stages", "-", "", r => r["stages"]![0]!["drops"] = new JArray())
+            .Also("equipment", r => ((JArray)r["recipes"]![0]!["costs"]!).Add(JToken.Parse("""{ "kind": "currency", "id": "gold", "count": 1 }"""))) with
+        { File = "equipment", Id = "eq_01", Reason = "nobody can earn it" },
 
         // Every other kind of link.
         ["passive"] = () => Row("units", "u_fire_attacker_01", "passive \"p_gone\"", r => r["passives"]![0] = "p_gone"),
@@ -410,7 +443,7 @@ public class ConfigValidatorTests
         var tables = ConfigLoader.Load(Sample.Shipped).Tables;
         Assert.Equal(["ArenaMedal arena_medal", "Crystals crystals", "DupeToken dupe_token", "Gold gold", "GuildMark guild_mark", "Soul soul"],
             tables.CurrencyTable.All.Select(c => $"{c.Kind} {c.Id}").Order(StringComparer.Ordinal));
-        Assert.Equal(["BreakStone 1", "Boost 6", "Enhance 2", "EquipmentBreakStone 5", "Evolution 15", "Fragment 5", "RaidCore 1", "Xp 7"],
+        Assert.Equal(["BreakStone 1", "Boost 6", "Enhance 2", "EquipmentBreakStone 5", "Evolution 15", "Fragment 3", "RaidCore 1", "Xp 7"],
             tables.MaterialTable.All.GroupBy(m => m.Kind).Select(g => $"{g.Key} {g.Count()}").OrderBy(line => line == "BreakStone 1" ? "" : line, StringComparer.Ordinal));
         Assert.All(tables.CurrencyTable.All.Select(c => c.Limit).Concat(tables.MaterialTable.All.Select(m => m.Limit)), limit => Assert.True(limit > 0));
         // Without them the schema says so.

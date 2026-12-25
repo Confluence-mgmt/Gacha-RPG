@@ -22,7 +22,14 @@ public sealed class FriendStartTests(PostgresFixture postgres)
                 "Friends are closed for everybody: nothing saves the age of a player yet",
                 "Friends are closed for everybody: nothing saves which stages were won yet",
                 "Friends are closed for everybody: the config has no stage 1-10, which opens them",
-            ], log.All.Where(line => line.Contains("Friends", StringComparison.Ordinal)));
+            ], log.All.Where(line => line.StartsWith("Friends", StringComparison.Ordinal)));
+        // The config has the item that the goal gives. One without it says that as well.
+        Assert.Equal(["Guilds are closed for everybody: nothing saves the age of a player yet"], log.All.Where(line => line.StartsWith("Guilds", StringComparison.Ordinal)));
+        var shipped = ConfigLoader.Load(TestConfig.Shipped);
+        var (guilds, friends) = (GuildTerms.From(shipped), FriendTerms.From(shipped));
+        Assert.Empty(guilds.ClosedBecause(shipped, friends, new TestPeople()));
+        var without = ConfigLoader.Load(TestConfig.Shipped.With("shop", """{ "currencies": [{ "id": "gold" }], "items": [] }"""));
+        Assert.Equal(["the config does not know guild_mark, which the goal gives"], guilds.ClosedBecause(without, friends, new TestPeople()));
         using var phone = server.Connect((await server.NewPlayerAsync()).Token);
         await Refusal.IsAsync(StatusCode.FailedPrecondition, SocialErrorCodes.TooYoung, async () => await phone.Service<IFriendService>().GetFriends());
     }
@@ -54,6 +61,33 @@ public sealed class FriendStartTests(PostgresFixture postgres)
             good with { MetHours = 0 }, good with { MetHours = 721 }, good with { MostMet = 0 },
         })
             Assert.Throws<ArgumentException>(() => bad.Check(config));
+    }
+
+    [Fact]
+    public void NonsenseForGuildsStopsTheStart()
+    {
+        var good = GuildTerms.From(ConfigLoader.Load(TestConfig.Shipped));
+        good.Check();
+        foreach (var bad in new[]
+        {
+            good with { Guild = good.Guild with { MostMembers = 0 } }, good with { Guild = good.Guild with { MostMembers = 201 } }, good with { Guild = good.Guild with { MostOfficers = 30 } },
+            good with { Guild = good.Guild with { GoalSteps = [] } }, good with { Guild = good.Guild with { GoalOwnWins = 0 } }, good with { Guild = good.Guild with { GoalSteps = [.. Enumerable.Range(1, 21).Select(wins => new GoalStep(wins, [new("guild_mark", 1)]))] } },
+            good with { Names = good.Names with { MinLetters = 0 } }, good with { Names = good.Names with { MaxLetters = 11 } }, good with { Names = good.Names with { MaxBytes = 201 } }, good with { Texts = good.Texts with { MaxBytes = 2_001 } },
+            good with { MostFound = 0 }, good with { MostFound = 101 }, good with { Reports = new(0, 1) }, good with { Reports = new(1, -1) },
+        })
+            Assert.Throws<ArgumentException>(bad.Check);
+    }
+
+    [Fact]
+    public void TheNumbersOfTheSpecForGuilds()
+    {
+        var terms = GuildTerms.From(ConfigLoader.Load(TestConfig.Shipped));
+        Assert.Equal((30, 3, 30, 15), (terms.Guild.MostMembers, terms.Guild.MostOfficers, terms.Guild.LeaderGoneDays, FriendTerms.From(ConfigLoader.Load(TestConfig.Shipped)).Gates.GuildRank));
+        Assert.Equal([20L, 50L, 100L], terms.Guild.GoalSteps.Select(step => step.Wins));
+        Assert.All(terms.Guild.GoalSteps, step => Assert.Equal("guild_mark", step.Gives.Single().Item));
+        var now = DateTimeOffset.UnixEpoch;
+        foreach (var (band, open) in new[] { (AgeBand.Child, false), (AgeBand.YoungTeen, true), (AgeBand.OldTeen, true), (AgeBand.Adult, true) })
+            Assert.Equal(open, FriendTerms.From(ConfigLoader.Load(TestConfig.Shipped)).Access.Ask(Feature.Guild, new(new(band), RegionState.None, DeletionState.None), now).OwnSideIsOpen);
     }
 
     /// <summary>What the spec says, until the config says it.</summary>

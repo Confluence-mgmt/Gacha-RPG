@@ -67,7 +67,7 @@ internal static class GrowthContent
     [
         "xp_small", "xp_big", .. GrowthSamples.Each("xp").Values, .. GrowthSamples.Each("small").Values, .. GrowthSamples.Each("medium").Values, .. GrowthSamples.Each("large").Values,
         "raid_core", "break_stone", "boost_hp", "boost_atk", "boost_def", "boost_hp_king", "boost_atk_king", "boost_def_king",
-        "giant_fire_fragment", "giant_water_fragment", "giant_earth_fragment", "giant_light_fragment", "giant_dark_fragment",
+        "giant_fire_fragment", "giant_water_fragment", "giant_dark_fragment",
     ];
 
     public static ConfigFiles Files { get; } = TestConfig.Complete(MakeFiles());

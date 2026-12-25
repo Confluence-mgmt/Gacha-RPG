@@ -72,6 +72,45 @@ public class EconomyConfigTests
         Assert.All(Shipped.Tables.CraftRecipeTable.All, r => Assert.Equal(1, r.AfterChapter));
     }
 
+    /// <summary>What is ours, by the formulas and numbers in the table of config/README.md. A slip of the finger must show.</summary>
+    [Fact]
+    public void OurOwnNumbers()
+    {
+        foreach (var line in Shipped.Equipment!.Stars)
+        {
+            var times = line.Stars - 2;
+            Assert.Equal(
+                Enumerable.Range(0, 10).Select(n => $"{5_500 + (500 * n)} {7_300 + (300 * n)}: {string.Join(", ", new[] { ("enhance_small", n), ("enhance_large", n - 5), ("gold", 500 * n) }.Where(c => c.Item2 > 0).Select(c => $"{c.Item2 * times} {c.Item1}"))}"),
+                line.Levels.Select(level => $"{level.StatBp} {level.StrengthBp}: {string.Join(", ", level.Costs.Select(c => $"{c.Count} {c.Id}"))}"));
+        }
+        Assert.Equal(1, Shipped.Equipment.MostCraftedAtOnce);
+        Assert.All(Shipped.Tables.CraftRecipeTable.All, r => Assert.Equal("10 enhance_small, 5000 gold", string.Join(", ", r.Costs.Select(c => $"{c.Count} {c.Id}"))));
+        var box = Shipped.Box!;
+        Assert.Equal((1_000, 1_000, 20, 10), (box.UnitPlaces, box.ItemPlaces, box.ThingsInMail, box.Teams));
+        Assert.All(Shipped.Growth!.Xp.Items, i => Assert.Equal(i.Id == "xp_small" ? 100 : 1_000, i.Xp));
+        Assert.All(Shipped.Tables.MaterialTable.All, m => Assert.Equal(999_999, m.Limit));
+        Assert.All(Shipped.Tables.CurrencyTable.All, c => Assert.Equal(c.Id == "gold" ? 999_999_999 : 999_999, c.Limit));
+        Assert.All(Shipped.Tables.UnitTable.All.SelectMany(u => u.Slots), s => Assert.Equal((Math.Min(s.Start + 1, s.Max), s.Max), (s.StartAwakened ?? s.Start, s.MaxAwakened ?? s.Max)));
+    }
+
+    /// <summary>Ruling R54.</summary>
+    [Fact]
+    public void FragmentsOfTheThreeBosses()
+    {
+        Assert.Equal(["giant_dark_fragment Dark", "giant_fire_fragment Fire", "giant_water_fragment Water"],
+            Shipped.Tables.MaterialTable.All.Where(m => m.Kind == MaterialKind.Fragment).Select(m => $"{m.Id} {m.Boss}").Order(StringComparer.Ordinal));
+        Assert.Equal(["u01 fire", "u02 water", "u04 water", "u05 dark", "u06 fire"],
+            Shipped.Tables.UnitTable.All.Select(u => $"{u.Id} {u.Fragment!["giant_".Length..^"_fragment".Length]}").Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>u_gen ends at 5 stars, so the step from there on is none of its business. The other sample unit ends higher.</summary>
+    [Fact]
+    public void AUnitNeedsNoFragmentForAStepItNeverTakes()
+    {
+        var problems = new ConfigValidator().Check(Sample.Changed("growth", r => r["steps"]![2]!["costs"]![0] = JToken.Parse("""{ "kind": "material", "count": 5, "ofUnit": true }""")));
+        Assert.Equal(["u_fire_attacker_01"], problems.Where(p => p.Reason.Contains("has no fragment", StringComparison.Ordinal)).Select(p => p.Id));
+    }
+
     /// <summary>A mark that is not true any more would hide the day on which the last source goes away.</summary>
     [Fact]
     public void EveryMarkIsTrue()

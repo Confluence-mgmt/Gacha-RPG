@@ -39,6 +39,39 @@ namespace Game.Sim.Tests
         }
 
         [Fact]
+        public void AFightCanHealLess()
+        {
+            var kit = new StatusKit();
+            BattleConfig rules = kit.Ctx.Config with { Status = kit.Ctx.Config.Status with { HealingBp = 7_000 } };
+            kit = new StatusKit(rules: rules);
+            kit[0].Health = 100;
+            kit.Give(Heal); // 200 of 1,000
+            Assert.Equal(240, kit[0].Health);
+            kit[1].Stats[StatKind.HealingUp] = 5_000;
+            kit.Give(Heal); // 300 with the bonus of the healer
+            Assert.Equal(450, kit[0].Health);
+            kit.Give(Ailment(StatusKind.Disease));
+            kit.Give(Heal); // half of it
+            Assert.Equal(555, kit[0].Health);
+            Assert.Equal(new[] { (140L, 140L), (210L, 210L), (105L, 210L) }, kit.All(BattleEventType.Healed).Select(e => (e.Amount, e.Extra)));
+        }
+
+        [Fact]
+        public void AFightCanHealLessEachSecond()
+        {
+            var kit = new StatusKit();
+            kit = new StatusKit(rules: kit.Ctx.Config with { Status = kit.Ctx.Config.Status with { HealingBp = 7_000 } });
+            kit[0].Health = 100;
+            kit.Give(Heal with { Basis = AmountBasis.None, Amount = 10, DurationTicks = 3 * Second });
+            kit.Run(200);
+            Assert.Equal(new[] { 7L, 7L, 7L }, kit.All(BattleEventType.Healed).Select(e => e.Amount));
+        }
+
+        /// <summary>Nothing changes for all other fights: not a hit point, and not the number that app and server compare.</summary>
+        [Fact]
+        public void WithoutItAllIsHealed() => Assert.Equal(SimInfo.FullBp, new StatusRules().HealingBp);
+
+        [Fact]
         public void HealingEachSecond()
         {
             var kit = new StatusKit();
