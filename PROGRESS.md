@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:40Z | T-053 approved, T-042 started
+Heartbeat: 2026-12-25T07:41Z | T-038 is on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -30,7 +30,6 @@ Enough to pick each one up again after a crash.
 | T-012 (PR 12, round 1 changes) | worker | worker-T-012 | claude/T-012-movement | ../Gacha-RPG-T-012 |
 | T-027 (PR 7, round 1 changes) | reviewer | reviewer-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 | T-036 (PR 18, 81fab9d, round 2; never merge the branch without -b) | reviewer | reviewer-T-036 | claude/T-036-own-art-client-b | ../Gacha-RPG-T-036 |
-| T-038 (PR 11, approved, merging) | orchestrator | main session | claude/T-038-ui-tools | ../Gacha-RPG-T-038 |
 | T-017 | worker | worker-T-017 | claude/T-017-auto | ../Gacha-RPG-T-017 |
 
 ## Order into main
