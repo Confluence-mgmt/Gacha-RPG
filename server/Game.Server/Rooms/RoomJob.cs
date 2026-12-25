@@ -45,6 +45,12 @@ public sealed class RoomJob(NpgsqlDataSource database, IServiceScopeFactory scop
 
         if (DateTime.UtcNow - _cleanedAt < TimeSpan.FromHours(1)) return;
         _cleanedAt = DateTime.UtcNow;
+        await CleanAsync(stop);
+    }
+
+    /// <summary>Fights that nobody asks about any more. What is still owed stays, however old.</summary>
+    public async Task CleanAsync(CancellationToken stop)
+    {
         while (await DeleteOldAsync(stop) == Bite) log.LogInformation("Deleted {Count} old room fights", Bite);
     }
 

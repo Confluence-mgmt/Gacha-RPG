@@ -22,7 +22,7 @@ public sealed class RoomDoorTests(PostgresFixture postgres)
         await BlockAsync(server, bob, eve); // the guest blocks
         await BlockAsync(server, joe, ann); // and this one has blocked the host himself
         var code = await server.RoomAsync("r_rats", ann, bob);
-        var version = ann.Room!.Version;
+        var version = server.Room(ann).Version;
         Assert.Equal((RoomsErrorCodes.NoRoom, RoomsErrorCodes.NoRoom), (await eve.AskAsync(hub => hub.Join(eve.Code(code))), await joe.AskAsync(hub => hub.Join(joe.Code(code)))));
         Assert.Equal(RoomsErrorCodes.NoRoom, await eve.AskAsync(hub => hub.Join(eve.Code("ZZZZZZ"))));
         Assert.Equal((version, null, null), (server.Room(ann).Version, eve.Room, eve.Closed));
@@ -113,6 +113,7 @@ public sealed class RoomDoorTests(PostgresFixture postgres)
         Assert.Equal(RoomsErrorCodes.RaidClosed, await ann.AskAsync(hub => hub.ChooseRaid(new() { RequestId = Guid.NewGuid(), Raid = "r_none" })));
         await ann.DoAsync(hub => hub.ChooseRaid(new() { RequestId = Guid.NewGuid(), Raid = "r_giant" }));
         await server.UntilAsync(() => ann.Room!.Raid == "r_giant");
+        server.Knobs.Move(5_000);
         Assert.Equal(RoomsErrorCodes.InAnotherRoom, await ann.AskAsync(hub => hub.Create(ann.NewRoom("r_rats"))));
     }
 
@@ -156,7 +157,7 @@ public sealed class RoomDoorTests(PostgresFixture postgres)
         var (ann, bob) = (players[0], players[1]);
         await server.RoomAsync("r_rats", ann, bob);
         await RefusedAsync(RoomsErrorCodes.ChooseUnits, [ann.Units[0], bob.Units[1]]);
-        await RefusedAsync(RoomsErrorCodes.ChooseUnits, [bob.Units[0], bob.Units[0]]);
+        await RefusedAsync(BoxErrorCodes.TeamSameUnit, [bob.Units[0], bob.Units[0]]);
         await RefusedAsync(RoomsErrorCodes.ChooseUnits, [long.MaxValue]);
         await RefusedAsync(ErrorCodes.BadRequest, []);
         await RefusedAsync(ErrorCodes.BadRequest, null);

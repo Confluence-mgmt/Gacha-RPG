@@ -252,8 +252,12 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         await BreakAsync(server, "room_fighters", "NEW.state = 'paid'");
         await server.FightAsync(players[1]);
         await server.UntilAsync(() => players[1].Result is not null, 66);
-        await server.AgeAsync(TimeSpan.FromDays(31));
-        await server.RunJobAsync();
+        var job = server.Server.Services.GetRequiredService<RoomJob>();
+        await server.AgeAsync(TimeSpan.FromDays(29));
+        await job.CleanAsync(default);
+        Assert.NotNull(await players[0].LastAsync());
+        await server.AgeAsync(TimeSpan.FromDays(2));
+        await job.CleanAsync(default);
         Assert.Equal((null, "won owed f"), (await players[0].LastAsync(), await server.FightRowAsync(players[1].Id)));
     }
 

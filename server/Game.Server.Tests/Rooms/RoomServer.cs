@@ -73,7 +73,7 @@ internal sealed class RoomServer : IAsyncDisposable
         .. BattleSamples.FilesWith(ratHealth: 400_000).Where(file => file.File is not ("stages" or "enemies")),
         ("enemies", """
             { "enemies": [
-              { "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 300000, "atk": 90, "def": 100 }, "skills": ["k_bite"] },
+              { "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 60000, "atk": 90, "def": 100 }, "skills": ["k_bite"] },
               { "id": "e_tough", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 90000000, "atk": 90, "def": 100 }, "skills": ["k_bite"] },
               { "id": "e_giant", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 90000000, "atk": 9000000, "def": 100 }, "skills": ["k_bite"] }] }
             """),

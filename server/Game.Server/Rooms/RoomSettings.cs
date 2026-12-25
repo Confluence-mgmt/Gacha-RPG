@@ -20,7 +20,7 @@ public sealed class RoomSettings
     /// A fight whose ticks take longer than this on average is ended, and nobody loses anything. An ordinary one takes 0.02 ms. It
     /// protects the other rooms of its loop, which wait for it.
     /// </summary>
-    [Range(0.0, 33.0)] public double MostTickMs { get; set; } = 5;
+    [Range(0.0001, 33.0)] public double MostTickMs { get; set; } = 5;
 
     /// <summary>Live connections, in a room or not.</summary>
     [Range(1, 1_000_000)] public int MostPhones { get; set; } = 5_000;

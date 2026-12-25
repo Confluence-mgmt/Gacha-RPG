@@ -362,19 +362,24 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
             await server.RoomAsync("r_tough", team);
             await server.FightAsync(team);
             Assert.Equal((90, 1_000, 3_000), (team[0].Fight!.ArtsChain.Ticks, team[0].Fight!.ArtsChain.StepBp, team[0].Fight!.ArtsChain.MostBp));
-            for (var half = 1; half <= 90; half++)
+            // Nobody taps before all four are ready. Then everybody at once, until each has started.
+            await server.UntilAsync(() => Players().All(unit => unit.Gauge.Milli >= unit.Gauge.MaxMilli), 330, "four full gauges");
+            for (var round = 0; round < 40; round++)
             {
                 for (var unit = 0; unit < 4; unit++)
                 {
                     var player = team[team[0].Fight!.Units[unit].PlayerSlot];
-                    await player.DoAsync(hub => hub.Tap(player.NewTap(InputAction.Arts, unit)));
+                    if (Players()[unit].Gauge.Milli >= Players()[unit].Gauge.MaxMilli) await player.DoAsync(hub => hub.Tap(player.NewTap(InputAction.Arts, unit)));
                 }
-                server.Pass(500);
-                await server.UntilAsync(() => team.All(player => player.Battle!.State.Tick >= (half * 15) - 5));
+                var tick = team[0].Battle!.State.Tick;
+                server.Pass(800); // one of a team taps four times in it
+                await server.UntilAsync(() => team.All(player => player.Battle!.State.Tick > tick));
             }
             Assert.All(team, player => Assert.Null(player.Wrong));
             output.WriteLine(string.Join(", ", team[0].Events.Where(e => e.Type is BattleEventType.ArtsChained).Select(e => $"tick {e.Tick} unit {e.Source}: {e.Amount}")));
             return [.. team[0].Events.Where(e => e.Type == BattleEventType.ArtsChained).Select(e => (e.Amount, e.Extra))];
+
+            UnitState[] Players() => [.. team[0].Battle!.State.Units.Where(unit => unit.Side == Side.Players)];
         }
     }
 

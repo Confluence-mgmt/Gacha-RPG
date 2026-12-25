@@ -40,7 +40,7 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
     [Fact]
     public async Task ARoomThatIsTooSlowIsEnded()
     {
-        await using var server = await RoomServer.StartAsync(postgres, ("Rooms:MostTickMs", "0"));
+        await using var server = await RoomServer.StartAsync(postgres, ("Rooms:MostTickMs", "0.0001"));
         var players = await server.PlayersAsync(2);
         await server.RoomAsync("r_rats", players);
         await server.FightAsync(players);
