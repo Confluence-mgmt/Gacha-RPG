@@ -1,0 +1,21 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace Game.Server.Hosting;
+
+/// <summary>The "Game" section of the settings. Limits of the machine room, not game balance: that lives in /config.</summary>
+public sealed class ServerSettings
+{
+    [Range(1, 24 * 30)] public int SessionHours { get; set; } = 24;
+
+    /// <summary>How long a request id and its answer are kept (spec 17.2).</summary>
+    [Range(1, 365)] public int RequestDays { get; set; } = 7;
+
+    /// <summary>Generous, because phones on one mobile network can share an address.</summary>
+    [Range(1, 1_000_000)] public int LoginsPerMinutePerAddress { get; set; } = 60;
+
+    /// <summary>Logins that may use the database at once, so a flood leaves connections for people who are playing.</summary>
+    [Range(1, 10_000)] public int LoginsAtOnce { get; set; } = 16;
+
+    /// <summary>Calls of one player that run at once. A few more wait in line, the rest are refused.</summary>
+    [Range(1, 10_000)] public int CallsAtOncePerPlayer { get; set; } = 8;
+}
