@@ -48,14 +48,16 @@ namespace Game.Strings.Tests
     {
         public static readonly string[] Folders = { "client", "sim", "shared", "server", "config" };
 
-        private const string Space = @"(?:[^\S\r\n]|\\u00[aA]0)+";
+        // JSON and C# write \u0020, XML such as Unity's UXML writes &#32;. The next two lines take both ways as well.
+        private const string EscapedSpace = @"\\u0020|\\u00[aA]0|&nbsp;|&#(?:0*(?:32|160)|[xX]0*(?:20|[aA]0));";
+        private const string Space = @"(?:[^\S\r\n]|" + EscapedSpace + ")+";
         // Also over a line end, real or escaped, because Unity wraps long texts. Then the capitals must fit too:
         // "enabled: true" above "arts: 3" is no term.
-        private const string SpaceOrLineEnd = @"(?:\s|\\[nrt]|\\u00[aA]0)+";
+        private const string SpaceOrLineEnd = @"(?:\s|\\[nrt]|\\u000[9aAdD]|&#(?:0*(?:9|10|13)|[xX]0*[9aAdD]);|" + EscapedSpace + ")+";
         // Straight, curly, escaped, doubled as in Unity's YAML, or left out.
-        private const string Apostrophe = @"(?:\\?['’]{1,2}|\\u0027|\\u2019)?";
-        // In "\nWord" the n belongs to the escape, not to the word.
-        private const string AfterEscape = @"(?<=(?<!\\)\\[nrt])";
+        private const string Apostrophe = @"(?:\\?['’]{1,2}|\\u0027|\\u2019|&apos;|&rsquo;|&#(?:0*(?:39|8217)|[xX]0*(?:27|2019));)?";
+        // In "\nWord" the n belongs to the escape, not to the word. The same for the digits of \u0022.
+        private const string AfterEscape = @"(?<=(?<!\\)\\(?:[nrt]|u[0-9a-fA-F]{4}))";
 
         private readonly List<(string Term, Regex Pattern)> _terms;
 
