@@ -34,10 +34,10 @@ public class OneProgramTests
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(kestrel =>
-            kestrel.ListenLocalhost(0, port => port.Protocols = HttpProtocols.Http2));
-        builder.Services.AddMagicOnion([typeof(OneProgramService).Assembly]);
+            kestrel.Listen(System.Net.IPAddress.Loopback, 0, port => port.Protocols = HttpProtocols.Http2));
+        builder.Services.AddMagicOnion();
         await using var app = builder.Build();
-        app.MapMagicOnionService();
+        app.MapMagicOnionService([typeof(OneProgramService).Assembly]);
         await app.StartAsync();
 
         using var channel = GrpcChannel.ForAddress(app.Urls.Single());
