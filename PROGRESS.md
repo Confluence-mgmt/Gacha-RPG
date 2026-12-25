@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T10:08Z | T-046 rules are on main
+Heartbeat: 2026-12-25T10:11Z | T-048 rules approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-006 (PR 28, round 1 findings being fixed) | worker | worker-T-006 | claude/T-006-filter (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
 | T-018 | worker | worker-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
 | T-037 | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
-| T-048 (PR 30, 89d6d52, round 1 done, the orchestrator checks and merges; service, one-time lists of 5.3 and storage in a second PR after T-043) | orchestrator | main session | claude/T-048-daily | ../Gacha-RPG-T-048 |
+| T-048 (PR 30 with the rules: approved, merging; service, one-time lists of 5.3 and storage in a second PR after T-043) | orchestrator | main session | claude/T-048-daily | ../Gacha-RPG-T-048 |
 | T-054 (PR 23, round 1: false alarms on outlined text) | worker | worker-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
 
 ## Order into main
