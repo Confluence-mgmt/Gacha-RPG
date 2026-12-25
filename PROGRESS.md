@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:12Z | Eleven server tickets for Phases 2 to 4, T-042 to T-052, so work goes on without Unity
+Heartbeat: 2026-12-25T07:14Z | T-014 started, T-053 one MessagePack, T-038 back with findings
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,13 +21,15 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-004 (PR 5, e056ac7, round 2) | reviewer, attacker | reviewer-T-004, attacker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
+| T-004 (PR 5, e056ac7, round 2; attacker approved) | reviewer | reviewer-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
+| T-014 | worker | worker-T-014 | claude/T-014-gauge | ../Gacha-RPG-T-014 |
+| T-053 | orchestrator | main session | claude/T-053-one-messagepack | ../Gacha-RPG-T-053 |
 | T-006 (built on T-004) | worker | worker-T-006 | claude/T-006-unity-project | ../Gacha-RPG-T-006 |
 | T-012 (PR 12, c6a4eec) | reviewer | reviewer-T-012 | claude/T-012-movement | ../Gacha-RPG-T-012 |
 | T-013 (PR 13, 722a2f3) | reviewer | reviewer-T-013 | claude/T-013-damage | ../Gacha-RPG-T-013 |
 | T-027 (PR 7, round 1 changes) | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 | T-036 (PR 10, 1c7b311) | reviewer | reviewer-T-036 | claude/T-036-own-art-client | ../Gacha-RPG-T-036 |
-| T-038 (PR 11, 6c7be58) | reviewer | reviewer-T-038 | claude/T-038-ui-tools | ../Gacha-RPG-T-038 |
+| T-038 (PR 11, round 1 changes) | worker | worker-T-038 | claude/T-038-ui-tools | ../Gacha-RPG-T-038 |
 
 ## Order into main
 
@@ -39,8 +41,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-053 |
-| Ruling | R31 |
+| Ticket | T-054 |
+| Ruling | R32 |
 
 ## Waiting
 

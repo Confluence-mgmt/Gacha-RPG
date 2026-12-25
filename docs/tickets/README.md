@@ -19,12 +19,12 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-011 | Agent test B: comfort settings | parallel | T-007 | todo |
 | T-012 | Movement and reach | parallel | T-002, T-003 | review |
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | review |
-| T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | todo |
+| T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | in flight |
 | T-015 | Break and the boss gauge | parallel | T-002, T-003 | todo |
 | T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | todo |
 | T-017 | Auto play rules | parallel | T-002, T-003 | todo |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | todo |
-| T-019 | First fight content and balance bot | serial | T-018 | todo |
+| T-019 | First fight content and balance bot | serial | T-018, T-053 | todo |
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | todo |
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | todo |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
@@ -43,7 +43,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-035 | Take out Agent Sprite Forge | serial | none | merged |
 | T-036 | Our own art client (D05) | parallel | T-035 | review |
 | T-037 | Retiming and pose checks (D05) | parallel | T-027 | todo |
-| T-038 | Screen capture and check tools | parallel | none | review |
+| T-038 | Screen capture and check tools | parallel | none | in flight |
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038 | todo |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
@@ -58,3 +58,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-050 | Raid room on the server | serial | T-018, T-043 | todo |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | todo |
+| T-053 | One MessagePack for config and server | serial | T-002 | in flight |

@@ -15,7 +15,7 @@
 
 **Stays out of:** `sim/`
 
-**Blocked by:** T-018
+**Blocked by:** T-018, T-053
 
 **Done when:**
 1. u01 Kaeda, u02 Maren, u04 Bram and u05 Oriel have a full kit in config, at level 90 with the 7.4 budgets → `ConfigValidatorTests.ShippedConfigIsValid`
