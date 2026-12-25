@@ -73,3 +73,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-065 | A change that has begun runs to its end | serial | T-046, T-048 | review |
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
 | T-067 | A battle uses everything the player has | serial | T-052, T-055 | todo |
+| T-068 | Reading has a limit for each player | serial | T-045, T-065 | todo |

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T15:04Z | R50, T-047 in review
+Heartbeat: 2026-12-25T15:16Z | T-045 attack approved, T-068 written
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-045 (PR 47, ce4662c, second part, round 1: attack review and correctness review) | reviewer | attack-T-045, review-T-045 | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
+| T-045 (PR 47, attack review approved ce4662c, small points being fixed; correctness review of ce4662c still running) | worker, reviewer | worker-T-045b, review-T-045 | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
 | T-056 (PR 48, 1f872dd, friends complete, attack review, round 1; then guilds with migration 0018) | reviewer | attack-T-056 | claude/T-056-friends-service | ../Gacha-RPG-T-056 |
 | T-047 (PR 49, fdd934a, second part, review round 1) | reviewer | review-T-047 | claude/T-047-drops-service | ../Gacha-RPG-T-047 |
 | T-060 (second part: contract, service, storage) | worker | worker-T-060b | claude/T-060-service | ../Gacha-RPG-T-060 |
@@ -39,7 +39,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-068 |
+| Ticket | T-069 |
 | Ruling | R51 |
 
 ## Waiting
