@@ -72,7 +72,7 @@ What was ordered can never be changed or deleted, not even with SQL. Only the ti
 | What | How long |
 |---|---|
 | The address that a call came from (`admin_log_addresses`) | `Admin:AddressDays`, then `AdminJob` deletes it. The line in the log stays, without it |
-| The note of a gift (`admin_gifts.note`) | Until the player deletes the account: set it to an empty text, which is the only change the database allows. A gift to all has no player, so write nothing about a person there |
+| The note of a gift (`admin_gifts.note`) | Until the player deletes the account: then it is emptied (`AdminTables`), which is the only change the database allows. It is about the player, so their export shows it. A gift to all has no player, so write nothing about a person there |
 | Random ids of players in `admin_log`, `admin_gifts` and `admin_gift_players` | For ever. They prove who was given what, and after a deletion they lead to nobody |
 
 ## Where it comes from

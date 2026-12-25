@@ -1,0 +1,141 @@
+using Game.Server.Data;
+using Npgsql;
+using NpgsqlTypes;
+
+namespace Game.Server.Privacy;
+
+/// <param name="Id">Of the export.</param>
+public sealed record StoredExport(Guid Id, DateTimeOffset MadeAt, long Bytes);
+
+/// <summary>The SQL that writes the tables of 0015_privacy.sql, but for removing: that is AccountEraser and DeletionJob.</summary>
+public static class PrivacyStore
+{
+    /// <summary>What a device is called in privacy_devices. Not its row in "logins", so the two cannot simply be laid side by side.</summary>
+    internal const string DeviceOfLogin = "sha256('privacy-device'::bytea || secret_hash)";
+
+    public static async Task SaveAsync(Change change, AgeState age)
+    {
+        await using var save = change.Command(
+            """
+            INSERT INTO privacy_players (player_id, band, correction) VALUES (@me, @band, @correction)
+            ON CONFLICT (player_id) DO UPDATE SET band = excluded.band, correction = excluded.correction
+            """);
+        save.Parameters.AddWithValue("band", (short)age.Band);
+        save.Parameters.AddWithValue("correction", age.Correction);
+        await save.ExecuteNonQueryAsync(change.Cancel);
+    }
+
+    /// <summary>What an account that was deleted said on one of the devices of this player.</summary>
+    public static async Task<AgeState> DeviceAgeAsync(Change change)
+    {
+        await using var read = change.Command(
+            $"SELECT band, correction FROM privacy_devices WHERE device IN (SELECT {DeviceOfLogin} FROM logins WHERE player_id = @me)");
+        var age = AgeState.None;
+        await using var row = await read.ExecuteReaderAsync(change.Cancel);
+        while (await row.ReadAsync(change.Cancel)) age = age.Join(new((AgeBand)row.GetInt16(0), row.GetInt32(1)));
+        return age;
+    }
+
+    public static async Task SaveAsync(Change change, RegionState region)
+    {
+        await using var save = change.Command(
+            """
+            WITH gone AS (DELETE FROM privacy_countries WHERE player_id = @me AND country <> ALL(@countries)),
+            seen AS (
+                INSERT INTO privacy_countries (player_id, country, last) SELECT @me, * FROM unnest(@countries, @last)
+                ON CONFLICT (player_id, country) DO UPDATE SET last = excluded.last)
+            INSERT INTO privacy_players (player_id, country_looked_at, country_known) VALUES (@me, @looked, @known)
+            ON CONFLICT (player_id) DO UPDATE SET country_looked_at = excluded.country_looked_at, country_known = excluded.country_known
+            """);
+        save.Parameters.AddWithValue("countries", region.Seen.Select(seen => seen.Country).ToArray());
+        save.Parameters.AddWithValue("last", region.Seen.Select(seen => seen.Last.ToUniversalTime()).ToArray());
+        save.Parameters.AddWithValue("looked", region.LookedAt!.Value.ToUniversalTime());
+        save.Parameters.AddWithValue("known", region.Known);
+        await save.ExecuteNonQueryAsync(change.Cancel);
+    }
+
+    /// <param name="command">In a change, or in a transaction with one view for both reads. With @me.</param>
+    public static async Task<SpendingState> SpendingAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        var purchases = new List<CountedPurchase>();
+        await using (var read = command("SELECT id, cents, month, step FROM privacy_purchases WHERE player_id = @me ORDER BY month, id"))
+        await using (var row = await read.ExecuteReaderAsync(cancel))
+            while (await row.ReadAsync(cancel))
+                purchases.Add(new(row.GetString(0), row.GetInt64(1), row.GetFieldValue<DateOnly>(2), (PurchaseStep)row.GetInt16(3)));
+        await using var limits = command("SELECT limit_cents, raise_to, raise_from FROM privacy_players WHERE player_id = @me");
+        await using var limit = await limits.ExecuteReaderAsync(cancel);
+        return await limit.ReadAsync(cancel)
+            ? new(Cents(0), limit.IsDBNull(2) ? null : new(Cents(1), limit.GetFieldValue<DateTimeOffset>(2)), purchases)
+            : SpendingState.None with { Purchases = purchases };
+
+        long? Cents(int i) => limit.IsDBNull(i) ? null : limit.GetInt64(i);
+    }
+
+    /// <summary>Writes only the purchases that are different.</summary>
+    public static async Task SaveAsync(Change change, SpendingState before, SpendingState after)
+    {
+        await using (var save = change.Command(
+            """
+            INSERT INTO privacy_players (player_id, limit_cents, raise_to, raise_from) VALUES (@me, @limit, @to, @from)
+            ON CONFLICT (player_id) DO UPDATE SET limit_cents = excluded.limit_cents, raise_to = excluded.raise_to, raise_from = excluded.raise_from
+            """))
+        {
+            save.Parameters.AddWithValue("limit", NpgsqlDbType.Bigint, (object?)after.Limit ?? DBNull.Value);
+            save.Parameters.AddWithValue("to", NpgsqlDbType.Bigint, (object?)after.Raise?.To ?? DBNull.Value);
+            save.Parameters.AddWithValue("from", NpgsqlDbType.TimestampTz, (object?)after.Raise?.From.ToUniversalTime() ?? DBNull.Value);
+            await save.ExecuteNonQueryAsync(change.Cancel);
+        }
+
+        foreach (var purchase in after.Purchases.Except(before.Purchases))
+        {
+            await using var save = change.Command(
+                """
+                INSERT INTO privacy_purchases (player_id, id, cents, month, step) VALUES (@me, @id, @cents, @month, @step)
+                ON CONFLICT (player_id, id) DO UPDATE SET cents = excluded.cents, month = excluded.month, step = excluded.step
+                """);
+            save.Parameters.AddWithValue("id", purchase.Id);
+            save.Parameters.AddWithValue("cents", purchase.Cents);
+            save.Parameters.AddWithValue("month", purchase.Month);
+            save.Parameters.AddWithValue("step", (short)purchase.Step);
+            await save.ExecuteNonQueryAsync(change.Cancel);
+        }
+    }
+
+    /// <summary>With None: takes it back.</summary>
+    public static async Task SaveAsync(Change change, DeletionState deletion)
+    {
+        await using var save = change.Command(deletion.IsRunning
+            ? """
+              INSERT INTO privacy_deletions (player_id, ends_at, latest_at, is_final) VALUES (@me, @ends, @latest, @final)
+              ON CONFLICT (player_id) DO UPDATE SET ends_at = excluded.ends_at, latest_at = excluded.latest_at, is_final = excluded.is_final
+              """
+            : "DELETE FROM privacy_deletions WHERE player_id = @me AND gone_at IS NULL");
+        if (deletion.IsRunning)
+        {
+            save.Parameters.AddWithValue("ends", deletion.EndsAt!.Value.ToUniversalTime());
+            save.Parameters.AddWithValue("latest", deletion.LatestAt!.Value.ToUniversalTime());
+            save.Parameters.AddWithValue("final", deletion.IsFinal);
+        }
+        await save.ExecuteNonQueryAsync(change.Cancel);
+    }
+
+    public static async Task<StoredExport?> ExportAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        await using var read = command("SELECT id, made_at, octet_length(content)::bigint FROM privacy_exports WHERE player_id = @me");
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        return await row.ReadAsync(cancel) ? new(row.GetGuid(0), row.GetFieldValue<DateTimeOffset>(1), row.GetInt64(2)) : null;
+    }
+
+    public static async Task SaveExportAsync(Change change, Guid id, DateTimeOffset now, byte[] content)
+    {
+        await using var save = change.Command(
+            """
+            INSERT INTO privacy_exports (player_id, id, made_at, content) VALUES (@me, @id, @now, @content)
+            ON CONFLICT (player_id) DO UPDATE SET id = excluded.id, made_at = excluded.made_at, content = excluded.content
+            """);
+        save.Parameters.AddWithValue("id", id);
+        save.Parameters.AddWithValue("now", now.ToUniversalTime());
+        save.Parameters.AddWithValue("content", content);
+        await save.ExecuteNonQueryAsync(change.Cancel);
+    }
+}
