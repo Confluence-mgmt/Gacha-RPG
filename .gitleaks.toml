@@ -1,6 +1,6 @@
 # What the secret scan looks for: all rules that come with gitleaks, plus the ones below.
-# A false alarm? Add the narrowest possible [[allowlists]] entry (one path or one exact text) with the reason beside it.
-# A comment in the code cannot switch the scan off: tools/hygiene/hygiene.py ignores "gitleaks:allow".
+# A false alarm? Add the narrowest possible [[allowlists]] entry with "regexes" and the reason beside it. "paths" do
+# nothing here: tools/hygiene/hygiene.py hides the file names, so that no folder and no kind of file is let through.
 # A real key is never allowed here. It is public by then: withdraw the key first.
 title = "Gacha RPG secret scan"
 
@@ -8,16 +8,73 @@ title = "Gacha RPG secret scan"
 useDefault = true
 
 [[rules]]
-id = "password-in-address"
-description = "A user name and password inside an address (database, queue, web)."
-regex = '''(?i)\b[a-z][a-z0-9+]*://[^\s/:@<>{}$"']+:([^\s/:@<>{}$"']{6,})@'''
-secretGroup = 1
-keywords = ["://"]
-  # The usual placeholders. The same ones scripts/lint_project.py lets through.
-  [[rules.allowlists]]
-  regexes = ['''^(password|xxx.*)$''']
+id = "fal-key"
+description = "A fal.ai key: an id, a colon, 32 hex characters."
+regex = '''(?i)\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:[0-9a-f]{32})\b'''
 
 [[rules]]
-id = "signing-file"
-description = "A key store, signing file or licence file. Its content cannot be read, so the kind of file is enough."
-path = '''(?i)\.(keystore|jks|p8|p12|pfx|ulf|mobileprovision)$'''
+id = "password-in-address"
+description = "A password inside an address (database, queue, web), with or without a user name."
+regex = '''(?i)\b[a-z][a-z0-9+.-]*://[^\s/:@<>"'`]*:([^\s/<>"'`]{4,})@'''
+keywords = ["://"]
+  [[rules.allowlists]]
+  regexes = [
+    '''^(?:password|pass|pwd|xxx.*|\*+|\.\.\.)$''',  # the usual placeholders
+    '''^\$\{[^}]+\}$''', '''^\$[A-Za-z_]+$''', '''^\$\([^)]*\)$''',  # shell
+    '''^\{[\w.:()\[\]]+\}$''',  # C# and Python fill in the value
+  ]
+
+[[rules]]
+id = "password-value"
+description = "password= or pwd= with a value, as in a database connection text."
+regex = '''(?i)(?:password|passwd|pwd)\s*=\s*([^\s;"'`]{4,})'''
+keywords = ["password", "passwd", "pwd"]
+  [[rules.allowlists]]
+  regexes = [
+    '''^(?i:password|null|none|true|false|xxx.*|\*+|\.\.\..*)$''',
+    '''^[=>]''',  # a comparison or an arrow, not a value
+    '''^\$\{[^}]*\}?''', '''^\$\(''', '''^\$(?:[A-Z_][A-Z0-9_]*|[a-z_]+)$''',  # shell
+    '''^\{[\w.:()\[\]]+\}''', '''^<[\w -]+>?$''', '''^[@:%][A-Za-z_]+%?$''',  # places to fill in
+    '''^[A-Za-z_][A-Za-z_.<>]*[(\[]''',  # a call: GetPassword()
+    '''^[A-Za-z_]\w*(?:[?!]?\.[A-Za-z_]\w*)+[!?,)\]}]*$''',  # a member: request.Password
+    '''^[A-Za-z_]+[!?,)\]}]+$''',  # an argument: password=value)
+  ]
+  [[rules.allowlists]]
+  regexTarget = "match"
+  regexes = ['''=\s+[A-Za-z_]+$''']  # code with spaces: password = value
+
+[[rules]]
+id = "password-quoted"
+description = "A password in quotes, in code or in JSON."
+regex = '''(?i)(?:password|passwd|pwd)(?:\s*=\s*[$@]{0,2}|\\?["']\s*:\s*)\\?["']([^"'\r\n\\]{4,})'''
+keywords = ["password", "passwd", "pwd"]
+  [[rules.allowlists]]
+  regexes = [
+    '''^(?i:password|null|none|true|false|xxx.*|\*+|\.\.\.)$''',
+    '''^\$\{[^}]*\}?''', '''^\$\(''', '''^\$(?:[A-Z_][A-Z0-9_]*|[a-z_]+)$''',
+    '''^\{[\w.:()\[\]]+\}$''', '''^<[\w -]+>$''', '''^[@:%][A-Za-z_]+%?$''',
+    '''^[A-Za-z]+(?:[ ,]+[A-Za-z]+)+[.:!?]*$''',  # words on the screen: Enter your password
+    '''^[a-z._-]*password[a-z._-]*$''',  # the name of a text or a field: login.password.title
+  ]
+  [[rules.allowlists]]
+  regexTarget = "match"
+  regexes = [''':\s*\\?["'][A-Za-z]+$''']  # a translated word in JSON: "password": "Passwort"
+
+[[rules]]
+id = "unity-licence"
+description = "The secret part of a Unity licence file (.ulf), whatever the file is called."
+regex = '''(?i)DeveloperData\s+Value\s*=\s*\\?["']([a-z0-9+/=]{8,})'''
+keywords = ["developerdata"]
+
+[[rules]]
+id = "unity-serial"
+description = "A Unity serial number: two characters and five groups of four."
+regex = '''\b([A-Z][A-Z0-9](?:-[A-Z0-9]{4}){5})\b'''
+  [[rules.allowlists]]
+  regexes = ['''^[A-Z0-9]{2}(?:-X{4}){5}$''']
+
+[[rules]]
+id = "key-store-as-text"
+description = "A key store (p12, pfx, jks, jceks) written as base64."
+# The fixed first bytes: 30 82 len len 02 01 03 30 for p12 (30 80 without a length), FEEDFEED and CECECECE for Java.
+regex = '''((?:MII[A-P][A-Za-z0-9+/_-][AQgw]IBAz|MIACAQMw|[/_]u3(?:[+-]|\\u002[Bb])7QAAAA|zs7OzgAAAA)[A-Za-z0-9+/_\\-]{20,})'''
