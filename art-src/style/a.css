@@ -14,3 +14,6 @@
 .dir-a .arch { clip-path: path('M0 30 C2 14 14 4 30 0 C46 4 58 14 60 30 L60 84 L0 84 Z'); }
 .dir-a .num { position: absolute; font-family: 'Grenze Gotisch'; font-weight: 800; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; white-space: nowrap; }
 .dir-a .num small { font: 800 13px 'Alegreya Sans'; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+.dir-a .lab { -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+.dir-a .num { z-index: 3; }
+.dir-a .num .i { filter: drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)); }

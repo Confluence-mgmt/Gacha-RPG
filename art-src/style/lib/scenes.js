@@ -15,7 +15,7 @@ const Scene = (() => {
     p.moveTo(X(-.13), Y(.08)); p.bezierCurveTo(X(-.62), Y(.10), X(-.60), Y(.34), X(-.64), Y(.55)); p.bezierCurveTo(X(-.68), Y(.74), X(-.86), Y(.82), X(-1), Y(.94));
     p.quadraticCurveTo(X(-1.01), Y(.985), X(-.92), Y(.985)); p.quadraticCurveTo(X(0), Y(1.06), X(.92), Y(.985)); p.quadraticCurveTo(X(1.01), Y(.985), X(1), Y(.94));
     p.bezierCurveTo(X(.86), Y(.82), X(.68), Y(.74), X(.64), Y(.55)); p.bezierCurveTo(X(.60), Y(.34), X(.62), Y(.10), X(.13), Y(.08)); p.closePath();
-    const c = new Path2D(); c.ellipse(X(0), Y(.035), w * .2, h * .062, 0, 0, 7); c.ellipse(X(0), Y(.035), w * .1, h * .032, 0, 0, 7, true);
+    const c = new Path2D(); c.ellipse(X(0), Y(.035), w * .2, h * .062, 0, 0, 6.2832); c.closePath(); c.moveTo(X(0) + w * .1, Y(.035)); c.ellipse(X(0), Y(.035), w * .1, h * .032, 0, 0, 6.2832, true);
     const band = (v, r, t) => { const b = new Path2D(); b.moveTo(X(-r), Y(v)); b.quadraticCurveTo(X(0), Y(v + .055), X(r), Y(v)); b.lineTo(X(r * 1.01), Y(v + t)); b.quadraticCurveTo(X(0), Y(v + t + .055), X(-r * 1.01), Y(v + t)); b.closePath(); return b; };
     const crack = new Path2D(); [[.30, 1.02], [.22, .9], [.34, .8], [.16, .7], [.27, .6], [.12, .48], [.13, .47], [.33, .6], [.23, .7], [.42, .8], [.31, .9], [.42, 1.01]].forEach(([a, b], i) => crack[i ? 'lineTo' : 'moveTo'](X(a), Y(b))); crack.closePath();
     return { body: p, crown: c, bands: [band(.205, .575, .018), band(.245, .585, .012), band(.6, .655, .02), band(.645, .67, .012), band(.865, .885, .022)], crack, X, Y, w };
@@ -134,7 +134,7 @@ const Scene = (() => {
       const hs = houses(I.x, I.y - I.h * .06, I.w * .5, I.h * .15, s + 40); cut(hs, '#fff1cf', 2); cut(houses(I.x + I.w * .22, I.y - I.h * .04, I.w * .18, I.h * .12, s + 9), '#ee5d4a', 2);
       cut(I.path, '#e8804f', 6); g.save(); g.clip(I.path); [['#c95a45', .30], ['#93406b', .55], ['#4f3673', .80]].forEach(([c, t], j) => { const p = new Path2D(), yy = I.y + I.h * t, q = rng(s + j); p.moveTo(I.x - I.w, yy); for (let i = 0; i <= 16; i++) p.lineTo(I.x - I.w * .6 + i / 16 * I.w * 1.2, yy + (q() - .5) * I.h * .13); p.lineTo(I.x + I.w, I.y + I.h * 2); p.lineTo(I.x - I.w, I.y + I.h * 2); p.closePath(); cut(p, c, 2); }); g.restore();
       cut(I.lid, '#3fa66b', 3); };
-    L.isl.slice().reverse().forEach(a => land(a));
+    L.isl.slice(kind == 'home' ? 2 : 0).reverse().forEach(a => land(a)); // on Home the near islands are buttons
     const birds = (x, y, s) => { const p = new Path2D(); p.moveTo(x - s, y - s * .5); p.quadraticCurveTo(x - s * .3, y - s * .5, x, y); p.quadraticCurveTo(x + s * .3, y - s * .5, x + s, y - s * .5); p.quadraticCurveTo(x + s * .3, y - s * .1, x, y + s * .35); p.quadraticCurveTo(x - s * .3, y - s * .1, x - s, y - s * .5); cut(p, '#fff8e8', 2); };
     [[.27, .33], [.31, .29], [.70, .36]].forEach(([a, b]) => birds(a * W, b * H * (port ? .9 : 1), 7 * S));
     // near ground, three sheets

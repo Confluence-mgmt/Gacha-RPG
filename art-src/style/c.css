@@ -1,0 +1,16 @@
+/* C: Clear Tone. Porcelain, thin air, and everything that counts is a ring */
+.dir-c body { font-family: 'Albert Sans'; font-weight: 700; color: var(--ink); background: #24528a; --cry1: #5a4be0; --cry2: #9db4ff; --cry3: #d3ddff; }
+.dir-c .d { font-family: 'Unbounded'; font-weight: 700; letter-spacing: -.02em; }
+.dir-c .panel { background: linear-gradient(rgba(255, 255, 255, .97), rgba(243, 245, 253, .93)); border-radius: 22px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .9), 0 0 0 4px rgba(255, 255, 255, .22), 0 10px 26px rgba(14, 35, 71, .28), inset 0 -8px 18px rgba(150, 165, 220, .20); }
+.dir-c .btn { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 22px; border-radius: 99px; color: var(--white); font: 700 19px 'Unbounded'; letter-spacing: -.02em; background: radial-gradient(120% 170% at 50% 0, #28508c, var(--action) 62%); box-shadow: 0 0 0 1.500px #fff, 0 0 0 4.500px #e0a878, 0 0 0 6px rgba(255, 255, 255, .85), 0 12px 22px rgba(14, 35, 71, .42), inset 0 1px 0 rgba(255, 255, 255, .45); }
+.dir-c .btn small { font: 700 13px 'Albert Sans'; letter-spacing: 0; }
+.dir-c .btn.second { color: var(--ink); background: linear-gradient(#fff, #e6eaf8); box-shadow: 0 0 0 1.500px var(--ink), 0 0 0 4.500px rgba(255, 255, 255, .85), 0 10px 18px rgba(14, 35, 71, .28); }
+.dir-c .btn.danger { background: radial-gradient(120% 170% at 50% 0, #cf3a60, var(--danger) 62%); } .dir-c .btn.off { color: var(--soft); background: #dfe5f5; box-shadow: 0 0 0 1.500px #b9c3dd; }
+.dir-c .btn.press { transform: scale(.97); box-shadow: 0 0 0 1.500px #fff, 0 0 0 6px #e0a878, 0 0 0 14px rgba(224, 168, 120, .30), 0 0 0 24px rgba(224, 168, 120, .14), inset 0 3px 8px rgba(0, 0, 0, .4); }
+.dir-c .orb { position: relative; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 36% 26%, #fff 32%, #dfe5f7 78%, #c3cce9); box-shadow: 0 0 0 1px rgba(255, 255, 255, .95), 0 0 0 3.500px rgba(255, 255, 255, .28), 0 6px 14px rgba(14, 35, 71, .34); }
+.dir-c .dot { position: absolute; top: -4px; right: -5px; min-width: 19px; height: 19px; border-radius: 10px; background: var(--danger); color: var(--white); font: 800 12px/19px 'Albert Sans'; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.dir-c .num { position: absolute; z-index: 3; font-family: 'Unbounded'; font-weight: 800; letter-spacing: -.04em; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; white-space: nowrap; color: #fff; }
+.dir-c .num small { font: 800 12px 'Albert Sans'; letter-spacing: .02em; -webkit-text-stroke: 3.500px var(--ink); paint-order: stroke fill; }
+.dir-c .lab { -webkit-text-stroke: 3.500px var(--ink); paint-order: stroke fill; color: #fff; }
+.dir-c .num .i { filter: drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)); }
+.dir-c .btn:not(.second):not(.off) { --cry1: #8f86ff; --cry2: #c9d4ff; --cry3: #e8edff; }

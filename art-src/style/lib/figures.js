@@ -166,7 +166,7 @@ const Fig = (() => {
       for (const [ex, ey] of d.eyes) for (let y = 0; y < 10 * res; y++) for (let x = 0; x < 5 * res; x++) {
         const i = (Math.round(pad + ey * res) + y) * W + Math.round(pad + ex * res) + x;
         const top = y < 1.6 * res, shine = y >= 1.6 * res && y < 4 * res && x < 2 * res, low = y > 6 * res;
-        col.set(shine ? [255, 255, 255] : top ? mix(e, [0, 0, 0], .5) : low ? mix(e, [255, 255, 255], .3) : e, i * 3);
+        col.set(shine ? [255, 255, 255] : top ? mix(e, [0, 0, 0], .5) : low ? mix(e, [255, 255, 255], .16) : e, i * 3);
       }
     }
     // dark coloured outline round the whole, and a pale sticker edge if asked for

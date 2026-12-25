@@ -2,22 +2,100 @@
  "about": "Made by art-src/style/render.js. For each picture: how many texts, and the weakest contrast.",
  "pictures": {
   "docs/style/a/battle.webp": {
-   "sha256": "d1983067320230ea48630d0fca70d850ddc36d34baa7aa7eff33ac110933c93d",
-   "texts": 21,
+   "sha256": "671d5dbb9b4aea3d7cabe033de6f5909635fcdc3bcc43a52583638e0233ffaf2",
+   "texts": 22,
    "lowest": 5.96,
    "lowest_text": "8,420"
   },
+  "docs/style/a/board.webp": {
+   "sha256": "37a88e26fdfddd435c029f662157e440df4ee1330b602e601787f944898f3ec9",
+   "texts": 14,
+   "lowest": 9.72,
+   "lowest_text": "Bronze and Glass"
+  },
   "docs/style/a/home.webp": {
-   "sha256": "0f03e5c861c971126a616f1c8ea9f15efb74d52c062f7efb7da1910a2082d8c0",
+   "sha256": "fa8011275c9f512053c44e11bd3cd6c6533c6aa0ec27a383206115d537584afe",
    "texts": 28,
-   "lowest": 1.9,
-   "lowest_text": "Mail"
+   "lowest": 6.4,
+   "lowest_text": "3"
+  },
+  "docs/style/a/sheet.webp": {
+   "sha256": "f4ac68f7a8bfcd8a80ff3a88c3ad01c480b908a7f8c098870accbd6895ba29d4",
+   "texts": 82,
+   "lowest": 2.8,
+   "lowest_text": "Dark"
   },
   "docs/style/a/summon.webp": {
-   "sha256": "206ae27e5469e823bcf1f29b937332a80f8afe24af29f2e5afcbf7d6e791c16f",
+   "sha256": "6cfb6320bcbb9dff7fc1bb613eb0c5134a316c315cb46953405051261794d473",
    "texts": 27,
-   "lowest": 2.75,
+   "lowest": 7.2,
    "lowest_text": "5"
+  },
+  "docs/style/b/battle.webp": {
+   "sha256": "bf388940755f65f2ffada85120d6e800f069c93c54e5d3c4d5a7d37f092857ac",
+   "texts": 22,
+   "lowest": 4.84,
+   "lowest_text": "9,204"
+  },
+  "docs/style/b/board.webp": {
+   "sha256": "1bd157e63c1e40a3c5310ded7ad40f13148157c7b64d48ef54208f9dae660c8e",
+   "texts": 14,
+   "lowest": 5.77,
+   "lowest_text": "B"
+  },
+  "docs/style/b/home.webp": {
+   "sha256": "87e9a732245494f6d1940f01a2d15f1d52d7c5b7e13d76569e41b8dae594a6f3",
+   "texts": 23,
+   "lowest": 5.53,
+   "lowest_text": "3"
+  },
+  "docs/style/b/sheet.webp": {
+   "sha256": "510dd0421817e0d4205208ef26c5ebc560d5f9aa2af16a1740acb13ca050299e",
+   "texts": 84,
+   "lowest": 4.7,
+   "lowest_text": "Rank 30"
+  },
+  "docs/style/b/summon.webp": {
+   "sha256": "5e2b3db2a342bd1330ffb185b7eecac1eb318e0b1dd43ac47f9a689b6bd6acf7",
+   "texts": 27,
+   "lowest": 5.26,
+   "lowest_text": "Kaeda Voss"
+  },
+  "docs/style/c/battle.webp": {
+   "sha256": "65596173e70327cf3024295d9abfcce1296c7ebabdb8addc7095d972dd82fd1b",
+   "texts": 23,
+   "lowest": 9.98,
+   "lowest_text": "9,204"
+  },
+  "docs/style/c/board.webp": {
+   "sha256": "9639d3d8d542dd60141c91a31b282dc53763988d15f8978afeab68aa1e1a8290",
+   "texts": 14,
+   "lowest": 8.34,
+   "lowest_text": "Clear Tone"
+  },
+  "docs/style/c/home.webp": {
+   "sha256": "87a1ef20951aeae7b68d55b8c9342ffcb53a986ac38b26c6b5d13ca1c9738caf",
+   "texts": 22,
+   "lowest": 5.89,
+   "lowest_text": "Bag"
+  },
+  "docs/style/c/sheet.webp": {
+   "sha256": "759f5c2ec33e2bd8dfa2f1dd5da7de476b2a9ab80254b38041e3574a2a7fa7ff",
+   "texts": 84,
+   "lowest": 5.32,
+   "lowest_text": "Leave"
+  },
+  "docs/style/c/summon.webp": {
+   "sha256": "a39532175583864e7ce40038e23276b78ce0b2479d3301e23503c9e1fd8e72b5",
+   "texts": 28,
+   "lowest": 5.79,
+   "lowest_text": "Home"
+  },
+  "docs/style/compare.webp": {
+   "sha256": "c7a4c5d0454a2bf7c59a7f4aa9d2bf29325f733538693bb6b7edfa2d079dd66f",
+   "texts": 6,
+   "lowest": 18.2,
+   "lowest_text": "A"
   }
  }
 }
