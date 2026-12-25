@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:14Z | T-014 started, T-053 one MessagePack, T-038 back with findings
+Heartbeat: 2026-12-25T07:15Z | The person decided how Unity runs on GitHub (R32)
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -42,13 +42,12 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-054 |
-| Ruling | R32 |
+| Ruling | R33 |
 
 ## Waiting
 
 | Ticket | Waiting on |
 |---|---|
-| T-006 in part, T-007, T-039 and every screen after them | A way to run Unity that its terms allow: `QUESTIONS.md`, row 1 |
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
 | T-030 | fal.ai key, the choice of direction (T-039) |
