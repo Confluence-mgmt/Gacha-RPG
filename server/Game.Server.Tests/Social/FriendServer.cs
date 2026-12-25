@@ -105,7 +105,7 @@ public sealed class FriendServer(PostgresFixture postgres) : IAsyncLifetime
     public async Task InitializeAsync()
     {
         var database = await postgres.NewDatabaseAsync();
-        (Server, Second) = (await TestServer.StartAsync(database, BoxSamples.Content), await TestServer.StartAsync(database, BoxSamples.Content));
+        (Server, Second) = (await TestServer.StartAsync(database, BoxSamples.Content), await TestServer.StartAsync(database, BoxSamples.Content, Daily.DailyServer.AnyTime));
         foreach (var server in new[] { Server, Second }) server.Services.GetRequiredService<FriendKnobs>().Terms = Odd;
     }
 
