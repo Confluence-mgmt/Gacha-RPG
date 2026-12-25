@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Game.Config;
 using Game.Server.Box;
+using Game.Server.Wallet;
 
 namespace Game.Server.Admin;
 
@@ -45,17 +46,37 @@ internal sealed record GiftOrder(Guid Id, Guid? Player, IReadOnlyList<GiftLine> 
     public static string? ProblemOfLines(IEnumerable<GiftLine> lines, GameConfig config) =>
         Gifts(lines, () => 0).Any(gift => gift.Problem(config) != null) ? "unknown_thing" : null;
 
-    /// <summary>Whether a slip would hurt. In numbers without a limit, so that nothing huge can look small.</summary>
-    public static bool IsLarge(IEnumerable<GiftLine> lines, long players, AdminSettings settings)
+    /// <summary>Whether a slip would hurt, or many small ones. In numbers without a limit, so that nothing huge can look small.</summary>
+    /// <param name="recent">What was given in the last 24 hours.</param>
+    public static bool IsLarge(IEnumerable<GiftLine> lines, long players, IReadOnlyDictionary<GiftSort, BigInteger> recent, AdminSettings settings)
     {
-        var (goods, things) = (BigInteger.Zero, BigInteger.Zero);
-        foreach (var line in lines)
-        {
-            if (line.Kind == GiftKind.Goods) goods += (BigInteger)line.Count * players;
-            else things += (BigInteger)line.Count * players;
-        }
-        return goods > settings.GiftLimitGoods || things > settings.GiftLimitThings;
+        var sums = new Dictionary<GiftSort, BigInteger>();
+        Add(sums, lines, players);
+        return sums.Any(sum => sum.Value + recent.GetValueOrDefault(sum.Key) > LimitOf(sum.Key, settings));
     }
+
+    public static void Add(Dictionary<GiftSort, BigInteger> sums, IEnumerable<GiftLine> lines, long players)
+    {
+        foreach (var line in lines) sums[SortOf(line)] = sums.GetValueOrDefault(SortOf(line)) + ((BigInteger)line.Count * players);
+    }
+
+    public static long LimitOf(GiftSort sort, AdminSettings settings) => sort switch
+    {
+        GiftSort.Crystals => settings.GiftLimitCrystals,
+        GiftSort.Gold => settings.GiftLimitGold,
+        GiftSort.Units => settings.GiftLimitUnits,
+        GiftSort.Equipment => settings.GiftLimitEquipment,
+        _ => settings.GiftLimitMaterials,
+    };
+
+    private static GiftSort SortOf(GiftLine line) => line switch
+    {
+        { Kind: GiftKind.Unit } => GiftSort.Units,
+        { Kind: GiftKind.Item } => GiftSort.Equipment,
+        { Id: WalletItems.Crystals } => GiftSort.Crystals,
+        { Id: WalletItems.Gold } => GiftSort.Gold,
+        _ => GiftSort.Materials,
+    };
 
     /// <param name="newLuck">Asked once for each unit.</param>
     public static IReadOnlyList<Gift> Gifts(IEnumerable<GiftLine> lines, Func<int> newLuck) => [.. lines.SelectMany(line => line.Kind switch
@@ -68,6 +89,9 @@ internal sealed record GiftOrder(Guid Id, Guid? Player, IReadOnlyList<GiftLine> 
     })];
 }
 
+/// <summary>What has a limit of its own.</summary>
+internal enum GiftSort { Crystals, Gold, Materials, Units, Equipment }
+
 internal enum GiftState { Waiting, Running, Ended }
 
 /// <summary>A gift as it is in the database.</summary>
@@ -75,7 +99,7 @@ internal enum GiftState { Waiting, Running, Ended }
 /// <param name="Players">How many it is for.</param>
 /// <param name="Given">How many have it.</param>
 internal sealed record SavedGift(
-    Guid Id, Guid? Player, DateTime Until, long Players, IReadOnlyList<GiftLine> Lines, string Note, DateTime MadeAt, DateTime? OrderedAt, DateTime? EndedAt, long Given)
+    Guid Id, Guid? Player, DateTime Until, long Players, IReadOnlyList<GiftLine> Lines, string Note, DateTime MadeAt, DateTime? OrderedAt, DateTime? EndedAt, bool Stopped, long Given)
 {
     public GiftState State => EndedAt != null ? GiftState.Ended : OrderedAt != null ? GiftState.Running : GiftState.Waiting;
 

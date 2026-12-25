@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace Game.Server.Admin;
 
 /// <summary>
-/// Whether somebody may try to log in, and how much of what strangers do is written down. No row of the log can ever be deleted,
+/// Whether a secret is the right one, how many wrong ones somebody may send, and how much of what strangers do is written down. No row of the log can ever be deleted,
 /// so nobody outside may add as many as they like. The limiters are .NET's own (System.Threading.RateLimiting).
 /// </summary>
 internal sealed class AdminTries : IDisposable
@@ -33,7 +33,8 @@ internal sealed class AdminTries : IDisposable
         FixedWindowRateLimiterOptions Window(int most) => new() { PermitLimit = most, Window = window };
     }
 
-    public bool MayTry(IPAddress? address) => Taken(logins.AttemptAcquire(RateLimits.AddressKey(address)));
+    /// <summary>Asked after a wrong one. The right one is never counted or held up: behind a program that speaks HTTPS all addresses are one, and a stranger could lock the founder out.</summary>
+    public bool MayTryAgain(IPAddress? address) => Taken(logins.AttemptAcquire(RateLimits.AddressKey(address)));
 
     /// <summary>For what somebody does who is not logged in. The first few in a while are written down, the rest are only refused.</summary>
     public bool MayNote() => Taken(notes.AttemptAcquire());

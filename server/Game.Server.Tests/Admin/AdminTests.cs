@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Game.Contracts;
 using Game.Server.Admin;
 using Game.Server.Box;
+using Game.Server.Social;
 using Game.Server.Tests.Box;
 using Game.Server.Wallet;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,10 +30,13 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
         await phone.GiveAsync(Gift.Goods("gold", 4321), Gift.Unit("u5", 3), Gift.Item("eq_1"));
         await phone.RunAsync(new() { Mail = MailContents.Write([Gift.Goods("ma_1", 77)]) });
         await otherPhone.GiveAsync(Gift.Goods("gold", 987654), Gift.Unit("ua", 3));
+        var code = FriendCode.New();
+        await ExecuteAsync(_server.Database, "INSERT INTO friend_books (player_id, code) VALUES (@me, @code)", ("me", player.Id), ("code", code));
+        await ExecuteAsync(_server.Database, "INSERT INTO friendships (low, high, since) VALUES (least(@me, @other), greatest(@me, @other), now())", ("me", player.Id), ("other", other.Id));
         using var browser = await _server.LoggedInAsync();
         var before = await _server.LogEndAsync();
 
-        foreach (var typed in new[] { player.Id.ToString(), $"  {player.Id:N} ", "CODE-" + player.Id.ToString()[^12..] })
+        foreach (var typed in new[] { player.Id.ToString(), $"  {player.Id:N} ", "CODE-" + player.Id.ToString()[^12..], code[..3] + " " + code[3..].ToLowerInvariant() })
         {
             var page = await browser.FindAsync(typed);
             Assert.Equal(HttpStatusCode.OK, page.Status);
@@ -44,14 +48,15 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
             Assert.Contains("<td>eq_1</td>", parts["Equipment"]);
             Assert.Contains("<td>77 x ma_1</td><td>Test.Run</td><td></td>", parts["Mail"]);
             Assert.Contains("<td>given</td>", parts["Box history"]);
+            Assert.Contains($"<td>{other.Id}</td><td>{code}</td>", parts["Friends"]);
             // Nothing of anybody else, and it says what cannot be seen yet.
             Assert.DoesNotContain("987654", page.Text);
             Assert.DoesNotContain("<td>ua</td>", page.Text);
-            Assert.Contains("Friends, Guild", parts["Not on this page yet"]);
+            Assert.Contains("Guild", parts["Not on this page yet"]);
             Assert.DoesNotContain("Name and reports", parts["Not on this page yet"]); // a feature brought it
             Assert.Equal(["Broken"], parts.Where(part => part.Value.Contains("could not be read", StringComparison.Ordinal)).Select(part => part.Key)); // and one that fails hides nothing
         }
-        Assert.Equal(3, await ScalarAsync<long>(_server.Database,
+        Assert.Equal(4, await ScalarAsync<long>(_server.Database,
             "SELECT count(*) FROM admin_log WHERE id > @before AND action = 'player.view' AND done AND player_id = @player AND session_id IS NOT NULL", ("before", before), ("player", player.Id)));
 
         before = await _server.LogEndAsync();
@@ -137,6 +142,11 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
         using var phone = one.Connect(players[0].Token);
         var claimed = await phone.ClaimAsync([.. (await phone.MailAsync()).Select(mail => mail.Id)]);
         Assert.Equal(1500, claimed.Received.Balances.Items.Single().Count);
+        var page = Parts((await browsers[0].FindAsync(players[0].Id.ToString())).Text);
+        Assert.Contains("<td>A gift from the admin page</td>", page["Mail"]);
+        Assert.Contains("<td>Claimed from the mailbox</td>", page["Ledger"]);
+        Assert.Contains("<td>500 x gold, 2 x u5</td><td>a test</td><td>this player</td>", page["Gifts from this page"]);
+        Assert.Contains("<td>1000 x gold, 1 x eq_1</td><td>a test</td><td>all players</td>", page["Gifts from this page"]);
         Assert.All((await phone.BoxAsync()).Units, unit => Assert.InRange(unit.Luck, 1, 5));
         Assert.Equal(1500L, await ScalarAsync<long>(database, "SELECT sum(change)::bigint FROM wallet_ledger WHERE player_id = @me", ("me", players[0].Id)));
         Assert.Empty(await one.Services.GetRequiredService<IEnumerable<Microsoft.Extensions.Hosting.IHostedService>>().OfType<LedgerProof>().Single().RunOnceAsync(default));
@@ -174,7 +184,7 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
         var database = await postgres.NewDatabaseAsync();
         await using var server = await AdminServer.StartAsync(database);
         var players = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => server.NewPlayerAsync()));
-        var (gift, stuck) = (Guid.NewGuid(), players[2].Id);
+        var (gift, stuck) = (Guid.NewGuid(), players.Select(player => player.Id).MinBy(id => id.ToString(), StringComparer.Ordinal)); // the first one it comes to
         // Somebody uses the request id of this gift first, which is all a player could ever do to it.
         var day = DateOnly.FromDateTime(DateTime.UtcNow);
         await ExecuteAsync(database, "INSERT INTO requests (player_id, request_id, call, fingerprint, answer) SELECT @me, r, 'Test', sha256('x'), '' FROM unnest(@ids) r",
@@ -186,7 +196,7 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
         Assert.Contains("On its way: 4 of 5 have it", (await browser.GetAsync($"/Gift?id={gift}")).Text);
 
         // Once nobody can know any more whether it was given, it ends and says so.
-        await ExecuteAsync(database, "UPDATE admin_gifts SET ordered_at = ordered_at - interval '6 days', made_at = made_at - interval '6 days'");
+        await ExecuteAsync(database, "ALTER TABLE admin_gifts DISABLE TRIGGER written_once; UPDATE admin_gifts SET ordered_at = ordered_at - interval '6 days', made_at = made_at - interval '6 days'");
         Assert.True(await server.Services.GetRequiredService<AdminJob>().RunOnceAsync(default));
         Assert.Contains("Finished: 4 of 5 got it", (await browser.GetAsync($"/Gift?id={gift}")).Text);
         Assert.Equal("gift.ended false not_all", (await server.LogAsync())[^1]);
@@ -234,16 +244,20 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
     [Fact]
     public async Task GiftFormsCountOnceAndSecondYesDoesNotWaitForEver()
     {
-        var player = (await _server.NewPlayerAsync()).Id.ToString();
+        var (player, other) = ((await _server.NewPlayerAsync()).Id.ToString(), (await _server.NewPlayerAsync()).Id.ToString());
         using var browser = await _server.LoggedInAsync();
         var (gift, before) = (Guid.NewGuid(), await _server.LogEndAsync());
         await browser.GiftAsync(gift, player, (Gold, "10001"));
         await browser.GiftAsync(gift, player, (Gold, "10001"));
         Assert.Contains("already used for another gift", (await browser.GiftAsync(gift, player, (Gold, "10002"))).Text); // with the back button, and changed
-        await ExecuteAsync(_server.Database, "UPDATE admin_gifts SET made_at = made_at - interval '16 minutes' WHERE id = @gift", ("gift", gift));
+        Assert.Contains("already used for another gift", (await browser.GiftAsync(gift, other, (Gold, "10001"))).Text);
+        Assert.Contains("already used for another gift", (await browser.GiftAsync(gift, null, (Gold, "10001"))).Text);
+        Assert.Contains("already used for another gift", (await browser.PostAsync("/NewGift", "/NewGift",
+            ("id", gift.ToString()), ("whom", "one"), ("player", player), ("note", "another note"), ("what", Gold), ("count", "10001"))).Text);
+        await ExecuteAsync(_server.Database, "ALTER TABLE admin_gifts DISABLE TRIGGER written_once; UPDATE admin_gifts SET made_at = made_at - interval '16 minutes' WHERE id = @gift", ("gift", gift));
         Assert.Equal(HttpStatusCode.Conflict, (await browser.ConfirmAsync(gift)).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await browser.PostAsync("/NewGift", "/Gift", ("id", Guid.NewGuid().ToString()))).Status);
-        Assert.Equal(["gift.order true", "gift.order false sent_before", "gift.order false form_used", "gift.send false too_late", "gift.send false no_gift"], await _server.LogAsync(before));
+        Assert.Equal(["gift.order true", "gift.order false sent_before", "gift.order false form_used", "gift.order false form_used", "gift.order false form_used", "gift.order false form_used", "gift.send false too_late", "gift.send false no_gift"], await _server.LogAsync(before));
         Assert.Equal((0L, 0L), await MailAsync(_server.Database, gift));
     }
 
@@ -263,7 +277,7 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
         await browser.GiftAsync(gift, player, (Gold, "1"));
         await server.EndedAsync(gift);
         await browser.SubmitAsync("/Player", null, ("typed", player)); // a form without its token
-        await browser.PostAsync("/", "/Login?handler=out");
+        await browser.PostAsync("/", "/Logout");
         string[] all =
         [
             "login.try false wrong_secret", "login.try true", "player.view false nobody", "player.view true", "gift.order false unknown_thing", "gift.order true", "gift.send true",
@@ -271,10 +285,10 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
         ];
         Assert.Equal(all, await server.LogAsync());
         Assert.Equal(1L, await ScalarAsync<long>(database, "SELECT count(DISTINCT session_id) FROM admin_log"));
-        Assert.Equal(1L, await ScalarAsync<long>(database, "SELECT count(*) FROM admin_log WHERE address = ''")); // only the job has none
+        Assert.Equal(1L, await ScalarAsync<long>(database, "SELECT count(*) FROM admin_log l WHERE NOT EXISTS (SELECT FROM admin_log_addresses a WHERE a.log_id = l.id)")); // only the job has none
 
         // Nobody can change or delete a row, not even the owner of the database who switches normal triggers off.
-        foreach (var sql in new[] { "UPDATE admin_log SET done = true", "DELETE FROM admin_log", "TRUNCATE admin_log", "TRUNCATE admin_gifts CASCADE", "UPDATE admin_gift_players SET given_at = now()", "DELETE FROM admin_gift_players", "TRUNCATE admin_gift_players" })
+        foreach (var sql in new[] { "UPDATE admin_log SET done = true", "DELETE FROM admin_log", "TRUNCATE admin_log CASCADE", "DELETE FROM admin_gifts", "TRUNCATE admin_gifts CASCADE", "UPDATE admin_gift_players SET given_at = now()", "DELETE FROM admin_gift_players", "TRUNCATE admin_gift_players" })
             foreach (var role in new[] { "", "SET session_replication_role = replica; " })
             {
                 var e = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(database, role + sql));

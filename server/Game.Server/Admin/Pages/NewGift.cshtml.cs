@@ -38,12 +38,19 @@ public sealed class NewGiftModel : AdminPage
         }
     }
 
-    public void OnGet()
-    {
-    }
+    internal string RecentToAll { get; private set; } = "";
+
+    /// <summary>Null: it is not known yet which player.</summary>
+    internal string? RecentToPlayer { get; private set; }
+
+    public Task OnGetAsync() => ReadRecentAsync();
 
     /// <summary>From the page of a player.</summary>
-    public void OnPostFor(Guid player) => Typed = player.ToString();
+    public Task OnPostForAsync(Guid player)
+    {
+        Typed = player.ToString();
+        return ReadRecentAsync();
+    }
 
     public async Task<IActionResult> OnPostAsync(Guid id, string? whom, string? player, string?[]? what, string?[]? count, string? note)
     {
@@ -54,19 +61,26 @@ public sealed class NewGiftModel : AdminPage
         if (id != Guid.Empty && refused != "form_used") Id = id;
         Problem = AdminWords.Reason(refused);
         Response.StatusCode = StatusCodes.Status400BadRequest;
+        await ReadRecentAsync();
         return Page();
+    }
+
+    private async Task ReadRecentAsync()
+    {
+        RecentToAll = AdminWords.Recent(await Job.RecentAsync(null, Cancel));
+        if (await Game.Get<PlayerFinder>().FindAsync(Typed, Cancel) is { } player) RecentToPlayer = AdminWords.Recent(await Job.RecentAsync(player, Cancel));
     }
 
     private async Task<string?> SendAsync(Guid id)
     {
         if (!ModelState.IsValid || ReadLines() is not { } lines)
         {
-            await Job.RecordAsync(Who, new("gift.order", "bad_form"), Cancel);
+            await Job.RecordAsync(Who, new("gift.order", "bad_form"));
             return "bad_form";
         }
         // Null means everybody, so it is only ever said on purpose: whoever is not found becomes nobody.
         Guid? player = Whom == "all" ? null : Whom == "one" ? await Game.Get<PlayerFinder>().FindAsync(Typed, Cancel) ?? Guid.Empty : Guid.Empty;
-        return await Job.OrderAsync(Who, new(id, player, lines, Note?.Trim() ?? ""), Cancel);
+        return await Job.OrderAsync(Who, new(id, player, lines, Note?.Trim() ?? ""));
     }
 
     /// <returns>Null: a line is only half filled in, or has no number.</returns>

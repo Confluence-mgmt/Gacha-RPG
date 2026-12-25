@@ -25,7 +25,7 @@ public sealed class PlayerModel : AdminPage
     {
         Player = ModelState.IsValid ? await Game.Get<PlayerFinder>().FindAsync(typed, Cancel) : null;
         // First the line, then the look. Who looks at people is written down.
-        await Job.RecordAsync(Who, new("player.view", Player == null ? "nobody" : "", Player), Cancel);
+        await Job.RecordAsync(Who, new("player.view", Player == null ? "nobody" : "", Player));
         if (Player is not { } player)
         {
             Problem = AdminWords.Reason("nobody");

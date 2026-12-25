@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using Game.Server.Hosting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -60,7 +61,18 @@ internal sealed class AdminHost(
             throw new InvalidOperationException($"Admin:Port is {settings.Port}, the port of the game. The admin page needs one of its own that nobody can reach from the internet");
 
         app = Build(settings);
-        await app.StartAsync(cancel);
+        try
+        {
+            await app.StartAsync(cancel);
+        }
+        catch (Exception e) when (e is IOException or SocketException)
+        {
+            // The players come first: the game runs on. This can be another program, or the old server during a deploy.
+            logs.CreateLogger<AdminHost>().LogCritical(e, "There is no admin page: it cannot listen on {Address} port {Port}. Free the port and start this server again", settings.Address, settings.Port);
+            await app.DisposeAsync();
+            app = null;
+            return;
+        }
         Address = new(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single());
         logs.CreateLogger<AdminHost>().LogInformation("The admin page listens on {Address}", Address);
     }
@@ -88,7 +100,8 @@ internal sealed class AdminHost(
             kestrel.AddServerHeader = false;
             kestrel.Limits.MaxRequestBodySize = ConnectionLimits.MaxMessageBytes;
             kestrel.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(10);
-            kestrel.Limits.MaxConcurrentConnections = 100;
+            // Whoever opens connections and says nothing is cut off soon. No limit for their number: it would shut the founder out.
+            kestrel.Limits.KeepAliveTimeout = TimeSpan.FromSeconds(10);
             kestrel.Listen(IPAddress.Parse(settings.Address), settings.Port, listen => listen.Protocols = HttpProtocols.Http1);
         });
 
@@ -112,6 +125,7 @@ internal sealed class AdminHost(
             cookie.Cookie.Name = prefix + "admin";
             (cookie.Cookie.HttpOnly, cookie.Cookie.SameSite, cookie.Cookie.SecurePolicy, cookie.Cookie.Path) = (true, SameSiteMode.Strict, secure, "/");
             (cookie.ExpireTimeSpan, cookie.SlidingExpiration) = (TimeSpan.FromHours(settings.SessionHours), false);
+            cookie.CookieManager = new AdminCookies();
             cookie.Events.OnRedirectToLogin = AdminGuard.ToLoginAsync;
         });
         services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme).Configure<AdminSessions>((cookie, sessions) => cookie.SessionStore = sessions);

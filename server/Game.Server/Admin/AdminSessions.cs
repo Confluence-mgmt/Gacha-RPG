@@ -24,12 +24,11 @@ internal sealed class AdminSessions(IOptions<AdminSettings> settings, TimeProvid
         return Task.FromResult(key);
     }
 
-    public Task RenewAsync(string key, AuthenticationTicket ticket)
-    {
-        lock (gate)
-            if (session?.Key == key) session = session with { Ticket = ticket };
-        return Task.CompletedTask;
-    }
+    /// <summary>
+    /// ASP.NET Core calls this instead of StoreAsync when somebody logs in with the cookie of a session. That would give a new
+    /// login the key of the old one, which somebody may have copied. AdminCookies keeps it from happening.
+    /// </summary>
+    public Task RenewAsync(string key, AuthenticationTicket ticket) => throw new InvalidOperationException("A session never gets another login");
 
     public Task<AuthenticationTicket?> RetrieveAsync(string key)
     {

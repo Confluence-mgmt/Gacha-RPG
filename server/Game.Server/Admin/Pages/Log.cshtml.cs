@@ -12,7 +12,7 @@ public sealed class LogModel : AdminPage
     public async Task OnGetAsync(long before = long.MaxValue)
     {
         await using var read = Game.Get<NpgsqlDataSource>().CreateCommand(
-            "SELECT id, at, address, action, done, why, player_id, gift_id FROM admin_log WHERE id < @before ORDER BY id DESC LIMIT @most");
+            "SELECT l.id, l.at, coalesce(a.address, ''), action, done, why, player_id, gift_id FROM admin_log l LEFT JOIN admin_log_addresses a ON a.log_id = l.id WHERE l.id < @before ORDER BY l.id DESC LIMIT @most");
         read.Parameters.AddWithValue("before", before);
         read.Parameters.AddWithValue("most", RowsOnAPage);
         var rows = new List<string[]>();

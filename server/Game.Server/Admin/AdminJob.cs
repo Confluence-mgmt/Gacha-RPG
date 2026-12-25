@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+using System.Numerics;
 using Game.Config;
 using Game.Server.Box;
 using Game.Server.Data;
@@ -43,38 +43,50 @@ internal sealed class AdminJob(
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan WaitAfterFailures = TimeSpan.FromMinutes(1);
 
+    private static readonly TimeSpan TidyEvery = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Not a lock on the row: there, servers that keep on giving could let "Stop" wait for ever, here they queue behind it.
+    /// 63 is this ticket's, so it is never the key of a login, a friend code or the migrations.
+    /// </summary>
+    private const string GiftLock = "pg_advisory_xact_lock(63, hashtext(@gift::text))";
+
     private readonly SemaphoreSlim wake = new(0, 1);
 
-    /// <summary>For what changes nothing or was refused. An action that changes something writes its line itself.</summary>
-    public Task RecordAsync(AdminWho who, AdminDeed deed, CancellationToken cancel) => WriteAsync(async write =>
+    /// <summary>For what changes nothing or was refused. An action that changes something writes its line itself. Hanging up does not keep a line out of the log.</summary>
+    public Task RecordAsync(AdminWho who, AdminDeed deed) => WriteAsync(async write =>
     {
         await NoteAsync(write, who, deed);
         return true;
-    }, cancel);
+    });
 
     /// <summary>
     /// Writes the order down. A small one is on its way with that, a large one waits for <see cref="ConfirmAsync"/>. The same
     /// form a second time changes nothing.
     /// </summary>
     /// <returns>Why not, or null: there is a gift with this id now.</returns>
-    public async Task<string?> OrderAsync(AdminWho who, GiftOrder order, CancellationToken cancel)
+    public async Task<string?> OrderAsync(AdminWho who, GiftOrder order)
     {
         string? problem;
         await using (var scope = scopes.CreateAsyncScope()) problem = order.Problem(scope.ServiceProvider.GetRequiredService<GameConfig>());
         var refused = await WriteAsync(async write =>
         {
+            // One order after the other, or two at one moment would not see each other in the sum of the day.
+            await using (var turn = write.Command("SELECT pg_advisory_xact_lock(63, 0)")) await turn.ExecuteNonQueryAsync(write.Cancel);
             var why = problem ?? await SaveAsync(write, order);
             // Only ids that are known to be there: the log points at them.
             await NoteAsync(write, who, new("gift.order", why ?? "", why is null or "sent_before" ? order.Player : null, why is null or "sent_before" or "form_used" ? order.Id : null));
-            return why == null && !IsLarge((await FindAsync(write, order.Id))!) ? await StartAsync(write, who, order.Id) : why;
-        }, cancel);
+            if (why != null) return why;
+            var gift = (await FindAsync(write, order.Id))!;
+            return GiftOrder.IsLarge(gift.Lines, gift.Players, await RecentAsync(write.Command, order.Player, write.Cancel), settings.Value) ? null : await StartAsync(write, who, order.Id);
+        });
         Wake();
         return refused == "sent_before" ? null : refused;
     }
 
     /// <summary>The second yes for a large gift.</summary>
     /// <returns>Why not, or null: it is on its way.</returns>
-    public async Task<string?> ConfirmAsync(AdminWho who, Guid gift, CancellationToken cancel)
+    public async Task<string?> ConfirmAsync(AdminWho who, Guid gift)
     {
         var refused = await WriteAsync(async write =>
         {
@@ -88,16 +100,58 @@ internal sealed class AdminJob(
             if (why == null) return await StartAsync(write, who, gift);
             await NoteAsync(write, who, new("gift.send", why, Gift: found?.Id));
             return why;
-        }, cancel);
+        });
         Wake();
         return refused == "sent_before" ? null : refused;
     }
 
-    /// <summary>Whether it needs the second yes.</summary>
-    public bool IsLarge(SavedGift gift) => GiftOrder.IsLarge(gift.Lines, gift.Players, settings.Value);
+    /// <summary>Whoever has it keeps it. From the moment this is saved nobody else gets it, on any server.</summary>
+    /// <returns>Why not, or null.</returns>
+    public Task<string?> StopAsync(AdminWho who, Guid gift) => WriteAsync(async write =>
+    {
+        await using (var turn = write.Command($"SELECT {GiftLock}")) // waits for the players who are getting it right now
+        {
+            turn.Parameters.AddWithValue("gift", gift);
+            await turn.ExecuteNonQueryAsync(write.Cancel);
+        }
+        var found = await FindAsync(write, gift, " FOR NO KEY UPDATE");
+        var why = found?.State switch
+        {
+            null => "no_gift",
+            GiftState.Running => null,
+            _ => "not_running",
+        };
+        if (why == null)
+        {
+            await using var stop = write.Command($"UPDATE admin_gifts SET stopped_at = now(), {End} WHERE id = @gift");
+            stop.Parameters.AddWithValue("gift", gift);
+            await stop.ExecuteNonQueryAsync(write.Cancel);
+        }
+        await NoteAsync(write, who, new("gift.stop", why ?? "", why == null ? found!.Player : null, found?.Id));
+        return why;
+    });
+
+    /// <summary>What was given in the last 24 hours: to this player, or to all.</summary>
+    public Task<IReadOnlyDictionary<GiftSort, BigInteger>> RecentAsync(Guid? player, CancellationToken cancel) => RecentAsync(sql => database.CreateCommand(sql), player, cancel);
+
+    private static async Task<IReadOnlyDictionary<GiftSort, BigInteger>> RecentAsync(Func<string, NpgsqlCommand> command, Guid? player, CancellationToken cancel)
+    {
+        // One player also got what all got. All together got what was sent to all, as often as there were players.
+        await using var read = command(
+            """
+            SELECT contents::text, CASE WHEN @player IS NULL THEN players ELSE 1 END FROM admin_gifts
+            WHERE ordered_at > now() - interval '24 hours' AND (player_id IS NULL OR player_id = @player)
+            """);
+        read.Parameters.Add(new("player", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)player ?? DBNull.Value });
+        var sums = new Dictionary<GiftSort, BigInteger>();
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        while (await row.ReadAsync(cancel)) GiftOrder.Add(sums, GiftLine.Read(row.GetString(0)), row.GetInt64(1));
+        return sums;
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
+        var nextTidy = DateTimeOffset.MinValue;
         try
         {
             while (true)
@@ -106,6 +160,11 @@ internal sealed class AdminJob(
                 try
                 {
                     if (!await RunOnceAsync(stop)) wait = WaitAfterFailures;
+                    if (clock.GetUtcNow() >= nextTidy)
+                    {
+                        await ForgetAddressesAsync();
+                        nextTidy = clock.GetUtcNow() + TidyEvery;
+                    }
                 }
                 catch (Exception e) when (!stop.IsCancellationRequested)
                 {
@@ -124,39 +183,61 @@ internal sealed class AdminJob(
         }
     }
 
+    /// <summary>An address is about a person, so it goes after some time. The line in the log stays.</summary>
+    internal Task<int> ForgetAddressesAsync() => WriteAsync(async write =>
+    {
+        await using var forget = write.Command("DELETE FROM admin_log_addresses WHERE at < now() - make_interval(days => @days)");
+        forget.Parameters.AddWithValue("days", settings.Value.AddressDays);
+        return await forget.ExecuteNonQueryAsync(write.Cancel);
+    });
+
     /// <summary>Goes through all gifts that are on their way. What another server or an earlier run has given is left out.</summary>
     /// <returns>False: something is left that did not work.</returns>
     internal async Task<bool> RunOnceAsync(CancellationToken cancel)
     {
-        var running = new List<SavedGift>();
-        await using (var read = database.CreateCommand(SelectGift + " WHERE ordered_at IS NOT NULL AND ended_at IS NULL ORDER BY ordered_at"))
-        await using (var row = await read.ExecuteReaderAsync(cancel))
-            while (await row.ReadAsync(cancel)) running.Add(ReadGift(row));
-
-        var all = true;
-        foreach (var gift in running)
-        {
-            try
-            {
-                all &= await SendAsync(gift, cancel);
-            }
-            catch (Exception e) when (!cancel.IsCancellationRequested)
-            {
-                log.LogError(e, "Gift {Gift} stopped on the way. It goes on later", gift.Id);
-                all = false;
-            }
-        }
+        var tried = new HashSet<Guid>();
+        var all = await SendToOneEachAsync(tried, cancel);
+        foreach (var gift in await RunningAsync("player_id IS NULL", cancel)) all &= await TryAsync(gift, tried, cancel);
         return all;
     }
 
-    private async Task<bool> SendAsync(SavedGift gift, CancellationToken cancel)
+    /// <summary>Those to a single player go first, and again between the bites of a large one: somebody is waiting for help.</summary>
+    /// <param name="tried">Each once in a run, so that one that fails does not hold up the large ones.</param>
+    private async Task<bool> SendToOneEachAsync(HashSet<Guid> tried, CancellationToken cancel)
+    {
+        var all = true;
+        foreach (var gift in await RunningAsync("player_id IS NOT NULL", cancel))
+            if (tried.Add(gift.Id)) all &= await TryAsync(gift, tried, cancel);
+        return all;
+    }
+
+    private async Task<List<SavedGift>> RunningAsync(string which, CancellationToken cancel)
+    {
+        await using var read = database.CreateCommand($"{SelectGift} WHERE ordered_at IS NOT NULL AND ended_at IS NULL AND {which} ORDER BY ordered_at");
+        return await ReadGiftsAsync(read, cancel);
+    }
+
+    private async Task<bool> TryAsync(SavedGift gift, HashSet<Guid> tried, CancellationToken cancel)
+    {
+        try
+        {
+            return await SendAsync(gift, tried, cancel);
+        }
+        catch (Exception e) when (!cancel.IsCancellationRequested)
+        {
+            log.LogError(e, "Gift {Gift} stopped on the way. It goes on later", gift.Id);
+            return false;
+        }
+    }
+
+    private async Task<bool> SendAsync(SavedGift gift, HashSet<Guid> tried, CancellationToken cancel)
     {
         var day = DateOnly.FromDateTime(gift.OrderedAt!.Value);
         var age = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime).DayNumber - day.DayNumber;
         if (age < 0) return false; // the clock of this server is behind
         if (age >= Math.Max(1, server.Value.RequestDays - 1)) // from here on RunForJobAsync refuses
         {
-            await EndAsync(gift, cancel);
+            await EndAsync(gift);
             return true;
         }
 
@@ -167,7 +248,7 @@ internal sealed class AdminJob(
             return false;
         }
 
-        var (failed, inARow, after) = (0, 0, Guid.Empty);
+        var (failed, inARow, after, others) = (0, 0, Guid.Empty, true);
         while (await NextAsync(gift, after, cancel) is { Count: > 0 } players)
         {
             foreach (var (player, wants) in players)
@@ -188,17 +269,29 @@ internal sealed class AdminJob(
             }
             after = players[^1].Player;
             if (gift.Player != null) break;
+            others &= await SendToOneEachAsync(tried, cancel);
         }
-        if (failed == 0) await EndAsync(gift, cancel);
+        if (failed == 0) await EndAsync(gift);
         else log.LogWarning("Gift {Gift}: {Failed} players could not be given it yet", gift.Id, failed);
-        return failed == 0;
+        return failed == 0 && others;
     }
 
-    private async Task GiveAsync(IServiceProvider scope, SavedGift gift, DateOnly day, Guid player, CancellationToken cancel)
+    internal async Task GiveAsync(IServiceProvider scope, SavedGift gift, DateOnly day, Guid player, CancellationToken cancel)
     {
         var (box, terms) = (scope.GetRequiredService<PlayerBox>(), scope.GetRequiredService<SummonTerms>());
         await changes.RunForJobAsync($"{MailReason}.{gift.Id}", day, player, async (change, request) =>
         {
+            // "Stop" waits until this one is done, and whoever comes after "Stop" waits for that and finds the gift stopped.
+            await using (var turn = change.Command($"SELECT {GiftLock.Replace("lock(", "lock_shared(", StringComparison.Ordinal)}"))
+            {
+                turn.Parameters.AddWithValue("gift", gift.Id);
+                await turn.ExecuteNonQueryAsync(change.Cancel);
+            }
+            await using (var running = change.Command("SELECT 1 FROM admin_gifts WHERE id = @gift AND ended_at IS NULL"))
+            {
+                running.Parameters.AddWithValue("gift", gift.Id);
+                if (await running.ExecuteScalarAsync(change.Cancel) == null) return false;
+            }
             // An account that is being deleted has no login any more. Under the player's lock nobody can take it away meanwhile.
             await using var note = change.Command(
                 """
@@ -213,15 +306,16 @@ internal sealed class AdminJob(
         }, cancel);
     }
 
-    /// <summary>The next players in the order of their ids, and who of them still has to get it. Never more than one bite, however many have it.</summary>
-    private async Task<List<(Guid Player, bool Wants)>> NextAsync(SavedGift gift, Guid after, CancellationToken cancel)
+    /// <summary>The next players in the order of their ids, and who of them still has to get it. Never more than one bite, however many have it. Nobody once it was stopped.</summary>
+    internal async Task<List<(Guid Player, bool Wants)>> NextAsync(SavedGift gift, Guid after, CancellationToken cancel)
     {
         await using var next = database.CreateCommand(
             $"""
             SELECT p.id, {(gift.Player == null ? "p.created_at <= @until" : "true")}
                 AND EXISTS (SELECT FROM logins l WHERE l.player_id = p.id)
                 AND NOT EXISTS (SELECT FROM admin_gift_players g WHERE g.gift_id = @gift AND g.player_id = p.id)
-            FROM (SELECT id, created_at FROM players WHERE {(gift.Player == null ? "id > @after" : "id = @one")} ORDER BY id LIMIT @most) p ORDER BY p.id
+            FROM (SELECT id, created_at FROM players WHERE {(gift.Player == null ? "id > @after" : "id = @one")}
+                AND EXISTS (SELECT FROM admin_gifts WHERE id = @gift AND ended_at IS NULL) ORDER BY id LIMIT @most) p ORDER BY p.id
             """);
         next.Parameters.AddWithValue("gift", gift.Id);
         next.Parameters.AddWithValue("until", gift.Until);
@@ -234,16 +328,17 @@ internal sealed class AdminJob(
         return players;
     }
 
-    private Task EndAsync(SavedGift gift, CancellationToken cancel) => WriteAsync(async write =>
+    private const string End = "ended_at = now(), given = (SELECT count(*) FROM admin_gift_players WHERE gift_id = @gift)";
+
+    private Task EndAsync(SavedGift gift) => WriteAsync(async write =>
     {
-        await using var end = write.Command(
-            "UPDATE admin_gifts SET ended_at = now(), given = (SELECT count(*) FROM admin_gift_players WHERE gift_id = @gift) WHERE id = @gift AND ended_at IS NULL");
+        await using var end = write.Command($"UPDATE admin_gifts SET {End} WHERE id = @gift AND ended_at IS NULL");
         end.Parameters.AddWithValue("gift", gift.Id);
-        if (await end.ExecuteNonQueryAsync(cancel) == 0) return false; // another server was first
+        if (await end.ExecuteNonQueryAsync(write.Cancel) == 0) return false; // another server was first, or it was stopped
         var given = (await FindAsync(write, gift.Id))!.Given;
         await NoteAsync(write, AdminWho.Server, new("gift.ended", given < gift.Players ? "not_all" : "", gift.Player, gift.Id));
         return true;
-    }, cancel);
+    });
 
     private async Task<string?> SaveAsync(Writing write, GiftOrder order)
     {
@@ -283,7 +378,7 @@ internal sealed class AdminJob(
 
     private const string SelectGift =
         """
-        SELECT id, player_id, until, players, contents::text, note, made_at, ordered_at, ended_at,
+        SELECT id, player_id, until, players, contents::text, note, made_at, ordered_at, ended_at, stopped_at IS NOT NULL,
             CASE WHEN ordered_at IS NULL THEN 0 ELSE coalesce(given, (SELECT count(*) FROM admin_gift_players g WHERE g.gift_id = admin_gifts.id)) END FROM admin_gifts
         """;
 
@@ -292,6 +387,11 @@ internal sealed class AdminJob(
     {
         await using var read = database.CreateCommand(SelectGift + " ORDER BY made_at DESC LIMIT @most");
         read.Parameters.AddWithValue("most", most);
+        return await ReadGiftsAsync(read, cancel);
+    }
+
+    private static async Task<List<SavedGift>> ReadGiftsAsync(NpgsqlCommand read, CancellationToken cancel)
+    {
         var gifts = new List<SavedGift>();
         await using var row = await read.ExecuteReaderAsync(cancel);
         while (await row.ReadAsync(cancel)) gifts.Add(ReadGift(row));
@@ -316,14 +416,14 @@ internal sealed class AdminJob(
 
     private static SavedGift ReadGift(NpgsqlDataReader row) => new(
         row.GetGuid(0), row.IsDBNull(1) ? null : row.GetGuid(1), row.GetDateTime(2), row.GetInt64(3), GiftLine.Read(row.GetString(4)), row.GetString(5),
-        row.GetDateTime(6), row.IsDBNull(7) ? null : row.GetDateTime(7), row.IsDBNull(8) ? null : row.GetDateTime(8), row.GetInt64(9));
+        row.GetDateTime(6), row.IsDBNull(7) ? null : row.GetDateTime(7), row.IsDBNull(8) ? null : row.GetDateTime(8), row.GetBoolean(9), row.GetInt64(10));
 
     private static async Task NoteAsync(Writing write, AdminWho who, AdminDeed deed)
     {
         await using var note = write.Command(
             """
-            INSERT INTO admin_log (session_id, address, action, done, why, player_id, gift_id)
-            VALUES (@session, @address, @action, @done, @why, @player, @gift)
+            WITH line AS (INSERT INTO admin_log (session_id, action, done, why, player_id, gift_id) VALUES (@session, @action, @done, @why, @player, @gift) RETURNING id)
+            INSERT INTO admin_log_addresses (log_id, address) SELECT id, @address FROM line WHERE @address <> ''
             """);
         note.Parameters.AddWithValue("address", who.Address);
         note.Parameters.AddWithValue("action", deed.Action);
@@ -334,12 +434,13 @@ internal sealed class AdminJob(
         await note.ExecuteNonQueryAsync(write.Cancel);
     }
 
-    private async Task<T> WriteAsync<T>(Func<Writing, Task<T>> work, CancellationToken cancel)
+    private async Task<T> WriteAsync<T>(Func<Writing, Task<T>> work)
     {
+        var cancel = CancellationToken.None; // whoever hangs up in the middle undoes nothing. The limits in Database.cs end what hangs
         await using var connection = await database.OpenConnectionAsync(cancel);
         await using var transaction = await connection.BeginWriteAsync(cancel); // leaving without a commit undoes everything
         var answer = await work(new(connection, transaction, cancel));
-        await transaction.CommitAsync(CancellationToken.None);
+        await transaction.CommitAsync(cancel);
         return answer;
     }
 
