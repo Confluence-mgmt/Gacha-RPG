@@ -189,11 +189,17 @@ namespace Game.Client.Tests
                 "  Expected: 0.1f +/- 0.001f  But was: 0.25f",
                 "Error: Code 404 while processing request (status: Found 0 entitlement groups)",
             };
-            var names = Directory.GetFiles(Path.GetDirectoryName(ClientFolder.Path)!, "*.cs", SearchOption.AllDirectories)
+            // The tests that Unity runs: only their names can be in its log. The long ones below keep this strict while there are few.
+            var names = Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.cs", SearchOption.AllDirectories)
                 .Where(f => !Regex.IsMatch(f, @"[\\/](obj|bin|Library)[\\/]") && f.EndsWith("Tests.cs", StringComparison.Ordinal))
                 .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"public [\w<>. ]*?(\w+)\(").Select(m => Path.GetFileNameWithoutExtension(f) + "." + m.Groups[1].Value))
                 .Distinct().OrderByDescending(n => n.Length).Take(60).ToArray();
-            Assert.Greater(names[0].Length, 40);
+            Assert.Greater(names.Length, 8);
+            names = names.Concat(new[]
+            {
+                "ShopBookTests.AShortenedEventStillPaysWhatWasEntered", "MissionTests.ARetiredMissionShowsOnlyWhileItsRewardWaits",
+                "FriendBookTests.SomebodyWhoIsBlockedGetsTheSameAnswers", "WholeBattleTests.PassivesOfEnemiesEndWithTheirWave",
+            }).ToArray();
             lines.AddRange(names.SelectMany(n => new[] { "Failed Game.Sim.Tests." + n, "Failed Game.Sim.Tests.Outer+" + n, "at " + n.Replace('.', '/') }));
             lines.Add("Failed A.ARefreshedLoserMustAlsoBeatTheForeverOneThatWaits");
             var shown = Redact(string.Join("\n", lines), Login(Serial)).Split('\n');
