@@ -70,9 +70,9 @@ public interface IItemNumbers
 
 /// <summary>
 /// Until the other features are there: nothing costs anything, every stage is open, and a win gives nothing. Without the
-/// numbers of a unit no battle begins at all, because one with wrong numbers would be worse.
+/// numbers of equipment no battle begins at all, because one with wrong numbers would be worse.
 /// </summary>
-internal sealed class StandIns : IStageCost, IStageGate, IStageDrops, IUnitNumbers, IItemNumbers
+internal sealed class StandIns : IStageCost, IStageGate, IStageDrops, IItemNumbers
 {
     public Task<int> TakeAsync(Change change, Guid token, Stage stage) => Task.FromResult(0);
 
@@ -82,9 +82,16 @@ internal sealed class StandIns : IStageCost, IStageGate, IStageDrops, IUnitNumbe
 
     public Task<StageWin> RollAsync(Change change, WonBattle won) => Task.FromResult(new StageWin([], 0));
 
-    (UnitGrowth Rules, OwnedUnit Unit) IUnitNumbers.Of(GameConfig config, BoxUnit unit) =>
-        throw new InvalidOperationException("No feature has registered the numbers of units yet (IUnitNumbers)");
-
     ItemWorkshop IItemNumbers.Of(GameConfig config) =>
         throw new InvalidOperationException("No feature has registered the numbers of equipment yet (IItemNumbers)");
+}
+
+/// <summary>The numbers of T-044.</summary>
+internal sealed class GrowthNumbers : IUnitNumbers
+{
+    public (UnitGrowth Rules, OwnedUnit Unit) Of(GameConfig config, BoxUnit unit)
+    {
+        var book = GrowthBook.Of(config);
+        return (book.Rules, book.Owned(unit));
+    }
 }

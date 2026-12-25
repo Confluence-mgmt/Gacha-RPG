@@ -23,7 +23,7 @@ internal sealed class BattleFeature : IFeature
         services.TryAddScoped<IStageCost, StandIns>();
         services.TryAddScoped<IStageGate, StandIns>();
         services.TryAddScoped<IStageDrops, StandIns>();
-        services.TryAddScoped<IUnitNumbers, StandIns>();
+        services.TryAddScoped<IUnitNumbers, GrowthNumbers>();
         services.TryAddScoped<IItemNumbers, StandIns>();
     }
 }

@@ -130,8 +130,8 @@ Each has one method that matters, a stand-in in `Seams.cs`, and a double in the 
 | `IStageGate` | stages, T-058 | everything is open |
 | `IStageDrops` | drops, with `StageDrops` | nothing. It rolls below a number with `RandomNumberGenerator` |
 | `IWinReport` | missions, progress, first clear. Any number of them | nobody listens |
-| `IUnitNumbers` | growth, T-044 | none: `StartBattle` fails until it is there |
-| `IItemNumbers` | equipment, T-045 | none, the same |
+| `IUnitNumbers` | growth, plugged in: `GrowthNumbers` | |
+| `IItemNumbers` | equipment, T-045 | none: `StartBattle` fails until it is there |
 
 - `IStageCost` keeps what was paid under the token: the stage may be gone when it comes back. It is not asked for battles that are older than
   the payments that `IPlayerEnergy` keeps (`RequestDays`): those end without a refund, and the energy is long full again.

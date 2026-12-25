@@ -58,6 +58,15 @@ public sealed class BattleLimitTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal((1, 1), (Room.Begun, await ReplaysAsync(info.Token)));
     }
 
+    /// <summary>What a real server uses. The other tests have a double in its place.</summary>
+    [Fact]
+    public void UnitNumbersAreThoseOfGrowth()
+    {
+        var config = BattleSamples.Load(TestConfig.With([.. BattleSamples.Files.Select(file => (file.File, file.Text.Replace("\"hp\": 1, \"atk\": 1, \"def\": 1", "\"hp\": 60000, \"atk\": 20000, \"def\": 3000", StringComparison.Ordinal)))]));
+        var (rules, unit) = new GrowthNumbers().Of(config, new(5, "u_ace", new(Game.Server.Growth.UnitTier.Awakened, 1, 0, 0, 1, new(7, 0, 0))));
+        Assert.Equal(new Game.Server.Growth.UnitStats(9_007, 3_000, 450), rules.StatsOf(unit.Kind, unit.State)); // 15% at level 1, and the boost
+    }
+
     [Fact]
     public async Task AKnownRequestIdCostsNoReplay()
     {

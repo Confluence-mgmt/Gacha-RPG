@@ -33,6 +33,10 @@
 
 **Already on main (PR 36):** the pure rules in `server/Game.Server/Progress/` with their tests; a service asks only `ProgressBook`, and `Use` before anything for a feature. What is left: contract, service, storage and both reviews.
 
+**From T-045:** recipes that wait for a won chapter stay closed until this feature registers `IChaptersWon`; the unlock `EquipmentUpgrade` is not checked by equipment yet.
+
+**From T-056:** friends stay closed until this feature registers `IStageWinners` (and T-062 `IPlayersWho`).
+
 **Must-hold:** 1, 5
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0012. Winning a stage is said by T-052 (the checked battle), never by the phone. The roll itself is the class of T-046. Text of the story scenes is not here.
