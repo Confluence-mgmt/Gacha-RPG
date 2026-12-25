@@ -16,7 +16,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features. `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-018, T-043
+**Blocked by:** T-048, T-052, T-065
 
 **Done when:**
 1. Create, join by code, choose a unit, ready, countdown, fight, results, again → `RoomTests.WholeEvening`
@@ -30,6 +30,8 @@
 9. Another version of the app cannot join and is told why → `RoomTests.VersionCheck`
 
 **Allowed:** part 1 adds one project reference to `Game.Server.csproj`, recorded after the review.
+
+**Already on main (PR 44):** the rules in `server/Game.Server/Rooms/` with their tests. What is left: hub, loop, migration 0008, energy, rewards, all `RoomTests`. The loop only plays the ticks of `room.Fight`; everything players do goes through the room. Read `IsWon`, `HasLeft`, `Acted` and `Order` before calling `Ended`, which forgets them. `Seat.Left` says nothing about rewards. A fight ends within 7 days, or its energy payment is gone (T-048).
 
 **Must-hold:** 3, 4
 
