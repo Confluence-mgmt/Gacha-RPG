@@ -90,7 +90,7 @@ public sealed class PlayerTables(IEnumerable<PlayerTable> said, IEnumerable<ILea
                 if (field is { IsCleared: false, HoldsNoName: false } && Texts.Any(type => column?.Type.StartsWith(type, StringComparison.Ordinal) == true))
                     yield return $"{field.Column}: it stays. Clear it, or say that it holds no name";
                 if (field.IsCleared && column?.CanBeCleared == false) yield return $"{field.Column}: it has no default, so it cannot be cleared";
-                if (field.IsCleared && catalog.AddOnly.Contains(table.Name)) yield return $"{field.Column}: nothing in this table can be changed";
+                if (field.IsCleared && catalog.Unchangeable.Contains(table.Name)) yield return $"{field.Column}: nothing in this table can be changed";
             }
         }
     }

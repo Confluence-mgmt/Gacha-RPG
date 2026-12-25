@@ -9,9 +9,12 @@ public sealed record TableColumn(string Table, string Name, string Type, bool Ca
 public sealed record TableLink(string From, string[] Columns, string To, string[] ToColumns);
 
 /// <summary>What tables there really are. Asked from the database each time, so that nobody has to keep a list right.</summary>
-/// <param name="AddOnly">Tables in which nothing can be changed or removed.</param>
+/// <param name="AddOnly">Tables from which nothing can be removed.</param>
 public sealed record TableCatalog(IReadOnlyList<TableColumn> Columns, IReadOnlyList<TableLink> Links, IReadOnlySet<string> AddOnly)
 {
+    /// <summary>Tables in which nothing can be changed. Not each of the above: a gift stays, and its note can be emptied.</summary>
+    public IReadOnlySet<string> Unchangeable { get; init; } = AddOnly;
+
     public const string Players = "players";
 
     // A table in another schema has a dot in its name, so it cannot be taken for one of ours.
@@ -35,17 +38,24 @@ public sealed record TableCatalog(IReadOnlyList<TableColumn> Columns, IReadOnlyL
         WHERE k.contype = 'f' ORDER BY 1, k.conname
         """;
 
-    private static readonly string AddOnlySql =
+    // {0}: a bit of pg_trigger.tgtype, 8 for DELETE and 16 for UPDATE.
+    private static readonly string RefusedSql =
         $"""
         SELECT DISTINCT {Of("c")} FROM pg_trigger g JOIN pg_class c ON c.oid = g.tgrelid JOIN pg_proc p ON p.oid = g.tgfoid
-        WHERE p.proname = 'refuse_change' AND NOT g.tgisinternal AND g.tgtype & 8 <> 0 AND g.tgqual IS NULL -- every DELETE. Some only refuse TRUNCATE
+        WHERE p.proname = 'refuse_change' AND NOT g.tgisinternal AND g.tgtype & {{0}} <> 0 AND g.tgqual IS NULL -- every one. Some only refuse TRUNCATE
         """;
 
     /// <param name="command">Makes a command for the connection in use.</param>
     public static async Task<TableCatalog> ReadAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) => new(
         await ReadAsync(command, ColumnSql, row => new TableColumn(row.GetString(0), row.GetString(1), row.GetString(2), row.GetBoolean(3)), cancel),
         await ReadAsync(command, LinkSql, row => new TableLink(row.GetString(0), row.GetFieldValue<string[]>(2), row.GetString(1), row.GetFieldValue<string[]>(3)), cancel),
-        (await ReadAsync(command, AddOnlySql, row => row.GetString(0), cancel)).ToHashSet());
+        await RefusedAsync(command, "8", cancel))
+    {
+        Unchangeable = await RefusedAsync(command, "16", cancel),
+    };
+
+    private static async Task<HashSet<string>> RefusedAsync(Func<string, NpgsqlCommand> command, string bit, CancellationToken cancel) =>
+        [.. await ReadAsync(command, RefusedSql.Replace("{0}", bit, StringComparison.Ordinal), row => row.GetString(0), cancel)];
 
     private static string Of(string alias) => Name.Replace("{0}", alias, StringComparison.Ordinal);
 
