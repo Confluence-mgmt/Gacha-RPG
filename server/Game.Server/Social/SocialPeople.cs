@@ -55,7 +55,7 @@ public sealed class SocialPeople(FriendTerms terms, IPlayersWho who, IStageWinne
         }
         var known = await who.ReadAsync(command, ids, cancel);
         var won = await winners.ReadAsync(command, terms.Gates.FriendsStage, ids, cancel);
-        return new(terms, gates, now, rows.ToDictionary(row => row.Key, row =>
+        return new(terms, gates, now, who is NobodyKnown, rows.ToDictionary(row => row.Key, row =>
         {
             var one = known.GetValueOrDefault(row.Key, Unknown);
             return new PersonNow(one, new(LeastAge(one.Age.Band), row.Value.Rank, won.Contains(row.Key) ? new HashSet<string> { terms.Gates.FriendsStage } : []), row.Value.Seen);
@@ -74,7 +74,7 @@ public sealed class SocialPeople(FriendTerms terms, IPlayersWho who, IStageWinne
 
 public sealed record PersonNow(Who Who, GatePlayer Gate, DateTimeOffset? Seen);
 
-public sealed class PeopleNow(FriendTerms terms, SocialGates gates, DateTimeOffset now, IReadOnlyDictionary<Guid, PersonNow> people)
+public sealed class PeopleNow(FriendTerms terms, SocialGates gates, DateTimeOffset now, bool nobodyKnown, IReadOnlyDictionary<Guid, PersonNow> people)
 {
     public int Rank(Guid player) => people[player].Gate.Rank;
 
@@ -99,6 +99,33 @@ public sealed class PeopleNow(FriendTerms terms, SocialGates gates, DateTimeOffs
                 _ => SocialErrorCodes.FriendsClosed,
             };
     }
+
+    /// <summary>Why this player can be in no guild. Only for the player.</summary>
+    public string? GuildClosed(Guid me)
+    {
+        var mine = terms.Access.Ask(Feature.Guild, people[me].Who, now);
+        return mine.OwnSideIsOpen
+            ? gates.Guild(people[me].Gate) switch
+            {
+                null => null,
+                GateRefusal.RankTooLow => SocialErrorCodes.RankTooLow,
+                GateRefusal.TooYoung => SocialErrorCodes.TooYoung,
+                var reason => throw new InvalidOperationException($"No answer for {reason}"),
+            }
+            : mine.Refused switch
+            {
+                AccessRefusal.Age => SocialErrorCodes.TooYoung,
+                AccessRefusal.AccountLeaves => SocialErrorCodes.AccountLeaves,
+                _ => SocialErrorCodes.GuildsClosed,
+            };
+    }
+
+    /// <summary>
+    /// Nobody at all can be in a guild now, because something of ours is missing or switched off. Then guilds are left as they
+    /// are: else every member would lose theirs.
+    /// </summary>
+    public bool GuildsAreOff { get; } =
+        nobodyKnown || terms.Access.Ask(Feature.Guild, new(new(AgeBand.Adult), RegionState.None, DeletionState.None), now).Refused == AccessRefusal.Closed;
 
     /// <summary>Whether these two can be friends. The same in both directions.</summary>
     public bool Open(Guid one, Guid other) =>

@@ -16,7 +16,16 @@ internal sealed class SocialFeature : IFeature
         services.AddScoped<SocialPeople>();
         services.AddScoped<FriendStore>();
         services.AddScoped<PlayerFriends>();
+        services.AddOptions<GuildSettings>().BindConfiguration("Guilds").ValidateDataAnnotations().ValidateOnStart();
+        services.AddScoped(s => GuildTerms.From(s.GetRequiredService<GameConfig>()));
+        services.TryAddScoped<IGuildRooms, NoGuildRooms>();
+        services.AddScoped<GuildClock>();
+        services.AddScoped<GuildStore>();
+        services.AddScoped<PlayerGuild>();
+        services.AddScoped<GuildNames>();
         services.AddHostedService<CheckAtStart>();
+        services.AddHostedService<GuildKeeper>();
+        services.AddHostedService<GuildMail>();
     }
 
     /// <summary>The server does not start with rules that make no sense. What is only not there yet keeps friends closed, and the log says why.</summary>
@@ -30,6 +39,10 @@ internal sealed class SocialFeature : IFeature
             terms.Check(config);
             foreach (var reason in terms.ClosedBecause(config, get.GetRequiredService<IPlayersWho>(), get.GetRequiredService<IStageWinners>()))
                 log.LogError("Friends are closed for everybody: {Reason}", reason);
+            var guilds = get.GetRequiredService<GuildTerms>();
+            guilds.Check();
+            foreach (var reason in guilds.ClosedBecause(config, terms, get.GetRequiredService<IPlayersWho>()))
+                log.LogError("Guilds are closed for everybody: {Reason}", reason);
         }
 
         public Task StopAsync(CancellationToken cancel) => Task.CompletedTask;
