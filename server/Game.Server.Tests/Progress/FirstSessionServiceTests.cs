@@ -511,10 +511,11 @@ public sealed class FirstSessionServiceTests : IClassFixture<ProgressServer>
             ("progress_chapters", "chapter", "7"), ("progress_chapters", "won_at", "won_at - interval '1 day'"),
         })
             await Refuses($"UPDATE {table} SET {column} = {other} WHERE player_id = @me");
-        // Also for a session in which other triggers rest, such as that of a copy of the database.
+        // Also for a session in which other triggers rest, such as that of a copy of the database. Only times: another name could
+        // break the key of the table, and then this would prove nothing about the guard.
         foreach (var change in new[]
         {
-            "progress SET starter = 'w_sun'", "progress_stages SET won_at = NULL", "progress_goals SET goal = 'x'", "progress_features SET feature = 'x'", "progress_chapters SET chapter = 7",
+            "progress SET starter = 'w_sun'", "progress_stages SET won_at = NULL", "progress_goals SET paid_at = now()", "progress_features SET opened_at = now()", "progress_chapters SET won_at = now()",
         })
             await Refuses($"SET LOCAL session_replication_role = replica; UPDATE {change} WHERE player_id = @me");
         // An account can still be deleted (T-062).
