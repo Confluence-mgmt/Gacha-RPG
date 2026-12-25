@@ -4,16 +4,20 @@ Turns the clips of one unit into atlases, `animation.json` and a contact sheet (
 
 ```
 tools/art/post/run.sh run <unit folder> --out <folder>                  the whole unit
-tools/art/post/run.sh run <unit folder> --out <folder> --action skill   one new clip, for a quick look
+tools/art/post/run.sh run <unit folder> --out <folder> --action skill   look at one new clip, packs nothing
 tools/art/post/run.sh run <unit folder> --out <folder> --partial        pack although actions are missing
 tools/art/post/run.sh --test                                            the tests
 ```
 
 | Exit | Means | What to do |
 |---|---|---|
-| 0 | Every check passed, atlases and `animation.json` are written | Reviewer looks at `contact_sheet.png` |
+| 0 | Every check passed. Atlases and `animation.json` are written, except with `--action` | Reviewer looks at `contact_sheet.png` |
 | 1 | A clip failed. Only `report.json` and `contact_sheet.png` are written, an older pack in the folder stays | Retake the clip. `report.json` says which check, how much, and why |
-| 2 | The input is wrong: a missing file, a background that is not green | Fix the input. A retake does not help. No report is written |
+| 2 | The input is wrong: a missing file, a typing mistake in `unit.json`, a still that wears the colour of its screen | Fix the input. A retake does not help. No report is written |
+| 3 | A fault in these tools | Report it |
+
+A pack is made in a folder beside `--out` and moved in at the end, `animation.json` last. When something breaks on the way, the old pack stays.
+Other files in the folder, such as Unity's `.meta`, are left alone. `--action` replaces only `report.json` and `contact_sheet.png`.
 
 Needs only `python3` with `venv`, and the internet on the first run. The packages are pinned with fingerprints in `requirements.txt` and go to
 `~/.cache/gacha-rpg-art-post`, outside the project (`ART_POST_CACHE` moves it). ffmpeg need not be installed: OpenCV's package
@@ -33,6 +37,7 @@ brings its own reader (H.264, VP9 and others).
   "unit": "u01",
   "kind": "unit",
   "master": "master.png",
+  "screen": "green",
   "anchors": { "weapon": [250, 210] },
   "actions": {
     "idle": { "clip": "clips/idle.mp4" },
@@ -46,13 +51,15 @@ brings its own reader (H.264, VP9 and others).
 
 - `kind`: `unit`, `ascended` (adds `super_arts`) or `boss` (768 px at 12 frames per second).
 - `clip`: a video, or a folder of numbered PNG files, inside the unit folder. Any size and frame rate, at least 2 frames and at least half as many as the action needs.
-- `master` stands on the same flat green, whole body, nothing cropped. A PNG with a clear background works too.
+- `screen`: `green` (when left out), `blue` or `magenta`. **A character must not wear the colour of its screen**: no method can tell a green coat in front of green from a hole. Such a still is refused (exit 2). Green clothes go on magenta or blue.
+- `see_through`: `true` when the still really has glass or a thin veil. It stays half clear, a little more solid than it was. Without this it is refused, because half clear and "near the screen's colour" look the same.
+- `master` stands on the same flat screen, whole body, nothing cropped. A PNG with a clear background works too.
 - **The first frame of every clip shows the pose of the master.** The size of the figure is taken from it.
-- **The green is flat and stays green in every frame.** Not exactly one value: it is measured in each frame. Noise, green light on the figure and slow drift are fine. Shadows on the ground, glow and effects are not.
+- **The screen is flat in every frame.** Not exactly one value: it is measured in each frame. Noise, a gentle slope of light, screen light on the figure and slow drift are fine. Shadows on the ground, glow and effects are not.
 - `start`, `hit`, `end`, `loop_start` (victory): frame numbers of the clip, from 0. The table's hit frame shows exactly `hit`. What is left out is guessed and listed under `guessed` in the report. **Look at a guessed hit on the contact sheet**: the guess is the widest reach, often a few frames late.
-- `feet`, if the usual one of the action does not fit: `planted` (one foot stays), `stride` (walking on the spot), `leap` (on the ground only at the start and the end), `fall`.
+- `feet`, if the usual one of the action does not fit: `both` (both feet stay: idle, guard, hit), `planted` (one foot stays, the other may step: attacks, victory), `stride` (walking on the spot), `leap` (on the ground only at the start and the end), `fall`.
 - `figure`: height in pixels, if this unit is not the usual 260 (boss 520).
-- A character that wears green is recognised from the master: then only the rim is cleaned of green.
+- A key that is not known, or a value of the wrong kind, is refused.
 
 ## What comes out (T-028 reads this)
 
@@ -94,15 +101,15 @@ brings its own reader (H.264, VP9 and others).
 
 | Check | Fails when | 15.4 |
 |---|---|---|
-| `feet` | The feet are 2 px or more from their place, in the finished frames | feet position |
+| `feet` | A foot is 2 px or more from its place in the master, or cannot be found, in the finished frames. Both feet in `idle`, `guard` and `hit` | feet position |
 | `height` | More than 2% off the master. `idle`: every frame. `move`: the middle value. Attacks: first and last frame. Others: first frame, because they crouch, fall or lift a weapon | same height |
 | `shape` | The first frame covers 20% more or less than the master | same height |
-| `palette`, `palette_use` | Colours the master does not have, or the right colours in other places | palette distance |
+| `palette`, `palette_use` | Colours the master does not have, or the right colours in other places, for 2 frames or more | palette distance |
 | `limbs` | More parts stick out than in the master. Strict for `idle` only, other actions may show two more | no extra limbs |
 | `objects` | Something in the picture does not touch the figure | no extra objects |
-| `camera_pan`, `camera_zoom` | The whole figure wanders or grows | no camera move |
+| `camera_pan`, `camera_zoom` | The whole figure wanders, or the torso grows or shrinks by 3%, also for a moment | no camera move |
 | `loop` | The step from last to first frame is bigger than the usual step of the loop | loops match |
-| `edges_green`, `edges_soft`, `screen` | Green on the rim, a haze around it (measured as on a figure of 260 px), or an uneven green | clean edges |
+| `edges_screen`, `inside_screen`, `edges_soft`, `screen` | The screen's colour on the rim or inside the figure, a haze around it (measured as on a figure of 260 px), or an uneven screen | clean edges |
 | `cropped` | A part touches the border of the clip or of the canvas | step 3 of 15.3 |
 
 What a script cannot see stays with the reviewer: an extra limb in a fast attack, a melting face, weight. The limits are in `settings.json`.
@@ -111,9 +118,9 @@ They were set with drawn clips. Tune them with the first real ones, and write do
 ## How it works
 
 1. `clip.py` picks the source frames. Nothing is blended.
-2. `cutout.py` measures the green in each frame and takes it off by how much greener a pixel is than its red and blue. The rim gets its colour from just inside.
-3. `align.py` finds the soles to a part of a pixel and undoes the slow drift and slips up to 4 px. Bigger jumps stay in, so that `feet` catches them.
-4. `finish.py` lets a pixel keep its value until it really changes, evens the outline, and maps everything to the master's 64 colours with noise that is fixed to the canvas.
+2. `cutout.py` takes the screen off with the published colour-difference matte (Vlahos, in Smith and Blinn, "Blue Screen Matting", SIGGRAPH 1996), subtracts the screen's share from mixed pixels, and limits spill to the average of the other two channels, like ffmpeg's `despill`. Single hairs are solved against the character's own colours.
+3. `align.py` follows each foot of the master from frame to frame (OpenCV template matching) and undoes the slow drift and slips up to 4 px. Bigger jumps stay in, so that `feet` catches them. A blade below the soles does not disturb it.
+4. `finish.py` lets a pixel keep its value until it really changes, evens the outline of thick parts, and maps everything to the master's 64 colours with noise that is fixed to the canvas.
 5. `checks.py`, `pack.py` (rectpack), `sheet.py`.
 
-Not built: splitting a boss into 2 or 3 parts. A boss is packed as one figure today.
+A boss in 2 or 3 parts is 2 or 3 unit folders, each packed by itself, and one `parts.json` (ruling R21).

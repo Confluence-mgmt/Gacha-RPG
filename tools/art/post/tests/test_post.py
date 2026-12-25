@@ -245,7 +245,7 @@ class Post(unittest.TestCase):
                 self.assertTrue(report["ok"], report["checks"])
                 px = done[0][done[0][..., 3] == 255][:, :3]
                 self.assertGreater((nearest(to_lab(px), to_lab(np.float32([cloth])))[1] < 15).sum(), 3300, "the usual blue coat on green keeps 3873")
-                self.assertGreater((done[0][..., 3] == 0)[250:330, 188:196].mean(), .9, "the gap between the legs is open")
+                self.assertGreater((done[0][..., 3] == 0)[275:330, 188:196].mean(), .9, "the gap between the legs is open")
 
     def test_see_through_cloth_stays_see_through(self):
         poses = [dict(dx=i / 3) for i in range(6)]

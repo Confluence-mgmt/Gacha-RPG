@@ -54,10 +54,10 @@ class Limits(unittest.TestCase):
         two = flat(np.s_[10:110, 10:110]); two[10:110, 60:110, :3] = (60, 200, 230)
         pair = palette_of(two)
 
-        def far(cols, color=(60, 60, 240)):
-            p = two.copy(); p[10:110, 12:12 + cols, :3] = color
+        def far(rows):
+            p = flat(np.s_[10:110, 10:110]); p[50:50 + rows, 10:110, :3] = (60, 60, 240)
             return by(checks.colors([p], two, pair), "palette")
-        self.sides("palette", far, 4, 9)
+        self.sides("palette", far, 5, 8)
         middle = to_lab(np.float32([[128, 128, 128]]))[0]
         grey = lambda d: float(cv2.cvtColor(np.float32([[[middle[0] + d, 0, 0]]]), cv2.COLOR_Lab2BGR)[0, 0, 0] * 255)
         full = np.s_[10:110, 10:110]
