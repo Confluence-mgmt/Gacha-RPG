@@ -133,6 +133,20 @@ namespace Game.Sim.Tests
             Assert.Equal(1_000, Player(ctx).PerSecondMilli);
         }
 
+        [Fact]
+        public void ARefreshedWinnerStaysTheWinner()
+        {
+            BattleContext ctx = Start();
+            Give(ctx, Generator(1, GaugeCategory.A, 3_000, 5), source: 0);
+            Give(ctx, Generator(2, GaugeCategory.A, 1_000, 14), source: 1);
+            Run(ctx, 2 * Second);
+            Give(ctx, Generator(3, GaugeCategory.B, 1_000, 5), source: 0);
+            Give(ctx, Generator(1, GaugeCategory.A, 3_000, 5), source: 0);
+            Assert.Equal(4_000, Player(ctx).PerSecondMilli);
+            Run(ctx, 5 * Second);
+            Assert.Equal(1_000, Player(ctx).PerSecondMilli);
+        }
+
         // ---- Nothing for free, limits
 
         [Fact]

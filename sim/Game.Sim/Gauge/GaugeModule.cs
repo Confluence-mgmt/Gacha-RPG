@@ -122,7 +122,6 @@ namespace Game.Sim
             {
                 // Refreshed. With a new start every 29 ticks it would never pay, so the old start stays.
                 added.StartTick = list[old].StartTick;
-                added.Counts = list[old].Counts;
                 list.RemoveAt(old);
             }
             else
@@ -130,7 +129,7 @@ namespace Game.Sim
                 ctx.Emit(EventOf(BattleEventType.GeneratorStarted, target, added));
             }
 
-            if (!added.Counts) added.Counts = Wins(ctx, list, added);
+            added.Counts = Wins(ctx, list, added);
             list.Add(added);
             ShowPerSecond(ctx, target);
         }
