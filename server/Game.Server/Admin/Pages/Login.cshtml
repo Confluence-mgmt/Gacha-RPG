@@ -1,0 +1,11 @@
+@page
+@model LoginModel
+@{ ViewData["Title"] = "Log in"; }
+@if (Model.Problem != null)
+{
+  <p class="box stop" role="alert">@Model.Problem</p>
+}
+<form method="post">
+  <p><label>The secret<br><input class="wide" type="password" name="secret" autocomplete="current-password" maxlength="@AdminSettings.MostLetters" required autofocus></label></p>
+  <button>Log in</button>
+</form>

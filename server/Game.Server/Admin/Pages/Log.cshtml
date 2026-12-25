@@ -1,0 +1,24 @@
+@page
+@model LogModel
+@{ ViewData["Title"] = "Log"; }
+<p>Everything that was done or refused on this page, the newest first. The database refuses to change or delete a line.</p>
+@if (Model.Rows.Rows.Count == 0)
+{
+  <p>Nothing.</p>
+}
+else
+{
+  <div class="table"><table>
+    <tr>@foreach (var column in Model.Rows.Columns)
+    {<th>@column</th>}</tr>
+    @foreach (var row in Model.Rows.Rows)
+    {
+      <tr>@foreach (var cell in row)
+      {<td>@cell</td>}</tr>
+    }
+  </table></div>
+}
+@if (Model.Rows.OlderThan is { } older)
+{
+  <p><a href="/Log?before=@older">Older ones</a></p>
+}
