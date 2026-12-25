@@ -365,7 +365,7 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
             await server.FightAsync(team);
             Assert.Equal((90, 1_000, 3_000), (team[0].Fight!.ArtsChain.Ticks, team[0].Fight!.ArtsChain.StepBp, team[0].Fight!.ArtsChain.MostBp));
             // Nobody taps before all four are ready. Then everybody at once, until each has started.
-            await server.UntilAsync(() => Players().All(IsReady), 330, "four full gauges");
+            await server.UntilAsync(() => Players().All(unit => !unit.Alive || IsReady(unit)), 330, "four full gauges");
             for (var round = 0; round < 40; round++)
             {
                 for (var unit = 0; unit < 4; unit++)
@@ -378,7 +378,9 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
                 await server.UntilAsync(() => team.All(player => player.Battle!.State.Tick > tick));
             }
             Assert.All(team, player => Assert.Null(player.Wrong));
-            output.WriteLine(string.Join(", ", team[0].Events.Where(e => e.Type is BattleEventType.ArtsChained).Select(e => $"tick {e.Tick} unit {e.Source}: {e.Amount}")));
+            var started = team[0].Events.Where(e => e.Type == BattleEventType.ActionStarted && (ActionSlot)e.Kind == ActionSlot.Arts && e.Source < 4).ToArray();
+            Assert.Contains(started, one => started.Any(other => other.Source != one.Source && other.Tick >= one.Tick && other.Tick - one.Tick < 90)); // in time for a link
+            output.WriteLine(string.Join(", ", team[0].Events.Where(e => e.Type is BattleEventType.ArtsChained).Select(e => $"tick {e.Tick} unit {e.Source}: {e.Amount}").Append($"{started.Length} started")));
             return [.. team[0].Events.Where(e => e.Type == BattleEventType.ArtsChained).Select(e => (e.Amount, e.Extra))];
 
             static bool IsReady(UnitState unit) => unit.Gauge.Milli >= unit.Config.ActionIn(ActionSlot.Arts)!.GaugeCostMilli;
