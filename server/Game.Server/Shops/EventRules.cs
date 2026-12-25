@@ -52,7 +52,11 @@ public sealed record EventEarning(string Event, ItemAmount Gives);
 
 /// <param name="Earns">What a win gives on top. Empty: no event is on, or this stage has no part in it.</param>
 /// <param name="Starts">With NotStarted.</param>
-public sealed record EventEntry(EventRefusal? Refused, IReadOnlyList<EventEarning> Earns, DateTimeOffset? Starts = null);
+public sealed record EventEntry(EventRefusal? Refused, IReadOnlyList<EventEarning> Earns, DateTimeOffset? Starts = null)
+{
+    /// <summary>With NotStarted: the stage was in an event before, so players know it. Else nobody may hear that it exists.</summary>
+    public bool WasOn { get; init; }
+}
 
 /// <param name="Earning">False: over, only the shop is still open.</param>
 /// <param name="ShopCloses">Then what is left turns into gold.</param>
