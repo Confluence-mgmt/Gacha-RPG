@@ -24,6 +24,8 @@ TAKEN = (
     "ProjectSettings",
     "Build/tests/EditMode.xml", "Build/tests/PlayMode.xml",
 )
+# Unity scrambles this one, so nobody can say what is in it. Unity makes it anew where it is missing.
+NOT_TAKEN = {"ProjectSettings/PackageManager.policy"}
 # An id of the account or the machine. Unity writes some of these fields into every project, empty as long as it is not linked.
 ACCOUNT = re.compile(
     r"(?<![a-z0-9])(?:m_)?(?:(?:cloud|unity)?[ _-]?project[ _-]?(?:id|name)|organi[sz]ation(?:[ _-]?(?:id|name|key|fk))?|org[ _-]?(?:id|name|key)|(?:user|machine)[ _-]?id)"
@@ -76,6 +78,7 @@ def main(root, target, env):
     for path in files(root):
         name = path.relative_to(root).as_posix()
         if path.is_symlink(): show(f"handover: left here, a link: {name}"); continue
+        if name in NOT_TAKEN: show(f"handover: left here, scrambled: {name}"); continue
         data = path.read_bytes()
         try: text = data.decode("utf-8")
         except UnicodeDecodeError: text = "\0"

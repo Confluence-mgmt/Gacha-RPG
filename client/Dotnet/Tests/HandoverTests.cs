@@ -112,6 +112,16 @@ namespace Game.Client.Tests
                 StringAssert.Contains(file, run.Shown);
         }
 
+        /// <summary>Its one line is scrambled by Unity: the search would find nothing in it, whatever it says.</summary>
+        [Test]
+        public void WhatNobodyCanReadStaysHere()
+        {
+            var run = Run(root => Write(root, "ProjectSettings/PackageManager.policy", "R1JEXQNfDxhSVGNc"));
+            Assert.AreEqual(0, run.Code, run.Shown);
+            Assert.That(run.Handed.Keys, Is.EquivalentTo(Wanted.Keys));
+            StringAssert.Contains("left here, scrambled: ProjectSettings/PackageManager.policy", run.Shown);
+        }
+
         /// <summary>A search for nothing finds nothing.</summary>
         [TestCase("UNITY_EMAIL", "")]
         [TestCase("UNITY_PASSWORD", " ")]
