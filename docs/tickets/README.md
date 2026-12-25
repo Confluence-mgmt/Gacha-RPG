@@ -71,4 +71,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-063 | Admin page | parallel | T-043 | todo |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
 | T-065 | A change that has begun runs to its end | serial | T-046, T-048 | todo |
-| T-066 | Arts Chain in the fight | serial | T-018 | in flight |
+| T-066 | Arts Chain in the fight | serial | T-018 | approved 514e18e8c2fa1dfa2f23622f9fa1a51caa9150fd |
