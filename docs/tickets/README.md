@@ -32,7 +32,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
 | T-025 | Style guide with three directions | parallel | none | parked |
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
-| T-027 | Art tools: cut out, check, pack | parallel | none | review |
+| T-027 | Art tools: cut out, check, pack | parallel | none | in flight |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | todo |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | todo |
 | T-030 | Master character: Kaeda, still | serial | T-036, T-039 | todo |
