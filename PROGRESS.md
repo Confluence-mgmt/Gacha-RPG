@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T20:23Z | T-063 part 1 merged
+Heartbeat: 2026-12-25T20:24Z | T-062 joins the admin tables
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-062 (PR 54, 0af54b9 green and read, last own breaks) | orchestrator | - | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
+| T-062 (PR 54, read and broken, adds the admin tables from main) | worker | worker-T-062b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
 | T-056 guilds (PR 52, b2fc9e0 green and read, last own breaks) | orchestrator | - | claude/T-056-guilds | ../Gacha-RPG-T-056g |
 | T-006 (Unity sign-in, the person said "Run the Unity sign-in" on 25 Dec about 19:25Z. PR first, at most three attempts) | orchestrator | - | claude/T-006-serial-2 | ../Gacha-RPG-T-006 |
 | T-058, second part (PR 55, 7370934 green, attack and correctness review) | reviewer | review-T-058 | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
