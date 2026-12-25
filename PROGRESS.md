@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T07:07Z | T-013 in review, its leftovers given to T-019
+Heartbeat: 2026-12-25T07:08Z | T-012 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,7 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-004 (PR 5, e056ac7, round 2) | reviewer, attacker | reviewer-T-004, attacker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
 | T-006 (built on T-004) | worker | worker-T-006 | claude/T-006-unity-project | ../Gacha-RPG-T-006 |
-| T-012 | worker | worker-T-012 | claude/T-012-movement | ../Gacha-RPG-T-012 |
+| T-012 (PR 12, c6a4eec) | reviewer | reviewer-T-012 | claude/T-012-movement | ../Gacha-RPG-T-012 |
 | T-013 (PR 13, 722a2f3) | reviewer | reviewer-T-013 | claude/T-013-damage | ../Gacha-RPG-T-013 |
 | T-027 (PR 7, round 1 changes) | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 | T-036 (PR 10, 1c7b311) | reviewer | reviewer-T-036 | claude/T-036-own-art-client | ../Gacha-RPG-T-036 |
