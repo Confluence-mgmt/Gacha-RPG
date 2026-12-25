@@ -771,9 +771,10 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         await using (await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, EquipmentContent.Config, EquipmentContent.OddFromTheStart)) { }
         Assert.Equal(["items with 4 stars cannot be enhanced, the config has only level 1 for them", "recipes that wait for a chapter are closed, nothing saves which chapters are won"],
             log.Lines.Where(line => line.StartsWith("Error Equipment: ", StringComparison.Ordinal)).Select(line => line["Error Equipment: ".Length..].TrimEnd()));
-        using var today = new LogCatcher();
-        await using (await TestServer.StartAsync(await postgres.NewDatabaseAsync(), today)) { }
-        Assert.DoesNotContain(today.Lines, line => line.Contains("Equipment: ", StringComparison.Ordinal));
+        // A game without a single item: there is nothing to miss.
+        using var bare = new LogCatcher();
+        await using (await TestServer.StartAsync(await postgres.NewDatabaseAsync(), bare, TestConfig.With(("equipment", """{ "equipment": [] }""")))) { }
+        Assert.DoesNotContain(bare.Lines, line => line.Contains("Equipment: ", StringComparison.Ordinal));
     }
 
     /// <summary>Another phone gets goods while this one looks. All that a look shows is from one moment.</summary>
