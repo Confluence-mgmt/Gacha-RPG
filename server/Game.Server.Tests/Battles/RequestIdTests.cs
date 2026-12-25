@@ -23,6 +23,7 @@ public sealed class RequestIdTests(PostgresFixture postgres)
         Assert.Single(begun.Select(info => (info.Token, info.Seed)).Distinct());
         Assert.Equal(BattleSamples.Purse - BattleSamples.Energy, await fighter.GoldAsync());
 
+        await BattleSamples.AgeAsync(server, begun[0].Token, Fighter.Played);
         var finish = begun[0].Play();
         var ended = await Task.WhenAll(Enumerable.Range(0, 6).Select(async i => await (i % 2 == 0 ? fighter : there).FinishAsync(finish)));
         Assert.All(ended, answer => Assert.Equal((BattleResult.Won, "Goods ma_tooth 3, Goods crystals 5", 2), (answer.Result, BoxSamples.Show(answer.Received), answer.Units.Length)));

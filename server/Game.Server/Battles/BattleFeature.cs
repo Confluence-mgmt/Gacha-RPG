@@ -11,8 +11,11 @@ internal sealed class BattleFeature : IFeature
         services.AddOptions<BattleSettings>().BindConfiguration("Battles").ValidateDataAnnotations().ValidateOnStart();
         services.AddSingleton<ConfigArchive>();
         services.AddSingleton<ReplayRoom>();
+        services.AddSingleton<ChecksUnderWay>();
         services.AddSingleton<BattleStore>();
         services.AddSingleton<BattleChecker>();
+        services.AddSingleton<BattleCleanup>();
+        services.AddHostedService(s => s.GetRequiredService<BattleCleanup>());
         services.AddScoped<Fighters>();
         services.AddScoped<BattleRewards>();
 

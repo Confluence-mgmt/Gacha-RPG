@@ -183,10 +183,14 @@ public sealed class BattleRefusalTests(PostgresFixture postgres) : IAsyncLifetim
         {
             var played = (await fighter.StartAsync()).Play();
             played.EndHash++;
-            Assert.Equal(BattleResult.Differs, (await fighter.FinishAsync(played)).Result);
+            var answer = await fighter.FinishAsync(played);
+            Assert.Equal((BattleResult.Differs, i < 5 ? BattleSamples.Energy : 0), (answer.Result, answer.CostBack)); // the refunds are few too
         }
         Assert.Equal(5, await ScalarAsync<long>(_database, "SELECT count(phone_log) FROM battles WHERE player_id = @me", ("me", fighter.Id)));
-        Assert.Equal(BattleSamples.Purse, await fighter.GoldAsync());
+        Assert.Equal(BattleSamples.Purse - (2 * BattleSamples.Energy), await fighter.GoldAsync());
+
+        // Given up without having been sent, all of it comes back as always.
+        Assert.Equal(BattleSamples.Energy, await fighter.GiveUpAsync((await fighter.StartAsync()).Token));
     }
 
     public static TheoryData<string, string> Guards => new()
@@ -209,6 +213,13 @@ public sealed class BattleRefusalTests(PostgresFixture postgres) : IAsyncLifetim
         { "UPDATE battles SET ended_at = now(), result = 'given_up' WHERE id = @open", PostgresErrorCodes.CheckViolation },
         { "UPDATE battles SET ended_at = now(), end_request = id, result = 'given_up', phone_log = 'a' WHERE id = @open", PostgresErrorCodes.CheckViolation },
         { "UPDATE battles SET ended_at = now(), end_request = id, result = 'lost', end_hash = 1, ticks = -1 WHERE id = @open", PostgresErrorCodes.CheckViolation },
+        { "UPDATE battles SET replays = replays + 2 WHERE id = @open", PostgresErrorCodes.RestrictViolation },
+        { "UPDATE battles SET replays = 0 WHERE id = @ended", PostgresErrorCodes.RestrictViolation },
+        { "UPDATE battles SET checked_refund = true WHERE id = @open", PostgresErrorCodes.CheckViolation },
+        { "UPDATE battles SET ended_at = now(), end_request = id, result = 'lost', end_hash = 1, ticks = 1, checked_refund = true WHERE id = @open", PostgresErrorCodes.CheckViolation },
+        { "DELETE FROM battles WHERE id = @open", PostgresErrorCodes.RestrictViolation },
+        { "DELETE FROM battles WHERE id = @ended", PostgresErrorCodes.RestrictViolation },
+        { "TRUNCATE battles; SELECT @open", PostgresErrorCodes.RestrictViolation },
         { Copy + "now() + interval '1 h', config_hash, team, NULL, NULL, NULL FROM battles WHERE id = @open", PostgresErrorCodes.UniqueViolation },
         { Copy + "now(), config_hash, team, now(), 'given_up', id FROM battles WHERE id = @open", PostgresErrorCodes.CheckViolation },
         { Copy + "now() + interval '1 h', config_hash, '{}', now(), 'given_up', id FROM battles WHERE id = @open", PostgresErrorCodes.CheckViolation },

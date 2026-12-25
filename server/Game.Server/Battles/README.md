@@ -9,8 +9,10 @@ gets only what the player tapped, plays the battle again with `Game.Sim`, and an
 | `BattleStore` | all SQL for the table `battles`. All times are the clock of the database |
 | `BattleChecker` | decides how a finished battle ended. Changes nothing, so it runs before the change |
 | `Replay` | plays a battle again. Pure: no database, no clock |
-| `ReplayRoom` | where replays run: threads of their own, a few at once, one for each player |
+| `ReplayRoom` | where replays run: threads of their own, a few at once |
+| `ChecksUnderWay` | one check for each player, and one for the same finish however often it is sent |
 | `Fighters` | the one way in which a unit of a player becomes a unit of a fight |
+| `BattleCleanup` | deletes battles that ended more than `KeepDays` ago |
 | `BattleRewards` | what a win brings, through `PlayerBox`, in the change that ends the battle |
 | `Seams.cs` | what other features plug in |
 
@@ -40,11 +42,13 @@ Rooms and the Arena call `Fighters.Make` too, with their own `playerSlot`, and k
   in the same change. A battle that was fought and lost brings nothing back.
 - `try_again` means that the server is busy. Nothing has changed, send the same request again.
 - A newer config does not matter: `Configs/ConfigArchive.cs` finds the old one. If this server cannot read it any more, the battle
-  ends as `CannotCheck`: the cost comes back, and it is logged as an error, because it is our fault.
+  ends as `CannotCheck`: no reward, the cost comes back, and it is logged as an error, because it is our fault.
+- A bad line: send the same finish again, as often as needed. It waits for the replay that is under way, or finds its verdict.
 
 ## When the server comes to another end
 
-The answer is `Differs`: no reward, the cost comes back, the battle is over. An older app, a mistake of ours and a changed log look the
+The answer is `Differs`: no reward, the cost comes back, the battle is over. Tell the player to update the app: after five a day
+(`BattleTerms.CheckedRefundsADay`) the cost does not come back any more. An older app, a mistake of ours and a changed log look the
 same from here, so nobody is called a cheater. The log line names the app version and both ends, and the row keeps the phone's
 request (`phone_log`, five a day for each player), so it can be played again to find out why. Many of them from one app version
 mean that the sim changed without a forced update.
@@ -74,9 +78,21 @@ replayed from inputs that the server itself had in order.
 
 ## Limits
 
-`BattleSettings`, the section `Battles` of the settings:
+Guests are free, so one player may not cost more than a little. What a finish has to pass before the server plays anything, in this order:
 
-| Limit | Value | Why |
+1. its shape, and one finish of the player at a time (four more may wait);
+2. the battle is there, open and in time, and the request id is new. A known id gets its first answer or a refusal;
+3. taps that are possible (`battle_bad_log`), and no more ticks than anybody can have played since the start by the clock of the database
+   (`battle_too_early`): 30 a second, times the fastest of `combat.auto.soloSpeeds`, and one second more. The battle stays open;
+4. a place in the line, and one more replay of this battle allowed. The count is written before the replay begins.
+
+| Limit of the rules, `BattleTerms` | Value | After that |
+|---|---|---|
+| `MostReplays` of one battle, also those that hung or that nobody waited for | 5 | the next finish ends it as `CannotCheck`: no reward, and the cost comes back within the next limit |
+| `CheckedRefundsADay`: `Differs`, `CannotCheck`, and giving up after a replay, in 24 hours | 5 | the battle ends without a refund, logged. Giving up a battle that was never sent always brings the cost back |
+| `StartsWithoutResultAnHour` | 60 | `battle_too_many_starts`. Lost battles do not count |
+
+| Limit of the server, `BattleSettings` (section `Battles`) | Value | Why |
 |---|---|---|
 | message | 64 KB | for every call, `Wire` |
 | `MostTaps` | 4,000 | seven a second for ten minutes |
@@ -85,12 +101,24 @@ replayed from inputs that the server itself had in order.
 | `ReplaysWaiting` | 64 | the next one gets `try_again` at once |
 | `ReplayWaitSeconds` | 10 | then `try_again` |
 | `ReplaySeconds` | 5 | then the replay is ended, `try_again`, and an error in the log |
+| `KeepDays` | 30 | then `BattleCleanup` deletes the row, but never the one whose seed the next battle gets |
 
-One player has one replay at a time, and four more calls may wait. A replay holds no connection and no lock.
+A replay holds no connection and no lock. The counts of a battle and a player are in the database, so they hold for all servers
+together. The line and the verdicts under way are of one server.
 
-Measured by `ReplayTests.ReplaysInASecond` on one core of a GitHub machine, Release, 2026-12-25, two units against two rats (3,174 ticks,
-1 minute 46 seconds): **251 replays a second**. A battle of the full ten minutes (18,000 ticks): 69 a second, so about 15 ms each. Larger teams, bosses
-and effects cost more: `ReplayCostTests` of the sim has three minutes of a full fight.
+## What a finish costs
+
+Measured by `ReplayTests.ReplaysInASecond` on a GitHub machine, Release, 2026-12-25:
+
+| Fight | One replay | Finishes a second for one core |
+|---|---|---|
+| the dearest we know, `WorstFight`: 4 units, 12 items, stacking effects, waves of 5, 5 and 20 enemies, 15,227 ticks | 127 ms | **8** |
+| 2 units against 2 enemies, 3,174 ticks | 4 ms | 225 |
+
+- Plan with 8. With `ReplaysAtOnce` 2, one server checks about 16 dear finishes a second. A player needs at least four minutes for such a fight.
+- **For whoever makes content:** the number of effects that are active at once decides. When the same units had stacking effects of 30
+  seconds on a basic attack that hits everybody, one replay took 35 seconds (on our busy machine, a Debug build; the fight above takes 0.6 there). That is
+  over `ReplaySeconds`, so nobody could win such a stage. Each new stage should be measured like this before it goes live.
 
 ## Seams
 
@@ -105,6 +133,9 @@ Each has one method that matters, a stand-in in `Seams.cs`, and a double in the 
 | `IUnitNumbers` | growth, T-044 | none: `StartBattle` fails until it is there |
 | `IItemNumbers` | equipment, T-045 | none, the same |
 
+- `IStageCost` keeps what was paid under the token: the stage may be gone when it comes back. It is not asked for battles that are older than
+  the payments that `IPlayerEnergy` keeps (`RequestDays`): those end without a refund, and the energy is long full again.
+- `IPlayerEnergy` is there now, but nobody has said yet which stages are `EnergyUse.Story`, so it is not plugged in here.
 - They run inside the change. If one throws, everything is taken back and the battle is still open.
 - `WonBattle.StartedAt` is the time of the start: a daily stage counts for the day on which it began.
 - A drop that the live config no longer knows is left out and logged, so that it does not keep back the rest.
@@ -112,4 +143,3 @@ Each has one method that matters, a stand-in in `Seams.cs`, and a double in the 
 ## Not here
 
 - To continue after a defeat for crystals (spec 17.3). A tap with `Continue` is refused.
-- Old rows are never deleted. A battle takes about 1 KB.
