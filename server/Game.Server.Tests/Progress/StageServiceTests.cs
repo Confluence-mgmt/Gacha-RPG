@@ -112,8 +112,12 @@ public sealed class StageServiceTests : IClassFixture<ProgressServer>
     [InlineData(GoalCount.Time, 1_500, 0, 46, 1, false)]
     [InlineData(GoalCount.Time, 1_533, 0, 46, 1, false)] // 1,533.3 ms
     [InlineData(GoalCount.Time, 1_534, 0, 46, 1, true)]
-    public void AGoalIsMetExactlyAtItsLimit(GoalCount what, int most, int falls, int ticks, int units, bool met) =>
-        Assert.Equal(met, StageWins.IsMet(new(what, most), falls, ticks, units));
+    public void AGoalIsMetExactlyAtItsLimit(GoalCount what, int most, int falls, int ticks, int units, bool met)
+    {
+        StageGoal[] goals = [new("one", [new("gold", 1)], new(what, most))];
+        Assert.Equal(met ? ["one"] : [], StageWins.GoalsMet(goals, false, falls, ticks, units));
+        Assert.Empty(StageWins.GoalsMet(goals, true, falls, ticks, units)); // after a continue nothing counts
+    }
 
     [Fact]
     public async Task AWinCountsWithTheConfigThatItBeganWith()

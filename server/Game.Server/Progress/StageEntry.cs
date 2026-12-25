@@ -72,16 +72,17 @@ internal sealed class StageWins(ProgressContents contents, GameConfig live, Prog
         return [.. done.Gets.Select(line => Gift.Goods(line.Item, line.Count))];
     });
 
-    private static string[] GoalsMet(ProgressContent content, WonBattle won) => won.End.BonusGoalsFailed ? [] :
-        [.. (content.Stages!.Find(won.Stage.Id)?.Goals ?? []).Where(goal => IsMet(goal.Need!, won.Falls.Sum(), won.End.Tick, won.Units.Count)).Select(goal => goal.Id)];
+    private static string[] GoalsMet(ProgressContent content, WonBattle won) =>
+        GoalsMet(content.Stages!.Find(won.Stage.Id)?.Goals ?? [], won.End.BonusGoalsFailed, won.Falls.Sum(), won.End.Tick, won.Units.Count);
 
+    /// <param name="failed">A continue after a defeat has cost the goals.</param>
     /// <param name="ticks">Of the battle, <see cref="SimInfo.TicksPerSecond"/> in a second.</param>
-    internal static bool IsMet(GoalNeed need, int falls, int ticks, int units) => need.Count switch
+    internal static string[] GoalsMet(IEnumerable<StageGoal> goals, bool failed, int falls, int ticks, int units) => failed ? [] : [.. goals.Where(goal => goal.Need!.Count switch
     {
-        GoalCount.Falls => falls <= need.Most,
+        GoalCount.Falls => falls <= goal.Need.Most,
         // Without a division, which would round a battle that took too long down to the limit.
-        GoalCount.Time => ticks * 1_000L <= (long)need.Most * SimInfo.TicksPerSecond,
-        GoalCount.Units => units <= need.Most,
-        _ => throw new ArgumentOutOfRangeException(nameof(need), need.Count, "a new thing to count"),
-    };
+        GoalCount.Time => ticks * 1_000L <= (long)goal.Need.Most * SimInfo.TicksPerSecond,
+        GoalCount.Units => units <= goal.Need.Most,
+        _ => throw new ArgumentOutOfRangeException(nameof(goals), goal.Need.Count, "a new thing to count"),
+    }).Select(goal => goal.Id)];
 }
