@@ -7,18 +7,18 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | Ticket | Name | Lane | Blocked by | State |
 |---|---|---|---|---|
 | T-001 | Format and secret scan | parallel | none | merged |
-| T-002 | Config: schemas, loader, validator | parallel | none | approved b22bd7ff529e0a336b63d6a4546eb721721e7840 |
-| T-003 | Sim core: ticks, random, hash | parallel | none | review |
-| T-004 | Server: login and safe requests | parallel | none | in flight |
+| T-002 | Config: schemas, loader, validator | parallel | none | merged |
+| T-003 | Sim core: ticks, random, hash | parallel | none | merged |
+| T-004 | Server: login and safe requests | parallel | none | review |
 | T-005 | Strings: names and text | parallel | none | merged |
-| T-006 | Unity project and four scenes | serial | T-003, T-004 | todo |
+| T-006 | Unity project and four scenes | serial | T-003, T-004 | in flight |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | todo |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
 | T-010 | Agent test A: build info panel | parallel | T-007 | todo |
 | T-011 | Agent test B: comfort settings | parallel | T-007 | todo |
-| T-012 | Movement and reach | parallel | T-002, T-003 | todo |
-| T-013 | Damage, critical and elements | parallel | T-002, T-003 | todo |
+| T-012 | Movement and reach | parallel | T-002, T-003 | in flight |
+| T-013 | Damage, critical and elements | parallel | T-002, T-003 | in flight |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | todo |
 | T-015 | Break and the boss gauge | parallel | T-002, T-003 | todo |
 | T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | todo |

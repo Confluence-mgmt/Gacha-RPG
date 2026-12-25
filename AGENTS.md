@@ -34,7 +34,8 @@ Their pages are in `.claude/agents/`. Add a role only when the numbers show it p
 4. A reviewer who did not write it. At most two rounds, then the orchestrator decides or cuts the ticket smaller.
 5. Write `approved <commit>` in the ticket index. Merge only that commit. A fix that came after the approval is reviewed first. No squash, the history stays.
 6. A UI, art or animation ticket also needs its captures, its score and the notes of a fresh judge (ruling R25).
-7. "Done" means its files are on main. Then update `PROGRESS.md` and the index, run `scripts/save-notes.sh`, start what became free, in the same turn.
+7. Making or judging a screen, character or animation? Look at the real screenshots first, the drawings second (rulings R28, R30). They are outside the repo, the orchestrator gives you the folder.
+8. "Done" means its files are on main. Then update `PROGRESS.md` and the index, run `scripts/save-notes.sh`, start what became free, in the same turn.
 
 With GitHub: `docs/addons/GITHUB.md`. Without: join main into the branch, run `scripts/check.sh` there, then `git merge --no-ff <approved commit>` on main.
 

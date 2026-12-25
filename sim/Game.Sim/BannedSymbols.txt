@@ -1,0 +1,30 @@
+T:System.Random;Use ctx.Rng, one of its four streams
+T:System.DateTime;Time is BattleState.Tick
+T:System.DateTimeOffset;Time is BattleState.Tick
+T:System.Diagnostics.Stopwatch;Time is BattleState.Tick
+T:System.Environment;Differs between devices
+T:System.Guid;Not repeatable
+T:System.HashCode;Differs on every start
+T:System.MathF;Whole numbers only
+N:System.Linq;Allocates, and its order over sets is not fixed
+T:System.Collections.Generic.Dictionary`2;Its order is not fixed. Use an array by Index or by enum
+T:System.Collections.Generic.IDictionary`2;Its order is not fixed. Use an array by Index or by enum
+T:System.Collections.Generic.IReadOnlyDictionary`2;Its order is not fixed. Use an array by Index or by enum
+T:System.Collections.IDictionary;Its order is not fixed. Use an array by Index or by enum
+T:System.Collections.Generic.HashSet`1;Its order is not fixed. Use an array or a bit mask
+T:System.Collections.Hashtable;Its order is not fixed
+N:System.Collections.Concurrent;One thread, fixed order
+N:System.Threading;One thread, fixed order
+N:System.Threading.Tasks;One thread, fixed order
+T:System.ThreadStaticAttribute;One thread, and state lives in BattleState
+T:System.TimeZoneInfo;Differs between devices
+T:System.TimeZone;Differs between devices
+T:System.Globalization.CultureInfo;Differs between devices. FormattableString.Invariant for text
+T:System.Globalization.CompareInfo;Differs between devices
+T:System.Globalization.TextInfo;Differs between devices
+P:System.StringComparer.CurrentCulture;Differs between devices, use Ordinal
+P:System.StringComparer.CurrentCultureIgnoreCase;Differs between devices, use Ordinal
+F:System.StringComparison.CurrentCulture;Differs between devices, use Ordinal
+F:System.StringComparison.CurrentCultureIgnoreCase;Differs between devices, use Ordinal
+T:System.Text.StringBuilder;Writes numbers in the language of the device. The sim makes no text
+T:System.Convert;Follows the language of the device

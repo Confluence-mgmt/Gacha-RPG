@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:56Z | T-002 approved again after a whitespace-only layout fix
+Heartbeat: 2026-12-25T07:00Z | T-003 merged; real screenshots come first for the look; T-006, T-012, T-013 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,8 +21,10 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-003 (PR 6, 3ba8841, round 2) | reviewer | reviewer-T-003 | claude/T-003-sim-core | ../Gacha-RPG-T-003 |
-| T-004 (PR 5, round 1) | worker, findings of both reviews | worker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
+| T-004 (PR 5, e056ac7, round 2) | reviewer, attacker | reviewer-T-004, attacker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
+| T-006 (built on T-004) | worker | worker-T-006 | claude/T-006-unity-project | ../Gacha-RPG-T-006 |
+| T-012 | worker | worker-T-012 | claude/T-012-movement | ../Gacha-RPG-T-012 |
+| T-013 | worker | worker-T-013 | claude/T-013-damage | ../Gacha-RPG-T-013 |
 | T-027 (PR 7, round 1 changes) | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 | T-036 (built on T-035) | worker | worker-T-036 | claude/T-036-own-art-client | ../Gacha-RPG-T-036 |
 | T-038 | worker | worker-T-038 | claude/T-038-ui-tools | ../Gacha-RPG-T-038 |
@@ -38,13 +40,13 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-042 |
-| Ruling | R30 |
+| Ruling | R31 |
 
 ## Waiting
 
 | Ticket | Waiting on |
 |---|---|
-| T-006, T-007, T-039 and every screen after it | Unity licence secrets |
+| T-030, T-039 judging | Pictures of the reference game. The pack held links to Reddit, which cannot be opened from here |
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
 | T-030 | fal.ai key, the choice of direction (T-039) |
@@ -53,4 +55,4 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 1 | 0 | 10 | 0 |
+| 6 | 1 | about 60 findings (T-001 6, T-002 6, T-003 9, T-004 10, T-025 6, T-026 10, T-027 9, earlier ones not split) | 0 known |
