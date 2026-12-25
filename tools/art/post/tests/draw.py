@@ -12,14 +12,15 @@ import numpy as np
 
 W, H = 480, 400
 GREEN = (72, 190, 38)  # blue, green, red: a video model's idea of "flat green"
+SCREENS = {"green": GREEN, "blue": (205, 70, 45), "magenta": (200, 40, 215)}
 SKIN, HAIR, COAT, LEGS, BOOT, STEEL, INK, GOLD = (150, 190, 235), (60, 50, 150), (150, 70, 60), (90, 80, 80), (40, 45, 70), (225, 215, 205), (30, 20, 25), (70, 180, 235)
 
 
 def puppet(arm=20, breath=0.0, stride=0.0, crouch=0.0, dx=0.0, dy=0.0, zoom=1.0, tall=1.0, third_arm=False, ball=False, coat=COAT,
-           front_step=0.0, fall=0.0, sash=None, mark=None):
+           front_step=0.0, fall=0.0, sash=None, mark=None, blade=78, screen=GREEN):
     """One clean frame. arm: angle of the sword arm in degrees, 90 is straight ahead. Lengths are in pixels of the clip."""
     s = 2
-    img = np.full((H * s, W * s, 3), GREEN, np.uint8)
+    img = np.full((H * s, W * s, 3), screen, np.uint8)
     ground, mid = 360.0, 215.0
 
     def at(x, y):
@@ -52,7 +53,7 @@ def puppet(arm=20, breath=0.0, stride=0.0, crouch=0.0, dx=0.0, dy=0.0, zoom=1.0,
     if third_arm: limb([(mid - 18, neck + 12), (mid - 70, neck - 8), (mid - 105, neck - 30)], 17, coat)
     a = math.radians(arm)
     hand = (mid + 14 + 58 * math.sin(a), neck + 16 + 58 * math.cos(a))
-    tip = (hand[0] + 78 * math.sin(a + .5), hand[1] + 78 * math.cos(a + .5))
+    tip = (hand[0] + blade * math.sin(a + .5), hand[1] + blade * math.cos(a + .5))
     limb([hand, tip], 6, STEEL)
     limb([(mid + 14, neck + 16), hand], 16, coat)
     blob(*hand, 9, 9, SKIN)
@@ -65,12 +66,12 @@ def puppet(arm=20, breath=0.0, stride=0.0, crouch=0.0, dx=0.0, dy=0.0, zoom=1.0,
 GRAIN = cv2.GaussianBlur(np.random.RandomState(5).normal(0, 2, (H + 200, W + 200, 3)).astype(np.float32), (0, 0), 0.7)
 
 
-def spoil(clean, rng, noise=4.0, spill=0.35):
+def spoil(clean, rng, noise=4.0, spill=0.35, screen=GREEN):
     """Green light creeps over the rim, the edge goes soft, and grain comes on top."""
     img = clean.astype(np.float32)
-    figure = (np.abs(img - GREEN).max(axis=2) > 24).astype(np.float32)
+    figure = (np.abs(img - screen).max(axis=2) > 24).astype(np.float32)
     light = cv2.GaussianBlur(1 - figure, (0, 0), 5) * spill * figure
-    img += (np.float32(GREEN) - img) * light[..., None] * np.float32([.5, 1, .4])
+    img += (np.float32(screen) - img) * light[..., None] * np.where(np.float32(screen) > 100, 1, .45).astype(np.float32)
     img = cv2.GaussianBlur(img, (0, 0), 0.8)
     y, x = rng.randint(0, 200, 2)
     return np.clip(img + noise * GRAIN[y:y + H, x:x + W], 0, 255).astype(np.uint8)
@@ -133,15 +134,18 @@ def poses(action, n):
     return out
 
 
-def write_unit(folder, clips, kind="unit", unit="u_test_01", master=None, **more):
-    """clips: action name to (list of poses, extra keys for unit.json) or only the poses."""
+def write_unit(folder, clips, kind="unit", unit="u_test_01", master=None, extra_part=None, **more):
+    """clips: action name to (list of poses, extra keys for unit.json) or only the poses. extra_part: see fine()."""
+    screen = SCREENS[more.get("screen", "green")]
+    show = lambda p: puppet(**{**(master or {}), "screen": screen, **p})
+    whole = (lambda p: fine(show(p), extra_part, p.get("dx", 0))[0]) if extra_part else show
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    cv2.imwrite(str(folder / "master.png"), puppet(**(master or {})))
+    cv2.imwrite(str(folder / "master.png"), whole({}))
     actions = {}
     for i, (name, clip) in enumerate(clips.items()):
         rows, extra = clip if isinstance(clip, tuple) else (clip, {})
-        save_clip(folder / "clips" / f"{name}.mp4", [puppet(**{**(master or {}), **p}) for p in rows], seed=i + 1)
+        save_clip(folder / "clips" / f"{name}.mp4", [whole(p) for p in rows], seed=i + 1, screen=screen)
         actions[name] = {"clip": f"clips/{name}.mp4", **extra}
     (folder / "unit.json").write_text(json.dumps({"unit": unit, "kind": kind, "master": "master.png", "actions": actions, **more}))
     return folder

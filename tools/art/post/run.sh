@@ -29,7 +29,7 @@ cd_to=$PWD
 if [ "${1:-}" = --test ]; then
   shift
   cd "$here"
-  [ $# -gt 0 ] || set -- tests.test_post
+  [ $# -gt 0 ] || set -- tests.test_limits tests.test_post
   exec "$venv/bin/python" -m unittest -v "$@"
 fi
 cd "$cd_to" && PYTHONPATH="$here" exec "$venv/bin/python" -m artpost "$@"

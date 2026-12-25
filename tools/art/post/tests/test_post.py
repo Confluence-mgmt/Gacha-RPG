@@ -1,19 +1,21 @@
-"""One test for each line of "Done when" in T-027, plus the inputs that must be refused."""
+"""One test for each line of "Done when" in T-027, plus the inputs that must be refused. Limits: test_limits.py."""
 import json
 import math
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import cv2
 import numpy as np
 
-from artpost import checks
+from artpost import checks, pack
 from artpost.clip import pick, read_clip
-from artpost.cutout import cut_out, greenness
-from artpost.finish import hold, nearest, to_lab
+from artpost.cutout import cut_out, excess
+from artpost.finish import finish, hold, nearest, palette_of, to_lab
 from artpost.run import Unit, run
 from artpost.settings import InputError, timing
 from tests import draw
@@ -23,6 +25,7 @@ TABLE = {"idle": (24, 0, []), "move": (16, 0, []), "basic_1": (12, None, [5]), "
          "skill": (20, None, [9]), "arts": (30, None, [14]), "true_arts": (36, None, [18]), "super_arts": (36, None, [18]),
          "hit": (6, None, []), "guard": (8, None, []), "victory": (24, 12, []), "ko": (16, None, [])}
 STRIKE, N = 13, 30
+GREENER = lambda px: excess(px[..., :3].astype(int), "green")
 EFFECT = {"frame": 7, "id": "fx_fire_slash_m", "at": "weapon"}
 
 
@@ -66,7 +69,7 @@ class Post(unittest.TestCase):
         return low, cols[0], cols[-1]
 
     def test_post_feet_and_edges(self):
-        raw = [greenness(f.astype(int)) < 75 for f in read_clip(self.folder / "clips/basic_1.mp4")]
+        raw = [GREENER(f) < 75 for f in read_clip(self.folder / "clips/basic_1.mp4")]
         self.assertGreater(np.ptp([self.feet(f)[1] for f in raw]), 4, "the test clip does not drift, so it proves nothing")
         for action in ("idle", "basic_1", "skill"):
             frames = self.frames(action)
@@ -75,7 +78,7 @@ class Post(unittest.TestCase):
             self.assertLess(abs(self.feet(solid[0])[0] + 1 - 344), 2, "the soles stand on the pivot")
             for f, s in zip(frames, solid):
                 rim = (f[..., 3] > 0) & (cv2.erode(s.astype(np.uint8), np.ones((7, 7), np.uint8)) == 0)
-                self.assertLessEqual(int(greenness(f[rim][:, :3].astype(int)).max()), 18, f"{action}: green on the rim")
+                self.assertLessEqual(int(GREENER(f[rim]).max()), 18, f"{action}: green on the rim")
             tall = [np.ptp(np.where(s.sum(axis=1) >= 4)[0]) + 1 for s in solid]
             for t in tall if action == "idle" else (tall[0], tall[-1]): self.assertLess(abs(t / 260 - 1), .02, action)
 
@@ -117,11 +120,11 @@ class Post(unittest.TestCase):
         with self.subTest("screen"):
             light = np.linspace(.6, 1.15, draw.W)[None, :, None]
             self.assertIn("screen", spoiled("uneven", lambda img: np.clip(img * light, 0, 255).astype(np.uint8)))
-        with self.subTest("edges_green"):  # The cleaning removes green itself, so the check is shown a frame that was not cleaned.
+        with self.subTest("edges_screen"):  # The cleaning removes green itself, so the check is shown a frame that was not cleaned.
             pic = cut_out(draw.spoil(draw.puppet(), np.random.RandomState(1)))
             dirty = np.dstack([draw.spoil(draw.puppet(), np.random.RandomState(1)), np.round(pic[..., 3] * 255)]).astype(np.uint8)
             clean = np.dstack([pic[..., :3], pic[..., 3] * 255]).astype(np.uint8)
-            told = lambda done: {c["check"]: c["ok"] for c in checks.edges([done], [0], [0], unit.palette, False)}["edges_green"]
+            told = lambda done: {c["check"]: c["ok"] for c in checks.edges([done], [0], [0], "green")}["edges_screen"]
             self.assertFalse(told(dirty)); self.assertTrue(told(clean))
 
     def test_post_timing_table(self):
@@ -214,6 +217,9 @@ class Post(unittest.TestCase):
                             capture_output=True, text=True)
         self.assertEqual(go.returncode, 1, go.stderr); self.assertIn("objects", go.stdout)
         self.assertEqual({p.name for p in (self.dir / "bad_out").iterdir()}, {"contact_sheet.png", "report.json"})
+        (folder / "unit.json").write_text('{"unit": 5}')
+        go = subprocess.run(go.args, capture_output=True, text=True)
+        self.assertEqual((go.returncode, "Traceback" in go.stderr), (2, False), go.stderr)
 
     def test_boss_is_larger_and_slower(self):
         folder = draw.write_unit(self.dir / "boss", {"hit": [{}] * 6}, kind="boss", unit="b_test_01")
@@ -222,13 +228,109 @@ class Post(unittest.TestCase):
         doc = json.loads((self.dir / "boss_out/animation.json").read_text())
         self.assertEqual((doc["fps"], doc["frame_size"], doc["pivot"], doc["actions"]["hit"]["frames"]), (12, [768, 768], [384, 688], 3))
 
+    def test_colors_near_the_screen_are_refused(self):
+        for coat in ((90, 170, 20), (60, 150, 40), (60, 220, 150), (70, 130, 60)):
+            with self.subTest(coat), self.assertRaisesRegex(InputError, "too near its green screen"):
+                Unit(draw.write_unit(self.dir / "greens", {"hit": [{}] * 2}, master=dict(coat=coat)))
+        for coat in ((150, 150, 30), (240, 240, 240), (60, 200, 225), (40, 45, 40)):  # Teal, white, yellow and near black are fine.
+            with self.subTest(coat): Unit(draw.write_unit(self.dir / "others", {"hit": [{}] * 2}, master=dict(coat=coat)))
+        with self.assertRaisesRegex(InputError, "too near its blue screen"):
+            Unit(draw.write_unit(self.dir / "blue_coat", {"hit": [{}] * 2}, master=dict(coat=(190, 80, 60)), screen="blue"))
+
     def test_green_cloth_stays(self):
-        cloth = (70, 130, 60)
-        folder = draw.write_unit(self.dir / "ranger", {"hit": [{}] * 6}, master=dict(sash=cloth))
+        for screen, cloth in (("magenta", (60, 220, 150)), ("blue", (60, 150, 40))):
+            with self.subTest(screen):
+                folder = draw.write_unit(self.dir / screen, {"hit": [{}] * 6}, master=dict(coat=cloth), screen=screen)
+                done, report = Unit(folder).action("hit")
+                self.assertTrue(report["ok"], report["checks"])
+                px = done[0][done[0][..., 3] == 255][:, :3]
+                self.assertGreater((nearest(to_lab(px), to_lab(np.float32([cloth])))[1] < 15).sum(), 3300, "the usual blue coat on green keeps 3873")
+                self.assertGreater((done[0][..., 3] == 0)[250:330, 188:196].mean(), .9, "the gap between the legs is open")
+
+    def test_see_through_cloth_stays_see_through(self):
+        poses = [dict(dx=i / 3) for i in range(6)]
+        folder = draw.write_unit(self.dir / "veil", {"hit": poses}, extra_part="cloth")
+        with self.assertRaisesRegex(InputError, "see_through"): Unit(folder)
+        folder = draw.write_unit(self.dir / "veil", {"hit": poses}, extra_part="cloth", see_through=True)
         done, report = Unit(folder).action("hit")
         self.assertTrue(report["ok"], report["checks"])
-        px = done[0][done[0][..., 3] == 255][:, :3]
-        self.assertGreater((nearest(to_lab(px), to_lab(np.float32([cloth])))[1] < 15).sum(), 250)
+        for d in done:
+            veil = d[290:310, 186:198].reshape(-1, 4).astype(int)
+            self.assertTrue(((veil[:, 3] > 80) & (veil[:, 3] < 235)).all(), "the veil has a hole or is solid")
+            self.assertTrue((veil[:, 0] > veil[:, 1]).all(), "the veil is blue, the screen behind it is green")
+        # The same picture with the screen left in the cloth: found inside the figure, not on its rim.
+        dirty = done[0].copy(); dirty[290:310, 186:198] = (*draw.GREEN, 255)
+        told = {c["check"]: c["ok"] for c in checks.edges([dirty], [0], [0], "green")}
+        self.assertEqual((told["inside_screen"], told["edges_screen"]), (False, True))
+
+    def test_fine_parts_survive(self):
+        for part, least, most, color in (("strands", .45, 1.3, lambda b, g, r: r > 1.4 * g), ("red", .75, 1.3, lambda b, g, r: r > 1.5 * g),
+                                         ("blur", .8, 1.2, lambda b, g, r: abs(b - 225) + abs(g - 215) + abs(r - 205) < 60)):
+            with self.subTest(part):
+                clean, cover, _ = draw.fine(draw.puppet(), part)
+                draw.save_clip(self.dir / f"{part}.mp4", [clean] * 3)
+                palette = palette_of(cut_out(clean))
+                done = finish([cut_out(read_clip(self.dir / f"{part}.mp4")[2], "green", palette)[:400, :400]], palette, False)[0].astype(float)
+                where = (cover[:400, :400] > .15) & (np.abs(draw.puppet()[:400, :400].astype(int) - draw.GREEN).max(axis=2) < 8)
+                kept = done[..., 3][where] / 255
+                share = kept.sum() / cover[:400, :400][where].sum()
+                self.assertTrue(least < share < most, share)
+                mean = (done[..., :3][where] * kept[:, None]).sum(axis=0) / kept.sum()
+                self.assertTrue(color(*mean), mean)
+
+    def test_quick_look_leaves_the_pack_alone(self):
+        out = self.dir / "looked_at"
+        shutil.copytree(self.out, out); (out / "atlas_0.png.meta").write_text("Unity's own")
+        kept = lambda: {p.name: p.read_bytes() for p in out.iterdir() if p.name not in ("report.json", "contact_sheet.png")}
+        before = kept()
+        report = run(self.folder, out, ["basic_1"])
+        self.assertEqual((report["ok"], report["packed"], kept()), (True, False, before))
+        self.assertEqual(list(json.loads((out / "report.json").read_text())["actions"]), ["basic_1"])
+        # A full pack that breaks half way leaves the old one whole, and no rubbish.
+        small = draw.write_unit(self.dir / "small", {"hit": [{}] * 6})
+        with mock.patch.object(pack.cv2, "imwrite", return_value=False), self.assertRaises(RuntimeError): run(small, out, partial=True)
+        self.assertEqual(kept(), before)
+        self.assertEqual([p.name for p in self.dir.glob(".*")], [])
+        (out / "atlas_7.png").write_bytes(b"left over")
+        self.assertTrue(run(small, out, partial=True)["packed"])
+        self.assertEqual(sorted(kept()), ["animation.json", "atlas_0.png", "atlas_0.png.meta"])
+
+    def verdict(self, name, action, poses, **extra):
+        done, report = Unit(draw.write_unit(self.dir / name, {action: (poses, extra)})).action(action)
+        return done, {c["check"] for c in report["checks"] if not c["ok"]}
+
+    def test_a_blade_below_the_soles_is_no_foot(self):
+        poses = [dict(arm=float(np.interp(i, [0, 5, 11], [20, -28, 20])), blade=150 if 2 < i < 9 else 78, dx=i / 4) for i in range(12)]
+        done, bad = self.verdict("blade", "basic_1", poses, hit=5)
+        self.assertEqual(bad, set())
+        self.assertGreater(max(np.where((d[..., 3] > 200).any(axis=1))[0][-1] for d in done), 356, "the blade does not reach below the soles, so this proves nothing")
+        boots = [np.where((np.abs(d[330:344, :, :3].astype(int) - draw.BOOT).max(axis=2) < 30) & (d[330:344, :, 3] > 200))[1] for d in done]
+        self.assertLess(np.ptp([b.min() for b in boots]), 3, "the heel of the back foot, which the blade never covers")
+
+    def test_both_feet_hold_still_where_they_must(self):
+        step = [dict(front_step=1.2 * i) for i in range(8)]
+        for action in ("guard", "hit"): self.assertIn("feet", self.verdict("step", action, step)[1])
+        self.assertEqual(self.verdict("step", "basic_1", step, hit=4)[1], set(), "in an attack one foot may step")
+
+    def test_short_faults_are_found(self):
+        short = lambda fault: [fault if 3 <= i <= 5 else {} for i in range(8)]
+        self.assertIn("palette", self.verdict("short", "guard", short(dict(coat=(60, 150, 240))))[1])
+        self.assertIn("camera_zoom", self.verdict("short", "guard", short(dict(zoom=1.06)))[1])
+        swing = [dict(arm=20 + 8 * i, zoom=1 + .008 * i) for i in range(12)]
+        self.assertIn("camera_zoom", self.verdict("short", "basic_1", swing, hit=5)[1])
+
+    def test_leap(self):
+        hop = [dict(dy=-40 * math.sin(math.pi * i / 11)) for i in range(12)]
+        self.assertTrue({"feet", "camera_pan"} & self.verdict("hop", "basic_1", hop, hit=5)[1])
+        done, bad = self.verdict("hop", "basic_1", hop, hit=5, feet="leap")
+        self.assertEqual(bad, set())
+        ground = [np.where((d[..., 3] > 127).sum(axis=1) >= 6)[0][-1] for d in done]
+        self.assertTrue(abs(ground[0] - 343) < 2 and abs(ground[-1] - 343) < 2 and ground[5] < 315, ground)
+
+    def test_numbered_pictures_come_in_order(self):
+        folder = self.dir / "numbered"; folder.mkdir()
+        for i in range(1, 13): cv2.imwrite(str(folder / f"{i}.png"), np.full((8, 8, 3), i, np.uint8))
+        self.assertEqual([int(f[0, 0, 0]) for f in read_clip(folder)], list(range(1, 13)))
 
     def test_bad_input_is_refused(self):
         folder = draw.write_unit(self.dir / "refuse", {"hit": [{}] * 6})
@@ -244,6 +346,21 @@ class Post(unittest.TestCase):
         refused("not in anchors", actions={"hit": {"clip": "clips/hit.mp4", "effects": [dict(EFFECT, frame=1)]}})
         refused("after the last frame", actions={"hit": {"clip": "clips/hit.mp4", "effects": [EFFECT]}})
         refused("not a frame of the clip", actions={"hit": {"clip": "clips/hit.mp4", "end": 6}})
+        hit = {"clip": "clips/hit.mp4"}
+        for wrong in (dict(effects=[dict(EFFECT, frame=1.5)]), dict(effects="none"), dict(effects=[7]), dict(start="0"), dict(hit=True),
+                      dict(clip=5), dict(feet=["both"]), dict(feet="up"), dict(strat=3)):
+            refused("hit: ", actions={"hit": {**hit, **wrong}})
+        for key, wrong in dict(anchors=[[1, 2]], figure="260", screen="red", see_through=1, unit=5, kind=["unit"], master={}, typo=1).items():
+            refused(f"'{key}'", **{key: wrong})
+        refused("outside the canvas", anchors={"weapon": [250, 900]})
+        refused("must be an object", actions={"hit": "clips/hit.mp4"})
+        refused("'actions'", actions=[])
+        (folder / "unit.json").write_text("[]")
+        with self.assertRaisesRegex(InputError, "must be an object"): run(folder, self.dir / "refuse_out")
+        line = np.full((draw.H, draw.W, 3), draw.GREEN, np.uint8); cv2.line(line, (100, 50), (300, 350), (0, 0, 0), 2)
+        (folder / "thin").mkdir()
+        for i, img in enumerate([draw.puppet()] * 3 + [line] * 3): cv2.imwrite(str(folder / f"thin/{i}.png"), img)
+        refused("only thin lines", actions={"hit": {"clip": "thin"}})
         cv2.imwrite(str(folder / "grey.png"), np.full((90, 90, 3), 128, np.uint8))
         refused("not green", master="grey.png")
 
