@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T08:06Z | T-042: attack findings to the builder, T-009 extended
+Heartbeat: 2026-12-25T08:07Z | T-047 rules in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-047 | worker | worker-T-047 | claude/T-047-drops | ../Gacha-RPG-T-047 |
+| T-047 (PR 22, b602bf8, round 1, only the pure rules; service and storage in a second PR after T-043) | reviewer | reviewer-T-047 | claude/T-047-drops | ../Gacha-RPG-T-047 |
 | T-042 (PR 21, round 1: attack findings being fixed, not pushed until the correctness review of 9e4b3f5 is in) | worker, reviewer | worker-T-042, reviewer-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
 | T-006 (PR 17 with the part without Unity: approved, merging; second PR: log filter and guards) | worker | worker-T-006 | claude/T-006-guards (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
 | T-016 (PR 20, 8732fcc, round 1) | reviewer | reviewer-T-016 | claude/T-016-status | ../Gacha-RPG-T-016 |
