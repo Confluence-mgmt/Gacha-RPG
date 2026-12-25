@@ -11,7 +11,7 @@
 
 **Borrows:** none: uses the sim
 
-**Owns:** `config/` `tools/balance/` `scripts/check.d/35-balance.sh` `shared/Game.Config/` `shared/Game.Config.Tests/` `sim/Game.Sim.FromConfig/` with its tests
+**Owns:** `config/` `tools/balance/` `scripts/check.d/35-balance.sh` `shared/Game.Config/` `shared/Game.Config.Tests/` `sim/Game.Sim.FromConfig/` with its tests `server/Game.Server.Tests/Configs/TestConfig.cs` `tools/validator/LinkCheck.cs`
 
 **Stays out of:** the rest of `sim/`
 

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:32Z | T-058 round 1 back, T-064 approved, battles keep their config
+Heartbeat: 2026-12-25T12:33Z | T-019 may change two more files
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
