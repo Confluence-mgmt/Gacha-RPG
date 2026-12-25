@@ -554,9 +554,19 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
                 Assert.Contains($"""["{name}",{count},{count - 1},1]""", shown);
                 var tooFew = price.SkipWhile(line => line.Item != name).Select(line => $"{line.Item} 1");
                 Assert.Equal(string.Join(", ", tooFew), Show((await me.TrailerAsync(WalletErrorCodes.NotEnough, request, () => StepAsync(me.Work, request))).Missing));
+                // Of another step than the player saw nobody says what is missing.
+                var seen = (string)request.GetType().GetProperty("Seen")!.GetValue(request)!;
+                await me.TrailerAsync(Changed, See("old"), () => StepAsync(me.Work, request));
+                See(seen);
                 await me.Phone.GiveAsync(Gift.Goods(name, 1));
             }
             await StepAsync(me.Work, request); // with the mark from before: more goods make it no other step
+
+            IChangeRequest See(string mark)
+            {
+                request.GetType().GetProperty("Seen")!.SetValue(request, mark);
+                return request;
+            }
         }
     }
 
