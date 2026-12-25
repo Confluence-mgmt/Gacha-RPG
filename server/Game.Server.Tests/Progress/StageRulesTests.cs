@@ -227,6 +227,30 @@ public sealed class StageRulesTests
         static void Load(string reason, DailyStage[] stages) => Broken(reason, () => Daily(stages, Week("moon", "sun"), Calendar));
     }
 
+    /// <summary>What was won once is saved, and another config takes nothing back.</summary>
+    [Fact]
+    public void AChapterStaysWon()
+    {
+        var book = new StageBook([new("a", 2, null, [], []), new("b", 5, null, ["a"], []), new("a_hard", 2, "a", ["a"], [])]);
+        var state = StoryState.New with { Won = ["b"] };
+        Assert.Equal(0, book.LastChapterWon(book.Settle(state))); // not without the one before
+        Assert.Empty(book.Settle(state).Chapters);
+        state = StoryState.New with { Won = ["a"] };
+        Assert.Equal(2, book.LastChapterWon(state)); // also before it is written down
+        state = book.Settle(state);
+        Assert.Equal([2], state.Chapters);
+
+        // The chapter has another stage, there is a new one before it, and a stage has moved.
+        var next = new StageBook([new("x", 1, null, [], []), new("y", 2, null, [], []), new("a", 3, null, [], []), new("b", 5, null, ["a"], [])]);
+        Assert.Equal((0, 2), (next.LastChapterWon(state with { Chapters = [] }), next.LastChapterWon(state)));
+        Assert.False(next.IsChapterWon(state, 1));
+        Assert.True(next.IsChapterWon(state, 3)); // but not in a row, so it is not written down
+        Assert.Equal([2], next.Settle(state).Chapters);
+        // Nor does it hold up the chapter after it.
+        var longer = new StageBook([new("a", 2, null, [], []), new("y", 2, null, ["a"], []), new("b", 5, null, ["a"], [])]);
+        Assert.Equal(5, longer.LastChapterWon(state with { Won = ["a", "b"] }));
+    }
+
     private static DailyStages Daily(DailyStage[] stages, Dictionary<DayOfWeek, IReadOnlyList<string>> week, GameCalendar calendar) => new(stages, week, calendar);
 
     private static Dictionary<DayOfWeek, IReadOnlyList<string>> Week(string thursday, string others) =>
