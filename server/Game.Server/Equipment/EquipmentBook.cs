@@ -167,16 +167,23 @@ public sealed class EquipmentBook
     /// <param name="items">All that the player has.</param>
     public WearChoice[] Choices(EquipUnit unit, IReadOnlyList<OwnedItem> items)
     {
-        // The rules look at what the unit wears, for every item and slot. So not at the whole box each time.
         OwnedItem[] worn = [.. items.Where(item => item.Worn?.Unit == unit.Id)];
+        var types = unit.Slots.Select(slot => slot.Type).ToHashSet();
+        // The rules are asked once for each kind, free and worn by another unit: there is nothing else about such an item that
+        // they look at. In a full box that is a few times and not thousands.
+        var others = new Dictionary<(string Kind, bool Worn), string[]>();
         return
         [
-            .. items.Where(item => unit.Slots.Any(slot => slot.Type == KindOf(item.Kind).Kind.Type)).Select(item => new WearChoice
+            .. items.Where(item => types.Contains(KindOf(item.Kind).Kind.Type)).Select(item => new WearChoice
             {
                 Item = Look(item),
-                Slots = [.. unit.Slots.Select((_, slot) => Rules.Equip(unit, slot, item, worn).Refused is { } reason ? CodeOf(reason) : "")],
+                Slots = item.Worn?.Unit == unit.Id ? Ask(item)
+                    : others.TryGetValue((item.Kind, item.Worn is not null), out var known) ? known
+                    : others[(item.Kind, item.Worn is not null)] = Ask(item),
             }),
         ];
+
+        string[] Ask(OwnedItem item) => [.. unit.Slots.Select((_, slot) => Rules.Equip(unit, slot, item, worn).Refused is { } reason ? CodeOf(reason) : "")];
     }
 
     /// <param name="items">All that the player has.</param>

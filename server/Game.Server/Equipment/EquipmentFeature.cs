@@ -9,6 +9,7 @@ internal sealed class EquipmentFeature : IFeature
     public void AddServices(IServiceCollection services)
     {
         services.AddScoped(s => EquipmentBook.Of(s.GetRequiredService<GameConfig>()));
+        services.AddScoped<EquipmentReader>();
         services.TryAddScoped<IChaptersWon, NoChaptersWon>();
         services.AddHostedService<CheckAtStart>();
     }

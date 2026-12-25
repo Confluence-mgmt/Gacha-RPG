@@ -210,6 +210,8 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         {
             var state = await me.StateAsync();
             var (seen, why, shown) = await PreviewAsync(work, request);
+            if (request is EquipRequest { TakeFromOther: false, ItemId: not 0, Slot: < 3 } wear) // the list of the unit says the same
+                Assert.Equal(why, (await me.UnitScreenAsync(wear.UnitId)).Choices.SingleOrDefault(choice => choice.Item.Item.Id == wear.ItemId)?.Slots[wear.Slot] ?? EquipmentErrorCodes.WrongType);
             Assert.Equal(state, await me.StateAsync()); // looking changes nothing
             request.GetType().GetProperty("Seen")!.SetValue(request, seen);
             if (why == "")
@@ -653,7 +655,8 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
     public async Task WhatDoesNotFitStopsTheStart()
     {
         var database = await postgres.NewDatabaseAsync();
-        var refused = await Assert.ThrowsAsync<ArgumentException>(() => TestServer.StartAsync(database, EquipmentContent.ConfigWithSteps));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => TestServer.StartAsync(database, EquipmentContent.ConfigWithSteps)); // growth refuses them too
+        var refused = Assert.Throws<InvalidOperationException>(() => EquipmentTerms.From(Load(EquipmentContent.ConfigWithSteps)));
         Assert.Contains("growth.json has steps, such as sword_2, but equipment does not read them yet", refused.Message);
 
         var config = Load(EquipmentContent.Config);
@@ -670,10 +673,80 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         void Bad(string problem, EquipRules rules) => Assert.Contains(problem, Assert.Throws<ArgumentException>(() => new EquipmentBook(good with { Rules = rules }, config)).Message);
     }
 
+    /// <summary>Both kinds of crystals together may be more than can be counted. No screen may fail for that.</summary>
+    [Fact]
+    public async Task MoreCrystalsThanCanBeCounted()
+    {
+        using var me = await NewAsync(_odd, ("crystals", 27));
+        await PaidCrystalsAsync(me, long.MaxValue - 5);
+        Assert.Equal(long.MaxValue, (await me.RecipeAsync("craft_begun")).Price.Single().Have);
+        Assert.Equal((17, long.MaxValue - 5), (await me.Work.Craft(await me.SeeAsync(Craft("craft_begun")))).Received.Balances is var left ? (left.CrystalsFree, left.CrystalsPaid) : default);
+    }
+
+    /// <summary>The slots of the unit are looked at no more often for a thousand items than for one of each sort.</summary>
+    [Fact]
+    public void AFullBoxIsNoMoreWork()
+    {
+        var book = new EquipmentBook(EquipmentContent.OddTerms, Load(EquipmentContent.Config));
+        var (few, reads) = Choose(1);
+        Assert.InRange(reads, 1, 2_000);
+        var (many, more) = Choose(250);
+        Assert.Equal(reads, more);
+        Assert.Equal((5, 1_001), (few.Length, many.Length));
+        const string Wrong = EquipmentErrorCodes.WrongType;
+        foreach (var choice in many)
+        {
+            Assert.Equal((choice.Item.Item.Item, choice.Item.Item.WornBy) switch
+            {
+                ("sword", 1) => [EquipmentErrorCodes.AlreadyThere, EquipmentErrorCodes.TooManyStars, Wrong],
+                ("sword", 0) => ["", EquipmentErrorCodes.TooManyStars, Wrong],
+                ("twig", 0) => ["", "", Wrong],
+                ("twig", _) => [EquipmentErrorCodes.WornByOther, EquipmentErrorCodes.WornByOther, Wrong],
+                _ => [Wrong, Wrong, ""],
+            }, choice.Slots);
+        }
+
+        (WearChoice[] Choices, int Reads) Choose(int times)
+        {
+            var slots = new CountedSlots([new(EquipType.Physical, 5, 5), new(EquipType.Physical, 3, 5), new(EquipType.Magic, 5, 5)]);
+            var items = new List<OwnedItem> { new(1, "sword", new(1, 0), Worn: new(1, 0)) };
+            for (var i = 0; i < times; i++)
+            {
+                var id = 10 * (i + 1);
+                items.AddRange([new(id, "sword", new(2, 1)), new(id + 1, "twig", new(1, 0)), new(id + 2, "twig", new(1, 0), Worn: new(id, 0)), new(id + 3, "wand", new(1, 0)), new(id + 4, "shield", new(1, 0))]);
+            }
+            var choices = book.Choices(new(1, slots, 0), items);
+            return (choices, slots.Reads);
+        }
+    }
+
     /// <summary>Every reason of the rules has a code of its own, so that no new one is forgotten.</summary>
     [Fact]
     public void EveryRefusalHasItsOwnCode() =>
         Assert.Equal(Enum.GetValues<EquipRefusal>().Length, Enum.GetValues<EquipRefusal>().Select(EquipmentBook.CodeOf).Distinct().Count());
+
+    private sealed class CountedSlots(UnitSlot[] slots) : IReadOnlyList<UnitSlot>
+    {
+        public int Reads { get; private set; }
+
+        public int Count => slots.Length;
+
+        public UnitSlot this[int index]
+        {
+            get
+            {
+                Reads++;
+                return slots[index];
+            }
+        }
+
+        public IEnumerator<UnitSlot> GetEnumerator()
+        {
+            for (var i = 0; i < slots.Length; i++) yield return this[i];
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 
     private static GameConfig Load((string Name, string Folder) config) => ConfigLoader.Load(ConfigFiles.FromFolder(config.Folder));
 

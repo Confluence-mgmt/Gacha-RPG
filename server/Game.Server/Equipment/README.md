@@ -1,6 +1,6 @@
 # Equipment: wear, enhance, limit break, craft
 
-`ItemWorkshop` holds the rules, without a database. `EquipmentBook` has them with the items and units of the live config, and works out a whole step as a `Plan`: its mark, why it cannot be done, what the player is shown, what to save. `EquipmentService` reads, asks for the plan, and either shows it (preview) or saves it (step). A rule stands only in `ItemWorkshop`.
+`ItemWorkshop` holds the rules, without a database. `EquipmentBook` has them with the items and units of the live config, and works out a whole step as a `Plan`: its mark, why it cannot be done, what the player is shown, what to save. `EquipmentReader` reads and asks for the plan. `EquipmentService` either shows it (preview) or saves it (step). A rule stands only in `ItemWorkshop`.
 
 ## For the app
 
