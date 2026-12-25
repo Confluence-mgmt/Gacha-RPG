@@ -20,3 +20,11 @@ From the spec, section 1, their own decisions (D1 to D6).
 - 4-player raids with friends and guild are the main endgame.
 - Art by agents with AI tools, matching GS quality, no paid artists. Proven or changed at the art gate.
 - Tickets: T-025 (style options to choose from), T-029 to T-033 (the art gate).
+
+## 3. Research first
+
+Said on 2026-12-25, about bugs found in review.
+
+- "we're not the first guys to make a mobile game [...] always ask yourself, can this problem be simply researched and solved?"
+- What that means: a problem, a bug or a review finding is first looked up. How do the platform's own documentation and the leading products solve it? Use that. Our own invention comes last, and says why nothing fitted. Reports say what was solved, not a list of alarms.
+- Ticket: every one (ruling R19).

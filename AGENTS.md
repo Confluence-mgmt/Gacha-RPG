@@ -4,7 +4,7 @@ Keep it light, keep it correct. `docs/RULINGS.md` beats `SPEC.md` where they dif
 
 ## The person's two rules
 
-1. **Borrow first.** Before making anything, look for the best thing that already exists: code, tools, designs, pictures, sounds, and how good products solved it. Start from the best one that fits and may be used. Make it from scratch only when nothing fits, and say so. Read the licence before the download: `docs/BORROWED.md`.
+1. **Borrow first.** Before making anything, look for the best thing that already exists: code, tools, designs, pictures, sounds, and how good products solved it. Start from the best one that fits and may be used. Make it from scratch only when nothing fits, and say so. Read the licence before the download: `docs/BORROWED.md`. **This holds for problems too:** a bug, a review finding, a limit, a security hole. Search first how the platform's own documentation and the industry leaders solve it, use their built-in or standard answer, and name the source in the report. A reviewer names the known standard fix beside each finding.
 2. **Decide, do not ask.** The person is not a programmer. Look it up, measure, decide, write the reason in `docs/RULINGS.md`, say it in a line. Only these go to the person: money, legal agreements, anything public or irreversible, and taste. For taste, show two or three real options.
 
 Reports to the person: plain words, short, the result first, faults said openly.
