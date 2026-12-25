@@ -12,6 +12,8 @@ internal sealed class Numbers
 
     /// <summary>One that no player has.</summary>
     public long Nobody() => ++last;
+
+    public Guid Player(long number) => numbers.Single(one => one.Value == number).Key;
 }
 
 /// <summary>

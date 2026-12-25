@@ -1,5 +1,6 @@
 using Game.Config;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Game.Server.Equipment;
@@ -11,6 +12,7 @@ internal sealed class EquipmentFeature : IFeature
         services.AddScoped(s => EquipmentBook.Of(s.GetRequiredService<GameConfig>()));
         services.AddScoped<EquipmentReader>();
         services.TryAddScoped<IChaptersWon, NoChaptersWon>();
+        services.AddPlayerTables(EquipmentTables.All);
         services.AddHostedService<CheckAtStart>();
     }
 

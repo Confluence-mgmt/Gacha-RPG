@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Game.Config;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Game.Server.Drops;
@@ -14,6 +15,7 @@ internal sealed class DropsFeature : IFeature
         services.TryAddSingleton<IStageRelease, NoEventTimes>();
         services.AddSingleton<DropBook>();
         services.AddScoped<StageLooter>();
+        services.AddPlayerTables(DropTables.All);
         services.AddHostedService<CheckAtStart>();
     }
 
