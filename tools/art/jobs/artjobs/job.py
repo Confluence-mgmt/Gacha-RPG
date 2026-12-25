@@ -182,7 +182,14 @@ class Studio:
         return {"unit": job["unit"], "action" if kind_of(job) == "clip" else "still": what_of(job), "try": used + 1, "of": LIMITS["tries"], "model": job["model"], "usd": price["usd"],
                 "price": price["basis"], "unit_spent_usd": self.spent(job["unit"]), "unit_limit_usd": LIMITS["usd_per_unit"], "prompt": prompt}
 
+    def _alone(self, job):
+        """run, resume, close and cancel: one living process for each job. A job on its way is never taken for a dead one."""
+        return record.job_lock(self.root, "-".join(["pretend" if self.pretend else "paid", job["unit"], *place_of(job).split("/")]))
+
     def run(self, job):
+        with self._alone(job): return self._run(job)
+
+    def _run(self, job):
         with record.lock(self.root) as release:
             plan = self.plan(job)
             key, kind, unit = self._key(), kind_of(job), job["unit"]
@@ -223,6 +230,7 @@ class Studio:
     def _send(self, out, about, job, sent, client):
         """The steps with the money. `end` is what a stop at this very moment would mean."""
         ledger, number, kind, end = self.ledger(about["unit"]), about["reservation"], kind_of(job), "not_sent"
+        kept = {}
         try:
             urls = []
             for path, data in sent:
@@ -234,15 +242,19 @@ class Studio:
             ticket = client.submit(job["model"], fields)
             if any(e.get("requestId") == ticket["requestId"] for unit in self.units() for e in self.ledger(unit).entries().values()):
                 raise ProviderError("fal.ai answered with the number of an older request. Whether this one was taken is not known, so it counts as paid", code="double_answer")
-            ledger.note(number, **ticket)
+            kept = {"requestId": ticket["requestId"]}  # Whatever stops us now, the number goes along.
+            try: ledger.note(number, **ticket)
+            except (OSError, Refused) as e:
+                raise ProviderError(f"fal.ai took this as request {ticket['requestId']}, but our ledger could not be written ({type(e).__name__}: {e}). "
+                                    "Write the number down: the request history of fal.ai still has the file", code="not_written") from None
             end = None  # From here on the ledger knows how to fetch it.
         except ProviderError as e:
-            if getattr(e, "refused", False): ledger.commit(number, "failed", code=e.code, why=str(e))
-            elif end == "not_sent" or e.code == "not_sent": ledger.commit(number, "not_sent", code="not_sent", why=str(e))
-            else: ledger.commit(number, "unknown", code=e.code, why=str(e))
+            status = "failed" if getattr(e, "refused", False) else "not_sent" if end == "not_sent" or e.code == "not_sent" else "unknown"
+            try: ledger.commit(number, status, code="not_sent" if status == "not_sent" else e.code or "unknown", why=str(e), **kept)
+            except (OSError, Refused): pass  # It stays reserved, so the money stays held. What happened is still said below.
             raise
         except BaseException:
-            if end: ledger.commit(number, end, code=end, why="stopped in the middle")
+            if end: ledger.commit(number, end, code=end, why="stopped in the middle", **kept)
             raise
         self._collect(out, about, ticket, client, 1800)
 
@@ -256,7 +268,8 @@ class Studio:
                 # The provider took it and may charge for it. So the money stays held until a bill.
                 if e.final: ledger.commit(number, "unknown", outcome="failed", code=e.code, why=str(e))
                 raise
-            place = answer.get("video") if about["kind"] == "clip" else (answer.get("images") or [None])[0]
+            files = [answer.get("video")] if about["kind"] == "clip" else answer.get("images")
+            place = files[0] if isinstance(files, list) and files else None
             url = place.get("url") if isinstance(place, dict) else None
             if not isinstance(url, str):
                 ledger.commit(number, "unknown", outcome="failed", code="no_file", why="the answer names no file")
@@ -277,9 +290,17 @@ class Studio:
         problem = None
         try: work()
         except ProviderError as e: problem = e
-        finally: self._write_down(out, about)
-        self.settle(about["unit"])
-        about = record.read(out / "asset.json")
+        except BaseException:
+            try: self._write_down(out, about)
+            except (OSError, Refused): pass  # The first fault is the one to tell. _sync makes the record follow later.
+            raise
+        try:
+            self._write_down(out, about)
+            self.settle(about["unit"])
+            about = record.read(out / "asset.json")
+        except (OSError, Refused) as e:
+            if not problem: raise
+            raise JobFailed(f"{problem} (and the record could not be written: {type(e).__name__}: {e})", problem.http) from None
         if problem: raise JobFailed(f"{problem} (outcome: {about['outcome']}, record: {self._short(out)}/asset.json)", problem.http) from None
         return out, about
 
@@ -327,7 +348,10 @@ class Studio:
     def close(self, job, why):
         """For a file the provider has lost. Asks once more, and closes only on "not here" or after a day."""
         if not why.strip(): raise Refused("say why it is closed")
-        try: return self.resume(job, 60)
+        with self._alone(job): return self._close_lost(job, why)
+
+    def _close_lost(self, job, why):
+        try: return self._resume(job, 60)
         except JobFailed as e:
             waiting = self._waiting(job)
             if not waiting: raise
@@ -339,6 +363,9 @@ class Studio:
 
     def resume(self, job, seconds=1800):
         """Fetches a file that was sent and paid but did not come back in time. Never a new request."""
+        with self._alone(job): return self._resume(job, seconds)
+
+    def _resume(self, job, seconds):
         self._sync(job["unit"])
         waiting = self._waiting(job)
         if not waiting: raise Refused(f"{job['unit']} {what_of(job)}: nothing is waiting")
@@ -353,6 +380,9 @@ class Studio:
 
     def cancel(self, job):
         """Asks the provider to stop a request. It stays counted as paid and as a try until a bill says otherwise."""
+        with self._alone(job): return self._cancel(job)
+
+    def _cancel(self, job):
         self._sync(job["unit"])
         waiting = self._waiting(job)
         if not waiting: raise Refused(f"{job['unit']} {what_of(job)}: nothing is waiting")
@@ -390,10 +420,13 @@ class Studio:
 def _ending(path, kind):
     """The right ending for a file that came, after a look inside. A damaged or foreign file is not taken."""
     if kind == "clip":
-        video = cv2.VideoCapture(str(path))
-        good = video.isOpened() and video.read()[0]
-        video.release()
-        if good: return ".mp4"
+        # An mp4 says ftyp right after its first four bytes. Anything else, such as a list of addresses, never reaches the player.
+        with open(path, "rb") as f: mp4 = f.read(8)[4:] == b"ftyp"
+        if mp4:
+            video = cv2.VideoCapture(str(path))
+            good = video.isOpened() and video.read()[0]
+            video.release()
+            if good: return ".mp4"
     else:
         try:
             with Image.open(path) as img:

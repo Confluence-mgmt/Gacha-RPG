@@ -16,7 +16,7 @@ import os
 import uuid
 from datetime import datetime, timezone
 
-from . import Refused, amount
+from . import Refused, amount, keys
 
 ENDS = ("done", "failed", "not_sent", "unknown")
 FREE = ("failed", "not_sent")
@@ -65,6 +65,8 @@ class Ledger:
     # ---- writing
 
     def _append(self, event, key, facts, check=None):
+        """The one place where the file is written, so here every text loses a key that somebody may have quoted."""
+        facts = keys.clean_all({k: v for k, v in facts.items() if k != "code"}) | ({"code": keys.plain_code(facts["code"]) or "odd_code"} if facts.get("code") is not None else {})
         line = json.dumps({"event": event, "id": key, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), **facts}, ensure_ascii=False, allow_nan=False)
         new = not self.path.exists()
         self.folder.mkdir(parents=True, exist_ok=True)
