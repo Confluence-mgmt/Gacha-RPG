@@ -104,6 +104,10 @@ namespace Game.Config
         public int CooldownMs { get; init; }
         public int DurationTicks { get; init; }
         public Area? Area { get; init; }
+        /// <summary>How far the target may be. Null: the reach of the unit's movement style.</summary>
+        public int? ReachMilli { get; init; }
+        /// <summary>Enemies only: what one use takes of the health of the reference unit. The balance tool makes PowerBp from it.</summary>
+        public int? HealthShareBp { get; init; }
         public IReadOnlyList<Hit> Hits { get; init; } = new Hit[0];
         public IReadOnlyList<AppliedEffect> Effects { get; init; } = new AppliedEffect[0];
         public ArtRef? Art { get; init; }
@@ -127,6 +131,9 @@ namespace Game.Config
         public int? Level { get; init; }
         public Element? Element { get; init; }
         public Race? Race { get; init; }
+        /// <summary>Only units of this element, or of this race, get it (ruling R33). Null: everybody it is for.</summary>
+        public Element? OnlyElement { get; init; }
+        public Race? OnlyRace { get; init; }
     }
 
     [MemoryTable("equipment"), MessagePackObject(true)]
@@ -147,6 +154,11 @@ namespace Game.Config
         public Element Element { get; init; }
         public Race Race { get; init; }
         public Movement Movement { get; init; }
+        /// <summary>Half the width of its body. Null in versions from before the key: a point.</summary>
+        public int? HalfWidthMilli { get; init; }
+        /// <summary>Its row in the difficulty targets, and the level of the party it is made for. The balance tool makes its health from them.</summary>
+        public EnemyKind? Kind { get; init; }
+        public int? Level { get; init; }
         public Stats Stats { get; init; } = new Stats();
         public IReadOnlyList<string> Skills { get; init; } = new string[0];
         public IReadOnlyList<StatusResist> Resist { get; init; } = new StatusResist[0];
@@ -188,6 +200,8 @@ namespace Game.Config
     {
         [PrimaryKey] public string Id { get; init; } = "";
         public int Energy { get; init; }
+        /// <summary>The level of the party it is made for. The balance bot plays it at this level.</summary>
+        public int? Level { get; init; }
         /// <summary>Null: the content multiplier in the combat rules.</summary>
         public int? ContentBp { get; init; }
         public IReadOnlyList<Wave> Waves { get; init; } = new Wave[0];

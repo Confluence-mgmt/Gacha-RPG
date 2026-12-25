@@ -12,7 +12,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "element", "race", "movement", "stats", "skills"],
+        "required": ["id", "element", "race", "movement", "halfWidthMilli", "stats", "skills"],
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
           "element": {
@@ -33,6 +33,22 @@
           "movement": {
             "type": "string",
             "enum": ["melee", "dash", "ranged", "float"]
+          },
+          "halfWidthMilli": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Half the width of its body. Reach goes from edge to edge"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["mob", "elite", "story_boss", "giant_boss_advanced", "giant_boss_pro", "giant_boss_awakened", "weekly_raid"],
+            "description": "Its row in combat.difficulty.targets"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 120,
+            "description": "Its row in combat.difficulty.points"
           },
           "stats": {
             "type": "object",
