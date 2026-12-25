@@ -194,6 +194,14 @@ public sealed class ShopRulesTests
             Assert.Equal(stock == null ? null : ShopRefusal.PriceChanged, book.Buy(new("s", "a", 1, mark), [], Rich, Time(At("2027-01-08T04:00Z"))).Refused);
         }
 
+        // The stock is another one, but as many are left and nothing new comes before the shop closes.
+        var closes = Noon.AddDays(1);
+        var first = new Bought("a", new(2027, 1, 1), 1);
+        var ever = Book(Sells(new(5, StockPer.Ever)) with { Closes = closes }).Show("s", [first], Rich, Time(Noon))!.Lines[0];
+        var week = Book(Sells(new(4, StockPer.Week)) with { Closes = closes });
+        Assert.Equal((4L, 4L, null, null), (ever.Left, week.Show("s", [first], Rich, Time(Noon))!.Lines[0].Left, ever.NewStock, week.Show("s", [first], Rich, Time(Noon))!.Lines[0].NewStock));
+        Assert.Equal(ShopRefusal.PriceChanged, week.Buy(new("s", "a", 1, ever.Mark), [first], Rich, Time(Noon)).Refused);
+
         ShopRefusal? Try(ShopLine now) => Book(new Shop("s", [now])).Buy(new("s", "a", 1, seen), [], Rich, Time(Noon)).Refused;
     }
 
