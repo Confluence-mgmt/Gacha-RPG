@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T07:00Z | T-003 merged; real screenshots come first for the look; T-006, T-012, T-013 started
+Heartbeat: 2026-12-25T07:02Z | T-036 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
