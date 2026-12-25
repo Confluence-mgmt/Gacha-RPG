@@ -360,16 +360,18 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
         async Task<List<(long Links, long Bonus)>> ArtsAsync(params RoomPlayer[] team)
         {
             await server.RoomAsync("r_tough", team);
+            var off = new BattleAuto { Modes = [.. Enumerable.Repeat((int)AutoMode.Off, AutoState.Slots)] };
+            foreach (var player in team) await player.ChooseAsync(off, off, off, off); // or each starts as soon as it can
             await server.FightAsync(team);
             Assert.Equal((90, 1_000, 3_000), (team[0].Fight!.ArtsChain.Ticks, team[0].Fight!.ArtsChain.StepBp, team[0].Fight!.ArtsChain.MostBp));
             // Nobody taps before all four are ready. Then everybody at once, until each has started.
-            await server.UntilAsync(() => Players().All(unit => unit.Gauge.Milli >= unit.Gauge.MaxMilli), 330, "four full gauges");
+            await server.UntilAsync(() => Players().All(IsReady), 330, "four full gauges");
             for (var round = 0; round < 40; round++)
             {
                 for (var unit = 0; unit < 4; unit++)
                 {
                     var player = team[team[0].Fight!.Units[unit].PlayerSlot];
-                    if (Players()[unit].Gauge.Milli >= Players()[unit].Gauge.MaxMilli) await player.DoAsync(hub => hub.Tap(player.NewTap(InputAction.Arts, unit)));
+                    if (IsReady(Players()[unit])) await player.DoAsync(hub => hub.Tap(player.NewTap(InputAction.Arts, unit)));
                 }
                 var tick = team[0].Battle!.State.Tick;
                 server.Pass(800); // one of a team taps four times in it
@@ -378,6 +380,8 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
             Assert.All(team, player => Assert.Null(player.Wrong));
             output.WriteLine(string.Join(", ", team[0].Events.Where(e => e.Type is BattleEventType.ArtsChained).Select(e => $"tick {e.Tick} unit {e.Source}: {e.Amount}")));
             return [.. team[0].Events.Where(e => e.Type == BattleEventType.ArtsChained).Select(e => (e.Amount, e.Extra))];
+
+            static bool IsReady(UnitState unit) => unit.Gauge.Milli >= unit.Config.ActionIn(ActionSlot.Arts)!.GaugeCostMilli;
 
             UnitState[] Players() => [.. team[0].Battle!.State.Units.Where(unit => unit.Side == Side.Players)];
         }

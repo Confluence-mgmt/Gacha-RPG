@@ -43,6 +43,9 @@ public sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoo
 
     public Task<RoomAnswer> PlayAgain(RoomRequest request) => Answer(keeper.PlayAgain(Phone));
 
+    /// <summary>A message that nobody can read counts like any other, so that a flood of them is cut off too.</summary>
+    internal void CountBroken() => _phone?.MayAsk(keeper.Now);
+
     protected override ValueTask OnConnected()
     {
         var http = Context.CallContext.GetHttpContext();
@@ -86,6 +89,7 @@ public sealed class RoomFaultFilterAttribute : StreamingHubFilterAttribute
         }
         catch (RpcException e)
         {
+            (context.HubInstance as RoomHub)?.CountBroken();
             throw new ReturnStatusException(e.StatusCode, e.Status.Detail);
         }
         catch (OperationCanceledException) when (context.ServiceContext.CallContext.CancellationToken.IsCancellationRequested)

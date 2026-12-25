@@ -149,6 +149,10 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         broken.Bytes = null;
         Assert.Null((await hub.Create(ann.NewRoom("r_rats"))).Refused);
         Assert.Equal(before, log.Lines.Count(line => line.StartsWith("Error", StringComparison.Ordinal)));
+        // A flood of them is cut off like any other.
+        broken.Bytes = [0xc1];
+        for (var i = 0; i < 400 && ann.Closed is null; i++) await Assert.ThrowsAnyAsync<Exception>(() => hub.Create(ann.NewRoom("r_rats")));
+        Assert.Equal((ErrorCodes.TooManyRequests, true), (ann.Closed?.Code, ann.Closed?.Ends));
         await hub.DisposeAsync();
     }
 

@@ -1,6 +1,7 @@
 using Game.Contracts;
 using Game.Server.Hosting;
 using Game.Server.Rooms;
+using Game.Server.Tests.Battles;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
@@ -159,6 +160,10 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         await server.RoomAsync("r_rats", ann, bob);
 
         await ExecuteAsync(server.Server.Database, "INSERT INTO energy (player_id, points, counted_at, regen_ms, cap, refills) VALUES (@me, 6, now(), 180000, 60, 0)", ("me", ann.Id));
+        Knobs.Of(ann.Id).Closed = "st_rats"; // she has not reached it. Of a guest nobody asks that
+        await ReadyAndFailAsync("test_closed");
+        Knobs.Of(ann.Id).Closed = "";
+        Knobs.Of(bob.Id).Closed = "st_rats";
         await ReadyAndFailAsync(DailyErrorCodes.NotEnoughEnergy);
         Assert.Equal(6, await ann.EnergyAsync());
         await ExecuteAsync(server.Server.Database, "UPDATE energy SET points = 60 WHERE player_id = @me", ("me", ann.Id));

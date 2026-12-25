@@ -39,6 +39,8 @@ public sealed class RoomKeeper(
 
     public int PhoneCount => _phones.Count;
 
+    public long Now => clock.Now();
+
     // ---- Phones
 
     /// <summary>The newest phone of a player counts. The one before it is told so and hangs up.</summary>
