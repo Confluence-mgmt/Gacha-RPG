@@ -27,6 +27,8 @@
 
 **Notes:** Plain stand-in screens: the real look comes with T-039 and T-040. Portrait only. Only Boot, Home, offline and update required of 14.2 are in this ticket, plain but tidy. From T-004: the server remembers a request id for 7 days, so the app drops a waiting request older than one day instead of sending it again. A retry sends exactly the same bytes, never a newly built message, because the server compares a checksum of what it received (see `server/README.md`).
 
+**From T-048:** after each `Login` the app calls `Open` of the daily service: it settles the energy and answers with the whole screen.
+
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
 ---
