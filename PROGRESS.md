@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:10Z | T-018 approved
+Heartbeat: 2026-12-25T12:11Z | T-046 in both reviews, T-060 last check
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,8 +21,8 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-046 (second part: contract, service, storage; stands on T-043, 0f98950) | worker | worker-T-046 | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
-| T-060 (PR 32, round 1 findings being fixed; service and storage in a second PR after T-043 and T-048) | worker | worker-T-060 | claude/T-060-shops | ../Gacha-RPG-T-060 |
+| T-046 (PR 39, 2e6bee2, second part: attack review and correctness review, round 1) | reviewer | attack-T-046, review-T-046 | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
+| T-060 (PR 32, 725314e, the pure rules, last check) | orchestrator | main session | claude/T-060-shops | ../Gacha-RPG-T-060 |
 | T-057 (PR 35, 828b87d, last check) | orchestrator | main session | claude/T-057-arena | ../Gacha-RPG-T-057 |
 | T-048 (second part: contract, service, storage) | worker | worker-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
 | T-058 (PR 36, 803a445, the pure rules, round 1) | reviewer | review-T-058 | claude/T-058-progress | ../Gacha-RPG-T-058 |
