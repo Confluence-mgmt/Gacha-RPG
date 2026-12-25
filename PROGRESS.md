@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:29Z | T-026 approved by the orchestrator after round 2
+Heartbeat: 2026-12-25T06:30Z | T-003 back to its builder, open fight rules decided (R22), T-026 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium, medium or full (`docs/addons/MANY-AGENTS.md`). Add-ons: recovery, 
 ## Now
 
 - Phase: 0, running since 2026-12-25
-- Next up: T-012 to T-017 when T-002 and T-003 are on main, then T-025, T-026
+- Next up: T-012 to T-017 when T-002 and T-003 are on main
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-001 (PR 2, 86f301a, round 2) | reviewer | reviewer-T-001 | claude/T-001-format-secrets | ../Gacha-RPG-T-001 |
 | T-002 (PR 3, d744113, round 2) | reviewer | reviewer-T-002 | claude/T-002-config | ../Gacha-RPG-T-002 |
-| T-003 (PR 6, 4c7deff) | reviewer | reviewer-T-003 | claude/T-003-sim-core | ../Gacha-RPG-T-003 |
+| T-003 (PR 6, round 1 changes) | worker | worker-T-003 | claude/T-003-sim-core | ../Gacha-RPG-T-003 |
 | T-004 (PR 5, round 1) | worker, findings of both reviews | worker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
 | T-025 | worker | worker-T-025 | claude/T-025-style-guide | ../Gacha-RPG-T-025 |
 | T-027 (PR 7, b628ef5) | reviewer | reviewer-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
@@ -38,7 +38,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-035 |
-| Ruling | R22 |
+| Ruling | R23 |
 
 ## Waiting
 

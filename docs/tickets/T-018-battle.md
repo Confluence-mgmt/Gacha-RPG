@@ -29,7 +29,7 @@
 
 **Must-hold:** 1, 3, 5
 
-**Notes:** Phone call, resume after 10 minutes and the energy refund belong to the app and server (T-021, T-022). Here only: same-tick death, two breaks, revive at wave change, healing, the 10 minute limit.
+**Notes:** Config has no key for the moment of an action's own effects: they land with its first hit, or, without hits, halfway through the action. Phone call, resume after 10 minutes and the energy refund belong to the app and server (T-021, T-022). Here only: same-tick death, two breaks, revive at wave change, healing, the 10 minute limit.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
