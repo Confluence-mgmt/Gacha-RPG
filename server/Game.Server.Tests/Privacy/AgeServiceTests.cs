@@ -332,6 +332,23 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
         await RefusedAsync(PrivacyErrorCodes.CountryClosed, () => other.UseAsync(new() { Use = PrivacyUse.NeedPull, Count = 10 }));
     }
 
+    /// <summary>Two lines with the same name reach us as two values, one of them from the phone. HttpClient would join them.</summary>
+    [Fact]
+    public void TwoLinesSayNothing()
+    {
+        Assert.Equal("DE", Of("DE"));
+        Assert.Null(Of("DE", "BR"));
+        Assert.Null(Of("DE", "DE"));
+        Assert.Null(Of());
+
+        static string? Of(params string[] lines)
+        {
+            var call = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+            call.Request.Headers["Land"] = new(lines);
+            return new ConnectionCountry(new Microsoft.AspNetCore.Http.HttpContextAccessor { HttpContext = call }, Microsoft.Extensions.Options.Options.Create(new PrivacySettings { CountryHeader = "Land" })).Now;
+        }
+    }
+
     [Fact]
     public async Task ACountryCountsForFiveDaysAndIsThenForgotten()
     {

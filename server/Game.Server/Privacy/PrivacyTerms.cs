@@ -70,7 +70,8 @@ public sealed class PrivacyRules
         Terms = terms;
         Age = terms.Ages == null ? null : new(terms.Ages);
         Regions = new(terms.Countries, terms.CountryCounts ?? NeverUsed); // without it no state is ever saved, so nothing is allowed
-        Access = new([.. terms.Rows.Where(row => row.Feature is not (Feature.Purchase or Feature.PaidPull) || terms.PaymentWait != null)], Regions); // else the app would show a shop that refuses
+        // Without the time to wait for a payment, a player would pay for an account that is gone.
+        Access = new([.. terms.Rows.Where(row => row.Feature is not (Feature.Purchase or Feature.PaidPull) || terms.PaymentWait != null)], Regions);
         Spending = new(terms.RaiseWait ?? NeverUsed, terms.Calendar); // without it nobody may ask for a raise
         Deletion = new(terms.DeletionWait ?? NeverUsed, terms.PaymentWait ?? TimeSpan.Zero); // without it only "at once" is offered
         if (terms.ExportEvery <= TimeSpan.Zero) throw new ArgumentException("an export at any time", nameof(terms));
