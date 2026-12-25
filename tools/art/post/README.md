@@ -102,7 +102,7 @@ brings its own reader (H.264, VP9 and others).
 | `objects` | Something in the picture does not touch the figure | no extra objects |
 | `camera_pan`, `camera_zoom` | The whole figure wanders or grows | no camera move |
 | `loop` | The step from last to first frame is bigger than the usual step of the loop | loops match |
-| `edges_green`, `edges_soft`, `screen` | Green on the rim, a haze around it, or an uneven green | clean edges |
+| `edges_green`, `edges_soft`, `screen` | Green on the rim, a haze around it (measured as on a figure of 260 px), or an uneven green | clean edges |
 | `cropped` | A part touches the border of the clip or of the canvas | step 3 of 15.3 |
 
 What a script cannot see stays with the reviewer: an extra limb in a fast attack, a melting face, weight. The limits are in `settings.json`.
