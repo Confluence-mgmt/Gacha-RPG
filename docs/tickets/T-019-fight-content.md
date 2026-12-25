@@ -26,6 +26,7 @@
 6. The team makes 6 to 8 gauge each second → `BalanceTests.GaugeTarget`
 7. Config can name `onlyElement` and `onlyRace` on an effect, u06 uses it, and the validator refuses an unknown one (R33) → `ConfigValidatorTests.OnlyElementOrRace`
 8. Every action of a ranged or floating unit reaches 8 units or more, or the validator names it: otherwise the unit runs back and forth over midfield → `ConfigValidatorTests.RangedReach`
+9. Stuns have long cooldowns: a team with every stun of the roster on automatic holds a boss less than 40% of the time (69% with three stuns every 5 s, measured in T-016) → `RosterTests.StunShare`
 
 **Must-hold:** 3, 5
 

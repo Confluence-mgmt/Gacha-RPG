@@ -46,7 +46,7 @@ for all other modules. Set the rest by writing state: `boss.Break.IsBroken = tru
 
 | # | Step | Done by |
 |---|---|---|
-| 1 | Inputs | `InputStep` → `IActions.TryStart`, `IAuto.SetMode` |
+| 1 | Inputs | `InputStep` → `IActions.TryStart`, `IAuto.SetMode`, `SetArts` |
 | 2 | Auto rules | `IAuto.ApplyAutoRules` → `IActions` |
 | 3 | Enemy choices | `EnemyStep`: `IBreak.AdvanceBossGauge`, then enemy skills |
 | 4 | Movement | `IMovement.MoveUnits` |
@@ -129,6 +129,7 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 | `BattleContinued` | | For T-018 |
 | `InputRejected` | unit | Kind: `ActionRefusal`. Amount: `InputAction` |
 | `AutoChanged` | unit | Kind: `AutoSlot`. Amount: `AutoMode` |
+| `AutoArtsChanged` | unit | Amount: `AutoArts` |
 | `ActionStarted`, `ActionFinished` | unit > aimed at | ActionId, ActionSerial. Kind: `ActionSlot`. Amount: length in ticks |
 | `ActionCancelled` | unit > aimed at | ActionId, ActionSerial. Kind: `CancelReason`. Also for one that was still approaching |
 | `CooldownReady` | unit | Kind: `ActionSlot` |

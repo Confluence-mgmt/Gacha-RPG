@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T08:55Z | T-048 started with the rules
+Heartbeat: 2026-12-25T09:48Z | T-048 round 1 to the builder
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,16 +21,16 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-046 (PR 25, bd2d168, round 1, only the pure rules; service, storage and attack review in a second PR after T-043) | reviewer | reviewer-T-046 | claude/T-046-summon | ../Gacha-RPG-T-046 |
-| T-042 (PR 21; attack findings fixed locally in dce3348, pushed when the correctness review is in) | reviewer | reviewer-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
-| T-006 (part without Unity and guards are on main; third PR: last gaps of the log filter) | worker | worker-T-006 | claude/T-006-filter (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
-| T-016 (PR 20, a5c7d7d, round 2) | reviewer | reviewer-T-016 | claude/T-016-status | ../Gacha-RPG-T-016 |
-| T-044 (PR 26, 7ea8d02, round 1, only the pure rules; service and storage in a second PR after T-043) | reviewer | reviewer-T-044 | claude/T-044-growth | ../Gacha-RPG-T-044 |
-| T-045 (PR 27, round 1: preview of lost breaks and tests, then the orchestrator checks and merges; service in a second PR after T-043) | worker | worker-T-045 | claude/T-045-equipment | ../Gacha-RPG-T-045 |
-| T-048 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-048 | claude/T-048-daily | ../Gacha-RPG-T-048 |
-| T-054 (PR 23, a774315, round 1) | reviewer | reviewer-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
-| T-027 (PR 7, approved, merging) | orchestrator | main session | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
-| T-017 (PR 19, approved, merging after PR 7) | orchestrator | main session | claude/T-017-auto | ../Gacha-RPG-T-017 |
+| T-046 (PR 25, d4ce89b, round 1 done, the orchestrator checks and merges; service, storage and attack review in a second PR after T-043) | orchestrator | main session | claude/T-046-summon | ../Gacha-RPG-T-046 |
+| T-042 (PR 21, a364b28, all findings closed, the orchestrator checks and merges) | orchestrator | main session | claude/T-042-wallet | ../Gacha-RPG-T-042 |
+| T-043 (stands on T-042, ae58141) | worker | worker-T-043 | claude/T-043-box | ../Gacha-RPG-T-043 |
+| T-056 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-056 | claude/T-056-social | ../Gacha-RPG-T-056 |
+| T-060 (first the pure rules; service and storage in a second PR after T-043 and T-048) | worker | worker-T-060 | claude/T-060-shops | ../Gacha-RPG-T-060 |
+| T-006 (PR 28, round 1 findings being fixed) | worker | worker-T-006 | claude/T-006-filter (never merge the first branch claude/T-006-unity-project) | ../Gacha-RPG-T-006 |
+| T-018 | worker | worker-T-018 | claude/T-018-battle | ../Gacha-RPG-T-018 |
+| T-037 | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
+| T-048 (PR 30, round 1 findings being fixed, then the orchestrator checks and merges; service, one-time lists of 5.3 and storage in a second PR after T-043) | worker | worker-T-048 | claude/T-048-daily | ../Gacha-RPG-T-048 |
+| T-054 (PR 23, round 1: false alarms on outlined text) | worker | worker-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
 
 ## Order into main
 

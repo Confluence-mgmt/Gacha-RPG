@@ -29,6 +29,7 @@
 7. Shown odds and rolled odds come from one place → `SummonRulesTests.ShownIsRolled`
 8. Every pull is in `pulls` with banner, version, counter and result, and cannot be changed → `SummonTests.PullsAreAppendOnly`
 9. The choice after 60 standard pulls works once for each account → `SummonTests.ChoiceOnce`
+10. The free choice of a unit is given once per account, also over two banners in different carry groups and from two phones: one record with a unique key (R44) → `SummonServiceTests.ChoiceOncePerAccount`
 
 **Must-hold:** 4, 5
 
