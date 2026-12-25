@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T08:57Z | T-027 is on main
+Heartbeat: 2026-12-25T09:01Z | T-017 is on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -30,7 +30,6 @@ Enough to pick each one up again after a crash.
 | T-045 (PR 27, round 1: preview of lost breaks and tests, then the orchestrator checks and merges; service in a second PR after T-043) | worker | worker-T-045 | claude/T-045-equipment | ../Gacha-RPG-T-045 |
 | T-048 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-048 | claude/T-048-daily | ../Gacha-RPG-T-048 |
 | T-054 (PR 23, a774315, round 1) | reviewer | reviewer-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
-| T-017 (PR 19, approved, merging after PR 7) | orchestrator | main session | claude/T-017-auto | ../Gacha-RPG-T-017 |
 
 ## Order into main
 
