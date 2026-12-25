@@ -303,15 +303,15 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
         await cid.AskAsync(ann.Code);
         await dan.AskAsync(ann.Code);
         await ann.AcceptAsync((await ann.LookAsync()).Waiting[0].Id);
+        var (late, metOfAnn) = ((await ann.LookAsync()).Waiting.Single().Id, await ann.MetAsync(bob));
         var rows = await server.RowsAsync(players);
-        var late = (await ann.LookAsync()).Waiting.Single().Id;
         await RefusedAsync(SocialErrorCodes.FriendsFull, () => ann.AcceptAsync(late));
         await RefusedAsync(SocialErrorCodes.FriendsFull, () => ann.AskAsync(dan.Code));
         await RefusedAsync(SocialErrorCodes.FriendsFull, () => ann.AskAsync(players[4].Code));
 
         // The entry of somebody else is no entry, and neither is one of another list.
         var friendship = (await ann.LookAsync()).Friends[0].Id;
-        foreach (var id in new[] { Guid.Empty, Guid.NewGuid(), friendship, late, ann.Id })
+        foreach (var id in new[] { Guid.Empty, Guid.NewGuid(), friendship, late, metOfAnn, ann.Id })
         {
             foreach (var call in new Func<Guid, Task>[] { dan.AcceptAsync, dan.DeclineAsync, dan.UnfriendAsync, dan.BlockAsync, dan.UnblockAsync })
                 await RefusedAsync(ErrorCodes.NotFound, () => call(id));
@@ -395,7 +395,8 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
         var (ann, bob) = (await server.PlayerAsync(), await server.PlayerAsync());
         await ann.AskAsync(bob.Code);
         var taken = ann.Code;
-        server.Server.Services.GetRequiredService<FriendKnobs>().Codes.Enqueue(taken); // somebody has it, so another one is taken
+        // Somebody has it, so another one is taken. Twice: the first is looked at when the rows are locked.
+        for (var i = 0; i < 2; i++) server.Server.Services.GetRequiredService<FriendKnobs>().Codes.Enqueue(taken);
         var changed = await bob.Friends.ChangeFriendCode(new() { RequestId = Guid.NewGuid(), SeenCode = bob.Code });
         Assert.Equal((9, 240_000L), (changed.Code.Length, changed.RepeatAfterMs));
         Assert.DoesNotContain(changed.Code, new[] { bob.Code, taken });
@@ -414,6 +415,37 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
         // The same for the first code of a new player.
         server.Server.Services.GetRequiredService<FriendKnobs>().Codes.Enqueue(taken);
         Assert.NotEqual(taken, (await server.PlayerAsync()).Code);
+    }
+
+    /// <summary>The code is given up while somebody who typed it waits for the lock.</summary>
+    [Fact]
+    public async Task ACodeThatChangesDuringTheWaitReachesNobody()
+    {
+        var (ann, bob) = (await server.PlayerAsync(), await server.PlayerAsync());
+        await using var other = new NpgsqlConnection(server.Database + ";Pooling=false");
+        await other.OpenAsync();
+        await using (var hold = new NpgsqlCommand($"BEGIN; UPDATE friend_books SET code = '{FriendCode.New()}' WHERE player_id = '{bob.Id}'", other)) await hold.ExecuteNonQueryAsync();
+        var asking = ann.AskAsync(bob.Code);
+        while (!asking.IsCompleted && await ScalarAsync<long>(server.Database, "SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a USING (pid) WHERE NOT granted AND a.datname = current_database()") == 0) await Task.Delay(20);
+        Assert.False(asking.IsCompleted);
+        await using (var end = new NpgsqlCommand("COMMIT", other)) await end.ExecuteNonQueryAsync();
+        Assert.Equal(bob.Code, (await asking).Sent!.Code);
+        Assert.Empty((await bob.LookAsync()).Waiting);
+    }
+
+    /// <summary>A request that was declined is no way to the one who sent it any more.</summary>
+    [Fact]
+    public async Task ADeclinedRequestIsGone()
+    {
+        var (ann, bob) = (await server.PlayerAsync(), await server.PlayerAsync());
+        await ann.AskAsync(bob.Code);
+        var waiting = (await bob.LookAsync()).Waiting.Single().Id;
+        Assert.Equal(waiting, (await bob.DeclineAsync(waiting)).EntryId);
+        Assert.Empty((await bob.LookAsync()).Waiting);
+        foreach (var call in new Func<Guid, Task>[] { bob.AcceptAsync, bob.DeclineAsync, bob.BlockAsync }) await RefusedAsync(ErrorCodes.NotFound, () => call(waiting));
+        // For Ann nothing has changed. When Bob asks after all, they are friends.
+        Assert.Equal(waiting, (await ann.LookAsync()).Sent.Single().Id);
+        Assert.NotNull((await bob.AskAsync(ann.Code)).Friend);
     }
 
     [Fact]
@@ -577,7 +609,9 @@ public sealed class FriendTests(FriendServer server) : IClassFixture<FriendServe
         await ann.BefriendAsync(bob);
         await cid.AskAsync(ann.Code);
         Assert.Equal((true, true, false, false), (await FriendsAsync(ann, bob), await FriendsAsync(bob, ann), await FriendsAsync(ann, cid), await FriendsAsync(cid, ann)));
+        Assert.True((await ann.FightAsync(bob)).People.Single().IsFriend);
         bob.Is(AgeBand.Child);
+        Assert.False((await ann.FightAsync(bob)).People.Single().IsFriend);
         Assert.Equal((false, false), (await FriendsAsync(ann, bob), await FriendsAsync(bob, ann)));
         bob.Is(AgeBand.Adult);
         Assert.Equal((false, false), (await BlockedAsync(ann, bob), await BlockedAsync(bob, ann)));

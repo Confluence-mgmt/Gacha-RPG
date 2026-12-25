@@ -45,7 +45,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
             Code = await FriendStore.CodeAsync(Command, Cancel),
             MostFriends = terms.Friends.MostFriends,
             Friends = [.. friends.Select(row => FriendReplies.Friend(row.Id, row.Other(me), row.Since, known))],
-            Waiting = [.. rows.Asks.Where(ask => ask.To == me && !ask.Hidden && known.Open(me, ask.From)).Select(ask => new WaitingInfo { Id = ask.Id, Tag = FriendReplies.Tag(ask.From), Rank = known.Rank(ask.From) })],
+            Waiting = [.. rows.Asks.Where(ask => ask.To == me && known.Open(me, ask.From)).Select(ask => new WaitingInfo { Id = ask.Id, Tag = FriendReplies.Tag(ask.From), Rank = known.Rank(ask.From) })],
             Sent = [.. rows.Asks.Where(ask => ask.From == me).Select(ask => FriendReplies.Sent(ask.Id, ask.To, ask.Code, ask.At, terms.Friends.RequestDays))],
             Blocked = [.. rows.Blocks.Select(row => FriendReplies.Blocked(row.Id, row.Other, row.At))],
             Met = [.. met.Select(row => FriendReplies.Met(row, friends.Any(friend => friend.Other(me) == row.Other)))],
