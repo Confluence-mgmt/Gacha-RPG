@@ -41,3 +41,15 @@ CREATE TABLE banner_books (
 CREATE TRIGGER append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON banner_books
     FOR EACH STATEMENT EXECUTE FUNCTION refuse_change();
 ALTER TABLE banner_books ENABLE ALWAYS TRIGGER append_only;
+
+ALTER TABLE admin_log ADD COLUMN about uuid;           -- what else it was done to, such as a guild. Only an id
+
+-- Players whose name was taken away and who still have to hear it. Without the name: it was rude, and nobody needs it again.
+CREATE TABLE name_notices (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    player_id  uuid NOT NULL REFERENCES players (id),
+    at         timestamptz NOT NULL DEFAULT now(),
+    told_at    timestamptz
+);
+CREATE INDEX name_notices_waiting ON name_notices (id) WHERE told_at IS NULL;
+CREATE INDEX name_notices_player ON name_notices (player_id);

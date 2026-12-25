@@ -13,7 +13,8 @@ internal sealed class SeamFeature : IFeature
     public void AddServices(IServiceCollection services) => services
         .AddScoped<IPlayerSearch, CodeSearch>()
         .AddPlayerPanel("Name and reports", "What the player calls themselves.", ["Name"], $"SELECT 1::bigint, '{Hostile.Replace("'", "''")}' WHERE @me IS NOT NULL AND 1 < @before LIMIT @most")
-        .AddScoped<IPlayerPanel, BrokenPanel>();
+        .AddScoped<IPlayerPanel, BrokenPanel>()
+        .AddScoped<INameDesk, TestNames>();
 
     /// <summary>"CODE-" and the end of the id.</summary>
     private sealed class CodeSearch(NpgsqlDataSource database) : IPlayerSearch
@@ -36,5 +37,39 @@ internal sealed class SeamFeature : IFeature
         public string About => "Always fails.";
 
         public Task<PanelRows> ReadAsync(Guid player, long before, CancellationToken cancel) => throw new InvalidOperationException("broken on purpose");
+    }
+
+    /// <summary>Stands for guilds until they are on main. A test makes its table, without that there is no report.</summary>
+    private sealed class TestNames : INameDesk
+    {
+        public string Kind => "Guilds";
+
+        public async Task<IReadOnlyList<NameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel)
+        {
+            await using (var there = command("SELECT to_regclass('test_names') IS NOT NULL"))
+                if (await there.ExecuteScalarAsync(cancel) is not true) return [];
+            await using var read = command("SELECT report, id, mark, name, now() FROM test_names WHERE open ORDER BY name LIMIT @most");
+            read.Parameters.AddWithValue("most", most);
+            var all = new List<NameReport>();
+            await using var row = await read.ExecuteReaderAsync(cancel);
+            while (await row.ReadAsync(cancel)) all.Add(new(row.GetGuid(0), row.GetGuid(1), row.GetGuid(2), row.GetString(3), "the name", row.GetDateTime(4)));
+            return all;
+        }
+
+        public async Task<NameReset> ResetAsync(Func<string, NpgsqlCommand> command, Guid about, Guid mark, string admin, CancellationToken cancel)
+        {
+            await using var reset = command("UPDATE test_names SET name = 'Guild 1', mark = gen_random_uuid(), open = false, by_admin = @admin WHERE id = @id AND mark = @mark RETURNING leader");
+            reset.Parameters.AddWithValue("id", about);
+            reset.Parameters.AddWithValue("mark", mark);
+            reset.Parameters.AddWithValue("admin", admin);
+            return await reset.ExecuteScalarAsync(cancel) is Guid leader ? new(true, leader) : new(false, null);
+        }
+
+        public async Task<bool> CloseAsync(Func<string, NpgsqlCommand> command, Guid report, CancellationToken cancel)
+        {
+            await using var close = command("UPDATE test_names SET open = false WHERE report = @report AND open");
+            close.Parameters.AddWithValue("report", report);
+            return await close.ExecuteNonQueryAsync(cancel) == 1;
+        }
     }
 }

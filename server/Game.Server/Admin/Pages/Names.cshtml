@@ -1,0 +1,55 @@
+@page
+@model NamesModel
+@{ ViewData["Title"] = "Names"; }
+@if (Model.Problem != null)
+{
+  <p class="box stop" role="alert">@Model.Problem Nothing was changed.</p>
+}
+<p>Names that players reported, the oldest first. "Take it away" puts a made-up name in its place, and whoever had it gets a mail that says so, without the old name.</p>
+@foreach (var (kind, reports) in Model.Desks)
+{
+  <h2>@kind</h2>
+  @if (reports == null)
+  {
+    <p class="box stop">This part could not be read just now. The rest of the page is right.</p>
+    continue;
+  }
+  @if (reports.Count == 0)
+  {
+    <p>No open report.</p>
+    continue;
+  }
+  <div class="table"><table>
+    <tr><th>Reported (UTC)</th><th>Name</th><th>What about it</th><th>Id</th><th></th></tr>
+    @foreach (var report in reports)
+    {
+      <tr>
+        <td>@AdminWords.Time(report.At)</td>
+        <td>@report.Name</td>
+        <td>@report.Why</td>
+        <td>@report.About</td>
+        <td>
+          <form method="post" action="/Names?handler=reset">
+            <input type="hidden" name="kind" value="@kind"><input type="hidden" name="about" value="@report.About"><input type="hidden" name="mark" value="@report.Mark">
+            <button>Take it away</button>
+            @Html.AntiForgeryToken()
+          </form>
+          <form method="post" action="/Names?handler=close">
+            <input type="hidden" name="kind" value="@kind"><input type="hidden" name="report" value="@report.Id">
+            <button>It is fine</button>
+            @Html.AntiForgeryToken()
+          </form>
+        </td>
+      </tr>
+    }
+  </table></div>
+  @if (reports.Count == NamesModel.Most)
+  {
+    <p>There may be more. They come up when some of these are done.</p>
+  }
+}
+@if (Model.NotThere.Count > 0)
+{
+  <h2>Not on this page yet</h2>
+  <p>@string.Join(", ", Model.NotThere). They have no names that players choose yet, or their reports do not reach this page yet.</p>
+}

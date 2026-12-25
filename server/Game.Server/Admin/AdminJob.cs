@@ -4,6 +4,7 @@ using Game.Server.Box;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Summon;
+using Game.Server.Wallet;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
@@ -23,6 +24,9 @@ internal sealed record AdminWho(Guid? Session, string Address)
 internal sealed record AdminDeed(string Action, string Why = "", Guid? Player = null, Guid? Gift = null, long? Switch = null)
 {
     public bool Done { get; init; } = Why.Length == 0;
+
+    /// <summary>What else it was done to, such as a guild.</summary>
+    public Guid? About { get; init; }
 }
 
 /// <summary>
@@ -36,6 +40,7 @@ internal sealed class AdminJob(
     IOptions<AdminSettings> settings, IOptions<ServerSettings> server, TimeProvider clock, ILogger<AdminJob> log) : BackgroundService
 {
     internal const string MailReason = "Admin.Gift";
+    internal const string NameReason = "Admin.NameReset";
     internal const int MinutesToConfirm = 15;
     private const int PlayersAtOnce = 500;
     private const int FailuresInTheLog = 5;
@@ -64,12 +69,17 @@ internal sealed class AdminJob(
     /// <summary>For an action on tables that are not of this file: the work and its line in the log are one transaction.</summary>
     /// <param name="work">Uses only the command it gets. A refusal must come before anything is written.</param>
     /// <returns>Why not, or null.</returns>
-    public Task<string?> ActAsync(AdminWho who, Func<Func<string, NpgsqlCommand>, CancellationToken, Task<AdminDeed>> work) => WriteAsync(async write =>
+    public async Task<string?> ActAsync(AdminWho who, Func<Func<string, NpgsqlCommand>, CancellationToken, Task<AdminDeed>> work)
     {
-        var deed = await work(write.Command, write.Cancel);
-        await NoteAsync(write, who, deed);
-        return deed.Done ? null : deed.Why;
-    });
+        var refused = await WriteAsync(async write =>
+        {
+            var deed = await work(write.Command, write.Cancel);
+            await NoteAsync(write, who, deed);
+            return deed.Done ? null : deed.Why;
+        });
+        Wake();
+        return refused;
+    }
 
     /// <summary>
     /// Writes the order down. A small one is on its way with that, a large one waits for <see cref="ConfirmAsync"/>. The same
@@ -170,7 +180,7 @@ internal sealed class AdminJob(
                 var wait = LookEvery;
                 try
                 {
-                    if (!await RunOnceAsync(stop)) wait = WaitAfterFailures;
+                    if (!await RunOnceAsync(stop) | !await TellAsync(stop)) wait = WaitAfterFailures;
                     if (clock.GetUtcNow() >= nextTidy)
                     {
                         await ForgetAddressesAsync();
@@ -219,6 +229,47 @@ internal sealed class AdminJob(
         var all = true;
         foreach (var gift in await RunningAsync("player_id IS NOT NULL", cancel))
             if (tried.Add(gift.Id)) all &= await TryAsync(gift, tried, cancel);
+        return all;
+    }
+
+    /// <summary>
+    /// A mail to everybody whose name was taken away since. The mailbox carries nothing without a thing in it, so there is a
+    /// little gold in it. The same change notes that it was sent, so nobody gets it twice.
+    /// </summary>
+    /// <returns>False: something is left that did not work.</returns>
+    internal async Task<bool> TellAsync(CancellationToken cancel)
+    {
+        var waiting = new List<(long Id, Guid Player)>();
+        await using (var read = database.CreateCommand("SELECT id, player_id FROM name_notices WHERE told_at IS NULL ORDER BY id LIMIT 500"))
+        await using (var row = await read.ExecuteReaderAsync(cancel))
+            while (await row.ReadAsync(cancel)) waiting.Add((row.GetInt64(0), row.GetGuid(1)));
+        if (waiting.Count == 0) return true;
+
+        await using var scope = scopes.CreateAsyncScope();
+        var (box, all) = (scope.ServiceProvider.GetRequiredService<PlayerBox>(), true);
+        foreach (var (id, player) in waiting)
+        {
+            try
+            {
+                await changes.RunForJobAsync($"{NameReason}.{id}", DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), player, async (change, request) =>
+                {
+                    await using var note = change.Command(
+                        """
+                        UPDATE name_notices SET told_at = now() WHERE id = @id AND told_at IS NULL
+                        RETURNING EXISTS (SELECT FROM logins WHERE player_id = @me)
+                        """);
+                    note.Parameters.AddWithValue("id", id);
+                    if (await note.ExecuteScalarAsync(change.Cancel) is not true) return false; // told before, or the account was deleted
+                    await box.MailAsync(change, request, NameReason, [Gift.Goods(WalletItems.Gold, settings.Value.NameMailGold)]);
+                    return true;
+                }, cancel);
+            }
+            catch (Exception e) when (!cancel.IsCancellationRequested)
+            {
+                log.LogWarning(e, "Player {Player} could not be told that their name was taken away. It is tried again", player);
+                all = false;
+            }
+        }
         return all;
     }
 
@@ -433,14 +484,14 @@ internal sealed class AdminJob(
     {
         await using var note = write.Command(
             """
-            WITH line AS (INSERT INTO admin_log (session_id, action, done, why, player_id, gift_id, switch_id) VALUES (@session, @action, @done, @why, @player, @gift, @switch) RETURNING id)
+            WITH line AS (INSERT INTO admin_log (session_id, action, done, why, player_id, gift_id, switch_id, about) VALUES (@session, @action, @done, @why, @player, @gift, @switch, @about) RETURNING id)
             INSERT INTO admin_log_addresses (log_id, address) SELECT id, @address FROM line WHERE @address <> ''
             """);
         note.Parameters.AddWithValue("address", who.Address);
         note.Parameters.AddWithValue("action", deed.Action);
         note.Parameters.AddWithValue("done", deed.Done);
         note.Parameters.AddWithValue("why", deed.Why);
-        foreach (var (name, id) in new[] { ("session", who.Session), ("player", deed.Player), ("gift", deed.Gift) })
+        foreach (var (name, id) in new[] { ("session", who.Session), ("player", deed.Player), ("gift", deed.Gift), ("about", deed.About) })
             note.Parameters.Add(new(name, NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)id ?? DBNull.Value });
         note.Parameters.Add(new("switch", NpgsqlTypes.NpgsqlDbType.Bigint) { Value = (object?)deed.Switch ?? DBNull.Value });
         await note.ExecuteNonQueryAsync(write.Cancel);

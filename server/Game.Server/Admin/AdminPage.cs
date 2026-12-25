@@ -35,6 +35,8 @@ internal static class AdminWords
         ["switch.off"] = "Switched something off",
         ["switch.text"] = "Changed the text of something that is off",
         ["switch.on"] = "Switched something on again",
+        ["name.reset"] = "Took a name away",
+        ["name.close"] = "Closed a report: the name is fine",
     };
 
     private static readonly Dictionary<string, string> Reasons = new(StringComparer.Ordinal)
@@ -61,6 +63,8 @@ internal static class AdminWords
         ["bad_minutes"] = "The minutes must be a whole number from 1 to 20160 (two weeks), or empty.",
         ["unknown_switch"] = "There is nothing like it to switch off. An event, a shop or a banner can be switched off only while players see it.",
         ["already_off"] = "It is off already. Change its text below.",
+        ["other_name"] = "It has another name by now, or it is gone. Look at the list again.",
+        ["no_report"] = "This report is not open any more.",
         ["already_on"] = "It is on already.",
         ["not_all"] = "Not everybody could be given it: see the gift.",
     };
@@ -69,6 +73,7 @@ internal static class AdminWords
     private static readonly Dictionary<string, string> Causes = new(StringComparer.Ordinal)
     {
         [AdminJob.MailReason] = "A gift from the admin page",
+        [AdminJob.NameReason] = "Told that their name was taken away",
         ["Box.ClaimMail"] = "Claimed from the mailbox",
         ["Daily.BuyEnergy"] = "Bought energy",
         ["Daily.ClaimLogin"] = "Login reward",

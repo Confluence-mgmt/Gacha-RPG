@@ -55,6 +55,9 @@ public sealed class AdminSettings
 
     [Range(0, long.MaxValue)] public long GiftLimitEquipment { get; set; } = 10;
 
+    /// <summary>In the mail that tells a player that their name was taken away. The mailbox carries none without a thing in it.</summary>
+    [Range(1, 1_000)] public int NameMailGold { get; set; } = 1;
+
     /// <summary>How long the log keeps the address that a call came from. The line itself stays.</summary>
     [Range(1, 3_650)] public int AddressDays { get; set; } = 90;
 
