@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T14:00Z | T-044 in its last check, T-052 has both reviews
+Heartbeat: 2026-12-25T14:00Z | T-050 round 1 being fixed
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | T-045 (second part: contract, service, storage) | worker | worker-T-045b | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
 | T-056 (second part: contract, service, storage) | worker | worker-T-056b | claude/T-056-friends-service | ../Gacha-RPG-T-056 |
 | T-048 (PR 42, second part: both reviews done, gaps in guards and tests being closed) | worker | worker-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
-| T-050 (PR 44, 81e58b7, first part, the rules, review round 1) | reviewer | review-T-050 | claude/T-050-raid-room | ../Gacha-RPG-T-050 |
+| T-050 (PR 44, first part, the rules: findings of round 1 being fixed) | worker | worker-T-050 | claude/T-050-raid-room | ../Gacha-RPG-T-050 |
 | T-044 (PR 41, 1fdc9fc, findings fixed, GitHub green, last check) | orchestrator | main session | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
 | T-059 (PR 37, the pure rules, findings of round 1 being fixed) | worker | worker-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-052 (PR 46, 13ec25f, round 1: attack review and correctness review) | reviewer | attack-T-052, review-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
