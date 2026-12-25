@@ -14,6 +14,13 @@ public sealed record LoginState(DateOnly? LastDay = null, int Claimed = 0);
 /// <param name="Gets">Of all tracks together, each item once.</param>
 public sealed record LoginChange(LoginState After, IReadOnlyList<ItemAmount> Gets);
 
+/// <param name="Claimed">So many of its days, from the first. After the last one all of them, until the next day begins.</param>
+public sealed record LoginTrackNow(LoginTrack Track, int Claimed);
+
+/// <param name="NextAt">Null: a reward can be claimed now.</param>
+/// <param name="Tracks">Without those that are over.</param>
+public sealed record LoginNow(DateTimeOffset? NextAt, IReadOnlyList<LoginTrackNow> Tracks);
+
 /// <summary>The reward for coming back, once each day. All tracks run side by side.</summary>
 public sealed class LoginBook
 {
@@ -44,12 +51,31 @@ public sealed class LoginBook
 
     public DailyAnswer<LoginChange> Claim(LoginState state, DateTimeOffset now)
     {
-        if (state.Claimed < 0 || state.LastDay == null != (state.Claimed == 0)) throw new ArgumentException($"{state} cannot be", nameof(state));
+        Check(state);
         var today = calendar.DayOf(now);
         if (state.LastDay >= today) return DailyAnswer<LoginChange>.No(DailyRefusal.AlreadyClaimed);
         var gets = tracks
             .Where(track => track.Repeats || state.Claimed < track.Days.Count)
             .SelectMany(track => track.Days[state.Claimed % track.Days.Count]);
         return DailyAnswer<LoginChange>.Yes(new(new(today, checked(state.Claimed + 1)), Amounts.Merge(gets)));
+    }
+
+    /// <summary>For the screen.</summary>
+    public LoginNow Look(LoginState state, DateTimeOffset now)
+    {
+        Check(state);
+        var done = state.LastDay >= calendar.DayOf(now);
+        // On the day of a claim the calendar still shows the round to which that claim belongs.
+        var shown = done ? state.Claimed - 1 : state.Claimed;
+        return new(done ? calendar.StartOf(state.LastDay!.Value.AddDays(1)) : null,
+        [
+            .. tracks.Where(track => track.Repeats || shown < track.Days.Count)
+                .Select(track => new LoginTrackNow(track, (shown % track.Days.Count) + (done ? 1 : 0))),
+        ]);
+    }
+
+    private static void Check(LoginState state)
+    {
+        if (state.Claimed < 0 || state.LastDay == null != (state.Claimed == 0)) throw new ArgumentException($"{state} cannot be", nameof(state));
     }
 }

@@ -113,6 +113,14 @@ public sealed class EnergyBook
     public bool IsStoryFree(DateTimeOffset accountMadeAt, DateTimeOffset now) =>
         rules.FreeStoryDays > 0 && (now - accountMadeAt).Ticks / TimeSpan.TicksPerDay < rules.FreeStoryDays;
 
+    /// <summary>The end of that. Null: it was never free.</summary>
+    public DateTimeOffset? StoryFreeUntil(DateTimeOffset accountMadeAt) => rules.FreeStoryDays switch
+    {
+        0 => null,
+        var days when days >= (DateTimeOffset.MaxValue - accountMadeAt).TotalDays => DateTimeOffset.MaxValue,
+        var days => accountMadeAt.AddDays(days),
+    };
+
     /// <param name="cost">From <see cref="CostOf"/>.</param>
     public DailyAnswer<EnergyChange> Spend(EnergyState state, int rank, int cost, DateTimeOffset now)
     {

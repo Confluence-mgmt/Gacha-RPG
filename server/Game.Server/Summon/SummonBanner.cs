@@ -87,8 +87,10 @@ public sealed class SummonBanner
         Check(counters);
         var pull = counters.SinceBest + 1L;
         var featuredSure = rules.Featured != null && (counters.FeaturedSure || rules.FeaturedShareBp == Whole);
-        return new(
-            pull, pull >= sureAt, featuredSure, ShowTiers(pull, false, counters.FeaturedSure), ShowTiers(pull + rules.MultiCount - 1, true, counters.FeaturedSure));
+        var last = pull + rules.MultiCount - 1;
+        // With the guarantee on an earlier one, nobody ever gets to a last one that has had no best tier before it.
+        var toTheLast = last > sureAt ? [] : ShowTiers(last, true, counters.FeaturedSure);
+        return new(pull, pull >= sureAt, featuredSure, ShowTiers(pull, false, counters.FeaturedSure), toTheLast);
     }
 
     /// <param name="alreadyChosen">A fact of the account, whatever banner or carry group the choice was taken on.</param>

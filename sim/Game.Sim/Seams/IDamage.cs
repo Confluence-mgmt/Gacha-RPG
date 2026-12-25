@@ -20,7 +20,7 @@ namespace Game.Sim
     {
         /// <summary>
         /// One hit on one target. Reads Stats of both, Break.IsBroken of the target, the element and type of the ACTION, and
-        /// Setup.ContentBp of the source.
+        /// Setup.ContentBp and Action.ArtsChainBp of the source, who is still in this action.
         /// </summary>
         DamageResult Calculate(BattleContext ctx, UnitState source, UnitState target, ActionConfig action, HitConfig hit);
 

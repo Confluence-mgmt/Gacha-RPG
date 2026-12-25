@@ -10,7 +10,7 @@
 
 **Borrows:** What is there: the change handler, sessions and test server of T-004, the config types of T-002. Look up how it is usually done before you write it (R19)
 
-**Owns:** `server/Game.Server/Drops/` `server/Game.Server.Tests/Drops/` `shared/Game.Contracts/Drops/`
+**Owns:** `server/Game.Server/Drops/` `server/Game.Server.Tests/Drops/` `shared/Game.Contracts/Drops/` `server/Game.Server/Migrations/0017_*.sql`
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features. `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 

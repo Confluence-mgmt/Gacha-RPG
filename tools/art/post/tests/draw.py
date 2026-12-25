@@ -17,16 +17,17 @@ SKIN, HAIR, COAT, LEGS, BOOT, STEEL, INK, GOLD = (150, 190, 235), (60, 50, 150),
 
 
 def puppet(arm=20, breath=0.0, stride=0.0, crouch=0.0, dx=0.0, dy=0.0, zoom=1.0, tall=1.0, third_arm=False, ball=False, coat=COAT,
-           front_step=0.0, fall=0.0, sash=None, mark=None, blade=78, no_feet=False, screen=GREEN):
-    """One clean frame. arm: angle of the sword arm in degrees, 90 is straight ahead. Lengths are in pixels of the clip."""
+           front_step=0.0, fall=0.0, sash=None, mark=None, blade=78, no_feet=False, screen=GREEN, lean=0.0, right=False, robe=False):
+    """One clean frame, facing left unless right is set. arm: angle of the sword arm in degrees, 90 is straight ahead.
+    lean: how far the head is ahead of the feet. robe: another build, wide and long, with a staff in place of the sword. dx and dy move the picture. Lengths are in pixels of the clip."""
     s = 2
     img = np.full((H * s, W * s, 3), screen, np.uint8)
-    ground, mid = 360.0, 215.0
+    ground, mid, ahead = 360.0, 215.0, 1 if right else -1
 
     def at(x, y):
-        x, y = x - mid, (y - ground) * tall
+        x, y = x - mid + lean * max(0, ground - y) / 220, (y - ground) * tall
         if fall: x, y = x * math.cos(fall) - y * math.sin(fall), min(-12, x * math.sin(fall) + y * math.cos(fall))
-        return int(round((mid + x * zoom + dx) * s * 16)), int(round((ground + y * zoom + dy) * s * 16))
+        return int(round((mid + ahead * x * zoom + dx) * s * 16)), int(round((ground + y * zoom + dy) * s * 16))
 
     def limb(points, width, color):
         pts = [np.array([at(*p) for p in points], np.int32)]
@@ -34,7 +35,7 @@ def puppet(arm=20, breath=0.0, stride=0.0, crouch=0.0, dx=0.0, dy=0.0, zoom=1.0,
 
     def blob(x, y, rx, ry, color):
         c = tuple(v // 16 for v in at(x, y))
-        for e, k in ((3, INK), (0, color)): cv2.ellipse(img, c, (int((rx + e) * s * zoom), int((ry + e) * s * zoom * tall)), math.degrees(fall), 0, 360, k, -1, cv2.LINE_AA)
+        for e, k in ((3, INK), (0, color)): cv2.ellipse(img, c, (int((rx + e) * s * zoom), int((ry + e) * s * zoom * tall)), ahead * math.degrees(fall), 0, 360, k, -1, cv2.LINE_AA)
     drop = 40 * crouch - 2.0 * breath
     hip, neck = 235 + drop, 165 + drop
     for side in (-1, 1):
@@ -45,6 +46,7 @@ def puppet(arm=20, breath=0.0, stride=0.0, crouch=0.0, dx=0.0, dy=0.0, zoom=1.0,
         if not no_feet: limb([(foot - 7, 350 - lift), (foot + 13, 350 - lift)], 13, BOOT)
     limb([(mid - 18, neck + 12), (mid - 38 - 8 * stride, neck + 52), (mid - 30 - 14 * stride, neck + 86)], 15, coat)
     limb([(mid, neck + 14), (mid, hip - 4)], 50, coat)
+    if robe: limb([(mid, hip - 20), (mid, 318)], 74, coat)
     limb([(mid - 22, hip - 12), (mid + 22, hip - 12)], 8, GOLD)
     if sash: limb([(mid - 8, neck + 22), (mid + 8, neck + 40)], 20, sash)
     blob(mid + 3, neck - 27, 29, 31, SKIN)
@@ -54,7 +56,8 @@ def puppet(arm=20, breath=0.0, stride=0.0, crouch=0.0, dx=0.0, dy=0.0, zoom=1.0,
     a = math.radians(arm)
     hand = (mid + 14 + 58 * math.sin(a), neck + 16 + 58 * math.cos(a))
     tip = (hand[0] + blade * math.sin(a + .5), hand[1] + blade * math.cos(a + .5))
-    limb([hand, tip], 6, STEEL)
+    limb([(2 * hand[0] - tip[0], 2 * hand[1] - tip[1]) if robe else hand, tip], 6, LEGS if robe else STEEL)
+    if robe: blob(*tip, 10, 10, GOLD)
     limb([(mid + 14, neck + 16), hand], 16, coat)
     blob(*hand, 9, 9, SKIN)
     if ball: blob(400, 120, 11, 11, GOLD)
@@ -91,7 +94,8 @@ def fine(img, what, dx=0.0):
     """Lays one fine part over a clean frame, with a share of cover that is known. Gives the frame, the cover and the colour."""
     s = 8  # cv2 counts eighths of a pixel here.
     cover = np.zeros((H * 4, W * 4), np.float32)
-    x = lambda *p: tuple(int(round((v + (dx if i == 0 else 0)) * 4 * s)) for i, v in enumerate(p))
+    x = lambda u, v: (int(round((429 - u + dx) * 4 * s)), int(round(v * 4 * s)))  # Facing left like the puppet, and on the same
+    # pairs of pixels as before it was mirrored: video keeps colour for pairs, which decides how a thin red hair comes out.
     if what == "strands":  # Dark hairs one pixel wide, away from the head.
         for k in range(4): cv2.line(cover, x(196, 118 + 9 * k), x(140, 100 + 16 * k), 1.0, 4, cv2.LINE_AA, 3)
         color = HAIR
@@ -113,6 +117,7 @@ def fine(img, what, dx=0.0):
     return np.round(img + (np.float32(color) - img) * cover[..., None]).astype(np.uint8), cover, color
 
 
+COLOR, COLOR_BGR = "#ff7a30", (48, 122, 255)  # Of the test unit. The smear is drawn in it.
 wave = lambda t: math.sin(2 * math.pi * t)
 
 
@@ -125,13 +130,24 @@ def poses(action, n):
         if action in ("idle", "guard"): p.update(breath=wave(t), arm=20 + 5 * wave(t))
         elif action == "move": p.update(stride=wave(t), arm=20 + 18 * wave(t))
         elif action == "victory": p.update(arm=20 + 150 * min(1, t * 2.5) + (6 * wave((t - .5) * 2) if t > .5 else 0))
-        elif action == "ko": p.update(fall=-math.pi / 2 * min(1, t * 1.4) ** 2, dx=105 * min(1, t * 1.4) ** 2, dy=0)
+        elif action == "ko": p.update(fall=-math.pi / 2 * min(1, t * 1.4) ** 2, dx=-105 * min(1, t * 1.4) ** 2, dy=0)
         elif action == "hit": p.update(crouch=.25 * math.sin(math.pi * t), arm=20 - 15 * math.sin(math.pi * t))
         else:  # An attack: wind up, strike at 45% of the clip, and back.
             arm = np.interp(t, [0, .3, .45, .6, 1], [20, -35, 95, 80, 20])
-            p.update(arm=float(arm), crouch=.5 * float(np.interp(t, [0, .3, .45, 1], [0, 1, .4, 0])))
+            p.update(arm=float(arm), crouch=.5 * float(np.interp(t, [0, .3, .45, 1], [0, 1, .4, 0])), lean=float(np.interp(t, [0, .3, .45, .6, 1], [0, -14, 16, 14, 0])))
         out.append(p)
     return out
+
+
+def even(n, back=-35, hit=95, lean=14, drift=1.0):
+    """An attack as a video model likes to make it: arm and body move at one speed from ready to wound up, to the strike and
+    back to ready, with a slow drift on top. Gives the poses and the frames of back and hit, counted from 1."""
+    turns, leans = [20, back, hit, 20], [0, -lean, lean, 0]
+    way = np.concatenate([[0], np.cumsum(np.abs(np.diff(turns)))]) / np.abs(np.diff(turns)).sum() * (n - 1)
+    marks = np.round(way)
+    out = [dict(arm=float(np.interp(i, marks, turns)), lean=float(np.interp(i, marks, leans)), dx=drift * (5 * i / n + math.sin(i / 5)), dy=-drift * 3 * i / n)
+           for i in range(n)]
+    return out, dict(back=int(marks[1]) + 1, hit=int(marks[2]) + 1)
 
 
 def write_unit(folder, clips, kind="unit", unit="u_test_01", master=None, extra_part=None, **more):
@@ -147,5 +163,5 @@ def write_unit(folder, clips, kind="unit", unit="u_test_01", master=None, extra_
         rows, extra = clip if isinstance(clip, tuple) else (clip, {})
         save_clip(folder / "clips" / f"{name}.mp4", [whole(p) for p in rows], seed=i + 1, screen=screen)
         actions[name] = {"clip": f"clips/{name}.mp4", **extra}
-    (folder / "unit.json").write_text(json.dumps({"unit": unit, "kind": kind, "master": "master.png", "actions": actions, **more}))
+    (folder / "unit.json").write_text(json.dumps({"unit": unit, "kind": kind, "master": "master.png", "color": COLOR, "actions": actions, **more}))
     return folder
