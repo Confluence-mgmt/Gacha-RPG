@@ -1,6 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T05:55Z | Phase 0 started, six workers
-Dial: medium
+Heartbeat: 2026-12-25T06:11Z | T-005 merged, T-026 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,11 +20,12 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-001 | worker | worker-T-001 | claude/T-001-format-secrets | ../Gacha-RPG-T-001 |
-| T-002 | worker | worker-T-002 | claude/T-002-config | ../Gacha-RPG-T-002 |
+| T-001 (PR 2, round 1 changes) | worker | worker-T-001 | claude/T-001-format-secrets | ../Gacha-RPG-T-001 |
+| T-002 (PR 3, 3cceb5d) | reviewer | reviewer-T-002 | claude/T-002-config | ../Gacha-RPG-T-002 |
 | T-003 | worker | worker-T-003 | claude/T-003-sim-core | ../Gacha-RPG-T-003 |
 | T-004 | worker | worker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
-| T-005 | worker | worker-T-005 | claude/T-005-strings | ../Gacha-RPG-T-005 |
+| T-025 | worker | worker-T-025 | claude/T-025-style-guide | ../Gacha-RPG-T-025 |
+| T-026 (PR 4, 85b55e7) | reviewer | reviewer-T-026 | claude/T-026-art-tools | ../Gacha-RPG-T-026 |
 | T-027 | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 
 ## Order into main
@@ -39,7 +39,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-035 |
-| Ruling | R14 |
+| Ruling | R18 |
 
 ## Waiting
 
@@ -54,4 +54,4 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 0 | 0 | 0 | 0 |
+| 1 | 0 | 10 | 0 |
