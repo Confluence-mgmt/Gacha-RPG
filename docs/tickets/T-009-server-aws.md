@@ -26,7 +26,7 @@
 
 **Must-hold:** 2, 4
 
-**Notes:** Write the monthly cost estimate into `infra/README.md` first. Applying it spends money, so the orchestrator starts it only after the person approved the account and the budget.
+**Notes:** Write the monthly cost estimate into `infra/README.md` first. Applying it spends money, so the orchestrator starts it only after the person approved the account and the budget. From T-004, all needed here: TLS, the real address of the caller behind the load balancer (login limits count by address), a limit on made-up session tokens, and a separate database user for migrations.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
