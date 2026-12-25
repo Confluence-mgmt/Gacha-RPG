@@ -24,24 +24,31 @@ public sealed class StepRequest : IChangeRequest
 public sealed class StepReply
 {
     [Key(0)] public int Rank { get; set; }
-    [Key(1)] public Watched Read { get; set; } = new([1, 2, 3]);
+    [Key(1)] public Watched Read { get; set; } = new([new() { Number = 1 }, new() { Number = 2 }]);
 }
 
-/// <summary>Lets a test stop the server while it reads a stored answer. The numbers are read by MessagePack's own code.</summary>
+[MessagePackObject]
+public sealed class Part
+{
+    [Key(0)] public int Number { get; set; }
+}
+
+/// <summary>Lets a test stop the server while it reads a stored answer. The rest is read by MessagePack's own code, which looks at
+/// its token before each part.</summary>
 [MessagePackFormatter(typeof(Formatter))]
-public sealed record Watched(int[] Numbers)
+public sealed record Watched(Part[] Parts)
 {
     public static Action? Reading { get; set; }
 
     public sealed class Formatter : IMessagePackFormatter<Watched?>
     {
         public void Serialize(ref MessagePackWriter writer, Watched? value, MessagePackSerializerOptions options) =>
-            options.Resolver.GetFormatterWithVerify<int[]>().Serialize(ref writer, value!.Numbers, options);
+            options.Resolver.GetFormatterWithVerify<Part[]>().Serialize(ref writer, value!.Parts, options);
 
         public Watched? Deserialize(ref MessagePackReader reader, MessagePackSerializerOptions options)
         {
             Reading?.Invoke();
-            return new(options.Resolver.GetFormatterWithVerify<int[]>().Deserialize(ref reader, options));
+            return new(options.Resolver.GetFormatterWithVerify<Part[]>().Deserialize(ref reader, options));
         }
     }
 }
