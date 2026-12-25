@@ -44,6 +44,7 @@ namespace Game.Sim
                 action.Phase = ActionPhase.Performing;
                 action.StartTick = ctx.Tick;
                 EmitAction(ctx, BattleEventType.ActionStarted, unit, config);
+                ArtsChainFlow.Begin(ctx, unit, config);
             }
 
             int elapsed = ctx.Tick - action.StartTick;

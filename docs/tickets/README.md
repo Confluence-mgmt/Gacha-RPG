@@ -24,7 +24,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | merged |
 | T-017 | Auto play rules | parallel | T-002, T-003 | merged |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | merged |
-| T-019 | First fight content and balance bot | serial | T-018, T-053 | in flight |
+| T-019 | First fight content and balance bot | serial | T-018, T-053 | review |
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | todo |
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | todo |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
@@ -42,7 +42,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033 | todo |
 | T-035 | Take out Agent Sprite Forge | serial | none | merged |
 | T-036 | Our own art client (D05) | parallel | T-035 | merged |
-| T-037 | Retiming and pose checks (D05) | parallel | T-027 | review |
+| T-037 | Retiming and pose checks (D05) | parallel | T-027 | merged |
 | T-038 | Screen capture and check tools | parallel | none | merged |
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | todo |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
@@ -51,17 +51,17 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | merged |
 | T-044 | Growing a unit | parallel | T-043 | review |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | in flight |
-| T-046 | Summon: banners, guarantee, choice | parallel | T-043 | review |
-| T-047 | Drops and Luck | parallel | T-043 | todo |
-| T-048 | Energy, login rewards and missions | parallel | T-043 | review |
+| T-046 | Summon: banners, guarantee, choice | parallel | T-043 | merged |
+| T-047 | Drops and Luck | parallel | T-043 | in flight |
+| T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-018, T-043 | in flight |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | in flight |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
-| T-055 | Everything countable in the config | serial | T-019 | todo |
-| T-056 | Friends and guilds | parallel | T-043 | todo |
+| T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | todo |
+| T-056 | Friends and guilds | parallel | T-043 | in flight |
 | T-057 | Arena on the server | parallel | T-052 | todo |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | todo |
 | T-059 | Public raid matchmaking | parallel | T-004, T-053 | review |
@@ -70,5 +70,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | todo |
 | T-063 | Admin page | parallel | T-043 | todo |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
-| T-065 | A change that has begun runs to its end | serial | T-046, T-048 | todo |
-| T-066 | Arts Chain in the fight | serial | T-018 | in flight |
+| T-065 | A change that has begun runs to its end | serial | T-046, T-048 | in flight |
+| T-066 | Arts Chain in the fight | serial | T-018 | merged |
+| T-067 | A battle uses everything the player has | serial | T-052, T-055 | todo |

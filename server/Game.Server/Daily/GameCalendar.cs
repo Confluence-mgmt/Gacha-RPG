@@ -5,9 +5,8 @@ namespace Game.Server.Daily;
 /// has the date on which it starts, a week that of its first day.
 /// </summary>
 /// <remarks>
-/// "now" is always the time of the server. A step back does no harm to any rule here, a step far ahead would: energy would
-/// wait and days stay closed until the real time is there. So the service refuses a "now" that is further ahead of the last
-/// saved time than its limit, a setting, and logs it.
+/// "now" is always the time of the server. After a step back no rule here gives anything a second time out of one saved state.
+/// Still a wrong clock does harm, ahead or behind: <see cref="DailySettings.MostSecondsApart"/>.
 /// </remarks>
 public sealed class GameCalendar
 {
