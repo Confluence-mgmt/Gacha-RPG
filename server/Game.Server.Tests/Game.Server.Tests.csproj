@@ -15,6 +15,7 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <ProjectReference Include="../Game.Server/Game.Server.csproj" />
     <ProjectReference Include="../../sim/Game.Sim/Game.Sim.csproj" />
+    <ProjectReference Include="../../sim/Game.Sim.FromConfig/Game.Sim.FromConfig.csproj" />
     <Using Include="Xunit" />
     <None Include="temp-postgres.sh" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

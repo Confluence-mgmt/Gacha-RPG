@@ -30,3 +30,4 @@ When the same mistake has happened twice, add a row and add the check. The check
 
 | Mistake | Happened on | The check that now stops it |
 |---|---|---|
+| A note in a file outside the list of notes (`NOTES` in `scripts/lib.sh`) restarted the check of a waiting merge | T-052, twice | None yet: while a merge waits, save only files on that list. Collect questions for the lawyer in the ticket, and move them over when no merge waits |
