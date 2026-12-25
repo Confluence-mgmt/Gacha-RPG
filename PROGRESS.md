@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T14:38Z | T-044 merged
+Heartbeat: 2026-12-25T14:45Z | R48, R49: auto of new units, gauge targets
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-060 (second part: contract, service, storage) | worker | worker-T-060b | claude/T-060-service | ../Gacha-RPG-T-060 |
 | T-065 | worker | worker-T-065 | claude/T-065-runs-to-end | ../Gacha-RPG-T-065 |
 | T-052 (PR 46, round 1: findings of the attack review being fixed, correctness review of 13ec25f still running) | worker, reviewer | worker-T-052, review-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
-| T-019 (PR 45, 0f2bf44, review round 1; to decide after it: what new units do on auto, first of four settings with 70% wins) | reviewer | review-T-019 | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
+| T-019 (PR 45, findings of round 1 being fixed, with rulings R48 and R49) | worker | worker-T-019 | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
 
 ## Order into main
 
@@ -40,7 +40,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-068 |
-| Ruling | R48 |
+| Ruling | R50 |
 
 ## Waiting
 
