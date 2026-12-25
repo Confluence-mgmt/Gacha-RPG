@@ -41,7 +41,7 @@ internal static class ShopLoops
     public static (BigInteger Gold, BigInteger For, IReadOnlyList<string> With) MostGold(IEnumerable<Trade> trades, string currency, string gold)
     {
         var usable = Usable(trades, [currency, gold]);
-        string[] items = [.. usable.SelectMany(trade => trade.Price).Select(cost => cost.Item).Where(item => item != gold).Distinct(StringComparer.Ordinal)];
+        string[] items = [.. usable.SelectMany(trade => trade.Price).Select(cost => cost.Item).Distinct(StringComparer.Ordinal)];
         var most = Simplex.Maximize(
             [.. usable.Select(trade => (BigInteger)trade.NetOf(gold))],
             [.. items.Select(item => (Needs(usable, item), item == currency ? BigInteger.One : BigInteger.Zero))]);

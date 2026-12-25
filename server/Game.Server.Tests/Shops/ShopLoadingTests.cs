@@ -187,6 +187,7 @@ public sealed class ShopLoadingTests(ITestOutputHelper output)
         Assert.Contains("stage kaeda_2 is not there", Failure(() => Load(Kaeda.End - Tick)));
         Assert.Contains("event snow, ", Failure(() => new ShopBook(Rules, [SnowShop], new EventBook(rules, [Snow], later, Snow.End - Tick))));
         _ = new ShopBook(Rules, [SnowShop], new EventBook(rules, [Snow], later, Snow.End));
+        _ = new ShopBook(Rules, [KaedaShop], new EventBook(rules, [Kaeda], later, Kaeda.End));
         // Until the shop closes nobody may be sold too much.
         Assert.Contains("nobody could hold it", Failure(() => Load(Snow.End.AddDays(7) - Tick)));
         var book = Load(Snow.End.AddDays(7));
@@ -228,6 +229,9 @@ public sealed class ShopLoadingTests(ITestOutputHelper output)
             Assert.Null(Copies(6 * times, line));
             Assert.Contains($"has {6 * times} copies of the unit, full Limit Break needs {(6 * times) + 1} (", Copies((6 * times) + 1, line));
         }
+        // Thirteen days have only one whole week.
+        Assert.Contains("has 3 copies", Copies(4, token with { Stock = new(3, StockPer.Week) }, Kaeda with { End = Kaeda.End.AddDays(-1) }));
+        Assert.Contains("alone: medals (", Copies(6, Line("medals", "1 medal", "9 unit_kaeda")));
         // Shorter than a day or week is still once.
         Assert.Null(Copies(3, token with { Stock = new(3, StockPer.Week) }, Kaeda with { End = Kaeda.Start.AddHours(5) }));
 
