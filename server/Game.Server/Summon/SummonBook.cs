@@ -56,6 +56,9 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
         return banner.RefusalAt(now) is { } refusal ? throw refusal : banner;
     }
 
+    /// <summary>When a banner opens and ends, open or not. Null: there is no such banner.</summary>
+    public BannerTerms? TermsOf(string id) => config.Tables.BannerTable.TryFindById(id, out var row) ? terms.Of(row) : null;
+
     /// <summary>What a pull or a choice gives. A unit gets its first Luck here.</summary>
     public Gift GiftOf(OpenBanner banner, string id, SummonDice dice) => banner.Row.Kind == BannerKind.Equipment
         ? Gift.Item(id)

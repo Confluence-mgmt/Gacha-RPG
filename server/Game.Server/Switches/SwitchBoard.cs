@@ -1,4 +1,3 @@
-using Game.Config;
 using Game.Contracts;
 using Game.Server.Shops;
 using Game.Server.Summon;
@@ -19,7 +18,7 @@ public sealed record EndToMove(SwitchKey Key, TimeSpan Off, DateTimeOffset Neede
 }
 
 /// <summary>What there is to switch, and what follows from it. Reads the live config, no database.</summary>
-internal sealed class SwitchBoard(GameConfig config, ShopsOfConfig shops, SummonBook banners, SummonTerms terms)
+internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
 {
     /// <summary>The first word of the name of a call, and what the founder calls it. Privacy and logins are not here: nothing closes them.</summary>
     public static IReadOnlyDictionary<string, string> Features { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -49,7 +48,7 @@ internal sealed class SwitchBoard(GameConfig config, ShopsOfConfig shops, Summon
     {
         SwitchKinds.Event => Plan(plan => plan.Id == key.Name)?.End,
         SwitchKinds.Shop => Plan(plan => plan.Shop == key.Name) is { } plan ? shops.Events.ShopCloses(plan) : shops.Shops.Shops.FirstOrDefault(shop => shop.Id == key.Name) is { } shop ? shop.Closes ?? DateTimeOffset.MaxValue : null,
-        SwitchKinds.Banner => config.Tables.BannerTable.TryFindById(key.Name, out var row) ? terms.Of(row).EndsAt ?? DateTimeOffset.MaxValue : null,
+        SwitchKinds.Banner => banners.TermsOf(key.Name) is { } its ? its.EndsAt ?? DateTimeOffset.MaxValue : null,
         _ => null,
     };
 

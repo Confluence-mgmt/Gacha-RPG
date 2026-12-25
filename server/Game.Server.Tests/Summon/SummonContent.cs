@@ -7,6 +7,7 @@ using Game.Server.Hosting;
 using Game.Server.Summon;
 using Game.Server.Tests.Box;
 using Grpc.Core;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json.Linq;
 using static Game.Server.Tests.PostgresFixture;
@@ -16,7 +17,17 @@ namespace Game.Server.Tests.Summon;
 /// <summary>What a test can turn on its own server: the values that /config does not have yet, and the dice.</summary>
 public sealed class SummonKnobs
 {
-    public ConcurrentDictionary<string, BannerTerms> Terms { get; } = new();
+    public ConcurrentDictionary<string, BannerTerms> Terms { get; init; } = new();
+
+    /// <summary>For servers that are only being started: the setting SummonTest:Terms names one of these.</summary>
+    public static ConcurrentDictionary<string, ConcurrentDictionary<string, BannerTerms>> Named { get; } = new();
+
+    public static (string Name, string Value) Start(params (string Banner, BannerTerms Terms)[] terms)
+    {
+        var name = Guid.NewGuid().ToString();
+        Named[name] = new(terms.Select(one => KeyValuePair.Create(one.Banner, one.Terms)));
+        return ("SummonTest:Terms", name);
+    }
 
     /// <summary>Null: the real ones.</summary>
     public Func<int, int>? Dice { get; set; }
@@ -26,7 +37,7 @@ internal sealed class SummonKnobsFeature : IFeature
 {
     public void AddServices(IServiceCollection services)
     {
-        services.AddSingleton<SummonKnobs>();
+        services.AddSingleton(s => new SummonKnobs { Terms = s.GetRequiredService<IConfiguration>()["SummonTest:Terms"] is { } name ? SummonKnobs.Named[name] : new() });
         services.AddScoped(s =>
         {
             var real = SummonTerms.From(s.GetRequiredService<GameConfig>());

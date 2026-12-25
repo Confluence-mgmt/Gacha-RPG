@@ -30,3 +30,14 @@ CREATE TRIGGER never_deleted BEFORE DELETE OR TRUNCATE ON switches FOR EACH STAT
 ALTER TABLE switches ENABLE ALWAYS TRIGGER never_deleted;
 
 ALTER TABLE admin_log ADD COLUMN switch_id bigint REFERENCES switches (id);
+
+-- When the banners of the newest config that a server started with open and end. A row is written only when it says something
+-- else than the one before it, so that no config takes back an end that players have seen (ruling R52). As event_books.
+CREATE TABLE banner_books (
+    id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    content    jsonb NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TRIGGER append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON banner_books
+    FOR EACH STATEMENT EXECUTE FUNCTION refuse_change();
+ALTER TABLE banner_books ENABLE ALWAYS TRIGGER append_only;
