@@ -15,6 +15,7 @@ internal static class DropSamples
         Steps = [new(100, 2), new(120, 3), new(140, 4), new(160, 5), new(180, 6), new(200, 7), new(250, 8), new(300, 9)],
         HostCounts = 300,
         GuestCounts = 100,
+        MostGuests = 3,
         RoomSlots = 15,
         Caps = [new(Stars: 3, Summoned: 60, Farmed: 60), new(4, 80, 80), new(5, 300, 120)],
         StartLowest = 1,

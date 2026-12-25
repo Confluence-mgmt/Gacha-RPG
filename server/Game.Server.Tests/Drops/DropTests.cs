@@ -11,7 +11,7 @@ public sealed class DropTests
     /// <summary>
     /// Chance alone puts a 50% line more than 0.05 points off in every third run of a million, so with real random numbers
     /// this limit would fail now and then. Here every number comes equally often, in a mixed order that is always the same:
-    /// whatever is off then is the fault of the table. The next test has the real source.
+    /// so the counts must be exactly the shown ones. The next test has the real source.
     /// </summary>
     [Fact]
     public void MatchesTable()
@@ -22,8 +22,7 @@ public sealed class DropTests
         var counts = Count(_ => numbers[next++]);
         foreach (var line in Boss.Show().Lines)
         {
-            var shown = line.ChanceBp * (Rolls / DropTable.Whole);
-            Assert.InRange(counts.GetValueOrDefault(line.Reward), shown - Rolls / 2_000, shown + Rolls / 2_000);
+            Assert.Equal(line.ChanceBp * (Rolls / DropTable.Whole), counts.GetValueOrDefault(line.Reward));
         }
     }
 
@@ -70,6 +69,22 @@ public sealed class DropTests
     }
 
     [Fact]
+    public void TheTableWithTheMainItemGivesIt()
+    {
+        var stage = new StageDrops<string>([Lucky, Boss], Lucky, Luck, 20);
+        Assert.Equal(["gem", Main], stage.Roll(Always(0), new([1], 20), []).Players[0].Normal);
+        Assert.Equal(["gem", Nothing], stage.Roll(Always(0), new([1], 19), []).Players[0].Normal);
+    }
+
+    [Fact]
+    public void NoMainItemNoPromise()
+    {
+        var stage = new StageDrops<string>([Lucky], Lucky, Luck, 20);
+        Assert.Null(stage.Show().MainAfterClears);
+        Assert.False(stage.Roll(Always(0), new([1], 20), []).Players[0].GotMain);
+    }
+
+    [Fact]
     public void EachPlayerHasTheirOwnClears()
     {
         var room = Stage.Roll(Always(0), new([1], 0), [new([1], 20), new([1], 19)]);
@@ -108,6 +123,7 @@ public sealed class DropTests
         Refused([new("a", int.MaxValue), new("b", int.MaxValue), new("c", 10_002)]);
         // The page would promise a main item that the 21st clear cannot give.
         Assert.Throws<ArgumentException>(() => new StageDrops<string>([Lucky], Boss, Luck, 20));
+        Assert.Throws<ArgumentException>(() => new StageDrops<string>([Boss, Lucky, Boss], Lucky, Luck, 20));
         Assert.Throws<ArgumentOutOfRangeException>(() => new StageDrops<string>([Boss], Lucky, Luck, -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => Stage.Roll(Always(0), new([1], -1), []));
         Assert.Throws<InvalidOperationException>(() => Lucky.RollMain(Always(0)));

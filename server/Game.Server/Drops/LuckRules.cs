@@ -15,15 +15,26 @@ public sealed record LuckRules
     /// <summary>From here to the first step one slot is certain. Null: it stays a chance. Sources disagree about 80 to 99.</summary>
     public required int? SureFrom { get; init; }
 
-    public required IReadOnlyList<LuckStep> Steps { get; init; }
+    public required IReadOnlyList<LuckStep> Steps
+    {
+        get;
+        init => field = value.Count > 0 ? value : throw new ArgumentException("no Luck steps", nameof(Steps));
+    }
 
     /// <summary>How much of the host's Luck counts at most.</summary>
     public required int HostCounts { get; init; }
 
     public required int GuestCounts { get; init; }
 
+    /// <summary>The most guests a room can have besides the host.</summary>
+    public required int MostGuests { get; init; }
+
     /// <summary>The most slots of a whole room.</summary>
-    public required int RoomSlots { get; init; }
+    public required int RoomSlots
+    {
+        get;
+        init => field = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(RoomSlots), value, "below zero");
+    }
 
     public required IReadOnlyList<LuckCap> Caps { get; init; }
 

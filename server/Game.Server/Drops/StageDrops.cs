@@ -14,8 +14,8 @@ public sealed record PlayerDrops<T>(IReadOnlyList<T> Normal, bool GotMain);
 public sealed record RoomDrops<T>(IReadOnlyList<T> Luck, IReadOnlyList<PlayerDrops<T>> Players);
 
 /// <summary>The public page of a stage.</summary>
-/// <param name="MainAfterClears">After so many clears without the main item, the next one gives it.</param>
-public sealed record ShownStage<T>(IReadOnlyList<ShownTable<T>> Tables, ShownTable<T> Luck, int MainAfterClears);
+/// <param name="MainAfterClears">After so many clears without the main item, the next one gives it. Null: the stage has no main item.</param>
+public sealed record ShownStage<T>(IReadOnlyList<ShownTable<T>> Tables, ShownTable<T> Luck, int? MainAfterClears);
 
 /// <summary>What a won battle gives. No database in here.</summary>
 public sealed class StageDrops<T>
@@ -24,8 +24,9 @@ public sealed class StageDrops<T>
     private readonly DropTable<T> luckTable;
     private readonly LuckRules luck;
     private readonly int mainAfterClears;
+    private readonly int mainTable;
 
-    /// <param name="tables">Each player gets one roll of each.</param>
+    /// <param name="tables">Each player gets one roll of each. At most one of them has a main item.</param>
     /// <param name="luckTable">Each Luck slot is one roll of this.</param>
     public StageDrops(IEnumerable<DropTable<T>> tables, DropTable<T> luckTable, LuckRules luck, int mainAfterClears)
     {
@@ -34,12 +35,16 @@ public sealed class StageDrops<T>
         this.luckTable = luckTable;
         this.luck = luck;
         this.mainAfterClears = mainAfterClears;
-        if (luckTable.HasMain && !Array.Exists(this.tables, table => table.HasMain))
+        mainTable = Array.FindIndex(this.tables, table => table.HasMain);
+        if (mainTable != Array.FindLastIndex(this.tables, table => table.HasMain))
+            throw new ArgumentException("more than one normal table has a main item", nameof(tables));
+        if (luckTable.HasMain && mainTable < 0)
             throw new ArgumentException($"{luckTable.Id} has a main item that no normal table has, so it could never be given for sure", nameof(luckTable));
     }
 
     public RoomDrops<T> Roll(Func<int, int> below, Seat host, IReadOnlyList<Seat> guests)
     {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(guests.Count, luck.MostGuests, nameof(guests));
         Seat[] seats = [host, .. guests];
         var normal = Array.ConvertAll(seats, seat => RollNormal(seat, below));
         var slots = luck.RoomTotal(Highest(host), guests.Select(Highest), below);
@@ -51,18 +56,21 @@ public sealed class StageDrops<T>
             [.. normal.Select(lines => new PlayerDrops<T>([.. lines.Select(line => line.Reward)], sharedMain || Array.Exists(lines, line => line.Main)))]);
     }
 
-    public ShownStage<T> Show() => new([.. tables.Select(table => table.Show())], luckTable.Show(), mainAfterClears);
+    public ShownStage<T> Show() => new([.. tables.Select(table => table.Show())], luckTable.Show(), mainTable < 0 ? null : mainAfterClears);
 
     private DropLine<T>[] RollNormal(Seat seat, Func<int, int> below)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seat.ClearsWithoutMain);
-        // Only the first table with a main item is made to give it, the others stay rolls.
-        var sure = seat.ClearsWithoutMain >= mainAfterClears ? Array.FindIndex(tables, table => table.HasMain) : -1;
+        var sure = seat.ClearsWithoutMain >= mainAfterClears ? mainTable : -1;
         var lines = new DropLine<T>[tables.Length];
         for (var i = 0; i < lines.Length; i++) lines[i] = i == sure ? tables[i].RollMain(below) : tables[i].Roll(below);
         return lines;
     }
 
-    private static int Highest(Seat seat) =>
-        seat.PartyLuck.Count > 0 ? seat.PartyLuck.Max() : throw new ArgumentException("a party without units", nameof(seat));
+    private static int Highest(Seat seat)
+    {
+        if (seat.PartyLuck.Count == 0) throw new ArgumentException("a party without units", nameof(seat));
+        ArgumentOutOfRangeException.ThrowIfNegative(seat.PartyLuck.Min());
+        return seat.PartyLuck.Max();
+    }
 }

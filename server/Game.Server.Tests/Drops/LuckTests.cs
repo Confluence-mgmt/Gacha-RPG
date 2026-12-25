@@ -48,8 +48,10 @@ public sealed class LuckTests
         Assert.Equal(11, Room([300], [300])); // a guest counts for 100
         Assert.Equal(13, Room([300], [100], [100]));
         Assert.Equal(15, Room([300], [100], [100], [100]));
-        Assert.Equal(15, Room([300], [100], [100], [100], [100]));
         Assert.Equal(4, Room([100], [300]));
+        // The highest number wins no slot below 100 Luck. Added up, these would be 110 and give 2.
+        Assert.Empty(Stage.Roll(Always(9_999), new([60, 50], 0), []).Luck);
+        Assert.Empty(Stage.Roll(Always(9_999), new([1], 0), [new([60, 50], 0)]).Luck);
 
         var numbers = new Random(1);
         var room = Stage.Roll(numbers.Next, new([300], 0), [new([100], 0), new([100], 0), new([100], 0)]);
@@ -96,9 +98,35 @@ public sealed class LuckTests
     public void SummonedUnitsStartWithOneToFive() =>
         Assert.Equal([1, 2, 3, 4, 5], Enumerable.Range(0, 5).Select(n => Luck.Start(InTurn(n))));
 
+    /// <summary>Other values than the spec's, so that none of them can stand in the code.</summary>
+    [Fact]
+    public void ValuesComeFromTheRules()
+    {
+        var rules = Luck with { HostCounts = 200, GuestCounts = 120, PerGem = 2, ChancePerLuckBp = 50, RoomSlots = 11, StartLowest = 3, StartHighest = 4 };
+        Assert.Equal(7, rules.RoomTotal(300, [], Always(0)));
+        Assert.Equal(10, rules.RoomTotal(300, [300], Always(0)));
+        Assert.Equal(11, rules.RoomTotal(300, [300, 300], Always(0)));
+        Assert.Equal(4_000, Enumerable.Range(0, DropTable.Whole).Count(n => rules.Slots(80, Always(n)) == 1));
+        Assert.Equal(16, rules.UseGems(10, 3, stars: 3, farmed: false));
+        Assert.Equal(300, rules.UseGems(1, int.MaxValue, stars: 5, farmed: false));
+        Assert.Equal([3, 4], Enumerable.Range(0, 2).Select(n => rules.Start(InTurn(n))));
+
+        var stage = new StageDrops<string>([Boss], Lucky, rules, mainAfterClears: 3);
+        Assert.Equal(3, stage.Show().MainAfterClears);
+        Assert.Equal([false, true], new[] { 2, 3 }.Select(without => stage.Roll(Always(0), new([1], without), []).Players[0].GotMain));
+    }
+
     [Fact]
     public void WrongInputIsRefused()
     {
+        Assert.Throws<ArgumentException>(() => Luck with { Steps = [] });
+        Assert.Throws<ArgumentOutOfRangeException>(() => Luck with { RoomSlots = -1 });
+        Assert.Throws<ArgumentOutOfRangeException>(() => Stage.Roll(Always(0), new([5, -1], 0), []));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Stage.Roll(Always(0), new([5], 0), [new([-1, 5], 0)]));
+        var guest = new Seat([1], 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => Stage.Roll(Always(0), guest, [guest, guest, guest, guest]));
+        var alone = new StageDrops<string>([Boss], Lucky, Luck with { MostGuests = 0 }, 20);
+        Assert.Throws<ArgumentOutOfRangeException>(() => alone.Roll(Always(0), guest, [guest]));
         Assert.Throws<ArgumentOutOfRangeException>(() => Luck.Slots(-1, Always(0)));
         Assert.Throws<ArgumentOutOfRangeException>(() => Luck.Fuse(-1, 1, 3, false));
         Assert.Throws<ArgumentOutOfRangeException>(() => Luck.Fuse(1, -1, 3, false));
