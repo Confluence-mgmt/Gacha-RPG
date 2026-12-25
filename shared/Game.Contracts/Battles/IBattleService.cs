@@ -76,7 +76,7 @@ namespace Game.Contracts
         /// <summary>In the config.</summary>
         [Key(1)] public string Unit { get; set; } = "";
 
-        /// <summary>As in UnitInfo.Tier.</summary>
+        /// <summary>As in UnitInfo.Tier, and the number of Tier in Game.Config. It goes into PlayerUnit.Tier: true arts and all passives come with it.</summary>
         [Key(2)] public int Tier { get; set; }
 
         /// <summary>With level, breaks, boosts and items in them, like the next two.</summary>

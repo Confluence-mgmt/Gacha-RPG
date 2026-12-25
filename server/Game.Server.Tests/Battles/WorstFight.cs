@@ -44,7 +44,7 @@ internal static class WorstFight
             """),
         ("units", $$"""{ "units": [{{string.Join(", ", Enumerable.Range(1, 4).Select(Unit))}}] }"""),
         ("enemies", """
-            { "enemies": [{ "id": "w_enemy", "element": "neutral", "race": "beast", "movement": "melee", "stats": { "hp": 2250000, "atk": 90, "def": 100 }, "skills": ["w_bite"] }] }
+            { "enemies": [{ "id": "w_enemy", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 2250000, "atk": 90, "def": 100 }, "skills": ["w_bite"] }] }
             """),
         ("stages", $$"""{ "stages": [{ "id": "w_stage", "energy": 1, "waves": [{{Wave(5)}}, {{Wave(5)}}, {{Wave(20)}}] }] }"""),
         ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "items": [] }"""));
@@ -53,7 +53,7 @@ internal static class WorstFight
     {
         Stage = "w_stage",
         Seed = 0x1357_9BDF_0246_8ACE,
-        Units = [.. Enumerable.Range(0, 4).Select(i => new BattleUnit { Unit = $"w_unit{i + 1}", MaxHealth = 900_000_000, Attack = 3_000 + i, Defense = 50, Items = ["w_eq", "w_eq", "w_eq"], UnitSlot = i })],
+        Units = [.. Enumerable.Range(0, 4).Select(i => new BattleUnit { Unit = $"w_unit{i + 1}", Tier = 3, MaxHealth = 900_000_000, Attack = 3_000 + i, Defense = 50, Items = ["w_eq", "w_eq", "w_eq"], UnitSlot = i })],
     };
 
     private static string Wave(int enemies) =>

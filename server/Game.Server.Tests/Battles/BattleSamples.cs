@@ -26,8 +26,24 @@ internal static class BattleSamples
 
     public static GameConfig Load((string Name, string Value) config) => ConfigLoader.Load(ConfigFiles.FromFolder(config.Value));
 
+    /// <summary>
+    /// A new unit does nothing by itself here. With the settings of the game its skill is "on" and always faster than a tap: the sim
+    /// refuses nearly all taps then, and a changed list of taps comes to the very same battle.
+    /// </summary>
+    public static string Combat => CombatWithoutAuto();
+
+    private static string CombatWithoutAuto()
+    {
+        var combat = System.Text.Json.Nodes.JsonNode.Parse(TestConfig.Shipped.Text("combat")!)!;
+        var auto = combat["rules"]!["auto"]!.AsObject();
+        Assert.True(auto.ContainsKey("newUnitSlots"));
+        auto["newUnitSlots"] = new System.Text.Json.Nodes.JsonObject { ["skill"] = "boss_only", ["arts"] = "boss_only", ["equipment"] = "boss_only" };
+        return combat.ToJsonString(new() { WriteIndented = true });
+    }
+
     public static (string File, string Text)[] FilesWith(int ratHealth) =>
     [
+        ("combat", Combat),
         ("effects", """{ "effects": [{ "id": "ef_heal", "kind": "heal", "stacks": false, "amountBp": 2100 }] }"""),
         ("skills", """
             { "skills": [
@@ -47,8 +63,8 @@ internal static class BattleSamples
         ("units", $$"""{ "units": [{{Unit("u_ace")}}, {{Unit("u_mate")}}, {{Unit("u_three")}}, {{Unit("u_four")}}, {{Unit("u_five")}}] }"""),
         ("enemies", $$"""
             { "enemies": [
-              { "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "stats": { "hp": {{ratHealth}}, "atk": 90, "def": 100 }, "skills": ["k_bite"] },
-              { "id": "e_giant", "element": "neutral", "race": "beast", "movement": "melee", "stats": { "hp": 90000000, "atk": 60000, "def": 100 }, "skills": ["k_bite"] }] }
+              { "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": {{ratHealth}}, "atk": 90, "def": 100 }, "skills": ["k_bite"] },
+              { "id": "e_giant", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 90000000, "atk": 60000, "def": 100 }, "skills": ["k_bite"] }] }
             """),
         ("stages", $$"""
             { "stages": [
@@ -91,7 +107,7 @@ internal static class BattleSamples
         var config = Load(content);
         return (RulesFromConfig.Make(config), SetupFromConfig.Make(config, info.Stage, [.. info.Units.Select(unit => new PlayerUnit
         {
-            UnitId = unit.Unit, MaxHealth = unit.MaxHealth, Attack = unit.Attack, Defense = unit.Defense, Equipment = unit.Items,
+            UnitId = unit.Unit, Tier = (Tier)unit.Tier, MaxHealth = unit.MaxHealth, Attack = unit.Attack, Defense = unit.Defense, Equipment = unit.Items,
             PlayerSlot = unit.PlayerSlot, UnitSlot = unit.UnitSlot,
             Auto = unit.Auto is not { } auto ? new() : new()
             {
@@ -134,6 +150,15 @@ internal static class BattleSamples
             EndHash = battle.StateHash(),
             AppVersion = "1.2.3-test",
         };
+    }
+
+    /// <summary>What a phone comes to with exactly these taps: how it ends, when, and with which state.</summary>
+    public static (bool Won, int Ticks, ulong EndHash) Truth(this BattleInfo info, BattleTap[] taps)
+    {
+        var battle = Create(Content, info);
+        while (battle.State.Outcome == BattleOutcome.Running)
+            battle.Step([.. taps.Where(tap => tap.Tick == battle.State.Tick + 1).Select(tap => new BattleInput(tap.Tick, 0, tap.UnitSlot, (InputAction)tap.Action, tap.Target))]);
+        return (battle.State.Outcome == BattleOutcome.Victory, battle.State.Tick, battle.StateHash());
     }
 
     /// <summary>The same from another phone, or as a new try.</summary>
