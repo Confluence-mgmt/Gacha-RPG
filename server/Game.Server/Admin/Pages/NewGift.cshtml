@@ -12,7 +12,7 @@
     <legend>For whom</legend>
     <p><label><input type="radio" name="whom" value="one" checked="@(Model.Whom == "one")"> One player, by @Model.SearchBy</label><br>
       <input class="wide" name="player" value="@Model.Typed" maxlength="@PlayerFinder.MostTyped" autocomplete="off"></p>
-    <p><label><input type="radio" name="whom" value="all" checked="@(Model.Whom == "all")"> All players who have an account now</label></p>
+    <p><label><input type="radio" name="whom" value="all" checked="@(Model.Whom == "all")"> All players. Accounts made in the last few minutes are left out</label></p>
   </fieldset>
   <fieldset>
     <legend>What each of them gets</legend>
@@ -35,7 +35,7 @@
       </p>
     }
   </fieldset>
-  <p><label>Why, for yourself. The players do not see it, so no names in here<br><input class="wide" name="note" maxlength="@GiftOrder.MostNote" value="@Model.Note" autocomplete="off"></label></p>
+  <p><label>Why, for yourself. The players do not see it. Please no names<br><input class="wide" name="note" maxlength="@GiftOrder.MostNote" value="@Model.Note" autocomplete="off"></label></p>
   <button>Send it</button>
   <p class="quiet">A large gift is shown once more before it goes.</p>
 </form>

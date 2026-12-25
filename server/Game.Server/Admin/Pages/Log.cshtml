@@ -1,7 +1,7 @@
 @page
 @model LogModel
 @{ ViewData["Title"] = "Log"; }
-<p>Everything that was done or refused on this page, the newest first. Nobody can change or delete a line, not even the server.</p>
+<p>Everything that was done or refused on this page, the newest first. The database refuses to change or delete a line.</p>
 @if (Model.Rows.Rows.Count == 0)
 {
   <p>Nothing.</p>

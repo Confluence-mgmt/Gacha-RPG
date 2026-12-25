@@ -267,6 +267,7 @@ public sealed partial class AdminSecurityTests(AdminServer admin, PostgresFixtur
 
         var lines = string.Join('\n', log.Lines);
         Assert.Contains("The admin page listens on", lines);
+        Assert.DoesNotContain(log.Lines, line => line.StartsWith("Warning", StringComparison.Ordinal) && line.Contains("Cache-Control", StringComparison.Ordinal)); // one for each page
         foreach (var hidden in (string[])[AdminServer.Secret, "a wrong secret", "a private note", player, .. browser.Cookies.Values]) Assert.DoesNotContain(hidden, lines);
         var rows = await ScalarAsync<string>(server.Database, "SELECT string_agg(l::text, ' ') FROM admin_log l");
         foreach (var hidden in (string[])[AdminServer.Secret, "a wrong secret", "a private note", .. browser.Cookies.Values]) Assert.DoesNotContain(hidden, rows);
