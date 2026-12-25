@@ -3,7 +3,7 @@ using Game.Server.Summon;
 namespace Game.Server.Progress;
 
 /// <param name="Banner">The free 10+1. It has no featured one, no rise, no guarantee by count and no choice: nothing is counted here.</param>
-/// <param name="Redraws">So often the player can draw again after the first draw.</param>
+/// <param name="Redraws">So often the player can draw again after the first draw: 10 redraws are 11 draws.</param>
 public sealed record FirstSummonRules(SummonRules Banner, int Redraws);
 
 public sealed record DrawnUnit(string Id, PullTier Tier);

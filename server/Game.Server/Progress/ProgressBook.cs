@@ -16,7 +16,14 @@ public sealed record NextGoal(GoalKind Kind, FirstStep? Step, string? Stage);
 /// <remarks>
 /// For the service. Every answer with a change holds the whole state to save, also from <see cref="Settle"/>: call that at every
 /// login, rank up and growth of a unit, and save it. Only what is written down as open survives another config or a unit that
-/// is gone. A battle is finished with the book of the config it began with, so nobody loses a win to an update.
+/// is gone. A service asks <see cref="Use"/> before it does anything for a feature. A battle is finished with the book of the config it began with, so nobody loses a win to an update.
+/// Choices where the spec leaves room, accepted in the review of T-058. Each stands where it is made as well:
+/// 1. A draw or keep names the draw on the phone, so the second of two phones is refused. 2. Ten redraws are eleven draws.
+/// 3. A Hard stage opens as its list says; loading insists only on its own Normal stage. 4. A chapter is clear when all its
+/// Normal stages are won. 5. A daily stage counts for the day on which the battle began. 6. No battle before a draw is kept,
+/// then only the first stages until a unit is levelled and equipped; growth before its step counts. 7. The next goal: first
+/// session, Normal, Hard, bonus goals, daily stage. 8. The free banner has no featured unit, rise, guarantee by count or
+/// choice. 9. Ascension opens with a unit that was summoned as Ascended and is at its level cap.
 /// </remarks>
 public sealed class ProgressBook
 {
@@ -39,7 +46,8 @@ public sealed class ProgressBook
     public ProgressChange Settle(ProgressState state, PlayerFacts facts) => Done(state, facts, [], []);
 
     /// <summary>See <see cref="FirstSession.Pass"/>. For the age question: in the same change that saves the answer.</summary>
-    public ProgressAnswer<ProgressChange> Pass(ProgressState state, PlayerFacts facts, FirstStep step) => Done(state, facts, session.Pass(state.Session, step));
+    public ProgressAnswer<ProgressChange> Pass(ProgressState state, PlayerFacts facts, FirstStep step) =>
+        Done(state, facts, session.Pass(session.Settle(state.Session, state.Story), step));
 
     public ProgressAnswer<ProgressChange> ChooseStarter(ProgressState state, PlayerFacts facts, string id) => Done(state, facts, session.ChooseStarter(state.Session, id));
 
@@ -48,6 +56,13 @@ public sealed class ProgressBook
 
     /// <summary>See <see cref="FirstSummon.Keep"/>.</summary>
     public ProgressAnswer<ProgressChange> Keep(ProgressState state, PlayerFacts facts, int seen) => Done(state, facts, session.Keep(state.Session, seen));
+
+    /// <summary>The way every service asks before it does anything for a feature: the answer, and what to save with it.</summary>
+    public ProgressAnswer<ProgressChange> Use(ProgressState state, PlayerFacts facts, Feature feature)
+    {
+        var settled = Settle(state, facts);
+        return unlocks.Check(settled.After, facts, feature) is { } reason ? ProgressAnswer<ProgressChange>.No(reason) : ProgressAnswer<ProgressChange>.Yes(settled);
+    }
 
     /// <summary>Another feature made a unit stronger. It counts for the first session whenever it happens.</summary>
     public ProgressChange Report(ProgressState state, PlayerFacts facts, GrowthDeed deed)

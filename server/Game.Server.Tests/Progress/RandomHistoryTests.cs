@@ -26,7 +26,10 @@ public sealed class RandomHistoryTests
         new("d", 2, null, ["c", "new"], Goals(2, 7)), new("a_hard", 1, "a", ["d", "a"], Goals(2, 5)),
     ];
 
-    private static readonly FirstSessionRules Session = new(["p", "q", "r"], OddSummon, ["a"], ["b"]);
+    /// <summary>The second config makes both steps with battles shorter.</summary>
+    private static readonly FirstSessionRules Session = new(["p", "q", "r"], OddSummon, ["a", "b"], ["c"]);
+
+    private static readonly FirstSessionRules Shorter = Session with { FirstStages = ["a"], LaterStages = ["b"] };
 
     [Fact]
     public void SameAsThePlainModel()
@@ -35,7 +38,7 @@ public sealed class RandomHistoryTests
         for (var seed = 0; seed < Players; seed++)
         {
             var random = new Random(seed);
-            ProgressBook[] books = [Small(Before, 1, 6), Small(After, 2, 8)];
+            ProgressBook[] books = [Small(Before, Session, 1, 6), Small(After, Shorter, 2, 8)];
             var model = new Model();
             var state = ProgressState.New;
             var facts = new PlayerFacts(1);
@@ -51,16 +54,18 @@ public sealed class RandomHistoryTests
                 string[] goals = stage is "m" or "s" or "new" or "c" or "nowhere" ? [] : random.Next(2) == 0 ? ["goal1"] : [];
                 string[] starters = ["p", "q", "r", "x"];
                 var starter = starters[random.Next(4)];
+                var feature = new[] { Feature.Shop, Feature.GiantBosses, Feature.WeeklyRaid }[random.Next(3)];
                 // Mostly what comes next, so that some get far.
                 var step = random.Next(4) == 0 ? (FirstStep)random.Next(10) : state.Session.Next;
-                var (name, answer, expected) = random.Next(8) switch
+                var (name, answer, expected) = random.Next(9) switch
                 {
-                    0 or 1 => ("pass", book.Pass(state, facts, step), model.Pass((int)step)),
+                    0 or 1 => ("pass", book.Pass(state, facts, step), model.Pass((int)step, late)),
                     2 => ("starter", book.ChooseStarter(state, facts, starter), model.Choose(starter)),
                     3 => ("draw", book.Draw(state, facts, draw, _ => 0), model.Roll(draw)),
                     4 => ("keep", book.Keep(state, facts, draw), model.Take(draw)),
                     5 => ("grow", new(null, book.Report(state, facts, (GrowthDeed)(tap % 2))), model.Grow(tap % 2 == 0)),
-                    6 => ("enter", book.Enter(state, facts, stage, now), model.Battle(stage, null, now, late)),
+                    6 => ("use", book.Use(state, facts, feature), model.Use(feature, facts, late)),
+                    7 => ("enter", book.Enter(state, facts, stage, now), model.Battle(stage, null, now, late)),
                     _ => ("win", book.Win(state, facts, stage, goals, now), model.Battle(stage, goals, now, late)),
                 };
                 Assert.Equal((seed, tap, name, expected), (seed, tap, name, answer.Refused?.ToString() ?? "ok"));
@@ -74,9 +79,8 @@ public sealed class RandomHistoryTests
                     state = Saved(change.After);
                 }
                 Assert.Equal(model.Text(), Text(state));
-                var next = book.Next(state, now);
-                if (next.Stage != null) Good(book.Enter(state, facts, next.Stage, now));
-                else Assert.True(next.Step is not (null or FirstStep.FirstStages or FirstStep.LaterStages or FirstStep.Finished));
+                // What Home names can be done at once, also right after the config has changed and before anybody settled.
+                foreach (var home in books) Follow(home, state, facts, now);
             }
         }
         // The histories came everywhere, or this test would prove little.
@@ -84,13 +88,33 @@ public sealed class RandomHistoryTests
         [
             "pass ok", "pass StepDone", "pass StepNotYet", "pass StepNeedsItsDeed", "starter ok", "starter StarterChosen", "starter UnknownStarter", "starter StepNotYet",
             "draw ok", "draw OldDraw", "draw NoRedrawLeft", "draw AlreadyKept", "draw StepNotYet", "keep ok", "keep OldDraw", "keep NothingDrawn", "keep AlreadyKept", "keep StepNotYet",
-            "grow ok", "enter ok", "enter StepNotYet", "enter StageClosed", "enter NotToday", "enter UnknownStage", "win ok", "win StepNotYet", "win StageClosed", "win NotToday", "win UnknownStage",
+            "grow ok", "use ok", "use FeatureLocked", "enter ok", "enter StepNotYet", "enter StageClosed", "enter NotToday", "enter UnknownStage", "win ok", "win StepNotYet", "win StageClosed", "win NotToday", "win UnknownStage",
         ];
         Assert.Equal(all.Order(StringComparer.Ordinal), seen.Keys.Order(StringComparer.Ordinal));
         Assert.All(seen, line => Assert.True(line.Value >= 20, $"{line.Key} only {line.Value} times"));
     }
 
-    private static ProgressBook Small(StoryStage[] stages, int chapter, int rank) => Book(
+    private static void Follow(ProgressBook book, ProgressState state, PlayerFacts facts, DateTimeOffset now)
+    {
+        var goal = book.Next(state, now);
+        if (goal.Stage != null)
+        {
+            Good(book.Enter(state, facts, goal.Stage, now));
+            Good(book.Win(state, facts, goal.Stage, [], now));
+            return;
+        }
+        var after = goal.Step switch
+        {
+            FirstStep.Starter => Good(book.ChooseStarter(state, facts, "p")).After,
+            FirstStep.FreeSummon when state.Session.Summon.Number == 0 => Good(book.Draw(state, facts, 0, _ => 0)).After,
+            FirstStep.FreeSummon => Good(book.Keep(state, facts, state.Session.Summon.Number)).After,
+            FirstStep.Grow => book.Report(book.Report(state, facts, GrowthDeed.LeveledUp).After, facts, GrowthDeed.Equipped).After,
+            _ => Good(book.Pass(state, facts, goal.Step!.Value)).After,
+        };
+        Assert.True(after.Session.Next > goal.Step || after.Session.Summon.Number == 1);
+    }
+
+    private static ProgressBook Small(StoryStage[] stages, FirstSessionRules session, int chapter, int rank) => Book(
         stages,
         [.. Enum.GetValues<Feature>().Select(feature => feature switch
         {
@@ -99,7 +123,7 @@ public sealed class RandomHistoryTests
             Feature.WeeklyRaid => new(feature, Rank: rank, Unit: UnitNeed.AwakenedUnit),
             _ => new(feature, Rank: rank + 100),
         })],
-        Session,
+        session,
         [new("m", "moon"), new("s", "sun")],
         Enum.GetValues<DayOfWeek>().ToDictionary(day => day, day => (IReadOnlyList<string>)(day is DayOfWeek.Monday or DayOfWeek.Friday ? ["moon"] : ["sun"])));
 
@@ -119,12 +143,13 @@ public sealed class RandomHistoryTests
 
         public List<string> Units { get; private set; } = [];
 
-        public string Pass(int which)
+        public string Pass(int which, bool late)
         {
             Clear();
+            var at = StepNow(late);
             if (which is not (0 or 1 or 2 or 8)) return "StepNeedsItsDeed";
-            if (which != step) return which < step ? "StepDone" : "StepNotYet";
-            step++;
+            if (which != at) return which < at ? "StepDone" : "StepNotYet";
+            step = at + 1;
             return "ok";
         }
 
@@ -170,11 +195,18 @@ public sealed class RandomHistoryTests
             return "ok";
         }
 
+        public string Use(Feature feature, PlayerFacts facts, bool late)
+        {
+            Clear();
+            return features.Contains(feature) || OpenNow(facts, late).Contains(feature) ? "ok" : "FeatureLocked";
+        }
+
         public string Battle(string stage, string[]? goals, DateTimeOffset now, bool late)
         {
             Clear();
             if (stage == "nowhere" || (stage == "new" && !late)) return "UnknownStage";
-            if (step < 5 || (step < 7 && stage != "a" && !won.Contains(stage))) return "StepNotYet";
+            var at = StepNow(late);
+            if (at < 5 || (at < 7 && stage != "a" && (late || stage != "b") && !won.Contains(stage))) return "StepNotYet";
             if (stage is "m" or "s")
             {
                 var moon = now.AddHours(-4).UtcDateTime.DayOfWeek is DayOfWeek.Monday or DayOfWeek.Friday;
@@ -197,12 +229,8 @@ public sealed class RandomHistoryTests
         public void Settle(PlayerFacts facts, bool late)
         {
             Open(late);
-            if (step == 5 && won.Contains("a")) step = 6;
-            if (step == 6 && leveled && equipped) step = 7;
-            if (step == 7 && won.Contains("b")) step = 8;
-            if (won.Contains("b")) features.Add(Feature.Shop);
-            if (late ? won.Contains("c") && won.Contains("d") : won.Contains("a") && won.Contains("b") && won.Contains("c")) features.Add(Feature.GiantBosses);
-            if (facts.Rank >= (late ? 8 : 6) && facts.HasAwakenedUnit) features.Add(Feature.WeeklyRaid);
+            step = StepNow(late);
+            features.UnionWith(OpenNow(facts, late));
         }
 
         public string Text()
@@ -216,6 +244,24 @@ public sealed class RandomHistoryTests
                 Opened = open,
                 Features = features,
             });
+        }
+
+        private int StepNow(bool late)
+        {
+            var at = step;
+            if (at == 5 && won.Contains("a") && (late || won.Contains("b"))) at = 6;
+            if (at == 6 && leveled && equipped) at = 7;
+            if (at == 7 && won.Contains(late ? "b" : "c")) at = 8;
+            return at;
+        }
+
+        private List<Feature> OpenNow(PlayerFacts facts, bool late)
+        {
+            List<Feature> now = [];
+            if (won.Contains("b")) now.Add(Feature.Shop);
+            if (late ? won.Contains("c") && won.Contains("d") : won.Contains("a") && won.Contains("b") && won.Contains("c")) now.Add(Feature.GiantBosses);
+            if (facts.Rank >= (late ? 8 : 6) && facts.HasAwakenedUnit) now.Add(Feature.WeeklyRaid);
+            return now;
         }
 
         private void Open(bool late)

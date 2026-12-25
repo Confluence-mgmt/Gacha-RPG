@@ -99,6 +99,27 @@ public sealed class UnlockRulesTests
         foreach (var feature in Enum.GetValues<Feature>()) Assert.Null(easier.Check(ProgressState.New, Beginner, feature));
     }
 
+    /// <summary>Whoever was let in once is let in again: the answer and what is written down come together.</summary>
+    [Fact]
+    public void LetInIsWrittenDown()
+    {
+        var before = Through();
+        Refused(ProgressRefusal.FeatureLocked, Spec.Use(before, Beginner, Feature.Arena));
+        Refused(ProgressRefusal.FeatureLocked, Spec.Use(before, new(20), Feature.WeeklyRaid));
+
+        // The awakened unit is gone the next moment.
+        var raid = Good(Spec.Use(before, new(20, HasAwakenedUnit: true), Feature.WeeklyRaid));
+        Assert.Equal([Feature.Arena, Feature.Guilds, Feature.WeeklyRaid], raid.Opened);
+        Good(Spec.Use(Saved(raid.After), new(20), Feature.WeeklyRaid));
+
+        // The rule was easier for a moment.
+        var easier = Book(unlocks: [.. SpecUnlocks.Select(row => row.Feature == Feature.Arena ? row with { Rank = 1 } : row)]);
+        var arena = Good(easier.Use(before, Beginner, Feature.Arena));
+        Assert.Empty(arena.Gets);
+        Assert.Empty(Good(Spec.Use(Saved(arena.After), Beginner, Feature.Arena)).Opened);
+        Assert.Throws<ArgumentOutOfRangeException>(() => Spec.Use(before, Beginner, (Feature)77));
+    }
+
     [Fact]
     public void NonsenseIsRefused()
     {

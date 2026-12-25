@@ -46,7 +46,10 @@ public sealed class UnlockBook
     /// <summary>For the screen: what each feature needs.</summary>
     public IReadOnlyList<UnlockRow> Rows => rows;
 
-    /// <summary>The way every service asks before it does anything for a feature.</summary>
+    /// <summary>
+    /// Only for showing: it writes nothing down, so what it calls open can close again. Before doing anything for a feature a
+    /// service asks <see cref="ProgressBook.Use"/>.
+    /// </summary>
     /// <returns>Null: it is open.</returns>
     public ProgressRefusal? Check(ProgressState state, PlayerFacts facts, Feature feature)
     {

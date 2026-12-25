@@ -7,7 +7,7 @@ namespace Game.Server.Progress;
 public sealed record StageGoal(string Id, IReadOnlyList<ItemAmount> Gets);
 
 /// <summary>A stage of the story as /config has it. Its id never changes, also when it moves.</summary>
-/// <param name="HardOf">The Normal stage that this is the Hard one of. Null: this is a Normal one.</param>
+/// <param name="HardOf">The Normal stage that this is the Hard one of. Null: this is a Normal one. It must be won before, directly or not. Whatever else a Hard one waits for stands in After.</param>
 /// <param name="After">Open when all of these are won. Empty: open from the start.</param>
 public sealed record StoryStage(string Id, int Chapter, string? HardOf, IReadOnlyList<string> After, IReadOnlyList<StageGoal> Goals);
 

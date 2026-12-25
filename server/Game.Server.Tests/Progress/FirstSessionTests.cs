@@ -177,6 +177,25 @@ public sealed class FirstSessionTests
         Assert.Equal(FirstStep.Finished, far.Settle(Through(), Beginner).After.Session.Next);
     }
 
+    /// <summary>A new config makes a step shorter, and nobody has settled the state since: the step that Home names can be done.</summary>
+    [Fact]
+    public void AShorterStepGoesOnAtOnce()
+    {
+        var state = Win(Spec, At(FirstStep.FirstStages), Beginner, "s1_1");
+        state = Win(Spec, Spec.Report(Spec.Report(state, Beginner, GrowthDeed.LeveledUp).After, Beginner, GrowthDeed.Equipped).After, Beginner, "s1_2");
+        var shorter = Book(session: SpecSession with { LaterStages = ["s1_2"] });
+        Assert.Equal(FirstStep.Home, shorter.Next(state, Noon).Step);
+        Assert.Equal(FirstStep.Finished, Good(shorter.Pass(state, Beginner, FirstStep.Home)).After.Session.Next);
+
+        // The same for a battle: 1-2 belonged to the first step, now it comes after it.
+        var longer = Book(session: SpecSession with { FirstStages = ["s1_1", "s1_2"], LaterStages = ["s1_3"] });
+        state = longer.Report(longer.Report(Win(longer, At(FirstStep.FirstStages, longer), Beginner, "s1_1"), Beginner, GrowthDeed.LeveledUp).After, Beginner, GrowthDeed.Equipped).After;
+        Assert.Equal(FirstStep.FirstStages, state.Session.Next);
+        Assert.Equal(new(GoalKind.FirstSession, FirstStep.LaterStages, "s1_2"), Spec.Next(state, Noon));
+        Good(Spec.Enter(state, Beginner, "s1_2", Noon));
+        Assert.Equal(FirstStep.LaterStages, Good(Spec.Win(state, Beginner, "s1_2", [], Noon)).After.Session.Next);
+    }
+
     [Fact]
     public void NonsenseIsRefused()
     {

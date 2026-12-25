@@ -95,7 +95,7 @@ public sealed class FirstSession
         return answer.Change is { } kept ? Yes(state with { Next = FirstStep.FirstStages, Summon = kept.After }, kept.Units) : No(answer.Refused!.Value);
     }
 
-    /// <summary>Whether this stage is too early in the first session. Whether the stage itself is open is another question.</summary>
+    /// <summary>Whether this stage is too early in the first session: any before a draw is kept, others than the first ones before the growth. Whether the stage itself is open is another question.</summary>
     public bool IsTooEarly(FirstSessionState state, StoryState story, string stage) =>
         state.Next < FirstStep.FirstStages || (state.Next < FirstStep.LaterStages && !firstStages.Contains(stage, StringComparer.Ordinal) && !story.Won.Contains(stage));
 
