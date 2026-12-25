@@ -105,7 +105,8 @@ public sealed class TestClient : IDisposable
 
     public void Dispose() => _channel.Dispose();
 
-    private T Service<T>() where T : IService<T> => MagicOnionClient.Create<T>(_channel).WithOptions(_options);
+    /// <summary>For the calls of a feature: phone.Service&lt;IWalletService&gt;().</summary>
+    public T Service<T>() where T : IService<T> => MagicOnionClient.Create<T>(_channel).WithOptions(_options);
 }
 
 public static class Refusal

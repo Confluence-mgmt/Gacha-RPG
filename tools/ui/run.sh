@@ -3,6 +3,7 @@
 #   tools/ui/run.sh check <folder>...              a screen, one capture of it, or a folder with several screens
 #   tools/ui/run.sh judge <screen> <new folder>    the folder for the fresh judge
 #   tools/ui/run.sh --test [test name]
+#   tools/ui/run.sh --fonts [how many] [seed]      1,000 honest and 1,000 faint texts in our two candidate fonts. Fetches the fonts
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 export PYTHONDONTWRITEBYTECODE=1 PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -25,4 +26,5 @@ if [ "${1:-}" = --test ]; then
   shift
   cd "$here" && exec "$venv/bin/python" -m unittest discover -v ${1:+-k "$1"}
 fi
+if [ "${1:-}" = --fonts ]; then exec "$venv/bin/python" "$here/tests/fonts.py" "$root/fonts" "${2:-1000}" "${3:-54}"; fi
 PYTHONPATH="$here" exec "$venv/bin/python" -m uicheck "$@"

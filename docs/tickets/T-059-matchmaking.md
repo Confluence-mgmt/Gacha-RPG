@@ -16,7 +16,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-050
+**Blocked by:** T-004, T-053
 
 **Done when:**
 1. Same boss and level, closest region, power within 25% both ways; the range never grows beyond what the config allows → `MatchRulesTests.WhoFits`

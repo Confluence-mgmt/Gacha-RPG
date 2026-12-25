@@ -11,6 +11,8 @@ concurrency:
 jobs:
   unity:
     if: github.ref == 'refs/heads/main' && vars.UNITY_LICENCE_READY == 'yes'
+    # GitHub makes a missing environment by itself, without any protection: it guards only once the founder limits it to main.
+    environment: unity
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

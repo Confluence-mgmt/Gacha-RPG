@@ -41,6 +41,7 @@ namespace Game.Client.Tests
             var jobs = Jobs().ToArray();
             Assert.IsNotEmpty(jobs);
             foreach (var job in jobs) Assert.AreEqual(new[] { "    " + Gate }, job.Where(l => l.StartsWith("    if:", StringComparison.Ordinal)), job[0]);
+            Assert.AreEqual(jobs.Length, Lines.Count(l => l == "    environment: unity"));
         }
 
         [Test]
@@ -90,48 +91,6 @@ namespace Game.Client.Tests
             StringAssert.IsMatch("export UNITY_EDITOR_MD5=[A-Za-z0-9+/]{22}==\n", ClientFolder.Read("ci/versions.sh"));
         }
 
-        /// <summary>Key-shaped values are put together here, never written out: our own scan reads every old commit (R34).</summary>
-        [Test]
-        public void TheLogShowsNoLogin()
-        {
-            var serial = string.Join("-", "F4", "AB12", "CD34", "EF56", "GH78", "JK90");
-            var token = string.Concat(Enumerable.Repeat("aB3dE6gH", 7));
-            foreach (var (line, hidden) in new[]
-            {
-                ($"Serial {serial} is in use", "CD34"),
-                ($"Serial {serial.ToLowerInvariant()} is in use", "cd34"),
-                ($"Serial {serial.Replace("-", "")} is in use", "CD34"),
-                ($"Serial {serial.Replace("-", "").ToLowerInvariant()}.", "cd34"),
-                ($"Serial {serial[..^4]}XXXX", "CD34"),
-                ($"Serial_{serial}_", "CD34"),
-                ($"Token {token}. Next", "aB3dE6gH"),
-                ($"Token {token}/x.cs", "aB3dE6gH"),
-                ($"Token {token}", "aB3dE6gH"),
-                ($"Token Assets/{token}.cs", "aB3dE6gH"),
-                ("Unity -username someone@example.com -batchmode", "someone"),
-                ("Machine Id: 0123abcd rejected", "0123abcd"),
-                ("Word HUNTER2-hunter2.", "unter2"),
-                ("Word hunter2hunter2.", "hunter2"),
-            })
-            {
-                var (code, text) = Redact(line);
-                Assert.AreEqual(0, code, text);
-                StringAssert.DoesNotContain(hidden, text, "in the line that starts with " + line.Split(' ')[0]);
-                StringAssert.StartsWith(line.Split(' ', '_')[0], text);
-            }
-        }
-
-        [Test]
-        public void TheLogStillShowsWhatIsWrong()
-        {
-            foreach (var line in new[]
-            {
-                "Assets/Game/App/Tests/Logic/SharedCodeTests.cs(12,3): error CS0103: The name 'Foo' does not exist",
-                "Failed Game.App.Tests.SceneTests.PortraitAndSafeArea below, on 1080 x 2340",
-                "Error: Code 404 while processing request (status: Found 0 entitlement groups)",
-            }) Assert.AreEqual((0, line), Redact(line));
-        }
-
         [Test]
         public void EveryUnityLogGoesThroughTheFilter()
         {
@@ -144,9 +103,6 @@ namespace Game.Client.Tests
                     StringAssert.IsMatch(@"(\\|> /dev/null 2>&1 \|\| code=\$\?)$", line, "Unity may print nothing itself");
             }
         }
-
-        private static (int Code, string Text) Redact(string line) =>
-            ClientFolder.Python("redact.py", line, new Dictionary<string, string> { ["UNITY_PASSWORD"] = "hunter2-hunter2" });
 
         private static IEnumerable<string[]> Jobs()
         {

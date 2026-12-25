@@ -19,7 +19,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-046, T-052
+**Blocked by:** T-004, T-053
 
 **Done when:**
 1. First session: each step of 5.1 can be done once, in order, and goes on after the app was killed at any step → `FirstSessionTests.EveryStepResumes`
