@@ -15,6 +15,19 @@ public sealed class PlayerFriends(FriendTerms terms, FriendStore store, SocialPe
         && (await people.ReadAsync(command, [one, other], await FriendStore.NowAsync(command, cancel), cancel)).Open(one, other);
 
     /// <summary>
+    /// The friends of this player, by the id of the entry that the phone has from GetFriends. For joining an open room of a
+    /// friend with one tap: the phone sends the entry, the server finds the player. Somebody closed is not in it. The ids of the
+    /// players never go to a phone.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, Guid>> FriendsAsync(Func<string, NpgsqlCommand> command, Guid me, CancellationToken cancel)
+    {
+        var now = await FriendStore.NowAsync(command, cancel);
+        var rows = await store.ReadAsync(command, [me], now, cancel);
+        var known = await people.ReadAsync(command, [me, .. rows.FriendsOf(me)], now, cancel);
+        return rows.Friends.Where(row => known.Open(me, row.Other(me))).ToDictionary(row => row.Id, row => row.Other(me));
+    }
+
+    /// <summary>
     /// Whether one of the two blocks the other, whoever it is. Then they must not come together, and the answer is the same as
     /// for a room that is not there.
     /// </summary>

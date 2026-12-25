@@ -65,6 +65,13 @@ public sealed class FriendStore(FriendTerms terms, CodeDice dice)
         throw new InvalidOperationException("No free friend code was found");
     }
 
+    /// <summary>
+    /// Whoever asks by one code goes one after the other, whether anybody has it or not. Only then come the locks of the players.
+    /// Two numbers, so it is never the key of a login or of the migrations, which have one.
+    /// </summary>
+    public static Task LockCodeAsync(Change change, string code) =>
+        RunAsync(change, "SELECT pg_advisory_xact_lock(56, hashtext(@code))", new NpgsqlParameter("code", code));
+
     /// <summary>The time of the database: one clock for all servers, so a server with a wrong one ends no request too early.</summary>
     public static async Task<DateTimeOffset> NowAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
     {
@@ -186,6 +193,13 @@ public sealed class FriendStore(FriendTerms terms, CodeDice dice)
         save.Parameters.AddWithValue("other", other);
         return (Guid)(await save.ExecuteScalarAsync(change.Cancel))!;
     }
+
+    /// <summary>
+    /// A new block: nobody sees a request between the two any more, whatever the rules saw. For them one of somebody who is
+    /// closed is hidden already, and it would show again with the age.
+    /// </summary>
+    public static Task HideAsksAsync(Change change, Guid other) => RunAsync(change,
+        "UPDATE friend_requests SET hidden = true, dead = dead OR from_id = @me WHERE (from_id, to_id) IN ((@me, @other), (@other, @me))", new NpgsqlParameter("other", other));
 
     public static Task DropFriendAsync(Change change, Guid one, Guid other) => RunAsync(change,
         "DELETE FROM friendships WHERE low = least(@one, @other) AND high = greatest(@one, @other)", new("one", one), new("other", other));

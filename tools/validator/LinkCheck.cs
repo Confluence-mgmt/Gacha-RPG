@@ -1,9 +1,13 @@
+using Game.Sim.FromConfig;
+
 namespace Game.Config.Validator;
 
 /// <summary>What a schema cannot see: links between files, sums, and rows that do not make sense together.</summary>
 internal sealed class LinkCheck(GameConfig config, bool finalArt)
 {
     private const int Whole = 10_000;
+    /// <summary>So many places the sim has: Skill and EnemySkill2 to 4.</summary>
+    private const int SkillsOfAnEnemy = 4;
     private readonly MemoryDatabase tables = config.Tables;
     private readonly List<ConfigProblem> problems = [];
 
@@ -14,15 +18,52 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         foreach (var unit in tables.UnitTable.All) CheckUnit(unit);
         foreach (var skill in tables.SkillTable.All) CheckSkill(skill);
         foreach (var effect in tables.EffectTable.All) CheckEffect(effect);
-        foreach (var item in tables.EquipmentTable.All) NeedSkill("equipment", item.Id, "skill", item.Skill, ActionKind.Equipment);
+        foreach (var item in tables.EquipmentTable.All)
+        {
+            NeedSkill("equipment", item.Id, "skill", item.Skill, ActionKind.Equipment);
+            // Anybody with the right slot may wear it, ranged units too.
+            CheckReach("equipment", item.Id, Movement.Ranged, new[] { item.Skill });
+        }
         Enemies();
         foreach (var stage in tables.StageTable.All) CheckStage(stage);
         foreach (var banner in tables.BannerTable.All) CheckBanner(banner);
         foreach (var drop in tables.DropTable.All) CheckDrop(drop);
         Rewards();
         Earnable();
+        Fights();
         return problems;
     }
+
+    /// <summary>
+    /// What a battle would refuse, asked of the code that makes the battle, so that no rule stands here a second time. Rows that a check above
+    /// has named already are left out: a row that points at nothing cannot be built either.
+    /// </summary>
+    private void Fights()
+    {
+        var known = problems.Select(p => (p.File, p.Id)).ToHashSet();
+        foreach (var (making, problem) in SetupFromConfig.Refusals(config))
+        {
+            var (file, id) = Place(problem.Where) ?? Place(making) ?? ("combat", problem.Where);
+            // "No such row": the checks above name the row that points there, not everything that is made with it.
+            if (known.Contains((file, id)) || (problem.Where.StartsWith('"') && known.Count > 0)) continue;
+            var found = new ConfigProblem(file, id, $"no battle can be made with it: {problem.Reason}");
+            // One bad effect stops every unit that has it.
+            if (!problems.Contains(found)) problems.Add(found);
+        }
+    }
+
+    /// <summary>"effect ef_1" is the row ef_1 of effects.json.</summary>
+    private static (string File, string Id)? Place(string text) => text.Split(' ', 2) switch
+    {
+        ["effect", var id] => ("effects", id),
+        ["unit", var id] => ("units", id),
+        ["item", var id] => ("equipment", id),
+        ["enemy", var id] => ("enemies", id),
+        ["boss", var id] => ("bosses", id),
+        ["stage", var id] => ("stages", id),
+        [var path] when path.IndexOf('.') is > 0 and var dot => (path[..dot], path[(dot + 1)..]),
+        _ => null,
+    };
 
     private void Bad(string file, string id, string reason) => problems.Add(new(file, id, reason));
 
@@ -45,7 +86,14 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
 
         Order("battle.waves", c.Battle.WavesMin, c.Battle.WavesMax);
         if (c.Battle.WavesUsual < c.Battle.WavesMin || c.Battle.WavesUsual > c.Battle.WavesMax) Bad("combat", "battle.wavesUsual", "is outside wavesMin to wavesMax");
+        Range("actions.healBp", c.Actions.HealBp);
         Order("movement.rangedHold", c.Movement.RangedHoldMinMilli, c.Movement.RangedHoldMaxMilli);
+        if (c.Battle.PartyPlaces is { } places)
+        {
+            if (places.Count != c.Battle.UnitsPerParty) Bad("combat", "battle.partyPlaces", $"has {places.Count} places for {c.Battle.UnitsPerParty} units");
+            foreach (var place in places.Where(p => p.XMilli > c.Movement.FieldWidthMilli || p.DepthMilli > c.Movement.FieldDepthMilli))
+                Bad("combat", "battle.partyPlaces", $"has a place outside the field, at {place.XMilli}, {place.DepthMilli}");
+        }
         Order("damage.criticalChance", c.Damage.CriticalChanceMinBp, c.Damage.CriticalChanceMaxBp);
         foreach (var (key, action) in new[]
         {
@@ -60,6 +108,12 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         Range("gauge.targetMilliPerSecond.newTeam", c.Gauge.TargetMilliPerSecond.NewTeam);
         Range("gauge.targetMilliPerSecond.endOfStory", c.Gauge.TargetMilliPerSecond.EndOfStory);
         Range("gauge.targetMilliPerSecond.raidReady", c.Gauge.TargetMilliPerSecond.RaidReady);
+        if (c.Difficulty is { } difficulty)
+        {
+            foreach (var target in difficulty.Targets) Order($"difficulty.targets.{target.Kind}.hitBp", target.HitMinBp, target.HitMaxBp);
+            foreach (var twice in difficulty.Targets.GroupBy(t => t.Kind).Where(g => g.Count() > 1)) Bad("combat", "difficulty.targets", $"names {twice.Key} {twice.Count()} times");
+            foreach (var twice in difficulty.Points.GroupBy(p => p.Level).Where(g => g.Count() > 1)) Bad("combat", "difficulty.points", $"names level {twice.Key} {twice.Count()} times");
+        }
         // An action that costs more than the gauge holds could never be used.
         if (c.Actions.Arts.GaugeCost > c.Gauge.Max) Bad("combat", "actions.arts.gaugeCost", "is above gauge.max");
         if (c.Actions.TrueArts.GaugeCost > c.Gauge.MaxAwakened) Bad("combat", "actions.trueArts.gaugeCost", "is above gauge.maxAwakened");
@@ -78,8 +132,21 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         if (u.Tier == Tier.Awakened && u.TrueArts == null) Bad("units", u.Id, "an awakened unit needs trueArts");
         if (u.Tier != Tier.Ascended && u.SuperArts != null) Bad("units", u.Id, "only an ascended unit may have superArts");
         foreach (var passive in u.Passives) NeedSkill("units", u.Id, "passive", passive, ActionKind.Passive);
+        if (u.Tier < Tier.Awakened && u.Passives.Count > config.Combat.Battle.PassivesBeforeAwakening)
+            Bad("units", u.Id, $"has {u.Passives.Count} passives, but only {config.Combat.Battle.PassivesBeforeAwakening} work before awakening, and it never awakens");
+        CheckReach("units", u.Id, u.Movement, new[] { u.Basic, u.Skill, u.Arts, u.TrueArts, u.SuperArts });
         CheckGauge(u);
         foreach (var slot in u.Slots.Where(s => s.Start > s.Max)) Bad("units", u.Id, $"slot {slot.Type} starts at {slot.Start}, above its max {slot.Max}");
+    }
+
+    /// <summary>Ranged and floating ones keep their distance. With a shorter reach they would run to the enemy and back for each action.</summary>
+    private void CheckReach(string file, string id, Movement style, IEnumerable<string?> actions)
+    {
+        if (style is not (Movement.Ranged or Movement.Float)) return;
+        var least = config.Combat.Movement.RangedHoldMinMilli;
+        foreach (var action in actions)
+            if (action != null && tables.SkillTable.TryFindById(action, out var skill) && skill.ReachMilli < least)
+                Bad(file, id, $"is {style} and keeps {least} away, but \"{action}\" reaches only {skill.ReachMilli}: it would run back and forth. Give it a reachMilli of {least} or more, or none");
     }
 
     /// <summary>The category on the effects is what counts in battle. The one on the unit is for menus and must say the same.</summary>
@@ -135,6 +202,7 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         else if (s.Art.Id != null && s.Art.Placeholder) Bad("skills", s.Id, "art has an id and is a placeholder. It can only be one");
         else if (finalArt && s.Art.Placeholder) Bad("skills", s.Id, "the art is still a placeholder");
 
+        if (s.HealthShareBp != null && (s.Kind != ActionKind.Enemy || s.Hits.Count == 0)) Bad("skills", s.Id, "healthShareBp is for the hits of enemies only");
         if (s.DurationTicks == 0) Bad("skills", s.Id, "durationTicks is missing");
         if (s.PowerBp > 0 && s.Hits.Count == 0) Bad("skills", s.Id, "it has power but no hits");
         if (s.Hits.Count > 0)
@@ -194,8 +262,14 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
                 break;
             default:
                 Needs(e.AmountBp != null, "amountBp");
+                if (e.Kind == EffectKind.Heal && e.AmountBp is { } heal && config.Combat.Actions.HealBp is { } span && (heal < span.Min || heal > span.Max))
+                    Bad("effects", e.Id, $"a heal of {heal} is outside {span.Min} to {span.Max}, combat.actions.healBp");
                 if (e.Kind == EffectKind.ElementDamageUp) Needs(e.Element != null, "element");
-                if (e.Kind == EffectKind.Killer) Needs(e.Race != null || e.Element != null, "race or element");
+                if (e.Kind == EffectKind.Killer)
+                {
+                    Needs(e.Race != null, "race");
+                    if (e.Element != null) Bad("effects", e.Id, "a killer is against a race, never against an element");
+                }
                 if (e.Kind == EffectKind.StatusResistanceUp) Needs(e.Status != null, "status");
                 break;
         }
@@ -204,7 +278,18 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
     private void Enemies()
     {
         foreach (var enemy in tables.EnemyTable.All)
+        {
             foreach (var skill in enemy.Skills) NeedSkill("enemies", enemy.Id, "skill", skill, ActionKind.Enemy);
+            var known = enemy.Skills.Select(id => tables.SkillTable.TryFindById(id, out var skill) ? skill : null).OfType<Skill>().ToList();
+            var always = known.Count(s => s.CooldownMs == 0);
+            if (always > 1) Bad("enemies", enemy.Id, $"has {always} skills without cooldownMs. Only its basic attack may have none");
+            if (known.Count - always > SkillsOfAnEnemy) Bad("enemies", enemy.Id, $"has {known.Count - always} skills with cooldownMs, {SkillsOfAnEnemy} are the most");
+            if (2L * enemy.HalfWidthMilli > config.Combat.Movement.FieldWidthMilli)
+                Bad("enemies", enemy.Id, $"its body is {2L * enemy.HalfWidthMilli} wide, and the field only {config.Combat.Movement.FieldWidthMilli}. halfWidthMilli is half of it");
+            CheckReach("enemies", enemy.Id, enemy.Movement, enemy.Skills);
+            if (enemy.Kind is { } kind && config.Combat.Difficulty?.Targets.Any(t => t.Kind == kind) != true) Bad("enemies", enemy.Id, $"combat.difficulty.targets has no row for {kind}");
+            if (enemy.Level is { } level && config.Combat.Difficulty?.Points.Any(p => p.Level == level) != true) Bad("enemies", enemy.Id, $"combat.difficulty.points has no row for level {level}");
+        }
         foreach (var boss in tables.BossTable.All)
         {
             Need("bosses", boss.Id, tables.EnemyTable.TryFindById(boss.Enemy, out _), $"enemy \"{boss.Enemy}\"");
@@ -225,7 +310,17 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
             if (spawn.Boss != null) Need("stages", stage.Id, tables.BossTable.TryFindById(spawn.Boss, out _), $"boss \"{spawn.Boss}\"");
             if (spawn.XMilli > field.FieldWidthMilli || spawn.DepthMilli > field.FieldDepthMilli) Bad("stages", stage.Id, $"places an enemy outside the field, at {spawn.XMilli}, {spawn.DepthMilli}");
         }
+        // An area lies around the middle of its target. Beside a body as wide as that nobody else would be in it.
+        foreach (var wave in stage.Waves.Where(w => w.Enemies.Count > 1))
+            foreach (var giant in wave.Enemies.Select(Who).Where(e => e?.Kind is EnemyKind.GiantBossAdvanced or EnemyKind.GiantBossPro or EnemyKind.GiantBossAwakened or EnemyKind.WeeklyRaid))
+                Bad("stages", stage.Id, $"{giant!.Id} has company in its wave. A {giant.Kind} stands alone");
         foreach (var drop in stage.Drops) Need("stages", stage.Id, tables.DropTable.TryFindById(drop, out _), $"drop \"{drop}\"");
+    }
+
+    private Enemy? Who(Spawn spawn)
+    {
+        var id = spawn.Boss != null && tables.BossTable.TryFindById(spawn.Boss, out var boss) ? boss.Enemy : spawn.Enemy;
+        return id != null && tables.EnemyTable.TryFindById(id, out var enemy) ? enemy : null;
     }
 
     private void CheckBanner(Banner b)

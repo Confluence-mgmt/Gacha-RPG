@@ -136,6 +136,14 @@ public sealed partial class FriendPlayer
 
     public async Task<GetGuildReply> GuildPageAsync() => await Guilds.GetGuild();
 
+    /// <summary>Without the time, for two pages that must be the same.</summary>
+    public async Task<GetGuildReply> TimelessPageAsync()
+    {
+        var page = await GuildPageAsync();
+        page.NowMs = 0;
+        return page;
+    }
+
     /// <summary>The own guild. Fails without one.</summary>
     public async Task<GuildPage> HomeAsync() => (await GuildPageAsync()).Guild!;
 

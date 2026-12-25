@@ -33,6 +33,7 @@ public sealed class GuildService(
             Asked = [.. asked.Where(request => request.Guild != mine.Guild && guilds.TryGetValue(request.Guild, out var to) && to.Guild != null)
                 .Select(request => new GuildAskInfo { Id = request.Id, Guild = GuildReplies.Info(guilds[request.Guild], terms)!, EndsAtMs = GuildReplies.EndMs(request.At, terms) })],
             WaitUntilMs = mine.LeftAt?.AddHours(terms.Guild.LeaveWaitHours) is { } until && until > now.Now ? until.ToUnixTimeMilliseconds() : 0,
+            NowMs = now.Now.ToUnixTimeMilliseconds(),
         };
     });
 
@@ -87,7 +88,7 @@ public sealed class GuildService(
         if (string.IsNullOrEmpty(request.Code) == (request.PersonId == Guid.Empty)) throw RefusedException.BadRequest();
         var code = request.PersonId == Guid.Empty ? FriendCode.Read(request.Code) ?? throw Refused(SocialErrorCodes.CodeWrong) : null;
         var me = change.PlayerId;
-        var step = await OpenAsync(change, _ => Task.FromResult<Guid?>(request.GuildId), PersonAsync);
+        var step = await OpenAsync(change, _ => Task.FromResult<Guid?>(request.GuildId), PersonAsync, code);
         var guild = Mine(step, me);
         if (step.Other == null && code == null) throw RefusedException.NotFound();
         if (step.Other == me) throw Refused(SocialErrorCodes.Self);
@@ -240,14 +241,19 @@ public sealed class GuildService(
     /// Finds the other player, takes the locks of both players, then that of the guild, and reads everything under them. What
     /// was found has to be the same afterwards.
     /// </summary>
-    private async Task<Step> OpenAsync(Change change, Func<DateTimeOffset, Task<Guid?>> findGuild, Func<DateTimeOffset, Task<Guid?>>? findOther = null)
+    private async Task<Step> OpenAsync(Change change, Func<DateTimeOffset, Task<Guid?>> findGuild, Func<DateTimeOffset, Task<Guid?>>? findOther = null, string? code = null)
     {
         var (me, command, cancel) = (change.PlayerId, (Func<string, NpgsqlCommand>)change.Command, change.Cancel);
         var start = await FriendStore.NowAsync(command, cancel);
         var target = await findGuild(start);
         var before = findOther == null ? null : await findOther(start);
         Guid[] both = before is { } one && one != me ? [me, one] : [me];
-        using (places.Take(before ?? Guid.NewGuid())) await friends.LockAsync(change, both);
+        // The same as in FriendService: how busy a code is says nothing about whose it is.
+        using (code == null ? places.Take(before ?? Guid.NewGuid()) : places.TakeForCode(code))
+        {
+            if (code != null) await FriendStore.LockCodeAsync(change, code);
+            await friends.LockAsync(change, both);
+        }
         var there = false;
         if (target is { } id)
         {
