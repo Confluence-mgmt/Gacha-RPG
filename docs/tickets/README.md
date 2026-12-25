@@ -9,12 +9,12 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-001 | Format and secret scan | parallel | none | in flight |
 | T-002 | Config: schemas, loader, validator | parallel | none | review |
 | T-003 | Sim core: ticks, random, hash | parallel | none | in flight |
-| T-004 | Server: login and safe requests | parallel | none | in flight |
+| T-004 | Server: login and safe requests | parallel | none | review |
 | T-005 | Strings: names and text | parallel | none | merged |
 | T-006 | Unity project and four scenes | serial | T-003, T-004 | todo |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | todo |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
-| T-009 | Server on AWS | serial | T-004 | in flight |
+| T-009 | Server on AWS | serial | T-004 | review |
 | T-010 | Agent test A: build info panel | parallel | T-007 | todo |
 | T-011 | Agent test B: comfort settings | parallel | T-007 | todo |
 | T-012 | Movement and reach | parallel | T-002, T-003 | todo |
