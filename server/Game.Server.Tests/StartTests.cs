@@ -99,6 +99,29 @@ public sealed class StartTests(PostgresFixture postgres)
         await Task.Run(() => Migrator.Run(source)).WaitAsync(TimeSpan.FromSeconds(30));
     }
 
+    /// <summary>The unlock then fails too. What must be seen is which migration broke.</summary>
+    [Fact]
+    public async Task ConnectionLostWhileMigratingNamesTheMigration()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var other = new NpgsqlConnection(database + ";Pooling=false");
+        await other.OpenAsync();
+        await using (var hold = new NpgsqlCommand("BEGIN; CREATE TABLE players (id integer)", other)) await hold.ExecuteNonQueryAsync();
+        var log = new LogCatcher();
+        await using var source = Database.OpenForMigrations(database);
+        var migrating = Task.Run(() => Migrator.Run(source, log));
+        while (!migrating.IsCompleted && await ScalarAsync<long>(postgres.Shared, "SELECT count(*) FROM pg_locks WHERE NOT granted") == 0)
+            await Task.Delay(20);
+
+        await ScalarAsync<long>(postgres.Shared,
+            "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity WHERE datname = @name AND pid <> @other",
+            ("name", other.Database), ("other", other.ProcessID));
+
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => migrating);
+        Assert.Contains("0001_accounts.sql failed", e.Message);
+        Assert.Contains(log.Lines, l => l.Contains("unlock", StringComparison.Ordinal));
+    }
+
     private static bool MayWrite(Type type) =>
         type is { IsSealed: true } && type.IsSubclassOf(typeof(BackgroundService))
         && type.GetCustomAttribute<WritingJobAttribute>()?.Why.Length > 20;

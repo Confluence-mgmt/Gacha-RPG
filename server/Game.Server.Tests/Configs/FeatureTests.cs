@@ -116,6 +116,7 @@ public sealed partial class FeatureTests(PostgresFixture postgres)
     [InlineData("COPY wallet FROM STDIN")]
     [InlineData("ALTER TABLE IF EXISTS wallet_ledger DISABLE TRIGGER ALL")]
     [InlineData("DROP TABLE wallet")]
+    [InlineData("DROP TABLE IF EXISTS players, wallet CASCADE")]
     [InlineData("DROP TRIGGER append_only ON wallet_ledger")]
     public void TheGuardSees(string sql) => Assert.True(WritesTheWallet(sql));
 
@@ -123,6 +124,7 @@ public sealed partial class FeatureTests(PostgresFixture postgres)
     [InlineData("SELECT amount FROM wallet WHERE player_id = @me")]
     [InlineData("var left = await wallet.TakeAsync(change, request, \"Units.Update\", cost);")]
     [InlineData("UPDATE units SET level = 5; await wallet.GiveAsync(change)")]
+    [InlineData("await Give(drop, wallet); // each drop goes into the wallet")]
     [InlineData("UPDATE wallet_skins SET color = 5")]
     public void TheGuardLetsPass(string code) => Assert.False(WritesTheWallet(code));
 
@@ -179,7 +181,7 @@ public sealed partial class FeatureTests(PostgresFixture postgres)
     private static partial Regex Noise();
 
     [GeneratedRegex(
-        @"\b(INSERT INTO|UPDATE|DELETE FROM|MERGE INTO|COPY|(TRUNCATE|ALTER TABLE|DROP)\b[^;]*?)( ONLY)? (public ?\. ?)?wallet(_ledger)?\b(?! ?\.)",
+        @"\b(INSERT INTO|UPDATE|DELETE FROM|MERGE INTO|COPY|(TRUNCATE|ALTER TABLE|DROP (TABLE|TRIGGER|INDEX|VIEW|RULE|POLICY|FUNCTION|SCHEMA))\b[^;]*?)( ONLY)? (public ?\. ?)?wallet(_ledger)?\b(?! ?\.)",
         RegexOptions.IgnoreCase)]
     private static partial Regex WalletWrite();
 

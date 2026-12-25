@@ -79,7 +79,7 @@ public static class ServerApp
     public static void Migrate(WebApplication app)
     {
         using var database = Database.OpenForMigrations(app.Configuration[DatabaseVariable]!);
-        Migrator.Run(database);
+        Migrator.Run(database, app.Logger);
         app.Services.GetRequiredService<ServerConfig>().Publish(database);
     }
 }
