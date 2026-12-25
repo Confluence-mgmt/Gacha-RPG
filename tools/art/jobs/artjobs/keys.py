@@ -3,19 +3,18 @@ import os
 import re
 
 from . import Refused
-import media_config  # noqa: E402  (the Forge)
 
 
 def use(name):
-    """The key, or None. FAL_KEY may also be in the Forge's own settings file."""
-    key = (os.environ.get("FAL_BILLING_KEY") or "").strip() if name == "FAL_BILLING_KEY" else media_config.api_key("fal")
+    """The key, or None. Keys come from the environment only, never from a file in the project."""
+    key = (os.environ.get(name) or "").strip()
     if key and not re.fullmatch(r"[!-~]+", key): raise Refused(f"{name} holds a space, a line break or an odd sign. Set it again. Nothing was sent")
     return key or None
 
 
 def clean(text):
     """Takes out both keys, whole or in parts, as they are or as Python prints them."""
-    whole = [os.environ.get("FAL_KEY"), os.environ.get("FAL_BILLING_KEY"), *media_config.known_secrets()]
+    whole = [os.environ.get("FAL_KEY"), os.environ.get("FAL_BILLING_KEY")]
     parts = {p for w in whole if w for v in (w, w.strip()) for p in (v, repr(v)[1:-1], repr(v.encode())[2:-1], *re.split(r"[\s:]+", v)) if len(p) >= 6}
     for part in sorted(parts, key=len, reverse=True): text = text.replace(part, "[key]")
     return text

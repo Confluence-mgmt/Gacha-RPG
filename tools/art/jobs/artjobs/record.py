@@ -1,12 +1,12 @@
 """asset.json: one for each asset, in the same folder as the file it describes. See ../README.md for the fields."""
+import fcntl
 import json
-import math
 import os
+import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
-from . import Refused, guard
-import media_ledger  # noqa: E402  (the Forge)
+from . import Refused, amount, guard  # noqa: F401  (amount: money is checked where it is read)
 
 WHO = ("founder", "reviewer", "agent")
 
@@ -15,24 +15,22 @@ def now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def amount(value, what):
-    """Money must be a real number. NaN is smaller than nothing and larger than nothing, so it would pass every limit."""
-    if type(value) not in (int, float) or not math.isfinite(value) or value < 0: raise Refused(f"{what} must be a number, 0 or more. It is {value!r}")
-    return value
-
-
 @contextmanager
-def lock(root):
-    """One at a time, for spending and for changing a record. Gives a function that lets go early."""
+def lock(root, wait=60):
+    """One at a time, for spending and for changing a record. Others stand in line. Gives a function that lets go early."""
     path = root / "artifacts" / "art" / "jobs.lock"
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a+b") as handle:
-        try: media_ledger._lock_file(handle)
-        except OSError: raise Refused("another art job is just starting. Try again in a moment") from None
+        end = time.monotonic() + wait
+        while True:
+            try: fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB); break
+            except OSError:
+                if time.monotonic() >= end: raise Refused("another art job is just starting. Try again in a moment") from None
+            time.sleep(0.1)
         free = [False]
 
         def release():
-            if not free[0]: free[0] = True; media_ledger._unlock_file(handle)
+            if not free[0]: free[0] = True; fcntl.flock(handle, fcntl.LOCK_UN)
         try: yield release
         finally: release()
 
@@ -51,7 +49,10 @@ def update(paper, work):
 
 def write(folder, record):
     new = folder / "asset.json.new"
-    new.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    with open(new, "w", encoding="utf-8") as file:
+        file.write(json.dumps(record, ensure_ascii=False, indent=2) + "\n")
+        file.flush()
+        os.fsync(file.fileno())
     os.replace(new, folder / "asset.json")
 
 
