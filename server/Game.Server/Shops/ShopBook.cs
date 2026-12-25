@@ -16,6 +16,7 @@ public sealed class ShopBook
     private readonly ShopRules rules;
     private readonly EventBook events;
     private readonly FrozenDictionary<string, Shop> shops; // those of events with the times of their event
+    private readonly string[] order;
 
     /// <exception cref="ArgumentException">The rules, shops and events do not fit together.</exception>
     public ShopBook(ShopRules rules, IEnumerable<Shop> shops, EventBook events)
@@ -70,6 +71,7 @@ public sealed class ShopBook
         Need(loop == null, $"buying in a loop makes more out of nothing: {string.Join(" + ", loop ?? [])}");
         foreach (var plan in events.Plans.Where(plan => now < plan.End)) CheckGold(plan);
 
+        order = [.. all.Select(shop => shop.Id)];
         this.shops = all.ToFrozenDictionary(
             shop => shop.Id,
             shop => owners.TryGetValue(shop.Id, out var plan) ? shop with { Opens = plan.Start, Closes = events.ShopCloses(plan) } : shop,
@@ -132,6 +134,14 @@ public sealed class ShopBook
             list.Count > 0 && list.All(line => !string.IsNullOrWhiteSpace(line.Item) && line.Count is >= 1 and <= int.MaxValue) && Unique(list.Select(line => line.Item));
     }
 
+    internal ShopRules Rules => rules;
+
+    /// <summary>All of them in the order of the config, those of events with the times of their event.</summary>
+    internal IEnumerable<Shop> Shops => order.Select(id => shops[id]);
+
+    /// <summary>Those that sell something at this moment.</summary>
+    public IReadOnlyList<Shop> Open(DateTimeOffset now) => [.. Shops.Where(shop => Shut(shop, now) == null)];
+
     /// <summary>Everything the screen shows of a shop. Null: there is no such shop.</summary>
     /// <param name="bought">All that the player ever bought. What this shop does not have does no harm.</param>
     public ShopPage? Show(string id, IEnumerable<Bought> bought, Func<string, long> held, ShopTime time)
@@ -141,8 +151,8 @@ public sealed class ShopBook
         if (refused != null) return new(shop.Id, refused, shop.Opens, shop.Closes, []);
         Bought[] rows = [.. bought];
         return new(shop.Id, null, shop.Opens, shop.Closes, [.. shop.Lines.Select(line => new ShownLine(
-            line.Id, line.Gives, line.Price, MarkOf(line), line.Stock, LeftOf(line, rows, time), NewStock(shop, line, time),
-            Buy(new(shop.Id, line.Id, 1, MarkOf(line)), rows, held, time)))]);
+            line.Id, line.Gives, line.Price, MarkOf(shop, line, rows, time), line.Stock, LeftOf(line, rows, time), NewStock(shop, line, time),
+            Buy(new(shop.Id, line.Id, 1, MarkOf(shop, line, rows, time)), rows, held, time)))]);
     }
 
     /// <param name="bought">All that the player ever bought. Lines that are gone do no harm.</param>
@@ -154,9 +164,10 @@ public sealed class ShopBook
         if (line == null) return new(ShopRefusal.UnknownLine, null);
         if (order.Count < 1) return new(ShopRefusal.BadCount, null);
         if (order.Count > rules.MostAtOnce) return new(ShopRefusal.TooManyAtOnce, null);
-        if (order.Mark != MarkOf(line)) return new(ShopRefusal.PriceChanged, null);
+        Bought[] rows = [.. bought];
+        if (order.Mark != MarkOf(shop, line, rows, time)) return new(ShopRefusal.PriceChanged, null);
 
-        var left = LeftOf(line, bought, time);
+        var left = LeftOf(line, rows, time);
         if (left < order.Count) return new(left == 0 ? ShopRefusal.SoldOut : ShopRefusal.NotEnoughLeft, null) { Left = left, ComesBack = NewStock(shop, line, time) };
         var gives = Times(line.Gives, order.Count);
         if (gives.FirstOrDefault(gain => held(gain.Item) > Most(gain.Item) - gain.Count) is { } full) return new(ShopRefusal.NoRoom, null) { Full = full.Item };
@@ -190,9 +201,24 @@ public sealed class ShopBook
 
     private static ItemAmount[] Times(IReadOnlyList<ItemAmount> amounts, int count) => [.. amounts.Select(amount => amount with { Count = amount.Count * count })];
 
-    /// <summary>Stands for all that one piece costs and gives. Not for the stock, so a new stock alone refuses nobody.</summary>
-    private static string MarkOf(ShopLine line) =>
-        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new[] { line.Price, line.Gives })))[..16];
+    /// <summary>
+    /// Stands for all that the player sees of a line: price, goods, stock, what is left of it and until when, and how many they
+    /// ever bought. The way of ETag and If-Match (RFC 9110, 13.1.1). So nobody pays from another stock than the one on the
+    /// screen, and a second tap buys nothing. It protects no secret: a wrong one is only refused.
+    /// </summary>
+    private static string MarkOf(Shop shop, ShopLine line, IReadOnlyList<Bought> bought, ShopTime time) =>
+        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            line.Price,
+            line.Gives,
+            line.Stock,
+            Left = LeftOf(line, bought, time),
+            Until = NewStock(shop, line, time),
+            Ever = EverBought(line.Id, bought),
+        })))[..16];
+
+    /// <summary>Of this line, on all days.</summary>
+    internal static long EverBought(string line, IEnumerable<Bought> bought) => bought.Where(row => row.Line == line).Sum(row => row.Count);
 
     /// <summary>
     /// Counts the days of now, whatever the stock was called when something was bought. So a change from a week to a day, or

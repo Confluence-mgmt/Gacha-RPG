@@ -34,7 +34,7 @@ public sealed record ShopRules(int MostAtOnce, IReadOnlyDictionary<string, long>
 /// <summary>What one player bought of one line on one day of the game. Rows of the same day may be added up.</summary>
 public sealed record Bought(string Line, DateOnly Day, long Count);
 
-/// <summary>What the player asks for. No price in it, only the mark of the price that was on the screen.</summary>
+/// <summary>What the player asks for. No price in it, only the mark of the line that was on the screen.</summary>
 public sealed record ShopOrder(string Shop, string Line, int Count, string Mark);
 
 /// <summary>The moment of the call, and when the day and the week of the game began. All three from one look at the clock.</summary>
@@ -70,7 +70,7 @@ public enum ShopRefusal
     BadCount,
     /// <summary>More pieces than one purchase may have.</summary>
     TooManyAtOnce,
-    /// <summary>The line costs or gives something else than the player saw. Load the shop again.</summary>
+    /// <summary>Price, goods, stock or what is left of it are not what the player saw. Load the shop again.</summary>
     PriceChanged,
     /// <summary>Nothing is left.</summary>
     SoldOut,

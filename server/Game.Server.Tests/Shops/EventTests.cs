@@ -1,0 +1,175 @@
+using Game.Contracts;
+using Game.Server.Shops;
+using Game.Server.Tests.Box;
+using Grpc.Core;
+using static Game.Server.Tests.PostgresFixture;
+using static Game.Server.Tests.Shops.ShopContents;
+using static Game.Server.Tests.Shops.ShopSamples;
+
+namespace Game.Server.Tests.Shops;
+
+/// <summary>The events page, and what fights earn: written down when they begin, given when they are won.</summary>
+[Collection(ServerTests.Name)]
+public sealed class EventTests : IClassFixture<ShopServer>, IDisposable
+{
+    private readonly TestServer _server;
+
+    public EventTests(ShopServer shops) => _server = shops.Server;
+
+    private DateTimeOffset Now
+    {
+        set => _server.Clock().Now = value;
+    }
+
+    public void Dispose()
+    {
+        Now = Noon;
+        GoLive(_server, Normal);
+    }
+
+    [Fact]
+    public async Task EveryFieldOfTheAnswer()
+    {
+        using var player = await _server.PlayerAsync(("kaeda_token", 21), ("snowflake", 34));
+        var reply = await player.Shops.GetEvents();
+        Assert.Equal(Noon.ToUnixTimeMilliseconds(), reply.NowMs);
+        Assert.Equal(2, reply.Events.Length);
+        Assert.Equivalent(new EventInfo
+        {
+            Id = "kaeda_farm", Kind = EventKind.Unit, Earning = true, Shop = "kaeda_shop", Currency = "kaeda_token", Held = 21, LeftoverGold = 17, CurrencyPerEnergy = 0, Unit = "u4",
+            StartsAtMs = Ms("2027-01-05T04:00Z"), EndsAtMs = Ms("2027-01-19T04:00Z"), ShopClosesAtMs = Ms(LastOfKaeda),
+            Stages = [new() { Stage = "kx_1", Currency = 3 }, new() { Stage = "kx_2", Currency = 4 }, new() { Stage = "kx_boss", Currency = 11, CoopBoss = true }],
+        }, reply.Events[0], strict: true);
+        Assert.Equivalent(new EventInfo
+        {
+            Id = "snow", Kind = EventKind.Collection, Earning = true, Shop = "snow_shop", Currency = "snowflake", Held = 34, LeftoverGold = 23, CurrencyPerEnergy = 2, Unit = null,
+            StartsAtMs = Ms("2027-01-06T10:30Z"), EndsAtMs = Ms("2027-01-20T10:30Z"), ShopClosesAtMs = Ms("2027-01-26T15:30Z"), Stages = [],
+        }, reply.Events[1], strict: true);
+        using var stranger = await _server.PlayerAsync();
+        Assert.Equal([0L, 0L], (await stranger.Shops.GetEvents()).Events.Select(e => e.Held));
+    }
+
+    /// <summary>One tick before and at each edge.</summary>
+    [Theory]
+    [InlineData("2027-01-05T04:00Z", "", "kaeda_farm True")]
+    [InlineData("2027-01-19T04:00Z", "kaeda_farm True, snow True", "kaeda_farm False, snow True")]
+    [InlineData("2027-01-25T09:00Z", "kaeda_farm False, snow False", "snow False")]
+    [InlineData("2027-02-01T09:00Z", "", "ice_fest True")]
+    public async Task ItComesAndGoesAtItsMoment(string edge, string before, string after)
+    {
+        using var player = await _server.PlayerAsync();
+        Now = At(edge).AddTicks(-1);
+        Assert.Equal(before, await ShownAsync());
+        Now = At(edge);
+        Assert.Equal(after, await ShownAsync());
+
+        async Task<string> ShownAsync() => string.Join(", ", (await player.Shops.GetEvents()).Events.Select(e => $"{e.Id} {e.Earning}"));
+    }
+
+    [Fact]
+    public async Task AFightThatBeganInTimeIsPaidAfterTheEnd()
+    {
+        using var player = await _server.PlayerAsync();
+        using var friend = await _server.PlayerAsync();
+        using var stranger = await _server.PlayerAsync();
+        var (first, room, both) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        Now = At("2027-01-19T04:00Z").AddTicks(-1);
+        Assert.Equal("kaeda_farm/kaeda_token 4, snow/snowflake 18", await player.BeginAsync(first, "kx_2")); // 9 energy, 2 for each
+        Assert.Equal("kaeda_farm/kaeda_token 11, snow/snowflake 30", await player.BeginAsync(room, "kx_boss", friend.Id));
+        Assert.Equal("snow/snowflake 12", await player.BeginAsync(both, "farm"));
+
+        // Another config, both events over, both shops closed: what was promised is given.
+        GoLive(_server, With(SnowPlan with { LeftoverGold = 24 }));
+        Now = At("2027-01-27T00:00Z");
+        Assert.Equal("Goods kaeda_token 4, Goods snowflake 18", await player.WinAsync(first));
+        Assert.Equal("Goods kaeda_token 11, Goods snowflake 30", await friend.WinAsync(room));
+        Assert.Equal(("kaeda_token 4, snowflake 18", "kaeda_token 11, snowflake 30", ""), (await player.HasAsync(), await friend.HasAsync(), await stranger.HasAsync()));
+        Assert.Equal("Test.EventWin", await ScalarAsync<string>(_server.Database, "SELECT DISTINCT reason FROM wallet_ledger WHERE player_id = @me", ("me", friend.Id)));
+
+        // Once for each player and fight.
+        await BoxSamples.RefusedAsync("events_already_paid", () => player.WinAsync(first));
+        await BoxSamples.RefusedAsync("events_already_paid", () => friend.WinAsync(room));
+        Assert.Equal("Goods kaeda_token 11, Goods snowflake 30", await player.WinAsync(room));
+        // Somebody else's fight, and one that nobody began.
+        Assert.Equal(("", ""), (await stranger.WinAsync(first), await stranger.WinAsync(Guid.NewGuid())));
+        Assert.Equal("", await stranger.HasAsync());
+    }
+
+    [Fact]
+    public async Task ItIsPaidOnceWhenTwoServersHearOfTheWin()
+    {
+        await using var second = await StartAsync(_server.Database, Noon);
+        using var player = await _server.PlayerAsync();
+        using var there = player.On(second);
+        var fight = Guid.NewGuid();
+        await player.BeginAsync(fight, "kx_1");
+        var ended = await TogetherAsync(Enumerable.Range(0, 12).Select(i => (Func<Task>)(() => (i % 2 == 0 ? player : there).WinAsync(fight))));
+        Assert.Equal((1, 11), (ended.Count(how => how == "ok"), ended.Count(how => how == "events_already_paid")));
+        Assert.Equal("kaeda_token 3, snowflake 14", await player.HasAsync());
+    }
+
+    /// <summary>One that was on may say that it is over. That another one is coming, or that a stage exists at all, nobody hears.</summary>
+    [Fact]
+    public async Task AClosedStage()
+    {
+        using var player = await _server.PlayerAsync();
+        var before = await EverythingAsync(_server, player.Id);
+        await RefusedAsync(Noon, "not_found", "kx_new", "kx_none", "nowhere", "");
+        await RefusedAsync(At("2027-01-05T04:00Z").AddTicks(-1), "not_found", "kx_1", "kx_2", "kx_boss");
+        await RefusedAsync(At("2027-01-19T04:00Z"), "events_over", "kx_1", "kx_2", "kx_boss"); // the first comes back in February, the second never
+        await RefusedAsync(At("2027-02-10T04:00Z").AddTicks(-1), "events_over", "kx_1");
+        await RefusedAsync(At("2027-02-10T04:00Z").AddTicks(-1), "not_found", "kx_new");
+        await RefusedAsync(At("2027-02-20T04:00Z"), "events_over", "kx_1", "kx_new");
+        Assert.Equal(before, await EverythingAsync(_server, player.Id));
+
+        Now = At("2027-02-10T04:00Z");
+        Assert.Equal("late_farm/late_token 6, ice_fest/ice 7", await player.BeginAsync(Guid.NewGuid(), "kx_1"));
+        Now = At("2027-03-01T04:00Z");
+        Assert.Equal("", await player.BeginAsync(Guid.NewGuid(), "farm")); // open, but nothing is on
+
+        async Task RefusedAsync(DateTimeOffset now, string code, params string[] stages)
+        {
+            Now = now;
+            foreach (var stage in stages)
+                await Refusal.IsAsync(code == "not_found" ? StatusCode.NotFound : StatusCode.FailedPrecondition, code, () => player.BeginAsync(Guid.NewGuid(), stage));
+        }
+    }
+
+    /// <summary>A call that goes on after a refusal would store a fight without its fee, or a win without its goods.</summary>
+    [Fact]
+    public async Task ARefusalCannotBeCaught()
+    {
+        using var player = await _server.PlayerAsync();
+        await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, async () =>
+            await player.Phone.Service<ITestEventFightService>().Begin(new() { Fight = Guid.NewGuid(), Stage = "kx_none", CatchesTheRefusal = true }));
+        var fight = Guid.NewGuid();
+        await player.BeginAsync(fight, "kx_1");
+        await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, () => player.BeginAsync(fight, "kx_1"));
+        await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, () => player.BeginAsync(Guid.Empty, "kx_1"));
+        await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, () => player.BeginAsync(Guid.NewGuid(), "kx_1", player.Id)); // twice in one room
+        Assert.Equal(1L, await ScalarAsync<long>(_server.Database, "SELECT count(*) FROM event_fights WHERE player_id = @me", ("me", player.Id)));
+    }
+
+    /// <summary>The table does not grow for ever, and nobody else's rows are touched. RequestDays is 7.</summary>
+    [Fact]
+    public async Task OldFightsAreDropped()
+    {
+        using var player = await _server.PlayerAsync();
+        using var friend = await _server.PlayerAsync();
+        var (old, young) = (Guid.NewGuid(), Guid.NewGuid());
+        await player.BeginAsync(old, "kx_1", friend.Id);
+        Now = Noon.AddMinutes(1);
+        await player.BeginAsync(young, "kx_1");
+        Now = Noon.AddDays(7).AddSeconds(1);
+        await player.BeginAsync(Guid.NewGuid(), "farm");
+        Assert.Equal((2L, 1L), (await RowsAsync(player), await RowsAsync(friend)));
+        Assert.Equal("Goods kaeda_token 3, Goods snowflake 14", await player.WinAsync(young));
+        Assert.Equal("", await player.WinAsync(old));
+        Now = Noon.AddDays(8);
+        Assert.Equal("Goods kaeda_token 3, Goods snowflake 14", await friend.WinAsync(old)); // late, but it is there
+
+        Task<long> RowsAsync(ShopPlayer of) => ScalarAsync<long>(_server.Database, "SELECT count(*) FROM event_fights WHERE player_id = @me", ("me", of.Id));
+    }
+
+    private static long Ms(string time) => At(time).ToUnixTimeMilliseconds();
+}

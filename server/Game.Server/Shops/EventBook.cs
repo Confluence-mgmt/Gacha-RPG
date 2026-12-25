@@ -107,7 +107,9 @@ public sealed class EventBook
         {
             if (owners.Length == 0) return new(EventRefusal.NoEvent, []);
             DateTimeOffset[] starts = [.. owners.Select(plan => plan.Start).Where(start => start > now)];
-            return starts.Length > 0 ? new(EventRefusal.NotStarted, [], starts.Min()) : new(EventRefusal.Over, []);
+            return starts.Length > 0
+                ? new(EventRefusal.NotStarted, [], starts.Min()) { WasOn = starts.Length < owners.Length }
+                : new(EventRefusal.Over, []);
         }
         return new(null, [.. running.Select(plan => new EventEarning(plan.Id, new(plan.Currency, CurrencyOf(plan, facts)))).Where(earning => earning.Gives.Count > 0)]);
     }
