@@ -11,6 +11,24 @@ namespace Game.Server.Tests.Limits;
 public sealed class HangUpTests(PostgresFixture postgres)
 {
     /// <summary>
+    /// The request to cancel a statement gets lost when it reaches Postgres before the statement does (once in some thousand
+    /// times). Then only the connection ends, and Postgres has to notice.
+    /// </summary>
+    [Fact]
+    public async Task ALostCancelLeavesNobodyWaiting()
+    {
+        using var relay = new NoCancelRelay(await postgres.NewDatabaseAsync());
+        await using var world = await World.StartAsync(postgres, "-c lock_timeout=0 -c statement_timeout=0", relay.Database);
+        await using var hold = await world.HoldAsync("SELECT 1 FROM players FOR UPDATE");
+        var call = new Call(world, new());
+        await UntilAsync(async () => await world.WaitingAsync() == 1, "it waits");
+
+        await call.HangUpAsync();
+        await UntilAsync(async () => await world.WaitingAsync() == 0, "nobody waits any more");
+        Assert.Equal(1, relay.Lost);
+    }
+
+    /// <summary>
     /// A login whose phone is gone neither waits on in the database nor in the line, so a crowd of them keeps nobody out.
     /// Each case is another place in a login where it can wait: looking for the player, making one, and the player's lock.
     /// </summary>

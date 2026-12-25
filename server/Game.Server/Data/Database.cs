@@ -5,9 +5,13 @@ namespace Game.Server.Data;
 
 public static class Database
 {
-    /// <summary>Limits for every connection, so that nothing that hangs can hold a player's lock for long.</summary>
+    /// <summary>
+    /// Limits for every connection, so that nothing that hangs can hold a player's lock for long. The last one: a statement
+    /// ends when nobody is there for its answer. The request to cancel it gets lost if it comes before the statement does, then
+    /// Npgsql hangs up after 2 seconds, and Postgres would not look.
+    /// </summary>
     private const string SessionLimits =
-        "-c lock_timeout=5s -c statement_timeout=10s -c idle_in_transaction_session_timeout=10s";
+        "-c lock_timeout=5s -c statement_timeout=10s -c idle_in_transaction_session_timeout=10s -c client_connection_check_interval=1s";
 
     /// <summary>
     /// For the running server. Connections are read-only until BeginWriteAsync, so a change that goes around the

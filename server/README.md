@@ -18,6 +18,8 @@
 5. Store the answer under (player, request id), with a hash of the call's name and the received bytes.
 6. Commit, then answer.
 
+Whoever hangs up ends the wait in steps 1 to 3. After that nothing outside ends a change, only the server's own deadline (see "A change that hangs").
+
 | What goes wrong | What happens |
 |---|---|
 | The same id twice at one moment | The second waits at step 2 and finds the answer at step 3 |
@@ -45,6 +47,25 @@ Always take locks in this order, so that two transactions never wait for each ot
 
 A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the app gets `try_again`.
 
+## A change that hangs
+
+A whole change may take `MostChangeSeconds` (20), counted from asking for a connection. No call can move that. Then it is undone, the log has one error with the name of the call, the app gets `try_again`, and a repeat with the same id is a new try. Only the commit has no deadline: whoever stops waiting for it does not know whether it happened.
+
+| What hangs | What ends it | After |
+|---|---|---|
+| A statement, or a wait for a lock | Postgres: `statement_timeout`, `lock_timeout` | 10 s, 5 s |
+| A statement whose caller is gone, and the request to cancel it got lost | Npgsql hangs up, and Postgres looks: `client_connection_check_interval` | 2 s, then 1 s |
+| Many short statements | `change.Cancel` ends, and `change.Command` makes no new one | 20 s |
+| Our own code, between two statements | Postgres ends the session, so the player is free: `idle_in_transaction_session_timeout`. The connection and the place come back at the deadline | 10 s, then 20 s |
+| Our own code, and it ignores `change.Cancel` | It gets 4 more seconds. Then a critical line, its statement is cancelled, its connection is closed, and the change is over without it | about 24 s |
+
+What is left:
+
+- **The code itself.** .NET cannot stop code that ignores its token. It has nothing of the database any more, but a thread that it blocks and memory that it holds stay until it ends or the server starts anew. That is why the critical line must reach a person.
+- **Only `change.Command` is known to the deadline.** All SQL of a change goes through it. Npgsql cannot close a connection while a statement runs on it, so the statements are cancelled first, through a second short connection as Postgres does it (`NpgsqlCommand.Cancel`). If the network to the database is dead as well, Npgsql gives up after its own 2 seconds, and the lock lasts until Postgres notices, 10 seconds at most.
+- **A commit** that gets no answer is given up by Npgsql after 30 seconds (`Command Timeout`). The app repeats and learns what happened.
+- **Postgres 16 has no limit for a whole transaction.** `transaction_timeout` came with 17 (postgresql.org/docs/17/runtime-config-client.html). The plan, the tests and GitHub have 16, which refuses a connection with a setting it does not know. When the plan moves to 17, add `-c transaction_timeout=30s` in `Database.cs`: then the database itself ends what our server forgot.
+
 ## Adding a call that changes something
 
 1. **Table:** a new file `Migrations/<number>_<what>.sql`. The number stands in your ticket. Never edit one that is on main.
@@ -66,11 +87,12 @@ A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the ap
 
    - Every statement on something a player owns has `player_id = @me`. A miss is `not_found`, also when it belongs to someone else.
    - To refuse, throw `RefusedException`, with a code of your own if the app must react to it (see "A new feature"). Everything is undone. Check what the player has inside the change, never before it.
+   - `change.Cancel` for everything that waits, no other token and never none.
    - Inside a change: no calls to other companies, no second `ChangeAsync`, no mail or push. Those cannot be undone, and they hold the lock.
    - Never put a secret or token in a reply that goes through the handler: replies are stored. Login adds its token afterwards.
 4. **Tests:** a repeat gives the first answer and changes once, another player's row is refused, a refusal leaves nothing behind.
 
-A call that only reads is named `Get...` or `List...` and uses the `NpgsqlDataSource` directly. `OwnershipTests.ContractsFollowTheRules` checks the names and requests.
+A call that only reads is named `Get...` or `List...` and uses the `NpgsqlDataSource` directly. By that name it gets its limit (see "Limits"). `OwnershipTests.ContractsFollowTheRules` checks the names and requests.
 
 ## A new feature
 
@@ -172,15 +194,18 @@ The server checks the config with the same code as `scripts/check.sh`, before it
 | Message size 64 KB, login 256 bytes, no packed messages | `Hosting/ServerApp.cs`, gRPC's own | learn.microsoft.com/aspnet/core/grpc/security |
 | Logins per minute and address, calls per second and player | `Hosting/RateLimits.cs`, ASP.NET Core's middleware | learn.microsoft.com/aspnet/core/performance/rate-limit |
 | Logins, session lookups and changes of one player at once | `Data/DatabasePlaces.cs`, the same library, only around the database work | the same page |
+| Reading calls of one player: 2 at once (`ReadsAtOncePerPlayer`), 30 in line, then `too_many_requests` | `Hosting/ReadLimit.cs`, a filter around every call, with places from `DatabasePlaces` | learn.microsoft.com/dotnet/api/system.threading.ratelimiting.concurrencylimiter |
+| A whole change: 20 seconds | "A change that hangs" above | learn.microsoft.com/dotnet/standard/threading/cancellation-in-managed-threads |
 
+- Reads and changes have places of their own. The line for reading holds every reading call there is, 32 of them, because a screen may ask for several at once. `ReadLimitTests.OpeningAScreen` turns red when there are more.
 - A place is taken after the message has arrived and given back before the answer is sent. So a slow phone holds none.
 - gRPC switches the data rate and body size off for live connections. A quiet co-op room stays open; a test holds one open while a stalled login is cut off.
 - The counters live in the memory of each server. With two servers a player gets up to twice as much. That is fine at launch, because 3.2 has no shared cache.
 
 ## For the ticket that puts this online
 
-- **Alarm:** a critical line in the log ("Wrong balance", "not proved", "incomplete") must reach a person. Every server runs the proof; that costs a little and harms nothing.
-- **Connections:** each server opens up to 100 by default, and a Postgres for 200 is then full with two of them, with nothing left for a deploy or an admin. Set `Maximum Pool Size` in `GAME_DB` so that all servers together, one more during a deploy included, stay well below `max_connections`. Keep it above `LoginsAtOnce` plus `SessionLookupsAtOnce`.
+- **Alarm:** a critical line in the log ("Wrong balance", "not proved", "incomplete", "The clock of this server", "does not stop") must reach a person. A wrong clock says so at once and then once a minute for each server, with the number of refused calls. It counts as wrong from `MostSecondsApart` (60) on, and that cannot be set below 30: the answer of the database can be as late as a change is long, 25 seconds at most. Every server runs the proof; that costs a little and harms nothing.
+- **Connections:** each server opens up to 100 by default, and a Postgres for 200 is then full with two of them, with nothing left for a deploy or an admin. Set `Maximum Pool Size` in `GAME_DB` so that all servers together, one more during a deploy included, stay well below `max_connections`. Keep it above `LoginsAtOnce` plus `SessionLookupsAtOnce`. Each player who reads all day takes `ReadsAtOncePerPlayer` more, so 50 of them at one moment fill 100 connections. There is no limit for all players together: whoever has that many accounts is for the balancer to stop.
 - A connection that breaks in the middle of a message leaves one error with a stack trace in the log. The limits above bound how many. Rotate the log anyway.
 
 - The server speaks plain HTTP/2. Secrets and tokens travel in it, so TLS in front is a must.
