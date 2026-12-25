@@ -40,14 +40,15 @@ public sealed class GrowthBook
         unit.State, unit.Locked, unit.Equipped, unit.InTeam);
 
     /// <summary>
-    /// Stands for what the player saw: the rules, the content of the unit and how far it has grown. The way of ETag and If-Match
-    /// (RFC 9110, 13.1.1). It protects no secret, a wrong one is only refused.
+    /// Stands for what the player saw: the rules, and of each unit its content and how far it has grown. The way of ETag and If-Match
+    /// (RFC 9110, 13.1.1). It protects no secret, a wrong one is only refused. Not the lock, the team and what is worn: a duplicate
+    /// with one of these is refused with a code of its own.
     /// </summary>
-    public string Mark(OwnedUnit unit)
+    public string Mark(params OwnedUnit[] units)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         hash.AppendData(rulesText);
-        hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(new { unit.Id, unit.Kind, unit.State }));
+        hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(units.Select(unit => new { unit.Id, unit.Kind, unit.State })));
         return Convert.ToHexStringLower(hash.GetHashAndReset().AsSpan(0, 8));
     }
 
