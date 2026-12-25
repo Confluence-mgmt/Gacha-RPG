@@ -108,7 +108,7 @@ namespace Game.Sim.Tests
         [Fact]
         public void ASlotWithARuleWaitsForItsRule()
         {
-            // "True Arts when Broken" must not be undone by the cheaper Arts taking the gauge.
+            // A rule for TrueArts while an enemy is Broken must not be undone by the cheaper Arts taking the gauge.
             AutoRule rule = Rule(AutoCondition.EnemyBroken, 0, ActionSlot.TrueArts);
             var bench = new AutoBench(new AutoSetup { Modes = AutoBench.Only(AutoSlot.Arts, AutoMode.On), Rules = new[] { rule } }, Kit.Boss);
             Assert.Null(bench.Next());
