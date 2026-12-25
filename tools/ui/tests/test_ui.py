@@ -208,6 +208,7 @@ class Faults(Base):
         for k, v in want.items():
             if v: self.assertIn(v, found[k].say)
         s = Shot(); s.box("A", 100, 400, 300, 200, "night"); s.paint(100, 400, 300, 200, "enamel"); self.only("token", s, "is #1B2C3A in the picture", ["A"])       # the two closest tokens
+        s = Shot(ground="#243848"); s.box("A", 100, 400, 300, 200, "night"); s.paint(100, 400, 300, 200, "enamel"); self.only("token", s, "is #1B2C3A in the picture", ["A"])       # Enamel, not a see-through Night
         s = Shot(); s.box("A", 100, 400, 300, 200, "molten"); s.paint(100, 400, 300, 200, pink); s.paint(0, 0, 1080, 2340, "#000000", .1); s.add("Shade", "art", (0, 0, 1080, 2340)); self.only("token", s, ids=["A"])      # a veil hides nothing
 
     def test_hidden_behind_mask(self):
@@ -317,13 +318,16 @@ class NoFalseAlarm(Base):
         s = Shot(); s.box("Panel", 60, 300, 960, 900)
         s.box("Panel/Icon", 100, 340, 80, 80, "mist"); s.paint(100, 340, 80, 80, "enamel"); s.paint(135, 340, 10, 80, "mist"); s.paint(100, 375, 80, 10, "mist")                 # a thin plus
         s.box("Panel/Ghost", 240, 340, 400, 160, "molten"); s.paint(244, 344, 392, 152, "enamel")                                                                      # only a border
-        s.box("Panel/Thin", 100, 980, 880, 200, "molten"); s.paint(102, 982, 876, 196, "enamel")                                                                         # a hair of one
         s.box("Panel/Off", 100, 540, 400, 160, "enamel"); s.paint(100, 540, 400, 160, "molten", .5); s.elements[-1].update(color="#F27A45", tokens={"color": "color.molten"})      # half see-through
         s.box("Panel/Bar", 100, 740, 400, 40, "night"); s.box("Panel/Bar/Fill", 100, 740, 400, 40, "molten", kind="art")                                                    # full to the edge
         s.box("Panel/Pic", 100, 840, 90, 90, "enamel"); s.elements[-1].pop("color"); s.elements[-1].pop("tokens"); s.elements[-1]["painted"] = True; s.paint(130, 850, 20, 60, "mist"); s.paint(130, 910, 20, 12, "alarm")
         self.good(s)
         s = Shot(); s.box("Bar/Plate", 100, 740, 400, 40, "night"); s.box("Bar/Fill", 100, 740, 400, 40, "molten", kind="art"); s.box("Go", 100, 900, 400, 160, "molten")     # the fill beside its plate
-        s.paint(0, 0, 1080, 2340, "#000000", .1); s.add("Rim", "art", (0, 0, 1080, 2340)); self.good(s)
+        s.box("Say", 100, 1200, 400, 160, "chalk")
+        s.box("Thin", 100, 1400, 880, 600, "molten"); s.paint(102, 1402, 876, 596, "night")                                                                             # a hair of a border
+        s.box("Hp/Plate", 600, 740, 400, 40, "night"); s.box("Hp/Fill", 600, 740, 396, 40, "molten", kind="art"); s.paint(996, 740, 4, 40, "mist")                       # too little is left to say
+        s.box("Mail", 600, 900, 130, 130, "enamel"); s.box("Mail/Icon", 600, 900, 130, 130, "mist"); s.paint(600, 900, 130, 130, "enamel"); s.paint(640, 940, 40, 40, "mist")       # an icon as large as its button
+        self.good(s); s.paint(0, 0, 1080, 2340, "alarm", .12); s.add("Rim", "art", (0, 0, 1080, 2340)); self.good(s)
     def test_restless_ground(self):
         s = Shot(); photo(s, 0, 300, 1080, 600, ["#101B26", "#33475A", "#24404A", "#402A30"], 17); s.add("Art", "art", (0, 300, 1080, 600)); s.text("T", 100, 400, "Words over a painting", "small"); s.text("U", 100, 600, "i . l", "body"); self.good(s)
     def test_light_theme(self): s = Shot(ground="chalk"); s.text("T", 100, 400, "Night words on chalk\nand a second, short", color="night"); self.good(s)

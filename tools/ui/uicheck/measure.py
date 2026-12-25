@@ -209,12 +209,12 @@ def surface(bare, box, over, behind, color, others, near):
     for o in over: free[max(0, int(o[1]) - y0):max(0, int(np.ceil(o[3])) - y0), max(0, int(o[0]) - x0):max(0, int(np.ceil(o[2])) - x0)] = False
     whole = bare.crop((x0, y0, x1, y1)); at = np.ix_(((np.arange(ny) + .5) * h / ny).astype(int), ((np.arange(nx) + .5) * w / nx).astype(int))       # the pixels NEAREST takes
     p = np.asarray(whole.resize((nx, ny), Image.Resampling.NEAREST), dtype=np.int64)[free[at]]
-    if len(p) < 30: return None                                      # all of it lies under other things
+    if len(p) < max(1, .02 * nx * ny): return None                   # as good as all of it lies under other things
     # the ground: what lies around the box shows at round corners, beside an icon and through a glass
     a, b, c, d = max(0, x0 - 4), max(0, y0 - 4), min(bare.width, x1 + 4), min(bare.height, y1 + 4)
     ring = [np.asarray(bare.crop(r), dtype=np.int64) for r in ((a, b, c, y0 - 1), (a, y1 + 1, c, d), (a, y0, x0 - 1, y1), (x1 + 1, y0, c, y1)) if r[2] > r[0] and r[3] > r[1]]
     behind = [np.array(c) for c in behind] + (tones(np.concatenate([r.reshape(-1, 3) for r in ring]), .1) if ring else [])
-    own = p[~np.any([alike(p, g, 2) for g in behind], axis=0)] if behind else p
+    own = p[~np.any([alike(p, g, near if near > NEAR else 2) for g in behind], axis=0)] if behind else p
     if color is None:
         if len(own) < .005 * len(p): own = p                         # nothing was drawn
         main = tones(own, 0)[0]
