@@ -77,7 +77,7 @@ A feature that has to do more, such as ending friendships or handing over a guil
 3. For each call `[Asks(Feature.X)]`, or `[AsksNobody("why", nameof(...))]` on the service.
 4. Does a trigger of yours refuse a DELETE? Let it pass when no row in `logins` has that player. Does a job of yours go over players? A player who is gone still has a row in `players` and `wallet`, so take only those with a login, or that player fails every time.
 
-What is agreed for the next ones: `admin_log` and `admin_gift_players` stay, `admin_gifts` stays with `Show("note", ...).Cleared()`, so `note` may be empty or has a default (T-063). Guilds, arena, rooms and progress write their own.
+A text that somebody here wrote about a player is the player's to see, and goes with the account: `Show("note", ...).Cleared()` in `Admin/AdminTables.cs`. Guilds, arena, rooms and progress write their own.
 
 ## How it works
 

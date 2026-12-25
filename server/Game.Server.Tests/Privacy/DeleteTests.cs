@@ -407,6 +407,41 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         await leaving.Privacy.KeepAccount(new() { RequestId = Guid.NewGuid() });
     }
 
+    /// <summary>
+    /// The player sees that support looked, the gift and the note about them. A gift on its way holds up no deletion, and one
+    /// that was read before the deletion ends without giving anything.
+    /// </summary>
+    [Fact]
+    public async Task GiftsOfTheAdminPage()
+    {
+        var database = await _postgres.NewDatabaseAsync();
+        await using var server = await PrivacyServer.StartAsync(database);
+        using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        var (gift, session) = (Guid.NewGuid(), Guid.NewGuid());
+        await ExecuteAsync(database,
+            """
+            INSERT INTO admin_gifts (id, player_id, until, players, contents, note) VALUES (@gift, @me, now(), 1, '[{"kind":"goods","id":"gold","count":5}]', 'lost a sword');
+            INSERT INTO admin_log (session_id, action, done, player_id) VALUES (@session, 'player.look', true, @me);
+            INSERT INTO admin_log (session_id, action, done, player_id, gift_id) VALUES (@session, 'gift.order', true, @me, @gift)
+            """, ("me", player.Id), ("gift", gift), ("session", session));
+        await player.Privacy.ExportData(new() { RequestId = Guid.NewGuid() });
+        var export = System.Text.Encoding.UTF8.GetString(await ScalarAsync<byte[]>(database, "SELECT content FROM privacy_exports WHERE player_id = @me", ("me", player.Id)));
+        Assert.Contains("lost a sword", export);
+        Assert.Contains("player.look", export);
+        Assert.DoesNotContain(session.ToString(), export);
+
+        await ExecuteAsync(database, "UPDATE admin_gifts SET ordered_at = now()"); // on its way
+        var job = server.Services.GetRequiredService<Game.Server.Admin.AdminJob>();
+        var read = (await job.FindAsync(gift, default))!;
+        Assert.True((await player.DeleteAsync(DeletionChoice.Now)).IsDone);
+        Assert.Equal("", await ScalarAsync<string>(database, "SELECT note FROM admin_gifts"));
+        await using (var scope = server.Services.CreateAsyncScope())
+            await Assert.ThrowsAsync<PostgresException>(() => job.GiveAsync(scope.ServiceProvider, read, new(2026, 12, 25), player.Id, default));
+        await job.RunOnceAsync(default);
+        Assert.Equal((0L, 0L, 0L), (await ScalarAsync<long>(database, "SELECT given FROM admin_gifts WHERE ended_at IS NOT NULL"),
+            await ScalarAsync<long>(database, "SELECT count(*) FROM admin_gift_players"), await ScalarAsync<long>(database, "SELECT count(*) FROM mail")));
+    }
+
     /// <summary>One account fails, one is killed in the middle, one is busy. The others go on, and the next run does what is left.</summary>
     [Fact]
     public async Task TroubleWithOneStopsNobody()
