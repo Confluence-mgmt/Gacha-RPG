@@ -51,7 +51,7 @@ brings its own reader (H.264, VP9 and others).
 
 - `kind`: `unit`, `ascended` (adds `super_arts`) or `boss` (768 px at 12 frames per second).
 - `clip`: a video, or a folder of numbered PNG files, inside the unit folder. Any size and frame rate, at least 2 frames and at least half as many as the action needs.
-- `screen`: `green` (when left out), `blue` or `magenta`. **A character must not wear the colour of its screen**: no method can tell a green coat in front of green from a hole. Such a still is refused (exit 2). Green clothes go on magenta or blue.
+- `screen`: `green` (when left out), `blue` or `magenta`. **A character must not wear the colour of its screen**: no method can tell a green coat in front of green from a hole. Such a still is refused (exit 2), unless the colour is the screen's own to within about 10 of 255: then it is a hole, which only the contact sheet shows. Teal, mint and lime (green up to 18 above the higher of red and blue) are fine on green. Green clothes go on magenta or blue.
 - `see_through`: `true` when the still really has glass or a thin veil. It stays half clear, a little more solid than it was. Without this it is refused, because half clear and "near the screen's colour" look the same.
 - `master` stands on the same flat screen, whole body, nothing cropped. A PNG with a clear background works too.
 - **The first frame of every clip shows the pose of the master.** The size of the figure is taken from it.
@@ -95,13 +95,13 @@ brings its own reader (H.264, VP9 and others).
 - Colours are not multiplied by alpha. Clear pixels next to the figure carry its colour, so blending pulls in no black or green.
 - Atlases are at most 2040 x 2040, with 6 clear pixels between frames and sides that divide by 12 (whole ASTC 6x6 blocks). Frames are never turned.
 
-`report.json` keeps, for each action, every check with value and limit, the clip frames used, and fingerprints of the clips and settings.
+`report.json` keeps, for each action, `notes` (in words, also on the sheet as "Look here": a hop that was taken out as drift, thin hair that lost strength or colour, brown or red that may have shifted; a note does not fail a clip), `worst_place` (shown on the sheet at 200% beside the still), every check with value and limit, the clip frames used, and fingerprints of the clips and settings.
 
 ## The checks
 
 | Check | Fails when | 15.4 |
 |---|---|---|
-| `feet` | A foot is 2 px or more from its place in the master, or cannot be found, in the finished frames. Both feet in `idle`, `guard` and `hit` | feet position |
+| `feet` | A foot is 2 px or more from its place in the master, or cannot be found, in the finished frames. A foot may be hidden in up to a third of the frames, but only behind something that covers it, and with the body on the ground. Both feet in `idle`, `guard` and `hit` | feet position |
 | `height` | More than 2% off the master. `idle`: every frame. `move`: the middle value. Attacks: first and last frame. Others: first frame, because they crouch, fall or lift a weapon | same height |
 | `shape` | The first frame covers 20% more or less than the master | same height |
 | `palette`, `palette_use` | Colours the master does not have, or the right colours in other places, for 2 frames or more | palette distance |
@@ -118,8 +118,8 @@ They were set with drawn clips. Tune them with the first real ones, and write do
 ## How it works
 
 1. `clip.py` picks the source frames. Nothing is blended.
-2. `cutout.py` takes the screen off with the published colour-difference matte (Vlahos, in Smith and Blinn, "Blue Screen Matting", SIGGRAPH 1996), subtracts the screen's share from mixed pixels, and limits spill to the average of the other two channels, like ffmpeg's `despill`. Single hairs are solved against the character's own colours.
-3. `align.py` follows each foot of the master from frame to frame (OpenCV template matching) and undoes the slow drift and slips up to 4 px. Bigger jumps stay in, so that `feet` catches them. A blade below the soles does not disturb it.
+2. `cutout.py` takes the screen off with the published colour-difference matte (Vlahos, in Smith and Blinn, "Blue Screen Matting", SIGGRAPH 1996), subtracts the screen's share from mixed pixels, and limits spill to the average of the other two channels, like ffmpeg's `despill`. Single hairs are solved against the character's own colours. The sure inside (a trimap: more than 3 px from the rim and hardly tinted) is solid and keeps its colour. The still is compared before and after cutting: if over 2% of its inside changed, it is refused (exit 2).
+3. `align.py` follows each foot of the master from frame to frame (OpenCV template matching) and undoes the slow drift and slips up to 4 px. Bigger jumps stay in, so that `feet` catches them. A foot that is not near its last place is looked for in the whole picture. A whole body that moves at once without changing its shape counts as `camera_pan`. A blade below the soles does not disturb it.
 4. `finish.py` lets a pixel keep its value until it really changes, evens the outline of thick parts, and maps everything to the master's 64 colours with noise that is fixed to the canvas.
 5. `checks.py`, `pack.py` (rectpack), `sheet.py`.
 

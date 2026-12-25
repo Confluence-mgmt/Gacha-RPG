@@ -117,7 +117,7 @@ def jump(pics, figure):
         if max(abs(x), abs(y)) <= ALIGN["jump_share"] * figure: continue
         moved = cv2.warpAffine(a.astype(np.uint8), np.float32([[1, 0, x], [0, 1, y]]), a.shape[::-1]) > 0
         same = lambda s: (s & b).sum() / max(1, (s | b).sum())
-        if same(moved) > .85 and same(moved) > same(a) + .1: worst = max(worst, float(np.hypot(x, y)))
+        if same(moved) > .7 and same(moved) > same(a) + .2: worst = max(worst, float(np.hypot(x, y)))
     return worst
 
 
