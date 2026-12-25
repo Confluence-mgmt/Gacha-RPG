@@ -38,7 +38,7 @@ public sealed record TableCatalog(IReadOnlyList<TableColumn> Columns, IReadOnlyL
     private static readonly string AddOnlySql =
         $"""
         SELECT DISTINCT {Of("c")} FROM pg_trigger g JOIN pg_class c ON c.oid = g.tgrelid JOIN pg_proc p ON p.oid = g.tgfoid
-        WHERE p.proname = 'refuse_change' AND NOT g.tgisinternal
+        WHERE p.proname = 'refuse_change' AND NOT g.tgisinternal AND g.tgtype & 8 <> 0 -- on DELETE. Some only refuse TRUNCATE
         """;
 
     /// <param name="command">Makes a command for the connection in use.</param>

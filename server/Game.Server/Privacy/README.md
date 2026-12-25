@@ -73,7 +73,9 @@ A feature that has to do more, such as ending friendships or handing over a guil
 
 1. `PlayersWho : IPlayersWho`, and `services.AddScoped<IPlayersWho>(s => s.GetRequiredService<PlayersWho>())` in `PrivacyFeature`. The signature is the same already.
 2. `FriendTerms.Access` is the `AccessTable` from the services, or there are two tables.
-3. In `Social/`: an `ILeavingAccount` with `Ends => ILeavingAccount.Friendships` whose `AskedAsync` calls `AccountLeavesAsync(change)`, and an entry for each table. As soon as there is a table `friendships`, no account can be deleted without it. Until then each deletion writes a warning to the log.
+3. In `Social/`: an `ILeavingAccount` with `Ends => ILeavingAccount.Friendships` whose `AskedAsync` calls `PlayerFriends.AccountLeavesAsync(change)`, and an entry for each table. It then runs in the change that saves the start of the deletion, and ends friendships, requests and codes for good, also if the player keeps the account. Blocks stay. As soon as there is a table `friendships`, no account can be deleted without it. Until then each deletion writes a warning to the log.
+4. The row in `logins` is removed first, before every other table (`PlayerTablesNow.InOrderOfRemoval`). The triggers of `0010_friends.sql` take it as the sign that the account lives, and refuse to let go of paid rows before that.
+5. The page of the deletion says before the yes that friends are gone for good. The words are in `Social/README.md`.
 
 ## How it works
 
