@@ -50,27 +50,27 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | merged |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | merged |
 | T-044 | Growing a unit | parallel | T-043 | merged |
-| T-045 | Equipment: wear, enhance, craft | parallel | T-043 | approved d1b73d3bef063556f28355f056fd99cfc53c2ad5 |
+| T-045 | Equipment: wear, enhance, craft | parallel | T-043 | approved 1614ee0550ae8e9d04fe36bd1f0353336d7d7809 |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | merged |
-| T-047 | Drops and Luck | parallel | T-043 | in flight |
+| T-047 | Drops and Luck | parallel | T-043 | merged |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
-| T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | todo |
+| T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | in flight |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
-| T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | approved 120757f2def9d7bcf45c6f2ebca67736621a07d2 |
+| T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
 | T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | todo |
-| T-056 | Friends and guilds | parallel | T-043 | in flight |
-| T-057 | Arena on the server | parallel | T-052 | todo |
+| T-056 | Friends and guilds | parallel | T-043 | review |
+| T-057 | Arena on the server | parallel | T-052 | in flight |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | in flight |
 | T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | todo |
-| T-060 | Shops and events | parallel | T-043, T-048 | in flight |
+| T-060 | Shops and events | parallel | T-043, T-048 | approved b21216cb31bd354879b4644e434e49eec595564d |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
-| T-062 | Age band, regions, export and deletion | parallel | T-043 | in flight |
-| T-063 | Admin page | parallel | T-043 | review |
+| T-062 | Age band, regions, export and deletion | parallel | T-043 | review |
+| T-063 | Admin page | parallel | T-043 | in flight |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
 | T-065 | A change that has begun runs to its end | serial | T-046, T-048 | merged |
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
-| T-067 | A battle uses everything the player has | serial | T-052, T-055 | todo |
+| T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | todo |
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | in flight |

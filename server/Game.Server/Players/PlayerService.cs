@@ -1,4 +1,5 @@
 using Game.Contracts;
+using Game.Server.Configs;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using MagicOnion;
@@ -6,7 +7,7 @@ using Npgsql;
 
 namespace Game.Server.Players;
 
-public sealed class PlayerService(NpgsqlDataSource database, ChangeHandler changes)
+public sealed class PlayerService(NpgsqlDataSource database, ChangeHandler changes, ServerConfig config)
     : PlayerServiceBase<IPlayerService>(changes), IPlayerService
 {
     public async UnaryResult<GetStateReply> GetState()
@@ -23,13 +24,7 @@ public sealed class PlayerService(NpgsqlDataSource database, ChangeHandler chang
         };
     }
 
-    public async UnaryResult<GetConfigVersionReply> GetConfigVersion()
-    {
-        await using var read = database.CreateCommand(
-            "SELECT version, encode(content_hash, 'hex') FROM config_versions ORDER BY version DESC LIMIT 1");
-        await using var row = await read.ExecuteReaderAsync(Cancel);
-        return await row.ReadAsync(Cancel)
-            ? new GetConfigVersionReply { Version = row.GetInt32(0), ContentHash = row.GetString(1) }
-            : new GetConfigVersionReply();
-    }
+    /// <summary>The one that this server runs with. Another server may already have a newer one that this one does not know.</summary>
+    public UnaryResult<GetConfigVersionReply> GetConfigVersion() =>
+        UnaryResult.FromResult(config.Number == 0 ? new GetConfigVersionReply() : new() { Version = config.Number, ContentHash = config.LiveHash.ToString() });
 }

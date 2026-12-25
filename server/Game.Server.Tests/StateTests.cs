@@ -1,4 +1,6 @@
 using Game.Contracts;
+using Game.Server.Configs;
+using Game.Server.Players;
 using Grpc.Core;
 using static Game.Server.Tests.PostgresFixture;
 
@@ -24,19 +26,24 @@ public sealed class StateTests(PostgresFixture postgres)
         Assert.InRange(state.ServerTimeMs, before, await Now());
     }
 
+    /// <summary>Not with the newest row: that may be of a server that runs something else.</summary>
     [Fact]
-    public async Task ReturnsNewestConfigVersion()
+    public async Task AnswersWithTheConfigItRuns()
     {
         await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync());
         using var phone = server.Connect((await server.NewPlayerAsync()).Token);
-        await ExecuteAsync(server.Database, "DELETE FROM config_versions"); // the server published its own when it started
-        var none = await phone.Player.GetConfigVersion();
-        Assert.Equal((0, ""), (none.Version, none.ContentHash));
+        await ExecuteAsync(server.Database, "INSERT INTO config_versions (version, content_hash) VALUES (3, sha256('two')), (2, sha256('one'))");
 
-        await ExecuteAsync(server.Database,
-            "INSERT INTO config_versions (version, content_hash) VALUES (2, sha256('two')), (1, sha256('one'))");
-        var newest = await phone.Player.GetConfigVersion();
-        Assert.Equal((2, "3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3"), (newest.Version, newest.ContentHash));
+        var answer = await phone.Player.GetConfigVersion();
+
+        Assert.Equal((1, Convert.ToHexStringLower(ServerConfig.Hash(TestConfig.Shipped))), (answer.Version, answer.ContentHash));
+    }
+
+    [Fact]
+    public async Task AnswersZeroWhenNothingWasPublished()
+    {
+        var answer = await new PlayerService(null!, null!, ServerConfig.Load("config")).GetConfigVersion();
+        Assert.Equal((0, ""), (answer.Version, answer.ContentHash));
     }
 
     [Fact]
