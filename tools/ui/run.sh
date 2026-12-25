@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Measures the captures of a screen. What it wants and what it says: README.md beside this file.
 #   tools/ui/run.sh check <folder>...              a screen, one capture of it, or a folder with several screens
-#   tools/ui/run.sh check --project                every screen in this repo
 #   tools/ui/run.sh judge <screen> <new folder>    the folder for the fresh judge
 #   tools/ui/run.sh --test [test name]
 set -euo pipefail

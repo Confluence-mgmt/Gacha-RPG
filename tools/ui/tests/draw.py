@@ -1,5 +1,5 @@
 """Draws captures by code, with a layout.json that tells the truth about them. No picture and no font file is needed."""
-import json
+import hashlib, json
 from PIL import Image, ImageDraw, ImageFont
 
 COLORS = {"night": "#101B26", "enamel": "#1B2C3A", "chalk": "#EEF2EC", "mist": "#A3B6BC", "molten": "#F27A45", "alarm": "#FF6B5E"}
@@ -53,11 +53,12 @@ class Shot:
             wide = outline[0] * s if outline else 0
             l, t, r, b = f.getbbox(row)
             at = (x * s - l, (y + i * px * 1.3) * s - t)
-            if truth: lines.append([at[0] / s + l / s, at[1] / s + t / s, (r - l) / s, (b - t) / s])
             ox, oy = int(at[0] + l) - 20, int(at[1] + t) - 20; at2 = (at[0] - ox, at[1] - oy)
             layer = Image.new("RGBA", (int(r - l) + 60, int(b - t) + 60), (*rgb(outline[1] if outline else color), 0)); d = ImageDraw.Draw(layer)
             if wide: d.text(at2, row, font=f, fill=(*rgb(outline[1]), 255), stroke_width=wide)
             d.text(at2, row, font=f, fill=(*rgb(color), 255))
+            look = Image.new("L", layer.size); ImageDraw.Draw(look).text(at2, row, font=f, fill=255); seen = look.point(lambda v: 255 * (v > 90)).getbbox()     # the letters alone
+            if truth and seen: lines.append([(seen[0] + ox) / s, (seen[1] + oy) / s, (seen[2] - seen[0]) / s, (seen[3] - seen[1]) / s])
             box = [int(at[0] + l - wide - 2), int(at[1] + t - wide - 2), int(at[0] + r + wide + 3), int(at[1] + b + wide + 3)]
             if clip: c = self.px(clip[0], clip[1], clip[0] + clip[2], clip[1] + clip[3]); box = [max(box[0], int(c[0])), max(box[1], int(c[1])), min(box[2], int(c[2])), min(box[3], int(c[3]))]
             box = [max(0, box[0]), max(0, box[1]), min(self.pic.width, box[2]), min(self.pic.height, box[3])]
@@ -75,8 +76,13 @@ class Shot:
     def save(self, folder):
         folder.mkdir(parents=True, exist_ok=True)
         self.pic.save(folder / "picture.png", compress_level=1); self.bare.save(folder / "bare.png", compress_level=1)
-        (folder / "layout.json").write_text(json.dumps(self.layout()))
+        write_layout(self, folder)
         return folder
+
+
+def write_layout(shot, folder):
+    d = shot.layout(); d.setdefault("sha256", {n: hashlib.sha256((folder / n).read_bytes()).hexdigest() for n in ("picture.png", "bare.png")})
+    (folder / "layout.json").write_text(json.dumps(d))
 
 
 def photo(s, x, y, w, h, tones, step=40):
@@ -105,7 +111,7 @@ def home(size="tall", state="normal", scale=1):
         y = bottom - 760 + i * 150; row = f"List/Row {i}"; seen = min(130, bottom - 280 - y)
         s.paint(40, y, 1000, seen, "enamel"); s.add(row, "box", (40, y, 1000, 130), part="list-row", hit=[40, y, 1000, 130], clip=window, scroll="y", color="#1b2c3a", tokens={"color": "color.enamel"})
         s.text(f"{row}/Name", 60, y + 45, "The bell that never rang", clip=window, scroll="y")
-        s.paint(880, y + 3, 150, min(124, seen - 3), "night"); s.add(f"{row}/Go", "box", (880, y + 3, 150, 124), hit=[880, y + 3, 150, 124], clip=window, scroll="y", part="second-button")
+        s.paint(880, y + 3, 150, min(124, seen - 3), "night"); s.add(f"{row}/Go", "box", (880, y + 3, 150, 124), hit=[880, y + 3, 150, 124], clip=window, scroll="y", part="second-button", color="#101B26", tokens={"color": "color.night"})
         s.text(f"{row}/Go/Label", 910, y + 45, "Go", clip=window, scroll="y")
     s.box("Play", 340, bottom - 250, 400, 160, "molten", part="main-button", tap=True); s.text("Play/Label", 480, bottom - 190, "Play", "button", "night")
     if state in ("empty", "error", "locked"):                                          # a pop-up: what is behind it is out of play

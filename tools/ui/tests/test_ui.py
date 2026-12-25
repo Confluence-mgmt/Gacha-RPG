@@ -1,4 +1,4 @@
-import json, re, shutil, subprocess, sys, tempfile, unittest
+import json, os, re, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 
@@ -22,8 +22,9 @@ class Base(unittest.TestCase):
 
     def faults(self, shot, name="tall-normal"):
         """The pictures stay in memory, which saves half a minute. The classes Screen and Format use real files"""
-        folder = self.screen / name; folder.mkdir(exist_ok=True); (folder / "layout.json").write_text(json.dumps(shot.layout()))
-        for n in ("picture.png", "bare.png"): (folder / n).touch()
+        folder = self.screen / name; folder.mkdir(exist_ok=True)
+        for n in ("picture.png", "bare.png"): (folder / n).write_bytes(b"in memory: " + n.encode())
+        draw.write_layout(shot, folder)
         with mock.patch.object(M, "open_rgb", lambda p: shot.pic if p.name == "picture.png" else shot.bare): return check.check_capture(folder)
 
     def good(self, shot, name="tall-normal"): self.assertEqual([str(f) for f in self.faults(shot, name)], [])
@@ -49,7 +50,7 @@ class Format(Base):
         self.assertEqual(set(captures), {"screen", "tokens", "exceptions"}); check.Exceptions(captures["exceptions"])
         fields = set(re.findall(r"^\| `(\w+)` \|", README.split("| Field |")[1].split("\n\n")[0], re.M))
         self.assertEqual(fields, L.TOP | L.ELEMENT)
-        for word in (*L.KINDS, *L.PARTS, *check.CHECKS, *(f"{z}-" for z in L.SIZES), *L.STATES, "picture.png", "bare.png", "layout.json", "captures.json", "brief.md"):
+        for word in (*L.KINDS, *L.PRESSED, *L.MAY_BE_ART, *check.CHECKS, *(f"{z}-" for z in L.SIZES), *L.STATES, "picture.png", "bare.png", "layout.json", "captures.json", "brief.md", "least", "with", "in"):
             self.assertTrue(re.search(rf"[`\s/]{re.escape(word)}", README), word)
         for number in (L.MIN_TEXT, L.MIN_CONTRAST, L.MIN_TAP): self.assertIn(str(number), README)
 
@@ -64,7 +65,12 @@ class Format(Base):
             (lambda d: d.update(canvas=[1080, 2400]), "canvas of tall"), (lambda d: d.update(safe=[0, 0, 1080, 2340]), "cutout"), (lambda d: d.update(safe=[0, 140, 1080, 2300]), "larger"),
             (lambda d: d["elements"].append(d["elements"][0]), "two elements"), (lambda d: text(d).pop("lines"), "lines"), (lambda d: text(d).update(size="big"), "size"),
             (lambda d: text(d).update(hitt=1), "unknown field hitt"), (lambda d: text(d).update(color="red"), "#RRGGBB"), (lambda d: text(d).update(text=" "), "text is empty"),
-            (lambda d: d["elements"][3].update(part="mainbutton"), "not in the list of parts"), (lambda d: d["elements"][-2].pop("hit"), "without a hit area"),
+            (lambda d: d["elements"][3].update(part="Main Button"), "part must be"), (lambda d: d["elements"][3].update(part="mainbutton"), "without a hit area"),
+            (lambda d: d["elements"][1].update(part="icon-button"), "is never art"), (lambda d: d["elements"][3].pop("color"), "names its color, or painted"), (lambda d: d["elements"][3].update(painted=True), "names its color, or painted"),
+            (lambda d: d["elements"][3].update(painted=False), "painted is true"), (lambda d: d.update(sha256={"picture.png": "0" * 64, "bare.png": "0" * 64}), "SHA-256"), (lambda d: d.update(sha256="x"), "sha256 must"),
+            (lambda d: d["elements"].append({"id": "Dim", "kind": "scrim", "rect": [0, 0, 1080, 2340]}), "nothing is left to check"),
+            (lambda d: d["elements"].append({"id": "Dim", "kind": "scrim", "rect": [0, 0, 1080, 2300]}), "whole canvas"),
+            (lambda d: d.update(elements=d["elements"][:2]), "nothing is left to check"), (lambda d: d["elements"][-2].pop("hit"), "without a hit area"),
             (lambda d: d["elements"][0].update(rect=[0, 0, float("nan"), 5]), "rect"), (lambda d: d["elements"][0].update(kind="button"), "kind")]:
             with self.subTest(word): self.bad(change, word)
 
@@ -75,6 +81,37 @@ class Format(Base):
             self.assertIn(f"{name} is not there", check.check_capture(folder)[0].say); (folder / name).write_bytes(b"{no"); self.assertEqual(check.check_capture(folder)[0].check, "format")
             (folder / name).write_bytes(keep)
         s.pic = s.pic.resize((540, 1170)); s.bare = s.pic; self.only("format", s, "does not fit")
+
+    def test_unequal_pictures(self): s = home(); s.bare = s.bare.crop((0, 0, 1080, 2339)); self.only("format", s, "bare.png is")
+
+    def test_tablet_shape(self):
+        for canvas, ok in (((1080, 1440), True), ((1440, 1920), True), ((1080, 1350), True), ((1080, 1800), True), ((1080, 1340), False), ((1080, 1810), False), ((1079, 1438), False), ((1441, 1921), False)):
+            s = Shot("tablet"); s.canvas = canvas; s.safe = [0, 0, *canvas]; s.pic = Image.new("RGB", canvas, (16, 27, 38)); s.bare = s.pic.copy(); s.box("A", 100, 100, 200, 200)
+            with self.subTest(canvas): self.good(s, "tablet-normal") if ok else self.only("format", s, "is no tablet", name="tablet-normal")
+
+    def test_wrong_types_never_crash(self):
+        junk = [None, [], {}, "x", "\ud800", True, -1, 0, 1e308, 10 ** 400, float("nan"), [[]], {"a": []}, [1, 2, 3, None], [1e308] * 4]
+        pic = self.screen / "tall-normal"; pic.mkdir()
+        for n in ("picture.png", "bare.png"): (pic / n).write_bytes(b"x")
+        shot = Shot(); shot.text("T", 100, 400, "Words", clip=[0, 0, 1080, 2340], scroll="y", cut=False, hit=[100, 400, 200, 200], part="tab")
+        shot.box("B", 100, 900, 200, 200); (pic / "layout.json").write_text(json.dumps({**shot.layout(), "sha256": {}})); base = json.loads((pic / "layout.json").read_text())
+        def tried(d):
+            (pic / "layout.json").write_text(json.dumps(d)); f = check.check_capture(pic); self.assertEqual({x.check for x in f}, {"format"})
+        for j in junk:
+            tried(j)
+            for k in base: tried({**base, k: j})
+            for e in range(2):
+                for k in (*L.ELEMENT, None):
+                    d = json.loads(json.dumps(base)); d["elements"][e] = {**d["elements"][e], k: j} if k else j; tried(d)
+        (pic / "layout.json").write_text("[" * 100000); self.assertEqual(check.check_capture(pic)[0].check, "format")
+        row = {"check": "overlap", "id": "A", "with": "B", "in": "*", "reason": "three words here"}
+        for j in junk:
+            for top in (j, {"screen": j, "tokens": "tokens.json"}, {"screen": "h", "tokens": j}, *({"screen": "h", "tokens": "tokens.json", "exceptions": [{**row, k: j}]} for k in row), {"screen": "h", "tokens": "tokens.json", "exceptions": [{"check": "tap", "id": "A", "reason": "three words here", "least": j}]}):
+                (self.screen / "captures.json").write_text(json.dumps(top)); self.assertLessEqual({x.check for x in check.check_screen(self.screen)}, {"format", "missing"}, top)
+        self.allow()
+        for j in junk:
+            for t in (j, {"a": j}, {"a": {"$type": j, "$value": "x"}}, *({"a": {"$type": k, "$value": v}} for k in ("color", "dimension", "fontFamily") for v in (j, {"hex": j}, {"components": j}, {"components": [j] * 3}, {"value": j, "unit": "px"}, [j]))):
+                (self.screen / "tokens.json").write_text(json.dumps(t)); check.check_screen(self.screen)
 
     def test_tokens_file(self):
         for tokens, word in [({}, "holds no"), ({"c": {"$type": "color", "a": {"$value": "red"}}}, "c.a is not a valid color"), ({"a": {"$type": "color", "$value": "{b}"}}, "which is not there"),
@@ -98,6 +135,47 @@ class Faults(Base):
         a = s(); a.box("A", 100, 400, 300, 200); a.box("B", 380, 500, 300, 200); self.only("overlap", a, "20 x 100", ["A"])
         a = s(); a.text("Long", 100, 400, "A very long name indeed", rect=[100, 400, 200, 40]); self.only("cut-off", a, "larger than its own box", ["Long"])
         a = s(); a.box("Loose", 100, 400, 300, 200, color="enamel", tokens={}); self.only("token", a, "color #1B2C3A is no token", ["Loose"])
+
+    # what the picture shows against what the file says
+    def moved(self, change, **more): s = Shot(); s.text("T", 100, 400, "Name of a bell", **more); s.box("B", 100, 900, 200, 200); change(s.elements[0]); return s
+    def test_layout_is_off(self):
+        for dx, dy in ((20, 0), (-20, 0), (0, 20), (0, -20), (0, 6), (6, 0)):
+            def shift(e):
+                for r in (e["rect"], *e["lines"]): r[0] += dx; r[1] += dy
+            with self.subTest((dx, dy)): self.only("picture", self.moved(shift), "but the letters fill", ["T"])
+        for side, by in ((0, -9), (1, -9), (2, 9), (3, 9)):       # a box larger or smaller on one side
+            for sign in (1, -1):
+                def pull(e): e["lines"][0][side] += by * sign; e["lines"][0][side % 2 + 2] -= by * sign if side < 2 else 0; e["rect"] = [80, 380, 600, 90]
+                with self.subTest((side, sign)): self.only("picture", self.moved(pull), "but the letters fill", ["T"])
+    def test_layout_is_off_with_outline(self):
+        for ground in ("night", "chalk"):
+            s = Shot(ground=ground); s.text("T", 100, 400, "BROKEN", "battle", outline=(6, "#101B26")); s.box("B", 100, 900, 200, 200, "mist"); s.elements[0]["lines"][0][1] += 40; s.elements[0]["rect"][3] += 60
+            with self.subTest(ground): self.only("picture", s, "but the letters fill", ["T"])
+    def test_text_smaller_than_it_says(self):
+        s = Shot(); s.text("T", 100, 400, "Bell 12", 20, tokens={"color": "color.chalk", "size": "size.button", "font": "font.text"}); s.elements[0]["size"] = 46; s.box("B", 100, 900, 200, 200); self.only("picture", s, "too low for a size of 46", ["T"])
+        s = Shot(); s.text("T", 100, 400, "Bell 12\nand bell 13", 20, tokens={"color": "color.chalk", "size": "size.button", "font": "font.text"}); s.elements[0]["size"] = 46; s.box("B", 100, 900, 200, 200); self.only("picture", s, "too low for a size of 46", ["T"])
+    def test_art_over_the_lower_half(self):
+        s = Shot(); s.text("T", 100, 400, "Name of a bell", "title"); s.paint(90, 425, 700, 60, "enamel"); s.add("Art", "art", (90, 425, 700, 60)); s.box("B", 100, 900, 200, 200); self.only("picture", s, "but the letters fill", ["T"])
+    def test_wide_gap_does_not_hide_a_covered_word(self):
+        s = Shot(); s.text("T", 100, 400, "HP        3 200 of 5 000 left"); s.paint(395, 380, 100, 90, "enamel"); s.add("Art", "art", (395, 380, 100, 90)); self.only("contrast", s, "cannot be seen", ["T"])
+
+    # exactly at the limits
+    def test_text_size_limit(self):
+        for size, ok in ((30, True), (29.9, False)):
+            draw.TOKENS["size"]["edge"] = {"$value": {"value": size, "unit": "px"}}; self.addCleanup(draw.TOKENS["size"].pop, "edge", None); (self.screen / "tokens.json").write_text(json.dumps(draw.TOKENS))
+            s = Shot(); s.text("T", 100, 400, "Edge", 30, tokens={"color": "color.chalk", "size": "size.edge", "font": "font.text"}); s.elements[0]["size"] = size; s.box("B", 100, 900, 200, 200)
+            with self.subTest(size): self.good(s) if ok else self.only("text-size", s, "29.9 px")
+    def test_weakest_quarter(self):
+        for bright, ok in ((8, True), (12, False)):               # rows of 40: a fifth of the ground, then almost a third
+            s = Shot(); s.text("T", 100, 400, "HHHHHHHH", "body"); y = int(s.elements[0]["lines"][0][1]); h = int(s.elements[0]["lines"][0][3]); n = round(h * bright / 40)
+            t = Shot(); t.paint(0, y, 1080, n, "chalk"); t.text("T", 100, 400, "HHHHHHHH", "body"); r, _ = M.text_contrast(t.pic, t.bare, t.elements[0]["lines"], 40, (238, 242, 236), t.elements[0]["text"])
+            with self.subTest(bright): self.assertEqual(r >= 4.5, ok, r)
+    def test_mark_in_the_safe_area(self):
+        s = Shot(); s.box("P", 100, 140, 200, 130); s.box("P/New", 270, 120, 60, 60, "alarm", kind="mark"); self.only("safe-area", s, ids=["P/New"])
+    def test_how_much_two_pictures_may_differ(self):
+        for w, tone, ok in ((6, "#40586C", True), (7, "#40586C", False), (50, "#202B36", True), (50, "#212C37", False)):       # 60 pixels of any strength, or 16 steps anywhere
+            s = button(Shot()); s.paint(100, 300, w, 10, tone, only=s.pic)
+            with self.subTest((w, tone)): self.good(s) if ok else self.only("picture", s, "same moment")
 
     # contrast
     def test_dimmed_text(self):
@@ -171,7 +249,7 @@ class Faults(Base):
     # the two pictures
     def test_text_that_is_not_listed(self): s = button(Shot()); s.text("T", 100, 400, "Hidden from the list"); s.elements.pop(); self.only("picture", s, "a text is missing")
     def test_not_the_same_moment(self): s = button(Shot()); s.paint(100, 300, 50, 50, "mist", only=s.pic); self.only("picture", s, "same moment")
-    def test_nothing_drawn_at_all(self): s = Shot(); s.add("A", "art", (0, 0, 10, 10)); self.only("picture", s, "one color")
+    def test_nothing_drawn_at_all(self): s = Shot(); s.box("A", 0, 200, 200, 200, "night"); self.only("picture", s, "one color")
 
 
 class NoFalseAlarm(Base):
@@ -198,37 +276,57 @@ class NoFalseAlarm(Base):
     def test_count_on_an_item(self):
         s = Shot(); s.box("I", 100, 400, 140, 140, part="item-card", tap=True); s.box("I/Pic", 110, 410, 120, 120, "mist"); s.box("I/N", 170, 490, 75, 50, "night", kind="mark"); s.text("I/N/T", 180, 500, "x99", "small"); self.good(s)
     def test_row_scrolled_away(self):
-        s = Shot(); w = [0, 400, 1080, 200]; s.box("B", 100, 900, 200, 200); s.add("L/R", "box", (0, 1300, 1080, 60), hit=[0, 1300, 1080, 130], clip=w, scroll="y"); s.text("L/R/T", 100, 1310, "Far below", clip=w, scroll="y"); self.good(s)
+        s = Shot(); w = [0, 400, 1080, 200]; s.box("B", 100, 900, 200, 200); s.add("L/R", "box", (0, 1300, 1080, 60), painted=True, hit=[0, 1300, 1080, 130], clip=w, scroll="y"); s.text("L/R/T", 100, 1310, "Far below", clip=w, scroll="y"); self.good(s)
     def test_strip_scrolls_off_the_side(self):
         s = Shot(); s.box("B", 100, 900, 200, 200)
         for i in range(5): s.box(f"S/{i}", 40 + i * 260, 400, 240, 200, clip=[0, 400, 1080, 200], scroll="x", tap=True); s.text(f"S/{i}/T", 60 + i * 260, 450, "Banner", clip=[0, 400, 1080, 200], scroll="x")
         self.good(s)
+    def test_wide_gap_in_a_text(self):
+        for words in ("HP        3 200", "HP\t3 200"):
+            s = Shot(); s.text("T", 100, 400, words.replace("\t", " " * 16)); s.elements[0]["text"] = words; s.box("B", 100, 900, 200, 200); self.good(s)
+        s = Shot(); s.box("Cloud", 188, 405, 30, 30, "chalk", kind="art"); s.text("T", 100, 400, "HP            3 200"); self.good(s)     # nothing stands on the cloud
     def test_text_with_a_soft_shadow(self):
         s = Shot(ground="enamel"); s.text("T", 104, 404, "Shadow", "title", "night", alpha=.6); s.elements.pop(); s.text("T", 100, 400, "Shadow", "title"); self.good(s)
 
 
 class Exceptions(Base):
-    ROW = {"check": "tap", "id": "Small", "reason": "tried on a phone in T-021"}
+    ROW = {"check": "tap", "id": "Small", "least": 90, "reason": "tried on a phone in T-021"}
     def shot(self): s = Shot(); s.box("Small", 100, 400, 90, 90, part="icon-button", tap=True); s.box("Tiny", 400, 400, 90, 90, part="icon-button", tap=True); return s
 
     def test_named_exception(self):
         self.allow(self.ROW); self.only("tap", self.shot(), ids=["Tiny"])
         self.allow({**self.ROW, "in": "small-*"}); self.only("tap", self.shot(), ids=["Small", "Tiny"])
-        self.allow({**self.ROW, "check": "overlap"}); self.only("tap", self.shot(), ids=["Small", "Tiny"])
+        self.allow({**self.ROW, "least": 91}); self.only("tap", self.shot(), "90 x 90", ids=["Small", "Tiny"])
+
+    def test_least_contrast(self):
+        def shot(a): s = Shot(); s.text("T", 100, 400, "Dimmed words", alpha=a); s.box("Panel", 100, 900, 200, 200); return s
+        self.allow({"check": "contrast", "id": "T", "least": 3, "reason": "it fades out here"}); self.good(shot(.45)); self.only("contrast", shot(.25)); self.only("contrast", shot(0), "cannot be seen")
+
+    def test_missing_names_a_state(self):
+        for id in ("*-*", "*-normal", "tall-normal", "tall-*", "*", "huge-error", "**-error", "error"):
+            with self.subTest(id): self.allow({"check": "missing", "id": id, "reason": "three words here"}); f = check.check_screen(self.screen); self.assertEqual([x.check for x in f], ["format"], id)
+
+    def test_allowed_overlap_does_not_hide_the_children(self):
+        s = Shot(); s.box("A", 100, 400, 300, 200); s.text("A/T", 120, 520, "A long text"); s.box("B", 280, 500, 300, 200, "night"); s.box("B/I", 290, 510, 100, 60, "mist"); s.text("U", 600, 1000, "One"); s.text("V", 610, 1010, "Two")
+        self.only("overlap", s, ids=["A", "U"]); self.allow({"check": "overlap", "id": "A", "with": "B", "reason": "they lean on each other"}); self.only("overlap", s, "A long text", ids=["A/T", "U"])
+
+    def test_text_on_text_is_always_told(self):
+        s = Shot(); s.box("A", 100, 400, 300, 200, alpha=0); s.text("A/T", 120, 520, "Some words"); s.box("B", 90, 500, 310, 200, alpha=0); s.text("B/T", 130, 525, "Other words")
+        self.assertIn(("A/T", "B/T"), [(f.id, f.other) for f in self.faults(s)])
 
     def test_overlap_names_both(self):
         s = lambda: (s := Shot(), s.box("A", 100, 400, 300, 200), s.box("Toast", 380, 500, 300, 200))[0]
         row = {"check": "overlap", "id": "Toast", "reason": "it goes away by itself"}
-        self.allow(row); self.only("overlap", s())
+        self.allow(row); self.only("format", s(), "is needed there")
         self.allow({**row, "with": "A"}); self.good(s()); self.allow({**row, "with": "*"}); self.good(s()); self.allow({**row, "with": "B"}); self.only("overlap", s())
 
     def test_toast_over_a_list(self):
         """What lies under an allowed overlap cannot be read, and that is no second fault"""
         s = Shot(); s.box("Row", 50, 400, 900, 130, part="list-row"); s.text("Row/Name", 80, 440, "A name under the toast"); s.box("Toast", 200, 420, 500, 160, "night", part="toast"); s.text("Toast/Say", 240, 480, "Saved")
-        self.only("overlap", s); self.allow({"check": "overlap", "id": "Toast", "with": "Row*", "reason": "it goes away by itself"}); self.good(s)
+        self.only("overlap", s); self.allow({"check": "overlap", "id": "Toast*", "with": "Row*", "reason": "it goes away by itself"}); self.good(s)
 
     def test_bad_rows(self):
-        for row in ({**self.ROW, "reason": ""}, {**self.ROW, "reason": "because"}, {**self.ROW, "id": "*"}, {**self.ROW, "id": "*/*"}, {**self.ROW, "check": "format"}, {**self.ROW, "check": "picture"}, {**self.ROW, "why": "x"}, "tap"):
+        for row in ({k: v for k, v in self.ROW.items() if k != "least"}, {**self.ROW, "least": 0}, {**self.ROW, "least": 124}, {**self.ROW, "with": "Tiny"}, {**self.ROW, "check": "overlap", "with": "A"}, {**self.ROW, "check": "contrast", "least": 1}, {**self.ROW, "check": "contrast", "with": "A"}, {**self.ROW, "reason": ""}, {**self.ROW, "reason": "because"}, {**self.ROW, "id": "*"}, {**self.ROW, "id": "*/*"}, {**self.ROW, "check": "format"}, {**self.ROW, "check": "picture"}, {**self.ROW, "why": "x"}, "tap"):
             with self.subTest(str(row)): self.allow(row); self.only("format", self.shot())
 
 
@@ -241,7 +339,8 @@ class Screen(Base):
             for s in L.STATES: home(z, s).save(cls.done / f"{z}-{s}")
 
     def setUp(self):
-        super().setUp(); shutil.copytree(self.done, self.screen, dirs_exist_ok=True); (self.screen / "brief.md").write_text("# Home\nThe player wants to play.\n")
+        super().setUp(); shutil.copytree(self.done, self.screen, dirs_exist_ok=True, copy_function=os.link)      # links: unlink a file before you write it
+        (self.screen / "brief.md").write_text("# Home\nThe player wants to play.\n")
         self.out = Path(self.tmp.name) / "judge"
 
     def say(self): return [(f.check, f.where, f.say) for f in check.check_screen(self.screen)]
@@ -266,15 +365,17 @@ class Screen(Base):
 
     def test_exception_that_is_not_needed(self):
         self.only_count()
-        self.allow({"check": "tap", "id": "Play", "reason": "it was small once"}); self.assertIn("not needed", self.say()[0][2])
+        self.allow({"check": "tap", "id": "Play", "least": 100, "reason": "it was small once"}); self.assertIn("not needed", self.say()[0][2])
 
     def test_folder_with_a_wrong_name(self): self.only_count(); (self.screen / "huge-normal").mkdir(); self.assertEqual(self.say()[0][1], "huge-normal")
 
     def test_ui_judge_folder(self):
         note = PngImagePlugin.PngInfo(); note.add_text("Comment", "our final version"); p = self.screen / "tall-normal" / "picture.png"
-        with Image.open(p) as im: im.load(); im.save(p, pnginfo=note, compress_level=1)
+        with Image.open(p) as im: im.load(); p.unlink(); im.save(p, pnginfo=note, compress_level=1)
+        self.only_count()        # that the whole screen is measured first: test_judge_folder_refuses
         (self.screen / "clip").mkdir(); Image.new("RGB", (108, 234)).save(self.screen / "clip" / "f1.png")
         key = judge.judge_folder(self.screen, self.out)
+        self.assertNotEqual([v for v in key.values() if "clip" not in v], sorted(v for v in key.values() if "clip" not in v))     # mixed: 1 in 15! that chance gives this order
         names = sorted(q.name for q in self.out.iterdir())
         self.assertEqual(names, sorted([*(f"{c}.png" for c in "abcdefghijklmno"), "clip-001.png", "brief.md", "table.md"]))
         self.assertEqual(len(set(key.values())), 16); self.assertFalse(any("bare" in v for v in key.values()))
@@ -285,6 +386,13 @@ class Screen(Base):
         self.assertNotIn("Pass", table); self.assertEqual((self.out / "brief.md").read_text(), (self.screen / "brief.md").read_text())
         for text in (table, (self.out / "brief.md").read_text()): self.assertNotRegex(text, "tall-|bare")
         with self.assertRaisesRegex(L.Bad, "not empty"): judge.judge_folder(self.screen, self.out)
+
+    def test_judge_folder_without_pictures(self):
+        with mock.patch.object(judge, "check_screen", lambda s: []):
+            for z in L.SIZES:
+                for n in L.STATES: (self.screen / f"{z}-{n}" / "picture.png").unlink()
+            with self.assertRaisesRegex(L.Bad, "no pictures"): judge.judge_folder(self.screen, self.out)
+        self.assertFalse(self.out.exists())
 
     def test_judge_folder_refuses(self):
         self.only_count()
@@ -297,8 +405,12 @@ class Screen(Base):
 
     def test_command(self):
         run = lambda *a: subprocess.run([sys.executable, "-m", "uicheck", *map(str, a)], cwd=UI, capture_output=True, text=True)
-        r = run("check", self.tmp.name); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertIn("ui: ok, 1 screens, 0 faults", r.stdout)
-        one = self.screen / "tall-error"; d = json.loads((one / "layout.json").read_text()); d["elements"][-2]["hit"][2] = 90; (one / "layout.json").write_text(json.dumps(d))
+        r = run("check", self.screen / "tall-normal"); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertIn("ui: ok, 1 screens, 0 faults", r.stdout)
+        for z in L.SIZES:
+            for n in L.STATES:
+                if (z, n) != ("tall", "error"): shutil.rmtree(self.screen / f"{z}-{n}")
+        r = run("check", self.tmp.name); self.assertEqual(r.returncode, 1); self.assertIn("ui: FAILED, 1 screens, 14 faults", r.stdout)
+        one = self.screen / "tall-error"; d = json.loads((one / "layout.json").read_text()); d["elements"][-2]["hit"][2] = 90; (one / "layout.json").unlink(); (one / "layout.json").write_text(json.dumps(d))
         r = run("check", one); self.assertEqual(r.returncode, 1); self.assertIn("tall-error  tap  Say/Ok: tap area 90 x 130", r.stdout)
         r = run("check", UI / "uicheck"); self.assertEqual(r.returncode, 2); self.assertIn("no captures.json", r.stderr)
 

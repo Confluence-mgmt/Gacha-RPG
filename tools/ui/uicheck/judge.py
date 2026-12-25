@@ -27,6 +27,7 @@ def judge_folder(screen, out):
     table = score_table((PROJECT / "docs" / "DESIGN_ADDON.md").read_text(encoding="utf-8"))
 
     pictures = sorted(p for p in screen.glob("*-*/picture.png"))
+    if not pictures: raise L.Bad(f"{screen} has no pictures")
     random.SystemRandom().shuffle(pictures)
     frames = sorted((screen / "clip").glob("*.png"))
     plan = {f"{chr(97 + i)}.png": p for i, p in enumerate(pictures)}

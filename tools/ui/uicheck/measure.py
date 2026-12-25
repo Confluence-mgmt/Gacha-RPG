@@ -1,5 +1,7 @@
 """Contrast of text as it is in the picture. The method of our parked style guide (T-025, measure.js), for two pictures:
 one as the player sees it, one of the same moment without letters. So nobody has to guess what is letter and what is ground."""
+import re
+
 import numpy as np
 from PIL import Image, ImageChops, ImageFilter
 
@@ -81,7 +83,52 @@ def strength(a):
     return 1.0 if s > .93 else s
 
 
-def text_contrast(pic, bare, lines, size, color):
+def wide_gaps(words):
+    """How wide the gaps are that the words themselves ask for, in letters: "HP        3 200", or a tab. The widest first"""
+    gaps = re.findall(r"[^\S\n]{3,}|\t", words)
+    return sorted((99 if "\t" in g else int(np.ceil(.35 * len(g))) for g in gaps), reverse=True)
+
+
+def leave_gaps(row, words):
+    """The pieces of a line, without those in which there is nothing to read. Only between letters, and only
+    as many as the words ask for"""
+    empty = [not c.changed.any() for c in row]
+    runs, i = [], 0
+    while i < len(row):
+        j = i
+        while j < len(row) and empty[j]: j += 1
+        if j > i and i > 0 and j < len(row): runs.append((j - i, i, j))
+        i = max(j, i + 1)
+    skip = set()
+    for (n, i, j), allowed in zip(sorted(runs, reverse=True), wide_gaps(words)):
+        if n <= allowed: skip |= set(range(i, j))
+    return [c for i, c in enumerate(row) if i not in skip]
+
+
+def ink(pic, bare, line, others, size, color, slack):
+    """Where the letters of a line really are, (left, top, right, bottom), and how much more an outline may add. None: nothing to see.
+    line, others: (left, top, right, bottom), all in pixels. What lies in another line is not ours."""
+    far = size * .6 + 8
+    x0, y0 = max(0, int(line[0] - far)), max(0, int(line[1] - far))
+    c = Line(pic, bare, (x0, y0, line[2] + far - x0, line[3] + far - y0), color)
+    if not c.p.size: return None
+    h, w = c.changed.shape
+    def part(r, d):
+        a = [int(np.floor(r[0] - d)) - x0, int(np.floor(r[1] - d)) - y0, int(np.ceil(r[2] + d)) - x0, int(np.ceil(r[3] + d)) - y0]
+        return slice(max(0, a[1]), max(0, a[3])), slice(max(0, a[0]), max(0, a[2]))
+    ours = np.ones((h, w), dtype=bool)
+    for o in others: ours[part(o, slack)] = False
+    ours[part(line, slack)] = True
+    fits, near = c.fits & ours, part(line, 0)
+    strong = fits & (c.a >= .5 * (strength(c.a[fits]) if fits.sum() >= 5 else 1))       # weaker is a glow, or the edge of a letter
+    outlined = (c.other & ours).sum() > .08 * max(1, (c.changed & ours).sum())
+    if outlined and (~c.known[near]).mean() > .02: strong = (strong | c.other) & ours      # on its own color only the outline shows
+    ys, xs = np.where(strong.any(axis=1))[0], np.where(strong.any(axis=0))[0]
+    if not len(ys): return None
+    return (x0 + int(xs[0]), y0 + int(ys[0]), x0 + int(xs[-1]) + 1, y0 + int(ys[-1]) + 1), (.2 * size if outlined else 0)
+
+
+def text_contrast(pic, bare, lines, size, color, words):
     """The weakest place of a text: (contrast, None), or (None, what is wrong) if the letters are not there or not in this color.
     lines and size in pixels."""
     rows = [r for r in (Line(pic, bare, line, color) for line in lines) if r.p.size]
@@ -91,7 +138,7 @@ def text_contrast(pic, bare, lines, size, color):
     fits = np.concatenate([r.a[r.fits] for r in rows])
     plain = strength(fits) if len(fits) >= 20 else 1.0
     worst = 99.0
-    for c in (c for r in rows for c in r.cells(size)):
+    for c in (c for r in rows for c in leave_gaps(list(r.cells(size)), words)):
         s = strength(c.a[c.fits]) if c.fits.sum() >= 30 else plain
         fill = c.b + s * c.way
         # the letters as they are, on every spot of the ground here. The weakest quarter counts, a speck does not

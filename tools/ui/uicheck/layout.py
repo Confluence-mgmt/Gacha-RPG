@@ -1,5 +1,5 @@
 """The capture format and the limits. README.md describes it, tests/test_ui.py holds the two together."""
-import json, math, re
+import json, re
 
 VERSION = 1
 SIZES = ("small", "tall", "tablet")
@@ -14,15 +14,13 @@ MIN_TAP = 124            # design add-on 4.3, Apple Human Interface Guidelines: 
 SLACK = 2                # canvas units that may touch, for rounding
 
 KINDS = ("text", "box", "mark", "art", "scrim")
-ELEMENT = {"id", "kind", "rect", "hit", "part", "color", "tokens", "clip", "scroll", "text", "size", "font", "lines", "cut"}
+ELEMENT = {"id", "kind", "rect", "hit", "part", "color", "painted", "tokens", "clip", "scroll", "text", "size", "font", "lines", "cut"}
 TEXT_ONLY = {"text", "size", "font", "lines", "cut"}
-TOP = {"version", "canvas", "safe", "elements"}
-# design add-on 4.4. The first group must have a hit area, also when it is disabled: a tap then says why.
-PRESSED = {"main-button", "second-button", "danger-button", "icon-button", "tab"}
-PARTS = PRESSED | {
-    "panel", "pop-up", "bottom-bar", "top-bar", "unit-card-small", "unit-card-medium", "unit-card-battle", "item-card",
-    "currency-chip", "progress-ring", "progress-bar", "star-row", "element-badge", "timer-flag", "banner-card", "list-row",
-    "slider", "switch", "toast", "empty-state", "speech-box", "sticker", "number-roller"}
+TOP = {"version", "sha256", "canvas", "safe", "elements"}
+PICTURES = ("picture.png", "bare.png")
+# design add-on 4.4. These must have a hit area, also when disabled: a tap then says why. So must any other name with "button" in it.
+PRESSED = {"main-button", "second-button", "danger-button", "icon-button", "tab", "slider", "switch"}
+MAY_BE_ART = {"top-bar", "bottom-bar", "progress-bar", "progress-ring"}      # the plate that runs to the edge, the fill
 
 
 class Bad(Exception):
@@ -32,11 +30,13 @@ class Bad(Exception):
 def read_json(path):
     try: return json.loads(path.read_text(encoding="utf-8-sig"))
     except FileNotFoundError: raise Bad(f"{path.name} is not there") from None
-    except (ValueError, UnicodeDecodeError) as e: raise Bad(f"{path.name} is not JSON: {e}") from None
+    except OSError as e: raise Bad(f"{path.name} cannot be read: {e.strerror}") from None
+    except (ValueError, RecursionError) as e: raise Bad(f"{path.name} is not JSON: {e}") from None
 
 
-def is_num(v): return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+def is_num(v): return isinstance(v, (int, float)) and not isinstance(v, bool) and -1e6 <= v <= 1e6      # NaN is not in it
 def is_rect(v): return isinstance(v, list) and len(v) == 4 and all(map(is_num, v)) and v[2] > 0 and v[3] > 0
+def covers(r, canvas): return r[0] <= SLACK and r[1] <= SLACK and r[0] + r[2] >= canvas[0] - SLACK and r[1] + r[3] >= canvas[1] - SLACK
 def is_word(v): return isinstance(v, str) and bool(v.strip())
 def rgb(s): return tuple(int(s[i:i + 2], 16) for i in (1, 3, 5))
 def is_color(v): return isinstance(v, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", v) is not None
@@ -49,6 +49,9 @@ def read_layout(path, size):
     bad = []
     if d.get("version") != VERSION: bad.append(f"version must be {VERSION}")
     bad += [f"unknown field {k}" for k in sorted(set(d) - TOP)]
+    sha = d.get("sha256")
+    if not (isinstance(sha, dict) and set(sha) == set(PICTURES) and all(isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v) for v in sha.values())):
+        bad.append(f"sha256 must hold the SHA-256 of {' and '.join(PICTURES)}, in small letters")
     canvas, safe, elements = d.get("canvas"), d.get("safe"), d.get("elements")
     if not (isinstance(canvas, list) and len(canvas) == 2 and all(is_num(v) and v > 0 for v in canvas)):
         bad.append("canvas must be [width, height]"); canvas = None
@@ -71,6 +74,8 @@ def read_layout(path, size):
         seen.add(name)
         bad += [f"{name}: {w}" for w in element_faults(e, canvas)]
     if bad: raise Bad("; ".join(bad))
+    for e in elements:
+        if e["kind"] == "scrim" and not covers(e["rect"], canvas): raise Bad(f"{e['id']}: a scrim covers the whole canvas")
     return d
 
 
@@ -80,8 +85,14 @@ def element_faults(e, canvas):
     bad = [f"unknown field {k}" for k in sorted(set(e) - ELEMENT)]
     if not is_rect(e.get("rect")): bad.append("rect must be [x, y, width, height]")
     bad += [f"{k} must be [x, y, width, height]" for k in ("hit", "clip") if k in e and not is_rect(e[k])]
-    if "part" in e and e["part"] not in PARTS: bad.append(f"part {e['part']!r} is not in the list of parts")
-    if e.get("part") in PRESSED and "hit" not in e: bad.append(f"a {e['part']} without a hit area")
+    if "part" in e:
+        part = e["part"]
+        if not isinstance(part, str) or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", part): bad.append("part must be a name like main-button")
+        else:
+            if (part in PRESSED or "button" in part) and "hit" not in e: bad.append(f"a {part} without a hit area")
+            if kind in ("art", "scrim") and part not in MAY_BE_ART: bad.append(f"a {part} is never {kind}")
+    if "painted" in e and (e["painted"] is not True or kind not in ("box", "mark")): bad.append("painted is true, for a box or a mark, or it is left out")
+    if kind in ("box", "mark") and ("color" in e) == ("painted" in e): bad.append(f"a {kind} names its color, or painted when it is a picture. One of the two")
     if "color" in e and not is_color(e["color"]): bad.append("color must be #RRGGBB")
     if "scroll" in e and ("clip" not in e or e["scroll"] not in ("x", "y", "xy")): bad.append("scroll is x, y or xy, and needs clip")
     if "tokens" in e and not (isinstance(e["tokens"], dict) and all(k in ("color", "size", "font") and is_word(v) for k, v in e["tokens"].items())):
@@ -114,18 +125,26 @@ def read_tokens(path):
         if m[1] not in out or m[1] in seen: raise Bad(f"{path.name}: {name} points to {m[1]}, which is not there")
         k, v = follow(m[1], (*seen, name)); return kind or k, v
 
-    walk(root, "", None)
     tokens = {}
+    try: walk(root, "", None)
+    except RecursionError: raise Bad(f"{path.name} is too deep") from None
     for name in out:
         kind, v = follow(name)
         try:
-            if kind == "color": v = "#%02x%02x%02x" % (rgb(v["hex"]) if "hex" in v else tuple(round(c * 255) for c in v["components"]))
+            if kind == "color":
+                if "hex" not in v:
+                    if not all(is_num(c) and 0 <= c <= 1 for c in v["components"]): raise ValueError
+                    v = {"hex": "#%02x%02x%02x" % tuple(round(c * 255) for c in v["components"])}
+                v = v["hex"]
+                if not is_color(v): raise ValueError
             elif kind == "dimension":
-                if v["unit"] != "px": raise ValueError
+                if v["unit"] != "px" or not is_num(v["value"]): raise ValueError
                 v = float(v["value"])
-            elif kind == "fontFamily": v = v if isinstance(v, str) else v[0]
+            elif kind == "fontFamily":
+                v = v if isinstance(v, str) else v[0]
+                if not is_word(v): raise ValueError
             else: continue
-        except (KeyError, TypeError, ValueError, IndexError): raise Bad(f"{path.name}: {name} is not a valid {kind}") from None
+        except (KeyError, TypeError, ValueError, IndexError, AttributeError): raise Bad(f"{path.name}: {name} is not a valid {kind}") from None
         tokens[name] = (kind, v)
     if not tokens: raise Bad(f"{path.name} holds no color, dimension or fontFamily")
     return tokens

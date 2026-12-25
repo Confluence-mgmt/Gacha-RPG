@@ -15,6 +15,7 @@ class Fault:
     id: str
     say: str
     other: str = ""  # the second element of an overlap
+    value: float = 0 # what was measured, for tap and contrast
     where: str = ""  # the capture, for example tall-normal
 
 
@@ -51,51 +52,83 @@ def measure(folder, size, tokens, excused):
     """All faults of one capture folder. excused(fault) is asked for each, so that it can count what was used."""
     try:
         d = L.read_layout(folder / "layout.json", size)
-        pics = [folder / n for n in ("picture.png", "bare.png")]
-        for p in pics:
-            if not p.is_file(): raise L.Bad(f"{p.name} is not there")
-        try: pic, bare = map(M.open_rgb, pics)
-        except OSError as e: raise L.Bad(f"a picture cannot be read: {e}") from None
+        for n in L.PICTURES:
+            try: data = (folder / n).read_bytes()
+            except FileNotFoundError: raise L.Bad(f"{n} is not there") from None
+            except OSError as e: raise L.Bad(f"{n} cannot be read: {e.strerror}") from None
+            if hashlib.sha256(data).hexdigest() != d["sha256"][n]: raise L.Bad(f"{n} is not the picture this layout.json was written for: its SHA-256 is another one")
+        try: pic, bare = (M.open_rgb(folder / n) for n in L.PICTURES)
+        except Exception as e: raise L.Bad(f"a picture cannot be read: {type(e).__name__} {e}") from None      # Pillow raises many kinds
         w, h = d["canvas"]; scale = pic.width / w
-        if pic.size != bare.size: raise L.Bad(f"picture.png is {pic.size}, bare.png is {bare.size}")
+        if pic.size != bare.size: raise L.Bad(f"picture.png is {pic.width} x {pic.height}, bare.png is {bare.width} x {bare.height}")
         if scale < 1 or abs(pic.height - h * scale) > 2 or (size in L.PHONES and scale != 1):
             raise L.Bad(f"picture.png is {pic.width} x {pic.height}, that does not fit the canvas of {w:g} x {h:g}")
+        all_e = [Element(raw, i) for i, raw in enumerate(d["elements"])]
+        # behind a scrim nothing can be pressed or has to be read
+        front = max((e.order for e in all_e if e.kind == "scrim"), default=-1)
+        live = [e for e in all_e if e.order > front and (e.seen or e.kind == "text" and not e.raw["lines"])]
+        if not any(e.kind in ("text", "box", "mark") for e in live): raise L.Bad("nothing is left to check: no text, box or mark" + (" after the scrim" if front >= 0 else ""))
     except L.Bad as e: return [Fault("format", "layout.json", str(e))]
 
     faults = []
     if all(a == b for a, b in pic.getextrema()): return [Fault("picture", "picture.png", "the whole picture is one color: nothing was drawn")]
-    all_e = [Element(raw, i) for i, raw in enumerate(d["elements"])]
-    # behind a scrim nothing can be pressed or has to be read
-    front = max((e.order for e in all_e if e.kind == "scrim" and inside((0, 0, w, h), e.shapes[0])), default=-1)
-    live = [e for e in all_e if e.order > front and (e.seen or e.kind == "text" and not e.raw["lines"])]
-
     for e in all_e: faults += token_faults(e, tokens)
     for e in live:
         if e.kind == "text": faults += text_faults(e, live)
         if e.hit: faults += tap_faults(e)
         if e.kind in ("text", "box", "mark"): faults += safe_faults(e, box(d["safe"]))
-    laps, unreadable = overlap_faults(live)
-    faults += laps + hit_overlaps(live)
-    faults = [f for f in faults if not excused(f)]
+    faults = [f for f in faults + hit_overlaps(live) if not excused(f)]
+    laps, unreadable = overlap_faults(live, excused)
+    faults += laps
     # a text with one of these faults is red already, its contrast would be the same fault told twice
     unreadable |= {i for f in faults if f.check == "overlap" or f.check == "cut-off" and "sticks out" in f.say for i in (f.id, f.other)}
-    before = len(faults)
 
     px = lambda r: tuple(v * scale for v in r)
     near = lambda e: e.raw["size"] * .6 + 8       # room for a shadow or a glow
     texts = [e for e in all_e if e.kind == "text"]
     n, at = M.changed_outside(pic, bare, [px((s[0] - near(e), s[1] - near(e), s[2] + near(e), s[3] + near(e))) for e in texts for s in e.seen])
     if n > 60 * scale * scale: faults.append(Fault("picture", "bare.png", f"picture.png and bare.png differ where no text is listed, somewhere in {at} (left, top, right, bottom, in pixels): a text is missing in layout.json, or the two were not taken at the same moment"))
+    all_lines = [px(r) for e in texts for r in e.seen]
     for e in live:
         if e.kind != "text" or e.id in unreadable or not e.seen: continue
-        # a line that is half scrolled away is still measured, a sliver is not
-        lines = [px((s[0], s[1], s[2] - s[0], s[3] - s[1])) for s in e.seen if s[3] - s[1] > .3 * e.raw["size"] and s[2] - s[0] > .3 * e.raw["size"] or not e.scroll]
-        if not lines: continue
-        r, wrong = M.text_contrast(pic, bare, lines, e.raw["size"] * scale, L.rgb(e.raw["color"]))
-        if wrong == "color": faults.append(Fault("token", e.id, f"{e.name}: the letters in the picture are not in the color layout.json names, {e.raw['color']}"))
-        elif wrong: faults.append(Fault("contrast", e.id, f"{e.name}: letters cannot be seen in the picture"))
-        elif r < L.MIN_CONTRAST: faults.append(Fault("contrast", e.id, f"{e.name}: contrast {int(r * 100) / 100:.2f} to 1 at its weakest place, needs {L.MIN_CONTRAST}"))
-    return faults[:before] + [f for f in faults[before:] if not excused(f)]
+        f = contrast_fault(e, pic, bare, scale)
+        if f and not excused(f): faults.append(f)
+        elif not f or f.value: faults += ink_faults(e, pic, bare, scale, all_lines)
+    return faults
+
+
+def contrast_fault(e, pic, bare, scale):
+    size, color = e.raw["size"], L.rgb(e.raw["color"])
+    # a line that is half scrolled away is still measured, a sliver is not
+    lines = [[v * scale for v in (s[0], s[1], s[2] - s[0], s[3] - s[1])] for s in e.seen if not e.scroll or s[3] - s[1] > .3 * size and s[2] - s[0] > .3 * size]
+    if not lines: return None
+    r, wrong = M.text_contrast(pic, bare, lines, size * scale, color, e.raw["text"])
+    if wrong == "color": return Fault("token", e.id, f"{e.name}: the letters in the picture are not in the color layout.json names, {e.raw['color']}")
+    if wrong: return Fault("contrast", e.id, f"{e.name}: letters cannot be seen in the picture")
+    if r < L.MIN_CONTRAST: return Fault("contrast", e.id, f"{e.name}: contrast {int(r * 100) / 100:.2f} to 1 at its weakest place, needs {L.MIN_CONTRAST}", value=r)
+
+
+def ink_faults(e, pic, bare, scale, all_lines):
+    """The file against the picture: are the letters where lines says, and as large as size says?"""
+    size, slack = e.raw["size"], max(4, .06 * e.raw["size"])
+    show = lambda r: ", ".join(f"{v:.4g}" for v in r)
+    if any(c.isupper() or c.isdigit() for c in e.raw["text"]):
+        rows = e.raw["text"].split("\n")
+        tall = [s for s, row in zip(e.shapes, rows) if any(c.isupper() or c.isdigit() for c in row)] if len(rows) == len(e.shapes) else [max(e.shapes, key=lambda s: s[3] - s[1])]
+        for s in tall:
+            if s[3] - s[1] < .55 * size: return [Fault("picture", e.id, f"{e.name}: a line {s[3] - s[1]:.3g} high is too low for a size of {size:.4g}: capitals and digits are more than half as high as their size")]
+    for whole in e.shapes:
+        line = e.visible(whole)
+        if not there(line) or min(line[2] - line[0], line[3] - line[1]) < min(size * .3, whole[3] - whole[1]): continue
+        px = tuple(v * scale for v in line)
+        found = M.ink(pic, bare, px, [o for o in all_lines if o != px], size * scale, L.rgb(e.raw["color"]), slack * scale)
+        if not found: continue
+        r, more = [v / scale for v in found[0]], found[1] / scale
+        out = [line[0] - r[0], line[1] - r[1], r[2] - line[2], r[3] - line[3]]       # how far the letters go over the line, on each side
+        whole_seen = all(abs(a - b) <= 1 for a, b in zip(line, whole)) and line[0] >= 0 and line[1] >= 0 and line[2] * scale <= pic.width and line[3] * scale <= pic.height
+        if max(out) > slack + more or whole_seen and min(out) < -slack:
+            return [Fault("picture", e.id, f"{e.name}: layout.json has a line at {show(line)}, but the letters fill {show(r)} (left, top, right, bottom). Something lies on them, or the layout is wrong")]
+    return []
 
 
 def token_faults(e, tokens):
@@ -132,7 +165,7 @@ def tap_faults(e):
     r = box(e.raw["hit"])
     if e.clip: r = cut(r, e.scroll_free(r, e.clip))      # scrolled half away is fine, masked is smaller
     if min(r[2] - r[0], r[3] - r[1]) >= L.MIN_TAP - .5: return []
-    return [Fault("tap", e.id, f"{e.name}: tap area {size_of(r)}, needs {L.MIN_TAP} x {L.MIN_TAP}")]
+    return [Fault("tap", e.id, f"{e.name}: tap area {size_of(r)}, needs {L.MIN_TAP} x {L.MIN_TAP}", value=min(r[2] - r[0], r[3] - r[1]))]
 
 
 def safe_faults(e, safe):
@@ -152,8 +185,9 @@ def on_its_owner(m, o, by_id):
     return False
 
 
-def overlap_faults(live):
-    """Two things in one place. The second result: texts that cannot be measured because something lies on them."""
+def overlap_faults(live, excused):
+    """Two things in one place, without what is allowed. The second result: texts that cannot be measured because something lies on them.
+    When two parents are told, their children are not told again. An allowed overlap of parents says nothing about the children."""
     things = sorted((e for e in live if e.kind in ("text", "box", "mark")), key=lambda e: (e.id.count("/"), e.order))
     by_id, out, told, unreadable = {e.id: e for e in live}, [], set(), set()
     for i, a in enumerate(things):
@@ -164,12 +198,13 @@ def overlap_faults(live):
             texts = low.kind == top.kind == "text"
             # drawn later and wholly on top of a larger thing: a layer, not a clash
             if not hits or not texts and low.kind != "text" and all(inside(y, x) for x, y in hits): continue
-            unreadable |= {low.id, top.id} if texts else {low.id}
+            unreadable.add(low.id)
             up = lambda s: ["/".join(s.split("/")[:n]) for n in range(1, s.count("/") + 2)]
-            if any(frozenset((x, y)) in told for x in up(a.id) for y in up(b.id)): continue
-            told.add(frozenset((a.id, b.id)))
+            if not texts and any(frozenset((x, y)) in told for x in up(a.id) for y in up(b.id)): continue
             c = cut(*hits[0])
-            out.append(Fault("overlap", low.id, f"{top.name} lies on {low.name}, {size_of(c)} at {c[0]:.4g}, {c[1]:.4g}", top.id))
+            f = Fault("overlap", low.id, f"{top.name} lies on {low.name}, {size_of(c)} at {c[0]:.4g}, {c[1]:.4g}", top.id)
+            if excused(f): continue
+            told.add(frozenset((a.id, b.id))); out.append(f)
     return out, unreadable
 
 
@@ -185,13 +220,22 @@ def hit_overlaps(live):
 
 class Exceptions:
     """captures.json: which faults are allowed, and why"""
-    FIELDS = {"check", "id", "with", "reason", "in"}
+    FIELDS = {"check", "id", "with", "reason", "in", "least"}
+    LIMIT = {"tap": L.MIN_TAP, "contrast": L.MIN_CONTRAST}
 
     def __init__(self, rows):
         if not isinstance(rows, list): raise L.Bad("captures.json: exceptions must be a list")
         for r in rows:
             if not isinstance(r, dict) or set(r) - self.FIELDS: raise L.Bad(f"captures.json: an exception has {', '.join(sorted(self.FIELDS))}, nothing else: {r}")
             if r.get("check") not in CHECKS: raise L.Bad(f"captures.json: check must be one of {', '.join(CHECKS)}: {r}")
+            check, two = r["check"], "with" in r
+            if two != (check == "overlap") and not (two and check == "tap"): raise L.Bad(f"captures.json: with names the second element of an overlap or of two tap areas, and is needed there: {r}")
+            if check in self.LIMIT and not two:
+                low = 1 if check == "contrast" else 0
+                if not L.is_num(r.get("least")) or not low < r["least"] < self.LIMIT[check]: raise L.Bad(f"captures.json: least must say the lowest value that is allowed, over {low} and under {self.LIMIT[check]}: {r}")
+            elif "least" in r: raise L.Bad(f"captures.json: least is only for the size of a tap area and for contrast: {r}")
+            if check == "missing" and not re.fullmatch(rf"(\*|{'|'.join(L.SIZES)})-({'|'.join(s for s in L.STATES if s != 'normal')})", str(r.get("id"))):
+                raise L.Bad(f"captures.json: missing names one state (*-locked) or one capture (tall-locked), and never normal: {r}")
             if not L.is_word(r.get("id")) or not r["id"].strip("*/ "): raise L.Bad(f"captures.json: an exception must name an element: {r}")
             if "with" in r and not L.is_word(r["with"]) or "in" in r and not L.is_word(r["in"]): raise L.Bad(f"captures.json: with and in are names: {r}")
             if not isinstance(r.get("reason"), str) or len(r["reason"].split()) < 3: raise L.Bad(f"captures.json: an exception needs a reason, at least three words: {r}")
@@ -205,7 +249,7 @@ class Exceptions:
             if r["check"] != f.check or not self.fit(r.get("in", "*"), where): continue
             if f.other:     # two elements: both must be named, in any order
                 if "with" not in r or not any(self.fit(r["id"], a) and self.fit(r["with"], b) for a, b in ((f.id, f.other), (f.other, f.id))): continue
-            elif "with" in r or not self.fit(r["id"], f.id): continue
+            elif "with" in r or not self.fit(r["id"], f.id) or f.value < r.get("least", 0) - .005: continue
             self.used.add(i); return True
         return False
 
@@ -216,14 +260,16 @@ def read_screen(folder):
     d = L.read_json(folder / "captures.json")
     if not isinstance(d, dict) or set(d) - {"screen", "tokens", "exceptions"} or not L.is_word(d.get("screen")) or not L.is_word(d.get("tokens")):
         raise L.Bad("captures.json has screen and tokens, and may have exceptions. Nothing else")
-    return d["screen"], L.read_tokens(folder / d["tokens"]), Exceptions(d.get("exceptions", []))
+    try: tokens = L.read_tokens(folder / d["tokens"])
+    except ValueError as e: raise L.Bad(f"captures.json: tokens is no path: {e}") from None
+    return tokens, Exceptions(d.get("exceptions", []))
 
 
 def check_capture(folder):
     """One capture alone, while a screen is being built"""
     size, _, state = folder.name.partition("-")
     if size not in L.SIZES or state not in L.STATES: return [Fault("format", folder.name, "the folder must be named size-state, for example tall-normal", where=folder.name)]
-    try: _, tokens, ex = read_screen(folder.parent)
+    try: tokens, ex = read_screen(folder.parent)
     except L.Bad as e: return [Fault("format", "captures.json", str(e), where=folder.name)]
     faults = measure(folder, size, tokens, lambda f: ex.covers(f, folder.name))
     for f in faults: f.where = folder.name
@@ -232,7 +278,7 @@ def check_capture(folder):
 
 def check_screen(folder):
     """A whole screen: every size in every state"""
-    try: _, tokens, ex = read_screen(folder)
+    try: tokens, ex = read_screen(folder)
     except L.Bad as e: return [Fault("format", "captures.json", str(e))]
     faults, same = [], {}
     wanted = [f"{z}-{s}" for z in L.SIZES for s in L.STATES]

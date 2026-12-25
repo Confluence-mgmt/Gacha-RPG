@@ -1,18 +1,15 @@
-import subprocess, sys
+import sys
 from pathlib import Path
 
 from .check import check_capture, check_screen
-from .judge import PROJECT, judge_folder
+from .judge import judge_folder
 from .layout import Bad
 
-USAGE = """tools/ui/run.sh check <folder>... | check --project | judge <screen folder> <new folder>
+USAGE = """tools/ui/run.sh check <folder>... | judge <screen folder> <new folder>
 Exit: 0 all is well, 1 faults were found, 2 it could not start."""
 
 
 def screens(args):
-    if args == ["--project"]:
-        git = subprocess.run(["git", "ls-files", "-co", "--exclude-standard", "-z", "--", "captures.json", "**/captures.json"], cwd=PROJECT, capture_output=True, text=True, check=True)
-        return [(PROJECT / n).parent for n in sorted(set(git.stdout.split("\0"))) if n and (PROJECT / n).is_file()]
     out = []
     for a in map(Path, args):
         if (a / "layout.json").is_file() or (a / "captures.json").is_file(): out.append(a); continue
@@ -43,5 +40,6 @@ def main(args):
     print(USAGE, file=sys.stderr); return 2
 
 
+sys.stdout.reconfigure(errors="backslashreplace"); sys.stderr.reconfigure(errors="backslashreplace")
 try: sys.exit(main(sys.argv[1:]))
 except Bad as e: print(f"ui: {e}", file=sys.stderr); sys.exit(2)
