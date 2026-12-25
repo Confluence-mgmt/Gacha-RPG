@@ -48,7 +48,7 @@ await missions.ReportAsync(change, MissionKinds.StageWon, at: battle.EndedAt); /
 | Two claims, purchases or battles at one moment | The player's lock. Everything is read under it, the time too, so a call that waited over the change of the day belongs to the new day |
 | A repeat after a lost answer | The first answer, as everywhere |
 | A mission is claimed twice through a mistake in the rules | `AND claimed_at IS NULL`, and one row for each mission and day |
-| The clock of a server is wrong | More than `Daily:MostSecondsApart` ahead of the database or behind it: nothing is saved, the app gets `try_again`, and the log has a critical line. Ahead, players would be locked out until that time has come. Behind, days that are over would open again, and energy would come back twice |
+| The clock of a server is wrong | More than `Game:MostSecondsApart` ahead of the database or behind it: nothing is saved, the app gets `try_again`, and the log has a critical line. Ahead, players would be locked out until that time has come. Behind, days that are over would open again, and energy would come back twice |
 | The start of the day or the week is moved in the config | The day or week of now can open once more, with its refills, login reward and missions. Only with maintenance |
 | Another price for a refill than the one on the screen | `daily_offer_changed`. The app sends back what it was shown |
 | A full box | Equipment goes to the mail. Crystals of a reward are free ones |

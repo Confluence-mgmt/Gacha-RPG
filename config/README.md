@@ -98,12 +98,42 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 - `movement.meleeReachMilli`, `walkMilliPerSecond`, `dashMilliPerSecond`: **start values of ours, not from the spec
   (ruling R17).** T-019 kept them: the first fight fits with them.
 
+## Goods, growth and equipment
+
+- `shop.currencies` and `growth.materials`: everything that a player has a number of. `kind` is what it is for, and the validator holds each use
+  to it. `limit`: a shop sells nobody more. What is won or given back may go above it, so nothing is ever lost.
+- Everything must have a source and a use. If one is missing on purpose, `unearnable` or `unspendable` says why. A test takes each of these
+  marks away once, so a mark that is not true any more is found.
+- A price line names what it costs in one way: `id`, `byElement` or `ofUnit` (`units.fragment`) for steps of units, `id` or `byType` for equipment.
+  `orCosts` are other whole prices for the same step.
+- `growth.rules.xp.items`: the sizes of those without an element must divide each other, because XP that does not fit is given back in them.
+- `equipment.rules.stars`: one table of levels for each number of stars. The numbers of an item are those at its last level. `powerBp` is the share
+  that a `smallerOf` item has of its 5-star one: stats, power, break value and effects. The validator works it out.
+- `slots.startAwakened`, `maxAwakened`: instead of `start` and `max` from awakening on. Without them nothing changes.
+
+**From the spec** (7.2 to 7.5, 8): levels, breaks, bonuses, prices of the steps, the XP curve, one and a half times the XP for the same element, boosts,
+tokens, 3 slots, 10 breaks of 3%, 10 levels, 60% and 80%. From ruling R42: slots full at 5 breaks, no two of a kind, a used copy is one break.
+
+**Ours, start values:**
+
+| Where | What |
+|---|---|
+| `growth.box` | 1,000 units, 1,000 items, 20 things in a mail, 10 teams |
+| `xp.items` | 100, 1,000, and 1,000 for each element |
+| `units.fragment` | one for each element, until each unit has its own Giant Boss |
+| `slots.startAwakened` | one star more than `start`, at most `max`. The spec says only "better slots" |
+| `limit` | 999,999 of everything, 999,999,999 gold |
+| `equipment.rules.stars` levels | level 1 has 55% of the stats and 73% of the strength, each level 5 and 3 points more |
+| their prices, for level L with 3, 4 or 5 stars (n = L - 1, times 1, 2 or 3) | n `enhance_small`, 500 x n gold, from level 7 on also n - 5 `enhance_large` |
+| `mostCraftedAtOnce` | 1 |
+| the five `eq_worn_...` and their recipes | smaller copies of our own items, 10 `enhance_small` and 5,000 gold each. After chapter 1: spec 8 |
+
 Left out on purpose, because they only compare with another game: 1.3 for a Broken target, 20 auto rules, 8 to 10 gauge a second.
 
 ## Adding things
 
 - A row: write it in its file. An action needs `"art": { "placeholder": true }` until its picture exists. Something nobody can
-  get yet needs `"unearnable": "why"`. A unit that leaves the banners gets that too, never delete it.
+  get yet needs `"unearnable": "why"`. It needs a name in `strings/names.en.json` too, under `item.` and its id (units come later). A unit that leaves the banners gets that too, never delete it.
 - An enemy: write `"stats": { "hp": 1, "atk": 1, "def": 1000 }` and `"powerBp": 1`, give it `kind` and `level` and its skills a
   `healthShareBp`. Then `dotnet run -c Release --project tools/balance/Game.Balance -- config --write` fills in the real numbers, and
   the same command without `--write` plays every stage and says what is out of balance. See `tools/balance/README.md`.

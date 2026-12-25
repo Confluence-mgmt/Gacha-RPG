@@ -27,6 +27,8 @@ foreach (var unit in owned)
 
 What a unit has in a battle, before equipment: `book.Rules.StatsOf(owned.Kind, owned.State)` with `owned = book.Owned(unit)`. It is what the app sees in `GrowthInfo.Stats`. T-052 puts these three, with the items worn, into `PlayerUnit` of `Game.Sim.FromConfig`.
 
-## Until the config has the numbers (T-055)
+## The numbers
 
-`GrowthTerms.From` is the one place. The server does not start when `growth.json` has `steps`, because nobody reads them yet: T-055 changes `From` and takes that refusal out. From the spec: all but the names of the items, the XP of an item (100 and 1,000) and which boss is assigned to a unit; now it is one fragment for each element. A unit that no banner holds, that is no starter and has no `unearnable` counts as farmed. With units in the config but without one of the items, the server starts and logs an error that names them: then change that into a refusal to start.
+Levels, prices, boosts and tokens stand in `config/growth.json`, the fragment of its Giant Boss at each unit. What is ours and not from the spec stands in `config/README.md`. `GrowthTerms.From` reads them, and `EconomyIsReadTests` changes each once to see that it counts. The server does not start when a price names an item that the config lacks.
+
+Not in the config yet: Luck, and which units count as farmed. Now that is a unit that no banner holds, that is no starter and has no `unearnable`.
