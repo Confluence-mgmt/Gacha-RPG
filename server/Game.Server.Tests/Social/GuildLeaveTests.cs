@@ -188,7 +188,9 @@ public sealed class GuildLeaveTests(FriendServer server) : IClassFixture<FriendS
         await bob.InviteAsync((await server.GuestAsync()).Code);
         await eve.DeclineInviteAsync((await eve.GuildPageAsync()).Invites.Single().Id);
         await ExecuteAsync(server.Database, "UPDATE guild_invites SET invited_at = '2026-12-24 05:06:07Z' WHERE by_id = @me", ("me", bob.Id));
-        var sent = Part(await ExportAsync(bob), "guild_invites")["entries"]!.Select(one => one.ToString()).ToArray();
+        var invites = Part(await ExportAsync(bob), "guild_invites")["entries"]!.Cast<JObject>().ToArray();
+        Assert.All(invites, one => Assert.Equal(["guild_id", "invited_at"], one.Properties().Select(field => field.Name)));
+        var sent = invites.Select(one => one.ToString()).ToArray();
         Assert.Equal(3, sent.Length);
         Assert.Single(sent.Distinct());
         // And the one who was invited reads nothing of it: what the game did not show would be there too.
