@@ -290,6 +290,8 @@ public sealed class SummonTests : IClassFixture<SummonServer>, IDisposable
                 since_best, featured_sure::text, pulls_before, result, tier, featured::text)
             FROM pulls WHERE player_id = @me AND request_id = @request
             """, ("me", player.Id), ("request", request.RequestId)));
+        // The promise was held on the eighth alone: the seventh made it.
+        Assert.Equal([.. Enumerable.Repeat(false, 7), true], (await phone.PullsAsync()).Pulls.Reverse().Select(p => p.FeaturedSure));
         // Every counter is what the pulls say, worked out without our own code.
         Assert.Equal(0, await ScalarAsync<long>(_server.Database,
             """
