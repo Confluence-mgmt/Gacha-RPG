@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T08:17Z | T-017 in round 2, T-018 extended
+Heartbeat: 2026-12-25T08:18Z | T-018: exception for one config key
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
