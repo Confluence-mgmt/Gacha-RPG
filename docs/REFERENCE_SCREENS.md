@@ -34,6 +34,19 @@ For everyone who designs, builds or judges a screen, a character or an animation
 | `13_coop_room_chat` | A color and number per player, used everywhere. Bubbles from a face, stickers in a drawer | The bubbles do not cover the team |
 | `14_raid_lobby` | Two big ways in, side by side: start one, join one, each with one line of help. Your own row stays visible under the ranking | |
 
+## The recording: `20_fight_recording.mp4`
+
+59 seconds, 464 x 812, 30 pictures a second, with sound. A large raid: a 30-minute clock, points, several players' names in a list at the top. It loops: the start of the fight comes again near the end. Take pictures out of it with `ffmpeg` into a temp folder outside the repo. Seen in steps of one second, and two pieces in steps of 0.1 second:
+
+- **Life on the cards.** Each press answers at once with a ring of light on the exact button. Using an item lights its whole column. Healing or a buff on everyone lights all four cards together.
+- **An Arts takes the whole field.** Large art, colored light, the name in a dark band across the lower part of the field. Cards, items and boss strip stay visible all the time.
+- **The place goes dark behind strong moves** and turns bright again when they end. That contrast carries more than the size of the effects.
+- **The win.** The last boss bar is empty, the party gathers in a row, then W and N drop in, then the I lands between them as a blade with a white flash. From the first letter to the flash takes about half a second.
+- **Swapping units.** Waiting units stand in a list on the right edge. A portrait is dragged onto a column, all four columns light up, and the new unit brings its own three items. This belongs to large raids with two teams, which the spec puts after launch (update 9). Not in the first version.
+- **What to do better.** At the peak about twenty numbers lie on top of each other, white light hides the figures for seconds, up to five lines of rules cover the feet, and the damage panel covers the boss. Ours: at most 8 numbers, two full-screen layers, two lines of rules, nothing over the middle.
+
+Not measured yet: the length of the cut-ins and of each hit. T-023 does that from this file, picture by picture, and compares it with add-on 7.3. No Break can be told for sure from the steps looked at so far.
+
 ## Not there yet
 
-Summon results, stage page, a cut-in in the middle of an Arts, battle results, boss info, and anything that moves. A short screen recording of one fight would help the animation tickets most.
+Summon results, a stage page, battle results and boss info.
