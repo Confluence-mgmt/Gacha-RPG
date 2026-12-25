@@ -28,6 +28,8 @@
 7. Off unless a secret is set; its own port that the game never shows to the internet; a login with limited tries, short sessions, protection against foreign pages that send forms (CSRF) and against scripts in player names (XSS) → `AdminSecurityTests`
 8. No player call ever reaches an admin function, and the page can never write a balance other than through the ledger → `AdminSecurityTests.TwoWorlds`
 
+**Events (T-060):** whoever uploads a config live compares the promises of running events first (`EventPromises`, `server/Game.Server/Shops/README.md`).
+
 **Must-hold:** 4, 5
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0016. Plain pages made by ASP.NET itself, without a JavaScript framework. Plain English for a founder who does not program. Scheduling banners and events is a config upload with the validator, shown before it goes live. The real secret is set by the founder: ask for it in the report, never make one up in a file.

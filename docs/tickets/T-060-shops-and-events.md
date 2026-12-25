@@ -31,6 +31,8 @@
 
 **Already on main (PR 32):** the pure rules in `server/Game.Server/Shops/` with their tests. What is left: contract, service, storage, the job for left-over currency and the attack review.
 
+**Allowed:** in `server/Game.Server.Tests/Growth/GrowthContent.cs` the source of the unit "ub" becomes a stage drop.
+
 **Must-hold:** 1, 5
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0013. Nothing here is bought with real money: purchases are a ticket of their own and need the store accounts. No false hurry: a shown end time is the real one.
