@@ -15,7 +15,7 @@ using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests.Equipment;
 
-/// <summary>What a test can turn on its own server: the values that /config does not have yet, and the story.</summary>
+/// <summary>What a test can turn on its own server: other values than those of /config, and the story.</summary>
 public sealed class EquipmentKnobs
 {
     /// <summary>Null: the real ones.</summary>
@@ -103,12 +103,10 @@ internal static class EquipmentContent
     /// <summary>A setting only for tests: the server has the odd rules when it starts, not only afterwards.</summary>
     public static (string Name, string Value) OddFromTheStart { get; } = ("EquipmentTests:OddFromTheStart", "yes");
 
-    public static (string Name, string Value) ConfigWithSomeStones { get; } = MakeConfig(["stone_physical", "stone_magic", "stone_heal"]);
-
-    /// <summary>With the names of the stones that the server itself has.</summary>
+    /// <summary>With the names of the stones of /config.</summary>
     public static (string Name, string Value) ConfigWithStones { get; } = MakeConfig([.. EquipSamples.Each("stone").Values]);
 
-    /// <summary>With a price list that no code reads.</summary>
+    /// <summary>With a price in the wrong place: levels of items stand in equipment.json.</summary>
     public static (string Name, string Value) ConfigWithSteps { get; } =
         MakeConfig(["dust"], """{ "id": "sword_2", "costs": [{ "kind": "material", "id": "dust", "count": 3 }] }""");
 

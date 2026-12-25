@@ -92,7 +92,9 @@
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 5
-                }
+                },
+                "startAwakened": { "type": "integer", "minimum": 1, "maximum": 5, "description": "Instead of start, from awakening on" },
+                "maxAwakened": { "type": "integer", "minimum": 1, "maximum": 5, "description": "Instead of max, from awakening on" }
               }
             },
             "maxItems": 3
@@ -167,6 +169,11 @@
             }
           },
           "starter": { "type": "boolean" },
+          "fragment": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "What its own Giant Boss drops. Steps with ofUnit cost it"
+          },
           "unearnable": {
             "type": "string",
             "minLength": 3,

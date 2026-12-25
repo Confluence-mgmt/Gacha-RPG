@@ -3,7 +3,7 @@ using Game.Sim.FromConfig;
 namespace Game.Config.Validator;
 
 /// <summary>What a schema cannot see: links between files, sums, and rows that do not make sense together.</summary>
-internal sealed class LinkCheck(GameConfig config, bool finalArt)
+internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
 {
     private const int Whole = 10_000;
     /// <summary>So many places the sim has: Skill and EnemySkill2 to 4.</summary>
@@ -29,6 +29,7 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         foreach (var banner in tables.BannerTable.All) CheckBanner(banner);
         foreach (var drop in tables.DropTable.All) CheckDrop(drop);
         Rewards();
+        Economy();
         Earnable();
         Fights();
         return problems;
@@ -348,8 +349,6 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
             CheckReward("shop", item.Id, item.Reward);
             Need("shop", item.Id, Exists(item.Price.Kind, item.Price.Id), $"{Name(item.Price.Kind)} \"{item.Price.Id}\"");
         }
-        foreach (var step in tables.GrowthStepTable.All)
-            foreach (var cost in step.Costs) Need("growth", step.Id, Exists(cost.Kind, cost.Id), $"{Name(cost.Kind)} \"{cost.Id}\"");
         foreach (var mission in tables.MissionTable.All)
             foreach (var reward in mission.Rewards) CheckReward("missions", mission.Id, reward);
         foreach (var rank in tables.ArenaRankTable.All)
@@ -404,15 +403,26 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
         foreach (var mission in tables.MissionTable.All) Give(mission.Rewards);
         foreach (var e in tables.GameEventTable.All) Give(e.Rewards);
         foreach (var rank in tables.ArenaRankTable.All) Give(rank.Rewards);
+        if (config.Growth is { } growth && tables.UnitTable.All.Any(u => u.Starter || sources.Contains((RewardKind.Unit, u.Id)))) sources.Add((RewardKind.Currency, growth.DupeToken));
+        // A recipe gives nothing as long as nobody can pay it. One recipe may need what another one makes.
+        bool more;
+        do
+        {
+            more = false;
+            foreach (var recipe in tables.CraftRecipeTable.All.Where(r => r.Costs.All(cost => Items(cost).All(item => sources.Contains((cost.Kind, item))))))
+                more |= sources.Add((RewardKind.Equipment, recipe.Makes));
+        }
+        while (more);
 
         void Check(string file, RewardKind kind, string id, string? unearnable)
         {
             if (unearnable == null && !sources.Contains((kind, id)))
-                Bad(file, id, "nobody can earn it: no banner, stage drop, shop, mission, event or arena rank gives it. If that is meant, say why in \"unearnable\"");
+                Bad(file, id, "nobody can earn it: no banner, stage drop, shop, mission, event, arena rank or recipe gives it. If that is meant, say why in \"unearnable\"");
         }
         foreach (var u in tables.UnitTable.All.Where(u => !u.Starter)) Check("units", RewardKind.Unit, u.Id, u.Unearnable);
         foreach (var e in tables.EquipmentTable.All) Check("equipment", RewardKind.Equipment, e.Id, e.Unearnable);
         foreach (var m in tables.MaterialTable.All) Check("growth", RewardKind.Material, m.Id, m.Unearnable);
+        foreach (var c in tables.CurrencyTable.All) Check("shop", RewardKind.Currency, c.Id, c.Unearnable);
     }
 
     private int RateOf(Banner b, RewardKind kind, string id)

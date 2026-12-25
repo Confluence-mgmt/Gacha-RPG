@@ -12,7 +12,7 @@ public interface IChaptersWon
     Task<int> ReadAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel);
 }
 
-/// <summary>Nothing saves the story yet, so nobody has won a chapter: recipes that wait for one stay closed.</summary>
+/// <summary>For a server without Progress/, which saves the story: nobody has won a chapter, so recipes that wait for one stay closed.</summary>
 internal sealed class NoChaptersWon : IChaptersWon
 {
     public Task<int> ReadAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) => Task.FromResult(0);

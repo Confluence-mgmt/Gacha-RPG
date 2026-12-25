@@ -169,9 +169,10 @@ public sealed class GrantTests(BoxServer box, PostgresFixture postgres) : IClass
     [Fact]
     public async Task NoStartWithoutTheToken()
     {
-        var e = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-            await TestServer.StartAsync(await postgres.NewDatabaseAsync(), With("""{ "currencies": [{ "id": "crystals" }], "items": [] }""")));
-        Assert.Contains("dupe_token", e.Message);
+        var shop = Game.Config.ConfigLoader.Parse(TestConfig.Shipped, "shop");
+        shop["currencies"]!.Single(row => (string?)row["id"] == "dupe_token").Remove();
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(async () => await TestServer.StartAsync(await postgres.NewDatabaseAsync(), With(shop.ToString())));
+        Assert.Contains("dupeToken needs the currency \"dupe_token\", which does not exist", e.Message);
     }
 
     [Fact]
