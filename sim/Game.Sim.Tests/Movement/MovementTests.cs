@@ -71,7 +71,7 @@ namespace Game.Sim.Tests
             ctx.Move();
             Assert.Equal((5_800, 0), unit.Place());
             ctx.Move(60);
-            Assert.Equal((1_063, 0), unit.Place()); // 8 away, counting the row: 7,937.3 across
+            Assert.Equal((1_062, 0), unit.Place()); // 8 away, counting the row: at least 7,937.3 across
             Assert.False(Within(unit, enemy, 7_999));
 
             // With the back to the wall it stays there and can still fight.

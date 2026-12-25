@@ -6,7 +6,11 @@ namespace Game.Sim.Tests
     internal static class MovementKit
     {
         public static UnitConfig Styled(MovementStyle style, int speed = MovementTestRules.Walk) =>
-            Kit.Unit with { Movement = new MovementSpec { Style = style, SpeedMilli = speed } };
+            Kit.Unit with
+            {
+                Movement = new MovementSpec { Style = style, SpeedMilli = speed },
+                Actions = new[] { Kit.Action(ActionSlot.Basic) },
+            };
 
         public static UnitSetup At(int x, int y, UnitConfig? unit = null) =>
             new UnitSetup { Unit = unit ?? Styled(MovementStyle.Melee, 0), StartX = x, StartY = y };
