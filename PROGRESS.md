@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T13:36Z | T-056 second part started
+Heartbeat: 2026-12-25T13:39Z | T-046 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,6 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-046 (PR 39, 787d817, second part, approved, merging) | orchestrator | main session | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
 | T-045 (second part: contract, service, storage) | worker | worker-T-045b | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
 | T-056 (second part: contract, service, storage) | worker | worker-T-056b | claude/T-056-friends-service | ../Gacha-RPG-T-056 |
 | T-048 (PR 42, cc67d80, second part: attack findings fixed, correctness review) | reviewer | review-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
