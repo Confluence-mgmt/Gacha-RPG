@@ -56,7 +56,11 @@ public sealed class ArenaRulesTests
         Assert.Equal(new(0, 9, Noon.AddMilliseconds(2_050)), slower.Tries(used, Noon.AddMilliseconds(1_050)));
         // A lower cap takes nothing that is there already.
         var fewer = new ArenaBook(Odd with { StoredTries = 1 });
-        Assert.Equal(2, Use(fewer, Player(OddBook, ArenaClass.Beginner), Noon).Tries.Left);
+        var two = Use(fewer, Player(OddBook, ArenaClass.Beginner), Noon.AddDays(1));
+        Assert.Equal(new(2, 1, null), fewer.Tries(two, Noon.AddDays(2)));
+        Assert.Equal(new(1, Noon.AddDays(2), 700, 1), Use(fewer, two, Noon.AddDays(2)).Tries);
+        // Both at once, seen by a server whose clock is behind: nothing moves yet.
+        Assert.Equal(new(0, Noon, 700, 9), Use(slower, state with { Tries = new(1, Noon, 700, 3) }, Noon.AddMilliseconds(-300)).Tries);
     }
 
     [Fact]
@@ -222,6 +226,8 @@ public sealed class ArenaRulesTests
         var end = Fight(SpecBook, fighter, Player(SpecBook, ArenaClass.Master, Friend, 1_500), won: true);
         Assert.Equal((1_300, 0, null), (end.After.Rating, end.RatingMoved, end.Rival));
         Assert.Equal((0, 1), (end.After.Rank, end.After.Badges));
+        var begun = TryStart(SpecBook, fighter, Player(SpecBook, ArenaClass.Master, Friend, 1_500)).Change!.After.Fight!;
+        Assert.Equal((null, null), (begun.Rating, begun.AgainstRating));
     }
 
     [Fact]

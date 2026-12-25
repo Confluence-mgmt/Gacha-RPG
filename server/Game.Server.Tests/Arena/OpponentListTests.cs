@@ -34,6 +34,14 @@ public sealed class OpponentListTests
     }
 
     [Fact]
+    public void PowerWithOtherNumbers()
+    {
+        Candidate[] players = [One(10, 499), One(11, 500), One(12, 3_000), One(13, 3_001)];
+        var list = OddBook.MakeList(Player(OddBook, ArenaClass.Beginner), 1_000, players, House, Noon, _ => 0).Change!.After.Offers;
+        Assert.Equal([Id(11), Id(12)], list.Select(offer => offer.Against.Player));
+    }
+
+    [Fact]
     public void AnEmptyArenaIsFilledWithHouseTeams()
     {
         var me = Player(SpecBook, ArenaClass.Beginner);
@@ -53,6 +61,7 @@ public sealed class OpponentListTests
         Candidate[] players =
         [
             Master(10, 1_299), Master(11, 1_300), Master(12, 1_700), Master(13, 1_701), One(14, 1_000) with { Rating = 1_500 },
+            Master(15, 1_500) with { Power = 0 },
         ];
         // The power does not matter, the rating says how good somebody is.
         var list = SpecBook.MakeList(Player(SpecBook, ArenaClass.Master), 7, players, [], Noon, _ => 0).Change!.After.Offers;

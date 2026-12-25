@@ -233,7 +233,7 @@ public sealed class ArenaBook
         foreach (var unit in units)
         {
             if (kindOf(unit) is not { } kind) return (ArenaRefusal.UnitNotOwned, []);
-            if (team.Exists(other => other.Id == unit || other.Kind == kind)) return (ArenaRefusal.UnitTwice, []);
+            if (team.Exists(other => other.Kind == kind)) return (ArenaRefusal.UnitTwice, []);
             team.Add(new(unit, kind));
         }
         return (null, team);
