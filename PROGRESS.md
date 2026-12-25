@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:10Z | T-001 back to its builder after review
+Heartbeat: 2026-12-25T06:10Z | T-005 approved, merging
 Dial: medium
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
