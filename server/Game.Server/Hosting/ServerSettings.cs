@@ -30,4 +30,10 @@ public sealed class ServerSettings
 
     /// <summary>When the nightly proof of the ledger runs.</summary>
     [Range(0, 23)] public int LedgerProofHourUtc { get; set; } = 3;
+
+    /// <summary>How long it may take for a few hundred players at once. After that it goes player by player.</summary>
+    [Range(1, 3600)] public int LedgerProofBiteSeconds { get; set; } = 30;
+
+    /// <summary>How long it may then take for one player, who may have very many ledger rows.</summary>
+    [Range(1, 3600)] public int LedgerProofPlayerSeconds { get; set; } = 600;
 }

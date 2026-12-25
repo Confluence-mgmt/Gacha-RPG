@@ -20,6 +20,12 @@ public static class WalletItems
     internal static bool IsKnown(GameConfig config, string item) =>
         item is Crystals or Gold || config.Tables.CurrencyTable.TryFindById(item, out _) || config.Tables.MaterialTable.TryFindById(item, out _);
 
+    /// <summary>
+    /// For logs and errors. A name may come from a phone, so it must not be able to write a line of its own or fill the log.
+    /// </summary>
+    internal static string ForText(string? item) => string.Concat((item ?? "").Take(64)
+        .Select(c => char.IsAsciiLetterOrDigit(c) || c == '_' ? c.ToString() : $"\\u{(int)c:X4}"));
+
     /// <summary>Names that would end up in the same row of the wallet.</summary>
     internal static IEnumerable<string> Clashes(GameConfig config)
     {
@@ -63,7 +69,7 @@ internal static class WalletRules
 
     /// <summary>One line for each item, or the second of two would be checked against a balance the first has already used.</summary>
     private static IEnumerable<Amount> Summed(IEnumerable<Amount> amounts) => amounts
-        .Select(a => a.Count >= 0 ? a : throw new ArgumentOutOfRangeException(nameof(amounts), $"{a.Item}: {a.Count} is below zero"))
+        .Select(a => a.Count >= 0 ? a : throw new ArgumentOutOfRangeException(nameof(amounts), $"{WalletItems.ForText(a.Item)}: {a.Count} is below zero"))
         .GroupBy(a => a.Item, StringComparer.Ordinal)
         .Select(same => new Amount(same.Key, same.Sum(a => a.Count))) // Sum refuses to overflow
         .Where(a => a.Count > 0);

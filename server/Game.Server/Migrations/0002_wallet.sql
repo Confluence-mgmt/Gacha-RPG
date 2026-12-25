@@ -19,7 +19,7 @@ CREATE TABLE wallet_ledger (
     request_id    uuid NOT NULL,
     created_at    timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX wallet_ledger_player_item ON wallet_ledger (player_id, item, id);
+CREATE INDEX wallet_ledger_player_item ON wallet_ledger (player_id, item, id) INCLUDE (change); -- so the nightly proof can do without the rows
 
 -- Rows can only be added. A trigger and not only missing rights, because it also stops the owner of the table and a superuser.
 -- For each statement, because only that kind also sees TRUNCATE. ALWAYS: session_replication_role does not switch it off.

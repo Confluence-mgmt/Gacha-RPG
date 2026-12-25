@@ -3,6 +3,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>14.0</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- A price that does not fit is an error, not a small price. Code that wants to wrap says "unchecked". -->
+    <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>

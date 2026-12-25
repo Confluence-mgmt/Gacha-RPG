@@ -85,13 +85,48 @@ public sealed partial class FeatureTests(PostgresFixture postgres)
     [Fact]
     public void OnlyTheWalletWritesTheWallet()
     {
-        var found = Directory.EnumerateFiles(ServerSource(), "*.cs", SearchOption.AllDirectories)
-            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Where(file => WritesTheWallet().IsMatch(File.ReadAllText(file))).Select(Path.GetFileName);
-        Assert.Equal(["PlayerWallet.cs"], found);
+        Assert.Equal(["PlayerWallet.cs"], Sources().Where(f => WritesTheWallet(File.ReadAllText(f))).Select(Path.GetFileName));
+        Assert.Equal(["PlayerWallet.cs"], Sources() // paid crystals: only the purchases of Phase 7, which add their file here
+            .Where(f => File.ReadAllText(f).Contains("GivePaidCrystalsAsync", StringComparison.Ordinal)).Select(Path.GetFileName));
+
+        // A migration may use the function that protects the ledger, and nothing else of the wallet.
+        foreach (var file in Directory.GetFiles(Path.Combine(ServerSource(), "Migrations")).Where(f => Path.GetFileName(f) != "0002_wallet.sql"))
+            Assert.False(TouchesTheWallet(File.ReadAllText(file)), $"{file} touches the wallet. Take and give go through PlayerWallet");
     }
 
-    private static string ServerSource([CallerFilePath] string here = "") =>
+    [Theory]
+    [InlineData("UPDATE wallet SET amount = 5")]
+    [InlineData("update public.wallet set amount = 5")]
+    [InlineData("Update \"wallet\" SET amount = 5")]
+    [InlineData("UPDATE \\\"public\\\".\\\"wallet\\\" SET amount = 5")]
+    [InlineData("UPDATE\n    ONLY\n    wallet\nSET amount = 5")]
+    [InlineData("INSERT\r\n  INTO wallet_ledger (item) VALUES ('x')")]
+    [InlineData("DELETE /* all */ FROM -- of it\n wallet")]
+    [InlineData("\"DELETE FROM \" +\n    \"wallet WHERE true\"")]
+    [InlineData("TRUNCATE TABLE players, wallet")]
+    [InlineData("MERGE INTO wallet w USING x")]
+    [InlineData("COPY wallet FROM STDIN")]
+    [InlineData("ALTER TABLE IF EXISTS wallet_ledger DISABLE TRIGGER ALL")]
+    [InlineData("DROP TABLE wallet")]
+    [InlineData("DROP TRIGGER append_only ON wallet_ledger")]
+    public void TheGuardSees(string sql) => Assert.True(WritesTheWallet(sql));
+
+    [Theory]
+    [InlineData("SELECT amount FROM wallet WHERE player_id = @me")]
+    [InlineData("var left = await wallet.TakeAsync(change, request, \"Units.Update\", cost);")]
+    [InlineData("UPDATE units SET level = 5; await wallet.GiveAsync(change)")]
+    [InlineData("UPDATE wallet_skins SET color = 5")]
+    public void TheGuardLetsPass(string code) => Assert.False(WritesTheWallet(code));
+
+    [Theory]
+    [InlineData("ALTER TABLE \"wallet\" ADD COLUMN x integer", true)]
+    [InlineData("CREATE OR REPLACE FUNCTION refuse_change() RETURNS trigger", true)]
+    [InlineData("SET session_replication_role = replica", true)]
+    [InlineData("CREATE TRIGGER append_only BEFORE UPDATE ON pulls FOR EACH STATEMENT EXECUTE FUNCTION refuse_change()", false)]
+    [InlineData("-- the price goes through the wallet\nCREATE TABLE pulls (id uuid)", false)]
+    public void TheGuardOfMigrations(string sql, bool touches) => Assert.Equal(touches, TouchesTheWallet(sql));
+
+    internal static string ServerSource([CallerFilePath] string here = "") =>
         Path.Combine(Path.GetDirectoryName(here)!, "..", "..", "Game.Server");
 
     [GeneratedRegex(@"\.Migrations\.(\d{4})_[a-z0-9_]+\.sql$")]
@@ -100,6 +135,28 @@ public sealed partial class FeatureTests(PostgresFixture postgres)
     [GeneratedRegex("[A-Z]")]
     private static partial Regex UpperCase();
 
-    [GeneratedRegex(@"\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE\s+INTO|TRUNCATE|COPY)\s+(ONLY\s+)?wallet(_ledger)?\b", RegexOptions.IgnoreCase)]
-    private static partial Regex WritesTheWallet();
+    private static IEnumerable<string> Sources() => Directory.EnumerateFiles(ServerSource(), "*.cs", SearchOption.AllDirectories)
+        .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+
+    /// <summary>Stops forgetting, not intent: a name put together at run time gets through.</summary>
+    private static bool WritesTheWallet(string code) => WalletWrite().IsMatch(Plain(code));
+
+    private static bool TouchesTheWallet(string migration) => WalletName().IsMatch(Plain(migration));
+
+    /// <summary>Without comments, quotes, the plus between two strings and line breaks.</summary>
+    private static string Plain(string code) => Noise().Replace(SqlComment().Replace(code, " "), " ");
+
+    [GeneratedRegex(@"/\*.*?\*/|--[^\n]*", RegexOptions.Singleline)]
+    private static partial Regex SqlComment();
+
+    [GeneratedRegex(@"[\s""\\+$@]+")]
+    private static partial Regex Noise();
+
+    [GeneratedRegex(
+        @"\b(INSERT INTO|UPDATE|DELETE FROM|MERGE INTO|COPY|(TRUNCATE|ALTER TABLE|DROP)\b[^;]*?)( ONLY)? (public ?\. ?)?wallet(_ledger)?\b(?! ?\.)",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex WalletWrite();
+
+    [GeneratedRegex(@"\bwallet(_ledger)?\b|(?<!EXECUTE FUNCTION )\brefuse_change\b|session_replication_role", RegexOptions.IgnoreCase)]
+    private static partial Regex WalletName();
 }

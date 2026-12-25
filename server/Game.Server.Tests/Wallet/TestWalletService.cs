@@ -31,7 +31,9 @@ public sealed class TestWalletService(ChangeHandler changes, PlayerWallet wallet
         await ChangeAsync("Test.Trade", request, async change =>
         {
             if (request.Buy > 0) await wallet.GivePaidCrystalsAsync(change, request, "Test.Buy", request.Buy);
-            return await wallet.ExchangeAsync(change, request, "Test.Trade", Amounts(request.Take), Amounts(request.Give));
+            return request.Take.Length == 0
+                ? await wallet.GiveAsync(change, request, "Test.Trade", Amounts(request.Give))
+                : await wallet.ExchangeAsync(change, request, "Test.Trade", Amounts(request.Take), Amounts(request.Give));
         });
 
     private static Amount[] Amounts(ItemCount[] items) => [.. items.Select(i => new Amount(i.Item, i.Count))];

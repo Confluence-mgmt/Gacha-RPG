@@ -96,7 +96,7 @@ internal sealed class SummonFeature : IFeature
 
 ## Taking and giving
 
-Everything that is counted (crystals, gold, materials, tokens) is a row in `wallet`, with its history in `wallet_ledger`. `Wallet/PlayerWallet.cs` is the only way to change it, always inside a change. A test refuses SQL on these tables elsewhere. Units and pieces of equipment are not counted things: each has a row of its own.
+Everything that is counted (crystals, gold, materials, tokens) is a row in `wallet`, with its history in `wallet_ledger`. `Wallet/PlayerWallet.cs` is the only way to change it, always inside a change. A test refuses SQL that writes these tables elsewhere, and later migrations that name them. Units and pieces of equipment are not counted things: each has a row of its own.
 
 ```csharp
 public sealed class SummonService(ChangeHandler changes, PlayerWallet wallet) : PlayerServiceBase<ISummonService>(changes), ISummonService
@@ -111,11 +111,12 @@ public sealed class SummonService(ChangeHandler changes, PlayerWallet wallet) : 
 }
 ```
 
-- `TakeAsync` takes all or refuses with `wallet_not_enough`, and then the whole change is undone. So never catch it. `GiveAsync` gives. `ExchangeAsync` does both in one step, take first, and one answer covers both.
+- `TakeAsync` takes all or refuses with `wallet_not_enough`. After any error in the wallet the whole change is undone, also when you catch it. `GiveAsync` gives. `ExchangeAsync` does both in one step, take first, and one answer covers both.
 - Put the returned `Balances` into the reply. It holds what there is now of everything touched, and both kinds of crystals. All of it: `IWalletService.GetWallet`.
 - Say `crystals`, never which kind. Free ones are spent first, and given ones are free. Only purchases (Phase 7) make paid ones.
 - An item is the id of a currency in `shop.json` or a material in `growth.json`. Any other name is a fault of ours: the call fails and nothing changes. `WalletItems` has crystals and gold.
-- Counts are whole numbers. Zero does nothing, below zero is a fault.
+- Counts are whole numbers. Zero does nothing, below zero is a fault. An empty list of costs is a fault too: something free costs zero.
+- A sum that does not fit is an error and undoes the change: the server is built with `CheckForOverflowUnderflow`. Code that wants to wrap (a hash, a random number) says `unchecked`.
 - The reason is a fixed name, best the name of the call.
 
 How it stays right, and where that comes from:
@@ -125,7 +126,7 @@ How it stays right, and where that comes from:
 | Balance beside the ledger, changed in one transaction, each ledger row with the balance after it | One SQL statement writes both | pgledger, `pgledger.sql` (github.com/pgr0ss/pgledger). Ours is simpler: one side only, because nothing moves between players |
 | No crystal is spent twice | The player's lock, see above. `CHECK (amount >= 0)` stands behind it | postgresql.org/docs/16/explicit-locking.html |
 | Ledger rows are only added | A trigger refuses UPDATE, DELETE and TRUNCATE, also for the owner and a superuser, and `ENABLE ALWAYS` also in replica mode | postgresql.org/docs/16/sql-createtrigger.html, sql-altertable.html |
-| Every balance is the sum of its ledger | `LedgerProof` compares all of them each night at `LedgerProofHourUtc` and writes each wrong one to the log as critical. It repairs nothing | Spec 17.2 |
+| Every balance is the sum of its ledger | `LedgerProof` compares all of them each night at `LedgerProofHourUtc` and writes each wrong one to the log as critical. If a few hundred players at once fail or take longer than `LedgerProofBiteSeconds`, it goes one by one, each with `LedgerProofPlayerSeconds`. Whoever is still not proved is a critical line too, and the rest goes on. It repairs nothing | Spec 17.2 |
 
 - The owner of a table can still switch a trigger off or drop the table. A database user without that right closes this, see the last section.
 - **Deleting an account:** a player with ledger rows cannot be deleted from `players`, the database refuses. Delete the logins and everything that says who it was, and keep the row: its id is random.
@@ -158,7 +159,7 @@ The server checks the config with the same code as `scripts/check.sh`, before it
 
 ## For the ticket that puts this online
 
-- **Alarm:** a critical line in the log, "Wrong balance", must reach a person. Every server runs the proof; that costs a little and harms nothing.
+- **Alarm:** a critical line in the log ("Wrong balance", "is not proved") must reach a person. Every server runs the proof; that costs a little and harms nothing.
 - **Connections:** each server opens up to 100 by default, and a Postgres for 200 is then full with two of them, with nothing left for a deploy or an admin. Set `Maximum Pool Size` in `GAME_DB` so that all servers together, one more during a deploy included, stay well below `max_connections`. Keep it above `LoginsAtOnce` plus `SessionLookupsAtOnce`.
 - A connection that breaks in the middle of a message leaves one error with a stack trace in the log. The limits above bound how many. Rotate the log anyway.
 

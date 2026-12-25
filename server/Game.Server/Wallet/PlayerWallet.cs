@@ -27,40 +27,43 @@ public sealed class PlayerWallet(GameConfig config)
         ON CONFLICT (player_id, item) DO UPDATE SET amount = w.amount + excluded.amount RETURNING w.item, w.amount
         """;
 
-    /// <summary>Takes all of it, or refuses with "wallet_not_enough", which undoes the whole change. Free crystals go first.</summary>
+    /// <summary>
+    /// Takes all of it, or refuses with "wallet_not_enough". Then the whole change is undone, also when the caller catches it.
+    /// Free crystals go first.
+    /// </summary>
     /// <param name="request">The one that came in. Its id goes into the ledger.</param>
     /// <param name="reason">A fixed name for the ledger, such as "Units.LevelUp".</param>
     /// <returns>What is left of everything taken. Put it into the reply.</returns>
-    public Task<Balances> TakeAsync(Change change, IChangeRequest request, string reason, params IReadOnlyCollection<Amount> costs) =>
+    public Task<Balances> TakeAsync(Change change, IChangeRequest request, string reason, Amount cost, params Amount[] more) =>
+        TakeAsync(change, request, reason, [cost, .. more]);
+
+    /// <param name="costs">An empty list is a mistake and refused: it would be a present. Something free costs zero.</param>
+    public Task<Balances> TakeAsync(Change change, IChangeRequest request, string reason, IReadOnlyCollection<Amount> costs) =>
         ExchangeAsync(change, request, reason, costs, []);
 
     /// <summary>Gives all of it. Crystals become free ones.</summary>
-    public Task<Balances> GiveAsync(Change change, IChangeRequest request, string reason, params IReadOnlyCollection<Amount> gains) =>
-        ExchangeAsync(change, request, reason, [], gains);
+    public Task<Balances> GiveAsync(Change change, IChangeRequest request, string reason, Amount gain, params Amount[] more) =>
+        GiveAsync(change, request, reason, [gain, .. more]);
 
-    /// <summary>Takes, then gives. What is given cannot help to pay.</summary>
-    public async Task<Balances> ExchangeAsync(
-        Change change, IChangeRequest request, string reason, IReadOnlyCollection<Amount> costs, IReadOnlyCollection<Amount> gains)
-    {
-        string[] items = [.. costs.Concat(gains).Select(a => a.Item)];
-        foreach (var item in items)
-            if (!WalletItems.IsKnown(config, item)) throw new ArgumentException($"The config knows no currency or material \"{item}\"");
+    /// <param name="gains">May be empty: some fights drop nothing.</param>
+    public Task<Balances> GiveAsync(Change change, IChangeRequest request, string reason, IReadOnlyCollection<Amount> gains) =>
+        OrFailAsync(change, () => MoveAsync(change, request, reason, [], gains));
 
-        // Read under the player's lock, so nobody can spend it between here and the write.
-        var take = WalletRules.Take(await ReadAsync(change, items), costs)
-            ?? throw new RefusedException(StatusCode.FailedPrecondition, WalletErrorCodes.NotEnough);
-        await WriteAsync(change, request, reason, TakeRows, take);
-        await WriteAsync(change, request, reason, GiveRows, WalletRules.Give(gains));
-        return ToReply(await ReadAsync(change, items));
-    }
+    /// <summary>Takes, then gives. What is given cannot help to pay. An empty list of costs is refused.</summary>
+    public Task<Balances> ExchangeAsync(
+        Change change, IChangeRequest request, string reason, IReadOnlyCollection<Amount> costs, IReadOnlyCollection<Amount> gains) =>
+        OrFailAsync(change, () => costs.Count > 0
+            ? MoveAsync(change, request, reason, costs, gains)
+            : throw new ArgumentException("There is nothing to pay. If it is free, say zero", nameof(costs)));
 
-    /// <summary>Only for the purchases of Phase 7. Nothing else may make a paid crystal.</summary>
-    internal async Task<Balances> GivePaidCrystalsAsync(Change change, IChangeRequest request, string reason, long count)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
-        await WriteAsync(change, request, reason, GiveRows, [new(WalletItems.CrystalsPaid, count)]);
-        return ToReply(await ReadAsync(change, []));
-    }
+    /// <summary>Only for the purchases of Phase 7. Nothing else may make a paid crystal, a test sees to that.</summary>
+    internal Task<Balances> GivePaidCrystalsAsync(Change change, IChangeRequest request, string reason, long count) =>
+        OrFailAsync(change, async () =>
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+            await WriteAsync(change, request, reason, GiveRows, [new(WalletItems.CrystalsPaid, count)]);
+            return ToReply(await ReadAsync(change, []));
+        });
 
     internal static Balances ToReply(IReadOnlyDictionary<string, long> rows) => new()
     {
@@ -76,6 +79,36 @@ public sealed class PlayerWallet(GameConfig config)
         await using var row = await read.ExecuteReaderAsync(cancel);
         while (await row.ReadAsync(cancel)) rows.Add(row.GetString(0), row.GetInt64(1));
         return rows;
+    }
+
+    /// <summary>Whatever goes wrong in here, the change is over. A caller that goes on regardless would keep half of it.</summary>
+    private static async Task<Balances> OrFailAsync(Change change, Func<Task<Balances>> work)
+    {
+        try
+        {
+            return await work();
+        }
+        catch (Exception e)
+        {
+            change.Fail(e);
+            throw;
+        }
+    }
+
+    private async Task<Balances> MoveAsync(
+        Change change, IChangeRequest request, string reason, IReadOnlyCollection<Amount> costs, IReadOnlyCollection<Amount> gains)
+    {
+        string[] items = [.. costs.Concat(gains).Select(a => a.Item)];
+        foreach (var item in items)
+            if (!WalletItems.IsKnown(config, item))
+                throw new ArgumentException($"The config knows no currency or material \"{WalletItems.ForText(item)}\"");
+
+        // Read under the player's lock, so nobody can spend it between here and the write.
+        var take = WalletRules.Take(await ReadAsync(change, items), costs)
+            ?? throw new RefusedException(StatusCode.FailedPrecondition, WalletErrorCodes.NotEnough);
+        await WriteAsync(change, request, reason, TakeRows, take);
+        await WriteAsync(change, request, reason, GiveRows, WalletRules.Give(gains));
+        return ToReply(await ReadAsync(change, items));
     }
 
     /// <summary>These items, and always both kinds of crystals.</summary>
