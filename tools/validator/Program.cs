@@ -18,5 +18,5 @@ if (!Directory.Exists(folder))
 var files = ConfigFiles.FromFolder(folder);
 var problems = new ConfigValidator(finalArt: args.Contains("--final-art")).Check(files);
 foreach (var problem in problems) Console.WriteLine($"  problem: {problem}");
-Console.WriteLine(problems.Count == 0 ? $"config: ok, version {files.Version}" : $"config: FAILED, {problems.Count} problems");
+Console.WriteLine(problems.Count == 0 ? $"config: ok, version {files.Version}. Checked: shapes, links and rules of the files. The server checks at its start that it can use them" : $"config: FAILED, {problems.Count} problems");
 return problems.Count == 0 ? 0 : 1;

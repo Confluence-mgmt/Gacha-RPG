@@ -36,7 +36,7 @@ public sealed record ShopContent
         var events = config.Tables.GameEventTable.All;
         return new()
         {
-            Rules = new(100, new Dictionary<string, long> { [ShopsItems.UnitPlaces] = 1_000, [ShopsItems.ItemPlaces] = 1_000 }),
+            Rules = new(100, MostHeld(config)),
             Shops = [],
             EventRules = new(TimeSpan.FromDays(7), WalletItems.Gold, UnitLevels: 4, UnitBosses: 1, UnitCopies: 6),
             Events = [],
@@ -45,6 +45,17 @@ public sealed record ShopContent
             UnitLuck = 1,
             Closed = [.. events.Select(e => e.Id)],
         };
+    }
+
+    /// <summary>Of each currency and material the "limit" in shop.json or growth.json. What an event counts goes away with it and has none.</summary>
+    private static Dictionary<string, long> MostHeld(GameConfig config)
+    {
+        var most = new Dictionary<string, long>(StringComparer.Ordinal) { [ShopsItems.UnitPlaces] = 1_000, [ShopsItems.ItemPlaces] = 1_000 };
+        foreach (var currency in config.Tables.CurrencyTable.All)
+            if (currency.Kind != CurrencyKind.Event && currency.Limit is { } limit) most.Add(currency.Id, limit);
+        foreach (var material in config.Tables.MaterialTable.All)
+            if (material.Limit is { } limit) most.Add(material.Id, limit);
+        return most;
     }
 }
 

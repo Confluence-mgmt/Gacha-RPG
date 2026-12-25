@@ -139,7 +139,7 @@ internal static class DropContent
         ] }
         """;
 
-    public static ConfigFiles Files { get; } = Make();
+    public static ConfigFiles Files { get; } = TestConfig.Complete(Make());
 
     public static LuckRules Numbers { get; } = new()
     {
@@ -175,12 +175,12 @@ internal static class DropContent
 
     public static JObject Row(this JArray rows, string id) => (JObject)rows.Single(row => (string?)row["id"] == id);
 
-    public static GameConfig Load(ConfigFiles files) => ConfigLoader.Load(files);
+    public static GameConfig Load(ConfigFiles files) => ConfigLoader.Load(TestConfig.Complete(files));
 
     public static (string Name, string Value) Setting(ConfigFiles files) => TestConfig.With([.. files.Present.Select(name => (name, files.Text(name)!))]);
 
     public static void GoLive(TestServer server, ConfigFiles files) =>
-        Assert.Empty(server.Services.GetRequiredService<ServerConfig>().Store.Upload(files));
+        Assert.Empty(server.Services.GetRequiredService<ServerConfig>().Store.Upload(TestConfig.Complete(files)));
 
     public static DropKnobs Knobs(this TestServer server) => server.Services.GetRequiredService<DropKnobs>();
 

@@ -153,7 +153,8 @@ what a unit gains by itself, without an effect.
 for the screen where they are made and for the server.
 
 - **Settings.** One `AutoMode` for each `AutoSlot` (skill, Arts, three items): `On`, `BossOnly` (while a living boss is in the field) or `Off`.
-  Missing: `AutoRules.NewUnitMode`. The numbers of `AutoMode` are not those of the config's `AutoSetting`: `AutoFromConfig.ModeOf`.
+  A new unit gets the modes of `combat.auto.newUnitSlots`, one for each kind of slot (R48): `AutoFromConfig.NewUnitModes`. What the player set goes over
+  them. `AutoRules.NewUnitMode` holds for a slot that still has none, as in versions without that key. The numbers of `AutoMode` are not those of the config's `AutoSetting`: `AutoFromConfig.ModeOf`.
 - **Arts.** Auto uses one kind of Arts and saves for it: `AutoSetup.Arts`, or `AutoRules.NewUnitArts` when it is null. If the unit cannot use
   it: the next lower one, and with nothing lower the next higher one.
 - **Rules.** "If this, do that", from the top; the first one that matches and can start wins. A slot with a rule is used by its rules only.

@@ -1,10 +1,9 @@
 using Game.Config;
-using Game.Server.Box;
 using Game.Server.Drops;
 
 namespace Game.Server.Growth;
 
-/// <summary>What /config does not say yet about growing.</summary>
+/// <summary>How units grow, as the config has it.</summary>
 public sealed record GrowthTerms
 {
     public required GrowthRules Rules { get; init; }
@@ -17,54 +16,31 @@ public sealed record GrowthTerms
     /// <summary>Not from a banner. It has another Luck cap.</summary>
     public required Func<Unit, bool> Farmed { get; init; }
 
-    /// <summary>
-    /// The one place to change when the config has these (T-055). Levels, prices, boosts and tokens: spec 7.2 to 7.5. Luck: spec 10.
-    /// Ours, because the spec has none: the ids of the items, how much XP an item gives, and one fragment for each element until
-    /// each unit names its boss.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">The config has steps of growth, which nobody reads yet.</exception>
+    /// <summary>Levels, prices, boosts and tokens stand in growth.json, the fragment at each unit. Luck (spec 10) is not in the config yet.</summary>
+    /// <exception cref="InvalidOperationException">The config is from before its growth had rules, or has no step or two from a tier.</exception>
     public static GrowthTerms From(GameConfig config)
     {
-        // Else the server would run with the prices below while everybody believes in those of the config.
-        if (config.Tables.GrowthStepTable.Count > 0)
-            throw new InvalidOperationException("growth.json has \"steps\", but the server does not read them yet: GrowthTerms.From has its own prices. Teach it to read them, or leave \"steps\" empty");
-        var box = BoxRules.From(config);
+        var rules = config.Growth ?? throw new InvalidOperationException("growth.json has no \"rules\": this version is from before them, and nobody can grow with it");
         return new()
         {
             Rules = new()
             {
-                XpFactor = 40,
-                XpPowerTenths = 16,
-                XpItems = [new("xp_small", 100, null), new("xp_big", 1_000, null), .. Enum.GetValues<UnitElement>().Select(element => new XpItem("xp" + Name(element), 1_000, element))],
-                SameElementBp = 15_000,
-                ItemLevelCap = 90,
-                Tiers =
-                [
-                    new(UnitTier.Star3, 40, 5, 0, [[new(10, ByElement: Each("small")), new(5, ByElement: Each("medium")), new(20_000, "gold")]]),
-                    new(UnitTier.Star4, 60, 5, 0, [[new(15, ByElement: Each("medium")), new(5, ByElement: Each("large")), new(60_000, "gold")]]),
-                    new(UnitTier.Star5, 70, 5, 0,
-                    [
-                        [new(30, "soul"), new(5, OfUnit: true), new(200_000, "gold")],
-                        [new(30, "soul"), new(150, "soul"), new(200_000, "gold")],
-                    ]),
-                    new(UnitTier.Awakened, 90, 5, 0, [[new(60, "soul"), new(10, "raid_core"), new(500_000, "gold")]]),
-                    new(UnitTier.Ascended, 120, 7, 1_000, []),
-                ],
-                // A unit of 4 stars can evolve once more (7.2). For the others the type is the last tier.
-                Types = [.. box.Duplicates.Select(line => new TypeLine(TierOf(line.Type), line.Type == Tier.Star4 ? UnitTier.Star5 : TierOf(line.Type), line.Tokens))],
-                StatLevel = 90,
-                StatStartBp = 1_500,
-                StatPerBreakBp = 400,
-                BoostItems =
-                [
-                    new("boost_hp", new(7, 0, 0)), new("boost_atk", new(0, 3, 0)), new("boost_def", new(0, 0, 3)),
-                    new("boost_hp_king", new(22, 0, 0)), new("boost_atk_king", new(0, 9, 0)), new("boost_def_king", new(0, 0, 9)),
-                ],
-                BoostRoom = new(1_000, 375, 375),
-                BoostStartBp = 4_000,
-                BoostPerBreakBp = 1_200,
-                BreakStone = "break_stone",
-                DupeToken = box.DupeToken,
+                XpFactor = rules.Xp.Factor,
+                XpPowerTenths = rules.Xp.PowerTenths,
+                XpItems = [.. rules.Xp.Items.Select(item => new XpItem(item.Id, item.Xp, item.Element is { } element ? ElementOf(element) : null))],
+                SameElementBp = rules.Xp.SameElementBp,
+                ItemLevelCap = rules.Xp.ItemLevelCap,
+                Tiers = [.. rules.Tiers.Select(line => new TierLine(TierOf(line.Tier), line.LevelCap, line.MaxBreaks, line.StatBonusBp, WaysFrom(config, line.Tier)))],
+                Types = [.. rules.Types.Select(line => new TypeLine(TierOf(line.Type), TierOf(line.Last), line.DupeTokens))],
+                StatLevel = rules.Stats.Level,
+                StatStartBp = rules.Stats.StartBp,
+                StatPerBreakBp = rules.Stats.PerBreakBp,
+                BoostItems = [.. rules.Boosts.Items.Select(item => new BoostItem(item.Id, StatsOf(item.Adds)))],
+                BoostRoom = StatsOf(rules.Boosts.Room),
+                BoostStartBp = rules.Boosts.StartBp,
+                BoostPerBreakBp = rules.Boosts.PerBreakBp,
+                BreakStone = rules.BreakStone,
+                DupeToken = rules.DupeToken,
             },
             Luck = new()
             {
@@ -80,7 +56,7 @@ public sealed record GrowthTerms
                 StartHighest = 5,
                 PerGem = 1,
             },
-            Fragment = unit => $"giant{Name(ElementOf(unit.Element))}_fragment",
+            Fragment = unit => unit.Fragment,
             // The validator wants a way to get every unit. If it is none of these, it is a reward.
             Farmed = unit => !unit.Starter && unit.Unearnable is null && !config.Tables.BannerTable.All.Any(banner => banner.Featured == unit.Id || banner.Pool.Contains(unit.Id)),
         };
@@ -91,7 +67,15 @@ public sealed record GrowthTerms
 
     internal static UnitElement ElementOf(Element element) => Enum.Parse<UnitElement>(element.ToString());
 
-    private static string Name(UnitElement element) => "_" + element.ToString().ToLowerInvariant();
+    private static UnitStats StatsOf(Stats stats) => new(stats.Hp, stats.Atk, stats.Def);
 
-    private static Dictionary<UnitElement, string> Each(string size) => Enum.GetValues<UnitElement>().ToDictionary(element => element, element => size + Name(element));
+    private static IReadOnlyList<IReadOnlyList<CostLine>> WaysFrom(GameConfig config, Tier tier)
+    {
+        GrowthStep[] steps = [.. config.Tables.GrowthStepTable.All.Where(step => step.From == tier)];
+        if (steps.Length > 1) throw new InvalidOperationException($"growth.json has {steps.Length} steps from {tier} on, such as {steps[1].Id}, and only one could count");
+        return steps is [var step] ? [Line(step.Costs), .. step.OrCosts.Select(Line)] : [];
+    }
+
+    private static CostLine[] Line(IReadOnlyList<Cost> costs) =>
+        [.. costs.Select(cost => new CostLine(cost.Count, cost.Id.Length > 0 ? cost.Id : null, cost.ByElement?.All().ToDictionary(pair => ElementOf(pair.Key), pair => pair.Value), cost.OfUnit))];
 }

@@ -44,6 +44,6 @@ await box.SaveAsync(change, request, "Units.LimitBreak", owned[0].Id, done.After
 - **Places:** those of the config, and on top what the player bought: `players.unit_places_bought` and `item_places_bought`. Nothing sells them yet.
 - **Tokens:** once a copy has every break it can ever have (5, or 7 for an Ascended), one more of that unit becomes tokens. A unit in the mail is judged when it is claimed.
 - **History:** each coming, change and going is a row in `box_history` with reason and request id, in the same statement. Rows are only added. The newest row of a thing is its state now, and a used-up thing is still there with all it had. Claimed mail stays in `mail`, with the request that claimed it.
-- **Numbers:** `BoxRules`. They move to `/config` with T-055. The server does not start with units in the config and no `dupe_token`.
+- **Numbers:** `BoxRules.From` reads them: places, mail and teams from `box` in `config/growth.json`, tokens and breaks from its `rules`, the places of a team from `combat.json`. The server does not start with units in the config and no `dupe_token`.
 
 How others do it: PlayFab takes a list of operations as one step that happens whole or not at all (`ExecuteInventoryOperations`, learn.microsoft.com/rest/api/playfab/economy/inventory). "Claim all" takes what fits and leaves the rest, as in most games with a mailbox. The history follows our own ledger.
