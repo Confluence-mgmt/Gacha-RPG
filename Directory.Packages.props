@@ -1,5 +1,7 @@
 <Project>
   <ItemGroup>
+    <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="4.14.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
     <PackageVersion Include="MagicOnion.Server" Version="7.12.0" />
     <PackageVersion Include="MagicOnion.Client" Version="7.12.0" />
     <PackageVersion Include="LogicLooper" Version="1.7.0" />
@@ -9,5 +11,6 @@
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageVersion Include="NJsonSchema" Version="11.6.2" />
   </ItemGroup>
 </Project>

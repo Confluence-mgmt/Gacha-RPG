@@ -1,0 +1,43 @@
+namespace Game.Sim
+{
+    public enum InputAction { Skill, Arts, TrueArts, SuperArts, Equip1, Equip2, Equip3, SetAuto }
+
+    /// <summary>One thing a player did. The list of these, the setup and the seed are a whole replay.</summary>
+    public readonly struct BattleInput
+    {
+        /// <summary>Let the sim choose the target.</summary>
+        public const int AnyTarget = -1;
+
+        public BattleInput(int tick, int playerSlot, int unitSlot, InputAction action, int targetSlot = AnyTarget)
+        {
+            Tick = tick;
+            PlayerSlot = playerSlot;
+            UnitSlot = unitSlot;
+            Action = action;
+            TargetSlot = targetSlot;
+        }
+
+        /// <summary>The tick it is applied in. The first Step of a battle is tick 1.</summary>
+        public int Tick { get; }
+        public int PlayerSlot { get; }
+        public int UnitSlot { get; }
+        public InputAction Action { get; }
+
+        /// <summary>Slot of an enemy in the present wave, or <see cref="AnyTarget"/>. For SetAuto see <see cref="SetAuto"/>.</summary>
+        public int TargetSlot { get; }
+
+        /// <summary>SetAuto carries its two values in TargetSlot, because an input has these five fields and no more.</summary>
+        public static BattleInput SetAuto(int tick, int playerSlot, int unitSlot, AutoSlot slot, AutoMode mode) =>
+            new BattleInput(tick, playerSlot, unitSlot, InputAction.SetAuto, ((int)slot * AutoModes) + (int)mode);
+
+        /// <summary>Reads what <see cref="SetAuto"/> packed. False when the number means nothing.</summary>
+        public bool TryReadAuto(out AutoSlot slot, out AutoMode mode)
+        {
+            slot = (AutoSlot)(TargetSlot / AutoModes);
+            mode = (AutoMode)(TargetSlot % AutoModes);
+            return Action == InputAction.SetAuto && TargetSlot >= 0 && TargetSlot < AutoState.Slots * AutoModes;
+        }
+
+        private const int AutoModes = 3;
+    }
+}

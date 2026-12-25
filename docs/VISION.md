@@ -33,6 +33,8 @@ Said on 2026-12-25, about bugs found in review.
 
 Said on 2026-12-25, with `docs/DESIGN_ADDON.md`: "here's everything you need to know on design [...] implement this on our entire existing roadmap".
 
+- "this should be like your source of truth for all user UX, UI, and game look and feel decisions" (the real screenshots, not the drawings; for every design, UI, character and animation agent). Ruling R30.
+- With them came: "Match the quality with our own art and style, never theirs."
 - In one line: a player of the reference game knows how to play in ten seconds, and never mistakes a screenshot of ours for theirs or for a template.
 - The person picks the direction on their phone. "Bell Foundry" is the default until then.
 - Ticket: T-035 to T-041, and D07 to D12 in `docs/ROADMAP.md`.

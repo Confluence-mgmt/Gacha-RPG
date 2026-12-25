@@ -11,11 +11,11 @@
 
 **Borrows:** none: uses the sim
 
-**Owns:** `config/` `tools/balance/` `scripts/check.d/35-balance.sh`
+**Owns:** `config/` `tools/balance/` `scripts/check.d/35-balance.sh` `shared/Game.Config/` `shared/Game.Config.Tests/`
 
 **Stays out of:** `sim/`
 
-**Blocked by:** T-018
+**Blocked by:** T-018, T-053
 
 **Done when:**
 1. u01 Kaeda, u02 Maren, u04 Bram and u05 Oriel have a full kit in config, at level 90 with the 7.4 budgets → `ConfigValidatorTests.ShippedConfigIsValid`
@@ -27,7 +27,7 @@
 
 **Must-hold:** 3, 5
 
-**Notes:** The four units cover attacker, supporter, breaker and healer. For the 6.10 rows below level 90, make stat-scaled copies of the same team. Equipment: three placeholder items each, inside the 5★ budget of section 8.
+**Notes:** The four units cover attacker, supporter, breaker and healer. For the 6.10 rows below level 90, make stat-scaled copies of the same team. Equipment: three placeholder items each, inside the 5★ budget of section 8. From T-013: add two values to `/config` and its schema, and hand them to the sim: which slots "Arts damage up" covers (`ArtsDamageUpSlots`: all three Arts) and that "critical damage up" also works on a super critical (`CriticalDamageUpOnSuper`: on), ruling R29. Unset means off, so test that both are on. The schema takes a `minimumDamage` of at least 1. Killers are against a race only (spec 21): take the killer against an element out of the schema and `config/README.md`, or refuse it with a clear reason. Each enemy gets a body half-width in `/config` (T-018 uses it).
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
