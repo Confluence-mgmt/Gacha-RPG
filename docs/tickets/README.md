@@ -8,7 +8,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 |---|---|---|---|---|
 | T-001 | Format and secret scan | parallel | none | merged |
 | T-002 | Config: schemas, loader, validator | parallel | none | review |
-| T-003 | Sim core: ticks, random, hash | parallel | none | in flight |
+| T-003 | Sim core: ticks, random, hash | parallel | none | review |
 | T-004 | Server: login and safe requests | parallel | none | in flight |
 | T-005 | Strings: names and text | parallel | none | merged |
 | T-006 | Unity project and four scenes | serial | T-003, T-004 | todo |
