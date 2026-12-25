@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T07:02Z | T-036 in review
+Heartbeat: 2026-12-25T07:04Z | The person's 14 screenshots described in words, their details put into the battle tickets
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -46,7 +46,6 @@ Only the orchestrator hands these out.
 
 | Ticket | Waiting on |
 |---|---|
-| T-030, T-039 judging | Pictures of the reference game. The pack held links to Reddit, which cannot be opened from here |
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
 | T-030 | fal.ai key, the choice of direction (T-039) |

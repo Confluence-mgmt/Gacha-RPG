@@ -28,7 +28,7 @@
 
 **Must-hold:** 3
 
-**Notes:** Sounds are stand-ins and are called so.
+**Notes:** Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. Sounds are stand-ins and are called so.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
