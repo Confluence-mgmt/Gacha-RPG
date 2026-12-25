@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:49Z | T-035 approved
+Heartbeat: 2026-12-25T06:49Z | T-035 merged, the Forge is gone
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
