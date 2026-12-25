@@ -1,0 +1,10 @@
+* text=auto
+*.sh text eol=lf
+*.meta text eol=lf
+*.unity text eol=lf
+*.prefab text eol=lf
+*.asset text eol=lf
+art-src/**/*.png filter=lfs diff=lfs merge=lfs -text
+art-src/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+art-src/**/*.wav filter=lfs diff=lfs merge=lfs -text
+client/Assets/Art/**/*.png filter=lfs diff=lfs merge=lfs -text

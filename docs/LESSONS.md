@@ -1,0 +1,32 @@
+# Lessons
+
+The first list was paid for in one earlier project. Read it once at kick-off. The second is this project's own.
+
+## Traps already paid for
+
+| Trap | What it cost | What stops it now |
+|---|---|---|
+| Many agents used up the weekly limit | 31 hours of standstill. Five had work that was not committed | `save-work.sh` after every step, `docs/addons/RECOVERY.md`, the dial |
+| An archive's "free" mark was wrong | 62 sounds taken back from a public place | `docs/BORROWED.md`: the maker's own page, before the download |
+| A pull request was aimed at another branch. It "merged" and reached nothing | Marked done, others built on it | `merge-pr.sh` refuses it and looks on main afterwards |
+| Two changes were each green and red together | A broken main | `merge-pr.sh` checks the state joined with main, again if main moved |
+| A merge command named a change nobody had reviewed | Caught just in time | `merge-pr.sh` wants the approved commit |
+| Squashed merges | Work that stood on them clashed with itself for hours | History stays |
+| `git stash` with many work folders | Two agents got each other's work | Nobody uses it: commit to your own branch |
+| `cd folder` failed, the next line ran in the wrong place | A commit on main with a wrong title and missing files | `cd folder && ...` in one line. Scripts stop at the first error |
+| Two agents used the same file in /tmp | One ran the other's script | A temp folder of its own for each agent |
+| Eighteen agents on two cores | One minute of building took ten | `turn.sh`, `remote.sh` |
+| A lock was inherited by a helper program that lived on | Everybody waited for nothing | `turn.sh` does not hand its lock on |
+| A test measured time on a busy machine | Red for no reason | Count work, not seconds |
+| A project file left out a whole folder of tests | Green without testing | `ran` in `check.sh` wants to see tests in the output |
+| A schedule opened a second chat | Two chats ran one project | Wake-ups only into the same chat |
+| Two agents took the same rule number | Rulings that contradict | The orchestrator hands out numbers, the lint finds doubles |
+| Tools read numbers out of the code's text | Moving a number broke a tool nobody thought of | Whoever moves one searches the whole project for readers |
+| Every commit was checked twice, for the branch and for the pull request | Long waits | One check for each commit |
+
+## This project
+
+When the same mistake has happened twice, add a row and add the check. The check goes in `scripts/check.sh` or the tests.
+
+| Mistake | Happened on | The check that now stops it |
+|---|---|---|

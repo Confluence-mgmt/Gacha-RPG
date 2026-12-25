@@ -1,0 +1,88 @@
+## T-006 Unity project and four scenes
+
+**User:** The app opens
+
+**Lane:** serial
+
+**Read:** This file is enough. The spec sections 4.1, 4.2, 19.3 and the laws are copied below. Rulings that apply:
+
+- R3: Unity 6000.3.31f1, .NET SDK 10.0.405, MagicOnion 7.12.0, LogicLooper 1.7.0, MasterMemory 4.0.0, Npgsql 11.0.0. A MagicOnion call was run on .NET 10 before choosing. No previews
+- R4: Code shared with Unity (`/sim`, `/shared`) is netstandard2.1 and C# 9, because that is what Unity 6.3 compiles
+- R8: Client logic is plain C# compiled and tested by `dotnet` too. Unity builds run in their own GitHub workflow, so the fast check stays under 5 minutes (19.1)
+
+**Borrows:** Unity URP 2D template settings, NuGetForUnity (MIT) for the C# packages, YetAnotherHttpHandler (MIT)
+
+**Owns:** `client/` `scripts/check.d/50-client.sh` `.github/workflows/client.yml`
+
+**Stays out of:** `server/`, `sim/`, `shared/`: reference them, never copy them
+
+**Blocked by:** T-003, T-004
+
+**Done when:**
+1. The project opens in 6000.3.31f1 in batch mode with no compile error → `ClientBuildCheck.Compiles`
+2. Boot, Home, Battle and ArtLab exist, are in the build list, and load → `SceneTests.FourScenesLoad`
+3. Force Text and Visible Meta Files are on, and a file without its `.meta` makes the step red → `ProjectRulesTests.MetaFilesComplete`
+4. `Game.Sim` and `Game.Contracts` compile inside Unity from the one source → `SharedCodeTests.SimRunsInUnity`
+5. Each feature folder has its own `.asmdef`, and a new feature needs no change to a shared file → `ProjectRulesTests.FeatureRegistersItself`
+6. IL2CPP builds for iOS (Xcode project) and Android finish → `client.yml`
+
+**Must-hold:** 1, 3
+
+**Notes:** Bundle settings: iOS 16 and Android 10 as minimum, ARM64, menus portrait and battle landscape. Features register themselves, so two agents can add two features with no shared edit: T-010 and T-011 test exactly this. Needs the Unity licence secrets. Until they exist, prepare everything `dotnet` can compile and say what was not run.
+
+**Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
+
+---
+
+# Copied from docs/GACHA_RPG_SPEC.md, version 3.0
+
+#### 2. Laws
+
+Breaking one of these makes the game wrong, not just unfinished. Each has an automated test.
+
+1. **The server decides everything of value.** Rolls, drops, currency, ownership, battle results. The phone shows and asks.
+2. **Combat code exists once.** `Game.Sim` runs in the app and on the server. Nobody writes a second version.
+3. **Same input, same result.** The same seed and the same player inputs give the same battle on every device.
+4. **No balance number in code.** Every tunable number lives in `/config` and is checked by a validator.
+5. **Nothing is granted or charged twice.** Every request that changes something carries a request id. A repeat returns the first answer.
+6. **The odds shown are the odds rolled.** The odds screen and the roller read the same config. A test proves it.
+7. **No GS files, ever.** No GS art, sound, story text, screenshots or extracted data in the repo, in AI prompts, or as AI reference images. GS terms are allowed only in the strings file, until Phase 9.
+8. **Every generated asset has a record.** Tool, model, prompt, date, licence terms, and what a person changed (15.8).
+
+##### 4.1 Repository
+
+```
+/client            Unity project
+  /Assets/Game     our code, one assembly per feature folder
+  /Assets/Art      imported atlases and effects only
+/sim               Game.Sim (combat) and Game.Sim.Tests
+/shared            Game.Contracts: API types used by app and server
+/server            Game.Server (API and live rooms) and Game.Server.Tests
+/config            all game data as JSON, with JSON schemas
+/strings           names.en.json and text.en.json, the only home of display text
+/art-src           masters, prompts, raw clips, asset records (Git LFS)
+/tools             config validator, balance simulator, art pipeline, bot player
+/docs              this file and the work notes
+```
+
+##### 4.2 Unity rules for parallel agents
+
+- Force Text serialization and Visible Meta Files are on. Every `.meta` file is committed with its asset.
+- One git worktree per agent. `Library/` is never committed.
+- **Scenes, prefabs and shared assets have one owner at a time.** Only integration tickets touch them.
+- There are four scenes: Boot, Home, Battle, ArtLab. Everything else is built from code, UI files and config, so most tickets only add new files.
+- Each feature folder has its own `.asmdef`.
+- Logic lives in plain C# classes with tests. MonoBehaviours stay thin.
+- Use Unity's official command line tool and its built-in MCP mode first. Community bridges are a fallback.
+
+##### 19.3 Budgets
+
+| Thing | Limit |
+|---|---|
+| Oldest supported | iOS 16, iPhone 11. Android 10, 4 GB memory |
+| Frame rate | 60 on iPhone 12 and mid-range Android. 30 minimum on the oldest |
+| Memory in battle | 900 MB |
+| First download | 250 MB. Other art streams later |
+| Cold start to Home | 8 seconds |
+| Crash-free sessions | 99.5% |
+| Battery | Under 15% per hour on iPhone 12 |

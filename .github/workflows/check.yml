@@ -1,0 +1,24 @@
+# Copy to .github/workflows/check.yml. Runs scripts/check.sh on every pushed branch, main included.
+# scripts/merge-pr.sh joins main into the branch first, so what is checked is what main becomes.
+# If the project needs tools that GitHub's machine does not have, write scripts/setup.sh. It is run when it exists.
+name: check
+on:
+  push:
+    branches: ['**', '!**/run-**']
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up
+        run: if [ -f scripts/setup.sh ]; then bash scripts/setup.sh; fi
+      - name: Run the project check
+        run: bash scripts/check.sh

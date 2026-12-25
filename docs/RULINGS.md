@@ -1,0 +1,18 @@
+# Rulings
+
+Small decisions, one line each, so that many agents build the same thing. In this project they fill gaps in
+`docs/GACHA_RPG_SPEC.md` and may never contradict its sections 1 and 2. The orchestrator hands out the numbers.
+
+| # | About | Ruling and reason | From |
+|---|---|---|---|
+| R1 | Authority | The spec is the only source of truth. A ruling only fills a gap or settles a contradiction inside it | The person, 2026-12-25 |
+| R2 | Unit ids | Real units use the ids of section 21 (`u01` ... `e01`). `u_fire_attacker_01` in 15.6 and 17.1 is a format example. Section 21 says "Ids are final" | Default |
+| R3 | Versions | Unity 6000.3.31f1, .NET SDK 10.0.405, MagicOnion 7.12.0, LogicLooper 1.7.0, MasterMemory 4.0.0, Npgsql 11.0.0. A MagicOnion call was run on .NET 10 before choosing. No previews | Measured, 2026-12-25 |
+| R4 | Language level | Code shared with Unity (`/sim`, `/shared`) is netstandard2.1 and C# 9, because that is what Unity 6.3 compiles | Default |
+| R5 | Time in the sim | Seconds from config become ticks: seconds x 30. Per-second amounts are applied on each unit's every 30th tick. 2x speed means two ticks per rendered step, never a different tick length | Default |
+| R6 | Cut-ins | A solo cut-in is a pause of the display. The sim does not tick during it, so length and skipping never change a result or a replay | Default |
+| R7 | Check steps | Each ticket adds its own file in `scripts/check.d/`. Nobody edits `scripts/check.sh` | Default |
+| R8 | Client checks | Client logic is plain C# compiled and tested by `dotnet` too. Unity builds run in their own GitHub workflow, so the fast check stays under 5 minutes (19.1) | Default |
+| R9 | Gates and speed | Only the person or real testers close a finish line. While a gate waits, work that does not depend on its result goes on: Phase 2 to 4 server and sim logic may start before the art gate. Mass art (Phase 8) may not. This keeps section 20's rule about unfinished gates | Default |
+| R10 | Art spending | Prepaid fal.ai credits with automatic top-up off are the budget cap, because per-key limits there are an enterprise feature. Every job logs its cost in its `asset.json` | fal.ai docs, 2026-12-25 |
+| R11 | Strict mode | Private repo and strict review (`docs/STRICT-MODE.md`) apply to wallet, summon, purchase and account code from its first ticket | Kit, laws 1 and 5 |

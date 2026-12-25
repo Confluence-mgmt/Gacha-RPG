@@ -1,0 +1,22 @@
+# The person's vision
+
+Their direction in their words, with the date. It beats our defaults. Read it before design work and before a new phase.
+
+**In one line:** matching GS quality, with our own characters, and fun with friends in raids.
+
+## 1. How we work
+
+Said on 2026-12-25.
+
+- "DONT ASK ME if the answer can be gotten from industry leading research online which WILL be the case for 99% of things"
+- "get all the phases done so we can launch as fast as possible"
+- What that means: research and decide. Keep the loop running. Ask only for money, legal, public steps, keys and taste.
+
+## 2. The look and the game
+
+From the spec, section 1, their own decisions (D1 to D6).
+
+- Systems 1:1 with GS. All characters, art, story, music, sound and screens are ours from day one.
+- 4-player raids with friends and guild are the main endgame.
+- Art by agents with AI tools, matching GS quality, no paid artists. Proven or changed at the art gate.
+- Tickets: T-025 (style options to choose from), T-029 to T-033 (the art gate).

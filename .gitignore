@@ -1,0 +1,27 @@
+# Bought or restricted files stay here and never go into the repo.
+artifacts/
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# The loop's own marks
+.loop/can-stop
+.loop/stop-blocks
+__pycache__/
+# .NET
+bin/
+obj/
+# Unity
+client/[Ll]ibrary/
+client/[Tt]emp/
+client/[Ll]ogs/
+client/[Uu]ser[Ss]ettings/
+client/[Bb]uild*/
+client/*.csproj
+client/*.sln
+*.ulf
+*.p8
+*.keystore
+*.mobileprovision

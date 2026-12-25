@@ -1,0 +1,24 @@
+# Copy to .github/workflows/remote.yml to use scripts/remote.sh: one script of an agent on GitHub's machine instead of ours.
+# The script pushes a throwaway branch with the agent's files and .remote-run.sh, waits, and shows the log.
+name: remote
+on:
+  push:
+    branches: ['**/run-**']
+permissions:
+  contents: read
+jobs:
+  remote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up
+        run: if [ -f scripts/setup.sh ]; then bash scripts/setup.sh; fi
+      - name: Run it
+        run: |
+          echo "REMOTE-BEGIN"
+          code=0; bash .remote-run.sh || code=$?
+          echo "REMOTE-END exit $code"
+          exit $code

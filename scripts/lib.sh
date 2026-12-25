@@ -1,0 +1,135 @@
+# shellcheck shell=bash disable=SC2034,SC2016
+# Shared by the scripts here. Not run on its own.
+# Works with the old bash 3.2 of macOS. Settings, all optional:
+#   KIT_REPO=owner/name   if it cannot be read from the address of "origin"
+#   KIT_MAIN=main         the name of the main branch
+#   KIT_CHECK=check       the name of the GitHub job that must be green
+ME=$(basename "$0" .sh)
+MAIN=${KIT_MAIN:-main}
+CHECK=${KIT_CHECK:-check}
+POLL=${KIT_POLL:-8}      # seconds between two looks
+TRIES=${KIT_TRIES:-225}  # looks before giving up: 30 minutes
+# The orchestrator's own notes. If only these moved on main, nothing has to be checked again.
+NOTES='^(PROGRESS|QUESTIONS)\.md$|^docs/(LESSONS|RULINGS|VISION)\.md$|^docs/(tickets|archive)/'
+
+say() { echo "$ME: $*"; }
+# die <exit code> <words>    1 = the check is red, 2 = refused, nothing was changed by this step, 3 = no answer
+die() { local code=$1; shift; echo "$ME: $*" >&2; exit "$code"; }
+
+need() {
+  local tool
+  for tool in "$@"; do
+    command -v "$tool" >/dev/null 2>&1 || die 2 "'$tool' is missing on this machine. Install it first."
+  done
+}
+
+# Joining without touching any work folder needs git 2.38 or newer.
+need_new_git() {
+  local v major minor
+  v=$(git version | sed -E 's/^git version ([0-9]+\.[0-9]+).*/\1/')
+  major=${v%%.*}; minor=${v#*.}
+  if [ "$major" -lt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -lt 38 ]; }; then
+    die 2 "git $v is too old. Version 2.38 or newer is needed."
+  fi
+}
+
+# owner/name: the last two parts of the address of "origin", whatever stands before them.
+find_repo() {
+  local url
+  if [ -n "${KIT_REPO:-}" ]; then REPO=$KIT_REPO
+  else
+    url=$(git remote get-url origin 2>/dev/null) || die 2 "this folder has no remote called origin."
+    REPO=$(printf '%s\n' "$url" | sed -E 's#/+$##; s#\.git$##; s#^.*[/:]([^/:]+)/([^/]+)$#\1/\2#')
+  fi
+  [[ "$REPO" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || die 2 "cannot read owner/name from the address of origin. Set KIT_REPO=owner/name."
+}
+
+# Every branch, and the whole history: a hosted copy often has only main and only the last commit.
+fetch_all() {
+  if [ "$(git rev-parse --is-shallow-repository)" = true ]; then git fetch -q --unshallow origin; fi
+  git fetch -q origin '+refs/heads/*:refs/remotes/origin/*' || die 3 "cannot reach origin."
+}
+
+# join <a> <b> <title>: a new commit with both parents, printed. Fails if git cannot join them cleanly.
+join() {
+  local tree
+  tree=$(git merge-tree --write-tree "$1" "$2" 2>/dev/null) || return 1
+  git commit-tree "$tree" -p "$1" -p "$2" -m "$3"
+}
+clash_files() { git merge-tree --write-tree --name-only --no-messages "$1" "$2" 2>/dev/null | sed '1d;/^$/d' || true; }
+
+# Is <head> the approved commit, plus nothing but clean joins of main? Each join is made again here and compared,
+# so an edit hidden inside a join is noticed too.
+only_joins_after() {
+  local approved=$1 c=$2 p1 p2 more tree
+  while [ "$c" != "$approved" ]; do
+    p1=''; p2=''; more=''
+    read -r _ p1 p2 more < <(git rev-list --parents -n 1 "$c") || return 1
+    [ -n "$p2" ] && [ -z "$more" ] || return 1
+    git merge-base --is-ancestor "$p2" "origin/$MAIN" || return 1
+    tree=$(git merge-tree --write-tree "$p1" "$p2" 2>/dev/null) || return 1
+    [ "$tree" = "$(git rev-parse "$c^{tree}")" ] || return 1
+    c=$p1
+  done
+}
+
+# An approval names a commit, never a branch: a branch can move after the approval.
+approved_commit() {
+  [[ "$1" =~ ^[0-9a-f]{7,40}$ ]] || die 2 "'$1' is not a commit id. Give the exact commit the reviewer named, 7 to 40 characters."
+  git rev-parse -q --verify "$1^{commit}" || die 2 "commit $1 is not known here. Was it pushed?"
+}
+
+# Reads change request <n> into PR_STATE PR_MERGED PR_DRAFT PR_BASE PR_BRANCH PR_HEAD PR_FROM.
+read_pr() {
+  local line
+  [[ "$1" =~ ^[0-9]+$ ]] || die 2 "'$1' is not the number of a pull request."
+  line=$(gh api "repos/$REPO/pulls/$1" --jq '[.state, (.merged|tostring), (.draft|tostring), .base.ref, .head.ref, .head.sha, (.head.repo.full_name // "gone")] | join(" ")') \
+    || die 3 "GitHub gave no answer about #$1."
+  read -r PR_STATE PR_MERGED PR_DRAFT PR_BASE PR_BRANCH PR_HEAD PR_FROM <<< "$line"
+  [ -n "${PR_FROM:-}" ] || die 3 "GitHub's answer about #$1 makes no sense: $line"
+}
+# Stops unless #<n> may be merged with <approved commit>.
+guard_pr() {
+  [ "$PR_BASE" = "$MAIN" ] || die 2 "#$1 is aimed at '$PR_BASE', not at '$MAIN'. It would never reach $MAIN. Change its target, look at its files again, then merge."
+  [ "$PR_STATE" = open ] || die 2 "#$1 is closed."
+  [ "$PR_DRAFT" = false ] || die 2 "#$1 is still a draft."
+  [ "$PR_FROM" = "$REPO" ] || die 2 "#$1 comes from somebody else's copy ($PR_FROM). The person decides about those."
+  git cat-file -e "$PR_HEAD^{commit}" 2>/dev/null || die 3 "the newest commit of #$1 is not here yet. Try again in a minute."
+  if ! only_joins_after "$2" "$PR_HEAD"; then
+    git log --oneline "$PR_HEAD" --not "$2" "origin/$MAIN" >&2 || true
+    die 2 "#$1 is at ${PR_HEAD:0:9}, but ${2:0:9} was approved. What came after it was reviewed by nobody. Have it reviewed, then name the new commit."
+  fi
+}
+
+# Prints: green | red <job:id ...> | pending | none
+check_state() {
+  gh api "repos/$REPO/commits/$1/check-runs?per_page=100" --jq '
+    .check_runs as $all
+    | ($all | map(select(.status == "completed" and .conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral"))) as $bad
+    | if ($bad | length) > 0 then "red " + ($bad | map("\(.name):\(.id)") | join(" "))
+      elif ($all | map(select(.status != "completed")) | length) > 0 then "pending"
+      elif ($all | map(select(.name == "'"$CHECK"'" and .conclusion == "success")) | length) > 0 then "green"
+      else "none" end'
+}
+# wait_check <commit>: 0 green, 1 red, 3 no answer. STATE holds the last word.
+wait_check() {
+  local i
+  STATE=none
+  for ((i = 0; i < TRIES; i++)); do
+    STATE=$(check_state "$1" 2>/dev/null) || STATE=unreachable
+    case "$STATE" in green) return 0 ;; red*) return 1 ;; esac
+    sleep "$POLL"
+  done
+  return 3
+}
+# no_answer <commit>: says why there may be none.
+no_answer() { die 3 "no result for ${1:0:9} (last word: $STATE). Is .github/workflows/check.yml on the branch, with a job called '$CHECK'?"; }
+# show_log <red ...>: the telling lines of each red job.
+show_log() {
+  local job
+  for job in ${1#red }; do
+    echo "--- ${job%:*}"
+    { gh api "repos/$REPO/actions/jobs/${job##*:}/logs" 2>/dev/null || echo "(no log)"; } |
+      LC_ALL=C sed -E 's/^[0-9TZ:.-]+ //' | grep -v '^##\[' | tail -n "${KIT_LOG_LINES:-60}"
+  done
+}

@@ -1,0 +1,91 @@
+## T-018 The whole battle
+
+**User:** Wins or loses a full 3-wave fight
+
+**Lane:** serial
+
+**Read:** This file is enough. The spec sections 4.3, 6.1, 6.3 and the laws are copied below. Rulings that apply:
+
+- R4: Code shared with Unity (`/sim`, `/shared`) is netstandard2.1 and C# 9, because that is what Unity 6.3 compiles
+- R5: Seconds from config become ticks: seconds x 30. Per-second amounts are applied on each unit's every 30th tick. 2x speed means two ticks per rendered step, never a different tick length
+- R6: A solo cut-in is a pause of the display. The sim does not tick during it, so length and skipping never change a result or a replay
+
+**Borrows:** none: joins T-012 to T-017
+
+**Owns:** `sim/`
+
+**Stays out of:** `server/`, `client/`, `config/`
+
+**Blocked by:** T-012, T-013, T-014, T-015, T-016, T-017
+
+**Done when:**
+1. 4 against 3 waves with a boss runs from start to victory and to defeat → `BattleTests.FullFight`
+2. Every action of 6.3 costs what it should, a wrong input is ignored and logged, never a crash → `BattleTests.InputRules`
+3. Skills are full at every wave start → `BattleTests.SkillsReadyEachWave`
+4. Continue heals all, and the bonus goals fail → `BattleTests.Continue`
+5. Each battle edge case below → `BattleEdgeTests`
+6. A 3-minute battle replays in under 300 ms on GitHub's machine, measured as work done for each tick, with the time printed → `ReplayCostTests.UnderBudget`
+7. 1,000 random fights: no crash, same hash twice → `DeterminismTests.SameInputSameHash`
+
+**Must-hold:** 1, 3, 5
+
+**Notes:** Phone call, resume after 10 minutes and the energy refund belong to the app and server (T-021, T-022). Here only: same-tick death, two breaks, revive at wave change, healing, the 10 minute limit.
+
+**Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
+
+---
+
+# Copied from docs/GACHA_RPG_SPEC.md, version 3.0
+
+#### 2. Laws
+
+Breaking one of these makes the game wrong, not just unfinished. Each has an automated test.
+
+1. **The server decides everything of value.** Rolls, drops, currency, ownership, battle results. The phone shows and asks.
+2. **Combat code exists once.** `Game.Sim` runs in the app and on the server. Nobody writes a second version.
+3. **Same input, same result.** The same seed and the same player inputs give the same battle on every device.
+4. **No balance number in code.** Every tunable number lives in `/config` and is checked by a validator.
+5. **Nothing is granted or charged twice.** Every request that changes something carries a request id. A repeat returns the first answer.
+6. **The odds shown are the odds rolled.** The odds screen and the roller read the same config. A test proves it.
+7. **No GS files, ever.** No GS art, sound, story text, screenshots or extracted data in the repo, in AI prompts, or as AI reference images. GS terms are allowed only in the strings file, until Phase 9.
+8. **Every generated asset has a record.** Tool, model, prompt, date, licence terms, and what a person changed (15.8).
+
+##### 4.3 The combat library
+
+- **30 ticks per second.** Rendering runs at 60 frames per second and blends between ticks.
+- **Whole numbers only.** `long` and `int`. Percentages are basis points (10,000 = 100%). Positions are 1/1000 of a field unit. No `float`, `double`, `DateTime`, `System.Random`, LINQ over unordered sets, or `Dictionary` iteration. A build check rejects them.
+- **Random numbers** use PCG32 with four separate streams, all derived from the battle seed: crit, status, ether, enemy choices.
+- **Interface:** `Battle.Create(config, setup, seed)`, `Step(inputs)`, `StateHash()`, `Events`.
+- **Inputs:** `{tick, playerSlot, unitSlot, action, targetSlot}` where action is `Skill`, `Arts`, `TrueArts`, `SuperArts`, `Equip1` to `Equip3`, or `SetAuto`.
+- The app draws from `Events`. It never computes damage.
+
+**Order inside one tick:** 1) apply inputs, 2) auto rules, 3) enemy choices, 4) movement, 5) actions reaching their hit frame, 6) damage and break, 7) ether orbs, 8) status and buff timers, 9) gauge gain per second, 10) deaths and revives, 11) wave or battle end, 12) state hash.
+
+Ties resolve by side (players first), then slot number.
+
+##### 6.1 Shape
+
+- Real time, side view. Players' units on the left, enemies on the right [GS].
+- **4 units, all yours.** There is no borrowed fifth unit [GS].
+- Usually 3 waves, with the boss in the last [GS]. Config allows 1 to 5.
+- Skills are fully charged at the start of every wave [GS].
+- Defeat offers Continue: 5 crystals, full heal, price never rises. Continuing fails the stage's bonus goals.
+
+##### 6.3 What a unit can do
+
+| Action | Cost | Input | Typical power |
+|---|---|---|---|
+| Basic attack | None | Automatic | 100% |
+| Skill | Cooldown, 10 to 18 s | Tap | 1,800 to 3,500% [GS] |
+| Arts | 100 gauge | Swipe up | 15,000 to 30,000% [GS] |
+| True Arts, Awoken units | 200 gauge | Swipe up twice | 30,000 to 100,000% [GS] |
+| Super Arts, Ascended units | 300 gauge | Swipe up three times | 100,000 to 180,000% [OURS] |
+| Equipment 1 to 3 | Own cooldown, 20 to 60 s | Tap the item | Varies |
+
+- Using a skill cancels the unit's basic attack in progress.
+- Arts play a cut-in of 0.8 s. True Arts 1.2 s. Super Arts 2.0 s. In solo play the battle pauses for the cut-in. In co-op it does not pause, and only the caster sees the full cut-in.
+- Cut-ins can be shortened or turned off in settings.
+
+#### 23. Edge cases (each one becomes a test)
+
+**Battle.** App killed mid-battle: offer to resume from the saved inputs within 10 minutes, or give up and refund the energy. Phone call: pause. Everyone dies on the same tick as the boss: the player wins. Two breaks in one tick: count one. Revive at the moment of wave change: allowed. Healing above maximum: ignored. Battle longer than 10 minutes: ends as a loss.

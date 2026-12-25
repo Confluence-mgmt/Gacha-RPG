@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Merges one approved pull request into main, and only the commit that was approved.
+#   scripts/merge-pr.sh <number> <approved commit>
+# It joins main as it is NOW into the branch, waits for the check of that joined state, and does both again if main moved
+# meanwhile. It keeps the history (no squash) and says "done" only when the result is really on main.
+# Exit: 0 done, 1 check red, 2 refused, 3 no answer.
+set -euo pipefail
+# shellcheck source=scripts/lib.sh
+. "$(dirname "$0")/lib.sh"
+[ $# = 2 ] || die 2 "usage: scripts/merge-pr.sh <number> <approved commit>"
+n=$1; need git gh; need_new_git
+cd "$(git rev-parse --show-toplevel)"
+find_repo; fetch_all; approved=$(approved_commit "$2")
+
+read_pr "$n"
+if [ "$PR_MERGED" = true ]; then
+  if git merge-base --is-ancestor "$approved" "origin/$MAIN"; then say "#$n was merged before, and ${approved:0:9} is on $MAIN."; exit 0; fi
+  die 2 "#$n says merged, but ${approved:0:9} is NOT on $MAIN. It went into '$PR_BASE'. Open a new pull request aimed at $MAIN."
+fi
+
+# Files that main has and the branch lacks, notes left out.
+lacks() { git diff --name-only "$1...origin/$MAIN" | grep -vE "$NOTES" || true; }
+
+for _ in 1 2 3 4; do
+  read_pr "$n"; fetch_all; guard_pr "$n" "$approved"
+  head=$PR_HEAD
+  if [ -n "$(lacks "$head")" ]; then
+    now=$(git rev-parse "origin/$MAIN")
+    if ! new=$(join "$head" "$now" "Join $MAIN into $PR_BRANCH"); then
+      clash_files "$head" "$now" >&2
+      die 2 "#$n clashes with $MAIN in the files above. A builder joins $MAIN by hand, then the places where they had to choose are reviewed."
+    fi
+    git push -q origin "$new:refs/heads/$PR_BRANCH" || die 2 "could not push the joined state. Did somebody push to $PR_BRANCH just now?"
+    head=$new; say "#$n joined with $MAIN: ${head:0:9}"
+  fi
+  say "#$n waiting for the check of ${head:0:9}"
+  code=0; wait_check "$head" || code=$?
+  if [ $code = 1 ]; then show_log "$STATE"; die 1 "#$n is red at ${head:0:9}. Not merged."; fi
+  [ $code = 0 ] || no_answer "$head"
+  fetch_all
+  if [ -n "$(lacks "$head")" ]; then say "$MAIN moved during the check. Joining and checking again."; continue; fi
+
+  merged=$(gh api -X PUT "repos/$REPO/pulls/$n/merge" -f merge_method=merge -f "sha=$head" --jq .sha) || die 3 "GitHub refused the merge of #$n. Read its message above."
+  fetch_all
+  git merge-base --is-ancestor "$merged" "origin/$MAIN" 2>/dev/null || die 3 "GitHub says merged, but ${merged:0:9} is not on $MAIN. Look before you go on."
+  if [ -n "$(git diff --name-only "$head" "$merged" | grep -vE "$NOTES" || true)" ]; then
+    say "something else reached $MAIN in the last second. Waiting for the check of $MAIN itself."
+    wait_check "$merged" || die 1 "#$n is on $MAIN, but the check of $MAIN is not green ($STATE). Repairing $MAIN is the first job now."
+  fi
+  say "done. #$n is on $MAIN as ${merged:0:9}. Its files:"
+  git diff --name-only "$merged^1" "$merged" | sed 's/^/  /'
+  exit 0
+done
+die 3 "$MAIN moved four times during the check. #$n is not merged. Merge waiting changes as one group: scripts/merge-group.sh"
