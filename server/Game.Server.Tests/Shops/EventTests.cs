@@ -36,14 +36,35 @@ public sealed class EventTests : IClassFixture<ShopServer>, IDisposable
         Assert.Equal(2, reply.Events.Length);
         Assert.Equivalent(new EventInfo
         {
-            Id = "kaeda_farm", Kind = EventKind.Unit, Earning = true, Shop = "kaeda_shop", Currency = "kaeda_token", Held = 21, LeftoverGold = 17, CurrencyPerEnergy = 0, Unit = "u4",
-            StartsAtMs = Ms("2027-01-05T04:00Z"), EndsAtMs = Ms("2027-01-19T04:00Z"), ShopClosesAtMs = Ms(LastOfKaeda),
+            Id = "kaeda_farm",
+            Kind = EventKind.Unit,
+            Earning = true,
+            Shop = "kaeda_shop",
+            Currency = "kaeda_token",
+            Held = 21,
+            LeftoverGold = 17,
+            CurrencyPerEnergy = 0,
+            Unit = "u4",
+            StartsAtMs = Ms("2027-01-05T04:00Z"),
+            EndsAtMs = Ms("2027-01-19T04:00Z"),
+            ShopClosesAtMs = Ms(LastOfKaeda),
             Stages = [new() { Stage = "kx_1", Currency = 3 }, new() { Stage = "kx_2", Currency = 4 }, new() { Stage = "kx_boss", Currency = 11, CoopBoss = true }],
         }, reply.Events[0], strict: true);
         Assert.Equivalent(new EventInfo
         {
-            Id = "snow", Kind = EventKind.Collection, Earning = true, Shop = "snow_shop", Currency = "snowflake", Held = 34, LeftoverGold = 23, CurrencyPerEnergy = 2, Unit = null,
-            StartsAtMs = Ms("2027-01-06T10:30Z"), EndsAtMs = Ms("2027-01-20T10:30Z"), ShopClosesAtMs = Ms("2027-01-26T15:30Z"), Stages = [],
+            Id = "snow",
+            Kind = EventKind.Collection,
+            Earning = true,
+            Shop = "snow_shop",
+            Currency = "snowflake",
+            Held = 34,
+            LeftoverGold = 23,
+            CurrencyPerEnergy = 2,
+            Unit = null,
+            StartsAtMs = Ms("2027-01-06T10:30Z"),
+            EndsAtMs = Ms("2027-01-20T10:30Z"),
+            ShopClosesAtMs = Ms("2027-01-26T15:30Z"),
+            Stages = [],
         }, reply.Events[1], strict: true);
         using var stranger = await _server.PlayerAsync();
         Assert.Equal([0L, 0L], (await stranger.Shops.GetEvents()).Events.Select(e => e.Held));

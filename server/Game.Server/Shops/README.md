@@ -41,7 +41,7 @@ Never take an event out of the config, also not years later: a player who was aw
 
 ## When the config goes live or an event was wrong
 
-- A config that a server starts with is compared with the newest row of `event_books`. If it takes back a promise, the server does not start and says what is wrong. Whoever builds the upload of configs to running servers (`ConfigStore.Upload`) must do the same first: `EventPromises.KeepAsync` for the new config.
+- A config that a server starts with is compared with the newest row of `event_books`. If it takes back a promise, the server does not start and says what is wrong. Whoever builds the upload of configs to running servers (`ConfigStore.Upload`) must compare the new config in the same way before it goes live. `EventPromises.KeepAsync` does it for the one that is live already.
 - What may still change in a running event: `EventBook.CheckFollows`. To run one again, make a new one with a new id. The same goes for a line of a shop: a purchase counts for its id for ever.
 - **A new thing that players see before paying** belongs into `ShopBook.MarkOf` too.
 
