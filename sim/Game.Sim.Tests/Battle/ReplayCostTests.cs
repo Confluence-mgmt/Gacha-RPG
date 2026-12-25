@@ -18,8 +18,8 @@ namespace Game.Sim.Tests
         private const int Rounds = 12;
 
         /// <summary>
-        /// How many numbers the hasher takes in the time of one tick, at most. On the machine of GitHub one number takes about
-        /// 1.5 ns, so this is 300 ms for the 5,400 ticks with a wide margin.
+        /// How many numbers the hasher takes in the time of one tick, at most. On the machine of GitHub one takes 2.55 ns and the
+        /// battle was worth 7,464 (103 ms, 2026-12-25). There this limit is 165 ms, well under the 300 ms of the ticket.
         /// </summary>
         private const int MostWorkPerTick = 12_000;
 
