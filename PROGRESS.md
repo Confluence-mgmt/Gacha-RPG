@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T09:33Z | T-044 rules are on main
+Heartbeat: 2026-12-25T09:41Z | R45: nightly jobs
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
