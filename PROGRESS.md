@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T20:29Z | T-006 sign-in approved
+Heartbeat: 2026-12-25T20:38Z | T-006: attempt 1 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,7 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-062 (PR 54, read and broken, adds the admin tables from main) | worker | worker-T-062b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
 | T-056 guilds (PR 52, b2fc9e0 green and read, last own breaks) | orchestrator | - | claude/T-056-guilds | ../Gacha-RPG-T-056g |
-| T-006 (Unity sign-in, the person said "Run the Unity sign-in" on 25 Dec about 19:25Z. PR first, at most three attempts) | orchestrator | - | claude/T-006-serial-2 | ../Gacha-RPG-T-006 |
+| T-006 (Unity sign-in on main since 25 Dec 20:40Z. Attempt 1 of 3 runs. New attempt = new number in client/ci/run-number.txt) | orchestrator | - | - | ../Gacha-RPG-T-006 |
 | T-072 (check in parts) | orchestrator | - | claude/T-072-faster-check | ../Gacha-RPG-T-072 |
 | T-058, second part (PR 55, six findings on 7370934 being fixed) | worker | worker-T-058b | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
 | T-068 (PR 57, 2221ca1, attack review; correctness review in the next free place) | reviewer | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
