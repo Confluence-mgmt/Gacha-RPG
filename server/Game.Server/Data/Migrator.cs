@@ -5,7 +5,7 @@ using Npgsql;
 
 namespace Game.Server.Data;
 
-/// <summary>Brings the database up to date: runs each new file of Migrations/ once, in the order of the names.</summary>
+/// <summary>Takes a database from Database.OpenForMigrations. Brings the database up to date: runs each new file of Migrations/ once, in the order of the names.</summary>
 public static class Migrator
 {
     private const long LockKey = 0x47616D65_4D696772; // "GameMigr"
@@ -16,8 +16,6 @@ public static class Migrator
         using var guard = database.OpenConnection();
         using (var take = guard.CreateCommand())
         {
-            take.CommandText = "SELECT set_config('lock_timeout', '0', false), set_config('statement_timeout', '0', false)";
-            take.ExecuteNonQuery();
             take.CommandText = "SELECT pg_advisory_lock(@key)";
             take.Parameters.AddWithValue("key", LockKey);
             take.ExecuteNonQuery();

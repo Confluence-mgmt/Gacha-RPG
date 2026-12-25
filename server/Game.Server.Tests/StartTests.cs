@@ -1,6 +1,8 @@
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests;
@@ -14,7 +16,7 @@ public sealed class StartTests(PostgresFixture postgres)
         var database = await postgres.NewDatabaseAsync();
         await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => Task.Run(async () =>
         {
-            await using var source = Database.Open(database);
+            await using var source = Database.OpenForMigrations(database);
             Migrator.Run(source);
         })));
 
@@ -39,6 +41,16 @@ public sealed class StartTests(PostgresFixture postgres)
             await using var show = source.CreateCommand($"SHOW {name}");
             Assert.Equal(value, await show.ExecuteScalarAsync());
         }
+    }
+
+    /// <summary>Law 5 cannot be forgotten: a write without the ChangeHandler, and so without a request id, fails.</summary>
+    [Fact]
+    public async Task WritesOutsideTheHandlerFail()
+    {
+        var database = postgres.Server.Services.GetRequiredService<NpgsqlDataSource>();
+        await using var write = database.CreateCommand("UPDATE players SET rank = rank + 1");
+        var e = await Assert.ThrowsAsync<PostgresException>(() => write.ExecuteNonQueryAsync());
+        Assert.Equal(PostgresErrorCodes.ReadOnlySqlTransaction, e.SqlState);
     }
 
     [Fact]

@@ -5,7 +5,6 @@ using MagicOnion.Serialization.MessagePack;
 using MagicOnion.Server.Filters;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
-using Npgsql;
 
 namespace Game.Server.Hosting;
 
@@ -60,6 +59,9 @@ public static class ServerApp
         return app;
     }
 
-    public static void Migrate(WebApplication app) =>
-        Migrator.Run(app.Services.GetRequiredService<NpgsqlDataSource>());
+    public static void Migrate(WebApplication app)
+    {
+        using var database = Database.OpenForMigrations(app.Configuration[DatabaseVariable]!);
+        Migrator.Run(database);
+    }
 }

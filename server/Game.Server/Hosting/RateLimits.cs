@@ -4,6 +4,7 @@ using System.Threading.RateLimiting;
 using Game.Contracts;
 using Game.Server.Accounts;
 using Grpc.Core;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
@@ -16,7 +17,6 @@ namespace Game.Server.Hosting;
 /// </summary>
 internal static class RateLimits
 {
-    private const string LoginPath = "/" + nameof(IAccountService) + "/" + nameof(IAccountService.Login);
     private const int WaitingForEachRunning = 4;
 
     public static void Configure(RateLimiterOptions options)
@@ -52,7 +52,9 @@ internal static class RateLimits
             QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
         });
 
-    private static bool IsLogin(HttpContext http) => http.Request.Path.Equals(LoginPath, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Every call that needs no session. Not by the path: one address can be spelled in several ways.</summary>
+    private static bool IsLogin(HttpContext http) =>
+        http.GetEndpoint()?.Metadata.GetMetadata<IAllowAnonymous>() is not null;
 
     private static ServerSettings Settings(HttpContext http) =>
         http.RequestServices.GetRequiredService<IOptions<ServerSettings>>().Value;

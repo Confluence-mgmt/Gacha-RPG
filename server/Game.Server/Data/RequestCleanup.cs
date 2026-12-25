@@ -35,17 +35,26 @@ public sealed class RequestCleanup(
 
     public async Task<int> RunOnceAsync(CancellationToken cancel)
     {
-        await using var delete = database.CreateCommand(
+        int total = 0, count;
+        do total += count = await DeleteBiteAsync(cancel);
+        while (count == Bite);
+        return total;
+    }
+
+    private async Task<int> DeleteBiteAsync(CancellationToken cancel)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancel);
+        await using var transaction = await connection.BeginWriteAsync(cancel);
+        await using var delete = new NpgsqlCommand(
             """
             DELETE FROM requests WHERE (player_id, request_id) IN (
                 SELECT player_id, request_id FROM requests
                 WHERE created_at < now() - make_interval(days => @days) ORDER BY created_at LIMIT @bite)
-            """);
+            """, connection, transaction);
         delete.Parameters.AddWithValue("days", settings.Value.RequestDays);
         delete.Parameters.AddWithValue("bite", Bite);
-        int total = 0, count;
-        do total += count = await delete.ExecuteNonQueryAsync(cancel);
-        while (count == Bite);
-        return total;
+        var count = await delete.ExecuteNonQueryAsync(cancel);
+        await transaction.CommitAsync(cancel);
+        return count;
     }
 }

@@ -1,4 +1,3 @@
-using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using Game.Contracts;
@@ -33,9 +32,7 @@ public sealed class ChangeHandler(NpgsqlDataSource database)
         var fingerprint = SHA256.HashData([.. Encoding.UTF8.GetBytes(call), 0, .. content]);
 
         await using var connection = await database.OpenConnectionAsync(cancel);
-        // Read committed: each statement sees what was committed before it began, so after the wait for the lock we see the
-        // answer of whoever had it. Leaving this block without a commit undoes everything.
-        await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancel);
+        await using var transaction = await connection.BeginWriteAsync(cancel); // leaving without a commit undoes everything
 
         var playerId = await findPlayer(new Change(connection, transaction, Guid.Empty, cancel));
         var context = new Change(connection, transaction, playerId, cancel);
@@ -44,6 +41,7 @@ public sealed class ChangeHandler(NpgsqlDataSource database)
         await using (var takeLock = context.Command("SELECT 1 FROM players WHERE id = @me FOR NO KEY UPDATE"))
             if (await takeLock.ExecuteScalarAsync(cancel) is null) throw RefusedException.NotLoggedIn();
 
+        // A new statement after the wait for the lock, so it sees the answer of whoever had the lock before us.
         if (await FindFirstAnswer(context, requestId, fingerprint) is { } first)
             return MessagePackSerializer.Deserialize<TAnswer>(first, Wire.Options, cancel);
 

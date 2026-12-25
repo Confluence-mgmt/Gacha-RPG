@@ -36,4 +36,4 @@ cd "$home"
   -o "-c listen_addresses='' -c unix_socket_directories='$home' -c fsync=off -c max_connections=200" > /dev/null 2>&1 \
   || { cat "$home/data/server.log" >&2; exit 1; }
 echo "READY $home"
-cat > /dev/null
+while read -r _; do :; done # not "cat": a signal would have to wait for it
