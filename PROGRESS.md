@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T22:21Z | Unity run 2
+Heartbeat: 2026-12-25T22:28Z | T-057 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,6 @@ Enough to pick each one up again after a crash.
 | T-006 (fix merged, Unity run 2 is running. Then commit what Unity wrote) | orchestrator | - | claude/T-006-first-run | ../Gacha-RPG-T-006 |
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 (PR 58, 0717de0 green, attack and correctness review running) | reviewer | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
-| T-057 (PR 59, 9b22f45 approved, merge right after T-006) | orchestrator | - | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
 | T-055 part 1 of 4 (PR 64, review of 318ae2f: 8 small findings, being fixed, then my second round) | worker | - | claude/T-055-config | ../Gacha-RPG-T-055 |
 | T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
 | T-067 a battle uses everything, built on T-055 part 1 | worker | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
