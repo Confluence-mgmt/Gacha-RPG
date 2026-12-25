@@ -18,7 +18,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-004, T-053
+**Blocked by:** T-043, T-048
 
 **Done when:**
 1. One shop class for all: medals, dupe tokens, guild marks, event currency, box space with crystals. A new shop is only config → `ShopRulesTests.OneShopForAll`
@@ -28,6 +28,8 @@
 5. An event starts and ends at an exact moment; a battle begun in time still counts; the shop stays open 7 days longer; left-over currency then turns into gold, nothing vanishes without a word → `EventRulesTests.Edges`
 6. The last item of a collection shop is gold without end, and can never be worth more than the stages that earn it → `ShopRulesTests.EndlessGold`
 7. Two events at once with the same or different currency do not mix → `EventRulesTests.TwoAtOnce`
+
+**Already on main (PR 32):** the pure rules in `server/Game.Server/Shops/` with their tests. What is left: contract, service, storage, the job for left-over currency and the attack review.
 
 **Must-hold:** 1, 5
 

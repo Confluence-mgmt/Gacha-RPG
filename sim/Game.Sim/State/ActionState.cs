@@ -13,7 +13,7 @@ namespace Game.Sim
     /// <summary>What a unit is doing. Written by the flow only. Movement reads Phase and Target.</summary>
     public sealed class ActionState : IHashed
     {
-        public const int Slots = (int)ActionSlot.BossAttack + 1;
+        public const int Slots = (int)ActionSlot.EnemySkill4 + 1;
         public const int NoTarget = -1;
 
         private readonly int[] _readyAt = new int[Slots];
@@ -25,6 +25,9 @@ namespace Game.Sim
 
         /// <summary>Index of the unit it is aimed at.</summary>
         public int Target = NoTarget;
+
+        /// <summary>Index of the ally that the player chose for an item, or NoTarget.</summary>
+        public int Ally = NoTarget;
         public int StartTick;
 
         /// <summary>The number of this action, the same in its events and hits.</summary>
@@ -41,6 +44,7 @@ namespace Game.Sim
             hash.Add((int)Phase);
             hash.Add((int)Slot);
             hash.Add(Target);
+            hash.Add(Ally);
             hash.Add(StartTick);
             hash.Add(Serial);
             hash.Add(NextHit);

@@ -11,7 +11,7 @@ namespace Game.Sim
             int limit = ctx.Config.Flow.TimeLimitTicks;
 
             if (waveDown && lastWave) End(ctx, BattleOutcome.Victory);
-            else if (AllDown(state, Side.Players) || (limit > 0 && state.Tick >= limit)) End(ctx, BattleOutcome.Defeat);
+            else if (AllDown(state, Side.Players) || (limit > 0 && state.Tick - state.ClockStart >= limit)) End(ctx, BattleOutcome.Defeat);
             else if (waveDown)
             {
                 ctx.Emit(new BattleEvent(BattleEventType.WaveCleared) { Kind = state.Wave });

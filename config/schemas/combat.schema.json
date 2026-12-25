@@ -621,6 +621,7 @@
           "required": [
             "maxRulesPerUnit",
             "newUnitSetting",
+            "newUnitArts",
             "conditions",
             "soloSpeeds",
             "coopSpeeds"
@@ -630,6 +631,10 @@
             "newUnitSetting": {
               "type": "string",
               "enum": ["on", "boss_only", "off"]
+            },
+            "newUnitArts": {
+              "type": "string",
+              "enum": ["arts", "true_arts", "super_arts"]
             },
             "conditions": {
               "type": "array",

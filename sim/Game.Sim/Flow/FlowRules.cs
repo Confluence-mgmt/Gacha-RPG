@@ -3,7 +3,17 @@ namespace Game.Sim
     /// <summary>Numbers of the battle as a whole.</summary>
     public sealed record FlowRules
     {
-        /// <summary>The battle is lost when it lasts this long. 0: no limit.</summary>
+        /// <summary>The battle is lost when it lasts this long. 0: no limit. A Continue starts the time anew.</summary>
         public int TimeLimitTicks { get; init; }
+
+        /// <summary>Are the skills of the players full at the start of every wave?</summary>
+        public bool SkillsReadyAtWaveStart { get; init; }
+
+        /// <summary>Does a skill stop a basic attack in the middle? False: it waits for the end of it.</summary>
+        public bool SkillCancelsBasic { get; init; }
+
+        /// <summary>Health of every unit after a Continue, as a share of the most it can have.</summary>
+        public int ContinueHealBp { get; init; }
+        public bool ContinueFailsBonusGoals { get; init; }
     }
 }

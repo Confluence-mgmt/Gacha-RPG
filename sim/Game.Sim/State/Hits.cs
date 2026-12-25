@@ -9,10 +9,11 @@ namespace Game.Sim
         /// <summary>HitIndex of an entry that stands for the effects of the action and not for a hit.</summary>
         public const int EffectsOfAction = -1;
 
-        public PendingHit(int source, int target, ActionConfig action, int hitIndex, int actionSerial)
+        public PendingHit(int source, int target, ActionConfig action, int hitIndex, int actionSerial, int ally = ActionState.NoTarget)
         {
             Source = source;
             Target = target;
+            Ally = ally;
             Action = action;
             HitIndex = hitIndex;
             ActionSerial = actionSerial;
@@ -20,6 +21,9 @@ namespace Game.Sim
 
         public int Source { get; }
         public int Target { get; }
+
+        /// <summary>The ally that a player chose for the effects on one ally, or ActionState.NoTarget.</summary>
+        public int Ally { get; }
         public ActionConfig Action { get; }
         public int HitIndex { get; }
         public int ActionSerial { get; }

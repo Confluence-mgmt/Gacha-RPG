@@ -1,9 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><IsPackable>false</IsPackable><LangVersion>latest</LangVersion></PropertyGroup>
   <ItemGroup>
+    <!-- Shows what ReplayCostTests measured, also when it is green. -->
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <ProjectReference Include="../Game.Sim/Game.Sim.csproj" />
+    <ProjectReference Include="../Game.Sim.FromConfig/Game.Sim.FromConfig.csproj" />
   </ItemGroup>
 </Project>

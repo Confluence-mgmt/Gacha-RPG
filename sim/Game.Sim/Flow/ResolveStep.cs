@@ -14,9 +14,10 @@ namespace Game.Sim
             BattleModules modules = ctx.Modules;
             UnitState source = ctx.State.Units[pending.Source];
             UnitState aimedAt = ctx.State.Units[pending.Target];
+            UnitState? ally = pending.Ally == ActionState.NoTarget ? null : ctx.State.Units[pending.Ally];
             if (pending.IsEffects)
             {
-                foreach (EffectConfig effect in pending.Action.Effects) modules.Effects.Apply(ctx, source, aimedAt, effect);
+                foreach (EffectConfig effect in pending.Action.Effects) modules.Effects.Apply(ctx, source, aimedAt, effect, ally);
                 return;
             }
 
@@ -61,7 +62,7 @@ namespace Game.Sim
             }
 
             if (hit.BreakDamage > 0) modules.Break.AddBreakDamage(ctx, source, target, hit.BreakDamage);
-            foreach (EffectConfig effect in hit.Effects) modules.Effects.Apply(ctx, source, target, effect);
+            foreach (EffectConfig effect in hit.Effects) modules.Effects.Apply(ctx, source, target, effect, ally);
         }
 
         private static void EmitHit(BattleContext ctx, in PendingHit pending, UnitState target, long through, long full, HitFlags flags) =>

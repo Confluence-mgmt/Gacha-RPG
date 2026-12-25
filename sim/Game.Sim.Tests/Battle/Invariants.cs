@@ -1,0 +1,105 @@
+using Xunit;
+
+namespace Game.Sim.Tests
+{
+    /// <summary>What must hold after every tick of every fight, whatever happens in it. Written for speed: it runs a million times.</summary>
+    internal static class Invariants
+    {
+        public static void Check(Battle battle, string name)
+        {
+            MovementRules field = Field;
+            BattleState state = battle.State;
+            foreach (UnitState unit in state.Units)
+            {
+                string? wrong = Find(state, unit, field);
+                if (wrong != null) Assert.Fail($"{name}, tick {state.Tick}, unit {unit.Index}: {wrong}");
+            }
+        }
+
+        private static readonly MovementRules Field = MovementTestRules.Spec;
+
+        private static string? Find(BattleState state, UnitState unit, MovementRules field)
+        {
+            if (unit.Health < 0 || unit.Health > unit.MaxHealth) return $"health {unit.Health} of {unit.MaxHealth}";
+            if (unit.Alive != (unit.Health > 0)) return $"alive {unit.Alive} with {unit.Health} health";
+            if (unit.ReviveHealth != 0) return "a revive was left over";
+            if (unit.Gauge.Milli < 0 || unit.Gauge.Milli > unit.Gauge.MaxMilli) return $"gauge {unit.Gauge.Milli}";
+            if (unit.Break.Bar < 0 || unit.Break.Bar > unit.Break.BarMax) return $"break bar {unit.Break.Bar}";
+            if (unit.Break.IsBroken && (!unit.Alive || unit.Break.Bar != 0)) return $"broken with {unit.Break.Bar} on the bar";
+            if (unit.Movement.X < 0 || unit.Movement.X > field.FieldWidthMilli || unit.Movement.Y < 0 || unit.Movement.Y > field.FieldDepthMilli)
+                return $"outside the field, {unit.Movement.X}, {unit.Movement.Y}";
+            if (!unit.Present) return null;
+            return (unit.Alive ? null : Fallen(unit)) ?? Effects(state, unit) ?? Stats(unit) ?? Generators(unit.Gauge.Generators);
+        }
+
+        private static string? Fallen(UnitState unit)
+        {
+            if (unit.Action.Phase != ActionPhase.None) return "acts while it is down";
+            if (unit.Status.IsTaunting || unit.Status.HasAilment || unit.Status.Barrier != 0) return "an effect works while it is down";
+            for (int i = 0; i < unit.Status.Running.Count; i++)
+                if (!unit.Status.Running[i].IsForever) return $"a timed {unit.Status.Running[i].Effect.Kind} outlived the fall";
+            for (int i = 0; i < unit.Gauge.Generators.Count; i++)
+                if (unit.Gauge.Generators[i].Until != SimInfo.Forever) return "a timed generator outlived the fall";
+            return null;
+        }
+
+        private static string? Effects(BattleState state, UnitState unit)
+        {
+            RefList<RunningEffect> list = unit.Status.Running;
+            for (int i = 0; i < list.Count; i++)
+            {
+                ref RunningEffect run = ref list[i];
+                // What was given for no time at all in this tick is still there until the next step 8.
+                if (run.Until < state.Tick) return $"{run.Effect.Kind} should have ended in tick {run.Until}";
+                if (run.IsForever && run.Effect.Kind != EffectKind.Ailment && !state.Units[run.Source].Present)
+                    return $"{run.Effect.Kind} of an enemy of an earlier wave";
+                if (run.Waits && !HasOneThatCounts(list, run.Effect)) return $"{run.Effect.Kind} waits for nobody";
+            }
+
+            return null;
+        }
+
+        private static bool HasOneThatCounts(RefList<RunningEffect> list, EffectConfig of)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                EffectConfig effect = list[i].Effect;
+                if (!list[i].Waits && effect.Kind == of.Kind && effect.StatKind == of.StatKind && effect.StackGroup == of.StackGroup) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The sheet is the base plus the buffs that count, whoever wrote to it last.</summary>
+        private static string? Stats(UnitState unit)
+        {
+            System.Span<long> sums = stackalloc long[StatKinds.Count];
+            foreach (StatValue stat in unit.Config.BaseStats) sums[(int)stat.Kind] += stat.Bp;
+            RefList<RunningEffect> list = unit.Status.Running;
+            for (int i = 0; i < list.Count && unit.Alive; i++)
+                if (list[i].Effect.Kind == EffectKind.StatBuff && !list[i].Waits) sums[(int)list[i].Effect.StatKind] += list[i].Effect.RateBp;
+            for (int kind = 0; kind < sums.Length; kind++)
+            {
+                // Bleed adds to this one by its level.
+                if (kind == (int)StatKind.DamageTakenUp && unit.Status.Has(StatusKind.Bleed)) continue;
+                if (sums[kind] != unit.Stats[(StatKind)kind]) return $"{(StatKind)kind} is {unit.Stats[(StatKind)kind]}, its buffs make {sums[kind]}";
+            }
+
+            return null;
+        }
+
+        private static string? Generators(RefList<Generator> list)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].Effect.GaugeCategory == GaugeCategory.Independent) continue;
+                int count = 0;
+                for (int j = 0; j < list.Count; j++)
+                    if (list[j].Counts && list[j].Effect.GaugeCategory == list[i].Effect.GaugeCategory) count++;
+                if (count != 1) return $"{count} generators of {list[i].Effect.GaugeCategory} count";
+            }
+
+            return null;
+        }
+    }
+}
