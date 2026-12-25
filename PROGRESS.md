@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T21:14Z | T-062 approved, T-056 read
+Heartbeat: 2026-12-25T21:14Z | T-062 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
