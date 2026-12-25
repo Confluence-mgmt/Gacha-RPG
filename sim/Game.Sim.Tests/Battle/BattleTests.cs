@@ -419,7 +419,7 @@ namespace Game.Sim.Tests
 
         /// <summary>Fallen in step 10, after step 8 has said which cooldowns are over: the skill is ready one tick later, and says so once.</summary>
         [Fact]
-        public void ASkillGivenBackOnAFallIsReadyInTheNextTick()
+        public void GivenBackAfterFallingReadyNextTick()
         {
             // On its way since step 1, struck down in step 6 of the same tick.
             ActionConfig strike = Kit.Action(ActionSlot.Basic) with { ReachMilli = 20_000, DurationTicks = 100, Hits = new[] { new HitConfig { RateBp = 1_000_000 } } };
