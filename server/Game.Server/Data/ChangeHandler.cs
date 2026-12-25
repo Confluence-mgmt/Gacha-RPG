@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Game.Contracts;
 using Game.Server.Hosting;
+using Grpc.Core;
 using MessagePack;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -30,16 +31,21 @@ internal sealed class ChangeFeature : IFeature
 /// <summary>
 /// The one way to change anything (law 5, must-hold 4). One transaction holds the player's lock, the change and the stored
 /// answer, so either all of it happened or none of it. A repeat of a request id gets the first answer.
+/// Until the lock is there and the request is known to be new, whoever hangs up ends the wait. From then on nobody but the
+/// database can end the change: it runs to its end and its answer is stored. Else a player who sees something in the middle,
+/// such as a gap in the ids, could undo a bad pull by hanging up. What hangs is ended by the limits in Database.cs.
 /// Lock order and a recipe for new calls: server/README.md.
 /// </summary>
 public sealed class ChangeHandler(
-    NpgsqlDataSource database, DatabasePlaces places, IOptions<ServerSettings> settings, TimeProvider clock)
+    NpgsqlDataSource database, DatabasePlaces places, IOptions<ServerSettings> settings, IOptions<ChangeSettings> limits,
+    TimeProvider clock, ILogger<ChangeHandler> log)
 {
     private static readonly Key Mine = new();
 
     /// <param name="call">A fixed name, such as "Units.LevelUp". It is stored: never rename one that is live.</param>
     /// <param name="request">The object that came in, not a copy.</param>
     /// <param name="change">Does the work through the given context and returns the new state of what it changed.</param>
+    /// <param name="cancel">Ends the wait for the player's lock, not a change that has begun.</param>
     public async Task<TAnswer> RunAsync<TRequest, TAnswer>(
         Guid playerId, string call, TRequest request, Func<Change, Task<TAnswer>> change, CancellationToken cancel)
         where TRequest : IChangeRequest
@@ -56,19 +62,23 @@ public sealed class ChangeHandler(
     /// <param name="day">What the reward is for, UTC. For a season its last day. Not "today" worked out anew by a late repeat.
     /// Refused when it is so long ago that the first answer may be forgotten.</param>
     /// <param name="change">Gets the change and the request to hand to PlayerWallet.</param>
+    /// <param name="cancel">When the server stops. The reward that has begun is finished, the next one is not begun.</param>
     public async Task<TAnswer> RunForJobAsync<TAnswer>(
         string job, DateOnly day, Guid playerId, Func<Change, IChangeRequest, Task<TAnswer>> change, CancellationToken cancel)
     {
-        // A request is remembered for RequestDays, counted from when it ran. One day less, because clocks differ.
-        var age = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime).DayNumber - day.DayNumber;
-        if (age < 0 || age >= Math.Max(1, settings.Value.RequestDays - 1))
-            throw new ArgumentOutOfRangeException(nameof(day), $"{job} for {day:yyyy-MM-dd}: a repeat would no longer be known, or the day has not come");
-
         var content = Encoding.UTF8.GetBytes($"{job}\n{day:yyyy-MM-dd}\n{playerId}");
         var request = new JobRequest(new Guid(SHA256.HashData(content).AsSpan(0, 16)));
         using var place = await places.ForChangeAsync(playerId, cancel);
         return await RunCoreAsync(
-            _ => Task.FromResult(playerId), "Job:" + job, request.RequestId, content, context => change(context, request), cancel);
+            _ => Task.FromResult(playerId), "Job:" + job, request.RequestId, content, context =>
+            {
+                // Only here, where the clock is known to be right. A request is remembered for RequestDays, counted from when it
+                // ran. One day less, because clocks differ.
+                var age = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime).DayNumber - day.DayNumber;
+                return age < 0 || age >= Math.Max(1, settings.Value.RequestDays - 1)
+                    ? throw new ArgumentOutOfRangeException(nameof(day), $"{job} for {day:yyyy-MM-dd}: a repeat would no longer be known, or the day has not come")
+                    : change(context, request);
+            }, cancel);
     }
 
     /// <summary>Whether it is the key that only this class can make.</summary>
@@ -93,16 +103,30 @@ public sealed class ChangeHandler(
         await using var transaction = await connection.BeginWriteAsync(cancel); // leaving without a commit undoes everything
 
         var playerId = await findPlayer(new Change(Mine, connection, transaction, Guid.Empty, cancel));
-        var context = new Change(Mine, connection, transaction, playerId, cancel);
+        // What the features get: a token that never ends, or one of them could undo the change after all.
+        var context = new Change(Mine, connection, transaction, playerId, CancellationToken.None);
 
         // All changes of one player happen one after the other. "No key" lets others point at this player meanwhile.
-        await using (var takeLock = context.Command("SELECT 1 FROM players WHERE id = @me FOR NO KEY UPDATE"))
-            if (await takeLock.ExecuteScalarAsync(cancel) is null) throw RefusedException.NotLoggedIn();
+        // The time is read outside, so after the wait: Postgres works out a list of columns before it waits for the row.
+        DateTimeOffset now, databaseNow;
+        await using (var takeLock = context.Command("SELECT clock_timestamp() FROM (SELECT FROM players WHERE id = @me FOR NO KEY UPDATE) AS me"))
+        {
+            if (await takeLock.ExecuteScalarAsync(cancel) is not DateTime read) throw RefusedException.NotLoggedIn();
+            (now, databaseNow) = (clock.GetUtcNow(), read);
+        }
 
         // A new statement after the wait for the lock, so it sees the answer of whoever had the lock before us.
-        if (await FindFirstAnswer(context, requestId, fingerprint) is { } first)
-            return MessagePackSerializer.Deserialize<TAnswer>(first, Wire.Options, cancel);
+        if (await FindFirstAnswer(context, requestId, fingerprint, cancel) is { } first)
+            return MessagePackSerializer.Deserialize<TAnswer>(first, Wire.Options, CancellationToken.None);
 
+        // One place for all: energy, banners, shops, seasons and login days would all go wrong with the clock (ruling R47).
+        if ((now - databaseNow).Duration().TotalSeconds > limits.Value.MostSecondsApart)
+        {
+            log.LogCritical("The clock of this server is at {Now:O}, that of the database at {Database:O}. It changes nothing for any player until it is right", now, databaseNow);
+            throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
+        }
+
+        // From here on nobody can hang up on it.
         var answer = await change(context);
         await context.EndAsync();
 
@@ -115,22 +139,21 @@ public sealed class ChangeHandler(
             remember.Parameters.AddWithValue("request", requestId);
             remember.Parameters.AddWithValue("call", call);
             remember.Parameters.AddWithValue("fingerprint", fingerprint);
-            remember.Parameters.AddWithValue("answer", MessagePackSerializer.Serialize(answer, Wire.Options, cancel));
-            await remember.ExecuteNonQueryAsync(cancel);
+            remember.Parameters.AddWithValue("answer", MessagePackSerializer.Serialize(answer, Wire.Options, CancellationToken.None));
+            await remember.ExecuteNonQueryAsync(CancellationToken.None);
         }
 
-        // Not cancellable: from here on it is the database's word that counts.
         await transaction.CommitAsync(CancellationToken.None);
         return answer;
     }
 
-    private static async Task<byte[]?> FindFirstAnswer(Change context, Guid requestId, byte[] fingerprint)
+    private static async Task<byte[]?> FindFirstAnswer(Change context, Guid requestId, byte[] fingerprint, CancellationToken cancel)
     {
         await using var find = context.Command(
             "SELECT fingerprint, answer FROM requests WHERE player_id = @me AND request_id = @request");
         find.Parameters.AddWithValue("request", requestId);
-        await using var row = await find.ExecuteReaderAsync(context.Cancel);
-        if (!await row.ReadAsync(context.Cancel)) return null;
+        await using var row = await find.ExecuteReaderAsync(cancel);
+        if (!await row.ReadAsync(cancel)) return null;
         if (!row.GetFieldValue<byte[]>(0).AsSpan().SequenceEqual(fingerprint)) throw RefusedException.RequestIdReused();
         return row.GetFieldValue<byte[]>(1);
     }
@@ -160,6 +183,7 @@ public sealed class Change
 
     public Guid PlayerId { get; }
 
+    /// <summary>For every statement in the change. It never ends once the change has begun: use no other, such as that of the call.</summary>
     public CancellationToken Cancel { get; }
 
     /// <summary>A command in this transaction. @me is always the player. Values go in as parameters, never in the text.</summary>

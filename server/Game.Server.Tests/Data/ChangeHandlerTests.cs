@@ -424,7 +424,9 @@ public sealed class ChangeHandlerTests(PostgresFixture postgres)
             var database = server ?? await postgres.NewDatabaseAsync();
             var log = new LogCatcher();
             var made = await TestServer.StartAsync(limits == "" ? database : $"{database};Options='{limits}'", log, settings);
-            return new(made, log, await made.NewPlayerAsync(), postgres.Shared);
+            var player = await made.NewPlayerAsync();
+            log.Lines.Clear(); // a server says a few things when it starts
+            return new(made, log, player, postgres.Shared);
         }
 
         /// <summary>Somebody else in the database who holds this until it is disposed.</summary>
