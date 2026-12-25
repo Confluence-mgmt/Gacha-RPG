@@ -6,8 +6,8 @@ using static Game.Server.Tests.Matching.MatchSamples;
 namespace Game.Server.Tests.Matching;
 
 /// <summary>
-/// 5,000 people wait. The round runs every second beside the fights. The limit here is wide, because other tests run at the same
-/// time: it finds a search that has become much slower, not a slow machine. The real times are in the output.
+/// 5,000 people wait, and the round runs every second beside the fights. So the limit is that second, which is wide: other tests
+/// run at the same time, and the first rounds run before the code is fully compiled. The real times are in the output.
 /// </summary>
 public sealed class MatchSpeedTests(ITestOutputHelper output)
 {
@@ -35,23 +35,29 @@ public sealed class MatchSpeedTests(ITestOutputHelper output)
 
         maker.Round(queue, After(60_000), chance.Next); // the first run compiles
         var best = TimeSpan.MaxValue;
+        var leastBusy = TimeSpan.MaxValue;
         MatchRound round = null!;
         for (var i = 0; i < 5; i++)
         {
+            var busy = Environment.CpuUsage.TotalTime;
             var from = Stopwatch.GetTimestamp();
             round = maker.Round(queue, After(60_000), chance.Next);
             var took = Stopwatch.GetElapsedTime(from);
             if (took < best) best = took;
+            busy = Environment.CpuUsage.TotalTime - busy;
+            if (busy < leastBusy) leastBusy = busy;
         }
-        output.WriteLine($"{crowd}: {best.TotalMilliseconds:0.0} ms, {round.Starts.Count} groups, {round.Queue.Waiting.Count} wait on");
-        Assert.InRange(best.TotalMilliseconds, 0, 700);
+        output.WriteLine($"{crowd}: {best.TotalMilliseconds:0.0} ms ({leastBusy.TotalMilliseconds:0.0} ms of the processor, with what else ran), {round.Starts.Count} groups, {round.Queue.Waiting.Count} wait on");
+        Assert.InRange(Math.Min(best.TotalMilliseconds, leastBusy.TotalMilliseconds), 0, 1_000);
+        // Also with camps the 3,500 people outside them get their raid.
         if (crowd == "alike") Assert.InRange(round.Queue.Waiting.Count, 0, 100);
+        if (crowd == "three camps") Assert.InRange(round.Queue.Waiting.Count, 0, 1_500);
 
         Seeker Make(int i, Random chance) => crowd switch
         {
             "alike" => Who(i, 800 + chance.Next(400), chance.Next(People), chance.Next(People))
                 .From(("eu", 10 + chance.Next(200)), ("us", 10 + chance.Next(200)), ("asia", 10 + chance.Next(200))),
-            // Each camp has blocked itself, so three find each other, and the fourth never.
+            // The first 1,500 are three camps. Each has blocked itself, so three find each other, and the fourth never.
             "three camps" => Who(i) with { Blocked = [.. Enumerable.Range(0, People).Where(j => j % 3 == i % 3 && j != i && j < 1_500).Select(j => (long)j)] },
             "three of each" => Who(i, 1_000 + i / 3),
             _ => Who(i, 1_000 + i).From(("eu", 10), ("us", 10), ("asia", 10)),

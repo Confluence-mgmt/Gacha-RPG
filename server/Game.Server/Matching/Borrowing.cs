@@ -57,7 +57,7 @@ public sealed class Borrowing(MatchRules rules)
         && Matchmaker.MayMeetStrangers(one.Age)
         && match.Players.All(player =>
             player.Player != one.Player
-            && MatchRules.Near(player.Power, one.Power, rules.BorrowPowerBp)
+            && MatchRules.AreNear(player.Power, one.Power, rules.BorrowPowerBp)
             && !player.Blocked.Contains(one.Player)
             && !one.Blocked.Contains(player.Player));
 }

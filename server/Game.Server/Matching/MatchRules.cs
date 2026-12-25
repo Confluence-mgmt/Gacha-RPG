@@ -65,7 +65,12 @@ public sealed record MatchRules
 
     internal MatchStep StepAt(TimeSpan waited) => Steps.Last(step => step.AfterMs == 0 || step.AfterMs <= waited.TotalMilliseconds);
 
-    /// <summary>Both ways: neither is further from the other than this part of their own power.</summary>
-    internal static bool Near(int one, int other, int rangeBp) =>
-        Math.Abs((long)one - other) * Whole <= (long)rangeBp * Math.Min(one, other);
+    /// <summary>
+    /// The power of everybody who is near. Both ways: neither is further from the other than this part of their own power, so
+    /// upwards it is a part of this power, and downwards a part of the other one.
+    /// </summary>
+    internal static (long Low, long High) Near(int power, int rangeBp) =>
+        ((((long)power * Whole) + Whole + rangeBp - 1) / (Whole + rangeBp), (long)power * (Whole + rangeBp) / Whole);
+
+    internal static bool AreNear(int one, int other, int rangeBp) => Near(one, rangeBp) is var (low, high) && other >= low && other <= high;
 }

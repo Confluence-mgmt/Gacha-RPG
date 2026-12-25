@@ -18,6 +18,9 @@ internal sealed class MatchSearch
 
     private const int FewLooks = 200;
 
+    /// <summary>To mark somebody costs far less than to look at a pair.</summary>
+    private const int MarksPerLook = 64;
+
     private readonly MatchRules rules;
     private readonly string[] regions;
     private readonly Waiting[] line;
@@ -97,12 +100,14 @@ internal sealed class MatchSearch
     /// <summary>With the closest region that has enough people. Those who came first are taken first.</summary>
     private (int Region, int[] Players)? Full(int first)
     {
-        GiveLooks();
         var step = StepOf(first);
         Sit(0, first);
+        GiveLooks();
+        var others = OthersFor(first, step, fill: false);
+        if (others.Count < rules.Seats - 1) return null;
         foreach (var region in RegionsOf(first, step))
         {
-            if (Find(OthersFor(first, region, step, fill: false), rules.Seats, step.PowerBp, fill: false) is { } players) return (region, players);
+            if (Find(others.FindAll(one => Open(one, region, step)), rules.Seats, step.PowerBp, fill: false) is { } players) return (region, players);
         }
         return null;
     }
@@ -111,9 +116,10 @@ internal sealed class MatchSearch
     private (int Region, int[] Players)? Partial(int first, int[] yes)
     {
         var step = StepOf(first);
-        if (!Array.Exists(yes, one => one >= first && !taken[one] && MatchRules.Near(powers[first], powers[one], step.PowerBp))) return null;
+        if (!Array.Exists(yes, one => one >= first && !taken[one] && MatchRules.AreNear(powers[first], powers[one], step.PowerBp))) return null;
         Sit(0, first);
-        var places = Array.ConvertAll(RegionsOf(first, step), region => (Region: region, Others: OthersFor(first, region, step, fill: true)));
+        var near = OthersFor(first, step, fill: true);
+        var places = Array.ConvertAll(RegionsOf(first, step), region => (Region: region, Others: near.FindAll(one => Open(one, region, step))));
         if (!SaidYes(first)) places = Array.FindAll(places, place => place.Others.Exists(SaidYes));
         for (var size = rules.Seats - 1; size >= 1; size--)
         {
@@ -144,19 +150,18 @@ internal sealed class MatchSearch
     private bool Open(int one, int region, MatchStep step) => delays[region][one] is var delay && (delay == shortest[one] || delay <= step.DelayMs);
 
     /// <summary>
-    /// Everybody after the first who fits with them. Those before have had their turn: were there a group with them, their
-    /// wider range would have found it.
+    /// Everybody after the first who fits with them, wherever they play. Those before have had their turn: were there a group
+    /// with them, their wider range would have found it.
     /// </summary>
-    private List<int> OthersFor(int first, int region, MatchStep step, bool fill)
+    private List<int> OthersFor(int first, MatchStep step, bool fill)
     {
         List<int> others = [];
-        for (var one = first + 1; one < line.Length; one++)
+        var (low, high) = MatchRules.Near(powers[first], step.PowerBp);
+        // With thousands waiting this loop is most of the work of a round.
+        for (var one = first + 1; one < powers.Length; one++)
         {
-            if (!taken[one] && MatchRules.Near(powers[first], powers[one], step.PowerBp) && Open(one, region, step) && !IsApart(0, one)
-                && !(fill && line[one].Answer == FillAnswer.KeepWaiting))
-            {
-                others.Add(one);
-            }
+            if (powers[one] < low || powers[one] > high) continue;
+            if (!taken[one] && !IsApart(0, one) && !(fill && line[one].Answer == FillAnswer.KeepWaiting)) others.Add(one);
         }
         return others;
     }
@@ -174,6 +179,7 @@ internal sealed class MatchSearch
             {
                 if (looksLeft <= 0) return false;
                 if (!FitsAll(others[i], count)) continue;
+                Looked(1);
                 Sit(count, others[i]);
                 if (Add(count + 1, i + 1)) return true;
             }
@@ -185,7 +191,7 @@ internal sealed class MatchSearch
             for (var seat = 1; seat < count; seat++)
             {
                 Looked(1);
-                if (IsApart(seat, one) || !MatchRules.Near(powers[group[seat]], powers[one], rangeBp)) return false;
+                if (IsApart(seat, one) || !MatchRules.AreNear(powers[group[seat]], powers[one], rangeBp)) return false;
             }
             return true;
         }
@@ -197,7 +203,7 @@ internal sealed class MatchSearch
         markOfSeat[seat] = ++lastMark;
         if (apart[one] is not { } others) return;
         foreach (var other in others) marks[seat][other] = lastMark;
-        Looked(others.Count);
+        Looked(others.Count / MarksPerLook);
     }
 
     private bool IsApart(int seat, int one) => marks[seat][one] == markOfSeat[seat];
