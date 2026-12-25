@@ -63,10 +63,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-055 | Everything countable in the config | serial | T-019 | todo |
 | T-056 | Friends and guilds | parallel | T-043 | todo |
 | T-057 | Arena on the server | parallel | T-052 | todo |
-| T-058 | Stages, unlocks and the first session | parallel | T-004, T-053 | review |
+| T-058 | Stages, unlocks and the first session | parallel | T-004, T-053 | in flight |
 | T-059 | Public raid matchmaking | parallel | T-004, T-053 | in flight |
 | T-060 | Shops and events | parallel | T-004, T-053 | approved 725314e3d5aaa623f7255b74f487a43b3e079d61 |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
 | T-062 | Age band, regions, export and deletion | parallel | T-004, T-053 | review |
 | T-063 | Admin page | parallel | T-043 | todo |
-| T-064 | The log test only asks for names that Unity can print | parallel | none | review |
+| T-064 | The log test only asks for names that Unity can print | parallel | none | approved c81b46d63568d0decab24ad0e09e09b3eb51ee11 |

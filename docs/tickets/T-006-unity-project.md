@@ -32,6 +32,8 @@
 
 **Notes:** From the design add-on (C1): one shared safe area component, so nothing ever sits under the notch or the home bar. Battle opens in portrait on 1080 x 1920, 1080 x 2340 and a tablet: add `SceneTests.PortraitAndSafeArea`. Bundle settings: iOS 16 and Android 10 as minimum, ARM64, the whole app locked to portrait. Features register themselves, so two agents can add two features with no shared edit: T-010 and T-011 test exactly this. Needs the Unity licence secrets. Until they exist, prepare everything `dotnet` can compile and say what was not run.
 
+**From the review of T-064:** add names near the limits of the filter to the fixed list in `PublicLogTests.ShowsWhatIsWrong`, or it lets a too strict filter pass: `GaugeTests.APassiveThatLostToATimedOnePaysAgainAfterAFall`, `GuildRulesTests.DeadInvitationsCountWhileTheInviterIsHere`, `StartTests.OnlyABackgroundJobMayDeclareThatItWrites`, `EquipRulesTests.AnotherUnitsItemIsTakenOnlyWhenThePlayerAgreed`.
+
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
 ---
