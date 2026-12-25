@@ -44,7 +44,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-036 | Our own art client (D05) | parallel | T-035 | merged |
 | T-037 | Retiming and pose checks (D05) | parallel | T-027 | merged |
 | T-038 | Screen capture and check tools | parallel | none | merged |
-| T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | todo |
+| T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | in flight |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
 | T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | merged |
