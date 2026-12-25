@@ -15,7 +15,7 @@
 
 **Stays out of:** `client/Assets/Game/BattleView/`, `client/Assets/Scenes/`
 
-**Blocked by:** T-006, T-038
+**Blocked by:** T-006, T-038, T-054
 
 **Done when:**
 1. Home and Battle in A Bell Foundry, B Sky Chart and C Island Festival, in Unity, with the same placeholder character, in the exact layout of 5.3 and 6.1 → `ScreenshotTests.StyleLab`
@@ -24,6 +24,7 @@
 4. Every check of `tools/ui` passes → `scripts/check.d/63-ui.sh`
 5. A fresh judge scores each with 12.1 and names no existing game → `docs/style/judge.md`
 6. The person picks one, seen on his phone → `QUESTIONS.md, answered`
+7. The capture writer takes the ink of the glyphs (glyph metrics of TextMeshPro, not the advance) for `lines`, and time stands still between the two pictures → `CaptureTests.LinesAreInk`
 
 **Must-hold:** 2
 
