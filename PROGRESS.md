@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T13:32Z | T-044 findings being fixed
+Heartbeat: 2026-12-25T13:32Z | T-046 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-046 (PR 39, 787d817, second part, round 1 fixed, last check) | orchestrator | main session | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
+| T-046 (PR 39, 787d817, second part, approved, merges after PR 43) | orchestrator | main session | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
 | T-045 (second part: contract, service, storage) | worker | worker-T-045b | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
 | T-048 (PR 42, cc67d80, second part: attack findings fixed, correctness review) | reviewer | review-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
 | T-050 (PR 44, 81e58b7, first part, the rules, review round 1) | reviewer | review-T-050 | claude/T-050-raid-room | ../Gacha-RPG-T-050 |
