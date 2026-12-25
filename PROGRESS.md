@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T22:33Z | T-007 started, T-063 part 2 being fixed, R52 extended
+Heartbeat: 2026-12-25T22:37Z | T-006: PR 67 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-006 (Unity run 2 green, 29 of 29. Commits what Unity wrote) | orchestrator | - | claude/T-006-unity-files | ../Gacha-RPG-T-006 |
+| T-006 (Unity run 2 green, 29 of 29. PR 67, 196d235: what Unity wrote, review running; its merge starts run 3) | reviewer | - | claude/T-006-unity-files | ../Gacha-RPG-T-006 |
 | T-007 the app starts and logs in | worker | - | claude/T-007-boot | ../Gacha-RPG-T-007 |
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 (PR 58, 0717de0 green, attack and correctness review running) | reviewer | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
