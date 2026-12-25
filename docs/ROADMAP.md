@@ -75,7 +75,7 @@ Banners, pity, reveal, energy, missions, mail, Luck, shop with currency, economy
 
 **Can begin early:** Pull roller, pity, ledger, the million-pull test and the economy simulator can start after T-004.
 
-**Tickets so far:** T-046, T-047 and T-048 beside T-044, all after T-043. Then T-049. Screens follow when Unity runs.
+**Tickets so far:** T-046, T-047 and T-048 beside T-044, all after T-043. T-055 after T-019. Then T-049. Screens follow when Unity runs.
 
 ## Phase 5: World
 
