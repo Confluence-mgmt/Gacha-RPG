@@ -4,7 +4,7 @@ namespace Game.Sim
 
     public enum AreaShape { Single, Line, Box, All }
 
-    /// <summary>What an attack covers. Sizes in 1/1000 of a field unit.</summary>
+    /// <summary>What an attack covers, centred on its target. Sizes in 1/1000 of a field unit. A line without a depth takes the rule's.</summary>
     public sealed record AreaSpec
     {
         public AreaShape Shape { get; init; }
