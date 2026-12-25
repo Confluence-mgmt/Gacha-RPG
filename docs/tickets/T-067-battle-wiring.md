@@ -28,3 +28,5 @@
 **Must-hold:** 1, 4
 
 **Notes:** `StartBattle` fails on a real server until this is done (T-052). The seams are in `Battles/Seams.cs`. The gate for stages comes with T-058, the drops with T-047: leave their seams as they are. Continuing for crystals (spec 17.3) and deleting old battle rows are not built yet: propose how, build the second one if it is small.
+
+**From T-048:** a payment of energy is deleted after `Game:RequestDays` (7 days), by the next fight of any kind that the player pays for. So a solo battle left open for longer may have no payment any more when the next start closes it. Then it is closed without giving back and the new one starts: `not_found` must never lock a player out of battles. Test: a battle open for 8 days, a room paid in between, then a new battle.
