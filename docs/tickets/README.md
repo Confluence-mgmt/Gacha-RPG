@@ -24,7 +24,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | merged |
 | T-017 | Auto play rules | parallel | T-002, T-003 | merged |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | merged |
-| T-019 | First fight content and balance bot | serial | T-018, T-053 | review |
+| T-019 | First fight content and balance bot | serial | T-018, T-053 | merged |
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | todo |
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | todo |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |

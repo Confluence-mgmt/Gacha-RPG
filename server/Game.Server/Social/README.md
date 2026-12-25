@@ -25,6 +25,8 @@ Until the first two are there, friends are closed for everybody, and the log say
 reply.People = await friends.BattleOverAsync(change, request, others);
 // A room for friends, and nobody comes in to somebody who blocks. The answer is that of a room that is not there.
 if (await friends.IsBlockedAsync(change.Command, me, inside, cancel) || !await friends.AreFriendsAsync(change.Command, me, host, cancel)) throw RefusedException.NotFound();
+// "Join an open room of a friend with one tap": the phone sends the id of an entry of Friends, only the server knows whose it is.
+if (!(await friends.FriendsAsync(change.Command, me, cancel)).TryGetValue(request.FriendId, out var friend)) throw RefusedException.NotFound();
 ```
 
 ## For the deletion of an account (T-062)
@@ -34,7 +36,12 @@ if (await friends.IsBlockedAsync(change.Command, me, inside, cancel) || !await f
 await friends.AccountLeavesAsync(change);
 ```
 
-Friendships, requests, the friend code and the place in the guild end for good, **also when the player changes their mind**. The page of the deletion must say so before the player says yes. Blocks stay. Rows of `friend_met` and `friend_rewards` can be deleted only after the logins of the player.
+Friendships, requests, the friend code and the place in the guild end for good, **also when the player changes their mind**. The page of the deletion must say so before the player says yes. Blocks stay. For the tables of T-062:
+
+- Rows of `friend_met` and `friend_rewards` can be deleted only after the logins of the player.
+- Paid rows of `friend_met` that a **living** player has about the deleted one stay, else that player could be paid again. So do not put `other_id` among the columns by which rows of others are removed.
+- Requests to and from the account are worth nothing from the start of the deletion. Whoever asked still has the entry until T-062 removes the row or it runs out. That an entry goes early is accepted (below).
+- Rows of `guild_pays` can be deleted only after the logins too. All other `guild_*` rows with the player can go at any time, except the row of `guild_members` while it has a guild: `AccountLeavesAsync` has ended that. An invitation or request that goes early is accepted in the same way.
 
 ## Guilds for other features
 
@@ -58,13 +65,12 @@ var mine = await guild.GuildOfAsync(change.Command, me, cancel);
 - **That somebody blocked them once.** Nobody has one person both in `Sent` and in `Waiting`. Whoever asks somebody who had asked them is a friend at once, also after an own block or after being closed for a while. A request of somebody who blocked since is no yes any more: a new one takes its place.
 - **Why a request or friend is gone.** A request can be taken back (`TakeBack`), a friendship can be ended.
 - **The id of a player.** Every entry has a random id of its own. It is also the mark of what the player saw: whoever acts on an entry that is gone gets `not_found`, as with If-Match (RFC 9110, 13.1.1).
-
 - **Why somebody whom a guild invited does not come.** The officer gets the same answer, page and next answers for a code that nobody has, a child, a low rank, somebody who blocks, has too many invitations, waits or is in a guild (`GuildHall.InviteFromOutside`). An entry by code has no `Tag`, because that would tell that the code belongs to somebody.
 - **Why a member is gone.** Somebody for whom guilds are closed now (age, rank, deletion) is out of every page and count at once, as if they had left, and for good at the next step of the guild or at night. They take no place, get no reward, and somebody else leads.
 - **That a request is worth nothing.** Whoever asked and cannot come any more is not in the list.
 - **A block inside a guild.** It changes nothing there and nobody is told: whoever blocks can leave. An invitation from somebody blocked is not shown.
 
-What is left, and accepted: a request or friend that goes and later comes back tells that the other one was closed for a while. Only an age that support puts right does that. A deletion of the account does not, because it ends everything for good (below).
+What is left, and accepted: a request or friend that goes and later comes back tells that the other one was closed for a while. Only an age that support puts right does that. A deletion of the account does not, because it ends everything for good (above). When the rows of a deleted account are removed, a request to it is gone from the list of whoever asked before its time was over. That is accepted too.
 
 The player's own reasons are told: too young, stage not won, account leaves.
 
@@ -76,7 +82,7 @@ The player's own reasons are told: too young, stage not won, account leaves.
 | Friends on one side only | One row for two players |
 | A second crystal for one person | `friend_met.paid` is never taken back, and the sum has a row of its own. Triggers refuse anything else while the account lives |
 | A friend beside a block | A block ends the friendship in the same change, and a trigger refuses the two together |
-| Many who ask one player | Whoever asked already is refused before the lock. For the lock of one player only a few wait on each server (`FriendPlaces`), the rest get `try_again` |
+| Many who ask one player | Whoever asked already is refused before the lock. For the lock of one player only a few wait on each server (`FriendPlaces`), the rest get `try_again`. By code they wait for what was typed, with an advisory lock before `friend_books`, so a code that nobody has is as busy as any other |
 | Last place, two guilds, last member | One lock for each guild, on its row, after `friend_books` of the players. Membership of a guild changes only under it. One row for each player in `guild_members`, so nobody is in two |
 | A raid that must not wait | It writes only a row of its own player in `guild_wins`. Whoever next has the lock of the guild counts it, a page counts it at once |
 | A reward twice | One row for each player, week and step in `guild_pays`, whatever the guild. A trigger never lets it become open again. The mail and the mark are one transaction |

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T16:09Z | T-055: gaps left by T-019
+Heartbeat: 2026-12-25T16:37Z | T-019 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,6 @@ Enough to pick each one up again after a crash.
 | T-060 (PR 50, dbab8d4, review round 1; with the fixes: "ub" in GrowthContent.cs from an event reward, not a stage drop, because T-047 refuses it) | reviewer | review-T-060 | claude/T-060-service | ../Gacha-RPG-T-060 |
 | T-065 (PR 51, fde051b, review round 1) | reviewer | review-T-065 | claude/T-065-runs-to-end | ../Gacha-RPG-T-065 |
 | T-052 (PR 46, 120757f, round 1 fixed, my own check) | orchestrator | - | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
-| T-019 (PR 45, d147388, round 1 fixed, my own check) | orchestrator | - | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
 | T-063 (admin page) | worker | worker-T-063 | claude/T-063-admin | ../Gacha-RPG-T-063 |
 
 ## Order into main
