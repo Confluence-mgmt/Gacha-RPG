@@ -1,0 +1,4 @@
+# After a refused sign-in nothing signs in to Unity again, until its job number stands here. sign_in.py names the number.
+# First find out why, with the founder: they sign in on unity.com by hand. Then add a line, in a change that is reviewed:
+#   <job number>   # <date>, <why it was refused, what is different now>
+# One line allows what comes after one refusal. The next refusal stops everything again. Lines stay.

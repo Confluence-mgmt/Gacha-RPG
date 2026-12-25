@@ -77,6 +77,8 @@ namespace Game.Client.Tests
                 ("project", "\n  cloudProjectId: 4711-kp"), ("project name", "\n  projectName: Kpqr"), ("organisation", "\n  organizationId: kpqr"),
                 ("project in JSON", "{\"projectId\":\"4711-kp\",\"x\":1}"), ("organisation in JSON", "{\"organization_id\": \"kpqr\"}"), ("user", "\n  userId: kpqr"), ("user, spoken", "user id 4711"), ("machine in XML", "<MachineID Value=\"kpqr\"/>"),
                 ("organisation behind an empty project", "{\"projectId\":\"\",\"organizationId\":\"kpqr\"}"),
+                ("Unity's user", "{\"unityUserId\":\"kpqr\"}"), ("the old user", "genesisUserId: 4711"), ("organisations", "{\"organizationForeignKeys\": \"4711,4712\"}"),
+                ("a list of organisations", "{\"organizationForeignKeys\": [ \"4711\"]}"), ("account", "\"accountId\" : \"kpqr\""), ("device", "deviceId=kpqr"), ("refresh", "{\"refreshToken\":\"kpqr\"}"),
                 ("session", "access token " + "aB3dE6gH" + "iJ..."),
             })
             {
@@ -87,9 +89,30 @@ namespace Game.Client.Tests
                 StringAssert.Contains($"handover: {file} holds ", run.Shown);
                 StringAssert.DoesNotContain(text.Trim(), run.Shown, what);
             }
-            var named = Run(root => Write(root, $"ProjectSettings/{Mail}.json", "{}"));
-            Assert.AreEqual(1, named.Code);
-            StringAssert.DoesNotContain(Mail, named.Shown);
+            foreach (var value in new[] { Mail, Machine, Disk, "hash-of-nobody" })
+            {
+                var named = Run(root => Write(root, $"ProjectSettings/{value}.json", "{}"));
+                Assert.AreEqual(1, named.Code);
+                StringAssert.DoesNotContain(value, named.Shown);
+            }
+        }
+
+        /// <summary>"00000000" stands in the licence file of a machine without a number for its disk, and in many of Unity's ids.</summary>
+        [TestCase("00000000", 0)]
+        [TestCase("01201201", 0)]
+        [TestCase("01230123", 1)]
+        public void AValueThatIsNobodysStopsNothing(string disk, int code)
+        {
+            var run = Run(root => File.AppendAllText(Path.Combine(root, Settings), $"  guid: {disk}deadbeef\n"), new() { ["UNITY_LICENSE"] = Licence.Replace(Disk, disk) });
+            Assert.AreEqual(code, run.Code, run.Shown);
+        }
+
+        /// <summary>The fields of an account without a value, as Unity writes them into every project.</summary>
+        [Test]
+        public void EmptyFieldsOfTheAccountStopNothing()
+        {
+            var run = Run(root => File.AppendAllText(Path.Combine(root, Settings), "  unityUserId: \n  accountId: 0\n  deviceId: null\n  { \"organizationForeignKeys\": [], \"refreshToken\": \"\" }\n"));
+            Assert.AreEqual(0, run.Code, run.Shown);
         }
 
         /// <summary>Nobody can look through them, and a link could lead anywhere.</summary>

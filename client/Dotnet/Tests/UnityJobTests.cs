@@ -24,8 +24,167 @@ namespace Game.Client.Tests
         {
             Assert.AreEqual(new[] { "name: client", "on:", "permissions:", "concurrency:", "jobs:" }, Lines.Where(l => l[0] != ' '));
             Assert.AreEqual(
-                new[] { "  push:", "    branches: [main]", "    paths: [client/ci/run-number.txt]", "  workflow_dispatch:" },
-                Lines.SkipWhile(l => l != "on:").Skip(1).TakeWhile(l => l[0] == ' '));
+                new[] { "  push:", "    branches: [main]", "    paths:", "  workflow_dispatch:" },
+                Lines.SkipWhile(l => l != "on:").Skip(1).TakeWhile(l => l[0] == ' ').Where(l => !l.StartsWith("      - ", StringComparison.Ordinal)));
+            Assert.AreEqual(Paths.Length, Lines.Count(l => l.StartsWith("      - ", StringComparison.Ordinal) && Array.IndexOf(Lines, l) < Array.IndexOf(Lines, "permissions:")));
+        }
+
+        /// <summary>What Unity and ci/prepare.sh read, found where it is said: a folder that is linked in tomorrow is asked for here too.</summary>
+        [Test]
+        public void StartsForTheApp()
+        {
+            var read = Linked().Concat(Projects()).Concat(new[] { "Directory.Build.props", "Directory.Packages.props", "global.json", "scripts/setup.sh", ".github/workflows/client.yml" }
+                .Concat(new[] { "Directory.Build.targets", "Directory.Build.rsp", "nuget.config", "NuGet.Config" }.Where(f => File.Exists(Path.Combine(Repo, f))))).ToArray();
+            foreach (var project in new[] { "sim/Game.Sim/", "shared/Game.Config/", "shared/Game.Contracts/", "shared/Game.Strings/", "client/NuGet/" })
+                Assert.IsTrue(read.Any(f => f.StartsWith(project, StringComparison.Ordinal)), project);
+            var client = new[] { "client/Assets/Scenes/Home.unity", "client/Packages/manifest.json", "client/ProjectSettings/ProjectSettings.asset", "client/ci/versions.sh", "client/ci/sign-in-again.txt" };
+            foreach (var file in read.Concat(client)) Assert.IsTrue(Counts(file), file + " starts no run: it is missing from `paths` in client.yml");
+            StringAssert.DoesNotContain("\"file:", ClientFolder.Read("Packages/manifest.json"), "a package from a folder has to be in `paths` too");
+
+            foreach (var file in new[]
+            {
+                "server/Game.Server/Program.cs", "PROGRESS.md", "docs/tickets/T-073-unity-every-change.md", "docs/RULINGS.md", "config/units.json", "strings/en.json", "tools/hygiene/hygiene.py",
+                "sim/Game.Sim.Tests/A.cs", "sim/Game.Sim.FromConfig/A.cs", "sim/README.md", "shared/Game.Config.Tests/A.cs", ".github/workflows/check.yml", "scripts/check.sh", "client/README.md", "client/Assets/Game/Notes.md",
+            }) Assert.IsFalse(Counts(file), file + " starts a run");
+        }
+
+        /// <summary>A merge that starts no run is tested by the next one that does: nothing narrows what is checked out, and nobody asks what changed.</summary>
+        [Test]
+        public void TestsAllOfMain()
+        {
+            Assert.AreEqual(
+                new[] { "      - uses: actions/checkout@v4", "        with:", "          persist-credentials: false", "      - name: Was the last sign-in refused" },
+                Lines.SkipWhile(l => l != "      - uses: actions/checkout@v4").Take(4));
+            Assert.IsEmpty(Lines.Where(l => l.Contains("github.event") || l.Contains("sparse") || l.Contains("ref:")));
+        }
+
+        /// <summary>
+        /// The real client/ci/sign_in.py asks a pretend GitHub. Run 9 wants to sign in. What it may not do is try again by itself after
+        /// a refusal, also when runs without a sign-in came in between.
+        /// </summary>
+        [TestCase(true, "a good one", "success/success")]
+        [TestCase(true, "red tests are no refusal", "red success/success")]
+        [TestCase(true, "the first one ever")]
+        [TestCase(true, "never came so far", "success/success", "skipped/skipped", "no job", "no machine")]
+        [TestCase(true, "refused long ago, a good one since", "failure/success", "success/success")]
+        [TestCase(false, "refused", "success/success", "failure/success")]
+        [TestCase(false, "giving back refused", "success/success", "success/failure")]
+        [TestCase(false, "cut off while taking", "cancelled/success")]
+        [TestCase(false, "cut off while giving back", "success/cancelled")]
+        [TestCase(false, "never given back", "success/skipped")]
+        [TestCase(false, "the machine went away", "success/")]
+        [TestCase(false, "no such steps", "-/-")]
+        [TestCase(false, "no word on giving back", "success/-")]
+        [TestCase(false, "refused, then others that stopped here", "success/success", "failure/success", "stopped/skipped", "no job", "stopped/skipped", "no machine")]
+        public void StopsAfterARefusal(bool goesOn, string what, params string[] before)
+        {
+            using var github = new PretendGitHub();
+            for (var i = 0; i < before.Length; i++)
+            {
+                if (before[i] == "no job") github.Run(i + 1, "completed", "cancelled");
+                else if (before[i] == "no machine") github.Run(i + 1, "completed", "cancelled").Jobs(i + 1, PretendGitHub.NoMachine(i + 1));
+                else github.Run(i + 1, "completed", before[i] == "success/success" ? "success" : "failure", Ends(before[i].Split(' ').Last()));
+            }
+            Expect(goesOn, github.Run(9, "in_progress", null, (null, null)), what);
+        }
+
+        [Test]
+        public void ARefusalInAnotherAttemptCountsToo()
+        {
+            // "Re-run" of the refused run itself.
+            using (var github = new PretendGitHub()) Expect(false, github.Run(9, "in_progress", null, ("failure", "success"), (null, null)), "itself", attempt: 2);
+            using (var github = new PretendGitHub()) Expect(true, github.Run(9, "in_progress", null, ("success", "success"), (null, null)), "itself, good", attempt: 2);
+            // An old run was started again after a good one, and refused.
+            using (var github = new PretendGitHub())
+                Expect(false, github.Add(1, "completed", "failure", "push", "c", 5, ("success", "success"), ("failure", "success")).Run(2, "completed", "success", ("success", "success")).Run(9, "in_progress", null, (null, null)), "old", bad: "job 12");
+            // A run was refused, and then an old good one was started again and stopped here: its first attempt says nothing any more.
+            using (var github = new PretendGitHub())
+                Expect(false, github.Add(1, "completed", "failure", "push", "c", 5, ("success", "success"), ("stopped", "skipped")).Run(2, "completed", "failure", ("failure", "success")).Run(9, "in_progress", null, (null, null)), "older", bad: "job 21");
+        }
+
+        /// <summary>Anybody can copy the repo, call a branch main and send a pull request, whose run says whatever they want.</summary>
+        [Test]
+        public void AStrangersRunSaysNothing()
+        {
+            using var github = new PretendGitHub();
+            github.Run(1, "completed", "failure", ("failure", "success")).Add(2, "completed", "success", "pull_request", "c", 2, ("success", "success"));
+            Expect(false, github.Run(9, "in_progress", null, (null, null)), "a stranger's good run");
+        }
+
+        [Test]
+        public void WithoutAnAnswerNobodySignsIn()
+        {
+            foreach (var answer in new[] { null, "", "no JSON", "[]", "{}", "{\"total_count\": 0, \"workflow_runs\": []}", "{\"total_count\": 5, \"workflow_runs\": []}", "{\"message\": \"rate limit\"}" })
+            {
+                using var github = new PretendGitHub().Run(1, "completed", "success", ("success", "success")).Run(9, "in_progress", null, (null, null));
+                Expect(false, github, answer ?? "no answer", change: () => { if (answer == null) File.Delete(github.List); else File.WriteAllText(github.List, answer); });
+                Expect(false, github, "jobs: " + answer, change: () => { if (answer == null) File.Delete(github.Folder + "/answers/jobs-1"); else File.WriteAllText(github.Folder + "/answers/jobs-1", answer.Replace("workflow_runs", "jobs").Replace(": 0", ": 1")); });
+            }
+            using var fine = new PretendGitHub().Run(1, "completed", "success", ("success", "success")).Run(9, "in_progress", null, (null, null));
+            Expect(false, fine, "a list without this run", own: 8);
+            foreach (var name in new[] { "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_REPOSITORY" }) Expect(false, fine, name, without: name);
+            Expect(true, fine, "with an answer");
+        }
+
+        /// <summary>The run before ended a second ago, and GitHub does not know it yet.</summary>
+        [Test]
+        public void AsksAgainBeforeItStops()
+        {
+            using var github = new PretendGitHub().Run(1, "completed", "success", ("success", "success")).Run(9, "in_progress", null, (null, null));
+            Expect(true, github, "late", change: () =>
+            {
+                File.Copy(github.Folder + "/answers/jobs-1", github.Folder + "/answers/kept");
+                github.Jobs(1, PretendGitHub.Job(1, 1, 1, "success", null));
+                File.Move(github.Folder + "/answers/jobs-1", github.Folder + "/answers/jobs-1.first");
+                File.Move(github.Folder + "/answers/kept", github.Folder + "/answers/jobs-1");
+            });
+        }
+
+        /// <summary>The way out: a reviewed commit names the job. It allows what comes after this refusal, and only this one.</summary>
+        [Test]
+        public void AReviewedCommitLiftsOneRefusal()
+        {
+            PretendGitHub Refused() => new PretendGitHub().Run(1, "completed", "failure", ("failure", "success")).Run(2, "completed", "failure", ("stopped", "skipped")).Run(9, "in_progress", null, (null, null));
+            using (var github = Refused()) Expect(true, github, "its number", again: "# why\n11 # 2026-12-26, a new password\n");
+            foreach (var other in new[] { "", "# 11\n", "1\n", "21\n", "111\n", "all\n", "11 12\n", "11\nyes\n" })
+                using (var github = Refused()) Expect(false, github, "not its number: " + other, again: other);
+            using (var github = Refused()) Expect(false, github, "no file", again: null);
+            using (var github = new PretendGitHub().Run(1, "completed", "failure", ("failure", "success")).Run(2, "completed", "failure", ("failure", "success")).Run(9, "in_progress", null, (null, null)))
+                Expect(false, github, "the next refusal", again: "11\n", bad: "job 21");
+            Assert.IsEmpty(ClientFolder.Read("ci/sign-in-again.txt").Split('\n').Where(l => l != "" && !Regex.IsMatch(l, "^(#|[0-9]+ +# 20[0-9]{2}-[0-9]{2}-[0-9]{2}, .{10,})")), "each number with its day and its reason");
+        }
+
+        /// <summary>GitHub gives a list in pages of a hundred. The good runs that hide it are of pull requests.</summary>
+        [Test]
+        public void ReadsTheWholeList()
+        {
+            using var github = new PretendGitHub().Run(1, "completed", "failure", ("failure", "success"));
+            for (var i = 2; i < 150; i++) github.Run(i, "completed", "cancelled");
+            Expect(false, github.Run(150, "in_progress", null, (null, null)), "far behind", own: 150);
+        }
+
+        /// <summary>The names in ci/sign_in.py are those of the steps, it comes before them, and a red one ends the job.</summary>
+        [Test]
+        public void TheGuardComesFirst()
+        {
+            var steps = Regex.Split(string.Join("\n", Lines.SkipWhile(l => l != "    steps:").Skip(1)), @"\n(?=      - )");
+            Assert.AreEqual($"      - name: {PretendGitHub.Guard}\n        env:\n          GH_TOKEN: ${{{{ github.token }}}}\n        run: python3 -I client/ci/sign_in.py guard", steps[1]);
+            StringAssert.StartsWith("      - uses: actions/checkout@v4\n", steps[0]);
+            Assert.AreEqual(new[] { PretendGitHub.Take, PretendGitHub.Back }, steps.Where(s => s.Contains("licence.sh")).Select(s => Regex.Match(s, "name: (.+)").Groups[1].Value));
+            StringAssert.DoesNotContain("if:", steps.Single(s => s.Contains("licence.sh take")), "it would not wait for the guard");
+            var script = ClientFolder.Read("ci/sign_in.py");
+            StringAssert.Contains($"GUARD, TAKE, BACK = \"{PretendGitHub.Guard}\", \"{PretendGitHub.Take}\", \"{PretendGitHub.Back}\"", script);
+            Assert.AreEqual(1, Lines.Count(l => l.Contains("github.token")));
+            Assert.IsEmpty(Lines.Where(l => l.Contains("continue-on-error")));
+            Assert.AreEqual(1, Jobs().Count(), "sign_in.py wants both steps in every job of this workflow");
+        }
+
+        /// <summary>ci/sign_in.py knows the runs of client.yml only. Whoever signs in elsewhere has to teach it that first.</summary>
+        [Test]
+        public void NoOtherWorkflowSignsIn()
+        {
+            foreach (var file in Directory.GetFiles(Path.Combine(Repo, ".github/workflows")).Where(f => Path.GetFileName(f) != "client.yml"))
+                StringAssert.DoesNotMatch("licence\\.sh|UNITY_|environment:|group: unity", File.ReadAllText(file), file);
         }
 
         [Test]
@@ -33,7 +192,8 @@ namespace Game.Client.Tests
         {
             var at = Array.IndexOf(Lines, "permissions:");
             Assert.AreEqual("  contents: read", Lines[at + 1]);
-            Assert.AreEqual("concurrency:", Lines[at + 2]);
+            Assert.AreEqual("  actions: read", Lines[at + 2]);
+            Assert.AreEqual("concurrency:", Lines[at + 3]);
             Assert.AreEqual(1, Lines.Count(l => l.Contains("permissions")));
         }
 
@@ -148,6 +308,77 @@ namespace Game.Client.Tests
                 foreach (var line in ClientFolder.Read(script).Split('\n').Where(l => l.Contains("Editor/Unity\"")))
                     StringAssert.IsMatch(@"(\\|> /dev/null 2>&1 \|\| code=\$\?)$", line, "Unity may print nothing itself");
             }
+        }
+
+        private static string Repo => Path.GetFullPath(Path.Combine(ClientFolder.Path, ".."));
+
+        private static string[] Paths => Lines.SkipWhile(l => l != "    paths:").Skip(1).TakeWhile(l => l.StartsWith("      - ", StringComparison.Ordinal)).Select(l => l[8..].Trim('\'')).ToArray();
+
+        /// <summary>
+        /// GitHub's own rules, as far as they are used here: * is all but a slash, ** is everything, the last pattern that fits decides.
+        /// https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#filter-pattern-cheat-sheet
+        /// </summary>
+        private static bool Counts(string file)
+        {
+            var counts = false;
+            foreach (var pattern in Paths)
+            {
+                StringAssert.IsMatch("^!?[A-Za-z0-9./*_-]+$", pattern, "a sign that this test does not know");
+                var shape = Regex.Escape(pattern.TrimStart('!')).Replace(@"\*\*/", "(?:.*/)?").Replace(@"\*\*", ".*").Replace(@"\*", "[^/]*");
+                if (Regex.IsMatch(file, $"^{shape}$")) counts = pattern[0] != '!';
+            }
+            return counts;
+        }
+
+        /// <summary>The files behind the links that the real ci/link_shared.py makes, in an empty folder.</summary>
+        private static string[] Linked()
+        {
+            var temp = Directory.CreateTempSubdirectory("client-links-").FullName;
+            try
+            {
+                var run = ClientFolder.Run("python3", "", null, "-I", "-c", $@"import sys; from pathlib import Path
+sys.path.insert(0, '{ClientFolder.Path}/ci'); sys.dont_write_bytecode = True
+import link_shared
+link_shared.link(Path('{temp}'), Path('{Repo}'))
+for file in Path('{temp}').rglob('*'):
+    if file.is_symlink(): print(file.resolve().relative_to('{Repo}').as_posix())");
+                Assert.AreEqual(0, run.Code, run.Text);
+                return run.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            }
+            finally { Directory.Delete(temp, true); }
+        }
+
+        /// <summary>Every project that ci/prepare.sh builds, and what they refer to.</summary>
+        private static IEnumerable<string> Projects()
+        {
+            var open = new Queue<string>(Directory.GetFiles(ClientFolder.Path, "*.csproj", SearchOption.AllDirectories));
+            var seen = new HashSet<string>();
+            while (open.TryDequeue(out var project))
+            {
+                if (!seen.Add(Path.GetRelativePath(Repo, project))) continue;
+                foreach (Match match in Regex.Matches(File.ReadAllText(project), "<ProjectReference Include=\"([^\"]+)\"")) open.Enqueue(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(project)!, match.Groups[1].Value)));
+            }
+            return seen;
+        }
+
+        private static (string? Take, string? Back) Ends(string text)
+        {
+            var parts = text.Split('/');
+            return (parts[0] == "" ? null : parts[0], parts[1] == "" ? null : parts[1]);
+        }
+
+        private static void Expect(bool goesOn, PretendGitHub github, string what, int own = 9, int attempt = 1, string? again = "# nothing\n", string bad = "", string without = "", Action? change = null)
+        {
+            github.Write();
+            change?.Invoke();
+            var environment = github.Environment(own, attempt);
+            if (without != "") environment[without] = "";
+            File.Copy(Path.Combine(ClientFolder.Path, "ci/sign_in.py"), github.Folder + "/sign_in.py", true);
+            if (again == null) File.Delete(github.Folder + "/sign-in-again.txt"); else File.WriteAllText(github.Folder + "/sign-in-again.txt", again);
+            var run = ClientFolder.Run("python3", "", environment, "-I", github.Folder + "/sign_in.py", "guard");
+            Assert.AreEqual(goesOn ? 0 : 1, run.Code, $"{what}: {run.Text}");
+            StringAssert.Contains(goesOn ? "sign-in: go on" : "sign-in: STOPPED", run.Text);
+            StringAssert.Contains(bad, run.Text);
         }
 
         private static IEnumerable<string[]> Jobs()

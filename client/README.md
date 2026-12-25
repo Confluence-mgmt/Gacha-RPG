@@ -71,9 +71,29 @@ package: one line there, and its version in `Directory.Packages.props`. A new Un
 
 ## The Unity job
 
-`.github/workflows/client.yml` runs only for main: once for each new number in `ci/run-number.txt`, or by hand. So each login is one
-reviewed commit. It uses the serial from the founder's own Personal licence file (`ci/serial.py`, ruling R32). The founder allowed it
-for the whole development (R53). Stop at once when Unity asks for a code or a captcha, or says that the account is locked.
+`.github/workflows/client.yml` runs by itself after every merge into main that changes something Unity reads: `client/` without its
+`.md` files, the folders that `ci/link_shared.py` links in, and what builds them. Its `paths` list says it, and a test keeps that
+complete. Server, notes, tickets, `config/` start none. Each run tests all of main. It also starts by hand on main. Never for a pull
+request, another branch or a copy of the repo. One at a time, none is cut off, and of those that wait only the newest stays.
+A red run is repaired before the next change to the app is merged.
+
+A run that wrote something new, or changed a committed file, says so in its log ("not as in the repo") and stays green. The third one
+wrote only `URPProjectSettings.asset`, which is committed now.
+
+`scripts/unity-state.sh <merge commit>` says how it ended: not started, running, green, red or refused.
+
+It uses the serial from the founder's own Personal licence file (`ci/serial.py`, ruling R32), for the whole development (R53).
+
+**After a refusal nothing signs in again.** Each run first asks GitHub how the last sign-in ended (`ci/sign_in.py`). Only "taken and
+given back, both well" lets it go on. Red, cut off or without an answer counts as refused: a code, a captcha, a wrong password, but
+also a network that failed just then, or somebody who stopped the run in the middle of it. Then:
+
+1. Tell the founder. They sign in on unity.com by hand and see whether the account is fine.
+2. Put the number of the job, which the red log and `unity-state.sh` name, into `ci/sign-in-again.txt`, with the reason. Have it
+   reviewed and merge it. That merge starts the next run. The line allows what comes after this one refusal, not after a later one.
+
+Never delete a run: GitHub's list is the memory. Never start one of the first three (25 December 2026, up to 23:05 UTC) again with
+"Re-run": they do not ask.
 
 Its log is public. `ci/redact.py` takes the login out of it in every form that we know a log to use: for JSON (three deep), XML,
 addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours in it. In doubt it hides. What it does **not** find:

@@ -28,8 +28,9 @@ TAKEN = (
 NOT_TAKEN = {"ProjectSettings/PackageManager.policy"}
 # An id of the account or the machine. Unity writes some of these fields into every project, empty as long as it is not linked.
 ACCOUNT = re.compile(
-    r"(?<![a-z0-9])(?:m_)?(?:(?:cloud|unity)?[ _-]?project[ _-]?(?:id|name)|organi[sz]ation(?:[ _-]?(?:id|name|key|fk))?|org[ _-]?(?:id|name|key)|(?:user|machine)[ _-]?id)"
-    r"[\"']?[ \t]{0,9}(?:[:=>]|value[ \t]{0,9}=)[ \t]{0,9}[\"']?([^\s\"',;<>\]}]*)", re.I)
+    r"(?<![a-z0-9])(?:m_)?(?:(?:cloud|unity)?[ _-]?project[ _-]?(?:id|name)|organi[sz]ation(?:[ _-]?(?:id|name|key|fk|foreign[ _-]?keys?))?|org[ _-]?(?:id|name|key)"
+    r"|(?:(?:unity|genesis)?[ _-]?user|machine|account|device)[ _-]?id|refresh[ _-]?token)"
+    r"[\"']?[ \t]{0,9}(?:[:=>]|value[ \t]{0,9}=)[ \t]{0,9}(?:\[[ \t]{0,9})?[\"']?([^\s\"',;<>\]}]*)", re.I)
 SPOKEN = re.compile(r"(?<![a-z0-9])(?:user|machine)[ _-]?id[ \t]{1,9}(?=\S{0,80}\d)\S", re.I)
 NOTHING = {"", "0", "null", "none", "~", "{", "["}
 # ACCOUNT and SPOKEN take the place of what redact.py knows about ids: that hides "userId: 0" too, and here it would stop everything.
@@ -40,10 +41,11 @@ PERSONAL = {"MachineID", "Binding", "SerialHash", "SerialMasked", "DeveloperData
 
 
 def personal(licence):
-    """What in the licence file belongs to one person or one machine. Its other lines are the same for everybody."""
+    """What in the licence file belongs to one person or one machine. Its other lines are the same for everybody.
+    A value like 00000000 is nobody's, and Unity's own ids are full of it."""
     if not licence.strip(): return []
     values = [e.attrib.get("Value", "") for e in ET.fromstring(licence.strip()).iter() if e.tag.split("}")[-1] in PERSONAL]
-    return [value for value in values if len(value) >= 8]
+    return [value for value in values if len(value) >= 8 and len(set(value)) >= 4]
 
 
 def finds(text, values):
@@ -71,8 +73,9 @@ def main(root, target, env):
         if not env.get(name, "").strip(): sys.exit(f"handover: {name} is not set, so nobody could look for it")
     number, _ = serial.masked(env, sys.stdout)
     env = {**env, "UNITY_SERIAL": number}
-    values = redact.known({**env, "UNITY_LICENSE": ""}, personal(env.get("UNITY_LICENSE", "")))
-    show = lambda text: print(redact.redact(text, env), flush=True)
+    own = personal(env.get("UNITY_LICENSE", ""))
+    values = redact.known({**env, "UNITY_LICENSE": ""}, own)
+    show = lambda text: print(redact.redact(text, env, own), flush=True)  # a file name can hold one of them too
 
     good, bad = {}, False
     for path in files(root):
