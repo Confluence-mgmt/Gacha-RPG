@@ -19,7 +19,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-011 | Agent test B: comfort settings | parallel | T-007 | todo |
 | T-012 | Movement and reach | parallel | T-002, T-003 | merged |
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
-| T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | review |
+| T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | in flight |
 | T-015 | Break and the boss gauge | parallel | T-002, T-003 | in flight |
 | T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | review |
 | T-017 | Auto play rules | parallel | T-002, T-003 | review |
