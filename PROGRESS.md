@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T16:58Z | T-052 approved
+Heartbeat: 2026-12-25T16:58Z | T-045 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-045 (PR 47, 358eb27, points of the second review and R51 being fixed; then my own check and in) | worker | worker-T-045b | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
+| T-045 (PR 47, d1b73d3, approved, goes in after T-052; its red check is the thread pool fault that T-052 fixes) | orchestrator | - | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
 | T-062 (second part: contract, service, storage, deletion job) | worker | worker-T-062b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
 | T-056 (PR 48, friends: last points of the correctness review of 083eb96 being fixed, then my own check) | worker | worker-T-056b | claude/T-056-friends-service | ../Gacha-RPG-T-056 |
 | T-056, guilds (PR 52, migration 0018, stacked on friends, first version there) | worker | worker-T-056b | claude/T-056-guilds | ../Gacha-RPG-T-056g |
