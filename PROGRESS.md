@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T22:19Z | R54: which Giant Boss a unit needs. T-055 part 1: findings
+Heartbeat: 2026-12-25T22:21Z | Unity run 2
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-006 (PR 65, 2e87852 approved, merges after T-056; the merge itself starts Unity run 2) | orchestrator | - | claude/T-006-first-run | ../Gacha-RPG-T-006 |
+| T-006 (fix merged, Unity run 2 is running. Then commit what Unity wrote) | orchestrator | - | claude/T-006-first-run | ../Gacha-RPG-T-006 |
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 (PR 58, 0717de0 green, attack and correctness review running) | reviewer | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-057 (PR 59, 9b22f45 approved, merge right after T-006) | orchestrator | - | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
