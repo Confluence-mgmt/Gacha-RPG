@@ -21,6 +21,7 @@ public sealed class RequestIdTests(PostgresFixture postgres)
         await using var second = await TestServer.StartAsync(_server.Database);
         var player = await _server.NewPlayerAsync();
         var request = Add(5);
+        request.Trouble = Trouble.Slow; // so that the others surely come while the first is at work
         var runs = TestService.Runs;
 
         var clients = Enumerable.Range(0, 20).Select(i => (i % 2 == 0 ? _server : second).Connect(player.Token)).ToArray();

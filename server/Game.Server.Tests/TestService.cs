@@ -15,7 +15,7 @@ public interface ITestService : IService<ITestService>
     UnaryResult<RankReply> TouchLogin(TouchLoginRequest request);
 }
 
-public enum Trouble { None, Refused, Bug, ConnectionLost }
+public enum Trouble { None, Slow, Refused, Bug, ConnectionLost }
 
 [MessagePackObject]
 public sealed class AddRankRequest : IChangeRequest
@@ -70,6 +70,9 @@ public sealed class TestService(ChangeHandler changes) : PlayerServiceBase<ITest
     {
         switch (trouble)
         {
+            case Trouble.Slow:
+                await Task.Delay(300);
+                break;
             case Trouble.Refused: throw RefusedException.NotFound();
             case Trouble.Bug: throw new InvalidOperationException("secret detail");
             case Trouble.ConnectionLost:
