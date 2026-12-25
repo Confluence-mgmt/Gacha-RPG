@@ -23,24 +23,22 @@ public enum FillAnswer { None, KeepWaiting, Fill }
 /// <param name="AskedAt">When the offer to fill the seats was last made. Null: not yet.</param>
 public sealed record Waiting(Seeker Who, long Number, TimeSpan Since, TimeSpan? AskedAt = null, FillAnswer Answer = FillAnswer.None);
 
-/// <param name="Times">The last few times.</param>
+/// <param name="Left">The last few times that the player left, the line or a group.</param>
+/// <param name="Lost">The last few times that the connection was lost in a group.</param>
+/// <param name="LastGroup">The last group that was counted, so that each counts once.</param>
 /// <param name="PausedUntil">On the clock of the queue.</param>
-public sealed record Leaves(ImmutableArray<TimeSpan> Times, TimeSpan PausedUntil);
+public sealed record Leaves(ImmutableArray<TimeSpan> Left, ImmutableArray<TimeSpan> Lost, TimeSpan PausedUntil, long LastGroup);
 
 /// <summary>Everybody who waits. It lives in memory and starts empty.</summary>
-/// <param name="Clock">
-/// The time that this queue has seen go by. When the clock of the server steps back it goes on from there, so that no wait
-/// starts again and nobody hangs until the old time is reached.
-/// </param>
-/// <param name="SeenAt">The time of the server at the last change. Null: none yet.</param>
+/// <param name="Clock">The highest time that any call gave. It never goes back.</param>
+/// <param name="NextGroup">The number of the next group that starts.</param>
 public sealed record MatchQueue(
-    ImmutableDictionary<long, Waiting> Waiting, ImmutableDictionary<long, Leaves> Leaves, TimeSpan Clock, DateTimeOffset? SeenAt, long NextNumber)
+    ImmutableDictionary<long, Waiting> Waiting, ImmutableDictionary<long, Leaves> Leaves, TimeSpan Clock, long NextNumber, long NextGroup)
 {
     public static MatchQueue Empty { get; } =
-        new(ImmutableDictionary<long, Waiting>.Empty, ImmutableDictionary<long, Leaves>.Empty, TimeSpan.Zero, null, 0);
+        new(ImmutableDictionary<long, Waiting>.Empty, ImmutableDictionary<long, Leaves>.Empty, TimeSpan.Zero, 1, 1);
 
-    internal MatchQueue At(DateTimeOffset now) =>
-        this with { Clock = SeenAt is { } seen && now > seen ? Clock + (now - seen) : Clock, SeenAt = now };
+    internal MatchQueue At(TimeSpan now) => now > Clock ? this with { Clock = now } : this;
 }
 
 /// <summary>No reason here may tell anybody about somebody's age or that somebody was blocked.</summary>
@@ -51,10 +49,12 @@ public enum MatchRefusal
     UpdateNeeded,
     /// <summary>Raids with others are not open for this player, for whatever cause. There is only this one answer for all of them.</summary>
     NotOpen,
-    /// <summary>The phone sent a delay that cannot be.</summary>
+    /// <summary>The phone sent no delays, or one that cannot be.</summary>
     BadDelay,
     /// <summary>The phone reached none of our regions.</summary>
     NoRegion,
+    /// <summary>The player's own list of blocked people is too long. It says nothing about the lists of others.</summary>
+    TooManyBlocked,
     /// <summary>Left too often. The answer says how long the pause still is.</summary>
     Paused,
     /// <summary>Not in the line, or no longer: the group may have started, or another phone took over.</summary>
@@ -64,37 +64,40 @@ public enum MatchRefusal
 }
 
 /// <param name="Refused">Null: it was done.</param>
-/// <param name="Queue">What to go on with. Unchanged when refused.</param>
-/// <param name="Closed">This older connection of the same player is out. Tell that phone.</param>
+/// <param name="Queue">What to go on with, always. Unchanged when refused, but for <see cref="MatchRefusal.NotOpen"/>: that also ends a wait.</param>
+/// <param name="Closed">This other connection of the same player no longer waits. Tell that phone.</param>
 /// <param name="PauseLeft">Only with <see cref="MatchRefusal.Paused"/>.</param>
 public sealed record MatchAnswer(MatchRefusal? Refused, MatchQueue Queue, string? Closed = null, TimeSpan? PauseLeft = null);
 
 /// <summary>A group that starts. Stays on the server: the players know who blocked whom.</summary>
 /// <param name="Players">Whoever waited longest comes first.</param>
 /// <param name="Host">Pays and brings the unit more. Drawn, so that nobody can wait or rejoin their way out of paying.</param>
-public sealed record Match(Raid Raid, string Version, string Region, int Seats, IReadOnlyList<Seeker> Players, long Host)
+/// <param name="Number">Another one for each group since the server started.</param>
+public sealed record Match(long Number, Raid Raid, string Version, string Region, int Seats, IReadOnlyList<Seeker> Players, long Host)
 {
     public int FreeSeats => Seats - Players.Count;
 
     /// <summary>
     /// Somebody was lost or left between the start of the group and that of the fight. The others go on, and the free seat is
-    /// filled with <see cref="Borrowing"/>.
+    /// filled with <see cref="Borrowing"/>. Count it with <see cref="Matchmaker.LeftGroup"/> or <see cref="Matchmaker.LostGroup"/>.
     /// </summary>
-    /// <param name="connection">Another than the one that started: it is an older phone, and nothing happens.</param>
+    /// <param name="connection">Another than the one that started: it is an older phone, and nothing happens. Null: whatever phone it is, as for a ban.</param>
     /// <returns>Null: nobody is left.</returns>
-    public Match? Without(long player, string connection, Func<int, int> below)
+    public Match? Without(long player, string? connection, Func<int, int> below)
     {
-        var left = Players.Where(one => one.Player != player || one.Connection != connection).ToArray();
+        var left = Players.Where(one => !(one.Player == player && (connection == null || one.Connection == connection))).ToArray();
         if (left.Length == Players.Count) return this;
         if (left.Length == 0) return null;
         return this with { Players = left, Host = player == Host ? Draw(left, below).Player : Host };
     }
 
-    internal static T Draw<T>(IReadOnlyList<T> from, Func<int, int> below)
+    internal static T Draw<T>(IReadOnlyList<T> from, Func<int, int> below) => from[Below(from.Count, below)];
+
+    internal static int Below(int limit, Func<int, int> below)
     {
-        var number = below(from.Count);
-        return number >= 0 && number < from.Count
-            ? from[number]
+        var number = below(limit);
+        return number >= 0 && number < limit
+            ? number
             : throw new ArgumentOutOfRangeException(nameof(below), "the source gave a number that is not below the limit");
     }
 }

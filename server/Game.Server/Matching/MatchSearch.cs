@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Game.Server.Matching;
 
 /// <summary>
@@ -9,9 +11,10 @@ internal sealed class MatchSearch
 {
     /// <summary>
     /// So many pairs are looked at for one player and one kind of group. Only a crowd that has blocked each other in a clever way
-    /// gets there. Then that player waits for the next round, or starts with fewer people, and the server goes on.
+    /// gets there. Then as many looks again go to the same people in an order drawn by chance, another one in every round: so
+    /// nobody can arrange the line in a way that keeps somebody waiting. After that the server goes on with the next player.
     /// </summary>
-    private const int MostLooks = 10_000;
+    internal const int MostLooks = 10_000;
 
     /// <summary>So many for everybody together. After that each has only <see cref="FewLooks"/>, which is plenty for all but such a crowd.</summary>
     private const int MostLooksTogether = 1_000_000;
@@ -25,6 +28,7 @@ internal sealed class MatchSearch
     private readonly string[] regions;
     private readonly Waiting[] line;
     private readonly TimeSpan clock;
+    private readonly Func<int, int> below;
     private readonly bool[] taken;
     private readonly int[] powers;
     /// <summary>For each region, for each player.</summary>
@@ -41,12 +45,14 @@ internal sealed class MatchSearch
     private int looksLeft;
 
     /// <param name="line">Whoever waited longest comes first.</param>
-    public MatchSearch(MatchRules rules, string[] regions, Waiting[] line, TimeSpan clock)
+    /// <param name="below">Chance, only used when the looks run out.</param>
+    public MatchSearch(MatchRules rules, string[] regions, Waiting[] line, TimeSpan clock, Func<int, int> below)
     {
         this.rules = rules;
         this.regions = regions;
         this.line = line;
         this.clock = clock;
+        this.below = below;
         taken = new bool[line.Length];
         powers = Array.ConvertAll(line, one => one.Who.Power);
         delays = Array.ConvertAll(regions, region =>
@@ -104,14 +110,24 @@ internal sealed class MatchSearch
     {
         var step = StepOf(first);
         Sit(0, first);
-        GiveLooks();
         var others = OthersFor(first, step, fill: false);
         if (others.Count < rules.Seats - 1) return null;
-        foreach (var region in RegionsOf(first, step))
+        var places = RegionsOf(first, step);
+        if (InThisOrder() is { } found) return found;
+        if (looksLeft > 0) return null; // really nobody
+        Shuffle(CollectionsMarshal.AsSpan(others));
+        Shuffle(places);
+        return InThisOrder();
+
+        (int Region, int[] Players)? InThisOrder()
         {
-            if (Find(others.FindAll(one => Open(one, region, step)), rules.Seats, step.PowerBp, fill: false) is { } players) return (region, players);
+            GiveLooks();
+            foreach (var region in places)
+            {
+                if (Find(others.FindAll(one => Open(one, region, step)), rules.Seats, step.PowerBp, fill: false) is { } players) return (region, players);
+            }
+            return null;
         }
-        return null;
     }
 
     /// <summary>The largest group with somebody in it who said yes to borrowed units. Of the same size: that in the closest region.</summary>
@@ -132,6 +148,15 @@ internal sealed class MatchSearch
             }
         }
         return null;
+    }
+
+    private void Shuffle(Span<int> all)
+    {
+        for (var i = 0; i < all.Length - 1; i++)
+        {
+            var other = i + Match.Below(all.Length - i, below);
+            (all[i], all[other]) = (all[other], all[i]);
+        }
     }
 
     private void GiveLooks() => looksLeft = LooksTogether < MostLooksTogether ? MostLooks : FewLooks;
@@ -171,7 +196,7 @@ internal sealed class MatchSearch
     /// <summary>For whoever sits on seat 0, with these others, who all fit with them.</summary>
     private int[]? Find(List<int> others, int size, int rangeBp, bool fill)
     {
-        return Add(1, 0) ? group[..size] : null;
+        return Add(1, 0) ? [.. group[..size].Order()] : null;
 
         // Takes the next one who fits. Does nobody complete the group, then the last one was wrong, and the one after is tried.
         bool Add(int count, int from)

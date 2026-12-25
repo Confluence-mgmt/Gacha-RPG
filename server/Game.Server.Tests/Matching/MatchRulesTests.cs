@@ -22,6 +22,16 @@ public sealed class MatchRulesTests
     public void WhoFits(int power, int ms, bool fits) =>
         Assert.Equal(fits ? ["1,2,3,4"] : [], Line(Spec, Who(1), Who(2), Who(3), Who(4, power)).Look(Spec, ms).Groups());
 
+    /// <summary>Where 25% is not a whole number: 1.25 times 800 is 1,000, and 1.25 times 801 is 1,001.25.</summary>
+    [Theory]
+    [InlineData(800, false)]
+    [InlineData(801, true)]
+    public void WhoFitsWithOddPower(int power, bool fits)
+    {
+        Assert.Equal(fits ? ["1,2,3,4"] : [], Line(Spec, Who(1, 1_001), Who(2, 1_001), Who(3, 1_001), Who(4, power)).Look(Spec, 10_000).Groups());
+        Assert.Equal(fits ? ["1,2,3,4"] : [], Line(Spec, Who(1, power), Who(2, 1_001), Who(3, 1_001), Who(4, 1_001)).Look(Spec, 10_000).Groups());
+    }
+
     [Theory]
     [InlineData(1_000, 699, true)]
     [InlineData(1_001, 699, false)]
@@ -136,8 +146,8 @@ public sealed class MatchRulesTests
             var chance = new Random(seed);
             var queue = RandomQueue(chance, maker, rules, out var ms);
             ms += chance.Next(3) * chance.Next(rules.OfferAfterMs);
-            var before = queue.At(After(ms));
-            var round = maker.Round(queue, After(ms), chance.Next);
+            var before = queue.At(At(ms));
+            var round = maker.Round(queue, At(ms), chance.Next);
             var groups = round.Starts.Select(match => $"{match.Region}:{string.Join(',', match.Players.Select(one => one.Player))}").ToArray();
             Assert.Equal(PlainModel.Round(rules, before, Regions), groups);
 
@@ -221,6 +231,10 @@ public sealed class MatchRulesTests
         var late = Line(Spec, Who(1), Who(2), Who(3), Who(4));
         Assert.Empty(Spec.Block(late, 4, 2).Look(Spec, 0).Starts);
         Assert.Same(late, Spec.Block(late, 99, 2));
+        // One more does not undo those from before.
+        var more = Spec.Block(Line(Spec, Who(1, 1_000, 2), Who(2), Who(3), Who(4), Who(5)), 1, 3);
+        Assert.Equal(["2,3,4,5"], more.Look(Spec, 0).Groups());
+        Assert.Equal(["1,4,5,6"], more.With(Spec, Who(6)).Look(Spec, 0).Groups());
     }
 
     [Theory]
@@ -234,20 +248,38 @@ public sealed class MatchRulesTests
     public void ChildrenNeverEnter(AgeBand age, bool unlocked, bool enters)
     {
         // A child gets exactly the answer of a grown-up who is not far enough in the game.
-        var answer = Spec.Join(MatchQueue.Empty, Who(1) with { Age = age, Unlocked = unlocked }, Noon);
+        var answer = Spec.Join(MatchQueue.Empty, Who(1) with { Age = age, Unlocked = unlocked }, Start);
         Assert.Equal(enters ? null : MatchRefusal.NotOpen, answer.Refused);
         if (enters) Assert.Single(answer.Queue.Waiting);
         else Assert.Equal(new(MatchRefusal.NotOpen, MatchQueue.Empty), answer);
     }
 
     [Fact]
+    public void ACorrectedAgeEndsTheWait()
+    {
+        // 1 waits, and then it turns out to be a child: whatever else is wrong with the call, the old wait ends too.
+        var queue = Line(Spec, Who(1), Who(2), Who(3), Who(4));
+        var child = Who(1) with { Age = AgeBand.Under13 };
+        foreach (var again in new[] { child, child with { Connection = "new" }, child with { Version = "0.9" }, child with { Raid = new("gone", 1) } })
+        {
+            var answer = Spec.Join(queue, again, At(1));
+            Assert.Equal((MatchRefusal.NotOpen, again.Connection == "new" ? "phone1" : null), (answer.Refused, answer.Closed));
+            Assert.Equal([2L, 3L, 4L], answer.Queue.Waiting.Keys.Order());
+            Assert.Empty(answer.Queue.Look(Spec, 1).Starts);
+        }
+        // Without a call of the player: a corrected age or a ban.
+        Assert.Equal([2L, 3L, 4L], Spec.Remove(queue, 1).Waiting.Keys.Order());
+        Assert.Same(queue, Spec.Remove(queue, 99));
+    }
+
+    [Fact]
     public void RefusalsTellNothing()
     {
-        // The reasons go to the phone. A new one must be weighed here first.
+        // The reasons go to the phone. A new one must be weighed here first. TooManyBlocked speaks of the player's own list only.
         Assert.Equal(
-            ["UnknownRaid", "UpdateNeeded", "NotOpen", "BadDelay", "NoRegion", "Paused", "NotWaiting", "NotOffered"], Enum.GetNames<MatchRefusal>());
+            ["UnknownRaid", "UpdateNeeded", "NotOpen", "BadDelay", "NoRegion", "TooManyBlocked", "Paused", "NotWaiting", "NotOffered"], Enum.GetNames<MatchRefusal>());
         // Somebody whom the only other player has blocked joins like anybody.
-        Assert.Null(Spec.Join(Line(Spec, Who(1, 1_000, 2)), Who(2), Noon).Refused);
+        Assert.Null(Spec.Join(Line(Spec, Who(1, 1_000, 2)), Who(2), Start).Refused);
     }
 
     [Fact]
@@ -258,15 +290,21 @@ public sealed class MatchRulesTests
         Refused(MatchRefusal.UpdateNeeded, Who(1) with { Version = "0.9" });
         Refused(MatchRefusal.UpdateNeeded, Who(1) with { Version = null! });
         Refused(MatchRefusal.BadDelay, Who(1).From(("eu", 20), ("us", -1)));
+        Refused(MatchRefusal.BadDelay, Who(1) with { Delays = null! });
         Refused(MatchRefusal.NoRegion, Who(1).From());
+        Refused(MatchRefusal.TooManyBlocked, Who(1, 1_000, [.. Enumerable.Range(100, 201).Select(i => (long)i)]));
+        Assert.Null(Spec.Join(MatchQueue.Empty, Who(1, 1_000, [.. Enumerable.Range(100, 200).Select(i => (long)i)]), Start).Refused);
+        Assert.Equal(MatchRefusal.TooManyBlocked, Odd.Join(MatchQueue.Empty, Who(1, 1_000, 5, 6, 7, 8), Start).Refused);
+        Assert.Null(Odd.Join(MatchQueue.Empty, Who(1, 1_000, 5, 6, 7), Start).Refused);
+        Assert.Null(Spec.Join(MatchQueue.Empty, Who(1).From(("eu", 0)), Start).Refused); // a phone beside the server
         Refused(MatchRefusal.NoRegion, Who(1).From(("moon", 1)));
-        Assert.Throws<ArgumentException>(() => Spec.Join(MatchQueue.Empty, Who(1, 0), Noon));
-        Assert.Throws<ArgumentException>(() => Spec.Join(MatchQueue.Empty, Who(1) with { Connection = " " }, Noon));
+        Assert.Throws<ArgumentException>(() => Spec.Join(MatchQueue.Empty, Who(1, 0), Start));
+        Assert.Throws<ArgumentException>(() => Spec.Join(MatchQueue.Empty, Who(1) with { Connection = " " }, Start));
 
         static void Refused(MatchRefusal reason, Seeker who)
         {
             var queue = Line(Spec, Who(1));
-            Assert.Equal(new(reason, queue), Spec.Join(queue, who, After(1)));
+            Assert.Equal(new(reason, queue), Spec.Join(queue, who, At(1)));
         }
     }
 
@@ -274,23 +312,74 @@ public sealed class MatchRulesTests
     public void TheHostIsDrawn()
     {
         var queue = Line(Spec, Who(1), Who(2), Who(3), Who(4));
-        var hosts = Enumerable.Range(0, 4).Select(number => Assert.Single(Spec.Round(queue, Noon, limit => limit == 4 ? number : -1).Starts).Host);
+        var hosts = Enumerable.Range(0, 4).Select(number => Assert.Single(Spec.Round(queue, Start, limit => limit == 4 ? number : -1).Starts).Host);
         Assert.Equal([1L, 2L, 3L, 4L], hosts);
-        Assert.Throws<ArgumentOutOfRangeException>(() => Spec.Round(queue, Noon, limit => limit));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Spec.Round(queue, Noon, _ => -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Spec.Round(queue, Start, limit => limit));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Spec.Round(queue, Start, _ => -1));
     }
 
     [Fact]
-    public void AClockThatStepsBack()
+    public void TimesOutOfOrder()
     {
-        // After 15 seconds the clock goes back an hour. The wait goes on from there: the offer comes 5 seconds later.
-        var queue = Line(Spec, Who(1)).Look(Spec, 15_000).Queue;
-        queue = queue.Look(Spec, 15_000 - 3_600_000).Queue;
-        Assert.Empty(queue.Look(Spec, 19_999 - 3_600_000).Offers);
-        Assert.Equal([1L], queue.Look(Spec, 20_000 - 3_600_000).Offered());
-        // Whoever comes now stands behind.
-        queue = queue.With(Spec, Who(2), -3_600_000).With(Spec, Who(3), -3_600_000).With(Spec, Who(4), -3_600_000);
-        Assert.Equal(["1,2,3,4"], queue.Look(Spec, -3_600_000).Groups());
+        // 1,000 calls in one second, each with a neighbour that is 5 ms older. The queue has seen one second go by, not three.
+        var queue = Line(Spec, Who(1));
+        for (var ms = 1; ms <= 1_000; ms++) queue = queue.Look(Spec, ms).Queue.Look(Spec, Math.Max(0, ms - 5)).Queue;
+        Assert.Equal(At(1_000), queue.Clock);
+        Assert.Empty(queue.Look(Spec, 19_999).Offers);
+        Assert.Equal([1L], queue.Look(Spec, 20_000).Offered());
+        // Whoever joins with an older time stands behind, and has not waited longer than the others.
+        queue = queue.With(Spec, Who(2), 3).With(Spec, Who(3), 2).With(Spec, Who(4), 1);
+        Assert.Equal(["1,2,3,4"], queue.Look(Spec, 0).Groups());
+    }
+
+    [Fact]
+    public void OffersInTheOrderOfTheLine()
+    {
+        var queue = Line(Spec, [.. Enumerable.Range(1, 9).Select(i => Who(10 - i, 100 * (int)Math.Pow(2, i)))]);
+        Assert.Equal([9L, 8L, 7L, 6L, 5L, 4L, 3L, 2L, 1L], queue.Look(Spec, 20_000).Offered());
+    }
+
+    /// <summary>
+    /// 60 people in two camps stand right behind 1. Each has blocked their own camp and the three who fit 1. There is one good
+    /// group among all of them. The search in the order of the line never gets to it, and the camps know that order.
+    /// </summary>
+    [Fact]
+    public void NobodyCanBeKeptWaiting()
+    {
+        var queue = Camps(30, 3);
+        var rounds = Enumerable.Range(0, 20).Select(seed =>
+        {
+            var chance = new Random(seed);
+            return Enumerable.Range(1, 1_000).First(_ => Spec.Round(queue, At(60_000), chance.Next).Starts.Any(match => match.Players[0].Player == 1));
+        }).ToArray();
+        Assert.InRange(rounds.Max(), 2, 60); // not at once every time: so the looks do run out here
+        var found = Enumerable.Range(0, 100).Select(seed => Spec.Round(queue, At(60_000), new Random(seed).Next)).First(round => round.Starts.Count > 0);
+        Assert.Equal(["1,1001,1002,1003"], found.Groups()); // still in the order of the line
+    }
+
+    [Fact]
+    public void AnEndToTheLooks()
+    {
+        // Two camps of 200, whose own searches end at once: all their threes together are millions of pairs. In the order of the line, and once more by chance.
+        var queue = Camps(200, 0);
+        var search = new MatchSearch(Rules, ["eu"], [.. queue.Waiting.Values.OrderBy(one => one.Number)], At(60_000), new Random(1).Next);
+        search.Run([]);
+        Assert.InRange(search.LooksTogether, 2 * MatchSearch.MostLooks, 2 * MatchSearch.MostLooks + 3_000);
+        Assert.Equal(10_000, MatchSearch.MostLooks);
+    }
+
+    /// <summary>1 has waited long and is near everybody. The camps have just come and are near only their own.</summary>
+    private static MatchQueue Camps(int each, int good)
+    {
+        var queue = Line(Spec, Who(1, 1_060)).Look(Spec, 60_000).Queue;
+        long[] free = [.. Enumerable.Range(1_001, good).Select(i => (long)i)];
+        for (var i = 0; i < 2 * each; i++)
+        {
+            long[] own = [.. Enumerable.Range(0, 2 * each).Where(j => j % 2 == i % 2 && j != i).Select(j => 2L + j)];
+            // The limit of the config is lifted here: this is about the search.
+            queue = queue.With(Maker(Rules with { MostBlocked = 1_000 }), Who(2 + i, i % 2 == 0 ? 1_000 : 1_120, [.. own, .. free]), 60_000);
+        }
+        return free.Aggregate(queue, (line, player) => line.With(Spec, Who(player, 1_060), 60_000));
     }
 
     [Theory]
@@ -316,6 +405,8 @@ public sealed class MatchRulesTests
         { Rules with { Steps = [new(0, 1, 2), new(5, 1, 1)] }, "a later step looks less far" },
         { Rules with { OfferAfterMs = 0 }, "the offer needs a time above 0" },
         { Rules with { FreeLeaves = -1 }, "the free leaves are below 0" },
+        { Rules with { FreeLosses = 4 }, "a lost connection costs more than leaving" },
+        { Rules with { MostBlocked = -1 }, "the longest list of blocked players is below 0" },
         { Rules with { LeaveWindowMs = 0 }, "the window for leaving needs a time above 0" },
         { Rules with { PauseMs = -1 }, "the pause is below 0" },
         { Rules with { RecentMs = 0 }, "recent players need a time above 0" },
@@ -335,7 +426,7 @@ public sealed class MatchRulesTests
         Problem(version, [Dragon], ["1", ""], ["eu"]);
         Problem(region, [Dragon], ["1"], []);
         Problem(region, [Dragon], ["1"], ["eu", " "]);
-        Assert.Equal(MatchRefusal.UnknownRaid, new Matchmaker(Rules, [], ["1.0"], ["eu"]).Join(MatchQueue.Empty, Who(1), Noon).Refused);
+        Assert.Equal(MatchRefusal.UnknownRaid, new Matchmaker(Rules, [], ["1.0"], ["eu"]).Join(MatchQueue.Empty, Who(1), Start).Refused);
 
         static void Problem(string problem, Raid[] raids, string[] versions, string[] regions) =>
             Assert.Equal(problem, Assert.Throws<ArgumentException>(() => new Matchmaker(Rules, raids, versions, regions)).Message);
@@ -371,13 +462,13 @@ public sealed class MatchRulesTests
         {
             ms += chance.Next(3) * chance.Next(rules.OfferAfterMs / 4);
             (string, int)[] delays = [.. Regions.Where(_ => chance.Next(3) > 0).DefaultIfEmpty("eu").Select(region => (region, 1 + chance.Next(2 * rules.Steps[^1].DelayMs)))];
-            queue = queue.With(maker, Who(i, chance.Next(4) == 0 ? 1_250 : 800 + 10 * chance.Next(60)).From(delays) with
+            queue = queue.With(maker, Who(i, chance.Next(3) switch { 0 => 1_250, 1 => 800 + 10 * chance.Next(60), _ => 790 + chance.Next(600) }).From(delays) with
             {
                 Raid = chance.Next(12) == 0 ? Golem : Dragon,
                 Version = chance.Next(12) == 0 ? "1.1" : "1.0",
                 Blocked = [.. Enumerable.Range(0, chance.Next(3)).Select(_ => (long)chance.Next(1, 10))],
             }, ms);
-            if (chance.Next(4) == 0) queue = maker.Round(queue, After(ms += chance.Next(rules.OfferAfterMs)), chance.Next).Queue;
+            if (chance.Next(4) == 0) queue = maker.Round(queue, At(ms += chance.Next(rules.OfferAfterMs)), chance.Next).Queue;
         }
         foreach (var one in queue.Waiting.Values.Where(one => one.AskedAt != null).OrderBy(one => one.Number))
         {

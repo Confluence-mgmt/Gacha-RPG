@@ -34,7 +34,7 @@ public sealed class MatchSpeedTests(ITestOutputHelper output)
             queue = queue.Say(maker, 0, true);
         }
 
-        maker.Round(queue, After(60_000), chance.Next); // the first run compiles
+        maker.Round(queue, At(60_000), chance.Next); // the first run compiles
         var best = TimeSpan.MaxValue;
         var leastBusy = TimeSpan.MaxValue;
         MatchRound round = null!;
@@ -42,7 +42,7 @@ public sealed class MatchSpeedTests(ITestOutputHelper output)
         {
             var busy = Environment.CpuUsage.TotalTime;
             var from = Stopwatch.GetTimestamp();
-            round = maker.Round(queue, After(60_000), chance.Next);
+            round = maker.Round(queue, At(60_000), chance.Next);
             var took = Stopwatch.GetElapsedTime(from);
             if (took < best) best = took;
             busy = Environment.CpuUsage.TotalTime - busy;
@@ -50,20 +50,20 @@ public sealed class MatchSpeedTests(ITestOutputHelper output)
         }
         output.WriteLine($"{crowd}: {best.TotalMilliseconds:0.0} ms ({leastBusy.TotalMilliseconds:0.0} ms of the processor, with what else ran), {round.Starts.Count} groups, {round.Queue.Waiting.Count} wait on");
         // Everybody once against everybody is always done, and cheap. This is what comes on top.
-        var open = queue.At(After(60_000));
-        var search = new MatchSearch(rules, ["eu", "us", "asia"], [.. open.Waiting.Values.OrderBy(one => one.Number)], open.Clock);
+        var open = queue.At(At(60_000));
+        var search = new MatchSearch(rules, ["eu", "us", "asia"], [.. open.Waiting.Values.OrderBy(one => one.Number)], open.Clock, chance.Next);
         search.Run([]);
         Assert.InRange(search.LooksTogether, 0, crowd == "three camps" ? 2_200_000 : 100_000);
-        // Also with camps the 3,500 people outside them get their raid.
+        // Also with camps the 4,400 people outside them get their raid.
         if (crowd == "alike") Assert.InRange(round.Queue.Waiting.Count, 0, 100);
-        if (crowd == "three camps") Assert.InRange(round.Queue.Waiting.Count, 0, 1_500);
+        if (crowd == "three camps") Assert.InRange(round.Queue.Waiting.Count, 0, 600);
 
         Seeker Make(int i, Random chance) => crowd switch
         {
             "alike" => Who(i, 800 + chance.Next(400), chance.Next(People), chance.Next(People))
                 .From(("eu", 10 + chance.Next(200)), ("us", 10 + chance.Next(200)), ("asia", 10 + chance.Next(200))),
-            // The first 1,500 are three camps. Each has blocked itself, so three find each other, and the fourth never.
-            "three camps" => Who(i) with { Blocked = [.. Enumerable.Range(0, People).Where(j => j % 3 == i % 3 && j != i && j < 1_500).Select(j => (long)j)] },
+            // The first 600 are three camps, as large as the longest list of blocked players lets them be. Each has blocked itself, so three find each other, and the fourth never.
+            "three camps" => Who(i) with { Blocked = [.. Enumerable.Range(0, People).Where(j => j % 3 == i % 3 && j != i && j < 600).Select(j => (long)j)] },
             "three of each" => Who(i, 1_000 + i / 3),
             _ => Who(i, 1_000 + i).From(("eu", 10), ("us", 10), ("asia", 10)),
         };

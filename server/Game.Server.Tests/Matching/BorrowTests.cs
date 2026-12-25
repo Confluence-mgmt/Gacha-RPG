@@ -50,8 +50,15 @@ public sealed class BorrowTests
         // Similar to everybody in the group, not only to one.
         var match = Group(1) with { Players = [Who(1), Who(2, 1_250)] };
         Assert.Empty(Spec.Fill(match, [Lender(7) with { Power = 990 }], Noon, First).Borrowed);
-        // One unit from one person, however often they are in the list.
-        Assert.Single(Spec.Fill(Group(1), [Lender(7), Lender(7) with { Unit = "older" }], Noon, First).Borrowed);
+        // One unit from one person, however often they are in the list: the newest.
+        var older = Lender(7) with { PlayedAt = After(-2_000), Unit = "older" };
+        Assert.Equal(["unit7"], Units(older, Lender(7), older));
+        // May the newest not be lent, then no older one either.
+        Assert.Empty(Units(older, Lender(7) with { Age = AgeBand.Under13 }));
+        Assert.Empty(Units(older, Lender(7) with { Blocked = new HashSet<long> { 1 } }));
+        Assert.Empty(Units(older, Lender(7) with { Power = 9_000 }));
+
+        static IEnumerable<string> Units(params RecentPlayer[] recent) => Spec.Fill(Group(1), recent, Noon, First).Borrowed.Select(one => one.Unit);
     }
 
     [Fact]
@@ -94,7 +101,7 @@ public sealed class BorrowTests
         return rules.Fill(match, [lender], Noon, First).Borrowed.Count == 1;
     }
 
-    private static Match Group(int players) => new(Dragon, "1.0", "eu", 4, [.. Enumerable.Range(1, players).Select(i => Who(i))], 1);
+    private static Match Group(int players) => new(1, Dragon, "1.0", "eu", 4, [.. Enumerable.Range(1, players).Select(i => Who(i))], 1);
 
     private static RecentPlayer Lender(int player) =>
         new(player, $"name{player}", AgeBand.Older, 1_000, After(-1_000), new HashSet<long>(), $"unit{player}");

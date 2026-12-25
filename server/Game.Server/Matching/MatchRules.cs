@@ -25,9 +25,21 @@ public sealed record MatchRules
     /// <summary>So often a player may leave within <see cref="LeaveWindowMs"/>. Each time more costs a pause.</summary>
     public required int FreeLeaves { get; init; }
 
+    /// <summary>
+    /// The same for a connection that was lost after the group was shown, or closing the app would be the free way to choose the
+    /// others. Never fewer than the free leaves, because most losses are bad networks. In the line a loss is always free.
+    /// </summary>
+    public required int FreeLosses { get; init; }
+
     public required int LeaveWindowMs { get; init; }
 
     public required int PauseMs { get; init; }
+
+    /// <summary>
+    /// The longest list of blocked players. Long lists make a round slow. The place where people block each other must hold the
+    /// same limit, or somebody could not play with others any more.
+    /// </summary>
+    public required int MostBlocked { get; init; }
 
     /// <summary>Units are borrowed from players who played at most so long ago.</summary>
     public required int RecentMs { get; init; }
@@ -51,6 +63,8 @@ public sealed record MatchRules
         }
         Need(OfferAfterMs >= 1, "the offer needs a time above 0");
         Need(FreeLeaves >= 0, "the free leaves are below 0");
+        Need(FreeLosses >= FreeLeaves, "a lost connection costs more than leaving");
+        Need(MostBlocked >= 0, "the longest list of blocked players is below 0");
         Need(LeaveWindowMs >= 1, "the window for leaving needs a time above 0");
         Need(PauseMs >= 0, "the pause is below 0");
         Need(RecentMs >= 1, "recent players need a time above 0");

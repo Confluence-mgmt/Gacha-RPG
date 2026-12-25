@@ -18,6 +18,8 @@ internal static class MatchSamples
         Steps = [new(0, 1_000, 50), new(5_000, 1_500, 100), new(10_000, 2_500, 150)],
         OfferAfterMs = 20_000,
         FreeLeaves = 5,
+        FreeLosses = 8,
+        MostBlocked = 200,
         LeaveWindowMs = 300_000,
         PauseMs = 30_000,
         RecentMs = 604_800_000,
@@ -30,6 +32,8 @@ internal static class MatchSamples
         Steps = [new(0, 0, 0), new(700, 4_000, 7)],
         OfferAfterMs = 900,
         FreeLeaves = 1,
+        FreeLosses = 2,
+        MostBlocked = 3,
         LeaveWindowMs = 5_000,
         PauseMs = 2_000,
         RecentMs = 60_000,
@@ -48,14 +52,20 @@ internal static class MatchSamples
     public static Seeker From(this Seeker who, params (string Region, int Delay)[] delays) =>
         who with { Delays = delays.ToDictionary(one => one.Region, one => one.Delay) };
 
+    /// <summary>The time of day, for units to borrow.</summary>
     public static DateTimeOffset After(int ms) => Noon.AddMilliseconds(ms);
 
-    /// <summary>Everybody joins at noon, in this order.</summary>
+    /// <summary>The time since the server started, for the queue.</summary>
+    public static TimeSpan At(int ms) => TimeSpan.FromMilliseconds(ms);
+
+    public static readonly TimeSpan Start = TimeSpan.Zero;
+
+    /// <summary>Everybody joins at the start, in this order.</summary>
     public static MatchQueue Line(Matchmaker maker, params Seeker[] all) => all.Aggregate(MatchQueue.Empty, (queue, who) => queue.With(maker, who));
 
     public static MatchQueue With(this MatchQueue queue, Matchmaker maker, Seeker who, int ms = 0)
     {
-        var answer = maker.Join(queue, who, After(ms));
+        var answer = maker.Join(queue, who, At(ms));
         Assert.Null(answer.Refused);
         return answer.Queue;
     }
@@ -67,7 +77,7 @@ internal static class MatchSamples
         return answer.Queue;
     }
 
-    public static MatchRound Look(this MatchQueue queue, Matchmaker maker, int ms) => maker.Round(queue, After(ms), First);
+    public static MatchRound Look(this MatchQueue queue, Matchmaker maker, int ms) => maker.Round(queue, At(ms), First);
 
     /// <summary>The groups as "1,2,3,4", in the order they start.</summary>
     public static string[] Groups(this MatchRound round) => [.. round.Starts.Select(match => string.Join(',', match.Players.Select(one => one.Player)))];
