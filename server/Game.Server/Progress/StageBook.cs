@@ -58,7 +58,7 @@ public sealed class StageBook
                 Need(normal!.Chapter == stage.Chapter, $"{id} and {stage.HardOf} are in two chapters");
             }
             Need(stage.Goals!.All(goal => !string.IsNullOrWhiteSpace(goal?.Id) && Amounts.Good(goal!.Gets)), $"{id}: a goal has no id, or no reward or a broken one");
-            Need(stage.Goals!.DistinctBy(goal => goal.Id, StringComparer.Ordinal).Count() == stage.Goals.Count, $"{id} has a goal twice");
+            Need(stage.Goals!.DistinctBy(goal => goal.Id, StringComparer.Ordinal).Count() == stage.Goals!.Count, $"{id} has a goal twice");
             byId[id] = stage with { After = [.. stage.After], Goals = [.. stage.Goals.Select(goal => goal with { Gets = [.. goal.Gets] })] };
         }
         this.stages = [.. stages.Select(stage => byId[stage.Id])];

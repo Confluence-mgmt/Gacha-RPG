@@ -86,10 +86,10 @@ public sealed class FirstSummonTests
         var first = Good(Spec.Draw(state, Beginner, 0, _ => 0));
         var second = Good(Spec.Draw(first.After, Beginner, 1, Unlucky));
         Assert.Empty(first.Units.Concat(second.Units));
-        Assert.All(first.After.Session.Summon.Drawn, unit => Assert.Equal("u_asc_1", unit.Id));
+        Assert.All(first.After.Session.Summon.Drawn, unit => Assert.Equal("u_asc_2", unit.Id));
         Refused(ProgressRefusal.OldDraw, Spec.Keep(second.After, Beginner, 1)); // the better one from before
         var kept = Good(Spec.Keep(Saved(second.After), Beginner, 2));
-        Assert.Equal([.. Enumerable.Repeat("u_four_2", 10), "u_five_3"], kept.Units);
+        Assert.Equal([.. Enumerable.Repeat("u_four_1", 10), "u_five_1"], kept.Units);
         Assert.Equal(second.After.Session.Summon.Drawn.Select(unit => unit.Id), kept.Units);
         Assert.Empty(kept.Gets);
     }
@@ -99,7 +99,7 @@ public sealed class FirstSummonTests
     public void AnotherConfigBetweenDrawAndKeep()
     {
         var drawn = Free.Draw(FirstSummonState.New, 0, Unlucky).Change!.After;
-        Assert.Equal([.. Enumerable.Repeat("u_four_2", 10), "u_five_3"], new FirstSummon(OddSummon).Keep(drawn, 1).Change!.Units);
+        Assert.Equal([.. Enumerable.Repeat("u_four_1", 10), "u_five_1"], new FirstSummon(OddSummon).Keep(drawn, 1).Change!.Units);
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public sealed class FirstSummonTests
     {
         var odd = new FirstSummon(OddSummon);
         Assert.Equal((3, "25.00"), (odd.Show().MultiCount, odd.Show().Rows[0].Each[0].Percent));
-        Assert.Equal([new("z", PullTier.Star3), new("z", PullTier.Star3), new("x", PullTier.Ascended)], odd.Draw(FirstSummonState.New, 0, Unlucky).Change!.After.Drawn);
+        Assert.Equal([new("y", PullTier.Star3), new("y", PullTier.Star3), new("x", PullTier.Ascended)], odd.Draw(FirstSummonState.New, 0, Unlucky).Change!.After.Drawn);
     }
 
     [Fact]

@@ -70,7 +70,7 @@ public sealed class StageRulesTests
             Good(Spec.Enter(state, Beginner, Normal(n), Noon));
             state = Win(Spec, state, Beginner, Normal(n));
         }
-        state = Win(Spec, Win(Spec, state, Beginner, [.. Enumerable.Range(0, 9).Select(Hard)]), Beginner);
+        state = Win(Spec, state, Beginner, [.. Enumerable.Range(0, 9).Select(Hard)]);
         Refused(ProgressRefusal.StageClosed, Spec.Win(state, Beginner, "h2_1", [], Noon));
         state = Win(Spec, state, Beginner, "h1_10");
         Good(Spec.Win(state, Beginner, "h2_1", [], Noon));

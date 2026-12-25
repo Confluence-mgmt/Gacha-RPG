@@ -180,8 +180,13 @@ public sealed class RandomHistoryTests
                 var moon = now.AddHours(-4).UtcDateTime.DayOfWeek is DayOfWeek.Monday or DayOfWeek.Friday;
                 return moon == (stage == "m") ? "ok" : "NotToday";
             }
+            string[] before = [.. open];
             Open(late);
-            if (!open.Contains(stage)) return "StageClosed";
+            if (!open.Contains(stage))
+            {
+                open.IntersectWith(before); // refused, so nothing is written down
+                return "StageClosed";
+            }
             if (goals == null) return "ok";
             won.Add(stage);
             foreach (var goal in goals.Where(goal => paidGoals.Add($"{stage}/{goal}")))

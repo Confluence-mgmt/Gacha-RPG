@@ -73,7 +73,7 @@ public sealed class FirstSessionTests
         Refused(ProgressRefusal.StepNotYet, Spec.Draw(At(FirstStep.Starter), Beginner, 0, _ => 0));
         Refused(ProgressRefusal.StepNotYet, Spec.Keep(At(FirstStep.Starter), Beginner, 0));
         foreach (var step in new[] { FirstStep.Starter, FirstStep.FreeSummon, FirstStep.FirstStages, FirstStep.Grow, FirstStep.LaterStages, FirstStep.Finished })
-            Refused(ProgressRefusal.StepNeedsItsDeed, Spec.Pass(state with { }, Beginner, step));
+            Refused(ProgressRefusal.StepNeedsItsDeed, Spec.Pass(state, Beginner, step));
 
         // No battle before the free summon is kept, not even one that would be open, and no daily stage.
         var drawn = Good(Spec.Draw(At(FirstStep.FreeSummon), Beginner, 0, _ => 0)).After;
@@ -160,8 +160,8 @@ public sealed class FirstSessionTests
     [Fact]
     public void AnotherConfigInTheMiddle()
     {
-        StoryStage[] stages = [new("s1_0", 1, null, [], []), SpecStages[0] with { After = ["s1_0"] }, new("s1_1b", 1, null, ["s1_0"], []), .. SpecStages.Skip(1).Select(stage => stage.Id == "s1_2" ? stage with { After = ["s1_1b"] } : stage)];
-        var changed = Book(stages, session: SpecSession with { FirstStages = ["s1_0", "s1_1b"], LaterStages = ["s1_2", "s1_4a"] } is var rules ? rules with { LaterStages = ["s1_2", "s1_3"] } : null);
+        StoryStage[] stages = [new("s1_0", 1, null, [], []), SpecStages[0] with { After = ["s1_0"] }, new("s1_1b", 1, null, ["s1_0"], []), .. SpecStages.Skip(1).Where(stage => stage.HardOf == null).Select(stage => stage.Id == "s1_2" ? stage with { After = ["s1_1b"] } : stage)];
+        var changed = Book(stages, session: SpecSession with { FirstStages = ["s1_0", "s1_1b"] });
         var grow = Win(Spec, At(FirstStep.FirstStages), Beginner, "s1_1");
         Assert.Equal(FirstStep.Grow, changed.Settle(grow, Beginner).After.Session.Next);
         Good(changed.Enter(grow, Beginner, "s1_1", Noon)); // won, so it can be played again
