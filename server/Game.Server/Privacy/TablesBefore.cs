@@ -144,6 +144,27 @@ internal static class TablesBefore
             Show("claimed_at", "When you took the reward."),
             Show("claimed_request", "The random number of the call that took it.")),
 
+        PlayerTable.Removed("battles", "Your fights of the last days, without those in a room.", Player,
+            Show("id", "The random number of the fight."),
+            Show("stage", "The stage, by its name in the game."),
+            Hide("config_hash", "A check sum of the game's own content at that time."),
+            Show("seed", "The number that all chance in the fight came from."),
+            Show("seed_since", "When you first got that number."),
+            Show("paid", "The energy that it cost."),
+            Show("team", "Your team, with all its numbers."),
+            Hide("start_hash", "A check sum, to compare your phone with the server."),
+            Show("start_request", "The random number of the call that began it."),
+            Show("started_at", "When it began."),
+            Show("finish_by", "Until when it had to end."),
+            Show("replays", "How often the server fought it again to check it."),
+            Show("ended_at", "When it ended."),
+            Show("result", "How it ended."),
+            Show("end_request", "The random number of the call that ended it."),
+            Show("ticks", "How long it was, in steps of the game."),
+            Hide("end_hash", "A check sum, to compare your phone with the server."),
+            Hide("phone_log", "What your phone reckoned in a fight that the server came to another end of, packed. It is what you tapped and the numbers that came of it."),
+            Show("checked_refund", "Whether you got the energy back after a check.")),
+
         PlayerTable.Removed("privacy_players", "Your age group, your spending limit and the last look at your country.", Player,
             Show("band", "Your age group: 0, 1, 2 or 3, the youngest first. We do not keep the month or year that you typed."),
             Show("correction", "How often support has corrected it."),
@@ -179,6 +200,7 @@ internal static class TablesBefore
         { Where = $"device IN (SELECT {PrivacyStore.DeviceOfLogin} FROM logins WHERE player_id = @me)" },
 
         PlayerTable.NotAboutPlayers("config_versions", "The numbers of the game's own content."),
+        PlayerTable.NotAboutPlayers("config_contents", "The game's own content, once for each version."),
         PlayerTable.NotAboutPlayers("schemaversions", "Which files of Migrations/ have run. DbUp keeps it."),
     ];
 }

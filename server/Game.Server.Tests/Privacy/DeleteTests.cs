@@ -337,6 +337,38 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         }, default);
     }
 
+    /// <summary>
+    /// A battle that is open, and one that ended today with the log of the phone. They go with the account, at once, and the
+    /// guard of 0009_battles.sql still keeps those of everybody who has a login.
+    /// </summary>
+    [Fact]
+    public async Task ABattleOfTodayGoesToo()
+    {
+        var database = _privacy.Server.Database;
+        using var player = await _privacy.PlayerAsync();
+        using var other = await _privacy.PlayerAsync();
+        await ExecuteAsync(database, "INSERT INTO config_contents (content_hash, content) VALUES (sha256('x'), 'x') ON CONFLICT DO NOTHING");
+        foreach (var id in new[] { player.Id, other.Id })
+            await ExecuteAsync(database,
+                """
+                INSERT INTO battles (player_id, id, stage, config_hash, seed, seed_since, paid, team, start_hash, start_request, started_at, finish_by, ended_at, result, end_request, phone_log)
+                VALUES (@me, gen_random_uuid(), 's', sha256('x'), 5, now(), 6, '[]', 7, gen_random_uuid(), now(), now() + interval '1 hour', NULL, NULL, NULL, NULL),
+                    (@me, gen_random_uuid(), 's', sha256('x'), 5, now(), 6, '[]', 7, gen_random_uuid(), now(), now() + interval '1 hour', now(), 'differs', gen_random_uuid(), 'tapped')
+                """, ("me", id));
+        var kept = await other.RowAsync("battles");
+
+        Assert.True((await player.DeleteAsync(DeletionChoice.Now)).IsDone);
+
+        Assert.Equal("", await player.RowAsync("battles"));
+        await GoneAsync(player);
+        Assert.Equal(kept, await other.RowAsync("battles"));
+        foreach (var some in new[] { "ended_at IS NULL", "ended_at IS NOT NULL" })
+        {
+            var e = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(database, $"DELETE FROM battles WHERE player_id = @me AND {some}", ("me", other.Id)));
+            Assert.Contains("open or young", e.Message);
+        }
+    }
+
     [Fact]
     public async Task TheLogSaysThatNobodyEndsFriendships()
     {

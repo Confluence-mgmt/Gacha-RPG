@@ -86,3 +86,16 @@ BEGIN
 END
 $$;
 CREATE TRIGGER gone_player BEFORE INSERT ON requests FOR EACH ROW EXECUTE FUNCTION refuse_gone_player();
+
+-- The guard of 0009_battles.sql, which keeps open and young battles, lets them go with the account. The sign is that no login
+-- is left, as in 0010_friends.sql: a living account always has one, and AccountEraser removes them first.
+CREATE OR REPLACE FUNCTION guard_old_battles() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (
+        SELECT FROM gone WHERE (ended_at IS NULL OR ended_at > now() - interval '7 days') AND EXISTS (SELECT FROM logins WHERE logins.player_id = gone.player_id)
+    ) THEN
+        RAISE EXCEPTION 'a battle that is open or young stays' USING ERRCODE = 'restrict_violation';
+    END IF;
+    RETURN NULL;
+END
+$$;

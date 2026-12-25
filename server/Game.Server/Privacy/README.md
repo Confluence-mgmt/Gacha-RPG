@@ -78,10 +78,6 @@ A feature that has to do more, such as ending friendships or handing over a guil
 4. The row in `logins` is removed first, before every other table (`PlayerTablesNow.InOrderOfRemoval`). The triggers of `0010_friends.sql` take it as the sign that the account lives, and refuse to let go of paid rows before that.
 5. The page of the deletion says before the yes that friends are gone for good. The words are in `Social/README.md`.
 
-## When battles are on main (T-052)
-
-The trigger `guard_old_battles` of `0009_battles.sql` keeps battles that are open or younger than 7 days, so nobody who played this week could delete an account. The branch `claude/T-062-battles` has the rest of this ticket for that: the guard lets them go once no login is left, the entries for `battles` and `config_contents`, the calls, and a test with a battle of today. Whichever is merged second takes it along.
-
 ## When the admin page is on main (T-063)
 
 `admin_log` and `admin_gift_players` stay: they can only be added to and hold random ids. `admin_gifts` stays with `Show("note", ...).Cleared()`, so `note` needs a default or may be empty, and no trigger may refuse that. Whichever of the two is merged second adds the three entries.
