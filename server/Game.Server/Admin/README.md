@@ -85,6 +85,8 @@ What was ordered can never be changed or deleted, not even with SQL. Only the ti
 
 A feature whose players choose names registers an `INameDesk`: its open reports, taking a name away, closing a report. All of it runs in the page's transaction. Whoever `ResetAsync` names gets a mail (`name_notices`), without the old name. A name never goes into a log.
 
+The table with the reports belongs to that feature, and so do its lines in `AddPlayerTables`: `Hide` who reported from whoever was reported, and let a report go with the account of either. When a name goes with its account, close its open reports.
+
 - **Guilds** (`GuildNames`, PR 52): `OpenReportsAsync`, `CloseReportAsync` and `ResetAsync` fit as they are; tell the leader.
 - **Players** have no names on main yet.
 
@@ -112,8 +114,9 @@ With 1 million players, and on one day 200,000 of them with 2.4 million changes,
 | What | How long |
 |---|---|
 | The address that a call came from (`admin_log_addresses`) | `Admin:AddressDays`, then `AdminJob` deletes it. The line in the log stays, without it |
-| The note of a gift (`admin_gifts.note`) | Until the player deletes the account: set it to an empty text, which is the only change the database allows. A gift to all has no player, so write nothing about a person there |
-| Random ids of players in `admin_log`, `admin_gifts`, `admin_gift_players` and `name_notices` | For ever. They prove who was given what, and after a deletion they lead to nobody |
+| The note of a gift (`admin_gifts.note`) | Until the player deletes the account: then it is emptied (`AdminTables`), which is the only change the database allows. It is about the player, so their export shows it. A gift to all has no player, so write nothing about a person there |
+| Random ids of players in `admin_log`, `admin_gifts` and `admin_gift_players` | For ever. They prove who was given what, and after a deletion they lead to nobody |
+| Who still has to hear that their name was taken away (`name_notices`) | Until the account is deleted. The name itself is never kept |
 
 ## Where it comes from
 

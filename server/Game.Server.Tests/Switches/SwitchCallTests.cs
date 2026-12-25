@@ -19,7 +19,7 @@ public sealed partial class SwitchCallTests
 {
     /// <summary>
     /// On main before there was a place to say it: maintenance and their feature close them. New calls never come here: put
-    /// [Switch] on the call. As in AccessCallTests of T-062, which asks something else: who may use a call, not whether it is on.
+    /// [Switch] on the call. As in AccessCallTests, which asks something else: who may use a call, not whether it is on.
     /// </summary>
     private static readonly Dictionary<Type, string[]> Before = new()
     {
@@ -60,13 +60,14 @@ public sealed partial class SwitchCallTests
 
     [Fact]
     public void WhatHasBegunCanAlwaysBeEnded() => Assert.Equal(
-        ["BattleService.FinishBattle", "BattleService.GiveUpBattle", "FriendService.Block", "FriendService.Unblock"],
+        ["BattleService.FinishBattle", "BattleService.GiveUpBattle", "FriendService.Block", "FriendService.Unblock",
+            "PrivacyService.AnswerAge", "PrivacyService.DeleteAccount", "PrivacyService.ExportData", "PrivacyService.KeepAccount", "PrivacyService.SayCountry", "PrivacyService.SetSpendingLimit"],
         Changes(typeof(ServerApp).Assembly).Where(call => call.GetCustomAttribute<SwitchAttribute>()?.StaysOpen is not null).Select(Name).Order(StringComparer.Ordinal));
 
-    /// <summary>A feature that the page cannot switch off is found here: the first word of its call names is missing in SwitchBoard.Features.</summary>
+    /// <summary>A feature that the page cannot switch off is found here: the first word of its call names is missing in SwitchBoard.Features. Nothing closes a call of Privacy (the test above).</summary>
     [Fact]
     public void EveryFeatureHasASwitch() => Assert.Equal(
-        SwitchBoard.Features.Keys.Order(StringComparer.Ordinal),
+        SwitchBoard.Features.Keys.Append("Privacy").Order(StringComparer.Ordinal),
         Directory.EnumerateFiles(FeatureTests.ServerSource(), "*.cs", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Select(File.ReadAllText).Where(code => code.Contains(": PlayerServiceBase<", StringComparison.Ordinal) && code.Contains("ChangeAsync(", StringComparison.Ordinal))

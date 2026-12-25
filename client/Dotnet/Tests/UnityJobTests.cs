@@ -13,17 +13,19 @@ namespace Game.Client.Tests
     /// </summary>
     public sealed class UnityJobTests
     {
-        private const string Gate = "if: github.ref == 'refs/heads/main' && vars.UNITY_LICENCE_READY == 'yes'";
+        private const string Gate = "if: github.ref == 'refs/heads/main'";
 
         /// <summary>Without comments, so that a sentence can neither break nor fulfil a rule.</summary>
         private static readonly string[] Lines = ClientFolder.Read("../.github/workflows/client.yml").Split('\n')
             .Select(l => Regex.Replace(l, @"(^|\s)#.*$", "").TrimEnd()).Where(l => l != "").ToArray();
 
         [Test]
-        public void StartsByHandOnly()
+        public void StartsOnMainOnly()
         {
+            Assert.AreEqual(new[] { "name: client", "on:", "permissions:", "concurrency:", "jobs:" }, Lines.Where(l => l[0] != ' '));
             Assert.AreEqual(
-                new[] { "name: client", "on: workflow_dispatch", "permissions:", "concurrency:", "jobs:" }, Lines.Where(l => l[0] != ' '));
+                new[] { "  push:", "    branches: [main]", "    paths: [client/ci/run-number.txt]", "  workflow_dispatch:" },
+                Lines.SkipWhile(l => l != "on:").Skip(1).TakeWhile(l => l[0] == ' '));
         }
 
         [Test]
@@ -59,6 +61,26 @@ namespace Game.Client.Tests
             }
             Assert.AreEqual(2, with);
         }
+
+        /// <summary>A licence that is not given back is gone, and two machines at once would need two.</summary>
+        [Test]
+        public void TheLicenceComesBackAndIsNeededOnce()
+        {
+            var at = Array.IndexOf(Lines, "concurrency:");
+            Assert.AreEqual(new[] { "  group: unity", "  cancel-in-progress: false" }, Lines.Skip(at + 1).TakeWhile(l => l[0] == ' '));
+            var steps = Lines.SkipWhile(l => l != "      - name: Take the licence").ToArray();
+            Assert.AreEqual(
+                new[] { "      - name: Take the licence", "      - name: Settings, then every test in edit and play mode", "      - name: Give the licence back" },
+                steps.Where(l => l.StartsWith("      - ", StringComparison.Ordinal)));
+            Assert.AreEqual("        id: licence", steps[1]);
+            Assert.AreEqual(new[] { "        if: always() && steps.licence.outcome != 'skipped'" }, steps.Where(l => l.Contains(" if:")));
+            CollectionAssert.Contains(steps, "          TAKEN: ${{ steps.licence.outcome }}");
+        }
+
+        /// <summary>What it uploads or keeps for the next run is public or stays on a machine of others.</summary>
+        [Test]
+        public void KeepsNothing() =>
+            Assert.AreEqual(new[] { "      - uses: actions/checkout@v4" }, Lines.Where(l => l.Contains("uses:")));
 
         [Test]
         public void OnlyActionsFromGitHubItself()
@@ -96,7 +118,8 @@ namespace Game.Client.Tests
         {
             foreach (var script in new[] { "ci/unity-tests.sh", "ci/licence.sh" })
             {
-                var readers = ClientFolder.Read(script).Split('\n').Where(l => l.TrimStart().StartsWith("python3", StringComparison.Ordinal)).ToArray();
+                var readers = ClientFolder.Read(script).Split('\n').Where(l => l.TrimStart().StartsWith("python3", StringComparison.Ordinal))
+                    .Where(l => l != "python3 -I \"$here/serial.py\" \"$private/serial\" || exit 9").ToArray(); // no log: LicenceTests
                 Assert.IsNotEmpty(readers, script);
                 foreach (var line in readers) StringAssert.Contains("redact.py", line, script);
                 foreach (var line in ClientFolder.Read(script).Split('\n').Where(l => l.Contains("Editor/Unity\"")))

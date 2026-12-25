@@ -1,4 +1,5 @@
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 using Microsoft.Extensions.Options;
 
 namespace Game.Server.Admin;
@@ -17,6 +18,7 @@ internal sealed class AdminFeature : IFeature
         services.AddHostedService(s => s.GetRequiredService<AdminHost>());
         services.AddScoped<PlayerFinder>();
         services.AddScoped<IPlayerSearch, FriendCodeSearch>();
+        services.AddPlayerTables(AdminTables.All);
         BasicPanels.Add(services);
     }
 }

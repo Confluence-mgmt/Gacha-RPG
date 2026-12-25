@@ -25,7 +25,7 @@ internal sealed record GiftLine(GiftKind Kind, string Id, long Count)
 /// <summary>What the form says. No database in here.</summary>
 /// <param name="Id">Made with the form. A form that is sent twice has the same one.</param>
 /// <param name="Player">Null: everybody.</param>
-/// <param name="Note">Why, for the founder. The players do not see it.</param>
+/// <param name="Note">Why, for the founder. The game never shows it, only the export of the player whom the gift is for.</param>
 internal sealed record GiftOrder(Guid Id, Guid? Player, IReadOnlyList<GiftLine> Lines, string Note)
 {
     public const int MostNote = 200;

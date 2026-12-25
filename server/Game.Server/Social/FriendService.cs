@@ -2,6 +2,7 @@ using System.Data;
 using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 using Grpc.Core;
 using MagicOnion;
 using Npgsql;
@@ -13,6 +14,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
 {
     private readonly FriendBook book = new(terms.Friends);
 
+    [Asks(Feature.Friends)]
     public async UnaryResult<HereReply> SayHere(HereRequest request) => await ChangeAsync("Social.SayHere", request, async change =>
     {
         var now = await OpenAsync(change);
@@ -20,6 +22,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
         return Here(await FriendStore.CodeAsync(change.Command, change.Cancel));
     });
 
+    [Asks(Feature.Friends)]
     public async UnaryResult<HereReply> ChangeFriendCode(ChangeFriendCodeRequest request) => await ChangeAsync("Social.ChangeFriendCode", request, async change =>
     {
         await OpenAsync(change);
@@ -27,6 +30,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
         return Here(await store.NewCodeAsync(change));
     });
 
+    [Asks(Feature.Friends)]
     public async UnaryResult<GetFriendsReply> GetFriends()
     {
         await using var connection = await database.OpenConnectionAsync(Cancel);
@@ -60,6 +64,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
         NpgsqlCommand Command(string sql) => new(sql, connection, view) { Parameters = { new("me", me) } };
     }
 
+    [Asks(Feature.Friends)]
     public async UnaryResult<AskFriendReply> AskFriend(AskFriendRequest request) => await ChangeAsync("Social.AskFriend", request, async change =>
     {
         if (string.IsNullOrEmpty(request.Code) == (request.MetId == Guid.Empty)) throw RefusedException.BadRequest();
@@ -89,6 +94,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
     });
 
     /// <summary>Only the player's own lock, so nothing here depends on the other one.</summary>
+    [Asks(Feature.Friends)]
     public async UnaryResult<FriendDoneReply> TakeBack(FriendEntryRequest request) => await ChangeAsync("Social.TakeBack", request, async change =>
     {
         var me = change.PlayerId;
@@ -98,24 +104,28 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
         return new FriendDoneReply { EntryId = request.EntryId };
     });
 
+    [Asks(Feature.Friends)]
     public async UnaryResult<FriendInfo> AcceptFriend(FriendEntryRequest request) => await ChangeAsync("Social.AcceptFriend", request, async change =>
     {
         var (made, other, now, known) = await EntryAsync(change, _ => FriendStore.WaitingAsync(change, request.EntryId), book.Accept);
         return FriendReplies.Friend(made!.Value, other, now, known);
     });
 
+    [Asks(Feature.Friends)]
     public async UnaryResult<FriendDoneReply> DeclineFriend(FriendEntryRequest request) => await ChangeAsync("Social.DeclineFriend", request, async change =>
     {
         await EntryAsync(change, _ => FriendStore.WaitingAsync(change, request.EntryId), book.Decline);
         return new FriendDoneReply { EntryId = request.EntryId };
     });
 
+    [Asks(Feature.Friends)]
     public async UnaryResult<FriendDoneReply> Unfriend(FriendEntryRequest request) => await ChangeAsync("Social.Unfriend", request, async change =>
     {
         await EntryAsync(change, _ => FriendStore.FriendAsync(change, request.EntryId), book.Unfriend);
         return new FriendDoneReply { EntryId = request.EntryId };
     });
 
+    [Asks(Feature.Friends)]
     [Switch(StaysOpen = "nobody waits until they may keep a person away")]
     public async UnaryResult<BlockedInfo> Block(FriendEntryRequest request) => await ChangeAsync("Social.Block", request, async change =>
     {
@@ -123,6 +133,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
         return FriendReplies.Blocked(made!.Value, other, now);
     });
 
+    [Asks(Feature.Friends)]
     [Switch(StaysOpen = "nobody waits until they may keep a person away")]
     public async UnaryResult<FriendDoneReply> Unblock(FriendEntryRequest request) => await ChangeAsync("Social.Unblock", request, async change =>
     {

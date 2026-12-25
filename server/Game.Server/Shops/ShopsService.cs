@@ -2,6 +2,7 @@ using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 using Game.Server.Wallet;
 using Grpc.Core;
 using MagicOnion;
@@ -10,6 +11,7 @@ using Npgsql;
 
 namespace Game.Server.Shops;
 
+[AsksNobody("everybody may use what they earned, no money is paid here, and every offer says exactly what it gives", nameof(GetShops), nameof(GetShop), nameof(Buy), nameof(GetEvents), nameof(GetLeftovers))]
 public sealed class ShopsService(NpgsqlDataSource database, ChangeHandler changes, ShopsOfConfig live, ShopTimes times, PlayerBox box, BoxRules boxRules)
     : PlayerServiceBase<IShopsService>(changes), IShopsService
 {

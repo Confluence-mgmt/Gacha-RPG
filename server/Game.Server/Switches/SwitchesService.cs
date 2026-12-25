@@ -1,10 +1,12 @@
 using Game.Contracts;
+using Game.Server.Privacy;
 using MagicOnion;
 using MagicOnion.Server;
 using Npgsql;
 
 namespace Game.Server.Switches;
 
+[AsksNobody("whether the game is open is told to everybody", nameof(GetSwitches))]
 public sealed class SwitchesService(NpgsqlDataSource database, TimeProvider clock) : ServiceBase<ISwitchesService>, ISwitchesService
 {
     public async UnaryResult<GetSwitchesReply> GetSwitches()
