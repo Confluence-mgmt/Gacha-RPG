@@ -39,7 +39,7 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
             var parts = Parts(page.Text);
             Assert.Contains(player.Id.ToString(), parts["Account"]);
             Assert.Contains("<td>gold</td><td>4321</td>", parts["Balances"]);
-            Assert.Contains("<td>gold</td><td>+4321</td><td>4321</td><td>Test.Run</td>", parts["Ledger"]);
+            Assert.Contains("<td>gold</td><td>&#x2B;4321</td><td>4321</td><td>Test.Run</td>", parts["Ledger"]);
             Assert.Contains("<td>u5</td>", parts["Units"]);
             Assert.Contains("<td>eq_1</td>", parts["Equipment"]);
             Assert.Contains("<td>77 x ma_1</td><td>Test.Run</td><td></td>", parts["Mail"]);
@@ -49,7 +49,7 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
             Assert.DoesNotContain("<td>ua</td>", page.Text);
             Assert.Contains("Friends, Guild", parts["Not on this page yet"]);
             Assert.DoesNotContain("Name and reports", parts["Not on this page yet"]); // a feature brought it
-            Assert.Contains("could not be read", parts["Broken"]); // and one that fails hides nothing
+            Assert.Equal(["Broken"], parts.Where(part => part.Value.Contains("could not be read", StringComparison.Ordinal)).Select(part => part.Key)); // and one that fails hides nothing
         }
         Assert.Equal(3, await ScalarAsync<long>(_server.Database,
             "SELECT count(*) FROM admin_log WHERE id > @before AND action = 'player.view' AND done AND player_id = @player AND session_id IS NOT NULL", ("before", before), ("player", player.Id)));
@@ -328,7 +328,7 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
     /// <summary>What stands under each title.</summary>
     private static Dictionary<string, string> Parts(string page) => page.Split("<h2>").Skip(1).Select(part => part.Split("</h2>", 2)).ToDictionary(part => part[0], part => part[1]);
 
-    [GeneratedRegex(@"<td>(?:gold|crystals_free)</td><td>\+(\d+)</td>")]
+    [GeneratedRegex(@"<td>(?:gold|crystals_free)</td><td>&#x2B;(\d+)</td>")]
     private static partial Regex Change();
 
     [GeneratedRegex("name=\"before\" value=\"(\\d+)\"")]

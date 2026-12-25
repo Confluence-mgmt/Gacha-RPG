@@ -112,18 +112,18 @@ internal static class BasicPanels
             """)
         .AddPlayerPanel("Units", "The units in the box.", ["Number", "Unit", "Tier", "Level", "Breaks", "Luck", "Locked"],
             """
-            SELECT id, id::text, unit, tier::text, level::text, breaks::text, luck::text, CASE WHEN locked THEN 'yes' ELSE '' END
+            SELECT id, id::text AS number, unit, tier::text, level::text, breaks::text, luck::text, CASE WHEN locked THEN 'yes' ELSE '' END
             FROM units WHERE player_id = @me AND id < @before ORDER BY id DESC LIMIT @most
             """)
         .AddPlayerPanel("Equipment", "The equipment in the box, and the number of the unit that wears it.", ["Number", "Item", "Level", "Breaks", "Worn by", "Locked"],
             """
-            SELECT id, id::text, item, level::text, breaks::text, worn_by::text, CASE WHEN locked THEN 'yes' ELSE '' END
+            SELECT id, id::text AS number, item, level::text, breaks::text, worn_by::text, CASE WHEN locked THEN 'yes' ELSE '' END
             FROM equipment WHERE player_id = @me AND id < @before ORDER BY id DESC LIMIT @most
             """)
         .AddPlayerPanel("Mail", "Everything that was sent to the mailbox. It counts for the player only once it is claimed.",
             ["Number", "Sent (UTC)", "What", "Why", "Claimed (UTC)"],
             $"""
-            SELECT id, id::text, to_char(created_at AT TIME ZONE 'UTC', {Time}),
+            SELECT id, id::text AS number, to_char(created_at AT TIME ZONE 'UTC', {Time}),
                 CASE WHEN jsonb_typeof(contents) = 'array' AND octet_length(contents::text) <= 65536
                     THEN (SELECT string_agg(concat(thing ->> 'count', ' x ', thing ->> 'id'), ', ') FROM jsonb_array_elements(contents) thing) ELSE 'cannot be read' END,
                 reason, to_char(claimed_at AT TIME ZONE 'UTC', {Time})

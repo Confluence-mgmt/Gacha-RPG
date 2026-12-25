@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Game.Config;
@@ -44,14 +45,14 @@ internal sealed record GiftOrder(Guid Id, Guid? Player, IReadOnlyList<GiftLine> 
     public static string? ProblemOfLines(IEnumerable<GiftLine> lines, GameConfig config) =>
         Gifts(lines, () => 0).Any(gift => gift.Problem(config) != null) ? "unknown_thing" : null;
 
-    /// <summary>Whether a slip would hurt. Decimal, because no count and no number of players can overflow it.</summary>
+    /// <summary>Whether a slip would hurt. In numbers without a limit, so that nothing huge can look small.</summary>
     public static bool IsLarge(IEnumerable<GiftLine> lines, long players, AdminSettings settings)
     {
-        var (goods, things) = (0m, 0m);
+        var (goods, things) = (BigInteger.Zero, BigInteger.Zero);
         foreach (var line in lines)
         {
-            if (line.Kind == GiftKind.Goods) goods += (decimal)line.Count * players;
-            else things += (decimal)line.Count * players;
+            if (line.Kind == GiftKind.Goods) goods += (BigInteger)line.Count * players;
+            else things += (BigInteger)line.Count * players;
         }
         return goods > settings.GiftLimitGoods || things > settings.GiftLimitThings;
     }

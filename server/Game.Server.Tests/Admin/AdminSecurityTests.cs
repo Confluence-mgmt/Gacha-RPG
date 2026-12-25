@@ -74,8 +74,8 @@ public sealed partial class AdminSecurityTests(AdminServer admin, PostgresFixtur
     [Fact]
     public async Task EveryPageNeedsALogin()
     {
-        var pages = Endpoints(_server).Select(endpoint => "/" + endpoint.RoutePattern.RawText).ToArray();
-        Assert.Superset(new HashSet<string> { "/", "/Player", "/NewGift", "/Gift", "/Log", "/Login" }, [.. pages]);
+        var pages = Endpoints(_server).Select(endpoint => "/" + endpoint.RoutePattern.RawText!.TrimStart('/')).ToArray();
+        Assert.Superset(new HashSet<string> { "/", "/Player", "/NewGift", "/Gift", "/Log", "/Login" }, pages.ToHashSet());
         var player = await _server.NewPlayerAsync();
         var token = AdminBrowser.Token((await _server.Browser().GetAsync("/Login")).Text);
         foreach (var page in pages.Except(["/Login", "/style.css"]).Append("/nothing"))
@@ -194,7 +194,7 @@ public sealed partial class AdminSecurityTests(AdminServer admin, PostgresFixtur
         {
             var answer = await browser.GetAsync(page);
             Assert.Equal("default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", answer.Raw.Headers.GetValues("Content-Security-Policy").Single());
-            Assert.Equal("no-store", answer.Raw.Headers.CacheControl?.ToString());
+            Assert.True(answer.Raw.Headers.CacheControl?.NoStore);
             Assert.Equal(["nosniff", "DENY", "no-referrer"], new[] { "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy" }.Select(name => answer.Raw.Headers.GetValues(name).Single()));
             Assert.False(answer.Raw.Headers.Contains("Server"));
         }
@@ -237,7 +237,10 @@ public sealed partial class AdminSecurityTests(AdminServer admin, PostgresFixtur
             """, ("me", player), ("text", SeamFeature.Hostile));
 
         var form = await browser.PostAsync("/NewGift", "/NewGift", ("id", gift.ToString()), ("whom", SeamFeature.Hostile), ("player", SeamFeature.Hostile), ("what", SeamFeature.Hostile), ("count", SeamFeature.Hostile), ("note", SeamFeature.Hostile));
-        foreach (var page in new[] { await browser.FindAsync(player.ToString()), await browser.GetAsync($"/Gift?id={gift}"), form })
+        var found = await browser.FindAsync(player.ToString());
+        Assert.Equal(1, Regex.Count(found.Text, "could not be read")); // only the part that breaks on purpose, so the rest is really looked at
+        Assert.Equal(1 + 3 + 1, Regex.Count(found.Text, "&lt;script&gt;")); // the name, a mail three times, the unit
+        foreach (var page in new[] { found, await browser.GetAsync($"/Gift?id={gift}"), form })
         {
             Assert.Contains("&lt;script&gt;", page.Text);
             Assert.DoesNotMatch(Script(), page.Text);
