@@ -32,6 +32,10 @@
 
 **Second part:** 3 switches and maintenance, 4 names and reports, 5 the numbers of 19.4, with migration 0019 (0016 belongs to the first part, PR 53).
 
+**Emergency (R52):** switching off one event, shop or banner is one of the switches; the page says that its end must then be moved later by that time.
+
+**Banners (R52):** nothing on main keeps the shown end of a banner, so a new config could still make it shorter. The second part compares it with the config that was live before (`config_contents`, T-052), when the server starts and when a config goes live; the check itself belongs in `server/Game.Server/Summon/` and is allowed there.
+
 **Must-hold:** 4, 5
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0016. Plain pages made by ASP.NET itself, without a JavaScript framework. Plain English for a founder who does not program. Scheduling banners and events is a config upload with the validator, shown before it goes live. The real secret is set by the founder: ask for it in the report, never make one up in a file.
