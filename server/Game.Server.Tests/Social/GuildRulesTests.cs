@@ -631,4 +631,34 @@ public sealed class GuildRulesTests
     private static Func<GuildMember, GuildMember> Joined(double day) => member => member with { JoinedAt = Start.AddDays(day) };
 
     private static long Leader(Guild guild) => guild.Members.Single(member => member.Role == GuildRole.Leader).Player;
+
+    /// <summary>Whatever is wrong with the other one, the guild sees one and the same. Its own reasons it is told, in the same order.</summary>
+    [Fact]
+    public void AnInvitationFromOutsideTellsNothing()
+    {
+        var guild = GuildOf(1, 1);
+        var time = At(0);
+        var seen = new GuildInvite(60, 2, time.Now, Hidden: true);
+        foreach (var (seeker, can, blocked, hidden) in new[]
+        {
+            (Seeker(60), true, false, false), (Seeker(60), false, false, true), (Seeker(60), true, true, true), (Seeker(60), false, true, true),
+            (Seeker(60, waiting: 3), true, false, true), (Seeker(60, waiting: 2), true, false, false),
+            (Seeker(60, guild: 9), true, false, false), (Seeker(60, guild: 9), true, true, true), (Seeker(60, guild: 9, waiting: 3), true, false, true), (Seeker(60, guild: 9), false, false, true),
+        })
+        {
+            Assert.Equal(seen with { Hidden = hidden }, Odd.InviteFromOutside(guild, 2, seeker, can, blocked, time).Done().Invites.Single());
+            Odd.InviteFromOutside(guild, 3, seeker, can, blocked, time).Refused(GuildRefusal.NoRight);
+            Odd.InviteFromOutside(guild, 99, seeker, can, blocked, time).Refused(GuildRefusal.NotMember);
+            Odd.InviteFromOutside(GuildOf(1, 4), 2, seeker, can, blocked, time).Refused(GuildRefusal.Full);
+            Odd.InviteFromOutside(guild with { Invites = [seen] }, 1, seeker, can, blocked, time).Refused(GuildRefusal.AlreadyInvited);
+            Odd.InviteFromOutside(guild with { Invites = [.. Enumerable.Range(70, 4).Select(one => new GuildInvite(one, 1, time.Now))] }, 2, seeker, can, blocked, time).Refused(GuildRefusal.TooManyInvites);
+        }
+        // Who asked is in. One who has to wait first is only invited, and one who is closed too.
+        var asked = guild with { Requests = [new(60, time.Now)] };
+        Assert.Equal(4, Odd.InviteFromOutside(asked, 2, Seeker(60), true, false, time).Done().Members.Count);
+        Assert.Equal((3, 1), Shape(Odd.InviteFromOutside(asked, 2, Seeker(60, leftAt: time.Now.AddHours(-1)), true, false, time).Done()));
+        Assert.Equal((3, 1), Shape(Odd.InviteFromOutside(asked, 2, Seeker(60), false, false, time).Done()));
+
+        static (int, int) Shape(Guild guild) => (guild.Members.Count, guild.Invites.Count);
+    }
 }

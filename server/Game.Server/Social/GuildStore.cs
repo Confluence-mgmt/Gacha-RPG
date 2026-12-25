@@ -230,7 +230,7 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
     /// <summary>For whoever of these is in a guild. The old rows of the player who begins go away: no fight takes that long.</summary>
     public async Task BeginAsync(Func<string, NpgsqlCommand> command, Guid me, Guid[] players, Guid fight, DateTimeOffset now, CancellationToken cancel)
     {
-        await RunAsync(command, "DELETE FROM guild_wins WHERE player_id = @me AND begun_at < @old AND (won_at IS NULL OR counted_at IS NOT NULL)", cancel,
+        await RunAsync(command, "DELETE FROM guild_wins w USING guilds g WHERE g.id = w.guild_id AND w.player_id = @me AND w.begun_at < @old AND (w.won_at IS NULL OR w.counted_at IS NOT NULL OR g.closed_at IS NOT NULL)", cancel,
             new("me", me), Now(now.AddDays(-server.Value.RequestDays), "old"));
         await RunAsync(command,
             """
@@ -264,7 +264,7 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
             Now(now), new("player", due.Player), new("week", due.Week), new("step", due.Step)) is string gives ? JsonSerializer.Deserialize<ItemAmount[]>(gives)! : [];
 
     public static Task<IReadOnlyList<Guid>> GuildsWithWinsAsync(Func<string, NpgsqlCommand> command, Guid after, int most, CancellationToken cancel) => FriendStore.ListAsync(With(command(
-        "SELECT DISTINCT guild_id FROM guild_wins WHERE won_at IS NOT NULL AND counted_at IS NULL AND guild_id > @after ORDER BY guild_id LIMIT @most"),
+        "SELECT DISTINCT guild_id FROM guild_wins w JOIN guilds g ON g.id = w.guild_id WHERE won_at IS NOT NULL AND counted_at IS NULL AND closed_at IS NULL AND guild_id > @after ORDER BY guild_id LIMIT @most"),
         new("after", after), new("most", most)), row => row.GetGuid(0), cancel);
 
     public static Task<IReadOnlyList<Guid>> AllGuildsAsync(Func<string, NpgsqlCommand> command, Guid after, int most, CancellationToken cancel) => FriendStore.ListAsync(With(command(

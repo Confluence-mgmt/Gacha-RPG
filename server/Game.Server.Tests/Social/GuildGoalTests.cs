@@ -265,6 +265,31 @@ public sealed class GuildGoalTests(FriendServer server) : IClassFixture<FriendSe
         async Task<string> StateAsync(string sql) => (await Assert.ThrowsAsync<PostgresException>(() => RunAsync(sql))).SqlState;
     }
 
+    /// <summary>Old raids go away with a new one of the player, but never a win that still waits. And one for a closed guild is not looked at for ever.</summary>
+    [Fact]
+    public async Task OldRaidsGoAway()
+    {
+        var all = await server.GuildAsync(1);
+        var ann = all[0];
+        var (lost, counted) = (await ann.BeginRaidAsync(), await ann.BeginRaidAsync());
+        await ann.WonAsync(counted);
+        await KeepAsync();
+        var waits = await ann.BeginRaidAsync();
+        await ann.WonAsync(waits);
+        await ExecuteAsync(server.Database, "UPDATE guild_wins SET begun_at = begun_at - interval '60 days' WHERE player_id = @me", ("me", ann.Id));
+        var now = await ann.BeginRaidAsync();
+        Assert.Equal([waits, now], await FightsAsync());
+        Assert.DoesNotContain(lost, await FightsAsync());
+        await ann.LeaveGuildAsync();
+        Assert.True(await ann.WonAsync(now));
+        Assert.Equal(0, await server.Server.Keeper().RunOnceAsync(false, default));
+        await ExecuteAsync(server.Database, "UPDATE guild_wins SET begun_at = begun_at - interval '60 days' WHERE player_id = @me", ("me", ann.Id));
+        await ann.BeginRaidAsync();
+        Assert.Empty(await FightsAsync());
+
+        async Task<Guid[]> FightsAsync() => await ScalarAsync<Guid[]>(server.Database, "SELECT coalesce(array_agg(fight_id ORDER BY begun_at), '{}') FROM guild_wins WHERE player_id = @me", ("me", ann.Id));
+    }
+
     /// <summary>What a room and the shop ask.</summary>
     [Fact]
     public async Task WhatOthersAsk()
