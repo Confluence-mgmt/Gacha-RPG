@@ -118,8 +118,8 @@ Measured by `ReplayTests.ReplaysInASecond` on a GitHub machine, Release, 2026-12
 
 | Fight | One replay | Finishes a second for one core |
 |---|---|---|
-| the dearest we know, `WorstFight`: 4 units, 12 items, stacking effects, waves of 5, 5 and 20 enemies, 15,227 ticks | 127 ms | **8** |
-| 2 units against 2 enemies, 3,174 ticks | 4 ms | 225 |
+| the dearest we know, `WorstFight`: 4 units, 12 items, stacking effects, waves of 5, 5 and 20 enemies, 15,587 ticks | 126 ms | **8** |
+| 2 units against 2 enemies, 3,077 ticks | 4 ms | 224 |
 
 - Plan with 8. With `ReplaysAtOnce` 2, one server checks about 16 dear finishes a second. A player needs at least four minutes for such a fight.
 - **For whoever makes content:** the number of effects that are active at once decides. When the same units had stacking effects of 30

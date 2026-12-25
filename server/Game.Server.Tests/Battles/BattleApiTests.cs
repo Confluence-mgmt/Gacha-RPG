@@ -36,7 +36,9 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         using var fighter = await _server.NewFighterAsync();
         using var other = await _server.NewFighterAsync();
 
-        var info = await fighter.StartAsync();
+        var start = fighter.Start();
+        var info = await fighter.StartAsync(start);
+        Assert.Equal(start.RequestId, await ScalarAsync<Guid>(_database, "SELECT start_request FROM battles WHERE id = @id", ("id", info.Token)));
         Assert.NotEqual(Guid.Empty, info.Token);
         Assert.Equal(("st_rats", fighter.BattleHash), (info.Stage, info.ConfigHash));
         Assert.InRange(info.FinishWithinMs, (TimeLimit + Resume).TotalMilliseconds - 60_000, (TimeLimit + Resume).TotalMilliseconds);
