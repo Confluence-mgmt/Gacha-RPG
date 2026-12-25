@@ -1,0 +1,23 @@
+# Copy to .github/workflows/check-strangers.yml if the repo is public. The same check for pull requests from somebody else's
+# copy of the repo: read only, no secrets. Our own branches have check.yml, so nothing is checked twice.
+name: check-strangers
+on:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: strangers-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  strangers:
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up
+        run: if [ -f scripts/setup.sh ]; then bash scripts/setup.sh; fi
+      - name: Run the project check
+        run: bash scripts/check.sh

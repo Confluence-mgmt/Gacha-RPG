@@ -10,10 +10,10 @@ Dial: medium, medium or full (`docs/addons/MANY-AGENTS.md`). Add-ons: recovery, 
 
 ## Now
 
-- Phase: 0, set up, waiting for the go
+- Phase: 0, running since 2026-12-25
 - Next up, free at once: T-001 to T-005, T-025 to T-027
 - Cap for one run: 60 merged tickets or 300 turns
-- If the loop stands still, why: the repo is public and the spec is confidential, and pushing ticket branches and main needs the person's yes. Nothing is pushed yet
+- If the loop stands still, why:
 
 ## Agents at work
 
@@ -33,7 +33,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-035 |
-| Ruling | R12 |
+| Ruling | R14 |
 
 ## Waiting
 
