@@ -55,24 +55,28 @@ public sealed class FirstSummon
 
     /// <summary>The first draw, or another one instead of the last. Nothing of the next draw exists before this.</summary>
     /// <param name="seen">The number of the draw on the phone, 0 before the first.</param>
-    public ProgressAnswer<FirstSummonChange> Draw(FirstSummonState state, int seen, Func<int, int> below)
+    /// <param name="lost">The last draw cannot be given any more. The new one takes its number, so it costs no redraw.</param>
+    public ProgressAnswer<FirstSummonChange> Draw(FirstSummonState state, int seen, Func<int, int> below, bool lost = false)
     {
         Check(state);
         if (state.Kept) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.AlreadyKept);
         if (seen != state.Number) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.OldDraw);
-        if (state.Number > 0 && RedrawsLeft(state) == 0) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.NoRedrawLeft);
+        lost &= state.Number > 0;
+        if (state.Number > 0 && !lost && RedrawsLeft(state) == 0) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.NoRedrawLeft);
         var rolled = banner.Pull(SummonCounters.New, count, below).Results;
-        return ProgressAnswer<FirstSummonChange>.Yes(new(new(state.Number + 1, [.. rolled.Select(unit => new DrawnUnit(unit.Id, unit.Tier))], false), []));
+        return ProgressAnswer<FirstSummonChange>.Yes(new(new(lost ? state.Number : state.Number + 1, [.. rolled.Select(unit => new DrawnUnit(unit.Id, unit.Tier))], false), []));
     }
 
     /// <summary>Gives the last draw as it was saved, whatever the config says now.</summary>
     /// <param name="seen">The number of the draw on the phone.</param>
-    public ProgressAnswer<FirstSummonChange> Keep(FirstSummonState state, int seen)
+    /// <param name="lost">It cannot be given any more: draw again.</param>
+    public ProgressAnswer<FirstSummonChange> Keep(FirstSummonState state, int seen, bool lost = false)
     {
         Check(state);
         if (state.Kept) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.AlreadyKept);
         if (state.Number == 0) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.NothingDrawn);
         if (seen != state.Number) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.OldDraw);
+        if (lost) return ProgressAnswer<FirstSummonChange>.No(ProgressRefusal.DrawLost);
         return ProgressAnswer<FirstSummonChange>.Yes(new(state with { Kept = true }, [.. state.Drawn.Select(unit => unit.Id)]));
     }
 

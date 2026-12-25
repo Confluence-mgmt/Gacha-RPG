@@ -3,8 +3,23 @@ using Game.Server.Daily;
 
 namespace Game.Server.Progress;
 
+/// <summary>What the server counts in the battle that it played again.</summary>
+public enum GoalCount
+{
+    /// <summary>How often units of the player fell, also when they were revived.</summary>
+    Falls,
+    /// <summary>The length of the battle at normal speed, in milliseconds.</summary>
+    Time,
+    /// <summary>The size of the team.</summary>
+    Units,
+}
+
+/// <param name="Most">Met with so much or less.</param>
+public sealed record GoalNeed(GoalCount Count, int Most);
+
 /// <param name="Id">Within its stage. Never used again for another goal.</param>
-public sealed record StageGoal(string Id, IReadOnlyList<ItemAmount> Gets);
+/// <param name="Need">What a battle has to show. Who works out the battle reads it, the rules in here do not.</param>
+public sealed record StageGoal(string Id, IReadOnlyList<ItemAmount> Gets, GoalNeed? Need = null);
 
 /// <summary>A stage of the story as /config has it. Its id never changes, also when it moves.</summary>
 /// <param name="HardOf">The Normal stage that this is the Hard one of. Null: this is a Normal one. It must be won before, directly or not. Whatever else a Hard one waits for stands in After.</param>

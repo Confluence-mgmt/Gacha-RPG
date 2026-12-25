@@ -1,0 +1,85 @@
+using Game.Config;
+using Game.Contracts;
+using Game.Server.Battles;
+using Game.Server.Box;
+using Game.Server.Daily;
+using Game.Server.Data;
+using Game.Server.Hosting;
+using Game.Sim;
+
+namespace Game.Server.Progress;
+
+/// <summary>Whether this player may enter this stage now. The one answer for battles and rooms.</summary>
+internal sealed class StageEntry(PlayerProgress progress, TimeProvider clock) : IStageGate
+{
+    public Task EnterAsync(Change change, Stage stage) => progress.ChangeAsync(change, (book, now) => progress.Content.UseOf(stage) switch
+    {
+        StageUse.Story or StageUse.Daily => book.Enter(now.State, now.Facts, stage.Id, clock.GetUtcNow()),
+        StageUse.GiantBoss => book.EnterOther(now.State, now.Facts, stage.Id, Feature.GiantBosses),
+        // An event stage has times that nobody here can say. Like the other two it is refused as if it were not there, so that
+        // nobody finds out by guessing what is coming.
+        _ => ProgressAnswer<ProgressChange>.No(ProgressRefusal.UnknownStage),
+    });
+}
+
+/// <summary>The energy of a stage, and that the story is free in the first week.</summary>
+internal sealed class StageEnergy(PlayerProgress progress, IPlayerEnergy energy) : IStageCost
+{
+    public async Task<EnergyMove> TakeAsync(Change change, Guid token, Stage stage)
+    {
+        var use = progress.Content.UseOf(stage) == StageUse.Story ? EnergyUse.Story : EnergyUse.Battle;
+        return Moved(await energy.SpendAsync(change, token, use, stage.Energy));
+    }
+
+    public async Task<EnergyMove> GiveBackAsync(Change change, Guid token)
+    {
+        // A battle from before this server took energy has no payment. IPlayerEnergy would refuse, and the player could never
+        // begin another one.
+        await using (var paid = change.Command("SELECT EXISTS (SELECT FROM energy_payments WHERE player_id = @me AND fight_id = @fight)"))
+        {
+            paid.Parameters.AddWithValue("fight", token);
+            if (await paid.ExecuteScalarAsync(change.Cancel) is not true) return EnergyMove.None;
+        }
+        return Moved(await energy.GiveBackAsync(change, token));
+    }
+
+    private static EnergyMove Moved(EnergyMoved moved) => new(moved.Points, moved.Now);
+}
+
+/// <summary>Writes down a stage that was won, pays its goals, and tells the missions. The only way in which a stage is won.</summary>
+internal sealed class StageWins(ProgressContents contents, GameConfig live, ProgressStore store, IMissionReports missions, ILogger<StageWins> log) : IWinReport
+{
+    public Task<IReadOnlyList<Gift>> WonAsync(Change change, WonBattle won) => change.MustSucceedAsync(async () =>
+    {
+        // With the rules it began with, so nobody loses a win to an update, also if the stage is gone by now.
+        var then = contents.Of(won.Config);
+        await missions.ReportAsync(change, ProgressContent.HasBoss(won.Stage) ? MissionKinds.BossWon : MissionKinds.StageWon);
+        if (!then.IsOpen || then.UseOf(won.Stage) is not (StageUse.Story or StageUse.Daily)) return (IReadOnlyList<Gift>)[];
+
+        var now = await store.LoadAsync(change.Command, change.Cancel);
+        var answer = then.Book.Win(now.State, now.Facts, won.Stage.Id, GoalsMet(then, won), won.StartedAt);
+        if (answer.Change is not { } done)
+        {
+            // The change must not fail: then the battle could never be ended. A daily stage that began in the last moment of its
+            // day has nothing to write down.
+            if (answer.Refused != ProgressRefusal.NotToday)
+                log.LogError("Battle {Token} in {Stage} was won, but the stage was not open for the player: {Reason}. Nothing is written down", won.Token, won.Stage.Id, answer.Refused);
+            return [];
+        }
+        // And what the config of today opens with that.
+        var after = contents.Of(live).Book?.Settle(done.After, now.Facts).After ?? done.After;
+        await ProgressStore.SaveAsync(change, now.Saved, after);
+        return [.. done.Gets.Select(line => Gift.Goods(line.Item, line.Count))];
+    });
+
+    private static string[] GoalsMet(ProgressContent content, WonBattle won) => won.End.BonusGoalsFailed ? [] :
+        [.. (content.Stages!.Find(won.Stage.Id)?.Goals ?? []).Where(goal => Count(goal.Need!.Count, won) <= goal.Need.Most).Select(goal => goal.Id)];
+
+    private static long Count(GoalCount what, WonBattle won) => what switch
+    {
+        GoalCount.Falls => won.Falls.Sum(),
+        GoalCount.Time => won.End.Tick * 1_000L / SimInfo.TicksPerSecond,
+        GoalCount.Units => won.Units.Count,
+        _ => throw new ArgumentOutOfRangeException(nameof(what), what, "a new thing to count"),
+    };
+}
