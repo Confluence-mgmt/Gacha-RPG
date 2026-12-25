@@ -167,7 +167,7 @@ public sealed class ReadLimitTests(PostgresFixture postgres)
     {
         await using var world = await World.StartAsync(postgres, Patient);
         var hubs = new List<ITestHub>();
-        for (var i = 0; i < AtOnce + 1; i++) hubs.Add(await world.Phone.HubAsync());
+        for (var i = 0; i < AtOnce + 1; i++) hubs.Add(await world.Phone.HubAsync().WaitAsync(Soon));
         Assert.Equal(1, (await world.Phone.Player.GetState()).PlayerRank);
         foreach (var hub in hubs) await hub.DisposeAsync();
     }
