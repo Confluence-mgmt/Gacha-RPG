@@ -274,7 +274,7 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
     public static (string File, string Text)[] FilesWithout(params string[] gone) =>
     [
         .. BattleSamples.Files.Where(file => file.File is not ("growth" or "units" or "stages" or "skills" or "enemies" or "shop")),
-        ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "fair_coin" }], "items": [] }"""),
+        ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "fair_coin" }, { "id": "again_coin" }], "items": [] }"""),
         ("enemies", """
             { "enemies": [{ "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 400000, "atk": 90, "def": 100 }, "skills": ["k_bite"] }] }
             """),

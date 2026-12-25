@@ -13,7 +13,7 @@
 | `IPlayersWho`: age, countries and deletion of a list of players, from the database, at every call | `Privacy/`, it is there. The age limits themselves come with T-055 |
 | `IStageWinners`: who of a list has won a stage | The feature that saves the story (T-058) |
 | `IGuildRooms`: open rooms of a guild | The feature with rooms (T-050). Without it the list is empty |
-| The item `guild_mark` in the config | T-055. Without it guilds are closed |
+| The item `guild_mark` in the config | It is there. Without it guilds are closed |
 
 Until the winners and the age limits are there, friends are closed for everybody, and the log says so at the start. Register them with `AddScoped`, no line here changes.
 
