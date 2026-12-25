@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T15:54Z | R51, T-045 second review, T-063 started
+Heartbeat: 2026-12-25T15:54Z | T-063 waits for a free place
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: correctness review of T-056, guilds (T-056)
+- Next up, one per free place: correctness review of T-056, guilds (T-056), T-063 (work folder is ready, not started)
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -22,7 +22,6 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-045 (PR 47, 358eb27, points of the second review and R51 being fixed; then my own check and in) | worker | worker-T-045b | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
-| T-063 (admin page) | worker | worker-T-063 | claude/T-063-admin | ../Gacha-RPG-T-063 |
 | T-062 (second part: contract, service, storage, deletion job) | worker | worker-T-062b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
 | T-056 (PR 48, friends: attack findings being fixed, then the correctness review; then guilds with migration 0018) | worker | worker-T-056b | claude/T-056-friends-service | ../Gacha-RPG-T-056 |
 | T-047 (PR 49, round 1: findings on fdd934a being fixed, with R50) | worker | worker-T-047 | claude/T-047-drops-service | ../Gacha-RPG-T-047 |
