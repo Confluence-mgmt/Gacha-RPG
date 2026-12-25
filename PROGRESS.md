@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T22:12Z | Ticket T-074: an old app is told to update
+Heartbeat: 2026-12-25T22:15Z | Notes of the story stages for T-067 and T-069
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
