@@ -9,6 +9,7 @@ using MagicOnion;
 using MessagePack;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Mission = Game.Server.Daily.Mission;
 using static Game.Server.Tests.Daily.DailySamples;
 using static Game.Server.Tests.PostgresFixture;
 
@@ -33,7 +34,13 @@ internal sealed class DailyKnobsFeature : IFeature
 {
     public void AddServices(IServiceCollection services)
     {
-        services.AddSingleton<DailyKnobs>();
+        // The reward of a setting, for what must be wrong before the server starts.
+        services.AddSingleton(s => new DailyKnobs
+        {
+            Rules = s.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()["DailyTest:Reward"] is { } reward
+                ? ServerSamples.Odd with { Missions = [ServerSamples.Odd.Missions[0] with { Gets = [new(reward, 1)] }] }
+                : null,
+        });
         services.AddSingleton<TimeProvider>(s => s.GetRequiredService<DailyKnobs>());
         services.AddScoped(s => s.GetRequiredService<DailyKnobs>().Rules ?? DailyRules.From(s.GetRequiredService<GameConfig>()));
     }
@@ -229,7 +236,7 @@ internal static class ServerSamples
         [
             new("list_boss", MissionPeriod.Once, MissionKinds.BossWon, 2, [new("gold", 17)]),
             new("list_pull", MissionPeriod.Once, MissionKinds.Summoned, 3, [new("gold", 19)]),
-            new("list_all", MissionPeriod.Once, MissionKinds.FirstClaimed, 2, [new("dupe_token", 1)]),
+            Mission.ForList("list_all", ["list_boss", "list_pull"], [new("dupe_token", 1)]),
             new("today", MissionPeriod.Daily, MissionKinds.StageWon, 4, [new("crystals", 11)]),
             new("gear", MissionPeriod.Daily, MissionKinds.ArenaPlayed, 1, [new("eq_1", 2), new("crystals", 1)]),
             new("days", MissionPeriod.Weekly, MissionKinds.Login, 2, [new("ma_1", 4)]),

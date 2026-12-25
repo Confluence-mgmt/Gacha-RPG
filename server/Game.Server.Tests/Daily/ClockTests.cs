@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Game.Contracts;
 using Game.Server.Daily;
 using Grpc.Core;
@@ -16,7 +17,7 @@ public sealed class ClockTests(PostgresFixture postgres)
     public async Task AWrongClockSavesNothing()
     {
         var database = await postgres.NewDatabaseAsync();
-        using var log = new CriticalLines();
+        using var log = new Lines();
         await using var right = await TestServer.StartAsync(database, Box.BoxSamples.Content);
         await using var wrong = await TestServer.StartAsync(database, log, Box.BoxSamples.Content);
         var clock = wrong.Services.GetRequiredService<DailyKnobs>();
@@ -33,14 +34,14 @@ public sealed class ClockTests(PostgresFixture postgres)
         foreach (var off in new[] { TimeSpan.FromSeconds(62), TimeSpan.FromHours(3), TimeSpan.FromDays(1), TimeSpan.FromSeconds(-62), TimeSpan.FromHours(-3), TimeSpan.FromDays(-1) })
         {
             clock.Off = off;
-            log.Count = 0;
+            log.Said.Clear();
             Func<Task>[] calls =
             [
                 there.OpenAsync, there.LoginAsync, there.ClaimAllAsync, () => there.ClaimAsync("today"), there.BuyAsync, () => there.ReportAsync(MissionKinds.StageWon),
                 () => there.RunAsync(new() { Pay = Guid.NewGuid(), Cost = 1 }), () => there.RunAsync(new() { GiveBack = room }), () => there.RunAsync(new() { Rank = 2 }),
             ];
             foreach (var call in calls) await Refusal.IsAsync(StatusCode.Unavailable, ErrorCodes.TryAgain, call);
-            Assert.Equal(calls.Length, log.Count);
+            Assert.Equal(calls.Length, log.Said.Count(line => line.StartsWith("Critical: The clock of this server", StringComparison.Ordinal)));
             Assert.Equal(before, await RowsAsync());
         }
 
@@ -59,19 +60,35 @@ public sealed class ClockTests(PostgresFixture postgres)
             """);
     }
 
-    private sealed class CriticalLines : ILoggerProvider, ILogger
+    /// <summary>The check runs when a real server starts, not only when a test calls it.</summary>
+    [Fact]
+    public async Task NoStartWithARewardThatNobodyKnows()
     {
-        public int Count { get; set; }
+        var database = await postgres.NewDatabaseAsync();
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => TestServer.StartAsync(database, Box.BoxSamples.Content, ("DailyTest:Reward", "golb")));
+        Assert.Contains("golb", e.Message);
+        using var log = new Lines();
+        await using var good = await TestServer.StartAsync(database, log, Box.BoxSamples.Content, ("DailyTest:Reward", "gold"));
+        // The speed of energy is not in the config. That is said, until the config has it.
+        Assert.Single(log.Said, line => line.StartsWith("Warning: energy.json has no regenMs", StringComparison.Ordinal));
+        using var quiet = new Lines();
+        await using var set = await TestServer.StartAsync(database, quiet, TestConfig.With(("energy", """{ "rules": { "regenMs": 70000 } }""")));
+        Assert.DoesNotContain(quiet.Said, line => line.Contains("regenMs", StringComparison.Ordinal));
+    }
+
+    private sealed class Lines : ILoggerProvider, ILogger
+    {
+        public ConcurrentQueue<string> Said { get; } = new();
 
         public ILogger CreateLogger(string categoryName) => this;
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
-        public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Critical;
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
-            if (logLevel == LogLevel.Critical && formatter(state, exception).Contains("The clock of this server", StringComparison.Ordinal)) Count++;
+            if (IsEnabled(logLevel)) Said.Enqueue($"{logLevel}: {formatter(state, exception)}");
         }
 
         public void Dispose()

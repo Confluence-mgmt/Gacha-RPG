@@ -24,6 +24,7 @@ public sealed class BattleService(ChangeHandler changes, IPlayerEnergy energy, .
 - **A job of your own that ends rooms** and does more than that needs the id of the room in its name: `RunForJobAsync($"Rooms.End.{room}", day, host, ...)`. With the name `"Rooms.End"` the second room of that host on that day is not run at all, and the answer is that of the first one: it says that energy came back, and none did.
 - Whether a fight may give back at all is yours to know (ruling R47): one that was given up, and a room that failed. Not one that was won, or fought and lost.
 - **At most one solo battle and one room of a player may be open at a time**, and whoever starts them sees to that. It comes back above the cap too, because it was paid before. With many open ones a player could store energy that way.
+- **A fight is over within `Game:RequestDays` (7 days).** One row of `energy_payments` is about 80 bytes, and 50 more in its key. Each new fight deletes those of the player that are older, so a week of fights is the most that stays, about 90 kB at 100 a day. Nothing can come back twice through that at any age: without its row a fight gives `not_found`. The time is that of the request ids, so the row also outlives every repeat. The hourly job for old request ids is not needed for it.
 - One id is paid once. Paying it again is a fault of ours: the call fails and nothing changes.
 
 ## Missions
@@ -37,7 +38,7 @@ await missions.ReportAsync(change, MissionKinds.StageWon, at: battle.EndedAt); /
 - A repeated request does not run the change again, so nothing counts twice. There is no list of events that were counted.
 - `at` is a time of the server, never one that the phone sent.
 - A new kind is a line in `MissionKinds`. Then missions of the config may use it.
-- A mission can be there every day, every week, or once for each account. `first_claimed` is how many of the last sort are claimed, so one more can reward a whole list, also one that is added later. Nobody reports it.
+- A mission can be there every day, every week, or once for each account. `Mission.ForList` rewards a whole list of the last sort and names its members. Its goal is how many of them are not retired; every claimed one counts, also when it was retired afterwards. It is worked out from what is claimed, so a list that is added later counts what was done before. Without a good list the server does not start.
 - **Never delete a mission from the config:** say that it is retired. Taken out by mistake it answers `not_found`, and its progress is still there when it comes back.
 
 ## What could go wrong

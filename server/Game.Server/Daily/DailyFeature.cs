@@ -18,12 +18,14 @@ internal sealed class DailyFeature : IFeature
     }
 
     /// <summary>The server does not start with a reward that it could not give.</summary>
-    private sealed class CheckAtStart(IServiceScopeFactory scopes) : IHostedService
+    private sealed class CheckAtStart(IServiceScopeFactory scopes, ILogger<DailyFeature> log) : IHostedService
     {
         public async Task StartAsync(CancellationToken cancel)
         {
             await using var scope = scopes.CreateAsyncScope();
             scope.ServiceProvider.GetRequiredService<DailyBook>().Check();
+            if (scope.ServiceProvider.GetRequiredService<GameConfig>().Energy.RegenMs is null)
+                log.LogWarning("energy.json has no regenMs. A point of energy takes the time that is written in DailyRules.From");
         }
 
         public Task StopAsync(CancellationToken cancel) => Task.CompletedTask;

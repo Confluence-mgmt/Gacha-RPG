@@ -1,8 +1,10 @@
 using Game.Contracts;
 using Game.Server.Daily;
+using Game.Server.Data;
 using Game.Server.Hosting;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using static Game.Server.Tests.Daily.DailySamples;
 using static Game.Server.Tests.Daily.ServerSamples;
 using static Game.Server.Tests.PostgresFixture;
@@ -114,6 +116,67 @@ public sealed class EnergyServiceTests : IClassFixture<DailyServer>
         Assert.Equal((21, 13), (await host.PointsAsync(), await guest.PointsAsync()));
     }
 
+    [Fact]
+    public async Task OldPaymentsGo()
+    {
+        using var player = await _daily.PlayerAsync();
+        using var other = await _daily.PlayerAsync();
+        Guid[] fights = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
+        await other.RunAsync(new() { Pay = fights[0], Cost = 4 });
+        await player.RunAsync(new() { Pay = fights[0], Cost = 4 });
+        _daily.Now = Noon.AddMilliseconds(1);
+        await player.RunAsync(new() { Pay = fights[1], Cost = 6 });
+        _daily.Now = Noon.AddDays(7).AddMilliseconds(1);
+        await player.RunAsync(new() { Pay = fights[2], Cost = 1 });
+        Assert.Equal((2, 1), (await PaymentsAsync(player), await PaymentsAsync(other)));
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => player.RunAsync(new() { GiveBack = fights[0] }));
+        Assert.Equal(22, await player.PointsAsync());
+        Assert.Equal((6, 4), ((await player.RunAsync(new() { GiveBack = fights[1] })).Moved, (await other.RunAsync(new() { GiveBack = fights[0] })).Moved));
+    }
+
+    /// <summary>Two fights without an id would be one, and the second free of charge or never given back.</summary>
+    [Fact]
+    public async Task AFightNeedsAnId()
+    {
+        using var player = await _daily.PlayerAsync();
+        await using var scope = _daily.Server.Services.CreateAsyncScope();
+        var energy = scope.ServiceProvider.GetRequiredService<IPlayerEnergy>();
+        await Assert.ThrowsAsync<ArgumentException>(() => scope.ServiceProvider.GetRequiredService<ChangeHandler>().RunForJobAsync(
+            "Test.NoId", DateOnly.FromDateTime(Noon.UtcDateTime), player.Id, async (change, _) => (await energy.SpendAsync(change, Guid.Empty, EnergyUse.Battle, 1)).Points, default));
+        Assert.Equal((0, 23), (await PaymentsAsync(player), await player.PointsAsync()));
+    }
+
+    /// <summary>A change that ends between the two reads of the screen: all of the time before it, never half of it.</summary>
+    [Fact]
+    public async Task TheScreenIsOfOneMoment()
+    {
+        using var player = await _daily.PlayerAsync();
+        await player.RunAsync(new() { Pay = Guid.NewGuid(), Cost = 3, Report = MissionKinds.StageWon });
+        await using var database = NpgsqlDataSource.Create(_daily.Server.Database);
+        await using var connection = await database.OpenConnectionAsync();
+        await using var change = await connection.BeginTransactionAsync();
+        await RunAsync("LOCK TABLE missions IN ACCESS EXCLUSIVE MODE");
+        var looking = player.LookAsync(); // has read the energy, and waits for the missions
+        for (var i = 0; !await ScalarAsync<bool>(_daily.Server.Database, "SELECT EXISTS (SELECT FROM pg_locks WHERE relation = 'missions'::regclass AND NOT granted)"); i++)
+        {
+            Assert.True(i < 500, "nobody waits for the missions");
+            await Task.Delay(10);
+        }
+        await RunAsync("UPDATE energy SET points = 1 WHERE player_id = @me; UPDATE missions SET done = 3 WHERE player_id = @me");
+        await change.CommitAsync();
+        var seen = await looking;
+        Assert.Equal((20, 1), (seen.Energy.Points, seen.Missions.Single(m => m.Id == "today").Done));
+        seen = await player.LookAsync();
+        Assert.Equal((1, 3), (seen.Energy.Points, seen.Missions.Single(m => m.Id == "today").Done));
+
+        async Task RunAsync(string sql)
+        {
+            await using var command = new NpgsqlCommand(sql, connection, change);
+            command.Parameters.AddWithValue("me", player.Id);
+            await command.ExecuteNonQueryAsync();
+        }
+    }
+
     /// <summary>With the first days over in the middle of a session, a stage costs from the next battle on.</summary>
     [Fact]
     public async Task FirstDaysFree()
@@ -128,6 +191,9 @@ public sealed class EnergyServiceTests : IClassFixture<DailyServer>
 
         _daily.Now = Noon.AddMilliseconds(1);
         Assert.Equal(8, (await player.RunAsync(new() { Pay = Guid.NewGuid(), Use = EnergyUse.Story, Cost = 8 })).Moved);
+        // Never told too early: the app may ask again at that millisecond.
+        using var odd = await _daily.PlayerAsync(Noon.AddTicks(TimeSpan.TicksPerMicrosecond));
+        Assert.Equal(Ms(Noon.AddDays(4)) + 1, (await odd.LookAsync()).Energy.StoryFreeUntilMs);
         // Lost only now: it still gives back what it cost then.
         Assert.Equal((0, 6), ((await player.RunAsync(new() { GiveBack = free })).Moved, await player.PointsAsync()));
     }
@@ -251,7 +317,8 @@ public sealed class EnergyServiceTests : IClassFixture<DailyServer>
         await player.RunAsync(new() { Pay = Guid.NewGuid(), Cost = 23 });
         _daily.Knobs.Rules = Odd with { Energy = Odd.Energy with { RegenMs = 1_000_000, CapAtRankOne = 37 } };
         _daily.Now = Noon.AddSeconds(500);
-        Assert.Equal(250_000, (await player.LookAsync()).Energy.MsForOnePoint); // looking saves nothing
+        var seen = (await player.LookAsync()).Energy;
+        Assert.Equal((250_000, 37), (seen.MsForOnePoint, seen.Cap)); // looking saves nothing, but the cap is that of now
         var opened = (await player.OpenAsync()).Daily.Energy;
         Assert.Equal((2, 37, 1_000_000, Ms(Noon.AddSeconds(1_500))), (opened.Points, opened.Cap, opened.MsForOnePoint, opened.NextPointAtMs));
         _daily.Now = Noon.AddSeconds(1_499);

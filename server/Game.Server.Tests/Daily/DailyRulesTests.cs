@@ -1,6 +1,7 @@
 using Game.Config;
 using Game.Server.Daily;
 using Game.Server.Tests.Box;
+using Mission = Game.Server.Daily.Mission;
 using static Game.Server.Tests.Daily.DailySamples;
 using static Game.Server.Tests.Daily.ServerSamples;
 
@@ -21,10 +22,27 @@ public sealed class DailyRulesTests
         Assert.Equal((4, DayOfWeek.Monday, 1), (rules.DayStartsAtUtcHour, rules.WeekStartsOn, rules.ClaimableAfter));
         Assert.Equal([new("crystals", 3)], rules.Energy.RefillPrice);
         Assert.Equal(Energy with { RefillPrice = rules.Energy.RefillPrice }, rules.Energy);
-        Assert.Equal([new("crystals", 30)], rules.LoginTracks.Single(track => !track.Repeats).Days[6]);
+        Assert.Equal("gold 100, gold 200, gold 300, gold 400, gold 500, gold 600, crystals 30 / crystals 1, crystals 1, crystals 1, crystals 1, crystals 1, crystals 1, crystals 2",
+            string.Join(" / ", rules.LoginTracks.Select(track => string.Join(", ", track.Days.Select(Show)))));
+        Assert.Equal(
+            [
+                "first_stages Once stage_won 3: gold 500", "first_summon Once summoned 1: gold 500", "first_growth Once unit_grown 1: gold 500", "first_return Once login 2: gold 500",
+                "day_login Daily login 1: gold 500", "day_stages Daily stage_won 3: crystals 1", "week_login Weekly login 5: crystals 2", "week_stages Weekly stage_won 20: crystals 3",
+            ],
+            rules.Missions.Select(m => $"{m.Id} {m.Period} {m.Counts} {m.Goal}: {Show(m.Gets)}"));
         // A speed in the config counts.
         var faster = ConfigLoader.Load(TestConfig.Shipped.With("energy", """{ "rules": { "regenMs": 70000 } }"""));
         Assert.Equal(70_000, DailyRules.From(faster).Energy.RegenMs);
+
+        static string Show(IReadOnlyList<ItemAmount> gets) => string.Join(" + ", gets.Select(line => $"{line.Item} {line.Count}"));
+    }
+
+    /// <summary>Whoever writes missions into the config must not believe that they are played.</summary>
+    [Fact]
+    public void MissionsThatNobodyReadsAreRefused()
+    {
+        var config = ConfigLoader.Load(TestConfig.Shipped.With("missions", """{ "missions": [{ "id": "m", "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }"""));
+        Assert.Contains("missions.json", Assert.Throws<InvalidOperationException>(() => DailyRules.From(config)).Message);
     }
 
     /// <summary>11.3: 30, 34 and 21 a month. 210 days are 30 weeks and 7 months. After the track and the list for new accounts.</summary>
@@ -64,7 +82,8 @@ public sealed class DailyRulesTests
         var all = rules.Missions.Single(m => m.Id == "first_all");
         Assert.Equal([new("star5_choice_ticket", 1)], all.Gets);
         var list = rules.Missions.Where(m => m.Period == MissionPeriod.Once && m != all).ToArray();
-        Assert.Equal((MissionKinds.FirstClaimed, list.Length), (all.Counts, all.Goal));
+        Assert.Equal(list.Select(m => m.Id), all.Members!);
+        Assert.Equal(4, new DailyBook(rules, config).Missions.Look(MissionState.Empty, Noon).Single(line => line.Mission.Id == "first_all").Mission.Goal);
         Assert.Contains(list, m => m is { Counts: MissionKinds.Login, Goal: 2 });
     }
 
@@ -109,22 +128,67 @@ public sealed class DailyRulesTests
         MissionState Do(MissionState state, int count, DateTimeOffset now) => book.Record(state, new("x", Battle, count, now), None, now).Change!.After;
     }
 
-    /// <summary>It is worked out from what is claimed, so every day it would be done again. And nobody can report it.</summary>
     [Fact]
-    public void OnlyAMissionForOnceRewardsAList()
+    public void AListNamesItsMembers()
     {
-        var all = Odd.Missions.Single(m => m.Id == "list_all");
+        var (boss, pull) = (Odd.Missions[0], Odd.Missions[1]);
+        Mission other = new("other", MissionPeriod.Once, MissionKinds.Summoned, 1, [new("gold", 1)]);
+        // Claimed ones count and nothing else does: not another one-time mission, not finished ones, not itself.
+        var list = ForAll();
+        Assert.Equal((0, 2, false), Look(Book(boss, pull, other, list), Claimed("other", "all"), claimed: true));
+        Assert.Equal((1, 2, false), Look(Book(boss, pull, other, list), Claimed("other", "list_boss")));
+        Assert.Equal((1, 2, false), Look(Book(boss, pull, list), Plus(Claimed("list_boss"), Row("list_pull") with { Claimed = false })));
+        Assert.Equal((2, 2, true), Look(Book(boss, pull, list), Claimed("list_boss", "list_pull")));
+        // Nor claimed ones of a day or a week, also with the id of a member: that is what it was before.
         foreach (var period in new[] { MissionPeriod.Daily, MissionPeriod.Weekly })
-            Assert.ThrowsAny<ArgumentException>(() => new DailyBook(Odd with { Missions = [all with { Period = period }] }, Content));
-        var now = T("2024-03-08 12:00");
-        var book = new DailyBook(Odd, Content).Missions;
-        Assert.ThrowsAny<ArgumentException>(() => book.Record(MissionState.Empty, new("x", MissionKinds.FirstClaimed, 9, now), None, now));
-        // It does not count itself, and a claimed one stays claimed with a longer list.
-        MissionRow Row(string id) => new(id, MissionPeriod.Once, MissionBook.Always, 9, true, true);
-        MissionState done = new(null, null, [Row("list_boss"), Row("list_all")]);
-        Assert.Equal((1, false), Assert.Single(new DailyBook(Odd with { Missions = [Odd.Missions[0], all with { Id = "other", Goal = 2 }, all] }, Content).Missions
-            .Look(done, now).Where(line => line.Mission.Id == "other").Select(line => (line.Done, line.Finished))));
-        Assert.Equal(DailyRefusal.AlreadyClaimed, book.Claim(done, "list_all", now).Refused);
+            Assert.Equal((1, 2, false), Look(Book(boss, pull, list), Plus(Claimed("list_boss"), Row("list_pull") with { Period = period, From = D("2024-03-07") })));
+
+        // A member is retired: one less to do for a new account, and it still counts for whoever claimed it.
+        var retired = Book(boss, pull with { Retired = true }, list);
+        Assert.Equal((0, 1, false), Look(retired, MissionState.Empty));
+        Assert.Equal((1, 1, true), Look(retired, Claimed("list_boss")));
+        Assert.Equal((1, 1, true), Look(retired, Claimed("list_pull")));
+
+        // A longer list takes nothing away from who finished the shorter one.
+        var finished = Row("all") with { Done = 2, Claimed = false };
+        var longer = Book(boss, pull, other, Mission.ForList("all", ["list_boss", "list_pull", "other"], [new("gold", 5)]));
+        Assert.Equal((3, 3, true), Look(longer, Plus(Claimed("list_boss", "list_pull"), finished)));
+        Assert.NotNull(longer.Claim(Plus(Claimed("list_boss", "list_pull"), finished), "all", Noon).Change);
+        Assert.Equal((2, 3, false), Look(longer, Claimed("list_boss", "list_pull")));
+
+        // A retired list does not move on, also not when a member is retired later. What was finished can be claimed.
+        var over = Book(boss, pull, ForAll(retired: true));
+        Assert.Equal(DailyRefusal.NotFinished, over.Claim(Claimed("list_boss", "list_pull"), "all", Noon).Refused);
+        Assert.Equal(DailyRefusal.NotFinished, Book(boss, pull with { Retired = true }, ForAll(retired: true))
+            .Claim(Plus(Claimed("list_boss"), finished with { Done = 1, Finished = false }), "all", Noon).Refused);
+        Assert.Equal([new("gold", 5)], over.Claim(Plus(Claimed("list_boss"), finished), "all", Noon).Change!.Gets);
+
+        static Mission ForAll(bool retired = false) => Mission.ForList("all", ["list_boss", "list_pull"], [new("gold", 5)], retired);
+        static MissionBook Book(params Mission[] missions) => new(missions, MissionKinds.All, 1, OddCalendar);
+        static MissionRow Row(string id) => new(id, MissionPeriod.Once, MissionBook.Always, 9, true, true);
+        static MissionState Claimed(params string[] ids) => new(null, null, [.. ids.Select(Row)]);
+        static MissionState Plus(MissionState state, MissionRow row) => state with { Rows = [.. state.Rows, row] };
+        static (int Done, int Goal, bool Finished) Look(MissionBook book, MissionState state, bool claimed = false)
+        {
+            var line = Assert.Single(book.Look(state, Noon), line => line.Mission.Id == "all");
+            Assert.Equal(claimed, line.Claimed);
+            return claimed ? (0, line.Mission.Goal, false) : (line.Done, line.Mission.Goal, line.Finished);
+        }
+    }
+
+    [Fact]
+    public void ABrokenListIsRefused()
+    {
+        var (boss, today) = (Odd.Missions[0], Odd.Missions.Single(m => m.Id == "today"));
+        Mission Of(params string[] members) => Mission.ForList("all", members, [new("gold", 5)]);
+        Mission[][] broken =
+        [
+            [boss, Of("list_boss", "nope")], [boss, today, Of("list_boss", "today")], [boss, Of("list_boss", "list_boss")], [boss, Of()], [boss, Of("list_boss", null!)],
+            [boss, Of("list_boss", "all")], [boss, Of("list_boss") with { Period = MissionPeriod.Daily }], [boss, Of("list_boss") with { Counts = MissionKinds.StageWon }],
+            [boss with { Retired = true }, Of("list_boss")], // nothing left to do: retire the list too
+        ];
+        Assert.All(broken, missions => Assert.ThrowsAny<ArgumentException>(() => new DailyBook(Odd with { Missions = missions }, Content)));
+        Assert.Contains("nope", Assert.ThrowsAny<ArgumentException>(() => new DailyBook(Odd with { Missions = broken[0] }, Content)).Message);
     }
 
     [Fact]

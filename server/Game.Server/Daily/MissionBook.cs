@@ -14,7 +14,18 @@ public enum MissionPeriod
 /// <param name="Counts">The kind of event that moves it on.</param>
 /// <param name="Goal">So many of them.</param>
 /// <param name="Retired">Nothing moves it on any more. What is finished can be claimed as long as any other.</param>
-public sealed record Mission(string Id, MissionPeriod Period, string Counts, int Goal, IReadOnlyList<ItemAmount> Gets, bool Retired = false);
+/// <param name="Members">Null for all but a list: <see cref="ForList"/>.</param>
+public sealed record Mission(
+    string Id, MissionPeriod Period, string Counts, int Goal, IReadOnlyList<ItemAmount> Gets, bool Retired = false, IReadOnlyList<string>? Members = null)
+{
+    /// <summary>
+    /// The reward for a whole list. Each member whose reward is claimed counts, also when it is retired afterwards. To do are
+    /// as many as there are members that are not retired: MissionBook works that out.
+    /// </summary>
+    /// <param name="members">Ids of missions that are there once.</param>
+    public static Mission ForList(string id, IReadOnlyList<string> members, IReadOnlyList<ItemAmount> gets, bool retired = false) =>
+        new(id, MissionPeriod.Once, "", 0, gets, retired, members);
+}
 
 /// <summary>Something that a player did, as another feature reports it.</summary>
 /// <param name="Id">
@@ -89,16 +100,28 @@ public sealed class MissionBook
         Need(claimableAfter is >= 0 and <= LongestClaimableAfter, $"rewards must wait for 0 to {LongestClaimableAfter} days or weeks");
         Need(missions.All(mission => mission != null), "an empty entry in the list of missions");
         Need(missions.DistinctBy(mission => mission.Id, StringComparer.Ordinal).Count() == missions.Count, "a mission is there twice");
+        var byId = missions.ToDictionary(mission => mission.Id ?? "", StringComparer.Ordinal);
+        missions = [.. missions.Select(mission => mission.Members == null ? mission : WithGoal(mission))];
         foreach (var mission in missions)
         {
             Need(!string.IsNullOrWhiteSpace(mission.Id) && Enum.IsDefined(mission.Period), $"{mission.Id}: no id, or a period that is not there");
-            Need(mission.Retired || (mission.Counts != null && kinds.Contains(mission.Counts)), $"{mission.Id}: nobody reports {mission.Counts}");
-            Need(mission.Period == MissionPeriod.Once || mission.Counts != MissionKinds.FirstClaimed, $"{mission.Id}: only a mission that is there once can reward a list of them");
+            Need(mission.Retired || mission.Members != null || (mission.Counts != null && kinds.Contains(mission.Counts)), $"{mission.Id}: nobody reports {mission.Counts}");
             Need(mission.Goal >= 1 && Amounts.Good(mission.Gets), $"{mission.Id}: nothing to do, or no reward or a broken one");
         }
         this.missions = [.. missions.Select(mission => mission with { Gets = [.. mission.Gets] })];
         this.claimableAfter = claimableAfter;
         this.calendar = calendar;
+
+        Mission WithGoal(Mission list)
+        {
+            string[] members = [.. list.Members!];
+            Need(list.Period == MissionPeriod.Once && list.Counts == "", $"{list.Id}: a list is there once and counts nothing but its members");
+            Need(members.Distinct(StringComparer.Ordinal).Count() == members.Length, $"{list.Id}: a member is there twice");
+            foreach (var id in members)
+                Need(byId.TryGetValue(id ?? "", out var member) && member is { Period: MissionPeriod.Once, Members: null }, $"{list.Id}: the member {id} is not a mission that is there once");
+            // A retired list moves on no more, also not because one of its members is retired after it.
+            return list with { Members = members, Goal = members.Count(id => list.Retired || !byId[id].Retired) };
+        }
 
         static void Need(bool good, string problem)
         {
@@ -114,7 +137,6 @@ public sealed class MissionBook
     public DailyAnswer<MissionChange> Record(MissionState state, MissionEvent what, IReadOnlySet<CountedEvent> counted, DateTimeOffset now)
     {
         if (string.IsNullOrWhiteSpace(what.Id) || what.Count < 1) throw new ArgumentException($"{what} cannot be", nameof(what));
-        if (what.Kind == MissionKinds.FirstClaimed) throw new ArgumentException($"{what.Kind} is worked out, not reported", nameof(what));
         if (!kinds.Contains(what.Kind)) throw new ArgumentException($"{what.Kind} is not in the list of event kinds", nameof(what));
         if (counted.Contains(new(what.Id, what.Kind))) return DailyAnswer<MissionChange>.No(DailyRefusal.AlreadyCounted);
         var open = Open(state, now);
@@ -198,12 +220,11 @@ public sealed class MissionBook
     /// </summary>
     private MissionState WithLists(MissionState state)
     {
-        var lists = missions.Where(mission => mission.Counts == MissionKinds.FirstClaimed).ToArray();
-        var claimed = state.Rows.Count(row => row.Period == MissionPeriod.Once && row.Claimed && !Array.Exists(lists, list => list.Id == row.Mission));
-        if (claimed == 0) return state;
         List<MissionRow> rows = [.. state.Rows];
-        foreach (var list in lists.Where(list => !list.Retired))
+        foreach (var list in missions.Where(mission => mission is { Members: not null, Retired: false }))
         {
+            var claimed = state.Rows.Count(row => row.Period == MissionPeriod.Once && row.Claimed && list.Members!.Contains(row.Mission));
+            if (claimed == 0) continue;
             var index = rows.FindIndex(row => Same(row, list));
             var row = index < 0 ? new(list.Id, list.Period, Always, 0) : rows[index];
             row = row with { Done = claimed, Finished = row.Finished || claimed >= list.Goal };

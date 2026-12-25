@@ -9,12 +9,6 @@ public static class MissionKinds
     /// <summary>A login reward was claimed: once each day. Daily/ reports it.</summary>
     public const string Login = "login";
 
-    /// <summary>
-    /// How many missions that are there once are claimed. Nobody reports it: MissionBook counts them, so a last mission can
-    /// reward a whole list, also when it is added after the list was done. Only for a mission that is there once itself.
-    /// </summary>
-    public const string FirstClaimed = "first_claimed";
-
     /// <summary>A story or farming stage.</summary>
     public const string StageWon = "stage_won";
 
@@ -34,5 +28,5 @@ public static class MissionKinds
     public const string UnitGrown = "unit_grown";
 
     public static IReadOnlySet<string> All { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { Login, FirstClaimed, StageWon, BossWon, CoopWon, ArenaPlayed, Summoned, UnitGrown };
+        new HashSet<string>(StringComparer.Ordinal) { Login, StageWon, BossWon, CoopWon, ArenaPlayed, Summoned, UnitGrown };
 }

@@ -25,7 +25,7 @@ public sealed class DailySettings
 public sealed record DailyState(DateTimeOffset Now, int Rank, DateTimeOffset MadeAt, EnergyState? Energy, LoginState Login, MissionState Missions);
 
 /// <summary>The only SQL that writes the tables of 0007_daily.sql.</summary>
-public sealed class DailyStore(TimeProvider clock, IOptions<DailySettings> settings, ILogger<DailyStore> log)
+public sealed class DailyStore(TimeProvider clock, IOptions<DailySettings> settings, IOptions<ServerSettings> server, ILogger<DailyStore> log)
 {
     private const string Player =
         """
@@ -129,10 +129,18 @@ public sealed class DailyStore(TimeProvider clock, IOptions<DailySettings> setti
         }
     }
 
-    /// <summary>A second payment for one fight breaks the key of the table, and with it the whole change.</summary>
+    /// <summary>
+    /// A second payment for one fight breaks the key of the table, and with it the whole change. Payments that are older than
+    /// any request id go: without its row a fight gives back nothing.
+    /// </summary>
     public async Task NotePaidAsync(Change change, Guid fight, int paid, DateTimeOffset now)
     {
-        await using var note = change.Command("INSERT INTO energy_payments (player_id, fight_id, paid, paid_at) VALUES (@me, @fight, @paid, @now)");
+        await using var note = change.Command(
+            """
+            WITH old AS (DELETE FROM energy_payments WHERE player_id = @me AND paid_at < @old)
+            INSERT INTO energy_payments (player_id, fight_id, paid, paid_at) VALUES (@me, @fight, @paid, @now)
+            """);
+        note.Parameters.AddWithValue("old", now.ToUniversalTime().AddDays(-server.Value.RequestDays));
         note.Parameters.AddWithValue("fight", fight);
         note.Parameters.AddWithValue("paid", paid);
         note.Parameters.AddWithValue("now", now.ToUniversalTime());
