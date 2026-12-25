@@ -1,0 +1,108 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Game.Strings.Tests
+{
+    internal static class Repo
+    {
+        public static readonly string Root = FindRoot();
+
+        public static string Read(string path) => File.ReadAllText(Path.Combine(Root, path));
+
+        private static string FindRoot()
+        {
+            for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+                if (File.Exists(Path.Combine(dir.FullName, "strings", "names.en.json"))) return dir.FullName;
+            throw new DirectoryNotFoundException("No folder above the tests holds strings/names.en.json");
+        }
+    }
+
+    internal sealed class BannedList
+    {
+        public bool Enforced { get; }
+        public IReadOnlyList<string> Words { get; }
+
+        private BannedList(bool enforced, IReadOnlyList<string> words) { Enforced = enforced; Words = words; }
+
+        public static BannedList Load(string json)
+        {
+            using var doc = JsonDocument.Parse(json);
+            return new BannedList(
+                doc.RootElement.GetProperty("enforced").GetBoolean(),
+                doc.RootElement.GetProperty("words").EnumerateArray().Select(w => w.GetString()!).ToList());
+        }
+    }
+
+    /// <summary>
+    /// Finds display terms, not plain ids. A term of several words counts in any letter case when real spaces stand
+    /// between the words, so snake_case, PascalCase and kebab-case ids pass. A term of one word counts when it is
+    /// written as a player would see it, with a capital: all lower case is an id.
+    /// </summary>
+    internal sealed class TermScan
+    {
+        public static readonly string[] Folders = { "client", "sim", "shared", "server", "config" };
+
+        // A space on the same line, or one written as an escape. Never a line end: "enabled: true" above "arts: 3" is no term.
+        private const string Space = @"(?:[^\S\r\n]|\\[nrt]|\\u00[aA]0)+";
+        // Straight, curly, escaped, doubled as in Unity's YAML, or left out.
+        private const string Apostrophe = @"(?:\\?['’]{1,2}|\\u0027|\\u2019)?";
+        // In "\nWord" the n belongs to the escape, not to the word.
+        private const string AfterEscape = @"(?<=(?<!\\)\\[nrt])";
+
+        private readonly List<(string Term, Regex Pattern)> _terms;
+
+        public TermScan(IEnumerable<string> terms) => _terms = terms.Select(t => (t, Pattern(t))).ToList();
+
+        public List<string> Find(string text) =>
+            _terms.Where(t => t.Pattern.IsMatch(text)).Select(t => t.Term).ToList();
+
+        /// <summary>Looks at the path and the content of each file. Paths are relative to the root.</summary>
+        public List<string> FindInFiles(string root, IEnumerable<string> files)
+        {
+            var hits = new List<string>();
+            foreach (var file in files)
+            {
+                hits.AddRange(Find(file).Select(term => $"{file}: the file name holds \"{term}\""));
+                var bytes = File.ReadAllBytes(Path.Combine(root, file));
+                if (Array.IndexOf(bytes, (byte)0, 0, Math.Min(bytes.Length, 8000)) >= 0) continue; // not text
+                var text = Encoding.UTF8.GetString(bytes);
+                foreach (var (term, pattern) in _terms)
+                    foreach (Match m in pattern.Matches(text))
+                        hits.Add($"{file}:{text.AsSpan(0, m.Index).Count('\n') + 1}: \"{term}\"");
+            }
+            return hits;
+        }
+
+        /// <summary>What git would take from the scanned folders, new files included. A folder that does not exist yet is empty.</summary>
+        public static List<string> FilesOf(string root)
+        {
+            var info = new ProcessStartInfo("git") { WorkingDirectory = root, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 };
+            foreach (var arg in new[] { "ls-files", "-co", "--exclude-standard", "-z", "--" }.Concat(Folders)) info.ArgumentList.Add(arg);
+            using var git = Process.Start(info)!;
+            var output = git.StandardOutput.ReadToEnd();
+            git.WaitForExit();
+            if (git.ExitCode != 0) throw new InvalidOperationException($"git ls-files ended with {git.ExitCode}");
+            return output.Split('\0', StringSplitOptions.RemoveEmptyEntries).Distinct()
+                .Where(f => File.Exists(Path.Combine(root, f))).ToList();
+        }
+
+        private static Regex Pattern(string term)
+        {
+            var words = term.Split(' ');
+            if (words.Length > 1)
+            {
+                var body = string.Join(Space, words.Select(Escape));
+                return new Regex($@"(?:(?<!\p{{L}})|{AfterEscape}){body}s?(?!\p{{L}})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            }
+            return new Regex($@"(?:(?<![\p{{L}}\p{{N}}_])|{AfterEscape})(?:{Escape(term)}s?|{Escape(term.ToUpperInvariant())}S?)(?![\p{{L}}\p{{N}}_])");
+        }
+
+        private static string Escape(string word) => Regex.Escape(word).Replace("'", Apostrophe);
+    }
+}
