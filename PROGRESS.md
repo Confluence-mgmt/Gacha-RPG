@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T17:02Z | R52, T-060 round 1 findings
+Heartbeat: 2026-12-25T17:03Z | T-063: banners keep their end
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
