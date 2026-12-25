@@ -8,7 +8,7 @@
 
 **Borrows:** MasterMemory 3.0.4 (MIT) and MessagePack 3.1.12 (MIT). MagicOnion 8, which takes MessagePack 4, is still a preview, and R3 allows none
 
-**Owns:** `Directory.Packages.props` `shared/Game.Config/Game.Config.csproj` `shared/Game.Config.Tests/`
+**Owns:** `Directory.Packages.props` `shared/Game.Config/Game.Config.csproj` `shared/Game.Config.Tests/` `tools/validator/LinkCheck.cs`
 
 **Stays out of:** everything else
 

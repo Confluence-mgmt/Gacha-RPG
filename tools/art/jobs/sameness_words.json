@@ -1,0 +1,13 @@
+{
+  "about": "Words that make every picture look alike, and names of artists. Design add-on 9.1: describe shape, material, use and personality instead. Not a complete list of artists, no list can be. guard.py also refuses 'art by', 'in the style of' and the like. Add a name when one turns up.",
+  "words": ["epic", "epics", "epically", "highly detailed", "high detail", "highly detail", "ultra detailed", "hyper detailed", "super detailed", "insanely detailed", "extremely detailed", "intricate details", "masterpiece", "masterpieces", "master piece", "masterwork", "trending", "artstation", "deviantart", "pixiv", "award winning", "best quality"],
+  "artists": [
+    "Greg Rutkowski", "Rutkowski", "Alphonse Mucha", "Mucha", "Artgerm", "Stanley Lau", "Ilya Kuvshinov", "Kuvshinov", "Yoshitaka Amano", "Amano", "Tetsuya Nomura", "Nomura",
+    "Akihiko Yoshida", "Akira Toriyama", "Toriyama", "Hayao Miyazaki", "Miyazaki", "Studio Ghibli", "Ghibli", "Makoto Shinkai", "Shinkai", "Katsuhiro Otomo", "Kentaro Miura",
+    "Eiichiro Oda", "Masashi Kishimoto", "Tite Kubo", "Hirohiko Araki", "Naoko Takeuchi", "Yoji Shinkawa", "Shinkawa", "Ayami Kojima", "Hidari", "Kim Jung Gi", "Kim Hyung Tae", "Yusuke Murata", "Takeshi Obata",
+    "Satoshi Kon", "Junji Ito", "Loish", "Lois van Baarle", "WLOP", "Sakimichan", "Ross Tran", "Rossdraws", "Craig Mullins", "Feng Zhu", "Simon Stalenhag", "Peter Mohrbacher", "Magali Villeneuve",
+    "Frank Frazetta", "Frazetta", "Boris Vallejo", "Vallejo", "Julie Bell", "Brom", "Todd Lockwood", "Larry Elmore", "Donato Giancola", "Wayne Reynolds", "Raymond Swanland", "Moebius", "Jean Giraud", "Mike Mignola", "Mignola",
+    "Jim Lee", "Joe Madureira", "Madureira", "Jamie Hewlett", "H R Giger", "Giger", "Zdzislaw Beksinski", "Beksinski", "John Howe", "Alan Lee", "Norman Rockwell", "J C Leyendecker", "Leyendecker", "N C Wyeth", "Arthur Rackham", "Gustav Klimt", "Klimt",
+    "Vincent van Gogh", "van Gogh", "Claude Monet", "Monet", "Rembrandt", "Caravaggio", "Leonardo da Vinci", "da Vinci", "Michelangelo", "Pablo Picasso", "Picasso", "Salvador Dali", "Hokusai", "Hiroshige", "John Singer Sargent", "Ivan Bilibin", "Bilibin", "Walt Disney", "Disney", "Pixar", "Tim Burton"
+  ]
+}

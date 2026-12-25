@@ -303,9 +303,9 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
             foreach (var id in b.Pool.Where(id => RateOf(b, kind, id) > 0)) sources.Add((kind, id));
         }
         // Only drops that a stage really gives.
-        var used = tables.StageTable.All.AsReadOnlyList().SelectMany(s => s.Drops).ToHashSet(StringComparer.Ordinal);
-        foreach (var drop in tables.DropTable.All.AsReadOnlyList().Where(d => used.Contains(d.Id))) Give(drop.Entries.Select(e => e.Reward));
-        Give(tables.ShopItemTable.All.AsReadOnlyList().Select(i => i.Reward));
+        var used = tables.StageTable.All.SelectMany(s => s.Drops).ToHashSet(StringComparer.Ordinal);
+        foreach (var drop in tables.DropTable.All.Where(d => used.Contains(d.Id))) Give(drop.Entries.Select(e => e.Reward));
+        Give(tables.ShopItemTable.All.Select(i => i.Reward));
         foreach (var mission in tables.MissionTable.All) Give(mission.Rewards);
         foreach (var e in tables.GameEventTable.All) Give(e.Rewards);
         foreach (var rank in tables.ArenaRankTable.All) Give(rank.Rewards);
@@ -315,7 +315,7 @@ internal sealed class LinkCheck(GameConfig config, bool finalArt)
             if (unearnable == null && !sources.Contains((kind, id)))
                 Bad(file, id, "nobody can earn it: no banner, stage drop, shop, mission, event or arena rank gives it. If that is meant, say why in \"unearnable\"");
         }
-        foreach (var u in tables.UnitTable.All.AsReadOnlyList().Where(u => !u.Starter)) Check("units", RewardKind.Unit, u.Id, u.Unearnable);
+        foreach (var u in tables.UnitTable.All.Where(u => !u.Starter)) Check("units", RewardKind.Unit, u.Id, u.Unearnable);
         foreach (var e in tables.EquipmentTable.All) Check("equipment", RewardKind.Equipment, e.Id, e.Unearnable);
         foreach (var m in tables.MaterialTable.All) Check("growth", RewardKind.Material, m.Id, m.Unearnable);
     }
