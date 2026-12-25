@@ -11,7 +11,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-003 | Sim core: ticks, random, hash | parallel | none | merged |
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
-| T-006 | Unity project and four scenes | serial | T-003, T-004 | approved b8b37e16a34fb8a7701dd3dfc0cfbbb874757a95 |
+| T-006 | Unity project and four scenes | serial | T-003, T-004 | in flight |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | todo |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
