@@ -37,4 +37,8 @@
 
 **Two small things left by T-019:** no test goes red when `SetupFromConfig.Refusals` no longer builds the stages (a stage with too many waves must be refused by the validator with its name); `sim/README.md` line 156 describes only `NewUnitMode`, and there is `newUnitSlots` now (R48).
 
+**From T-047:** `HalvedKeepsBp` (5,000), the Luck table and main item of each stage, `MainAfterClears`, all numbers of `LuckRules`.
+
+**From T-056:** `guild_mark` as a currency and all values of `GuildTerms` and `FriendTerms`; many of them are start values of the builder. Guilds stay closed until then.
+
 **Must-hold:** 5
