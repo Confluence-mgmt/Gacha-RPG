@@ -181,6 +181,20 @@ namespace Game.Boot.Tests
             Assert.AreEqual(flow.State!.PlayerId, flow.OldPlayer, "the note names the new one");
         }
 
+        /// <summary>The phone loses the key while another screen is shown: the player was not asked yet.</summary>
+        [Test]
+        public async Task OnlyTheQuestionLeadsToANewAccount()
+        {
+            _server.Offline = true;
+            var flow = App();
+            await flow.RunAsync();
+            _store.Trouble = SecretState.Lost;
+            _store.Saves.Clear();
+            await flow.StartAnewAsync();
+            Assert.AreEqual(StartStep.Offline, flow.Step);
+            Assert.IsEmpty(_store.Saves);
+        }
+
         [Test]
         public async Task ComingBackAsksTheServerForTheTime()
         {

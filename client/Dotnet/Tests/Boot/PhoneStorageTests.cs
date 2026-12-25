@@ -19,13 +19,15 @@ namespace Game.Client.Tests
     {
         private static readonly string Game = Path.Combine(ClientFolder.Path, "Assets/Game");
 
-        [Test]
-        public void NobodyUsesPlayerPrefs()
+        [TestCase("UNITY_IOS")]
+        [TestCase("UNITY_ANDROID")]
+        [TestCase("UNITY_EDITOR")]
+        public void NobodyUsesPlayerPrefs(string place)
         {
             var files = Directory.GetFiles(Game, "*.cs", SearchOption.AllDirectories);
             Assert.IsNotEmpty(files);
-            // The name in a comment is fine, so only the code is read.
-            var users = files.Where(f => CSharpSyntaxTree.ParseText(File.ReadAllText(f)).GetRoot().DescendantTokens().Any(t => t.ValueText == "PlayerPrefs"));
+            // The name in a comment is fine, so only the code is read. The place matters: what is behind another #if is no code.
+            var users = files.Where(f => Parse(f, place).GetRoot().DescendantTokens().Any(t => t.ValueText == "PlayerPrefs"));
             Assert.IsEmpty(users);
         }
 
@@ -138,6 +140,9 @@ namespace Game.Client.Tests
         private static IEnumerable<SyntaxTree> Trees(params string[] place) => new[] { "Net", "Boot" }
             .SelectMany(f => Directory.GetFiles(Path.Combine(Game, f), "*.cs", SearchOption.AllDirectories))
             .Where(f => !f.Contains("/Tests/"))
-            .Select(f => CSharpSyntaxTree.ParseText(File.ReadAllText(f), new CSharpParseOptions(LanguageVersion.CSharp9, preprocessorSymbols: place), f));
+            .Select(f => Parse(f, place));
+
+        private static SyntaxTree Parse(string file, params string[] place) =>
+            CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(LanguageVersion.CSharp9, preprocessorSymbols: place), file);
     }
 }
