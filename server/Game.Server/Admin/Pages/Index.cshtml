@@ -1,6 +1,10 @@
 @page
 @model IndexModel
 @{ ViewData["Title"] = "Start"; }
+@foreach (var off in Model.Off)
+{
+  <p class="box stop"><strong>@AdminSwitches.Name(off.Key) is off</strong> since @AdminWords.Time(off.OffAt) UTC. <a href="/Switches">Switches</a></p>
+}
 <h2>The newest gifts</h2>
 @if (Model.Gifts.Count == 0)
 {
@@ -21,5 +25,3 @@ else
     }
   </table></div>
 }
-<h2>Not built yet</h2>
-<p>Turning features on and off, maintenance, resetting a rude name, reports, and the numbers of each day. They come with the next part of this page.</p>

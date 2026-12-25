@@ -36,6 +36,51 @@ public sealed class AdminGiftTests(PostgresFixture postgres)
             "SELECT count(*) FROM admin_gift_players WHERE gift_id = @large AND number < (SELECT number FROM admin_gift_players WHERE gift_id = @small)", ("large", large), ("small", small)), 3, 1000);
     }
 
+    /// <summary>Each of them is small. All together they are as good as one large one.</summary>
+    [Fact]
+    public async Task ManySmallGiftsToDifferentPlayersNeedASecondYesToo()
+    {
+        await using var server = await AdminServer.StartAsync(await postgres.NewDatabaseAsync(), ("Admin:GiftLimitGold", "100"), ("Admin:GiftLimitTimesForSingles", "3"));
+        using var browser = await server.LoggedInAsync();
+        var gifts = new List<Guid>();
+        foreach (var gold in new[] { "100", "100", "100", "1" })
+        {
+            gifts.Add(Guid.NewGuid());
+            await browser.GiftAsync(gifts[^1], (await server.NewPlayerAsync()).Id.ToString(), (Gold, gold));
+        }
+        Assert.Equal("true true true false", await ScalarAsync<string>(server.Database, "SELECT string_agg((ordered_at IS NOT NULL)::text, ' ' ORDER BY made_at) FROM admin_gifts"));
+        Assert.Contains("To single players, all together: 300 gold", (await browser.GetAsync($"/Gift?id={gifts[^1]}")).Text);
+        await browser.ConfirmAsync(gifts[^1]);
+        await server.EndedAsync(gifts[^1]);
+    }
+
+    /// <summary>Deleted after the job had looked who still wants it, and before it was their turn.</summary>
+    [Fact]
+    public async Task AnAccountThatIsDeletedOnTheWayGetsNothing()
+    {
+        await using var server = await StartAsync();
+        var (stays, leaves) = (await server.NewPlayerAsync(), await server.NewPlayerAsync());
+        // Nobody can be given anything yet, so the gift stays on its way.
+        await ExecuteAsync(server.Database,
+            """
+            CREATE FUNCTION wait() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'not yet'; END $$;
+            CREATE TRIGGER wait BEFORE INSERT ON admin_gift_players FOR EACH ROW EXECUTE FUNCTION wait()
+            """);
+        using var browser = await server.LoggedInAsync();
+        var gift = Guid.NewGuid();
+        await browser.GiftAsync(gift, null, (Gold, "1"));
+        var order = (await server.Job().FindAsync(gift, default))!;
+        Assert.Equal(GiftState.Running, order.State);
+        Assert.Equal(2, (await server.Job().NextAsync(order, Guid.Empty, default)).Count(next => next.Wants));
+
+        await ExecuteAsync(server.Database, "DELETE FROM logins WHERE player_id = @me", ("me", leaves.Id));
+        await ExecuteAsync(server.Database, "DROP TRIGGER wait ON admin_gift_players");
+        await GiveAsync(server, order, leaves.Id);
+        await GiveAsync(server, order, stays.Id);
+        Assert.Equal(stays.Id, await ScalarAsync<Guid>(server.Database, "SELECT string_agg(player_id::text, ',')::uuid FROM admin_gift_players"));
+        Assert.Equal(stays.Id, await ScalarAsync<Guid>(server.Database, "SELECT string_agg(player_id::text, ',')::uuid FROM mail"));
+    }
+
     [Fact]
     public async Task StopEndsAGiftOnItsWay()
     {

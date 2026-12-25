@@ -2,7 +2,7 @@
 
 A private web page for the founder. It can see every player and hand out everything, so it is the most dangerous part of the server.
 
-Built: login, the log, finding a player, gifts by mail. Second part of T-063: switches, maintenance, names and reports, the numbers of spec 19.4.
+Built: login, the log, finding a player, gifts by mail, switches and maintenance, reports of names, the numbers of spec 19.4.
 
 ## Turning it on
 
@@ -15,7 +15,7 @@ Without a secret there is no page and nothing listens. The server never makes on
 **Never open its port to the internet**, not in a firewall and not in a load balancer. The server refuses to start if it is the port of the game.
 To let other machines in without a tunnel, something in front must speak HTTPS: set `Admin__Address`, `Admin__BehindHttps=true` and `Admin__Hosts` to the name in the browser. All login tries then come from that one address and share one limit. It counts only wrong ones: the right secret always gets in, so nobody can lock you out.
 
-If something else has the port, the game runs without an admin page and the log says so as critical. That also happens when the old server still runs while the new one starts: start the new one again.
+If something else has the port, the game runs without an admin page and the log says so as critical. That also happens when the old server still runs while the new one starts. The page comes by itself a few seconds after the port is free.
 
 With several servers, open the page of one of them. Sessions live in the memory of that server, gifts and the log in the database.
 
@@ -24,6 +24,8 @@ With several servers, open the page of one of them. Sessions live in the memory 
 | `Admin:IdleMinutes`, `Admin:SessionHours` | A session ends after 15 minutes without a click, and after 4 hours in any case |
 | `Admin:LoginTries`, `Admin:LoginWindowMinutes` | 5 wrong secrets in 15 minutes for one address, 20 for all together |
 | `Admin:GiftLimitCrystals`, `...Gold`, `...Materials`, `...Units`, `...Equipment` | More than 3,000, 1,000,000, 1,000, 3 or 10 needs a second yes. It counts for all players of a gift together, with what the same player, or all, were given in the last 24 hours |
+| `Admin:GiftLimitTimesForSingles` | All gifts to single players in the last 24 hours may come to 10 times these limits, or the next one needs a second yes, however small |
+| `Admin:NameMailGold` | 1 gold is in the mail that tells a player about a name that was taken away. The mailbox carries none without a thing in it |
 | `Admin:AddressDays` | The log keeps the address that a call came from for 90 days |
 | `Admin:SettleSeconds` | A gift to all goes to accounts that are at least 120 seconds old, so that the number shown is the number sent |
 
@@ -33,6 +35,7 @@ With several servers, open the page of one of them. Sessions live in the memory 
 - **Every action writes its line in `admin_log`**, a refused one too, in the same transaction. Only `AdminJob` writes. A line holds fixed words and ids, never anything typed: no line can ever be deleted, also not when an account is.
 - **Whoever is not logged in can add only a few lines**: `AdminGuard.NoteAsync`. Of the founder every refusal is written down.
 - **A page that is open to everybody does not see the session** (`AdminCookies`), so a login always makes a new one.
+- **An action on tables of your own**: `AdminJob.ActAsync` gives you a command inside a transaction that also writes the line of the log.
 - **Giving goes by mail**, through `ChangeHandler.RunForJobAsync`. Never the wallet, never SQL on tables of others.
 - **Pages are Razor**, which writes every value as text. Never `Html.Raw`, never a script: the headers forbid it anyway. A form with an `action` needs `@Html.AntiForgeryToken()`; without the token it is refused.
 - **No id of a player in an address line.** Those stay in the browser's history. Use a form.
@@ -67,13 +70,39 @@ An order is a row in `admin_gifts`, with the id of its form as the key, so the s
 
 What was ordered can never be changed or deleted, not even with SQL. Only the times and the count at the end come in, once each.
 
+## Switches and maintenance
+
+`/Switches` closes the whole game, a part of it, or one event, shop or banner that players can see now, with a text for them. One row in `switches` is one time that something was off; `on_at` empty means it still is.
+
+- **One place asks**: `PlayerServiceBase.ChangeAsync`, through `ICallGate`. It reads the table in the change's own transaction, after the player's lock and after the look for a first answer. So every server knows a switch with its next call, a restart forgets none, a repeat of something that was done still gets its answer, and jobs, logins and reads never pass there. It costs one short question for each change: see "Measured".
+- **A new call that changes something** says at the call which switch closes it: `[Switch]` for its feature alone, `[Switch(Banner = nameof(...))]`, `Shop`, `Stage`, or `[Switch(StaysOpen = "why")]` when it ends something that has begun or a law wants it. `SwitchCallTests` is red without. A new feature needs its words in `SwitchBoard.Features`.
+- **An event** closes its stages and its shop. What a collection event gives for other stages is asked when `EventEarnings` is connected (T-067): it must ask `SwitchStore.OffAsync` too.
+- **The app** asks `ISwitchesService.GetSwitches` after a login and when it comes back to the front. A refusal has the code `switches_maintenance` or `switches_off`, with the text in the trailer `SwitchedOff`.
+- **Cannot be read**: the change is refused with `try_again`. Nothing is guessed. A switch only ever closes, so it cannot open what an age, a law or a time keeps closed.
+- **The end must move** (ruling R52): the page works out until when. It counts from the end that players had seen when it went off, and counts each time that it was off. Upload a config with that end; the page then says "Done". Until then the event ends at its old time. A shop whose end has passed cannot open again, so upload before.
+
+## Names
+
+A feature whose players choose names registers an `INameDesk`: its open reports, taking a name away, closing a report. All of it runs in the page's transaction. Whoever `ResetAsync` names gets a mail (`name_notices`), without the old name. A name never goes into a log.
+
+- **Guilds** (`GuildNames`, PR 52): `OpenReportsAsync`, `CloseReportAsync` and `ResetAsync` fit as they are; tell the leader.
+- **Players** have no names on main yet.
+
+## Numbers
+
+`NumbersJob` counts each finished day once, a few minutes after midnight UTC, on one server (`pg_try_advisory_lock(63, 1)`), ten minutes of the day at a time. The page only reads `daily_numbers`. A missed day is made up for while its requests are kept (`Game:RequestDays`). No row means "not counted yet", zero means nobody.
+
+- Only sums. Who played is in the job's memory until the day is counted, and nowhere after.
+- "Played" means a stored request that no job made, so a login counts.
+- A feature brings its own with `services.AddDailyNumber(new("rooms_filled", "Time until ...", "A sentence for the founder.", "SELECT '', count(*), NULL::bigint FROM ... WHERE at >= @from AND at < @until"))`. The same key as in `BasicNumbers.Expected` takes that one's place. Have an index on the time.
+
 ## What is about a person
 
 | What | How long |
 |---|---|
 | The address that a call came from (`admin_log_addresses`) | `Admin:AddressDays`, then `AdminJob` deletes it. The line in the log stays, without it |
 | The note of a gift (`admin_gifts.note`) | Until the player deletes the account: set it to an empty text, which is the only change the database allows. A gift to all has no player, so write nothing about a person there |
-| Random ids of players in `admin_log`, `admin_gifts` and `admin_gift_players` | For ever. They prove who was given what, and after a deletion they lead to nobody |
+| Random ids of players in `admin_log`, `admin_gifts`, `admin_gift_players` and `name_notices` | For ever. They prove who was given what, and after a deletion they lead to nobody |
 
 ## Where it comes from
 
@@ -85,4 +114,6 @@ What was ordered can never be changed or deleted, not even with SQL. Only the ti
 | Headers | OWASP HTTP Headers Cheat Sheet |
 | Length of sessions | OWASP Session Management Cheat Sheet: 4 to 8 hours at most, idle 15 to 30 minutes, shorter for what is dangerous |
 | What goes into the log and what not | OWASP Logging Cheat Sheet |
+| Switches | learn.microsoft.com/azure/azure-app-configuration/feature-management-dotnet-reference: `Microsoft.FeatureManagement` with an `IFeatureDefinitionProvider` is the usual way. Not used: it answers from a copy in memory, and ours has to be asked under the player's lock, in the change's own transaction |
+| One question for ten minutes of a day | postgresql.org/docs/16/brin-intro.html: small indexes for tables that grow in the order of time |
 | Constant time | `CryptographicOperations.FixedTimeEquals` |

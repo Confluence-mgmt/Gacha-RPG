@@ -42,6 +42,7 @@ Always take locks in this order, so that two transactions never wait for each ot
 2. Rows of `players`. The handler takes the caller's. A call that changes two players needs both locks taken by the handler in one statement, `WHERE id = ANY(...) ORDER BY id FOR NO KEY UPDATE`. The first ticket that needs it adds that to the handler. Never lock a second player inside a change.
 3. Everything else that belongs to the player. The player's lock already covers it, no more locks needed.
 4. Rows shared by many players (a guild, a raid), last, sorted by table name and then by id.
+5. The advisory locks 63 of the admin page (one gift, or the list of gifts), after the player's lock and never before it.
 
 A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the app gets `try_again`.
 
@@ -52,6 +53,7 @@ A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the ap
 3. **Service:** a class on `PlayerServiceBase<...>`:
 
    ```csharp
+   [Switch]
    public async UnaryResult<LockReply> Lock(LockRequest request) =>
        await ChangeAsync("Units.Lock", request, async change =>
        {
@@ -64,6 +66,7 @@ A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the ap
        });
    ```
 
+   - `[Switch]` on the call says what the admin page closes it with, or why nothing may (`Hosting/ICallGate.cs`). `SwitchCallTests` is red without.
    - Every statement on something a player owns has `player_id = @me`. A miss is `not_found`, also when it belongs to someone else.
    - To refuse, throw `RefusedException`, with a code of your own if the app must react to it (see "A new feature"). Everything is undone. Check what the player has inside the change, never before it.
    - Inside a change: no calls to other companies, no second `ChangeAsync`, no mail or push. Those cannot be undone, and they hold the lock.

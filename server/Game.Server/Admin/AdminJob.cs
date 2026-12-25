@@ -99,7 +99,9 @@ internal sealed class AdminJob(
             await NoteAsync(write, who, new("gift.order", why ?? "", why is null or "sent_before" ? order.Player : null, why is null or "sent_before" or "form_used" ? order.Id : null));
             if (why != null) return why;
             var gift = (await FindAsync(write, order.Id))!;
-            return GiftOrder.IsLarge(gift.Lines, gift.Players, await RecentAsync(write.Command, order.Player, write.Cancel), settings.Value) ? null : await StartAsync(write, who, order.Id);
+            var large = GiftOrder.IsLarge(gift.Lines, gift.Players, await RecentAsync(write.Command, order.Player, write.Cancel), settings.Value)
+                || (order.Player != null && GiftOrder.IsLarge(gift.Lines, 1, await RecentToSinglesAsync(write.Command, write.Cancel), settings.Value, settings.Value.GiftLimitTimesForSingles));
+            return large ? null : await StartAsync(write, who, order.Id);
         });
         Wake();
         return refused == "sent_before" ? null : refused;
@@ -155,6 +157,15 @@ internal sealed class AdminJob(
     /// <summary>What was given in the last 24 hours: to this player, or to all.</summary>
     public Task<IReadOnlyDictionary<GiftSort, BigInteger>> RecentAsync(Guid? player, CancellationToken cancel) => RecentAsync(sql => database.CreateCommand(sql), player, cancel);
 
+    /// <summary>The same for all gifts to a single player, whoever got them.</summary>
+    public Task<IReadOnlyDictionary<GiftSort, BigInteger>> RecentToSinglesAsync(CancellationToken cancel) => RecentToSinglesAsync(sql => database.CreateCommand(sql), cancel);
+
+    private static async Task<IReadOnlyDictionary<GiftSort, BigInteger>> RecentToSinglesAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        await using var read = command("SELECT contents::text, 1::bigint FROM admin_gifts WHERE ordered_at > now() - interval '24 hours' AND player_id IS NOT NULL");
+        return await SumAsync(read, cancel);
+    }
+
     private static async Task<IReadOnlyDictionary<GiftSort, BigInteger>> RecentAsync(Func<string, NpgsqlCommand> command, Guid? player, CancellationToken cancel)
     {
         // One player also got what all got. All together got what was sent to all, as often as there were players.
@@ -164,6 +175,11 @@ internal sealed class AdminJob(
             WHERE ordered_at > now() - interval '24 hours' AND (player_id IS NULL OR player_id = @player)
             """);
         read.Parameters.Add(new("player", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)player ?? DBNull.Value });
+        return await SumAsync(read, cancel);
+    }
+
+    private static async Task<IReadOnlyDictionary<GiftSort, BigInteger>> SumAsync(NpgsqlCommand read, CancellationToken cancel)
+    {
         var sums = new Dictionary<GiftSort, BigInteger>();
         await using var row = await read.ExecuteReaderAsync(cancel);
         while (await row.ReadAsync(cancel)) GiftOrder.Add(sums, GiftLine.Read(row.GetString(0)), row.GetInt64(1));

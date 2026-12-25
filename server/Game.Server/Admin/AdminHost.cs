@@ -38,7 +38,12 @@ internal sealed class AdminHost(
         .quiet { opacity: .8; }
         """;
 
+    /// <summary>The old server may still have the port during a deploy.</summary>
+    private static readonly TimeSpan TryAgainEvery = TimeSpan.FromSeconds(5);
+
+    private readonly CancellationTokenSource stopping = new();
     private WebApplication? app;
+    private Task waiting = Task.CompletedTask;
 
     /// <summary>Where it listens. Null: it is off.</summary>
     internal Uri? Address { get; private set; }
@@ -60,28 +65,60 @@ internal sealed class AdminHost(
         if (ports.Contains(settings.Port))
             throw new InvalidOperationException($"Admin:Port is {settings.Port}, the port of the game. The admin page needs one of its own that nobody can reach from the internet");
 
-        app = Build(settings);
-        try
-        {
-            await app.StartAsync(cancel);
-        }
-        catch (Exception e) when (e is IOException or SocketException)
-        {
-            // The players come first: the game runs on. This can be another program, or the old server during a deploy.
-            logs.CreateLogger<AdminHost>().LogCritical(e, "There is no admin page: it cannot listen on {Address} port {Port}. Free the port and start this server again", settings.Address, settings.Port);
-            await app.DisposeAsync();
-            app = null;
-            return;
-        }
-        Address = new(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single());
-        logs.CreateLogger<AdminHost>().LogInformation("The admin page listens on {Address}", Address);
+        if (await ListenAsync(settings, cancel) is not { } problem) return;
+        // The players come first: the game runs on. This can be another program, or the old server during a deploy.
+        logs.CreateLogger<AdminHost>().LogCritical(problem, "There is no admin page: it cannot listen on {Address} port {Port}. It comes as soon as that port is free", settings.Address, settings.Port);
+        waiting = WaitForThePortAsync(settings);
     }
 
-    public Task StoppingAsync(CancellationToken cancel) => app?.StopAsync(cancel) ?? Task.CompletedTask;
+    private async Task WaitForThePortAsync(AdminSettings settings)
+    {
+        try
+        {
+            do await Task.Delay(TryAgainEvery, stopping.Token);
+            while (await ListenAsync(settings, stopping.Token) != null);
+        }
+        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+        {
+            // The server stops, and nobody needs the page any more.
+        }
+        catch (Exception e)
+        {
+            logs.CreateLogger<AdminHost>().LogCritical(e, "There is no admin page until this server is started again");
+        }
+    }
+
+    /// <returns>Why the port cannot be had. Null: the page is there.</returns>
+    private async Task<Exception?> ListenAsync(AdminSettings settings, CancellationToken cancel)
+    {
+        var made = Build(settings); // a host that failed cannot be started again
+        try
+        {
+            await made.StartAsync(cancel);
+        }
+        catch (Exception e)
+        {
+            await made.DisposeAsync();
+            if (e is IOException or SocketException) return e;
+            throw;
+        }
+        app = made;
+        Address = new(app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single());
+        logs.CreateLogger<AdminHost>().LogInformation("The admin page listens on {Address}", Address);
+        return null;
+    }
+
+    public async Task StoppingAsync(CancellationToken cancel)
+    {
+        await stopping.CancelAsync();
+        await waiting; // so that no page opens behind our back
+        if (app is not null) await app.StopAsync(cancel);
+    }
 
     public async Task StopAsync(CancellationToken cancel)
     {
         if (app is not null) await app.DisposeAsync();
+        stopping.Dispose();
     }
 
     public Task StoppedAsync(CancellationToken cancel) => Task.CompletedTask;

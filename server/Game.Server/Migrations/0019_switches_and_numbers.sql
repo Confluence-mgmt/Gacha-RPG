@@ -53,3 +53,17 @@ CREATE TABLE name_notices (
 );
 CREATE INDEX name_notices_waiting ON name_notices (id) WHERE told_at IS NULL;
 CREATE INDEX name_notices_player ON name_notices (player_id);
+
+-- The numbers of each finished day (spec 19.4), counted once by Admin/NumbersJob.cs. Only sums, nothing about a person.
+-- No row: not counted. A zero means that somebody looked and there was nothing.
+CREATE TABLE daily_numbers (
+    day        date NOT NULL,                          -- UTC
+    number     text NOT NULL CHECK (number ~ '^[a-z][a-z0-9_]*$'),
+    about      text NOT NULL,                          -- empty: the whole game. Else a stage, a unit or a banner
+    value      bigint NOT NULL CHECK (value >= 0),
+    of_all     bigint CHECK (of_all >= value),         -- how many could have. Null: it is no part of anything
+    PRIMARY KEY (day, number, about)
+);
+-- Both tables grow in the order of time, so an index of a few pages finds one day (postgresql.org/docs/16/brin-intro.html).
+CREATE INDEX players_made ON players USING brin (created_at) WITH (pages_per_range = 32, autosummarize = on);
+CREATE INDEX pulls_made ON pulls USING brin (created_at) WITH (pages_per_range = 32, autosummarize = on);
