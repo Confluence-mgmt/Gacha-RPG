@@ -19,8 +19,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-011 | Agent test B: comfort settings | parallel | T-007 | todo |
 | T-012 | Movement and reach | parallel | T-002, T-003 | merged |
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
-| T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | in flight |
-| T-015 | Break and the boss gauge | parallel | T-002, T-003 | in flight |
+| T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | approved 8829f6155eb781e88921670cea195f77e14c78cc |
+| T-015 | Break and the boss gauge | parallel | T-002, T-003 | merged |
 | T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | review |
 | T-017 | Auto play rules | parallel | T-002, T-003 | review |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | todo |
@@ -47,16 +47,17 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | todo |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
-| T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | in flight |
+| T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | review |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | todo |
 | T-044 | Growing a unit | parallel | T-043 | todo |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | todo |
-| T-047 | Drops and Luck | parallel | T-043 | todo |
+| T-047 | Drops and Luck | parallel | T-004, T-053 | in flight |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | todo |
-| T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048 | todo |
+| T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-018, T-043 | todo |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | todo |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | in flight |
+| T-055 | Everything countable in the config | serial | T-019 | todo |
