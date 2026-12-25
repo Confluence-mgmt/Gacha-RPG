@@ -261,4 +261,23 @@ public sealed class NameTests
 
     [Fact]
     public void WithoutUnicodeNothingStarts() => Assert.Throws<ArgumentException>(() => new NameFilter(SpecNames, text => text));
+
+    /// <summary>What somebody types into the search finds the names that look so.</summary>
+    [Theory]
+    [InlineData("Red Fox", "redfox")]
+    [InlineData("  RED ", "red")]
+    [InlineData("r\u00E9d", "red")]
+    [InlineData("\uFF32ed", "red")]
+    [InlineData("r-e.d", "red")]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    [InlineData("%_", null)]
+    [InlineData("\u4e00", null)]
+    [InlineData("\uD800", null)]
+    public void Search(string? typed, string? key)
+    {
+        Assert.Equal(key, Names.Search(typed));
+        if (key is { Length: >= 3 }) Assert.StartsWith(key, Names.Check(typed + " Star").Key, StringComparison.Ordinal);
+        Assert.Null(Names.Search(new string('a', 49)));
+    }
 }

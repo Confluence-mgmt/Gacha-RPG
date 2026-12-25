@@ -25,6 +25,12 @@
 4. `client/ci/run-number.txt` and the words "at most three attempts" are gone, and `client/README.md` says how it is now
 5. `scripts/` can tell the orchestrator the result of the Unity run of a commit in one call: not started, running, green, red, refused → `UnityStateTests`
 
+**From the leak review of T-006, all small, fix them here:**
+- `client/ci/handover.py`, `personal`: skip values with fewer than 4 different characters. "00000000" would match Unity's own ids and stop the handover for nothing
+- `show`: also hide the values of `personal`, or a file name with one of them stands in the public log
+- `ACCOUNT`: add `unityUserId`, `genesisUserId`, `organizationForeignKeys`, `accountId`, `deviceId`, `refreshToken`
+- `UnityTestsScriptTests.TheReportsStay`: the red case has to end with 2, as the real Unity does
+
 **Must-hold:** 2, 3
 
 **Notes:** Secrets stay in the steps that need them. A branch cannot run Unity before its merge, because every branch could then read the login. So a red run on main is fixed first, before the next change to the app is merged. Leaving out docs in `client/` is fine if the rule stays simple. Installing Unity took 3.5 of 6.5 minutes in the first run: a cache is fine if it holds nothing but the checked download.

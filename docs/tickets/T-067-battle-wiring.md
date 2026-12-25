@@ -35,6 +35,8 @@
 
 **From T-063 part 2:** what a collection event earns while it is switched off must ask the switches (`Switches/`, ruling R52). Each new changing call needs `[Switch]`, and a new feature a line in `SwitchBoard.Features`.
 
+**From T-058 (story):** the door refuses before `IStageCost` is asked. Free early energy is for `UseOf(stage) == StageUse.Story`. `StageWins` already reports StageWon and BossWon and pays the bonus goals: do not do it twice. A continue must reach `BonusGoalsFailed`.
+
 **Must-hold:** 1, 4, 7
 
 **Notes:** `StartBattle` fails on a real server until this is done (T-052). The seams are in `Battles/Seams.cs`. The gate for stages is of T-058, the drops of T-047, the events of T-060: connect them here, their rules stay with them. Continuing for crystals (spec 17.3) and deleting old battle rows are not built yet: propose how, build the second one if it is small.

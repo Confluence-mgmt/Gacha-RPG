@@ -31,6 +31,8 @@
 
 **From T-058:** ask `IPlayerUnlocks` for `Feature.WeeklyRaid`, first in the change.
 
+**From T-056 (guilds):** a won raid counts for the guild through `PlayerGuild.BeginAsync(change, fight, others)`, once at the start, with a new id made by the server, and `WonAsync(change, fight)` in the change of each player who did enough. False means that it counts for no guild or was told before. Each new call needs `[Asks]` or `[AsksNobody]`, each table an entry in `AddPlayerTables` (`server/Game.Server/Privacy/README.md`).
+
 **Must-hold:** 3, 5
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0014. Rooms come from T-050 and guild goals from T-056: use them, change nothing there.

@@ -25,6 +25,8 @@
 5. An unlock that an awakening, a rank up or a level reached is written down before the unit can be gone → `UnlockTests.Settled`
 6. A test goes red when a value is added to `Feature` and nobody asks for it → `UnlockTests.NobodyForgotten`
 
+**From T-058 (story):** the line for each feature is in `server/Game.Server/Progress/README.md`. Call `SettleAsync` after a rank up and at the end of Growth's `StepAsync`. The stage that opens friends must be the one of `Feature.Friends`. An unknown pull tier in a saved draw still throws on an older server: make it `try_again`.
+
 **Must-hold:** 1, 3
 
 **Notes:** Made from the report of T-058 (PR 55). The Weekly Raid (T-061) brings its own line.

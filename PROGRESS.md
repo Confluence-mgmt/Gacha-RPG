@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T21:55Z | T-068: findings of the review
+Heartbeat: 2026-12-25T22:33Z | T-007 started, T-063 part 2 being fixed, R52 extended
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: T-067 (after T-055, T-058), T-051 and T-061 (after T-050)
+- Next up, one per free place: T-073 (after Unity run 2), T-051 (after T-050), T-061 second part (after T-050)
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,14 +21,15 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-056 guilds (PR 52, b2fc9e0 reviewed. Joins main and adds its privacy tables) | worker | - | claude/T-056-guilds | ../Gacha-RPG-T-056g |
-| T-006 (first Unity run worked, 19 of 20 tests. PR 65 is the fix, 00fbf1c green, leak review running, then the next run. Runs allowed for the whole development, R53) | reviewer | - | claude/T-006-first-run | ../Gacha-RPG-T-006 |
-| T-058 (PR 55, 095c7bb approved, merging) | orchestrator | - | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
+| T-006 (Unity run 2 green, 29 of 29. Commits what Unity wrote) | orchestrator | - | claude/T-006-unity-files | ../Gacha-RPG-T-006 |
+| T-007 the app starts and logs in | worker | - | claude/T-007-boot | ../Gacha-RPG-T-007 |
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 (PR 58, 0717de0 green, attack and correctness review running) | reviewer | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
-| T-057 (PR 59, 32f1a56 green, read, all 5 breaks noticed. Merge after T-058) | worker | - | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
-| T-055 part 1 of 4 (PR 64, 318ae2f green, review running). Part 2 = the list of T-058, after both are merged | reviewer | - | claude/T-055-config | ../Gacha-RPG-T-055 |
-| T-063 part 2 (PR 63, 99301a0 green, attack and correctness review running) | reviewer | - | claude/T-063-admin-part2 | ../Gacha-RPG-T-063 |
+| T-055 part 1 of 4 (PR 64, review of 318ae2f: 8 small findings, being fixed, then my second round) | worker | - | claude/T-055-config | ../Gacha-RPG-T-055 |
+| T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
+| T-067 a battle uses everything, built on T-055 part 1 | worker | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
+| T-061 weekly raid, first part: only the pure rules | worker | - | claude/T-061-weekly-raid | ../Gacha-RPG-T-061 |
+| T-063 part 2 (PR 63, review of 99301a0: 5 medium, 5 small. Being fixed, joins main, takes in the guild names) | worker | - | claude/T-063-admin-part2 | ../Gacha-RPG-T-063 |
 
 ## Order into main
 
@@ -47,7 +48,7 @@ Only the orchestrator hands these out.
 
 | Ticket | Waiting on |
 |---|---|
-| T-073, T-007, T-039, all screens | T-006 merged: every Unity test green on GitHub |
+| T-073, T-039, all other screens | T-006 merged, T-039 also needs the first screens of T-007 to run |
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
 | T-030 | fal.ai key, the choice of direction (T-039) |
