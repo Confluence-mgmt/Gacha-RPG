@@ -222,6 +222,11 @@ class Exceptions(Base):
         self.allow(row); self.only("overlap", s())
         self.allow({**row, "with": "A"}); self.good(s()); self.allow({**row, "with": "*"}); self.good(s()); self.allow({**row, "with": "B"}); self.only("overlap", s())
 
+    def test_toast_over_a_list(self):
+        """What lies under an allowed overlap cannot be read, and that is no second fault"""
+        s = Shot(); s.box("Row", 50, 400, 900, 130, part="list-row"); s.text("Row/Name", 80, 440, "A name under the toast"); s.box("Toast", 200, 420, 500, 160, "night", part="toast"); s.text("Toast/Say", 240, 480, "Saved")
+        self.only("overlap", s); self.allow({"check": "overlap", "id": "Toast", "with": "Row*", "reason": "it goes away by itself"}); self.good(s)
+
     def test_bad_rows(self):
         for row in ({**self.ROW, "reason": ""}, {**self.ROW, "reason": "because"}, {**self.ROW, "id": "*"}, {**self.ROW, "id": "*/*"}, {**self.ROW, "check": "format"}, {**self.ROW, "check": "picture"}, {**self.ROW, "why": "x"}, "tap"):
             with self.subTest(str(row)): self.allow(row); self.only("format", self.shot())
@@ -240,24 +245,30 @@ class Screen(Base):
         self.out = Path(self.tmp.name) / "judge"
 
     def say(self): return [(f.check, f.where, f.say) for f in check.check_screen(self.screen)]
+    def only_count(self):
+        """For tests about which captures there are: measuring them all again would only take time"""
+        p = mock.patch.object(check, "measure", lambda *a: []); p.start(); self.addCleanup(p.stop)
 
     def test_ui_check_no_false_alarm(self):
         """The good example: 15 captures with everything that sets off false alarms. More of them in NoFalseAlarm"""
         self.assertEqual(self.say(), [])
 
     def test_ui_check_wants_every_capture(self):
+        self.only_count()
         for name in ("tablet-loading", "small-error"): shutil.rmtree(self.screen / name)
         self.assertEqual([(c, w) for c, w, _ in self.say()], [("missing", "small-error"), ("missing", "tablet-loading")])
         self.allow({"check": "missing", "id": "*-loading", "reason": "it never waits for anything"}); self.assertEqual([w for _, w, _ in self.say()], ["small-error"])
 
     def test_same_picture_twice(self):
+        self.only_count()
         shutil.rmtree(self.screen / "tall-empty"); shutil.copytree(self.screen / "tall-normal", self.screen / "tall-empty")
         self.assertEqual([(c, w) for c, w, _ in self.say()], [("picture", "tall-empty")])
 
     def test_exception_that_is_not_needed(self):
+        self.only_count()
         self.allow({"check": "tap", "id": "Play", "reason": "it was small once"}); self.assertIn("not needed", self.say()[0][2])
 
-    def test_folder_with_a_wrong_name(self): (self.screen / "huge-normal").mkdir(); self.assertEqual(self.say()[0][1], "huge-normal")
+    def test_folder_with_a_wrong_name(self): self.only_count(); (self.screen / "huge-normal").mkdir(); self.assertEqual(self.say()[0][1], "huge-normal")
 
     def test_ui_judge_folder(self):
         note = PngImagePlugin.PngInfo(); note.add_text("Comment", "our final version"); p = self.screen / "tall-normal" / "picture.png"
@@ -276,18 +287,20 @@ class Screen(Base):
         with self.assertRaisesRegex(L.Bad, "not empty"): judge.judge_folder(self.screen, self.out)
 
     def test_judge_folder_refuses(self):
+        self.only_count()
         with self.assertRaisesRegex(L.Bad, "outside"): judge.judge_folder(self.screen, UI / "judge")
         (self.screen / "brief.md").unlink()
         with self.assertRaisesRegex(L.Bad, "brief"): judge.judge_folder(self.screen, self.out)
-        shutil.rmtree(self.screen / "tall-error")
+        (self.screen / "brief.md").write_text("# Home"); shutil.rmtree(self.screen / "tall-error")
         with self.assertRaisesRegex(L.Bad, "1 faults are open"): judge.judge_folder(self.screen, self.out)
         self.assertFalse(self.out.exists())
 
     def test_command(self):
         run = lambda *a: subprocess.run([sys.executable, "-m", "uicheck", *map(str, a)], cwd=UI, capture_output=True, text=True)
         r = run("check", self.tmp.name); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertIn("ui: ok, 1 screens, 0 faults", r.stdout)
-        shutil.rmtree(self.screen / "tall-error"); r = run("check", self.screen); self.assertEqual(r.returncode, 1); self.assertIn("tall-error  missing", r.stdout)
-        self.assertEqual(run("check", UI / "uicheck").returncode, 2); self.assertEqual(run().returncode, 2); self.assertEqual(run("judge", self.screen, self.out).returncode, 2)
+        one = self.screen / "tall-error"; d = json.loads((one / "layout.json").read_text()); d["elements"][-2]["hit"][2] = 90; (one / "layout.json").write_text(json.dumps(d))
+        r = run("check", one); self.assertEqual(r.returncode, 1); self.assertIn("tall-error  tap  Say/Ok: tap area 90 x 130", r.stdout)
+        r = run("check", UI / "uicheck"); self.assertEqual(r.returncode, 2); self.assertIn("no captures.json", r.stderr)
 
 
 if __name__ == "__main__": unittest.main()

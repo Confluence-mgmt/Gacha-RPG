@@ -98,6 +98,8 @@ Tilted things get the upright rectangle around them.
 | `cut-off` | Words shortened, masked, larger than their box or sticking out of their button | Spec 14.4 |
 | `token` | A color, size or font without a token, with a wrong one, or letters in another color than the file says | Design add-on 4.4 |
 
+Contrast is what the picture shows. A hair-thin font at a small size never reaches its full color, so it can be red although its two colors are far enough apart. A text that sticks out of its button or lies on something is told once, its contrast is measured when that is repaired.
+
 Two more have no exceptions: `format` (the files are not as described) and `picture` (nothing was drawn, the same picture for two states, or the two pictures differ where no text is listed).
 
 It cannot see: words painted into art, an icon listed as art, whether the font in the picture is the one named, motion, taste.
