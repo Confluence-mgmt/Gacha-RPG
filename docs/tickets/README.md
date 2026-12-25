@@ -7,7 +7,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | Ticket | Name | Lane | Blocked by | State |
 |---|---|---|---|---|
 | T-001 | Format and secret scan | parallel | none | merged |
-| T-002 | Config: schemas, loader, validator | parallel | none | approved b22bd7ff529e0a336b63d6a4546eb721721e7840 |
+| T-002 | Config: schemas, loader, validator | parallel | none | merged |
 | T-003 | Sim core: ticks, random, hash | parallel | none | review |
 | T-004 | Server: login and safe requests | parallel | none | in flight |
 | T-005 | Strings: names and text | parallel | none | merged |

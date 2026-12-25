@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:56Z | T-002 approved again after a whitespace-only layout fix
+Heartbeat: 2026-12-25T06:57Z | T-002 merged; six fight-rule builders wait only for T-003
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -53,4 +53,4 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Check failures before a merge | Bugs the reviewer caught | Bugs found after a merge |
 |---|---|---|---|
-| 1 | 0 | 10 | 0 |
+| 5 | 1 | 45 | 0 |
