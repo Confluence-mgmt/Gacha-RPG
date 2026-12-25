@@ -28,6 +28,8 @@
 
 **Notes:** Figures face left in the files. `hits` and effect frames in `animation.json` count from 1 (ruling R26). Test with the drawn clips of T-027. Ruling R21: A boss in parts is 2 or 3 normal sets, each packed by itself (`boss_fire_body`, `boss_fire_arm`), and one small `parts.json` in the boss folder that lists them with offset and depth. All parts run on one clock. The packer needs no change. Splitting is optional (15.6).
 
+**From T-037:** `animation.json` has `smear` (the frame that gets the drawn arc) and `color`, and `loop_from` is 13 for victory. Held frames are one picture in the atlas that several frames point to.
+
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
 ---
