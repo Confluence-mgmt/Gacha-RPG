@@ -33,6 +33,8 @@
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0011. Damage 60% and healing 80% are values of the fight, given to the sim, not a change of it; if the sim has no place for them, say so in the report. Text and ids as in the config.
 
+**From part 1, for part 2:** lock both players, in a fixed order, when a fight ends (the change handler cannot do two yet: agree on the change to it first). At the end of a season first end the overdue fights, then freeze the table, then move the players over. Pass the power of the best team a player has, not of the saved one. `RunForJobAsync` refuses a day more than 5 days back: a season is paid with the day the job runs, and the name of the job holds the season, so each season is paid once however late it is. The config needs every value of `ArenaRules.cs`, and strong house teams, or a strong player has easy prey for ever.
+
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
 ---
