@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T14:16Z | T-050 rules approved, T-060 second part started
+Heartbeat: 2026-12-25T14:18Z | T-045 in its attack review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: reviews of T-045, then the second parts of T-062, and T-063
+- Next up, one per free place: correctness review of T-045, reviews of T-056, then the second parts of T-062, and T-063
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-045 (second part: contract, service, storage) | worker | worker-T-045b | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
+| T-045 (PR 47, ce4662c, second part, attack review, round 1; the correctness review needs the next place) | reviewer | attack-T-045 | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
 | T-056 (second part: contract, service, storage) | worker | worker-T-056b | claude/T-056-friends-service | ../Gacha-RPG-T-056 |
 | T-047 (second part: contract, service, storage) | worker | worker-T-047b | claude/T-047-drops-service | ../Gacha-RPG-T-047 |
 | T-050 (PR 44, 348837a, first part, the rules, approved, merging after T-044) | orchestrator | main session | claude/T-050-raid-room | ../Gacha-RPG-T-050 |
