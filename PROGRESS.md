@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T13:21Z | T-045 second part started, T-046 in its last check
+Heartbeat: 2026-12-25T15:16Z | T-045 attack approved, T-068 written
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: T-065, then the second parts of T-047, T-056, T-060, T-062, and T-063
+- Next up, one per free place: reviews of T-060, correctness review of T-056, guilds (T-056), then the second parts of T-062, and T-063
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,16 +21,13 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-046 (PR 39, 787d817, second part, round 1 fixed, last check) | orchestrator | main session | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
-| T-045 (second part: contract, service, storage) | worker | worker-T-045b | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
-| T-048 (PR 42, cc67d80, second part: attack findings fixed, correctness review) | reviewer | review-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
-| T-050 | worker | worker-T-050 | claude/T-050-raid-room | ../Gacha-RPG-T-050 |
-| T-044 (PR 41, 6cdc2db, second part: attack review asks for `DuplicateSeen`, the mark of the used-up copy; correctness review running) | reviewer | review-T-044 | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
-| T-066 | worker | worker-T-066 | claude/T-066-arts-chain | ../Gacha-RPG-T-066 |
-| T-059 (PR 37, 015518a, the pure rules, review round 1) | reviewer | review-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
-| T-052 | worker | worker-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
-| T-019 | worker | worker-T-019 | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
-| T-037 (PR 34, bc697df, round 1 fixed, last check) | orchestrator | main session | claude/T-037-retime | ../Gacha-RPG-T-037 |
+| T-045 (PR 47, attack review approved ce4662c, small points being fixed; correctness review of ce4662c still running) | worker, reviewer | worker-T-045b, review-T-045 | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
+| T-056 (PR 48, 1f872dd, friends complete, attack review, round 1; then guilds with migration 0018) | reviewer | attack-T-056 | claude/T-056-friends-service | ../Gacha-RPG-T-056 |
+| T-047 (PR 49, fdd934a, second part, review round 1) | reviewer | review-T-047 | claude/T-047-drops-service | ../Gacha-RPG-T-047 |
+| T-060 (second part: contract, service, storage) | worker | worker-T-060b | claude/T-060-service | ../Gacha-RPG-T-060 |
+| T-065 (PR 51, fde051b, review round 1) | reviewer | review-T-065 | claude/T-065-runs-to-end | ../Gacha-RPG-T-065 |
+| T-052 (PR 46, round 1: findings of both reviews being fixed) | worker | worker-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
+| T-019 (PR 45, findings of round 1 being fixed, with rulings R48 and R49) | worker | worker-T-019 | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
 
 ## Order into main
 
@@ -42,8 +39,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-067 |
-| Ruling | R48 |
+| Ticket | T-069 |
+| Ruling | R51 |
 
 ## Waiting
 

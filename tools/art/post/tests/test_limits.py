@@ -86,6 +86,22 @@ class Limits(unittest.TestCase):
             pics = [place(resize(master, 1 + (k - 1) * min(i, 7) / 7), (0, 0), 384) for i in range(10)]
             return checks.camera(0, checks.zoom(pics, 260), "both", 260)[1]
         self.sides("zoom", zoom, 1.025, 1.036); self.sides("zoom", zoom, .975, .964)
+        # A block that goes 2 and 2 px in the wind-up, twice hit px in the strike, and back by calm px a frame.
+        def block(x, y=40): return np.uint8(flat(np.s_[y:y + 40, 10 + x:40 + x], size=320) * [1, 1, 1, 255])
+        row = dict(timing("unit")["basic_1"])
+
+        def swing(calm, hit=20):
+            at = [0, 2, 4, 4 + hit, 4 + 2 * hit, 4 + 2 * hit, 4 + 2 * hit] + [4 + 2 * hit - calm * i for i in range(1, 6)]
+            keep = {x: block(100 + x) for x in at}
+            return checks.motion([keep[x] for x in at], row, np.float32([[150, 70, 60]]), 260)
+        self.sides("strike_fastest", lambda c: by(swing(c), "strike_fastest"), 19, 20)
+        self.sides("strike_least", lambda h: by(swing(0, h), "strike"), 6, 2)
+        self.sides("strike_right", lambda x: checks.strikes_left(block(100), block(100 + x), 260), 2, 3)
+        self.assertTrue(checks.strikes_left(block(100), block(40), 260)["ok"]); self.assertGreater(checks.leans(block(100), block(110)), 9)
+        sided = flat(np.s_[20:100, 40:80]); sided[20:40, 10:40] = (60, 200, 230, 1)
+        self.sides("turned", lambda k: checks.turned(np.float32(cv2.flip(sided, 1) if k else sided), sided), 0, 1)
+        even = flat(np.s_[20:100, 30:90]); soft = even.copy(); soft[20:22] = 0
+        self.assertTrue(checks.turned(soft, even)["ok"], "a figure that is the same on both sides is never turned")
         tone = lambda v: flat(full, (v, v, v))
         self.sides("loop_seam_times", lambda v: checks.loop([tone(x) for x in (100, 110, 120, v)], 0), 114, 116)
         self.sides("loop_seam_floor", lambda v: checks.loop([tone(x) for x in (100, 100, 100 + v / 2, 100 + v)], 0), 6, 14)
@@ -100,6 +116,19 @@ class Limits(unittest.TestCase):
         self.sides("edges_soft", lambda v: checks.edges([], [v], [0], "green")[2], 3.4, 3.6)
         self.sides("screen_spread", lambda v: checks.edges([], [0], [v], "green")[3], 11.9, 12.1)
         self.sides("cropped", lambda n: checks.cropped([], [flat(np.s_[0:50, 40:40 + n])]), 2, 3)
+
+    def test_a_sword_in_front_of_the_body_counts_as_movement(self):
+        def pic(x):
+            p = np.uint8(flat(np.s_[20:180, 40:160], size=200) * [1, 1, 1, 255]); p[60:140, x:x + 8, :3] = (225, 215, 205)
+            return p
+        two = np.float32([[150, 70, 60], [225, 215, 205]])
+        a, b, c = pic(60), pic(80), pic(140)
+        # A thing that jumps across the picture does not count for more and more: from half the figure's height it is just "far".
+        spot = lambda x: np.uint8(flat(np.s_[60:100, x:x + 20], size=400) * [1, 1, 1, 255])
+        hop = lambda px: checks.steps([spot(0), spot(px)], two, 260)[0]
+        self.assertAlmostEqual(hop(200), hop(350), 3); self.assertGreater(hop(200), 1.5 * hop(80))
+        near, far, none = checks.steps([a, b], two, 260)[0], checks.steps([a, c], two, 260)[0], checks.steps([a, a.copy()], two, 260)[0]
+        self.assertTrue(none == 0 < near and far > 3 * near, (near, far))
 
     def test_lost_feet(self):
         feet = find_feet(self.master, 260)
@@ -165,13 +194,35 @@ class Limits(unittest.TestCase):
         value = lambda loops: [float(p[50, 50, 0]) for p in hold(row, loops)]
         self.assertEqual(value(False), [100, 130, 105]); self.assertEqual(value(True), [105, 130, 105])
 
+    def test_a_held_pose_starts_afresh(self):
+        """Slow steps before a pose are too small to be taken for movement, so the pose would keep pieces of older pictures."""
+        pics = [flat(np.s_[20:100, 20 + i // 3:80 + i // 3], (100 + 4 * i,) * 3) for i in range(4)]
+        self.assertFalse(np.array_equal(hold(pics, False)[3], pics[3]), "the test proves nothing")
+        for start in (2, 3): self.assertTrue(np.array_equal(hold(pics, False, [start])[start], pics[start]))
+        done = finish(pics, np.float32([[100 + k] * 3 for k in range(20)]), False, [3])[3]
+        np.testing.assert_array_equal(done, finish([pics[3]], np.float32([[100 + k] * 3 for k in range(20)]), False)[0])
+
+    def test_what_moves_takes_its_surroundings_along(self):
+        before, after = flat(np.s_[20:100, 20:100], (100,) * 3), flat(np.s_[20:100, 20:100], (106,) * 3)
+        after[50:58, 50:58, :3] = 200
+        value = hold([before, after], False)[1][..., 0]
+        self.assertEqual([value[54, 54], value[54, 61], value[54, 70]], [200, 106, 100])
+
+    def test_a_full_atlas_is_followed_by_the_next(self):
+        self.assertEqual([w[0] for w in pack.shelves([(1000, 1000)] * 5).values()], [0, 0, 0, 0, 1])
+        big = [np.uint8(flat(np.s_[0:700, 0:700], (i + 1, 9, 9), 768) * [1, 1, 1, 255]) for i in range(5)]
+        sheets, table = pack.pack_frames({"idle": big})
+        self.assertEqual([s["atlas"] for s in table["idle"]], [0, 0, 0, 0, 1])
+        for f, s in zip(big, table["idle"]):
+            x, y, w, h = s["rect"]; np.testing.assert_array_equal(sheets[s["atlas"]][y:y + h, x:x + w], f[:700, :700])
+
     def test_pack_padding_and_loop_from(self):
         rng, kind = np.random.RandomState(1), dict(frame=120, fps=24, pivot=[60, 100])
         frames = lambda n: [np.uint8(flat(np.s_[10:rng.randint(30, 90), 10:rng.randint(30, 90)], (i + 1, 9, 9)) * [1, 1, 1, 255]) for i in range(n)]
         with tempfile.TemporaryDirectory() as tmp:
             doc = pack.write(Path(tmp), "u01", kind, timing("unit"), {"idle": frames(24), "victory": frames(24)}, {}, {})
             self.assertEqual(json.loads((Path(tmp) / "animation.json").read_text()), doc)
-        self.assertEqual((doc["actions"]["victory"]["loop"], doc["actions"]["victory"]["loop_from"]), (True, 12))
+        self.assertEqual((doc["actions"]["victory"]["loop"], doc["actions"]["victory"]["loop_from"]), (True, 13))
         self.assertNotIn("loop_from", doc["actions"]["idle"]); self.assertNotIn("anchors", doc)
         taken = np.zeros(doc["atlases"][0]["size"][::-1], np.uint8)
         for a in doc["actions"].values():

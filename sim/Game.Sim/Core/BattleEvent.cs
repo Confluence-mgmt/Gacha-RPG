@@ -20,6 +20,8 @@ namespace Game.Sim
         CoverStarted, CoverEnded, TauntStarted, TauntEnded,
         // Units
         Pushed, UnitDied, UnitRevived,
+        // Several players
+        ArtsChained,
     }
 
     [Flags]

@@ -12,7 +12,7 @@
 
 **Borrows:** none: `Game.Sim` runs on the server
 
-**Owns:** `server/Game.Server/Battles/` `server/Game.Server.Tests/Battles/` `shared/Game.Contracts/Battles/` `server/Game.Server/Migrations/0009_*.sql` `server/Game.Server/Configs/` `server/Game.Server.Tests/Configs/ConfigArchiveTests.cs` `server/Game.Server/Game.Server.csproj` `server/Game.Server/Players/PlayerService.cs`
+**Owns:** `server/Game.Server/Battles/` `server/Game.Server.Tests/Battles/` `shared/Game.Contracts/Battles/` `server/Game.Server/Migrations/0009_*.sql` `server/Game.Server/Configs/` `server/Game.Server.Tests/Configs/ConfigArchiveTests.cs` `server/Game.Server/Game.Server.csproj` `server/Game.Server/Players/PlayerService.cs` `server/Game.Server.Tests/StateTests.cs`
 
 **Stays out of:** `sim/`, `config/`, `client/`, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
@@ -27,6 +27,8 @@
 6. Rewards come through the one class of T-043, in the same change as the finish → `BattleApiTests.RewardsOnce`
 7. `config_versions` keeps the content of each version, not only number and hash, so that a battle from an older config can be replayed after a restart → `BattleApiTests.OldConfigAfterRestart`
 8. While two servers run different config versions, `GetConfigVersion` answers with the one this server runs, never with a newer one it does not know → `BattleApiTests.VersionIsTheOneThatRuns`
+
+**Allowed:** one new file `BattleFingerprint.cs` in `sim/Game.Sim.FromConfig/` and one new test file for it; no change to files that are there.
 
 **Must-hold:** 3, 4
 
