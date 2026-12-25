@@ -1,0 +1,30 @@
+## T-067 A battle uses everything the player has
+
+**User:** My levels, breaks and items count in the fight, it costs energy and gives loot
+
+**Lane:** serial
+
+**Read:** This file, `server/README.md`, `server/Game.Server/Battles/README.md` and the README of each feature that plugs in. Rulings that apply:
+
+- R11: Strict mode: a reviewer and an attacker, both fresh. A real Postgres in the tests
+- R43, R47: Energy, and what comes back when a battle is given up
+
+**Borrows:** nothing new
+
+**Owns:** `server/Game.Server/Battles/` `server/Game.Server.Tests/Battles/` `sim/Game.Sim.FromConfig/` `sim/Game.Sim.Tests/FromConfig/`
+
+**Stays out of:** `sim/Game.Sim/`, `config/`, `client/`, the rules of the other features: they stay in one place
+
+**Blocked by:** T-052, T-055
+
+**Done when:**
+1. A real server starts a battle: `IUnitNumbers` comes from growth and `IItemNumbers` from equipment, and the numbers of a unit in the fight are those that the Growth and Equipment screens show → `BattleWiringTests.SameNumbersAsTheScreens`, for units and items in several states
+2. Enhanced and broken items count with their strength and their shorter cooldown, not only their stats → `ConfigToSimTests.EnhancedItems`
+3. The tier of a unit and the places of the party reach the sim → `ConfigToSimTests.TierAndPlaces`
+4. A battle costs the energy of its stage and gives it back once when it is given up or ends differently on the server → `BattleWiringTests.EnergyOnce`, also with two phones at once
+5. A finished battle reports to the missions, once → `BattleWiringTests.MissionsOnce`
+6. The app builds the same fight from what the server sends: same `StartHash` → `BattleWiringTests.SameStart`
+
+**Must-hold:** 1, 4
+
+**Notes:** `StartBattle` fails on a real server until this is done (T-052). The seams are in `Battles/Seams.cs`. The gate for stages comes with T-058, the drops with T-047: leave their seams as they are. Continuing for crystals (spec 17.3) and deleting old battle rows are not built yet: propose how, build the second one if it is small.

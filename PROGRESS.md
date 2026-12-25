@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T13:42Z | T-048 second review being answered
+Heartbeat: 2026-12-25T13:46Z | T-067 written, T-052 in its attack review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: T-065, then the second parts of T-047, T-060, T-062, and T-063
+- Next up, one per free place: correctness review of T-052, reviews of T-045, T-065, then the second parts of T-047, T-060, T-062, and T-063
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-050 (PR 44, 81e58b7, first part, the rules, review round 1) | reviewer | review-T-050 | claude/T-050-raid-room | ../Gacha-RPG-T-050 |
 | T-044 (PR 41, second part, findings of both reviews of round 1 being fixed: preview call with one mark over all units) | worker | worker-T-044 | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
 | T-059 (PR 37, the pure rules, findings of round 1 being fixed) | worker | worker-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
-| T-052 | worker | worker-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
+| T-052 (PR 46, 13ec25f, attack review, round 1; the correctness review needs the next place) | reviewer | attack-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
 | T-019 (PR 45, 0f2bf44, review round 1; to decide after it: what new units do on auto, first of four settings with 70% wins) | reviewer | review-T-019 | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
 
 ## Order into main
@@ -40,7 +40,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-067 |
+| Ticket | T-068 |
 | Ruling | R48 |
 
 ## Waiting
