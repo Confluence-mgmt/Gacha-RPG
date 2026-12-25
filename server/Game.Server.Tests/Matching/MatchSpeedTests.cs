@@ -6,8 +6,8 @@ using static Game.Server.Tests.Matching.MatchSamples;
 namespace Game.Server.Tests.Matching;
 
 /// <summary>
-/// 5,000 people wait, and the round runs every second beside the fights. So the limit is that second, which is wide: other tests
-/// run at the same time, and the first rounds run before the code is fully compiled. The real times are in the output.
+/// 5,000 people wait, and the round runs every second beside the fights. The time is in the output. It is no limit here: on a
+/// busy machine it says more about the others. The limit is on the work, which is the same everywhere.
 /// </summary>
 public sealed class MatchSpeedTests(ITestOutputHelper output)
 {
@@ -23,7 +23,8 @@ public sealed class MatchSpeedTests(ITestOutputHelper output)
     {
         var chance = new Random(1);
         // With a range of 0 nobody fits whose power is another one, and everybody is compared with everybody.
-        var maker = crowd is "alike" or "three camps" ? Spec : Maker(Rules with { Steps = [new(0, 0, 50)] });
+        var rules = crowd is "alike" or "three camps" ? Rules : Rules with { Steps = [new(0, 0, 50)] };
+        var maker = Maker(rules);
         var queue = MatchQueue.Empty;
         for (var i = 0; i < People; i++) queue = queue.With(maker, Make(i, chance), i * 12);
         if (crowd == "one said yes")
@@ -48,7 +49,11 @@ public sealed class MatchSpeedTests(ITestOutputHelper output)
             if (busy < leastBusy) leastBusy = busy;
         }
         output.WriteLine($"{crowd}: {best.TotalMilliseconds:0.0} ms ({leastBusy.TotalMilliseconds:0.0} ms of the processor, with what else ran), {round.Starts.Count} groups, {round.Queue.Waiting.Count} wait on");
-        Assert.InRange(Math.Min(best.TotalMilliseconds, leastBusy.TotalMilliseconds), 0, 1_000);
+        // Everybody once against everybody is always done, and cheap. This is what comes on top.
+        var open = queue.At(After(60_000));
+        var search = new MatchSearch(rules, ["eu", "us", "asia"], [.. open.Waiting.Values.OrderBy(one => one.Number)], open.Clock);
+        search.Run([]);
+        Assert.InRange(search.LooksTogether, 0, crowd == "three camps" ? 2_200_000 : 100_000);
         // Also with camps the 3,500 people outside them get their raid.
         if (crowd == "alike") Assert.InRange(round.Queue.Waiting.Count, 0, 100);
         if (crowd == "three camps") Assert.InRange(round.Queue.Waiting.Count, 0, 1_500);

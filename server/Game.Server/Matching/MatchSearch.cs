@@ -38,7 +38,6 @@ internal sealed class MatchSearch
     private readonly int[][] marks;
     private readonly int[] markOfSeat;
     private int lastMark;
-    private int looksTogether;
     private int looksLeft;
 
     /// <param name="line">Whoever waited longest comes first.</param>
@@ -58,6 +57,9 @@ internal sealed class MatchSearch
         markOfSeat = new int[rules.Seats];
         marks = Array.ConvertAll(group, _ => new int[line.Length]);
     }
+
+    /// <summary>The work that grows with people who do not fit. A test holds it down, because time depends on the machine.</summary>
+    public int LooksTogether { get; private set; }
 
     public void Run(List<(string Region, Waiting[] Players)> groups)
     {
@@ -132,12 +134,12 @@ internal sealed class MatchSearch
         return null;
     }
 
-    private void GiveLooks() => looksLeft = looksTogether < MostLooksTogether ? MostLooks : FewLooks;
+    private void GiveLooks() => looksLeft = LooksTogether < MostLooksTogether ? MostLooks : FewLooks;
 
     private void Looked(int times)
     {
         looksLeft -= times;
-        looksTogether += times;
+        LooksTogether += times;
     }
 
     private bool SaidYes(int one) => line[one].Answer == FillAnswer.Fill;
