@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T23:42Z | T-007 in review
+Heartbeat: 2026-12-25T23:44Z | T-061 part 1 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-050 raid rooms (PR 58, review of 0717de0: 1 critical, 1 high, 3 medium. Being fixed, joins main, closes the hole for all jobs at once: R45) | worker | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
 | T-067 a battle uses everything (PR 69, first review approved d0b7772, small gaps + R57 + event switches being built, then second fresh review) | worker | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
-| T-061 weekly raid, first part: pure rules (PR 66, review of 3a9f774: small holes and plan faults, being fixed, second round by orchestrator) | worker | - | claude/T-061-weekly-raid | ../Gacha-RPG-T-061 |
+| T-061 weekly raid, first part: pure rules (PR 66, 2f2184b approved, being merged. Part 2 after T-050) | orchestrator | - | claude/T-061-weekly-raid | ../Gacha-RPG-T-061 |
 
 ## Order into main
 
