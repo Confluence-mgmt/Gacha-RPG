@@ -64,7 +64,11 @@ internal sealed class FriendPair
         else await FriendStore.DropFriendAsync(change, me, player);
 
         var (was, blocks) = (Me.Blocked.Contains(Other.Player), done.Me.Blocked.Contains(Other.Player));
-        if (blocks && !was) made = await FriendStore.AddBlockAsync(change, player, now);
+        if (blocks && !was)
+        {
+            await FriendStore.HideAsksAsync(change, player);
+            made = await FriendStore.AddBlockAsync(change, player, now);
+        }
         if (was && !blocks) await FriendStore.DropBlockAsync(change, player);
         return made;
     }

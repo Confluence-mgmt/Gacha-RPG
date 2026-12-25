@@ -21,6 +21,8 @@ Until both are there, friends are closed for everybody, and the log says so at t
 reply.People = await friends.BattleOverAsync(change, request, others);
 // A room for friends, and nobody comes in to somebody who blocks. The answer is that of a room that is not there.
 if (await friends.IsBlockedAsync(change.Command, me, inside, cancel) || !await friends.AreFriendsAsync(change.Command, me, host, cancel)) throw RefusedException.NotFound();
+// "Join an open room of a friend with one tap": the phone sends the id of an entry of Friends, only the server knows whose it is.
+if (!(await friends.FriendsAsync(change.Command, me, cancel)).TryGetValue(request.FriendId, out var friend)) throw RefusedException.NotFound();
 ```
 
 ## For the deletion of an account (T-062)
@@ -30,7 +32,11 @@ if (await friends.IsBlockedAsync(change.Command, me, inside, cancel) || !await f
 await friends.AccountLeavesAsync(change);
 ```
 
-Friendships, requests and the friend code end for good, **also when the player changes their mind**. The page of the deletion must say so before the player says yes. Blocks stay. Rows of `friend_met` and `friend_rewards` can be deleted only after the logins of the player.
+Friendships, requests and the friend code end for good, **also when the player changes their mind**. The page of the deletion must say so before the player says yes. Blocks stay. For the tables of T-062:
+
+- Rows of `friend_met` and `friend_rewards` can be deleted only after the logins of the player.
+- Paid rows of `friend_met` that a **living** player has about the deleted one stay, else that player could be paid again. So do not put `other_id` among the columns by which rows of others are removed.
+- Requests to and from the account are worth nothing from the start of the deletion. Whoever asked still has the entry until T-062 removes the row or it runs out. That an entry goes early is accepted (below).
 
 ## What a phone never learns
 
@@ -41,7 +47,7 @@ Friendships, requests and the friend code end for good, **also when the player c
 - **Why a request or friend is gone.** A request can be taken back (`TakeBack`), a friendship can be ended.
 - **The id of a player.** Every entry has a random id of its own. It is also the mark of what the player saw: whoever acts on an entry that is gone gets `not_found`, as with If-Match (RFC 9110, 13.1.1).
 
-What is left, and accepted: a request or friend that goes and later comes back tells that the other one was closed for a while. Only an age that support puts right does that. A deletion of the account does not, because it ends everything for good (below).
+What is left, and accepted: a request or friend that goes and later comes back tells that the other one was closed for a while. Only an age that support puts right does that. A deletion of the account does not, because it ends everything for good (above). When the rows of a deleted account are removed, a request to it is gone from the list of whoever asked before its time was over. That is accepted too.
 
 The player's own reasons are told: too young, stage not won, account leaves.
 
@@ -53,7 +59,7 @@ The player's own reasons are told: too young, stage not won, account leaves.
 | Friends on one side only | One row for two players |
 | A second crystal for one person | `friend_met.paid` is never taken back, and the sum has a row of its own. Triggers refuse anything else while the account lives |
 | A friend beside a block | A block ends the friendship in the same change, and a trigger refuses the two together |
-| Many who ask one player | Whoever asked already is refused before the lock. For the lock of one player only a few wait on each server (`FriendPlaces`), the rest get `try_again` |
+| Many who ask one player | Whoever asked already is refused before the lock. For the lock of one player only a few wait on each server (`FriendPlaces`), the rest get `try_again`. By code they wait for what was typed, with an advisory lock before `friend_books`, so a code that nobody has is as busy as any other |
 | A server with a wrong clock | The time is always that of the database |
 | Guessing codes | 40 random bits and a check sign. Whoever guesses hears nothing, and each guess takes one of the `MostSent` requests until it runs out |
 

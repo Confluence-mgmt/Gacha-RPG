@@ -4,6 +4,7 @@ using Game.Contracts;
 using Game.Server.Privacy;
 using Game.Server.Social;
 using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 using static Game.Server.Tests.Social.FriendPlayer;
@@ -179,9 +180,97 @@ public sealed class FriendTraceTests(FriendServer server) : IClassFixture<Friend
         Assert.Equal(0, await server.WrongAsync());
     }
 
+    /// <summary>Bob asked, and is closed when Ann blocks him. Then his age is put right.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ABlockHidesTheRequestOfSomebodyWhoIsClosed(bool bobAsked)
+    {
+        var (ann, bob) = (await server.PlayerAsync(), await server.PlayerAsync());
+        var (asks, other) = bobAsked ? (bob, ann) : (ann, bob);
+        var id = (await asks.AskAsync(other.Code)).Sent!.Id;
+        var toBob = await ann.MetAsync(bob);
+        bob.Is(AgeBand.Child);
+        var block = await ann.BlockAsync(toBob);
+        bob.Is(AgeBand.Adult);
+        Assert.Equal(0, await server.WrongAsync());
+        Assert.Equal(block.Id, (await ann.LookAsync()).Blocked.Single().Id);
+        Assert.Empty((await other.LookAsync()).Waiting);
+        await RefusedAsync(ErrorCodes.NotFound, () => other.AcceptAsync(id));
+        await RefusedAsync(ErrorCodes.NotFound, () => other.DeclineAsync(id));
+        // Bob sees what he saw, and an own request before a block is no yes any more.
+        Assert.Equal(bobAsked ? 1 : 0, (await bob.LookAsync()).Sent.Length);
+        await ann.UnblockAsync(block.Id);
+        foreach (var player in new[] { ann, bob }) Assert.Empty((await player.LookAsync()).Waiting);
+        Assert.Equal(bobAsked, (await (bobAsked ? ann : bob).AskAsync(other == ann ? bob.Code : ann.Code)).Friend != null);
+    }
+
+    /// <summary>What the answer to a yes says about the new friend, each worked out by hand, and the order of the blocked.</summary>
+    [Fact]
+    public async Task TheAnswerToAYes()
+    {
+        var before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var (ann, bob, cid) = (await server.PlayerAsync(27), await server.PlayerAsync(38), await server.PlayerAsync(41));
+        await ExecuteAsync(server.Database, "UPDATE friend_books SET seen_at = NULL WHERE player_id = @cid", ("cid", cid.Id));
+        await bob.AskAsync(ann.Code);
+        await cid.AskAsync(ann.Code);
+        var (first, second) = ((await ann.AskAsync(bob.Code)).Friend!, (await ann.AskAsync(cid.Code)).Friend!);
+        Assert.Equal([(bob.Tag, 38, true), (cid.Tag, 41, false)], new[] { first, second }.Select(friend => (friend.Tag, friend.Rank, friend.Online)));
+        foreach (var friend in new[] { first, second }) Assert.InRange(friend.SinceMs, before, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        Assert.Equivalent(new[] { first, second }, (await ann.LookAsync()).Friends, strict: true);
+
+        var knobs = server.Server.Services.GetRequiredService<FriendKnobs>();
+        try
+        {
+            knobs.Terms = FriendServer.Odd with { Friends = FriendServer.Odd.Friends with { MostBlocked = 2 } };
+            foreach (var other in new[] { cid, bob }) await ann.BlockAsync(await ann.MetAsync(other));
+            Assert.Equal([cid.Tag, bob.Tag], (await ann.LookAsync()).Blocked.Select(one => one.Tag));
+            await ann.UnblockAsync((await ann.LookAsync()).Blocked[0].Id);
+        }
+        finally
+        {
+            knobs.Terms = FriendServer.Odd;
+        }
+    }
+
+    /// <summary>Requests that were taken back are in no list, so the page says why asking is refused and until when.</summary>
+    [Fact]
+    public async Task ThePageSaysWhenAskingGoesOn()
+    {
+        var ann = await server.PlayerAsync();
+        var sent = new List<SentInfo>();
+        for (var i = 0; i < 4; i++) sent.Add((await ann.AskAsync(FriendCode.New())).Sent!);
+        foreach (var one in sent) await ann.TakeBackAsync(one.Id);
+        var page = await ann.LookAsync();
+        AssertLists(page, 0, 0, 0);
+        Assert.Equal((4, 4, sent[0].EndsAtMs), (page.SentCount, page.MostSent, page.NextSendMs));
+        await RefusedAsync(SocialErrorCodes.TooManySent, () => ann.AskAsync(FriendCode.New()));
+        await ExecuteAsync(server.Database, "UPDATE friend_requests SET asked_at = asked_at - interval '5 days' WHERE id = @id", ("id", sent[0].Id));
+        page = await ann.LookAsync();
+        Assert.Equal((3, 0L), (page.SentCount, page.NextSendMs));
+        await ann.AskAsync(FriendCode.New());
+        Assert.Equal(sent[1].EndsAtMs, (await ann.LookAsync()).NextSendMs);
+    }
+
+    /// <summary>The page is one moment, whatever happens while it is read.</summary>
+    [Fact]
+    public async Task OneMomentForTheWholeLook()
+    {
+        var ann = await server.PlayerAsync();
+        var knobs = server.Server.Services.GetRequiredService<FriendKnobs>();
+        var next = "";
+        knobs.Meanwhile = async () => next = (await ann.OnSecondPhone.ChangeFriendCode(new() { RequestId = Guid.NewGuid(), SeenCode = ann.Code })).Code;
+        var page = await ann.LookAsync();
+        Assert.Null(knobs.Meanwhile);
+        Assert.NotEqual(ann.Code, next);
+        Assert.Equal(ann.Code, page.Code);
+        Assert.Equal(next, (await ann.LookAsync()).Code);
+    }
+
     /// <summary>
-    /// Thirty accounts want something from one player whose lock is held. Only a few of them may wait with a connection, those
-    /// who asked already do not wait at all, and the rest can come again with the same request.
+    /// Many accounts want something from one player for whom enough are waiting. The test holds the places itself, so nothing
+    /// here depends on how fast the machine is. Those who asked already do not wait at all, and the rest can come again with
+    /// the same request.
     /// </summary>
     [Fact]
     public async Task OnlyAFewWaitForOnePlayer()
@@ -189,48 +278,111 @@ public sealed class FriendTraceTests(FriendServer server) : IClassFixture<Friend
         var bob = await server.PlayerAsync();
         var asked = await server.PlayersAsync(3);
         foreach (var player in asked) await player.AskAsync(bob.Code);
-        var many = await server.PlayersAsync(30);
+        var many = await server.PlayersAsync(9);
         var met = new List<Guid>();
         foreach (var player in many) met.Add(await player.MetAsync(bob));
         var full = await server.PlayerAsync();
         for (var i = 0; i < 4; i++) await full.AskAsync(FriendCode.New());
-
-        await using var other = new NpgsqlConnection(server.Database + ";Pooling=false");
-        await other.OpenAsync();
-        await using (var hold = new NpgsqlCommand($"BEGIN; SELECT FROM friend_books WHERE player_id = '{bob.Id}' FOR UPDATE", other)) await hold.ExecuteNonQueryAsync();
-
         var asks = many.Select((_, i) => new AskFriendRequest { RequestId = Guid.NewGuid(), Code = i % 3 == 0 ? bob.Code : "", MetId = i % 3 == 0 ? Guid.Empty : met[i] }).ToArray();
         var blocks = met.Select(Entry).ToArray();
-        var calls = many.Select(Call).ToArray();
-        // As soon as nobody else gets an answer. Four of them may wait, and they do not get one.
-        while (calls.Count(call => call.IsCompleted) < 26 && await WaitingAsync() <= FriendPlaces.ForEachPlayer) await Task.Delay(20);
-        Assert.InRange(await WaitingAsync(), 1, FriendPlaces.ForEachPlayer);
+
+        var places = server.Server.Services.GetRequiredService<FriendPlaces>();
+        var held = Enumerable.Range(0, FriendPlaces.ForEachPlayer).SelectMany(_ => new[] { places.Take(bob.Id), places.TakeForCode(bob.Code) }).ToArray();
+        for (var i = 0; i < many.Length; i++) await BusyAsync(() => Call(i));
         foreach (var player in asked) await RefusedAsync(SocialErrorCodes.AlreadyAsked, () => player.AskAsync(bob.Code));
         await RefusedAsync(SocialErrorCodes.TooManySent, () => full.AskAsync(bob.Code));
-        Assert.InRange(await WaitingAsync(), 1, FriendPlaces.ForEachPlayer);
-        await using (var end = new NpgsqlCommand("COMMIT", other)) await end.ExecuteNonQueryAsync();
-
-        var refused = 0;
-        for (var i = 0; i < calls.Length; i++)
-        {
-            try
-            {
-                await calls[i];
-            }
-            catch (RpcException e)
-            {
-                refused++;
-                Assert.Equal((StatusCode.Unavailable, ErrorCodes.TryAgain), (e.StatusCode, e.Status.Detail));
-                await Call(many[i], i);
-            }
-        }
-        Assert.Equal(26, refused);
+        foreach (var place in held) place.Dispose();
+        for (var i = 0; i < many.Length; i++) await Call(i);
 
         // Two kinds of call, one lock.
-        Task Call(FriendPlayer player, int i) => i % 3 == 2 ? player.Friends.Block(blocks[i]).ResponseAsync : player.Friends.AskFriend(asks[i]).ResponseAsync;
+        Task Call(int i) => i % 3 == 2 ? many[i].Friends.Block(blocks[i]).ResponseAsync : many[i].Friends.AskFriend(asks[i]).ResponseAsync;
+    }
 
-        Task<long> WaitingAsync() =>
-            ScalarAsync<long>(server.Database, "SELECT count(DISTINCT pid) FROM pg_locks l JOIN pg_stat_activity a USING (pid) WHERE NOT granted AND a.datname = current_database()");
+    /// <summary>How busy a code is must not tell whether somebody has it: places and lock go by what was typed.</summary>
+    [Fact]
+    public async Task ACodeThatNobodyHasIsAsBusy()
+    {
+        var bob = await server.PlayerAsync();
+        var places = server.Server.Services.GetRequiredService<FriendPlaces>();
+        foreach (var code in new[] { bob.Code, FriendCode.New() })
+        {
+            var ann = await server.PlayerAsync();
+            // Those who wait for the player himself say nothing about the code.
+            var others = Enumerable.Range(0, FriendPlaces.ForEachPlayer).Select(_ => places.Take(bob.Id)).ToArray();
+            await (await server.PlayerAsync()).AskAsync(code);
+            foreach (var place in others) place.Dispose();
+            var held = Enumerable.Range(0, FriendPlaces.ForEachPlayer).Select(_ => places.TakeForCode(code)).ToArray();
+            await BusyAsync(() => ann.AskAsync(code));
+            foreach (var place in held) place.Dispose();
+
+            await using var other = await HoldAsync($"SELECT pg_advisory_xact_lock(56, hashtext('{code}'))");
+            var call = ann.AskAsync(code);
+            await UntilOneWaitsAsync(call);
+            await CommitAsync(other);
+            Assert.NotNull((await call).Sent);
+        }
+    }
+
+    /// <summary>Whoever waits in vain gives the place back.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APlaceComesBackAfterWaitingInVain(bool byCode)
+    {
+        var bob = await server.PlayerAsync();
+        var many = await server.PlayersAsync(FriendPlaces.ForEachPlayer + 1);
+        var met = new List<Guid>();
+        foreach (var player in many) met.Add(await player.MetAsync(bob));
+        await using (var other = await HoldAsync($"SELECT FROM friend_books WHERE player_id = '{bob.Id}' FOR UPDATE"))
+        {
+            // Longer than any lock is waited for.
+            await Task.WhenAll(many.Take(FriendPlaces.ForEachPlayer).Select((_, i) => BusyAsync(() => Call(i))));
+            await CommitAsync(other);
+        }
+        Assert.NotNull((await Call(FriendPlaces.ForEachPlayer)).Sent);
+
+        Task<AskFriendReply> Call(int i) => byCode ? many[i].AskAsync(bob.Code) : many[i].AskMetAsync(met[i]);
+    }
+
+    /// <summary>A step of somebody else that is under way ends before the deletion takes everything away.</summary>
+    [Fact]
+    public async Task ADeletionWaitsForAStepThatIsUnderWay()
+    {
+        var (ann, bob) = (await server.PlayerAsync(), await server.PlayerAsync());
+        await using var other = await HoldAsync($"SELECT FROM friend_books WHERE player_id = '{ann.Id}' FOR NO KEY UPDATE");
+        var leaves = ann.Phone.Service<ITestBattleService>().Leave(new()).ResponseAsync;
+        await UntilOneWaitsAsync(leaves);
+        await using (var step = new NpgsqlCommand($"INSERT INTO friendships (low, high, since) VALUES (least('{ann.Id}'::uuid, '{bob.Id}'), greatest('{ann.Id}'::uuid, '{bob.Id}'), now())", other)) await step.ExecuteNonQueryAsync();
+        await CommitAsync(other);
+        await leaves;
+        AssertLists(await bob.LookAsync(), 0, 0, 0);
+    }
+
+    private static Task BusyAsync(Func<Task> call) => Refusal.IsAsync(StatusCode.Unavailable, ErrorCodes.TryAgain, call);
+
+    /// <summary>Another connection that has a lock until <see cref="CommitAsync"/>.</summary>
+    private async Task<NpgsqlConnection> HoldAsync(string sql)
+    {
+        var other = new NpgsqlConnection(server.Database + ";Pooling=false");
+        await other.OpenAsync();
+        await using var hold = new NpgsqlCommand("BEGIN; " + sql, other);
+        await hold.ExecuteNonQueryAsync();
+        return other;
+    }
+
+    private static async Task CommitAsync(NpgsqlConnection other)
+    {
+        await using var end = new NpgsqlCommand("COMMIT", other);
+        await end.ExecuteNonQueryAsync();
+    }
+
+    private async Task UntilOneWaitsAsync(Task call)
+    {
+        while (await ScalarAsync<long>(server.Database, "SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a USING (pid) WHERE NOT granted AND a.datname = current_database()") == 0)
+        {
+            Assert.False(call.IsCompleted, "nothing waited");
+            await Task.Delay(20);
+        }
     }
 
     /// <summary>The time must not tell either: the database gets the same questions, whoever has the code.</summary>
