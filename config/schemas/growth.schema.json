@@ -3,23 +3,167 @@
   "title": "growth.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["materials", "steps"],
+  "required": ["box", "rules", "materials", "steps"],
   "properties": {
     "$schema": { "type": "string" },
+    "box": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unitPlaces", "itemPlaces", "thingsInMail", "teams"],
+      "properties": {
+        "unitPlaces": { "type": "integer", "minimum": 1 },
+        "itemPlaces": { "type": "integer", "minimum": 1 },
+        "thingsInMail": { "type": "integer", "minimum": 1 },
+        "teams": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["xp", "tiers", "types", "stats", "boosts", "breakStone", "dupeToken"],
+      "properties": {
+        "xp": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["factor", "powerTenths", "sameElementBp", "itemLevelCap", "items"],
+          "properties": {
+            "factor": { "type": "integer", "minimum": 1 },
+            "powerTenths": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "sameElementBp": { "type": "integer", "minimum": 10000 },
+            "itemLevelCap": { "type": "integer", "minimum": 2 },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "xp"],
+                "properties": {
+                  "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                  "xp": { "type": "integer", "minimum": 1 },
+                  "element": { "type": "string", "enum": ["fire", "water", "earth", "light", "dark"] }
+                }
+              }
+            }
+          }
+        },
+        "tiers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tier", "levelCap", "maxBreaks", "statBonusBp"],
+            "properties": {
+              "tier": { "type": "string", "enum": ["star3", "star4", "star5", "awakened", "ascended"] },
+              "levelCap": { "type": "integer", "minimum": 1 },
+              "maxBreaks": { "type": "integer", "minimum": 0 },
+              "statBonusBp": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "types": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type", "last", "dupeTokens"],
+            "properties": {
+              "type": { "type": "string", "enum": ["star3", "star4", "star5", "awakened", "ascended"] },
+              "last": { "type": "string", "enum": ["star3", "star4", "star5", "awakened", "ascended"] },
+              "dupeTokens": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "stats": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["startBp", "level", "perBreakBp"],
+          "properties": {
+            "startBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+            "level": { "type": "integer", "minimum": 2 },
+            "perBreakBp": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "boosts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["items", "room", "startBp", "perBreakBp"],
+          "properties": {
+            "items": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "adds"],
+                "properties": {
+                  "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                  "adds": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["hp", "atk", "def"],
+                    "properties": {
+                      "hp": { "type": "integer", "minimum": 0 },
+                      "atk": { "type": "integer", "minimum": 0 },
+                      "def": { "type": "integer", "minimum": 0 }
+                    }
+                  }
+                }
+              }
+            },
+            "room": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["hp", "atk", "def"],
+              "properties": {
+                "hp": { "type": "integer", "minimum": 0 },
+                "atk": { "type": "integer", "minimum": 0 },
+                "def": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "startBp": { "type": "integer", "minimum": 0 },
+            "perBreakBp": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "breakStone": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "dupeToken": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+      }
+    },
     "materials": {
       "type": "array",
       "minItems": 0,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id"],
+        "required": ["id", "kind", "limit"],
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "evolution",
+              "enhance",
+              "xp",
+              "boost",
+              "break_stone",
+              "equipment_break_stone",
+              "fragment",
+              "raid_core"
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "A shop sells nobody more than this. What is won may go above it."
+          },
           "unearnable": {
             "type": "string",
             "minLength": 3,
             "description": "Why nobody can get it now. Owned copies keep working."
-          }
+          },
+          "unspendable": { "type": "string", "minLength": 3, "description": "Why nobody can use it now." }
         }
       }
     },
@@ -29,33 +173,72 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "costs"],
+        "required": ["id", "from", "costs"],
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "from": { "type": "string", "enum": ["star3", "star4", "star5", "awakened"] },
           "costs": {
             "type": "array",
-            "minItems": 0,
+            "minItems": 1,
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["kind", "id", "count"],
+              "required": ["kind", "count"],
               "properties": {
-                "kind": {
-                  "type": "string",
-                  "enum": [
-                    "unit",
-                    "equipment",
-                    "material",
-                    "currency"
-                  ]
+                "kind": { "type": "string", "enum": ["material", "currency"] },
+                "count": { "type": "integer", "minimum": 1 },
+                "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                "byElement": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["fire", "water", "earth", "light", "dark"],
+                  "properties": {
+                    "fire": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                    "water": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                    "earth": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                    "light": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                    "dark": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+                  }
                 },
-                "id": {
-                  "type": "string",
-                  "pattern": "^[a-z][a-z0-9_]*$"
-                },
-                "count": {
-                  "type": "integer",
-                  "minimum": 1
+                "ofUnit": {
+                  "type": "boolean",
+                  "enum": [true],
+                  "description": "The fragment of the unit, units.fragment"
+                }
+              }
+            }
+          },
+          "orCosts": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "count"],
+                "properties": {
+                  "kind": { "type": "string", "enum": ["material", "currency"] },
+                  "count": { "type": "integer", "minimum": 1 },
+                  "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                  "byElement": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["fire", "water", "earth", "light", "dark"],
+                    "properties": {
+                      "fire": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                      "water": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                      "earth": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                      "light": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                      "dark": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+                    }
+                  },
+                  "ofUnit": {
+                    "type": "boolean",
+                    "enum": [true],
+                    "description": "The fragment of the unit, units.fragment"
+                  }
                 }
               }
             }

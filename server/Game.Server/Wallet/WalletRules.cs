@@ -18,7 +18,7 @@ public static class WalletItems
 
     /// <summary>A name with a typing mistake must not become a new currency.</summary>
     internal static bool IsKnown(GameConfig config, string item) =>
-        item is Crystals or Gold || config.Tables.CurrencyTable.TryFindById(item, out _) || config.Tables.MaterialTable.TryFindById(item, out _);
+        config.Tables.CurrencyTable.TryFindById(item, out _) || config.Tables.MaterialTable.TryFindById(item, out _);
 
     /// <summary>
     /// For logs and errors. A name may come from a phone, so it must not be able to write a line of its own or fill the log.

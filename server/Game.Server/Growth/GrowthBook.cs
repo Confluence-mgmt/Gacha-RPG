@@ -26,6 +26,9 @@ public sealed class GrowthBook
             unit.Id, GrowthTerms.TierOf(unit.Tier), GrowthTerms.ElementOf(unit.Element), new(unit.Stats90.Hp, unit.Stats90.Atk, unit.Stats90.Def),
             terms.Fragment(unit), terms.Farmed(unit)), StringComparer.Ordinal);
         foreach (var kind in kinds.Values) Rules.Check(kind);
+        // Nobody could have these, and each step that needs one would be refused for ever.
+        if (kinds.Count > 0 && UnknownItems(config) is { Count: > 0 } missing)
+            throw new ArgumentException($"Units cannot grow fully: the config has no currency or material {string.Join(", ", missing)}", nameof(terms));
         rulesText = JsonSerializer.SerializeToUtf8Bytes(new { terms.Rules, terms.Luck });
     }
 
@@ -81,7 +84,7 @@ public sealed class GrowthBook
     public static StatsInfo Show(UnitStats stats) => new() { Hp = stats.Hp, Atk = stats.Atk, Def = stats.Def };
 
     /// <summary>Items that a step asks for or gives and that the config does not have.</summary>
-    public IReadOnlyList<string> UnknownItems(GameConfig config)
+    private IReadOnlyList<string> UnknownItems(GameConfig config)
     {
         var rules = terms.Rules;
         var prices = rules.Tiers.SelectMany(tier => tier.Ways).SelectMany(way => way).SelectMany(cost => (IEnumerable<string>)

@@ -1,0 +1,104 @@
+using Game.Config.Validator;
+using Newtonsoft.Json.Linq;
+
+namespace Game.Config.Tests;
+
+/// <summary>What players own, how it grows and what that costs, as /config ships it.</summary>
+public class EconomyConfigTests
+{
+    private static readonly GameConfig Shipped = ConfigLoader.Load(Sample.Shipped);
+
+    /// <summary>Sections 7.2 to 7.5 of the spec, written down here once more.</summary>
+    [Fact]
+    public void GrowthNumbersAreThoseOfTheSpec()
+    {
+        var rules = Shipped.Growth!;
+        Assert.Equal([(Tier.Star3, 40, 5, 0), (Tier.Star4, 60, 5, 0), (Tier.Star5, 70, 5, 0), (Tier.Awakened, 90, 5, 0), (Tier.Ascended, 120, 7, 1_000)],
+            rules.Tiers.Select(t => (t.Tier, t.LevelCap, t.MaxBreaks, t.StatBonusBp)));
+        Assert.Equal([(Tier.Star4, Tier.Star5, 1), (Tier.Star5, Tier.Star5, 10), (Tier.Awakened, Tier.Awakened, 10), (Tier.Ascended, Tier.Ascended, 50)],
+            rules.Types.Select(t => (t.Type, t.Last, t.DupeTokens)));
+        Assert.Equal((40, 16, 15_000, 90), (rules.Xp.Factor, rules.Xp.PowerTenths, rules.Xp.SameElementBp, rules.Xp.ItemLevelCap));
+        Assert.Equal((1_500, 90, 400), (rules.Stats.StartBp, rules.Stats.Level, rules.Stats.PerBreakBp));
+        Assert.Equal((new Stats { Hp = 1_000, Atk = 375, Def = 375 }, 4_000, 1_200), (rules.Boosts.Room, rules.Boosts.StartBp, rules.Boosts.PerBreakBp));
+        Assert.Equal(["boost_hp 7/0/0", "boost_atk 0/3/0", "boost_def 0/0/3", "boost_hp_king 22/0/0", "boost_atk_king 0/9/0", "boost_def_king 0/0/9"],
+            rules.Boosts.Items.Select(i => $"{i.Id} {i.Adds.Hp}/{i.Adds.Atk}/{i.Adds.Def}"));
+
+        Assert.Equal(
+        [
+            "Star3: 10 small_*, 5 medium_*, 20000 gold",
+            "Star4: 15 medium_*, 5 large_*, 60000 gold",
+            "Star5: 30 soul, 5 fragment, 200000 gold or 30 soul, 150 soul, 200000 gold",
+            "Awakened: 60 soul, 10 raid_core, 500000 gold",
+        ], Shipped.Tables.GrowthStepTable.All.OrderBy(s => s.From).Select(s => $"{s.From}: {string.Join(" or ", new[] { s.Costs }.Concat(s.OrCosts).Select(Show))}"));
+
+        static string Show(IReadOnlyList<Cost> costs) => string.Join(", ", costs.Select(c => $"{c.Count} {(c.OfUnit ? "fragment" : c.ByElement == null ? c.Id : Stem(c.ByElement))}"));
+        // Every element has its own.
+        static string Stem(IdOfElement ids)
+        {
+            var stem = ids.Fire[..^"fire".Length];
+            Assert.All(ids.All(), pair => Assert.Equal(stem + pair.Key.ToString().ToLowerInvariant(), pair.Value));
+            return stem + "*";
+        }
+    }
+
+    /// <summary>Section 8 and ruling R42.</summary>
+    [Fact]
+    public void EquipmentNumbersAreThoseOfTheSpec()
+    {
+        var rules = Shipped.Equipment!;
+        Assert.Equal((3, 5, false, 10, 300, 1, false), (rules.Slots, rules.SlotsFullAtBreaks, rules.SameKindTwice, rules.MaxBreaks, rules.CooldownPerBreakBp, rules.StonesPerBreak, rules.CopyBreaksCount));
+        Assert.Equal([(3, 6_000, 10), (4, 8_000, 10), (5, 10_000, 10)], rules.Stars.Select(s => (s.Stars, s.PowerBp, s.Levels.Count)));
+        // The numbers written at an item are those of its last level.
+        Assert.All(rules.Stars, s => Assert.Equal((10_000, 10_000), (s.Levels[^1].StatBp, s.Levels[^1].StrengthBp)));
+        Assert.All(rules.BreakStones.All(), pair => Assert.Equal("stone_" + pair.Key.ToString().ToLowerInvariant(), pair.Value));
+        Assert.All(Shipped.Tables.EquipmentTable.All.Where(i => i.Stars < 5), i => Assert.NotNull(i.SmallerOf));
+        Assert.NotEmpty(Shipped.Tables.CraftRecipeTable.All);
+        Assert.All(Shipped.Tables.CraftRecipeTable.All, r => Assert.Equal(1, r.AfterChapter));
+    }
+
+    /// <summary>A mark that is not true any more would hide the day on which the last source goes away.</summary>
+    [Fact]
+    public void EveryMarkIsTrue()
+    {
+        var marks = 0;
+        foreach (var (file, list) in new[] { ("shop", "currencies"), ("growth", "materials"), ("units", "units"), ("equipment", "equipment") })
+            foreach (var row in ConfigLoader.Parse(Sample.Shipped, file)[list]!)
+                foreach (var (key, reason) in new[] { ("unearnable", "nobody can earn it"), ("unspendable", "nobody can use it") })
+                {
+                    if (row[key] == null) continue;
+                    marks++;
+                    var id = (string)row["id"]!;
+                    var without = Sample.Change(Sample.Shipped, file, r => ((JObject)r[list]!.Single(x => (string?)x["id"] == id)).Remove(key));
+                    Assert.Contains(new ConfigValidator().Check(without), p => p.File == file && p.Id == id && p.Reason.StartsWith(reason, StringComparison.Ordinal));
+                }
+        Assert.NotEqual(0, marks);
+    }
+
+    /// <summary>Everything that can be counted, worn or pulled has a name in /strings.</summary>
+    [Fact]
+    public void EverythingHasAName()
+    {
+        var names = JObject.Parse(File.ReadAllText(Path.Combine(Sample.Root, "strings", "names.en.json")));
+        var ids = Shipped.Tables.CurrencyTable.All.Select(c => c.Id).Concat(Shipped.Tables.MaterialTable.All.Select(m => m.Id)).Concat(Shipped.Tables.EquipmentTable.All.Select(e => e.Id)).ToList();
+        Assert.Equal([], ids.Where(id => string.IsNullOrWhiteSpace((string?)names["item." + id])));
+        Assert.Equal([], names.Properties().Select(p => p.Name).Where(name => name.StartsWith("item.", StringComparison.Ordinal) && !ids.Contains(name["item.".Length..])));
+        Assert.Equal(ids.Count, ids.Select(id => (string)names["item." + id]!).Distinct().Count());
+    }
+
+    /// <summary>A battle can be older than these keys, and its config must still load.</summary>
+    [Fact]
+    public void VersionsFromBeforeTheRulesStayReadable()
+    {
+        var old = Sample.Change(Sample.Shipped, "growth", r => { r.Remove("rules"); r.Remove("box"); r["materials"] = JArray.Parse("""[{ "id": "ma_01" }]"""); r["steps"] = new JArray(); });
+        old = Sample.Change(old, "equipment", r => { r.Remove("rules"); r.Remove("recipes"); });
+        old = old.With("shop", """{ "currencies": [{ "id": "crystals" }], "items": [] }""");
+        var config = ConfigLoader.Load(old);
+        Assert.Equal((null, null, null), (config.Growth, config.Box, config.Equipment));
+        Assert.Equal((null, null), (config.Tables.MaterialTable.FindById("ma_01").Kind, config.Tables.CurrencyTable.FindById("crystals").Limit));
+        Assert.Empty(config.Tables.CraftRecipeTable.All);
+        // Uploaded today it would be refused.
+        var problems = new ConfigValidator().Check(old);
+        Assert.Contains(problems, p => p.File == "growth" && p.Reason.Contains("rules: is missing"));
+        Assert.Contains(problems, p => p.File == "equipment" && p.Reason.Contains("recipes: is missing"));
+    }
+}

@@ -14,7 +14,7 @@ using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests.Growth;
 
-/// <summary>What a test can turn on its own server: the values that /config does not have yet.</summary>
+/// <summary>What a test can turn on its own server: other values than those of /config.</summary>
 public sealed class GrowthKnobs
 {
     /// <summary>Null: the real ones.</summary>
@@ -66,11 +66,11 @@ internal static class GrowthContent
     public static string[] SpecItems { get; } =
     [
         "xp_small", "xp_big", .. GrowthSamples.Each("xp").Values, .. GrowthSamples.Each("small").Values, .. GrowthSamples.Each("medium").Values, .. GrowthSamples.Each("large").Values,
-        "soul", "raid_core", "break_stone", "boost_hp", "boost_atk", "boost_def", "boost_hp_king", "boost_atk_king", "boost_def_king",
+        "raid_core", "break_stone", "boost_hp", "boost_atk", "boost_def", "boost_hp_king", "boost_atk_king", "boost_def_king",
         "giant_fire_fragment", "giant_water_fragment", "giant_earth_fragment", "giant_light_fragment", "giant_dark_fragment",
     ];
 
-    public static ConfigFiles Files { get; } = MakeFiles();
+    public static ConfigFiles Files { get; } = TestConfig.Complete(MakeFiles());
 
     public static (string Name, string Value) Config { get; } = TestConfig.With(
         ("units", Files.Text("units")!), ("skills", Files.Text("skills")!), ("effects", Files.Text("effects")!), ("equipment", Files.Text("equipment")!),

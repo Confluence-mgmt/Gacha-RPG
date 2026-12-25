@@ -19,6 +19,9 @@ namespace Game.Config
         public SlotType Type { get; init; }
         public int Start { get; init; }
         public int Max { get; init; }
+        /// <summary>The same two from awakening on. Null: they stay.</summary>
+        public int? StartAwakened { get; init; }
+        public int? MaxAwakened { get; init; }
     }
 
     [MessagePackObject(true)]
@@ -53,6 +56,8 @@ namespace Game.Config
         public IReadOnlyList<StatusResist> Resist { get; init; } = new StatusResist[0];
         /// <summary>A new account may pick it, so no banner has to hold it.</summary>
         public bool Starter { get; init; }
+        /// <summary>The material that a step with "ofUnit" costs: what its own Giant Boss drops. Null: no step of this unit has one.</summary>
+        public string? Fragment { get; init; }
         /// <summary>Why nobody can get it now, for example "left the banners". Owned copies keep working.</summary>
         public string? Unearnable { get; init; }
     }
@@ -144,6 +149,8 @@ namespace Game.Config
         public SlotType Type { get; init; }
         public Stats Stats { get; init; } = new Stats();
         public string Skill { get; init; } = "";
+        /// <summary>The 5-star item it is a smaller copy of. All its numbers are the share that its stars have in the rules.</summary>
+        public string? SmallerOf { get; init; }
         public string? Unearnable { get; init; }
     }
 
@@ -260,28 +267,6 @@ namespace Game.Config
         public IReadOnlyList<DropEntry> Entries { get; init; } = new DropEntry[0];
     }
 
-    [MemoryTable("material"), MessagePackObject(true)]
-    public sealed record Material
-    {
-        [PrimaryKey] public string Id { get; init; } = "";
-        public string? Unearnable { get; init; }
-    }
-
-    [MessagePackObject(true)]
-    public sealed record Cost
-    {
-        public RewardKind Kind { get; init; }
-        public string Id { get; init; } = "";
-        public int Count { get; init; }
-    }
-
-    [MemoryTable("growth_step"), MessagePackObject(true)]
-    public sealed record GrowthStep
-    {
-        [PrimaryKey] public string Id { get; init; } = "";
-        public IReadOnlyList<Cost> Costs { get; init; } = new Cost[0];
-    }
-
     [MemoryTable("energy"), MessagePackObject(true)]
     public sealed record EnergyRules
     {
@@ -289,12 +274,6 @@ namespace Game.Config
         [PrimaryKey] public string Id { get; init; } = OnlyId;
         /// <summary>Null until the energy system is built.</summary>
         public int? RegenMs { get; init; }
-    }
-
-    [MemoryTable("currency"), MessagePackObject(true)]
-    public sealed record Currency
-    {
-        [PrimaryKey] public string Id { get; init; } = "";
     }
 
     [MemoryTable("shop_item"), MessagePackObject(true)]
