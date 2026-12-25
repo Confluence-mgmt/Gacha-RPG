@@ -366,6 +366,9 @@ class Post(unittest.TestCase):
         self.assertTrue(any("brown and red" in n for n in said) and place[1] > 320, (said, place))
         self.assertEqual(notes(unit.still, unit.still, [0, 1, 2])[0], [])
 
+    def test_a_coat_in_nearly_the_screens_colour_is_refused(self):
+        with self.assertRaisesRegex(InputError, "too near its green"): Unit(draw.write_unit(self.dir / "near", {"hit": [{}] * 6}, master=dict(coat=(80, 203, 46))))
+
     def test_a_still_that_cutting_changes_is_refused(self):
         with mock.patch("artpost.cutout.limit_tint", lambda bgr, screen: bgr * np.float32([1, .8, 1])), self.assertRaisesRegex(InputError, "cutting out changes"):
             Unit(self.folder)
