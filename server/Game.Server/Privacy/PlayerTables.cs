@@ -97,10 +97,13 @@ public sealed class PlayerTables(IEnumerable<PlayerTable> said, IEnumerable<ILea
 /// <summary>The tables about players, checked against the database.</summary>
 public sealed record PlayerTablesNow(IReadOnlyList<PlayerTable> Tables, TableCatalog Catalog)
 {
-    /// <summary>Those that point at another one first, or the database would refuse.</summary>
+    /// <summary>
+    /// Those that point at another one first, or the database would refuse. The logins as early as that allows: a trigger of
+    /// another feature can then see that the account goes.
+    /// </summary>
     public IEnumerable<PlayerTable> InOrderOfRemoval()
     {
-        var left = Tables.Where(table => table.StaysBecause == null).ToList();
+        var left = Tables.Where(table => table.StaysBecause == null).OrderBy(table => table.Name != "logins").ToList();
         while (left.Count > 0)
         {
             var next = left.FirstOrDefault(table => !Catalog.Links.Any(link => link.To == table.Name && link.From != table.Name && left.Any(one => one.Name == link.From)))

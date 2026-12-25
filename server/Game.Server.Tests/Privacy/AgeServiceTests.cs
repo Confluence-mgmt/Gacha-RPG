@@ -16,6 +16,9 @@ namespace Game.Server.Tests.Privacy;
 [Collection(ServerTests.Name)]
 public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
 {
+    // Not as a part of an id, a port or the fraction of a second.
+    private const string Years = "(?<![0-9a-f.-])(1997|1937|2077)(?![0-9a-f])";
+
     private readonly PrivacyServer _privacy;
     private readonly PostgresFixture _postgres;
 
@@ -45,12 +48,12 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
         foreach (var table in await TablesAsync(database))
         {
             var rows = await ScalarAsync<string>(database, $"SELECT coalesce(string_agg((to_jsonb(t) - 'fingerprint' - 'answer' - 'request_id' - 'player_id' - 'id' - 'secret_hash' - 'session_hash' - 'content_hash')::text, ' '), '') FROM {table} t");
-            Assert.DoesNotContain("1997", rows, StringComparison.Ordinal);
+            Assert.DoesNotMatch(Years, rows);
         }
         var answer = await ScalarAsync<byte[]>(database, "SELECT answer FROM requests WHERE request_id = @id", ("id", request.RequestId));
-        Assert.DoesNotContain("1997", MessagePackSerializer.ConvertToJson(answer), StringComparison.Ordinal);
+        Assert.DoesNotMatch(Years, MessagePackSerializer.ConvertToJson(answer));
         Assert.NotEmpty(log.Lines);
-        Assert.All(log.Lines, line => Assert.DoesNotMatch("1997|1937|2077", line));
+        Assert.All(log.Lines, line => Assert.DoesNotMatch(Years, line));
 
         // Whoever has the database knows the id of the request and its check sum, and tries every month of a life.
         var stored = await ScalarAsync<byte[]>(database, "SELECT fingerprint FROM requests WHERE request_id = @id", ("id", request.RequestId));

@@ -87,6 +87,8 @@ public sealed class PlayerTablesTests
         Assert.Equal("@me = ANY(\"players\")", now.RowsOf(now.Tables[0], true));
         Assert.Equal(("\"player_id\" = @me", "\"player_id\" = @me OR \"fight_id\" = @me"), (now.RowsOf(now.Tables[1], false), now.RowsOf(now.Tables[1], true)));
         Assert.Equal(["clears", "fights"], now.InOrderOfRemoval().Select(table => table.Name));
+        PlayerTablesNow all = new([PlayerTable.Removed("energy", "a", Me), PlayerTable.Removed("logins", "a", Me)], catalog);
+        Assert.Equal(["logins", "energy"], all.InOrderOfRemoval().Select(table => table.Name));
     }
 
     /// <summary>As soon as there is a table of friends, somebody must end them (T-056).</summary>

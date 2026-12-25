@@ -304,7 +304,7 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         using var player = await _privacy.PlayerAsync();
         using var other = await _privacy.PlayerAsync();
         await player.CrystalsAsync(free: 1, paid: 0);
-        // The call is past the login and waits for the player's lock, which the deletion holds.
+        // A job knows no login, like a call that was past it already when the deletion took the lock.
         var changes = _privacy.Server.Services.GetRequiredService<ChangeHandler>();
         await player.DeleteAsync(DeletionChoice.Now);
         var before = await player.RowAsync("wallet_ledger");
