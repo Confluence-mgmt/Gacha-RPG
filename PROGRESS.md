@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:59Z | T-055: start and end of banners
+Heartbeat: 2026-12-25T13:04Z | T-048 in its correctness review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: correctness review of T-048, T-065, then the second parts of T-045, T-047, T-056, T-060, T-062, and T-063
+- Next up, one per free place: T-065, then the second parts of T-045, T-047, T-056, T-060, T-062, and T-063
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-046 (PR 39, second part, findings of round 1 being fixed: `SeenPulls` and five smaller) | worker | worker-T-046 | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
-| T-048 (PR 42, second part, attack findings of round 1 being fixed, then the correctness review) | worker | worker-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
+| T-048 (PR 42, cc67d80, second part: attack findings fixed, correctness review) | reviewer | review-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
 | T-050 | worker | worker-T-050 | claude/T-050-raid-room | ../Gacha-RPG-T-050 |
 | T-044 (PR 41, 6cdc2db, second part: attack review asks for `DuplicateSeen`, the mark of the used-up copy; correctness review running) | reviewer | review-T-044 | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
 | T-066 | worker | worker-T-066 | claude/T-066-arts-chain | ../Gacha-RPG-T-066 |
