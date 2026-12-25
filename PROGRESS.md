@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T11:36Z | T-037 round 1 back to its builder
+Heartbeat: 2026-12-25T11:44Z | T-043 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-043 (PR 31, 0f98950, round 1 done, the orchestrator checks and merges) | orchestrator | main session | claude/T-043-box | ../Gacha-RPG-T-043 |
+| T-043 (PR 31, approved, merging) | orchestrator | main session | claude/T-043-box | ../Gacha-RPG-T-043 |
 | T-046 (second part: contract, service, storage; stands on T-043, 0f98950) | worker | worker-T-046 | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
 | T-060 (PR 32, round 1 findings being fixed; service and storage in a second PR after T-043 and T-048) | worker | worker-T-060 | claude/T-060-shops | ../Gacha-RPG-T-060 |
 | T-057 (PR 35, round 1 findings being fixed; service and storage in a second PR after T-052) | worker | worker-T-057 | claude/T-057-arena | ../Gacha-RPG-T-057 |
