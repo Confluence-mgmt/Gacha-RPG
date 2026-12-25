@@ -1,0 +1,7 @@
+{
+    "name": "Game.Strings",
+    "rootNamespace": "Game.Strings",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
