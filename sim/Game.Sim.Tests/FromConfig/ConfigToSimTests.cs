@@ -1,0 +1,336 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Config;
+using Game.Sim.FromConfig;
+using Newtonsoft.Json.Linq;
+using Xunit;
+
+namespace Game.Sim.Tests
+{
+    public class ConfigToSimTests
+    {
+        /// <summary>What no fight reads, and why. Everything else in the file must change something when it changes.</summary>
+        private static readonly Dictionary<string, string[]> NotForTheFight = new()
+        {
+            ["combat"] = new[]
+            {
+                // Bought by the server, shown by the client.
+                "battle.wavesUsual", "battle.continueCostCrystals", "battle.continueCostStepCrystals", "cutIn", "auto.soloSpeeds", "auto.coopSpeeds",
+                // Spans and goals for whoever makes the content: the validator and the balance bot read them.
+                "actions.basicPowerBp", "actions.skill.powerBp", "actions.skill.cooldownMs", "actions.skill.breakValue", "actions.arts.powerBp", "actions.arts.breakValue",
+                "actions.trueArts.powerBp", "actions.trueArts.breakValue", "actions.superArts.powerBp", "actions.equipment.cooldownMs", "actions.equipment.breakValue",
+                "gauge.targetMilliPerSecond",
+            },
+            ["bosses"] = Array.Empty<string>(),
+            ["status"] = Array.Empty<string>(),
+            ["effects"] = Array.Empty<string>(),
+            ["skills"] = new[] { "kind" }, // decides which slot a row may stand in, and the validator watches that
+            ["equipment"] = new[] { "stars", "type", "stats" }, // already in the numbers of PlayerUnit
+            ["units"] = new[] { "stars", "damageType", "role", "stats90", "slots", "gauge" },
+            ["enemies"] = Array.Empty<string>(),
+            ["stages"] = new[] { "energy" },
+        };
+
+        /// <summary>Changes one value after the other and looks whether the fight notices. A value that nobody reads would be a lie in the config.</summary>
+        [Theory]
+        [InlineData("combat")]
+        [InlineData("bosses")]
+        [InlineData("status")]
+        [InlineData("effects")]
+        [InlineData("skills")]
+        [InlineData("equipment")]
+        [InlineData("units")]
+        [InlineData("enemies")]
+        [InlineData("stages")]
+        public void EveryValueArrives(string file)
+        {
+            string before = All(ConfigKit.Full);
+            var unread = new List<string>();
+            int count = 0;
+            foreach (JValue value in ConfigLoader.Parse(ConfigKit.Full, file).DescendantsAndSelf().OfType<JValue>().ToArray())
+            {
+                string path = value.Path, name = Name(path);
+                if (path == "$schema" || name == "id") continue;
+                count++;
+                if (!Others(value).Any(other => Notices(before, file, path, other))) unread.Add(name);
+            }
+
+            // And each entry of a list counts, not only the first.
+            foreach (JArray list in ConfigLoader.Parse(ConfigKit.Full, file).Descendants().OfType<JArray>().Where(list => list.Count > 0).ToArray())
+            {
+                if (Rows.Contains(list.Path)) continue;
+                for (int i = 0; i < list.Count; i++)
+                    if (!Notices(before, file, list.Path + "[" + i + "]", null)) unread.Add(Name(list.Path));
+            }
+
+            Assert.True(count > 5);
+            string[] expected = NotForTheFight[file];
+            bool IsFor(string known, string name) => name == known || name.StartsWith(known + ".", StringComparison.Ordinal);
+            Assert.Equal("", string.Join(", ", unread.Where(name => !expected.Any(known => IsFor(known, name))).Distinct()));
+            // The list stays true too.
+            Assert.Equal("", string.Join(", ", expected.Where(known => !unread.Any(name => IsFor(known, name)))));
+        }
+
+        private static readonly string[] Rows = { "effects", "skills", "equipment", "units", "enemies", "stages", "bosses" };
+
+        private static string All(ConfigFiles files)
+        {
+            GameConfig config = ConfigLoader.Load(files);
+            return ConfigKit.Text(RulesFromConfig.Make(config))
+                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.PartyWithRules)) + ConfigKit.Text(SetupFromConfig.Make(config, "s_hard", ConfigKit.Party));
+        }
+
+        private static string Name(string path)
+        {
+            string text = System.Text.RegularExpressions.Regex.Replace(path, @"\[\d+\]", "");
+            foreach (string row in Rows.Append("rules"))
+                if (text.StartsWith(row + ".", StringComparison.Ordinal)) return text[(row.Length + 1)..];
+            return text;
+        }
+
+        /// <summary>Null takes the entry out of its list.</summary>
+        private static bool Notices(string before, string file, string path, JToken? other)
+        {
+            ConfigFiles changed = ConfigKit.Changed(ConfigKit.Full, file, root =>
+            {
+                JToken token = root.SelectToken(path)!;
+                if (other == null) token.Remove();
+                else token.Replace(other);
+            });
+            try
+            {
+                return All(changed) != before;
+            }
+            catch (ConfigToSimException)
+            {
+                return true; // refusing it is noticing it
+            }
+            catch (ConfigFormatException)
+            {
+                return false; // not a value of this kind
+            }
+        }
+
+        private static IEnumerable<JToken> Others(JValue value)
+        {
+            if (value.Type == JTokenType.Boolean) return new JToken[] { !(bool)value };
+            if (value.Type == JTokenType.Integer) return new JToken[] { (long)value + 1_000, 1, 0 };
+            if (value.Type == JTokenType.Null) return new JToken[] { 1_000 };
+            // One word out of every enum there is.
+            return new[] { "atk", "off", "super_arts", "dark", "water", "demon", "magic", "physical", "ranged", "self", "enemies", "curse", "skill", "freeze", "star4", "independent", "single", "passive", "cleanse", "healer", "support", "enemy_count",
+                "paralysis", "heal", "equipment", "ascended", "wave_number", "melee", "human", "ghost",
+            }
+                .Where(word => word != (string)value!).Select(word => (JToken)word);
+        }
+
+        [Fact]
+        public void TheShippedRulesAreThoseOfTheTests()
+        {
+            Assert.Equal(ConfigKit.Text(Kit.Config), ConfigKit.Text(ConfigKit.Rules(ConfigKit.Shipped)));
+        }
+
+        /// <summary>The two enums are cast by number, so the words must stand at the same places.</summary>
+        [Fact]
+        public void SameWordsInBothPlaces()
+        {
+            void Same<TConfig, TSim>() where TConfig : struct, Enum where TSim : struct, Enum => Assert.Equal(Enum.GetNames<TConfig>(), Enum.GetNames<TSim>());
+            Same<Config.Element, Element>();
+            Same<Config.Race, Race>();
+            Same<Config.DamageType, DamageType>();
+            Same<Config.Movement, MovementStyle>();
+            Same<Config.AreaType, AreaShape>();
+            Same<Config.StatusKind, StatusKind>();
+            Same<Config.GaugeCategory, GaugeCategory>();
+            Same<Config.DamageBucket, DamageBucket>();
+            Same<Config.AutoArts, AutoArts>();
+        }
+
+        [Fact]
+        public void AutoArtsAndBossStun()
+        {
+            foreach ((string word, AutoArts arts) in new[] { ("arts", AutoArts.Arts), ("true_arts", AutoArts.TrueArts), ("super_arts", AutoArts.SuperArts) })
+                Assert.Equal(arts, ConfigKit.Rules(ConfigKit.Changed(ConfigKit.Shipped, "combat", root => root["rules"]!["auto"]!["newUnitArts"] = word)).Auto.NewUnitArts);
+            Assert.Equal(AutoArts.TrueArts, ConfigKit.Rules(ConfigKit.Shipped).Auto.NewUnitArts);
+            // A battle from before the key still starts.
+            ConfigFiles old = ConfigKit.Changed(ConfigKit.Shipped, "combat", root => ((JObject)root["rules"]!["auto"]!).Remove("newUnitArts"));
+            Assert.Equal(AutoArts.Arts, ConfigKit.Rules(old).Auto.NewUnitArts);
+
+            BattleConfig rules = ConfigKit.Rules(ConfigKit.Changed(ConfigKit.Shipped, "status", root =>
+            {
+                root["rules"]!["bossSameStunResistBp"] = 3_000;
+                root["rules"]!["bossSameStunResistMs"] = 7_000;
+                root["rules"]!["stuns"] = new JArray("freeze");
+            }));
+            Assert.Equal((3_000, 210), (rules.Status.BossSameStunResistBp, rules.Status.BossSameStunResistTicks));
+
+            // In a fight: 30% more with each landing, for 7 seconds from the last one, and only for that stun.
+            Battle battle = FightKit.Start(Kit.Setup(new[] { Kit.Unit }, Kit.Boss), config: rules);
+            UnitState boss = battle.State.Units[1];
+            foreach (int expected in new[] { 3_000, 6_000 })
+            {
+                battle.Give(FightKit.Ailment(1, StatusKind.Freeze, 100_000), 1, 0, rules);
+                battle.Give(FightKit.Ailment(2, StatusKind.Faint, 100_000), 1, 0, rules);
+                Assert.Equal((expected, 0), (boss.Status.StunResistBp(StatusKind.Freeze, 0), boss.Status.StunResistBp(StatusKind.Faint, 0)));
+            }
+
+            Assert.Equal((6_000, 0), (boss.Status.StunResistBp(StatusKind.Freeze, 209), boss.Status.StunResistBp(StatusKind.Freeze, 210)));
+        }
+
+        // ---- Content
+
+        [Fact]
+        public void AnActionKeepsItsSums()
+        {
+            ActionConfig skill = ConfigKit.Setup(ConfigKit.Full).Players[0].Unit.ActionIn(ActionSlot.Skill)!;
+            Assert.Equal((360, 31, 0), (skill.CooldownTicks, skill.DurationTicks, skill.GaugeCostMilli));
+            Assert.Equal((Element.Fire, DamageType.Physical), (skill.Element, skill.DamageType));
+            Assert.Equal(new AreaSpec { Shape = AreaShape.Box, WidthMilli = 4_000, DepthMilli = 2_000, IsGround = true }, skill.Area);
+            Assert.Equal(new[] { (10, 66_660L, 300), (14, 66_660L, 300), (20, 66_681L, 301) }, skill.Hits.Select(hit => (hit.AtTick, hit.RateBp, hit.BreakDamage)));
+            Assert.Equal((200_001L, 901), (skill.Hits.Sum(hit => hit.RateBp), skill.Hits.Sum(hit => hit.BreakDamage)));
+            // On whoever is hit once, with the first hit. The rest in the same moment.
+            Assert.Equal(new[] { 2, 0, 0 }, skill.Hits.Select(hit => hit.Effects.Length));
+            Assert.Equal((10, 2), (skill.EffectsAtTick, skill.Effects.Length));
+            Assert.Equal((EffectTarget.Self, 9 * 30, true), (skill.Effects[0].Target, skill.Effects[0].DurationTicks, skill.Effects[0].CanStack));
+            Assert.Equal(EffectTarget.AllEnemies, skill.Effects[1].Target);
+        }
+
+        [Fact]
+        public void ActionsCostWhatTheRulesSay()
+        {
+            UnitConfig hero = ConfigKit.Setup(ConfigKit.Full).Players[0].Unit;
+            Assert.Equal(
+                new[]
+                {
+                    (ActionSlot.Basic, 0, 0), (ActionSlot.Skill, 0, 360), (ActionSlot.Arts, 100_000, 0), (ActionSlot.TrueArts, 200_000, 0), (ActionSlot.SuperArts, 300_000, 0),
+                    (ActionSlot.Equip2, 0, 900), (ActionSlot.Equip3, 0, 600),
+                },
+                hero.Actions.Select(action => (action.Slot, action.GaugeCostMilli, action.CooldownTicks)));
+        }
+
+        [Fact]
+        public void WithoutHitsItHappensHalfwayThrough()
+        {
+            UnitConfig hero = ConfigKit.Setup(ConfigKit.Full).Players[0].Unit;
+            ActionConfig potion = hero.ActionIn(ActionSlot.Equip2)!, knife = hero.ActionIn(ActionSlot.Equip3)!;
+            Assert.Equal((0, 5, 4), (potion.Hits.Length, potion.EffectsAtTick, potion.Effects.Length));
+            Assert.All(potion.Effects.Take(3), effect => Assert.Equal(EffectTarget.LowestHealthAlly, effect.Target));
+            // Something for whoever is hit needs a hit, even one that does no damage.
+            HitConfig hit = Assert.Single(knife.Hits);
+            Assert.Equal((4, 0L, 700, StatusKind.Bleed, 2), (hit.AtTick, hit.RateBp, hit.BreakDamage, hit.Effects[0].StatusKind, hit.Effects[0].Level));
+        }
+
+        [Fact]
+        public void EachKindOfEffect()
+        {
+            BattleSetup setup = ConfigKit.Setup(ConfigKit.Full);
+            UnitConfig hero = setup.Players[0].Unit;
+            Assert.All(hero.Passives, effect => Assert.Equal(SimInfo.Forever, effect.DurationTicks));
+            Assert.Equal(
+                new[]
+                {
+                    (StatKind.AttackUp, 1_000L), (StatKind.CriticalDamageUp, 1_300), (StatKind.CriticalResist, 1_400), (StatKind.CriticalRate, 1_200), (StatKind.DefenseUp, 1_700),
+                    (StatKind.DamageUp, 1_800), (StatKind.FireDamageUp, 1_900), (StatKind.GodKiller, 2_000), (StatKind.IgnoreDefense, 2_200), (StatKind.MagicDamageUp, 2_300),
+                    (StatKind.DamageTakenDown, 2_400), (StatKind.DarkResistUp, 2_500), (StatKind.PhysicalDamageUp, 2_600), (StatKind.LightResistUp, 2_800),
+                    (StatKind.SealResist, 2_900), (StatKind.SuperCritical, 10_000),
+                },
+                hero.Passives.Where(effect => effect.Kind == EffectKind.StatBuff).Select(effect => (effect.StatKind, effect.RateBp)));
+
+            EffectConfig[] given = hero.Actions.SelectMany(action => action.Hits.SelectMany(hit => hit.Effects).Concat(action.Effects)).ToArray();
+            Assert.Equal(
+                new[]
+                {
+                    (EffectKind.Ailment, 0L, AmountBasis.None, 210), (EffectKind.StatBuff, 1_100, AmountBasis.None, 150), (EffectKind.StatBuff, 900, AmountBasis.None, 270),
+                    (EffectKind.StatBuff, 3_000, AmountBasis.None, 150), (EffectKind.StatBuff, 1_600, AmountBasis.None, 150), (EffectKind.StatBuff, 2_700, AmountBasis.None, 150),
+                    (EffectKind.GaugeGift, 0, AmountBasis.None, 0), (EffectKind.Heal, 2_100, AmountBasis.TargetMaxHealth, 0), (EffectKind.Cleanse, 0, AmountBasis.None, 0),
+                    (EffectKind.Cover, 0, AmountBasis.None, 120), (EffectKind.Barrier, 1_500, AmountBasis.SourceMaxHealth, 300), (EffectKind.Ailment, 0, AmountBasis.None, 0),
+                },
+                given.Select(effect => (effect.Kind, effect.RateBp, effect.Basis, effect.DurationTicks)));
+            Assert.Equal(new[] { StatKind.AttackDown, StatKind.ArtsDamageUp, StatKind.DamageTakenUp, StatKind.DefenseDown, StatKind.WaterResistDown }, given.Where(effect => effect.Kind == EffectKind.StatBuff).Select(effect => effect.StatKind));
+            Assert.Equal(25_000, Assert.Single(given, effect => effect.Kind == EffectKind.GaugeGift).Amount);
+            Assert.Equal((StatusKind.Burn, 5_000), (given[0].StatusKind, given[0].ChanceBp));
+            Assert.All(given.Concat(hero.Passives), effect => Assert.Equal(effect.CanStack ? effect.Id : 0, effect.StackGroup));
+        }
+
+        [Fact]
+        public void ABossAndItsWaves()
+        {
+            BattleSetup setup = ConfigKit.Setup(ConfigKit.Full);
+            Assert.Equal(new[] { 2, 1 }, setup.Waves.Select(wave => wave.Enemies.Length));
+            UnitSetup place = setup.Waves[1].Enemies[0];
+            UnitConfig dragon = place.Unit;
+            Assert.Equal((17_000, 2_500, 10_000), (place.StartX, place.StartY, place.ContentBp));
+            Assert.Equal((true, 900_000L, 4_000L, 800L), (dragon.IsBoss, dragon.MaxHealth, dragon.Attack, dragon.Defense));
+            Assert.Equal(new BreakSpec { BarMax = 9_000, OrbTicks = 120, DamageOnlyFrom = DamageType.Magic }, dragon.Break);
+            Assert.Equal(new[] { ActionSlot.Basic, ActionSlot.Skill, ActionSlot.EnemySkill2, ActionSlot.BossAttack }, dragon.Actions.Select(action => action.Slot));
+            // The boss gauge says when it comes. A cooldown in its row does not count.
+            ConfigFiles slow = ConfigKit.Changed(ConfigKit.Full, "skills", root => root["skills"]!.Last!["cooldownMs"] = 9_000);
+            ActionConfig big = ConfigKit.Setup(slow).Waves[1].Enemies[0].Unit.ActionIn(ActionSlot.BossAttack)!;
+            Assert.Equal((0, AreaShape.All), (big.CooldownTicks, big.Area.Shape));
+            Assert.Equal(new[] { EffectKind.Ailment }, big.Hits[0].Effects.Select(effect => effect.Kind));
+            Assert.Equal(new[] { (EffectKind.Push, 2_500L) }, big.Hits[1].Effects.Select(effect => (effect.Kind, effect.Amount)));
+
+            Assert.Equal((false, 0L), (setup.Waves[0].Enemies[0].Unit.IsBoss, setup.Waves[0].Enemies[0].Unit.Break.BarMax));
+            BattleSetup hard = ConfigKit.Setup(ConfigKit.Full, "s_hard");
+            Assert.All(hard.Players.Concat(hard.Waves[0].Enemies), unit => Assert.Equal(15_000, unit.ContentBp));
+        }
+
+        [Fact]
+        public void SpeedsAndTiers()
+        {
+            BattleSetup setup = ConfigKit.Setup(ConfigKit.Full);
+            Assert.Equal(new[] { (MovementStyle.Dash, 800), (MovementStyle.Ranged, 200) }, setup.Players.Select(unit => (unit.Unit.Movement.Style, unit.Unit.Movement.SpeedMilli)));
+            Assert.Equal((MovementStyle.Melee, 200), (setup.Waves[1].Enemies[0].Unit.Movement.Style, setup.Waves[1].Enemies[0].Unit.Movement.SpeedMilli));
+            Assert.Equal(new[] { UnitTier.Ascended, UnitTier.Base }, setup.Players.Select(unit => unit.Unit.Tier));
+            Assert.Null(setup.Players[1].Unit.ActionIn(ActionSlot.TrueArts));
+            Assert.Null(setup.Players[1].Unit.ActionIn(ActionSlot.Basic));
+        }
+
+        /// <summary>All of it as a fight, twice.</summary>
+        [Fact]
+        public void AFightFromTheConfig()
+        {
+            ulong Play()
+            {
+                Battle battle = Battle.Create(ConfigKit.Rules(ConfigKit.Full), ConfigKit.Setup(ConfigKit.Full), 7);
+                foreach (UnitState unit in battle.State.Units.Take(2)) unit.Gauge.Milli = unit.Gauge.MaxMilli;
+                foreach (UnitState unit in battle.State.Units.Take(2))
+                    foreach (AutoSlot slot in Enum.GetValues<AutoSlot>()) unit.Auto[slot] = AutoMode.On;
+                var started = new HashSet<ActionSlot>();
+                foreach (BattleEvent e in battle.Play())
+                    if (e.Type == BattleEventType.ActionStarted) started.Add((ActionSlot)e.Kind);
+                Assert.NotEqual(BattleOutcome.Running, battle.State.Outcome);
+                Assert.Equal(1, battle.State.Wave);
+                foreach (ActionSlot slot in new[] { ActionSlot.Basic, ActionSlot.Skill, ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.Equip2, ActionSlot.EnemySkill2, ActionSlot.BossAttack })
+                    Assert.Contains(slot, started);
+                return battle.StateHash();
+            }
+
+            Assert.Equal(Play(), Play());
+        }
+
+        [Theory]
+        [InlineData("status", "effects[2].blocks", "[]", "blocks")]
+        [InlineData("status", "effects[0].blocks", null, "blocks")]
+        [InlineData("effects", "effects[18].race", null, "race")]
+        [InlineData("skills", "skills[5].effects[0].target", "\"hit\"", "hits nobody")]
+        [InlineData("units", "units[0].passives", "[\"nobody\"]", "no such row")]
+        [InlineData("enemies", "enemies[0].skills", "[\"n_basic\", \"n_basic\"]", "without a cooldown")]
+        [InlineData("skills", "skills[12].hits", "[]", null)]
+        [InlineData("bosses", "bosses[0].bigAttack", "\"p_one\"", "hits")]
+        [InlineData("combat", "rules.battle.unitsPerParty", "1", "party")]
+        [InlineData("combat", "rules.auto.conditions", "[\"wave_number\"]", "offer")]
+        public void WhatTheSimCannotDoIsRefused(string file, string path, string? json, string? reason)
+        {
+            ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, file, root =>
+            {
+                JToken? token = root.SelectToken(path);
+                if (path == "effects[0].blocks") root["effects"]![0]!["blocks"] = new JArray("act");
+                else if (json == null) token!.Parent!.Remove();
+                else token!.Replace(JToken.Parse(json));
+            });
+            if (reason == null) All(files); // the row still puts a status on whoever is hit, so it gets a hit without power
+            else Assert.Contains(reason, Assert.Throws<ConfigToSimException>(() => All(files)).Message);
+        }
+    }
+}

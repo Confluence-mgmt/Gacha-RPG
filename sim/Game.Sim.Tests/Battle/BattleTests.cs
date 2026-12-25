@@ -7,7 +7,7 @@ using static Game.Sim.Tests.FightKit;
 namespace Game.Sim.Tests
 {
     /// <summary>The six modules together, as the game plays them.</summary>
-    public class BattleTests
+    public partial class BattleTests
     {
         [Fact]
         public void FullFight()

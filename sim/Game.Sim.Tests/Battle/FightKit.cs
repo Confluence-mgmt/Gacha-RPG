@@ -127,10 +127,10 @@ namespace Game.Sim.Tests
             setup with { Players = setup.Players.Select(unit => unit with { Auto = new AutoSetup { Modes = AutoBench.AllOff } }).ToArray() };
 
         /// <summary>Between two ticks, through the same door as the effects of an action.</summary>
-        public static void Give(this Battle battle, EffectConfig effect, int target, int source)
+        public static void Give(this Battle battle, EffectConfig effect, int target, int source, BattleConfig? config = null)
         {
             UnitState[] units = battle.State.Units;
-            var ctx = new BattleContext(Kit.Config, new BattleSetup(), battle.State, new BattleModules());
+            var ctx = new BattleContext(config ?? Kit.Config, new BattleSetup(), battle.State, new BattleModules());
             ctx.Modules.Effects.Apply(ctx, units[source], units[target], effect);
         }
 

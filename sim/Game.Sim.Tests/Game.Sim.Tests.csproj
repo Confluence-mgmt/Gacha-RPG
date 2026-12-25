@@ -5,5 +5,6 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <ProjectReference Include="../Game.Sim/Game.Sim.csproj" />
+    <ProjectReference Include="../Game.Sim.FromConfig/Game.Sim.FromConfig.csproj" />
   </ItemGroup>
 </Project>
