@@ -50,7 +50,7 @@ namespace Game.Sim.Tests
                 """)
             .With("skills", """
                 { "skills": [
-                  { "id": "h_basic", "kind": "basic", "element": "fire", "damageType": "magic", "powerBp": 10000, "durationTicks": 20, "hits": [{ "atTick": 8, "shareBp": 10000 }] },
+                  { "id": "h_basic", "kind": "basic", "element": "fire", "damageType": "magic", "powerBp": 10000, "durationTicks": 20, "hits": [{ "atTick": 8, "shareBp": 10000 }], "art": { "id": "h_basic_art", "placeholder": true } },
                   { "id": "h_skill", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 200001, "breakValue": 901, "cooldownMs": 12000, "durationTicks": 31,
                     "area": { "type": "box", "widthMilli": 4000, "depthMilli": 2000, "ground": true },
                     "hits": [{ "atTick": 10, "shareBp": 3333 }, { "atTick": 14, "shareBp": 3333 }, { "atTick": 20, "shareBp": 3334 }],
@@ -87,15 +87,15 @@ namespace Game.Sim.Tests
             .With("equipment", """
                 { "equipment": [
                   { "id": "eq_knife", "stars": 5, "type": "physical", "stats": { "hp": 0, "atk": 10, "def": 0 }, "skill": "q_knife" },
-                  { "id": "eq_potion", "stars": 4, "type": "heal", "stats": { "hp": 1, "atk": 0, "def": 0 }, "skill": "q_potion" }] }
+                  { "id": "eq_potion", "stars": 4, "type": "heal", "stats": { "hp": 1, "atk": 0, "def": 0 }, "skill": "q_potion", "unearnable": "of an old event" }] }
                 """)
             .With("units", """
                 { "units": [
-                  { "id": "u_hero", "stars": 5, "tier": "ascended", "element": "fire", "race": "human", "damageType": "physical", "role": "attacker", "movement": "dash",
+                  { "id": "u_hero", "stars": 5, "tier": "ascended", "element": "fire", "race": "demon", "damageType": "physical", "role": "attacker", "movement": "dash", "starter": true,
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "basic": "h_basic", "skill": "h_skill", "arts": "h_arts", "trueArts": "h_true", "superArts": "h_super",
-                    "passives": ["p_one", "p_two"], "gauge": "no_ailment", "criticalChanceBp": 500, "resist": [{ "status": "blind", "bp": 3100 }],
+                    "passives": ["p_one", "p_two"], "gauge": "no_ailment", "criticalChanceBp": 506, "resist": [{ "status": "blind", "bp": 3100 }, { "status": "curse", "bp": 3200 }],
                     "slots": [{ "type": "magic", "start": 5, "max": 5 }] },
-                  { "id": "u_plain", "stars": 4, "tier": "star4", "element": "water", "race": "spirit", "damageType": "magic", "role": "healer", "movement": "ranged",
+                  { "id": "u_plain", "stars": 4, "unearnable": "left the banners", "tier": "star4", "element": "water", "race": "spirit", "damageType": "magic", "role": "healer", "movement": "ranged",
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "h_skill", "arts": "h_arts", "passives": [], "slots": [] }] }
                 """)
             .With("enemies", """
@@ -106,15 +106,15 @@ namespace Game.Sim.Tests
                 """)
             .With("stages", """
                 { "stages": [
-                  { "id": "s_one", "energy": 1, "waves": [
+                  { "id": "s_one", "energy": 1, "drops": ["dr_one"], "waves": [
                     { "enemies": [{ "enemy": "e_rat", "xMilli": 15000, "depthMilli": 2000 }, { "enemy": "e_rat", "xMilli": 16000, "depthMilli": 1000 }] },
-                    { "enemies": [{ "boss": "b_dragon", "xMilli": 17000, "depthMilli": 2500 }] }] },
+                    { "enemies": [{ "boss": "b_dragon", "xMilli": 17000, "depthMilli": 2501 }] }] },
                   { "id": "s_hard", "energy": 1, "contentBp": 15000, "waves": [{ "enemies": [{ "boss": "b_dragon", "xMilli": 17000, "depthMilli": 2500 }] }] }] }
                 """)
             .With("bosses", new JObject(ConfigLoader.Parse(Shipped, "bosses"))
             {
                 ["bosses"] = JArray.Parse("""
-                    [{ "id": "b_dragon", "enemy": "e_dragon", "breakBar": 9000, "bigAttack": "n_big", "orbMs": 4000, "pushMilli": 2500, "damageOnlyWhileBroken": false, "damageOnlyFrom": "magic" }]
+                    [{ "id": "b_dragon", "enemy": "e_dragon", "breakBar": 9100, "bigAttack": "n_big", "orbMs": 4000, "pushMilli": 2500, "damageOnlyWhileBroken": false, "damageOnlyFrom": "magic" }]
                     """),
             }.ToString());
 

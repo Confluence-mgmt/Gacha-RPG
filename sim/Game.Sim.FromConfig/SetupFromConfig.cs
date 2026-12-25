@@ -45,12 +45,28 @@ namespace Game.Sim.FromConfig
             if (party.Count < 1 || party.Count > rules.UnitsPerParty) throw new ConfigToSimException("party", "combat.battle.unitsPerParty allows no party of this size");
             if (stage.Waves.Count < rules.WavesMin || stage.Waves.Count > rules.WavesMax)
                 throw new ConfigToSimException("stage " + stageId, "combat.battle.wavesMin and wavesMax allow no such number of waves");
+            CheckParty(party);
             int content = stage.ContentBp ?? _config.Combat.Damage.ContentBp;
             return new BattleSetup
             {
                 Players = Units.Map(party, unit => Player(unit, content)),
                 Waves = Units.Map(stage.Waves, wave => new WaveSetup { Enemies = Units.Map(wave.Enemies, spawn => Spawn(spawn, content)) }),
             };
+        }
+
+        /// <summary>It comes from outside the config. Each of these would start a battle that goes wrong later, or in silence.</summary>
+        private void CheckParty(IReadOnlyList<PlayerUnit> party)
+        {
+            AutoRules auto = RulesFromConfig.Auto(_config.Combat.Auto);
+            for (int i = 0; i < party.Count; i++)
+            {
+                PlayerUnit unit = party[i];
+                if (unit.MaxHealth <= 0) throw new ConfigToSimException("unit " + unit.UnitId, "it has no health");
+                if (AutoCheck.Find(auto, unit.Auto) != AutoProblem.None) throw new ConfigToSimException("unit " + unit.UnitId, "its auto settings are not allowed, AutoCheck says why");
+                for (int j = 0; j < i; j++)
+                    if (party[j].PlayerSlot == unit.PlayerSlot && party[j].UnitSlot == unit.UnitSlot)
+                        throw new ConfigToSimException("unit " + unit.UnitId, "another unit has the same slots, and an input could not tell them apart");
+            }
         }
 
         private UnitSetup Player(PlayerUnit unit, int content)

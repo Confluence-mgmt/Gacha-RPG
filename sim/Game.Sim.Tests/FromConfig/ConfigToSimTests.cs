@@ -25,11 +25,11 @@ namespace Game.Sim.Tests
             ["bosses"] = Array.Empty<string>(),
             ["status"] = Array.Empty<string>(),
             ["effects"] = Array.Empty<string>(),
-            ["skills"] = new[] { "kind" }, // decides which slot a row may stand in, and the validator watches that
-            ["equipment"] = new[] { "stars", "type", "stats" }, // already in the numbers of PlayerUnit
-            ["units"] = new[] { "stars", "damageType", "role", "stats90", "slots", "gauge" },
+            ["skills"] = new[] { "kind", "art" }, // decides which slot a row may stand in, and the validator watches that; the picture
+            ["equipment"] = new[] { "stars", "type", "stats", "unearnable" }, // already in the numbers of PlayerUnit
+            ["units"] = new[] { "stars", "damageType", "role", "stats90", "slots", "gauge", "starter", "unearnable" },
             ["enemies"] = Array.Empty<string>(),
-            ["stages"] = new[] { "energy" },
+            ["stages"] = new[] { "energy", "drops" },
         };
 
         /// <summary>Changes one value after the other and looks whether the fight notices. A value that nobody reads would be a lie in the config.</summary>
@@ -259,9 +259,9 @@ namespace Game.Sim.Tests
             Assert.Equal(new[] { 2, 1 }, setup.Waves.Select(wave => wave.Enemies.Length));
             UnitSetup place = setup.Waves[1].Enemies[0];
             UnitConfig dragon = place.Unit;
-            Assert.Equal((17_000, 2_500, 10_000), (place.StartX, place.StartY, place.ContentBp));
+            Assert.Equal((17_000, 2_501, 10_000), (place.StartX, place.StartY, place.ContentBp));
             Assert.Equal((true, 900_000L, 4_000L, 800L), (dragon.IsBoss, dragon.MaxHealth, dragon.Attack, dragon.Defense));
-            Assert.Equal(new BreakSpec { BarMax = 9_000, OrbTicks = 120, DamageOnlyFrom = DamageType.Magic }, dragon.Break);
+            Assert.Equal(new BreakSpec { BarMax = 9_100, OrbTicks = 120, DamageOnlyFrom = DamageType.Magic }, dragon.Break);
             Assert.Equal(new[] { ActionSlot.Basic, ActionSlot.Skill, ActionSlot.EnemySkill2, ActionSlot.BossAttack }, dragon.Actions.Select(action => action.Slot));
             // The boss gauge says when it comes. A cooldown in its row does not count.
             ConfigFiles slow = ConfigKit.Changed(ConfigKit.Full, "skills", root => root["skills"]!.Last!["cooldownMs"] = 9_000);
@@ -310,6 +310,10 @@ namespace Game.Sim.Tests
         }
 
         [Theory]
+        [InlineData("effects", "effects[0].durationMs", null, "durationMs")] // a buff of a skill
+        [InlineData("effects", "effects[3].durationMs", null, "durationMs")] // a barrier of an item
+        [InlineData("effects", "effects[7].durationMs", null, "durationMs")] // a cover
+        [InlineData("skills", "skills[4].effects[0].effect", "\"gauge_a\"", "durationMs")] // the row of a passive, used by Arts as well
         [InlineData("status", "effects[2].blocks", "[]", "blocks")]
         [InlineData("status", "effects[0].blocks", null, "blocks")]
         [InlineData("effects", "effects[18].race", null, "race")]
@@ -317,7 +321,7 @@ namespace Game.Sim.Tests
         [InlineData("units", "units[0].passives", "[\"nobody\"]", "no such row")]
         [InlineData("enemies", "enemies[0].skills", "[\"n_basic\", \"n_basic\"]", "without a cooldown")]
         [InlineData("skills", "skills[12].hits", "[]", null)]
-        [InlineData("bosses", "bosses[0].bigAttack", "\"p_one\"", "hits")]
+        [InlineData("bosses", "bosses[0].bigAttack", "\"q_potion\"", "hits")]
         [InlineData("combat", "rules.battle.unitsPerParty", "1", "party")]
         [InlineData("combat", "rules.auto.conditions", "[\"wave_number\"]", "offer")]
         public void WhatTheSimCannotDoIsRefused(string file, string path, string? json, string? reason)

@@ -71,6 +71,8 @@ namespace Game.Sim.Tests
             int tapped = battle.State.Tick;
             Assert.Equal((300_000L - gauge, slot), (unit.Gauge.Milli, unit.Action.Slot));
             Assert.Equal(cooldown == 0 ? tapped : tapped + cooldown, unit.Action.ReadyAt(slot));
+            // Arts have no cooldown that could end.
+            Assert.Empty(battle.Events.All(BattleEventType.CooldownReady));
 
             // One thing at a time.
             Assert.Equal(ActionRefusal.Busy, Tap(battle, action));
@@ -185,7 +187,7 @@ namespace Game.Sim.Tests
             Assert.Equal(ActionRefusal.None, Tap(bomb, InputAction.Equip1, target: 0));
         }
 
-        // ---- Waves, Continue
+        // ---- Waves and Continue
 
         [Theory]
         [InlineData(true)]
@@ -410,6 +412,136 @@ namespace Game.Sim.Tests
                 Assert.Equal((ActionPhase.None, 70_000L), (unit.Action.Phase, unit.Gauge.Milli));
                 Assert.Equal(action == InputAction.Skill ? 1 : 0, battle.Events.All(BattleEventType.CooldownReady).Length);
                 Assert.True(unit.Action.ReadyAt(ActionSlot.Skill) <= battle.State.Tick);
+            }
+        }
+
+        // ---- Where two modules meet
+
+        /// <summary>Fallen in step 10, after step 8 has said which cooldowns are over: the skill is ready one tick later, and says so once.</summary>
+        [Fact]
+        public void ASkillGivenBackOnAFallIsReadyInTheNextTick()
+        {
+            // On its way since step 1, struck down in step 6 of the same tick.
+            ActionConfig strike = Kit.Action(ActionSlot.Basic) with { ReachMilli = 20_000, DurationTicks = 100, Hits = new[] { new HitConfig { RateBp = 1_000_000 } } };
+            Battle battle = Start(Kit.Setup(new[] { Quiet(Kit.Action(ActionSlot.Skill) with { CooldownTicks = 300 }), Quiet() }, Dummy with { Actions = new[] { strike } }).ByHand());
+            UnitState unit = battle.State.Units[0];
+            Tap(battle, InputAction.Skill);
+            Assert.False(unit.Alive);
+            Assert.Equal((int)CancelReason.Down, Assert.Single(battle.Events.All(BattleEventType.ActionCancelled)).Kind);
+            Assert.Equal((ActionPhase.None, battle.State.Tick + 1), (unit.Action.Phase, unit.Action.ReadyAt(ActionSlot.Skill)));
+            Assert.Empty(battle.Events.All(BattleEventType.CooldownReady));
+            Assert.Single(battle.Play(battle.State.Tick + 10), e => e.Type == BattleEventType.CooldownReady);
+        }
+
+        /// <summary>No hits, but an effect on an enemy: it has to get there first.</summary>
+        [Fact]
+        public void AnEffectOnTheTargetNeedsReach()
+        {
+            ActionConfig curse = Kit.Action(ActionSlot.Skill) with
+            {
+                Hits = Array.Empty<HitConfig>(),
+                Effects = new[] { Ailment(1, StatusKind.Curse, 100_000) with { Target = EffectTarget.HitTarget } },
+                CooldownTicks = 300,
+            };
+            UnitConfig walker = Quiet(curse) with { Movement = new MovementSpec { SpeedMilli = 200 } };
+            Battle battle = Start(Kit.Setup(new[] { walker }, Dummy).ByHand());
+            Tap(battle, InputAction.Skill);
+            Assert.Equal(ActionPhase.Approaching, battle.State.Units[0].Action.Phase);
+            Assert.False(battle.State.Units[1].Status.HasAilment);
+            while (!battle.State.Units[1].Status.Has(StatusKind.Curse) && battle.State.Tick < 200) battle.Step();
+            Assert.True(battle.State.Units[1].Status.Has(StatusKind.Curse));
+            Assert.InRange(battle.State.Units[1].Movement.X - battle.State.Units[0].Movement.X, 1, MovementTestRules.Spec.MeleeReachMilli);
+        }
+
+        /// <summary>A skill is aimed at an enemy, also one that heals somebody on the way. Only an item is dragged to an ally.</summary>
+        [Fact]
+        public void TheTargetOfASkillIsAlwaysAnEnemy()
+        {
+            ActionConfig drain = Kit.Action(ActionSlot.Skill) with { ReachMilli = 20_000, Effects = new[] { Heal(1, 1_000, EffectTarget.LowestHealthAlly) } };
+            Battle battle = Start(Kit.Setup(new[] { Quiet(), Quiet(drain) }, Dummy, Dummy, Dummy).ByHand());
+            battle.State.Units[0].Health = 100;
+            battle.State.Units[1].Health = 800;
+            Assert.Equal(ActionRefusal.None, Tap(battle, InputAction.Skill, unit: 1, target: 1)); // slot 1 is an ally as well
+            Assert.Equal(0, Assert.Single(battle.Events.All(BattleEventType.Healed)).Target);
+            Assert.Equal(3, Assert.Single(battle.Events.All(BattleEventType.Hit)).Target);
+            battle.Play(20);
+            // And slot 2 is nobody of ours.
+            Battle other = Start(Kit.Setup(new[] { Quiet(), Quiet(drain) }, Dummy, Dummy, Dummy).ByHand());
+            Assert.Equal(ActionRefusal.None, Tap(other, InputAction.Skill, unit: 1, target: 2));
+        }
+
+        /// <summary>He is gone when the item lands: it goes to who needs it most, instead of to nobody.</summary>
+        [Fact]
+        public void TheChosenAllyFallsBeforeTheItemLands()
+        {
+            ActionConfig potion = new ActionConfig
+            {
+                Slot = ActionSlot.Equip1,
+                CooldownTicks = 900,
+                DurationTicks = 10,
+                EffectsAtTick = 5,
+                Effects = new[] { Heal(1, 1_000, EffectTarget.LowestHealthAlly) },
+            };
+            Battle battle = Start(Kit.Setup(new[] { Quiet(potion), Quiet(), Quiet() }, Dummy).ByHand());
+            battle.State.Units[1].Health = 700;
+            battle.State.Units[2].Health = 500;
+            Assert.Equal(ActionRefusal.None, Tap(battle, InputAction.Equip1, target: 1));
+            battle.State.Units[1].Health = 0;
+            BattleEvent healed = Assert.Single(battle.Play(20), e => e.Type == BattleEventType.Healed);
+            Assert.Equal((2, 100L), (healed.Target, healed.Amount));
+            Assert.False(battle.State.Units[1].Alive);
+        }
+
+        /// <summary>Who takes the hit decides whether it hurts, not who it was meant for.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void TheDefenderDecidesWhetherAHitHurts(bool defenderIsImmune)
+        {
+            UnitConfig immune = Dummy with { Break = new BreakSpec { DamageOnlyFrom = DamageType.Magic } };
+            ActionConfig strike = Kit.Action(ActionSlot.Skill) with { ReachMilli = 20_000 };
+            Battle battle = Start(Kit.Setup(new[] { Quiet(strike) }, defenderIsImmune ? Dummy : immune, defenderIsImmune ? immune : Dummy).ByHand());
+            Give(battle, new EffectConfig { Kind = EffectKind.Cover, DurationTicks = 100 }, 1, 2);
+            Tap(battle, InputAction.Skill, target: 0);
+            BattleEvent hit = Assert.Single(battle.Events.All(BattleEventType.Hit));
+            Assert.Equal((2, defenderIsImmune), (hit.Target, (hit.Flags & HitFlags.Immune) != 0));
+            Assert.Equal(defenderIsImmune, hit.Amount == 0);
+        }
+
+        /// <summary>Ranged units keep their distance from the edge of a giant, and not from his middle.</summary>
+        [Theory]
+        [InlineData(0, 3_000)] // comes as near as its reach
+        [InlineData(12_000, 7_000)] // backs off
+        public void RangedStaysAwayFromTheEdge(int from, int rest)
+        {
+            UnitConfig archer = Quiet() with { Movement = new MovementSpec { Style = MovementStyle.Ranged, SpeedMilli = 200 } };
+            Battle battle = Start(new BattleSetup
+            {
+                Players = new[] { At(archer, from, 0) },
+                Waves = new[] { new WaveSetup { Enemies = new[] { At(Dummy with { Movement = new MovementSpec { HalfWidthMilli = 3_000 } }, 18_000, 0) } } },
+            });
+            battle.Play(100);
+            Assert.Equal(rest, battle.State.Units[0].Movement.X);
+        }
+
+        /// <summary>The player goes on, and not one of his units: it counts without a unit in slot 0 as well.</summary>
+        [Fact]
+        public void ContinueNeedsNoUnitInTheFirstSlot()
+        {
+            BattleSetup setup = Kit.Setup(new[] { Quiet() }, Dummy);
+            setup.Players[0] = setup.Players[0] with { PlayerSlot = 1, UnitSlot = 2 };
+            Battle battle = Start(setup);
+            battle.State.Units[0].Health = 0;
+            battle.Step();
+            Assert.Equal(BattleOutcome.Defeat, battle.State.Outcome);
+            battle.Step(new[] { BattleInput.Continue(2, 1) });
+            Assert.Equal((BattleOutcome.Running, 1), (battle.State.Outcome, battle.State.Continues));
+            Assert.Empty(battle.Events.All(BattleEventType.InputRejected));
+            // And one too many, or from a stranger, is logged once.
+            foreach ((int player, int tick, ActionRefusal reason) in new[] { (1, 3, ActionRefusal.NotDefeated), (0, 4, ActionRefusal.NoSuchUnit), (1, 9, ActionRefusal.WrongTick) })
+            {
+                battle.Step(new[] { BattleInput.Continue(tick, player) });
+                Assert.Equal((-1, (int)reason), (Assert.Single(battle.Events.All(BattleEventType.InputRejected)).Source, battle.Events.All(BattleEventType.InputRejected)[0].Kind));
             }
         }
 

@@ -17,6 +17,9 @@ one exception: a `Continue` after a defeat (below).
 `SetupFromConfig.Make(gameConfig, stageId, party)` the stage and the party. `Game.Sim` itself does not know `Game.Config`. Something the
 sim cannot do is refused with a `ConfigToSimException`, never left out in silence. A new key in the config: add its line there.
 `ConfigToSimTests.EveryValueArrives` changes every value once and goes red for one that nobody reads.
+`WholeConfigTests` compares all rules with other numbers in every field, so two that change places show, and `TheSampleHasEveryKey` goes red
+for a key that the sample in `ConfigKit` lacks. An effect without `durationMs` lasts as long as its passive; on anything else a buff, barrier,
+cover or gauge per second needs one.
 
 ## Who owns what
 
@@ -118,7 +121,7 @@ what a unit gains by itself, without an effect.
   by the status module, minus resistance, on the same stream. 10,000 or more is certain and rolls nothing. Not set: 10,000.
 - **Taunt.** An enemy skill with the area `Single` goes to a taunting unit. Other areas are aimed as if nobody taunted.
 - **Cooldown** runs from the tap. `Forever` means once; a skill is full again at the next wave, as the spec says.
-  `CooldownReady` comes only when a cooldown really ends.
+  `CooldownReady` comes only when a cooldown really ends, so never for an action without one, such as Arts.
 - **Actions.** While a unit is `Performing` it stays in its action: movement neither sends it home nor to another target until
   `Phase` is `None` again. `ReachMilli` 0 means the reach of the unit's movement style.
 
@@ -165,7 +168,7 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 | `WaveStarted`, `WaveCleared` | | Kind: wave from 0. At `WaveStarted` all skills of the players are ready |
 | `BattleEnded` | | Kind: `BattleOutcome` |
 | `BattleContinued` | | Amount: how many times by now. After it `UnitRevived` or `Healed` of each unit |
-| `InputRejected` | unit | Kind: `ActionRefusal`. Amount: `InputAction` |
+| `InputRejected` | unit, -1 for a `Continue` or a unit that is not there | Kind: `ActionRefusal`. Amount: `InputAction` |
 | `AutoChanged` | unit | Kind: `AutoSlot`. Amount: `AutoMode` |
 | `AutoArtsChanged` | unit | Amount: `AutoArts` |
 | `ActionStarted`, `ActionFinished` | unit > aimed at | ActionId, ActionSerial. Kind: `ActionSlot`. Amount: length in ticks |

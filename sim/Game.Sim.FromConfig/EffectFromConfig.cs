@@ -28,8 +28,15 @@ namespace Game.Sim.FromConfig
                 StackGroup = row.Stacks ? id : 0,
             };
             if (isPassive && effect.Target == EffectTarget.HitTarget) throw new ConfigToSimException("effect " + row.Id, "a passive hits nobody");
+            // With 0 ticks it would end in the tick it came. And a row without an end belongs to a passive: on both, one would replace the other.
+            if (row.DurationMs == null && !isPassive && NeedsTime(effect.Kind))
+                throw new ConfigToSimException("effect " + row.Id, "it needs \"durationMs\" on everything but a passive");
             return effect;
         }
+
+        /// <summary>The rest happens at once, or, for an ailment, has its time in status.json.</summary>
+        private static bool NeedsTime(EffectKind kind) =>
+            kind == EffectKind.StatBuff || kind == EffectKind.Barrier || kind == EffectKind.Cover || kind == EffectKind.GaugePerSecond;
 
         private static EffectConfig Kind(C.Effect row)
         {

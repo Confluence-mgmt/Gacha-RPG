@@ -12,12 +12,24 @@ namespace Game.Sim
                 for (int i = 0; i < ctx.InputCount; i++)
                 {
                     BattleInput input = ctx.Inputs[i];
-                    if (IsFor(input, unit)) Report(ctx, input, unit.Index, Apply(ctx, input, unit));
+                    if (input.Action != InputAction.Continue && IsFor(input, unit)) Report(ctx, input, unit.Index, Apply(ctx, input, unit));
                 }
             }
 
             for (int i = 0; i < ctx.InputCount; i++)
-                if (!HasUnit(ctx, ctx.Inputs[i])) Report(ctx, ctx.Inputs[i], BattleEvent.NoUnit, ActionRefusal.NoSuchUnit);
+            {
+                BattleInput input = ctx.Inputs[i];
+                if (input.Action == InputAction.Continue) Report(ctx, input, BattleEvent.NoUnit, CheckContinue(ctx, input));
+                else if (!HasUnit(ctx, input)) Report(ctx, input, BattleEvent.NoUnit, ActionRefusal.NoSuchUnit);
+            }
+        }
+
+        /// <summary>It is of a player, not of a unit. Battle.Step has done it already when there was a defeat.</summary>
+        private static ActionRefusal CheckContinue(BattleContext ctx, in BattleInput input)
+        {
+            if (!ContinueFlow.IsPlaying(ctx, input.PlayerSlot)) return ActionRefusal.NoSuchUnit;
+            if (input.Tick != ctx.Tick) return ActionRefusal.WrongTick;
+            return ContinueFlow.IsNow(ctx.State) ? ActionRefusal.None : ActionRefusal.NotDefeated;
         }
 
         private static ActionRefusal Apply(BattleContext ctx, in BattleInput input, UnitState unit)
@@ -39,7 +51,6 @@ namespace Game.Sim
                 return ActionRefusal.None;
             }
 
-            if (input.Action == InputAction.Continue) return ContinueFlow.IsNow(ctx.State) ? ActionRefusal.None : ActionRefusal.NotDefeated;
             if (input.Action < InputAction.Skill || input.Action > InputAction.Equip3) return ActionRefusal.BadValue;
             // InputAction starts at Skill, ActionSlot one earlier at Basic.
             ActionSlot slot = ActionSlot.Skill + (int)input.Action;

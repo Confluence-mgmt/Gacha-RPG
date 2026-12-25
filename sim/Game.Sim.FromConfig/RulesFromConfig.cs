@@ -140,7 +140,7 @@ namespace Game.Sim.FromConfig
             };
         }
 
-        private static AutoRules Auto(C.AutoRules from) => new AutoRules
+        internal static AutoRules Auto(C.AutoRules from) => new AutoRules
         {
             MaxRulesPerUnit = from.MaxRulesPerUnit,
             NewUnitMode = AutoFromConfig.ModeOf(from.NewUnitSetting),
