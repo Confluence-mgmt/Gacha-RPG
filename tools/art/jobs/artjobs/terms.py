@@ -1,0 +1,50 @@
+"""Law 8 and 15.8: on the day of use, read the terms again and keep a copy.
+
+The copies go to artifacts/, which git ignores: they are other people's texts and this project is public. The record in the
+project keeps the address, the day and the sha256 of each copy.
+"""
+import hashlib
+import json
+import re
+from datetime import datetime, timezone
+from urllib import parse, request
+
+from . import SETTINGS, Refused
+
+
+def fetch(url):
+    with request.urlopen(request.Request(url, headers={"User-Agent": "art-jobs/1"}), timeout=60) as answer:
+        return answer.read(20_000_000)
+
+
+def _plain(page):
+    page = re.sub(r"(?s)<(script|style)\b.*?</\1>", " ", page.decode("utf-8", "replace"))
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", page))
+
+
+def read(root, model, get=fetch):
+    want, today = SETTINGS["terms"], datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    pages = {"provider": want["provider_page"], "licence": want["licence_page"], "model": want["model_record"].format(model=parse.quote(model, safe="/"))}
+    copies, folder = {}, root / "artifacts" / "art" / "terms" / today
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, url in pages.items():
+        try: data = get(url)
+        except OSError as e: raise Refused(f"the terms at {url} could not be read ({type(e).__name__}). Nothing was sent") from None
+        sha = hashlib.sha256(data).hexdigest()
+        path = folder / f"{name}-{sha[:12]}{'.json' if name == 'model' else '.txt'}"
+        path.write_bytes(data)
+        copies[name] = data, {"page": url, "copy": path.relative_to(root).as_posix(), "sha256": sha}
+    day = re.search(r"Last Updated:? *([A-Z][a-z]+ \d{1,2}, \d{4})", _plain(copies["provider"][0]))
+    if not day or day.group(1) != want["provider_page_read"]:
+        raise Refused(f"the terms of the provider are of {day.group(1) if day else 'an unknown day'}, we have read those of {want['provider_page_read']}. "
+                      f"Read {pages['provider']}, then change provider_page_read in settings.json")
+    if want["licence_sentence"] not in re.sub(r"\s+", " ", copies["licence"][0].decode("utf-8", "replace")):
+        raise Refused(f"the sentence about commercial use is no longer on {pages['licence']}. Read it again before going on")
+    try: found = [m["metadata"] for m in json.loads(copies["model"][0])["models"] if m["endpoint_id"] == model]
+    except (ValueError, KeyError, TypeError): found = []
+    if len(found) != 1: raise Refused(f"the provider does not list the model {model}")
+    licence, status = found[0].get("license_type"), found[0].get("status")
+    if licence != want["licence_needed"]: raise Refused(f"the licence of {model} is \"{licence}\", not {want['licence_needed']}. Take another model")
+    if status != "active": raise Refused(f"the model {model} is \"{status}\". Take another model")
+    return {"read_on": today, "model_licence": licence, "model_page": want["model_page"].format(model=model), "sentence": want["licence_sentence"],
+            "provider_terms_of": day.group(1), "note": want["provider_note"], "copies": {k: v[1] for k, v in copies.items()}}

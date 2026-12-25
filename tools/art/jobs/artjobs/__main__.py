@@ -1,0 +1,94 @@
+"""Art jobs: one approved still and one action in, one clip and its asset.json out.
+
+  check  <job.json>             what a paid run would do and cost. Sends nothing
+  run    <job.json> --pretend   the whole way with a pretend provider. Free, needs no key
+  run    <job.json> --send      the paid run. Needs FAL_KEY
+  resume <job.json>             fetches a clip that was paid but did not come back in time
+  still  ...                    takes a picture into art-src/ with its papers
+  review <asset.json> ...       approves or rejects, by the founder or a reviewer
+  change <asset.json> ...       writes down an edit made by hand
+  settle                        asks for the true cost of what was sent
+  status                        tries and money for each unit
+  demo   <folder>               draws a stand-in still and runs a pretend job there
+  fingerprint "<name>"          for gs_names.json
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import JOBS, PROJECT, SETTINGS, Refused, guard, record, stills
+from .job import JobFailed, MediaError, Studio, load
+from .pretend import draw_still
+
+
+def demo(root):
+    still = root / "art-src/units/u01/still/battle/battle.png"
+    if not still.is_file():
+        drawn = root / "artifacts" / "drawn.png"
+        draw_still(drawn)
+        stills.add(root, "u01", "battle", drawn, "drawn by code", "none", "a stand-in figure on flat green", "none needed, our own drawing", record.now()[:10], 0, pretend=True)
+        record.review(still.parent / "asset.json", "approved", "reviewer", "stand-in for a pretend run")
+    return Studio(root, pretend=True).run(load(JOBS / "examples" / "u01-basic_1.json"))
+
+
+def show(out, about):
+    cost = about["cost"]
+    print(f"done: {out / about['file']['name']}\ntry {about['try']} of {SETTINGS['limits']['tries']}, {cost['usd']:.3f} USD ({cost['state']}){', pretend' if about['pretend'] else ''}\nnext: run.sh review {out / 'asset.json'}")
+
+
+def main(words):
+    p = argparse.ArgumentParser(prog="run.sh", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--root", type=Path, default=PROJECT, help=argparse.SUPPRESS)
+    sub = p.add_subparsers(dest="what", required=True)
+    for name in ("check", "run", "resume"):
+        c = sub.add_parser(name)
+        c.add_argument("job")
+        if name == "run":
+            how = c.add_mutually_exclusive_group(required=True)
+            how.add_argument("--pretend", action="store_true")
+            how.add_argument("--send", action="store_true")
+        else: c.add_argument("--pretend", action="store_true")
+    c = sub.add_parser("still")
+    for name in ("unit", "name", "file", "tool", "model", "prompt-file", "terms-page", "terms-read-on"): c.add_argument("--" + name, required=True)
+    c.add_argument("--usd", type=float, required=True)
+    c.add_argument("--reference", action="append", default=[], help="a recorded picture in art-src/ it was made from")
+    c = sub.add_parser("review")
+    c.add_argument("paper", type=Path)
+    c.add_argument("--verdict", choices=("approved", "rejected"), required=True)
+    c.add_argument("--by", choices=("founder", "reviewer"), required=True)
+    c.add_argument("--why", required=True)
+    c = sub.add_parser("change")
+    c.add_argument("paper", type=Path)
+    c.add_argument("--what", dest="edit", required=True)
+    c.add_argument("--by", choices=record.WHO, required=True)
+    for name in ("settle", "status"): sub.add_parser(name).add_argument("--pretend", action="store_true")
+    sub.add_parser("demo").add_argument("folder", type=Path)
+    sub.add_parser("fingerprint").add_argument("name")
+    a = p.parse_args(words)
+    root = a.root.resolve()
+    studio = Studio(root, pretend=getattr(a, "pretend", False))
+    if a.what == "check": print(json.dumps(studio.plan(load(a.job)), indent=2, ensure_ascii=False))
+    elif a.what == "run": show(*studio.run(load(a.job)))
+    elif a.what == "resume":
+        out, about = studio.resume(load(a.job))
+        if about["file"]: show(out, about)
+        else: print(f"closed as {about['outcome']}: {out / 'asset.json'}")
+    elif a.what == "still":
+        print(stills.add(root, a.unit, a.name, Path(a.file), a.tool, a.model, Path(a.prompt_file).read_text(encoding="utf-8").strip(), a.terms_page, a.terms_read_on, a.usd, a.reference))
+    elif a.what == "review": print(record.review(a.paper, a.verdict, a.by, a.why)["review"])
+    elif a.what == "change": print(record.change(a.paper, a.edit, a.by)["changes"][-1])
+    elif a.what == "settle": print(f"requests without a bill yet: {studio.settle()}")
+    elif a.what == "status":
+        for unit in studio.units():
+            clips = studio.records(unit, "clips").values()
+            print(f"{unit}: {studio.spent(unit):.2f} of {SETTINGS['limits']['usd_per_unit']:.2f} USD, {len(clips)} clips sent, {sum(map(record.approved, clips))} approved")
+        print(f"all: {sum(map(studio.spent, studio.units())):.2f} of {SETTINGS['limits']['usd_total']:.2f} USD")
+    elif a.what == "demo": show(*demo(a.folder.resolve()))
+    elif a.what == "fingerprint": print(guard.fingerprint(a.name))
+
+
+if __name__ == "__main__":
+    try: main(sys.argv[1:])
+    except (Refused, MediaError) as e: sys.exit(f"refused: {e}")
+    except JobFailed as e: print(f"failed: {e}", file=sys.stderr); sys.exit(2)

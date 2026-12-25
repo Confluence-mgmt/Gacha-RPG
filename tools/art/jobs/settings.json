@@ -1,0 +1,38 @@
+{
+  "about": "Numbers and fixed words of the art jobs. Change a limit only with a written reason.",
+  "limits": {
+    "usd_per_unit": 40,
+    "usd_total": 120,
+    "tries": 3,
+    "why": "R14 gives 150 USD of prepaid credit for the three units of the art gate. 40 a unit leaves 30 for style tests outside a unit. A normal unit is 13 clips x 3 tries x 3 seconds x about 0.11 USD = 13 USD."
+  },
+  "actions": {
+    "idle": { "loop": true },
+    "move": { "loop": true },
+    "basic_1": {}, "basic_2": {}, "basic_3": {},
+    "skill": {}, "arts": {}, "true_arts": {}, "super_arts": {},
+    "hit": {}, "guard": {}, "victory": {}, "ko": {}
+  },
+  "prompt": {
+    "always": [
+      "The camera is locked: no pan, no zoom, no cut.",
+      "The whole body and the weapon stay inside the picture.",
+      "The flat plain background stays exactly as it is.",
+      "The same face, costume, weapon and proportions in every frame.",
+      "No visual effects: no glow, no sparks, no smoke, no trails, no text."
+    ],
+    "loop": "The last frame is the same as the first, so the movement repeats without a jump.",
+    "once": "The movement has a clear wind-up, one strong pose, and then settles back."
+  },
+  "terms": {
+    "provider_page": "https://fal.ai/legal/terms-of-service",
+    "provider_page_read": "September 8, 2026",
+    "provider_note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "licence_page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+    "licence_sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "model_record": "https://api.fal.ai/v1/models?endpoint_id={model}",
+    "model_page": "https://fal.ai/models/{model}",
+    "licence_needed": "commercial"
+  },
+  "billing_page": "https://api.fal.ai/v1/models/billing-events"
+}
