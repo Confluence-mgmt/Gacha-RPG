@@ -16,10 +16,14 @@ public sealed class ShopBook
     private readonly ShopRules rules;
     private readonly EventBook events;
     private readonly FrozenDictionary<string, Shop> shops; // those of events with the times of their event
+    private readonly string[] order;
+    private readonly FrozenDictionary<string, ItemAmount> copies;
 
+    /// <param name="copies">For each unit what one more of it becomes when a copy has every break it can have (spec 7.5).</param>
     /// <exception cref="ArgumentException">The rules, shops and events do not fit together.</exception>
-    public ShopBook(ShopRules rules, IEnumerable<Shop> shops, EventBook events)
+    public ShopBook(ShopRules rules, IEnumerable<Shop> shops, EventBook events, IReadOnlyDictionary<string, ItemAmount>? copies = null)
     {
+        this.copies = (copies ?? new Dictionary<string, ItemAmount>()).ToFrozenDictionary(StringComparer.Ordinal);
         this.rules = rules with { MostHeld = rules.MostHeld.ToFrozenDictionary(StringComparer.Ordinal) };
         this.events = events;
         Shop[] all = [.. shops.Select(shop => shop with { Lines = [.. shop.Lines.Select(Copy)] })];
@@ -60,16 +64,19 @@ public sealed class ShopBook
             if (shop != null && now < plan.End) CheckTemplate(plan, shop);
         }
 
-        // Left-over currency is a trade too: gold for currency, wait, and more gold.
+        // Left-over currency is a trade too: gold for currency, wait, and more gold. So is a unit of which a copy has every break.
         Trade[] trades =
         [
             .. open.SelectMany(shop => shop.Lines).Select(line => new Trade(line.Id, line.Price, line.Gives)),
             .. events.Plans.Where(plan => now < events.ShopCloses(plan)).Select(plan => new Trade($"left-over {plan.Currency}", [new(plan.Currency, 1)], [new(gold, plan.LeftoverGold)])),
+            .. open.SelectMany(shop => shop.Lines).SelectMany(line => line.Gives).Select(gain => gain.Item).Distinct(StringComparer.Ordinal)
+                .Where(this.copies.ContainsKey).Select(unit => new Trade($"one more {unit}", [new(unit, 1)], [this.copies[unit]])),
         ];
         var loop = ShopLoops.Find(trades);
         Need(loop == null, $"buying in a loop makes more out of nothing: {string.Join(" + ", loop ?? [])}");
         foreach (var plan in events.Plans.Where(plan => now < plan.End)) CheckGold(plan);
 
+        order = [.. all.Select(shop => shop.Id)];
         this.shops = all.ToFrozenDictionary(
             shop => shop.Id,
             shop => owners.TryGetValue(shop.Id, out var plan) ? shop with { Opens = plan.Start, Closes = events.ShopCloses(plan) } : shop,
@@ -132,21 +139,52 @@ public sealed class ShopBook
             list.Count > 0 && list.All(line => !string.IsNullOrWhiteSpace(line.Item) && line.Count is >= 1 and <= int.MaxValue) && Unique(list.Select(line => line.Item));
     }
 
+    internal ShopRules Rules => rules;
+
+    /// <summary>All of them in the order of the config, those of events with the times of their event.</summary>
+    internal IEnumerable<Shop> Shops => order.Select(id => shops[id]);
+
+    /// <summary>The times of those that are in no event. What players saw of the others is in the events.</summary>
+    internal IEnumerable<ShopEnd> Ends => Shops.Where(shop => !events.Plans.Any(plan => plan.Shop == shop.Id)).Select(shop => new ShopEnd(shop.Id, shop.Opens, shop.Closes));
+
+    /// <summary>
+    /// The same as EventBook.CheckFollows, for the shops too: an end that players have seen never moves earlier (ruling R52).
+    /// Where none was shown, none was promised: such a shop may get one, or go.
+    /// </summary>
+    /// <exception cref="ArgumentException">The new shops or events break a promise of the old ones.</exception>
+    internal void CheckFollows(EventBook before, IEnumerable<ShopEnd> ends, DateTimeOffset now)
+    {
+        events.CheckFollows(before, now);
+        foreach (var old in ends.Where(shop => !(now < shop.Opens) && now < shop.Closes))
+        {
+            if (!shops.TryGetValue(old.Id, out var shop)) throw Broken("it is open and gone");
+            if (now < shop.Opens) throw Broken("it is open and would open later");
+            if (shop.Closes < old.Closes) throw Broken("players have seen its end, which may only move later");
+
+            ArgumentException Broken(string problem) => new($"shop {old.Id}: {problem}", nameof(ends));
+        }
+    }
+
+    /// <summary>Those that sell something at this moment.</summary>
+    public IReadOnlyList<Shop> Open(DateTimeOffset now) => [.. Shops.Where(shop => Shut(shop, now) == null)];
+
     /// <summary>Everything the screen shows of a shop. Null: there is no such shop.</summary>
     /// <param name="bought">All that the player ever bought. What this shop does not have does no harm.</param>
-    public ShopPage? Show(string id, IEnumerable<Bought> bought, Func<string, long> held, ShopTime time)
+    /// <param name="full">Whether the player has a copy of this unit with every break it can have. Then one more becomes something else.</param>
+    public ShopPage? Show(string id, IEnumerable<Bought> bought, Func<string, long> held, ShopTime time, Func<string, bool>? full = null)
     {
         if (!shops.TryGetValue(id ?? "", out var shop)) return null;
         var refused = Shut(shop, time.Now);
         if (refused != null) return new(shop.Id, refused, shop.Opens, shop.Closes, []);
         Bought[] rows = [.. bought];
         return new(shop.Id, null, shop.Opens, shop.Closes, [.. shop.Lines.Select(line => new ShownLine(
-            line.Id, line.Gives, line.Price, MarkOf(line), line.Stock, LeftOf(line, rows, time), NewStock(shop, line, time),
-            Buy(new(shop.Id, line.Id, 1, MarkOf(line)), rows, held, time)))]);
+            line.Id, line.Gives, line.Price, MarkOf(shop, line, rows, time, full), line.Stock, LeftOf(line, rows, time), NewStock(shop, line, time),
+            Buy(new(shop.Id, line.Id, 1, MarkOf(shop, line, rows, time, full)), rows, held, time, full), Becomes(line, full)))]);
     }
 
     /// <param name="bought">All that the player ever bought. Lines that are gone do no harm.</param>
-    public ShopAnswer Buy(ShopOrder order, IEnumerable<Bought> bought, Func<string, long> held, ShopTime time)
+    /// <param name="full">As in Show.</param>
+    public ShopAnswer Buy(ShopOrder order, IEnumerable<Bought> bought, Func<string, long> held, ShopTime time, Func<string, bool>? full = null)
     {
         if (!shops.TryGetValue(order.Shop ?? "", out var shop)) return new(ShopRefusal.UnknownShop, null);
         if (Shut(shop, time.Now) is { } shut) return new(shut, null) { ComesBack = shut == ShopRefusal.NotOpenYet ? shop.Opens : null };
@@ -154,12 +192,13 @@ public sealed class ShopBook
         if (line == null) return new(ShopRefusal.UnknownLine, null);
         if (order.Count < 1) return new(ShopRefusal.BadCount, null);
         if (order.Count > rules.MostAtOnce) return new(ShopRefusal.TooManyAtOnce, null);
-        if (order.Mark != MarkOf(line)) return new(ShopRefusal.PriceChanged, null);
+        Bought[] rows = [.. bought];
+        if (order.Mark != MarkOf(shop, line, rows, time, full)) return new(ShopRefusal.PriceChanged, null);
 
-        var left = LeftOf(line, bought, time);
+        var left = LeftOf(line, rows, time);
         if (left < order.Count) return new(left == 0 ? ShopRefusal.SoldOut : ShopRefusal.NotEnoughLeft, null) { Left = left, ComesBack = NewStock(shop, line, time) };
         var gives = Times(line.Gives, order.Count);
-        if (gives.FirstOrDefault(gain => held(gain.Item) > Most(gain.Item) - gain.Count) is { } full) return new(ShopRefusal.NoRoom, null) { Full = full.Item };
+        if (Arrives(gives, full).FirstOrDefault(gain => held(gain.Item) > Most(gain.Item) - gain.Count) is { } over) return new(ShopRefusal.NoRoom, null) { Full = over.Item };
         var costs = Times(line.Price, order.Count);
         ItemAmount[] missing = [.. costs.Select(cost => cost with { Count = cost.Count - held(cost.Item) }).Where(cost => cost.Count > 0)];
         return new(missing.Length > 0 ? ShopRefusal.NotEnough : null, new(costs, gives, new(line.Id, time.Day, order.Count), left - order.Count)) { Missing = missing };
@@ -171,28 +210,58 @@ public sealed class ShopBook
     /// </summary>
     public IReadOnlyList<Leftover> TurnLeftovers(Func<string, long> held, DateTimeOffset now)
     {
-        var gold = events.Rules.Gold;
-        var room = Most(gold) - held(gold);
+        var hasGold = held(events.Rules.Gold);
         var turned = new List<Leftover>();
         foreach (var plan in events.Plans.Where(plan => events.ShopCloses(plan) <= now))
         {
-            // What does not fit stays as currency, until there is room.
-            var count = Math.Min(held(plan.Currency), room / plan.LeftoverGold);
-            if (count <= 0) continue;
-            turned.Add(new(plan.Id, new(plan.Currency, count), new(gold, count * plan.LeftoverGold)));
-            room -= count * plan.LeftoverGold;
+            if (Turn(plan, held(plan.Currency), hasGold) is not { } left) continue;
+            turned.Add(left);
+            hasGold += left.Gives.Count;
         }
         return turned;
     }
+
+    /// <summary>For one event whose shop is closed. Null: there is nothing to turn, or no room for it.</summary>
+    internal Leftover? Turn(EventPlan plan, long has, long hasGold)
+    {
+        // What does not fit stays as currency, until there is room.
+        var (gold, room) = (events.Rules.Gold, Most(events.Rules.Gold) - hasGold);
+        var count = Math.Min(has, room / plan.LeftoverGold);
+        return count <= 0 ? null : new(plan.Id, new(plan.Currency, count), new(gold, count * plan.LeftoverGold));
+    }
+
+    private Becoming[] Becomes(ShopLine line, Func<string, bool>? full) => full == null ? [] :
+        [.. line.Gives.Where(gain => copies.ContainsKey(gain.Item) && full(gain.Item)).Select(gain => new Becoming(gain.Item, copies[gain.Item] with { Count = copies[gain.Item].Count * gain.Count }))];
+
+    /// <summary>What the player has more of in the end.</summary>
+    private IEnumerable<ItemAmount> Arrives(IEnumerable<ItemAmount> gives, Func<string, bool>? full) => gives
+        .Select(gain => full != null && copies.TryGetValue(gain.Item, out var other) && full(gain.Item) ? other with { Count = other.Count * gain.Count } : gain)
+        .GroupBy(gain => gain.Item, StringComparer.Ordinal).Select(same => new ItemAmount(same.Key, same.Sum(gain => gain.Count)));
 
     private static ShopRefusal? Shut(Shop shop, DateTimeOffset now) =>
         now < shop.Opens ? ShopRefusal.NotOpenYet : now >= shop.Closes ? ShopRefusal.Closed : null;
 
     private static ItemAmount[] Times(IReadOnlyList<ItemAmount> amounts, int count) => [.. amounts.Select(amount => amount with { Count = amount.Count * count })];
 
-    /// <summary>Stands for all that one piece costs and gives. Not for the stock, so a new stock alone refuses nobody.</summary>
-    private static string MarkOf(ShopLine line) =>
-        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new[] { line.Price, line.Gives })))[..16];
+    /// <summary>
+    /// Stands for all that the player sees of a line: price, goods and what they become, stock, what is left of it and until when,
+    /// and how many they ever bought. The way of ETag and If-Match (RFC 9110, 13.1.1). So nobody pays from another stock than the one on the
+    /// screen, and a second tap buys nothing. It protects no secret: a wrong one is only refused.
+    /// </summary>
+    private string MarkOf(Shop shop, ShopLine line, IReadOnlyList<Bought> bought, ShopTime time, Func<string, bool>? full) =>
+        Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            line.Price,
+            line.Gives,
+            Becomes = Becomes(line, full),
+            line.Stock,
+            Left = LeftOf(line, bought, time),
+            Until = NewStock(shop, line, time),
+            Ever = EverBought(line.Id, bought),
+        })))[..16];
+
+    /// <summary>Of this line, on all days.</summary>
+    internal static long EverBought(string line, IEnumerable<Bought> bought) => bought.Where(row => row.Line == line).Sum(row => row.Count);
 
     /// <summary>
     /// Counts the days of now, whatever the stock was called when something was bought. So a change from a week to a day, or
