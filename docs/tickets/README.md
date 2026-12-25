@@ -79,3 +79,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | todo |
+| T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
