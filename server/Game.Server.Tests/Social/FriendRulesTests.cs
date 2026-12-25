@@ -184,16 +184,16 @@ public sealed class FriendRulesTests
         world.Try(Odd.Block, 2, 3).Refused(FriendRefusal.TooManyBlocked);
         Assert.Equal([1], world.Seen(2).Blocked);
 
-        // Asked during the block: never shown and never a yes. The one who blocked has to ask and gets an answer.
+        // Asked during the block: never shown. The one who blocked has to ask, and then they are friends at once: player 1 has
+        // asked and would otherwise see the other one in both lists, which tells of the block (decided in the attack review).
         world.Do(Odd.Ask, 1, 2);
         world.Do(Odd.Unblock, 2, 1);
         Assert.Empty(world.Seen(2).Waiting);
         world.Try(Odd.Unblock, 2, 1).Refused(FriendRefusal.NotBlocked);
         world.Try(Odd.Accept, 2, 1).Refused(FriendRefusal.NoRequest);
-        Assert.False(world.Do(Odd.Ask, 2, 1).Friends);
-        Assert.True(world.Do(Odd.Accept, 1, 2).Friends);
+        Assert.True(world.Do(Odd.Ask, 2, 1).Friends);
 
-        // The request of the one who blocks is no yes any more either.
+        // The request of the one who blocks is no yes any more, or the other one would learn that it was there.
         world.Do(Odd.Ask, 3, 4);
         world.Do(Odd.Block, 3, 4);
         Assert.Empty(world.Seen(4).Waiting);
@@ -201,6 +201,8 @@ public sealed class FriendRulesTests
         world.Do(Odd.Unblock, 3, 4);
         world.Try(Odd.Accept, 4, 3).Refused(FriendRefusal.NoRequest);
         Assert.False(world.Do(Odd.Ask, 4, 3).Friends);
+        Assert.Equal([4], world.Seen(3).Waiting);
+        Assert.Empty(world.Seen(3).Asked);
         // Both may block each other.
         world.Do(Odd.Block, 3, 4);
         world.Do(Odd.Block, 4, 3);
@@ -234,6 +236,83 @@ public sealed class FriendRulesTests
         Assert.True(world.Do(Odd.Accept, 2, 1).Friends);
     }
 
+    /// <summary>
+    /// Any story with blocks and with players who are closed for a while. Nobody has one person twice in the lists, no friend
+    /// is asked or waits, and a yes needs that both wanted it.
+    /// </summary>
+    [Fact]
+    public void NobodyIsTwiceOnOnePage()
+    {
+        var joined = 0;
+        for (var seed = 0; seed < 1_200; seed++)
+        {
+            var random = new Random(seed);
+            var world = new World(Odd);
+            var closed = new HashSet<long>();
+            var wants = new HashSet<(long, long)>();
+            for (var i = 0; i < 120; i++)
+            {
+                world.Now += TimeSpan.FromHours(random.Next(9));
+                var (me, other) = (random.Next(1, 5), random.Next(1, 5));
+                if (me == other) continue;
+                if (random.Next(8) == 0 && !closed.Remove(me)) closed.Add(me);
+                if (closed.Contains(me)) continue;
+                // As the service does it: a friend who is closed is not there for the rules.
+                Step ask = (one, two, now) => closed.Contains(other)
+                    ? Odd.AskFromOutside(one with { Friends = [.. one.Friends.Where(friend => friend != other)] }, two with { Friends = [.. two.Friends.Where(friend => friend != me)] }, false, now)
+                    : Odd.AskFromOutside(one, two, true, now);
+                var steps = closed.Contains(other) ? [ask, Odd.Block, Odd.Unblock, Odd.TakeBack] : new[] { ask, ask, Odd.TakeBack, Odd.Accept, Odd.Decline, Odd.Unfriend, Odd.Block, Odd.Unblock };
+                var step = steps[random.Next(steps.Length)];
+                var were = world.Of(me).Friends.Contains(other);
+                if (world.Try(step, me, other).Change is not { } change) continue;
+                world.Set(change.Me, change.Other);
+                if (step == Odd.Block || step == Odd.TakeBack || step == Odd.Unfriend) wants.Remove((me, other));
+                else if (step == ask) wants.Add((me, other));
+                if (change.Friends && !were)
+                {
+                    joined++;
+                    Assert.True(step == Odd.Accept || step == ask);
+                    Assert.True(wants.Remove((other, me)), $"seed {seed}: {other} did not want {me}");
+                    wants.Remove((me, other));
+                }
+                foreach (var seen in Enumerable.Range(1, 4).Select(player => world.Seen(player)))
+                    Assert.Equal(seen.Friends.Count + seen.Asked.Count + seen.Waiting.Count, seen.Friends.Concat(seen.Asked).Concat(seen.Waiting).Distinct().Count());
+            }
+        }
+        Assert.True(joined > 1_000, $"only {joined}");
+    }
+
+    /// <summary>Whoever takes a request back has not asked, but must wait like everybody.</summary>
+    [Fact]
+    public void TakenBackIsGoneForBothButCounts()
+    {
+        var world = new World(Odd);
+        for (var i = 10; i < 14; i++) world.Do(Odd.Ask, 1, i);
+        world.Do(Odd.TakeBack, 1, 10);
+        Assert.Equal([11, 12, 13], world.Seen(1).Asked);
+        Assert.Empty(world.Seen(10).Waiting);
+        world.Try(Odd.TakeBack, 1, 10).Refused(FriendRefusal.NoRequest);
+        world.Try(Odd.TakeBack, 11, 1).Refused(FriendRefusal.NoRequest);
+        world.Try(Odd.Accept, 10, 1).Refused(FriendRefusal.NoRequest);
+        world.Try(Odd.Decline, 10, 1).Refused(FriendRefusal.NoRequest);
+        world.Try(Odd.Ask, 1, 10).Refused(FriendRefusal.AlreadyAsked);
+        world.Try(Odd.Ask, 1, 14).Refused(FriendRefusal.TooManySent);
+        // It is no yes. The other one may ask, and then this player can.
+        Assert.False(world.Do(Odd.Ask, 10, 1).Friends);
+        Assert.Equal([10], world.Seen(1).Waiting);
+        Assert.True(world.Do(Odd.Ask, 1, 10).Friends);
+
+        world.Do(Odd.TakeBack, 1, 11);
+        world.Now = Start.AddDays(5);
+        world.Do(Odd.Ask, 1, 11);
+        Assert.Equal([1], world.Seen(11).Waiting);
+        // One that was declined can be taken back too, or the refusal would tell.
+        world.Do(Odd.Decline, 11, 1);
+        world.Do(Odd.TakeBack, 1, 11);
+        Assert.Empty(world.Seen(1).Asked);
+        Assert.False(world.Do(Odd.Ask, 11, 1).Friends);
+    }
+
     [Fact]
     public void TwoStatesThatDoNotFitAreStopped()
     {
@@ -241,6 +320,40 @@ public sealed class FriendRulesTests
         Assert.Throws<ArgumentException>(() => Spec.Ask(Alone(1), Alone(2) with { Friends = [1] }, Start));
         Assert.Throws<ArgumentException>(() => Spec.Ask(Alone(1), Alone(2) with { Requests = [new(1, 2, Start)] }, Start));
         Assert.Throws<ArgumentException>(() => Spec.Ask(Alone(1) with { Requests = [new(2, 1, Start)] }, Alone(2), Start));
+    }
+
+    /// <summary>Whoever cannot be asked gives the answer of one who only does not say yes. What is the player's own is told first.</summary>
+    [Fact]
+    public void FromOutsideNobodyIsRefusedBecauseOfTheOther()
+    {
+        var full = Alone(2) with { Friends = [50, 51] };
+        var asked = Alone(2) with { Requests = [.. Enumerable.Range(60, 3).Select(from => new FriendRequest(from, 2, Start))] };
+        foreach (var (other, can) in new[] { (full, true), (asked, true), (Alone(2), false), (full, false) })
+        {
+            var change = Odd.AskFromOutside(Alone(1), other, can, Start).Change!;
+            Assert.Equal((false, new FriendRequest(1, 2, Start, Hidden: true)), (change.Friends, change.Me.Requests.Single()));
+            Assert.Contains(new FriendRequest(1, 2, Start, Hidden: true), change.Other.Requests);
+            Odd.AskFromOutside(change.Me, change.Other, can, Start).Refused(FriendRefusal.AlreadyAsked);
+            // It is kept: when that one asks by itself, the two are friends.
+            Assert.True(Odd.AskFromOutside(change.Other with { Friends = [], Requests = [new(1, 2, Start, Hidden: true)] }, change.Me, true, Start).Change!.Friends);
+
+            var busy = Alone(1) with { Requests = [.. Enumerable.Range(70, 4).Select(to => new FriendRequest(1, to, Start))] };
+            Odd.AskFromOutside(busy, other, can, Start).Refused(FriendRefusal.TooManySent);
+            Odd.AskFromOutside(Alone(1) with { Friends = [80, 81] }, other, can, Start).Refused(FriendRefusal.Full);
+            Odd.AskFromOutside(Alone(1) with { Blocked = [2] }, other, can, Start).Refused(FriendRefusal.YouBlocked);
+            var blocks = Odd.AskFromOutside(Alone(1), other with { Blocked = [1] }, can, Start).Change!;
+            Assert.Equal(new(1, 2, Start, Hidden: true), blocks.Me.Requests.Single());
+        }
+        Odd.AskFromOutside(Alone(1), Alone(1), true, Start).Refused(FriendRefusal.Self);
+        Odd.AskFromOutside(Alone(1), Alone(1), false, Start).Refused(FriendRefusal.Self);
+        // One who can be asked is asked as ever.
+        Assert.Equal(new(1, 2, Start), Odd.AskFromOutside(Alone(1), Alone(2), true, Start).Change!.Me.Requests.Single());
+        // Who asked first may hear that there is no place, and gets no request that nobody sees.
+        var first = new FriendRequest(2, 1, Start);
+        Odd.AskFromOutside(Alone(1) with { Requests = [first] }, full with { Requests = [first] }, true, Start).Refused(FriendRefusal.OtherFull);
+        // Closed by now: the old request is no yes.
+        var hidden = first with { Hidden = true };
+        Assert.False(Odd.AskFromOutside(Alone(1) with { Requests = [hidden] }, Alone(2) with { Requests = [hidden] }, false, Start).Change!.Friends);
     }
 
     [Fact]

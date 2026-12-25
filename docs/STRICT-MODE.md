@@ -19,3 +19,7 @@ opens the thing to the public. Mark that ticket in the roadmap now, so nobody ru
 | Another model as a judge | Fine for taste and bugs | Never counts as the person or the real testers a gate names |
 
 We have not run this kit in strict mode ourselves. The strict column is our best guess.
+
+## Attack tests stay on this machine
+
+Attack requests go only to `127.0.0.1`. Every address in a script stands in quotes, never a bare `*`, and `curl` gets `--noproxy '*' --proto '=http' --connect-to ::127.0.0.1:`, so that even a wrong address cannot leave the machine. Delete only by full names that you made up yourself. (T-063: a bare `*` turned file names into addresses, and a few test requests with made-up data went to outside sites.)

@@ -2,9 +2,10 @@ using static Game.Server.Social.SocialCheck;
 
 namespace Game.Server.Social;
 
-/// <param name="Hidden">The one who was asked does not see it, because of a block or because it was declined. The sender must never be told.</param>
-/// <param name="Dead">There was a block between the two since: it can never lead to a friendship, and only keeps the sender waiting.</param>
-public sealed record FriendRequest(long From, long To, DateTimeOffset At, bool Hidden = false, bool Dead = false);
+/// <param name="Hidden">The one who was asked does not see it, because that one blocks, declined or could not be asked. The sender must never be told.</param>
+/// <param name="Dead">The sender does not want it any more, since a block or because it was taken back: it is no yes, and only keeps the sender waiting.</param>
+/// <param name="Taken">The sender took it back, and does not see it either.</param>
+public sealed record FriendRequest(long From, long To, DateTimeOffset At, bool Hidden = false, bool Dead = false, bool Taken = false);
 
 /// <summary>All of one player. Server only: it holds what others hide. For the app there is <see cref="FriendBook.Seen"/>.</summary>
 /// <param name="Requests">Sent and received. One between two players is in both states.</param>
@@ -47,7 +48,9 @@ public sealed class FriendBook
     public FriendView Seen(FriendState state, DateTimeOffset now)
     {
         state = Open(state, now);
-        return new(state.Friends, [.. Sent(state).Select(request => request.To)], [.. Waiting(state).Select(request => request.From)], state.Blocked);
+        var asked = Sent(state).Where(request => !request.Taken).Select(request => request.To).ToArray();
+        // Nobody is in both lists: that would tell that something was between the two.
+        return new(state.Friends, asked, [.. Waiting(state).Select(request => request.From).Except(asked)], state.Blocked);
     }
 
     /// <summary>Two who ask each other are friends at once.</summary>
@@ -56,7 +59,7 @@ public sealed class FriendBook
         if (Start(ref me, ref other, now) is { } self) return Refuse(self);
         if (me.Blocked.Contains(other.Player)) return Refuse(FriendRefusal.YouBlocked);
         if (me.Friends.Contains(other.Player)) return Refuse(FriendRefusal.AlreadyFriends);
-        // Also one that this player had declined: now it is wanted.
+        // Also one that this player had declined or did not see because of an own block: now it is wanted.
         if (Between(me, other.Player, me.Player) is { Dead: false }) return Join(me, other);
         if (Between(me, me.Player, other.Player) != null) return Refuse(FriendRefusal.AlreadyAsked);
         if (NoRoom(me, other) is { } full) return Refuse(full);
@@ -64,8 +67,48 @@ public sealed class FriendBook
         if (Waiting(other).Count() >= rules.MostWaiting) return Refuse(FriendRefusal.OtherHasTooMany);
         // Only now: everything above is the same for somebody who is blocked.
         var blocked = other.Blocked.Contains(me.Player);
-        var request = new FriendRequest(me.Player, other.Player, now, Hidden: blocked, Dead: blocked);
+        var request = new FriendRequest(me.Player, other.Player, now, Hidden: blocked);
+        // Theirs was there and is no yes any more: this one takes its place, and that one can say yes to it.
+        if (!blocked) (me, other) = (Drop(me, other.Player, me.Player), Drop(other, other.Player, me.Player));
         return Done(me with { Requests = [.. me.Requests, request] }, other with { Requests = [.. other.Requests, request] });
+    }
+
+    /// <summary>
+    /// What a phone may ask. Whoever cannot be asked, for whatever reason, gives the answer of somebody who only does not say
+    /// yes: the asker sees a request that waits. So a code that does not exist, a child, somebody who blocks and somebody
+    /// whose lists are full are one and the same from outside.
+    /// </summary>
+    /// <param name="other">Nobody has this code: somebody made up, with nothing.</param>
+    /// <param name="canBeAsked">False: there is no such player, or friends are closed for that one.</param>
+    public FriendAnswer AskFromOutside(FriendState me, FriendState other, bool canBeAsked, DateTimeOffset now)
+    {
+        if (canBeAsked)
+        {
+            var answer = Ask(me, other, now);
+            if (answer.Refused is not (FriendRefusal.OtherFull or FriendRefusal.OtherHasTooMany)) return answer;
+            // That one asked first, so there is nothing to hide, and "their list is full" helps.
+            if (Between(Open(me, now), other.Player, me.Player) is { Dead: false }) return answer;
+        }
+        if (Start(ref me, ref other, now) is { } self) return Refuse(self);
+        if (me.Blocked.Contains(other.Player)) return Refuse(FriendRefusal.YouBlocked);
+        if (Between(me, me.Player, other.Player) != null) return Refuse(FriendRefusal.AlreadyAsked);
+        if (me.Friends.Count >= rules.MostFriends) return Refuse(FriendRefusal.Full);
+        if (Sent(me).Count() >= rules.MostSent) return Refuse(FriendRefusal.TooManySent);
+        // Never shown to the other one, but if they ask by themselves it counts as a yes.
+        var request = new FriendRequest(me.Player, other.Player, now, Hidden: true);
+        return Done(me with { Requests = [.. me.Requests, request] }, other with { Requests = [.. other.Requests, request] });
+    }
+
+    /// <summary>
+    /// The one who asked wants it no more. It is gone for both, but counts until it runs out: else asking and taking back would
+    /// be a way to ask again and again, or to try one code after the other.
+    /// </summary>
+    public FriendAnswer TakeBack(FriendState me, FriendState other, DateTimeOffset now)
+    {
+        if (Start(ref me, ref other, now) is { } self) return Refuse(self);
+        return Between(me, me.Player, other.Player) is { Taken: false } mine ? Done(Without(me), Without(other)) : Refuse(FriendRefusal.NoRequest);
+
+        FriendState Without(FriendState state) => state with { Requests = [.. state.Requests.Select(request => request == mine ? request with { Hidden = true, Dead = true, Taken = true } : request)] };
     }
 
     public FriendAnswer Accept(FriendState me, FriendState other, DateTimeOffset now)
@@ -100,11 +143,19 @@ public sealed class FriendBook
         if (me.Blocked.Contains(other.Player)) return Refuse(FriendRefusal.AlreadyBlocked);
         if (me.Blocked.Count >= rules.MostBlocked) return Refuse(FriendRefusal.TooManyBlocked);
         return Done(
-            Without(Kill(me, other.Player), other.Player) with { Blocked = [.. me.Blocked, other.Player] },
-            Without(Kill(other, me.Player), me.Player));
+            Without(Kill(me), other.Player) with { Blocked = [.. me.Blocked, other.Player] },
+            Without(Kill(other), me.Player));
+
+        // Nobody sees those between the two any more. Only that of the one who blocks is no yes from now on.
+        FriendState Kill(FriendState state) => state with
+        {
+            Requests = [.. state.Requests.Select(request =>
+                (request.From, request.To) == (me.Player, other.Player) ? request with { Hidden = true, Dead = true }
+                : (request.From, request.To) == (other.Player, me.Player) ? request with { Hidden = true } : request)],
+        };
     }
 
-    /// <summary>Requests from before or during the block stay dead.</summary>
+    /// <summary>Requests from before or during the block stay hidden. If this player asks now, one of the other is a yes.</summary>
     public FriendAnswer Unblock(FriendState me, FriendState other, DateTimeOffset now)
     {
         if (Start(ref me, ref other, now) is { } self) return Refuse(self);
@@ -123,10 +174,6 @@ public sealed class FriendBook
 
     private static FriendState Drop(FriendState state, long from, long to) =>
         state with { Requests = [.. state.Requests.Where(request => request.From != from || request.To != to)] };
-
-    /// <summary>Those between the two, in both directions.</summary>
-    private static FriendState Kill(FriendState state, long other) =>
-        state with { Requests = [.. state.Requests.Select(request => request.From == other || request.To == other ? request with { Hidden = true, Dead = true } : request)] };
 
     private static FriendState Without(FriendState state, long friend) => state with { Friends = [.. state.Friends.Where(player => player != friend)] };
 

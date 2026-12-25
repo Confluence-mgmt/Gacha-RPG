@@ -20,6 +20,7 @@ Only money, legal agreements, public or irreversible steps, and taste.
 | 6 | On auto with everything on Boss only, as in the original, a new team loses the first wave every time | New units use their Skill and items at once and keep their Arts for the boss (ruling R48). Players can still change it for each unit | One value in the config |
 | 7 | Idle players in co-op would earn like everybody else | They get half of the rewards, and their guaranteed item waits (ruling R50) | One value in the config |
 | 8 | A new config could have ended an event earlier than players were told | An end that was shown never moves earlier. For an emergency there is a switch on the admin page (ruling R52) | Tell me, it is one check on the server |
+| 9 | A review script sent a few test requests to outside websites by mistake | They held only made-up test data, no real key and nothing about players. Attack tests may now only reach this machine (`docs/STRICT-MODE.md`) | Nothing to undo |
 
 ## Stopped at a one-way door
 
