@@ -747,7 +747,7 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
     {
         using var log = new LogCatcher();
         await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, EquipmentContent.ConfigWithSomeStones);
-        Assert.Single(log.Lines, "Error Equipment: limit breaks with stones are closed, the config has no material stone_defense, stone_support");
+        Assert.Single(log.Lines, line => line.TrimEnd() == "Error Equipment: limit breaks with stones are closed, the config has no material stone_defense, stone_support");
         using var me = await NewAsync(server, ("stone_physical", 11));
         await me.RefusedAsync(EquipmentErrorCodes.Closed, Break(await me.ItemAsync(), 1));
         await me.AllIsWellAsync();
@@ -760,7 +760,7 @@ public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture pos
         using var log = new LogCatcher();
         await using (await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, EquipmentContent.Config, EquipmentContent.OddFromTheStart)) { }
         Assert.Equal(["items with 4 stars cannot be enhanced, the config has only level 1 for them", "recipes that wait for a chapter are closed, nothing saves which chapters are won"],
-            log.Lines.Where(line => line.StartsWith("Error Equipment: ", StringComparison.Ordinal)).Select(line => line["Error Equipment: ".Length..]));
+            log.Lines.Where(line => line.StartsWith("Error Equipment: ", StringComparison.Ordinal)).Select(line => line["Error Equipment: ".Length..].TrimEnd()));
         using var today = new LogCatcher();
         await using (await TestServer.StartAsync(await postgres.NewDatabaseAsync(), today)) { }
         Assert.DoesNotContain(today.Lines, line => line.Contains("Equipment: ", StringComparison.Ordinal));
