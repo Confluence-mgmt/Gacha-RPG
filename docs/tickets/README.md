@@ -47,13 +47,13 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | todo |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
-| T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | approved a364b28661bda316c065347e7f62a4be1c4d8d95 |
+| T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | merged |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | in flight |
 | T-044 | Growing a unit | parallel | T-043 | todo |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
-| T-046 | Summon: banners, guarantee, choice | parallel | T-004, T-053 | in flight |
+| T-046 | Summon: banners, guarantee, choice | parallel | T-043 | todo |
 | T-047 | Drops and Luck | parallel | T-043 | todo |
-| T-048 | Energy, login rewards and missions | parallel | T-004, T-053 | in flight |
+| T-048 | Energy, login rewards and missions | parallel | T-004, T-053 | approved 89d6d52d269af3bd0b46034ce13fc930658fc950 |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-018, T-043 | todo |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
@@ -62,10 +62,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-054 | Four gaps in the screen check | parallel | T-038 | in flight |
 | T-055 | Everything countable in the config | serial | T-019 | todo |
 | T-056 | Friends and guilds | parallel | T-004, T-053 | in flight |
-| T-057 | Arena on the server | parallel | T-052 | todo |
+| T-057 | Arena on the server | parallel | T-004, T-053 | in flight |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | todo |
 | T-059 | Public raid matchmaking | parallel | T-050 | todo |
-| T-060 | Shops and events | parallel | T-004, T-053 | in flight |
+| T-060 | Shops and events | parallel | T-004, T-053 | review |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | todo |
 | T-063 | Admin page | parallel | T-043 | todo |

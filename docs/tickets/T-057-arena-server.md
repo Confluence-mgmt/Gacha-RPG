@@ -17,7 +17,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-052
+**Blocked by:** T-004, T-053
 
 **Done when:**
 1. 5 tries stored, one back every 30 minutes from a time stamp, the part of a try already waited for is never lost → `ArenaRulesTests.Tries`
