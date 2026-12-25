@@ -1,0 +1,507 @@
+{
+ "$description": "C Island Festival: printed posters, cloth flags, thick shapes, bright flat color",
+ "color": {
+  "$type": "color",
+  "navy": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1059,
+     0.1216,
+     0.2902
+    ],
+    "hex": "#1B1F4A"
+   }
+  },
+  "cream": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.9647,
+     0.8745
+    ],
+    "hex": "#FFF6DF"
+   }
+  },
+  "royal": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1725,
+     0.3098,
+     0.6902
+    ],
+    "hex": "#2C4FB0"
+   }
+  },
+  "sun": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.8118,
+     0.2
+    ],
+    "hex": "#FFCF33"
+   }
+  },
+  "poppy": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.949,
+     0.2549,
+     0.1804
+    ],
+    "hex": "#F2412E"
+   }
+  },
+  "lagoon": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.0706,
+     0.749,
+     0.698
+    ],
+    "hex": "#12BFB2"
+   }
+  },
+  "rose": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.949,
+     0.3333,
+     0.4824
+    ],
+    "hex": "#F2557B"
+   }
+  },
+  "sky": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.298,
+     0.7647,
+     0.9333
+    ],
+    "hex": "#4CC3EE"
+   }
+  },
+  "mist": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.8353,
+     0.8706,
+     1.0
+    ],
+    "hex": "#D5DEFF"
+   }
+  },
+  "alarm": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.3529,
+     0.2902
+    ],
+    "hex": "#FF5A4A"
+   }
+  },
+  "deep": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1216,
+     0.1647,
+     0.4
+    ],
+    "hex": "#1F2A66"
+   }
+  },
+  "ground": {
+   "$value": "{color.sky}"
+  },
+  "panel": {
+   "$value": "{color.royal}"
+  },
+  "panelDark": {
+   "$value": "{color.deep}"
+  },
+  "text": {
+   "$value": "{color.cream}"
+  },
+  "text2": {
+   "$value": "{color.mist}"
+  },
+  "onDark": {
+   "$value": "{color.cream}"
+  },
+  "main": {
+   "$value": "{color.poppy}"
+  },
+  "mainText": {
+   "$value": "{color.cream}"
+  },
+  "reward": {
+   "$value": "{color.sun}"
+  },
+  "positive": {
+   "$value": "{color.lagoon}"
+  },
+  "outline": {
+   "$value": "{color.navy}"
+  },
+  "button": {
+   "$value": "{color.rose}"
+  },
+  "ring": {
+   "$value": "{color.cream}"
+  },
+  "hp": {
+   "$value": "{color.lagoon}"
+  },
+  "skill": {
+   "$value": "{color.sun}"
+  },
+  "word": {
+   "$value": "{color.sun}"
+  },
+  "fire": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.949,
+     0.2549,
+     0.1804
+    ],
+    "hex": "#F2412E"
+   }
+  },
+  "water": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1804,
+     0.4824,
+     0.9412
+    ],
+    "hex": "#2E7BF0"
+   }
+  },
+  "earth": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1569,
+     0.7059,
+     0.3882
+    ],
+    "hex": "#28B463"
+   }
+  },
+  "light": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.7098,
+     0.1804
+    ],
+    "hex": "#FFB52E"
+   }
+  },
+  "dark": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.6039,
+     0.3098,
+     0.8784
+    ],
+    "hex": "#9A4FE0"
+   }
+  },
+  "physical": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.949,
+     0.2549,
+     0.1804
+    ],
+    "hex": "#F2412E"
+   }
+  },
+  "magic": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.6039,
+     0.3098,
+     0.8784
+    ],
+    "hex": "#9A4FE0"
+   }
+  },
+  "defense": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1804,
+     0.4824,
+     0.9412
+    ],
+    "hex": "#2E7BF0"
+   }
+  },
+  "heal": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1569,
+     0.7059,
+     0.3882
+    ],
+    "hex": "#28B463"
+   }
+  },
+  "support": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.7098,
+     0.1804
+    ],
+    "hex": "#FFB52E"
+   }
+  },
+  "waiting": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1686,
+     0.2039,
+     0.4706
+    ],
+    "hex": "#2B3478"
+   }
+  },
+  "breakBar": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.8118,
+     0.2
+    ],
+    "hex": "#FFCF33"
+   }
+  },
+  "bossHp": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.949,
+     0.2549,
+     0.1804
+    ],
+    "hex": "#F2412E"
+   }
+  }
+ },
+ "size": {
+  "$type": "dimension",
+  "smallest": {
+   "$value": {
+    "value": 30,
+    "unit": "px"
+   }
+  },
+  "label": {
+   "$value": {
+    "value": 34,
+    "unit": "px"
+   }
+  },
+  "body": {
+   "$value": {
+    "value": 40,
+    "unit": "px"
+   }
+  },
+  "button": {
+   "$value": {
+    "value": 46,
+    "unit": "px"
+   }
+  },
+  "section": {
+   "$value": {
+    "value": 56,
+    "unit": "px"
+   }
+  },
+  "screen": {
+   "$value": {
+    "value": 72,
+    "unit": "px"
+   }
+  },
+  "play": {
+   "$value": {
+    "value": 104,
+    "unit": "px"
+   }
+  },
+  "number": {
+   "$value": {
+    "value": 64,
+    "unit": "px"
+   }
+  },
+  "battle": {
+   "$value": {
+    "value": 150,
+    "unit": "px"
+   }
+  }
+ },
+ "space": {
+  "$type": "dimension",
+  "8": {
+   "$value": {
+    "value": 8,
+    "unit": "px"
+   }
+  },
+  "16": {
+   "$value": {
+    "value": 16,
+    "unit": "px"
+   }
+  },
+  "24": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "40": {
+   "$value": {
+    "value": 40,
+    "unit": "px"
+   }
+  },
+  "64": {
+   "$value": {
+    "value": 64,
+    "unit": "px"
+   }
+  }
+ },
+ "tap": {
+  "$type": "dimension",
+  "least": {
+   "$value": {
+    "value": 124,
+    "unit": "px"
+   }
+  }
+ },
+ "corner": {
+  "$type": "dimension",
+  "panel": {
+   "$value": {
+    "value": 22,
+    "unit": "px"
+   }
+  }
+ },
+ "outline": {
+  "$type": "dimension",
+  "text": {
+   "$value": {
+    "value": 5,
+    "unit": "px"
+   }
+  },
+  "word": {
+   "$value": {
+    "value": 9,
+    "unit": "px"
+   }
+  }
+ },
+ "font": {
+  "$type": "fontFamily",
+  "heading": {
+   "$value": [
+    "Galindo",
+    "sans-serif"
+   ]
+  },
+  "text": {
+   "$value": [
+    "Saira Condensed",
+    "sans-serif"
+   ]
+  }
+ },
+ "time": {
+  "$type": "duration",
+  "press": {
+   "$value": {
+    "value": 80,
+    "unit": "ms"
+   }
+  },
+  "release": {
+   "$value": {
+    "value": 120,
+    "unit": "ms"
+   }
+  },
+  "ring": {
+   "$value": {
+    "value": 420,
+    "unit": "ms"
+   }
+  },
+  "open": {
+   "$value": {
+    "value": 250,
+    "unit": "ms"
+   }
+  },
+  "close": {
+   "$value": {
+    "value": 160,
+    "unit": "ms"
+   }
+  },
+  "popup": {
+   "$value": {
+    "value": 200,
+    "unit": "ms"
+   }
+  },
+  "swing": {
+   "$value": {
+    "value": 900,
+    "unit": "ms"
+   }
+  },
+  "pulse": {
+   "$value": {
+    "value": 1000,
+    "unit": "ms"
+   }
+  }
+ }
+}

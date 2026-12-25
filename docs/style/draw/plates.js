@@ -1,0 +1,61 @@
+// Plates, frames, bars: the material of each direction. One unit is 100 px, seen straight from the front, lit from above left.
+import {render} from './gl.js';
+const f=x=>x.toFixed(4);
+// layer(d, z, half thickness, edge, material): d is a 2D distance, negative inside
+const L=(d,z,h,e,m)=>`U(ext(${d},p.z-(${f(z)}),${f(h)},${f(e)}),${m}.)`;
+const rivets=(r,inset,m)=>`{vec2 c=abs(p.xy)-(hw-${f(inset)});U(ell(vec3(c,p.z-.10),vec3(${f(r)},${f(r)},${f(r*.8)})),${m}.)}`;
+const NOISE=`float wob=.010*(fbm(p.xy*9.+3.)-.5);`;
+// kind -> shapes, for each direction. d is the outline of the plate
+const KIND={
+  a:{
+    panel:o=>L('d',0,.05,.03,1)+L('d+.050',.03,.05,.012,2)+L('abs(d+.105)-.0065',.08,.006,.003,1)+(o.rivet===0?'':rivets(.032,.125,9)),
+    chip:o=>L('d',0,.04,.03,1)+L('d+.036',.02,.04,.012,2),
+    button:o=>L('d',0,.09,.07,1)+L('d+.075',.05,.07,.045,2)+L('abs(d+.050)-.007',.10,.012,.004,9),
+    face:o=>L('d',0,.07,.05,1)+L('abs(d+.018)-.011',.06,.03,.010,9)+L('d+.065',-.03,.05,.004,2),
+    item:o=>L('d',0,.08,.06,o.dim?18:1)+L('d+.058',.03,.06,.03,2)+(o.dim?'':L('abs(d+.040)-.007',.085,.012,.004,9)),
+    strip:o=>`{float t=p.y-hw.y;U(ext(max(d,-1.),p.z,.05,.02),18.)U(ext(abs(p.y-hw.y+.05)-.045,p.z-.03,.07,.03),1.)U(ext(abs(p.y+hw.y-.03)-.03,p.z-.03,.05,.02),1.)U(ext(abs(p.y-hw.y+.13)-.008,p.z-.05,.012,.004),1.)}`,
+    base:o=>`{float c=hw.y-.55+.52*(1.-p.x*p.x/(hw.x*hw.x));float t=p.y-c;U(ext(t,p.z,.05,.03),2.)U(ext(abs(t+.05)-.05,p.z-.04,.07,.04),1.)U(ext(abs(t+.17)-.011,p.z-.05,.012,.004),1.)float k=.27;float cx=(fract(p.x/k+.5)-.5)*k;U(ell(vec3(cx,t+.05,p.z-.10),vec3(.022,.022,.020)),9.)
+      for(int i=0;i<4;i++){float x=(float(i)-1.5)*2.064;U(ext(max(abs(p.x-x)-.014,t+.17),p.z-.04,.02,.006),1.)}}`,
+    medal:o=>`float r=length(p.xy)-hw.y;U(ext(abs(r+.075)-.075,p.z,.08,.06),1.)U(ext(abs(r+.085)-.022,p.z-.07,.04,.02),9.)U(ext(r+.14,p.z-.0,.05,.01),2.){float a=atan(p.y,p.x);float k=PI/8.;float am=(mod(a+k*.5,k)-k*.5)*length(p.xy);U(ell(vec3(am,r+.045,p.z-.08),vec3(.024,.024,.020)),9.)}`,
+    ribbon:o=>L('d',.0,.08,.05,1)+L('d+.045',.05,.05,.02,18),
+    flag:o=>L('max(d,-(p.x-hw.x+.10+abs(p.y)*.55)*-1.)',0,.05,.03,7),
+    ring:o=>`float r=length(p.xy)-hw.y+.02;U(ext(abs(r+.045)-.045,p.z,.05,.04),${o.on?9:18}.)U(ell(vec3(p.xy,p.z),vec3(vec2(hw.y-.10),.05)),${o.on?13:18}.)`,
+    bar:o=>L('d',0,.05,.04,1)+L('d+.045',.03,.05,.01,18),
+  },
+  b:{
+    panel:o=>L('d+wob',0,.02,.008,2)+L('abs(d+.065+wob*.6)-.0085',.02,.006,.002,18)+L('abs(d+.095+wob*.6)-.0035',.02,.006,.002,18)+`{vec2 c=abs(p.xy)-(hw-.08);U(ext(abs(c.x)+abs(c.y)-.055,p.z-.03,.01,.003),7.)}`,
+    chip:o=>L('d+wob',0,.02,.008,2)+L('abs(d+.045+wob*.6)-.006',.02,.006,.002,18),
+    button:o=>L('d+wob',0,.05,.03,2)+L('abs(d+.060+wob*.6)-.009',.05,.006,.002,o.lineM||18)+L('abs(d+.090+wob*.6)-.004',.05,.006,.002,o.lineM||18),
+    face:o=>L('d+wob',0,.04,.02,1)+L('abs(d+.025)-.006',.04,.006,.002,18)+L('d+.065',-.02,.03,.004,2),
+    item:o=>L('d+wob',0,.04,.02,o.dim?18:1)+L('d+.050+wob*.6',.02,.03,.006,2)+(o.dim?'':L('abs(d+.080)-.005',.05,.006,.002,18)),
+    strip:o=>`U(ext(d,p.z,.03,.01),2.)U(ext(abs(p.y-hw.y+.055)-.010,p.z-.03,.01,.003),1.)U(ext(abs(p.y-hw.y+.085)-.004,p.z-.03,.01,.003),1.)U(ext(abs(p.y+hw.y-.055)-.006,p.z-.03,.01,.003),1.)`,
+    base:o=>`{float c=hw.y-.55+.52*(1.-p.x*p.x/(hw.x*hw.x));float t=p.y-c+wob;U(ext(t,p.z,.03,.01),10.)U(ext(abs(t+.075)-.012,p.z-.03,.01,.003),18.)U(ext(abs(t+.115)-.005,p.z-.03,.01,.003),18.)float k=.135;float cx=(fract(p.x/k+.5)-.5)*k;U(ext(max(abs(cx)-.005,abs(t+.095)-.02),p.z-.03,.01,.002),18.)
+      for(int i=0;i<4;i++){float x=(float(i)-1.5)*2.064;U(ext(max(abs(p.x-x)-.006,t+.17),p.z-.03,.01,.003),18.)U(ext(abs(p.x-x)+abs(t+.19)-.05,p.z-.03,.01,.003),7.)}}`,
+    medal:o=>`float r=length(p.xy)-hw.y+wob;U(ext(r,p.z,.03,.01),10.)U(ext(abs(r+.05)-.010,p.z-.03,.01,.003),18.){float a=atan(p.y,p.x);float k=PI/36.;float am=(mod(a+k*.5,k)-k*.5)*length(p.xy);U(ext(max(abs(am)-.006,abs(r+.085)-.03),p.z-.03,.01,.002),18.)}U(ext(r+.15,p.z-.0,.04,.01),2.)U(ext(abs(r+.15)-.008,p.z-.04,.01,.003),18.)for(int i=0;i<4;i++){vec2 q=rot(float(i)*PI*.5)*p.xy;U(ext(tri(q,vec2(-.07,hw.y-.12),vec2(.07,hw.y-.12),vec2(0,hw.y+.015)),p.z-.04,.02,.005),7.)}`,
+    ribbon:o=>L('d+wob',0,.05,.01,7)+L('abs(d+.045+wob*.6)-.006',.05,.01,.003,19),
+    flag:o=>L('d+wob',0,.05,.01,7)+L('abs(d+.04)-.005',.05,.01,.003,19),
+    ring:o=>`float r=length(p.xy)-hw.y+.03;U(ext(abs(r+.03)-.03,p.z,.03,.02),18.)U(ext(r+.05,p.z,.03,.02),${o.on?13:19}.)`,
+    bar:o=>L('d',0,.03,.01,18)+L('d+.030',.01,.03,.005,19),
+  },
+  c:{
+    panel:o=>L('d',0,.04,.02,2)+`{float a=abs(p.x)-hw.x>abs(p.y)-hw.y?p.y:p.x;U(ext(max(abs(d+.080)-.011,.028-abs(fract(a/.13)-.5)*.13),p.z-.05,.01,.004),19.)}`,
+    chip:o=>L('d',0,.04,.02,2),
+    button:o=>L('d',0,.10,.06,2)+L('max(d+.055,-(p.y-hw.y*.10)+.0)',.075,.03,.01,o.lineM||19),
+    face:o=>L('d',0,.06,.03,o.rim||9)+L('d+.070',-.02,.05,.004,2),
+    item:o=>L('d',0,.07,.05,o.dim?18:19)+L('d+.060',.02,.06,.02,2),
+    strip:o=>`U(ext(d,p.z,.03,.01),2.){float k=.30;float cx=(fract(p.x/k)-.5)*k;U(ext(max(length(vec2(cx,p.y-hw.y+.0))-.13,p.y-hw.y-1.),p.z-.04,.02,.01),mod(floor(p.x/k),2.)<.5?7.:19.)}`,
+    base:o=>`{float c=hw.y-.55+.52*(1.-p.x*p.x/(hw.x*hw.x));float t=p.y-c;U(ext(t,p.z,.05,.03),2.)float k=.432;float cx=(fract(p.x/k)-.5)*k;float m=mod(floor(p.x/k)+20.,2.);U(ext(max(max(length(vec2(cx,min(t+.13,0.)))-.205,t+.0),-t-.32),p.z-.04,.03,.01),m<.5?7.:19.)U(ext(abs(t+.02)-.045,p.z-.07,.04,.02),9.)}`,
+    medal:o=>`float a=atan(p.y,p.x);float r=length(p.xy)-hw.y+.02+.035*cos(a*18.);U(ext(r,p.z,.06,.03),9.)float q=length(p.xy)-hw.y+.10;U(ext(q,p.z-.04,.04,.01),19.)U(ext(q+.055,p.z-.05,.05,.01),2.)`,
+    ribbon:o=>L('d',0,.06,.02,7),
+    flag:o=>L('d',0,.06,.02,7),
+    ring:o=>`float r=length(p.xy)-hw.y+.05;U(ext(r,p.z,.05,.03),${o.on?9:18}.)U(ext(r+.075,p.z-.03,.04,.02),${o.on?7:2}.)`,
+    bar:o=>L('d',0,.04,.02,19)+L('d+.035',.01,.05,.01,18),
+  },
+};
+/** o: {r: corner, fill: hex of the field, pal, on, dim, rivet, line} */
+export function plate(look,dir,kind,w,h,o={}){const r=o.r??{a:10,b:5,c:22}[dir],pad=o.pad??(look.line?Math.ceil(look.line)+1:1);
+  const glsl=`vec2 map(vec3 p){R=vec2(1e3,0.);vec2 hw=vec2(${f(w/200-pad/100)},${f(h/200-pad/100)});${NOISE}float d=box2(p.xy,hw,${f(Math.min(r,h/2-pad,w/2-pad)/100)});${KIND[dir][kind](o)}return R;}
+    void surf(inout M m,int id,vec3 p,vec3 n){if(uStyle==0){float g=fbm(p.xy*3.+7.);vec2 hw=vec2(${f(w/200)},${f(h/200)});if(id==1){float c=smoothstep(.55,.72,g+.10*smoothstep(.5,.0,min(hw.x-abs(p.x),hw.y-abs(p.y))));m.a=mix(m.a,vec3(.05,.22,.19),c*${o.age??'.7'});m.m=mix(m.m,.1,c);m.r=mix(m.r,.75,c);}
+      if(id==2){m.a*=.80+.40*fbm(p.xy*1.7)+.30*smoothstep(-hw.y,hw.y,p.y);m.b=.012;}}}`;
+  const pal={...(o.fill?{night:[o.fill,dir==='a'?.15:0,dir==='a'?.42:.6,0]}:{}),...(o.pal||{})};
+  return render({glsl,q:{steps:60,step:1,far:6,sh:16,shmax:.6,aos:.6,eps:.0008},edge:.35},look,w,h,{cam:{ro:[0,0,4],ta:[0,0,0],ortho:1,zoom:200/h},ss:2,pal,line:o.line??look.line*.62});}

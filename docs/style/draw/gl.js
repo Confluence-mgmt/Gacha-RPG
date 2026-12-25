@@ -98,6 +98,10 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy);vec4 c=texelFetch(tC,q,0),g=G(q),k=A(
   if(w>0){x=mix(x,uInk,.55*e*step(.5,c.a));float al=0.;for(int i=0;i<12;i++){float an=float(i)*.5236;al=max(al,a(q+ivec2(round(vec2(cos(an),sin(an))*float(w)))));}
    if(c.a<.5){o=al>.5?vec4(uInk,1):vec4(0);return;}}
   o=vec4(x,1)*c.a;return;}
+ if(uStyle==3){int w=int(uLine*uSS);float e=edge(q,max(w/2,1),s);float al=0.;for(int i=0;i<12;i++){float an=float(i)*.5236;al=max(al,a(q+ivec2(round(vec2(cos(an),sin(an))*float(w)))));}
+  if(c.a<.5){float a2=0.;for(int i=0;i<12;i++){float an=float(i)*.5236;a2=max(a2,a(q+ivec2(round(vec2(cos(an),sin(an))*float(w)*1.8))));}o=al>.5?vec4(uInk,1):a2>.5?vec4(uPaper,.92):vec4(0);return;}
+  vec3 col=pow(clamp(k.rgb,0.,1.),vec3(1./2.2));float d=clamp(l.x*.85+l.z*.4-.08,0.,1.);vec3 sh=col*vec3(.60,.50,.72);vec3 x=mix(sh*.8,sh,smoothstep(.04,.10,d));x=mix(x,col,smoothstep(.30,.36,d));x=mix(x,min(col*1.10+.09,vec3(1)),smoothstep(.74,.82,d));x=mix(x,vec3(1.,.97,.90),smoothstep(.5,.7,l.y)*.85);
+  x=mix(x,pow(clamp(c.rgb,0.,1.),vec3(1./2.2)),clamp(l.w,0.,.8));x=mix(x,uInk,.85*step(.5,e));o=vec4(x,1);return;}
  if(uStyle==1){int w=int(uLine*uSS);float wob=noise(fc*.05);float e=edge(q,max(1,int(float(w)*(.4+.7*wob))),s);
   float al=c.a;if(al<.5&&s<.5){o=vec4(0);return;}
   float d=clamp(l.x*.9+l.z*.32-.10,0.,1.);float wash=fbm(fc*.02+3.);float gr=fbm(fc*.35);
