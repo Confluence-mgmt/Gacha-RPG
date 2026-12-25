@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T14:02Z | T-048 approved, T-047 second part started
+Heartbeat: 2026-12-25T14:02Z | T-047 owns migration 0017
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
