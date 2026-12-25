@@ -1,6 +1,6 @@
 # Roadmap
 
-All phases come from section 20 of `docs/GACHA_RPG_SPEC.md`. Work goes from one into the next without a stop.
+All phases come from section 20 of `docs/GACHA_RPG_SPEC.md`. The design tickets D00 to D12 of `docs/DESIGN_ADDON.md` are part of them. Work goes from one into the next without a stop.
 A finish line is closed only by the person or the real testers it names. While a gate waits, work that does not depend on it goes on (ruling R9).
 Tickets for a phase are written when the phase before it runs low on free ones. Section 5 of the spec is the user's path.
 
@@ -32,17 +32,20 @@ Two lanes at once.
 | Lane | Tickets | Parallel or serial | Why |
 |---|---|---|---|
 | A Rules of the fight | T-012 to T-017 | Parallel, after T-002 and T-003. No phone or account needed | One module folder each |
-| B The battle | T-018 then T-019 then T-020 then T-021 then T-023 | Serial | Joins the modules, owns the Battle scene |
+| B The battle | T-018 then T-019 then T-020 then T-021 then T-023 (D01 and D04) | Serial | Joins the modules, owns the Battle scene |
 | C Proof | T-022 | After T-009, T-018, T-020 | Same result on iPhone, Android and server |
-| D Art tools | T-025 T-026 T-027, then T-028 | Parallel, start in Phase 0 | Tested with a pretend provider first |
-| E Art | T-030, T-031, then T-032 with T-033 | Serial, then parallel | The master sets the style. T-029 effects beside it |
+| D Art tools | T-035, then T-036. T-027, then T-037, then T-028. T-038 beside them | Parallel, start in Phase 0 | D00 and D05: our own scripts only, tested with a pretend provider |
+| G Look | T-039, then T-040 | Serial, as soon as T-006 opens in Unity | D02 and D03: the person picks a direction, then every part is built once |
+| E Art | T-030, then T-031 with T-041 (D06), then T-032 with T-033 | Serial, then parallel | The master sets the style. T-029 effects beside it |
 | F The gate | T-024, then T-034 | Serial | The person and real players judge |
 
-**Order into main:** T-013, T-012, T-014, T-015, T-016, T-017, T-018, T-019, T-020, T-021, T-022, T-023, T-024. Art merges when ready: T-027, T-026, T-025, T-028, T-030, T-031, T-029, T-032, T-033, T-034
+**Order into main:** T-013, T-012, T-014, T-015, T-016, T-017, T-018, T-019, T-020, T-021, T-022, T-023, T-024. Art and look merge when ready: T-035, T-027, T-038, T-036, T-037, T-039, T-040 (before T-021), T-028, T-030, T-041, T-031, T-029, T-032, T-033, T-034
 
 ## Phase 2: The raid
 
 Live rooms, reconnect, auto takeover, borrowed units, stickers.
+
+**Design (D07):** room, waiting, co-op battle layer, results: add-on 6.6 and drawing 05. Done when a guest reaches Ready in two taps from an invite.
 
 **Finish line:** section 13's "Done when" list passes with 4 real phones.
 
@@ -52,6 +55,8 @@ Live rooms, reconnect, auto takeover, borrowed units, stickers.
 
 Accounts, unit box, growth ladder, equipment, team builder, server-checked rewards.
 
+**Design (D08):** units, unit page, growth, equipment, team on one screen: add-on 2, 5 and drawing 04. Done when the score passes on every screen.
+
 **Finish line:** a player takes one unit from level 1 to Ascended through real screens.
 
 **Can begin early:** Server side of units, growth and equipment can start after T-004 and T-002. Strict mode from here on.
@@ -60,6 +65,8 @@ Accounts, unit box, growth ladder, equipment, team builder, server-checked rewar
 
 Banners, pity, reveal, energy, missions, mail, Luck, shop with currency, economy simulator.
 
+**Design (D09):** banner list, banner page, and the reveal where the player rings the bell: add-on 8 and drawing 06. Done when color and ring count match the result in a 10,000-pull test. All eleven results of a 10+1 are shown (R27).
+
 **Finish line:** the banner and economy tests pass. The founder plays 3 days on a fresh account and never wonders what to do next.
 
 **Can begin early:** Pull roller, pity, ledger, the million-pull test and the economy simulator can start after T-004.
@@ -67,6 +74,8 @@ Banners, pity, reveal, energy, missions, mail, Luck, shop with currency, economy
 ## Phase 5: World
 
 Story, daily stages, Giant Bosses, first session, unlocks.
+
+**Design (D10):** Home, the five tabs as one island, quests, story scenes, missions, event skins: add-on 5.1 to 5.3, drawings 03 and 09. Done when five new people pass the three-second test.
 
 **Finish line:** 5 new people play the first session with no help. All 5 finish it.
 
@@ -92,6 +101,8 @@ Purchases, refunds, age and region rules, account link and deletion, admin page.
 
 Starts in small steps as soon as the art gate passes and runs beside Phases 3 to 7. Everything in section 21.
 
+**Design (D11):** interface sounds of struck metal, wood and rope, and a voice sheet for each unit: add-on 4.1 and 10. Done when the blind line test passes. Every unit passes add-on 9.
+
 **Finish line:** no placeholder left. One more new unit goes from brief to playable in under 14 days of normal running.
 
 **Can begin early:** Only after the art gate passes. Then runs beside Phases 3 to 7.
@@ -99,6 +110,8 @@ Starts in small steps as soon as the art gate passes and runs beside Phases 3 to
 ## Phase 9: Polish and rename
 
 Every screen, sound, speed and memory limit. The new names. Any numbers the founder wants different from GS. Privacy policy and terms.
+
+**Design (D12):** every screen judged again by a fresh judge, side by side, and 30 minutes of play by someone new. Done when nothing is under 14.
 
 **Finish line:** banned words test passes, budgets in 19.3 pass, and the founder signs off every screen.
 
@@ -131,6 +144,6 @@ Store page, screenshots from the real game, age forms, privacy answers, review n
 ## When the person tries it
 
 1. The app on the phone shows a value from the server (Phase 0).
-2. Picks one of three style directions (T-025), then approves the master character (T-030).
+2. Picks one of three directions (T-039), then approves the master character (T-030). Later also Home, Battle, Summon and Results.
 3. The boss fight with real art (end of Phase 1).
 4. A raid with four phones (Phase 2). Three days on a fresh account (Phase 4).
