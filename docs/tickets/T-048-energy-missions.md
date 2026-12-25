@@ -15,7 +15,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features. `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-004, T-053
+**Blocked by:** T-043
 
 **Done when:**
 1. One point every 3 minutes, worked out from the clock of the server, never above the cap unless a refill put it there → `EnergyTests.Refills`
@@ -24,6 +24,8 @@
 4. A day starts at 04:00 UTC, also when clocks change → `DayTests.StartsAtFour`
 5. Login, daily and weekly missions are claimed once, also from two phones → `MissionTests.ClaimOnce`
 6. A free daily player gets what 11.3 says from these sources in 30 days → `MissionTests.MonthlyCrystals`
+
+**Already on main (PR 30):** the pure rules in `server/Game.Server/Daily/` with their tests. What is left: contract, service, storage, the one-time lists of 5.3 and the attack review. Read rank and energy under the lock of the player, save `EnergyBook.Settle` at each login too, give back what a lost room really cost and only once.
 
 **Must-hold:** 4, 5
 
