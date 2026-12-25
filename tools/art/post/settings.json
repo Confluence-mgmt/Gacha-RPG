@@ -43,5 +43,5 @@
     "soft_edge_px": 3.5,
     "screen_spread": 12.0
   },
-  "atlas": { "max": 2048, "padding": 3, "multiple": 12 }
+  "atlas": { "max": 2040, "padding": 3, "multiple": 12 }
 }

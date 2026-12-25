@@ -189,6 +189,7 @@ class Post(unittest.TestCase):
             sheet = cv2.imread(str(self.out / a["file"]), cv2.IMREAD_UNCHANGED)
             self.assertEqual(sheet.shape, (a["size"][1], a["size"][0], 4))
             self.assertLessEqual(max(sheet.shape), 2048)
+            self.assertEqual([n % 12 for n in a["size"]], [0, 0], "ASTC 6x6 wants whole blocks")
         self.assertEqual(len(list(self.out.glob("atlas_*.png"))), len(doc["atlases"]))
         # What comes out of the atlas is exactly what the pipeline made, and a second run makes the same.
         for a, b in zip(self.frames("basic_1"), Unit(self.folder).action("basic_1")[0]):
@@ -213,6 +214,13 @@ class Post(unittest.TestCase):
                             capture_output=True, text=True)
         self.assertEqual(go.returncode, 1, go.stderr); self.assertIn("objects", go.stdout)
         self.assertEqual({p.name for p in (self.dir / "bad_out").iterdir()}, {"contact_sheet.png", "report.json"})
+
+    def test_boss_is_larger_and_slower(self):
+        folder = draw.write_unit(self.dir / "boss", {"hit": [{}] * 6}, kind="boss", unit="b_test_01")
+        report = run(folder, self.dir / "boss_out", partial=True)
+        self.assertTrue(report["ok"], report)
+        doc = json.loads((self.dir / "boss_out/animation.json").read_text())
+        self.assertEqual((doc["fps"], doc["frame_size"], doc["pivot"], doc["actions"]["hit"]["frames"]), (12, [768, 768], [384, 688], 3))
 
     def test_green_cloth_stays(self):
         cloth = (70, 130, 60)

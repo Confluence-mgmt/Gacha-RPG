@@ -86,7 +86,7 @@ brings its own reader (H.264, VP9 and others).
 - `anchors` is there only when `unit.json` has it: named points on the canvas for the `at` of effects. They do not follow the motion. `pivot` is always a known name.
 - `hits` and `effects` are always there, if need be empty.
 - Colours are not multiplied by alpha. Clear pixels next to the figure carry its colour, so blending pulls in no black or green.
-- Atlases are at most 2048 x 2048, with 6 clear pixels between frames and sides that divide by 12 (whole ASTC 6x6 blocks). Frames are never turned.
+- Atlases are at most 2040 x 2040, with 6 clear pixels between frames and sides that divide by 12 (whole ASTC 6x6 blocks). Frames are never turned.
 
 `report.json` keeps, for each action, every check with value and limit, the clip frames used, and fingerprints of the clips and settings.
 

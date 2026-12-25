@@ -75,8 +75,9 @@ class Unit:
         scale = self.figure / (tall["bottom"] - tall["top"])
         one = {i: cut_out(frames[i], self.keeps_green) for i in sorted(set(index))}
         spreads = [screen_of(frames[i])[1] for i in one]
+        # The rim as it would be on a figure of 260 px, so that a boss is judged like the others.
         # Green clothes are half clear in the raw matte, so there the filled one is measured.
-        rims = [scale * rim_width(p[..., 3] if self.keeps_green else matte(frames[i])[2]) for i, p in one.items()]
+        rims = [scale * 260 / self.figure * rim_width(p[..., 3] if self.keeps_green else matte(frames[i])[2]) for i, p in one.items()]
         small = {i: resize(p, scale) for i, p in one.items()}
         moves = plan([measure(small[i], self.figure) for i in index], self.marks, mode, pivot)
         placed = [place(small[i], s, size) for i, s in zip(index, moves["shifts"])]
