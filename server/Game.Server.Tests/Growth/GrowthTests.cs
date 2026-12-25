@@ -905,7 +905,12 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
     {
         var steps = GrowthContent.Files.Text("growth")!.Replace("\"steps\": []", """ "steps": [{ "id": "gr_01", "costs": [{ "kind": "material", "id": "ma_1", "count": 3 }] }] """, StringComparison.Ordinal);
         var database = await postgres.NewDatabaseAsync();
+        // Equipment refuses them too, and whoever is asked first stops the start.
         var refusal = await Assert.ThrowsAsync<InvalidOperationException>(() => TestServer.StartAsync(database, TestConfig.With(("growth", steps))));
+        Assert.Matches("^growth.json has .*steps.*(GrowthTerms|EquipmentTerms).From", refusal.Message);
+
+        var config = ConfigLoader.Load(GrowthContent.Files.With("growth", steps));
+        refusal = Assert.Throws<InvalidOperationException>(() => GrowthTerms.From(config));
         Assert.Contains("growth.json has \"steps\"", refusal.Message);
         Assert.Contains("GrowthTerms.From", refusal.Message);
     }
