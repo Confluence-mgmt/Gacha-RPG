@@ -53,7 +53,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | in flight |
 | T-047 | Drops and Luck | parallel | T-043 | todo |
-| T-048 | Energy, login rewards and missions | parallel | T-043 | todo |
+| T-048 | Energy, login rewards and missions | parallel | T-043 | in flight |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-018, T-043 | todo |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
@@ -62,7 +62,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
 | T-055 | Everything countable in the config | serial | T-019 | todo |
 | T-056 | Friends and guilds | parallel | T-043 | todo |
-| T-057 | Arena on the server | parallel | T-004, T-053 | in flight |
+| T-057 | Arena on the server | parallel | T-004, T-053 | review |
 | T-058 | Stages, unlocks and the first session | parallel | T-004, T-053 | review |
 | T-059 | Public raid matchmaking | parallel | T-004, T-053 | in flight |
 | T-060 | Shops and events | parallel | T-004, T-053 | in flight |

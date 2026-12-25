@@ -37,6 +37,8 @@
 
 **From the review, for part 2 and the config:** `FightMs` is longer than the 10 minutes of a battle plus the time to send it, or an honest late win is lost. Overdue fights are settled when the app opens, not only at night. A fight is against the copy of the team that was shown in the list, also when its owner has saved another one since.
 
+**For part 2:** keep the copy of a defense team as long as an offer or an open fight names it. Call `ComeBack` when the app opens. For the config: an empty `WeakWinReward`, and house teams up to the strongest players, or the strongest player of a small Arena lives off prey.
+
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
 ---
