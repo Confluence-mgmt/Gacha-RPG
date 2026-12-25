@@ -438,7 +438,10 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
     public void AWrongBannerStaysClosed(string banner, string why, Action<JObject> change)
     {
         // Not through the validator: this is the second line, for what it does not look at.
-        var files = Changed(banner, change).With("units", AsItIs.Text("units")!.Replace("\"id\": \"u4b\", \"stars\": 4, \"tier\": \"star4\"", "\"id\": \"ux3\", \"stars\": 3, \"tier\": \"star3\"", StringComparison.Ordinal));
+        var units = JObject.Parse(AsItIs.Text("units")!);
+        var small = units["units"]!.Single(unit => (string?)unit["id"] == "u4b");
+        (small["id"], small["stars"], small["tier"]) = ("ux3", 3, "star3");
+        var files = Changed(banner, change).With("units", units.ToString());
         if (why == "can never come") files = files.With("banners", files.Text("banners")!.Replace("\"u4b\",", "", StringComparison.Ordinal));
         var book = Book(files, new(null, null, true, null));
         Assert.Contains(why, Assert.ThrowsAny<ArgumentException>(book.Check).Message);

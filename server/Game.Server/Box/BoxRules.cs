@@ -8,7 +8,7 @@ namespace Game.Server.Box;
 /// <param name="Tokens">For one more of it.</param>
 public sealed record DuplicateLine(Tier Type, int LastBreak, int Tokens);
 
-/// <summary>What /config will say about boxes, mail and teams.</summary>
+/// <summary>What the config says about boxes, mail and teams.</summary>
 public sealed record BoxRules
 {
     /// <summary>What every player has. Bought places come on top.</summary>
@@ -28,20 +28,22 @@ public sealed record BoxRules
 
     public required string DupeToken { get; init; }
 
-    /// <summary>
-    /// The one place to change when the config has these numbers (T-055). Tokens and breaks: spec 7.5. Four in a team: spec 6.
-    /// The other four are start values of ours. "dupe_token" is the name that the growth rules use too.
-    /// </summary>
-    public static BoxRules From(GameConfig config) => new()
+    /// <summary>Places, mail and teams: "box" in growth.json. Tokens and breaks: its rules of growing. The places of a team: a party in combat.json.</summary>
+    /// <exception cref="InvalidOperationException">The config is from before these numbers.</exception>
+    public static BoxRules From(GameConfig config)
     {
-        UnitPlaces = 1_000,
-        ItemPlaces = 1_000,
-        ThingsInMail = 20,
-        Teams = 10,
-        TeamPlaces = 4,
-        Duplicates = [new(Tier.Star4, 5, 1), new(Tier.Star5, 5, 10), new(Tier.Awakened, 5, 10), new(Tier.Ascended, 7, 50)],
-        DupeToken = "dupe_token",
-    };
+        if (config is not { Box: { } box, Growth: { } growth }) throw new InvalidOperationException("growth.json has no \"box\" or no \"rules\": this version is from before them, and nobody can play with it");
+        return new()
+        {
+            UnitPlaces = box.UnitPlaces,
+            ItemPlaces = box.ItemPlaces,
+            ThingsInMail = box.ThingsInMail,
+            Teams = box.Teams,
+            TeamPlaces = config.Combat.Battle.UnitsPerParty,
+            Duplicates = [.. growth.Types.Select(line => new DuplicateLine(line.Type, growth.Tiers.Single(tier => tier.Tier == line.Last).MaxBreaks, line.DupeTokens))],
+            DupeToken = growth.DupeToken,
+        };
+    }
 
     /// <exception cref="InvalidOperationException">The config has units whose duplicates cannot become tokens.</exception>
     internal void Check(GameConfig config)

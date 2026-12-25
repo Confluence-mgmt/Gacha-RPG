@@ -260,6 +260,28 @@
       "id": "en_fire_giant_eruption", "kind": "enemy", "element": "fire", "damageType": "magic", "powerBp": 117961,
       "healthShareBp": 4500, "durationTicks": 90, "area": { "type": "all" }, "hits": [{ "atTick": 34, "shareBp": 10000 }],
       "art": { "placeholder": true }
+    },
+    {
+      "id": "eq_worn_clapper_spear_use", "kind": "equipment", "element": "neutral", "damageType": "physical", "powerBp": 540000,
+      "cooldownMs": 20000, "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+      "art": { "placeholder": true }
+    },
+    {
+      "id": "eq_worn_storm_glass_use", "kind": "equipment", "element": "neutral", "damageType": "magic", "powerBp": 540000,
+      "cooldownMs": 20000, "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+      "art": { "placeholder": true }
+    },
+    {
+      "id": "eq_worn_warding_bell_use", "kind": "equipment", "cooldownMs": 40000, "durationTicks": 15,
+      "effects": [{ "effect": "eq_worn_ward", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
+    },
+    {
+      "id": "eq_worn_mending_chime_use", "kind": "equipment", "cooldownMs": 40000, "durationTicks": 15,
+      "effects": [{ "effect": "eq_worn_mend", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
+    },
+    {
+      "id": "eq_worn_tuning_fork_use", "kind": "equipment", "cooldownMs": 30000, "durationTicks": 15,
+      "effects": [{ "effect": "eq_worn_tune", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     }
   ]
 }

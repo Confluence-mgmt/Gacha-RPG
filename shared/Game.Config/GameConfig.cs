@@ -11,6 +11,9 @@ namespace Game.Config
             Status = tables.StatusRulesTable.FindById(StatusRules.OnlyId);
             Bosses = tables.BossRulesTable.FindById(BossRules.OnlyId);
             Energy = tables.EnergyRulesTable.FindById(EnergyRules.OnlyId);
+            Growth = tables.UnitGrowthRulesTable.TryFindById(UnitGrowthRules.OnlyId, out var growth) ? growth : null;
+            Box = tables.BoxLimitsTable.TryFindById(BoxLimits.OnlyId, out var box) ? box : null;
+            Equipment = tables.EquipmentRulesTable.TryFindById(EquipmentRules.OnlyId, out var equipment) ? equipment : null;
         }
 
         public string Version { get; }
@@ -18,6 +21,11 @@ namespace Game.Config
         public StatusRules Status { get; }
         public BossRules Bosses { get; }
         public EnergyRules Energy { get; }
+
+        /// <summary>These three are null only in versions from before the keys. The validator wants them.</summary>
+        public UnitGrowthRules? Growth { get; }
+        public BoxLimits? Box { get; }
+        public EquipmentRules? Equipment { get; }
 
         /// <summary>Everything that has rows: Tables.UnitTable.TryFindById("u01", out var unit).</summary>
         public MemoryDatabase Tables { get; }

@@ -1,1 +1,124 @@
-{ "$schema": "schemas/growth.schema.json", "materials": [], "steps": [] }
+{
+  "$schema": "schemas/growth.schema.json",
+  "box": { "unitPlaces": 1000, "itemPlaces": 1000, "thingsInMail": 20, "teams": 10 },
+  "rules": {
+    "xp": {
+      "factor": 40, "powerTenths": 16, "sameElementBp": 15000, "itemLevelCap": 90,
+      "items": [
+        { "id": "xp_small", "xp": 100 },
+        { "id": "xp_big", "xp": 1000 },
+        { "id": "xp_fire", "xp": 1000, "element": "fire" },
+        { "id": "xp_water", "xp": 1000, "element": "water" },
+        { "id": "xp_earth", "xp": 1000, "element": "earth" },
+        { "id": "xp_light", "xp": 1000, "element": "light" },
+        { "id": "xp_dark", "xp": 1000, "element": "dark" }
+      ]
+    },
+    "tiers": [
+      { "tier": "star3", "levelCap": 40, "maxBreaks": 5, "statBonusBp": 0 },
+      { "tier": "star4", "levelCap": 60, "maxBreaks": 5, "statBonusBp": 0 },
+      { "tier": "star5", "levelCap": 70, "maxBreaks": 5, "statBonusBp": 0 },
+      { "tier": "awakened", "levelCap": 90, "maxBreaks": 5, "statBonusBp": 0 },
+      { "tier": "ascended", "levelCap": 120, "maxBreaks": 7, "statBonusBp": 1000 }
+    ],
+    "types": [
+      { "type": "star4", "last": "star5", "dupeTokens": 1 },
+      { "type": "star5", "last": "star5", "dupeTokens": 10 },
+      { "type": "awakened", "last": "awakened", "dupeTokens": 10 },
+      { "type": "ascended", "last": "ascended", "dupeTokens": 50 }
+    ],
+    "stats": { "startBp": 1500, "level": 90, "perBreakBp": 400 },
+    "boosts": {
+      "items": [
+        { "id": "boost_hp", "adds": { "hp": 7, "atk": 0, "def": 0 } },
+        { "id": "boost_atk", "adds": { "hp": 0, "atk": 3, "def": 0 } },
+        { "id": "boost_def", "adds": { "hp": 0, "atk": 0, "def": 3 } },
+        { "id": "boost_hp_king", "adds": { "hp": 22, "atk": 0, "def": 0 } },
+        { "id": "boost_atk_king", "adds": { "hp": 0, "atk": 9, "def": 0 } },
+        { "id": "boost_def_king", "adds": { "hp": 0, "atk": 0, "def": 9 } }
+      ],
+      "room": { "hp": 1000, "atk": 375, "def": 375 }, "startBp": 4000, "perBreakBp": 1200
+    },
+    "breakStone": "break_stone",
+    "dupeToken": "dupe_token"
+  },
+  "materials": [
+    { "id": "small_fire", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "small_water", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "small_earth", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "small_light", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "small_dark", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055", "unspendable": "no unit of Dark yet" },
+    { "id": "medium_fire", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "medium_water", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "medium_earth", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "medium_light", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "medium_dark", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055", "unspendable": "no unit of Dark yet" },
+    { "id": "large_fire", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "large_water", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "large_earth", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "large_light", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "large_dark", "kind": "evolution", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055", "unspendable": "no unit of Dark yet" },
+    { "id": "xp_small", "kind": "xp", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "xp_big", "kind": "xp", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "xp_fire", "kind": "xp", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "xp_water", "kind": "xp", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "xp_earth", "kind": "xp", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "xp_light", "kind": "xp", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "xp_dark", "kind": "xp", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055", "unspendable": "no unit of Dark yet, and to others it is only a xp_big" },
+    { "id": "boost_hp", "kind": "boost", "limit": 999999, "unearnable": "nothing gives it yet, the spec names no source. A shop or event of part 2 of T-055" },
+    { "id": "boost_atk", "kind": "boost", "limit": 999999, "unearnable": "nothing gives it yet, the spec names no source. A shop or event of part 2 of T-055" },
+    { "id": "boost_def", "kind": "boost", "limit": 999999, "unearnable": "nothing gives it yet, the spec names no source. A shop or event of part 2 of T-055" },
+    { "id": "boost_hp_king", "kind": "boost", "limit": 999999, "unearnable": "nothing gives it yet, the spec names no source. A shop or event of part 2 of T-055" },
+    { "id": "boost_atk_king", "kind": "boost", "limit": 999999, "unearnable": "nothing gives it yet, the spec names no source. A shop or event of part 2 of T-055" },
+    { "id": "boost_def_king", "kind": "boost", "limit": 999999, "unearnable": "nothing gives it yet, the spec names no source. A shop or event of part 2 of T-055" },
+    { "id": "break_stone", "kind": "break_stone", "limit": 999999, "unearnable": "the arena shop, events and token shop that give it come with part 2 of T-055" },
+    { "id": "stone_physical", "kind": "equipment_break_stone", "limit": 999999, "unearnable": "the arena shop, events and token shop that give it come with part 2 of T-055" },
+    { "id": "stone_magic", "kind": "equipment_break_stone", "limit": 999999, "unearnable": "the arena shop, events and token shop that give it come with part 2 of T-055" },
+    { "id": "stone_defense", "kind": "equipment_break_stone", "limit": 999999, "unearnable": "the arena shop, events and token shop that give it come with part 2 of T-055" },
+    { "id": "stone_heal", "kind": "equipment_break_stone", "limit": 999999, "unearnable": "the arena shop, events and token shop that give it come with part 2 of T-055" },
+    { "id": "stone_support", "kind": "equipment_break_stone", "limit": 999999, "unearnable": "the arena shop, events and token shop that give it come with part 2 of T-055" },
+    { "id": "enhance_small", "kind": "enhance", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "enhance_large", "kind": "enhance", "limit": 999999, "unearnable": "the daily stages that drop it come with part 2 of T-055" },
+    { "id": "giant_fire_fragment", "kind": "fragment", "boss": "fire", "limit": 999999, "unearnable": "the drops of the Giant Bosses come with part 2 of T-055" },
+    { "id": "giant_water_fragment", "kind": "fragment", "boss": "water", "limit": 999999, "unearnable": "the drops of the Giant Bosses come with part 2 of T-055" },
+    { "id": "giant_dark_fragment", "kind": "fragment", "boss": "dark", "limit": 999999, "unearnable": "the drops of the Giant Bosses come with part 2 of T-055" },
+    { "id": "raid_core", "kind": "raid_core", "limit": 999999, "unearnable": "the Weekly Raid comes with T-061" }
+  ],
+  "steps": [
+    {
+      "id": "evolve_star3", "from": "star3",
+      "costs": [
+        { "kind": "material", "byElement": { "fire": "small_fire", "water": "small_water", "earth": "small_earth", "light": "small_light", "dark": "small_dark" }, "count": 10 },
+        { "kind": "material", "byElement": { "fire": "medium_fire", "water": "medium_water", "earth": "medium_earth", "light": "medium_light", "dark": "medium_dark" }, "count": 5 },
+        { "kind": "currency", "id": "gold", "count": 20000 }
+      ]
+    },
+    {
+      "id": "evolve_star4", "from": "star4",
+      "costs": [
+        { "kind": "material", "byElement": { "fire": "medium_fire", "water": "medium_water", "earth": "medium_earth", "light": "medium_light", "dark": "medium_dark" }, "count": 15 },
+        { "kind": "material", "byElement": { "fire": "large_fire", "water": "large_water", "earth": "large_earth", "light": "large_light", "dark": "large_dark" }, "count": 5 },
+        { "kind": "currency", "id": "gold", "count": 60000 }
+      ]
+    },
+    {
+      "id": "awaken", "from": "star5",
+      "costs": [
+        { "kind": "currency", "id": "soul", "count": 30 },
+        { "kind": "material", "ofUnit": true, "count": 5 },
+        { "kind": "currency", "id": "gold", "count": 200000 }
+      ],
+      "orCosts": [
+        [{ "kind": "currency", "id": "soul", "count": 30 }, { "kind": "currency", "id": "soul", "count": 150 }, { "kind": "currency", "id": "gold", "count": 200000 }]
+      ]
+    },
+    {
+      "id": "ascend", "from": "awakened",
+      "costs": [
+        { "kind": "currency", "id": "soul", "count": 60 },
+        { "kind": "material", "id": "raid_core", "count": 10 },
+        { "kind": "currency", "id": "gold", "count": 500000 }
+      ]
+    }
+  ]
+}

@@ -37,6 +37,18 @@ namespace Game.Sim.Tests
             Assert.NotEqual(Of(7), Of(8));
         }
 
+        /// <summary>
+        /// The number from before StatusRules.HealingBp was there: an app that knows nothing of it still begins the same battles. If a
+        /// new property turns this red, battles that are open during that update get another number. Add it like HealingBp, or mean it.
+        /// </summary>
+        [Fact]
+        public void AFightThatHealsAllKeepsItsNumber()
+        {
+            var (rules, setup) = (new BattleConfig(), new BattleSetup());
+            Assert.Equal(11813106534898098604UL, BattleFingerprint.Of(rules, setup, 7));
+            Assert.NotEqual(BattleFingerprint.Of(rules, setup, 7), BattleFingerprint.Of(rules with { Status = rules.Status with { HealingBp = 7_000 } }, setup, 7));
+        }
+
         private static FieldInfo[] FieldsOf(Type type) => type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 
         private static string NameOf(FieldInfo field) => field.Name.Split('<', '>') is { Length: 3 } parts ? parts[1] : field.Name;

@@ -47,19 +47,17 @@ namespace Game.Client.Tests
         }
 
         [Test]
-        public void OnlyTheLicenceStepsSeeTheLogin()
+        public void OnlyTheLicenceStepsAndTheSearchSeeTheLogin()
         {
-            var with = 0;
+            var with = new List<string>();
             foreach (var part in Regex.Split(string.Join("\n", Lines), @"\n(?=      - )"))
             {
                 if (!part.Contains("secrets", StringComparison.OrdinalIgnoreCase)) continue;
-                with++;
                 StringAssert.StartsWith("      - name: ", part, "a secret outside of a step");
-                Assert.That(Regex.Matches(part, "^ +run: (.+)$", RegexOptions.Multiline).Select(m => m.Groups[1].Value).Single(),
-                    Is.EqualTo("bash client/ci/licence.sh take").Or.EqualTo("bash client/ci/licence.sh return"));
+                with.Add(Regex.Matches(part, "^ +run: (.+)$", RegexOptions.Multiline).Select(m => m.Groups[1].Value).Single());
                 StringAssert.DoesNotContain("uses:", part);
             }
-            Assert.AreEqual(2, with);
+            Assert.AreEqual(new[] { "bash client/ci/licence.sh take", "bash client/ci/licence.sh return", "python3 -I client/ci/handover.py \"$RUNNER_TEMP/from-unity\"" }, with);
         }
 
         /// <summary>A licence that is not given back is gone, and two machines at once would need two.</summary>
@@ -70,17 +68,42 @@ namespace Game.Client.Tests
             Assert.AreEqual(new[] { "  group: unity", "  cancel-in-progress: false" }, Lines.Skip(at + 1).TakeWhile(l => l[0] == ' '));
             var steps = Lines.SkipWhile(l => l != "      - name: Take the licence").ToArray();
             Assert.AreEqual(
-                new[] { "      - name: Take the licence", "      - name: Settings, then every test in edit and play mode", "      - name: Give the licence back" },
+                new[] { "      - name: Take the licence", "      - name: Settings, then every test in edit and play mode", "      - name: Give the licence back",
+                    "      - name: Look through what Unity wrote", "      - name: Hand it over" },
                 steps.Where(l => l.StartsWith("      - ", StringComparison.Ordinal)));
             Assert.AreEqual("        id: licence", steps[1]);
-            Assert.AreEqual(new[] { "        if: always() && steps.licence.outcome != 'skipped'" }, steps.Where(l => l.Contains(" if:")));
+            Assert.AreEqual(
+                new[]
+                {
+                    "        if: always() && steps.licence.outcome != 'skipped'",
+                    "        if: always() && steps.tests.outcome != 'skipped'",
+                    "        if: always() && steps.handover.outcome == 'success'",
+                },
+                steps.Where(l => l.Contains(" if:")));
             CollectionAssert.Contains(steps, "          TAKEN: ${{ steps.licence.outcome }}");
         }
 
-        /// <summary>What it uploads or keeps for the next run is public or stays on a machine of others.</summary>
+        /// <summary>What it uploads is public. So it is one folder, which handover.py makes (HandoverTests), and nothing else is kept.</summary>
         [Test]
-        public void KeepsNothing() =>
-            Assert.AreEqual(new[] { "      - uses: actions/checkout@v4" }, Lines.Where(l => l.Contains("uses:")));
+        public void HandsOverOneFolderOnly()
+        {
+            Assert.AreEqual(new[] { "      - uses: actions/checkout@v4", "        uses: actions/upload-artifact@v4" }, Lines.Where(l => l.Contains("uses:")));
+            Assert.AreEqual(
+                new[]
+                {
+                    "      - name: Hand it over",
+                    "        if: always() && steps.handover.outcome == 'success'",
+                    "        uses: actions/upload-artifact@v4",
+                    "        with:",
+                    "          name: from-unity",
+                    "          path: ${{ runner.temp }}/from-unity",
+                    "          if-no-files-found: error",
+                    "          retention-days: 3",
+                },
+                Lines.SkipWhile(l => l != "      - name: Hand it over"));
+            Assert.AreEqual("        id: handover", Lines.SkipWhile(l => l != "      - name: Look through what Unity wrote").ElementAt(1));
+            Assert.AreEqual("        id: tests", Lines.SkipWhile(l => l != "      - name: Settings, then every test in edit and play mode").ElementAt(1));
+        }
 
         [Test]
         public void OnlyActionsFromGitHubItself()
