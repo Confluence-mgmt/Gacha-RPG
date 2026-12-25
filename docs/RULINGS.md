@@ -18,3 +18,8 @@ Small decisions, one line each, so that many agents build the same thing. In thi
 | R11 | Strict mode | Strict review (`docs/STRICT-MODE.md`) apply to wallet, summon, purchase and account code from its first ticket | Kit, laws 1 and 5 |
 | R12 | Public repo | The repo stays public, against the kit's strict column and our advice. So: assume everyone reads every file, log and old commit. No key, no personal data, no tester names, no bought files, ever. Strangers' pull requests wait for the person | The person, 2026-12-25 |
 | R13 | Branches | The loop pushes `claude/T-...` branches, opens pull requests and merges reviewed commits into main | The person, 2026-12-25 |
+| R14 | Spending limits | $50 a month for AWS, $50 a month for GitHub, $150 of prepaid art credit for the art gate. Accounts for Apple and AWS come later | The person, 2026-12-25 |
+| R15 | Tier ids | In code and config the tier between 5 stars and Ascended is `awakened` / `Awakened`, never `awoken`, because that word is on the banned list and the scan refuses it as a whole word. Law 7 | Review of T-005 |
+| R16 | JSON in shared code | Newtonsoft.Json is pinned to 13.0.2, the version inside Unity's own package, so app and server read alike | Review of T-005 |
+| R17 | Movement start values | The spec gives no speeds. Start with melee reach 1.5 units, walk 6 units a second, dash 24 units a second, all in config. T-019 tunes them by looking at the fight | Default, proposed in T-002 |
+| R18 | Paid art jobs | All paid jobs run from one work folder, one at a time, started by the orchestrator only, because the spending limits count per folder | Review of T-026 |
