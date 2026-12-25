@@ -244,11 +244,11 @@ public sealed class EnergyServiceTests : IClassFixture<DailyServer>
     {
         using var player = await _daily.PlayerAsync();
         await player.RunAsync(new() { Pay = Guid.NewGuid(), Cost = 23 });
-        _daily.Knobs.Rules = Odd with { Energy = Odd.Energy with { RegenMs = 1_000_000, CapAtRankOne = 50 } };
+        _daily.Knobs.Rules = Odd with { Energy = Odd.Energy with { RegenMs = 1_000_000, CapAtRankOne = 37 } };
         _daily.Now = Noon.AddSeconds(500);
         Assert.Equal(250_000, (await player.LookAsync()).Energy.MsForOnePoint); // looking saves nothing
         var opened = (await player.OpenAsync()).Daily.Energy;
-        Assert.Equal((2, 50, 1_000_000, Ms(Noon.AddSeconds(1_500))), (opened.Points, opened.Cap, opened.MsForOnePoint, opened.NextPointAtMs));
+        Assert.Equal((2, 37, 1_000_000, Ms(Noon.AddSeconds(1_500))), (opened.Points, opened.Cap, opened.MsForOnePoint, opened.NextPointAtMs));
         _daily.Now = Noon.AddSeconds(1_499);
         Assert.Equal(2, await player.PointsAsync());
         _daily.Now = Noon.AddSeconds(1_500);

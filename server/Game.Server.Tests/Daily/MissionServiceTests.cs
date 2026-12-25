@@ -176,7 +176,7 @@ public sealed class MissionServiceTests : IClassFixture<DailyServer>
         await player.LoginAsync();
         await player.ReportAsync(MissionKinds.StageWon, 10);
         await player.ReportAsync(MissionKinds.BossWon, 2);
-        _daily.Now = Noon.AddDays(40);
+        _daily.Now = Noon.AddDays(50);
         Assert.Equal(Untouched.Replace("boss 0/2 Open", "boss 2/2 Ready"), await player.MissionsAsync());
         Assert.Equal("Goods gold 17", BoxSamples.Show((await player.ClaimAllAsync()).Received));
         // Old days are gone from the database too, what is there once is not.

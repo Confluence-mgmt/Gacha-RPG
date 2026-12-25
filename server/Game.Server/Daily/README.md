@@ -1,0 +1,55 @@
+# Energy, login rewards and missions
+
+- `EnergyBook`, `LoginBook`, `MissionBook`, `GameCalendar`: the pure rules, no clock and no database. What they decide: ruling R43.
+- `DailyRules`: the numbers that the config cannot say yet. The one place to change with T-055. `DailyBook` puts rules and books together and says it all as the app reads it.
+- `DailyService`, `DailyStore`: the calls, and the only SQL that writes the tables of `0007_daily.sql` and `players.rank`.
+- For other features: `IPlayerEnergy` and `IMissionReports`, both always inside your own change (see `server/README.md`). Await them, one after the other.
+
+## Energy
+
+```csharp
+public sealed class BattleService(ChangeHandler changes, IPlayerEnergy energy, ...) : ...
+    var paid = await energy.SpendAsync(change, battleId, EnergyUse.Story, stage.Energy); // or "daily_not_enough_energy", and nothing happened
+    return new StartBattleReply { Energy = paid.Now, ... };
+```
+
+| To do | Call |
+|---|---|
+| Start a fight | `SpendAsync` with an id that the server made for it, the kind and the cost of the stage. It knows the free first week, and that joining a room is free |
+| A lost room, a battle that was given up | `GiveBackAsync` with the same id. It gives what was really paid, also 0, and only the first time. Later ones get 0 and are no error |
+| A new rank | `RankUpAsync`. It writes `players.rank` and fills up. Never write the rank yourself |
+
+- It is always the energy of the player of this change. So the host of a room gets it back in a change of the host, also when somebody else's call or a job ends the room.
+- Whether a fight may give back at all is yours to know: do not ask for one that was won.
+- One id is paid once. Paying it again is a fault of ours: the call fails and nothing changes.
+
+## Missions
+
+```csharp
+await missions.ReportAsync(change, MissionKinds.StageWon);
+await missions.ReportAsync(change, MissionKinds.StageWon, at: battle.EndedAt); // it was won before the day changed, and told after it
+```
+
+- Say it once for each thing that happened, whether a mission waits for it or not. Without one nothing is read or written.
+- A repeated request does not run the change again, so nothing counts twice. There is no list of events that were counted.
+- `at` is a time of the server, never one that the phone sent.
+- A new kind is a line in `MissionKinds`. Then missions of the config may use it.
+- A mission can be there every day, every week, or once for each account. `first_claimed` counts claimed ones of the last sort, so one more can reward a whole list.
+- **Never delete a mission from the config:** say that it is retired. Taken out by mistake it answers `not_found`, and its progress is still there when it comes back.
+
+## What could go wrong
+
+| What | What holds |
+|---|---|
+| Two claims, purchases or battles at one moment | The player's lock. Everything is read under it, the time too, so a call that waited over the change of the day belongs to the new day |
+| A repeat after a lost answer | The first answer, as everywhere |
+| A mission is claimed twice through a mistake in the rules | `AND claimed_at IS NULL`, and one row for each mission and day |
+| A clock of a server that is behind | A day that was used stays used |
+| One that is far ahead | More than `Daily:MostSecondsAhead` ahead of the database: nothing is saved, the app gets `try_again`, and the log has a critical line. Else players would be locked out until that time has come |
+| Another price for a refill than the one on the screen | `daily_offer_changed`. The app sends back what it was shown |
+| A full box | Equipment goes to the mail. Crystals of a reward are free ones |
+| A reward or price that the config does not know | The server does not start. A unit cannot be a reward, because it needs Luck: give a ticket |
+
+The app calls `Open` once after each `Login`: it saves the energy with the numbers of now. Without it a new speed or cap counts only from the next battle or refill, and nothing is lost.
+
+How others do it: PlayFab keeps energy as a virtual currency with a recharge rate and a recharge maximum, worked out by the server from the time (learn.microsoft.com/xbox/playfab/economy-monetization/economy/tutorials/currencies). Above the maximum it does not grow, as here.
