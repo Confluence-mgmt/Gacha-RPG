@@ -33,7 +33,7 @@ Two lanes at once.
 |---|---|---|---|
 | A Rules of the fight | T-012 to T-017 | Parallel, after T-002 and T-003. No phone or account needed | One module folder each |
 | B The battle | T-018 then T-019 then T-020 then T-021 then T-023 (D01 and D04) | Serial | Joins the modules, owns the Battle scene |
-| C Proof | T-022 | After T-009, T-018, T-020 | Same result on iPhone, Android and server |
+| C Proof | T-052, then T-022 | T-052 after T-018 and T-043, T-022 after T-009 and T-020 | Same result on iPhone, Android and server |
 | D Art tools | T-035, then T-036. T-027, then T-037, then T-028. T-038 beside them | Parallel, start in Phase 0 | D00 and D05: our own scripts only, tested with a pretend provider |
 | G Look | T-039, then T-040 | Serial, as soon as T-006 opens in Unity | D02 and D03: the person picks a direction, then every part is built once |
 | E Art | T-030, then T-031 with T-041 (D06), then T-032 with T-033 | Serial, then parallel | The master sets the style. T-029 effects beside it |
@@ -51,6 +51,8 @@ Live rooms, reconnect, auto takeover, borrowed units, stickers.
 
 **Can begin early:** Room server, reconnect and 1,000 room bots can start after T-018 and T-009.
 
+**Tickets so far:** T-050, then T-051. Screens and matchmaking follow when Unity runs.
+
 ## Phase 3: Collection
 
 Accounts, unit box, growth ladder, equipment, team builder, server-checked rewards.
@@ -61,6 +63,8 @@ Accounts, unit box, growth ladder, equipment, team builder, server-checked rewar
 
 **Can begin early:** Server side of units, growth and equipment can start after T-004 and T-002. Strict mode from here on.
 
+**Tickets so far:** T-042, then T-043, then T-044 with T-045. T-052 beside them after T-018. Screens follow when Unity runs.
+
 ## Phase 4: Summon and economy
 
 Banners, pity, reveal, energy, missions, mail, Luck, shop with currency, economy simulator.
@@ -70,6 +74,8 @@ Banners, pity, reveal, energy, missions, mail, Luck, shop with currency, economy
 **Finish line:** the banner and economy tests pass. The founder plays 3 days on a fresh account and never wonders what to do next.
 
 **Can begin early:** Pull roller, pity, ledger, the million-pull test and the economy simulator can start after T-004.
+
+**Tickets so far:** T-046, T-047 and T-048 beside T-044, all after T-043. Then T-049. Screens follow when Unity runs.
 
 ## Phase 5: World
 
