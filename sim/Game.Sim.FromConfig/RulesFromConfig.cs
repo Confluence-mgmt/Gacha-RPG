@@ -6,7 +6,7 @@ namespace Game.Sim.FromConfig
     /// <summary>The rules of every module, from combat.json, bosses.json and status.json. No number of its own stands here.</summary>
     public static class RulesFromConfig
     {
-        // Not in the config yet (ruling R29). T-019 gives both a key.
+        // What both of ruling R29 were in versions from before their keys.
         private static readonly ActionSlot[] AllArts = { ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts };
         private const bool CriticalDamageUpOnSuper = true;
 
@@ -57,14 +57,22 @@ namespace Game.Sim.FromConfig
             CriticalChanceMinBp = from.CriticalChanceMinBp,
             CriticalChanceMaxBp = from.CriticalChanceMaxBp,
             CriticalDamageUpAdds = from.CriticalDamageUpAdds,
-            CriticalDamageUpOnSuper = CriticalDamageUpOnSuper,
-            ArtsDamageUpSlots = AllArts,
+            CriticalDamageUpOnSuper = from.CriticalDamageUpOnSuper ?? CriticalDamageUpOnSuper,
+            ArtsDamageUpSlots = from.ArtsDamageUpOn is { } arts ? Units.Map(arts, SlotOf) : AllArts,
             KillerBucket = (DamageBucket)from.KillerBucket,
             BrokenBp = from.BrokenBp,
             ElementAdvantageBp = elements.AdvantageBp,
             ElementDisadvantageBp = elements.DisadvantageBp,
             ElementNeutralBp = elements.NeutralBp,
             ElementBeats = Units.Map(elements.Beats, pair => new ElementPair((Element)pair.Attacker, (Element)pair.Target)),
+        };
+
+        private static ActionSlot SlotOf(C.AutoArts arts) => arts switch
+        {
+            C.AutoArts.Arts => ActionSlot.Arts,
+            C.AutoArts.TrueArts => ActionSlot.TrueArts,
+            C.AutoArts.SuperArts => ActionSlot.SuperArts,
+            _ => throw new ConfigToSimException("combat.damage.artsDamageUpOn", "the sim does not know one of them"),
         };
 
         private static GaugeRules Gauge(C.GaugeRules gauge, C.EtherRules ether) => new GaugeRules

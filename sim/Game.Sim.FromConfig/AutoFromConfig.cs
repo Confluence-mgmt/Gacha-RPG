@@ -14,6 +14,14 @@ namespace Game.Sim.FromConfig
             _ => throw new ConfigToSimException("combat.auto.newUnitSetting", "the sim does not know it"),
         };
 
+        /// <summary>What a unit is set to when its player has not changed anything, by AutoSlot.</summary>
+        public static AutoMode[] NewUnitModes(C.AutoRules rules)
+        {
+            C.NewUnitSlots slots = rules.NewUnitSlots ?? new C.NewUnitSlots { Skill = rules.NewUnitSetting, Arts = rules.NewUnitSetting, Equipment = rules.NewUnitSetting };
+            AutoMode item = ModeOf(slots.Equipment);
+            return new[] { ModeOf(slots.Skill), ModeOf(slots.Arts), item, item, item };
+        }
+
         public static AutoArts ArtsOf(C.AutoArts arts) => arts switch
         {
             C.AutoArts.Arts => AutoArts.Arts,

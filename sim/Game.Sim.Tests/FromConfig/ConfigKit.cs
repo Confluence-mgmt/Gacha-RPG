@@ -18,7 +18,7 @@ namespace Game.Sim.Tests
                 { "effects": [
                   { "id": "arts_up", "kind": "arts_damage_up", "stacks": true, "amountBp": 900, "durationMs": 9000 },
                   { "id": "atk_down", "kind": "atk_down", "stacks": false, "amountBp": 1100, "durationMs": 5000 },
-                  { "id": "atk_up", "kind": "atk_up", "stacks": false, "amountBp": 1000 },
+                  { "id": "atk_up", "kind": "atk_up", "stacks": false, "amountBp": 1000, "onlyElement": "fire", "onlyRace": "demon" },
                   { "id": "barrier", "kind": "barrier", "stacks": false, "durationMs": 10000, "amountBp": 1500 },
                   { "id": "bleed", "kind": "status", "stacks": false, "status": "bleed", "level": 2 },
                   { "id": "burn", "kind": "status", "stacks": false, "status": "burn", "durationMs": 7000 },
@@ -51,7 +51,7 @@ namespace Game.Sim.Tests
             .With("skills", """
                 { "skills": [
                   { "id": "h_basic", "kind": "basic", "element": "fire", "damageType": "magic", "powerBp": 10000, "durationTicks": 20, "hits": [{ "atTick": 8, "shareBp": 10000 }], "art": { "id": "h_basic_art", "placeholder": true } },
-                  { "id": "h_skill", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 200001, "breakValue": 901, "cooldownMs": 12000, "durationTicks": 31,
+                  { "id": "h_skill", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 200001, "breakValue": 901, "cooldownMs": 12000, "durationTicks": 31, "reachMilli": 3300,
                     "area": { "type": "box", "widthMilli": 4000, "depthMilli": 2000, "ground": true },
                     "hits": [{ "atTick": 10, "shareBp": 3333 }, { "atTick": 14, "shareBp": 3333 }, { "atTick": 20, "shareBp": 3334 }],
                     "effects": [{ "effect": "burn", "chanceBp": 5000, "target": "hit" }, { "effect": "atk_down", "chanceBp": 10000, "target": "hit" },
@@ -77,7 +77,7 @@ namespace Game.Sim.Tests
                     { "effect": "heal", "chanceBp": 10000, "target": "ally" }, { "effect": "cleanse", "chanceBp": 10000, "target": "ally" },
                     { "effect": "cover", "chanceBp": 10000, "target": "ally" }, { "effect": "barrier", "chanceBp": 10000, "target": "allies" }] },
                   { "id": "q_knife", "kind": "equipment", "cooldownMs": 20000, "breakValue": 700, "durationTicks": 9, "effects": [{ "effect": "bleed", "chanceBp": 6000, "target": "hit" }] },
-                  { "id": "n_basic", "kind": "enemy", "element": "neutral", "damageType": "physical", "powerBp": 9000, "durationTicks": 25, "hits": [{ "atTick": 9, "shareBp": 10000 }] },
+                  { "id": "n_basic", "kind": "enemy", "element": "neutral", "damageType": "physical", "powerBp": 9000, "healthShareBp": 800, "durationTicks": 25, "hits": [{ "atTick": 9, "shareBp": 10000 }] },
                   { "id": "n_one", "kind": "enemy", "element": "dark", "damageType": "magic", "powerBp": 30000, "cooldownMs": 9000, "durationTicks": 30, "hits": [{ "atTick": 9, "shareBp": 10000 }] },
                   { "id": "n_two", "kind": "enemy", "element": "dark", "damageType": "magic", "powerBp": 40000, "cooldownMs": 15000, "durationTicks": 30, "hits": [{ "atTick": 9, "shareBp": 10000 }] },
                   { "id": "n_big", "kind": "enemy", "element": "dark", "damageType": "magic", "powerBp": 90000, "durationTicks": 45, "area": { "type": "all" },
@@ -100,13 +100,13 @@ namespace Game.Sim.Tests
                 """)
             .With("enemies", """
                 { "enemies": [
-                  { "id": "e_dragon", "element": "dark", "race": "demon", "movement": "melee", "stats": { "hp": 900000, "atk": 4000, "def": 800 }, "skills": ["n_basic", "n_one", "n_two"],
+                  { "id": "e_dragon", "kind": "giant_boss_pro", "level": 80, "element": "dark", "race": "demon", "movement": "melee", "halfWidthMilli": 750, "stats": { "hp": 900000, "atk": 4000, "def": 800 }, "skills": ["n_basic", "n_one", "n_two"],
                     "resist": [{ "status": "poison", "bp": 2500 }] },
-                  { "id": "e_rat", "element": "neutral", "race": "beast", "movement": "float", "stats": { "hp": 30000, "atk": 500, "def": 100 }, "skills": ["n_basic"] }] }
+                  { "id": "e_rat", "element": "neutral", "race": "beast", "movement": "float", "halfWidthMilli": 250, "stats": { "hp": 30000, "atk": 500, "def": 100 }, "skills": ["n_basic"] }] }
                 """)
             .With("stages", """
                 { "stages": [
-                  { "id": "s_one", "energy": 1, "drops": ["dr_one"], "waves": [
+                  { "id": "s_one", "energy": 1, "level": 80, "drops": ["dr_one"], "waves": [
                     { "enemies": [{ "enemy": "e_rat", "xMilli": 15000, "depthMilli": 2000 }, { "enemy": "e_rat", "xMilli": 16000, "depthMilli": 1000 }] },
                     { "enemies": [{ "boss": "b_dragon", "xMilli": 17000, "depthMilli": 2501 }] }] },
                   { "id": "s_hard", "energy": 1, "contentBp": 15000, "waves": [{ "enemies": [{ "boss": "b_dragon", "xMilli": 17000, "depthMilli": 2500 }] }] }] }
@@ -136,6 +136,10 @@ namespace Game.Sim.Tests
                     .Select(condition => new AutoRule { Condition = condition, Value = 1, Action = ActionSlot.Skill }).ToArray(),
             },
         }).ToArray();
+
+        /// <summary>Four of the same who start where the config says, each grown further than the one before.</summary>
+        public static PlayerUnit[] Copies => new[] { Config.Tier.Star4, Config.Tier.Star5, Config.Tier.Awakened, Config.Tier.Ascended }
+            .Select((tier, i) => new PlayerUnit { UnitId = "u_hero", MaxHealth = 9_000, Attack = 5_000, Defense = 700, UnitSlot = i, Tier = tier }).ToArray();
 
         public static BattleSetup Setup(ConfigFiles files, string stage = "s_one") => SetupFromConfig.Make(ConfigLoader.Load(files), stage, Party);
 

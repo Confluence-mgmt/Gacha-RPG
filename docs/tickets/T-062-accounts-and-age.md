@@ -32,6 +32,10 @@
 
 **From T-056:** friends stay closed until this feature registers `IPlayersWho`; see `server/Game.Server/Social/README.md`.
 
+**Deletion and friends (T-056):** when a player starts the deletion, call the entry that ends friendships, requests and codes for good, also if they change their mind; the page of deletion says so. Coming back later would tell others why somebody was gone.
+
+**Order of a deletion (T-056):** call `PlayerFriends.AccountLeavesAsync(change)` in the same change that saves the start of the deletion. When the account goes at last, delete its row in `logins` first: the guards of the friends tables take it as the sign that an account lives.
+
 **Must-hold:** 5
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0015. Linking with Apple and Google needs their accounts and is a ticket of its own: leave the place for it. This is a build list, not legal advice: a lawyer looks at it before launch (18.4), so name in the report what they should look at.

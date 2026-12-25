@@ -1,0 +1,10 @@
+{
+  "growAwakenedFrom": 80,
+  "growAscendedFrom": 90,
+  "units": [
+    { "unit": "u01", "equipment": ["eq_clapper_spear", "eq_cracked_mirror", "eq_warding_bell"] },
+    { "unit": "u02", "equipment": ["eq_storm_glass", "eq_tuning_fork", "eq_warding_bell"] },
+    { "unit": "u04", "equipment": ["eq_yoke_hammer", "eq_warding_bell", "eq_tuning_fork"] },
+    { "unit": "u05", "equipment": ["eq_mending_chime", "eq_storm_glass", "eq_warding_bell"] }
+  ]
+}
