@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T19:19Z | T-058 in review, T-069 written
+Heartbeat: 2026-12-25T19:20Z | Lesson: long runs starve
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
