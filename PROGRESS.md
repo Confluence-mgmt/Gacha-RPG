@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:48Z | T-014 back with findings, R36
+Heartbeat: 2026-12-25T07:49Z | T-012 is on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,6 @@ Enough to pick each one up again after a crash.
 | T-042 (built on T-053) | worker | worker-T-042 | claude/T-042-wallet | ../Gacha-RPG-T-042 |
 | T-006 (PR 17, 4d5c44a, round 1, the part without Unity) | reviewer | reviewer-T-006 | claude/T-006-unity-project-b (never merge the branch without -b) | ../Gacha-RPG-T-006 |
 | T-016 | worker | worker-T-016 | claude/T-016-status | ../Gacha-RPG-T-016 |
-| T-012 (PR 12, approved, merging) | orchestrator | main session | claude/T-012-movement | ../Gacha-RPG-T-012 |
 | T-054 | worker | worker-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
 | T-027 (PR 7, round 2 used up: two faults, then the orchestrator checks and merges) | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 | T-017 (PR 19, 6c6de31, round 1) | reviewer | reviewer-T-017 | claude/T-017-auto | ../Gacha-RPG-T-017 |

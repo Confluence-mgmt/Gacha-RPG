@@ -17,7 +17,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-009 | Server on AWS | serial | T-004 | todo |
 | T-010 | Agent test A: build info panel | parallel | T-007 | todo |
 | T-011 | Agent test B: comfort settings | parallel | T-007 | todo |
-| T-012 | Movement and reach | parallel | T-002, T-003 | approved df1d400c96633249704f26e8beffc86e1c053046 |
+| T-012 | Movement and reach | parallel | T-002, T-003 | merged |
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | in flight |
 | T-015 | Break and the boss gauge | parallel | T-002, T-003 | review |
