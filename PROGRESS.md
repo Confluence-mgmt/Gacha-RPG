@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T11:26Z | T-056 rules are on main
+Heartbeat: 2026-12-25T11:34Z | T-057 round 1 back to its builder
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | T-043 (PR 31, 0f98950, round 1 done, the orchestrator checks and merges) | orchestrator | main session | claude/T-043-box | ../Gacha-RPG-T-043 |
 | T-046 (second part: contract, service, storage; stands on T-043, 0f98950) | worker | worker-T-046 | claude/T-046-summon-service | ../Gacha-RPG-T-046 |
 | T-060 (PR 32, round 1 findings being fixed; service and storage in a second PR after T-043 and T-048) | worker | worker-T-060 | claude/T-060-shops | ../Gacha-RPG-T-060 |
-| T-057 (PR 35, 16b5684, round 1, the pure rules; service and storage in a second PR after T-052) | reviewer | reviewer-T-057 | claude/T-057-arena | ../Gacha-RPG-T-057 |
+| T-057 (PR 35, round 1 findings being fixed; service and storage in a second PR after T-052) | worker | worker-T-057 | claude/T-057-arena | ../Gacha-RPG-T-057 |
 | T-058 (first the pure rules; service and storage in a second PR after T-046 and T-052) | worker | worker-T-058 | claude/T-058-progress | ../Gacha-RPG-T-058 |
 | T-059 (first the pure rules; the service in a second PR after T-050) | worker | worker-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-062 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-062 | claude/T-062-privacy | ../Gacha-RPG-T-062 |
