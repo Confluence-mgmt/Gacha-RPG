@@ -400,7 +400,7 @@ public class ConfigValidatorTests
     }
 
     private static string Print(GameConfig c) =>
-        Newtonsoft.Json.JsonConvert.SerializeObject(new object[] { c.Combat, c.Bosses, c.Status, c.Tables.StatusEffectTable.All.AsReadOnlyList() });
+        Newtonsoft.Json.JsonConvert.SerializeObject(new object[] { c.Combat, c.Bosses, c.Status, c.Tables.StatusEffectTable.All });
 
     private static void Flatten(string path, JToken token, Dictionary<string, object?> into)
     {
