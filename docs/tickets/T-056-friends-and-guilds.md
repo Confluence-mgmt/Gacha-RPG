@@ -33,6 +33,8 @@
 
 **Guilds, the last part:** migration 0018. Service and storage, `GuildTests.LastPlace`, `GuildTests.GoalOnce`, goal mails, the nightly change of leader, reports, the admin reset of a name, the gate.
 
+**Already on main (PR 48):** friends, blocks, requests by code and after a battle. Left: guilds (PR 52, in review).
+
 **Must-hold:** 4, 5
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0010. The word list of the filter is our own small file with placeholder words of this project, not a downloaded one; the rules around it matter here. A name never goes into the log. Codes are random, cannot be counted through, and tries are limited. Online status shows only to friends.

@@ -101,6 +101,16 @@
           "race": {
             "type": "string",
             "enum": ["human", "beast", "god", "demon", "spirit"]
+          },
+          "onlyElement": {
+            "type": "string",
+            "enum": ["fire", "water", "earth", "light", "dark"],
+            "description": "Only units of this element get it (ruling R33)"
+          },
+          "onlyRace": {
+            "type": "string",
+            "enum": ["human", "beast", "god", "demon", "spirit"],
+            "description": "Only units of this race get it (ruling R33)"
           }
         }
       }

@@ -120,6 +120,7 @@ public sealed class LuckTests
     public void WrongInputIsRefused()
     {
         Assert.Throws<ArgumentException>(() => Luck with { Steps = [] });
+        Assert.Throws<ArgumentException>(() => Luck with { Steps = [new(100, 2), new(120, 3), new(100, 4)] }); // which one would count?
         Assert.Throws<ArgumentOutOfRangeException>(() => Luck with { RoomSlots = -1 });
         Assert.Throws<ArgumentOutOfRangeException>(() => Stage.Roll(Always(0), new([5, -1], 0), []));
         Assert.Throws<ArgumentOutOfRangeException>(() => Stage.Roll(Always(0), new([5], 0), [new([-1, 5], 0)]));

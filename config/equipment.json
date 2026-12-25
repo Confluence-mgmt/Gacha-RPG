@@ -1,1 +1,33 @@
-{ "$schema": "schemas/equipment.schema.json", "equipment": [] }
+{
+  "$schema": "schemas/equipment.schema.json",
+  "equipment": [
+    {
+      "id": "eq_clapper_spear", "stars": 5, "type": "physical", "stats": { "hp": 0, "atk": 75, "def": 0 },
+      "skill": "eq_clapper_spear_use", "unearnable": "its banner comes with T-055"
+    },
+    {
+      "id": "eq_yoke_hammer", "stars": 5, "type": "physical", "stats": { "hp": 0, "atk": 75, "def": 0 },
+      "skill": "eq_yoke_hammer_use", "unearnable": "its banner comes with T-055"
+    },
+    {
+      "id": "eq_storm_glass", "stars": 5, "type": "magic", "stats": { "hp": 0, "atk": 75, "def": 0 },
+      "skill": "eq_storm_glass_use", "unearnable": "its banner comes with T-055"
+    },
+    {
+      "id": "eq_mending_chime", "stars": 5, "type": "heal", "stats": { "hp": 0, "atk": 75, "def": 0 },
+      "skill": "eq_mending_chime_use", "unearnable": "its banner comes with T-055"
+    },
+    {
+      "id": "eq_warding_bell", "stars": 5, "type": "defense", "stats": { "hp": 0, "atk": 75, "def": 0 },
+      "skill": "eq_warding_bell_use", "unearnable": "its banner comes with T-055"
+    },
+    {
+      "id": "eq_tuning_fork", "stars": 5, "type": "support", "stats": { "hp": 0, "atk": 75, "def": 0 },
+      "skill": "eq_tuning_fork_use", "unearnable": "its banner comes with T-055"
+    },
+    {
+      "id": "eq_cracked_mirror", "stars": 5, "type": "support", "stats": { "hp": 0, "atk": 75, "def": 0 },
+      "skill": "eq_cracked_mirror_use", "unearnable": "its banner comes with T-055"
+    }
+  ]
+}

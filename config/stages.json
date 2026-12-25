@@ -1,1 +1,9 @@
-{ "$schema": "schemas/stages.schema.json", "stages": [] }
+{
+  "$schema": "schemas/stages.schema.json",
+  "stages": [
+    {
+      "id": "fire_giant_advanced", "energy": 15, "level": 70,
+      "waves": [{ "enemies": [{ "enemy": "en_ember_hound", "xMilli": 14000, "depthMilli": 1000 }, { "enemy": "en_slag_crab", "xMilli": 14000, "depthMilli": 3000 }, { "enemy": "en_cinder_moth", "xMilli": 17000, "depthMilli": 2000 }] }, { "enemies": [{ "enemy": "en_furnace_knight", "xMilli": 15000, "depthMilli": 2000 }] }, { "enemies": [{ "boss": "fire_giant_advanced", "xMilli": 15000, "depthMilli": 2000 }] }]
+    }
+  ]
+}
