@@ -9,21 +9,34 @@ public sealed class Report(GameConfig config, Party party, IReadOnlyList<StageRe
     /// <summary>So much weaker is the party that must not win too often.</summary>
     public const int Lower = 10;
 
+    /// <summary>
+    /// Stages of the story and daily ones have limits of their own, chosen after the first numbers were there, for these reasons. One
+    /// contentBp stands for all stages of a level, with one, two or three waves, so not each of them can meet its time. The story may be
+    /// easy: it only has to be won and to take neither a moment nor for ever. And who plays it early has units that are not there yet.
+    /// </summary>
+    public const int EasyFights = 20;
+
+    public const double EasyShortest = 0.5, EasyLongest = 2.5;
+
     private readonly Bench _bench = new(config, party);
     private readonly Numbers _numbers = new(config, party);
     private readonly BalanceLimits _limits = config.Combat.Difficulty!.Limits;
 
     public IReadOnlyList<StageReport> Reports => reports;
 
-    /// <summary>Plays every stage that says for which level it is.</summary>
-    public static Report Play(GameConfig config, Party party, int fights, double z = Interval.Usual)
+    /// <summary>Plays every stage that says for which level it is. Of easy ones that are the same fight only the first.</summary>
+    /// <param name="which">Null: all of them.</param>
+    public static Report Play(GameConfig config, Party party, int fights, double z = Interval.Usual, Func<Stage, bool>? which = null)
     {
         var bench = new Bench(config, party);
-        return new(config, party, [.. config.Tables.StageTable.All.Where(s => s.Level != null).SelectMany(stage => new[]
-        {
-            bench.Play(stage, Style.NewUnits, fights), bench.Play(stage, Style.Careful, fights), bench.Play(stage, Style.NewUnits, fights, Lower), bench.Play(stage, Style.Auto, fights),
-        })], z);
+        var stages = config.Tables.StageTable.All.Where(s => s.Level != null && which?.Invoke(s) != false)
+            .DistinctBy(s => IsEasy(s) ? $"{s.Level} {s.ContentBp} {string.Join(" | ", s.Waves.Select(wave => string.Join(", ", wave.Enemies)))}" : s.Id);
+        return new(config, party, [.. stages.SelectMany(stage => IsEasy(stage)
+            ? new[] { bench.Play(stage, Style.NewUnits, Math.Min(fights, EasyFights)), bench.Play(stage, Style.Careful, Math.Min(fights, EasyFights)) }
+            : [bench.Play(stage, Style.NewUnits, fights), bench.Play(stage, Style.Careful, fights), bench.Play(stage, Style.NewUnits, fights, Lower), bench.Play(stage, Style.Auto, fights)])], z);
     }
+
+    public static bool IsEasy(Stage stage) => stage.Story != null || stage.Daily != null;
 
     public static bool IsLower(StageReport report) => report.PartyLevel < report.Stage.Level;
 
@@ -113,6 +126,15 @@ public sealed class Report(GameConfig config, Party party, IReadOnlyList<StageRe
 
         var least = r.Style == Style.Careful ? _limits.CarefulWinBp : _limits.AutoWinBp;
         if (wins.High < least) yield return $"{who}: wins {Text.Percent(r.WinBp)} of the fights, and {Text.Percent(least)} is the least. The party falls too early: more healing or protection in the kits, or longer cooldowns of the enemies.";
+        if (IsEasy(r.Stage))
+        {
+            var share = r.Ticks / 30 / r.TargetSeconds;
+            if (r.WinBp > 0 && share is < EasyShortest or > EasyLongest)
+                yield return $"{who}: takes {Text.Seconds(r.Ticks)}, and it should take {r.TargetSeconds} s, half of it to two and a half times as much. Give the stages of level {r.Stage.Level} a {(share > 1 ? "higher" : "lower")} contentBp, then --write.";
+            if (r.StunBp >= _limits.StunShareBp) yield return Stunned();
+            yield break;
+        }
+
         var time = r.TickInterval(z);
         double target = r.TargetSeconds * 30, room = target * _limits.TimeBp / 10_000;
         if (r.WinBp > 0 && (time.Low > target + room || time.High < target - room))
@@ -125,7 +147,9 @@ public sealed class Report(GameConfig config, Party party, IReadOnlyList<StageRe
 
         if (GoalOf(r) is { } goal && (r.FromGenerators * 1_000 < goal.Min || r.FromGenerators * 1_000 > goal.Max))
             yield return $"{who}: generators give a unit {Text.One(r.FromGenerators)} gauge a second, and it should be {Text.One(goal.Min / 1_000.0)} to {Text.One(goal.Max / 1_000.0)}. Change gaugeMilliPerSecond in effects.json.";
-        if (r.StunBp >= _limits.StunShareBp) yield return $"{who}: the boss is stunned {Text.Percent(r.StunBp)} of the time, and it must be less than {Text.Percent(_limits.StunShareBp)}. Give the actions with a stun longer cooldowns.";
+        if (r.StunBp >= _limits.StunShareBp) yield return Stunned();
+
+        string Stunned() => $"{who}: the boss is stunned {Text.Percent(r.StunBp)} of the time, and it must be less than {Text.Percent(_limits.StunShareBp)}. Give the actions with a stun longer cooldowns.";
     }
 
     private IEnumerable<string> HitProblems(Stage stage)

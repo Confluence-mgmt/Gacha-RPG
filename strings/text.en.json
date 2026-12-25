@@ -9,5 +9,10 @@
   "offline.retry": "Retry",
   "update_required.title": "Update required",
   "update_required.body": "A new version of {name:game_title} is ready. Update to keep playing.",
-  "update_required.button": "Update"
+  "update_required.button": "Update",
+  "story.hard": "{stage}, Hard",
+  "goal.falls.none": "Nobody falls",
+  "goal.falls": "At most {count} fall",
+  "goal.time_ms": "Win in {seconds} seconds",
+  "goal.units": "Win with a team of {count} or fewer"
 }

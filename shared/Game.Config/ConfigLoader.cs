@@ -44,6 +44,7 @@ namespace Game.Config
             builder.Append(HasKey(files, "equipment", "recipes") ? Rows<CraftRecipe>(files, "equipment", "recipes") : new List<CraftRecipe>());
             builder.Append(Rows<Enemy>(files, "enemies", "enemies"));
             builder.Append(Rows<Stage>(files, "stages", "stages"));
+            builder.Append(OneIfThere<StoryRules>(files, "stages", "rules"));
             builder.Append(One<BossRules>(files, "bosses", "rules"));
             builder.Append(Rows<Boss>(files, "bosses", "bosses"));
             builder.Append(Rows<Banner>(files, "banners", "banners"));
@@ -63,6 +64,7 @@ namespace Game.Config
             builder.Append(Rows<StatusEffect>(files, "status", "effects"));
             builder.Append(One<CombatRules>(files, "combat", "rules"));
             builder.Append(Rows<Region>(files, "regions", "regions"));
+            builder.Append(OneIfThere<AgeRules>(files, "regions", "ages"));
             builder.Append(Rows<Flag>(files, "flags", "flags"));
             return new GameConfig(files.Version, new MemoryDatabase(builder.Build()));
         }

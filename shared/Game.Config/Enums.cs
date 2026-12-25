@@ -29,6 +29,11 @@ namespace Game.Config
     /// <summary>What a currency is for. All but Event stand for one row at most.</summary>
     public enum CurrencyKind { Crystals, Gold, Soul, DupeToken, ArenaMedal, GuildMark, Event }
     public enum MaterialKind { Evolution, Enhance, Xp, Boost, BreakStone, EquipmentBreakStone, Fragment, RaidCore }
+    /// <summary>What opens later (spec 5.2).</summary>
+    public enum UnlockFeature { DailyMissions, Shop, EquipmentUpgrade, Friends, Coop, GiantBosses, Arena, Awakening, Guilds, WeeklyRaid, Ascension }
+    public enum UnlockUnit { AwakenedUnit, AscendedUnitAtCap }
+    /// <summary>Falls: how often units of the player fell. TimeMs: the length of the battle at normal speed. Units: the size of the team.</summary>
+    public enum GoalKind { Falls, TimeMs, Units }
     public enum EffectKind
     {
         Status, Cleanse, Heal, Barrier, Cover, GaugePerSecond, GaugeGift,
