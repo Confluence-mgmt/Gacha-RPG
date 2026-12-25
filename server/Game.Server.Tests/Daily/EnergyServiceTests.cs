@@ -96,6 +96,9 @@ public sealed class EnergyServiceTests : IClassFixture<DailyServer>
         Assert.Equal(0, (await guest.RunAsync(new() { Pay = joined, Use = EnergyUse.JoinRoom, Cost = 15 })).Moved);
         await guest.RunAsync(new() { Pay = Guid.NewGuid(), Cost = 10 });
 
+        // Not for the guest, while it still could be given back.
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => guest.RunAsync(new() { GiveBack = room }));
+
         // The phone of the host and the end of the room, again and again.
         var (answers, refused) = await host.AtOnceAsync(12, async phone => await phone.Service<ITestFightService>().Run(new() { GiveBack = room }));
         Assert.Empty(refused);
