@@ -274,6 +274,7 @@ namespace Game.Sim.Tests
                 Row("q_knife")["hits"] = JArray.Parse("""[{ "atTick": 3, "shareBp": 3333 }, { "atTick": 5, "shareBp": 6667 }]""");
                 foreach (string effect in new[] { "gift", "super_crit", "atk_down" })
                     ((JArray)Row("q_potion")["effects"]!).Add(new JObject { ["effect"] = effect, ["chanceBp"] = 7_000, ["target"] = "allies" });
+                ((JArray)Row("q_knife")["effects"]!).Add(new JObject { ["effect"] = "atk_down", ["chanceBp"] = 9_000, ["target"] = "hit" });
             });
             files = ConfigKit.Changed(files, "effects", root => root["effects"]!.Single(row => (string?)row["id"] == "super_crit")["durationMs"] = 3_000);
             UnitConfig Hero(params ItemPower?[] worn) =>
@@ -292,6 +293,8 @@ namespace Game.Sim.Tests
             Assert.Equal((873, 420), (potion.CooldownTicks, knife.CooldownTicks));
             // The power as it was worked out, and 85.55% of a break of 700. Both shared out without a rest.
             Assert.Equal(new[] { (3, 25_662L, 199), (5, 51_333L, 399) }, knife.Hits.Select(hit => (hit.AtTick, hit.RateBp, hit.BreakDamage)));
+            // The bleeding keeps its strength, of the 1,100 of attack there is 85.55%.
+            Assert.Equal(new[] { (EffectKind.Ailment, 0L), (EffectKind.StatBuff, 941L) }, knife.Hits[0].Effects.Select(effect => (effect.Kind, effect.RateBp)));
 
             // Nothing else is different: how often, how long, on whom, and which ailment.
             static object Rest(ActionConfig action) => (action.DurationTicks, action.EffectsAtTick, action.GaugeCostMilli, string.Join(" ",

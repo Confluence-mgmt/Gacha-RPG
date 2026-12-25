@@ -5,6 +5,7 @@ using Game.Server.Box;
 using Game.Server.Configs;
 using Game.Server.Daily;
 using Game.Server.Drops;
+using Game.Server.Growth;
 using Game.Server.Hosting;
 using Game.Server.Progress;
 using Game.Server.Tests.Box;
@@ -294,8 +295,31 @@ public sealed class BattleWiringTests(WiringServer world) : IClassFixture<Wiring
         {
             using var phone = world.Server.Connect(fighter.Player.Token);
             var row = (await phone.BoxAsync()).Units.Single(one => one.Id == unit);
-            return row.Xp + Game.Server.Growth.GrowthBook.Of(BattleSamples.Load(WiringServer.Content)).Rules.TotalXp(row.Level);
+            return row.Xp + GrowthBook.Of(BattleSamples.Load(WiringServer.Content)).Rules.TotalXp(row.Level);
         }
+    }
+
+    /// <summary>The XP of a win brings a unit to its cap, and what that opens is open with the same win, not with the next one.</summary>
+    [Fact]
+    public async Task WhatTheXpOfAWinOpensIsOpenWithIt()
+    {
+        using var fighter = await world.FighterAsync();
+        using (var phone = world.Server.Connect(fighter.Player.Token)) await phone.GiveAsync(Gift.Unit("w_king", 1));
+        // The newest: the free summon can have given one too.
+        var king = (await BattleSamples.IdsAsync(world.Server, fighter.Id, "(SELECT * FROM units WHERE unit = 'w_king' ORDER BY id DESC LIMIT 1) AS u", "unit"))["w_king"];
+        var rules = GrowthBook.Of(BattleSamples.Load(WiringServer.Content)).Rules;
+        var cap = rules.LevelCapOf(Game.Server.Growth.UnitTier.Ascended);
+        await ExecuteAsync(world.Server.Database, "UPDATE units SET tier = 4, level = @level, xp = @xp WHERE id = @king",
+            ("level", cap - 1), ("xp", rules.TotalXp(cap) - rules.TotalXp(cap - 1) - 1), ("king", king));
+        Assert.Equal(0, await OpenAsync());
+
+        var team = fighter with { Mate = king };
+        var won = await team.FinishAsync((await team.StartAsync("t_a")).Play(WiringServer.Content));
+
+        Assert.Equal((king, cap), (won.Units[1].Id, won.Units[1].Level));
+        Assert.Equal(1, await OpenAsync());
+
+        Task<long> OpenAsync() => ScalarAsync<long>(world.Server.Database, "SELECT count(*) FROM progress_features WHERE player_id = @me AND feature = 'Ascension'", ("me", fighter.Id));
     }
 
     /// <summary>Whatever the start is refused for, the player has what there was before.</summary>
