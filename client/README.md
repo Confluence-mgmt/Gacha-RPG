@@ -62,8 +62,9 @@ package: one line there, and its version in `Directory.Packages.props`. A new Un
 
 ## The Unity job
 
-`.github/workflows/client.yml` is off: it starts by hand only, only for main, and only when the repository
-variable `UNITY_LICENCE_READY` is `yes`.
+`.github/workflows/client.yml` runs only for main: once for each new number in `ci/run-number.txt`, or by hand. So each login is one
+reviewed commit. It uses the serial from the founder's own Personal licence file (`ci/serial.py`, ruling R32). **At most three
+attempts in all.** Stop at once when Unity asks for a code or a captcha, or says that the account is locked.
 
 Its log is public. `ci/redact.py` takes the login out of it in every form that we know a log to use: for JSON (three deep), XML,
 addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours in it. In doubt it hides. What it does **not** find:
