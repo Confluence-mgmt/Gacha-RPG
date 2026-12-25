@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T19:38Z | T-006 has a clean branch, T-063 a missing test
+Heartbeat: 2026-12-25T19:38Z | What waits for the Unity sign-in
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -49,7 +49,7 @@ Only the orchestrator hands these out.
 
 | Ticket | Waiting on |
 |---|---|
-| T-006 in part, T-007, T-039, all screens | Unity sign-in: blocked by the session's permission check, the person must approve it here (QUESTIONS 1). Files in /home/user/held-T-006-licence |
+| T-006 in part, T-007, T-039, all screens | Unity sign-in on GitHub, see T-006 above. Second way: the PC of the person, only while they are at the office |
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
 | T-030 | fal.ai key, the choice of direction (T-039) |
