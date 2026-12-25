@@ -37,7 +37,7 @@ internal static class AdminWords
     private static readonly Dictionary<string, string> Reasons = new(StringComparer.Ordinal)
     {
         ["wrong_secret"] = "The secret was wrong.",
-        ["too_many_tries"] = "Too many tries. Wait a quarter of an hour, or as long as the settings say.",
+        ["too_many_tries"] = "Too many wrong secrets. More are not looked at for a while. The right one still opens the page.",
         ["not_logged_in"] = "Nobody was logged in, or the session was over.",
         ["foreign_form"] = "The form was too old or did not come from this page.",
         ["broken"] = "The form broke on the way. See the server's log.",

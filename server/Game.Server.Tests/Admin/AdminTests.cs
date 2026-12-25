@@ -321,6 +321,7 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
         Assert.Equal(HttpStatusCode.InternalServerError, look.Status);
         Assert.DoesNotContain(player, look.Text);
         Assert.DoesNotContain("full_disk", look.Text);
+        Assert.Equal(Enumerable.Repeat("page.form false broken", 3), (await server.LogAsync())[^3..]); // and that much can still be written down
         using var stranger = server.Browser();
         await stranger.LoginAsync(AdminServer.Secret);
         Assert.Equal("/Login", (await stranger.GetAsync("/")).Location);

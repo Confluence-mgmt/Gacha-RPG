@@ -150,6 +150,11 @@ public sealed class AdminGiftTests(PostgresFixture postgres)
 
         // Ten forms at one moment do not pass it either: only one of them is still small.
         var many = Enumerable.Range(0, 10).Select(_ => Guid.NewGuid()).ToArray();
+        await ExecuteAsync(server.Database,
+            """
+            CREATE FUNCTION wait() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(0.1); RETURN NEW; END $$;
+            CREATE TRIGGER wait AFTER INSERT ON admin_gifts FOR EACH ROW EXECUTE FUNCTION wait()
+            """); // so that they really are at one moment
         await Task.WhenAll(many.Select(id => browser.GiftAsync(id, players[0], ("Unit:u5", "2"))));
         Assert.Equal(1, (await Task.WhenAll(many.Select(id => IsOrderedAsync(server, id)))).Count(ordered => ordered));
 
