@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:59Z | T-046 findings being fixed
+Heartbeat: 2026-12-25T12:59Z | T-055: start and end of banners
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
