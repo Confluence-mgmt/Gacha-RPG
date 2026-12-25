@@ -35,6 +35,8 @@
 
 **From part 1, for part 2:** store the ids of the players a friend reward was paid for, and their sum, and keep both after unfriending. Keep `PlayerWeek` and `LeftAt` with the player, also after leaving a guild. One win for each battle and player. Lock the guild before each call, and two friends in a fixed order. Goal rewards for other members go out by mail. Send the app only `Seen`, never `Hidden` or the raw states. The `Key` of a guild is unique. Never log a `NameAnswer`. The config needs every value of `SocialRules.cs`; limits that the spec does not give, first values: a request lives 14 days, wait 24 h after leaving, 5 removals a day, goal steps 20, 50 and 100. The server needs ICU, or the name filter refuses to start.
 
+**From the review, for part 2:** lock the player as well as the guild. The friend code of a child answers exactly like a code that does not exist, also for somebody whose rank shows that the feature must be open.
+
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
 ---
