@@ -14,7 +14,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features. `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-004, T-053
+**Blocked by:** T-043
 
 **Done when:**
 1. Extra slots match the table at 1, 99, 100, 119, 120, 200, 250 and 300 → `LuckTests.SlotsTable`
@@ -26,7 +26,7 @@
 
 **Must-hold:** 5
 
-**Notes:** Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Pure rules with their own tests; T-022 calls them when a battle is won. The clears without the item are counted by the caller and passed in.
+**Notes:** The pure rules are on main since PR 22 (`server/Game.Server/Drops/`, 50 tests). What is left: service, contract, public odds page, reading from `/config`, storing the clears of each player. Pass `RandomNumberGenerator.GetInt32` in; use `GotMain` to reset or add one. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Pure rules with their own tests; T-022 calls them when a battle is won. The clears without the item are counted by the caller and passed in.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 

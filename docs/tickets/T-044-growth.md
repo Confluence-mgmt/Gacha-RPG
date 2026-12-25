@@ -16,7 +16,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features. `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-043
+**Blocked by:** T-004, T-053
 
 **Done when:**
 1. XP and stats give the exact numbers of 7.2 at levels 20, 40, 60, 70, 90 and 120 → `GrowthRulesTests.SpecNumbers`

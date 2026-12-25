@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -13,7 +12,7 @@ namespace Game.Client.Tests
     /// <summary>The rules of the Unity project that can be read from its files. They run without Unity.</summary>
     public sealed class ProjectRulesTests
     {
-        private static readonly string Client = FindClient();
+        private static readonly string Client = ClientFolder.Path;
 
         [Test]
         public void MetaFilesComplete()
@@ -75,14 +74,78 @@ namespace Game.Client.Tests
                     CollectionAssert.DoesNotContain(References(path), $"Game.{feature}", $"{path} knows the feature {feature}");
         }
 
+        /// <summary>Assemblies of Unity and of the packages in Packages/manifest.json that ours may use.</summary>
+        private static readonly HashSet<string> Known = new HashSet<string>
+        {
+            "UnityEngine.UI", "UnityEngine.TestRunner", "UnityEditor.TestRunner", "UnityEditor.UI",
+            "Unity.InputSystem", "Unity.InputSystem.TestFramework", "Unity.TextMeshPro",
+            "Unity.Burst", "Unity.Collections", "Unity.Mathematics",
+            "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Core.Editor", "Unity.RenderPipelines.Universal.Runtime",
+            "Unity.RenderPipelines.Universal.2D.Runtime", "Unity.RenderPipelines.Universal.Editor",
+            "Cysharp.Net.Http.YetAnotherHttpHandler",
+        };
+
+        private static readonly HashSet<string> Keys = new HashSet<string>
+        {
+            "name", "rootNamespace", "references", "includePlatforms", "excludePlatforms", "allowUnsafeCode", "overrideReferences",
+            "precompiledReferences", "autoReferenced", "defineConstraints", "versionDefines", "noEngineReferences",
+        };
+
+        /// <summary>Unity passes over a word it does not know, and refuses a circle only when it opens the project.</summary>
         [Test]
-        public void EveryAssemblyNameIsUsedOnce()
+        public void AssemblyDefinitionsHoldTogether()
         {
             var names = Definitions().Select(Name).ToArray();
             Assert.That(names, Is.Unique);
+            var uses = Definitions().ToDictionary(Name, References);
+            var libraries = Directory.GetFiles(Path.Combine(Client, "Assets/Plugins/NuGet"), "*.dll").Select(f => Path.GetFileName(f)!)
+                .Append("nunit.framework.dll").ToArray();
             foreach (var path in Definitions())
-                foreach (var reference in References(path).Where(r => r.StartsWith("Game.", StringComparison.Ordinal)))
-                    CollectionAssert.Contains(names, reference, $"{path} refers to {reference}, which does not exist");
+            {
+                var words = JsonDocument.Parse(File.ReadAllText(path)).RootElement;
+                Assert.AreEqual(Path.GetFileNameWithoutExtension(path), Name(path), path);
+                Assert.That(words.EnumerateObject().Select(w => w.Name), Is.SubsetOf(Keys), path);
+                foreach (var reference in uses[Name(path)])
+                    Assert.IsTrue(names.Contains(reference) || Known.Contains(reference), $"{path} refers to {reference}, which nobody knows");
+                if (words.TryGetProperty("precompiledReferences", out var list))
+                    Assert.That(list.EnumerateArray().Select(l => l.GetString()), Is.SubsetOf(libraries), path);
+                Assert.IsFalse(Reaches(Name(path), Name(path), uses, new HashSet<string>()), $"{Name(path)} needs itself, in a circle");
+            }
+        }
+
+        private static bool Reaches(string from, string goal, Dictionary<string, string[]> uses, HashSet<string> seen) =>
+            uses.TryGetValue(from, out var next) && next.Any(n => n == goal || (seen.Add(n) && Reaches(n, goal, uses, seen)));
+
+        [Test]
+        public void EveryPackageIsPinned()
+        {
+            var packages = JsonDocument.Parse(Read("Packages/manifest.json")).RootElement.GetProperty("dependencies").EnumerateObject().ToArray();
+            Assert.IsNotEmpty(packages);
+            foreach (var package in packages)
+                Assert.That(package.Value.GetString(), Does.Match(@"^(\d+\.\d+\.\d+|https://github\.com/\S+#[0-9a-f]{40})$"), $"{package.Name}: a full version, or the commit");
+
+            foreach (var file in new[] { "../Directory.Packages.props", "Directory.Packages.props" })
+                foreach (Match version in Regex.Matches(Read(file), "<PackageVersion [^>]*>"))
+                    Assert.That(version.Value, Does.Match(@" Version=""\d+\.\d+\.\d+"" */>$"), file);
+        }
+
+        /// <summary>A generator that Unity takes for a normal library would go into the app, and generate nothing.</summary>
+        [Test]
+        public void GeneratorsAreNoLibraries()
+        {
+            var folder = Path.Combine(Client, "Assets/Plugins/NuGet");
+            var generators = Directory.GetFiles(folder, "*.dll", SearchOption.AllDirectories).Where(f => f.Contains("Generator")).ToArray();
+            Assert.AreEqual(
+                new[] { "MagicOnion.Client.SourceGenerator.dll", "MasterMemory.SourceGenerator.dll", "MessagePack.SourceGenerator.dll" },
+                generators.Select(f => Path.GetFileName(f)).OrderBy(n => n, StringComparer.Ordinal));
+            foreach (var library in Directory.GetFiles(folder, "*.dll", SearchOption.AllDirectories))
+            {
+                var meta = File.ReadAllText(library + ".meta");
+                var generator = generators.Contains(library);
+                Assert.AreEqual(generator, meta.Contains("labels:\n- RoslynAnalyzer\n"), library);
+                Assert.AreEqual(2, Regex.Matches(meta, generator ? "enabled: 0" : "enabled: 1").Count, library);
+                Assert.AreEqual(2, Regex.Matches(meta, "enabled: ").Count, library);
+            }
         }
 
         [Test]
@@ -105,18 +168,27 @@ namespace Game.Client.Tests
         [TestCase("EditorSettings.asset", "m_SerializationMode: 2", Description = "Force Text")]
         [TestCase("VersionControlSettings.asset", "m_Mode: Visible Meta Files")]
         [TestCase("ProjectSettings.asset", "defaultScreenOrientation: 0", Description = "Portrait, and nothing else")]
+        [TestCase("ProjectSettings.asset", "allowedAutorotateToPortraitUpsideDown: 0")]
+        [TestCase("ProjectSettings.asset", "allowedAutorotateToLandscapeRight: 0")]
+        [TestCase("ProjectSettings.asset", "allowedAutorotateToLandscapeLeft: 0")]
+        [TestCase("ProjectSettings.asset", "iPhone: 1", Description = "IL2CPP on iOS")]
+        [TestCase("ProjectSettings.asset", "Android: 1", Description = "IL2CPP on Android")]
         [TestCase("ProjectSettings.asset", "iOSTargetOSVersionString: 16.0")]
         [TestCase("ProjectSettings.asset", "AndroidMinSdkVersion: 29", Description = "Android 10")]
         [TestCase("ProjectSettings.asset", "AndroidTargetArchitectures: 2", Description = "ARM64")]
         [TestCase("ProjectSettings.asset", "activeInputHandler: 1", Description = "The new input system")]
-        public void Settings(string file, string line) =>
-            CollectionAssert.Contains(Read("ProjectSettings/" + file).Split('\n').Select(l => l.Trim()), line);
+        public void Settings(string file, string line)
+        {
+            // The one line with this name, so that a second one cannot say something else further down.
+            var name = line.Split(':')[0] + ":";
+            Assert.AreEqual(new[] { line }, Read("ProjectSettings/" + file).Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith(name, StringComparison.Ordinal)));
+        }
 
         [Test]
         public void SharedCodeIsLinkedNeverCopied()
         {
             var package = Path.Combine(Client, "Packages/com.game.shared");
-            foreach (var (name, home) in new[] { ("Game.Sim", "sim"), ("Game.Contracts", "shared"), ("Game.Strings", "shared") })
+            foreach (var (name, home) in new[] { ("Game.Sim", "sim"), ("Game.Config", "shared"), ("Game.Contracts", "shared"), ("Game.Strings", "shared") })
             {
                 var linked = Path.Combine(package, name, "Linked");
                 Assert.IsTrue(Directory.Exists(linked), "run client/ci/prepare.sh first");
@@ -132,32 +204,7 @@ namespace Game.Client.Tests
             Assert.IsEmpty(Directory.GetFiles(package, "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains("/Linked/")));
         }
 
-        [TestCase("Unity -username someone@example.com -batchmode", "someone@example.com")]
-        [TestCase("Serial F4-AB12-" + "CD34-EF56-GH78-XXXX is in use", "AB12", Description = "made up, in two parts for our own key scan")]
-        [TestCase("Machine Id: 0123abcd rejected", "0123abcd")]
-        [TestCase("the word was hunter2-hunter2.", "hunter2-hunter2")]
-        public void ThePublicLogShowsNoLogin(string line, string hidden)
-        {
-            var (code, text) = Python("redact.py", line, new Dictionary<string, string> { ["UNITY_PASSWORD"] = "hunter2-hunter2" });
-            Assert.AreEqual(0, code, text);
-            StringAssert.DoesNotContain(hidden, text);
-            StringAssert.Contains(line.Split(' ')[0], text);
-        }
-
-        private static (int Code, string Text) Meta(string what, string root) => Python("meta.py", "", new Dictionary<string, string>(), what, root);
-
-        private static (int Code, string Text) Python(string script, string input, Dictionary<string, string> environment, params string[] arguments)
-        {
-            var start = new ProcessStartInfo("python3") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
-            foreach (var argument in new[] { "-I", Path.Combine(Client, "ci", script) }.Concat(arguments)) start.ArgumentList.Add(argument);
-            foreach (var pair in environment) start.Environment[pair.Key] = pair.Value;
-            using var run = Process.Start(start)!;
-            run.StandardInput.Write(input);
-            run.StandardInput.Close();
-            var text = run.StandardOutput.ReadToEnd() + run.StandardError.ReadToEnd();
-            run.WaitForExit();
-            return (run.ExitCode, text);
-        }
+        private static (int Code, string Text) Meta(string what, string root) => ClientFolder.Python("meta.py", "", null, what, root);
 
         private static IEnumerable<string> Definitions() => new[] { "Assets", "Packages" }
             .SelectMany(d => Directory.GetFiles(Path.Combine(Client, d), "*.asmdef", SearchOption.AllDirectories));
@@ -171,13 +218,6 @@ namespace Game.Client.Tests
 
         private static string Guid(string path) => Regex.Match(Read(path + ".meta"), "^guid: (.+)$", RegexOptions.Multiline).Groups[1].Value;
 
-        private static string Read(string path) => File.ReadAllText(Path.Combine(Client, path));
-
-        private static string FindClient()
-        {
-            var folder = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-            while (folder != null && !Directory.Exists(Path.Combine(folder.FullName, "ProjectSettings"))) folder = folder.Parent;
-            return folder?.FullName ?? throw new InvalidOperationException("no ProjectSettings folder above the tests");
-        }
+        private static string Read(string path) => ClientFolder.Read(path);
     }
 }
