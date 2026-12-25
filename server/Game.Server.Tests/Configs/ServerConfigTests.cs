@@ -79,7 +79,10 @@ public sealed class ServerConfigTests(PostgresFixture postgres)
         var own = Made(("stages", stages), ("skills", none), ("enemies", enemies));
         Assert.Equal((stages, enemies), (own.Text("stages"), own.Text("enemies")));
         Assert.DoesNotContain("fire_giant_advanced", own.Text("bosses"));
+        var units = """{ "units": [{ "id": "of_the_test" }] }""";
+        Assert.Equal(units, Made(("units", units), ("shop", """{ "currencies": [], "items": [] }""")).Text("units"));
         Assert.Equal(TestConfig.Shipped.Text("stages"), Made(("growth", OneMaterial)).Text("stages"));
+        Assert.Equal(TestConfig.Shipped.Text("units"), Made(("growth", OneMaterial)).Text("units"));
     }
 
     [Fact]

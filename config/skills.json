@@ -7,13 +7,13 @@
       "art": { "placeholder": true }
     },
     {
-      "id": "u01_skill", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 240000, "breakValue": 900,
+      "id": "u01_skill", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 210000, "breakValue": 900,
       "cooldownMs": 16000, "durationTicks": 25, "area": { "type": "box", "widthMilli": 6000, "depthMilli": 4000 },
       "hits": [{ "atTick": 10, "shareBp": 10000 }], "effects": [{ "effect": "u01_ember", "chanceBp": 10000, "target": "self" }],
       "art": { "placeholder": true }
     },
     {
-      "id": "u01_arts", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 1800000, "breakValue": 1500,
+      "id": "u01_arts", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 1700000, "breakValue": 1500,
       "durationTicks": 38, "area": { "type": "single" }, "hits": [{ "atTick": 17, "shareBp": 10000 }],
       "effects": [{ "effect": "u01_crack", "chanceBp": 10000, "target": "hit" }], "art": { "placeholder": true }
     },

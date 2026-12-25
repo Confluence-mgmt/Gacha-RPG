@@ -35,7 +35,7 @@
       "id": "u02_wave", "kind": "gauge_gift", "stacks": false, "gauge": 30
     },
     {
-      "id": "u02_spring", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 1000, "category": "a"
+      "id": "u02_spring", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 900, "category": "a"
     },
     {
       "id": "u02_calm", "kind": "atk_up", "stacks": false, "amountBp": 1000
@@ -115,7 +115,7 @@
       "id": "eq_tune", "kind": "gauge_gift", "stacks": false, "gauge": 10
     },
     {
-      "id": "eq_glare", "kind": "damage_taken_up", "stacks": false, "durationMs": 15000, "amountBp": 2000
+      "id": "eq_glare", "kind": "damage_taken_up", "stacks": false, "durationMs": 15000, "amountBp": 1500
     },
     {
       "id": "en_burn", "kind": "status", "stacks": false, "status": "burn"
