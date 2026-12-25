@@ -47,7 +47,7 @@ def fixed_noise(size):
 def hold(pics, loops):
     """A pixel keeps its value until it has really changed. This takes out the noise of video between frames.
     Next to a line inside the figure more is allowed, because there a hundredth of a pixel of movement already shows."""
-    box = np.ones((3, 3), np.uint8)
+    box, around = np.ones((3, 3), np.uint8), np.ones((11, 11), np.uint8)
 
     def look(p):
         return cv2.GaussianBlur(np.dstack([p[..., :3] * p[..., 3:], p[..., 3] * 255]), (3, 3), 0)
@@ -60,7 +60,10 @@ def hold(pics, loops):
             # A line gives room only where both pictures have it. Otherwise the trace of a blade that has gone would stay.
             off = np.abs(now_soft - held_soft) - FINISH["hold_slope"] * np.minimum(spread(held_soft), spread(now_soft))
             new = (cv2.max(cv2.max(off[..., 0], off[..., 1]), off[..., 2]) > FINISH["hold_color"]) | (off[..., 3] > FINISH["hold_alpha"] * 255)
-            new = (new | (now_soft[..., 3] < 3))[..., None]
+            new = (new | ((now_soft[..., 3] < 3) & (held_soft[..., 3] > 20))).astype(np.uint8)
+            new &= (cv2.boxFilter(new, -1, (3, 3), normalize=False) >= 4).astype(np.uint8)  # A pixel or two alone is noise.
+            # What moves takes its surroundings along: a rim that is half old and half new would look torn.
+            new = cv2.dilate(new, around)[..., None] > 0
             held, held_soft = np.where(new, now, held), np.where(new, now_soft, held_soft)
             out.append(held)
     return out

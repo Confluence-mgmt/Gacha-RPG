@@ -61,6 +61,10 @@ def puppet(arm=20, breath=0.0, stride=0.0, crouch=0.0, dx=0.0, dy=0.0, zoom=1.0,
     return cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)
 
 
+# One large sheet of grain. Every frame shows another corner of it, which is much faster than new grain each time.
+GRAIN = cv2.GaussianBlur(np.random.RandomState(5).normal(0, 2, (H + 200, W + 200, 3)).astype(np.float32), (0, 0), 0.7)
+
+
 def spoil(clean, rng, noise=4.0, spill=0.35):
     """Green light creeps over the rim, the edge goes soft, and grain comes on top."""
     img = clean.astype(np.float32)
@@ -68,8 +72,8 @@ def spoil(clean, rng, noise=4.0, spill=0.35):
     light = cv2.GaussianBlur(1 - figure, (0, 0), 5) * spill * figure
     img += (np.float32(GREEN) - img) * light[..., None] * np.float32([.5, 1, .4])
     img = cv2.GaussianBlur(img, (0, 0), 0.8)
-    grain = cv2.GaussianBlur(rng.normal(0, noise * 2, img.shape).astype(np.float32), (0, 0), 0.7)
-    return np.clip(img + grain, 0, 255).astype(np.uint8)
+    y, x = rng.randint(0, 200, 2)
+    return np.clip(img + noise * GRAIN[y:y + H, x:x + W], 0, 255).astype(np.uint8)
 
 
 def save_clip(path, frames, seed=1, **how):

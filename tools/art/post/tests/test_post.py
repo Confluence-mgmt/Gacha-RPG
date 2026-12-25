@@ -156,6 +156,9 @@ class Post(unittest.TestCase):
         self.assertGreater(inside.sum(), 5000)
         changes = lambda pics: max(float((np.abs(a[inside].astype(int) - b[inside].astype(int)).max(axis=1) > 0).mean()) for a, b in zip(pics, pics[1:]))
         self.assertLess(changes(done), .002, "a region that stands still shimmers")
+        body = (done[0][..., 3] > 0).sum()
+        rim = [float((np.abs(a.astype(int) - b.astype(int)).max(axis=2) > 0).sum() / body) for a, b in zip(done, done[1:])]
+        self.assertLess(max(rim), .02, f"the rim of a figure that stands still crawls: {rim}")
         raw = read_clip(folder / "clips/guard.mp4")
         a, b = (f[190:240, 195:235].astype(int) for f in raw[8:10])
         self.assertGreater((np.abs(a - b).max(axis=2) > 0).mean(), .5, "the test clip has no noise, so it proves nothing")
