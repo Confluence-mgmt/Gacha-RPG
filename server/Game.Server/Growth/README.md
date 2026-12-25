@@ -24,7 +24,7 @@ foreach (var unit in owned)
 }
 ```
 
-What a unit has in a battle, before equipment: `book.Rules.StatsOf(owned.Kind, owned.State)` with `owned = book.Owned(unit)`. It is what the app sees in `GrowthInfo.Stats`.
+What a unit has in a battle, before equipment: `book.Rules.StatsOf(owned.Kind, owned.State)` with `owned = book.Owned(unit)`. It is what the app sees in `GrowthInfo.Stats`. T-052 puts these three, with the items worn, into `PlayerUnit` of `Game.Sim.FromConfig`.
 
 ## Until the config has the numbers (T-055)
 
