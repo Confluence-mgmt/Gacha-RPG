@@ -17,7 +17,7 @@ SKIN, HAIR, COAT, LEGS, BOOT, STEEL, INK, GOLD = (150, 190, 235), (60, 50, 150),
 
 
 def puppet(arm=20, breath=0.0, stride=0.0, crouch=0.0, dx=0.0, dy=0.0, zoom=1.0, tall=1.0, third_arm=False, ball=False, coat=COAT,
-           front_step=0.0, fall=0.0, sash=None, mark=None, blade=78, screen=GREEN):
+           front_step=0.0, fall=0.0, sash=None, mark=None, blade=78, no_feet=False, screen=GREEN):
     """One clean frame. arm: angle of the sword arm in degrees, 90 is straight ahead. Lengths are in pixels of the clip."""
     s = 2
     img = np.full((H * s, W * s, 3), screen, np.uint8)
@@ -41,8 +41,8 @@ def puppet(arm=20, breath=0.0, stride=0.0, crouch=0.0, dx=0.0, dy=0.0, zoom=1.0,
         swing = stride * side
         foot = mid + side * 30 + 26 * swing + (front_step if side > 0 else 0)
         lift = max(0.0, swing) * 6 * abs(stride)
-        limb([(mid + side * 12, hip), (mid + side * 22 + 14 * swing + crouch * side * 14, 300 + drop * .5), (foot, 345 - lift)], 19, LEGS)
-        limb([(foot - 7, 350 - lift), (foot + 13, 350 - lift)], 13, BOOT)
+        limb([(mid + side * 12, hip), (mid + side * 22 + 14 * swing + crouch * side * 14, 300 + drop * .5), (foot, 345 - lift)][:2 if no_feet else 3], 19, LEGS)
+        if not no_feet: limb([(foot - 7, 350 - lift), (foot + 13, 350 - lift)], 13, BOOT)
     limb([(mid - 18, neck + 12), (mid - 38 - 8 * stride, neck + 52), (mid - 30 - 14 * stride, neck + 86)], 15, coat)
     limb([(mid, neck + 14), (mid, hip - 4)], 50, coat)
     limb([(mid - 22, hip - 12), (mid + 22, hip - 12)], 8, GOLD)

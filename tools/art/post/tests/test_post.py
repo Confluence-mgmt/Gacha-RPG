@@ -247,6 +247,17 @@ class Post(unittest.TestCase):
                 self.assertGreater((nearest(to_lab(px), to_lab(np.float32([cloth])))[1] < 15).sum(), 3300, "the usual blue coat on green keeps 3873")
                 self.assertGreater((done[0][..., 3] == 0)[275:330, 188:196].mean(), .9, "the gap between the legs is open")
 
+    def test_costume_colors_come_out_as_they_went_in(self):
+        for red, green, blue in ((20, 165, 150), (120, 215, 200), (200, 215, 60), (150, 70, 50), (245, 245, 240), (30, 30, 34)):
+            with self.subTest((red, green, blue)):
+                coat = (blue, green, red)
+                done, report = Unit(draw.write_unit(self.dir / "colors", {"hit": [{}] * 6}, master=dict(coat=coat))).action("hit")
+                self.assertTrue(report["ok"], report["checks"])
+                for d in (done[0], done[-1]):
+                    chest = d[205:225, 172:190].reshape(-1, 4)
+                    self.assertEqual(int(chest[:, 3].min()), 255, "the coat is part clear")
+                    self.assertLess(float(np.linalg.norm(to_lab(np.median(chest[:, :3], axis=0)[None]) - to_lab(np.float32([coat])))), 7, np.median(chest, axis=0))
+
     def test_see_through_cloth_stays_see_through(self):
         poses = [dict(dx=i / 3) for i in range(6)]
         folder = draw.write_unit(self.dir / "veil", {"hit": poses}, extra_part="cloth")
@@ -306,6 +317,18 @@ class Post(unittest.TestCase):
         self.assertGreater(max(np.where((d[..., 3] > 200).any(axis=1))[0][-1] for d in done), 356, "the blade does not reach below the soles, so this proves nothing")
         boots = [np.where((np.abs(d[330:344, :, :3].astype(int) - draw.BOOT).max(axis=2) < 30) & (d[330:344, :, 3] > 200))[1] for d in done]
         self.assertLess(np.ptp([b.min() for b in boots]), 3, "the heel of the back foot, which the blade never covers")
+
+    def test_a_figure_that_jumps_for_a_moment_is_caught(self):
+        calm = [dict(dx=i / 6) for i in range(12)]
+        self.assertEqual(self.verdict("jump", "basic_1", calm, hit=5)[1], set())
+        for name, wrong, frames in (("40 across", dict(dx=40), 2), ("60 across", dict(dx=60), 2), ("80 across", dict(dx=80), 3), ("40 up", dict(dy=-40), 2),
+                                    ("80 up", dict(dy=-80), 3), ("40 back", dict(dx=-40), 3), ("no feet", dict(no_feet=True), 3)):
+            for action in ("basic_1", "guard"):
+                with self.subTest(f"{name}, {frames} frames, {action}"):
+                    poses = [{**p, **(wrong if 6 <= i < 6 + frames else {})} for i, p in enumerate(calm)]
+                    if action == "guard": poses = poses[2:10]
+                    bad = self.verdict("jump", action, poses, **({"hit": 5} if action == "basic_1" else {}))[1]
+                    self.assertTrue({"feet", "camera_pan"} & bad, bad)
 
     def test_both_feet_hold_still_where_they_must(self):
         step = [dict(front_step=1.2 * i) for i in range(8)]

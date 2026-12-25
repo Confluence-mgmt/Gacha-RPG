@@ -8,9 +8,9 @@ from pathlib import Path
 import numpy as np
 
 from . import checks, pack
-from .align import drift, find_feet, measure, plan
+from .align import drift, find_feet, jump, measure, plan
 from .clip import natural, pick, read_clip, read_image
-from .cutout import cut_out, has_own_alpha, place, refuse_screen_color, resize, rim_width, screen_of
+from .cutout import cut_out, has_own_alpha, place, refuse_changed_colors, refuse_screen_color, resize, rim_width, screen_of
 from .finish import finish, palette_of
 from .settings import SETTINGS, InputError, timing
 from .sheet import contact_sheet
@@ -34,14 +34,20 @@ class Unit:
         self.anchors = self.job.get("anchors", {})
         still = read_image(self.file(self.job["master"]))
         refuse_screen_color(still, self.screen, self.job.get("see_through", False))
-        self.palette = palette_of(cut_out(still, self.screen))
-        big = cut_out(still, self.screen, self.palette)
+        self.see_through = self.job.get("see_through", False)
+        first = self.cut(still, None)
+        refuse_changed_colors(still, first)
+        self.palette = palette_of(first)
+        big = self.cut(still, self.palette)
+        refuse_changed_colors(still, big)
         small = resize(big, self.scale_of(big))
         at, pivot = measure(small, self.figure), self.kind["pivot"]
         self.master = place(small, (pivot[0] - at["middle"], pivot[1] - at["bottom"]), self.kind["frame"])
         self.marks = measure(self.master, self.figure)
         self.feet = find_feet(self.master, self.figure)
         self.palette = palette_of(self.master)
+
+    def cut(self, img, colors): return cut_out(img, self.screen, colors, self.see_through)
 
     def scale_of(self, big):
         tall = measure(big, max(20, int((big[..., 3] > .5).any(axis=1).sum())))
@@ -60,7 +66,7 @@ class Unit:
         clip = self.file(job["clip"])
         frames = read_clip(clip)
         index, guessed = pick(frames, row, job)
-        one = {i: cut_out(frames[i], self.screen, self.palette) for i in sorted({0, *index})}
+        one = {i: self.cut(frames[i], self.palette) for i in sorted({0, *index})}
         # The clip starts with the approved still, so its very first frame gives the size and the first place of the feet.
         scale = self.scale_of(one[0])
         small = {i: resize(p, scale) for i, p in one.items()}
@@ -80,7 +86,7 @@ class Unit:
                  *checks.colors(placed, self.master, self.palette),
                  checks.limbs(placed, self.master, row["limbs"], self.figure),
                  checks.objects(placed),
-                 *checks.camera(moves["pan"], checks.zoom(placed, self.figure), mode, self.figure),
+                 *checks.camera(max(moves["pan"], jump(placed, self.figure) if mode in ("both", "planted") else 0), checks.zoom(placed, self.figure), mode, self.figure),
                  *checks.edges(done, rims, spreads, self.screen),
                  checks.cropped(used, placed)]
         if row["loop"]: found.append(checks.loop(placed, row["loop_from"]))
