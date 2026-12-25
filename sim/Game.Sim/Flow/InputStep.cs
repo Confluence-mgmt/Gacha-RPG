@@ -31,6 +31,14 @@ namespace Game.Sim
                 return ActionRefusal.None;
             }
 
+            if (input.Action == InputAction.SetAutoArts)
+            {
+                if (!input.TryReadAutoArts(out AutoArts arts)) return ActionRefusal.BadValue;
+                ctx.Modules.Auto.SetArts(ctx, unit, arts);
+                ctx.Emit(new BattleEvent(BattleEventType.AutoArtsChanged, unit.Index) { Amount = (int)arts });
+                return ActionRefusal.None;
+            }
+
             if (input.Action < InputAction.Skill || input.Action > InputAction.SetAuto) return ActionRefusal.BadValue;
             // InputAction starts at Skill, ActionSlot one earlier at Basic.
             ActionSlot action = ActionSlot.Skill + (int)input.Action;

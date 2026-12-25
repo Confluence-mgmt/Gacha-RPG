@@ -1,6 +1,6 @@
 namespace Game.Sim
 {
-    public enum InputAction { Skill, Arts, TrueArts, SuperArts, Equip1, Equip2, Equip3, SetAuto }
+    public enum InputAction { Skill, Arts, TrueArts, SuperArts, Equip1, Equip2, Equip3, SetAuto, SetAutoArts }
 
     /// <summary>One thing a player did. The list of these, the setup and the seed are a whole replay.</summary>
     public readonly struct BattleInput
@@ -36,6 +36,17 @@ namespace Game.Sim
             slot = (AutoSlot)(TargetSlot / AutoModes);
             mode = (AutoMode)(TargetSlot % AutoModes);
             return Action == InputAction.SetAuto && TargetSlot >= 0 && TargetSlot < AutoState.Slots * AutoModes;
+        }
+
+        /// <summary>Which of the Arts auto play uses. The choice stands in TargetSlot.</summary>
+        public static BattleInput SetAutoArts(int tick, int playerSlot, int unitSlot, AutoArts arts) =>
+            new BattleInput(tick, playerSlot, unitSlot, InputAction.SetAutoArts, (int)arts);
+
+        /// <summary>Reads what <see cref="SetAutoArts"/> wrote. False when the number means nothing.</summary>
+        public bool TryReadAutoArts(out AutoArts arts)
+        {
+            arts = (AutoArts)TargetSlot;
+            return Action == InputAction.SetAutoArts && arts >= AutoArts.Arts && arts <= AutoArts.SuperArts;
         }
 
         private const int AutoModes = 3;
