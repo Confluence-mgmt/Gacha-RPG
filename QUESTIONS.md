@@ -6,12 +6,14 @@ Only money, legal agreements, public or irreversible steps, and taste.
 
 | # | Question | Why it matters | My suggestion |
 |---|---|---|---|
-| 1 | The reference screenshots as picture files | The pack holds 13 links to Reddit and no picture; Reddit refuses us. T-039 is judged against them | Upload the saved pictures here in the chat, never into the repo |
+| 1 | Unity sign-in: you approved it, but this session's own permission check blocked it, and I do not go round that check. Reply "Run the Unity sign-in" and approve it if a prompt appears | Without it nothing in Unity can be checked: app, screens, phone builds | It is written and tested with a made-up serial, one push away. Everything else goes on |
 
 ## Decided while you were away
 
 | # | What came up | What I chose | How to undo it |
 |---|---|---|---|
+| 1 | Unity refused the Personal licence on GitHub | You decided to use the serial from your licence file. Not tried yet, see above. It goes against a sentence in Unity's terms (ruling R32), so the risk is that Unity stops the licence | Delete the three Unity secrets on GitHub, then choose Unity Build Automation or Pro |
+| 2 | The recording shows units being swapped in large raids | Stays an update after launch, as in the spec | Say so, and it gets a ticket in Phase 6 |
 
 ## Stopped at a one-way door
 
