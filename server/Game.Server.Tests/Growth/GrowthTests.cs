@@ -250,14 +250,18 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
         var myBox = me.Phone.Service<IBoxService>();
         var item = (await me.Phone.GiveAsync(Gift.Item("eq_1"))).Lines[0].Item!.Id;
         string[] goods = [.. (spec ? GrowthContent.SpecItems : GrowthContent.OddItems), "gold"];
-        string[] kinds = ["ua", "ub", "u4", "u5", "uw"];
+        string[] kinds = ["ua", "ub", "ua", "ub", "u4", "u5", "uw"];
+        var plain = new GrowthState(UnitTier.Star3, 1, 0, 0, 1, None);
         var seen = new HashSet<string>();
         for (var round = 0; round < 40; round++)
         {
             // A little of everything, so that now and then something is missing. Later there is plenty.
             await me.Phone.GiveAsync([.. goods.Select(good => Gift.Goods(good, random.Next(good == "gold" ? 100_000 : round < 10 ? 3 : 40)))]);
             var kind = kinds[random.Next(kinds.Length)];
-            var (unit, other) = (await me.UnitAsync(kind, State(kind)), await me.UnitAsync(random.Next(8) == 0 ? kinds[random.Next(kinds.Length)] : kind, State("ua")));
+            // Both come before one has all its breaks, or the second would be tokens at once.
+            var (unit, other) = (await me.UnitAsync(kind, plain), await me.UnitAsync(random.Next(8) == 0 ? kinds[random.Next(kinds.Length)] : kind, plain));
+            await me.SetAsync(unit, State(kind));
+            await me.SetAsync(other, State("ua"));
             var blocked = random.Next(8);
             if (blocked == 0) await myBox.LockUnit(new() { RequestId = Guid.NewGuid(), UnitId = other, Locked = true });
             if (blocked == 1) await me.Phone.RunAsync(new() { Wear = [item], WornBy = other });
@@ -280,6 +284,7 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
                 var name = step("") switch { LimitBreakRequest { With: var with } => $"{with}", var request => request.GetType().Name };
                 seen.Add($"{name} {await me.LookThenStepAsync(step)}");
             }
+            foreach (var there in (await me.Phone.BoxAsync()).Units.Where(there => there.Id == unit || there.Id == other)) await me.SetAsync(there.Id, plain);
         }
         // It did come across everything.
         string[] steady = ["LevelUpRequest", "EvolveRequest", "AwakenRequest", "AscendRequest", "Stone", "Duplicate", "DuplicateForTokens", "BoostRequest"];
@@ -297,7 +302,7 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
             var last = rules.Types.Single(type => type.Type == of switch { "u4" => UnitTier.Star4, "u5" => UnitTier.Star5, "uw" => UnitTier.Awakened, _ => UnitTier.Ascended }).Last;
             var now = (UnitTier)random.Next((int)last + 1);
             var tier = rules.Tiers.Single(line => line.Tier == now);
-            var level = random.Next(2) == 0 ? tier.LevelCap : random.Next(1, tier.LevelCap);
+            var level = random.Next(3) > 0 ? tier.LevelCap : random.Next(1, tier.LevelCap);
             return new(tier.Tier, level, level < tier.LevelCap ? random.Next(7) : 0, random.Next(3) == 0 ? tier.MaxBreaks : random.Next(tier.MaxBreaks + 1), random.Next(1, 40), new(random.Next(50), random.Next(20), random.Next(20)));
         }
     }
