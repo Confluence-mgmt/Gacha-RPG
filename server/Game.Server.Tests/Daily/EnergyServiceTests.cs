@@ -1,6 +1,8 @@
 using Game.Contracts;
 using Game.Server.Daily;
+using Game.Server.Hosting;
 using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.Daily.DailySamples;
 using static Game.Server.Tests.Daily.ServerSamples;
 using static Game.Server.Tests.PostgresFixture;
@@ -258,25 +260,30 @@ public sealed class EnergyServiceTests : IClassFixture<DailyServer>
         Assert.Equal(3, await player.PointsAsync());
     }
 
-    /// <summary>One server with a wrong clock must not lock anybody out until that time has come.</summary>
+    /// <summary>A job that ends two rooms of one host on one day, and looks at both again later.</summary>
     [Fact]
-    public async Task AClockThatIsAheadSavesNothing()
+    public async Task AJobGivesBackEveryRoom()
     {
-        using var player = await _daily.PlayerAsync();
-        await player.RunAsync(new() { Pay = Guid.NewGuid(), Cost = 1 });
-        await RichAsync(player, 100, 100);
-        await player.ReportAsync(MissionKinds.StageWon, 4);
-        var before = await _daily.RowsAsync(player.Id);
-        _daily.Now = DateTimeOffset.UtcNow.AddSeconds(90);
-        foreach (var call in new Func<Task>[]
-            {
-                player.OpenAsync, player.LoginAsync, player.ClaimAllAsync, () => player.ClaimAsync("today"), player.BuyAsync, () => player.ReportAsync(MissionKinds.StageWon),
-                () => player.RunAsync(new() { Pay = Guid.NewGuid(), Cost = 1 }), () => player.RunAsync(new() { Rank = 2 }),
-            })
-            await Refusal.IsAsync(StatusCode.Unavailable, ErrorCodes.TryAgain, call);
-        Assert.Equal(before, await _daily.RowsAsync(player.Id));
-        _daily.Now = DateTimeOffset.UtcNow.AddSeconds(20); // clocks always differ a little
-        await player.OpenAsync();
+        using var host = await _daily.PlayerAsync();
+        using var other = await _daily.PlayerAsync();
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+        await host.RunAsync(new() { Pay = first, Cost = 9 });
+        await host.RunAsync(new() { Pay = second, Cost = 5 });
+        Assert.Equal((9, 5), (await EndAsync(host, first), await EndAsync(host, second)));
+        Assert.Equal(23, await host.PointsAsync());
+        // The same day the first answer again, a day later nothing. Every server runs the job.
+        await Task.WhenAll(Enumerable.Range(0, 6).Select(i => EndAsync(host, i % 2 == 0 ? first : second)));
+        _daily.Now = Noon.AddDays(1);
+        Assert.Equal((0, 0), (await EndAsync(host, first), await EndAsync(host, second)));
+        Assert.Equal(23, await host.PointsAsync());
+        var refusal = await Assert.ThrowsAsync<RefusedException>(() => EndAsync(other, first));
+        Assert.Equal(ErrorCodes.NotFound, refusal.Message);
+
+        async Task<int> EndAsync(DailyPlayer player, Guid room)
+        {
+            await using var scope = _daily.Server.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<IPlayerEnergy>().GiveBackFromJobAsync(player.Id, room, default);
+        }
     }
 
     private static long Ms(DateTimeOffset time) => time.ToUnixTimeMilliseconds();

@@ -26,12 +26,18 @@ public interface IPlayerEnergy
     /// </summary>
     Task<EnergyMoved> GiveBackAsync(Change change, Guid fight);
 
+    /// <summary>
+    /// The same from a background job, in a change of its own. Each fight has its own, so one job can end any number of rooms
+    /// of one player on one day, as often as it likes.
+    /// </summary>
+    Task<int> GiveBackFromJobAsync(Guid player, Guid fight, CancellationToken cancel);
+
     /// <summary>Saves the new rank and fills the energy up to its cap. More than that stays.</summary>
     /// <param name="rank">Higher than now.</param>
     Task<EnergyInfo> RankUpAsync(Change change, int rank);
 }
 
-internal sealed class PlayerEnergy(DailyBook book, DailyStore store) : IPlayerEnergy
+internal sealed class PlayerEnergy(DailyBook book, DailyStore store, ChangeHandler changes, TimeProvider clock) : IPlayerEnergy
 {
     public Task<EnergyMoved> SpendAsync(Change change, Guid fight, EnergyUse use, int cost) => change.MustSucceedAsync(async () =>
     {
@@ -52,6 +58,10 @@ internal sealed class PlayerEnergy(DailyBook book, DailyStore store) : IPlayerEn
             throw new RefusedException(StatusCode.FailedPrecondition, DailyErrorCodes.TooMuchEnergy);
         return new EnergyMoved(paid, await SaveAsync(change, state, given.After));
     });
+
+    public Task<int> GiveBackFromJobAsync(Guid player, Guid fight, CancellationToken cancel) => changes.RunForJobAsync(
+        $"Daily.GiveBack.{fight}", DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), player,
+        async (change, _) => (await GiveBackAsync(change, fight)).Points, cancel);
 
     public Task<EnergyInfo> RankUpAsync(Change change, int rank) => change.MustSucceedAsync(async () =>
     {

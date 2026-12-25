@@ -71,8 +71,8 @@ public sealed class DailyService(
                 DailyRefusal.NothingToClaim => Refused(DailyErrorCodes.NothingToClaim),
                 var other => new InvalidOperationException($"A claim refused with {other}"),
             };
-        var after = await missions.SaveClaimsAsync(change, request, state, done.After);
-        return Reply(await box.GiveAsync(change, request, call, book.Gifts(done.Gets)), state with { Missions = after });
+        await store.SaveAsync(change, state.Missions, done.After, state.Now, request);
+        return Reply(await box.GiveAsync(change, request, call, book.Gifts(done.Gets)), state with { Missions = done.After });
     });
 
     private DailyReply Reply(Received received, DailyState now) => new() { Received = received, Daily = book.ToInfo(now) };

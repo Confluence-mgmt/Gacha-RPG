@@ -109,6 +109,24 @@ public sealed class DailyRulesTests
         MissionState Do(MissionState state, int count, DateTimeOffset now) => book.Record(state, new("x", Battle, count, now), None, now).Change!.After;
     }
 
+    /// <summary>It is worked out from what is claimed, so every day it would be done again. And nobody can report it.</summary>
+    [Fact]
+    public void OnlyAMissionForOnceRewardsAList()
+    {
+        var all = Odd.Missions.Single(m => m.Id == "list_all");
+        foreach (var period in new[] { MissionPeriod.Daily, MissionPeriod.Weekly })
+            Assert.ThrowsAny<ArgumentException>(() => new DailyBook(Odd with { Missions = [all with { Period = period }] }, Content));
+        var now = T("2024-03-08 12:00");
+        var book = new DailyBook(Odd, Content).Missions;
+        Assert.ThrowsAny<ArgumentException>(() => book.Record(MissionState.Empty, new("x", MissionKinds.FirstClaimed, 9, now), None, now));
+        // It does not count itself, and a claimed one stays claimed with a longer list.
+        MissionRow Row(string id) => new(id, MissionPeriod.Once, MissionBook.Always, 9, true, true);
+        MissionState done = new(null, null, [Row("list_boss"), Row("list_all")]);
+        Assert.Equal((1, false), Assert.Single(new DailyBook(Odd with { Missions = [Odd.Missions[0], all with { Id = "other", Goal = 2 }, all] }, Content).Missions
+            .Look(done, now).Where(line => line.Mission.Id == "other").Select(line => (line.Done, line.Finished))));
+        Assert.Equal(DailyRefusal.AlreadyClaimed, book.Claim(done, "list_all", now).Refused);
+    }
+
     [Fact]
     public void HowLongAReward()
     {

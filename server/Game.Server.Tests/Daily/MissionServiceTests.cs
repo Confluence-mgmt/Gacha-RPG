@@ -2,6 +2,7 @@ using Game.Contracts;
 using Game.Server.Daily;
 using Game.Server.Tests.Box;
 using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.Daily.DailySamples;
 using static Game.Server.Tests.Daily.ServerSamples;
 using static Game.Server.Tests.PostgresFixture;
@@ -17,9 +18,11 @@ public sealed class MissionServiceTests : IClassFixture<DailyServer>
     private static readonly DateTimeOffset LastMoment = T("2024-03-08 16:59:59.999");
 
     private readonly DailyServer _daily;
+    private readonly PostgresFixture postgres;
 
-    public MissionServiceTests(DailyServer daily)
+    public MissionServiceTests(DailyServer daily, PostgresFixture postgres)
     {
+        this.postgres = postgres;
         _daily = daily;
         (daily.Now, daily.Knobs.Rules) = (Noon, Odd);
     }
@@ -225,6 +228,50 @@ public sealed class MissionServiceTests : IClassFixture<DailyServer>
         Assert.Equal("Goods dupe_token 1", BoxSamples.Show(Assert.Single(got).Received));
         Assert.Contains("list_boss 2/2 Claimed, list_pull 3/3 Claimed, list_all 2/2 Claimed", await player.MissionsAsync());
         Assert.StartsWith("list_boss 0/2 Open, list_pull 0/3 Open, list_all 0/2 Open", await other.MissionsAsync());
+    }
+
+    /// <summary>Everything was done and claimed before the config knew the ticket. It is still for them.</summary>
+    [Fact]
+    public async Task ATicketThatComesLater()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        TestPlayer account, lazy;
+        await using (var server = await StartAsync("crystals"))
+        {
+            (account, lazy) = (await server.NewPlayerAsync(), await server.NewPlayerAsync());
+            using var player = new DailyPlayer(server, account);
+            using var other = new DailyPlayer(server, lazy);
+            foreach (var kind in new[] { MissionKinds.StageWon, MissionKinds.Summoned, MissionKinds.UnitGrown }) await player.ReportAsync(kind, 3);
+            await other.ReportAsync(MissionKinds.Summoned);
+            await player.LoginAsync();
+            server.Services.GetRequiredService<DailyKnobs>().Now = Noon.AddDays(1);
+            await player.LoginAsync();
+            foreach (var mission in new[] { "first_stages", "first_summon", "first_growth", "first_return" }) await player.ClaimAsync(mission);
+            await other.ClaimAsync("first_summon");
+            Assert.DoesNotContain("first_all", await player.MissionsAsync());
+        }
+
+        await using (var server = await StartAsync("crystals", "star5_choice_ticket"))
+        {
+            using var player = new DailyPlayer(server, account);
+            using var other = new DailyPlayer(server, lazy);
+            Assert.Contains("first_all 4/4 Ready", await player.MissionsAsync());
+            Assert.Contains("first_all 1/4 Open", await other.MissionsAsync());
+            var (got, refused) = await player.AtOnceAsync(12, async phone => await phone.Service<IDailyService>().ClaimMission(new() { RequestId = Guid.NewGuid(), Mission = "first_all" }));
+            Assert.Equal("Goods star5_choice_ticket 1", BoxSamples.Show(Assert.Single(got).Received));
+            Assert.All(refused, code => Assert.Equal(DailyErrorCodes.MissionClaimed, code));
+            Assert.DoesNotContain("ticket", BoxSamples.Show((await player.ClaimAllAsync()).Received)); // only what the days gave
+            await RefusedAsync(DailyErrorCodes.MissionNotFinished, () => other.ClaimAsync("first_all"));
+            Assert.Contains("first_all 4/4 Claimed", await player.MissionsAsync());
+        }
+
+        async Task<TestServer> StartAsync(params string[] currencies)
+        {
+            var server = await TestServer.StartAsync(database, DailyServer.AnyTime, TestConfig.With(("shop",
+                $$"""{ "currencies": [{{string.Join(", ", currencies.Select(id => $$"""{ "id": "{{id}}" }"""))}}], "items": [] }""")));
+            server.Services.GetRequiredService<DailyKnobs>().Now = Noon;
+            return server;
+        }
     }
 
     [Fact]

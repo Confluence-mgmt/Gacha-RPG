@@ -93,6 +93,7 @@ public sealed class MissionBook
         {
             Need(!string.IsNullOrWhiteSpace(mission.Id) && Enum.IsDefined(mission.Period), $"{mission.Id}: no id, or a period that is not there");
             Need(mission.Retired || (mission.Counts != null && kinds.Contains(mission.Counts)), $"{mission.Id}: nobody reports {mission.Counts}");
+            Need(mission.Period == MissionPeriod.Once || mission.Counts != MissionKinds.FirstClaimed, $"{mission.Id}: only a mission that is there once can reward a list of them");
             Need(mission.Goal >= 1 && Amounts.Good(mission.Gets), $"{mission.Id}: nothing to do, or no reward or a broken one");
         }
         this.missions = [.. missions.Select(mission => mission with { Gets = [.. mission.Gets] })];
@@ -113,6 +114,7 @@ public sealed class MissionBook
     public DailyAnswer<MissionChange> Record(MissionState state, MissionEvent what, IReadOnlySet<CountedEvent> counted, DateTimeOffset now)
     {
         if (string.IsNullOrWhiteSpace(what.Id) || what.Count < 1) throw new ArgumentException($"{what} cannot be", nameof(what));
+        if (what.Kind == MissionKinds.FirstClaimed) throw new ArgumentException($"{what.Kind} is worked out, not reported", nameof(what));
         if (!kinds.Contains(what.Kind)) throw new ArgumentException($"{what.Kind} is not in the list of event kinds", nameof(what));
         if (counted.Contains(new(what.Id, what.Kind))) return DailyAnswer<MissionChange>.No(DailyRefusal.AlreadyCounted);
         var open = Open(state, now);
@@ -187,8 +189,29 @@ public sealed class MissionBook
 
     private static bool IsFinished(MissionRow row, Mission mission) => row.Finished || row.Done >= mission.Goal;
 
-    private static MissionState Claimed(MissionState open, IReadOnlyCollection<MissionRow> now) =>
-        open with { Rows = [.. open.Rows.Select(row => now.Contains(row) ? row with { Finished = true, Claimed = true } : row)] };
+    private MissionState Claimed(MissionState open, IReadOnlyCollection<MissionRow> now) =>
+        WithLists(open with { Rows = [.. open.Rows.Select(row => now.Contains(row) ? row with { Finished = true, Claimed = true } : row)] });
+
+    /// <summary>
+    /// The progress of missions that reward a list, out of what is claimed. Not out of events: who claimed the list before
+    /// such a mission was in the config would never get it.
+    /// </summary>
+    private MissionState WithLists(MissionState state)
+    {
+        var lists = missions.Where(mission => mission.Counts == MissionKinds.FirstClaimed).ToArray();
+        var claimed = state.Rows.Count(row => row.Period == MissionPeriod.Once && row.Claimed && !Array.Exists(lists, list => list.Id == row.Mission));
+        if (claimed == 0) return state;
+        List<MissionRow> rows = [.. state.Rows];
+        foreach (var list in lists.Where(list => !list.Retired))
+        {
+            var index = rows.FindIndex(row => Same(row, list));
+            var row = index < 0 ? new(list.Id, list.Period, Always, 0) : rows[index];
+            row = row with { Done = claimed, Finished = row.Finished || claimed >= list.Goal };
+            if (index < 0) rows.Add(row);
+            else rows[index] = row;
+        }
+        return state with { Rows = rows };
+    }
 
     private static DateOnly Now(MissionState open, MissionPeriod period) => period switch
     {
@@ -224,7 +247,7 @@ public sealed class MissionBook
         if (state.Rows.Any(row => row.Done < 0) || state.Rows.DistinctBy(row => (row.Mission, row.Period, row.From)).Count() != state.Rows.Count)
             throw new ArgumentException("progress below zero, or twice for the same day", nameof(state));
         var open = state with { Day = Later(state.Day, Term(MissionPeriod.Daily, now)), Week = Later(state.Week, Term(MissionPeriod.Weekly, now)) };
-        return open with { Rows = [.. state.Rows.Where(row => row.Period == MissionPeriod.Once || row.From >= OldestKept(open))] };
+        return WithLists(open with { Rows = [.. state.Rows.Where(row => row.Period == MissionPeriod.Once || row.From >= OldestKept(open))] });
 
         static DateOnly Later(DateOnly? saved, DateOnly now) => saved > now ? saved.Value : now;
     }

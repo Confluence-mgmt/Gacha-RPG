@@ -1,4 +1,3 @@
-using Game.Contracts;
 using Game.Server.Data;
 
 namespace Game.Server.Daily;
@@ -34,13 +33,4 @@ public sealed class PlayerMissions(DailyBook book, DailyStore store) : IMissionR
     /// <summary>Something that is older than every open day and week moves nothing on. That is no fault of the player's battle.</summary>
     public MissionState Count(MissionState missions, string kind, int count, DateTimeOffset at, DateTimeOffset now) =>
         book.Missions.Record(missions, new("this change", kind, count, at), None, now).Change?.After ?? missions;
-
-    /// <summary>Saves claims and says how many of them were for missions that are there once: a last one may wait for the whole list.</summary>
-    public async Task<MissionState> SaveClaimsAsync(Change change, IChangeRequest request, DailyState before, MissionState claimed)
-    {
-        var first = DailyStore.NewClaims(before.Missions, claimed).Count(row => row.Period == MissionPeriod.Once);
-        var after = first == 0 ? claimed : Count(claimed, MissionKinds.FirstClaimed, first, before.Now, before.Now);
-        await store.SaveAsync(change, before.Missions, after, before.Now, request);
-        return after;
-    }
 }

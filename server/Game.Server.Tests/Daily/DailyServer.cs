@@ -23,7 +23,10 @@ public sealed class DailyKnobs : TimeProvider
     /// <summary>Null: the real ones.</summary>
     public DailyRules? Rules { get; set; }
 
-    public override DateTimeOffset GetUtcNow() => Now ?? base.GetUtcNow();
+    /// <summary>How wrong the clock of this server is.</summary>
+    public TimeSpan Off { get; set; }
+
+    public override DateTimeOffset GetUtcNow() => (Now ?? base.GetUtcNow()) + Off;
 }
 
 internal sealed class DailyKnobsFeature : IFeature
@@ -93,6 +96,9 @@ public sealed class TestFightService(ChangeHandler changes, IPlayerEnergy energy
 /// <summary>One server with the sample content of the box for all tests of a class. Its time stands still until a test moves it.</summary>
 public sealed class DailyServer(PostgresFixture postgres) : IAsyncLifetime
 {
+    /// <summary>These tests live in 2024 and the database does not. How far apart the clocks may really be: ClockTests.</summary>
+    public static readonly (string Name, string Value) AnyTime = ("Daily:MostSecondsApart", int.MaxValue.ToString());
+
     public TestServer Server { get; private set; } = null!;
 
     public DailyKnobs Knobs => Server.Services.GetRequiredService<DailyKnobs>();
@@ -103,7 +109,7 @@ public sealed class DailyServer(PostgresFixture postgres) : IAsyncLifetime
         set => Knobs.Now = value;
     }
 
-    public async Task InitializeAsync() => Server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), BoxSamples.Content);
+    public async Task InitializeAsync() => Server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), BoxSamples.Content, AnyTime);
 
     public async Task DisposeAsync() => await Server.DisposeAsync();
 
@@ -112,7 +118,7 @@ public sealed class DailyServer(PostgresFixture postgres) : IAsyncLifetime
     {
         var player = await Server.NewPlayerAsync();
         await ExecuteAsync(Server.Database, "UPDATE players SET created_at = @at WHERE id = @me", ("me", player.Id), ("at", madeAt ?? Now));
-        return new(this, player);
+        return new(Server, player);
     }
 
     /// <summary>The tables of this feature, and what holds what they gave.</summary>
@@ -127,10 +133,10 @@ public sealed class DailyServer(PostgresFixture postgres) : IAsyncLifetime
 }
 
 /// <summary>A player with one phone. Phones share an account: Connect again with the token of Account.</summary>
-public sealed class DailyPlayer(DailyServer server, TestPlayer account) : IDisposable
+public sealed class DailyPlayer(TestServer server, TestPlayer account) : IDisposable
 {
-    private readonly TestClient _phone = server.Server.Connect(account.Token);
-    private readonly TestClient _second = server.Server.Connect(account.Token);
+    private readonly TestClient _phone = server.Connect(account.Token);
+    private readonly TestClient _second = server.Connect(account.Token);
 
     public Guid Id => account.Id;
 

@@ -12,10 +12,11 @@ namespace Game.Server.Daily;
 public sealed class DailySettings
 {
     /// <summary>
-    /// How far the clock of a server may be ahead of the database's. Further, and it saves nothing here: with days that have
-    /// not come yet, players would be locked out until they are there. A clock that is behind does no harm.
+    /// How far the clock of a server may be from the database's (ruling R47). Further, and it saves nothing here. Ahead, it
+    /// would lock players out until those days have come. Behind, it would open days again that are over, and the hours
+    /// between the two clocks would give energy twice.
     /// </summary>
-    [Range(1, 3600)] public int MostSecondsAhead { get; set; } = 60;
+    [Range(1, int.MaxValue)] public int MostSecondsApart { get; set; } = 60;
 }
 
 /// <param name="Now">The time of the server at which this is true.</param>
@@ -39,7 +40,7 @@ public sealed class DailyStore(TimeProvider clock, IOptions<DailySettings> setti
     public async Task<DailyState> LoadAsync(Change change, bool missions)
     {
         var (state, database) = await ReadAsync(change.Command, missions, change.Cancel);
-        if ((state.Now - database).TotalSeconds <= settings.Value.MostSecondsAhead) return state;
+        if ((state.Now - database).Duration().TotalSeconds <= settings.Value.MostSecondsApart) return state;
         log.LogCritical("The clock of this server is at {Now:O}, that of the database at {Database:O}. Nothing daily is saved until it is right", state.Now, database);
         throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
     }
@@ -109,7 +110,7 @@ public sealed class DailyStore(TimeProvider clock, IOptions<DailySettings> setti
             UPDATE missions m SET claimed_at = @now, claimed_request = @request FROM line l
             WHERE m.player_id = @me AND (m.mission, m.period, m.from_day) = (l.mission, l.period, l.from_day) AND m.claimed_at IS NULL
             """,
-            NewClaims(before, after));
+            [.. after.Rows.Where(row => row.Claimed && known.GetValueOrDefault(Key(row)) is not { Claimed: true })]);
 
         async Task WriteAsync(string sql, MissionRow[] rows)
         {
@@ -126,13 +127,6 @@ public sealed class DailyStore(TimeProvider clock, IOptions<DailySettings> setti
             if (await write.ExecuteNonQueryAsync(change.Cancel) != rows.Length)
                 throw new InvalidOperationException("A mission that was just read under the player's lock is not as it was");
         }
-    }
-
-    /// <summary>Rows whose reward is given by this step.</summary>
-    public static MissionRow[] NewClaims(MissionState before, MissionState after)
-    {
-        var claimed = before.Rows.Where(row => row.Claimed).Select(Key).ToHashSet();
-        return [.. after.Rows.Where(row => row.Claimed && !claimed.Contains(Key(row)))];
     }
 
     /// <summary>A second payment for one fight breaks the key of the table, and with it the whole change.</summary>

@@ -9,7 +9,10 @@ public static class MissionKinds
     /// <summary>A login reward was claimed: once each day. Daily/ reports it.</summary>
     public const string Login = "login";
 
-    /// <summary>The reward of a mission that is there once was claimed. Daily/ reports it. So a last mission can reward a whole list.</summary>
+    /// <summary>
+    /// How many missions that are there once are claimed. Nobody reports it: MissionBook counts them, so a last mission can
+    /// reward a whole list, also when it is added after the list was done. Only for a mission that is there once itself.
+    /// </summary>
     public const string FirstClaimed = "first_claimed";
 
     /// <summary>A story or farming stage.</summary>
