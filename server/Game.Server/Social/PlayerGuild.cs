@@ -24,7 +24,7 @@ public sealed class PlayerGuild(GuildTerms terms, GuildClock clock, GuildStore s
     /// <summary>The guild for a room. Null: in none, or guilds are closed for this player by now.</summary>
     /// <param name="command">Makes a command for the connection in use.</param>
     public async Task<Guid?> GuildOfAsync(Func<string, NpgsqlCommand> command, Guid player, CancellationToken cancel) =>
-        (await people.ReadAsync(command, [player], await FriendStore.NowAsync(command, cancel), cancel)).GuildClosed(player) == null ? await GuildStore.GuildOfAsync(command, player, cancel) : null;
+        (await people.ReadAsync(command, [player], await FriendStore.NowAsync(command, cancel), cancel)).GuildEnds(player) == null ? await GuildStore.GuildOfAsync(command, player, cancel) : null;
 
     /// <summary>For the page of the deletion.</summary>
     public async Task<bool> LeadsAsync(Func<string, NpgsqlCommand> command, Guid player, CancellationToken cancel) =>

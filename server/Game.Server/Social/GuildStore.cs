@@ -12,7 +12,7 @@ public sealed record GuildMemberRow(Guid Player, Guid Guild, Guid Entry, GuildRo
 /// <param name="Code">Null: from a list.</param>
 public sealed record GuildInviteRow(Guid Id, Guid Guild, Guid? Player, string? Code, Guid By, DateTimeOffset At, bool Hidden, bool Dead);
 
-public sealed record GuildRequestRow(Guid Id, Guid Guild, Guid Player, DateTimeOffset At, bool Hidden);
+public sealed record GuildRequestRow(Guid Id, Guid Guild, Guid Player, DateTimeOffset At, bool Hidden, bool Taken);
 
 public sealed record GuildRemovalRow(Guid Guild, Guid Player, DateTimeOffset At, DateOnly Day);
 
@@ -49,6 +49,13 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
     /// <summary>Not from somebody whom the player blocked, also when the block came later.</summary>
     private const string Shown = "NOT i.hidden AND i.invited_at > @oldest AND NOT EXISTS (SELECT FROM friend_blocks b WHERE b.player_id = i.player_id AND b.other_id = i.by_id)";
 
+    /// <summary>A raid that was lost, that is counted, or whose guild is closed. Never one that still waits to be counted.</summary>
+    private const string NoUse = "(w.won_at IS NULL OR w.counted_at IS NOT NULL OR g.closed_at IS NOT NULL)";
+
+    /// <summary>The last sign of a member, with @hours of a session. The last login is so long before the session ends. Whoever plays logs in every day.</summary>
+    private static string SeenLast(string member, string book) =>
+        $"greatest({member}.joined_at, {book}.seen_at, (SELECT max(l.session_expires_at) FROM logins l WHERE l.player_id = {member}.player_id) - make_interval(hours => @hours))";
+
     /// <summary>The one lock of a guild. After friend_books, never before.</summary>
     /// <returns>False: there is no such guild, or not any more.</returns>
     public static async Task<bool> LockAsync(Func<string, NpgsqlCommand> command, Guid guild, CancellationToken cancel) =>
@@ -66,6 +73,11 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
         await OneAsync(command, $"SELECT guild_id FROM guild_invites i WHERE id = @id AND player_id = @player AND {Shown}", cancel,
             new NpgsqlParameter("id", entry), new NpgsqlParameter("player", player), Oldest(now)) as Guid?;
 
+    /// <summary>The guild that this player asked. Nothing here says that it declined.</summary>
+    public async Task<Guid?> AskedAsync(Func<string, NpgsqlCommand> command, Guid player, Guid entry, DateTimeOffset now, CancellationToken cancel) =>
+        await OneAsync(command, "SELECT guild_id FROM guild_requests WHERE id = @id AND player_id = @player AND asked_at > @oldest AND NOT taken", cancel,
+            new NpgsqlParameter("id", entry), new NpgsqlParameter("player", player), Oldest(now)) as Guid?;
+
     public async Task<GuildPlayerRow> PlayerAsync(Func<string, NpgsqlCommand> command, Guid? player, DateTimeOffset now, CancellationToken cancel) =>
         (await PlayersAsync(command, [player ?? Guid.Empty], now, cancel)).Single();
 
@@ -74,7 +86,7 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
         await FriendStore.ListAsync(With(command(
             $"""
             SELECT p.id, m.guild_id, m.left_at, {WeekColumns},
-                (SELECT count(*) FROM guild_requests r WHERE r.player_id = p.id AND r.asked_at > @oldest),
+                (SELECT count(*) FROM guild_requests r WHERE r.player_id = p.id AND r.asked_at > @oldest AND NOT r.taken),
                 (SELECT count(*) FROM guild_invites i WHERE i.player_id = p.id AND {Shown})
             FROM unnest(@players) AS p (id) LEFT JOIN guild_members m ON m.player_id = p.id
             """), new("players", players), Oldest(now)),
@@ -86,11 +98,10 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
         var rows = await FriendStore.ListAsync(Of("SELECT id, name, about, open, mark, edit_from, week, wins, reached FROM guilds WHERE id = ANY(@guilds) AND closed_at IS NULL"),
             row => new GuildRow(row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetBoolean(3), row.GetGuid(4), row.GetFieldValue<DateTimeOffset>(5),
                 row.IsDBNull(6) ? null : new(row.GetFieldValue<DateOnly>(6), row.GetInt64(7), row.GetFieldValue<DateTimeOffset[]>(8))), cancel);
-        // The last login is a day before the session ends. Whoever plays logs in every day.
         var members = (await FriendStore.ListAsync(With(Of(
             $"""
             SELECT m.player_id, m.guild_id, m.entry_id, m.role, m.joined_at,
-                greatest(m.joined_at, b.seen_at, (SELECT max(l.session_expires_at) FROM logins l WHERE l.player_id = m.player_id) - make_interval(hours => @hours)), {WeekColumns}
+                {SeenLast("m", "b")}, {WeekColumns}
             FROM guild_members m LEFT JOIN friend_books b ON b.player_id = m.player_id WHERE m.guild_id = ANY(@guilds) ORDER BY m.joined_at, m.player_id
             """), new NpgsqlParameter("hours", server.Value.SessionHours)),
             row => new GuildMemberRow(row.GetGuid(0), row.GetGuid(1), row.GetGuid(2), (GuildRole)row.GetInt16(3), row.GetFieldValue<DateTimeOffset>(4), row.GetFieldValue<DateTimeOffset>(5), Week(row, 6)), cancel))
@@ -98,8 +109,8 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
         var invites = (await FriendStore.ListAsync(Of("SELECT id, guild_id, player_id, code, by_id, invited_at, hidden, dead FROM guild_invites WHERE guild_id = ANY(@guilds) ORDER BY invited_at, id"),
             row => new GuildInviteRow(row.GetGuid(0), row.GetGuid(1), row.IsDBNull(2) ? null : row.GetGuid(2), row.IsDBNull(3) ? null : row.GetString(3), row.GetGuid(4), row.GetFieldValue<DateTimeOffset>(5), row.GetBoolean(6), row.GetBoolean(7)), cancel))
             .ToLookup(invite => invite.Guild);
-        var requests = (await FriendStore.ListAsync(Of("SELECT id, guild_id, player_id, asked_at, hidden FROM guild_requests WHERE guild_id = ANY(@guilds) ORDER BY asked_at, id"),
-            row => new GuildRequestRow(row.GetGuid(0), row.GetGuid(1), row.GetGuid(2), row.GetFieldValue<DateTimeOffset>(3), row.GetBoolean(4)), cancel))
+        var requests = (await FriendStore.ListAsync(Of("SELECT id, guild_id, player_id, asked_at, hidden, taken FROM guild_requests WHERE guild_id = ANY(@guilds) ORDER BY asked_at, id"),
+            row => new GuildRequestRow(row.GetGuid(0), row.GetGuid(1), row.GetGuid(2), row.GetFieldValue<DateTimeOffset>(3), row.GetBoolean(4), row.GetBoolean(5)), cancel))
             .ToLookup(request => request.Guild);
         var removals = (await FriendStore.ListAsync(Of("SELECT guild_id, player_id, removed_at, day FROM guild_removals WHERE guild_id = ANY(@guilds) ORDER BY removed_at"),
             row => new GuildRemovalRow(row.GetGuid(0), row.GetGuid(1), row.GetFieldValue<DateTimeOffset>(2), row.GetFieldValue<DateOnly>(3)), cancel))
@@ -125,18 +136,19 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
             ? With(command("SELECT guild_id FROM guild_names WHERE key LIKE @key || '%' ORDER BY key LIMIT @most"), new("key", key), new("most", terms.MostFound))
             : With(command(
                 """
-                (SELECT id FROM guilds g WHERE open AND closed_at IS NULL AND id >= @from AND (SELECT count(*) FROM guild_members WHERE guild_id = g.id) < @places ORDER BY id LIMIT @most)
-                UNION ALL
-                (SELECT id FROM guilds g WHERE open AND closed_at IS NULL AND id < @from AND (SELECT count(*) FROM guild_members WHERE guild_id = g.id) < @places ORDER BY id LIMIT @most)
-                LIMIT @most
+                SELECT g.id FROM generate_series(1, @places - 1) AS n (members), LATERAL (
+                    (SELECT id, false AS later FROM guilds WHERE open AND closed_at IS NULL AND members = n.members AND id >= @from ORDER BY id LIMIT @most)
+                    UNION ALL
+                    (SELECT id, true FROM guilds WHERE open AND closed_at IS NULL AND members = n.members AND id < @from ORDER BY id LIMIT @most)) AS g
+                ORDER BY g.later, g.id LIMIT @most
                 """), new("from", Guid.NewGuid()), new("places", terms.Guild.MostMembers), new("most", terms.MostFound)), row => row.GetGuid(0), cancel)];
 
     /// <summary>The guilds that invited this player, and those that the player asked, the oldest first.</summary>
     public async Task<(IReadOnlyList<GuildInviteRow> Invites, IReadOnlyList<GuildRequestRow> Asked)> LettersAsync(Func<string, NpgsqlCommand> command, Guid player, DateTimeOffset now, CancellationToken cancel) =>
         (await FriendStore.ListAsync(With(command($"SELECT id, guild_id, by_id, invited_at FROM guild_invites i WHERE player_id = @player AND {Shown} ORDER BY invited_at, id"),
             new("player", player), Oldest(now)), row => new GuildInviteRow(row.GetGuid(0), row.GetGuid(1), player, null, row.GetGuid(2), row.GetFieldValue<DateTimeOffset>(3), false, false), cancel),
-         await FriendStore.ListAsync(With(command("SELECT id, guild_id, asked_at FROM guild_requests WHERE player_id = @player AND asked_at > @oldest ORDER BY asked_at, id"),
-            new("player", player), Oldest(now)), row => new GuildRequestRow(row.GetGuid(0), row.GetGuid(1), player, row.GetFieldValue<DateTimeOffset>(2), false), cancel));
+         await FriendStore.ListAsync(With(command("SELECT id, guild_id, asked_at FROM guild_requests WHERE player_id = @player AND asked_at > @oldest AND NOT taken ORDER BY asked_at, id"),
+            new("player", player), Oldest(now)), row => new GuildRequestRow(row.GetGuid(0), row.GetGuid(1), player, row.GetFieldValue<DateTimeOffset>(2), false, false), cancel));
 
     public static async Task<bool> BlocksAsync(Func<string, NpgsqlCommand> command, Guid? who, Guid other, CancellationToken cancel) =>
         await OneAsync(command, "SELECT 1 FROM friend_blocks WHERE player_id = @who AND other_id = @other", cancel, new NpgsqlParameter("who", who ?? Guid.Empty), new NpgsqlParameter("other", other)) != null;
@@ -202,14 +214,22 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
         RunAsync(command, "DELETE FROM guild_invites WHERE id = ANY(@ids)", cancel, new NpgsqlParameter("ids", ids));
 
     public static Task AddRequestAsync(Func<string, NpgsqlCommand> command, Guid guild, Guid player, JoinRequest request, CancellationToken cancel) =>
-        RunAsync(command, "INSERT INTO guild_requests (guild_id, player_id, asked_at, hidden) VALUES (@guild, @player, @now, @hidden)", cancel,
-            new("guild", guild), new("player", player), Now(request.At), new("hidden", request.Hidden));
+        RunAsync(command, "INSERT INTO guild_requests (guild_id, player_id, asked_at, hidden, taken) VALUES (@guild, @player, @now, @hidden, @taken)", cancel,
+            new("guild", guild), new("player", player), Now(request.At), new("hidden", request.Hidden), new("taken", request.Taken));
 
     public static Task SaveRequestAsync(Func<string, NpgsqlCommand> command, Guid id, JoinRequest request, CancellationToken cancel) =>
-        RunAsync(command, "UPDATE guild_requests SET hidden = @hidden WHERE id = @id", cancel, new("hidden", request.Hidden), new("id", id));
+        RunAsync(command, "UPDATE guild_requests SET hidden = @hidden, taken = @taken WHERE id = @id", cancel, new("hidden", request.Hidden), new("taken", request.Taken), new("id", id));
 
     public static Task DropRequestsAsync(Func<string, NpgsqlCommand> command, Guid[] ids, CancellationToken cancel) =>
         RunAsync(command, "DELETE FROM guild_requests WHERE id = ANY(@ids)", cancel, new NpgsqlParameter("ids", ids));
+
+    /// <summary>
+    /// The player is in a guild now, and an old question must not pull them into another one later. Whoever calls this has the
+    /// lock of the player, but not of those guilds. A row that is held is on its way out: without the player a guild only takes
+    /// away what ran out. So nobody waits here.
+    /// </summary>
+    public static Task DropRequestsOfAsync(Func<string, NpgsqlCommand> command, Guid player, CancellationToken cancel) => RunAsync(command,
+        "DELETE FROM guild_requests WHERE id IN (SELECT id FROM guild_requests WHERE player_id = @player FOR UPDATE SKIP LOCKED)", cancel, new NpgsqlParameter("player", player));
 
     /// <summary>Nobody sees what this player asked or was invited to any more. For the guilds it looks like a wait.</summary>
     public static async Task HideLettersAsync(Func<string, NpgsqlCommand> command, Guid player, CancellationToken cancel)
@@ -230,8 +250,8 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
     /// <summary>For whoever of these is in a guild. The old rows of the player who begins go away: no fight takes that long.</summary>
     public async Task BeginAsync(Func<string, NpgsqlCommand> command, Guid me, Guid[] players, Guid fight, DateTimeOffset now, CancellationToken cancel)
     {
-        await RunAsync(command, "DELETE FROM guild_wins w USING guilds g WHERE g.id = w.guild_id AND w.player_id = @me AND w.begun_at < @old AND (w.won_at IS NULL OR w.counted_at IS NOT NULL OR g.closed_at IS NOT NULL)", cancel,
-            new("me", me), Now(now.AddDays(-server.Value.RequestDays), "old"));
+        await RunAsync(command, $"DELETE FROM guild_wins w USING guilds g WHERE g.id = w.guild_id AND w.player_id = @me AND w.begun_at < @old AND {NoUse}", cancel,
+            new("me", me), OldRaid(now));
         await RunAsync(command,
             """
             INSERT INTO guild_wins (player_id, fight_id, guild_id, begun_at)
@@ -267,8 +287,32 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
         "SELECT DISTINCT guild_id FROM guild_wins w JOIN guilds g ON g.id = w.guild_id WHERE won_at IS NOT NULL AND counted_at IS NULL AND closed_at IS NULL AND guild_id > @after ORDER BY guild_id LIMIT @most"),
         new("after", after), new("most", most)), row => row.GetGuid(0), cancel);
 
-    public static Task<IReadOnlyList<Guid>> AllGuildsAsync(Func<string, NpgsqlCommand> command, Guid after, int most, CancellationToken cancel) => FriendStore.ListAsync(With(command(
-        "SELECT id FROM guilds WHERE closed_at IS NULL AND id > @after ORDER BY id LIMIT @most"), new("after", after), new("most", most)), row => row.GetGuid(0), cancel);
+    /// <summary>Everybody who is in a guild, bite by bite.</summary>
+    public static Task<IReadOnlyList<(Guid Player, Guid Guild)>> MembersAsync(Func<string, NpgsqlCommand> command, Guid after, int most, CancellationToken cancel) => FriendStore.ListAsync(With(command(
+        "SELECT player_id, guild_id FROM guild_members WHERE guild_id IS NOT NULL AND player_id > @after ORDER BY player_id LIMIT @most"), new("after", after), new("most", most)),
+        row => (row.GetGuid(0), row.GetGuid(1)), cancel);
+
+    /// <summary>Guilds whose leader is gone while somebody is there who can lead. The rules decide, this only leaves out all others.</summary>
+    public Task<IReadOnlyList<Guid>> WithoutLeaderAsync(Func<string, NpgsqlCommand> command, Guid after, int most, DateTimeOffset now, CancellationToken cancel) => FriendStore.ListAsync(With(command(
+        $"""
+        SELECT m.guild_id FROM guild_members m LEFT JOIN friend_books b ON b.player_id = m.player_id
+        WHERE m.role = 2 AND m.guild_id > @after AND {SeenLast("m", "b")} <= @gone AND EXISTS (
+            SELECT FROM guild_members o LEFT JOIN friend_books c ON c.player_id = o.player_id WHERE o.guild_id = m.guild_id AND o.joined_at <= @old AND {SeenLast("o", "c")} > @gone)
+        ORDER BY m.guild_id LIMIT @most
+        """), new("after", after), new("most", most), new("hours", server.Value.SessionHours), Now(now.AddDays(-terms.Guild.LeaderGoneDays), "gone"), Now(now.AddDays(-terms.Guild.LeastDaysToLead), "old")),
+        row => row.GetGuid(0), cancel);
+
+    /// <summary>
+    /// Takes away raids that nobody counts any more: no fight takes that long. <see cref="BeginAsync"/> does it for whoever begins
+    /// one, this for all who only fight along. A row that is held is left for the next night.
+    /// </summary>
+    /// <returns>How many. As many as "most": there can be more.</returns>
+    public Task<int> TidyWinsAsync(Func<string, NpgsqlCommand> command, int most, DateTimeOffset now, CancellationToken cancel) => RunAsync(command,
+        $"""
+        DELETE FROM guild_wins WHERE (player_id, fight_id) IN (
+            SELECT w.player_id, w.fight_id FROM guild_wins w JOIN guilds g ON g.id = w.guild_id WHERE w.begun_at < @old AND {NoUse}
+            ORDER BY w.begun_at LIMIT @most FOR UPDATE OF w SKIP LOCKED)
+        """, cancel, OldRaid(now), new("most", most));
 
     /// <summary>The words as they are now. One report of one player for the same words.</summary>
     /// <returns>False: too many of this player today.</returns>
@@ -322,6 +366,8 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
     }
 
     private NpgsqlParameter Oldest(DateTimeOffset now) => Now(now.AddDays(-terms.Guild.RequestDays), "oldest");
+
+    private NpgsqlParameter OldRaid(DateTimeOffset now) => Now(now.AddDays(-server.Value.RequestDays), "old");
 
     private static NpgsqlParameter Now(DateTimeOffset time, string name = "now") => new(name, NpgsqlDbType.TimestampTz) { Value = time.UtcDateTime };
 
