@@ -18,7 +18,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-010 | Agent test A: build info panel | parallel | T-007 | todo |
 | T-011 | Agent test B: comfort settings | parallel | T-007 | todo |
 | T-012 | Movement and reach | parallel | T-002, T-003 | review |
-| T-013 | Damage, critical and elements | parallel | T-002, T-003 | review |
+| T-013 | Damage, critical and elements | parallel | T-002, T-003 | approved 722a2f387984a24e4f18438c58cea57cb49992c1 |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | review |
 | T-015 | Break and the boss gauge | parallel | T-002, T-003 | in flight |
 | T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | todo |
@@ -47,7 +47,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038 | todo |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
-| T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004 | todo |
+| T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | todo |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | todo |
 | T-044 | Growing a unit | parallel | T-043 | todo |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
@@ -58,4 +58,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-050 | Raid room on the server | serial | T-018, T-043 | todo |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | todo |
-| T-053 | One MessagePack for config and server | serial | T-002 | in flight |
+| T-053 | One MessagePack for config and server | serial | T-002 | review |

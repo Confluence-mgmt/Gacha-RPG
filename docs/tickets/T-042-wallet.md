@@ -16,7 +16,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features. 
 
-**Blocked by:** T-002, T-004
+**Blocked by:** T-002, T-004, T-053
 
 **Done when:**
 1. Paid and free crystals are counted apart, free ones are spent first, and an answer shows both → `WalletTests.PaidAndFree`
