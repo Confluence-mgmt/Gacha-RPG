@@ -129,15 +129,9 @@ namespace Game.Sim
             }
 
             int holder = FindHolder(list, effect.GaugeCategory);
-            added.Counts = holder < 0 || Beats(ctx, added, list[holder]);
-            if (added.Counts && holder >= 0)
-            {
-                // The seconds of a category go on when the winner changes. Two units taking turns would else lose or double pay.
-                added.StartTick = list[holder].StartTick;
-                list[holder].Counts = false;
-            }
-
+            added.Counts = holder < 0;
             list.Add(added);
+            if (holder >= 0) Challenge(ctx, list, holder);
             ShowPerSecond(ctx, target);
         }
 
@@ -193,31 +187,56 @@ namespace Game.Sim
             return -1;
         }
 
-        /// <summary>The winner of a category has ended. The best of those that waited takes over, on the same clock.</summary>
-        private static void TakeOver(BattleContext ctx, RefList<Generator> list, in Generator ended)
+        /// <summary>The newest in the list against the winner of its category. If the winner loses its place, the best of all gets it.</summary>
+        private static void Challenge(BattleContext ctx, RefList<Generator> list, int holder)
         {
-            // The best of each sort first, then those two. All in one go could turn in a circle: total, rate, rate.
-            int timed = FindBest(ctx, list, ended.Effect.GaugeCategory, false);
-            int forever = FindBest(ctx, list, ended.Effect.GaugeCategory, true);
-            int best = Math.Max(timed, forever);
-            int other = Math.Min(timed, forever);
-            if (best < 0) return;
-            if (other >= 0 && !Beats(ctx, list[best], list[other])) best = other;
-            list[best].Counts = true;
-            list[best].StartTick = ended.StartTick;
+            int newest = list.Count - 1;
+            GaugeCategory category = list[newest].Effect.GaugeCategory;
+            if (!Beats(ctx, list[newest], list[holder])) return;
+            // A timed one that loses to a forever one that waits changes nothing.
+            int forever = FindForever(ctx, list, category);
+            if (forever >= 0 && forever != newest && !Beats(ctx, list[newest], list[forever])) return;
+            list[holder].Counts = false;
+            Elect(ctx, list, category, list[holder].StartTick);
         }
 
-        private static int FindBest(BattleContext ctx, RefList<Generator> list, GaugeCategory category, bool forever)
+        /// <summary>
+        /// Makes the best of a category its winner. What loses to a forever one by its rate is out (ruling R36), and of the timed
+        /// ones that are left the largest total wins. The seconds of a category go on when the winner changes: with a clock for
+        /// each, two units taking turns would lose or double pay.
+        /// </summary>
+        private static void Elect(BattleContext ctx, RefList<Generator> list, GaugeCategory category, int startTick)
+        {
+            int forever = FindForever(ctx, list, category);
+            int best = -1;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i].Effect.GaugeCategory != category || list[i].Effect.SurvivesDeath) continue;
+                if (forever >= 0 && !WinsOver(ctx, list, i, forever)) continue;
+                if (best < 0 || Beats(ctx, list[i], list[best])) best = i;
+            }
+
+            if (best < 0) best = forever;
+            if (best < 0) return;
+            list[best].Counts = true;
+            list[best].StartTick = startTick;
+        }
+
+        /// <summary>The best of those that never end, or -1.</summary>
+        private static int FindForever(BattleContext ctx, RefList<Generator> list, GaugeCategory category)
         {
             int best = -1;
             for (int i = 0; i < list.Count; i++)
             {
-                if (list[i].Effect.GaugeCategory != category || list[i].Effect.SurvivesDeath != forever) continue;
+                if (list[i].Effect.GaugeCategory != category || !list[i].Effect.SurvivesDeath) continue;
                 if (best < 0 || Beats(ctx, list[i], list[best])) best = i;
             }
 
             return best;
         }
+
+        private static bool WinsOver(BattleContext ctx, RefList<Generator> list, int one, int other) =>
+            one > other ? Beats(ctx, list[one], list[other]) : !Beats(ctx, list[other], list[one]);
 
         /// <summary>Amount per second times the time left, in ticks.</summary>
         private static long TotalLeft(BattleContext ctx, in Generator generator) =>
@@ -246,7 +265,8 @@ namespace Game.Sim
             Generator ended = list[index];
             ctx.Emit(EventOf(BattleEventType.GeneratorEnded, unit, ended));
             list.RemoveAt(index);
-            if (ended.Counts && ended.Effect.GaugeCategory != GaugeCategory.Independent) TakeOver(ctx, list, ended);
+            if (ended.Counts && ended.Effect.GaugeCategory != GaugeCategory.Independent)
+                Elect(ctx, list, ended.Effect.GaugeCategory, ended.StartTick);
         }
 
         private static BattleEvent EventOf(BattleEventType type, UnitState unit, in Generator generator) =>

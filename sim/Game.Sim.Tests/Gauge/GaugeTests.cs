@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Xunit;
 
@@ -169,32 +170,106 @@ namespace Game.Sim.Tests
             }
         }
 
-        [Theory]
-        [InlineData(new[] { 1, 2, 3 })]
-        [InlineData(new[] { 1, 3, 2 })]
-        [InlineData(new[] { 2, 1, 3 })]
-        [InlineData(new[] { 2, 3, 1 })]
-        [InlineData(new[] { 3, 1, 2 })]
-        [InlineData(new[] { 3, 2, 1 })]
-        public void TheOrderOfThoseThatWaitDoesNotMatter(int[] order)
+        public static TheoryData<int[]> Orders => new TheoryData<int[]>
         {
-            // By pairs these go round in a circle: 1 beats 2 by total, 3 beats 1 by rate, 2 beats 3 by rate.
-            BattleContext ctx = Start();
-            Give(ctx, Generator(9, GaugeCategory.A, 900_000, 1), source: 0);
-            foreach (int id in order)
+            new[] { 1, 2, 3 }, new[] { 1, 3, 2 }, new[] { 2, 1, 3 }, new[] { 2, 3, 1 }, new[] { 3, 1, 2 }, new[] { 3, 2, 1 },
+        };
+
+        // By pairs these three go round in a circle: 1 beats 2 by total, 3 beats 1 by rate, 2 beats 3 by rate. What loses to the
+        // one that lasts forever is out while that one runs, so 2 wins, and 3 comes after it.
+        private static EffectConfig OfTheCircle(int id) => id switch
+        {
+            1 => Generator(1, GaugeCategory.A, 1_000, 60),
+            2 => Generator(2, GaugeCategory.A, 3_000, 10),
+            _ => Forever(3, 2_000),
+        };
+
+        [Theory]
+        [MemberData(nameof(Orders))]
+        public void TheOrderOfArrivalDoesNotMatter(int[] order)
+        {
+            BattleContext ctx = Start(Kit.Unit with { Tier = UnitTier.Ascended });
+            foreach (int id in order) Give(ctx, OfTheCircle(id));
+            for (int second = 1; second <= 60; second++)
             {
-                EffectConfig effect = id switch
-                {
-                    1 => Generator(1, GaugeCategory.A, 1_000, 60),
-                    2 => Generator(2, GaugeCategory.A, 3_000, 10),
-                    _ => Forever(3, 2_000),
-                };
-                Give(ctx, effect, source: id);
+                Assert.Equal(second <= 10 ? 2 : 3, Winner(ctx));
+                Run(ctx, Second);
             }
 
-            Run(ctx, Second);
-            Assert.Equal(3, Winner(ctx));
+            Assert.Equal(130_000, Player(ctx).Milli);
         }
+
+        [Theory]
+        [MemberData(nameof(Orders))]
+        public void TheOrderOfThoseThatWaitDoesNotMatter(int[] order)
+        {
+            BattleContext ctx = Start();
+            Give(ctx, Generator(9, GaugeCategory.A, 900_000, 1));
+            foreach (int id in order) Give(ctx, OfTheCircle(id));
+            Assert.Equal(9, Winner(ctx));
+            Run(ctx, Second);
+            Assert.Equal(2, Winner(ctx));
+        }
+
+        [Fact]
+        public void ARefreshedLoserMustAlsoBeatTheForeverOneThatWaits()
+        {
+            BattleContext ctx = Start();
+            foreach (int id in new[] { 3, 1, 2 }) Give(ctx, OfTheCircle(id));
+            Run(ctx, Second);
+            Give(ctx, OfTheCircle(1));
+            Assert.Equal(2, Winner(ctx));
+        }
+
+        [Fact]
+        public void WithEqualTotalsTheOrderOfArrivalDecidesThePay()
+        {
+            // "The later one wins" and "the winner stays to its end" hold here, and so the pay is not the same in both orders.
+            long PayOf(params int[] seconds)
+            {
+                BattleContext ctx = Start();
+                foreach (int length in seconds) Give(ctx, Generator(length, GaugeCategory.A, 30_000 / length, length));
+                Run(ctx, 40 * Second);
+                return Player(ctx).Milli;
+            }
+
+            Assert.Equal(30_000, PayOf(10, 30));
+            Assert.Equal(50_000, PayOf(30, 10));
+        }
+
+        [Fact]
+        public void RandomMixesFollowAPlainModel()
+        {
+            for (int seed = 0; seed < 300; seed++)
+            {
+                var random = new Random(seed);
+                EffectConfig[] given = Enumerable.Range(1, random.Next(3, 5))
+                    .Select(id => Generator(id, GaugeCategory.A, random.Next(1, 7) * 500, random.Next(1, 30))).ToArray();
+                int place = random.Next(given.Length);
+                given[place] = Forever(given[place].Id, random.Next(1, 7) * 500);
+                BattleContext ctx = Start(Kit.Unit with { Tier = UnitTier.Ascended });
+                foreach (EffectConfig effect in given) Give(ctx, effect);
+
+                EffectConfig? winner = null;
+                long pay = 0;
+                for (int second = 0; second < 35; second++)
+                {
+                    if (winner == null || winner.DurationTicks <= second * Second) winner = Named(given, place, second * Second);
+                    Assert.True(winner.Id == Winner(ctx), $"seed {seed}, second {second}: {winner.Id}, not {Winner(ctx)}");
+                    Run(ctx, Second);
+                    pay += winner.Amount;
+                    Assert.Equal(pay, Player(ctx).Milli);
+                }
+            }
+        }
+
+        /// <summary>Ruling R36 in plain words: the largest total of the timed ones that beat the forever one, else the forever one.</summary>
+        private static EffectConfig Named(EffectConfig[] given, int place, int ticks) => given
+            .Select((effect, i) => (effect, i))
+            .Where(item => item.i != place && item.effect.DurationTicks > ticks)
+            .Where(item => item.effect.Amount > given[place].Amount || (item.effect.Amount == given[place].Amount && item.i > place))
+            .OrderByDescending(item => item.effect.Amount * (item.effect.DurationTicks - ticks)).ThenByDescending(item => item.i)
+            .Select(item => item.effect).FirstOrDefault() ?? given[place];
 
         [Fact]
         public void TwoEffectsOfOneUnitAreNoRefresh()
