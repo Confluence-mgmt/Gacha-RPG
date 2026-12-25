@@ -32,7 +32,21 @@ public sealed class RegionRulesTests
     }
 
     [Fact]
-    public void NeverLookedIsUnknown() => Assert.False(Regions.AllowsPaidRandom(RegionState.None, Now));
+    public void NeverLookedIsUnknown()
+    {
+        Assert.False(Regions.AllowsPaidRandom(RegionState.None, Now));
+        Assert.False(Regions.AllowsPaidRandom(new([], Now, true), Now));
+    }
+
+    /// <summary>Where somebody was is not kept longer than the rule needs it.</summary>
+    [Fact]
+    public void OldPlacesAreForgotten()
+    {
+        Assert.Equal(["BE", "DE"], Places(Now + Keep - TimeSpan.FromTicks(1)));
+        Assert.Equal(["DE"], Places(Now + Keep));
+
+        static IEnumerable<string> Places(DateTimeOffset now) => Regions.See(In("BE"), ["DE"], now).Seen.Select(seen => seen.Country);
+    }
 
     /// <summary>A new config, no new app, and the crystals were bought before.</summary>
     [Fact]
@@ -113,6 +127,7 @@ public sealed class RegionRulesTests
         Refused("empty entry", () => _ = new RegionBook([null!], Keep));
         Refused("two letters", () => _ = new RegionBook([new("DEU", true)], Keep));
         Refused("two letters", () => _ = new RegionBook([new("", true)], Keep));
+        Refused("two letters", () => _ = new RegionBook([new("\u00C4\u00D6", true)], Keep));
         Refused("two letters", () => _ = new RegionBook([new(null!, true)], Keep));
         Refused("there twice", () => _ = new RegionBook([new("DE", true), new("de", false)], Keep));
         Refused("forgotten at once", () => _ = new RegionBook(Countries, TimeSpan.Zero));

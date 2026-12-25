@@ -67,16 +67,18 @@ public sealed class AccessTests
         Assert.Equal(AccessRefusal.Age, strict.Ask(Feature.Purchase, Player(AgeBand.YoungTeen), Now).Refused);
         Assert.Equal(AccessRefusal.Age, strict.AskPull(Player(AgeBand.OldTeen), 1, 0, Now).Refused);
         Assert.Equal(AccessRefusal.Closed, strict.Ask(Feature.Guild, Adult, Now).Refused);
+        var same = new AccessTable([new(Feature.Purchase, AgeBand.Adult), new(Feature.PaidPull, AgeBand.Adult)], Regions);
+        Assert.True(same.AskPull(Adult, 1, 0, Now).Allows(Feature.PaidPull));
     }
 
     [Fact]
     public void NonsenseIsRefused()
     {
         Refused("empty entry", () => _ = new AccessTable([null!], Regions));
-        Refused("for no feature", () => Load(new(Feature.Unnamed, AgeBand.Adult)));
-        Refused("for no feature", () => Load(new(Feature.FreePull, AgeBand.Adult)));
-        Refused("for no feature", () => Load(new((Feature)99, AgeBand.Adult)));
-        Refused("for no band", () => Load(new(Feature.Guild, (AgeBand)99)));
+        Refused("for no feature", () => Load(new AccessRow(Feature.Unnamed, AgeBand.Adult)));
+        Refused("for no feature", () => Load(new AccessRow(Feature.FreePull, AgeBand.Adult)));
+        Refused("for no feature", () => Load(new AccessRow((Feature)99, AgeBand.Adult)));
+        Refused("for no band", () => Load(new AccessRow(Feature.Guild, (AgeBand)99)));
         Refused("there twice", () => Load(new(Feature.Guild, AgeBand.Adult), new(Feature.Guild, AgeBand.OldTeen)));
         foreach (var row in Rows) Refused("spec 18.4 forbids", () => Load(row with { From = AgeBand.Child }));
         Refused("spec 18.4 forbids", () => Load(new(Feature.Purchase, AgeBand.YoungTeen), new(Feature.PaidPull, AgeBand.YoungTeen)));
