@@ -21,7 +21,7 @@ gets only what the player tapped, plays the battle again with `Game.Sim`, and an
 The app works out no numbers. `BattleInfo.Units` holds HP, ATK and DEF with level, breaks, boosts and items in them, and the worn
 items by slot, with what their abilities are worth (`Worn`). The app does two things, and gets the same fight:
 
-1. each `BattleUnit` becomes a `PlayerUnit`, field by field, like `Fighters.ToSim`;
+1. each `BattleUnit` becomes a `PlayerUnit`, field by field, like `Fighters.ToSim`, with its tier;
 2. `Battle.Create(RulesFromConfig.Make(config), SetupFromConfig.Make(config, info.Stage, units), info.Seed)`, with the config whose
    hash is `info.ConfigHash`.
 

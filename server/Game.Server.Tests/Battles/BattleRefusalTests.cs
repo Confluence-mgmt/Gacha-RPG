@@ -178,8 +178,9 @@ public sealed class BattleRefusalTests(PostgresFixture postgres) : IAsyncLifetim
     [Fact]
     public async Task AnAutoConditionThatIsNotOffered()
     {
-        var combat = TestConfig.Shipped.Text("combat")!.Replace("\"wave_number\",", "", StringComparison.Ordinal);
-        await using var without = await TestServer.StartAsync(_database, TestConfig.With([.. BattleSamples.Files, ("combat", combat)]));
+        var combat = System.Text.RegularExpressions.Regex.Replace(BattleSamples.Combat, "\"wave_number\",\\s*", "");
+        Assert.NotEqual(BattleSamples.Combat, combat);
+        await using var without = await TestServer.StartAsync(_database, TestConfig.With([.. BattleSamples.Files.Where(file => file.File != "combat"), ("combat", combat)]));
         using var fighter = await _server.NewFighterAsync();
         using var there = fighter.On(without);
         await BoxSamples.RefusedAsync(BattleErrorCodes.BadAuto, async () => await there.Battles.StartBattle(With(there)));

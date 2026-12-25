@@ -50,6 +50,7 @@ public sealed class Fighters(IUnitNumbers units, IItemNumbers items)
     public static PlayerUnit ToSim(BattleUnit unit) => new()
     {
         UnitId = unit.Unit,
+        Tier = (Tier)unit.Tier,
         MaxHealth = unit.MaxHealth,
         Attack = unit.Attack,
         Defense = unit.Defense,
