@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T18:21Z | T-055 started, T-062 round 1 complete
+Heartbeat: 2026-12-25T18:30Z | T-045 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,6 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-045 (PR 47, 1614ee0 approved, waits for T-052, which fixes the random database timeouts of its check; own tests all green) | orchestrator | - | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
 | T-062 (second part, PR 54: sixteen findings of both reviews on b6a785d being fixed) | worker | worker-T-062b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
 | T-056, guilds (PR 52, migration 0018, 6a156fe green, attack and correctness review) | reviewer | review-T-056g | claude/T-056-guilds | ../Gacha-RPG-T-056g |
 | T-060 (PR 50, b21216c approved, being merged after T-045) | orchestrator | - | claude/T-060-service | ../Gacha-RPG-T-060 |
