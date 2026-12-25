@@ -111,7 +111,7 @@ public sealed class GrowthRulesTests
             var before = Unit(tier, level, breaks: 3, luck: 9, boosts: new(7, 3, 6));
             var change = Next(before).Change!;
             Assert.Equal(before.State with { Tier = tier + 1 }, change.After);
-            Assert.Null(change.UsedUnit);
+            Assert.Null(change.Used);
         }
 
         GrowthAnswer Next(OwnedUnit unit) => tier < UnitTier.Star5 ? Spec.Evolve(unit, Rich) : tier == UnitTier.Star5 ? Spec.Awaken(unit, Rich) : Spec.Ascend(unit, Rich);
@@ -236,18 +236,39 @@ public sealed class GrowthRulesTests
         Assert.Empty(exact.Gives);
     }
 
+    /// <summary>Ruling R41: only used items come back. Else units at their cap would make XP items for ever.</summary>
     [Fact]
-    public void BattleXpAtTheCapComesBack()
+    public void BattleXpOverTheCapIsLost()
     {
-        var change = Spec.AddBattleXp(Unit(UnitTier.Star3, 39), 14_052 + 2_345);
-        Assert.Equal((40, 0), (change.After.Level, change.After.Xp));
-        Assert.Equal([new("xp_big", 2), new("xp_small", 3)], change.Gives);
-        Assert.Equal(45, change.LostXp);
-        Assert.Empty(change.Costs);
-        Assert.Equal([new("xp_big", 1)], Spec.AddBattleXp(Unit(UnitTier.Ascended, 120), 1_000).Gives);
-        Assert.Equal([new("loaf", 1), new("crumb", 3)], Odd.AddBattleXp(Unit(UnitTier.Awakened, 8, kind: OddUnit), 19).Gives);
-        Assert.Equal((int.MaxValue - 14_052) / 1_000, Spec.AddBattleXp(Unit(UnitTier.Star3, 39), int.MaxValue).Gives[0].Count);
+        Lost(Spec.AddBattleXp(Unit(UnitTier.Star3, 40), 1_000), 40, 0, 1_000);
+        Lost(Spec.AddBattleXp(Unit(UnitTier.Ascended, 120), int.MaxValue), 120, 0, int.MaxValue);
+        Lost(Spec.AddBattleXp(Unit(UnitTier.Star3, 39), 14_051), 39, 14_051, 0);
+        Lost(Spec.AddBattleXp(Unit(UnitTier.Star3, 39), 14_052), 40, 0, 0);
+        Lost(Spec.AddBattleXp(Unit(UnitTier.Star3, 39), 14_052 + 2_345), 40, 0, 2_345);
+        Lost(Odd.AddBattleXp(Unit(UnitTier.Awakened, 8, kind: OddUnit), 19), 8, 0, 19);
+        // The limit of items is none for battles: below the cap of 120 nothing is lost.
+        Lost(Spec.AddBattleXp(Unit(UnitTier.Ascended, 90), 1_000), 90, 1_000, 0);
+        Lost(Spec.AddBattleXp(Unit(UnitTier.Ascended, 89), Spec.TotalXp(90) - Spec.TotalXp(89) + 7), 90, 7, 0);
         Assert.Throws<ArgumentOutOfRangeException>(() => Spec.AddBattleXp(Unit(UnitTier.Star3, 39), -1));
+
+        static void Lost(GrowthChange change, int level, int xp, int lost)
+        {
+            Assert.Equal((level, xp, lost), (change.After.Level, change.After.Xp, change.LostXp));
+            Assert.Empty(change.Gives);
+            Assert.Empty(change.Costs);
+        }
+    }
+
+    /// <summary>The screen can warn before a grown duplicate is gone.</summary>
+    [Fact]
+    public void PreviewSaysWhatADuplicateLoses()
+    {
+        var growth = new UnitGrowth(Rules, (luck, duplicate, _, _) => Math.Min(luck + duplicate, 60));
+        var other = Unit(UnitTier.Star5, 50, breaks: 3, luck: 9, id: 2);
+        Assert.Equal(new UsedUnit(2, LostBreaks: 3, KeptLuck: 9, LostLuck: 0), growth.LimitBreak(Unit(UnitTier.Star5, 1, luck: 51), other).Shown!.Used);
+        Assert.Equal(new UsedUnit(2, 3, 8, 1), growth.LimitBreak(Unit(UnitTier.Star5, 1, luck: 52), other).Shown!.Used);
+        Assert.Equal(new UsedUnit(2, 3, 0, 9), growth.LimitBreak(Unit(UnitTier.Star5, 1, luck: 60), other).Shown!.Used);
+        Assert.Equal(new UsedUnit(2, 3, 0, 9), growth.TradeDuplicate(Unit(UnitTier.Ascended, 1, breaks: 7, luck: 5), other).Shown!.Used);
     }
 
     [Fact]
@@ -297,7 +318,7 @@ public sealed class GrowthRulesTests
         Assert.Equal([new("break_stone", 1)], stone.Costs);
         var change = Spec.LimitBreak(last, other).Change!;
         Assert.Equal(last.State with { Breaks = most, Luck = 7 }, change.After);
-        Assert.Equal(2, change.UsedUnit);
+        Assert.Equal(new UsedUnit(2, 0, 3, 0), change.Used);
         Assert.Empty(change.Costs);
         foreach (var breaks in new[] { most, most + 1 })
         {
@@ -361,7 +382,7 @@ public sealed class GrowthRulesTests
         var unit = Unit(UnitTier.Star5, 1, breaks: most, luck: 2, kind: kind);
         var change = Spec.TradeDuplicate(unit, other).Change!;
         Assert.Equal([new("dupe_token", tokens)], change.Gives);
-        Assert.Equal((unit.State, 2L), (change.After, change.UsedUnit!.Value));
+        Assert.Equal((unit.State, 2L), (change.After, change.Used!.Id));
         Assert.Empty(change.Costs);
     }
 

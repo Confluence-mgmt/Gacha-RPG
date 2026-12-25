@@ -104,12 +104,16 @@ public enum GrowthRefusal
     SameUnit, OtherKind, Locked, Equipped, InTeam, BoostsFull,
 }
 
+/// <param name="LostBreaks">The breaks it had itself. It counts as one, whatever it had.</param>
+/// <param name="KeptLuck">How much of its Luck went into the other unit.</param>
+public sealed record UsedUnit(long Id, int LostBreaks, int KeptLuck, int LostLuck);
+
 /// <param name="Costs">Each item once.</param>
-/// <param name="Gives">What the player gets: XP that did not fit, as items, or tokens.</param>
-/// <param name="LostXp">Too little for the smallest item.</param>
-/// <param name="UsedUnit">This unit is gone afterwards.</param>
+/// <param name="Gives">What the player gets: XP of used items that did not fit, as items, or tokens.</param>
+/// <param name="LostXp">From a battle: all that did not fit. From items: what is too little for the smallest item.</param>
+/// <param name="Used">This unit is gone afterwards.</param>
 public sealed record GrowthChange(
-    GrowthState After, UnitStats StatsBefore, UnitStats StatsAfter, IReadOnlyList<ItemAmount> Costs, IReadOnlyList<ItemAmount> Gives, int LostXp, long? UsedUnit);
+    GrowthState After, UnitStats StatsBefore, UnitStats StatsAfter, IReadOnlyList<ItemAmount> Costs, IReadOnlyList<ItemAmount> Gives, int LostXp, UsedUnit? Used);
 
 /// <summary>Both the preview and the change itself: there is only this one way to work it out.</summary>
 /// <param name="Refused">Null: it can be done.</param>

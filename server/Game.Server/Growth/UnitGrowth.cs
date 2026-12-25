@@ -10,6 +10,8 @@ public delegate int FuseLuck(int luck, int duplicate, int stars, bool farmed);
 /// Works out every step of growing a unit. No database in here, and nothing is changed: the same call is the preview and the
 /// change. What a player can ask wrongly is refused with a reason. An exception means broken content or a broken caller.
 /// "held" says how many of an item the player has.
+/// For the service: the app sends the breaks and the level that the player saw, and the service refuses when the unit has
+/// others by now. Else two taps with two request ids are two steps by accident, for example two stones for two breaks.
 /// </summary>
 public sealed class UnitGrowth
 {
@@ -155,14 +157,14 @@ public sealed class UnitGrowth
         return Answer(unit, AddXp(state, cap, Math.Min(gained, room)), costs, held, GiveBack(back));
     }
 
-    /// <summary>XP from a battle. Never refused: at the cap all of it comes back as items.</summary>
+    /// <summary>XP from a battle. Never refused. What is over the cap is lost (R41): as items, units at their cap would make them for ever.</summary>
     public GrowthChange AddBattleXp(OwnedUnit unit, int xp)
     {
         Check(unit);
         ArgumentOutOfRangeException.ThrowIfNegative(xp);
         var cap = LevelCapOf(unit.State.Tier);
         var used = Math.Min(xp, XpRoom(unit.State, cap));
-        return Answer(unit, AddXp(unit.State, cap, used), [], _ => 0, GiveBack(xp - used)).Change!;
+        return Answer(unit, AddXp(unit.State, cap, used), [], _ => 0, ([], (int)(xp - used))).Change!;
     }
 
     /// <summary>One more star. The level stays.</summary>
@@ -184,7 +186,7 @@ public sealed class UnitGrowth
         if (unit.State.Breaks >= LineOf(unit.State.Tier).MaxBreaks) return Refuse(GrowthRefusal.MaxBreaks);
         var stars = Math.Min((int)unit.State.Tier + 3, 5);
         var luck = fuseLuck(unit.State.Luck, duplicate.State.Luck, stars, unit.Kind.Farmed);
-        return Answer(unit, unit.State with { Breaks = unit.State.Breaks + 1, Luck = luck }, [], _ => 0, usedUnit: duplicate.Id);
+        return Answer(unit, unit.State with { Breaks = unit.State.Breaks + 1, Luck = luck }, [], _ => 0, used: Using(duplicate, luck - unit.State.Luck));
     }
 
     public GrowthAnswer LimitBreakWithStone(OwnedUnit unit, Func<string, long> held)
@@ -201,7 +203,7 @@ public sealed class UnitGrowth
         if (Blocked(unit, duplicate) is { } reason) return Refuse(reason);
         var type = types[unit.Kind.Type];
         if (unit.State.Breaks < LineOf(type.Last).MaxBreaks) return Refuse(GrowthRefusal.CanStillBreak);
-        return Answer(unit, unit.State, [], _ => 0, ([new(rules.DupeToken, type.DupeTokens)], 0), duplicate.Id);
+        return Answer(unit, unit.State, [], _ => 0, ([new(rules.DupeToken, type.DupeTokens)], 0), Using(duplicate, 0));
     }
 
     /// <summary>Uses boost items of one kind, but none more than still helps. The last one may fit only in part.</summary>
@@ -229,6 +231,9 @@ public sealed class UnitGrowth
 
     private static GrowthAnswer Refuse(GrowthRefusal reason) => new(reason, null, []);
 
+    private static UsedUnit Using(OwnedUnit duplicate, int keptLuck) =>
+        new(duplicate.Id, duplicate.State.Breaks, keptLuck, duplicate.State.Luck - keptLuck);
+
     private static GrowthRefusal? Blocked(OwnedUnit unit, OwnedUnit duplicate) =>
         duplicate.Id == unit.Id ? GrowthRefusal.SameUnit
         : duplicate.Kind.Id != unit.Kind.Id ? GrowthRefusal.OtherKind
@@ -254,12 +259,12 @@ public sealed class UnitGrowth
 
     /// <summary>The only place that makes an answer that is not a plain refusal.</summary>
     private GrowthAnswer Answer(
-        OwnedUnit unit, GrowthState after, IEnumerable<ItemAmount> costs, Func<string, long> held, (IReadOnlyList<ItemAmount> Items, int LostXp)? gives = null, long? usedUnit = null)
+        OwnedUnit unit, GrowthState after, IEnumerable<ItemAmount> costs, Func<string, long> held, (IReadOnlyList<ItemAmount> Items, int LostXp)? gives = null, UsedUnit? used = null)
     {
         // The player may name an item twice, and only the sum can be compared with what is there.
         ItemAmount[] sums = [.. costs.GroupBy(cost => cost.Item, StringComparer.Ordinal).Select(same => new ItemAmount(same.Key, same.Sum(cost => cost.Count)))];
         ItemAmount[] missing = [.. sums.Select(cost => cost with { Count = cost.Count - Math.Max(0, held(cost.Item)) }).Where(cost => cost.Count > 0)];
-        var change = new GrowthChange(after, StatsOf(unit.Kind, unit.State), StatsOf(unit.Kind, after), sums, gives?.Items ?? [], gives?.LostXp ?? 0, usedUnit);
+        var change = new GrowthChange(after, StatsOf(unit.Kind, unit.State), StatsOf(unit.Kind, after), sums, gives?.Items ?? [], gives?.LostXp ?? 0, used);
         return new(missing.Length > 0 ? GrowthRefusal.NotEnough : null, change, missing);
     }
 
