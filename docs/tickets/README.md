@@ -17,7 +17,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-009 | Server on AWS | serial | T-004 | todo |
 | T-010 | Agent test A: build info panel | parallel | T-007 | todo |
 | T-011 | Agent test B: comfort settings | parallel | T-007 | todo |
-| T-012 | Movement and reach | parallel | T-002, T-003 | in flight |
+| T-012 | Movement and reach | parallel | T-002, T-003 | approved df1d400c96633249704f26e8beffc86e1c053046 |
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | review |
 | T-015 | Break and the boss gauge | parallel | T-002, T-003 | review |
@@ -41,13 +41,13 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
 | T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033 | todo |
 | T-035 | Take out Agent Sprite Forge | serial | none | merged |
-| T-036 | Our own art client (D05) | parallel | T-035 | review |
+| T-036 | Our own art client (D05) | parallel | T-035 | approved 81fab9d90a6a24ace4e1620524e22aff3d902fe1 |
 | T-037 | Retiming and pose checks (D05) | parallel | T-027 | todo |
-| T-038 | Screen capture and check tools | parallel | none | approved 79da445c44d24c76769bb10f2500f7f37484f851 |
+| T-038 | Screen capture and check tools | parallel | none | merged |
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | todo |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
-| T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | todo |
+| T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | in flight |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | todo |
 | T-044 | Growing a unit | parallel | T-043 | todo |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | todo |
@@ -58,5 +58,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-050 | Raid room on the server | serial | T-018, T-043 | todo |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | todo |
-| T-053 | One MessagePack for config and server | serial | T-002 | review |
-| T-054 | Four gaps in the screen check | parallel | T-038 | todo |
+| T-053 | One MessagePack for config and server | serial | T-002 | merged |
+| T-054 | Four gaps in the screen check | parallel | T-038 | in flight |

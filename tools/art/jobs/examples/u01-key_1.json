@@ -1,0 +1,10 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_1",
+  "prompt": "A tall woman with short grey hair faces left. Heavy leather coat, worn at the hem, one iron shoulder plate. A long plain blade in both hands. Light from above and slightly in front. Whole body, nothing cropped, on one flat green background.",
+  "references": [],
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "resolution": "1K",
+  "shape": "3:4"
+}
