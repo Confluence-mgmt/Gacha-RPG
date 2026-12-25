@@ -10,7 +10,13 @@ battle.State;                                         // for drawing: positions,
 battle.StateHash();                                   // equal on every device, and stands for all ticks so far
 ```
 
-Seed + setup + config + inputs = a replay. `State.Outcome` leaves `Running` at the end; after that `Step` changes nothing.
+Seed + setup + config + inputs = a replay. `State.Outcome` leaves `Running` at the end; after that `Step` changes nothing, with
+one exception: a `Continue` after a defeat (below).
+
+**From the config.** `Game.Sim.FromConfig` makes both halves: `RulesFromConfig.Make(gameConfig)` the rules, and
+`SetupFromConfig.Make(gameConfig, stageId, party)` the stage and the party. `Game.Sim` itself does not know `Game.Config`. Something the
+sim cannot do is refused with a `ConfigToSimException`, never left out in silence. A new key in the config: add its line there.
+`ConfigToSimTests.EveryValueArrives` changes every value once and goes red for one that nobody reads.
 
 ## Who owns what
 
@@ -18,7 +24,7 @@ Seed + setup + config + inputs = a replay. `State.Outcome` leaves `Running` at t
 |---|---|---|
 | `Core` | Battle, context, random, hash, events, inputs | T-003, then T-018 |
 | `Config`, `State`, `Seams` | Types everybody shares | T-003, then T-018 |
-| `Flow` | Steps 1, 3, 5, 6, 8, 10, 11, 12; starting actions; routing effects | T-003 wrote the simplest version, T-018 finishes |
+| `Flow` | Steps 1, 3, 5, 6, 8, 10, 11, 12; starting actions; routing effects; Continue | T-003, then T-018 |
 | `Movement` `Damage` `Gauge` `Break` `Status` `Auto` | One module each | T-012 to T-017, side by side |
 
 **Building a module.** Everything you change is in your folder and in the test folder of the same name:
@@ -116,6 +122,38 @@ what a unit gains by itself, without an effect.
 - **Actions.** While a unit is `Performing` it stays in its action: movement neither sends it home nor to another target until
   `Phase` is `None` again. `ReachMilli` 0 means the reach of the unit's movement style.
 
+## Rules of the whole battle
+
+- **Inputs.** `TargetSlot` -1: the unit chooses. Else it is the slot of an enemy of this wave, or, for an item with an effect on one ally
+  (`EffectTarget.LowestHealthAlly`), the slot of that ally. A slot with nobody in it, and an ally the item can do nothing for, is refused
+  with `BadTarget`. An enemy who fell a moment ago is not: the nearest one takes its place. A refused input costs nothing.
+- **Never began, costs nothing.** An action that ends while it is still `Approaching` gives back its gauge and its cooldown.
+- **Reach** goes from the edge of one body to the edge of the other (`MovementSpec.HalfWidthMilli`). Areas are still laid around centres. No
+  reach is needed for an area `All`, for an action without anything for the one who is hit, and for the big attack of a boss.
+- **Enemies** have up to four skills: `Skill` and `EnemySkill2` to `4`. One of those that are ready is drawn. While all orbs are full a boss
+  starts none, and a skill that is still running when the warning is over gives way, so the big attack is never late.
+- **Waves.** Passives of players for `AllEnemies` reach the enemies of each wave. What enemies gave without an end leaves with them, except
+  ailments: those stay until they are cleansed.
+- **End.** The last wave down is a victory, also when the last unit of the players falls in the same tick. Otherwise it is a defeat when all
+  are down, or after `FlowRules.TimeLimitTicks`.
+- **Continue.** `BattleInput.Continue(State.Tick + 1, playerSlot)` in the next `Step` after a defeat, and only there: it counts from
+  then on in `State.Continues`, fails the bonus goals (`State.BonusGoalsFailed`), gives everybody full health and starts the time limit anew.
+  Wave, enemies and gauge stay as they were. The price, and how often it is allowed, is the business of the server: it writes the input.
+
+## Auto play
+
+`UnitSetup.Auto` is how a unit comes in, `SetAuto` and `SetAutoArts` change it in the fight. `AutoCheck.Find` says whether settings are allowed,
+for the screen where they are made and for the server.
+
+- **Settings.** One `AutoMode` for each `AutoSlot` (skill, Arts, three items): `On`, `BossOnly` (while a living boss is in the field) or `Off`.
+  Missing: `AutoRules.NewUnitMode`. The numbers of `AutoMode` are not those of the config's `AutoSetting`: `AutoFromConfig.ModeOf`.
+- **Arts.** Auto uses one kind of Arts and saves for it: `AutoSetup.Arts`, or `AutoRules.NewUnitArts` when it is null. If the unit cannot use
+  it: the next lower one, and with nothing lower the next higher one.
+- **Rules.** "If this, do that", from the top; the first one that matches and can start wins. A slot with a rule is used by its rules only.
+  `Off` stops them too. An Arts rule that matches and lacks only gauge holds back the Arts rules below it.
+- **Targets.** The enemy of the condition for `EnemyBroken` and `BossOrbsAtLeast`, else the living boss, else the nearest enemy. An item for an
+  ally goes where its effect says. A tap in the same tick goes before auto.
+
 ## Events
 
 `Source` and `Target` are places in `State.Units`, -1 is nobody. `ActionId` is `ActionConfig.Id`; `ActionSerial` is the same for
@@ -124,9 +162,9 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 | Event | Source > Target | Other fields |
 |---|---|---|
 | `BattleStarted` | | |
-| `WaveStarted`, `WaveCleared` | | Kind: wave from 0. At `WaveStarted` all skills are ready |
+| `WaveStarted`, `WaveCleared` | | Kind: wave from 0. At `WaveStarted` all skills of the players are ready |
 | `BattleEnded` | | Kind: `BattleOutcome` |
-| `BattleContinued` | | For T-018 |
+| `BattleContinued` | | Amount: how many times by now. After it `UnitRevived` or `Healed` of each unit |
 | `InputRejected` | unit | Kind: `ActionRefusal`. Amount: `InputAction` |
 | `AutoChanged` | unit | Kind: `AutoSlot`. Amount: `AutoMode` |
 | `AutoArtsChanged` | unit | Amount: `AutoArts` |
@@ -158,8 +196,3 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 
 `Flow` emits `Hit`, `CoverRedirected`, `HealthSpent`, everything about actions, waves, inputs, deaths and revives. The rest
 comes from the module of its section.
-
-## Left for T-018
-
-Continue after a defeat; what a stun during `Approaching` gives back; player auras on enemies of later waves; enemies with more
-than one skill. The simple answers of now: no Continue, nothing comes back, only the first wave, one skill.

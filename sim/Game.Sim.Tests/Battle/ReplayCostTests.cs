@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using Xunit;
 using Xunit.Abstractions;
+using Xunit.Sdk;
 using static Game.Sim.Tests.FightKit;
 
 namespace Game.Sim.Tests
@@ -11,8 +12,7 @@ namespace Game.Sim.Tests
     /// What it costs the server to play a battle again. A clock alone would go red on a busy machine, so the battle is measured
     /// against plain work of the same machine, taken right before and after it. The time itself is printed.
     /// </summary>
-    [Collection(nameof(ReplayCostTests))]
-    public class ReplayCostTests
+    public class ReplayCostTests : IClassFixture<ReplayCostTests.Printer>
     {
         private const int Minutes3 = 3 * 60 * SimInfo.TicksPerSecond;
         private const int Rounds = 12;
@@ -23,9 +23,19 @@ namespace Game.Sim.Tests
         /// </summary>
         private const int MostWorkPerTick = 12_000;
 
-        private readonly ITestOutputHelper _output;
+        private readonly Printer _printer;
 
-        public ReplayCostTests(ITestOutputHelper output) => _output = output;
+        public ReplayCostTests(Printer printer) => _printer = printer;
+
+        /// <summary>What a test writes for itself is shown only when it fails. This goes into the log of every run.</summary>
+        public sealed class Printer
+        {
+            private readonly IMessageSink _log;
+
+            public Printer(IMessageSink log) => _log = log;
+
+            public void Print(string text) => _log.OnMessage(new DiagnosticMessage(text));
+        }
 
         [Fact]
         public void UnderBudget()
@@ -38,7 +48,7 @@ namespace Game.Sim.Tests
             }
 
             double work = fight / Minutes3 / unit;
-            _output.WriteLine($"3 minutes in {fight:F1} ms, {fight / Minutes3 * 1_000:F1} us a tick, worth {work:F0} numbers of {unit * 1e6:F2} ns");
+            _printer.Print($"replay: 3 minutes in {fight:F1} ms, {fight / Minutes3 * 1_000:F1} us a tick, worth {work:F0} numbers of {unit * 1e6:F2} ns");
             Assert.True(work < MostWorkPerTick, $"a tick costs {work:F0}, more than {MostWorkPerTick}; 3 minutes took {fight:F1} ms");
         }
 
