@@ -52,7 +52,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-044 | Growing a unit | parallel | T-043 | merged |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | review |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | merged |
-| T-047 | Drops and Luck | parallel | T-043 | review |
+| T-047 | Drops and Luck | parallel | T-043 | in flight |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | todo |
@@ -61,13 +61,13 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
 | T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | todo |
-| T-056 | Friends and guilds | parallel | T-043 | review |
+| T-056 | Friends and guilds | parallel | T-043 | in flight |
 | T-057 | Arena on the server | parallel | T-052 | todo |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | todo |
 | T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | todo |
-| T-060 | Shops and events | parallel | T-043, T-048 | in flight |
+| T-060 | Shops and events | parallel | T-043, T-048 | review |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
-| T-062 | Age band, regions, export and deletion | parallel | T-043 | todo |
+| T-062 | Age band, regions, export and deletion | parallel | T-043 | in flight |
 | T-063 | Admin page | parallel | T-043 | todo |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
 | T-065 | A change that has begun runs to its end | serial | T-046, T-048 | review |

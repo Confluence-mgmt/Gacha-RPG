@@ -39,6 +39,8 @@
 
 **From T-019:** the damage table of spec 6.10 fits parties with True Arts. Awoken and Ascended parties do far more (19,200 at level 80, 31,500 at 90, against 11,200 and 13,700). Before Pro and Awoken stages are made, the balance tool gets a row for each tier, measured, and their enemies are tuned with it.
 
+**Is a stage out? (T-047):** one seam answers it for the page of odds and for entering a stage; events answer with the times of T-060. A stage that can be played always shows its odds before the first fight.
+
 **Must-hold:** 1, 5
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0012. Winning a stage is said by T-052 (the checked battle), never by the phone. The roll itself is the class of T-046. Text of the story scenes is not here.
