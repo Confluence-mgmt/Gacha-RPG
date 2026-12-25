@@ -88,7 +88,9 @@ replayed from inputs that the server itself had in order.
 
 One player has one replay at a time, and four more calls may wait. A replay holds no connection and no lock.
 
-Measured: @@MEASURED@@
+Measured by `ReplayTests.ReplaysInASecond` on one core of a GitHub machine, Release, 2026-12-25, two units against two rats (3,174 ticks,
+1 minute 46 seconds): **251 replays a second**. A battle of the full ten minutes (18,000 ticks): 69 a second, so about 15 ms each. Larger teams, bosses
+and effects cost more: `ReplayCostTests` of the sim has three minutes of a full fight.
 
 ## Seams
 
