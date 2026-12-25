@@ -54,7 +54,7 @@ public sealed class ReadLimitTests(PostgresFixture postgres)
         Assert.All(await Task.WhenAll(calls), answer => Assert.Equal("0", answer));
     }
 
-    /// <summary>The other name of a reading call. The contracts have none yet.</summary>
+    /// <summary>The other name of a reading call, as ListGuilds has it.</summary>
     [Fact]
     public async Task AListIsLimitedToo()
     {

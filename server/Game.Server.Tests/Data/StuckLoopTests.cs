@@ -1,0 +1,89 @@
+using System.Collections.Concurrent;
+using Game.Contracts;
+using Game.Server.Data;
+using Game.Server.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using static Game.Server.Tests.Data.ChangeDeadlineTests;
+using static Game.Server.Tests.Data.Waits;
+using static Game.Server.Tests.PostgresFixture;
+
+namespace Game.Server.Tests.Data;
+
+/// <summary>Many changes at once whose code never lets go.</summary>
+[Collection(Alone.Name)]
+public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+{
+    /// <summary>
+    /// Three loops share one command, start it again and again and ignore their token and every error. When the change is over,
+    /// every connection and every player is free, while the loops still run. If there is no free connection to end the sessions
+    /// (the role has none left), the calls end all the same, and the rest follows as soon as there is one.
+    /// The statement takes a moment: Npgsql itself breaks if several threads start very short ones at once on one connection.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LoopsThatNeverStopKeepNothing(bool canEndSessions)
+    {
+        const int rounds = 5, atOnce = 4;
+        // A plain role, as a real server has it. The owner of the test database could do anything.
+        var database = await postgres.NewDatabaseAsync();
+        var role = "plain_" + Guid.NewGuid().ToString("N");
+        await ExecuteAsync(database, $"CREATE ROLE {role} LOGIN; GRANT ALL ON SCHEMA public TO {role}; ALTER DATABASE {new NpgsqlConnectionStringBuilder(database).Database} OWNER TO {role}");
+        await using var world = await World.StartAsync(postgres, Patient, new NpgsqlConnectionStringBuilder(database) { Username = role, MaxPoolSize = atOnce }.ConnectionString);
+        var players = await Task.WhenAll(Enumerable.Range(0, atOnce).Select(_ => world.Server.NewPlayerAsync()));
+        var source = world.Server.Services.GetRequiredService<NpgsqlDataSource>();
+
+        for (var round = 0; round < rounds; round++)
+        {
+            await OpenAllAsync(); // the pool is full and idle, so nothing has to be opened below
+            if (!canEndSessions) await ExecuteAsync(database, $"ALTER ROLE {role} CONNECTION LIMIT 0");
+            var letGo = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var loops = new ConcurrentBag<Task>();
+            try
+            {
+                var hanging = players.Select(_ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).ToArray();
+                var jobs = players.Select((player, i) => World.JobAsync(world.Server, player.Id, $"Test.Loop{round}", new Halfway
+                {
+                    Do = async change =>
+                    {
+                        var again = change.Command("SELECT pg_sleep(0.05)");
+                        for (var loop = 0; loop < 3; loop++) loops.Add(LoopAsync(again, letGo.Task));
+                        hanging[i].SetResult();
+                        await letGo.Task;
+                    },
+                })).ToArray();
+                await Task.WhenAll(hanging.Select(one => one.Task)).WaitAsync(Soon);
+
+                await UntilAsync(() => PassAsync(world, () => jobs.All(job => job.IsCompleted)), "the deadline ends them");
+                foreach (var job in jobs) Assert.Equal(ErrorCodes.TryAgain, (await Assert.ThrowsAsync<RefusedException>(() => job)).Message);
+                await ExecuteAsync(database, $"ALTER ROLE {role} CONNECTION LIMIT -1");
+                await OpenAllAsync();
+                await UntilAsync(async () => await ScalarAsync<long>(database, "SELECT count(*) FROM pg_stat_activity WHERE usename = @role AND xact_start IS NOT NULL", ("role", role)) == 0, "none of their sessions is left");
+                Assert.DoesNotContain(loops, loop => loop.IsCompleted);
+            }
+            finally
+            {
+                letGo.TrySetResult();
+                await Task.WhenAll(loops).WaitAsync(Soon);
+            }
+        }
+
+        Assert.Equal(rounds * atOnce, Undone(world).Count());
+        Assert.Equal(canEndSessions ? 0 : rounds * atOnce, world.Log.Lines.Count(line => line.Contains("could not be ended", StringComparison.Ordinal)));
+        Assert.All(await Task.WhenAll(players.Select(player => World.JobAsync(world.Server, player.Id, "Test.After", new() { Do = _ => Task.CompletedTask }))), reply => Assert.Equal(12, reply.Rank));
+
+        // One that is lost would be missing here: the pool gives out no more than this.
+        async Task OpenAllAsync()
+        {
+            var all = await Task.WhenAll(Enumerable.Range(0, atOnce).Select(async _ => await source.OpenConnectionAsync())).WaitAsync(Soon);
+            foreach (var one in all) await one.DisposeAsync();
+        }
+    }
+
+    private static async Task LoopAsync(NpgsqlCommand again, Task letGo)
+    {
+        while (!letGo.IsCompleted)
+            if (await Record.ExceptionAsync(() => again.ExecuteNonQueryAsync(CancellationToken.None)) is not null) await Task.Delay(1);
+    }
+}
