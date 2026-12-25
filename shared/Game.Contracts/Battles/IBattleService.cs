@@ -176,11 +176,11 @@ namespace Game.Contracts
         Won,
         Lost,
         /// <summary>
-        /// The server came to another end than the phone. Nothing is won and nothing is lost: what the battle cost came back. An
-        /// older app is the usual reason, so say that, and offer the update.
+        /// The server came to another end than the phone. Nothing is won, and what the battle cost comes back, but only a few times
+        /// a day: see CostBack. An older app is the usual reason, so tell the player to update before the next battle.
         /// </summary>
         Differs,
-        /// <summary>Our fault: the server cannot play this battle any more. What it cost came back.</summary>
+        /// <summary>The server could not play this battle to its end, or was asked too often. The cost comes back as with Differs.</summary>
         CannotCheck,
     }
 
@@ -195,7 +195,7 @@ namespace Game.Contracts
         /// <summary>The units of the team that got XP, as they are now.</summary>
         [Key(2)] public UnitInfo[] Units { get; set; } = Array.Empty<UnitInfo>();
 
-        /// <summary>Energy that came back.</summary>
+        /// <summary>Energy that came back. 0 also when that has happened too often today.</summary>
         [Key(3)] public int CostBack { get; set; }
     }
 
@@ -210,7 +210,7 @@ namespace Game.Contracts
     [MessagePackObject]
     public sealed class GiveUpBattleReply
     {
-        /// <summary>Energy that came back.</summary>
+        /// <summary>Energy that came back. 0 also when the battle was sent to be checked before, and that has happened too often today.</summary>
         [Key(0)] public int CostBack { get; set; }
     }
 
@@ -228,6 +228,15 @@ namespace Game.Contracts
 
         /// <summary>The time to finish it has passed. Give it up, or just begin another one: both bring back what it cost.</summary>
         public const string TooLate = "battle_too_late";
+
+        /// <summary>
+        /// Nobody can have played so many ticks since the start. The battle is still open. An app that works never sees this: it
+        /// plays no faster than the fastest of soloSpeeds.
+        /// </summary>
+        public const string TooEarly = "battle_too_early";
+
+        /// <summary>Too many battles were begun and not played to the end in the last hour. Try again later.</summary>
+        public const string TooManyStarts = "battle_too_many_starts";
 
         /// <summary>No app that works sends such taps: out of order, after the end, too many, or of a unit that is not there.</summary>
         public const string BadLog = "battle_bad_log";

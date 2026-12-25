@@ -18,6 +18,7 @@ public sealed class ReplayRoom : IDisposable
     private readonly ILogger _log;
     private readonly ConcurrencyLimiter _places;
     private readonly PartitionedRateLimiter<Guid> _players;
+    private long _begun;
 
     public ReplayRoom(IOptions<BattleSettings> settings, ILogger<ReplayRoom> log)
     {
@@ -38,10 +39,16 @@ public sealed class ReplayRoom : IDisposable
         throw RefusedException.TooManyRequests();
     }
 
+    /// <summary>Replays that this server has begun.</summary>
+    public long Begun => Interlocked.Read(ref _begun);
+
     /// <param name="replay">Looks at the token now and then.</param>
-    public async Task<T> RunAsync<T>(Func<CancellationToken, T> replay, CancellationToken cancel)
+    /// <param name="mayBegin">Asked when a place is free, so that waiting in vain does not count as a replay. No: the answer is null.</param>
+    public async Task<T?> RunAsync<T>(Func<CancellationToken, T> replay, CancellationToken cancel, Func<Task<bool>>? mayBegin = null) where T : class
     {
         using var place = await TakePlaceAsync(cancel);
+        if (mayBegin is not null && !await mayBegin()) return null;
+        Interlocked.Increment(ref _begun);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         stop.CancelAfter(TimeSpan.FromSeconds(_settings.ReplaySeconds));
         try

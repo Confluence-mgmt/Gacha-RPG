@@ -3,6 +3,7 @@ using Game.Config;
 using Game.Contracts;
 using Game.Server.Battles;
 using Game.Server.Box;
+using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Equipment;
 using Game.Server.Growth;
@@ -23,6 +24,8 @@ internal sealed class Knobs
     public static Knobs Of(Guid player) => All.GetOrAdd(player, _ => new());
 
     public string Closed { get; set; } = "";
+    /// <summary>Points of energy, as a real server takes them, and not gold.</summary>
+    public bool RealEnergy { get; set; }
     public bool ReportFails { get; set; }
     public IReadOnlyList<Gift> Drops { get; set; } = [Gift.Goods("ma_tooth", 3)];
     public int UnitXp { get; set; } = 130;
@@ -45,23 +48,26 @@ internal sealed class DoublesFeature : IFeature
 }
 
 /// <summary>Takes gold for energy: that is really in the database, and goes back with a change that fails.</summary>
-internal sealed class GoldCost(PlayerWallet wallet, GameConfig config) : IStageCost
+internal sealed class GoldCost(PlayerWallet wallet, IPlayerEnergy energy) : IStageCost
 {
     private sealed record Paying(Guid RequestId) : IChangeRequest;
 
     public async Task<int> TakeAsync(Change change, Guid token, Stage stage)
     {
+        if (Knobs.Of(change.PlayerId).RealEnergy) return (await energy.SpendAsync(change, token, EnergyUse.Battle, stage.Energy)).Points;
         await wallet.TakeAsync(change, new Paying(token), "Test.Energy", new Amount("gold", stage.Energy));
         return stage.Energy;
     }
 
     public async Task<int> GiveBackAsync(Change change, Guid token)
     {
-        await using var read = change.Command("SELECT stage FROM battles WHERE player_id = @me AND id = @id");
+        if (Knobs.Of(change.PlayerId).RealEnergy) return (await energy.GiveBackAsync(change, token)).Points;
+        // What was paid, and not what the stage costs today: it may be gone.
+        await using var read = change.Command("SELECT -change FROM wallet_ledger WHERE player_id = @me AND request_id = @id AND reason = 'Test.Energy'");
         read.Parameters.AddWithValue("id", token);
-        var back = config.Tables.StageTable.FindById((string)(await read.ExecuteScalarAsync(change.Cancel))!).Energy;
+        if (await read.ExecuteScalarAsync(change.Cancel) is not long back) return 0;
         await wallet.GiveAsync(change, new Paying(token), "Test.EnergyBack", new Amount("gold", back));
-        return back;
+        return (int)back;
     }
 }
 

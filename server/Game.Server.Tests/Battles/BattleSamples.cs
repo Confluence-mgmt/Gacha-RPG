@@ -171,7 +171,18 @@ internal sealed record Fighter(TestServer Server, TestPlayer Player, long Ace, l
 
     public string BattleHash => ((Game.Server.Configs.ServerConfig)Server.Services.GetService(typeof(Game.Server.Configs.ServerConfig))!).LiveHash.ToString();
 
-    public async Task<BattleInfo> StartAsync(string stage = "st_rats") => await Battles.StartBattle(Start(stage));
+    /// <summary>As if the app had played since then: long enough for every sample battle.</summary>
+    public static readonly TimeSpan Played = TimeSpan.FromMinutes(3);
+
+    /// <summary>Begins, and lets the time pass that an app needs to play it.</summary>
+    public Task<BattleInfo> StartAsync(string stage = "st_rats") => StartAsync(Start(stage));
+
+    public async Task<BattleInfo> StartAsync(StartBattleRequest request)
+    {
+        var info = await Battles.StartBattle(request);
+        await BattleSamples.AgeAsync(Server, info.Token, Played);
+        return info;
+    }
 
     public async Task<FinishBattleReply> FinishAsync(FinishBattleRequest request) => await Battles.FinishBattle(request);
 

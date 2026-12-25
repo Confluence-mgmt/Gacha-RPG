@@ -17,7 +17,12 @@ public interface IStageCost
     /// <returns>What was really paid.</returns>
     Task<int> TakeAsync(Change change, Guid token, Stage stage);
 
-    /// <summary>For a battle that ended without a result. Called at most once for each.</summary>
+    /// <summary>
+    /// For a battle that ended without a result. Called at most once for each. There is no stage here, because it may be gone
+    /// from the live config by now: keep the sum that was paid, under the token, and give back that one. If nothing is known of
+    /// the payment, return 0: a refusal here would keep the player from ever starting again. It is not called for a battle that
+    /// began longer ago than IPlayerEnergy keeps its payments.
+    /// </summary>
     /// <returns>What came back.</returns>
     Task<int> GiveBackAsync(Change change, Guid token);
 }

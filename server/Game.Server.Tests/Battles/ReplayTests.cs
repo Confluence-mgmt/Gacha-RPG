@@ -26,21 +26,22 @@ public sealed class ReplayTests(ITestOutputHelper output)
         using var room = Room(new() { ReplaysAtOnce = 2, ReplaysWaiting = 1 });
         using var go = new ManualResetEventSlim();
         var (running, most) = (0, 0);
-        int Work(CancellationToken stop)
+        string Work(CancellationToken stop)
         {
             Assert.False(Thread.CurrentThread.IsThreadPoolThread); // or a few slow ones would keep the calls waiting
             InterlockedMax(ref most, Interlocked.Increment(ref running));
             go.Wait(stop);
-            return Interlocked.Decrement(ref running);
+            return "" + Interlocked.Decrement(ref running);
         }
 
         var three = Enumerable.Range(0, 3).Select(_ => room.RunAsync(Work, default)).ToArray();
         await BusyAsync(() => room.RunAsync(Work, default)); // two run and one waits: the fourth is told at once
+        while (Volatile.Read(ref running) < 2) await Task.Delay(5); // a thread may need a moment to begin
         go.Set();
         await Task.WhenAll(three);
 
         Assert.Equal(2, most);
-        Assert.Equal(5, await room.RunAsync(_ => 5, default)); // and there is room again
+        Assert.Equal("5", await room.RunAsync(_ => "5", default)); // and there is room again
     }
 
     [Fact]
@@ -48,10 +49,10 @@ public sealed class ReplayTests(ITestOutputHelper output)
     {
         using var room = Room(new() { ReplaysAtOnce = 1, ReplaysWaiting = 5, ReplayWaitSeconds = 1, ReplaySeconds = 30 });
         using var go = new ManualResetEventSlim();
-        var slow = room.RunAsync(stop => { go.Wait(stop); return 1; }, default);
-        await BusyAsync(() => room.RunAsync(_ => 2, default));
+        var slow = room.RunAsync(stop => { go.Wait(stop); return "1"; }, default);
+        await BusyAsync(() => room.RunAsync(_ => "2", default));
         go.Set();
-        Assert.Equal(1, await slow);
+        Assert.Equal("1", await slow);
     }
 
     [Fact]
@@ -68,12 +69,12 @@ public sealed class ReplayTests(ITestOutputHelper output)
                 played++;
             }
 #pragma warning disable CS0162 // the compiler wants to know what it would return
-            return 0;
+            return "";
 #pragma warning restore CS0162
         }, default));
         Assert.True(played > 0);
         Assert.InRange(clock.Elapsed.TotalSeconds, 0.9, 10); // asked for one, the rest is for a machine that is busy
-        Assert.Equal(3, await room.RunAsync(_ => 3, default)); // its place is free
+        Assert.Equal("3", await room.RunAsync(_ => "3", default)); // its place is free
     }
 
     [Fact]
@@ -122,23 +123,29 @@ public sealed class ReplayTests(ITestOutputHelper output)
     }
 
     /// <summary>Writes down how many replays one core does in a second. README.md has the numbers.</summary>
-    [Theory]
-    [InlineData("st_rats", 1)]
-    [InlineData("st_giant", 100_000)] // nobody can fall, so it goes on until the time is over
-    public void ReplaysInASecond(string stage, int health)
+    [Fact]
+    public void ReplaysInASecond()
     {
-        var config = BattleSamples.Load(BattleSamples.Content);
-        BattleInfo info = new() { Stage = stage, Seed = Info.Seed, Units = [.. Info.Units.Select(unit => new BattleUnit { Unit = unit.Unit, MaxHealth = unit.MaxHealth * health, Attack = unit.Attack, Defense = unit.Defense, Items = unit.Items, UnitSlot = unit.UnitSlot })] };
-        var played = info.Play();
+        Measure("small", BattleSamples.Content, Info);
+        var worst = Measure("worst", WorstFight.Content, WorstFight.Info);
+        Assert.True(worst.Won);
+        Assert.InRange(worst.Ticks, 14_000, 18_000); // or it would measure something else
+    }
+
+    private FinishBattleRequest Measure(string name, (string Name, string Value) content, BattleInfo info)
+    {
+        var config = BattleSamples.Load(content);
+        var played = info.Play(content);
         BattleInput[] inputs = [.. played.Taps.Select(tap => Replay.ToSim(tap, 0))];
         var (clock, count) = (Stopwatch.StartNew(), 0);
-        while (clock.ElapsedMilliseconds < 1_500)
+        while (count < 3 || clock.ElapsedMilliseconds < 1_500)
         {
             var replayed = Replay.Run(Replay.Begin(config, info.Stage, info.Units, info.Seed), inputs, played.Ticks, default);
             Assert.Equal((played.Ticks, played.EndHash, played.Taps.Length), (replayed.Ticks, replayed.Hash, replayed.Taps));
             count++;
         }
-        output.WriteLine($"{count / clock.Elapsed.TotalSeconds:F1} replays a second of a battle of {played.Ticks} ticks, {played.Taps.Length} taps, won {played.Won}");
+        output.WriteLine($"{name}: {count / clock.Elapsed.TotalSeconds:F1} replays a second, {clock.ElapsedMilliseconds / count} ms each, {played.Ticks} ticks, {played.Taps.Length} taps, won {played.Won}");
+        return played;
     }
 
     /// <summary>The tests of the calls get a seed from the server, so the sample battle has to be won with any.</summary>

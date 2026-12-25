@@ -132,7 +132,7 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         using var other = await _server.NewFighterAsync();
         var info = await fighter.StartAsync();
         var minute = TimeSpan.FromMinutes(1);
-        await BattleSamples.AgeAsync(_server, info.Token, TimeLimit + Resume - minute);
+        await BattleSamples.AgeAsync(_server, info.Token, TimeLimit + Resume - minute - Fighter.Played);
 
         // The app was closed. A new one finds the same battle, and what was tapped comes from the phone.
         using (var again = fighter.On(_server))
@@ -339,7 +339,7 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         var request = fighter.Start();
         request.Auto = [null, new() { Modes = [1, 2, 0, 1, 2], Arts = 0, Rules = [new() { Condition = (int)Sim.AutoCondition.OwnHealthUnder, Value = 5_000, Action = (int)ActionSlot.Skill }] }];
 
-        var info = await fighter.Battles.StartBattle(request);
+        var info = await fighter.StartAsync(request);
 
         Assert.Null(info.Units[0].Auto);
         Assert.Equal(new[] { 1, 2, 0, 1, 2 }, info.Units[1].Auto!.Modes);
@@ -361,7 +361,7 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
             var tries = await Task.WhenAll(new[] { fighter, there }.Select(phone => Task.Factory.StartNew(async () =>
             {
                 together.SignalAndWait();
-                try { return ((BattleInfo?)await phone.StartAsync(), (RpcException?)null); }
+                try { return ((BattleInfo?)await phone.Battles.StartBattle(phone.Start()), (RpcException?)null); }
                 catch (RpcException e) { return (null, e); }
             }, TaskCreationOptions.LongRunning).Unwrap()));
 
@@ -417,8 +417,8 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(hash.ToString(), (await fighter.Battles.GetOpenBattle()).Battle!.ConfigHash);
         var answer = await fighter.FinishAsync(new() { RequestId = Guid.NewGuid(), Token = token, Ticks = 77, Won = true });
 
-        Assert.Equal((BattleResult.CannotCheck, BattleSamples.Energy, 0), (answer.Result, answer.CostBack, answer.Received.Lines.Length));
-        Assert.Equal(BattleSamples.Purse + BattleSamples.Energy, await fighter.GoldAsync());
+        Assert.Equal((BattleResult.CannotCheck, 0, 0), (answer.Result, answer.CostBack, answer.Received.Lines.Length));
+        Assert.Equal(BattleSamples.Purse, await fighter.GoldAsync());
         Assert.Equal("cannot_check", await fighter.EndAsync(token));
         Assert.Contains(_log.Lines, line => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains(token.ToString(), StringComparison.Ordinal));
         await fighter.StartAsync(); // and life goes on
