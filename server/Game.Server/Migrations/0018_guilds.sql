@@ -14,9 +14,12 @@ CREATE TABLE guilds (
     week       date,                                   -- of the goal. Null: never won anything
     wins       bigint NOT NULL DEFAULT 0 CHECK (wins >= 0),
     reached    timestamptz[] NOT NULL DEFAULT '{}',    -- for each step, when
+    members    integer NOT NULL DEFAULT 0 CHECK (members >= 0), -- how many rows guild_members has for it. Only the trigger below writes it
     made_at    timestamptz NOT NULL,
     closed_at  timestamptz
 );
+-- For "some open guilds with places": one step into this index for each number of members, however many guilds are full.
+CREATE INDEX guilds_free ON guilds (members, id) WHERE open AND closed_at IS NULL;
 
 -- The names in use. A row of its own, so that two guilds who want one name at the same moment do not both get it.
 CREATE TABLE guild_names (
@@ -43,6 +46,22 @@ CREATE TABLE guild_members (
 CREATE INDEX guild_members_guild ON guild_members (guild_id);
 CREATE UNIQUE INDEX guild_members_one_leader ON guild_members (guild_id) WHERE role = 2;
 
+-- Whoever changes who is in a guild has the lock of its row already.
+CREATE FUNCTION count_guild_members() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP <> 'INSERT' AND OLD.guild_id IS NOT NULL THEN
+        UPDATE guilds SET members = members - 1 WHERE id = OLD.guild_id;
+    END IF;
+    IF TG_OP <> 'DELETE' AND NEW.guild_id IS NOT NULL THEN
+        UPDATE guilds SET members = members + 1 WHERE id = NEW.guild_id;
+    END IF;
+    RETURN NULL;
+END $$;
+CREATE TRIGGER count_in AFTER INSERT OR DELETE ON guild_members FOR EACH ROW EXECUTE FUNCTION count_guild_members();
+CREATE TRIGGER count_move AFTER UPDATE ON guild_members FOR EACH ROW WHEN (OLD.guild_id IS DISTINCT FROM NEW.guild_id) EXECUTE FUNCTION count_guild_members();
+ALTER TABLE guild_members ENABLE ALWAYS TRIGGER count_in;
+ALTER TABLE guild_members ENABLE ALWAYS TRIGGER count_move;
+
 CREATE TABLE guild_invites (
     id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     guild_id   uuid NOT NULL REFERENCES guilds (id),
@@ -64,6 +83,7 @@ CREATE TABLE guild_requests (
     player_id  uuid NOT NULL REFERENCES players (id),
     asked_at   timestamptz NOT NULL,
     hidden     boolean NOT NULL,                       -- declined. Never tell the player
+    taken      boolean NOT NULL,                       -- the player took it back. It stays, else asking again would undo a no
     UNIQUE (guild_id, player_id)
 );
 CREATE INDEX guild_requests_player ON guild_requests (player_id);
@@ -88,6 +108,7 @@ CREATE TABLE guild_wins (
     PRIMARY KEY (player_id, fight_id),
     CHECK (won_at IS NOT NULL OR counted_at IS NULL)
 );
+CREATE INDEX guild_wins_old ON guild_wins (begun_at); -- for the night, which takes away old ones
 CREATE INDEX guild_wins_open ON guild_wins (guild_id, won_at) WHERE won_at IS NOT NULL AND counted_at IS NULL;
 
 -- What a player gets for a step of a week: one row whatever the guild, so it cannot be there twice. The mail comes after it.

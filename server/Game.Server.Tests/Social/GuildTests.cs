@@ -287,22 +287,34 @@ public sealed class GuildTests(FriendServer server) : IClassFixture<FriendServer
         var (ann, bob, cid, dan) = (all[0], all[1], all[2], all[3]);
         await server.LongAgoAsync(TimeSpan.FromDays(9), all);
         // Bob is the officer, but gone. Dan is here for longer than Cid, who is new. Ann logged in for the last time two days ago.
-        await LastLoginAsync(bob, TimeSpan.FromDays(4));
-        await LastLoginAsync(ann, TimeSpan.FromDays(2));
+        await server.LastLoginAsync(bob, TimeSpan.FromDays(4));
+        await server.LastLoginAsync(ann, TimeSpan.FromDays(2));
         await ExecuteAsync(server.Database, "UPDATE guild_members SET joined_at = now() - interval '1 day' WHERE player_id = @cid", ("cid", cid.Id));
         await KeepAsync();
         Assert.Equal((ann.Tag, GuildPlace.Leader), (await RolesAsync(dan))[0]);
         // Three days and nothing on any phone.
-        await LastLoginAsync(ann, TimeSpan.FromDays(3));
+        await server.LastLoginAsync(ann, TimeSpan.FromDays(3));
         await KeepAsync();
         Assert.Equal([(dan.Tag, GuildPlace.Leader), (bob.Tag, GuildPlace.Officer), (ann.Tag, GuildPlace.Member), (cid.Tag, GuildPlace.Member)], await RolesAsync(dan));
         await KeepAsync();
         Assert.Equal((dan.Tag, GuildPlace.Leader), (await RolesAsync(dan))[0]);
 
         Task KeepAsync() => Task.WhenAll(server.Server.Keeper().RunOnceAsync(true, default), server.Second.Keeper().RunOnceAsync(true, default));
+    }
 
-        Task LastLoginAsync(FriendPlayer player, TimeSpan ago) => ExecuteAsync(server.Database, "UPDATE logins SET session_expires_at = now() + make_interval(hours => @hours) - @ago WHERE player_id = @me",
-            ("me", player.Id), ("ago", ago), ("hours", server.Server.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Server.Hosting.ServerSettings>>().Value.SessionHours));
+    /// <summary>Of two officers the most active one leads, not the one who is here longer (spec 23).</summary>
+    [Fact]
+    public async Task TheMostActiveOfficerLeads()
+    {
+        var all = await server.GuildAsync(4, officers: 1);
+        await server.LongAgoAsync(TimeSpan.FromDays(9), all);
+        // The rules of these tests know one officer. The rows can have two.
+        await ExecuteAsync(server.Database, "UPDATE guild_members SET role = 1 WHERE player_id = @me", ("me", all[2].Id));
+        foreach (var (player, days) in new[] { (all[0], 5.0), (all[1], 1.5), (all[2], 1.0), (all[3], 0.0) }) await server.LastLoginAsync(player, TimeSpan.FromDays(days));
+        await server.Second.Keeper().RunOnceAsync(true, default);
+        Assert.Equal(new[] { 2, 1, 0, 0 }, await ScalarAsync<int[]>(server.Database, "SELECT array_agg(role::int ORDER BY array_position(@all, player_id)) FROM guild_members WHERE player_id = ANY(@all)",
+            ("all", new[] { all[2].Id, all[1].Id, all[0].Id, all[3].Id })));
+        await ExecuteAsync(server.Database, "UPDATE guild_members SET role = 0 WHERE player_id = @me", ("me", all[1].Id));
     }
 
     /// <summary>What a page shows as gone is gone for every call, at once and also when no job has run.</summary>
@@ -310,7 +322,6 @@ public sealed class GuildTests(FriendServer server) : IClassFixture<FriendServer
     [InlineData("child")]
     [InlineData("young")]
     [InlineData("leaves")]
-    [InlineData("rank")]
     public async Task WhoeverIsClosedIsOutAtOnce(string how)
     {
         var all = await server.GuildAsync(5, officers: 1);
@@ -323,7 +334,7 @@ public sealed class GuildTests(FriendServer server) : IClassFixture<FriendServer
         var entry = await bob.MemberAsync(ann);
         var asking = (await bob.HomeAsync()).Asking.Single().Id;
         await RefusedAsync(SocialErrorCodes.GuildFull, () => bob.AcceptMemberAsync(asking));
-        await CloseAsync(ann, how);
+        Close(ann, how);
         // Bob leads, and there is a place, before anything was saved.
         var rows = await server.GuildRowsAsync(all);
         var page = await bob.HomeAsync();
@@ -335,13 +346,61 @@ public sealed class GuildTests(FriendServer server) : IClassFixture<FriendServer
         await bob.AcceptMemberAsync(asking);
         await bob.EditAsync(about: "new");
         ann.Is(AgeBand.Adult);
-        await ExecuteAsync(server.Database, "UPDATE players SET rank = 19 WHERE id = @me", ("me", ann.Id));
         // Nobody chose to go, so there is no wait.
         var alone = await ann.GuildPageAsync();
         Assert.Null(alone.Guild);
         Assert.Equal(0, alone.WaitUntilMs);
         Assert.Equal([bob.Tag, cid.Tag], (await other.HomeAsync()).Members.Take(2).Select(member => member.Tag));
         Assert.Equal(0, await server.WrongGuildsAsync());
+    }
+
+    /// <summary>The rank is a gate for coming in. When the config raises it, everybody who is in a guild stays and may do everything there.</summary>
+    [Fact]
+    public async Task AHigherRankThrowsNobodyOut()
+    {
+        var all = await server.GuildAsync(3, officers: 1);
+        var (ann, bob, cid) = (all[0], all[1], all[2]);
+        var (dan, eve) = (await server.GuestAsync(), await server.GuestAsync());
+        var guild = (await ann.HomeAsync()).Info;
+        await dan.JoinAsync(guild);
+        await ann.WinAsync(2);
+        var knobs = new[] { server.Server, server.Second }.Select(one => one.Services.GetRequiredService<FriendKnobs>()).ToArray();
+        try
+        {
+            foreach (var one in knobs) one.Terms = FriendServer.Odd with { Gates = FriendServer.Odd.Gates with { GuildRank = 50 } };
+            await server.Server.Keeper().RunOnceAsync(true, default);
+            await server.Second.Keeper().RunOnceAsync(false, default);
+            Assert.Equal([(ann.Tag, 2L), (bob.Tag, 0L), (cid.Tag, 0L)], (await cid.HomeAsync()).Members.Select(member => (member.Tag, member.Wins)));
+            Assert.Equal(new[] { 0 }, await ScalarAsync<int[]>(server.Database, "SELECT array_agg(step ORDER BY step) FROM guild_pays WHERE player_id = @me", ("me", ann.Id)));
+            await using (var scope = server.Second.Services.CreateAsyncScope())
+            await using (var connection = new NpgsqlConnection(server.Database))
+            {
+                await connection.OpenAsync();
+                Assert.Equal(guild.Id, await scope.ServiceProvider.GetRequiredService<PlayerGuild>().GuildOfAsync(sql => new(sql, connection), cid.Id, default));
+            }
+            // Everything a guild does with its members.
+            Assert.Single(await bob.SearchAsync(guild.Name));
+            await ann.EditAsync(about: "new");
+            await ann.MakeOfficerAsync(bob, false);
+            await ann.HandOverAsync(cid);
+            await cid.ReportAsync((await cid.HomeAsync()).Info);
+            // Nobody below it comes in: not who asked, not who is invited, not who has just left.
+            Assert.Empty((await cid.HomeAsync()).Asking);
+            Assert.NotNull((await cid.InviteAsync(eve.Code)).Invited);
+            await bob.LeaveGuildAsync();
+            foreach (var player in new[] { bob, dan, eve })
+            {
+                await RefusedAsync(SocialErrorCodes.RankTooLow, () => player.GuildPageAsync());
+                await RefusedAsync(SocialErrorCodes.RankTooLow, () => player.JoinAsync(guild));
+                await RefusedAsync(SocialErrorCodes.RankTooLow, () => player.FoundAsync());
+            }
+        }
+        finally
+        {
+            foreach (var one in knobs) one.Terms = FriendServer.Odd;
+        }
+        Assert.Empty((await eve.GuildPageAsync()).Invites);
+        Assert.Equal([cid.Tag, ann.Tag], (await ann.HomeAsync()).Members.Select(member => member.Tag));
     }
 
     /// <summary>The night takes them out also when nobody of the guild calls. The last one closes it.</summary>
@@ -424,7 +483,9 @@ public sealed class GuildTests(FriendServer server) : IClassFixture<FriendServer
         // For the guild nothing has changed.
         Assert.Equivalent(new[] { sent }, (await cid.HomeAsync()).Invited, strict: true);
         await RefusedAsync(SocialErrorCodes.AlreadyInvited, () => cid.InviteAsync(dan.Code));
-        await RefusedAsync(SocialErrorCodes.AlreadyInvited, async () => await cid.InviteAsync((await dan.LookAsync()).Code));
+        // The new code is one that the guild has never seen, so nothing says that it is the same player.
+        Assert.NotNull((await cid.InviteAsync((await dan.LookAsync()).Code)).Invited);
+        Assert.Empty((await dan.GuildPageAsync()).Invites);
         Assert.False((await dan.JoinAsync(alone)).Joined);
         // The last one goes, and the guild with them.
         await cid.LeaveAccountAsync();
@@ -467,6 +528,9 @@ public sealed class GuildTests(FriendServer server) : IClassFixture<FriendServer
         await TwiceAsync(new FoundGuildRequest { RequestId = Guid.NewGuid(), Name = GuildSamples.NewName(), Open = true }, (guilds, request) => guilds.FoundGuild(request), ann, request => request.About = "x");
         var info = (await ann.HomeAsync()).Info;
         await TwiceAsync(Join(info), (guilds, request) => guilds.JoinGuild(request), bob, request => request.GuildId = Guid.NewGuid());
+        var closed = await (await server.GuestAsync()).FoundAsync();
+        await cid.JoinAsync(closed);
+        await TwiceAsync(Of((await cid.GuildPageAsync()).Asked.Single().Id), (guilds, request) => guilds.TakeBackGuildRequest(request), cid, request => request.EntryId = Guid.NewGuid());
         await TwiceAsync(new InviteToGuildRequest { RequestId = Guid.NewGuid(), Code = cid.Code, GuildId = info.Id }, (guilds, request) => guilds.InviteToGuild(request), ann, request => request.Code = bob.Code);
         await TwiceAsync(new SetOfficerRequest { RequestId = Guid.NewGuid(), EntryId = await ann.MemberAsync(bob), Officer = true }, (guilds, request) => guilds.SetOfficer(request), ann, request => request.Officer = false);
         await TwiceAsync(new EditGuildRequest { RequestId = Guid.NewGuid(), GuildId = info.Id, Mark = info.Mark, Name = GuildSamples.NewName() }, (guilds, request) => guilds.EditGuild(request), ann, request => request.Open = true);
@@ -502,6 +566,7 @@ public sealed class GuildTests(FriendServer server) : IClassFixture<FriendServer
                     if (page.Guild is not { } home)
                     {
                         await server.LongAgoAsync(TimeSpan.FromHours(10), player);
+                        if (page.Asked.Length > 0 && dice.Next(3) == 0) await player.TakeBackRequestAsync(page.Asked[0].Id);
                         var found = await player.SearchAsync(dice.Next(2) == 0 ? "" : started[dice.Next(3)].Name);
                         if (found.Length > 0) await player.JoinAsync(found[dice.Next(found.Length)]);
                         else if (dice.Next(3) == 0) await player.FoundAsync(open: dice.Next(2) == 0);
@@ -517,7 +582,7 @@ public sealed class GuildTests(FriendServer server) : IClassFixture<FriendServer
                         4 => player.Guilds.InviteToGuild(new() { RequestId = Guid.NewGuid(), Code = players[dice.Next(players.Length)].Code, GuildId = home.Info.Id }).ResponseAsync,
                         5 when home.Asking.Length > 0 => player.AcceptMemberAsync(home.Asking[0].Id),
                         5 => player.Guilds.EditGuild(new() { RequestId = Guid.NewGuid(), GuildId = home.Info.Id, Mark = home.Info.Mark, Name = home.Info.Name, Open = dice.Next(3) > 0 }).ResponseAsync,
-                        6 => player.WinAsync(),
+                        6 => (Task)player.RaidAsync(), // also by somebody who was thrown out since the page
                         7 => server.Second.Keeper().RunOnceAsync(dice.Next(2) == 0, default),
                         _ => server.Server.Mail().RunOnceAsync(default),
                     });
@@ -545,11 +610,8 @@ public sealed class GuildTests(FriendServer server) : IClassFixture<FriendServer
 
     private static async Task<(int, GuildPlace)[]> RolesAsync(FriendPlayer player) => [.. (await player.HomeAsync()).Members.Select(member => (member.Tag, member.Role))];
 
-    private async Task CloseAsync(FriendPlayer player, string how)
-    {
-        if (how == "rank") await ExecuteAsync(server.Database, "UPDATE players SET rank = 18 WHERE id = @me", ("me", player.Id));
-        else player.Is(how switch { "child" => AgeBand.Child, "young" => AgeBand.YoungTeen, _ => AgeBand.Adult }, deletion: how == "leaves" ? new(DateTimeOffset.UtcNow.AddDays(9), DateTimeOffset.UtcNow.AddDays(10), false, false) : null);
-    }
+    private static void Close(FriendPlayer player, string how) =>
+        player.Is(how switch { "child" => AgeBand.Child, "young" => AgeBand.YoungTeen, _ => AgeBand.Adult }, deletion: how == "leaves" ? new(DateTimeOffset.UtcNow.AddDays(9), DateTimeOffset.UtcNow.AddDays(10), false, false) : null);
 
     private sealed class OneRoom(Guid guild) : IGuildRooms
     {
