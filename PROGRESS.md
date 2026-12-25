@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T18:40Z | T-060 merged
+Heartbeat: 2026-12-25T18:41Z | T-063: PR 56 replaces PR 53
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-050 (second part, migration 0008) | worker | worker-T-050b | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-057 (second part, migration 0011) | worker | worker-T-057b | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
 | T-055 (first part, stands on T-045 and T-060) | worker | worker-T-055 | claude/T-055-config | ../Gacha-RPG-T-055 |
-| T-063 (PR 53, first part, round 1: ten findings on aeb3666 being fixed; then switches, names, numbers with migration 0019) | worker | worker-T-063 | claude/T-063-admin | ../Gacha-RPG-T-063 |
+| T-063 (PR 56, first part, round 1: ten findings fixed, report follows; then switches, names, numbers with migration 0019) | worker | worker-T-063 | claude/T-063-admin-2 | ../Gacha-RPG-T-063 |
 
 ## Order into main
 
