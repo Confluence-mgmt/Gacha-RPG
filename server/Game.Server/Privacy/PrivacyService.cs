@@ -6,7 +6,6 @@ using Game.Server.Wallet;
 using Grpc.Core;
 using MagicOnion;
 using MessagePack;
-using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Game.Server.Privacy;
@@ -16,7 +15,7 @@ namespace Game.Server.Privacy;
     nameof(DeleteAccount), nameof(KeepAccount), nameof(ExportData), nameof(GetExportPart))]
 public sealed class PrivacyService(
     NpgsqlDataSource database, ChangeHandler changes, PrivacyRules rules, TimeProvider clock, PlayersWho players, AccountEraser eraser,
-    DataExport export, IEnumerable<ILeavingAccount> leaving, IOptions<PrivacySettings> settings)
+    DataExport export, IEnumerable<ILeavingAccount> leaving, ConnectionCountry country, ExportPlaces places)
     : PlayerServiceBase<IPrivacyService>(changes), IPrivacyService
 {
     private const int SaltBytes = 32;
@@ -45,7 +44,7 @@ public sealed class PrivacyService(
     {
         var now = clock.GetUtcNow();
         if (rules.Terms.CountryCounts != null)
-            await PrivacyStore.SaveAsync(change, rules.Regions.See((await WhoAsync(change)).Region, [CountryCodes.Read(request.StoreCountry), CountryCodes.Read(CountryOfConnection())], now));
+            await PrivacyStore.SaveAsync(change, rules.Regions.See((await WhoAsync(change)).Region, [CountryCodes.Read(request.StoreCountry), country.Now], now));
         return await InfoAsync(change.Command, now, change.Cancel);
     });
 
@@ -89,7 +88,10 @@ public sealed class PrivacyService(
         return PrivacyReplies.Deletion(kept);
     });
 
-    public async UnaryResult<ExportInfo> ExportData(ExportDataRequest request) => await StepAsync("Privacy.ExportData", request, async change =>
+    public async UnaryResult<ExportInfo> ExportData(ExportDataRequest request)
+    {
+        using var place = places.Take(); // before the change, so that nobody waits here with a connection
+        return await StepAsync("Privacy.ExportData", request, async change =>
     {
         var every = rules.Terms.ExportEvery ?? throw Refused(PrivacyErrorCodes.Closed);
         var now = clock.GetUtcNow();
@@ -99,6 +101,7 @@ public sealed class PrivacyService(
         await PrivacyStore.SaveExportAsync(change, id, now, content);
         return PrivacyReplies.Export(new(id, now, content.Length), every);
     });
+    }
 
     public async UnaryResult<ExportPart> GetExportPart(GetExportPartRequest request) => await LookAsync(async command =>
     {
@@ -134,7 +137,7 @@ public sealed class PrivacyService(
         PrivacyRefusal.AlreadyAsked => PrivacyErrorCodes.DeletionRuns,
         PrivacyRefusal.NotAsked => PrivacyErrorCodes.NoDeletion,
         PrivacyRefusal.NoWayBack => PrivacyErrorCodes.NoWayBack,
-        _ => throw new InvalidOperationException($"No answer for {reason}"), // NoSuchWay: WayOf. AlreadyDeleted: nobody is logged in
+        _ => throw new InvalidOperationException($"No answer for {reason}"), // NoSuchWay: WayOf. AlreadyDeleted: StepAsync
     };
 
     private static RefusedException Refused(string code) => new(StatusCode.FailedPrecondition, code);
@@ -153,6 +156,8 @@ public sealed class PrivacyService(
     private Task<TAnswer> StepAsync<TRequest, TAnswer>(string call, TRequest request, Func<Change, Task<TAnswer>> step, DeletionChoice? deletion = null)
         where TRequest : IChangeRequest => ChangeAsync(call, request, async change =>
         {
+            // Deleted between the look at the session and the lock.
+            if ((await WhoAsync(change)).Deletion.IsDone) throw RefusedException.NotLoggedIn();
             try
             {
                 return await step(change);
@@ -175,15 +180,11 @@ public sealed class PrivacyService(
         var losses = await LossesAsync(command, cancel);
         var warning = rules.Deletion.Warn(losses, way);
         var running = (await players.ReadAsync(command, PlayerId, cancel)).Deletion;
+        if (running.IsDone) throw RefusedException.NotLoggedIn();
         var refused = IsClosed(way) ? PrivacyErrorCodes.Closed
             : rules.Deletion.Ask(running, way, losses, warning, clock.GetUtcNow()).Refused is { } reason ? CodeOf(reason) : null;
         return PrivacyReplies.Warning(warning, refused, running);
     }
-
-    /// <summary>Null when nobody says it. The country that the phone names never counts alone.</summary>
-    private string? CountryOfConnection() => settings.Value.CountryHeader is { Length: > 0 } header
-        ? Context.CallContext.GetHttpContext().Request.Headers[header] is [var one] ? one : null
-        : null;
 
     private Task<Who> WhoAsync(Change change) => players.ReadAsync(change.Command, change.PlayerId, change.Cancel);
 

@@ -5,7 +5,7 @@ Spec 18.4 and ruling R46: age band, countries, the monthly limit, export and del
 - `AccessTable`, `AgeBook`, `RegionBook`, `SpendingBook`, `DeletionBook`: the pure rules, no clock and no database.
 - `PrivacyTerms`: what the config says. The one place to change with T-055.
 - `PrivacyService`, `PrivacyStore`, `PlayersWho`: the calls, the SQL for `0015_privacy.sql`, and what is known of players right now.
-- For other features: `PlayerAccess`, `PlayerSpending`, `AddPlayerTables`, `ILeavingAccount`.
+- For other features: `PlayerAccess`, `PlayerSpending`, `PlayersWho` (what `Social/` asks as `IPlayersWho`), `AddPlayerTables`, `ILeavingAccount`.
 - `DeletionJob`, `AccountEraser`, `DataExport`.
 
 ## Asking
@@ -70,33 +70,34 @@ services.AddPlayerTables(
 
 A feature that has to do more, such as ending friendships or handing over a guild, registers an `ILeavingAccount` with `AddScoped`. `AskedAsync` runs in the change in which the player asks for the deletion, `GoesAsync` in the one that removes everything, `LosesAsync` adds to the warning.
 
-## When friends are on main (T-056)
+### In five minutes, for a feature that is not on main yet
 
-1. `PlayersWho : IPlayersWho`, and `services.AddScoped<IPlayersWho>(s => s.GetRequiredService<PlayersWho>())` in `PrivacyFeature`. The signature is the same already.
-2. `FriendTerms.Access` is the `AccessTable` from the services, or there are two tables.
-3. In `Social/`: an `ILeavingAccount` with `Ends => ILeavingAccount.Friendships` whose `AskedAsync` calls `PlayerFriends.AccountLeavesAsync(change)`, and an entry for each table. It then runs in the change that saves the start of the deletion, and ends friendships, requests and codes for good, also if the player keeps the account. Blocks stay. As soon as there is a table `friendships`, no account can be deleted without it. Until then each deletion writes a warning to the log.
-4. The row in `logins` is removed first, before every other table (`PlayerTablesNow.InOrderOfRemoval`). The triggers of `0010_friends.sql` take it as the sign that the account lives, and refuse to let go of paid rows before that.
-5. The page of the deletion says before the yes that friends are gone for good. The words are in `Social/README.md`.
+1. Join main and run `dotnet test server/Game.Server.Tests --filter "FullyQualifiedName~EveryTable|FullyQualifiedName~AllAndOnlyMine|FullyQualifiedName~EveryCallAsks"`. The messages name every table, column and call that nobody spoke for.
+2. Copy `Drops/DropTables.cs` (a history, a counter) or `Social/FriendsLeave.cs` (other people in it) into your folder, write your tables, register them in your `IFeature`.
+3. For each call `[Asks(Feature.X)]`, or `[AsksNobody("why", nameof(...))]` on the service.
+4. Does a trigger of yours refuse a DELETE? Let it pass when no row in `logins` has that player. Does a job of yours go over players? A player who is gone still has a row in `players` and `wallet`, so take only those with a login, or that player fails every time.
 
-## When battles are on main (T-052)
-
-The trigger `guard_old_battles` of `0009_battles.sql` keeps battles that are open or younger than 7 days, so nobody who played this week could delete an account. The branch `claude/T-062-battles` has the rest of this ticket for that: the guard lets them go once no login is left, the entries for `battles` and `config_contents`, the calls, and a test with a battle of today. Whichever is merged second takes it along.
-
-## When the admin page is on main (T-063)
-
-`admin_log` and `admin_gift_players` stay: they can only be added to and hold random ids. `admin_gifts` stays with `Show("note", ...).Cleared()`, so `note` needs a default or may be empty, and no trigger may refuse that. Whichever of the two is merged second adds the three entries.
+What is agreed for the next ones: `admin_log` and `admin_gift_players` stay, `admin_gifts` stays with `Show("note", ...).Cleared()`, so `note` may be empty or has a default (T-063). `crafting` goes (T-045). `shop_purchases` and `event_leftovers` stay, `event_fights` goes, `event_books` is about nobody, and `LeftoverJob.NextAsync` takes only players with a login (T-060).
 
 ## How it works
 
+`FriendTerms` has an `AccessTable` of its own with a row that opens friends at 13. Until T-055 nobody can have an age, so they are closed all the same. With the config both must take the table from the services.
+
 - **Age.** Only the band is saved. The request store keeps a check sum of each request, and the few months of a life could be tried out against that. So the app sends 32 random bytes with the answer (`Salt`), and nobody keeps them.
-- **No way up.** An older answer than the last one is refused. The band of a deleted account is kept for its device, as a hash that names nobody, or deleting and starting again would be the way. A new install that lost its secret is a new player to us, like a new phone.
+- **No way up.** An older answer than the last one is refused. The band of a deleted account is kept for its device, or deleting and starting again would be the way. The app keeps its secret after a deletion, so the next account on it is known: its first answer is made younger without a word. A new install that lost its secret is a new player to us, like a new phone.
+- **What the device keeps** (`privacy_devices`): a hash of the hash of the secret, the band, and the month after the deletion. Not the moment, which is in `privacy_deletions` and would lead from the new account to the old one. For the same reason the job writes the row anew once: until then, at most `Privacy:DeletionEveryMinutes`, its `xmin` is the `gone_in` of the deletion. The log and the backups of the database know it for as long as they are kept.
+- **The number of an account** is a UUIDv7: it holds the moment at which the account was made. So what stays after a deletion has no name, but it is not anonymous for somebody who knows that moment, from a picture, a mail to support or an old log. In the sense of the GDPR it is pseudonymous. A lawyer looks at whether that is enough for a ledger.
 - `CorrectBySupport` is for the admin page only and is written down with who did it and why. What a phone or a store says goes through `JoinPhone`, and `Join` is only for two states from our own database: a phone could claim any correction number.
-- **Countries.** Both signs must allow it: the store's country, which the phone tells, and that of the connection. The second comes from the load balancer in a header, named in `Privacy:CountryHeader`. The balancer must overwrite what the phone sends there. Not set: unknown, and nothing random can be bought.
-- **Deleting.** The call carries the warning that the player saw. If it is no longer true, it is refused and the app shows the new one. With a wait, the job does it when that is over, and until then `KeepAccount` takes it back. "At once" happens in the same change. With a payment under way the job waits for its end, up to the extra time.
+- **Countries.** Both signs must allow it: the store's country, which the phone tells, and that of the connection. The second comes from the load balancer in a header, named in `Privacy:CountryHeader`. The balancer must overwrite what the phone sends there. Not set, or there twice: unknown, and nothing random can be bought. `SayCountry` saves both. Each paid pull and each random purchase also looks at its own connection (`ConnectionCountry`), which can close it and never open it. A refused one is not written down, because the whole change is undone.
+- **Before the tap** (R51). What cannot be done now has its code in `...Refused` of the screen. A refused step brings `PrivacyRefused` in a trailer: how things are now, and for a deletion the new warning.
+- **Deleting.** The call carries the warning that the player saw. If it is no longer true, it is refused and brings the new one. With a wait, the job does it when that is over, and until then `KeepAccount` takes it back. "At once" happens in the same change. With a payment under way the job waits for its end, up to the extra time.
 - **After it** the row in `privacy_deletions` stays for ever, and a trigger on `requests` refuses each change for that player: a battle, a room or a job that was already on its way.
+- **What stays:** the histories of wallet, box, pulls, wins and drops with the balances, for as long as the game runs, and the band under the hash of the device for the time in the config. Bought crystals end with the account, and a refund is a matter of the store. The page says so before the yes: the words are at `IPrivacyService.DeleteAccount`.
+- **How the player learns that the job did it:** the login is gone, and the app would quietly make a new account. So it keeps `EndsAtMs` and the `PlayerId`, and asks first: `DeletionInfo.IsRunning`.
+- **Left over in a friend's step:** whoever fought with the account shortly before can still ask it. The answer is "sent" as always, and a row with the old number lies there until the request runs out.
 - **The job** runs on every server every `Privacy:DeletionEveryMinutes`. An account that fails is a critical line, and the others go on.
 - **The time.** A server whose clock is off by more than `Game:MostSecondsApart` (R47) changes nothing: `ChangeHandler` looks at it for every change, and the job for itself.
-- **The export** is one JSON file, made in the change that asks for it, kept until the next one may be made and loaded in parts.
+- **The export** is one JSON file, made in the change that asks for it, kept until the next one may be made and loaded in parts. One server writes `Privacy:ExportsAtOnce` at a time.
 
 ## For later
 

@@ -1,6 +1,7 @@
 using System.Reflection;
 using Game.Contracts;
 using Game.Server.Accounts;
+using Game.Server.Battles;
 using Game.Server.Box;
 using Game.Server.Daily;
 using Game.Server.Growth;
@@ -25,6 +26,7 @@ public sealed class AccessCallTests
         [typeof(PlayerService)] = ["GetState", "GetConfigVersion"],
         [typeof(WalletService)] = ["GetWallet"],
         [typeof(BoxService)] = ["GetBox", "GetMail", "ClaimMail", "LockUnit", "LockItem", "SaveTeam"],
+        [typeof(BattleService)] = ["StartBattle", "GetOpenBattle", "FinishBattle", "GiveUpBattle"], // alone, for energy
         [typeof(DailyService)] = ["GetDaily", "Open", "ClaimLogin", "ClaimMission", "ClaimAllMissions", "BuyEnergy"], // energy for crystals: nothing random
         [typeof(GrowthService)] =
         [

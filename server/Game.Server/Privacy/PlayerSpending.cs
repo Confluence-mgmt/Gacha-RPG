@@ -9,7 +9,7 @@ namespace Game.Server.Privacy;
 /// For the shop that takes money (Phase 7): every purchase goes through these four, each in the player's own change. The
 /// monthly limit holds only for what is told here, and an account that leaves waits only for payments that are.
 /// </summary>
-public sealed class PlayerSpending(PrivacyRules rules, PlayersWho players, TimeProvider clock)
+public sealed class PlayerSpending(PrivacyRules rules, PlayersWho players, PlayerAccess access, TimeProvider clock)
 {
     /// <summary>
     /// Before the store is asked for money. Refuses because of age, country, a running deletion or the limit, and then nothing
@@ -23,7 +23,7 @@ public sealed class PlayerSpending(PrivacyRules rules, PlayersWho players, TimeP
         // Without it a deletion would not wait for this payment, and the player would pay for an account that is gone.
         if (rules.Terms.PaymentWait == null) throw PlayerAccess.Refusal(AccessRefusal.Closed);
         var now = clock.GetUtcNow();
-        var who = await players.ReadAsync(change.Command, change.PlayerId, change.Cancel);
+        var who = random ? await access.HereAsync(change, now) : await players.ReadAsync(change.Command, change.PlayerId, change.Cancel);
         var allowed = rules.Access.Ask(random ? Feature.PaidPull : Feature.Purchase, who, now);
         if (allowed.Refused is { } reason) throw PlayerAccess.Refusal(reason);
         var state = await PrivacyStore.SpendingAsync(change.Command, change.Cancel);

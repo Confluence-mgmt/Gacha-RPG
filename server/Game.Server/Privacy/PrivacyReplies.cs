@@ -18,17 +18,17 @@ internal static class PrivacyReplies
     {
         var last = export != null && rules.Terms.ExportEvery is { } every && now < export.MadeAt + every ? Export(export, every) : null;
         return new()
-    {
-        NowMs = now.ToUnixTimeMilliseconds(),
-        AgeAnswered = who.Age.Answer != null,
-        Band = who.Age.Answer == null ? null : Band(who.Age.Band),
-        Doors = [.. Doors.Select(door => Door(door.Door, rules.Access.Ask(door.Feature, who, now)))],
-        Spending = Spending(rules.Spending.Look(spending, now), rules.Terms.RaiseWait == null ? PrivacyErrorCodes.Closed : null),
-        Deletion = Deletion(who.Deletion),
-        Export = last,
-        AgeRefused = rules.Age == null ? PrivacyErrorCodes.Closed : null,
-        ExportRefused = rules.Terms.ExportEvery == null ? PrivacyErrorCodes.Closed : last != null ? PrivacyErrorCodes.ExportTooSoon : null,
-    };
+        {
+            NowMs = now.ToUnixTimeMilliseconds(),
+            AgeAnswered = who.Age.Answer != null,
+            Band = who.Age.Answer == null ? null : Band(who.Age.Band),
+            Doors = [.. Doors.Select(door => Door(door.Door, rules.Access.Ask(door.Feature, who, now)))],
+            Spending = Spending(rules.Spending.Look(spending, now), rules.Terms.RaiseWait == null ? PrivacyErrorCodes.Closed : null),
+            Deletion = Deletion(who.Deletion),
+            Export = last,
+            AgeRefused = rules.Age == null ? PrivacyErrorCodes.Closed : null,
+            ExportRefused = rules.Terms.ExportEvery == null ? PrivacyErrorCodes.Closed : last != null ? PrivacyErrorCodes.ExportTooSoon : null,
+        };
     }
 
     public static DeletionInfo Deletion(DeletionState state) => new()

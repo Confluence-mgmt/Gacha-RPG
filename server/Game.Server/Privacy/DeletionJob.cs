@@ -27,14 +27,14 @@ public sealed class DeletionJob(
                 {
                     if (await RunOnceAsync(stop) is > 0 and var count) log.LogInformation("Deleted {Count} accounts", count);
                 }
-                catch (Exception e) when (e is not OperationCanceledException)
+                catch (Exception e) when (!stop.IsCancellationRequested) // by who asked, not by its type: a feature may throw one of its own
                 {
                     log.LogError(e, "Deleting accounts did not finish. It goes on at the next run");
                 }
             }
             while (await often.WaitForNextTickAsync(stop));
         }
-        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        catch (Exception) when (stop.IsCancellationRequested)
         {
             // The server is stopping.
         }
@@ -55,7 +55,7 @@ public sealed class DeletionJob(
                 {
                     if (await DeleteAsync(get, player, now, cancel)) gone++;
                 }
-                catch (Exception e) when (e is not OperationCanceledException)
+                catch (Exception e) when (!cancel.IsCancellationRequested)
                 {
                     // Critical, because the law gives us a month: somebody has to look. A database that was away is gone by the next run.
                     log.Log(Faults.IsPassing(e) ? LogLevel.Warning : LogLevel.Critical, e, "The account {Player} could not be deleted. The others go on, and the next run tries again", player);
@@ -121,19 +121,20 @@ public sealed class DeletionJob(
     /// <summary>What may be kept for some days only. A value that the config does not have means: not yet.</summary>
     private async Task TidyAsync(PrivacyTerms terms, DateTimeOffset now, CancellationToken cancel)
     {
-        await ChangeAsync("DELETE FROM privacy_countries WHERE last <= @before", terms.CountryCounts);
-        await ChangeAsync("DELETE FROM privacy_exports WHERE made_at <= @before", terms.ExportEvery);
-        await ChangeAsync("DELETE FROM privacy_devices WHERE kept_month <= (@before AT TIME ZONE 'UTC')", terms.DeviceRemembers);
+        await ChangeAsync("DELETE FROM", "privacy_countries", "last <= @before", terms.CountryCounts);
+        await ChangeAsync("DELETE FROM", "privacy_exports", "made_at <= @before", terms.ExportEvery);
+        await ChangeAsync("DELETE FROM", "privacy_devices", "kept_month <= (@before AT TIME ZONE 'UTC')", terms.DeviceRemembers);
         // Written in the change that deleted the account, the row has the same number of the transaction (xmin) as that one. A new
         // version of the row has another.
-        await ChangeAsync("UPDATE privacy_devices SET is_new = false WHERE is_new AND @before IS NOT NULL", TimeSpan.Zero);
+        await ChangeAsync("UPDATE", "privacy_devices", "is_new AND @before IS NOT NULL", TimeSpan.Zero, "SET is_new = false");
 
-        async Task ChangeAsync(string sql, TimeSpan? kept)
+        // A row that somebody holds is left for the next run. To wait for it, holding others, could end in a deadlock.
+        async Task ChangeAsync(string verb, string table, string which, TimeSpan? kept, string set = "")
         {
             if (kept == null) return;
             await using var connection = await database.OpenConnectionAsync(cancel);
             await using var transaction = await connection.BeginWriteAsync(cancel);
-            await using var run = new NpgsqlCommand(sql, connection, transaction);
+            await using var run = new NpgsqlCommand($"{verb} {table} {set} WHERE ctid = ANY(ARRAY(SELECT ctid FROM {table} WHERE {which} FOR UPDATE SKIP LOCKED))", connection, transaction);
             run.Parameters.AddWithValue("before", (now - kept.Value).ToUniversalTime());
             await run.ExecuteNonQueryAsync(cancel);
             await transaction.CommitAsync(cancel);

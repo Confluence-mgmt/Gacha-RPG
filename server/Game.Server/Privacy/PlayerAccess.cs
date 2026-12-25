@@ -11,13 +11,26 @@ namespace Game.Server.Privacy;
 /// How a feature asks <see cref="AccessTable"/>, in the change that does the thing and at every use. Each of these returns if
 /// the answer is yes, and else refuses the call with the right code. How to use it: README.md.
 /// </summary>
-public sealed class PlayerAccess(PrivacyRules rules, PlayersWho players, TimeProvider clock)
+public sealed class PlayerAccess(PrivacyRules rules, PlayersWho players, ConnectionCountry country, TimeProvider clock)
 {
     /// <summary>For what one player does alone, such as a purchase or a name.</summary>
     public async Task NeedAsync(Change change, Feature feature)
     {
+        var now = clock.GetUtcNow();
+        Need(feature, rules.Access.Ask(feature, feature == Feature.PaidPull ? await HereAsync(change, now) : await players.ReadAsync(change.Command, change.PlayerId, change.Cancel), now));
+    }
+
+    /// <summary>
+    /// For everything random that is paid: with the country of this very connection, which is written down. SayCountry alone
+    /// would let somebody say a country once and pull from another one for days. A refusal undoes the change and what was
+    /// written, but nothing was given then, and the next pull is asked again.
+    /// </summary>
+    internal async Task<Who> HereAsync(Change change, DateTimeOffset now)
+    {
         var who = await players.ReadAsync(change.Command, change.PlayerId, change.Cancel);
-        Need(feature, rules.Access.Ask(feature, who, clock.GetUtcNow()));
+        var here = who with { Region = rules.Regions.SeeConnection(who.Region, country.Now, now) };
+        if (here.Region is { LookedAt: not null, Known: true }) await PrivacyStore.SaveAsync(change, here.Region);
+        return here;
     }
 
     /// <summary>
@@ -53,8 +66,8 @@ public sealed class PlayerAccess(PrivacyRules rules, PlayersWho players, TimePro
             (free, paid) = (rows.GetValueOrDefault(WalletItems.CrystalsFree), rows.GetValueOrDefault(WalletItems.CrystalsPaid));
         }
         if (price <= free || price > free + paid) return;
-        var who = await players.ReadAsync(change.Command, change.PlayerId, change.Cancel);
-        Need(Feature.PaidPull, rules.Access.AskPull(who, price, free, clock.GetUtcNow()));
+        var now = clock.GetUtcNow();
+        Need(Feature.PaidPull, rules.Access.AskPull(await HereAsync(change, now), price, free, now));
     }
 
     internal static RefusedException Refusal(AccessRefusal reason) => reason switch

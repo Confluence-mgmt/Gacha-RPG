@@ -62,10 +62,11 @@ public sealed class ExportTests : IClassFixture<PrivacyServer>
             Assert.All(named, field => Assert.True(((string)field.Value!).Length > 3, $"{table.Name}.{field.Name} has no explanation"));
             if (table.Where != null) continue; // DeleteTests has a test for each of these
             Assert.Equal(filler.IsShared(table) ? 2 : 1, part["entries"]!.Count());
-            var entry = (JObject)part["entries"]![0]!; // the one of anna, because all values count up and hers came first
+            var entry = (JObject)part["entries"]![0]!;
             Assert.Equal(((JObject)part["fields"]!).Properties().Select(field => field.Name), entry.Properties().Select(field => field.Name));
             foreach (var field in entry.Properties().Where(field => filler.Catalog.Columns.Any(c => c.Table == table.Name && c.Name == field.Name && c.Type is "text" or "jsonb" or "bigint" or "integer" or "smallint")))
-                if (table.Name != "players") Assert.Contains(filler.Written(table.Name, anna, field.Name)!.Replace("\"", "").Replace(" ", ""), field.Value.ToString(Newtonsoft.Json.Formatting.None).Replace("\"", "").Replace(" ", ""));
+                if (table.Name != "players") Assert.Contains(filler.Written(table.Name, anna, field.Name)!.Replace("\"", "").Replace(" ", ""),
+                    string.Join('|', part["entries"]!.Select(one => one[field.Name]!.ToString(Newtonsoft.Json.Formatting.None).Replace("\"", "").Replace(" ", ""))));
         }
         Assert.Contains("anna", parts["mail"]["entries"]![0]!["contents"]!["of"]!.ToString());
     }
@@ -149,10 +150,25 @@ public sealed class ExportTests : IClassFixture<PrivacyServer>
                 return e.Status.Detail;
             }
         }));
-        Assert.Equal((1, 5), (both.Count(how => how == "ok"), both.Count(how => how == PrivacyErrorCodes.ExportTooSoon)));
+        Assert.Equal((1, 5), (both.Count(how => how == "ok"), both.Count(how => how is PrivacyErrorCodes.ExportTooSoon or ErrorCodes.TooManyRequests)));
 
         async Task<ExportInfo> ExportAsync() => await player.Privacy.ExportData(new() { RequestId = Guid.NewGuid() });
         Task GoneAsync() => Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, async () => await player.Privacy.GetExportPart(new() { Id = first.Id }));
+    }
+
+    /// <summary>Each reads every table, so a server writes only a few at once, whoever asks.</summary>
+    [Fact]
+    public async Task OnlySomeAtOnce()
+    {
+        using var player = await _privacy.PlayerAsync();
+        var places = _privacy.Server.Services.GetRequiredService<ExportPlaces>();
+        var request = new ExportDataRequest { RequestId = Guid.NewGuid() };
+        using (places.Take())
+        using (places.Take())
+            await Refusal.IsAsync(StatusCode.ResourceExhausted, ErrorCodes.TooManyRequests, async () => await player.Privacy.ExportData(request));
+        for (var i = 0; i < 3; i++) await player.Privacy.ExportData(request); // each gives its place back
+        var info = await player.Privacy.ExportData(request);
+        Assert.Equal(info.Id, (await player.LookAsync()).Export!.Id);
     }
 
     private static async Task<byte[]> LoadAsync(PrivacyPlayer player, ExportInfo info)

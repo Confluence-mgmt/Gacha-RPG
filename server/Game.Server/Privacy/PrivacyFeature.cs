@@ -17,6 +17,9 @@ internal sealed class PrivacyFeature : IFeature
         services.AddScoped(s => s.GetRequiredService<PrivacyRules>().Access); // for a feature that asks the table itself
         services.AddScoped<PlayersWho>();
         services.AddScoped<IPlayersWho>(s => s.GetRequiredService<PlayersWho>());
+        services.AddHttpContextAccessor();
+        services.AddSingleton<ConnectionCountry>();
+        services.AddSingleton<ExportPlaces>();
         services.AddScoped<PlayerAccess>();
         services.AddScoped<PlayerSpending>();
         services.AddPlayerTables(TablesBefore.All);

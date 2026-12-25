@@ -44,7 +44,7 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         var (anna, bert) = ((await server.NewPlayerAsync()).Id, (await server.NewPlayerAsync()).Id);
         await filler.FillAsync(anna, "anna", bert);
         await filler.FillAsync(bert, "bert", anna);
-        await ExecuteAsync(database, "UPDATE privacy_deletions SET ends_at = '2026-12-20Z', latest_at = '2026-12-21Z', is_final = false, gone_at = NULL, gone_in = NULL WHERE player_id = @me", ("me", anna));
+        await ExecuteAsync(database, "ALTER TABLE privacy_deletions DISABLE TRIGGER gone_stays; UPDATE privacy_deletions SET ends_at = '2026-12-20Z', latest_at = '2026-12-21Z', is_final = false, gone_at = NULL, gone_in = NULL WHERE player_id = @me; ALTER TABLE privacy_deletions ENABLE ALWAYS TRIGGER gone_stays", ("me", anna));
         var before = await filler.RowsAsync();
         Assert.All(tables.Where(table => table.NoPlayersBecause == null && table.Where == null), table =>
             Assert.Contains(before, row => row.StartsWith(table.Name + ":", StringComparison.Ordinal) && row.Contains(anna.ToString(), StringComparison.Ordinal)));
@@ -281,6 +281,132 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         foreach (var player in players) await GoneAsync(player, one);
     }
 
+    /// <summary>
+    /// The account goes at the very moment at which the player changes something. Then the answer is that nobody is logged in,
+    /// and never a fault.
+    /// </summary>
+    [Fact]
+    public async Task ACallAtTheMomentOfTheDeletion()
+    {
+        var database = await _postgres.NewDatabaseAsync();
+        await using var server = await PrivacyServer.StartAsync(database);
+        var clock = server.Services.GetRequiredService<Daily.DailyKnobs>();
+        var trouble = server.Services.GetRequiredService<PrivacyKnobs>().Trouble;
+        foreach (var call in new Func<PrivacyPlayer, Task>[]
+        {
+            async player => await player.Privacy.KeepAccount(new() { RequestId = Guid.NewGuid() }),
+            async player => await player.Privacy.DeleteAccount(new() { RequestId = Guid.NewGuid(), Choice = DeletionChoice.Now, Seen = new() { Choice = DeletionChoice.Now } }),
+            async player => await player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 3 }),
+            async player => await player.AnswerAsync(2001, 6),
+        })
+        {
+            clock.Now = PrivacySamples.Now;
+            using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
+            await player.DeleteAsync(DeletionChoice.AfterWait);
+            clock.Now = PrivacySamples.Now.AddDays(30);
+            Task? late = null;
+            // The deletion has the lock and has written nothing: the call finds its login, and then waits for the lock.
+            trouble[player.Id] = async _ =>
+            {
+                late = Task.Run(() => call(player));
+                for (var i = 0; await ScalarAsync<long>(database, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'") == 0; i++)
+                {
+                    Assert.True(i < 400, "the call does not wait for the lock");
+                    await Task.Delay(10);
+                }
+            };
+            Assert.Equal(1, await PrivacyServer.JobOf(server).RunOnceAsync(default));
+            await Refusal.IsAsync(StatusCode.Unauthenticated, ErrorCodes.NotLoggedIn, () => late!);
+            await GoneAsync(player, server);
+        }
+    }
+
+    /// <summary>More accounts than one page has, all with the same time.</summary>
+    [Fact]
+    public async Task ManyAtTheSameMoment()
+    {
+        var database = await _postgres.NewDatabaseAsync();
+        await using var server = await PrivacyServer.StartAsync(database);
+        await ExecuteAsync(database,
+            """
+            INSERT INTO players (id) SELECT gen_random_uuid() FROM generate_series(1, 405);
+            INSERT INTO privacy_deletions (player_id, ends_at, latest_at, is_final) SELECT id, '2026-12-20Z', '2026-12-20Z', false FROM players
+            """);
+        var stuck = await ScalarAsync<Guid[]>(database, "SELECT array_agg(player_id) FROM (SELECT player_id FROM privacy_deletions ORDER BY player_id LIMIT 201) p");
+        var trouble = server.Services.GetRequiredService<PrivacyKnobs>().Trouble;
+        foreach (var player in stuck) trouble[player] = _ => throw new InvalidOperationException("on purpose");
+        Assert.Equal(204, await PrivacyServer.JobOf(server).RunOnceAsync(default)); // a whole page that fails is in nobody's way
+        trouble.Clear();
+        Assert.Equal(201, await PrivacyServer.JobOf(server).RunOnceAsync(default));
+    }
+
+    /// <summary>A feature whose own time ran out throws what a stopping server throws. The job goes on all the same.</summary>
+    [Fact]
+    public async Task ACancelOfAFeatureStopsNothing()
+    {
+        var database = await _postgres.NewDatabaseAsync();
+        await using var server = await PrivacyServer.StartAsync(database);
+        var players = new[] { new PrivacyPlayer(server, await server.NewPlayerAsync()), new PrivacyPlayer(server, await server.NewPlayerAsync()) };
+        foreach (var player in players) await player.DeleteAsync(DeletionChoice.AfterWait);
+        server.Services.GetRequiredService<PrivacyKnobs>().Trouble[players[0].Id] = _ => throw new TaskCanceledException("on purpose");
+        server.Services.GetRequiredService<Daily.DailyKnobs>().Now = PrivacySamples.Now.AddDays(30);
+        Assert.Equal(1, await PrivacyServer.JobOf(server).RunOnceAsync(default));
+        await GoneAsync(players[1], server);
+    }
+
+    /// <summary>Tidying up leaves what somebody holds for the next run, so the two never wait for each other.</summary>
+    [Fact]
+    public async Task TidyingWaitsForNobody()
+    {
+        var database = await _postgres.NewDatabaseAsync();
+        await using var server = await PrivacyServer.StartAsync(database);
+        using var one = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        using var two = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        await one.LandAsync("DE", "DE");
+        await two.LandAsync("DE", "DE");
+        server.Services.GetRequiredService<Daily.DailyKnobs>().Now = PrivacySamples.Now.AddDays(6);
+        await using (var busy = new NpgsqlConnection(database))
+        {
+            await busy.OpenAsync();
+            await using var hold = await busy.BeginTransactionAsync();
+            await using (var take = new NpgsqlCommand($"SELECT 1 FROM privacy_countries WHERE player_id = '{one.Id}' FOR UPDATE", busy, hold)) await take.ExecuteScalarAsync();
+            await PrivacyServer.JobOf(server).RunOnceAsync(default);
+        }
+        Assert.NotEqual("", await one.RowAsync("privacy_countries"));
+        Assert.Equal("", await two.RowAsync("privacy_countries"));
+        await PrivacyServer.JobOf(server).RunOnceAsync(default);
+        Assert.Equal("", await one.RowAsync("privacy_countries"));
+    }
+
+    /// <summary>Also past our own code, and also where session_replication_role switches ordinary triggers off.</summary>
+    [Fact]
+    public async Task ThatItIsGoneStaysWrittenDown()
+    {
+        var database = _privacy.Server.Database;
+        using var gone = await _privacy.PlayerAsync();
+        using var leaving = await _privacy.PlayerAsync();
+        await gone.DeleteAsync(DeletionChoice.Now);
+        await leaving.DeleteAsync(DeletionChoice.AfterWait);
+        foreach (var role in new[] { "", "SET LOCAL session_replication_role = replica; " })
+            foreach (var sql in new[]
+            {
+                "DELETE FROM privacy_deletions WHERE player_id = @me", "UPDATE privacy_deletions SET gone_at = NULL, gone_in = NULL WHERE player_id = @me", "TRUNCATE privacy_deletions",
+                "INSERT INTO logins (player_id, secret_hash) VALUES (@me, sha256('some'))",
+                "INSERT INTO requests (player_id, request_id, call, fingerprint, answer) VALUES (@me, gen_random_uuid(), 'x', sha256('x'), 'x')",
+            })
+            {
+                var e = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(database, role + sql, ("me", gone.Id)));
+                Assert.Matches("append-only|this account was deleted", e.Message);
+            }
+        foreach (var sql in new[]
+        {
+            "UPDATE privacy_deletions SET gone_at = now(), gone_in = pg_current_xact_id() WHERE player_id = @me", // not final
+            "INSERT INTO privacy_players (player_id, limit_cents, raise_to, raise_from) VALUES (@me, 5, 5, now())", // no raise
+        })
+            Assert.Equal(PostgresErrorCodes.CheckViolation, (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(database, sql, ("me", leaving.Id)))).SqlState);
+        await leaving.Privacy.KeepAccount(new() { RequestId = Guid.NewGuid() });
+    }
+
     /// <summary>One account fails, one is killed in the middle, one is busy. The others go on, and the next run does what is left.</summary>
     [Fact]
     public async Task TroubleWithOneStopsNobody()
@@ -351,6 +477,38 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
             await scope.ServiceProvider.GetRequiredService<PlayerWallet>().GiveAsync(change, request, "Test.Late", new Amount("crystals", 7));
             return true;
         }, default);
+    }
+
+    /// <summary>
+    /// A battle that is open, and one that ended today with the log of the phone. They go with the account, at once, and the
+    /// guard of 0009_battles.sql still keeps those of everybody who has a login.
+    /// </summary>
+    [Fact]
+    public async Task ABattleOfTodayGoesToo()
+    {
+        var database = _privacy.Server.Database;
+        using var player = await _privacy.PlayerAsync();
+        using var other = await _privacy.PlayerAsync();
+        await ExecuteAsync(database, "INSERT INTO config_contents (content_hash, content) VALUES (sha256('x'), 'x') ON CONFLICT DO NOTHING");
+        foreach (var id in new[] { player.Id, other.Id })
+            await ExecuteAsync(database,
+                """
+                INSERT INTO battles (player_id, id, stage, config_hash, seed, seed_since, paid, team, start_hash, start_request, started_at, finish_by, ended_at, result, end_request, phone_log)
+                VALUES (@me, gen_random_uuid(), 's', sha256('x'), 5, now(), 6, '[]', 7, gen_random_uuid(), now(), now() + interval '1 hour', NULL, NULL, NULL, NULL),
+                    (@me, gen_random_uuid(), 's', sha256('x'), 5, now(), 6, '[]', 7, gen_random_uuid(), now(), now() + interval '1 hour', now(), 'differs', gen_random_uuid(), 'tapped')
+                """, ("me", id));
+        var kept = await other.RowAsync("battles");
+
+        Assert.True((await player.DeleteAsync(DeletionChoice.Now)).IsDone);
+
+        Assert.Equal("", await player.RowAsync("battles"));
+        await GoneAsync(player);
+        Assert.Equal(kept, await other.RowAsync("battles"));
+        foreach (var some in new[] { "ended_at IS NULL", "ended_at IS NOT NULL" })
+        {
+            var e = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(database, $"DELETE FROM battles WHERE player_id = @me AND {some}", ("me", other.Id)));
+            Assert.Contains("open or young", e.Message);
+        }
     }
 
     /// <summary>

@@ -248,7 +248,7 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
     {
         await using var second = await PrivacyServer.StartAsync(_privacy.Server.Database);
         using var player = await _privacy.PlayerAsync(AgeBand.Adult, "DE");
-        using var there = new PrivacyPlayer(second, player.Account);
+        using var there = new PrivacyPlayer(second, player.Account) { Lands = ["DE"] };
         using var friend = await _privacy.PlayerAsync(AgeBand.OldTeen);
         await player.CrystalsAsync(free: 3, paid: 90);
         Assert.Equal("ok", await there.UseAsync(new() { Use = PrivacyUse.NeedPull, Count = 4 }));
@@ -300,6 +300,36 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
         await player.CrystalsAsync(0, 10);
         if (open) Assert.Equal("ok", await player.UseAsync(new() { Use = PrivacyUse.NeedPull, Count = 10 }));
         else await RefusedAsync(PrivacyErrorCodes.CountryClosed, () => player.UseAsync(new() { Use = PrivacyUse.NeedPull, Count = 10 }));
+    }
+
+    /// <summary>
+    /// Whoever said Germany once does not pull from elsewhere afterwards: each pull asks where it comes from itself. Two
+    /// headers are none, because the balancer writes one, so the other is from the phone.
+    /// </summary>
+    [Fact]
+    public async Task EveryPaidPullLooksAtItsOwnConnection()
+    {
+        using var player = await _privacy.PlayerAsync(AgeBand.Adult, "DE");
+        await player.CrystalsAsync(0, 10);
+        UsePrivacyRequest[] ways = [new() { Use = PrivacyUse.NeedPull, Count = 10 }, new() { Use = PrivacyUse.Need, Feature = Feature.PaidPull }, new() { Use = PrivacyUse.StartRandom, Id = "x", Count = 1 }];
+        foreach (var lands in new string[][] { ["BE"], ["BR"], [], ["DE", "DE"], ["DE", "BR"], ["DE,BR"], ["XX"], ["FR"] })
+        {
+            player.Lands = lands;
+            foreach (var way in ways) await RefusedAsync(PrivacyErrorCodes.CountryClosed, () => player.UseAsync(new() { Use = way.Use, Count = way.Count, Feature = way.Feature, Id = way.Id }));
+            Assert.Equal("ok", await player.UseAsync(PrivacyUse.Start, "fixed " + string.Concat(lands), 1)); // nothing random in it
+        }
+        player.Lands = ["US"];
+        foreach (var way in ways) Assert.Equal("ok", await player.UseAsync(way));
+        Assert.Contains("US", await player.RowAsync("privacy_countries")); // and that is written down
+        Assert.Contains("DE", await player.RowAsync("privacy_countries"));
+
+        // It opens nothing by itself: the store never said a country here.
+        using var other = await _privacy.PlayerAsync(AgeBand.Adult);
+        await other.CrystalsAsync(0, 10);
+        other.Lands = ["DE"];
+        await RefusedAsync(PrivacyErrorCodes.CountryClosed, () => other.UseAsync(new() { Use = PrivacyUse.NeedPull, Count = 10 }));
+        await other.LandAsync(null, "DE");
+        await RefusedAsync(PrivacyErrorCodes.CountryClosed, () => other.UseAsync(new() { Use = PrivacyUse.NeedPull, Count = 10 }));
     }
 
     [Fact]

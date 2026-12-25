@@ -49,12 +49,12 @@ public sealed record PrivacyTerms
     {
         if (Ages == null) yield return "the ages of the bands: nobody can answer the age question, and everybody counts as a child";
         var closed = Enum.GetValues<Feature>().Except([Feature.Unnamed, Feature.FreePull, .. Rows.Select(row => row.Feature)]).ToArray();
-        if (closed.Length > 0) yield return $"the youngest band of {string.Join(", ", closed)}: closed for everybody";
+        if (closed.Length > 0) yield return $"the youngest band of {string.Join(", ", closed).ToLowerInvariant()}: closed for everybody";
         if (Countries.Count == 0) yield return "the rows of regions.json: nothing random can be bought in any country";
         if (CountryCounts == null) yield return "how long a country goes on counting: no country is saved, so nothing random can be bought";
         if (RaiseWait == null) yield return "the wait for a higher spending limit: a limit can only be lowered";
         if (DeletionWait == null) yield return "the wait before an account is deleted: it can only be deleted at once";
-        if (PaymentWait == null) yield return "the extra time for a payment under way: a deletion could not wait for it, so nothing can be bought for money";
+        if (PaymentWait == null) yield return "the extra time for a payment under way: a deletion could not wait for it, so nothing can be bought";
         if (ExportEvery == null) yield return "how often an export can be made: nobody can make one";
         if (DeviceRemembers == null) yield return "how long a device remembers the band of a deleted account: it is never forgotten";
     }
@@ -70,7 +70,7 @@ public sealed class PrivacyRules
         Terms = terms;
         Age = terms.Ages == null ? null : new(terms.Ages);
         Regions = new(terms.Countries, terms.CountryCounts ?? NeverUsed); // without it no state is ever saved, so nothing is allowed
-        Access = new([.. terms.Rows.Where(row => row.Feature != Feature.Purchase || terms.PaymentWait != null)], Regions); // else the app would show a shop that refuses
+        Access = new([.. terms.Rows.Where(row => row.Feature is not (Feature.Purchase or Feature.PaidPull) || terms.PaymentWait != null)], Regions); // else the app would show a shop that refuses
         Spending = new(terms.RaiseWait ?? NeverUsed, terms.Calendar); // without it nobody may ask for a raise
         Deletion = new(terms.DeletionWait ?? NeverUsed, terms.PaymentWait ?? TimeSpan.Zero); // without it only "at once" is offered
         if (terms.ExportEvery <= TimeSpan.Zero) throw new ArgumentException("an export at any time", nameof(terms));

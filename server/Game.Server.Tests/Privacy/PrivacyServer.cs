@@ -178,6 +178,9 @@ public sealed class PrivacyServer(PostgresFixture postgres) : IAsyncLifetime
 /// <summary>A player with one phone.</summary>
 public sealed class PrivacyPlayer(TestServer server, TestPlayer account) : IDisposable
 {
+    /// <summary>What the load balancer says about each call of UseAsync.</summary>
+    public string[] Lands { get; set; } = [];
+
     public TestClient Phone { get; } = server.Connect(account.Token);
 
     public Guid Id => account.Id;
@@ -196,12 +199,18 @@ public sealed class PrivacyPlayer(TestServer server, TestPlayer account) : IDisp
     /// <param name="connection">What the load balancer says. Null: nothing.</param>
     public async Task<PrivacyInfo> LandAsync(string? store, string? connection)
     {
-        var headers = new Metadata { { "authorization", "Bearer " + account.Token } };
-        if (connection != null) headers.Add(PrivacyServer.Header, connection);
-        return await Privacy.WithHeaders(headers).SayCountry(new() { RequestId = Guid.NewGuid(), StoreCountry = store });
+        Lands = connection == null ? [] : [connection];
+        return await Privacy.WithHeaders(Headers()).SayCountry(new() { RequestId = Guid.NewGuid(), StoreCountry = store });
     }
 
-    public async Task<string> UseAsync(UsePrivacyRequest request) => await Phone.Service<ITestPrivacyService>().Use(request);
+    public async Task<string> UseAsync(UsePrivacyRequest request) => await Phone.Service<ITestPrivacyService>().WithHeaders(Headers()).Use(request);
+
+    private Metadata Headers()
+    {
+        var headers = new Metadata { { "authorization", "Bearer " + account.Token } };
+        foreach (var land in Lands) headers.Add(PrivacyServer.Header, land);
+        return headers;
+    }
 
     public Task<string> UseAsync(PrivacyUse use, string id, long cents = 0) => UseAsync(new() { Use = use, Id = id, Count = cents });
 
