@@ -26,7 +26,10 @@ namespace Game.Sim.Tests
         }
 
         /// <summary>With the Arts Chain on, which the rules of the other tests leave off.</summary>
-        public static BattleConfig Config => Kit.Config;
+        public static BattleConfig Config { get; } = Kit.Config with
+        {
+            Flow = Kit.Config.Flow with { ArtsChainTicks = 3 * SimInfo.TicksPerSecond, ArtsChainStepBp = 1_000, ArtsChainMaxBp = 3_000 },
+        };
 
         public int Ticks { get; }
         public ulong Seed { get; }
