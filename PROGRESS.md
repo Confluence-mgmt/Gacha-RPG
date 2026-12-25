@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:36Z | T-060 rules are on main
+Heartbeat: 2026-12-25T12:38Z | T-052 started, T-059 waits for review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: T-019, T-052, T-050, then the second parts of T-045, T-047, T-056, T-060, T-062, and T-063; reviews come first
+- Next up, one per free place: correctness review of T-044, review of T-059, T-050, review of T-048, then the second parts of T-045, T-047, T-056, T-060, T-062, and T-063
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -25,7 +25,8 @@ Enough to pick each one up again after a crash.
 | T-048 (second part: contract, service, storage) | worker | worker-T-048 | claude/T-048-energy-service | ../Gacha-RPG-T-048 |
 | T-058 (PR 36, round 1 findings being fixed) | worker | worker-T-058 | claude/T-058-progress | ../Gacha-RPG-T-058 |
 | T-044 (PR 41, 6cdc2db, second part: attack review; the correctness review still needs a place) | reviewer | attack-T-044 | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
-| T-059 (first the pure rules; the service in a second PR after T-050) | worker | worker-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
+| T-059 (PR 37, 015518a, the pure rules, waits for a reviewer) | orchestrator | main session | claude/T-059-matching | ../Gacha-RPG-T-059 |
+| T-052 | worker | worker-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
 | T-062 (PR 38, c305e20, the pure rules, last check) | orchestrator | main session | claude/T-062-privacy | ../Gacha-RPG-T-062 |
 | T-019 | worker | worker-T-019 | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
 | T-037 (PR 34, round 1 findings being fixed) | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
