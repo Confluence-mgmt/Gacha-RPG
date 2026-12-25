@@ -11,7 +11,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-003 | Sim core: ticks, random, hash | parallel | none | merged |
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
-| T-006 | Unity project and four scenes | serial | T-003, T-004 | in flight |
+| T-006 | Unity project and four scenes | serial | T-003, T-004 | review |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | todo |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
@@ -21,7 +21,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | approved 722a2f387984a24e4f18438c58cea57cb49992c1 |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | review |
 | T-015 | Break and the boss gauge | parallel | T-002, T-003 | review |
-| T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | todo |
+| T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | in flight |
 | T-017 | Auto play rules | parallel | T-002, T-003 | todo |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | todo |
 | T-019 | First fight content and balance bot | serial | T-018, T-053 | todo |

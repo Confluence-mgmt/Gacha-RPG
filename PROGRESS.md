@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T07:27Z | T-015 in review
+Heartbeat: 2026-12-25T07:28Z | T-006 part without Unity ready, T-016 started, licences written down
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,8 @@ Enough to pick each one up again after a crash.
 | T-014 (PR 14, 75b2c64, round 1) | reviewer | reviewer-T-014 | claude/T-014-gauge | ../Gacha-RPG-T-014 |
 | T-015 (PR 16, df4531f, round 1) | reviewer | reviewer-T-015 | claude/T-015-damage-break | ../Gacha-RPG-T-015 |
 | T-053 (PR 15, 322cbd7) | reviewer | reviewer-T-013 | claude/T-053-one-messagepack | ../Gacha-RPG-T-053 |
-| T-006 (built on T-004) | worker | worker-T-006 | claude/T-006-unity-project | ../Gacha-RPG-T-006 |
+| T-006 (PR 17, 4d5c44a; part without Unity, review next) | none yet | - | claude/T-006-unity-project-b (never merge the branch without -b) | ../Gacha-RPG-T-006 |
+| T-016 | worker | worker-T-016 | claude/T-016-status | ../Gacha-RPG-T-016 |
 | T-012 (PR 12, c6a4eec) | reviewer | reviewer-T-012 | claude/T-012-movement | ../Gacha-RPG-T-012 |
 | T-013 (PR 13, 722a2f3) | reviewer | reviewer-T-013 | claude/T-013-damage | ../Gacha-RPG-T-013 |
 | T-027 (PR 7, round 1 changes) | reviewer | reviewer-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
