@@ -112,6 +112,16 @@ namespace Game.Client.Tests
                 StringAssert.Contains(file, run.Shown);
         }
 
+        /// <summary>Its one line is scrambled by Unity: the search would find nothing in it, whatever it says.</summary>
+        [Test]
+        public void WhatNobodyCanReadStaysHere()
+        {
+            var run = Run(root => Write(root, "ProjectSettings/PackageManager.policy", "bm90aGluZyByZWFs"));
+            Assert.AreEqual(0, run.Code, run.Shown);
+            Assert.That(run.Handed.Keys, Is.EquivalentTo(Wanted.Keys));
+            StringAssert.Contains("left here, scrambled: ProjectSettings/PackageManager.policy", run.Shown);
+        }
+
         /// <summary>A search for nothing finds nothing.</summary>
         [TestCase("UNITY_EMAIL", "")]
         [TestCase("UNITY_PASSWORD", " ")]
@@ -153,6 +163,23 @@ namespace Game.Client.Tests
             Assert.AreEqual(0, run.Code, run.Shown);
             StringAssert.Contains("it stays here: ?? Assets/Surprise.asset", run.Shown);
             StringAssert.DoesNotContain("it stays here: ?? " + Settings, run.Shown);
+            StringAssert.Contains($"handed over, not as in the repo: ?? {Settings}\n", run.Shown);
+        }
+
+        /// <summary>What is committed and came out the same is not named: only then does the log say whether Unity still changes something.</summary>
+        [Test]
+        public void NamesWhatUnityChangedAgain()
+        {
+            var run = Run(root =>
+            {
+                void Git(params string[] words) => Assert.AreEqual(0, ClientFolder.Run("git", "", null, new[] { "-C", root, "-c", "user.name=t", "-c", "user.email=t@t.invalid", "-c", "commit.gpgsign=false" }.Concat(words).ToArray()).Code);
+                Git("init", "-q");
+                Git("add", "-A");
+                Git("commit", "-q", "-m", "x");
+                File.AppendAllText(root + "/" + Settings, "  m_New: 1\n");
+            });
+            Assert.AreEqual(0, run.Code, run.Shown);
+            Assert.AreEqual(new[] { "handover: handed over, not as in the repo:  M " + Settings }, run.Shown.Split('\n').Where(l => l.Contains("not as in the repo")));
         }
 
         private static void Write(string root, string name, string text)

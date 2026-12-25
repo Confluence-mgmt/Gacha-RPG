@@ -2,19 +2,19 @@
 
 Unity 6000.3.31f1, URP with the 2D renderer, portrait only, iOS 16 and Android 10 or newer.
 
-## What the first real run showed
+## What the real runs showed
 
-On 2026-12-25 Unity 6000.3.31f1 opened this project on GitHub's machine for the first time (attempt 1 of 3). It took the licence and
-gave it back. One test was red: Unity counts the scene that its test runner plays in as a fifth scene. The test now leaves out that
-one, and has not run in Unity since.
+On 2026-12-25 Unity 6000.3.31f1 opened this project on GitHub's machine twice. Both times it took the licence and gave it back. The
+first run had one red test, the second none: 2 in edit mode, 27 in play mode. What Unity wrote in the second one is committed.
 
 | Proved in Unity | Still open |
 |---|---|
-| Everything compiles, `Game.Sim`, `Game.Config`, `Game.Contracts` and `Game.Strings` too: `ClientBuildCheck.Compiles` | `SceneTests.FourScenesLoad`, from its first line on: Boot and Home were never loaded, nor a UI Toolkit menu |
-| `ProjectSetup` ran and made the URP assets. Portrait, versions, ARM64, Force Text: `PortraitOnlyOnTheRightPhones` | What Unity wrote is not in the repo yet, see below |
-| Unity calls a `Register` method: `SceneTests.FeatureRegistersItself` | `ci/handover.py` and the upload have not run on GitHub |
-| The safe area on three screens, in the Battle scene: `SceneTests.PortraitAndSafeArea` | `ClientBuild` for iOS and Android: never run. The job installs neither of the two build modules |
-| The sim gives the same result as in `dotnet`: `SharedCodeTests` | A phone: IL2CPP, frame rate, touch, how it looks. The runs have no screen |
+| Everything compiles, `Game.Sim`, `Game.Config`, `Game.Contracts` and `Game.Strings` too: `ClientBuildCheck.Compiles` | `ClientBuild` for iOS and Android: never run. The job installs neither of the two build modules |
+| The four scenes load, Boot and Home too: `SceneTests.FourScenesLoad` | A phone: IL2CPP, frame rate, touch, how it looks. The runs have no screen |
+| `ProjectSetup` ran and made the URP assets. Portrait, versions, ARM64, Force Text: `PortraitOnlyOnTheRightPhones` | Whether a run with the committed files changes them again: the log of the next run names each file ("not as in the repo") |
+| Unity calls a `Register` method: `SceneTests.FeatureRegistersItself` | |
+| The safe area on three screens, in the Battle scene: `SceneTests.PortraitAndSafeArea` | |
+| The sim gives the same result as in `dotnet`: `SharedCodeTests` | |
 
 `dotnet` checks on every push, in `scripts/check.d/50-client.sh`: the plain C# and its tests, the `.meta` files, the build list, the
 settings in the text files, pinned packages, the links to the one source, and the grammar of the C# for Unity, but not Unity's names.
@@ -23,7 +23,8 @@ settings in the text files, pinned packages, the links to the one source, and th
 days, also when a test was red: `Assets/Settings`, the two files that URP makes in `Assets`, `Packages/packages-lock.json`, all of
 `ProjectSettings` and the two test reports. Compare it with the repo, commit it without `Build/`. **Everybody can download it**, so
 `ci/handover.py` takes only these paths and looks through each file for the login, the licence and ids of the account. One find stops
-it all. The log also names what else Unity changed.
+it all. The log also names what else Unity changed. `ProjectSettings/PackageManager.policy` stays out, here and in the repo: Unity
+scrambles it, so nobody can say what is in it, and makes it anew.
 
 On a computer with Unity: `bash client/ci/prepare.sh`, open the project, menu Game > Apply project settings, run the tests.
 
@@ -71,8 +72,8 @@ package: one line there, and its version in `Directory.Packages.props`. A new Un
 ## The Unity job
 
 `.github/workflows/client.yml` runs only for main: once for each new number in `ci/run-number.txt`, or by hand. So each login is one
-reviewed commit. It uses the serial from the founder's own Personal licence file (`ci/serial.py`, ruling R32). **At most three
-attempts in all.** Stop at once when Unity asks for a code or a captcha, or says that the account is locked.
+reviewed commit. It uses the serial from the founder's own Personal licence file (`ci/serial.py`, ruling R32). The founder allowed it
+for the whole development (R53). Stop at once when Unity asks for a code or a captcha, or says that the account is locked.
 
 Its log is public. `ci/redact.py` takes the login out of it in every form that we know a log to use: for JSON (three deep), XML,
 addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours in it. In doubt it hides. What it does **not** find:
