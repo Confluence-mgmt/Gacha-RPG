@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -8,6 +9,23 @@ using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Game.Server.Data;
+
+/// <summary>In the "Game" section of the settings, beside those of <see cref="ServerSettings"/>.</summary>
+public sealed class ChangeSettings
+{
+    /// <summary>
+    /// How far the clock of a server may be from the database's, ahead or behind (ruling R47). Further, and it changes nothing
+    /// for any player. Ahead, it would open days, shops and banners too early and lock players out until then. Behind, it would
+    /// open again what is over, and the hours between the two clocks would give energy twice.
+    /// </summary>
+    [Range(1, int.MaxValue)] public int MostSecondsApart { get; set; } = 60;
+}
+
+internal sealed class ChangeFeature : IFeature
+{
+    public void AddServices(IServiceCollection services) =>
+        services.AddOptions<ChangeSettings>().BindConfiguration("Game").ValidateDataAnnotations().ValidateOnStart();
+}
 
 /// <summary>
 /// The one way to change anything (law 5, must-hold 4). One transaction holds the player's lock, the change and the stored
