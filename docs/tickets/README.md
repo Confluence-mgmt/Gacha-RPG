@@ -24,7 +24,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-016 | Status effects, buffs, barriers | parallel | T-002, T-003 | merged |
 | T-017 | Auto play rules | parallel | T-002, T-003 | merged |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | merged |
-| T-019 | First fight content and balance bot | serial | T-018, T-053 | review |
+| T-019 | First fight content and balance bot | serial | T-018, T-053 | in flight |
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | todo |
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | todo |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
@@ -52,10 +52,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-044 | Growing a unit | parallel | T-043 | merged |
 | T-045 | Equipment: wear, enhance, craft | parallel | T-043 | review |
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | merged |
-| T-047 | Drops and Luck | parallel | T-043 | in flight |
+| T-047 | Drops and Luck | parallel | T-043 | review |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
-| T-050 | Raid room on the server | serial | T-048, T-052, T-065 | todo |
+| T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | todo |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | in flight |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
@@ -70,6 +70,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | todo |
 | T-063 | Admin page | parallel | T-043 | todo |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
-| T-065 | A change that has begun runs to its end | serial | T-046, T-048 | in flight |
+| T-065 | A change that has begun runs to its end | serial | T-046, T-048 | review |
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
 | T-067 | A battle uses everything the player has | serial | T-052, T-055 | todo |
