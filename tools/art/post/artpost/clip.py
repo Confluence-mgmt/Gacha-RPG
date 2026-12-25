@@ -72,6 +72,17 @@ def _glide(a, b, n):
     return [a + (b - a) * p for p in ((t + np.sin(np.pi / 2 * t)) / 2 if n > 3 else t)]
 
 
+def guessed_words(guessed): return f". {' and '.join(guessed)} were guessed, name them in unit.json" if guessed else ""
+
+
+def stiff_end(index, row):
+    """Says so when nearly nothing of the clip is left after the hit: the way back would be one or two frozen pictures."""
+    hit, rest = row["hits"][0], row["timing"][-1]
+    left = index[-1] - index[hit - 1]
+    if left > rest / 2: return ""
+    return f"after the hit only {left} frame{'s' * (left > 1)} of the clip {'are' if left > 1 else 'is'} left for {rest} frames of the way back, so it freezes. Set end later"
+
+
 def pick(frames, row, job):
     """The number of the clip's frame for every frame of the action, plus what had to be guessed. Both count from 1.
 
@@ -91,7 +102,7 @@ def pick(frames, row, job):
 
     def follow(**marks):
         if any(b <= a for a, b in zip(marks.values(), list(marks.values())[1:])):
-            raise InputError(f"{', '.join(marks)} must follow each other, got {list(marks.values())}")
+            raise InputError(f"{', '.join(marks)} must follow each other, got {list(marks.values())}" + guessed_words(guessed))
     if row["hits"] or row["loop"]:
         thumbs = _thumbs(frames)
         step = lambda a, b: float(np.abs(thumbs[a - 1] - thumbs[b - 1]).mean())
@@ -130,7 +141,8 @@ def pick(frames, row, job):
         way = np.cumsum([step(i, i + 1) for i in range(back, hit)])
         smear = back + 1 + int(np.abs(way[:-1] - way[-1] / 2).argmin())
         wind, wait, _, _, stay, rest = row["timing"]
-        up = [start, *_glide(start, back, wind - 1)] if wind > 1 else [back]
+        # With one or two frames there is no time to show the first pose too: the first step would be a jump as big as the strike.
+        up = [start, *_glide(start, back, wind - 1)] if wind > 2 else _glide(start, back, wind)
         index = up + [back] * wait + [smear] + [hit] * (1 + stay) + _glide(hit, end, rest)
     else:
         end = last if end is None else end

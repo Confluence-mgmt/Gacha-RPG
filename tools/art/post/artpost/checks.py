@@ -190,7 +190,13 @@ def motion(pics, row, palette, figure):
     return [result("held", len(moved), 0, f"a pose that must stand still moves in frames {', '.join(map(str, moved))}"),
             result("strike", strike, LIMITS["strike_least"], "next to nothing moves in the strike", ok=strike >= LIMITS["strike_least"]),
             result("strike_fastest", calm / max(strike, 1e-6), LIMITS["calm_share"],
-                   "even speed: the strike does not move more than the wind-up or the way back, so the attack floats")]
+                   "even speed: the strike is not the fastest part, wind-up or way back move as much, so the attack floats", ok=calm < strike * LIMITS["calm_share"])]
+
+
+def windup(first, back, palette, figure):
+    """Without a wind-up nobody sees the strike coming, and it has no weight."""
+    value = steps([first, back], palette, figure)[0]
+    return result("windup", value, LIMITS["strike_least"], "there is no wind-up: next to nothing moves from the first pose to back", ok=value >= LIMITS["strike_least"])
 
 
 def _middle(pic): return float(np.average(np.arange(pic.shape[1]), weights=pic[..., 3].sum(axis=0, dtype=np.float64) + 1e-9))
@@ -207,10 +213,13 @@ def turned(first, master):
     return result("turned", value, LIMITS["turned_times"], "the figure looks the other way than in the approved still")
 
 
-def strikes_left(back, hit, figure):
-    """The enemy is on the left. A strike carries weapon and body that way, whatever the figure looks like."""
+def strikes_left(back, hit, figure, mirrored=False):
+    """The enemy is on the left. Most strikes carry weapon and body that way. Not all: a caster may lean back at the hit."""
+    turn, keep = ("true", "false") if not mirrored else ("false", "false, and turn the still and the clips themselves")
     return result("faces_left", (_middle(hit) - _middle(back)) / figure, LIMITS["strike_right"],
-                  'the strike goes to the right, so the figure faces right. Battle figures face left: set "mirror": true in unit.json, a retake is not needed')
+                  "the strike goes to the right, away from the enemy. Mostly the figure faces right then, but look at the still first"
+                  f"{', as it is turned now' if mirrored else ''}. It faces right: set \"mirror\": {turn} in unit.json, a retake is not needed. "
+                  f"It faces left, as a caster who leans back does: set \"mirror\": {keep}. That says a person has looked")
 
 
 def cropped(cuts, placed):
@@ -218,4 +227,6 @@ def cropped(cuts, placed):
     def run(p):
         a = p[..., 3] > 0.5
         return max(int(line.sum()) for line in (a[0], a[-1], a[:, 0], a[:, -1]))
-    return result("cropped", max(run(p) for p in cuts + placed), 2, "a part of the figure is cut off at the border")
+    value = max(map(run, cuts + placed))
+    where = "is cut off at the border of the clip" if any(run(p) > 2 for p in cuts) else 'does not fit on the canvas, which is too small for this pose. Set a smaller "figure" in unit.json'
+    return result("cropped", value, 2, f"a part of the figure {where}")

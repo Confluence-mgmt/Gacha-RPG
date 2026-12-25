@@ -20,6 +20,12 @@ def ask(name, row):
     return [f"Does it have weight? {every}"]
 
 
+def marks_of(row, source, color):
+    """For each frame its words, with the clip's frame it shows, and the colour of its border, if it has one."""
+    return [(f"{i} {phase_of(row, i)} (clip {n})", "red" if i in row["hits"] else color if i == row.get("smear") else "deepskyblue" if row["loop"] and i == row["loop_from"] else None)
+            for i, n in enumerate(source, 1)]
+
+
 def contact_sheet(path, title, master, actions, timing, reports, figure, firsts, color, still_notes):
     """Row by row: every frame with its number, counted from 1, what it is, and which frame of the clip it shows: the hit frame in red, the smear frame in the
     unit's colour, the loop's first frame in blue. Above it what to look at, in words. After each action
@@ -55,8 +61,7 @@ def contact_sheet(path, title, master, actions, timing, reports, figure, firsts,
     blocks = [("approved still", "", still_notes, look, [(cell(master, BACK[b]), b, None) for b in ("grey", "dark", "light")] + [(outline(master), "120 px", None)])]
     for name, frames in actions.items():
         row, key = timing[name], frames[timing[name]["hits"][0] - 1 if timing[name]["hits"] else len(frames) // 2]
-        cells = [(cell(f, BACK["grey"]), f"{i} {phase_of(row, i)} (clip {reports[name]['source_frames'][i - 1]})", "red" if i in row["hits"] else color if i == row.get("smear") else
-                  "deepskyblue" if row["loop"] and i == row["loop_from"] else None) for i, f in enumerate(frames, 1)]
+        cells = [(cell(f, BACK["grey"]), *mark) for f, mark in zip(frames, marks_of(row, reports[name]["source_frames"], color))]
         cells += [(cell(key, BACK["dark"]), "dark", None), (cell(key, BACK["light"]), "light", None), (outline(key), "120 px", None)]
         place = reports[name]["worst_place"]
         cells += [(close(master, place), "still 200%", None), (close(firsts[name], place), "first pose 200%", None)]

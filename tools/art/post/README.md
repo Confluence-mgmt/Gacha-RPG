@@ -14,7 +14,7 @@ tools/art/post/run.sh --test                                            the test
 | Exit | Means | What to do |
 |---|---|---|
 | 0 | Every check passed. Atlases and `animation.json` are written, except with `--action` | The reviewer looks at `contact_sheet.png`, `quarter_speed.webp` and `held_poses.png` |
-| 1 | A clip failed. Only `report.json` and the pictures for the reviewer are written, an older pack in the folder stays | `report.json` says which check, how much, and why. Mostly: retake the clip. `faces_left`: set `mirror`. `strike_fastest`: look at `back` and `hit` first |
+| 1 | A clip failed. Only `report.json` and the pictures for the reviewer are written, an older pack in the folder stays | `report.json` says which check, how much, and why. Mostly: retake the clip. `faces_left`: look at the still, then set `mirror`. `windup`, `strike`, `strike_fastest`: look at `back` and `hit` first, above all when they were guessed |
 | 2 | The input is wrong: a missing file, a typing mistake in `unit.json`, a still that wears the colour of its screen | Fix the input. A retake does not help. No report is written |
 | 3 | A fault in these tools | Report it |
 
@@ -55,7 +55,10 @@ brings its own reader (H.264, VP9 and others).
 - `kind`: `unit`, `ascended` (adds `super_arts`) or `boss` (768 px at 12 frames per second).
 - `clip`: a video, or a folder of numbered PNG files, inside the unit folder. Any size and frame rate, at least 2 frames and at least half as many as the action needs.
 - `screen`: `green` (when left out), `blue` or `magenta`. **A character must not wear the colour of its screen**: no method can tell a green coat in front of green from a hole. Such a still is refused (exit 2), unless the colour is the screen's own to within about 10 of 255: then it is a hole, which only the contact sheet shows. Teal, mint and lime (green up to 18 above the higher of red and blue) are fine on green. Green clothes go on magenta or blue.
-- **Battle figures face left, towards the enemy.** A strike that goes to the right is refused (`faces_left`). `"mirror": true` turns the still and all clips as they are read, so a retake is not needed. Anchors and smears belong to the finished, turned picture. With no attack clip in the run no script can tell the side: then the sheet asks you.
+- **Battle figures face left, towards the enemy.** A strike that goes to the right is refused (`faces_left`), because mostly the figure faces right then. **Look at the still first**:
+  - It faces right: `"mirror": true` turns the still and all clips as they are read, a retake is not needed. Anchors and smears belong to the finished, turned picture.
+  - It does face left, as a caster who leans back at the hit: write `"mirror": false`. That says a person has looked, and the refusal becomes a note.
+  - With no attack clip in the run no script can tell the side: then the sheet asks you.
 - `color`: the unit's colour, for its smear. Must be there when there is an attack.
 - `see_through`: `true` when the still really has glass or a thin veil. It stays half clear, a little more solid than it was. Without this it is refused, because half clear and "near the screen's colour" look the same.
 - `master` stands on the same flat screen, whole body, nothing cropped. A PNG with a clear background works too.
@@ -87,7 +90,7 @@ A video model moves at one even speed, which looks like floating. Every attack i
 
 - The rows for 36 frames and for bosses are ours: the same shape, scaled so that a hit lands at the same moment. They come from `timing` in `settings.json`.
 - **Held means the very same picture**: frame 7 of `skill` is frame 6 again, 10 to 12 are frame 9 again. They share one place in the atlas.
-- The one wind-up frame of a boss's basic shows the wound pose at once. The first frame of the clip is still checked against the still.
+- With one or two wind-up frames (a boss's basic and skill) there is no time for the first pose: they show the wound pose at once, or half way and then the wound pose. The first frame of the clip is still checked against the still.
 - The smear frame is the picture half way through the strike. The tool marks it, it does not draw the arc: `smear` in `animation.json`, a frame in the unit's colour on the sheet, and `smear_<action>.png` with that frame on the whole canvas to draw over.
   Draw the stretched arc of the weapon on a clear canvas of the same size (384, boss 768), put the PNG in the unit folder, name it as `smear` of that action, and run again: it is laid over that one frame. More than half of it must be near `color`. A bright core is fine.
 
@@ -152,20 +155,20 @@ For the reviewer, also when a clip failed:
 | `turned` | The first frame fits the mirrored still better than the still | |
 | `faces_left` | From wind-up to hit, the figure with its weapon goes to the right by more than 1% of its height | C6 |
 | `held` | A frame that must stand still is not the very same picture | 9.2 |
+| `windup` | Next to nothing moves from the first pose to `back` | 9.2 |
 | `strike` | Next to nothing moves in the strike | 9.2 |
-| `strike_fastest` | Even speed: outside the strike a step moves more than 90% of what the smaller of the two strike steps moves. Counted is all that changed place, in outline and in colour, times how far it went | 9.2 |
+| `strike_fastest` | Even speed: a step outside the strike moves as much as the smaller of the two strike steps, or more. From 70% there is a note. Counted is all that changed place, in outline and in colour, times how far it went | 9.2 |
 | `cropped` | A part touches the border of the clip or of the canvas | step 3 of 15.3 |
 
-`strike_fastest` stops at 90% and not lower, because a boss's basic has only two frames to come back.
 What a script cannot see stays with the reviewer: whether the wind-up leans away and the held poses are strong (a missing lean is noted), an extra limb in a fast attack, a melting face, weight. The limits are in `settings.json`.
-They were set with drawn clips. Tune them with the first real ones, and write down why.
+They were set with drawn clips only, `strike_right` (1%), `strike_least` and `turned_times` too: no real strike has been measured yet. Tune them with the first real ones, and write down why.
 
 ## How it works
 
 1. `clip.py` picks the source frames and retimes attacks. Nothing is blended. Wind-up and way back slow down a little towards their end (slow in and slow out).
 2. `cutout.py` takes the screen off with the published colour-difference matte (Vlahos, in Smith and Blinn, "Blue Screen Matting", SIGGRAPH 1996), subtracts the screen's share from mixed pixels, and limits spill to the average of the other two channels, like ffmpeg's `despill`. Single hairs are solved against the character's own colours. The sure inside (a trimap: more than 3 px from the rim and hardly tinted) is solid and keeps its colour. The still is compared before and after cutting: if over 2% of its inside changed, it is refused (exit 2).
 3. `align.py` follows each foot of the master from frame to frame (OpenCV template matching) and undoes the slow drift, in the clip's own time, and slips up to 4 px (8 on a boss). Bigger jumps stay in, so that `feet` catches them. A foot that is not near its last place is looked for in the whole picture. A whole body that moves at once without changing its shape counts as `camera_pan`. A blade below the soles does not disturb it.
-4. `finish.py` lets a pixel keep its value until it really changes, evens the outline of thick parts, and maps everything to the master's 64 colours with noise that is fixed to the canvas.
+4. `finish.py` lets a pixel keep its value until it really changes (a pose that stands still starts afresh), evens the outline of thick parts, and maps everything to the master's 64 colours with noise that is fixed to the canvas.
 5. `checks.py`, `sheet.py`, `review.py`, and `pack.py`: frames in rows, the highest first, each row as high as its first frame.
 
 A boss in 2 or 3 parts is 2 or 3 unit folders, each packed by itself, and one `parts.json` (ruling R21).

@@ -11,7 +11,7 @@ import numpy as np
 
 from . import checks, pack
 from .align import drift, find_feet, jump, measure, plan
-from .clip import natural, pick, read_clip, read_image
+from .clip import guessed_words, natural, pick, read_clip, read_image, stiff_end
 from .cutout import cut_out, limit_tint, place, refuse_changed_colors, refuse_screen_color, resize, rim_width, screen_of
 from .finish import finish, palette_of, to_lab
 from .notes import notes
@@ -108,8 +108,9 @@ class Unit:
         marks = {i: measure(p, self.figure) for i, p in small.items()}
         guess = (marks[1]["middle"] - self.marks["middle"], marks[1]["bottom"] - self.marks["bottom"])
         moves = plan([small[1]] + [small[i] for i in times], [marks[i] for i in times], times, self.feet, guess, self.marks, mode, pivot, self.figure)
+        afresh = [times.index(index[row["hits"][0] - k]) for k in (3, 1)] if row["hits"] else []
         placed = [place(small[i], s, size) for i, s in zip(times, moves["shifts"])]
-        done = finish(placed, self.palette, row["loop"] and row["loop_from"] == 1)
+        done = finish(placed, self.palette, row["loop"] and row["loop_from"] == 1, afresh)
         seen = [d.astype(np.float32) / np.float32([1, 1, 1, 255]) for d in done]
         after = [measure(p, self.figure) for p in seen]
         placed, done, seen, after = map(again, (placed, done, seen, after))
@@ -131,9 +132,18 @@ class Unit:
         self.first[name] = first
         if row["hits"]:
             hit = row["hits"][0]
-            found += [checks.strikes_left(done[hit - 3], done[hit - 1], self.figure), *checks.motion(done, row, self.palette, self.figure)]
+            side = checks.strikes_left(done[hit - 3], done[hit - 1], self.figure, self.job.get("mirror", False))
+            looked = not side["ok"] and self.job.get("mirror") is False
+            if looked: side.update(ok=True, say="")  # A person has looked at the still and says that it faces left.
+            found += [side, checks.windup(first, done[hit - 3], self.palette, self.figure), *checks.motion(done, row, self.palette, self.figure)]
         said, worst = notes(self.still, first, [y for _, y in moves["shifts"]] if mode != "fall" else [0, 0])
         if row["hits"]:
+            told = {c["check"]: c for c in found}
+            if guessed and not all(told[k]["ok"] for k in ("faces_left", "windup", "strike", "strike_fastest")): said.append("refused, but" + guessed_words(guessed)[1:])
+            if looked: said.append("the strike goes to the right, and unit.json says that a person has seen the figure face left. Does it?")
+            if told["strike_fastest"]["ok"] and told["strike_fastest"]["value"] >= SETTINGS["notes"]["calm_share"]:
+                said.append(f"close to floating: outside the strike a step moves {told['strike_fastest']['value']:.0%} as much as the strike. Does the hit still feel hard?")
+            if stiff_end(index, row): said.append(stiff_end(index, row))
             lean = checks.leans(first, done[hit - 3])
             if lean < SETTINGS["notes"]["lean_px"]: said.append(f"the wind-up does not lean away from the enemy, to the right: the figure moves {lean:.0f} px that way")
             if arc is None: said.append(f"frame {row['smear']} still waits for its smear, a stretched arc of the weapon in {self.job['color']}")

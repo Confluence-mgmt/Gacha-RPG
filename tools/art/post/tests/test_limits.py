@@ -94,7 +94,7 @@ class Limits(unittest.TestCase):
             at = [0, 2, 4, 4 + hit, 4 + 2 * hit, 4 + 2 * hit, 4 + 2 * hit] + [4 + 2 * hit - calm * i for i in range(1, 6)]
             keep = {x: block(100 + x) for x in at}
             return checks.motion([keep[x] for x in at], row, np.float32([[150, 70, 60]]), 260)
-        self.sides("strike_fastest", lambda c: by(swing(c), "strike_fastest"), 18, 20)
+        self.sides("strike_fastest", lambda c: by(swing(c), "strike_fastest"), 19, 20)
         self.sides("strike_least", lambda h: by(swing(0, h), "strike"), 6, 2)
         self.sides("strike_right", lambda x: checks.strikes_left(block(100), block(100 + x), 260), 2, 3)
         self.assertTrue(checks.strikes_left(block(100), block(40), 260)["ok"]); self.assertGreater(checks.leans(block(100), block(110)), 9)
@@ -123,6 +123,10 @@ class Limits(unittest.TestCase):
             return p
         two = np.float32([[150, 70, 60], [225, 215, 205]])
         a, b, c = pic(60), pic(80), pic(140)
+        # A thing that jumps across the picture does not count for more and more: from half the figure's height it is just "far".
+        spot = lambda x: np.uint8(flat(np.s_[60:100, x:x + 20], size=400) * [1, 1, 1, 255])
+        hop = lambda px: checks.steps([spot(0), spot(px)], two, 260)[0]
+        self.assertAlmostEqual(hop(200), hop(350), 3); self.assertGreater(hop(200), 1.5 * hop(80))
         near, far, none = checks.steps([a, b], two, 260)[0], checks.steps([a, c], two, 260)[0], checks.steps([a, a.copy()], two, 260)[0]
         self.assertTrue(none == 0 < near and far > 3 * near, (near, far))
 
@@ -189,6 +193,28 @@ class Limits(unittest.TestCase):
         row = [flat(np.s_[20:100, 20:80], (v, v, v)) for v in (100, 130, 105)]
         value = lambda loops: [float(p[50, 50, 0]) for p in hold(row, loops)]
         self.assertEqual(value(False), [100, 130, 105]); self.assertEqual(value(True), [105, 130, 105])
+
+    def test_a_held_pose_starts_afresh(self):
+        """Slow steps before a pose are too small to be taken for movement, so the pose would keep pieces of older pictures."""
+        pics = [flat(np.s_[20:100, 20 + i // 3:80 + i // 3], (100 + 4 * i,) * 3) for i in range(4)]
+        self.assertFalse(np.array_equal(hold(pics, False)[3], pics[3]), "the test proves nothing")
+        for start in (2, 3): self.assertTrue(np.array_equal(hold(pics, False, [start])[start], pics[start]))
+        done = finish(pics, np.float32([[100 + k] * 3 for k in range(20)]), False, [3])[3]
+        np.testing.assert_array_equal(done, finish([pics[3]], np.float32([[100 + k] * 3 for k in range(20)]), False)[0])
+
+    def test_what_moves_takes_its_surroundings_along(self):
+        before, after = flat(np.s_[20:100, 20:100], (100,) * 3), flat(np.s_[20:100, 20:100], (106,) * 3)
+        after[50:58, 50:58, :3] = 200
+        value = hold([before, after], False)[1][..., 0]
+        self.assertEqual([value[54, 54], value[54, 61], value[54, 70]], [200, 106, 100])
+
+    def test_a_full_atlas_is_followed_by_the_next(self):
+        self.assertEqual([w[0] for w in pack.shelves([(1000, 1000)] * 5).values()], [0, 0, 0, 0, 1])
+        big = [np.uint8(flat(np.s_[0:700, 0:700], (i + 1, 9, 9), 768) * [1, 1, 1, 255]) for i in range(5)]
+        sheets, table = pack.pack_frames({"idle": big})
+        self.assertEqual([s["atlas"] for s in table["idle"]], [0, 0, 0, 0, 1])
+        for f, s in zip(big, table["idle"]):
+            x, y, w, h = s["rect"]; np.testing.assert_array_equal(sheets[s["atlas"]][y:y + h, x:x + w], f[:700, :700])
 
     def test_pack_padding_and_loop_from(self):
         rng, kind = np.random.RandomState(1), dict(frame=120, fps=24, pivot=[60, 100])

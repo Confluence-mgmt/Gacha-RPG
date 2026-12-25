@@ -15,14 +15,14 @@ import numpy as np
 from PIL import Image
 
 from artpost import checks, pack
-from artpost.clip import pick, read_clip
+from artpost.clip import pick, read_clip, stiff_end
 from artpost.cutout import cut_out, excess
 from artpost.finish import finish, hold, nearest, palette_of, to_lab
 from artpost.notes import notes
 from artpost.run import Unit, run
 from artpost.review import GREY, on, stands
 from artpost.settings import InputError, phases, timing
-from artpost.sheet import ask
+from artpost.sheet import ask, marks_of
 from tests import draw
 
 # Written out here on purpose, straight from 15.6: a slip in settings.json must turn this red.
@@ -36,7 +36,7 @@ SHAPE_36 = ((1, 12), (13, 16), (17, 17), (18, 18), (19, 24), (25, 36))
 BOSS = {"basic_1": ((1, 1), None, (2, 2), (3, 3), (4, 4), (5, 6)), "skill": ((1, 2), (3, 3), (4, 4), (5, 5), (6, 7), (8, 10)),
         "arts": ((1, 4), (5, 6), (7, 7), (8, 8), (9, 11), (12, 15)), "true_arts": ((1, 6), (7, 8), (9, 9), (10, 10), (11, 13), (14, 18))}
 STRIKE, N = 14, 30  # Frames count from 1.
-TIMING = {"strike", "strike_fastest", "faces_left"}
+TIMING = {"windup", "strike", "strike_fastest", "faces_left"}
 SHA = lambda data: hashlib.sha256(data).hexdigest()[:12]  # Comparing the files themselves takes minutes when they differ.
 GREENER = lambda px: excess(px[..., :3].astype(int), "green")
 EFFECT = {"frame": 7, "id": "fx_fire_slash_m", "at": "weapon"}
@@ -216,6 +216,20 @@ class Post(unittest.TestCase):
         self.assertGreater(sheet.shape[0], rows * 150)
         red = cv2.connectedComponents((np.abs(sheet.astype(int) - (0, 0, 255)).max(axis=2) == 0).astype(np.uint8))[0] - 1
         self.assertEqual(red, 2, "one red frame for each action that hits")
+        row = timing("unit")["skill"]
+        said = [label for label, _ in marks_of(row, list(range(101, 121)), "orange")]
+        self.assertEqual(said, [f"{n} {word} (clip {100 + n})" for n, word in enumerate(["wind up"] * 6 + ["held", "smear", "HIT"] + ["held"] * 3 + ["recover"] * 8, 1)])
+        self.assertEqual({n: m for n, (_, m) in enumerate(marks_of(row, list(range(101, 121)), "orange"), 1) if m}, {8: "orange", 9: "red"})
+        self.assertEqual({n: m for n, (_, m) in enumerate(marks_of(timing("unit")["victory"], list(range(24)), None), 1) if m}, {13: "deepskyblue"})
+        # On the picture the red frame is the ninth cell of its row, and it holds the strike.
+        x, _ = self.red_cells(sheet)[1]
+        self.assertEqual((x - 4) // 154 + 1, 9)
+
+    @staticmethod
+    def red_cells(sheet):
+        """The left top corner of each red frame, from the top of the sheet down."""
+        _, _, stats, _ = cv2.connectedComponentsWithStats((sheet == (0, 0, 255)).all(axis=2).astype(np.uint8))
+        return sorted(((int(s[0]), int(s[1])) for s in stats[1:]), key=lambda p: p[1])
 
     def test_post_retime_table(self):
         for kind, rows in (("ascended", {**SHAPE, "basic_2": SHAPE["basic_1"], "basic_3": SHAPE["basic_1"], "true_arts": SHAPE_36, "super_arts": SHAPE_36}), ("boss", BOSS)):
@@ -237,7 +251,7 @@ class Post(unittest.TestCase):
                         self.assertLessEqual(max(abs(back - marks["back"]), abs(strike - marks["hit"])), 0 if named else 2)
                         self.assertEqual(at(wait), [back] * len(at(wait)), "the wound pose is held"); self.assertEqual(at(stay), [strike] * len(at(stay)), "the hit is held")
                         self.assertTrue(back < at(smear)[0] < strike < at(rest)[0], index)
-                        self.assertEqual((index == sorted(index), index[0] if len(at(wind)) > 1 else 1, index[-1]), (True, 1, 27))
+                        self.assertEqual((index == sorted(index), index[0], index[-1]), (True, {1: back, 2: (1 + back + 1) // 2}.get(len(at(wind)), 1), 27))
         with self.assertRaisesRegex(InputError, "a frame between them for the smear"): pick(clip, timing("unit")["skill"], dict(back=18, hit=19))
         with self.assertRaisesRegex(InputError, "must follow each other"): pick(clip, timing("unit")["skill"], dict(back=19, hit=18))
         # On the finished pictures, taken from the atlas: held is the very same picture, all else is not.
@@ -246,10 +260,12 @@ class Post(unittest.TestCase):
 
     def test_post_refuses_even_motion(self):
         # Both sides of the limit, from noisy clips that drift: a strike that is only a little wider than the rest floats.
-        for kind, how, floats in (("unit", dict(hit=45), True), ("unit", dict(hit=50), False), ("boss", dict(back=-20), True), ("boss", dict(back=-35), False)):
+        for kind, how, floats in (("unit", dict(hit=30), True), ("unit", dict(hit=40), False), ("boss", dict(back=35), True), ("boss", dict(back=-35), False)):
             with self.subTest(kind=kind, **how):
                 report = Unit(draw.write_unit(self.dir / "floats", {"basic_1": draw.even(27, **how)}, kind=kind)).action("basic_1")[1]
                 self.assertEqual([c["check"] for c in report["checks"] if not c["ok"]], ["strike_fastest"] * floats, report["checks"])
+                self.assertEqual(any("close to floating" in n for n in report["notes"]), not floats, "just under the limit it is said in words")
+        self.assertFalse(any("floating" in n for n in self.report["actions"]["skill"]["notes"]))
         # The same even clip, not retimed: neither does a pose stand still nor is the strike the fastest.
         unit = Unit(draw.write_unit(self.dir / "as_it_is", {"idle": (draw.even(24)[0][:22], {"end": 22})}))
         clip = unit.action("idle")[0][:20]
@@ -261,9 +277,52 @@ class Post(unittest.TestCase):
         self.assertTrue(all(c["ok"] for c in checks.motion(good, timing("unit")["skill"], self.unit.palette, 260)))
         good[10] = good[10].copy(); good[10][200, 200, 0] ^= 1
         self.assertEqual([c["check"] for c in checks.motion(good, timing("unit")["skill"], self.unit.palette, 260) if not c["ok"]], ["held"])
+        # A boss's skill has two frames to wind up. They share the way, or the first would jump further than the strike.
+        for build in ({}, {"robe": True}):
+            with self.subTest(build):
+                poses, marks = draw.even(27, hit=50)
+                report = Unit(draw.write_unit(self.dir / "two", {"skill": ([{**p, **build} for p in poses], marks)}, kind="boss", master=build)).action("skill")[1]
+                self.assertEqual([c for c in report["checks"] if not c["ok"]], [])
+                self.assertEqual(report["source_frames"][:3], [5, 9, 9])
+        # The first pose is checked against the still although a boss's basic does not show it: only it has the still's height.
+        poses, marks = draw.even(27)
+        low = [{**p, "crouch": float(np.interp(i, [0, 6, 18, 26], [0, 1, .3, 0]))} for i, p in enumerate(poses)]
+        checked = lambda rows: [c["check"] for c in Unit(draw.write_unit(self.dir / "low", {"basic_1": (rows, marks)}, kind="boss")).action("basic_1")[1]["checks"] if not c["ok"]]
+        self.assertEqual(checked(low), []); self.assertIn("turned", checked([{"right": True}] + low[1:]))
         poses = [dict(dx=i / 9) for i in range(20)]
         report = Unit(draw.write_unit(self.dir / "asleep", {"basic_1": (poses, dict(back=6, hit=12))})).action("basic_1")[1]
         self.assertIn("strike", [c["check"] for c in report["checks"] if not c["ok"]])
+
+    def test_an_attack_without_a_wind_up_is_refused(self):
+        (poses, marks), slow = draw.even(27), draw.even(48)[0]
+        still = [{**p, **(dict(arm=20, lean=0) if i < marks["back"] else {})} for i, p in enumerate(poses)]
+        little = lambda k: ([{**p, **(dict(arm=20 - k * i / 6, lean=0) if i < marks["back"] else {})} for i, p in enumerate(poses)], marks)
+        for name, rows, how, refused in (("still until the strike", still, marks, True), ("back at once", slow, dict(back=2, hit=34), True),
+                                         ("5 degrees", *little(5), True), ("12 degrees", *little(12), False)):
+            with self.subTest(name):
+                report = Unit(draw.write_unit(self.dir / "no_wind", {"skill": (rows, how)})).action("skill")[1]
+                bad = {c["check"]: c["say"] for c in report["checks"] if not c["ok"]}
+                self.assertEqual("windup" in bad, refused, report["checks"])
+                if refused: self.assertIn("no wind-up", bad["windup"])
+
+    def test_guesses_and_a_frozen_end_are_said(self):
+        poses, marks = draw.even(27, hit=30)
+        for how, guessed in (({}, True), (marks, False)):
+            report = Unit(draw.write_unit(self.dir / "guess", {"basic_1": (poses, how)})).action("basic_1")[1]
+            self.assertFalse(report["ok"])
+            self.assertEqual(any("were guessed, name them in unit.json" in n for n in report["notes"]), guessed, report["notes"])
+        with self.assertRaisesRegex(InputError, "were guessed, name them"): pick([np.full((40, 40, 3), 90, np.uint8)] * 6, timing("unit")["basic_1"], {"end": 4})
+        clip = [np.full((40, 40, 3), 90, np.uint8)] * 27
+        for end, frozen in ((20, True), (21, True), (22, False), (27, False)):
+            self.assertEqual(stiff_end(pick(clip, timing("unit")["basic_1"], dict(marks, hit=19, back=7, end=end))[0], timing("unit")["basic_1"]) != "", frozen, end)
+        self.assertIn('smaller "figure"', checks.cropped([], [np.ones((9, 9, 4), np.float32)])["say"]); self.assertNotIn("figure\"", checks.cropped([np.ones((9, 9, 4), np.float32)], [])["say"])
+
+    def test_slow_in_and_slow_out(self):
+        blank = [np.full((40, 40, 3), 90, np.uint8)] * 121
+        index = pick(blank, timing("unit")["arts"], dict(back=41, hit=61))[0]
+        for a, b in ((1, 9), (19, 30)):
+            step = np.diff(index[a - 1:b])
+            self.assertTrue(step[0] > 1.8 * step[-1] and (np.diff(step) <= 1).all(), (a, b, step))
 
     def test_post_smear_frame(self):
         doc = json.loads((self.out / "animation.json").read_text())
@@ -284,6 +343,8 @@ class Post(unittest.TestCase):
         done, report = Unit(folder).action("skill")
         self.assertTrue(report["ok"], report["checks"]); self.assertFalse(any("smear" in n for n in report["notes"]))
         self.assertTrue((done[7][arc[..., 3] == 255] == (*draw.COLOR_BGR, 255)).all())
+        under = self.frames("skill")[7]; free = (arc[..., 3] == 0) & (under[..., 3] > 0)
+        self.assertGreater(free.sum(), 5000); self.assertTrue((done[7][free] == under[free]).all(), "the arc lies over the figure, the figure stays")
         self.assertEqual([n for n, (a, b) in enumerate(zip(done, self.frames("skill")), 1) if not np.array_equal(a[..., 3], b[..., 3])], [8])
         for words, wrong in (("unit's colour", np.where(arc[..., 3:] > 0, np.uint8([200, 80, 40, 255]), 0)), ("384 x 384", arc[:100]), ("clear background", arc[..., :3]), ("empty", arc * 0)):
             cv2.imwrite(str(folder / "arc.png"), wrong)
@@ -299,10 +360,22 @@ class Post(unittest.TestCase):
         self.assertTrue(any("does not lean away" in n for n in report["notes"]))
         # The switch turns still and clip. What comes out is the figure that was drawn facing left.
         (folder / "unit.json").write_text(json.dumps({**json.loads((folder / "unit.json").read_text()), "mirror": True}))
-        unit = Unit(folder); done, report = unit.action("basic_1")
+        unit = Unit(folder)
+        with mock.patch.object(checks, "strikes_left", wraps=checks.strikes_left) as way: done, report = unit.action("basic_1")
+        for pic, n in zip(way.call_args[0], (3, 5)): self.assertTrue(np.array_equal(pic, done[n - 1]), "the way is measured from the wound pose to the hit")
         self.assertTrue(report["ok"], report["checks"]); self.assertFalse(any("lean" in n for n in report["notes"]))
         self.assertGreater(((unit.still[..., 3] > 127) == (self.unit.still[..., 3] > 127)).mean(), .995)
         self.assertLess(((unit.still[..., 3] > 127) == (self.unit.still[:, ::-1, 3] > 127)).mean(), .98, "the figure is too even for this test")
+        # A caster who faces left and leans back at the hit goes to the right. The advice is to look first, and an explicit
+        # "mirror": false says that somebody did.
+        self.assertIn("look at the still first", bad["faces_left"])
+        poses = [dict(arm=float(a), lean=float(b)) for a, b in zip(np.interp(range(27), [0, 8, 14, 26], [20, 0, 95, 20]), np.interp(range(27), [0, 8, 14, 26], [0, 6, -50, 0]))]
+        folder = draw.write_unit(self.dir / "caster", {"skill": (poses, dict(back=9, hit=15))})
+        told = lambda: (lambda r: ([c["check"] for c in r["checks"] if not c["ok"]], [n for n in r["notes"] if "goes to the right" in n], r["ok"]))(Unit(folder).action("skill")[1])
+        bad, said, _ = told(); self.assertEqual((bad, said), (["faces_left"], []))
+        plain = json.loads((folder / "unit.json").read_text())
+        (folder / "unit.json").write_text(json.dumps({**plain, "mirror": False}))
+        bad, said, ok = told(); self.assertEqual((bad, len(said), ok), ([], 1, True))
         # A clip in which the figure looks the other way than in its still.
         folder = draw.write_unit(self.dir / "around", {"guard": right([{}] * 8)})
         self.assertIn("turned", [c["check"] for c in Unit(folder).action("guard")[1]["checks"] if not c["ok"]])
@@ -316,6 +389,8 @@ class Post(unittest.TestCase):
         self.assertEqual(doc["actions"]["skill"]["hits"], [light.index(max(light)) + 1], "hits: [9] is the ninth picture")
         self.assertEqual({n: (r["source_frames"][0], max(r["source_frames"]) <= N) for n, r in self.report["actions"].items()}, dict.fromkeys(self.report["actions"], (1, True)))
         self.assertEqual(self.report["actions"]["skill"]["source_frames"][8], STRIKE)
+        rects = [s["rect"] for s in doc["actions"]["skill"]["sprites"]]
+        self.assertEqual([n for n in range(2, 21) if rects[n - 1] == rects[n - 2]], [7, 10, 11, 12], "a held picture is stored once")
         one = [np.full((40, 40, 3), 90, np.uint8)] * 6
         self.assertEqual(pick(one, timing("unit")["hit"], {})[0], [1, 2, 3, 4, 5, 6], "the last frame of a clip of 6 is 6")
         for bad in (0, 7):

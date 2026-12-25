@@ -17,9 +17,9 @@ SKIN, HAIR, COAT, LEGS, BOOT, STEEL, INK, GOLD = (150, 190, 235), (60, 50, 150),
 
 
 def puppet(arm=20, breath=0.0, stride=0.0, crouch=0.0, dx=0.0, dy=0.0, zoom=1.0, tall=1.0, third_arm=False, ball=False, coat=COAT,
-           front_step=0.0, fall=0.0, sash=None, mark=None, blade=78, no_feet=False, screen=GREEN, lean=0.0, right=False):
+           front_step=0.0, fall=0.0, sash=None, mark=None, blade=78, no_feet=False, screen=GREEN, lean=0.0, right=False, robe=False):
     """One clean frame, facing left unless right is set. arm: angle of the sword arm in degrees, 90 is straight ahead.
-    lean: how far the head is ahead of the feet. dx and dy move the picture. Lengths are in pixels of the clip."""
+    lean: how far the head is ahead of the feet. robe: another build, wide and long, with a staff in place of the sword. dx and dy move the picture. Lengths are in pixels of the clip."""
     s = 2
     img = np.full((H * s, W * s, 3), screen, np.uint8)
     ground, mid, ahead = 360.0, 215.0, 1 if right else -1
@@ -46,6 +46,7 @@ def puppet(arm=20, breath=0.0, stride=0.0, crouch=0.0, dx=0.0, dy=0.0, zoom=1.0,
         if not no_feet: limb([(foot - 7, 350 - lift), (foot + 13, 350 - lift)], 13, BOOT)
     limb([(mid - 18, neck + 12), (mid - 38 - 8 * stride, neck + 52), (mid - 30 - 14 * stride, neck + 86)], 15, coat)
     limb([(mid, neck + 14), (mid, hip - 4)], 50, coat)
+    if robe: limb([(mid, hip - 20), (mid, 318)], 74, coat)
     limb([(mid - 22, hip - 12), (mid + 22, hip - 12)], 8, GOLD)
     if sash: limb([(mid - 8, neck + 22), (mid + 8, neck + 40)], 20, sash)
     blob(mid + 3, neck - 27, 29, 31, SKIN)
@@ -55,7 +56,8 @@ def puppet(arm=20, breath=0.0, stride=0.0, crouch=0.0, dx=0.0, dy=0.0, zoom=1.0,
     a = math.radians(arm)
     hand = (mid + 14 + 58 * math.sin(a), neck + 16 + 58 * math.cos(a))
     tip = (hand[0] + blade * math.sin(a + .5), hand[1] + blade * math.cos(a + .5))
-    limb([hand, tip], 6, STEEL)
+    limb([(2 * hand[0] - tip[0], 2 * hand[1] - tip[1]) if robe else hand, tip], 6, LEGS if robe else STEEL)
+    if robe: blob(*tip, 10, 10, GOLD)
     limb([(mid + 14, neck + 16), hand], 16, coat)
     blob(*hand, 9, 9, SKIN)
     if ball: blob(400, 120, 11, 11, GOLD)
