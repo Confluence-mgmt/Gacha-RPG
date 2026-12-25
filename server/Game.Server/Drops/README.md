@@ -41,6 +41,7 @@ foreach (var player in rewarded)
 - After `RollAsync` give all of `Gifts` in the same change. `GiveAsync` does it for you.
 - "Half" for somebody who did nothing (13.4) is not here: spec and config do not say what half of a drop is.
 - Only the first call for a room takes a row that the others wait for, until its change commits. So give one fight in one change, and take rows of guilds after it.
+  Whoever waits more than 5 seconds fails with nothing changed: run that player's change again.
 
 ## What holds
 

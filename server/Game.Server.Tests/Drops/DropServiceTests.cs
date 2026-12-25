@@ -422,6 +422,7 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         var wrong = Of(stranger);
         await InternalAsync(stranger, wrong);
         await InternalAsync(stranger, new() { Fight = Guid.NewGuid(), Stage = "st_boss", Players = [stranger.Id, stranger.Id], Luck = [[1], [1]] });
+        await InternalAsync(stranger, new() { Fight = Guid.NewGuid(), Stage = "st_boss", Players = [stranger.Id, a.Id, a.Id], Luck = [[1], [1], [1]] });
         await InternalAsync(stranger, new() { Fight = fight, Stage = "st_boss", Players = [stranger.Id], Luck = [[215]] });
         await InternalAsync(stranger, new() { Stage = "st_boss", Players = [stranger.Id], Luck = [[215]] });
         await InternalAsync(stranger, new() { Fight = Guid.NewGuid(), Stage = "st_nowhere", Players = [stranger.Id], Luck = [[215]] });
