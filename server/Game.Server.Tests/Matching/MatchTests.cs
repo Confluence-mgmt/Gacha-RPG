@@ -150,6 +150,8 @@ public sealed class MatchTests
         Assert.Equal(TimeSpan.FromMilliseconds(29_999), Spec.Join(queue, Who(1), At(9_001)).PauseLeft);
         // With the numbers of the other config: two are free. Leaving has its own count.
         queue = Odd.LostGroup(MatchQueue.Empty, Group(1, Who(1)), 1, "phone1", Start).Queue;
+        Assert.NotEmpty(queue.Look(Odd, 4_999).Queue.Leaves);
+        Assert.Empty(queue.Look(Odd, 5_000).Queue.Leaves);
         queue = Odd.LostGroup(queue, Group(2, Who(1)), 1, "phone1", Start).Queue;
         queue = Odd.LeftGroup(queue, Group(3, Who(1)), 1, "phone1", Start).Queue;
         Assert.Null(Odd.Join(queue, Who(1), Start).Refused);
