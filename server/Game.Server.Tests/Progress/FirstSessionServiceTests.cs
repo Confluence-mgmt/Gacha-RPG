@@ -2,8 +2,10 @@ using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Tests.Battles;
 using Game.Server.Tests.Box;
+using Game.Server.Tests.Privacy;
 using Game.Server.Tests.Summon;
 using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests.Progress;
@@ -440,6 +442,44 @@ public sealed class FirstSessionServiceTests : IClassFixture<ProgressServer>
         world.Knobs.AgeIsGiven = false;
         await walker.RefusedAsync(ProgressErrorCodes.StepDone, () => walker.PassAsync(SessionStep.AgeQuestion));
         await walker.PassAsync(SessionStep.OpeningFight);
+    }
+
+    /// <summary>With what Privacy/ has saved. A child has answered too, and an empty row for a country is no answer.</summary>
+    [Fact]
+    public async Task TheAnswerOfPrivacyIsTheOneThatCounts()
+    {
+        await using var server = await ProgressServer.StartAsync(await NewDatabaseAsync());
+        server.Services.GetRequiredService<ProgressKnobs>().AgeIsGiven = null;
+        server.Services.GetRequiredService<PrivacyKnobs>().Terms = PrivacyServer.Odd;
+        using var walker = await world.PlayerAsync(server);
+        using var other = await world.PlayerAsync(server);
+        await walker.RefusedAsync(ProgressErrorCodes.AgeNotAnswered, () => walker.PassAsync(SessionStep.AgeQuestion));
+        await walker.Phone.Service<IPrivacyService>().SayCountry(new() { RequestId = Guid.NewGuid(), StoreCountry = "de" });
+        await walker.RefusedAsync(ProgressErrorCodes.AgeNotAnswered, () => walker.PassAsync(SessionStep.AgeQuestion));
+        var answered = await walker.Phone.Service<IPrivacyService>().AnswerAge(PrivacyPlayer.Answer(2020, 6));
+        Assert.Equal(PlayerAgeBand.Child, answered.Band);
+        Assert.Equal(SessionStep.OpeningFight, (await walker.PassAsync(SessionStep.AgeQuestion)).Progress.Session.Step);
+        await other.RefusedAsync(ProgressErrorCodes.AgeNotAnswered, () => other.PassAsync(SessionStep.AgeQuestion)); // not for somebody else
+    }
+
+    /// <summary>With rows that the game itself wrote, and with all guards at work.</summary>
+    [Fact]
+    public async Task EverythingGoesWithTheAccount()
+    {
+        using var walker = await world.PlayerAsync();
+        using var other = await world.PlayerAsync();
+        foreach (var one in new[] { walker, other })
+        {
+            await one.ToAsync(SessionStep.Finished);
+            await one.WinAsync("t_c");
+        }
+        string[] tables = ["progress", "progress_stages", "progress_goals", "progress_features", "progress_chapters"];
+        foreach (var table in tables) Assert.NotEqual(0, await walker.CountAsync(table));
+        var before = await other.RowsAsync();
+        var privacy = walker.Phone.Service<IPrivacyService>();
+        await privacy.DeleteAccount(new() { RequestId = Guid.NewGuid(), Choice = DeletionChoice.Now, Seen = await privacy.GetDeletionWarning(new() { Choice = DeletionChoice.Now }) });
+        foreach (var table in tables) Assert.Equal((table, 0), (table, await walker.CountAsync(table)));
+        Assert.Equal(before, await other.RowsAsync());
     }
 
     [Fact]

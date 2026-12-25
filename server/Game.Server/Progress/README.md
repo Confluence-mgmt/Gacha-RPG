@@ -11,16 +11,19 @@
 | `EventRelease` | since when players may know a stage: `IStageRelease` for the page of the odds and the door |
 | `StageWinners`, `StoryChapters` | who has won a stage, for friends. The last chapter that was won together with all before it, for recipes. It is written down in `progress_chapters`, so it never goes back when a stage comes into a chapter or moves |
 | `ProgressService` | the calls of the app |
+| `SavedAge` | whether the age question is answered, from Privacy/ |
+| `ProgressTables` | what the export shows. All five tables go with the account |
 
 ## For the app
 
 1. `Open` once after `Login` and the login reward. Usually that is one look. It writes only when something has opened.
 2. `GetProgress` for every screen that is opened again, such as after a battle: the map, the daily stages, the unlocks and the one next goal.
 3. Each step of the first session sends `FirstSessionInfo.Seen` back. It stands for all that the screen showed: the step, the starters, the draw, the redraws and the chances. A refused step brings the screen as it is now in `ProgressRefused.Of(exception)`. `progress_changed`: draw it and let the player tap again, never tap for them.
-4. A draw is saved before the answer goes out. After a restart `FreeSummonInfo` has it. Show it as new only when its `Roll` is higher than the last one that this phone has shown. Not `Draws`: a draw that replaces a lost one keeps that number.
-5. A stage that cannot be played now is not in the answer. An event stage that is not out, a raid and a stage that is for nothing are refused with `not_found`, like one that does not exist. One whose event is over: `events_over`.
-6. **"Newly opened":** remember for each player what was announced, and compare it with `Unlocks[].Open` after every answer. Most things open at the end of a battle or in another feature, whose answers do not say so. `ProgressReply.Opened` is only what that one call wrote down.
-7. `try_again` (`Unavailable`), from every call here and from a battle: a newer server has moved the player to a step that this one does not know. It passes when the deploy is over. A battle stays open until then.
+4. The step `AgeQuestion` is passed after `IPrivacyService.AnswerAge`, whatever the answer is. Before it: `progress_age_not_answered`.
+5. A draw is saved before the answer goes out. After a restart `FreeSummonInfo` has it. Show it as new only when its `Roll` is higher than the last one that this phone has shown. Not `Draws`: a draw that replaces a lost one keeps that number.
+6. A stage that cannot be played now is not in the answer. An event stage that is not out, a raid and a stage that is for nothing are refused with `not_found`, like one that does not exist. One whose event is over: `events_over`.
+7. **"Newly opened":** remember for each player what was announced, and compare it with `Unlocks[].Open` after every answer. Most things open at the end of a battle or in another feature, whose answers do not say so. `ProgressReply.Opened` is only what that one call wrote down.
+8. `try_again` (`Unavailable`), from every call here and from a battle: a newer server has moved the player to a step that this one does not know. It passes when the deploy is over. A battle stays open until then.
 
 ## One line for each feature
 
@@ -46,7 +49,6 @@ Giant Bosses are refused here, at the door: a stage with a boss that is in no ot
 ## When the others are on main
 
 - **A battle that uses everything (T-067)**: this folder takes no energy. Which stages are `EnergyUse.Story` and free in the first days says `ProgressContents.Of(config).UseOf(stage) == StageUse.Story`, all others are `Battle`. The door has refused a closed stage and an event that is over before `IStageCost` is asked. `StageWins` already reports `StageWon` or `BossWon` to the missions, once for each battle: do not do it again. Goals are in its gifts.
-- **Privacy (T-062)**: register an `IAgeAnswer`. Until then the step of the age question is passed without an answer, and the log warns at the start. The export and the deletion need `progress`, `progress_stages`, `progress_goals`, `progress_features` and `progress_chapters`, each by `player_id`. Their triggers stop changes, not deletes.
 
 ## Until the config has it (T-055)
 
@@ -56,6 +58,7 @@ Missing: for each stage of the story its chapter, `hardOf`, after which stages i
 - **Something is there and wrong:** the server does not start, also when something else is missing. If such a config goes live later, the story closes, the log has a critical line, and nothing that was saved is lost.
 - **Never use an id again** for another stage, or within a stage for another goal. A stage that leaves the config stays won for whoever won it.
 - A stage of the story or a daily one cannot be in an event or a raid.
+- **The ages of the bands** (Privacy/) have to come with the story. Without them nobody can answer the age question, so no new player gets past the first step.
 
 ## What could go wrong
 

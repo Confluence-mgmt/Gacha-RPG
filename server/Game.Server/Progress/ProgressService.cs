@@ -3,6 +3,7 @@ using Game.Server.Box;
 using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 using Game.Server.Summon;
 using MagicOnion;
 using MessagePack;
@@ -10,13 +11,26 @@ using Npgsql;
 
 namespace Game.Server.Progress;
 
-/// <summary>Whether the player has answered the age question. T-062 has the answer and registers its own.</summary>
+/// <summary>Whether the player has answered the age question, whatever the answer was.</summary>
 public interface IAgeAnswer
 {
     /// <param name="command">Makes a command for the connection in use. @me is the player.</param>
     Task<bool> IsGivenAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel);
 }
 
+/// <summary>As Privacy/ has saved it: <see cref="IPrivacyService.AnswerAge"/>.</summary>
+public sealed class SavedAge(PlayersWho players) : IAgeAnswer
+{
+    public async Task<bool> IsGivenAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        await using var me = command("SELECT @me");
+        return (await players.ReadAsync(command, (Guid)me.Parameters["me"].Value!, cancel)).Age.Answer is not null;
+    }
+}
+
+[AsksNobody(
+    "a player alone in the story, and nothing here costs money: the free summon takes no crystals",
+    nameof(GetProgress), nameof(Open), nameof(PassStep), nameof(ChooseStarter), nameof(DrawFree), nameof(KeepFree))]
 public sealed class ProgressService(
     ChangeHandler changes, NpgsqlDataSource database, PlayerProgress progress, PlayerBox box, SummonDice dice, SummonTerms luck,
     IMissionReports missions, IAgeAnswer age, TimeProvider clock) : PlayerServiceBase<IProgressService>(changes), IProgressService

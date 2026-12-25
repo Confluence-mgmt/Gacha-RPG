@@ -29,7 +29,8 @@ public sealed class ProgressKnobs
     /// <summary>Null: the real ones, and the doubles of the battle tests at the door. Asked once for each config that goes live.</summary>
     public Func<GameConfig, ProgressTerms>? Terms { get; set; }
 
-    public bool AgeIsGiven { get; set; } = true;
+    /// <summary>Null: as Privacy/ has saved it.</summary>
+    public bool? AgeIsGiven { get; set; } = true;
 }
 
 /// <summary>Comes after the doubles of Battles/, so it wins.</summary>
@@ -39,7 +40,8 @@ internal sealed class ProgressKnobsFeature : IFeature
     {
         services.AddSingleton(s => new ProgressKnobs { Terms = s.GetRequiredService<IConfiguration>()[ProgressServer.Setting] is { } name ? ProgressServer.Terms[name] : null });
         services.AddSingleton(s => new ProgressTermsOf(config => (s.GetRequiredService<ProgressKnobs>().Terms ?? ProgressTerms.From)(config)));
-        services.AddScoped<IAgeAnswer, TestAge>();
+        var real = services.Last(one => one.ServiceType == typeof(IAgeAnswer)).ImplementationFactory!; // what the server itself has
+        services.AddScoped(s => s.GetRequiredService<ProgressKnobs>() is { AgeIsGiven: not null } knobs ? new TestAge(knobs) : (IAgeAnswer)real(s));
         services.AddScoped<IStageGate>(s => IsReal(s) ? s.GetRequiredService<StageEntry>() : ActivatorUtilities.CreateInstance<TestGate>(s));
         services.AddSingleton<IStageRelease>(s => IsReal(s) ? s.GetRequiredService<EventRelease>() : ActivatorUtilities.CreateInstance<KnobRelease>(s));
         services.AddScoped<IStageCost>(s => IsReal(s) ? new StandIns() : ActivatorUtilities.CreateInstance<GoldCost>(s));
@@ -53,7 +55,7 @@ internal sealed class TestAge(ProgressKnobs knobs) : IAgeAnswer
     public async Task<bool> IsGivenAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
     {
         await using var ask = command("SELECT count(*) FROM players WHERE id = @me"); // it is asked inside the change
-        return knobs.AgeIsGiven && await ask.ExecuteScalarAsync(cancel) is 1L;
+        return knobs.AgeIsGiven == true && await ask.ExecuteScalarAsync(cancel) is 1L;
     }
 }
 
