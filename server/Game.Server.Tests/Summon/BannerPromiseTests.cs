@@ -91,6 +91,24 @@ public sealed class BannerPromiseTests(PostgresFixture postgres)
         Assert.NotEqual(before, (await phone.PageAsync("lim_a")).Info.Version);
     }
 
+    /// <summary>Whoever uploads a config calls this, or a restart would only know what the server started with.</summary>
+    [Fact]
+    public async Task APromiseOfAConfigThatWentLiveIsKept()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        var (starts, ends) = (Hours(-20), Hours(200));
+        await using (var first = await StartsAsync(ends))
+        {
+            first.Knobs().Terms["lim_a"] = new(starts, ends.AddHours(48), true, null);
+            GoLive(first, Changed("lim_a", banner => banner["crystalsSingle"] = 13));
+            await first.Services.GetServices<IHostedService>().OfType<BannerPromises>().Single().KeepAsync(default);
+        }
+        await Assert.ThrowsAnyAsync<Exception>(() => StartsAsync(ends.AddHours(1)));
+        await (await StartsAsync(ends.AddHours(48))).DisposeAsync();
+
+        Task<TestServer> StartsAsync(DateTimeOffset end) => TestServer.StartAsync(database, Setting(AsItIs), SummonKnobs.Start(("lim_a", new(starts, end, true, null))));
+    }
+
     [Fact]
     public void TheJobRuns() => Assert.Contains(postgres.Server.Services.GetServices<IHostedService>(), service => service is BannerPromises);
 }

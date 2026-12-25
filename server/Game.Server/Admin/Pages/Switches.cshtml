@@ -11,16 +11,20 @@
 @foreach (var end in Model.Ends)
 {
   <div class="box @(end.Done ? "" : "stop")">
-    <p><strong>@AdminSwitches.Name(end.Key) was off for @AdminWords.Lasted(end.Off).</strong> The players had seen its end, so that end must be later by at least that time.</p>
+    <p><strong>@AdminSwitches.Name(end.Key) was off for @AdminWords.Lasted(end.Off).</strong> The players could see its end, so that end must be later by at least that time.</p>
     @if (end.Done)
     {
       <p>Done: the live config has moved it far enough.</p>
     }
     else
     {
-      <p>Move it to @AdminWords.Time(end.Needed) UTC or later@(Model.Off.Any(off => off.Key == end.Key) ? ". It is still off, so this time still grows" : ""). @(end.Live is { } live ? $"The live config says {AdminWords.Time(live)} UTC." : "The live config does not have it any more.") Do it with the next upload of the config.</p>
+      <p>Move it to @AdminWords.Time(end.Needed) UTC or later@(Model.Off.Any(off => off.Key == end.Key) ? ". It is still off, so this time still grows" : ""). @(end.Live is { } live ? $"The live config says {AdminWords.Time(live)} UTC." : "") @(Model.Through(end) is { } its ? $"It closes some time after its event \"{its.Event}\", so move the end of that event to {AdminWords.Time(its.Needed)} UTC or later." : "") Do it with the next upload of the config.</p>
     }
   </div>
+}
+@if (Model.ShortStops > 0)
+{
+  <p>Maintenance or a part of the game was off @(Model.ShortStops == 1 ? "once" : $"{Model.ShortStops} times") for less than @Model.ShortStopMinutes minutes. No end has to move for that.</p>
 }
 <h2>Off now</h2>
 @if (Model.Off.Count == 0)

@@ -1,3 +1,5 @@
+using Game.Server.Progress;
+
 namespace Game.Server.Admin;
 
 /// <summary>
@@ -47,6 +49,13 @@ internal static class BasicNumbers
             "SELECT '', count(*), NULL::bigint FROM players WHERE created_at >= @from AND created_at < @until"),
         new(Active, "Players", "How many different people played: they logged in or did anything that the server saves.",
             "SELECT DISTINCT player_id FROM requests WHERE created_at >= @from AND created_at < @until AND call NOT LIKE 'Job:%'") { CountsPlayers = true },
+        new("first_session", "Finished the first session", "Of those who were new on this day, how many had finished the first session when the day was counted, shortly after its midnight. The steps show where the others stood. Many at one step: something there is unclear or boring.",
+            $"""
+            WITH fresh AS (SELECT coalesce(g.step, '{FirstStep.AgeQuestion}') AS step FROM players p LEFT JOIN progress g ON g.player_id = p.id WHERE p.created_at >= @from AND p.created_at < @until)
+            SELECT '', count(*) FILTER (WHERE step = '{FirstStep.Finished}'), count(*) FROM fresh UNION ALL
+            SELECT to_char(place, 'FM00 ') || name, (SELECT count(*) FROM fresh WHERE step = name), (SELECT count(*) FROM fresh)
+            FROM unnest(ARRAY['{string.Join("', '", Enum.GetNames<FirstStep>())}']) WITH ORDINALITY steps (name, place)
+            """) { By = "Step" },
         new("return_1", "Back after 1 day", "Of those who were new on this day, how many played on the next day. The best early sign of whether people like the game.", null),
         new("return_7", "Back after 7 days", "Of those who were new on this day, how many played exactly a week later.", null),
         new("return_30", "Back after 30 days", "Of those who were new on this day, how many played exactly 30 days later. These are the ones who stay.", null),
@@ -70,7 +79,6 @@ internal static class BasicNumbers
     /// <summary>Nothing on the server writes these down yet. They must never look like a zero.</summary>
     private static readonly DailyNumber[] Expected =
     [
-        new("first_session", "Steps of the first session", "How far new players get before they stop. It comes with the first session (T-058).", null),
         new("rooms_filled", "Time until a room is full", "How long players wait for others. It comes with the rooms.", null),
         new("rooms_finished", "Rooms played to the end", "Of the rooms that began, how many were played to the end. It comes with the rooms.", null),
         new("disconnects", "Lost connections", "How often players dropped out of a room. It comes with the rooms.", null),

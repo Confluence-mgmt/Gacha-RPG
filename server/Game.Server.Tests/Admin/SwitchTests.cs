@@ -43,6 +43,7 @@ public sealed partial class AdminTests
         // Without a text nothing goes off.
         Assert.Equal(HttpStatusCode.Conflict, (await browser.SwitchOffAsync("all:", " ")).Status);
         Assert.Equal(HttpStatusCode.Conflict, (await browser.SwitchOffAsync("all:", new string('x', 301))).Status);
+        Assert.Equal(HttpStatusCode.Conflict, (await browser.SwitchOffAsync("all:", "two\nlines")).Status);
         Assert.Equal(HttpStatusCode.Conflict, (await browser.SwitchOffAsync("all:", "We are back soon", "0")).Status);
         Assert.Equal(HttpStatusCode.Conflict, (await browser.SwitchOffAsync("feature:Nothing", "We are back soon")).Status);
         await begins.StartAsync(begins.Start());
@@ -90,16 +91,19 @@ public sealed partial class AdminTests
         await RefusedAsync(SwitchesErrorCodes.Maintenance, SwitchKinds.All, "", "Later", () => begins.Battles.StartBattle(refused).ResponseAsync);
         Assert.Equal(HttpStatusCode.Redirect, (await browser.PostAsync("/Switches", "/Switches?handler=on", ("id", id.ToString()))).Status);
         Assert.Equal(HttpStatusCode.Conflict, (await browser.PostAsync("/Switches", "/Switches?handler=on", ("id", id.ToString()))).Status);
+        await browser.SwitchOffAsync("feature:Box", "x");
+        foreach (var sql in new[] { "UPDATE switches SET off_at = off_at - interval '1 hour' WHERE on_at IS NULL", "UPDATE switches SET name = 'Daily' WHERE on_at IS NULL" })
+            await Assert.ThrowsAsync<Npgsql.PostgresException>(() => ExecuteAsync(database, sql));
         Assert.Equal("st_rats", (await begins.Battles.StartBattle(refused)).Stage); // with the very id that was refused
         Assert.Null((await player.Service<ISwitchesService>().GetSwitches()).Maintenance);
 
         Assert.Equal(
-            ["switch.off false no_text", "switch.off false no_text", "switch.off false bad_minutes", "switch.off false unknown_switch", "switch.off true", "switch.off false already_off",
-                "gift.order true", "gift.send true", "gift.ended true", "switch.text true", "switch.on true", "switch.on false already_on"], await founder.LogAsync(line));
+            ["switch.off false no_text", "switch.off false no_text", "switch.off false no_text", "switch.off false bad_minutes", "switch.off false unknown_switch", "switch.off true", "switch.off false already_off",
+                "gift.order true", "gift.send true", "gift.ended true", "switch.text true", "switch.on true", "switch.on false already_on", "switch.off true"], await founder.LogAsync(line));
         Assert.Equal(3L, await ScalarAsync<long>(database, "SELECT count(*) FROM admin_log WHERE switch_id = @id", ("id", id)));
         Assert.Contains("The whole game (maintenance)", (await browser.GetAsync("/Log")).Text);
         // How long it was off decides an end, so nobody writes that down anew.
-        foreach (var sql in new[] { "DELETE FROM switches", "UPDATE switches SET on_at = off_at", "UPDATE switches SET text = 'x'" })
+        foreach (var sql in new[] { "DELETE FROM switches", "DELETE FROM switch_ends", "UPDATE switches SET on_at = off_at + interval '1 hour'", "UPDATE switches SET on_at = off_at", "UPDATE switches SET text = 'x'" })
             await Assert.ThrowsAsync<Npgsql.PostgresException>(() => ExecuteAsync(database, sql));
     }
 
@@ -136,12 +140,23 @@ public sealed partial class AdminTests
         await RefusedAsync(SwitchesErrorCodes.Off, SwitchKinds.Feature, "Shops", "No shops today", () => player.BuyAsync(snow));
         await player.Phone.Service<IDailyService>().Open(new() { RequestId = Guid.NewGuid() });
 
+        // The player reads the text of the largest one that is off.
+        await RefusedAsync(SwitchesErrorCodes.Off, SwitchKinds.Feature, "Shops", "No shops today", () => player.BuyAsync(medal));
+        await browser.SwitchOffAsync("all:", "All is off");
+        await RefusedAsync(SwitchesErrorCodes.Maintenance, SwitchKinds.All, "", "All is off", () => player.BuyAsync(medal));
+        await browser.PostAsync("/Switches", "/Switches?handler=on", ("id", (await ScalarAsync<long>(database, "SELECT max(id) FROM switches")).ToString()));
+
         // How much later its end must be (R52). It ended on 2027-01-19 at 04:00 for the players.
-        await ExecuteAsync(database, "ALTER TABLE switches DISABLE TRIGGER written_once; UPDATE switches SET off_at = off_at - interval '30 hours 10 minutes'; ALTER TABLE switches ENABLE ALWAYS TRIGGER written_once");
+        await LongerOffAsync(database, "30 hours 10 minutes", "on_at IS NULL");
         page = (await browser.GetAsync("/Switches")).Text;
         Assert.Contains("The event &quot;kaeda_farm&quot; was off for 1 day 6 hours 1", page);
         Assert.Contains("Move it to 2027-01-20 10:1", page);
         Assert.Contains("The live config says 2027-01-19 04:00:00 UTC", page);
+        // All shops were off with it. The one of Kaeda moves with its event, the other one with an event that was not off itself.
+        Assert.DoesNotContain("The shop &quot;kaeda_shop&quot; was off", page);
+        Assert.Contains("The shop &quot;snow_shop&quot; was off for 1 day 6 hours 1", page);
+        Assert.Contains("so move the end of that event to ", page);
+        Assert.DoesNotContain("The shop &quot;arena&quot; was off", page); // it has no end
         ShopContents.GoLive(server, ShopContents.With(ShopContents.KaedaPlan with { End = ShopContents.KaedaPlan.End.AddDays(2) }));
         Assert.Contains("Done: the live config has moved it far enough", (await browser.GetAsync("/Switches")).Text);
     }
@@ -162,6 +177,19 @@ public sealed partial class AdminTests
         await RefusedAsync(SwitchesErrorCodes.Off, SwitchKinds.Banner, "lim_a", "Wrong picture", () => phone.ChooseAsync("lim_a", "ub"));
         Assert.Equal(before, await SummonContent.EverythingAsync(server, player.Id));
         await phone.PullAsync(standard);
+        // Its end is asked for also after it is on again, for one that was off alone from the first moment on.
+        Assert.Equal(server.Knobs().Terms["lim_a"].EndsAt!.Value.UtcDateTime, await ScalarAsync<DateTime>(database, "SELECT shown_end FROM switch_ends WHERE kind = 'banner' AND name = 'lim_a'"), TimeSpan.FromMilliseconds(1));
+        await OnAsync(browser, 1);
+        Assert.Matches("The banner &quot;lim_a&quot; was off for .*Move it to ", (await browser.GetAsync("/Switches")).Text.ReplaceLineEndings(" "));
+        Assert.DoesNotContain("The banner &quot;lim_b&quot;", (await browser.GetAsync("/Switches")).Text);
+
+        // Moved far enough, then over, and then gone from the config: there is nothing left to ask for.
+        server.Knobs().Terms["lim_a"] = new(SummonContent.Hours(-1), SummonContent.Hours(48), true, null);
+        Assert.Contains("Done: the live", (await browser.GetAsync("/Switches")).Text);
+        server.Knobs().Terms["lim_a"] = new(SummonContent.Hours(-48), SummonContent.Hours(-1), true, null);
+        SummonContent.GoLive(server, SummonContent.Changed("lim_a", null));
+        Assert.DoesNotContain("lim_a", (await browser.GetAsync("/Switches")).Text);
+
         // A name that no banner can have is no fault of the server.
         await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => phone.ChooseAsync("a\0b", "ub"));
     }
@@ -205,6 +233,58 @@ public sealed partial class AdminTests
         Assert.Equal("st_rats", (await fighter.Battles.StartBattle(request)).Stage);
     }
 
+    /// <summary>Maintenance takes the time from everything that has an end, also from what opened meanwhile (R52). A moment does not count.</summary>
+    [Fact]
+    public async Task SwitchesOfManyThingsMoveTheirEnds()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var server = await TestServer.StartAsync(database, [SummonContent.Setting(SummonContent.AsItIs), .. AdminOn]);
+        SummonContent.OpenAll(server);
+        server.Knobs().Terms["lim_b"] = new(SummonContent.Hours(1), SummonContent.Hours(30), true, null);
+        server.Knobs().Terms["gear"] = new(SummonContent.Hours(-5), SummonContent.Hours(-1), true, null);
+        using var browser = await server.LoggedInAsync();
+        await browser.SwitchOffAsync("all:", "Maintenance");
+        await browser.SwitchOffAsync("feature:Summon", "No summoning"); // at the same time: that takes nothing more away
+        await browser.SwitchOffAsync("feature:Box", "x"); // nothing in it has an end
+        await LongerOffAsync(database, "14 minutes", "true");
+        var page = (await browser.GetAsync("/Switches")).Text;
+        Assert.Contains("was off 2 times for less than 15 minutes. No end has to move", page);
+        Assert.DoesNotContain("Move it to", page);
+
+        await LongerOffAsync(database, "5 hours", "true");
+        server.Knobs().Terms["lim_b"] = new(SummonContent.Hours(-2), SummonContent.Hours(30), true, null); // it opened while all was off
+        await OnAsync(browser, 1);
+        await OnAsync(browser, 2);
+        page = (await browser.GetAsync("/Switches")).Text;
+        Assert.Contains("The banner &quot;lim_a&quot; was off for 5 hours 14 minutes", page);
+        Assert.Matches("The banner &quot;lim_b&quot; was off for (2 hours|1 hour 59 minutes)", page);
+        Assert.DoesNotContain("The banner &quot;gear&quot;", page); // over before
+        Assert.DoesNotContain("The banner &quot;std_a&quot;", page); // no end
+        Assert.DoesNotContain("less than 15 minutes", page);
+        Assert.Equal(2, await ScalarAsync<int>(database, "SELECT count(DISTINCT switch_id)::int FROM switch_ends"));
+    }
+
+    [Fact]
+    public async Task SwitchesOfTheStagesMoveTheEventAndNotItsShop()
+    {
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), ShopContents.Setting, ShopKnobs.Start(ShopContents.Normal), DailyServer.AnyTime);
+        server.Clock().Now = ShopSamples.Noon;
+        using var scope = server.Services.CreateScope();
+        var board = scope.ServiceProvider.GetRequiredService<SwitchBoard>();
+        var events = Ends(new(SwitchKinds.Feature, "Battles"));
+        Assert.NotEmpty(events);
+        Assert.All(events, end => Assert.StartsWith("event ", end));
+        var shops = Ends(new(SwitchKinds.Feature, "Shops"));
+        Assert.All(shops, end => Assert.StartsWith("shop ", end));
+        Assert.Contains("shop kaeda_shop", shops);
+        Assert.Equal([.. events, .. shops], Ends(SwitchKey.All));
+        Assert.Equal(["event kaeda_farm", "shop kaeda_shop"], Ends(new(SwitchKinds.Event, "kaeda_farm")));
+        Assert.Equal(["shop kaeda_shop"], Ends(new(SwitchKinds.Shop, "kaeda_shop")));
+        Assert.Empty(Ends(new(SwitchKinds.Feature, "Daily")));
+
+        string[] Ends(SwitchKey key) => [.. board.EndsIn(key, ShopSamples.Noon, ShopSamples.Noon).Select(end => $"{end.Key.Kind} {end.Key.Name}")];
+    }
+
     /// <summary>By hand: off for 3 hours, then for 5, the end moved in between or not.</summary>
     [Fact]
     public void HowMuchLaterAnEndMustBe()
@@ -221,7 +301,23 @@ public sealed partial class AdminTests
         Assert.Equal(end.AddDays(2).AddHours(5), Assert.Single(board.EndsToMove([At(9, end, 3), At(4, end.AddDays(2), 5)], end)).Needed); // moved further, and seen
         Assert.Equal(end.AddHours(24), Assert.Single(board.EndsToMove([At(1, end, null)], end)).Needed); // still off
         Assert.Empty(board.EndsToMove([At(9, null, 3)], end)); // it had no end
+
+        // Two switches at one time: 9 days before for 5 hours, and one hour later for 6, which are 7 in all.
+        var second = At(9, end, 6) with { OffAt = end.AddDays(-9).AddHours(1), OnAt = end.AddDays(-9).AddHours(7) };
+        Assert.Equal((TimeSpan.FromHours(7), end.AddHours(7)), Assert.Single(board.EndsToMove([second, At(9, end, 5)], end)) is var both ? (both.Off, both.Needed) : default);
+        Assert.Equal(end.AddHours(5), Assert.Single(board.EndsToMove([At(9, end, 5), At(9, end, 2)], end)).Needed); // one inside the other
+
+        // What the page shows is what the founder types, so it is enough.
+        one = Assert.Single(board.EndsToMove([At(9, end, null) with { OnAt = end.AddDays(-9).AddHours(3).AddTicks(1) }], end));
+        Assert.Equal(end.AddHours(3).AddMinutes(1), one.Needed);
+        Assert.True((one with { Live = DateTimeOffset.Parse(AdminWords.Time(one.Needed) + "Z", System.Globalization.CultureInfo.InvariantCulture) }).Done);
     }
+
+    private static Task OnAsync(AdminBrowser browser, long id) => browser.PostAsync("/Switches", "/Switches?handler=on", ("id", id.ToString()));
+
+    /// <summary>As if it had gone off so much earlier.</summary>
+    private static Task LongerOffAsync(string database, string time, string which) => ExecuteAsync(database,
+        $"ALTER TABLE switches DISABLE TRIGGER written_once; UPDATE switches SET off_at = off_at - interval '{time}' WHERE {which}; ALTER TABLE switches ENABLE ALWAYS TRIGGER written_once");
 
     /// <summary>A refusal in the one form: the code, and beside it what is off and the text for the player.</summary>
     private static async Task RefusedAsync(string code, string kind, string name, string text, Func<Task> call)

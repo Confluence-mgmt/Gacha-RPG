@@ -255,14 +255,38 @@ internal sealed class AdminJob(
     /// <returns>False: something is left that did not work.</returns>
     internal async Task<bool> TellAsync(CancellationToken cancel)
     {
-        var waiting = new List<(long Id, Guid Player, DateTime At)>();
-        await using (var read = database.CreateCommand("SELECT id, player_id, at FROM name_notices WHERE told_at IS NULL ORDER BY id LIMIT 500"))
-        await using (var row = await read.ExecuteReaderAsync(cancel))
-            while (await row.ReadAsync(cancel)) waiting.Add((row.GetInt64(0), row.GetGuid(1), row.GetDateTime(2)));
-        if (waiting.Count == 0) return true;
+        await using (var any = database.CreateCommand("SELECT EXISTS (SELECT FROM name_notices WHERE told_at IS NULL AND given_up_at IS NULL)"))
+            if (await any.ExecuteScalarAsync(cancel) is not true) return true; // nearly always, every few seconds
+        // Older ones RunForJobAsync refuses, because a repeat could be a second mail. They end like a gift that is too old.
+        var oldest = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime).AddDays(1 - Math.Max(1, server.Value.RequestDays - 1));
+        var givenUp = await WriteAsync(async write =>
+        {
+            await using var end = write.Command("UPDATE name_notices SET given_up_at = now() WHERE told_at IS NULL AND given_up_at IS NULL AND at < @oldest");
+            end.Parameters.AddWithValue("oldest", oldest.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+            return await end.ExecuteNonQueryAsync(write.Cancel);
+        });
+        if (givenUp > 0) log.LogError("{Count} players were never told that their name was taken away. It did not work for days, and is not tried any more", givenUp);
 
         await using var scope = scopes.CreateAsyncScope();
-        var (box, all) = (scope.ServiceProvider.GetRequiredService<PlayerBox>(), true);
+        var (box, all, after) = (scope.ServiceProvider.GetRequiredService<PlayerBox>(), true, 0L);
+        while (true)
+        {
+            var waiting = new List<(long Id, Guid Player, DateTime At)>();
+            await using (var read = database.CreateCommand("SELECT id, player_id, at FROM name_notices WHERE told_at IS NULL AND given_up_at IS NULL AND id > @after ORDER BY id LIMIT 500"))
+            {
+                read.Parameters.AddWithValue("after", after); // those that fail hold up nobody
+                await using var row = await read.ExecuteReaderAsync(cancel);
+                while (await row.ReadAsync(cancel)) waiting.Add((row.GetInt64(0), row.GetGuid(1), row.GetDateTime(2)));
+            }
+            if (waiting.Count == 0) return all;
+            after = waiting[^1].Id;
+            all &= await TellAsync(box, waiting, cancel);
+        }
+    }
+
+    private async Task<bool> TellAsync(PlayerBox box, List<(long Id, Guid Player, DateTime At)> waiting, CancellationToken cancel)
+    {
+        var all = true;
         foreach (var (id, player, at) in waiting)
         {
             try
@@ -270,6 +294,7 @@ internal sealed class AdminJob(
                 // The day of the notice and not today: two servers with midnight between them would ask for two mails.
                 await changes.RunForJobAsync($"{NameReason}.{id}", DateOnly.FromDateTime(at), player, async (change, request) =>
                 {
+                    // Two things hold "once" here: the day in the request above, and told_at below for a list that is days old.
                     await using var note = change.Command(
                         """
                         UPDATE name_notices SET told_at = now() WHERE id = @id AND told_at IS NULL

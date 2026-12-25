@@ -60,7 +60,7 @@ public sealed partial class SwitchCallTests
 
     [Fact]
     public void WhatHasBegunCanAlwaysBeEnded() => Assert.Equal(
-        ["BattleService.FinishBattle", "BattleService.GiveUpBattle", "FriendService.Block", "FriendService.Unblock",
+        ["ArenaService.FinishArena", "ArenaService.GiveUpArena", "BattleService.FinishBattle", "BattleService.GiveUpBattle", "FriendService.Block", "FriendService.Unblock", "GuildService.LeaveGuild",
             "PrivacyService.AnswerAge", "PrivacyService.DeleteAccount", "PrivacyService.ExportData", "PrivacyService.KeepAccount", "PrivacyService.SayCountry", "PrivacyService.SetSpendingLimit"],
         Changes(typeof(ServerApp).Assembly).Where(call => call.GetCustomAttribute<SwitchAttribute>()?.StaysOpen is not null).Select(Name).Order(StringComparer.Ordinal));
 
@@ -71,7 +71,14 @@ public sealed partial class SwitchCallTests
         Directory.EnumerateFiles(FeatureTests.ServerSource(), "*.cs", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Select(File.ReadAllText).Where(code => code.Contains(": PlayerServiceBase<", StringComparison.Ordinal) && code.Contains("ChangeAsync(", StringComparison.Ordinal))
-            .SelectMany(code => CallName().Matches(code)).Select(name => name.Groups[1].Value).Distinct().Order(StringComparer.Ordinal));
+            .SelectMany(code => CallName().Matches(code)).Select(name => name.Groups[1].Value)
+            .Concat(Changes(typeof(ServerApp).Assembly).Select(call => call.GetCustomAttribute<SwitchAttribute>()?.Feature).OfType<string>()).Distinct().Order(StringComparer.Ordinal));
+
+    /// <summary>What looks like a call to friends for the store of requests has the switch of guilds.</summary>
+    [Fact]
+    public void GuildsHaveASwitchOfTheirOwn() => Assert.All(
+        Changes(typeof(ServerApp).Assembly).Where(call => call.DeclaringType == typeof(GuildService)),
+        call => Assert.True(call.GetCustomAttribute<SwitchAttribute>() is { StaysOpen: not null } or { Feature: "Guilds" }, Name(call)));
 
     /// <summary>The calls of the tests stand for a feature that forgot it.</summary>
     [Fact]

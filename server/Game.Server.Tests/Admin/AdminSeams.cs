@@ -39,10 +39,10 @@ internal sealed class SeamFeature : IFeature
         public Task<PanelRows> ReadAsync(Guid player, long before, CancellationToken cancel) => throw new InvalidOperationException("broken on purpose");
     }
 
-    /// <summary>Stands for guilds until they are on main. A test makes its table, without that there is no report.</summary>
+    /// <summary>Stands for a feature with names. A test makes its table, without that there is no report.</summary>
     private sealed class TestNames : INameDesk
     {
-        public string Kind => "Guilds";
+        public string Kind => "Tests";
 
         public async Task<IReadOnlyList<NameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel)
         {
@@ -62,14 +62,21 @@ internal sealed class SeamFeature : IFeature
             reset.Parameters.AddWithValue("id", about);
             reset.Parameters.AddWithValue("mark", mark);
             reset.Parameters.AddWithValue("admin", admin);
-            return await reset.ExecuteScalarAsync(cancel) is Guid leader ? new(true, leader) : new(false, null);
+            return await reset.ExecuteScalarAsync(cancel) is Guid leader ? new(true, leader) : new(false, null, await IsThereAsync(command, "id", about, cancel));
         }
 
-        public async Task<bool> CloseAsync(Func<string, NpgsqlCommand> command, Guid report, CancellationToken cancel)
+        public async Task<bool?> CloseAsync(Func<string, NpgsqlCommand> command, Guid report, CancellationToken cancel)
         {
             await using var close = command("UPDATE test_names SET open = false WHERE report = @report AND open");
             close.Parameters.AddWithValue("report", report);
-            return await close.ExecuteNonQueryAsync(cancel) == 1;
+            return await close.ExecuteNonQueryAsync(cancel) == 1 ? true : await IsThereAsync(command, "report", report, cancel) ? false : null;
+        }
+
+        private static async Task<bool> IsThereAsync(Func<string, NpgsqlCommand> command, string column, Guid id, CancellationToken cancel)
+        {
+            await using var find = command($"SELECT EXISTS (SELECT FROM test_names WHERE {column} = @id)");
+            find.Parameters.AddWithValue("id", id);
+            return await find.ExecuteScalarAsync(cancel) is true;
         }
     }
 }

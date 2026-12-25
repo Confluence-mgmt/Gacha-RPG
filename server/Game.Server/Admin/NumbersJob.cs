@@ -47,7 +47,9 @@ internal sealed class NumbersJob(
     }
 
     /// <summary>All finished days that are not counted yet.</summary>
-    internal async Task CountAsync(CancellationToken cancel)
+    /// <param name="at">Only for tests. Null: now, as the database has it.</param>
+    /// <exception cref="InvalidOperationException">Some could not be counted. All others are, and only those are missing next time.</exception>
+    internal async Task CountAsync(CancellationToken cancel, DateTime? at = null)
     {
         await using var connection = await database.OpenConnectionAsync(cancel);
         // One server at a time. It belongs to the connection, and Npgsql gives it back when the connection is closed.
@@ -55,8 +57,10 @@ internal sealed class NumbersJob(
             if (await turn.ExecuteScalarAsync(cancel) is not true) return;
         try
         {
-            if (await DaysAsync(connection, cancel) is not { } days) return; // nobody has ever played
-            for (var day = days.First; day <= days.Last; day = day.AddDays(1)) await CountAsync(connection, day, days.Began, cancel);
+            if (await DaysAsync(connection, at, cancel) is not { } days) return; // nobody has ever played
+            var failed = new SortedDictionary<string, Exception>(StringComparer.Ordinal);
+            for (var day = days.First; day <= days.Last; day = day.AddDays(1)) await CountAsync(connection, day, days.Began, failed, cancel);
+            if (failed.Count > 0) throw new InvalidOperationException($"These numbers are missing for a day or more: {string.Join(", ", failed.Keys)}", new AggregateException(failed.Values));
         }
         finally
         {
@@ -66,14 +70,15 @@ internal sealed class NumbersJob(
     }
 
     /// <returns>The first day of the game, and which days can be counted: from the first that is still whole to the last finished one.</returns>
-    private async Task<(DateOnly Began, DateOnly First, DateOnly Last)?> DaysAsync(NpgsqlConnection connection, CancellationToken cancel)
+    private async Task<(DateOnly Began, DateOnly First, DateOnly Last)?> DaysAsync(NpgsqlConnection connection, DateTime? at, CancellationToken cancel)
     {
         await using var read = new NpgsqlCommand(
             """
-            SELECT (min(created_at) AT TIME ZONE 'UTC')::date, (now() AT TIME ZONE 'UTC')::date - @days, ((now() - @after) AT TIME ZONE 'UTC')::date - 1 FROM players
+            SELECT (min(created_at) AT TIME ZONE 'UTC')::date, (@now AT TIME ZONE 'UTC')::date - @days, ((@now - @after) AT TIME ZONE 'UTC')::date - 1 FROM players
             """, connection);
         read.Parameters.AddWithValue("days", server.Value.RequestDays - 1);
         read.Parameters.AddWithValue("after", AfterMidnight);
+        read.Parameters.AddWithValue("now", at ?? await NowAsync(connection, cancel));
         await using var row = await read.ExecuteReaderAsync(cancel);
         await row.ReadAsync(cancel);
         if (row.IsDBNull(0)) return null;
@@ -81,7 +86,14 @@ internal sealed class NumbersJob(
         return (began, began > whole ? began : whole, row.GetFieldValue<DateOnly>(2));
     }
 
-    private async Task CountAsync(NpgsqlConnection connection, DateOnly day, DateOnly began, CancellationToken cancel)
+    private static async Task<DateTime> NowAsync(NpgsqlConnection connection, CancellationToken cancel)
+    {
+        await using var read = new NpgsqlCommand("SELECT now()", connection);
+        return (DateTime)(await read.ExecuteScalarAsync(cancel))!;
+    }
+
+    /// <param name="failed">Gets each number that could not be counted, with the first reason. It holds up no other.</param>
+    private async Task CountAsync(NpgsqlConnection connection, DateOnly day, DateOnly began, SortedDictionary<string, Exception> failed, CancellationToken cancel)
     {
         HashSet<(DateOnly, string)> known = [];
         await using (var read = new NpgsqlCommand("SELECT day, number FROM daily_numbers WHERE about = '' AND (day = @day OR (day = ANY(@before) AND number LIKE 'return\\_%'))", connection))
@@ -97,25 +109,37 @@ internal sealed class NumbersJob(
         async Task<HashSet<Guid>> ActiveAsync() => active ??= await PlayersAsync(connection, numbers.Single(number => number.Key == BasicNumbers.Active), day, cancel);
 
         foreach (var number in numbers.Where(number => number.Sql != null && !known.Contains((day, number.Key))))
-        {
-            Dictionary<string, (long Value, long? Of)> values;
-            if (number.Key == BasicNumbers.Active) values = new() { [""] = ((await ActiveAsync()).Count, null) };
-            else if (number.CountsPlayers)
-            {
-                // Somebody who played right through midnight can be in one and not in the other.
-                var (players, all) = (await PlayersAsync(connection, number, day, cancel), await ActiveAsync());
-                values = new() { [""] = (players.Count(all.Contains), all.Count) };
-            }
-            else values = await SumsAsync(connection, number, day, cancel);
-            await SaveAsync(day, number.Key, values, cancel);
-        }
-
+            await TryAsync(number.Key, async () => await SaveAsync(day, number.Key, await ValuesAsync(number), cancel));
         foreach (var (days, key) in BasicNumbers.Returns)
         {
             var joined = day.AddDays(-days);
             if (joined < began || known.Contains((joined, key))) continue;
-            var fresh = await JoinedAsync(connection, joined, cancel);
-            await SaveAsync(joined, key, new() { [""] = (fresh.Count((await ActiveAsync()).Contains), fresh.Count) }, cancel);
+            await TryAsync(key, async () =>
+            {
+                var (fresh, all) = (await JoinedAsync(connection, joined, cancel), await ActiveAsync());
+                await SaveAsync(joined, key, new() { [""] = (fresh.Count(all.Contains), fresh.Count) }, cancel);
+            });
+        }
+
+        async Task<Dictionary<string, (long Value, long? Of)>> ValuesAsync(DailyNumber number)
+        {
+            if (number.Key == BasicNumbers.Active) return new() { [""] = ((await ActiveAsync()).Count, null) };
+            if (!number.CountsPlayers) return await SumsAsync(connection, number, day, cancel);
+            // Somebody who played right through midnight can be in one and not in the other.
+            var (players, all) = (await PlayersAsync(connection, number, day, cancel), await ActiveAsync());
+            return new() { [""] = (players.Count(all.Contains), all.Count) };
+        }
+
+        async Task TryAsync(string key, Func<Task> count)
+        {
+            try
+            {
+                await count();
+            }
+            catch (Exception e) when (!cancel.IsCancellationRequested)
+            {
+                failed.TryAdd(key, e);
+            }
         }
     }
 

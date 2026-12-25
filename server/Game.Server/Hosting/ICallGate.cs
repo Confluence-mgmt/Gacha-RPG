@@ -31,6 +31,9 @@ public sealed class SwitchAttribute : Attribute
     /// <summary>Why nothing may ever close it: it ends something that has begun, or a law or a store wants it.</summary>
     public string? StaysOpen { get; init; }
 
+    /// <summary>A switch of its own in the place of the first word of the name: guilds are a part of "Social", and close alone.</summary>
+    public string? Feature { get; init; }
+
     /// <summary>The property of the request with the id of a stage. The event of the stage closes the call too.</summary>
     public string? Stage { get; init; }
 

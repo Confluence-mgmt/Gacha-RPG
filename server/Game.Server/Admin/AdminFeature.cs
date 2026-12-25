@@ -18,6 +18,7 @@ internal sealed class AdminFeature : IFeature
         services.AddHostedService(s => s.GetRequiredService<AdminHost>());
         services.AddScoped<PlayerFinder>();
         services.AddScoped<IPlayerSearch, FriendCodeSearch>();
+        services.AddScoped<INameDesk, GuildNameDesk>();
         services.AddPlayerTables(AdminTables.All);
         BasicPanels.Add(services);
     }

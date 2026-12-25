@@ -38,9 +38,11 @@ internal static class AdminTables
         PlayerTable.Removed("name_notices", "A name of yours, or of what you lead, that support took away.", ["player_id"],
             Hide("id", "A count over all players: it would say how many names were taken away."),
             Show("at", "When it was taken away."),
-            Show("told_at", "When the mail about it was sent.")),
+            Show("told_at", "When the mail about it was sent."),
+            Show("given_up_at", "When we stopped trying to send it.")),
         PlayerTable.NotAboutPlayers("admin_log_addresses", "From which address the person who works here did it. Never that of a player."),
         PlayerTable.NotAboutPlayers("switches", "Which parts of the game were off, and when."),
+        PlayerTable.NotAboutPlayers("switch_ends", "The ends of events, shops and banners that everybody saw."),
         PlayerTable.NotAboutPlayers("banner_books", "When the banners of a config open and end."),
         PlayerTable.NotAboutPlayers("daily_numbers", "Sums of a day over all players."),
     ];

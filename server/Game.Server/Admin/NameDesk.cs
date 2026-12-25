@@ -6,11 +6,13 @@ namespace Game.Server.Admin;
 /// <param name="Mark">Changes with the name. So the admin takes away only the words that were on the page.</param>
 /// <param name="Name">As a player typed it. The page shows it as text, and no log gets it.</param>
 /// <param name="Why">In plain words, such as "the name" or "the text".</param>
-public sealed record NameReport(Guid Id, Guid About, Guid Mark, string Name, string Why, DateTimeOffset At);
+/// <param name="Text">What else a player wrote there, if there is such a thing. Shown like the name.</param>
+public sealed record NameReport(Guid Id, Guid About, Guid Mark, string Name, string Why, DateTimeOffset At, string Text = "");
 
 /// <param name="Done">False: it has another name by now, or it is gone.</param>
-/// <param name="Tell">Who gets a mail about it. Null: nobody.</param>
-public sealed record NameReset(bool Done, Guid? Tell);
+/// <param name="Tell">Who gets a mail about it. Null: nobody. Only somebody whom NameDesks.HoldAsync held before anything else was locked.</param>
+/// <param name="Exists">False: there is nothing with that id, and the log must not keep what somebody typed.</param>
+public sealed record NameReset(bool Done, Guid? Tell, bool Exists = true);
 
 /// <summary>
 /// How a feature whose players choose names brings its reports to the admin page. A scoped service. The page has checked the
@@ -31,8 +33,8 @@ public interface INameDesk
     Task<NameReset> ResetAsync(Func<string, NpgsqlCommand> command, Guid about, Guid mark, string admin, CancellationToken cancel);
 
     /// <summary>There is nothing wrong with the name.</summary>
-    /// <returns>False: the report is not open any more.</returns>
-    Task<bool> CloseAsync(Func<string, NpgsqlCommand> command, Guid report, CancellationToken cancel);
+    /// <returns>False: the report is not open any more. Null: there never was one.</returns>
+    Task<bool?> CloseAsync(Func<string, NpgsqlCommand> command, Guid report, CancellationToken cancel);
 }
 
 /// <summary>What the page does with the desks of all features.</summary>
@@ -47,7 +49,7 @@ internal static class NameDesks
         const string Action = "name.reset";
         if (desk == null) return new(Action, "bad_form");
         var reset = await desk.ResetAsync(command, about, mark, who.Session?.ToString() ?? "", cancel);
-        if (!reset.Done) return new(Action, "other_name") { About = about };
+        if (!reset.Done) return new(Action, "other_name") { About = reset.Exists ? about : null };
         if (reset.Tell is { } player)
         {
             await using var tell = command("INSERT INTO name_notices (player_id) VALUES (@player)");
@@ -60,6 +62,25 @@ internal static class NameDesks
     public static Task<string?> CloseAsync(AdminJob job, AdminWho who, INameDesk? desk, Guid report) => job.ActAsync(who, async (command, cancel) =>
     {
         const string Action = "name.close";
-        return desk == null ? new(Action, "bad_form") : await desk.CloseAsync(command, report, cancel) ? new(Action) { About = report } : new(Action, "no_report") { About = report };
+        return desk == null ? new(Action, "bad_form") : await desk.CloseAsync(command, report, cancel) is { } closed
+            ? new(Action, closed ? "" : "no_report") { About = report } : new(Action, "no_report");
     });
+
+    /// <summary>
+    /// The lock of the player, as a change has it, so that no deletion of the account runs beside a reset and leaves the notice
+    /// behind. First of all locks: server/README.md, "Lock order".
+    /// </summary>
+    /// <returns>False: the account is gone, nobody is to be told.</returns>
+    public static async Task<bool> HoldAsync(Func<string, NpgsqlCommand> command, Guid player, CancellationToken cancel)
+    {
+        await using (var hold = command("SELECT FROM players WHERE id = @player FOR NO KEY UPDATE"))
+        {
+            hold.Parameters.AddWithValue("player", player);
+            await hold.ExecuteNonQueryAsync(cancel);
+        }
+        // A question of its own: the one above does not see what was saved while it waited.
+        await using var there = command("SELECT EXISTS (SELECT FROM logins WHERE player_id = @player)");
+        there.Parameters.AddWithValue("player", player);
+        return await there.ExecuteScalarAsync(cancel) is true;
+    }
 }

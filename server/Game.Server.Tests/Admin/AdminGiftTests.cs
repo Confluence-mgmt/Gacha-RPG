@@ -42,13 +42,18 @@ public sealed class AdminGiftTests(PostgresFixture postgres)
     {
         await using var server = await AdminServer.StartAsync(await postgres.NewDatabaseAsync(), ("Admin:GiftLimitGold", "100"), ("Admin:GiftLimitTimesForSingles", "3"));
         using var browser = await server.LoggedInAsync();
+        // What everybody gets has its own limit and does not count here.
+        var toAll = Guid.NewGuid();
+        await browser.GiftAsync(toAll, null, (Gold, "250"));
+        await browser.ConfirmAsync(toAll);
+        await server.EndedAsync(toAll);
         var gifts = new List<Guid>();
         foreach (var gold in new[] { "100", "100", "100", "1" })
         {
             gifts.Add(Guid.NewGuid());
             await browser.GiftAsync(gifts[^1], (await server.NewPlayerAsync()).Id.ToString(), (Gold, gold));
         }
-        Assert.Equal("true true true false", await ScalarAsync<string>(server.Database, "SELECT string_agg((ordered_at IS NOT NULL)::text, ' ' ORDER BY made_at) FROM admin_gifts"));
+        Assert.Equal("true true true false", await ScalarAsync<string>(server.Database, "SELECT string_agg((ordered_at IS NOT NULL)::text, ' ' ORDER BY made_at) FROM admin_gifts WHERE player_id IS NOT NULL"));
         Assert.Contains("To single players, all together: 300 gold", (await browser.GetAsync($"/Gift?id={gifts[^1]}")).Text);
         await browser.ConfirmAsync(gifts[^1]);
         await server.EndedAsync(gifts[^1]);

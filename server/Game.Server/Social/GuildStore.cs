@@ -345,8 +345,8 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
 
     /// <summary>The open ones, the oldest first.</summary>
     public static Task<IReadOnlyList<GuildReport>> ReportsAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel) => FriendStore.ListAsync(With(command(
-        "SELECT id, guild_id, reason, name, about, reported_at FROM guild_reports WHERE done_at IS NULL ORDER BY reported_at, id LIMIT @most"), new NpgsqlParameter("most", most)),
-        row => new GuildReport(row.GetGuid(0), row.GetGuid(1), row.GetInt16(2), row.GetString(3), row.GetString(4), row.GetFieldValue<DateTimeOffset>(5)), cancel);
+        "SELECT id, guild_id, reason, name, about, reported_at, mark FROM guild_reports WHERE done_at IS NULL ORDER BY reported_at, id LIMIT @most"), new NpgsqlParameter("most", most)),
+        row => new GuildReport(row.GetGuid(0), row.GetGuid(1), row.GetInt16(2), row.GetString(3), row.GetString(4), row.GetFieldValue<DateTimeOffset>(5), row.GetGuid(6)), cancel);
 
     public static async Task<bool> CloseReportAsync(Func<string, NpgsqlCommand> command, Guid report, DateTimeOffset now, CancellationToken cancel) =>
         await RunAsync(command, "UPDATE guild_reports SET done_at = @now WHERE id = @id AND done_at IS NULL", cancel, Now(now), new("id", report)) == 1;
@@ -400,4 +400,4 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
 public readonly record struct DuePay(Guid Player, DateOnly Week, int Step);
 
 /// <param name="Reason">1 the name, 2 the text.</param>
-public sealed record GuildReport(Guid Id, Guid Guild, int Reason, string Name, string About, DateTimeOffset At);
+public sealed record GuildReport(Guid Id, Guid Guild, int Reason, string Name, string About, DateTimeOffset At, Guid Mark);

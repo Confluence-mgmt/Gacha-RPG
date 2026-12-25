@@ -14,23 +14,25 @@ internal static class AdminSwitches
 
     /// <param name="thing">Null: there is nothing like it, or players do not see it now.</param>
     /// <param name="minutes">How long it is thought to last. Null: not said.</param>
+    /// <param name="ends">What SwitchBoard.EndsIn says for it now.</param>
     /// <returns>Why not, or null: it is off.</returns>
-    public static Task<string?> OffAsync(AdminJob job, AdminWho who, Switchable? thing, string? text, int? minutes) => job.ActAsync(who, async (command, cancel) =>
+    public static Task<string?> OffAsync(AdminJob job, AdminWho who, Switchable? thing, IReadOnlyCollection<ShownEnd> ends, string? text, int? minutes) => job.ActAsync(who, async (command, cancel) =>
     {
         const string Action = "switch.off";
         if (thing == null) return new(Action, "unknown_switch");
         if (Problem(text, minutes) is { } why) return new(Action, why);
         await using var off = command(
             """
-            INSERT INTO switches (kind, name, text, until, shown_end) VALUES (@kind, @name, @text, now() + make_interval(mins => @minutes), @end)
+            INSERT INTO switches (kind, name, text, until) VALUES (@kind, @name, @text, now() + make_interval(mins => @minutes))
             ON CONFLICT (kind, name) WHERE on_at IS NULL DO NOTHING RETURNING id
             """);
         off.Parameters.AddWithValue("kind", thing.Key.Kind);
         off.Parameters.AddWithValue("name", thing.Key.Name);
         off.Parameters.AddWithValue("text", text!.Trim());
         off.Parameters.Add(new("minutes", NpgsqlTypes.NpgsqlDbType.Integer) { Value = (object?)minutes ?? DBNull.Value });
-        off.Parameters.Add(new("end", NpgsqlTypes.NpgsqlDbType.TimestampTz) { Value = (object?)thing.End?.UtcDateTime ?? DBNull.Value });
-        return await off.ExecuteScalarAsync(cancel) is long id ? new(Action, Switch: id) : new(Action, "already_off");
+        if (await off.ExecuteScalarAsync(cancel) is not long id) return new(Action, "already_off");
+        await SwitchStore.KeepEndsAsync(command, id, ends, cancel);
+        return new(Action, Switch: id);
     });
 
     /// <summary>For something that is off: another text, and a new time from now on.</summary>
@@ -45,13 +47,21 @@ internal static class AdminSwitches
         return await change.ExecuteNonQueryAsync(cancel) == 1 ? new(Action, Switch: id) : new(Action, "already_on");
     });
 
-    public static Task<string?> OnAsync(AdminJob job, AdminWho who, long id) => job.ActAsync(who, async (command, cancel) =>
+    /// <param name="endsIn">The ends that players could see from the one moment to the other. Something may have opened while it was off.</param>
+    public static Task<string?> OnAsync(AdminJob job, AdminWho who, long id, Func<SwitchKey, DateTimeOffset, DateTimeOffset, IReadOnlyCollection<ShownEnd>> endsIn) => job.ActAsync(who, async (command, cancel) =>
     {
         const string Action = "switch.on";
         // Not the start of this transaction, which may lie before the moment when it went off.
-        await using var on = command("UPDATE switches SET on_at = greatest(off_at, clock_timestamp()) WHERE id = @id AND on_at IS NULL");
+        await using var on = command("UPDATE switches SET on_at = greatest(off_at, clock_timestamp()) WHERE id = @id AND on_at IS NULL RETURNING kind, name, off_at, on_at");
         on.Parameters.AddWithValue("id", id);
-        return await on.ExecuteNonQueryAsync(cancel) == 1 ? new(Action, Switch: id) : new(Action, "already_on");
+        IReadOnlyCollection<ShownEnd> ends;
+        await using (var row = await on.ExecuteReaderAsync(cancel))
+        {
+            if (!await row.ReadAsync(cancel)) return new(Action, "already_on");
+            ends = endsIn(new(row.GetString(0), row.GetString(1)), row.GetDateTime(2), row.GetDateTime(3));
+        }
+        await SwitchStore.KeepEndsAsync(command, id, ends, cancel);
+        return new(Action, Switch: id);
     });
 
     private static string? Problem(string? text, int? minutes) =>

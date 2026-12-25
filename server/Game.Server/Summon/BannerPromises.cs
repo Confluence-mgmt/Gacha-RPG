@@ -22,7 +22,7 @@ public sealed class BannerPromises(NpgsqlDataSource database, IServiceScopeFacto
     }
 
     /// <exception cref="InvalidOperationException">These banners break a promise.</exception>
-    private async Task KeepAsync(CancellationToken cancel)
+    public async Task KeepAsync(CancellationToken cancel)
     {
         await using var scope = scopes.CreateAsyncScope();
         var times = BannerTime.Of(scope.ServiceProvider.GetRequiredService<GameConfig>(), scope.ServiceProvider.GetRequiredService<SummonTerms>());

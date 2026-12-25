@@ -7,7 +7,6 @@ CREATE TABLE switches (
     name       text NOT NULL CHECK ((kind = 'all') = (name = '')),   -- the id in the config, or the first word of the call names
     text       text NOT NULL CHECK (text ~ '\S' AND length(text) <= 300),   -- what the players read
     until      timestamptz,                            -- when it is thought to be over. Only said, nothing opens by itself
-    shown_end  timestamptz,                            -- the end that players had seen when it went off (ruling R52)
     off_at     timestamptz NOT NULL DEFAULT clock_timestamp(),
     on_at      timestamptz,
     CHECK (on_at >= off_at)
@@ -29,6 +28,19 @@ ALTER TABLE switches ENABLE ALWAYS TRIGGER written_once;
 CREATE TRIGGER never_deleted BEFORE DELETE OR TRUNCATE ON switches FOR EACH STATEMENT EXECUTE FUNCTION refuse_change();
 ALTER TABLE switches ENABLE ALWAYS TRIGGER never_deleted;
 
+-- The ends that players could see while it was off, as the config said then (ruling R52): of the thing itself, or of everything
+-- that maintenance or a feature closed. Written when it goes off, and once more when it goes on for what opened in between.
+CREATE TABLE switch_ends (
+    switch_id  bigint NOT NULL REFERENCES switches (id),
+    kind       text NOT NULL CHECK (kind IN ('event', 'shop', 'banner')),
+    name       text NOT NULL,
+    opened_at  timestamptz,                            -- null: it was open when it went off
+    shown_end  timestamptz NOT NULL,
+    PRIMARY KEY (switch_id, kind, name)
+);
+CREATE TRIGGER append_only BEFORE UPDATE OR DELETE OR TRUNCATE ON switch_ends FOR EACH STATEMENT EXECUTE FUNCTION refuse_change();
+ALTER TABLE switch_ends ENABLE ALWAYS TRIGGER append_only;
+
 ALTER TABLE admin_log ADD COLUMN switch_id bigint REFERENCES switches (id);
 
 -- When the banners of the newest config that a server started with open and end. A row is written only when it says something
@@ -49,9 +61,11 @@ CREATE TABLE name_notices (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     player_id  uuid NOT NULL REFERENCES players (id),
     at         timestamptz NOT NULL DEFAULT now(),
-    told_at    timestamptz
+    told_at    timestamptz,
+    given_up_at timestamptz,                           -- it did not work for so long that nobody can say whether a repeat would be a second mail
+    CHECK (told_at IS NULL OR given_up_at IS NULL)
 );
-CREATE INDEX name_notices_waiting ON name_notices (id) WHERE told_at IS NULL;
+CREATE INDEX name_notices_waiting ON name_notices (id) WHERE told_at IS NULL AND given_up_at IS NULL;
 CREATE INDEX name_notices_player ON name_notices (player_id);
 
 -- The numbers of each finished day (spec 19.4), counted once by Admin/NumbersJob.cs. Only sums, nothing about a person.

@@ -61,6 +61,12 @@ public sealed class AdminSettings
     /// </summary>
     [Range(1, 1_000_000)] public int GiftLimitTimesForSingles { get; set; } = 10;
 
+    /// <summary>
+    /// Maintenance or a whole feature that was off for less than this: the page only says so, and asks for no end to move. One
+    /// event, shop or banner that was off always counts.
+    /// </summary>
+    [Range(0, 1_440)] public int ShortStopMinutes { get; set; } = 15;
+
     /// <summary>In the mail that tells a player that their name was taken away. The mailbox carries none without a thing in it.</summary>
     [Range(1, 1_000)] public int NameMailGold { get; set; } = 1;
 

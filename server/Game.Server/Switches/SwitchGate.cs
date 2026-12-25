@@ -39,7 +39,7 @@ internal sealed class SwitchGate(ShopsOfConfig shops, TimeProvider clock, ILogge
     /// <summary>Everything that closes this call, the largest first: the player reads the text of the first that is off.</summary>
     private List<SwitchKey> KeysOf(CallAtTheGate call)
     {
-        List<SwitchKey> keys = [SwitchKey.All, new(SwitchKinds.Feature, FeatureOf(call.Name))];
+        List<SwitchKey> keys = [SwitchKey.All, new(SwitchKinds.Feature, call.Switch?.Feature ?? FeatureOf(call.Name))];
         var now = clock.GetUtcNow();
         if (Value(call.Switch?.Stage) is { } stage)
             keys.AddRange(shops.Events.Plans.Where(plan => plan.Start <= now && now < plan.End && plan.Stages.Any(own => own.Stage == stage)).Select(EventOf));
