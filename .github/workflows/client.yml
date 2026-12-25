@@ -1,0 +1,29 @@
+# Unity on GitHub's machines (R8, R24). Only on pushes to this repo's own branches, so a pull request from a copy never
+# gets the Unity login. Only actions from GitHub itself. Unity comes from Unity's own server, see client/ci/.
+name: client
+on:
+  push:
+    branches: [main, 'claude/**', '!**/run-**']
+    paths: ['client/**', 'sim/Game.Sim/**', 'shared/**', '.github/workflows/client.yml']
+permissions:
+  contents: read
+concurrency:
+  group: client-${{ github.ref }}
+  cancel-in-progress: false # a run that is cut off could not give the licence back
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Unity
+        run: bash client/ci/install-unity.sh
+      - name: Activate and print the version
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        run: bash client/ci/with-licence.sh bash -c '. client/ci/versions.sh; "$UNITY_ROOT/Editor/Unity" -version'
