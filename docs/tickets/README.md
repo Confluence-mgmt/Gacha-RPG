@@ -59,5 +59,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | todo |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
-| T-054 | Four gaps in the screen check | parallel | T-038 | in flight |
+| T-054 | Four gaps in the screen check | parallel | T-038 | review |
 | T-055 | Everything countable in the config | serial | T-019 | todo |
