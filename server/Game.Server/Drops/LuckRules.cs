@@ -18,7 +18,9 @@ public sealed record LuckRules
     public required IReadOnlyList<LuckStep> Steps
     {
         get;
-        init => field = value.Count > 0 ? value : throw new ArgumentException("no Luck steps", nameof(Steps));
+        init => field = value.Count == 0 ? throw new ArgumentException("no Luck steps", nameof(Steps))
+            : value.DistinctBy(step => step.Luck).Count() != value.Count ? throw new ArgumentException("a Luck step is there twice", nameof(Steps))
+            : value;
     }
 
     /// <summary>How much of the host's Luck counts at most.</summary>
@@ -43,6 +45,14 @@ public sealed record LuckRules
     public required int StartHighest { get; init; }
 
     public required int PerGem { get; init; }
+
+    /// <summary>The Luck that counts for a party.</summary>
+    public static int Highest(IReadOnlyList<int> party)
+    {
+        if (party.Count == 0) throw new ArgumentException("a party without units", nameof(party));
+        ArgumentOutOfRangeException.ThrowIfNegative(party.Min());
+        return party.Max();
+    }
 
     /// <summary>Extra slots for the highest Luck of a party.</summary>
     public int Slots(int luck, Func<int, int> below)
