@@ -108,7 +108,7 @@ def contrast_fault(e, pic, bare, scale):
     # a line that is half scrolled away is still measured, a sliver is not
     lines = [[v * scale for v in (s[0], s[1], s[2] - s[0], s[3] - s[1])] for s in e.seen if not e.scroll or s[3] - s[1] > .3 * size and s[2] - s[0] > .3 * size]
     if not lines: return None
-    r, wrong = M.text_contrast(pic, bare, lines, size * scale, color, e.raw["text"], scale)
+    r, wrong = M.text_contrast(pic, bare, lines, size * scale, color, e.raw["text"])
     if wrong == "color": return Fault("token", e.id, f"{e.name}: the letters in the picture are not in the color layout.json names, {e.raw['color']}")
     if wrong: return Fault("contrast", e.id, f"{e.name}: letters cannot be seen in the picture")
     if r < L.MIN_CONTRAST: return Fault("contrast", e.id, f"{e.name}: contrast {int(r * 100) / 100:.2f} to 1 at its weakest place, needs {L.MIN_CONTRAST}", value=r)

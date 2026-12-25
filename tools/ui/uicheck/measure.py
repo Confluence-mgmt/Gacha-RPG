@@ -8,7 +8,7 @@ from PIL import Image, ImageChops, ImageFilter
 OFF = 36        # how far a color may be from the one expected, 0 to 255, before it counts as another color
 
 NEAR = 6        # the same for the flat color of a box. The two closest tokens, Night and Enamel, are 20 apart
-ROOM = 4        # canvas units beside a line in which its outline is looked for
+ROOM = 4        # pixels beside a line in which its outline is looked for
 
 
 def open_rgb(path):
@@ -95,6 +95,7 @@ class Row(Line):
         for i in range(n):
             a, b = x + w * i // n, x + w * (i + 1) // n
             c = self.wide.part(a, y0, b, y1); c.wide = self.wide.part(a - m, y0 - m, b + m, y1 + m)
+            left = a - max(0, a - m); c.inner = left, left + b - a
             yield c
 
 
@@ -143,24 +144,25 @@ def ink(pic, bare, line, others, size, color, slack):
     fits, near = c.fits & ours, part(line, 0)
     strong = fits & (c.a >= .5 * (strength(c.a[fits]) if fits.sum() >= 5 else 1))       # weaker is a glow, or the edge of a letter
     outlined = (c.other & ours).sum() > .08 * max(1, (c.changed & ours).sum())
-    if outlined and (~c.known[near]).mean() > .02:      # on its own color only the outline shows. That of the next line is not ours
+    if outlined:        # that of the next line is not ours
         for o in others: ours[part(o, slack + .2 * size)] = False
         ours[part(line, slack)] = True
-        strong = (strong | c.other) & ours
+        if (~c.known[near]).mean() > .02: strong |= c.other      # on its own color only the outline shows
+        strong &= ours
     ys, xs = np.where(strong.any(axis=1))[0], np.where(strong.any(axis=0))[0]
     if not len(ys): return None
     return (x0 + int(xs[0]), y0 + int(ys[0]), x0 + int(xs[-1]) + 1, y0 + int(ys[-1]) + 1), (.2 * size if outlined else 0)
 
 
-def text_contrast(pic, bare, lines, size, color, words, scale=1):
+def text_contrast(pic, bare, lines, size, color, words):
     """The weakest place of a text: (contrast, None), or (None, what is wrong) if the letters are not there or not in this color.
-    lines and size in pixels, scale: pixels in a canvas unit."""
-    rows = [r for r in (Row(pic, bare, line, color, int(np.ceil(ROOM * scale))) for line in lines) if r.p.size]
+    lines and size in pixels."""
+    rows = [r for r in (Row(pic, bare, line, color, ROOM) for line in lines) if r.p.size]
     if not rows: return None, "hidden"
     flat = sum(int(r.flat.sum()) for r in rows)
     if flat >= 20 and sum(int((r.flat & r.fits).sum()) for r in rows) < .05 * flat: return None, "color"
     fits = np.concatenate([r.a[r.fits] for r in rows])
-    plain = strength(fits) if len(fits) >= 20 else 1.0
+    plain = strength(fits) if len(fits) >= 4 else 1.0
     worst = 99.0
     for c in (c for r in rows for c in leave_gaps(list(r.cells(size)), words)):
         s = strength(c.a[c.fits]) if c.fits.sum() >= 30 else plain
@@ -168,23 +170,26 @@ def text_contrast(pic, bare, lines, size, color, words, scale=1):
         # the letters as they are, on every spot of the ground here. The weakest quarter counts, a speck does not
         r = float(np.percentile(contrast(fill, c.b), 25))
         if not c.changed.any() and r >= 1.5: return None, "hidden"
-        if c.wide.other.sum() > .08 * max(1, c.wide.changed.sum()): r = max(r, beside(c.wide, s))
+        if c.wide.other.sum() > .08 * max(1, c.wide.changed.sum()): r = max(r, beside(c.wide, s, c.inner))
         worst = min(worst, r)
     return worst, None
 
 
-def beside(c, s):
-    """Text with an outline: the letter against what really lies next to it"""
+def beside(c, s, inner):
+    """Text with an outline: the letter against what really lies next to it. inner: where the piece begins and ends without its room"""
     fill = c.b + s * c.way
-    core = np.where(c.known, (c.rest <= OFF) & (c.a >= .8 * s) & (c.a <= 1.15), np.sqrt(((c.p - fill) ** 2).sum(axis=2)) <= OFF)
+    far = lambda a: np.sqrt(((c.p - a) ** 2).sum(axis=2))
+    # a letter almost in the color of its ground: what is nearer to the ground is ground. In the very same color nobody can tell
+    core = np.where(c.known, (c.rest <= OFF) & (c.a >= .8 * s) & (c.a <= 1.15), (far(fill) <= OFF) & ((far(fill) < far(c.b)) | (np.abs(c.way).max(axis=2) < 6)))
     if not core.any(): return 1.0
     tone = np.median(c.p[core], axis=0)
     part = c.known & (c.rest <= OFF) & (c.a > .08) & (c.a <= 1.15)      # half covered edge of a letter
-    best, before = 1.0, grow(core, 1)
-    for n in (2, 3):
-        now = grow(core, n); ring = now & ~before & ~part; before = now
-        if ring.any(): best = max(best, float(np.percentile(contrast(c.p[ring], tone), 25)))
-    return best
+    # every spot on the rim of a letter needs a color that stands out within 2 pixels. One in five may lie badly: the small hole of an "a"
+    rim = core & grow(~core, 1); rim[:, :inner[0]] = rim[:, inner[1]:] = False         # beyond that the picture is cut
+    if not rim.any(): rim = core
+    best = np.pad(np.where(part | core, 1, contrast(c.p, tone)), 2, constant_values=1)
+    for axis in (0, 1): best = np.lib.stride_tricks.sliding_window_view(best, 5, axis).max(axis=-1)
+    return float(np.percentile(best[rim], 20))
 
 
 def tones(pixels, least):
@@ -208,7 +213,7 @@ def surface(bare, box, over, behind, color, others, near):
     free = np.ones((y1 - y0, x1 - x0), dtype=bool)
     for o in over: free[max(0, int(o[1]) - y0):max(0, int(np.ceil(o[3])) - y0), max(0, int(o[0]) - x0):max(0, int(np.ceil(o[2])) - x0)] = False
     whole = bare.crop((x0, y0, x1, y1)); at = np.ix_(((np.arange(ny) + .5) * h / ny).astype(int), ((np.arange(nx) + .5) * w / nx).astype(int))       # the pixels NEAREST takes
-    p = np.asarray(whole.resize((nx, ny), Image.Resampling.NEAREST), dtype=np.int64)[free[at]]
+    free_at = free[at]; p = np.asarray(whole.resize((nx, ny), Image.Resampling.NEAREST), dtype=np.int64)[free_at]
     if len(p) < max(1, .02 * nx * ny): return None                   # as good as all of it lies under other things
     # the ground: what lies around the box shows at round corners, beside an icon and through a glass
     a, b, c, d = max(0, x0 - 4), max(0, y0 - 4), min(bare.width, x1 + 4), min(bare.height, y1 + 4)
@@ -218,7 +223,14 @@ def surface(bare, box, over, behind, color, others, near):
     if color is None:
         if len(own) < .005 * len(p): own = p                         # nothing was drawn
         main = tones(own, 0)[0]
-        return f"is painted, but it is one flat color, {name_of(main)}. Then it names that color" if alike(own, main, 2).mean() >= .9 else None
+        flat = alike(own, main, 2).mean() >= .9
+        if not flat:       # a flat plate with a border of any width: one tone in the middle, and two in all. A ground that shows there is an icon, or only a border
+            y, x = np.nonzero(free_at); middle = p[(np.abs((x + .5) / nx - .5) < .3) & (np.abs((y + .5) / ny - .5) < .3)]
+            if len(middle) >= 20:
+                main = tones(middle, 0)[0]; rest = own[~alike(own, main, 2)]; second = tones(rest, 0)[:1]
+                flat = (alike(middle, main, 1).mean() >= .97 and not any(alike(main[None], g, 2)[0] for g in behind)
+                        and sum(int((~alike(rest, c, 2)).sum()) for c in second) <= .05 * len(own))
+        return f"is painted, but it is one flat color, {name_of(main)}. Then it names that color" if flat else None
     color = np.array(color)
     main = tones(own, 0)[0] if len(own) else color
     glass = lambda c: not any(alike(c[None], o, 2)[0] for o in others) and any(is_between(c, g, color) for g in behind)

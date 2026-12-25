@@ -207,6 +207,12 @@ class Faults(Base):
         found = {f.id: f for f in self.faults(s)}; self.assertEqual({f.check for f in found.values()}, {"token"}); self.assertEqual(set(found), {k for k, v in want.items() if v})
         for k, v in want.items():
             if v: self.assertIn(v, found[k].say)
+        s = Shot(); s.box("P", 100, 400, 400, 200)
+        s.box("P/New", 450, 380, 80, 80, "alarm", kind="mark"); s.paint(450, 380, 80, 80, pink); self.only("token", s, "is #FF80C0 in the picture", ["P/New"])                        # a mark too
+        s = Shot(); s.box("P", 100, 400, 600, 400); s.box("P/Off", 150, 450, 400, 160); s.paint(150, 450, 400, 160, "molten", .15); s.elements[-1].update(color="#F27A45", tokens={"color": "color.molten"}); self.only("token", s, "not #F27A45", ["P/Off"])      # next to nothing of it is left
+        for wide in (8, 16, 30):
+            s = Shot(); s.box("A", 100, 400, 400, 160); s.paint(100, 400, 400, 160, "mist"); s.paint(100 + wide, 400 + wide, 400 - 2 * wide, 160 - 2 * wide, pink); e = s.elements[0]; del e["color"], e["tokens"]; e["painted"] = True
+            with self.subTest(wide): self.only("token", s, flat, ["A"])
         s = Shot(); s.box("A", 100, 400, 300, 200, "night"); s.paint(100, 400, 300, 200, "enamel"); self.only("token", s, "is #1B2C3A in the picture", ["A"])       # the two closest tokens
         s = Shot(ground="#243848"); s.box("A", 100, 400, 300, 200, "night"); s.paint(100, 400, 300, 200, "enamel"); self.only("token", s, "is #1B2C3A in the picture", ["A"])       # Enamel, not a see-through Night
         s = Shot(); s.box("A", 100, 400, 300, 200, "molten"); s.paint(100, 400, 300, 200, pink); s.paint(0, 0, 1080, 2340, "#000000", .1); s.add("Shade", "art", (0, 0, 1080, 2340)); self.only("token", s, ids=["A"])      # a veil hides nothing
@@ -214,6 +220,7 @@ class Faults(Base):
     def test_hidden_behind_mask(self):
         def s(**more): s = Shot(); s.text("T", 100, 700, "Nobody sees this", clip=[0, 400, 1080, 200], **more); s.box("B", 100, 900, 200, 200); return s
         self.only("cut-off", s(), "mask", ["T"]); self.only("cut-off", s(scroll="x"), "mask", ["T"]); self.good(s(scroll="y")); self.good(s(scroll="xy"))
+        a = Shot(); a.text("T", 1200, 500, "One line\nand another", clip=[0, 480, 1080, 60], scroll="x"); a.box("B", 100, 900, 200, 200); self.only("cut-off", a, "mask", ["T"])       # one line can be scrolled to, the other never
 
     def test_equal_boxes(self):
         for kind in ("box", "mark"):
@@ -227,6 +234,18 @@ class Faults(Base):
             with self.subTest(alpha):
                 s = Shot(); s.text("T", 100, 400, "Dimmed words", alpha=alpha); s.box("Panel", 100, 900, 200, 200)
                 self.good(s) if ok else self.only("contrast", s, ids=["T"])
+
+    def test_faint_dot(self):
+        """A few pixels are all there is, and they are too weak"""
+        for words in (".", "-", ":"):
+            for alpha, ok in ((1, True), (.3, False)):
+                with self.subTest((words, alpha)): s = Shot(); s.text("T", 100, 400, words, "small", alpha=alpha); s.box("B", 100, 900, 200, 200); self.good(s) if ok else self.only("contrast", s, ids=["T"])
+
+    def test_help_on_one_side_only(self):
+        """A shadow to the right and below is no outline, also when letter and ground are almost one color"""
+        for ground, color in (("night", "enamel"), ("chalk", "mist")):
+            s = Shot(ground=ground); s.text("T", 103, 403, "Shadow", "title", "chalk" if ground == "night" else "night"); s.elements.pop(); s.text("T", 100, 400, "Shadow", "title", color); s.box("B", 100, 900, 200, 200)
+            with self.subTest(ground): self.only("contrast", s, ids=["T"])
 
     def test_dark_layer_over_text(self):
         s = Shot(ground="chalk"); s.text("T", 100, 400, "Under a dark layer", color="night"); s.paint(0, 380, 1080, 100, "#000000", .8); s.add("Shade", "art", (0, 380, 1080, 100))
@@ -313,6 +332,25 @@ class NoFalseAlarm(Base):
         s = Shot(ground="chalk"); s.text("T", 100, 400, "Two lines of words\nshort", "section", outline=(8, "#101B26")); s.box("B", 100, 900, 200, 200); self.good(s)      # the outline of the next line is not ours
         for outline, alpha in (("#C8CEC8", 1), ("#101B26", .3)):
             with self.subTest(outline): s = Shot(ground="chalk"); s.text("T", 100, 400, "I", "battle", outline=(6, outline), alpha=alpha); s.box("B", 100, 900, 200, 200); self.only("contrast", s, ids=["T"])
+    def test_thin_outline(self):
+        """Letters of every light color with outlines of 2 to 6 pixels on a ground that is too close to them"""
+        for color in ("mist", "molten", "alarm"):
+            s = Shot(ground="chalk"); s.box("B", 100, 1800, 200, 200)
+            for i, words in enumerate(("Rank 214", "Il1 .,: agjpqy", "3 200 / 5 000", ":", "!", "i")):
+                for j, wide in enumerate((2, 3, 4, 6)): s.text(f"{words} {wide}".replace("/", "|"), 40 + 520 * (j % 2), 200 + 130 * (2 * i + j // 2), words, "button", color, outline=(wide, "#101B26"))
+            with self.subTest(color): self.good(s)
+    def test_outline_of_the_next_line(self):
+        for x in (("#101B26", 4, "button"), ("#1B2C3A", 4, "button"), ("#101B26", 6, "section"), ("#1B2C3A", 6, "section")):
+            with self.subTest(x): s = Shot(ground="chalk"); s.text("T", 100, 400, "go\ngo on\ni", x[2], "mist", outline=(x[1], x[0])); s.box("B", 100, 900, 200, 200); self.good(s)
+    def test_text_as_large_as_a_box(self):
+        s = Shot(); s.text("T", 100, 400, "Snug"); x, y, w, h = s.elements[0]["lines"][0]; s.elements.clear(); s = Shot(); s.box("Plate", x, y, w, h); s.text("T", 100, 400, "Snug"); self.good(s)
+    def test_honest_paintings(self):
+        def painted(name, x, y, w, h): s.box(name, x, y, w, h); e = s.elements[-1]; del e["color"], e["tokens"]; e["painted"] = True
+        s = Shot(); painted("Gentle", 100, 300, 400, 160)
+        for i in range(6): s.paint(100, 300 + i * 27, 400, 160 - i * 27, "#%02X%02X%02X" % (60 + i, 80 + i, 90 + i))         # a gradient of 6 levels
+        painted("Ring", 600, 300, 160, 160); s.paint(610, 310, 140, 140, "mist"); s.paint(615, 315, 130, 130, "molten"); s.paint(630, 330, 100, 100, "night"); s.paint(600, 300, 160, 10, "night"); s.paint(600, 450, 160, 10, "night"); s.paint(600, 300, 10, 160, "night"); s.paint(750, 300, 10, 160, "night")     # an icon of two colors around nothing
+        s.box("Small", 100, 700, 100, 100); s.add("Small/Picture", "art", (60, 660, 200, 200)); photo(s, 60, 660, 200, 200, ["#F27A45", "#E06A38", "#FF9A60"], 20)                    # its own art, larger than the box
+        self.good(s)
     def test_color_of_a_box(self):
         """What a named color may look like in an honest picture"""
         s = Shot(); s.box("Panel", 60, 300, 960, 900)
