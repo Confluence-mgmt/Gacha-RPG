@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:01Z | T-048 second part started, T-057 last check
+Heartbeat: 2026-12-25T12:05Z | T-062 round 1 back, ruling R46
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-058 (PR 36, 803a445, the pure rules, round 1) | reviewer | review-T-058 | claude/T-058-progress | ../Gacha-RPG-T-058 |
 | T-044 (second part: contract, service, storage; stands on T-043, 0f98950) | worker | worker-T-044 | claude/T-044-growth-service | ../Gacha-RPG-T-044 |
 | T-059 (first the pure rules; the service in a second PR after T-050) | worker | worker-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
-| T-062 (PR 38, 1ad91ba, the pure rules, round 1) | reviewer | review-T-062 | claude/T-062-privacy | ../Gacha-RPG-T-062 |
+| T-062 (PR 38, round 1 findings being fixed) | worker | worker-T-062 | claude/T-062-privacy | ../Gacha-RPG-T-062 |
 | T-018 (PR 29, 455e103, last check) | orchestrator | main session | claude/T-018-battle | ../Gacha-RPG-T-018 |
 | T-037 (PR 34, round 1 findings being fixed) | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
 | T-064 (PR 40, c81b46d, one test, in review together with T-058) | reviewer | review-T-058 | claude/T-064-log-test-names | ../Gacha-RPG-T-064 |

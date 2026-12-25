@@ -15,3 +15,9 @@ One list for the one review before launch (spec, Phase 9). Whoever finds a quest
 | May we keep the country of the last visits for some days? | Yes, about 3 days, nothing finer than the country | T-062 |
 | May we use the numbers of the FIDE rating table? | Only the numbers, no text | T-057 |
 | Final names, terms, privacy text, patents | Working names in the strings file | spec, Phase 9 |
+| May players from 13 to 15 buy anything with real money without a parent? | No purchase under 16 | T-062, R46 |
+| Is "delete at once, or after 14 days with a way back" fine for Apple, Google and GDPR 12(3)? | Built that way | T-062, R46 |
+| May the guest account be made before the age question is asked? | Yes today, with nothing personal in it | T-062 |
+| How is a wrong or outgrown age band corrected, and which proof may support ask for? | Only support can do it | T-062 |
+| May we sell crystals in a country where paid pulls are closed? | Yes, they cannot be used for pulls there | T-062 |
+| A spending limit counted in US dollars for a player who pays in another currency | By the US price in the shop | T-062 |
