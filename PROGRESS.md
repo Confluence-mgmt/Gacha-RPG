@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T13:21Z | T-045 second part started, T-046 in its last check
+Heartbeat: 2026-12-25T13:24Z | T-037 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -30,7 +30,7 @@ Enough to pick each one up again after a crash.
 | T-059 (PR 37, 015518a, the pure rules, review round 1) | reviewer | review-T-059 | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-052 | worker | worker-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
 | T-019 | worker | worker-T-019 | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
-| T-037 (PR 34, bc697df, round 1 fixed, last check) | orchestrator | main session | claude/T-037-retime | ../Gacha-RPG-T-037 |
+| T-037 (PR 34, bc697df, approved, merging) | orchestrator | main session | claude/T-037-retime | ../Gacha-RPG-T-037 |
 
 ## Order into main
 
