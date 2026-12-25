@@ -21,3 +21,10 @@ One list for the one review before launch (spec, Phase 9). Whoever finds a quest
 | How is a wrong or outgrown age band corrected, and which proof may support ask for? | Only support can do it | T-062 |
 | May we sell crystals in a country where paid pulls are closed? | Yes, they cannot be used for pulls there | T-062 |
 | A spending limit counted in US dollars for a player who pays in another currency | By the US price in the shop | T-062 |
+| May we keep the age band of a deleted account, so that a child cannot answer again by deleting it? | The server keeps it for the device, under a hash, for a limited time | T-062 |
+| Are histories of rewards and battles under a random id enough after a deletion? | They stay without name, login or device | T-062 |
+| Must server logs be part of the export and the deletion? | No, they run out by themselves | T-062 |
+| Is an export in English only enough? | English only | T-062 |
+| Is the country from the store together with that of the connection the right measure? | Paid pulls only if both allow them | T-062 |
+| Are backups of the database part of a deletion, and after how long must a deleted player be gone from them too? | They run out by themselves, the time is set with the backups | T-062 |
+| Google asks for a web page where an account can be deleted without the app. What must it say? | Not built yet, it needs a web address (your step) | T-062 |
