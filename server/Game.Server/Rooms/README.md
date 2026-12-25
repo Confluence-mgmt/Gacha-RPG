@@ -1,18 +1,27 @@
 # Raid rooms
 
-Up to four players, one boss (spec 13.1, 13.4). **Here now: the rules, pure C#, no network, no database, no clock.** The live connection, the
-loop and the storage are the second part of T-050, see the end.
+Up to four players, one boss (spec 13.1, 13.4). A room lives in the memory of one server. What must outlive that server stands in the database: who paid
+for which fight, how it ended, and who still gets something for it.
 
 | Class | Is |
 |---|---|
 | `RaidRooms` | The one place that knows all rooms: open, find by code, and one room at most for each player (ruling R47) |
 | `RaidRoom` | One room: seats, host, who brings which units, ready, countdown, fight, results, again |
 | `RaidFight` | The fight: the real `Game.Sim`, the door for taps, auto for whoever is away, the log |
-| `RaidParty` | The units of an order with their seats, for `SetupFromConfig.Make` |
 | `RoomRules` | All numbers, and the two rules that are only sums: units for each player, share of the rewards |
 | `RoomCode` | The six characters |
+| **Around them** | |
+| `RoomHub` | The connection. Says who asks, nothing else |
+| `RoomPhone` | One connection: its queue, its flood limit, how it is ended |
+| `RoomKeeper` | All live rooms and phones, the door, and the work for the database beside the loop |
+| `LiveRoom` | One room with its phones: plays the ticks, tells everybody. Holds only its own gate, waits for nothing |
+| `RoomDoor` | Who may be together: blocks, friends, guild. Which raids are open |
+| `RoomStarter`, `RoomEnder` | The changes: pay and begin, end, give the rewards |
+| `RoomStore` | All SQL for `room_fights` and `room_fighters` (0008) |
+| `RoomJob` | Says that the fights are alive, finishes what a dead server left behind |
+| `RoomTerms`, `RoomSettings` | Numbers of the game (for `/config`), and what this server can bear (section `Rooms` of the settings) |
 
-A request gives `null`, or a code of `RoomsErrorCodes`, and then nothing changed.
+The first group is pure rules: no network, no database, no clock. A request gives `null`, or a code of `RoomsErrorCodes`, and then nothing changed.
 
 ## How a room goes
 
@@ -28,7 +37,8 @@ A request gives `null`, or a code of `RoomsErrorCodes`, and then nothing changed
 - "Ready" carries the `Version` that the player saw. If boss, host or people changed since, it is refused with `rooms_changed`: else a host could
   leave at the right moment, and the guest would be the host, start alone and pay.
 - The host is who chooses and pays the next fight. If the host goes, it is whoever has been there longest and is connected.
-- Locks: first `RaidRooms`, then the `Gate` of a room, never the other way. After every step that can end a seat: `RaidRooms.Tidy`, outside the gate.
+- Locks: `RaidRooms` and the `Gate` of a room are never held together, so a room that hangs stops nobody else. After every step that can end a seat:
+  `RaidRooms.Tidy`, outside the gate.
 
 | The connection is lost | What happens |
 |---|---|
@@ -58,39 +68,86 @@ the clock: phones get inputs, not states, and compare the hash. Each tap has an 
 - What the seed gives away: every phone needs it to show the same fight, so a changed app can work out the next critical hits, orbs and skills of the
   boss, and tap at the best moment. It cannot change any of them: the server plays only taps, and only for one's own units.
 
-## For the second part
+## The loop
 
-Not here yet: the hub with its messages, the loop, migration 0008, all nine `RoomTests`, the version check (its codes are in `RoomsErrorCodes`). What was looked up for it:
+One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one action on one of its threads.
+
+- A round plays the ticks that are due by the clock, five at most. After a pause of the server a fight goes on where it was: nobody could tap in a race.
+- No database and no waiting in it. `Frame` returns what there is to do (`RoomWork`), and `RoomKeeper` does it on another thread and tells the room.
+- A room that throws cancels its fight, closes, and is said once in the log. One whose ticks take longer than `MostTickMs` on average is cancelled too. A
+  tick that never returns cannot be stopped: C# has no way to end a thread. The sim has limits against that (T-042).
+- A new room is refused with `rooms_server_full` past `Loops` x `RoomsPerLoop`, and while a round takes longer than `BusyFromMs`. Open rooms go on.
+- Phones hear of the ticks ten times a second and at once of every input, and get a hash once a second.
+
+## Energy and rewards
+
+| Step | One change of | What is in it |
+|---|---|---|
+| `Rooms.Start.<fight>` | The host | Stage gate, energy, `room_fights` with team, seed and config, all `room_fighters` as "fighting" |
+| `Rooms.End.<fight>.` | The host | How it ended, who is owed, and the energy back if it was not won |
+| `Rooms.Win.<fight>` | Each player, for themselves | Drops, missions, the first battle with somebody, "paid". From the saved row only, never from the memory of the room |
+
+- The server says every `JobSeconds` that its fights are alive. After `SilentSeconds` without that any other server cancels the fight, and the energy goes
+  back. What is owed for `SilentSeconds` is paid by any server too. Each step works once, whoever does it.
+- The end is told to the players after it is saved. If the database is away the room waits, and a win stays a win.
+- The energy comes back after every fight that was not won: "Failure costs nothing" (13.1). A cancelled one gives nobody a reward.
+- "Nobody is in two fights" is an index in the database, because two servers know nothing of each other's rooms: `rooms_somebody_busy`.
+- Idle players (R50): `Acted` is saved with the end. The day is that of the end of the fight. A lost fight counts for nothing.
+- A phone that was away asks `IRoomService.GetLastRoomFight`.
+
+## Who meets whom
+
+- A block works in both directions and against everybody in the room. The answer is that of a code that nobody has, after the same number of questions to
+  the database. If the block comes when both sit there already, the later one is put out at the start, and it looks as if the host had done it.
+- `RoomKind.Friends`: only friends of the host, by `JoinRoomRequest.Friend` (the entry in one's own list) or by code. `RoomKind.Guild`: whoever registers an
+  `IGuildRooms` (T-056) opens them. `RoomKind.Public`: closed until T-051.
+- Only the host needs to have reached the stage. Guests may help with a boss that they cannot start themselves.
+- The others are a number of the seat and the tag that friends show (`FriendReplies.Tag`). No player id, no unit id and no Luck of somebody else.
+- After `WrongCodesPerMinute` wrong codes no code works for that player, not even a right one.
+
+## Several servers, and updates
+
+A room lives on one server, and only that one can let somebody in. **Today there is one server, and that is enough for this.** With more of them
+(T-009) a phone has to reach the right one, before it connects:
+
+1. Every server gets an address of its own, and writes "code, player, address" into a shared table when a room opens or somebody sits down. A row
+   without a sign of life for `SilentSeconds` counts for nothing.
+2. A unary call "where is this code, or my room" answers with the address. It has to ask the same questions about blocks as the door does.
+3. A code must then be unique for all servers: its first character can name the server.
+
+Until then a load balancer must send all players to one server. Fights are safe with several servers already; only the way to the room is missing.
+
+**Restart for an update:** the server takes no new rooms or phones, cancels every fight, gives the energy back, tells each phone `rooms_server_stops` and
+stops when that is saved, after `StopSeconds` at most. Better for players: take the old server out of the load balancer first and stop it ten minutes later,
+when the last fight is over. That is for T-009. A phone with another `RoomsVersion` or config hash cannot join and is told which of the two it is.
+
+One server has one config from start to end. If that changes one day, `RoomTerms` and `RoomRules` have to be made for each new room.
+
+## Where it was looked up
 
 | What | How | Source |
 |---|---|---|
 | State outside the connection | A hub method only finds the room and calls it ("Hub-Context pattern"). The room lives on when the phone is gone | MagicOnion 7.12.0, `docs/docs/best-practices/hub-context-pattern.md` |
-| A slow phone holds up nobody | Sending only puts into a queue. Past `StreamingHubResponseQueueMaxLength` (1,024) or `...MaxSize` (16 MB) MagicOnion cuts that connection. Built in | `MagicOnionOptions.cs`, `ServiceContext.Streaming.cs` of 7.12.0 |
-| A dead phone is noticed | `[Heartbeat(Interval, Timeout)]` on the hub, off by default. The 3 seconds until auto begin when it is noticed | `docs/docs/streaminghub/heartbeat.md` |
-| Groups | Made by us with `IMulticastGroupProvider`, and disposed with the room, else they stay for ever | `docs/docs/streaminghub/group-application-managed.md` |
-| Disconnect | `OnDisconnected` runs also after a crash of the app; it must name its connection to `Lost` | `docs/docs/streaminghub/server-events.md` |
-| The loop | `LogicLooperPool` as a hosted service, `ShutdownAsync` in `StopAsync`; tests use `ManualLogicLooperPool` | LogicLooper 1.7.0, `README.md`, `samples/LoopHostingApp` |
-| 30 ticks a second | Never one tick for each frame: a looper of 30 waits whole milliseconds and so runs a little too fast. Count the ticks that are due by the clock, a few at most at once | LogicLooper 1.7.0, `LogicLooper.cs`: `_targetFrameTimeMilliseconds` is an `int` |
+| A slow phone holds up nobody | Sending only puts into a queue. Past 1,024 messages or 16 MB MagicOnion ends that connection | `MagicOnionOptions.cs`, `ServiceContext.Streaming.cs` |
+| A dead phone is noticed | `[Heartbeat]`, `HeartbeatMs`. The 3 seconds until auto begin when it is noticed | `docs/docs/streaminghub/heartbeat.md` |
+| Requests of one phone | One after the other, from a queue of 10. An exception is logged as an error, a `ReturnStatusException` is not | `src/MagicOnion.Server/Hubs/StreamingHub.cs` |
+| Disconnect | `OnDisconnected` runs after a crash of the app too | `docs/docs/streaminghub/server-events.md` |
+| No multicast groups | Every phone gets its own `RoomInfo` and `RoomFightInfo`, and somebody has to know who is there anyway | `docs/docs/streaminghub/group-application-managed.md` |
+| The loop | `LogicLooperPool`, `ShutdownAsync` when the server stops; tests use `ManualLogicLooperPool`. One looper is one thread | LogicLooper 1.7.0, `README.md`, `LogicLooper.cs` |
+| 30 ticks a second | Never one tick for each round: a looper waits whole milliseconds and runs a little too fast. The clock says what is due | `LogicLooper.cs`: `_targetFrameTimeMilliseconds` is an `int` |
 
-- The filter for faults and the limit of calls per second of `Hosting/` see only the connecting, not each message of a hub. The hub needs both itself,
-  and a limit for wrong room codes.
-- Seams to others, one method each: units of a player as `PlayerUnit` (T-052), config by hash (T-052), what a win pays (T-052), energy with a refund once for
-  each fight id (T-048), the name of a player.
-- Energy is paid and the fight is written down in one change, before `Began`. Not won, or the server stops: it goes back. After a crash a job does it for
-  every fight that is older than the longest one can last. Its job name holds the id of the room or fight: one name works once for each player and day, and
-  a host can have two rooms on one day (ruling R47).
-- During a deploy two servers run. Each knows only its own rooms, so the table has to hold "one open fight for each player" too.
-- Arts Chain: T-066 makes it in the sim. Nothing to do here but its test.
+`FaultFilter` and the limit of calls per second of `Hosting/` see only the connecting, not each message of a hub. `RoomFaultFilter` and `RoomPhone.MayAsk` do that here.
 
 ## Numbers
 
-`RoomRules` has no defaults. `Units` is `combat.battle.unitsPerParty`; **the rest has no key in `/config` yet**. The values of the spec, and ours where it is silent:
+`RoomTerms.From` is the one place. `Units` is `combat.battle.unitsPerParty`; **the rest has no key in `/config` yet (T-055)**. The values of the spec, and ours where it is silent:
 
 | Number | Value | From |
 |---|---|---|
 | `CountdownMs`, `AutoAfterMs` | 3,000 | 13.1, 13.4 |
 | `Phrases` | 18: 12 stickers, 6 phrases | 13.1 |
 | `IdleWinsInFull`, `IdleShareBp` | 3 a day, then 5,000 | 13.4 |
+| `ArtsChainMs`, `ArtsChainStepBp`, `ArtsChainMostBp` | 3,000, 1,000, 3,000 | 13.2. When `RulesFromConfig` brings its own, those count |
 | `HoldSeatMs` 60,000, `IdleMs` 900,000, `PhraseEveryMs` 1,000 | | Ours |
 | `LeavesPerRoom` | 2 | Review of T-050 |
 | `MostLagMs` 1,000, `InputsPerSecond` 5, `InputsAtOnce` 10 | | Ours: nobody taps faster for long |

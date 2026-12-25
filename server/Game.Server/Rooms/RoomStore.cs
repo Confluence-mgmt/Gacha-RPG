@@ -13,14 +13,14 @@ namespace Game.Server.Rooms;
 /// <summary>A fight as the database has it. The start never changes, and neither does the end once it is there.</summary>
 /// <param name="Result">One of <see cref="RoomEnds"/>, or null while it runs.</param>
 /// <param name="Players">Everybody who began it, by seat: always the same order.</param>
-internal sealed record SavedFight(
+public sealed record SavedFight(
     Guid Id, string Raid, string Stage, ContentHash Config, Guid Payer, BattleUnit[] Team, string? Result, DateTimeOffset? EndedAt, TimeSpan Age, IReadOnlyList<SavedFighter> Players);
 
 /// <param name="State">fighting, owed, paid or none: 0008_rooms.sql.</param>
-internal sealed record SavedFighter(Guid Player, int Seat, string State, bool Acted);
+public sealed record SavedFighter(Guid Player, int Seat, string State, bool Acted);
 
 /// <summary>The only SQL for the tables of the rooms, but for the housekeeping in RoomJob. All times are those of the database.</summary>
-internal sealed class RoomStore(NpgsqlDataSource database)
+public sealed class RoomStore(NpgsqlDataSource database)
 {
     public const string Owed = "owed", Paid = "paid";
 

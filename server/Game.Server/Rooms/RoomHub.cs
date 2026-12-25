@@ -15,7 +15,7 @@ namespace Game.Server.Rooms;
 /// </summary>
 [Heartbeat]
 [RoomFaultFilter]
-internal sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoomHubReceiver>, IRoomHub
+public sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoomHubReceiver>, IRoomHub
 {
     private RoomPhone? _phone;
 
@@ -76,7 +76,7 @@ internal sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IR
 /// What FaultFilter is for ordinary calls: it sees only the connecting, not each message. Bytes that nobody can read are refused
 /// without an error in the log, or one phone could fill it.
 /// </summary>
-internal sealed class RoomFaultFilterAttribute : StreamingHubFilterAttribute
+public sealed class RoomFaultFilterAttribute : StreamingHubFilterAttribute
 {
     public override async ValueTask Invoke(StreamingHubContext context, Func<StreamingHubContext, ValueTask> next)
     {

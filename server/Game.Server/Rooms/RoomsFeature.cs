@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 
 namespace Game.Server.Rooms;
 
-internal sealed class RoomsFeature : IFeature
+public sealed class RoomsFeature : IFeature
 {
     public void AddServices(IServiceCollection services)
     {

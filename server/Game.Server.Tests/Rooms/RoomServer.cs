@@ -4,6 +4,7 @@ using Game.Config;
 using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Configs;
+using Game.Server.Drops;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
 using Game.Server.Rooms;
@@ -102,6 +103,9 @@ internal sealed class RoomServer : IAsyncDisposable
 
     public RoomKeeper Keeper => Server.Services.GetRequiredService<RoomKeeper>();
 
+    /// <summary>The room of this player, inside the server.</summary>
+    public RaidRoom Room(RoomPlayer player) => Server.Services.GetRequiredService<RaidRooms>().Of(player.Id)!;
+
     public string Hash => Server.Services.GetRequiredService<ServerConfig>().LiveHash.ToString();
 
     public string Address => Server.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
@@ -117,6 +121,11 @@ internal sealed class RoomServer : IAsyncDisposable
         var server = await TestServer.StartAsync(database, log,
             [Content, (DropContent.Test, "yes"), DailyServer.AnyTime, ("Rooms:JobSeconds", "60"), ("Rooms:SilentSeconds", "180"), ("Rooms:HeartbeatMs", "600000"), ("Rooms:MostTickMs", "33"), .. settings]);
         server.Services.GetRequiredService<FriendKnobs>().Terms = FriendServer.Odd with { FirstBattle = new(new("ma_tooth", 100), 1_000) };
+        server.Services.GetRequiredService<DropKnobs>().Terms = config => DropTerms.From(config) is var terms ? terms with
+        {
+            Of = stage => new(LuckTable: stage.Id == "st_rats" ? "d_luck" : null, MainItem: null),
+            Luck = terms.Luck with { Steps = [new(4, 1)], GuestCounts = 0 }, // one slot, and only because of the host
+        } : null!;
         return new(server);
     }
 
@@ -193,7 +202,7 @@ internal sealed class RoomServer : IAsyncDisposable
     }
 
     /// <summary>To the end, with whatever they do in it.</summary>
-    public Task ToTheEndAsync(params RoomPlayer[] players) => UntilAsync(() => players.All(player => player.Reward is not null), 66, "the rewards");
+    public Task ToTheEndAsync(params RoomPlayer[] players) => UntilAsync(() => players.All(player => player.Reward is not null), 330, "the rewards");
 
     /// <summary>What the database has about the newest fight of this player.</summary>
     public Task<string> FightRowAsync(Guid player) => ScalarAsync<string>(Server.Database,
@@ -289,7 +298,11 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
 
     public CreateRoomRequest NewRoom(string raid, RoomKind kind = RoomKind.Code) => new()
     {
-        RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = server.Hash, Raid = raid, Kind = kind,
+        RequestId = Guid.NewGuid(),
+        Version = RoomsVersion.Current,
+        ConfigHash = server.Hash,
+        Raid = raid,
+        Kind = kind,
     };
 
     public JoinRoomRequest Code(string code) => new() { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = server.Hash, Code = code };

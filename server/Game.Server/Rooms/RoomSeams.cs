@@ -16,7 +16,7 @@ public interface IGuildRooms
     Task<bool> MayMeetAsync(Func<string, NpgsqlCommand> command, Guid host, Guid guest, CancellationToken cancel);
 }
 
-internal sealed class NoGuildRooms : IGuildRooms
+public sealed class NoGuildRooms : IGuildRooms
 {
     public bool AreOpen => false;
 

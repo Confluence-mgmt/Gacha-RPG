@@ -7,7 +7,7 @@ using Npgsql;
 namespace Game.Server.Rooms;
 
 /// <summary>Who may be together in a room, and which raids there are. Reads only.</summary>
-internal sealed class RoomDoor(NpgsqlDataSource database, GameConfig config, RoomRules rules, PlayerFriends friends, IGuildRooms guilds, IStageRelease release, TimeProvider clock)
+public sealed class RoomDoor(NpgsqlDataSource database, GameConfig config, RoomRules rules, PlayerFriends friends, IGuildRooms guilds, IStageRelease release, TimeProvider clock)
 {
     /// <returns>The stage of this raid, or null when nobody may fight it now.</returns>
     public Stage? StageOf(string? raid) =>

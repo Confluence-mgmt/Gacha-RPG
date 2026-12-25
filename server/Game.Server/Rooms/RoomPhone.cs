@@ -4,7 +4,7 @@ namespace Game.Server.Rooms;
 
 /// <summary>One live connection of a player. The hub says what it asks for, one thing after the other. The room says what it sees.</summary>
 /// <param name="cut">Ends the connection at once.</param>
-internal sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Action cut, int perSecond, long now)
+public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Action cut, int perSecond, long now)
 {
     /// <summary>So many refused in a row is no hurry any more, that is a program.</summary>
     private const int MostRefused = 200;

@@ -13,7 +13,7 @@ namespace Game.Server.Rooms;
 /// The end of a fight, and what everybody gets for it. Each step is a change of its own that works once, however often it is asked
 /// for and on whatever server: so the one that made the fight does it, and when that one is gone, any other.
 /// </summary>
-internal sealed class RoomEnder(
+public sealed class RoomEnder(
     ChangeHandler changes, RoomStore store, RoomTerms terms, DailyRules daily, ConfigArchive archive, StageLooter looter, IPlayerEnergy energy, IMissionReports missions,
     PlayerFriends friends, IOptions<ServerSettings> settings, TimeProvider clock, ILogger<RoomEnder> log)
 {

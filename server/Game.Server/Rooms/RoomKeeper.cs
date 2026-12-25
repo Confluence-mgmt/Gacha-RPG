@@ -13,7 +13,7 @@ namespace Game.Server.Rooms;
 /// All live rooms and phones of this server. The hub asks it, the loop plays its rooms, and the work for the database is done here,
 /// beside the loop. No lock belongs to two rooms: each has its gate, and <see cref="RaidRooms"/> never holds its own while it waits for one.
 /// </summary>
-internal sealed class RoomKeeper(
+public sealed class RoomKeeper(
     RaidRooms rooms, IOptions<RoomSettings> options, RoomClock clock, ILogicLooperPool loops, IServiceScopeFactory scopes, ServerConfig server,
     ILogger<RoomKeeper> log) : IDisposable
 {
@@ -139,7 +139,7 @@ internal sealed class RoomKeeper(
             if (!await door.MayMeetAsync(me, kind, host, people, cancel)) break;
             var refused = Enter(phone, room!, people);
             if (refused == RoomsErrorCodes.NoRoom) break; // closed meanwhile
-            if (refused != ErrorCodes.TryAgain) return refused;
+            if (refused != ErrorCodes.TryAgain || look == LooksAtTheDoor - 1) return refused;
         }
         _wrongCodes.AttemptAcquire(me).Dispose();
         return RoomsErrorCodes.NoRoom;
@@ -189,6 +189,7 @@ internal sealed class RoomKeeper(
     /// </summary>
     public async Task StopAsync(CancellationToken cancel)
     {
+        if (_stops) return; // the host can be asked twice
         _stops = true;
         foreach (var live in _live.Values) CloseForStop(live);
         foreach (var phone in _phones.Values) phone.Close(RoomsErrorCodes.ServerStops);
@@ -273,7 +274,22 @@ internal sealed class RoomKeeper(
             live.DidNotBegin(order, why, putOut, clock.Now());
             Tidy(live);
         }
-        else if (!live.Begin(paid, clock.Now())) await EndAsync(live, FightReport.Cancelled(order.FightId, order.Payer));
+        else if (!Begin(live, paid)) await EndAsync(live, FightReport.Cancelled(order.FightId, order.Payer));
+    }
+
+    /// <summary>From here on somebody has paid. Whatever goes wrong, the fight has to get an end.</summary>
+    [SuppressMessage("Design", "CA1031", Justification = "Said above")]
+    private bool Begin(LiveRoom live, PaidFight paid)
+    {
+        try
+        {
+            return live.Begin(paid, clock.Now());
+        }
+        catch (Exception e)
+        {
+            log.LogError(e, "Fight {Fight} is paid, but its room cannot play it. It is cancelled", paid.Order.FightId);
+            return false;
+        }
     }
 
     /// <summary>First the end, once and for all. Then to everybody what it brings, one after the other.</summary>

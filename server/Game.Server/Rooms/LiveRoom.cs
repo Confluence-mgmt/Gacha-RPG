@@ -10,7 +10,7 @@ namespace Game.Server.Rooms;
 /// A room with the phones in it: it plays the ticks and tells everybody what happens. The rules are those of <see cref="RaidRoom"/>.
 /// Everything in here holds the gate of its own room and no other lock, waits for nothing and knows no database.
 /// </summary>
-internal sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, ILogger log)
+public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, ILogger log)
 {
     /// <summary>The phones hear of the ticks ten times a second, and at once of every input.</summary>
     private const int TicksInOneMessage = 3;

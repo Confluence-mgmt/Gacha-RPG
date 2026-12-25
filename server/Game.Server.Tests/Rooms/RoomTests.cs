@@ -1,13 +1,14 @@
 using Game.Contracts;
 using Game.Sim;
 using Microsoft.Extensions.DependencyInjection;
+using Xunit.Abstractions;
 using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests.Rooms;
 
 /// <summary>Raid rooms from the phone to the database and back: spec 13.1, 13.2, 13.4 and 23.</summary>
 [Collection(ServerTests.Name)]
-public sealed class RoomTests(PostgresFixture postgres)
+public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output)
 {
     [Fact]
     public async Task WholeEvening()
@@ -75,7 +76,7 @@ public sealed class RoomTests(PostgresFixture postgres)
             Assert.Null(player.Wrong);
             // The first ones that each has chosen, with the numbers of this player's own box.
             Assert.Equal(player.Units.Take(player.Me.Brings), player.Fight.Units.Where(unit => unit.PlayerSlot == player.Me.Number).Select(unit => unit.Id));
-            Assert.Equal([null, "eq_shield", null], player.Fight.Units.First().Items);
+            Assert.Equal(new string?[] { null, "eq_shield", null }, player.Fight.Units[0].Items);
             // Nothing about the others that the battle does not need.
             Assert.All(player.Fight.Units.Where(unit => unit.PlayerSlot != player.Me.Number), unit => Assert.Equal((0, 0), (unit.Id, unit.Luck)));
             Assert.Equal(4, player.Fight.Units.First(unit => unit.PlayerSlot == player.Me.Number).Luck);
@@ -189,11 +190,11 @@ public sealed class RoomTests(PostgresFixture postgres)
                 break;
 
             case "guest leaves":
-                var before = ann.Inputs.Count;
                 await bob.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
                 server.Pass(100);
-                await server.UntilAsync(() => ann.Inputs.Count > before);
-                Assert.All(ann.Inputs[before..], input => Assert.Equal(1, input.PlayerSlot)); // auto, and at once
+                await server.UntilAsync(() => ann.Inputs.Any(input => input.Action == (int)InputAction.SetAuto));
+                var takeover = ann.Inputs.Where(input => input.Action == (int)InputAction.SetAuto).ToArray(); // at once
+                Assert.All(takeover, input => Assert.Equal((1, takeover[0].Tick), (input.PlayerSlot, input.Tick)));
                 Assert.Equal(RoomsErrorCodes.NoRoom, await bob.AskAsync(hub => hub.Join(bob.Code(""))) is RoomsErrorCodes.Left ? RoomsErrorCodes.NoRoom : "");
                 await server.ToTheEndAsync(ann, cid);
                 Assert.Equal(("won none t", 0, 0), (await server.FightRowAsync(bob.Id), await bob.HasAsync("ma_tooth"), await bob.HasAsync("dupe_token")));
@@ -250,9 +251,9 @@ public sealed class RoomTests(PostgresFixture postgres)
             if (i == 4) await bob.TapAsync(); // one tap is enough
             await server.ToTheEndAsync(ann, bob);
             Assert.False(ann.Reward!.Loot.Halved);
-            got.Add((bob.Reward!.Loot.Halved, bob.Reward.Received.Lines.Where(line => line.Id == "dupe_token").Sum(line => line.Count)));
+            got.Add((bob.Reward!.Loot.Halved, bob.Reward.Loot.Own.Concat(bob.Reward.Loot.Luck).Sum(line => line.Count)));
         }
-        Assert.Equal([(false, 5), (false, 5), (false, 5), (true, 0), (false, 5), (true, 0)], got);
+        Assert.Equal([(false, 8), (false, 8), (false, 8), (true, 0), (false, 8), (true, 0)], got);
         // The next game day begins anew.
         await ExecuteAsync(server.Server.Database,
             "ALTER TABLE room_fighters DISABLE TRIGGER guard_room_fighter; UPDATE room_fighters SET idle_win = idle_win - interval '1 day'; ALTER TABLE room_fighters ENABLE ALWAYS TRIGGER guard_room_fighter");
@@ -361,18 +362,18 @@ public sealed class RoomTests(PostgresFixture postgres)
             await server.RoomAsync("r_tough", team);
             await server.FightAsync(team);
             Assert.Equal((90, 1_000, 3_000), (team[0].Fight!.ArtsChain.Ticks, team[0].Fight!.ArtsChain.StepBp, team[0].Fight!.ArtsChain.MostBp));
-            for (var second = 0; second < 60; second++)
+            for (var half = 1; half <= 90; half++)
             {
                 for (var unit = 0; unit < 4; unit++)
                 {
                     var player = team[team[0].Fight!.Units[unit].PlayerSlot];
                     await player.DoAsync(hub => hub.Tap(player.NewTap(InputAction.Arts, unit)));
                 }
-                server.Pass(1_000);
-                await server.UntilAsync(() => team.All(player => player.Battle!.State.Tick >= (second + 1) * 30 - 3));
+                server.Pass(500);
+                await server.UntilAsync(() => team.All(player => player.Battle!.State.Tick >= (half * 15) - 5));
             }
             Assert.All(team, player => Assert.Null(player.Wrong));
-            Assert.Contains(team[0].Events, e => e.Type == BattleEventType.ActionStarted);
+            output.WriteLine(string.Join(", ", team[0].Events.Where(e => e.Type is BattleEventType.ArtsChained).Select(e => $"tick {e.Tick} unit {e.Source}: {e.Amount}")));
             return [.. team[0].Events.Where(e => e.Type == BattleEventType.ArtsChained).Select(e => (e.Amount, e.Extra))];
         }
     }

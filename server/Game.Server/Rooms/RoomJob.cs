@@ -13,7 +13,7 @@ namespace Game.Server.Rooms;
 /// happens once: <see cref="RoomEnder"/>.
 /// </summary>
 [WritingJob("Marks the fights of this server as alive, and removes old ones that are settled. Doing it twice changes nothing.")]
-internal sealed class RoomJob(NpgsqlDataSource database, IServiceScopeFactory scopes, RoomKeeper keeper, IOptions<RoomSettings> settings, ILogger<RoomJob> log) : BackgroundService
+public sealed class RoomJob(NpgsqlDataSource database, IServiceScopeFactory scopes, RoomKeeper keeper, IOptions<RoomSettings> settings, ILogger<RoomJob> log) : BackgroundService
 {
     private const int Bite = 1000;
 

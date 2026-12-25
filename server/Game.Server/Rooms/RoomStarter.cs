@@ -13,7 +13,7 @@ using Grpc.Core;
 namespace Game.Server.Rooms;
 
 /// <summary>Makes a fight out of an order: who may fight together, the units as they are now, and the energy of the host.</summary>
-internal sealed class RoomStarter(
+public sealed class RoomStarter(
     ChangeHandler changes, GameConfig config, ServerConfig server, RoomTerms terms, RoomDoor door, RoomStore store, Fighters fighters, IStageGate gate, IPlayerEnergy energy,
     TimeProvider clock)
 {

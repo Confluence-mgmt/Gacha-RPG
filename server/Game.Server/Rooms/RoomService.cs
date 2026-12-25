@@ -5,7 +5,7 @@ using MagicOnion;
 
 namespace Game.Server.Rooms;
 
-internal sealed class RoomService(ChangeHandler changes, RoomStore store) : PlayerServiceBase<IRoomService>(changes), IRoomService
+public sealed class RoomService(ChangeHandler changes, RoomStore store) : PlayerServiceBase<IRoomService>(changes), IRoomService
 {
     public async UnaryResult<GetLastRoomFightReply> GetLastRoomFight() => new() { Last = await store.LastAsync(PlayerId, Cancel) };
 }
