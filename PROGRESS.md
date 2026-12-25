@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T10:49Z | T-057: a late season is paid once
+Heartbeat: 2026-12-25T10:54Z | T-043 attack findings being fixed
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-043 (PR 31, 53f2d44, round 1: attack review and correctness review running) | reviewer | reviewer-T-043 | claude/T-043-box | ../Gacha-RPG-T-043 |
+| T-043 (PR 31, attack review: two small findings being fixed; correctness review still running on 53f2d44) | worker | worker-T-043 | claude/T-043-box | ../Gacha-RPG-T-043 |
 | T-056 (PR 33, round 1 findings being fixed; service and storage in a second PR after T-043) | worker | worker-T-056 | claude/T-056-social | ../Gacha-RPG-T-056 |
 | T-060 (PR 32, 3a1f5ef, round 1, the pure rules; service and storage in a second PR after T-043 and T-048) | reviewer | reviewer-T-060 | claude/T-060-shops | ../Gacha-RPG-T-060 |
 | T-057 (PR 35, 16b5684, round 1, the pure rules; service and storage in a second PR after T-052) | reviewer | reviewer-T-057 | claude/T-057-arena | ../Gacha-RPG-T-057 |
