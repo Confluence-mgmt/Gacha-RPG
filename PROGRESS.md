@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:48Z | T-066 started, first finding on T-044
+Heartbeat: 2026-12-25T12:49Z | T-062 rules are on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,6 @@ Enough to pick each one up again after a crash.
 | T-066 | worker | worker-T-066 | claude/T-066-arts-chain | ../Gacha-RPG-T-066 |
 | T-059 (PR 37, 015518a, the pure rules, waits for a reviewer) | orchestrator | main session | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-052 | worker | worker-T-052 | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
-| T-062 (PR 38, approved, merging) | orchestrator | main session | claude/T-062-privacy | ../Gacha-RPG-T-062 |
 | T-019 | worker | worker-T-019 | claude/T-019-first-fight | ../Gacha-RPG-T-019 |
 | T-037 (PR 34, round 1 findings being fixed) | worker | worker-T-037 | claude/T-037-retime | ../Gacha-RPG-T-037 |
 

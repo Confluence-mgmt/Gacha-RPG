@@ -67,7 +67,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-059 | Public raid matchmaking | parallel | T-004, T-053 | review |
 | T-060 | Shops and events | parallel | T-043, T-048 | todo |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
-| T-062 | Age band, regions, export and deletion | parallel | T-004, T-053 | approved c305e20788489022f94ce77658796af96ec233c2 |
+| T-062 | Age band, regions, export and deletion | parallel | T-043 | todo |
 | T-063 | Admin page | parallel | T-043 | todo |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
 | T-065 | A change that has begun runs to its end | serial | T-046 | todo |
