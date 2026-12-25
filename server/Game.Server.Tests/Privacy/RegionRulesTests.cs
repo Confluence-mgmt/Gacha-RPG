@@ -133,4 +133,18 @@ public sealed class RegionRulesTests
         Refused("forgotten at once", () => _ = new RegionBook(Countries, TimeSpan.Zero));
         Assert.Throws<ArgumentNullException>(() => new RegionBook(null!, Keep));
     }
+
+    /// <summary>A pull from Germany every day does not make the server forget that the store is in Brazil.</summary>
+    [Fact]
+    public void AConnectionNeverReplacesALook()
+    {
+        var state = PrivacySamples.Regions.See(RegionState.None, ["BR", "DE"], PrivacySamples.Now);
+        for (var day = 1; day <= 9; day++) state = PrivacySamples.Regions.SeeConnection(state, "de", PrivacySamples.Now.AddDays(day));
+        Assert.False(PrivacySamples.Regions.AllowsPaidRandom(state, PrivacySamples.Now.AddDays(9)));
+        Assert.Equal((2, PrivacySamples.Now), (state.Seen.Count, state.LookedAt));
+        Assert.Equal(PrivacySamples.Now.AddDays(9), state.Seen.Single(seen => seen.Country == "DE").Last);
+        var open = PrivacySamples.Regions.See(RegionState.None, ["DE"], PrivacySamples.Now);
+        Assert.False(PrivacySamples.Regions.SeeConnection(open, null, PrivacySamples.Now).Known);
+        Assert.False(PrivacySamples.Regions.SeeConnection(RegionState.None, "DE", PrivacySamples.Now).Known);
+    }
 }

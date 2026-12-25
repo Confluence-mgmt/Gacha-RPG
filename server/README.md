@@ -104,6 +104,8 @@ One folder for each side: `server/Game.Server/<Feature>/`, `server/Game.Server.T
 | Migrations | Every `Migrations/*.sql`, in the order of the numbers. Do not count on a table of a ticket that is not on main: a lower number may arrive after yours |
 | Calls | Every class on `PlayerServiceBase<...>` |
 | Contracts | Every file in `shared/Game.Contracts` |
+| What a player may see and delete | `services.AddPlayerTables(...)` for **every new table and column**: what the export shows and what becomes of it when the account is deleted. Without it nobody can delete an account, the log says so and tests are red. See `Privacy/README.md` |
+| Age, country, purchases | `[Asks(Feature.X)]` on a call that asks `PlayerAccess`, `[AsksNobody("why", ...)]` on the service for the others. A test goes over all calls. See `Privacy/README.md` |
 
 ```csharp
 internal sealed class SummonFeature : IFeature
@@ -168,7 +170,7 @@ How it stays right, and where that comes from:
 | Every balance is the sum of its ledger | `LedgerProof` compares all of them each night at `LedgerProofHourUtc` and writes each wrong one to the log as critical. If a few hundred players at once fail or take longer than `LedgerProofBiteSeconds`, it goes one by one, each with `LedgerProofPlayerSeconds`. Whoever is still not proved is a critical line too, the rest goes on, and a last critical line says that the proof is incomplete. It repairs nothing | Spec 17.2 |
 
 - The owner of a table can still switch a trigger off or drop the table. A database user without that right closes this, see the last section.
-- **Deleting an account:** a player with ledger rows cannot be deleted from `players`, the database refuses. Delete the logins and everything that says who it was, and keep the row: its id is random.
+- **Deleting an account** (`Privacy/AccountEraser.cs`): the logins and everything that says who it was go, in one transaction. The rows of `players`, `wallet` and the histories stay under the id, so the ledger adds up as before. Without a login it leads to nobody, but it is a UUIDv7 and tells when the account was made: `Privacy/README.md` says what that means.
 - To correct a balance, write a change with its own reason. Never edit rows.
 
 ## Units to borrow in a raid

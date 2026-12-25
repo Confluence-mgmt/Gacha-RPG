@@ -31,6 +31,10 @@
 
 **From T-052:** the tier of a unit goes into `PlayerUnit.Tier`, or a copy that is not awakened fights with everything.
 
+**From T-058:** `StageWins` already reports `StageWon` and `BossWon` to the missions, once: line 5 is its test over the whole way, do not report again. Which stages are `EnergyUse.Story` says `ProgressContents.Of(config).UseOf(stage)`. Whoever calls `IPlayerEnergy.RankUpAsync` calls `IPlayerUnlocks.SettleAsync` after it.
+
+**From T-063 part 2:** what a collection event earns while it is switched off must ask the switches (`Switches/`, ruling R52). Each new changing call needs `[Switch]`, and a new feature a line in `SwitchBoard.Features`.
+
 **Must-hold:** 1, 4, 7
 
 **Notes:** `StartBattle` fails on a real server until this is done (T-052). The seams are in `Battles/Seams.cs`. The gate for stages is of T-058, the drops of T-047, the events of T-060: connect them here, their rules stay with them. Continuing for crystals (spec 17.3) and deleting old battle rows are not built yet: propose how, build the second one if it is small.

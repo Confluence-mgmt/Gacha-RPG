@@ -178,8 +178,29 @@ public sealed class LeftoverJobTests(PostgresFixture postgres)
         using var one = await server.PlayerAsync(("kaeda_token", 1));
         using var two = await server.PlayerAsync(("kaeda_token", 1));
         await ExecuteAsync(database, "INSERT INTO players (id) SELECT ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid FROM generate_series(1, 2000) n");
+        await ExecuteAsync(database, "INSERT INTO logins (player_id, secret_hash) SELECT id, sha256(uuid_send(id)) FROM players WHERE id::text LIKE '00000000-%'");
         Assert.Equal(2, await Job(server).RunOnceAsync(default));
         Assert.Equal(("", ""), (await one.HasAsync(), await two.HasAsync()));
+    }
+
+    /// <summary>The wallet of a deleted account stays, and nothing can be changed in it. That is no failure, every day anew.</summary>
+    [Fact]
+    public async Task ADeletedAccountIsLeftAlone()
+    {
+        var log = new LogCatcher();
+        var database = await postgres.NewDatabaseAsync();
+        await using var server = await TestServer.StartAsync(database, log, Setting, ShopKnobs.Start(Normal), Daily.DailyServer.AnyTime);
+        server.Clock().Now = KaedaCloses;
+        using var gone = await server.PlayerAsync(("kaeda_token", 5));
+        using var player = await server.PlayerAsync(("kaeda_token", 1));
+        await ExecuteAsync(database,
+            """
+            INSERT INTO privacy_deletions (player_id, ends_at, latest_at, is_final, gone_at, gone_in) VALUES (@me, now(), now(), true, now(), pg_current_xact_id());
+            DELETE FROM logins WHERE player_id = @me
+            """, ("me", gone.Id));
+        Assert.Equal(1, await Job(server).RunOnceAsync(default));
+        Assert.DoesNotContain(log.Lines, line => line.Contains("was not turned", StringComparison.Ordinal));
+        Assert.Equal(5L, await ScalarAsync<long>(database, "SELECT amount FROM wallet WHERE player_id = @me", ("me", gone.Id)));
     }
 
     /// <summary>Here every second. Something is broken at first: that is logged, the server goes on, and the next look works.</summary>

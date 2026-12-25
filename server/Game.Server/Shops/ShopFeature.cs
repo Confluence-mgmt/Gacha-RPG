@@ -1,5 +1,6 @@
 using Game.Config;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 
 namespace Game.Server.Shops;
 
@@ -13,6 +14,7 @@ internal sealed class ShopFeature : IFeature
         services.AddScoped(s => s.GetRequiredService<ShopShelf>().Of(s.GetRequiredService<GameConfig>()));
         services.AddScoped<ShopTimes>();
         services.AddScoped<EventEarnings>();
+        services.AddPlayerTables(ShopTables.All);
         services.AddHostedService<CheckAtStart>();
         services.AddHostedService<EventPromises>(); // needs what the one above has proved
         services.AddHostedService<LeftoverJob>();
