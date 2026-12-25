@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T12:45Z | T-050 started, T-058 in its last check
+Heartbeat: 2026-12-25T12:46Z | T-066 written: Arts Chain in the fight
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: review of T-059, correctness review of T-048, T-065, then the second parts of T-045, T-047, T-056, T-060, T-062, and T-063
+- Next up, one per free place: T-066 (the raid room waits for it), review of T-059, correctness review of T-048, T-065, then the second parts of T-045, T-047, T-056, T-060, T-062, and T-063
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -42,7 +42,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-066 |
+| Ticket | T-067 |
 | Ruling | R47 |
 
 ## Waiting
