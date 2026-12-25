@@ -194,6 +194,22 @@ namespace Game.Sim.Tests
             }
         }
 
+        /// <summary>Somebody who stands behind the enemy goes back to the nearest good place on his own side, and not to the farthest.</summary>
+        [Theory]
+        [InlineData(MovementStyle.Ranged, MovementTestRules.Walk)]
+        [InlineData(MovementStyle.Float, MovementTestRules.Walk)]
+        [InlineData(MovementStyle.Ranged, 30_000)] // there in one tick: whoever walks passes the enemy and is put right on the way
+        public void WrongSideNearestSpot(MovementStyle style, int speed)
+        {
+            // Both wait 10 beyond. The first also stands well inside its reach there.
+            BattleContext ctx = Field(new[] { At(20_000, 0, Styled(style, speed)) }, new[] { At(10_000, 0) });
+            ctx.Move(100);
+            Assert.Equal((2_000, 0), ctx.State.Units[0].Place());
+            BattleContext mirrored = Field(new[] { At(10_000, 0) }, new[] { At(0, 0, Styled(style, speed)) });
+            mirrored.Move(100);
+            Assert.Equal((18_000, 0), mirrored.State.Units[1].Place());
+        }
+
         // An action can be aimed at somebody who is not the nearest.
         [Theory]
         [InlineData(MovementStyle.Melee, 16_500, 60, 14_000, 13_500)]

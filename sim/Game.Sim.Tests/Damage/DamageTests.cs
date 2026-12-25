@@ -227,6 +227,24 @@ namespace Game.Sim.Tests
             Assert.Equal((long)(expected / 1_000), bench.Damage);
         }
 
+        // The plain product does not fit into 64 bits, the result does: the factors are split. One case for each kind of factor.
+        [Fact]
+        public void NoOverflowWhereTheResultFits()
+        {
+            // 411,764 thousandths of attack with a hit of 10,000,000,000 times: 4 * 10^19 on the way, 4 * 10^15 at the end.
+            const long Power = 411_764, Rate = 100_000_000_000_000;
+            Assert.True(new BigInteger(Power) * Rate > ulong.MaxValue);
+            Assert.Equal((long)(new BigInteger(Power) * Rate / 10_000 / 1_000), new DamageBench().Uses(ActionSlot.Skill, Rate).Damage);
+
+            foreach (StatKind kind in new[] { StatKind.DamageUp, StatKind.CriticalDamageUp, StatKind.DamageTakenUp })
+            {
+                DamageBench bench = kind == StatKind.DamageTakenUp ? new DamageBench().Against(kind, Rate) : new DamageBench().With(kind, Rate);
+                if (kind == StatKind.CriticalDamageUp) bench.With(StatKind.CriticalRate, SimInfo.FullBp);
+                int plain = kind == StatKind.CriticalDamageUp ? DamageTestRules.Spec.CriticalBp : SimInfo.FullBp;
+                Assert.Equal((long)(new BigInteger(Power) * (Rate + plain) / 10_000 / 1_000), bench.Damage);
+            }
+        }
+
         [Fact]
         public void MinimumOne()
         {
