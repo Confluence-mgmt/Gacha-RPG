@@ -1,5 +1,6 @@
 using System.Reflection;
 using Game.Server.Accounts;
+using Game.Server.Configs;
 using Game.Server.Data;
 using Grpc.AspNetCore.Server;
 using MagicOnion.Server.Filters;
@@ -15,7 +16,7 @@ public static class ServerApp
 
     /// <param name="args">Command line settings, such as --Game:SessionHours=24.</param>
     /// <param name="configure">For tests: change the builder before the app is made.</param>
-    /// <param name="moreServices">For tests: assemblies with extra calls.</param>
+    /// <param name="moreServices">For tests: assemblies with extra calls and features.</param>
     public static WebApplication Build(
         string[] args, Action<WebApplicationBuilder>? configure = null, params Assembly[] moreServices)
     {
@@ -27,6 +28,12 @@ public static class ServerApp
         var database = builder.Configuration[DatabaseVariable];
         if (string.IsNullOrWhiteSpace(database))
             throw new InvalidOperationException($"Set the environment variable {DatabaseVariable} to the Postgres connection string.");
+        // Before anything else, so that a bad config touches no database.
+        var config = ServerConfig.Load(builder.Configuration["Game:ConfigFolder"] ?? "config");
+
+        // Finds at the start what cannot be made, and a service that would hold on to one version of the config for ever.
+        builder.Host.UseDefaultServiceProvider(o => (o.ValidateScopes, o.ValidateOnBuild) = (true, true));
+        Assembly[] assemblies = [typeof(ServerApp).Assembly, .. moreServices]; // named ones, not every loaded one
 
         var services = builder.Services;
         services.AddOptions<ServerSettings>().BindConfiguration("Game").ValidateDataAnnotations().ValidateOnStart();
@@ -35,6 +42,10 @@ public static class ServerApp
         services.AddSingleton<DatabasePlaces>();
         services.AddSingleton<AccountStore>();
         services.AddHostedService<RequestCleanup>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(config);
+        services.AddScoped(_ => config.Live); // one call sees one version, from its first line to its last
+        services.AddFeatures(assemblies);
 
         services.Configure<KestrelServerOptions>(ConnectionLimits.Configure);
         services.AddGrpc(o => o.MaxReceiveMessageSize = ConnectionLimits.MaxMessageBytes)
@@ -60,14 +71,15 @@ public static class ServerApp
         app.UseAuthentication();
         app.UseRateLimiter();
         app.UseAuthorization();
-        // Named assemblies only. Without them every loaded assembly is searched for calls.
-        app.MapMagicOnionService([typeof(ServerApp).Assembly, .. moreServices]);
+        app.MapMagicOnionService(assemblies);
         return app;
     }
 
+    /// <summary>Brings the database up to this server: its tables, and which config is the newest.</summary>
     public static void Migrate(WebApplication app)
     {
         using var database = Database.OpenForMigrations(app.Configuration[DatabaseVariable]!);
-        Migrator.Run(database);
+        Migrator.Run(database, app.Logger);
+        app.Services.GetRequiredService<ServerConfig>().Publish(database);
     }
 }
