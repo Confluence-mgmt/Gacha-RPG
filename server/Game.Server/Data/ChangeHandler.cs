@@ -179,6 +179,7 @@ public sealed class ChangeHandler(
             throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
         }
 
+        var session = connection.ProcessID;
         // From here on nobody can hang up on it. On a thread of its own, or code that never lets go of it would hold us too.
         var work = Task.Run(async () =>
         {
@@ -186,7 +187,6 @@ public sealed class ChangeHandler(
             await context.EndAsync();
             return done;
         }, CancellationToken.None);
-        var session = connection.ProcessID;
         TAnswer answer;
         try
         {
@@ -238,16 +238,14 @@ public sealed class ChangeHandler(
                 await Task.Delay(TimeSpan.FromSeconds(1));
             }
         }
-        for (; !Gone(); await Task.Delay(50))
+        try
         {
-            try
-            {
-                if (!connection.FullState.HasFlag(ConnectionState.Executing)) await connection.CloseAsync();
-            }
-            catch (Exception)
-            {
-                // The code was quicker, or it broke just now.
-            }
+            // Once is enough. If a statement runs, it finds the session gone and breaks the connection.
+            if (!connection.FullState.HasFlag(ConnectionState.Executing)) await connection.CloseAsync();
+        }
+        catch (Exception)
+        {
+            // It broke just now, or the code was quicker and breaks it.
         }
 
         bool Gone() => connection.FullState is ConnectionState.Broken or ConnectionState.Closed;

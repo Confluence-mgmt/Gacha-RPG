@@ -21,11 +21,13 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
     /// The statement takes a moment: Npgsql itself breaks if several threads start very short ones at once on one connection.
     /// </summary>
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task LoopsThatNeverStopKeepNothing(bool canEndSessions)
+    [InlineData(true, 0.05)]
+    [InlineData(false, 0.05)]
+    [InlineData(false, 20)]
+    public async Task LoopsThatNeverStopKeepNothing(bool canEndSessions, double statementSeconds)
     {
-        const int rounds = 5, atOnce = 4;
+        const int atOnce = 4;
+        var rounds = canEndSessions ? 5 : 2; // the others wait their five seconds each time
         // A plain role, as a real server has it. The owner of the test database could do anything.
         var database = await postgres.NewDatabaseAsync();
         var role = "plain_" + Guid.NewGuid().ToString("N");
@@ -47,7 +49,8 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
                 {
                     Do = async change =>
                     {
-                        var again = change.Command("SELECT pg_sleep(0.05)");
+                        var again = change.Command("SELECT pg_sleep(@seconds)");
+                        again.Parameters.AddWithValue("seconds", statementSeconds);
                         for (var loop = 0; loop < 3; loop++) loops.Add(LoopAsync(again, letGo.Task));
                         hanging[i].SetResult();
                         await letGo.Task;
@@ -84,6 +87,9 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
     private static async Task LoopAsync(NpgsqlCommand again, Task letGo)
     {
         while (!letGo.IsCompleted)
-            if (await Record.ExceptionAsync(() => again.ExecuteNonQueryAsync(CancellationToken.None)) is not null) await Task.Delay(1);
+        {
+            // The one whose statement ends starts it again at once, so there is hardly a quiet moment. The others wait a little.
+            if (await Record.ExceptionAsync(() => again.ExecuteNonQueryAsync(CancellationToken.None)) is not (null or PostgresException)) await Task.Delay(1);
+        }
     }
 }
