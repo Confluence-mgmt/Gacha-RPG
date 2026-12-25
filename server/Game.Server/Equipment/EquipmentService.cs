@@ -10,143 +10,144 @@ using Npgsql;
 
 namespace Game.Server.Equipment;
 
+/// <summary>Each step and its preview read with the same code and ask for the same plan. The step then compares the mark and saves.</summary>
 public sealed class EquipmentService(
-    NpgsqlDataSource database, ChangeHandler changes, EquipmentBook book, PlayerBox box, PlayerWallet wallet, IChaptersWon chapters, TimeProvider clock)
+    NpgsqlDataSource database, ChangeHandler changes, EquipmentBook book, BoxRules boxRules, PlayerBox box, PlayerWallet wallet, IChaptersWon chapters, TimeProvider clock)
     : PlayerServiceBase<IEquipmentService>(changes), IEquipmentService
 {
-    private ItemWorkshop Rules => book.Rules;
-
     public async UnaryResult<GetUnitEquipmentReply> GetUnitEquipment(GetUnitEquipmentRequest request) => await LookAsync(async command =>
     {
-        BoxUnit found;
-        await using (var read = command(Rows.Units + " AND id = @id"))
-        {
-            read.Parameters.AddWithValue("id", request.UnitId);
-            await using var row = await read.ExecuteReaderAsync(Cancel);
-            found = await row.ReadAsync(Cancel) ? Rows.Unit(row) : throw RefusedException.NotFound();
-        }
-        var (unit, items) = (book.Unit(found), await ReadItemsAsync(command));
+        var (unit, items) = (await ReadUnitAsync(command, request.UnitId), await ReadItemsAsync(command));
         return new GetUnitEquipmentReply { Unit = book.Look(unit, items), Choices = book.Choices(unit, items) };
     });
 
-    public async UnaryResult<ItemScreen> GetItem(GetItemRequest request) => await LookAsync(async command =>
+    public async UnaryResult<GetItemReply> GetItem(GetItemRequest request) => await LookAsync(async command =>
     {
         var items = await ReadItemsAsync(command);
-        return book.Screen(items.Find(item => item.Id == request.ItemId) ?? throw RefusedException.NotFound(), items, await ReadHeldAsync(command));
+        return book.Screen(items.Find(item => item.Id == request.ItemId) ?? throw RefusedException.NotFound(), items);
     });
 
     public async UnaryResult<GetRecipesReply> GetRecipes() => await LookAsync(async command =>
     {
-        var times = new Dictionary<string, long>(StringComparer.Ordinal);
-        await using (var read = command("SELECT recipe, times FROM crafting WHERE player_id = @me"))
-        await using (var row = await read.ExecuteReaderAsync(Cancel))
-            while (await row.ReadAsync(Cancel)) times.Add(row.GetString(0), row.GetInt64(1));
         var (won, held) = (await chapters.ReadAsync(command, Cancel), await ReadHeldAsync(command));
-        return new GetRecipesReply { Recipes = [.. book.Recipes(clock.GetUtcNow()).Select(recipe => book.Look(recipe, times.GetValueOrDefault(recipe.Id), won, held))] };
+        return new GetRecipesReply { Recipes = [.. book.Recipes(clock.GetUtcNow()).Select(recipe => book.Look(recipe, won, held))] };
     });
 
-    public async UnaryResult<EquipReply> Equip(EquipRequest request) =>
-        await ChangeAsync("Equipment.Equip", request, change => WearAsync(change, request.UnitId, request.UnitSeen, (unit, items) =>
-        {
-            var item = items.FirstOrDefault(item => item.Id == request.ItemId) ?? throw RefusedException.NotFound();
-            if (request.ItemSeen != book.Mark(item)) throw Refused(EquipmentErrorCodes.Changed);
-            return Rules.Equip(unit, request.Slot, item, items, request.TakeFromOther);
-        }));
+    public async UnaryResult<EquipPreview> GetEquipPreview(EquipRequest request) => await LookAsync(async command =>
+    {
+        var plan = Shown(await PlanAsync(command, request));
+        return new EquipPreview { Seen = plan.Seen, Why = plan.Why, Step = plan.Step };
+    });
 
-    public async UnaryResult<EquipReply> TakeOff(TakeOffRequest request) =>
-        await ChangeAsync("Equipment.TakeOff", request, change => WearAsync(change, request.UnitId, request.UnitSeen, (unit, items) => Rules.TakeOff(unit, request.Slot, items)));
+    public async UnaryResult<ItemPreview> GetEnhancePreview(EnhanceRequest request) => await LookAsync(async command =>
+    {
+        var plan = Shown(await PlanAsync(command, request));
+        return new ItemPreview { Seen = plan.Seen, Why = plan.Why, Step = plan.Step };
+    });
+
+    public async UnaryResult<ItemPreview> GetLimitBreakItemPreview(LimitBreakItemRequest request) => await LookAsync(async command =>
+    {
+        var plan = Shown(await PlanAsync(command, request));
+        var item = (await ReadItemsAsync(command, [request.ItemId]))[0]!;
+        return new ItemPreview
+        {
+            Seen = plan.Seen,
+            Why = plan.Why,
+            Step = plan.Step,
+            Blocked = [.. (await ReadItemsAsync(command, request.Copies)).Select(copy => new BlockedCopy { ItemId = copy!.Id, Why = book.WhyNot(item, copy) }).Where(copy => copy.Why.Length > 0)],
+        };
+    });
+
+    public async UnaryResult<CraftPreview> GetCraftPreview(CraftRequest request) => await LookAsync(async command =>
+    {
+        var plan = Shown(await PlanAsync(command, request));
+        return new CraftPreview { Seen = plan.Seen, Why = plan.Why, Step = plan.Step };
+    });
+
+    public async UnaryResult<EquipStep> Equip(EquipRequest request) => await ChangeAsync("Equipment.Equip", request, async change =>
+    {
+        var plan = Allowed(await PlanAsync(change.Command, request), request.Seen);
+        await box.WearAsync(change, plan.Change!);
+        return plan.Step!;
+    });
 
     public async UnaryResult<ItemReply> Enhance(EnhanceRequest request) =>
-        await GrowAsync("Equipment.Enhance", request, request.ItemId, request.Seen, [], (item, _, held) =>
-            book.EnhancingClosed ? throw Refused(EquipmentErrorCodes.Closed) : Rules.Enhance(item, request.ToLevel, held));
+        await ChangeAsync("Equipment.Enhance", request, async change =>
+            await SaveAsync(change, "Equipment.Enhance", request, request.ItemId, Allowed(await PlanAsync(change.Command, request), request.Seen)));
 
     public async UnaryResult<ItemReply> LimitBreakItem(LimitBreakItemRequest request) =>
-        await GrowAsync("Equipment.LimitBreakItem", request, request.ItemId, request.Seen, request.Copies, (item, copies, held) => (request.Stones, copies.Count) switch
-        {
-            (0, 0) or (not 0, not 0) => throw RefusedException.BadRequest(),
-            (0, _) => Rules.LimitBreak(item, copies),
-            _ when book.StonesClosed => throw Refused(EquipmentErrorCodes.Closed),
-            _ => Rules.LimitBreakWithStones(item, request.Stones, held),
-        });
+        await ChangeAsync("Equipment.LimitBreakItem", request, async change =>
+            await SaveAsync(change, "Equipment.LimitBreakItem", request, request.ItemId, Allowed(await PlanAsync(change.Command, request), request.Seen)));
 
     public async UnaryResult<CraftReply> Craft(CraftRequest request) => await ChangeAsync("Equipment.Craft", request, async change =>
     {
-        if (book.Recipe(request.Recipe, clock.GetUtcNow()) is not { } recipe) throw Refused(EquipmentErrorCodes.UnknownRecipe);
-        long times;
-        await using (var read = change.Command("SELECT times FROM crafting WHERE player_id = @me AND recipe = @recipe"))
-        {
-            read.Parameters.AddWithValue("recipe", recipe.Id);
-            times = (long?)await read.ExecuteScalarAsync(change.Cancel) ?? 0;
-        }
-        if (request.Seen != book.Mark(recipe, times)) throw Refused(EquipmentErrorCodes.Changed);
-        var won = await chapters.ReadAsync(change.Command, change.Cancel);
-        var made = Allowed(Rules.Craft(recipe.Id, request.Count, won, await box.HeldAsync(change)));
-
+        var plan = Allowed(await PlanAsync(change.Command, request), request.Seen);
+        var made = plan.Change!;
         var received = await box.ExchangeAsync(change, request, "Equipment.Craft", Amounts(made.Costs), [Gift.Item(made.Kind, made.Count, made.State)]);
         await using var count = change.Command(
-            """
-            INSERT INTO crafting (player_id, recipe, times) VALUES (@me, @recipe, 1)
-            ON CONFLICT (player_id, recipe) DO UPDATE SET times = crafting.times + 1 RETURNING times
-            """);
-        count.Parameters.AddWithValue("recipe", recipe.Id);
-        times = (long)(await count.ExecuteScalarAsync(change.Cancel))!;
-        return new CraftReply { Received = received, Paid = Counts(made.Costs), Now = book.Look(recipe, times, won, await box.HeldAsync(change)) };
+            "INSERT INTO crafting (player_id, recipe, times) VALUES (@me, @recipe, 1) ON CONFLICT (player_id, recipe) DO UPDATE SET times = crafting.times + 1");
+        count.Parameters.AddWithValue("recipe", request.Recipe);
+        await count.ExecuteNonQueryAsync(change.Cancel);
+        return new CraftReply { Step = plan.Step!, Received = received };
     });
-
-    private static T Allowed<T>(EquipAnswer<T> answer)
-        where T : class => answer.Change ?? throw Refused(EquipmentBook.CodeOf(answer.Refused!.Value));
 
     private static RefusedException Refused(string code) => new(StatusCode.FailedPrecondition, code);
 
     private static Amount[] Amounts(IEnumerable<ItemAmount> costs) => [.. costs.Select(cost => new Amount(cost.Item, cost.Count))];
 
-    private static ItemCount[] Counts(IEnumerable<ItemAmount> costs) => [.. costs.Select(cost => new ItemCount { Item = cost.Item, Count = cost.Count })];
+    /// <summary>For a preview: a reason is part of it, but nothing can be shown of what is not there.</summary>
+    private static Plan<TStep, TChange> Shown<TStep, TChange>(Plan<TStep, TChange> plan)
+        where TStep : class
+        where TChange : class => plan.Why == ErrorCodes.NotFound ? throw RefusedException.NotFound() : plan;
 
-    /// <summary>Read under the player's lock, compare what the player saw, let the rules decide, then save the moves.</summary>
-    private async Task<EquipReply> WearAsync(Change change, long unitId, string seen, Func<EquipUnit, IReadOnlyList<OwnedItem>, EquipAnswer<WearChange>> step)
+    /// <summary>For a step, under the player's lock. The mark first: after a second tap the copies are gone, and the player should learn that something changed.</summary>
+    private static Plan<TStep, TChange> Allowed<TStep, TChange>(Plan<TStep, TChange> plan, string seen)
+        where TStep : class
+        where TChange : class =>
+        seen != plan.Seen ? throw Refused(EquipmentErrorCodes.Changed) : plan.Why.Length > 0 ? throw Refused(plan.Why) : plan;
+
+    private async Task<Plan<EquipStep, WearChange>> PlanAsync(Func<string, NpgsqlCommand> command, EquipRequest request)
     {
-        var unit = book.Unit((await box.UnitsAsync(change, [unitId]))[0]);
-        var items = await box.AllItemsAsync(change);
-        if (seen != book.Mark(unit, items)) throw Refused(EquipmentErrorCodes.Changed);
-        var done = Allowed(step(unit, items));
-        await box.WearAsync(change, done);
-
-        var now = await box.AllItemsAsync(change);
-        var other = done.Moves.FirstOrDefault(move => move.From is { } from && from.Unit != unitId)?.From!.Unit;
-        return new()
-        {
-            Now = book.Look(unit, now),
-            Moved = [.. done.Moves.Select(move => book.Look(now.First(item => item.Id == move.Item)))],
-            TakenFrom = other is { } id ? book.Look(book.Unit((await box.UnitsAsync(change, [id]))[0]), now) : null,
-        };
+        var (unit, items) = (await ReadUnitAsync(command, request.UnitId), await ReadItemsAsync(command));
+        var item = items.Find(item => item.Id == request.ItemId);
+        var wearer = item?.Worn is { } worn ? await ReadUnitAsync(command, worn.Unit) : null;
+        return book.Wear(unit, request.Slot, request.ItemId, item, wearer, items, request.TakeFromOther);
     }
 
-    /// <summary>The same for a step that makes an item stronger: use up, take, save.</summary>
-    /// <param name="step">Gets the item, the copies, and how much there is of something.</param>
-    private Task<ItemReply> GrowAsync<TRequest>(
-        string call, TRequest request, long itemId, string seen, SeenItem[]? used, Func<OwnedItem, IReadOnlyList<OwnedItem>, Func<string, long>, EquipAnswer<ItemChange>> step)
-        where TRequest : IChangeRequest => ChangeAsync(call, request, async change =>
-    {
-        if (used is not { Length: <= ItemScreen.MostCopies } || Array.Exists(used, copy => copy is null)) throw RefusedException.BadRequest();
-        var item = (await box.ItemsAsync(change, [itemId]))[0];
-        // Before the copies are looked for: after a second tap they are gone, and the player should see why.
-        if (seen != book.Mark(item)) throw Refused(EquipmentErrorCodes.Changed);
-        var copies = await box.ItemsAsync(change, [.. used.Select(copy => copy.ItemId)]);
-        if (copies.Zip(used).Any(copy => copy.Second.Seen != book.Mark(copy.First))) throw Refused(EquipmentErrorCodes.Changed);
-        var done = Allowed(step(item, copies, await box.HeldAsync(change)));
+    private async Task<Plan<ItemStep, ItemChange>> PlanAsync(Func<string, NpgsqlCommand> command, EnhanceRequest request) =>
+        book.Enhance((await ReadItemsAsync(command, [request.ItemId]))[0] ?? throw RefusedException.NotFound(), request.ToLevel, await ReadHeldAsync(command));
 
+    private async Task<Plan<ItemStep, ItemChange>> PlanAsync(Func<string, NpgsqlCommand> command, LimitBreakItemRequest request)
+    {
+        if (request.Copies is not { Length: <= GetItemReply.MostCopies } ids || ids.Length == 0 == (request.Breaks == 0)) throw RefusedException.BadRequest();
+        var item = (await ReadItemsAsync(command, [request.ItemId]))[0] ?? throw RefusedException.NotFound();
+        var held = await ReadHeldAsync(command);
+        return ids.Length == 0 ? book.LimitBreak(item, request.Breaks, held) : book.LimitBreak(item, ids, await ReadItemsAsync(command, ids), held);
+    }
+
+    private async Task<Plan<CraftStep, CraftChange>> PlanAsync(Func<string, NpgsqlCommand> command, CraftRequest request)
+    {
+        if (book.Recipe(request.Recipe, clock.GetUtcNow()) is not { } recipe) throw Refused(EquipmentErrorCodes.UnknownRecipe);
+        var (won, held) = (await chapters.ReadAsync(command, Cancel), await ReadHeldAsync(command));
+        await using var read = command(
+            """
+            SELECT coalesce((SELECT times FROM crafting WHERE player_id = @me AND recipe = @recipe), 0),
+                (SELECT item_places_bought FROM players WHERE id = @me) - (SELECT count(*)::integer FROM equipment WHERE player_id = @me)
+            """);
+        read.Parameters.AddWithValue("recipe", recipe.Id);
+        await using var row = await read.ExecuteReaderAsync(Cancel);
+        await row.ReadAsync(Cancel);
+        return book.Craft(recipe, request.Count, row.GetInt64(0), boxRules.ItemPlaces + row.GetInt32(1), won, held);
+    }
+
+    private async Task<ItemReply> SaveAsync(Change change, string call, IChangeRequest request, long item, Plan<ItemStep, ItemChange> plan)
+    {
+        var done = plan.Change!;
         if (done.Used.Count > 0) await box.UseUpAsync(change, request, call, [.. done.Used.Select(copy => Thing.Item(copy.Id))]);
         var balances = done.Costs.Count > 0 ? await wallet.TakeAsync(change, request, call, Amounts(done.Costs)) : await wallet.GiveAsync(change, request, call, []);
-        await box.SaveAsync(change, request, call, item.Id, done.After);
-        return new ItemReply
-        {
-            Now = book.Screen(item with { State = done.After }, await box.AllItemsAsync(change), await box.HeldAsync(change)),
-            Before = EquipmentBook.Show(done.NumbersBefore),
-            Paid = Counts(done.Costs),
-            Used = [.. done.Used.Select(gone => new UsedCopy { Item = copies.First(copy => copy.Id == gone.Id).ToInfo(), LostBreaks = gone.LostBreaks })],
-            Balances = balances,
-        };
-    });
+        await box.SaveAsync(change, request, call, item, done.After);
+        return new() { Step = plan.Step!, Balances = balances };
+    }
 
     /// <summary>One view for all the reads, or an item could be from before a step and the goods from after it.</summary>
     private async Task<T> LookAsync<T>(Func<Func<string, NpgsqlCommand>, Task<T>> look)
@@ -156,16 +157,38 @@ public sealed class EquipmentService(
         return await look(sql => new(sql, connection, view) { Parameters = { new("me", PlayerId) } });
     }
 
+    private async Task<EquipUnit> ReadUnitAsync(Func<string, NpgsqlCommand> command, long id)
+    {
+        await using var read = command(Rows.Units + " AND id = @id");
+        read.Parameters.AddWithValue("id", id);
+        await using var row = await read.ExecuteReaderAsync(Cancel);
+        return await row.ReadAsync(Cancel) ? book.Unit(Rows.Unit(row)) : throw RefusedException.NotFound();
+    }
+
+    /// <summary>In the order asked for. Null: it is not there, or not of this player.</summary>
+    private async Task<OwnedItem?[]> ReadItemsAsync(Func<string, NpgsqlCommand> command, long[] ids)
+    {
+        await using var read = command(Rows.Items + " AND id = ANY(@ids)");
+        read.Parameters.AddWithValue("ids", ids);
+        var items = await ListAsync(read);
+        return [.. ids.Select(id => items.Find(item => item.Id == id))];
+    }
+
     private async Task<List<OwnedItem>> ReadItemsAsync(Func<string, NpgsqlCommand> command)
     {
         await using var read = command(Rows.Items + " ORDER BY id");
+        return await ListAsync(read);
+    }
+
+    private async Task<List<OwnedItem>> ListAsync(NpgsqlCommand read)
+    {
         await using var row = await read.ExecuteReaderAsync(Cancel);
         var items = new List<OwnedItem>();
         while (await row.ReadAsync(Cancel)) items.Add(Rows.Item(row));
         return items;
     }
 
-    /// <summary>As PlayerBox.HeldAsync does it inside a change.</summary>
+    /// <summary>As PlayerBox.HeldAsync does it, which works only inside a change.</summary>
     private async Task<Func<string, long>> ReadHeldAsync(Func<string, NpgsqlCommand> command)
     {
         await using var goods = command("SELECT item, amount FROM wallet WHERE player_id = @me");

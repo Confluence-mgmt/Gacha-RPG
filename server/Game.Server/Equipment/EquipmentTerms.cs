@@ -15,7 +15,11 @@ public sealed record EquipmentTerms
     /// copies: ruling R42. The names of the stones are ours. The spec has no numbers for levels and recipes, and none are made up
     /// here: with only level 1 and no recipe, enhancing and crafting are closed.
     /// </summary>
-    public static EquipmentTerms From(GameConfig config) => new()
+    /// <exception cref="ArgumentException">The config has prices that nobody reads yet.</exception>
+    public static EquipmentTerms From(GameConfig config) => config.Tables.GrowthStepTable.Count == 0 ? Until : throw new ArgumentException(
+        $"growth.json has steps, such as {config.Tables.GrowthStepTable.All[0].Id}, but equipment does not read them yet: read them in EquipmentTerms.From first", nameof(config));
+
+    private static EquipmentTerms Until { get; } = new()
     {
         Rules = new()
         {

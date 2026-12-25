@@ -5,26 +5,33 @@ using MessagePack;
 namespace Game.Contracts
 {
     /// <summary>
-    /// Wearing, enhancing, limit breaking and crafting. A screen is loaded with a Get call, with everything that each step would
-    /// do. A step sends back the marks ("Seen") of what the player looked at, and its answer brings the next screen.
-    /// Refused with EquipmentErrorCodes.Changed: load the screen again and let the player decide anew, never tap for them.
+    /// Wearing, enhancing, limit breaking and crafting. Before each step the app sends the same request to its preview, which
+    /// answers with all that the step would do and why it cannot be done, by the same rules. So the app needs no rule of its own.
+    /// The step takes the mark of that preview along. Refused with EquipmentErrorCodes.Changed: ask for the preview again and let
+    /// the player decide anew, never tap for them.
     /// </summary>
     public interface IEquipmentService : IService<IEquipmentService>
     {
         /// <summary>What a unit wears, and all items that could go into one of its slots.</summary>
         UnaryResult<GetUnitEquipmentReply> GetUnitEquipment(GetUnitEquipmentRequest request);
 
-        /// <summary>One item, and what each level and each break of it costs and gives.</summary>
-        UnaryResult<ItemScreen> GetItem(GetItemRequest request);
+        /// <summary>One item, and its copies.</summary>
+        UnaryResult<GetItemReply> GetItem(GetItemRequest request);
 
         /// <summary>What can be crafted. Nothing that is still to come.</summary>
         UnaryResult<GetRecipesReply> GetRecipes();
 
-        /// <summary>Puts an item into a slot. What was in there is taken off.</summary>
-        UnaryResult<EquipReply> Equip(EquipRequest request);
+        /// <summary>RequestId and Seen of a request mean nothing in a preview.</summary>
+        UnaryResult<EquipPreview> GetEquipPreview(EquipRequest request);
 
-        /// <summary>Empties a slot.</summary>
-        UnaryResult<EquipReply> TakeOff(TakeOffRequest request);
+        UnaryResult<ItemPreview> GetEnhancePreview(EnhanceRequest request);
+
+        UnaryResult<ItemPreview> GetLimitBreakItemPreview(LimitBreakItemRequest request);
+
+        UnaryResult<CraftPreview> GetCraftPreview(CraftRequest request);
+
+        /// <summary>Puts an item into a slot, or empties the slot. What was in there is taken off.</summary>
+        UnaryResult<EquipStep> Equip(EquipRequest request);
 
         /// <summary>Raises an item to a level and pays all levels on the way.</summary>
         UnaryResult<ItemReply> Enhance(EnhanceRequest request);
@@ -32,7 +39,7 @@ namespace Game.Contracts
         /// <summary>With stones, or with copies that are gone afterwards. Only the cooldown gets shorter.</summary>
         UnaryResult<ItemReply> LimitBreakItem(LimitBreakItemRequest request);
 
-        /// <summary>New items, level 1. What has no place in the box waits in the mail.</summary>
+        /// <summary>New items. What has no place in the box waits in the mail.</summary>
         UnaryResult<CraftReply> Craft(CraftRequest request);
     }
 
@@ -58,15 +65,9 @@ namespace Game.Contracts
     public sealed class ItemLook
     {
         [Key(0)] public ItemInfo Item { get; set; } = new ItemInfo();
-
-        /// <summary>
-        /// Stands for exactly this item: how far it has grown, who wears it, and what the rules and prices are. Send it back as it
-        /// is with every step that touches the item. A lock is not in it: whoever may not use up an item for that is told so.
-        /// </summary>
-        [Key(1)] public string Seen { get; set; } = "";
-        [Key(2)] public ItemType Type { get; set; }
-        [Key(3)] public int Stars { get; set; }
-        [Key(4)] public ItemNumbersInfo Numbers { get; set; } = new ItemNumbersInfo();
+        [Key(1)] public ItemType Type { get; set; }
+        [Key(2)] public int Stars { get; set; }
+        [Key(3)] public ItemNumbersInfo Numbers { get; set; } = new ItemNumbersInfo();
     }
 
     [MessagePackObject]
@@ -88,10 +89,22 @@ namespace Game.Contracts
     public sealed class UnitSlotsLook
     {
         [Key(0)] public long UnitId { get; set; }
+        [Key(1)] public SlotLook[] Slots { get; set; } = Array.Empty<SlotLook>();
+    }
 
-        /// <summary>Stands for the slots of this unit and what is in them. Send it back with Equip and TakeOff.</summary>
-        [Key(1)] public string Seen { get; set; } = "";
-        [Key(2)] public SlotLook[] Slots { get; set; } = Array.Empty<SlotLook>();
+    /// <summary>One line of a price.</summary>
+    [MessagePackObject]
+    public sealed class ItemNeed
+    {
+        /// <summary>The id of a currency or a material in the config.</summary>
+        [Key(0)] public string Item { get; set; } = "";
+        [Key(1)] public long Count { get; set; }
+
+        /// <summary>How much of it the player has. In the answer of a step: had before it.</summary>
+        [Key(2)] public long Have { get; set; }
+
+        /// <summary>0: enough.</summary>
+        [Key(3)] public long Missing { get; set; }
     }
 
     [MessagePackObject]
@@ -114,9 +127,7 @@ namespace Game.Contracts
     {
         [Key(0)] public ItemLook Item { get; set; } = new ItemLook();
 
-        /// <summary>
-        /// For each slot what Equip would answer. Empty: it goes in. EquipmentErrorCodes.WornByOther: it goes in with TakeFromOther.
-        /// </summary>
+        /// <summary>For each slot what EquipPreview.Why would be without TakeFromOther. Empty: it goes in.</summary>
         [Key(1)] public string[] Slots { get; set; } = Array.Empty<string>();
     }
 
@@ -124,102 +135,48 @@ namespace Game.Contracts
     public sealed class EquipRequest : IChangeRequest
     {
         [Key(0)] public Guid RequestId { get; set; }
-        [Key(1)] public long UnitId { get; set; }
 
-        /// <summary>UnitSlotsLook.Seen of the unit.</summary>
-        [Key(2)] public string UnitSeen { get; set; } = "";
+        /// <summary>EquipPreview.Seen.</summary>
+        [Key(1)] public string Seen { get; set; } = "";
+        [Key(2)] public long UnitId { get; set; }
 
         /// <summary>From 0.</summary>
         [Key(3)] public int Slot { get; set; }
+
+        /// <summary>0: only empty the slot.</summary>
         [Key(4)] public long ItemId { get; set; }
 
-        /// <summary>ItemLook.Seen of the item.</summary>
-        [Key(5)] public string ItemSeen { get; set; } = "";
-
-        /// <summary>The player was told that the unit in ItemInfo.WornBy loses it, and said yes.</summary>
-        [Key(6)] public bool TakeFromOther { get; set; }
+        /// <summary>Also when another unit wears it. The player was shown EquipStep.TakenFrom and said yes.</summary>
+        [Key(5)] public bool TakeFromOther { get; set; }
     }
 
     [MessagePackObject]
-    public sealed class TakeOffRequest : IChangeRequest
+    public sealed class EquipPreview
     {
-        [Key(0)] public Guid RequestId { get; set; }
-        [Key(1)] public long UnitId { get; set; }
+        /// <summary>
+        /// Stands for this step and for all that it touches, as it is now. Send it back with the step as it is. Once anything is
+        /// different the step is refused, so nothing happens that the player did not see.
+        /// </summary>
+        [Key(0)] public string Seen { get; set; } = "";
 
-        /// <summary>UnitSlotsLook.Seen of the unit.</summary>
-        [Key(2)] public string UnitSeen { get; set; } = "";
-
-        /// <summary>From 0.</summary>
-        [Key(3)] public int Slot { get; set; }
-    }
-
-    [MessagePackObject]
-    public sealed class EquipReply
-    {
-        [Key(0)] public UnitSlotsLook Now { get; set; } = new UnitSlotsLook();
-
-        /// <summary>The items that moved, as they are now: first the one that was taken off, if there was one.</summary>
-        [Key(1)] public ItemLook[] Moved { get; set; } = Array.Empty<ItemLook>();
-
-        /// <summary>The unit that lost the item, as it is now. Null: it was taken from none.</summary>
-        [Key(2)] public UnitSlotsLook? TakenFrom { get; set; }
-    }
-
-    /// <summary>One line of a price.</summary>
-    [MessagePackObject]
-    public sealed class ItemNeed
-    {
-        /// <summary>The id of a currency or a material in the config.</summary>
-        [Key(0)] public string Item { get; set; } = "";
-        [Key(1)] public long Count { get; set; }
-
-        /// <summary>How much of it the player has.</summary>
-        [Key(2)] public long Have { get; set; }
-
-        /// <summary>0: enough.</summary>
-        [Key(3)] public long Missing { get; set; }
-    }
-
-    [MessagePackObject]
-    public sealed class ItemLevelStep
-    {
-        [Key(0)] public int Level { get; set; }
-
-        /// <summary>From the level that the item has now up to this one.</summary>
-        [Key(1)] public ItemNeed[] Needs { get; set; } = Array.Empty<ItemNeed>();
-        [Key(2)] public ItemNumbersInfo After { get; set; } = new ItemNumbersInfo();
-    }
-
-    [MessagePackObject]
-    public sealed class ItemBreakStep
-    {
-        /// <summary>So many breaks the item has then.</summary>
-        [Key(0)] public int Breaks { get; set; }
-
-        /// <summary>With stones, from now up to here. Empty: stones cannot be used yet.</summary>
-        [Key(1)] public ItemNeed[] Stones { get; set; } = Array.Empty<ItemNeed>();
-
-        /// <summary>With stones and with copies alike.</summary>
-        [Key(2)] public ItemNumbersInfo After { get; set; } = new ItemNumbersInfo();
-    }
-
-    /// <summary>
-    /// Several copies in one step give the sum of Gives, up to the last break. What is over that is lost too. A step in which
-    /// one of them would be for nothing is refused with EquipmentErrorCodes.MaxBreaks.
-    /// </summary>
-    [MessagePackObject]
-    public sealed class ItemCopy
-    {
-        [Key(0)] public ItemLook Item { get; set; } = new ItemLook();
-
-        /// <summary>Empty: it can be used up. Else the code that LimitBreakItem would answer.</summary>
+        /// <summary>Empty: it can be done. Else the code that the step would answer.</summary>
         [Key(1)] public string Why { get; set; } = "";
 
-        /// <summary>So many breaks the item gets from it alone.</summary>
-        [Key(2)] public int Gives { get; set; }
+        /// <summary>What the step will answer. Null when it cannot be done.</summary>
+        [Key(2)] public EquipStep? Step { get; set; }
+    }
 
-        /// <summary>Breaks of its own that are lost with it, when it is used alone. Its level is lost in any case.</summary>
-        [Key(3)] public int LostBreaks { get; set; }
+    [MessagePackObject]
+    public sealed class EquipStep
+    {
+        /// <summary>The unit afterwards.</summary>
+        [Key(0)] public UnitSlotsLook Unit { get; set; } = new UnitSlotsLook();
+
+        /// <summary>The items that move, as they are afterwards: first the one that is taken off, if there is one.</summary>
+        [Key(1)] public ItemLook[] Moved { get; set; } = Array.Empty<ItemLook>();
+
+        /// <summary>The unit that loses the item, as it is afterwards. Null: none does.</summary>
+        [Key(2)] public UnitSlotsLook? TakenFrom { get; set; }
     }
 
     [MessagePackObject]
@@ -229,7 +186,7 @@ namespace Game.Contracts
     }
 
     [MessagePackObject]
-    public sealed class ItemScreen
+    public sealed class GetItemReply
     {
         public const int MostCopies = 50;
 
@@ -237,111 +194,109 @@ namespace Game.Contracts
 
         /// <summary>1: enhancing is not open yet.</summary>
         [Key(1)] public int MaxLevel { get; set; }
-
-        /// <summary>One for each level above the one it has. Empty: it has the last.</summary>
-        [Key(2)] public ItemLevelStep[] Levels { get; set; } = Array.Empty<ItemLevelStep>();
-        [Key(3)] public int MaxBreaks { get; set; }
-
-        /// <summary>One for each break that it does not have. Empty: it has all.</summary>
-        [Key(4)] public ItemBreakStep[] Breaks { get; set; } = Array.Empty<ItemBreakStep>();
+        [Key(2)] public int MaxBreaks { get; set; }
 
         /// <summary>Other items of the same kind, at most MostCopies: first those that can be used up, and the least grown of them first.</summary>
-        [Key(5)] public ItemCopy[] Copies { get; set; } = Array.Empty<ItemCopy>();
+        [Key(3)] public ItemCopy[] Copies { get; set; } = Array.Empty<ItemCopy>();
 
         /// <summary>There are more copies than these.</summary>
-        [Key(6)] public bool MoreCopies { get; set; }
+        [Key(4)] public bool MoreCopies { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class ItemCopy
+    {
+        [Key(0)] public ItemLook Item { get; set; } = new ItemLook();
+
+        /// <summary>Empty: it can be used up. Else why not, one of the codes that LimitBreakItem answers.</summary>
+        [Key(1)] public string Why { get; set; } = "";
     }
 
     [MessagePackObject]
     public sealed class EnhanceRequest : IChangeRequest
     {
         [Key(0)] public Guid RequestId { get; set; }
-        [Key(1)] public long ItemId { get; set; }
 
-        /// <summary>ItemLook.Seen of the item.</summary>
-        [Key(2)] public string Seen { get; set; } = "";
+        /// <summary>ItemPreview.Seen.</summary>
+        [Key(1)] public string Seen { get; set; } = "";
+        [Key(2)] public long ItemId { get; set; }
         [Key(3)] public int ToLevel { get; set; }
     }
 
-    [MessagePackObject]
-    public sealed class SeenItem
-    {
-        [Key(0)] public long ItemId { get; set; }
-
-        /// <summary>ItemLook.Seen of it.</summary>
-        [Key(1)] public string Seen { get; set; } = "";
-    }
-
-    /// <summary>Either Stones or Copies.</summary>
+    /// <summary>Either Breaks or Copies.</summary>
     [MessagePackObject]
     public sealed class LimitBreakItemRequest : IChangeRequest
     {
         [Key(0)] public Guid RequestId { get; set; }
-        [Key(1)] public long ItemId { get; set; }
 
-        /// <summary>ItemLook.Seen of the item.</summary>
-        [Key(2)] public string Seen { get; set; } = "";
+        /// <summary>ItemPreview.Seen.</summary>
+        [Key(1)] public string Seen { get; set; } = "";
+        [Key(2)] public long ItemId { get; set; }
 
-        /// <summary>So many breaks with stones. How many stones that takes is in ItemBreakStep.</summary>
-        [Key(3)] public int Stones { get; set; }
+        /// <summary>So many breaks with stones. How many stones that takes is in the preview.</summary>
+        [Key(3)] public int Breaks { get; set; }
 
-        /// <summary>These are used up. At most ItemScreen.MostCopies.</summary>
-        [Key(4)] public SeenItem[] Copies { get; set; } = Array.Empty<SeenItem>();
+        /// <summary>The ids of items that are used up. At most GetItemReply.MostCopies.</summary>
+        [Key(4)] public long[] Copies { get; set; } = Array.Empty<long>();
     }
 
-    /// <summary>A copy that was used up.</summary>
+    /// <summary>Before Enhance and LimitBreakItem.</summary>
+    [MessagePackObject]
+    public sealed class ItemPreview
+    {
+        /// <summary>As EquipPreview.Seen.</summary>
+        [Key(0)] public string Seen { get; set; } = "";
+
+        /// <summary>Empty: it can be done. Else the code that the step would answer.</summary>
+        [Key(1)] public string Why { get; set; } = "";
+
+        /// <summary>What the step will answer. Also there when only goods are missing, else null when it cannot be done.</summary>
+        [Key(2)] public ItemStep? Step { get; set; }
+
+        /// <summary>Those of the copies that cannot be used up, each with its own reason.</summary>
+        [Key(3)] public BlockedCopy[] Blocked { get; set; } = Array.Empty<BlockedCopy>();
+    }
+
+    [MessagePackObject]
+    public sealed class BlockedCopy
+    {
+        [Key(0)] public long ItemId { get; set; }
+        [Key(1)] public string Why { get; set; } = "";
+    }
+
+    [MessagePackObject]
+    public sealed class ItemStep
+    {
+        [Key(0)] public ItemNumbersInfo Before { get; set; } = new ItemNumbersInfo();
+        [Key(1)] public ItemLook After { get; set; } = new ItemLook();
+        [Key(2)] public ItemNeed[] Price { get; set; } = Array.Empty<ItemNeed>();
+
+        /// <summary>In the order of their ids.</summary>
+        [Key(3)] public UsedCopy[] Used { get; set; } = Array.Empty<UsedCopy>();
+    }
+
+    /// <summary>A copy that is gone afterwards.</summary>
     [MessagePackObject]
     public sealed class UsedCopy
     {
-        /// <summary>As it was. It is gone now.</summary>
+        /// <summary>As it is before the step. Its level is lost in any case.</summary>
         [Key(0)] public ItemInfo Item { get; set; } = new ItemInfo();
 
-        /// <summary>Breaks of its own that did not go into the other item.</summary>
-        [Key(1)] public int LostBreaks { get; set; }
+        /// <summary>So many breaks the other item gets from it.</summary>
+        [Key(1)] public int Gives { get; set; }
+
+        /// <summary>Breaks of its own that are lost with it.</summary>
+        [Key(2)] public int LostBreaks { get; set; }
     }
 
     [MessagePackObject]
     public sealed class ItemReply
     {
-        /// <summary>The item after the step, and what the next one would be.</summary>
-        [Key(0)] public ItemScreen Now { get; set; } = new ItemScreen();
-        [Key(1)] public ItemNumbersInfo Before { get; set; } = new ItemNumbersInfo();
-        [Key(2)] public ItemCount[] Paid { get; set; } = Array.Empty<ItemCount>();
-
-        /// <summary>In the order of their ids.</summary>
-        [Key(3)] public UsedCopy[] Used { get; set; } = Array.Empty<UsedCopy>();
+        /// <summary>The same as in the preview.</summary>
+        [Key(0)] public ItemStep Step { get; set; } = new ItemStep();
 
         /// <summary>What is left of everything paid.</summary>
-        [Key(4)] public Balances Balances { get; set; } = new Balances();
-    }
-
-    [MessagePackObject]
-    public sealed class RecipeLook
-    {
-        [Key(0)] public string Recipe { get; set; } = "";
-
-        /// <summary>Stands for this recipe, its price, and how often the player used it. So a second tap makes no second item.</summary>
-        [Key(1)] public string Seen { get; set; } = "";
-
-        /// <summary>The id of the item that comes out.</summary>
-        [Key(2)] public string Makes { get; set; } = "";
-        [Key(3)] public ItemType Type { get; set; }
-        [Key(4)] public int Stars { get; set; }
-
-        /// <summary>Of the new item.</summary>
-        [Key(5)] public ItemNumbersInfo Numbers { get; set; } = new ItemNumbersInfo();
-
-        /// <summary>This chapter of the story must be won. 0: none.</summary>
-        [Key(6)] public int AfterChapter { get; set; }
-
-        /// <summary>That is so.</summary>
-        [Key(7)] public bool Open { get; set; }
-
-        /// <summary>For one. So many times as much for more.</summary>
-        [Key(8)] public ItemNeed[] Needs { get; set; } = Array.Empty<ItemNeed>();
-
-        /// <summary>How many can be made at once now. 0: none, it is not open or something is missing.</summary>
-        [Key(9)] public int Most { get; set; }
+        [Key(1)] public Balances Balances { get; set; } = new Balances();
     }
 
     [MessagePackObject]
@@ -351,25 +306,77 @@ namespace Game.Contracts
     }
 
     [MessagePackObject]
+    public sealed class RecipeLook
+    {
+        [Key(0)] public string Recipe { get; set; } = "";
+
+        /// <summary>The id of the item that comes out.</summary>
+        [Key(1)] public string Makes { get; set; } = "";
+        [Key(2)] public ItemType Type { get; set; }
+        [Key(3)] public int Stars { get; set; }
+
+        /// <summary>Of the new item.</summary>
+        [Key(4)] public ItemNumbersInfo Numbers { get; set; } = new ItemNumbersInfo();
+
+        /// <summary>This chapter of the story must be won. 0: none.</summary>
+        [Key(5)] public int AfterChapter { get; set; }
+
+        /// <summary>That is so.</summary>
+        [Key(6)] public bool Open { get; set; }
+
+        /// <summary>For one.</summary>
+        [Key(7)] public ItemNeed[] Price { get; set; } = Array.Empty<ItemNeed>();
+
+        /// <summary>How many can be made at once now. 0: none, it is not open or something is missing.</summary>
+        [Key(8)] public int Most { get; set; }
+    }
+
+    [MessagePackObject]
     public sealed class CraftRequest : IChangeRequest
     {
         [Key(0)] public Guid RequestId { get; set; }
-        [Key(1)] public string Recipe { get; set; } = "";
 
-        /// <summary>RecipeLook.Seen of the recipe.</summary>
-        [Key(2)] public string Seen { get; set; } = "";
+        /// <summary>CraftPreview.Seen.</summary>
+        [Key(1)] public string Seen { get; set; } = "";
+        [Key(2)] public string Recipe { get; set; } = "";
         [Key(3)] public int Count { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class CraftPreview
+    {
+        /// <summary>As EquipPreview.Seen. A step makes it old, so a second tap makes no second item.</summary>
+        [Key(0)] public string Seen { get; set; } = "";
+
+        /// <summary>Empty: it can be done. Else the code that the step would answer.</summary>
+        [Key(1)] public string Why { get; set; } = "";
+
+        /// <summary>What the step will answer. Also there when only goods are missing, else null when it cannot be done.</summary>
+        [Key(2)] public CraftStep? Step { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class CraftStep
+    {
+        /// <summary>The id of the item that comes out.</summary>
+        [Key(0)] public string Makes { get; set; } = "";
+        [Key(1)] public int Count { get; set; }
+
+        /// <summary>So many of them have no place in the box and wait in the mail.</summary>
+        [Key(2)] public int ToMail { get; set; }
+
+        /// <summary>For all of them.</summary>
+        [Key(3)] public ItemNeed[] Price { get; set; } = Array.Empty<ItemNeed>();
     }
 
     [MessagePackObject]
     public sealed class CraftReply
     {
-        /// <summary>A line for each item: in the box, or in the mail because the box is full. Its Balances hold what is left of everything paid.</summary>
-        [Key(0)] public Received Received { get; set; } = new Received();
-        [Key(1)] public ItemCount[] Paid { get; set; } = Array.Empty<ItemCount>();
+        /// <summary>The same as in the preview.</summary>
+        [Key(0)] public CraftStep Step { get; set; } = new CraftStep();
 
-        /// <summary>The recipe as it is now. Of the other recipes only Have, Missing and Most may be different.</summary>
-        [Key(2)] public RecipeLook Now { get; set; } = new RecipeLook();
+        /// <summary>A line for each item. Its Balances hold what is left of everything paid.</summary>
+        [Key(1)] public Received Received { get; set; } = new Received();
     }
 
     /// <summary>
@@ -378,7 +385,7 @@ namespace Game.Contracts
     /// </summary>
     public static class EquipmentErrorCodes
     {
-        /// <summary>Something is not what the player saw. Load the screen again and let the player decide anew.</summary>
+        /// <summary>Something is not as in the preview, or is gone. Ask for the preview again and let the player decide anew.</summary>
         public const string Changed = "equipment_changed";
 
         /// <summary>Not open yet for anybody.</summary>
@@ -391,7 +398,7 @@ namespace Game.Contracts
         /// <summary>More stars than the slot takes now. Limit Breaks of the unit may help.</summary>
         public const string TooManyStars = "equipment_too_many_stars";
 
-        /// <summary>Ask the player, then send a new request with TakeFromOther.</summary>
+        /// <summary>Ask for the preview with TakeFromOther. It shows the unit that would lose the item.</summary>
         public const string WornByOther = "equipment_worn_by_other";
 
         /// <summary>It is in this slot.</summary>
