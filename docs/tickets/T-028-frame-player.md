@@ -15,7 +15,7 @@
 
 **Stays out of:** `client/Assets/Game/BattleView/` (T-020)
 
-**Blocked by:** T-007, T-027
+**Blocked by:** T-007, T-037
 
 **Done when:**
 1. Plays every action of 15.6 at 24 frames, loops where it should, fires hit and effect events on the right frame → `FramePlayerTests.TimingTable`
@@ -26,7 +26,7 @@
 
 **Must-hold:** none
 
-**Notes:** Test with the drawn clips of T-027.
+**Notes:** Figures face left in the files. `hits` and effect frames in `animation.json` count from 1 (ruling R26). Test with the drawn clips of T-027. Ruling R21: A boss in parts is 2 or 3 normal sets, each packed by itself (`boss_fire_body`, `boss_fire_arm`), and one small `parts.json` in the boss folder that lists them with offset and depth. All parts run on one clock. The packer needs no change. Splitting is optional (15.6).
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
@@ -93,4 +93,4 @@ Breaking one of these makes the game wrong, not just unfinished. Each has an aut
 - There are four scenes: Boot, Home, Battle, ArtLab. Everything else is built from code, UI files and config, so most tickets only add new files.
 - Each feature folder has its own `.asmdef`.
 - Logic lives in plain C# classes with tests. MonoBehaviours stay thin.
-- Use Unity's official command line tool and its built-in MCP mode first. Community bridges are a fallback.
+- Use Unity's official command line tool and its built-in MCP mode only. No community bridge (add-on C8).

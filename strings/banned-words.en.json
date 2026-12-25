@@ -1,0 +1,27 @@
+{
+  "about": "Spec 15.9. No player may see or hear these words at launch. Phase 9 replaces names.en.json and sets enforced to true. Until then only the term scan uses the list, to keep the words inside /strings.",
+  "enforced": false,
+  "words": [
+    "Grand Summoners",
+    "Battle Ether",
+    "True Arts",
+    "Super Arts",
+    "Awoken",
+    "Awakening Soul",
+    "Dream Awakening",
+    "Summoners' Road",
+    "Rainbow Gem",
+    "Soulgem",
+    "Tasmon",
+    "Kilmon",
+    "Tufmon",
+    "Defmon",
+    "Golcat",
+    "Metal Chicken",
+    "Crest Palace",
+    "Lucky Apple",
+    "True Weapon",
+    "Alchemy Stone",
+    "Secret Weapon"
+  ]
+}

@@ -1,10 +1,10 @@
 # Rules for every agent in this project
 
-Keep it light, keep it correct. `docs/RULINGS.md` beats `SPEC.md` where they differ.
+Keep it light, keep it correct. `docs/RULINGS.md` beats `SPEC.md` where they differ. `docs/DESIGN_ADDON.md` adds the design and wins in its eight corrections.
 
 ## The person's two rules
 
-1. **Borrow first.** Before making anything, look for the best thing that already exists: code, tools, designs, pictures, sounds, and how good products solved it. Start from the best one that fits and may be used. Make it from scratch only when nothing fits, and say so. Read the licence before the download: `docs/BORROWED.md`.
+1. **Borrow first.** Before making anything, look for the best thing that already exists: code, tools, designs, pictures, sounds, and how good products solved it. Start from the best one that fits and may be used. Make it from scratch only when nothing fits, and say so. Read the licence before the download: `docs/BORROWED.md`. **Never a skill, agent plugin, prompt pack or community MCP server or bridge from anybody else** (ruling R24): ideas may be read, code we write ourselves. **This holds for problems too:** a bug, a review finding, a limit, a security hole. Search first how the platform's own documentation and the industry leaders solve it, use their built-in or standard answer, and name the source in the report. A reviewer names the known standard fix beside each finding.
 2. **Decide, do not ask.** The person is not a programmer. Look it up, measure, decide, write the reason in `docs/RULINGS.md`, say it in a line. Only these go to the person: money, legal agreements, anything public or irreversible, and taste. For taste, show two or three real options.
 
 Reports to the person: plain words, short, the result first, faults said openly.
@@ -33,7 +33,8 @@ Their pages are in `.claude/agents/`. Add a role only when the numbers show it p
 3. The worker writes the failing test, makes it pass, runs the check. It runs `scripts/save-work.sh "<what>"` after every step: commit and push.
 4. A reviewer who did not write it. At most two rounds, then the orchestrator decides or cuts the ticket smaller.
 5. Write `approved <commit>` in the ticket index. Merge only that commit. A fix that came after the approval is reviewed first. No squash, the history stays.
-6. "Done" means its files are on main. Then update `PROGRESS.md` and the index, run `scripts/save-notes.sh`, start what became free, in the same turn.
+6. A UI, art or animation ticket also needs its captures, its score and the notes of a fresh judge (ruling R25).
+7. "Done" means its files are on main. Then update `PROGRESS.md` and the index, run `scripts/save-notes.sh`, start what became free, in the same turn.
 
 With GitHub: `docs/addons/GITHUB.md`. Without: join main into the branch, run `scripts/check.sh` there, then `git merge --no-ff <approved commit>` on main.
 
@@ -95,5 +96,6 @@ Read one only when `PROGRESS.md` says it is on, or when you need it.
 - `PROGRESS.md` where the work stands. `QUESTIONS.md` what waits on the person.
 - `docs/RULINGS.md` small decisions, numbered. `docs/decisions/` one page for a choice that is hard to undo.
 - `docs/ROADMAP.md`, `docs/tickets/` the plan. `docs/MUST-HOLD.md` what can never break.
+- `docs/DESIGN_ADDON.md` screens, motion, characters, how to judge them. Its drawings: `docs/design-reference/`.
 - `docs/BORROWED.md` what came from elsewhere, and its licence. `docs/LESSONS.md` traps already paid for.
 - `scripts/check.sh` the one command that proves the work.

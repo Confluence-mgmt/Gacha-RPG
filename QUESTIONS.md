@@ -6,7 +6,7 @@ Only money, legal agreements, public or irreversible steps, and taste.
 
 | # | Question | Why it matters | My suggestion |
 |---|---|---|---|
-| 1 | Monthly limits for AWS and art | They spend money. Nothing is spent until you answer | $50 for AWS, $150 prepaid art credits for the gate |
+| 1 | Unity login for GitHub: the secrets `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD` | Every screen now waits for it: T-006, then the three directions, then the battle | Put them in with the GitHub prompt you already have |
 
 ## Decided while you were away
 

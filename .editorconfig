@@ -1,0 +1,21 @@
+# Layout only, the normal .NET defaults. scripts/check.d/10-hygiene.sh turns red when C# differs.
+# Put it right with: python3 -I tools/hygiene/hygiene.py fix
+root = true
+
+[*]
+indent_style = space
+indent_size = 2
+
+[*.py]
+indent_size = 4
+
+[*.cs]
+indent_size = 4
+end_of_line = lf
+
+# Code from others and code made by tools keeps its own layout.
+[client/Assets/{Plugins,ThirdParty}/**.cs]
+generated_code = true
+
+[**.{g,generated}.cs]
+generated_code = true
