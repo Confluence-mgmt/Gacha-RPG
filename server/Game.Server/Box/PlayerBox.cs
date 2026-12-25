@@ -13,7 +13,7 @@ namespace Game.Server.Box;
 /// <summary>
 /// The one way to give a player anything, and to use up or change units and equipment, always inside a change. Every coming
 /// and going is noted in box_history in the same statement. After any error in here the whole change is undone, also when the
-/// caller catches it. How to use it: server/README.md.
+/// caller catches it. How to use it: README.md in this folder.
 /// </summary>
 public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wallet)
 {

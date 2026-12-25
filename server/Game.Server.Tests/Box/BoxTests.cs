@@ -153,6 +153,34 @@ public sealed class BoxTests(BoxServer box, Xunit.Abstractions.ITestOutputHelper
         Assert.Equal(0, await WrongAsync(_server));
     }
 
+    /// <summary>What the rules of equipment work out goes in as it is, and comes back as they want it.</summary>
+    [Fact]
+    public async Task WornAsTheRulesSay()
+    {
+        using var phone = _server.Connect((await _server.NewPlayerAsync()).Token);
+        var (a, itemA) = await OneOfEachAsync(phone);
+        var (b, itemB) = await OneOfEachAsync(phone);
+        await phone.RunAsync(new() { Wear = [itemA, itemB], WornBy = a });
+        await phone.RunAsync(new() { Wear = [itemB, itemA], WornBy = a }); // both change places in one step
+        Assert.Equal([(itemA, a, 1), (itemB, a, 0)], (await phone.BoxAsync()).Items.Select(i => (i.Id, i.WornBy, i.Slot)));
+        await phone.RunAsync(new() { Wear = [itemB], WornBy = b });
+        Assert.Equal([(itemA, a, 1), (itemB, b, 0)], (await phone.BoxAsync()).Items.Select(i => (i.Id, i.WornBy, i.Slot)));
+
+        await phone.RunAsync(new() { Enhance = itemB, Grow = b });
+        var state = await phone.BoxAsync();
+        Assert.Equal((7, 0, b), (state.Items[1].Level, state.Items[1].Breaks, state.Items[1].WornBy));
+        Assert.Equal((7, 1, 1), (state.Units[1].Level, state.Units[1].Breaks, state.Units[1].Luck));
+        Assert.Equal(1, state.Units[0].Level);
+        Assert.Equal(0, await WrongAsync(_server));
+    }
+
+    [Fact]
+    public async Task HistoryIsOnlyAddedTo()
+    {
+        foreach (var sql in new[] { "UPDATE box_history SET kind = 'x'", "DELETE FROM box_history", "TRUNCATE box_history" })
+            Assert.Equal(Npgsql.PostgresErrorCodes.RestrictViolation, (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => ExecuteAsync(_server.Database, sql))).SqlState);
+    }
+
     [Fact]
     public async Task Teams()
     {
@@ -184,10 +212,12 @@ public sealed class BoxTests(BoxServer box, Xunit.Abstractions.ITestOutputHelper
         await phone.BoxAsync();
         var empty = await CountAsync(() => phone.BoxAsync());
 
-        var first = await phone.GiveAsync([.. Enumerable.Range(0, 996).Select(i => Gift.Unit("u4", i % 5)), Gift.Unit("u5", 1), Gift.Unit("ua", 1), Gift.Unit("ub", 1), Gift.Unit("u4", 1)]);
+        // In small lists, because a request may have 64 KB.
+        foreach (var units in Enumerable.Range(0, 996).Chunk(200)) await phone.GiveAsync([.. units.Select(i => Gift.Unit("u4", i % 5))]);
+        var first = await phone.GiveAsync(Gift.Unit("u5", 1), Gift.Unit("ua", 1), Gift.Unit("ub", 1), Gift.Unit("u4", 1));
         await phone.GiveAsync(Gift.Item("eq_1", 1000));
         await phone.GiveAsync(Gift.Item("eq_1", 1000));
-        for (var team = 1; team <= 10; team++) await TeamAsync(phone, team, [.. first.Lines[^4..].Select(l => l.Unit!.Id)]);
+        for (var team = 1; team <= 10; team++) await TeamAsync(phone, team, [.. first.Lines.Select(l => l.Unit!.Id)]);
 
         GetBoxReply full = null!;
         var queries = await CountAsync(async () => full = await phone.BoxAsync());
