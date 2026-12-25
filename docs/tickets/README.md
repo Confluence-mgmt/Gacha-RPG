@@ -62,15 +62,15 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
 | T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | todo |
 | T-056 | Friends and guilds | parallel | T-043 | review |
-| T-057 | Arena on the server | parallel | T-052 | todo |
+| T-057 | Arena on the server | parallel | T-052 | in flight |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | in flight |
 | T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | todo |
-| T-060 | Shops and events | parallel | T-043, T-048 | in flight |
+| T-060 | Shops and events | parallel | T-043, T-048 | review |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | review |
 | T-063 | Admin page | parallel | T-043 | in flight |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
 | T-065 | A change that has begun runs to its end | serial | T-046, T-048 | merged |
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
-| T-067 | A battle uses everything the player has | serial | T-052, T-055 | todo |
+| T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | todo |
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | in flight |
