@@ -153,7 +153,7 @@ public sealed class EquipRulesTests
         var random = new Random(1);
         var rules = new ItemWorkshop(Rules with { SameKindTwice = true }, Kinds);
         var units = Enumerable.Range(1, 3).Select(id => Unit(5, Fighter, id)).ToArray();
-        var items = Enumerable.Range(1, 8).ToDictionary(id => (long)id, id => Item(id, Kinds[id % 3].Id));
+        var items = Enumerable.Range(1, 8).ToDictionary(id => (long)id, id => Item(id, new[] { "sword", "axe", "wand" }[id % 3]));
         var done = 0;
         for (var i = 0; i < 3_000; i++)
         {

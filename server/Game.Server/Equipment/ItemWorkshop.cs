@@ -179,7 +179,7 @@ public sealed class ItemWorkshop
         foreach (var copy in copies)
         {
             if (breaks >= rules.MaxBreaks) return Refuse<ItemChange>(EquipRefusal.MaxBreaks);
-            breaks += 1 + (rules.CopyBreaksCount ? copy.State.Breaks : 0);
+            breaks += 1L + (rules.CopyBreaksCount ? copy.State.Breaks : 0);
         }
         return Changed(item, item.State with { Breaks = (int)Math.Min(breaks, rules.MaxBreaks) }, [], [.. copies.Select(copy => copy.Id)], _ => 0);
     }

@@ -55,7 +55,7 @@ internal static class EquipSamples
 
     public static ItemKind[] Kinds { get; } =
     [
-        Sword, new("axe", 5, EquipType.Physical, new(0, 1, 0), 30_000, 60_000), new("wand", 5, EquipType.Magic, new(0, 1, 0), 30_000, 60_000),
+        Sword, new("giant", 5, EquipType.Defense, new(20_000, 0, 0), 30_000, 0), new("axe", 5, EquipType.Physical, new(0, 1, 0), 30_000, 60_000), new("wand", 5, EquipType.Magic, new(0, 1, 0), 30_000, 60_000),
         new("balm3", 3, EquipType.Heal, new(1, 0, 0), 30_000, 0), new("balm4", 4, EquipType.Heal, new(1, 0, 0), 30_000, 0), new("balm5", 5, EquipType.Heal, new(1, 0, 0), 30_000, 0),
         new("twig", 3, EquipType.Physical, new(0, 0, 0), 20_000, 1), new("shield", 4, EquipType.Defense, new(0, 0, 1), 30_000, 0),
         new("flag3", 3, EquipType.Support, new(0, 0, 0), 30_000, 0), new("flag4", 4, EquipType.Support, new(0, 0, 0), 30_000, 0), new("flag5", 5, EquipType.Support, new(0, 0, 0), 30_000, 0),
