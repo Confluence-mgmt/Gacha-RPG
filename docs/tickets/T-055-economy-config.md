@@ -27,4 +27,12 @@
 10. The sizes of the neutral XP items divide each other, so that leftover XP comes back in full; the validator refuses others → `XpItemTests.SizesDivide`
 11. Daily things of 11.2 and 11.3 (R43): hour at which a day starts and first day of the week; energy cap at rank 1, for each rank and highest; points, price and number of refills; free story days; login tracks (new type); for each mission its period, event and goal; how long a reward can still be claimed (0 to 4), `retired` for each mission; the list of event kinds. A free daily player gets about 30 + 34 + 21 crystals a month from them → `EconomyConfigTests.DailyNumbers`
 
+**README lines nobody owned (T-065):** `server/Game.Server/Daily/GameCalendar.cs:9`, `Daily/README.md` and `server/README.md` still speak of the clock check in Daily; it is in the change handler now, `Game:MostSecondsApart`. Also link the README of the box from `server/README.md`.
+
+**Drops (T-047):** Luck table and main item for each stage, all Luck numbers, clears until the main item is sure (20), when an event stage opens, start Luck of dropped units, unit XP for each stage. The server refuses drops on a stage without them. `GrowthTerms` has its own copy of the Luck numbers: make both read one source.
+
+**Shops and events (T-060):** shops with line order and times, prices of several items, goods with counts and box places, stock and period, most at once and most held. Events: template, times, shop, currency, leftover gold, currency for each stage or energy, co-op boss, unit, shop days, levels, bosses, copies; gold worth of each stage; start Luck. See `server/Game.Server/Shops/README.md`.
+
+**Halved rewards (R50):** the chance with which each drop of an idle player stays (one half), and the wins with full reward each day (3).
+
 **Must-hold:** 5
