@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T17:53Z | T-057 second part started, T-067 connects everything of one battle
+Heartbeat: 2026-12-25T18:03Z | T-060 approved, T-062 correctness review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,9 +22,9 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-045 (PR 47, 1614ee0 approved, waits for T-052, which fixes the random database timeouts of its check; own tests all green) | orchestrator | - | claude/T-045-equipment-service | ../Gacha-RPG-T-045 |
-| T-062 (second part, PR 54, b6a785d green, attack and correctness review; takes along claude/T-062-battles once T-052 is on main) | reviewer | review-T-062 a, b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
+| T-062 (second part, PR 54: nine findings of the correctness review on b6a785d being fixed, attack review still runs) | worker | worker-T-062b | claude/T-062-privacy-service | ../Gacha-RPG-T-062 |
 | T-056, guilds (PR 52, migration 0018, 6a156fe green, attack and correctness review) | reviewer | review-T-056g | claude/T-056-guilds | ../Gacha-RPG-T-056g |
-| T-060 (PR 50, b21216c green, all eight points fixed, last own check) | orchestrator | - | claude/T-060-service | ../Gacha-RPG-T-060 |
+| T-060 (PR 50, b21216c approved, being merged after T-045) | orchestrator | - | claude/T-060-service | ../Gacha-RPG-T-060 |
 | T-052 (PR 46, 746c43e approved, being merged) | orchestrator | - | claude/T-052-battle-check | ../Gacha-RPG-T-052 |
 | T-058 (second part: contract, service, storage, migration 0012; stands on T-052) | worker | worker-T-058b | claude/T-058-progress-service | ../Gacha-RPG-T-058 |
 | T-068 (limits for reading and for stuck changes) | worker | worker-T-068 | claude/T-068-limits | ../Gacha-RPG-T-068 |
