@@ -33,6 +33,7 @@
 12. A ranged unit 10 beyond its target, on the wrong side, ends 8 away, not 10 → `MovementTests.WrongSideNearestSpot`
 13. `AutoRules` is filled from `combat.auto` (`MaxRulesPerUnit`, `NewUnitMode`), `AutoSetting` becomes `AutoMode` by name, not by number, and `sim/README.md` says how rules, settings and targets of auto work → `BattleTests.AutoFromConfig`
 14. `StatusRules` is filled from `status.json` (`durationMs` null = `Forever`), and the comment in `EffectConfig` says that an ailment does not read `RateBp` → `BattleTests.StatusFromConfig`
+15. `AutoRules.NewUnitArts` comes from `combat.auto.newUnitArts` (ruling R38) and the growing boss stun resistance from `status.json` (R40); if the key is missing in the config, this ticket adds it to the json, the schema and the type → `ConfigToSimTests.AutoArtsAndBossStun`
 
 **Must-hold:** 1, 3, 5
 

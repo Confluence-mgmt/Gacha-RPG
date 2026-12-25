@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T08:16Z | T-054 in review
+Heartbeat: 2026-12-25T08:17Z | T-017 in round 2, T-018 extended
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-016 (PR 20, round 1 being fixed, with R37, R39, R40) | worker | worker-T-016 | claude/T-016-status | ../Gacha-RPG-T-016 |
 | T-054 (PR 23, a774315, round 1) | reviewer | reviewer-T-054 | claude/T-054-ui-gaps | ../Gacha-RPG-T-054 |
 | T-027 (PR 7, round 2 used up: two faults, then the orchestrator checks and merges) | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
-| T-017 (PR 19, round 1 being fixed, with R38) | worker | worker-T-017 | claude/T-017-auto | ../Gacha-RPG-T-017 |
+| T-017 (PR 19, 81047b9, round 2) | reviewer | reviewer-T-017 | claude/T-017-auto | ../Gacha-RPG-T-017 |
 
 ## Order into main
 
