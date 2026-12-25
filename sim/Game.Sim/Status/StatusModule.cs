@@ -1,16 +1,360 @@
+using System;
+
 namespace Game.Sim
 {
-    // PLACEHOLDER until T-016: no effect does anything.
+    /// <summary>
+    /// Everything that runs on a unit for a while. The list StatusState.Running is the truth; the mask, the barrier, the taunt
+    /// and the stats are made from it again after each change.
+    /// </summary>
     public sealed class StatusModule : BattleModule, IStatus
     {
-        public void AdvanceStatusTimers(BattleContext ctx) { }
+        public override void OnDeath(BattleContext ctx, UnitState unit)
+        {
+            EndAll(ctx, unit, EndReason.Fall);
+            Refresh(ctx, unit);
 
-        public void Apply(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect) { }
+            // Nobody stands before the covered ones any more. A cover that lasts for ever works again when the defender is back.
+            foreach (UnitState other in ctx.State.Units)
+            {
+                RefList<RunningEffect> list = other.Status.Running;
+                for (int i = 0; i < list.Count;)
+                {
+                    if (list[i].Effect.Kind == EffectKind.Cover && list[i].Source == unit.Index && !list[i].IsForever) End(ctx, other, i);
+                    else i++;
+                }
+            }
+        }
 
-        public bool RollMiss(BattleContext ctx, UnitState source) => false;
+        public override void OnRevive(BattleContext ctx, UnitState unit) => Refresh(ctx, unit);
 
-        public UnitState RedirectHit(BattleContext ctx, UnitState target) => target;
+        // ---- Giving
 
-        public long AbsorbWithBarrier(BattleContext ctx, UnitState target, long amount) => amount;
+        public void Apply(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect)
+        {
+            if (!target.Targetable) return;
+            switch (effect.Kind)
+            {
+                case EffectKind.Ailment: GiveAilment(ctx, source, target, effect); break;
+                case EffectKind.StatBuff:
+                case EffectKind.Taunt: Start(ctx, target, NewRun(ctx, source, effect, effect.DurationTicks)); break;
+                case EffectKind.Cover:
+                    if (source != target && source.Side == target.Side) Start(ctx, target, NewRun(ctx, source, effect, effect.DurationTicks));
+                    break;
+                case EffectKind.Barrier: GiveBarrier(ctx, source, target, effect); break;
+                case EffectKind.Heal: GiveHeal(ctx, source, target, effect); break;
+                case EffectKind.Cleanse:
+                    EndAll(ctx, target, EndReason.Cleanse);
+                    Refresh(ctx, target);
+                    break;
+            }
+        }
+
+        private static void GiveAilment(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect)
+        {
+            StatusKind kind = effect.StatusKind;
+            StatusRules rules = ctx.Config.Status;
+            StatusSpec spec = rules.Of(kind);
+            RunningEffect run = NewRun(ctx, source, effect, effect.DurationTicks > 0 ? effect.DurationTicks : spec.DurationTicks);
+            run.Level = Math.Max(1, effect.Level);
+            run.Amount = DamagePerSecond(ctx, spec, source, target);
+
+            bool bossRule = target.Config.IsBoss && Array.IndexOf(rules.BossResists, kind) >= 0;
+            long chance = effect.ChanceBp + source.Stats[StatKind.StatusChanceUp];
+            if (spec.UnitsCanResist) chance -= target.Stats[StatKinds.Resist(kind)];
+            if (bossRule && ctx.Tick < target.Status.ResistsUntil(kind)) chance -= rules.BossSameStunResistBp;
+            if (chance < SimInfo.FullBp && !ctx.Rng.Status.Chance(chance))
+            {
+                ctx.Emit(EventOf(BattleEventType.StatusResisted, target, run));
+                return;
+            }
+
+            if (bossRule) target.Status.SetResistsUntil(kind, Ticks.After(ctx.Tick, rules.BossSameStunResistTicks));
+            Start(ctx, target, run);
+        }
+
+        private static void GiveBarrier(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect)
+        {
+            RunningEffect run = NewRun(ctx, source, effect, effect.DurationTicks);
+            run.Amount = run.Left = AmountOf(ctx, source, target, effect);
+            if (run.Amount > 0) Start(ctx, target, run);
+        }
+
+        /// <summary>At once, or with a duration: this much each second.</summary>
+        private static void GiveHeal(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect)
+        {
+            RunningEffect run = NewRun(ctx, source, effect, effect.DurationTicks);
+            run.Amount = Share(AmountOf(ctx, source, target, effect), SimInfo.FullBp + source.Stats[StatKind.HealingUp]);
+            if (run.Amount <= 0) return;
+            if (effect.DurationTicks > 0) Start(ctx, target, run);
+            else Heal(ctx, target, run);
+        }
+
+        private static RunningEffect NewRun(BattleContext ctx, UnitState source, EffectConfig effect, int duration) => new RunningEffect
+        {
+            Effect = effect,
+            Source = source.Index,
+            StartTick = ctx.Tick,
+            Until = Ticks.After(ctx.Tick, duration),
+            Length = duration,
+        };
+
+        private static void Start(BattleContext ctx, UnitState target, RunningEffect run)
+        {
+            RefList<RunningEffect> list = target.Status.Running;
+            for (int i = 0; i < list.Count;)
+            {
+                RunningEffect old = list[i];
+                // A passive lost for ever to a short buff would be a trap: it waits below the new one, see Counts.
+                bool waits = !IsState(old.Effect.Kind) && old.IsForever && !run.IsForever;
+                if (!Replaces(run, old) || waits)
+                {
+                    i++;
+                    continue;
+                }
+
+                // With a new start every 29 ticks it would never pay, so the old start stays.
+                run.StartTick = old.StartTick;
+                if (IsState(old.Effect.Kind))
+                {
+                    // Being hit by a weaker one again must not help: the longer time and the higher level stay.
+                    run.Level = Math.Max(run.Level, old.Level);
+                    run.Until = Math.Max(run.Until, old.Until);
+                    run.Length = run.IsForever ? SimInfo.Forever : run.Until - ctx.Tick;
+                    list.RemoveAt(i);
+                }
+                else
+                {
+                    End(ctx, target, i);
+                }
+            }
+
+            list.Add(run);
+            EmitStart(ctx, target, run);
+            Refresh(ctx, target);
+        }
+
+        /// <summary>A unit has it or not. The others have a strength, and there "newest replaces" is the rule.</summary>
+        private static bool IsState(EffectKind kind) => kind == EffectKind.Ailment || kind == EffectKind.Cover || kind == EffectKind.Taunt;
+
+        private static bool Replaces(in RunningEffect newer, in RunningEffect older)
+        {
+            EffectConfig a = newer.Effect, b = older.Effect;
+            if (a.Kind != b.Kind) return false;
+            return a.Kind switch
+            {
+                EffectKind.Ailment => a.StatusKind == b.StatusKind,
+                EffectKind.Taunt => true,
+                EffectKind.Cover => newer.Source == older.Source,
+                // An effect may raise two stats with one group, so the stat counts too.
+                _ => !b.CanStack && a.StackGroup == b.StackGroup && a.StatKind == b.StatKind,
+            };
+        }
+
+        /// <summary>False for one that lasts for ever and waits until a newer one of its group is over.</summary>
+        private static bool Counts(RefList<RunningEffect> list, int index)
+        {
+            if (!list[index].IsForever) return true;
+            for (int i = index + 1; i < list.Count; i++)
+                if (Replaces(list[i], list[index])) return false;
+            return true;
+        }
+
+        // ---- Time
+
+        public void AdvanceStatusTimers(BattleContext ctx)
+        {
+            foreach (UnitState unit in ctx.State.Units)
+            {
+                RefList<RunningEffect> list = unit.Status.Running;
+                // Who is at 0 health falls in step 10, and OnDeath ends what has to end.
+                for (int i = 0; i < list.Count && unit.Targetable; i++)
+                    if (Ticks.PaysSecond(ctx.Tick, list[i].StartTick, list[i].Until) && Counts(list, i)) Pay(ctx, unit, list[i]);
+
+                if (!unit.Targetable) continue;
+                if (EndAll(ctx, unit, EndReason.Over)) Refresh(ctx, unit);
+            }
+        }
+
+        private static void Pay(BattleContext ctx, UnitState unit, RunningEffect run)
+        {
+            if (run.Effect.Kind == EffectKind.Heal) Heal(ctx, unit, run);
+            if (run.Effect.Kind != EffectKind.Ailment || run.Amount <= 0 || !ctx.Modules.Break.AllowsDamage(ctx, unit, null)) return;
+            long lost = unit.LoseHealth(Absorb(ctx, unit, run.Amount));
+            ctx.Emit(new BattleEvent(BattleEventType.DamageOverTime, run.Source, unit.Index) { Kind = (int)run.Effect.StatusKind, Amount = lost });
+        }
+
+        private static void Heal(BattleContext ctx, UnitState unit, in RunningEffect run)
+        {
+            long amount = run.Amount;
+            if (unit.Status.Has(StatusKind.Disease)) amount = Share(amount, ctx.Config.Status.Of(StatusKind.Disease).HealingReceivedBp);
+            amount = Math.Max(0, Math.Min(amount, unit.MaxHealth - unit.Health));
+            unit.Health += amount;
+            ctx.Emit(new BattleEvent(BattleEventType.Healed, run.Source, unit.Index) { Amount = amount, Extra = run.Amount });
+        }
+
+        // ---- Hits
+
+        public bool RollMiss(BattleContext ctx, UnitState source) =>
+            source.Status.Has(StatusKind.Blind) && ctx.Rng.Status.Chance(ctx.Config.Status.Of(StatusKind.Blind).MissBp);
+
+        /// <summary>One step only: who covers a defender does not take what the defender takes for others.</summary>
+        public UnitState RedirectHit(BattleContext ctx, UnitState target)
+        {
+            RefList<RunningEffect> list = target.Status.Running;
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                if (list[i].Effect.Kind != EffectKind.Cover) continue;
+                UnitState defender = ctx.State.Units[list[i].Source];
+                if (defender.Targetable) return defender;
+            }
+
+            return target;
+        }
+
+        public long AbsorbWithBarrier(BattleContext ctx, UnitState target, long amount) => Absorb(ctx, target, amount);
+
+        /// <summary>The oldest barrier first. An empty one stays in the list until step 8, so nothing is removed while others count.</summary>
+        private static long Absorb(BattleContext ctx, UnitState target, long amount)
+        {
+            StatusState status = target.Status;
+            long before = amount;
+            for (int i = 0; i < status.Running.Count && amount > 0; i++)
+            {
+                if (status.Running[i].Effect.Kind != EffectKind.Barrier || !Counts(status.Running, i)) continue;
+                long taken = Math.Min(amount, status.Running[i].Left);
+                status.Running[i].Left -= taken;
+                status.Barrier -= taken;
+                amount -= taken;
+            }
+
+            if (amount < before)
+                ctx.Emit(new BattleEvent(BattleEventType.BarrierAbsorbed, BattleEvent.NoUnit, target.Index) { Amount = before - amount, Extra = status.Barrier });
+            return amount;
+        }
+
+        // ---- Ending
+
+        private enum EndReason { Over, Fall, Cleanse }
+
+        private static bool Ends(BattleContext ctx, in RunningEffect run, EndReason reason) => reason switch
+        {
+            EndReason.Fall => !run.IsForever,
+            EndReason.Cleanse => run.Effect.Kind == EffectKind.Ailment,
+            _ => run.Until <= ctx.Tick || (run.Effect.Kind == EffectKind.Barrier && run.Left <= 0),
+        };
+
+        /// <summary>The caller refreshes the unit afterwards.</summary>
+        private static bool EndAll(BattleContext ctx, UnitState unit, EndReason reason)
+        {
+            RefList<RunningEffect> list = unit.Status.Running;
+            int before = list.Count;
+            for (int i = 0; i < list.Count;)
+            {
+                if (Ends(ctx, list[i], reason)) End(ctx, unit, i);
+                else i++;
+            }
+
+            return list.Count < before;
+        }
+
+        private static void End(BattleContext ctx, UnitState unit, int index)
+        {
+            RunningEffect run = unit.Status.Running[index];
+            unit.Status.Running.RemoveAt(index);
+            switch (run.Effect.Kind)
+            {
+                case EffectKind.Ailment: ctx.Emit(EventOf(BattleEventType.StatusEnded, unit, run)); break;
+                case EffectKind.StatBuff: ctx.Emit(EventOf(BattleEventType.BuffEnded, unit, run)); break;
+                case EffectKind.Barrier: ctx.Emit(EventOf(BattleEventType.BarrierEnded, unit, run)); break;
+                case EffectKind.Cover: ctx.Emit(EventOf(BattleEventType.CoverEnded, unit, run)); break;
+                case EffectKind.Taunt: ctx.Emit(EventOf(BattleEventType.TauntEnded, unit, run)); break;
+            }
+        }
+
+        private static void EmitStart(BattleContext ctx, UnitState unit, in RunningEffect run)
+        {
+            switch (run.Effect.Kind)
+            {
+                case EffectKind.Ailment: ctx.Emit(EventOf(BattleEventType.StatusLanded, unit, run)); break;
+                case EffectKind.StatBuff: ctx.Emit(EventOf(BattleEventType.BuffStarted, unit, run)); break;
+                case EffectKind.Barrier: ctx.Emit(EventOf(BattleEventType.BarrierStarted, unit, run)); break;
+                case EffectKind.Cover: ctx.Emit(EventOf(BattleEventType.CoverStarted, unit, run)); break;
+                case EffectKind.Taunt: ctx.Emit(EventOf(BattleEventType.TauntStarted, unit, run)); break;
+            }
+        }
+
+        private static BattleEvent EventOf(BattleEventType type, UnitState unit, in RunningEffect run)
+        {
+            (int kind, long amount, long extra) = run.Effect.Kind switch
+            {
+                EffectKind.Ailment => ((int)run.Effect.StatusKind, (long)run.Length, (long)run.Level),
+                EffectKind.StatBuff => ((int)run.Effect.StatKind, run.Effect.RateBp, run.Length),
+                EffectKind.Barrier => (0, run.Amount, run.Length),
+                _ => (0, run.Length, 0),
+            };
+            return new BattleEvent(type, run.Source, unit.Index) { Kind = kind, Amount = amount, Extra = extra };
+        }
+
+        // ---- What the others read
+
+        private static void Refresh(BattleContext ctx, UnitState unit)
+        {
+            StatusState status = unit.Status;
+            status.ActiveMask = 0;
+            status.Barrier = 0;
+            status.IsTaunting = false;
+            for (int kind = 0; kind < StatKinds.Count; kind++) unit.Stats[(StatKind)kind] = 0;
+            foreach (StatValue stat in unit.Config.BaseStats) unit.Stats[stat.Kind] += stat.Bp;
+            if (!unit.Alive) return;
+
+            for (int i = 0; i < status.Running.Count; i++)
+            {
+                if (!Counts(status.Running, i)) continue;
+                RunningEffect run = status.Running[i];
+                switch (run.Effect.Kind)
+                {
+                    case EffectKind.Ailment:
+                        status.Set(run.Effect.StatusKind, true);
+                        unit.Stats[StatKind.DamageTakenUp] += DamageTaken(ctx.Config.Status.Of(run.Effect.StatusKind), run.Level);
+                        break;
+                    case EffectKind.StatBuff: unit.Stats[run.Effect.StatKind] += run.Effect.RateBp; break;
+                    case EffectKind.Barrier: status.Barrier += run.Left; break;
+                    case EffectKind.Taunt: status.IsTaunting = true; break;
+                }
+            }
+        }
+
+        private static long DamageTaken(StatusSpec spec, int level)
+        {
+            int[] levels = spec.DamageTakenByLevelBp;
+            return levels.Length == 0 ? 0 : levels[Math.Min(level, levels.Length) - 1];
+        }
+
+        // ---- Amounts
+
+        /// <summary>0 for an effect that does no damage.</summary>
+        private static long DamagePerSecond(BattleContext ctx, StatusSpec spec, UnitState source, UnitState target)
+        {
+            bool asBoss = target.Config.IsBoss && spec.BossCasterAttackPerSecondBp > 0;
+            int healthBp = asBoss ? 0 : spec.MaxHealthPerSecondBp;
+            int attackBp = asBoss ? spec.BossCasterAttackPerSecondBp : spec.CasterAttackPerSecondBp;
+            if (healthBp == 0 && attackBp == 0) return 0;
+            return Math.Max(ctx.Config.Damage.MinimumDamage, Share(target.MaxHealth, healthBp) + AttackShare(ctx, source, attackBp));
+        }
+
+        private static long AmountOf(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect) => effect.Amount + effect.Basis switch
+        {
+            AmountBasis.SourceAttack => AttackShare(ctx, source, effect.RateBp),
+            AmountBasis.TargetMaxHealth => Share(target.MaxHealth, effect.RateBp),
+            AmountBasis.SourceMaxHealth => Share(source.MaxHealth, effect.RateBp),
+            _ => 0,
+        };
+
+        private static long AttackShare(BattleContext ctx, UnitState source, long bp) =>
+            Share(ctx.Modules.Damage.AttackPowerMilli(ctx, source), bp) / SimInfo.Milli;
+
+        /// <summary>Rounded down. Split in two, so the product in between cannot run over.</summary>
+        private static long Share(long whole, long bp) =>
+            (whole / SimInfo.FullBp * bp) + (whole % SimInfo.FullBp * bp / SimInfo.FullBp);
     }
 }
