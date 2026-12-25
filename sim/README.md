@@ -139,7 +139,7 @@ what a unit gains by itself, without an effect.
   ailments: those stay until they are cleansed.
 - **End.** The last wave down is a victory, also when the last unit of the players falls in the same tick. Otherwise it is a defeat when all
   are down, or after `FlowRules.TimeLimitTicks`.
-- **Arts Chain.** Arts, True Arts or Super Arts of another player, at most `FlowRules.ArtsChainTicks` after the last ones that counted, are one link
+- **Arts Chain.** One of the three Arts slots, begun by another player, at most `FlowRules.ArtsChainTicks` after the last ones that counted, is one link
   more. Each link adds `ArtsChainStepBp` to the damage of all hits of that action, up to `ArtsChainMaxBp`; not to healing, gauge or break damage.
   They count when they begin to perform. The same player again within that time gets nothing and changes nothing. After that time a new chain
   begins without a link. Window or step 0: off. A value under 0, or a step above the limit: `Battle.Create` throws.
