@@ -2,86 +2,86 @@
  "about": "Made by art-src/style/render.js. For each picture: how many texts, and the weakest contrast.",
  "pictures": {
   "docs/style/a/battle.webp": {
-   "sha256": "671d5dbb9b4aea3d7cabe033de6f5909635fcdc3bcc43a52583638e0233ffaf2",
+   "sha256": "2b5dceebcf83411e5e473a2c0c5a63922ca82b472df4d9a90db9c1babf0bebcc",
    "texts": 22,
    "lowest": 5.96,
    "lowest_text": "8,420"
   },
   "docs/style/a/board.webp": {
-   "sha256": "37a88e26fdfddd435c029f662157e440df4ee1330b602e601787f944898f3ec9",
+   "sha256": "75ee96574b6da53bcfcab67b91bf8a95e0689cac5ed7a3d8ab917e9c6dd197dd",
    "texts": 14,
    "lowest": 9.72,
    "lowest_text": "Bronze and Glass"
   },
   "docs/style/a/home.webp": {
-   "sha256": "fa8011275c9f512053c44e11bd3cd6c6533c6aa0ec27a383206115d537584afe",
+   "sha256": "3873909f45f746fa8f481bf3f55c78ef0b4074b2afb807326a1272088aa99f7a",
    "texts": 28,
-   "lowest": 6.4,
-   "lowest_text": "3"
+   "lowest": 8.4,
+   "lowest_text": "Chapter 1, The First Bell, 1-6"
   },
   "docs/style/a/sheet.webp": {
-   "sha256": "f4ac68f7a8bfcd8a80ff3a88c3ad01c480b908a7f8c098870accbd6895ba29d4",
-   "texts": 82,
-   "lowest": 2.8,
-   "lowest_text": "Dark"
+   "sha256": "360e5775ab81fd819125e6c8ba130781b188fa0d6f37ae680a8feddd4e5995fb",
+   "texts": 81,
+   "lowest": 6.17,
+   "lowest_text": "Leave"
   },
   "docs/style/a/summon.webp": {
-   "sha256": "6cfb6320bcbb9dff7fc1bb613eb0c5134a316c315cb46953405051261794d473",
+   "sha256": "aae85e5a1a9bf67b80f3386e9912c349e0df9a19b0e1b616f784f68e20b99012",
    "texts": 27,
    "lowest": 7.2,
    "lowest_text": "5"
   },
   "docs/style/b/battle.webp": {
-   "sha256": "bf388940755f65f2ffada85120d6e800f069c93c54e5d3c4d5a7d37f092857ac",
+   "sha256": "cfa4afb0afcf6c350975431d8f80578411bfb57a573239d85fea14456a916fc6",
    "texts": 22,
    "lowest": 4.84,
    "lowest_text": "9,204"
   },
   "docs/style/b/board.webp": {
-   "sha256": "1bd157e63c1e40a3c5310ded7ad40f13148157c7b64d48ef54208f9dae660c8e",
+   "sha256": "ae4eb07d6c438f98e0a0fb46edfcadb657aa83a0062ec0a1d6e8b22b53c1f920",
    "texts": 14,
    "lowest": 5.77,
    "lowest_text": "B"
   },
   "docs/style/b/home.webp": {
-   "sha256": "87e9a732245494f6d1940f01a2d15f1d52d7c5b7e13d76569e41b8dae594a6f3",
+   "sha256": "662311d3a850f79f76edaee7b36eba5b9f0f4ec35195910a754d338b55a5a727",
    "texts": 23,
-   "lowest": 5.53,
-   "lowest_text": "3"
+   "lowest": 5.67,
+   "lowest_text": "2 days left"
   },
   "docs/style/b/sheet.webp": {
-   "sha256": "510dd0421817e0d4205208ef26c5ebc560d5f9aa2af16a1740acb13ca050299e",
-   "texts": 84,
+   "sha256": "e651143b9dec906e5587cb0ab42ed130a4875339b1ae09a286357c2039df7ac4",
+   "texts": 83,
    "lowest": 4.7,
    "lowest_text": "Rank 30"
   },
   "docs/style/b/summon.webp": {
-   "sha256": "5e2b3db2a342bd1330ffb185b7eecac1eb318e0b1dd43ac47f9a689b6bd6acf7",
+   "sha256": "2641addbbc6b5287b4d83b7558ac85c468287b42e40c3bc4ba3c455abacc5010",
    "texts": 27,
-   "lowest": 5.26,
-   "lowest_text": "Kaeda Voss"
+   "lowest": 5.67,
+   "lowest_text": "Hits harder the longer a boss stays brok"
   },
   "docs/style/c/battle.webp": {
-   "sha256": "65596173e70327cf3024295d9abfcce1296c7ebabdb8addc7095d972dd82fd1b",
+   "sha256": "fca26a18b45dcf9bc29c270d9f3b2c8a5fe38ea9860f92e85d19e7b3cea89ce0",
    "texts": 23,
    "lowest": 9.98,
    "lowest_text": "9,204"
   },
   "docs/style/c/board.webp": {
-   "sha256": "9639d3d8d542dd60141c91a31b282dc53763988d15f8978afeab68aa1e1a8290",
+   "sha256": "def4ef9321c1f4a93e78fc5192465d8c5e0cdcc152b5d5175dfab7f7511e1fd2",
    "texts": 14,
    "lowest": 8.34,
    "lowest_text": "Clear Tone"
   },
   "docs/style/c/home.webp": {
-   "sha256": "87a1ef20951aeae7b68d55b8c9342ffcb53a986ac38b26c6b5d13ca1c9738caf",
+   "sha256": "e726c3b9a17a08474bb9f23c84391108471fd16f9bc9e50968c8a06b83df6bdf",
    "texts": 22,
    "lowest": 5.89,
    "lowest_text": "Bag"
   },
   "docs/style/c/sheet.webp": {
-   "sha256": "759f5c2ec33e2bd8dfa2f1dd5da7de476b2a9ab80254b38041e3574a2a7fa7ff",
-   "texts": 84,
+   "sha256": "7da21c0c5c1a99ab1af003b86e8ab2a6219690b01276614b71598d5eb90c121a",
+   "texts": 83,
    "lowest": 5.32,
    "lowest_text": "Leave"
   },
@@ -92,7 +92,7 @@
    "lowest_text": "Home"
   },
   "docs/style/compare.webp": {
-   "sha256": "c7a4c5d0454a2bf7c59a7f4aa9d2bf29325f733538693bb6b7edfa2d079dd66f",
+   "sha256": "dd44c0772038268b1049803af358c7ffeec70d2a1997e4a8fec1f209ad15923c",
    "texts": 6,
    "lowest": 18.2,
    "lowest_text": "A"

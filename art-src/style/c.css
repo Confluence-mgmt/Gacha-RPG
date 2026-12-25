@@ -8,7 +8,7 @@
 .dir-c .btn.danger { background: radial-gradient(120% 170% at 50% 0, #cf3a60, var(--danger) 62%); } .dir-c .btn.off { color: var(--soft); background: #dfe5f5; box-shadow: 0 0 0 1.500px #b9c3dd; }
 .dir-c .btn.press { transform: scale(.97); box-shadow: 0 0 0 1.500px #fff, 0 0 0 6px #e0a878, 0 0 0 14px rgba(224, 168, 120, .30), 0 0 0 24px rgba(224, 168, 120, .14), inset 0 3px 8px rgba(0, 0, 0, .4); }
 .dir-c .orb { position: relative; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 36% 26%, #fff 32%, #dfe5f7 78%, #c3cce9); box-shadow: 0 0 0 1px rgba(255, 255, 255, .95), 0 0 0 3.500px rgba(255, 255, 255, .28), 0 6px 14px rgba(14, 35, 71, .34); }
-.dir-c .dot { position: absolute; top: -4px; right: -5px; min-width: 19px; height: 19px; border-radius: 10px; background: var(--danger); color: var(--white); font: 800 12px/19px 'Albert Sans'; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.dir-c .dot { position: absolute; top: -4px; right: -5px; min-width: 19px; height: 19px; border-radius: 10px; background: var(--action2); color: var(--ink); font: 800 12px/19px 'Albert Sans'; text-align: center; box-shadow: 0 0 0 2px #fff; }
 .dir-c .num { position: absolute; z-index: 3; font-family: 'Unbounded'; font-weight: 800; letter-spacing: -.04em; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; white-space: nowrap; color: #fff; }
 .dir-c .num small { font: 800 12px 'Albert Sans'; letter-spacing: .02em; -webkit-text-stroke: 3.500px var(--ink); paint-order: stroke fill; }
 .dir-c .lab { -webkit-text-stroke: 3.500px var(--ink); paint-order: stroke fill; color: #fff; }

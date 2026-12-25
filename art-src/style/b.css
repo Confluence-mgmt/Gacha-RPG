@@ -13,7 +13,7 @@
 .dir-b .btn.off { color: var(--soft); } .dir-b .btn.off::before { background: var(--grain), #cdbb93; } .dir-b .btn.off::after { background: var(--grain), var(--shade); }
 .dir-b .btn.press { padding-bottom: 0; } .dir-b .btn.press::after { inset: 4px 1px 2px 1px; }
 .dir-b .tag { width: 48px; height: 48px; display: grid; place-items: center; font-size: 19px; position: relative; }
-.dir-b .dot { position: absolute; top: -5px; right: -5px; width: 21px; height: 21px; border-radius: 48% 52% 50% 50%; background: var(--danger); color: var(--cream); font: 900 12px/21px 'Nunito'; text-align: center; box-shadow: 0 2px 2px rgba(20, 38, 74, .4); }
+.dir-b .dot { position: absolute; top: -5px; right: -5px; width: 21px; height: 21px; border-radius: 48% 52% 50% 50%; background: var(--accent); color: var(--cream); font: 900 12px/21px 'Nunito'; text-align: center; box-shadow: 0 2px 2px rgba(20, 38, 74, .4); }
 .dir-b .num { position: absolute; z-index: 3; font-family: 'Londrina Solid'; font-weight: 900; -webkit-text-stroke: 7px var(--cream); paint-order: stroke fill; white-space: nowrap; filter: drop-shadow(1px 3px 1.5px rgba(20, 38, 74, .5)); }
 .dir-b .num small { font: 900 13px 'Nunito'; -webkit-text-stroke: 5px var(--cream); paint-order: stroke fill; }
 .dir-b .lab { -webkit-text-stroke: 5px var(--cream); paint-order: stroke fill; }

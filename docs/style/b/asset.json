@@ -1,0 +1,18 @@
+{
+  "tool": "Our own drawing code in art-src/style (HTML, SVG, canvas), captured with Playwright and Chromium",
+  "model": "none, code only. The code was written by Claude Opus 5.6",
+  "date": "2026-12-25",
+  "cost_usd": 0,
+  "licence": "Our own work. Fonts inside: SIL Open Font License 1.1, licence files in art-src/style/fonts. Menu icons: Phosphor Icons 2.1.1, MIT, art-src/style/icons/LICENSE",
+  "changed_by_a_person": "Nothing yet. The founder's choice and wishes are written here once made",
+  "note": "Drawn by our own code, no image model was used. Figures are stand-ins made of simple shapes, not the characters. No picture from any game was downloaded, traced or used as a reference.",
+  "prompt": "Ticket T-025, direction B, Paper Sky: a pop-up book in daylight, cut paper sheets with real shadows, bright and playful",
+  "fonts": "Londrina Solid, Nunito",
+  "files": {
+    "battle.webp": "cfa4afb0afcf6c350975431d8f80578411bfb57a573239d85fea14456a916fc6",
+    "board.webp": "ae4eb07d6c438f98e0a0fb46edfcadb657aa83a0062ec0a1d6e8b22b53c1f920",
+    "home.webp": "662311d3a850f79f76edaee7b36eba5b9f0f4ec35195910a754d338b55a5a727",
+    "sheet.webp": "e651143b9dec906e5587cb0ab42ed130a4875339b1ae09a286357c2039df7ac4",
+    "summon.webp": "2641addbbc6b5287b4d83b7558ac85c468287b42e40c3bc4ba3c455abacc5010"
+  }
+}

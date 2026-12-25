@@ -1,0 +1,18 @@
+{
+  "tool": "Our own drawing code in art-src/style (HTML, SVG, canvas), captured with Playwright and Chromium",
+  "model": "none, code only. The code was written by Claude Opus 5.6",
+  "date": "2026-12-25",
+  "cost_usd": 0,
+  "licence": "Our own work. Fonts inside: SIL Open Font License 1.1, licence files in art-src/style/fonts. Menu icons: Phosphor Icons 2.1.1, MIT, art-src/style/icons/LICENSE",
+  "changed_by_a_person": "Nothing yet. The founder's choice and wishes are written here once made",
+  "note": "Drawn by our own code, no image model was used. Figures are stand-ins made of simple shapes, not the characters. No picture from any game was downloaded, traced or used as a reference.",
+  "prompt": "Ticket T-025, direction C, Clear Tone: thin air, porcelain and visible sound, every measure is a ring, clean and modern",
+  "fonts": "Unbounded, Albert Sans",
+  "files": {
+    "battle.webp": "fca26a18b45dcf9bc29c270d9f3b2c8a5fe38ea9860f92e85d19e7b3cea89ce0",
+    "board.webp": "def4ef9321c1f4a93e78fc5192465d8c5e0cdcc152b5d5175dfab7f7511e1fd2",
+    "home.webp": "e726c3b9a17a08474bb9f23c84391108471fd16f9bc9e50968c8a06b83df6bdf",
+    "sheet.webp": "7da21c0c5c1a99ab1af003b86e8ab2a6219690b01276614b71598d5eb90c121a",
+    "summon.webp": "a39532175583864e7ce40038e23276b78ce0b2479d3301e23503c9e1fd8e72b5"
+  }
+}

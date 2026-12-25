@@ -32,11 +32,11 @@ const measure = async (page, full) => {
   const browser = await chromium.launch({ args: ['--allow-file-access-from-files'] });
   const record = json(path.join(OUT, 'contrast.json'), { about: 'Made by art-src/style/render.js. For each picture: how many texts, and the weakest contrast.', pictures: {} });
   const draw = async (dir, screen) => {
-    const [w, h] = SIZE[screen], long = !['battle', 'home', 'summon'].includes(screen), ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2 }), page = await ctx.newPage();
+    const [w, h] = SIZE[screen], long = !['battle', 'home', 'summon'].includes(screen), ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: screen == 'compare' ? 1.6 : 2 }), page = await ctx.newPage();
     page.on('pageerror', e => { console.log('ERROR', dir, screen, e.message); process.exitCode = 1; });
     await page.goto(`file://${HERE}/index.html?dir=${dir}&screen=${screen}`); await page.waitForFunction(() => document.documentElement.dataset.ready); await page.waitForTimeout(250);
     const small = await measure(page, long), png = (await page.screenshot({ fullPage: long })).toString('base64');
-    let buf; for (const q of [.94, .9, .86, .8, .74, .66, .58]) { buf = Buffer.from(await page.evaluate(async ([png, q]) => { const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); return c.toDataURL('image/webp', q).split(',')[1]; }, [png, q]), 'base64'); if (buf.length < LIMIT) break; }
+    let buf; for (const q of [.94, .9, .86, .8, .74, .66, .58, .5]) { buf = Buffer.from(await page.evaluate(async ([png, q]) => { const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); return c.toDataURL('image/webp', q).split(',')[1]; }, [png, q]), 'base64'); if (buf.length < LIMIT) break; }
     const rel = screen == 'compare' ? 'docs/style/compare.webp' : `docs/style/${dir}/${screen}.webp`; fs.writeFileSync(path.join(ROOT, rel), buf);
     small.sort((a, b) => a.ratio - b.ratio); const tiny = small.filter(t => t.size < 11).map(t => t.text), cut = small.filter(t => t.x < -1 || t.x + t.w > w + 1).map(t => t.text);
     record.pictures[rel] = { sha256: sha(buf), texts: small.length, lowest: Math.floor((small[0]?.ratio || 0) * 100) / 100, lowest_text: small[0]?.text || '' };

@@ -1,0 +1,14 @@
+{
+  "tool": "Our own drawing code in art-src/style (HTML, SVG, canvas), captured with Playwright and Chromium",
+  "model": "none, code only. The code was written by Claude Opus 5.6",
+  "date": "2026-12-25",
+  "cost_usd": 0,
+  "licence": "Our own work. Fonts inside: SIL Open Font License 1.1, licence files in art-src/style/fonts. Menu icons: Phosphor Icons 2.1.1, MIT, art-src/style/icons/LICENSE",
+  "changed_by_a_person": "Nothing yet. The founder's choice and wishes are written here once made",
+  "note": "Drawn by our own code, no image model was used. Figures are stand-ins made of simple shapes, not the characters. No picture from any game was downloaded, traced or used as a reference.",
+  "prompt": "Ticket T-025: the three directions side by side",
+  "fonts": "All six",
+  "files": {
+    "compare.webp": "dd44c0772038268b1049803af358c7ffeec70d2a1997e4a8fec1f209ad15923c"
+  }
+}
