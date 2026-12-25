@@ -8,11 +8,14 @@ tools/ui/run.sh check <screen folder>            the whole screen: 3 sizes, 5 st
 tools/ui/run.sh check <screen folder>/tall-normal   one capture, while you build
 tools/ui/run.sh judge <screen folder> <new folder outside the project>
 tools/ui/run.sh --test
+tools/ui/run.sh --fonts [how many] [seed]        1,000 honest and 1,000 faint texts in our two candidate fonts
 ```
 
 It ends with 0 when all is well, 1 when it found faults, 2 when it could not start, for example because there is no screen in the folder. One capture takes about a fifth of a second, a whole screen one to two seconds.
 
 **Where the captures live (ruling R31).** Not in the repo. The client workflow makes them, runs `check` on them and keeps them as build artifacts. In the repo are the brief, the score and at most three small pictures of an approved screen. `scripts/check.sh` runs only the tests of this folder.
+
+**1,000 honest and 1,000 faint texts.** `--fonts` draws texts in Barlow Semi Condensed and Saira Condensed, in four weights, six sizes and many looks: outlines of 2 to 6 px around Chalk, Mist, Molten and Alarm, glow, shadow, over a painting and so on. None of them may be red. Then as many in random colors that nobody can read well, and each must be red. It ends with 1 if one is judged wrongly. Run it when you change `measure.py`, by hand: it takes one to two minutes and is not in `scripts/check.sh`. A second number after how many draws other ones: `--fonts 1000 7`. It fetches the two fonts once from the npm registry, one fixed version checked by its SHA-256, into the cache of this tool. They are under the SIL Open Font License 1.1 and never come into the repo.
 
 ## The folder of a screen
 
@@ -66,8 +69,8 @@ One unit is one unit of the 1080 wide design canvas. A rectangle is `[x, y, widt
 | `rect` | The box the layout gives it, scale included |
 | `hit` | The area that takes a tap. Everything that can be pressed has one, disabled buttons too |
 | `part` | Which part of the kit it is (design add-on 4.4), written like `main-button`. Leave it out for anything else |
-| `color` | `#RRGGBB`. For text the full color without its alpha: how much is left is measured. `text` needs it, `box` and `mark` too unless they are `painted`. `art` and `scrim` may leave it out |
-| `painted` | `true` for a `box` or `mark` that is a picture and has no single color, such as an icon or a painted plate. Then it has no `color` |
+| `color` | `#RRGGBB`. For text the full color without its alpha: how much is left is measured. `text` needs it, `box` and `mark` too unless they are `painted`: that color must be in the picture, see below. `art` and `scrim` may leave it out |
+| `painted` | `true` for a `box` or `mark` that is a picture and has no single color, such as an icon or a painted plate. Then it has no `color`. Never for one flat color |
 | `tokens` | The names of the tokens for color, size and font. A value without its name is a loose value, and red |
 | `clip` | The mask around it (RectMask2D, the window of a ScrollRect). With several: what all of them leave free |
 | `scroll` | `x`, `y` or `xy`: it can be scrolled that way, so being cut there is fine. Needs `clip` |
@@ -80,7 +83,7 @@ One unit is one unit of the 1080 wide design canvas. A rectangle is `[x, y, widt
 | Kind | For | Must be in the safe area | May overlap |
 |---|---|---|---|
 | `text` | Words and numbers | yes | Nothing, except the box it stands on |
-| `box` | Anything with a place of its own: panel, button, card, icon, bar | yes | Its parents and children. It may lie wholly on a larger box |
+| `box` | Anything with a place of its own: panel, button, card, icon, bar | yes | Its parents and children. It may lie wholly on a larger box, never on one of the same size that is not its parent |
 | `mark` | A small thing on the edge of its parent: a badge, a count, a level plate | yes | Its parent, and the boxes in its parent. Never a text |
 | `art` | Background, figure, fill of a bar, frame, glow, shadow, the plate of a bar that runs to the edge | no | Everything. A figure behind the buttons may have a `hit` |
 | `scrim` | The dark layer behind a pop-up. It must cover the whole canvas. Nothing before it in the list can be pressed or must be read, so only its tokens are checked | no | Everything |
@@ -101,14 +104,20 @@ Tilted things get the upright rectangle around them.
 | `tap` | Under 124 x 124, or two areas share a place | Design add-on 4.3, Apple's 44 points |
 | `safe-area` | Something other than art leaves it | Design add-on 12 |
 | `overlap` | Two things in one place, see the kinds | Design add-on 12 |
-| `cut-off` | Words shortened, masked, larger than their box or sticking out of their button | Spec 14.4 |
-| `token` | A color, size or font without a token, with a wrong one, or letters in another color than the file says | Design add-on 4.4 |
+| `cut-off` | Words shortened, masked (also wholly, where no `scroll` brings them back), larger than their box or sticking out of their button | Spec 14.4 |
+| `token` | A color, size or font without a token, with a wrong one, or letters or a box in another color than the file says, or a `painted` box that is one flat color | Design add-on 4.4 |
 
 Contrast is what the picture shows. A hair-thin font at a small size never reaches its full color, so it can be red although its two colors are far enough apart. A text that sticks out of its button or lies on something is told once, its contrast is measured when that is repaired.
 
+**The color of a box** is looked for in `bare.png`, where nothing else lies on the box: the ground at round corners or inside a border is fine, and so is a box that is half see-through over one flat ground. Name its full color then. A see-through box over a painting has no single color: `painted`. A box that lies wholly under other boxes or its own art is not looked at. A flat plate with a flat border names the color of the plate. So does a very gentle gradient of fewer than 6 steps, if it is told to be flat: name its middle color.
+
+A button under a dark veil, or half see-through over a shade, no longer shows its color. When it is red for that and meant so, it needs an exception for `token`.
+
 Two more have no exceptions: `format` (the files are not as described) and `picture` (nothing was drawn, the same picture for two states, the two pictures differ where no text is listed, or the letters are not where `lines` says or too small for `size`: a line with a capital or a digit is at least 0.55 x `size` high).
 
-It cannot see: words painted into art, an icon listed as art, art that hides the top or the foot of only some letters of a line, whether the font in the picture is the one named, motion, taste.
+It cannot see: words painted into art, an icon or a flat plate listed as art, art that hides the top or the foot of only some letters of a line, whether the font in the picture is the one named, motion, taste.
+
+Four ways to get a wrong color of a box past this check are left, so the judge looks at the pictures for them: a flat plate listed as `art` · art of the same size as the box, listed over it · an `art` over the whole screen that is not really drawn, because under it colors may be further off · a line 2 px wide in the named color, under a gradient in a wrong one.
 
 ## captures.json
 

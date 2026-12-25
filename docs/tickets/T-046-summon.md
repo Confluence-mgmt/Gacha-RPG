@@ -17,7 +17,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features. `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-004, T-053
+**Blocked by:** T-043
 
 **Done when:**
 1. 1,000,000 pulls through the real server rules land within 0.05 points of every shown rate → `SummonRulesTests.MillionPulls`
@@ -29,6 +29,9 @@
 7. Shown odds and rolled odds come from one place → `SummonRulesTests.ShownIsRolled`
 8. Every pull is in `pulls` with banner, version, counter and result, and cannot be changed → `SummonTests.PullsAreAppendOnly`
 9. The choice after 60 standard pulls works once for each account → `SummonTests.ChoiceOnce`
+10. The free choice of a unit is given once per account, also over two banners in different carry groups and from two phones: one record with a unique key (R44) → `SummonServiceTests.ChoiceOncePerAccount`
+
+**Already on main (PR 25):** the pure rules in `server/Game.Server/Summon/` with their tests. What is left: contract, service, storage and the attack review. The page shows a promise holder `ShowNext`, not `Rows`. `Pulls`, which decides when the choice is due, is counted per carry group: the choice itself is once per account.
 
 **Must-hold:** 4, 5
 

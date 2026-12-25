@@ -16,7 +16,7 @@ public sealed class AccountStore(NpgsqlDataSource database, ChangeHandler change
         var token = Secrets.SessionToken(request.DeviceSecret, request.RequestId);
 
         using var place = await places.ForLoginAsync(cancel);
-        var reply = await changes.RunAsync(
+        var reply = await changes.RunForLoginAsync(
             context => FindOrMakePlayer(context, secretHash), "Account.Login", request.RequestId, secretHash,
             context => StartSession(context, secretHash, Secrets.Hash(token)), cancel);
 
