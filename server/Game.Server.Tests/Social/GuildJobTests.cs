@@ -116,7 +116,11 @@ public sealed class GuildJobTests(FriendServer server, PostgresFixture postgres)
         await using var hold = new NpgsqlCommand("BEGIN; SELECT FROM guilds WHERE id IN (SELECT guild_id FROM guild_members WHERE player_id = ANY(@all)) FOR NO KEY UPDATE", other);
         hold.Parameters.AddWithValue("all", fine.Concat(dead).Select(player => player.Id).ToArray());
         await hold.ExecuteNonQueryAsync();
-        await server.Server.Keeper().RunOnceAsync(true, default).WaitAsync(TimeSpan.FromSeconds(20));
+        var log = new LogCatcher();
+        using var logs = LoggerFactory.Create(builder => builder.AddProvider(log));
+        await Keeper(logs).RunOnceAsync(true, default);
+        // A wait for one of these locks ends with an error after some seconds, and the others go on.
+        Assert.StartsWith("Information Looked after the guilds", Assert.Single(log.Lines), StringComparison.Ordinal);
     }
 
     /// <summary>Old raids of somebody who only fights along. Never one that still waits to be counted, and none of now.</summary>
