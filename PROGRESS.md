@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T21:31Z | Notes: T-055 part 1 in review
+Heartbeat: 2026-12-25T21:36Z | Notes: T-063 part 2 in review, a note for T-067
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-050 (PR 58, 0717de0 green, attack and correctness review running) | reviewer | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-057 (PR 59, c648bbd read, my breaks running. Adds its privacy tables, then merge) | worker | - | claude/T-057-arena-service | ../Gacha-RPG-T-057 |
 | T-055 part 1 of 4 (PR 64, 318ae2f green, review running). Part 2 = the list of T-058, after both are merged | reviewer | - | claude/T-055-config | ../Gacha-RPG-T-055 |
-| T-063, second part (switches, names, numbers, migration 0019, starts from 59321d8) | worker | worker-T-063 | claude/T-063-admin-part2 | ../Gacha-RPG-T-063 |
+| T-063 part 2 (PR 63, 99301a0 green, attack and correctness review running) | reviewer | - | claude/T-063-admin-part2 | ../Gacha-RPG-T-063 |
 
 ## Order into main
 
