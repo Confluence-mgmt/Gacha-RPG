@@ -14,7 +14,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features. `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-043
+**Blocked by:** T-004, T-053
 
 **Done when:**
 1. Extra slots match the table at 1, 99, 100, 119, 120, 200, 250 and 300 → `LuckTests.SlotsTable`

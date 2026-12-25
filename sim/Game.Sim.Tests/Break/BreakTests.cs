@@ -1,0 +1,193 @@
+using System.Linq;
+using Xunit;
+
+namespace Game.Sim.Tests
+{
+    public class BreakTests
+    {
+        private static readonly UnitConfig Idle = Kit.Unit;
+
+        /// <summary>Strikes once for 1,000 break damage, the whole bar of Kit.Boss, and then never again.</summary>
+        private static readonly UnitConfig Breaker = Idle with { Actions = new[] { Strike(1_000, SimInfo.Forever) } };
+
+        /// <summary>Strikes in every tick, without break damage.</summary>
+        private static readonly UnitConfig Fighter = Idle with { Actions = new[] { Strike(0, 0) with { DurationTicks = 0 } } };
+
+        private static ActionConfig Strike(int breakDamage, int cooldown) => Kit.Action(ActionSlot.Basic) with
+        {
+            CooldownTicks = cooldown,
+            Hits = new[] { new HitConfig { RateBp = SimInfo.FullBp, BreakDamage = breakDamage } },
+        };
+
+        private static (BattleContext Ctx, UnitState Boss) Start(BreakSpec? spec = null)
+        {
+            BattleContext ctx = Kit.Context(
+                Kit.Fakes(breaks: new BreakModule()), Kit.Setup(new[] { Idle }, Kit.Boss with { Break = spec ?? Kit.Boss.Break }));
+            return (ctx, ctx.State.Units[1]);
+        }
+
+        private static void Hit(BattleContext ctx, long amount) =>
+            ctx.Modules.Break.AddBreakDamage(ctx, ctx.State.Units[0], ctx.State.Units[1], amount);
+
+        [Fact]
+        public void BrokenTenSeconds()
+        {
+            UnitConfig boss = Kit.Boss with { MaxHealth = 1_000_000_000, Actions = new[] { Strike(0, 0) with { DurationTicks = 0 } } };
+            // The real damage module says on each hit whether it counted the bonus for a Broken target.
+            BattleModules modules = Kit.Fakes(breaks: new BreakModule(), damage: new DamageModule());
+            Battle battle = Battle.Create(Kit.Config, Kit.Setup(new[] { Fighter with { MaxHealth = 1_000_000 }, Breaker }, boss), 1, modules);
+            UnitState state = battle.State.Units[2];
+
+            battle.Step();
+            Assert.True(state.Break.IsBroken);
+            Assert.Equal(0, state.Break.Bar);
+            Assert.Equal(300, Assert.Single(battle.Events.All(BattleEventType.Broken)).Amount);
+
+            for (int tick = 2; tick <= 301; tick++)
+            {
+                battle.Step();
+                Assert.DoesNotContain(battle.Events.All(BattleEventType.ActionStarted), e => e.Source == state.Index);
+                Assert.Contains(
+                    battle.Events.All(BattleEventType.Hit), e => e.Source == 0 && (e.Flags & HitFlags.TargetBroken) != 0);
+                Assert.Equal(tick < 301, state.Break.IsBroken);
+                Assert.Equal(tick < 301 ? 0 : 1_000, state.Break.Bar);
+                Assert.Equal(tick < 301 ? 0 : 1, battle.Events.All(BattleEventType.BreakRecovered).Length);
+            }
+
+            // It acts again at once, and the bonus is gone.
+            battle.Step();
+            Assert.Contains(battle.Events.All(BattleEventType.ActionStarted), e => e.Source == state.Index);
+            Assert.DoesNotContain(battle.Events.All(BattleEventType.Hit), e => (e.Flags & HitFlags.TargetBroken) != 0);
+        }
+
+        [Fact]
+        public void TwoInOneTick()
+        {
+            Battle battle = Battle.Create(
+                Kit.Config, Kit.Setup(new[] { Breaker, Breaker }, Kit.Boss), 1, Kit.Fakes(breaks: new BreakModule()));
+            battle.Step();
+            Assert.Equal(2, battle.Events.All(BattleEventType.Hit).Length);
+            BattleEvent broken = Assert.Single(battle.Events.All(BattleEventType.Broken));
+            Assert.Equal((0, 2), (broken.Source, broken.Target));
+            Assert.Single(battle.Events.All(BattleEventType.BreakDamaged));
+            Assert.Equal(301, battle.State.Units[2].Break.BrokenUntil);
+        }
+
+        [Fact]
+        public void BrokenIsNotMadeLonger()
+        {
+            (BattleContext ctx, UnitState boss) = Start();
+            ctx.NextTick();
+            Hit(ctx, 1_000);
+            int until = boss.Break.BrokenUntil;
+            Assert.Equal(301, until);
+            ctx.NextTick();
+            Hit(ctx, 1_000);
+            Assert.Equal(until, boss.Break.BrokenUntil);
+            Assert.Empty(ctx.Events.All());
+        }
+
+        [Fact]
+        public void TakesFromTheBarWithTheBonus()
+        {
+            (BattleContext ctx, UnitState boss) = Start();
+            ctx.NextTick();
+            ctx.State.Units[0].Stats[StatKind.BreakDamageUp] = 2_500;
+            Hit(ctx, 400);
+            Assert.Equal(500, boss.Break.Bar);
+            Assert.False(boss.Break.IsBroken);
+            BattleEvent first = Assert.Single(ctx.Events.All());
+            Assert.Equal((BattleEventType.BreakDamaged, 500L, 500L), (first.Type, first.Amount, first.Extra));
+
+            // Never below 0, and the event says what was really taken.
+            Hit(ctx, 1_000);
+            Assert.Equal(0, boss.Break.Bar);
+            Assert.Equal((500L, 0L), (ctx.Events[1].Amount, ctx.Events[1].Extra));
+        }
+
+        [Fact]
+        public void NothingWithoutABarOrWithoutHealth()
+        {
+            (BattleContext ctx, UnitState boss) = Start(new BreakSpec());
+            Hit(ctx, 1_000);
+            Assert.False(boss.Break.IsBroken);
+
+            (ctx, boss) = Start();
+            boss.Health = 0;
+            Hit(ctx, 1_000);
+            Assert.False(boss.Break.IsBroken);
+            Assert.Empty(ctx.Events.All());
+        }
+
+        [Fact]
+        public void Immunity()
+        {
+            (BattleContext ctx, UnitState boss) = Start(new BreakSpec { BarMax = 1_000, DamageOnlyWhileBroken = true });
+            IBreak module = ctx.Modules.Break;
+            DamageType?[] kinds = { DamageType.Physical, DamageType.Magic, null };
+            Assert.All(kinds, kind => Assert.False(module.AllowsDamage(ctx, boss, kind)));
+            Hit(ctx, 1_000);
+            Assert.All(kinds, kind => Assert.True(module.AllowsDamage(ctx, boss, kind)));
+
+            // Broken or not, only its own kind. Damage over time is of no kind.
+            (ctx, boss) = Start(new BreakSpec { BarMax = 1_000, DamageOnlyFrom = DamageType.Magic });
+            Assert.Equal(new[] { false, true, false }, kinds.Select(kind => module.AllowsDamage(ctx, boss, kind)));
+            Hit(ctx, 1_000);
+            Assert.Equal(new[] { false, true, false }, kinds.Select(kind => module.AllowsDamage(ctx, boss, kind)));
+
+            // Both locks at once: both must be open.
+            (ctx, boss) = Start(new BreakSpec { BarMax = 1_000, DamageOnlyWhileBroken = true, DamageOnlyFrom = DamageType.Physical });
+            Assert.All(kinds, kind => Assert.False(module.AllowsDamage(ctx, boss, kind)));
+            Hit(ctx, 1_000);
+            Assert.Equal(new[] { true, false, false }, kinds.Select(kind => module.AllowsDamage(ctx, boss, kind)));
+
+            Assert.All(kinds, kind => Assert.True(module.AllowsDamage(ctx, ctx.State.Units[0], kind)));
+        }
+
+        [Fact]
+        public void AnImmuneBossCanStillBeBroken()
+        {
+            UnitConfig boss = Kit.Boss with { Break = new BreakSpec { BarMax = 1_000, DamageOnlyWhileBroken = true } };
+            UnitConfig striker = Idle with { Actions = new[] { Strike(1_000, 0) with { DurationTicks = 0 } } };
+            Battle battle = Battle.Create(Kit.Config, Kit.Setup(new[] { striker }, boss), 1, Kit.Fakes(breaks: new BreakModule()));
+            battle.Step();
+            Assert.Equal(boss.MaxHealth, battle.State.Units[1].Health);
+            Assert.True(battle.State.Units[1].Break.IsBroken);
+            battle.Step();
+            battle.Step();
+            Assert.True(battle.State.Units[1].Health < boss.MaxHealth);
+        }
+
+        [Fact]
+        public void NoRecoveryInTheTickOfTheFall()
+        {
+            (BattleContext ctx, UnitState boss) = Start();
+            Hit(ctx, 1_000);
+            while (ctx.Tick < boss.Break.BrokenUntil - 1)
+            {
+                ctx.NextTick();
+                ctx.Modules.Break.AdvanceBreakTimers(ctx);
+            }
+
+            // The tick in which Broken would end. Step 6 takes the last health, step 10 lets it fall.
+            Assert.True(boss.Break.IsBroken);
+            ctx.NextTick();
+            boss.Health = 0;
+            ctx.Modules.Break.AdvanceBreakTimers(ctx);
+            new DeathStep().ResolveDeaths(ctx);
+            Assert.Equal(BattleEventType.UnitDied, Assert.Single(ctx.Events.All()).Type);
+            Assert.False(boss.Break.IsBroken);
+        }
+
+        [Fact]
+        public void AFallEndsBroken()
+        {
+            (BattleContext ctx, UnitState boss) = Start();
+            Hit(ctx, 1_000);
+            ctx.Modules.OnDeath(ctx, boss);
+            Assert.False(boss.Break.IsBroken);
+            ctx.Modules.OnRevive(ctx, boss);
+            Assert.Equal(1_000, boss.Break.Bar);
+        }
+    }
+}

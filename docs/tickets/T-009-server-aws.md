@@ -25,6 +25,8 @@
 6. Restoring a backup was done once and written down → `infra/README.md`
 7. Before the public can reach it: a limit for each address on every call, on made-up tokens and on new guests, at the balancer → `deploy_smoke_limits`
 8. Logs have a size limit, not only a date: one guest can cause up to 2 GB a day → `infra_plan_check`
+9. Changes per player and day are limited (config value, far above honest play), because one account at full speed fills `requests` with 0.4 GB a day → `LimitTests.ChangesPerDay`
+10. Migrations run with a database user of their own; the server's user owns no table and cannot switch a trigger off → `RolesTests.ServerCannotTouchTheGuard`
 
 **Must-hold:** 2, 4
 
