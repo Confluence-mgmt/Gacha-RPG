@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:32Z | T-025 in review and with the blind judge
+Heartbeat: 2026-12-25T06:32Z | T-001 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,7 +20,6 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-001 (PR 2, 86f301a, round 2) | reviewer | reviewer-T-001 | claude/T-001-format-secrets | ../Gacha-RPG-T-001 |
 | T-002 (PR 3, d744113, round 2) | reviewer | reviewer-T-002 | claude/T-002-config | ../Gacha-RPG-T-002 |
 | T-003 (PR 6, round 1 changes) | worker | worker-T-003 | claude/T-003-sim-core | ../Gacha-RPG-T-003 |
 | T-004 (PR 5, round 1) | worker, findings of both reviews | worker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |

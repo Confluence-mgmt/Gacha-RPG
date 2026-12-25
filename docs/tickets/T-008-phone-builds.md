@@ -26,7 +26,7 @@
 
 **Must-hold:** 2
 
-**Notes:** macOS minutes cost about ten times Linux minutes ($0.062 against $0.006), so never build iOS on every push. Internal testers only. An external test group or a store page is public, and nothing public happens before Phase 9 is done.
+**Notes:** From the review of T-001, do these too: the finished app files (`.apk`, `.aab`, `.ipa`) are unpacked and scanned for keys before they go to anybody; in `hygiene.py` the made-up key gets a name no file can have (one with `\0`), `-c log.showRoot=true` is added, and a test puts a key in the last file of the first commit. macOS minutes cost about ten times Linux minutes ($0.062 against $0.006), so never build iOS on every push. Internal testers only. An external test group or a store page is public, and nothing public happens before Phase 9 is done.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
