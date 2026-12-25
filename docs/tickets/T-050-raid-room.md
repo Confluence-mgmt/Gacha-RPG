@@ -37,6 +37,8 @@
 
 **Half rewards:** ruling R50; the drops come from `StageLooter` (T-047, `server/Game.Server/Drops/README.md`).
 
+**From T-056 (guilds):** rooms of a guild: register `IGuildRooms.OpenAsync(guild)` with `AddScoped`, only rooms that can still be joined. `PlayerGuild.GuildOfAsync` gives the guild for a room. Lock `friend_books` before a guild.
+
 **Must-hold:** 3, 4
 
 **Notes:** Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0008. MagicOnion StreamingHub and LogicLooper (R3 versions). One loop for each room, no database work inside a tick. Rewards are given in one change after the fight through the class of T-043. Public matchmaking is a later ticket. A missing seam in the sim: ask, do not change `sim/`.

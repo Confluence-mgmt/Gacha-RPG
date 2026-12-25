@@ -111,6 +111,7 @@ internal static class ProgressSamples
         Won = state.Story.Won.Order(StringComparer.Ordinal),
         Goals = state.Story.Goals.Select(goal => $"{goal.Stage}/{goal.Goal}").Order(StringComparer.Ordinal),
         Opened = state.Story.Opened.Order(StringComparer.Ordinal),
+        Chapters = state.Story.Chapters.Order(),
         Features = state.Features.Order(),
     });
 

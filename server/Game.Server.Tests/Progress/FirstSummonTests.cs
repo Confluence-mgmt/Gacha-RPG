@@ -102,6 +102,29 @@ public sealed class FirstSummonTests
         Assert.Equal([.. Enumerable.Repeat("u_four_1", 10), "u_five_1"], new FirstSummon(OddSummon).Keep(drawn, 1).Change!.Units);
     }
 
+    /// <summary>Two configs, each without a unit of the other. Only the newer one can lose a draw, and only once.</summary>
+    [Theory]
+    [InlineData(3, 4, true, null, null)] // newer, and knows all
+    [InlineData(3, 4, false, null, ProgressRefusal.DrawLost)]
+    [InlineData(3, 3, true, null, null)]
+    [InlineData(3, 3, false, ProgressRefusal.OldDraw, ProgressRefusal.OldDraw)]
+    [InlineData(3, 2, true, ProgressRefusal.OldDraw, null)] // older: it gives what it knows, but replaces nothing
+    [InlineData(3, 2, false, ProgressRefusal.OldDraw, ProgressRefusal.OldDraw)]
+    public void OnlyANewerConfigCanLoseADraw(int drawnWith, int asked, bool known, ProgressRefusal? draw, ProgressRefusal? keep)
+    {
+        var state = Free.Draw(FirstSummonState.New, 0, Unlucky, drawnWith).Change!.After;
+        Assert.Equal((1, 1, drawnWith), (state.Number, state.Roll, state.Config));
+        Assert.Equal((draw, keep), (Free.Draw(state, 1, Unlucky, asked, known).Refused, Free.Keep(state, 1, asked, known).Refused));
+        var lost = asked > drawnWith && !known;
+        Assert.Equal(lost, state.IsLost(asked, known));
+        if (draw is not null) return;
+        var next = Free.Draw(state, 1, Unlucky, asked, known).Change!.After;
+        Assert.Equal((lost ? 1 : 2, 2, asked), (next.Number, next.Roll, next.Config));
+        Assert.Equal(lost ? 10 : 9, Free.RedrawsLeft(next));
+        Assert.False(next.IsLost(asked, false)); // the new one is from this very config
+        Assert.False(Free.Keep(next, next.Number, asked).Change!.After.IsLost(asked + 1, false)); // and what is in the box is not lost
+    }
+
     [Fact]
     public void KeepOnce()
     {
@@ -148,7 +171,10 @@ public sealed class FirstSummonTests
         Load("the chances add up to", FreeBanner with { Tiers = [.. FreeBanner.Tiers.Skip(1)] }); // the banner checks the rest
 
         IReadOnlyList<DrawnUnit> units = [new("a", PullTier.Star5)];
-        foreach (var state in new FirstSummonState[] { new(-1, units, false), new(0, units, false), new(1, [], false), new(0, [], true) })
+        foreach (var state in new FirstSummonState[]
+        {
+            new(-1, units, false, 0, 0), new(0, units, false, 0, 0), new(1, [], false, 1, 0), new(0, [], true, 0, 0), new(2, units, false, 1, 0), new(0, [], false, 1, 0), new(1, units, false, 1, -1),
+        })
         {
             Broken("cannot be", () => Free.Draw(state, state.Number, _ => 0));
             Broken("cannot be", () => Free.Keep(state, state.Number));
