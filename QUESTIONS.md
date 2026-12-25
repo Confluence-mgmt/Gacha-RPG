@@ -17,6 +17,7 @@ Only money, legal agreements, public or irreversible steps, and taste.
 | 3 | On auto, the cheap Arts ate the gauge, so True Arts never came | A setting for each unit: Arts, True Arts or Super Arts, as in the original. New units start on True Arts (ruling R38) | One value in the config changes the start setting |
 | 4 | Three stuns in turn could still hold a boss 86% of the time | The same stun lands twice on a boss, then not again until 20 s have passed without it (ruling R40) | One value in the config |
 | 5 | A US case was stricter than our spec: no spending at all from 13 to 15 without a parent | Players under 16 cannot buy anything with real money, until a lawyer has answered (ruling R46) | One value in the config opens purchases at 13 |
+| 6 | On auto with everything on Boss only, as in the original, a new team loses the first wave every time | New units use their Skill and items at once and keep their Arts for the boss (ruling R48). Players can still change it for each unit | One value in the config |
 
 ## Stopped at a one-way door
 

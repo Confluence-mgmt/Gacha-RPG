@@ -16,7 +16,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-004, T-053
+**Blocked by:** T-050, T-056, T-062
 
 **Done when:**
 1. Same boss and level, closest region, power within 25% both ways; the range never grows beyond what the config allows → `MatchRulesTests.WhoFits`
@@ -26,6 +26,8 @@
 5. Blocked players are never put together, players under 13 never enter → `MatchRulesTests.NeverTogether`
 6. Units to borrow come from recent players of similar power, as a saved copy, without anything that names a private person beyond the shown name → `BorrowTests.Copy`
 7. Another version of the app never matches → `MatchRulesTests.SameVersion`
+
+**Already on main (PR 37):** the rules in `server/Game.Server/Matching/` with their tests. What is left: the queue on the server under one lock, the messages to the phones, saving units to borrow, the move into a room. Times are `GetElapsedTime` since the start of the server, read inside the lock; call `Remove` when an age changes or somebody is banned; `MostBlocked` is the same number as the limit of the block list of T-056 (200).
 
 **Must-hold:** 3
 
