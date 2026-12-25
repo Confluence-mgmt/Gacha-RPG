@@ -65,7 +65,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-057 | Arena on the server | parallel | T-052 | in flight |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | in flight |
 | T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | todo |
-| T-060 | Shops and events | parallel | T-043, T-048 | approved b21216cb31bd354879b4644e434e49eec595564d |
+| T-060 | Shops and events | parallel | T-043, T-048 | merged |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | todo |
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | review |
 | T-063 | Admin page | parallel | T-043 | in flight |

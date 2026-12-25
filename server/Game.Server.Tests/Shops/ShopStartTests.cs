@@ -1,0 +1,230 @@
+using System.Text.Json.Nodes;
+using Game.Contracts;
+using Game.Server.Shops;
+using Game.Server.Tests.Box;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using static Game.Server.Tests.PostgresFixture;
+using static Game.Server.Tests.Shops.ShopContents;
+using static Game.Server.Tests.Shops.ShopSamples;
+
+namespace Game.Server.Tests.Shops;
+
+/// <summary>A config that is missing something, or takes back what was promised, is heard of when the server starts and not when a player buys.</summary>
+[Collection(ServerTests.Name)]
+public sealed class ShopStartTests(PostgresFixture postgres)
+{
+    /// <summary>As it is today: /config has no shop and no event.</summary>
+    [Fact]
+    public async Task WithoutConfigItIsClosedAndSaysSo()
+    {
+        var log = new LogCatcher();
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log);
+        Assert.Contains(log.Lines, line => line.Contains("No shop is open", StringComparison.Ordinal) && line.Contains("T-055", StringComparison.Ordinal));
+        using var player = await server.PlayerAsync();
+        Assert.Empty((await player.Shops.GetShops()).Shops);
+        Assert.Empty((await player.Shops.GetEvents()).Events);
+        Assert.Empty((await player.Shops.GetLeftovers()).Leftovers);
+        await BoxSamplesNotFoundAsync(() => player.PageAsync("sh_medal"));
+    }
+
+    /// <summary>Nobody reads the prices of shop.json yet, so nothing may look as if it did.</summary>
+    [Fact]
+    public async Task ItemsThatNobodyReadsStopTheServer()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        var config = TestConfig.With(("shop", """
+            { "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "items": [{ "id": "sh_medal", "price": { "kind": "currency", "id": "crystals", "count": 3 }, "reward": { "kind": "currency", "id": "dupe_token", "count": 2 } }] }
+            """));
+        var refused = await Assert.ThrowsAnyAsync<Exception>(() => TestServer.StartAsync(database, config));
+        Assert.True(refused.ToString().Contains("shop.json has items", StringComparison.Ordinal), refused.ToString());
+    }
+
+    [Fact]
+    public async Task EventsThatNobodyReadsStayClosedAndTheLogNamesThem()
+    {
+        var log = new LogCatcher();
+        // The first stage of /config under two other names.
+        var stage = JsonNode.Parse(TestConfig.Shipped.Text("stages")!)!["stages"]![0]!;
+        JsonNode Named(string id)
+        {
+            var copy = stage.DeepClone();
+            copy["id"] = id;
+            return copy;
+        }
+        var config = TestConfig.With(
+            ("events", """{ "events": [{ "id": "ev_one", "stages": ["st_event"] }] }"""),
+            ("stages", new JsonObject { ["stages"] = new JsonArray(Named("st_event"), Named("st_story")) }.ToJsonString()));
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, config);
+        Assert.Contains(log.Lines, line => line.Contains("ev_one", StringComparison.Ordinal) && line.Contains("stay closed", StringComparison.Ordinal));
+        using var player = await server.PlayerAsync();
+        await BoxSamplesNotFoundAsync(() => player.BeginAsync(Guid.NewGuid(), "st_event"));
+        Assert.Equal("", await player.BeginAsync(Guid.NewGuid(), "st_story"));
+    }
+
+    /// <summary>One id for two things: a currency, and a place in the box.</summary>
+    private static (string Name, string Value) PlacesAreACurrency { get; } = BoxSamples.With("""
+        { "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "medal" }, { "id": "mark" }, { "id": "break_stone" }, { "id": "soul" },
+          { "id": "kaeda_token" }, { "id": "snowflake" }, { "id": "ice" }, { "id": "late_token" }, { "id": "unit_places" }], "items": [] }
+        """);
+
+    public static TheoryData<string, string> Broken => new()
+    {
+        { "price", "\"nothing_like_it\"" }, { "price_unit", "\"u4\"" }, { "gives", "\"nothing_like_it\"" }, { "places", "unit_places without a limit" }, { "places_many", "unit_places without a limit of at most 1000000" }, { "two_things", "and only one" }, { "tokens", "buying in a loop" }, { "limit", "eq_1" },
+        { "currency", "no currency \"kaeda_coin\"" }, { "unit", "no unit \"u9\"" }, { "gold", "\"golf\"" }, { "many", "more than 1000 units" }, { "count", "more than 2147483647" },
+        { "luck", "less than no Luck" }, { "loop", "buying in a loop" },
+    };
+
+    [Theory, MemberData(nameof(Broken))]
+    public async Task WhatCouldNotBeSoldStopsTheServer(string what, string says)
+    {
+        var held = Normal.Rules.MostHeld;
+        var content = what switch
+        {
+            "price" => With("a_day", line => line with { Price = [new("nothing_like_it", 1)] }),
+            "price_unit" => With("a_day", line => line with { Price = [new("u4", 1)] }),
+            "gives" => With("a_day", line => line with { Gives = [new("nothing_like_it", 1)] }),
+            "places" => Normal with { Rules = new(37, new Dictionary<string, long> { [ShopsItems.ItemPlaces] = 19 }) },
+            "places_many" => Normal with { Rules = new(37, new Dictionary<string, long>(held) { [ShopsItems.UnitPlaces] = 1_000_001 }) },
+            "two_things" => Normal,
+            "tokens" => With("a_gold", line => line with { Price = [new("dupe_token", 9)], Gives = [new("u5", 1)] }), // it can become 10
+            "limit" => Normal with { Rules = new(37, new Dictionary<string, long>(held) { ["eq_1"] = 5 }) },
+            "currency" => With(KaedaPlan with { Currency = "kaeda_coin" }) with
+            {
+                Shops = [.. With("k_copy", line => line with { Price = [new("kaeda_coin", 40)] }).Shops.Select(shop => shop.Id == "kaeda_shop" ? shop with { Lines = [shop.Lines[0]] } : shop)],
+            },
+            "unit" => With("k_copy", line => line with { Gives = [new("u9", 1)] }) with { Events = [KaedaPlan with { Unit = "u9" }, SnowPlan, IcePlan, LatePlan] },
+            "gold" => Normal with { EventRules = Normal.EventRules with { Gold = "golf" }, Shops = [.. With("w_gold", line => line with { Gives = [new("golf", 1)] }).Shops.Select(shop => shop.Id == "ice_shop" ? shop with { Lines = [shop.Lines[0] with { Gives = [new("golf", 1)] }] } : shop)] },
+            "many" => With("a_ever", line => line with { Gives = [new("eq_1", 251)] }),
+            "count" => With("a_gold", line => line with { Gives = [new("break_stone", 58_040_099)] }),
+            "luck" => Normal with { UnitLuck = -1 },
+            "loop" => With("a_gold", line => line with { Price = [new("soul", 1)], Gives = [new("crystals", 9)] }),
+            _ => throw new ArgumentOutOfRangeException(nameof(what)),
+        };
+        var refused = await Assert.ThrowsAnyAsync<Exception>(async () => await TestServer.StartAsync(
+            await postgres.NewDatabaseAsync(), what == "two_things" ? PlacesAreACurrency : Setting, ShopKnobs.Start(content), Daily.DailyServer.AnyTime));
+        Assert.Contains(says, refused.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>The largest that still go: 250 x 4 pieces, 58040098 x 37 of a material.</summary>
+    [Fact]
+    public async Task TheLargestPurchaseGoesThrough()
+    {
+        await using var server = await StartAsync(await postgres.NewDatabaseAsync(), Noon, With("a_ever", line => line with { Gives = [new("eq_1", 250)] }) with { });
+        using var player = await server.PlayerAsync(("medal", 1_000));
+        await player.BuyAsync("arena", "a_ever", 4);
+        Assert.Equal(1_000, (await player.Phone.BoxAsync()).Items.Length);
+        GoLive(server, With("a_gold", line => line with { Gives = [new("break_stone", 58_040_098)] }));
+        await player.BuyAsync("arena", "a_gold", 37);
+        Assert.Equal("break_stone 2147483626, medal 575", await player.HasAsync()); // 1000 - 240 - 185
+    }
+
+    /// <summary>The server goes on with the shops it had, and says so.</summary>
+    [Fact]
+    public async Task ABrokenConfigThatGoesLiveChangesNoShop()
+    {
+        var log = new LogCatcher();
+        await using var server = await StartAsync(await postgres.NewDatabaseAsync(), Noon, log: log);
+        using var player = await server.PlayerAsync(("medal", 100));
+        var before = await player.PageAsync("arena");
+        foreach (var (content, says) in new[]
+        {
+            (With("a_day", line => line with { Price = [new("nothing_like_it", 1)] }), "nothing_like_it"),
+            (With(KaedaPlan with { LeftoverGold = 16 }), "kaeda_farm"), // 17 were promised
+            (Normal with { Shops = [Normal.Shops[0] with { Closes = At("2027-01-30T00:00Z") }, .. Normal.Shops.Skip(1)], Events = [KaedaPlan with { End = KaedaPlan.End.AddTicks(-1) }, SnowPlan, IcePlan, LatePlan] }, "kaeda_farm"),
+        }.Select(broken => (broken.Item1 with { Stages = [.. Normal.Stages, new("farm_new", 5, 900), new("event_new", 5, 900, EventOnly: true)] }, broken.Item2)))
+        {
+            GoLive(server, content);
+            // Its new stages are open all the same, and earn nothing. Those of its events are not there yet.
+            Assert.Equal("", await player.BeginAsync(Guid.NewGuid(), "farm_new"));
+            await BoxSamplesNotFoundAsync(() => player.BeginAsync(Guid.NewGuid(), "event_new"));
+            await BoxSamplesNotFoundAsync(() => player.BeginAsync(Guid.NewGuid(), "nowhere"));
+            Assert.Equal("kaeda_farm/kaeda_token 3, snow/snowflake 14", await player.BeginAsync(Guid.NewGuid(), "kx_1"));
+            Assert.Equivalent(before, await player.PageAsync("arena"), strict: true);
+            Assert.Equal(17, (await player.Shops.GetEvents()).Events[0].LeftoverGold);
+            Assert.Contains(log.Lines, line => line.Contains("do not go live", StringComparison.Ordinal) && line.Contains(says, StringComparison.Ordinal));
+        }
+        GoLive(server, With("a_day", line => line with { Price = [new("medal", 6)] }));
+        Assert.Equal("medal 6", Show((await player.LineAsync("arena", "a_day")).Price));
+    }
+
+    /// <summary>What a server showed before it was stopped still counts for the next one.</summary>
+    [Fact]
+    public async Task AConfigThatTakesBackAnEventDoesNotStart()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        // Near the real time, because it is the database that says what has begun.
+        var today = DateTimeOffset.UtcNow.Date is var date ? new DateTimeOffset(date, TimeSpan.Zero) : default;
+        var on = Only(KaedaPlan with { Start = today.AddDays(-3), End = today.AddDays(11) });
+        var plan = on.Events[0];
+        await (await StartsAsync(on)).DisposeAsync();
+        await (await StartsAsync(on)).DisposeAsync();
+        Assert.Equal(1L, await RowsAsync());
+        foreach (var broken in new[] { Only(plan) with { EventRules = on.EventRules with { ShopStaysOpen = on.EventRules.ShopStaysOpen - TimeSpan.FromTicks(1) } }, Only(plan with { Start = today.AddDays(-2) }), Only(plan with { LeftoverGold = 16 }), Only(null) })
+        {
+            var refused = await Assert.ThrowsAnyAsync<Exception>(() => StartsAsync(broken));
+            Assert.Contains("takes back what players were promised", refused.ToString(), StringComparison.Ordinal);
+            Assert.Contains("kaeda_farm", refused.ToString(), StringComparison.Ordinal);
+        }
+        Assert.Equal(1L, await RowsAsync());
+
+        // What nobody has seen yet may change. Servers that start together keep it once.
+        var later = on with { Events = [plan, LatePlan with { Start = today.AddDays(30), End = today.AddDays(40) }], Shops = [.. on.Shops, Normal.Shops.Single(shop => shop.Id == "late_shop")], Stages = Normal.Stages };
+        foreach (var server in await Task.WhenAll(StartsAsync(later), StartsAsync(later))) await server.DisposeAsync();
+        Assert.Equal(2L, await RowsAsync());
+        await (await StartsAsync(on)).DisposeAsync();
+        Assert.Equal(3L, await RowsAsync());
+
+        Task<TestServer> StartsAsync(ShopContent content) => TestServer.StartAsync(database, Setting, ShopKnobs.Start(content));
+        Task<long> RowsAsync() => ScalarAsync<long>(database, "SELECT count(*) FROM event_books");
+        static ShopContent Only(EventPlan? plan) => Normal with
+        {
+            Events = plan == null ? [] : [plan],
+            Shops = [.. Normal.Shops.Where(shop => shop.Id == "arena" || (plan != null && shop.Id == "kaeda_shop"))],
+        };
+    }
+
+    /// <summary>The same for a shop of no event.</summary>
+    [Fact]
+    public async Task AConfigThatClosesAShopEarlierDoesNotStart()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        var closes = new DateTimeOffset(DateTimeOffset.UtcNow.Date.AddDays(9), TimeSpan.Zero);
+        await (await StartsAsync(closes)).DisposeAsync();
+        var refused = await Assert.ThrowsAnyAsync<Exception>(() => StartsAsync(closes.AddMinutes(-1)));
+        Assert.Contains("shop arena: players have seen its end", refused.ToString(), StringComparison.Ordinal);
+        await (await StartsAsync(closes.AddMinutes(1))).DisposeAsync();
+        Assert.Equal(2L, await ScalarAsync<long>(database, "SELECT count(*) FROM event_books"));
+
+        Task<TestServer> StartsAsync(DateTimeOffset closes) => TestServer.StartAsync(database, Setting, ShopKnobs.Start(
+            Normal with { Events = [], Shops = [Normal.Shops.Single(shop => shop.Id == "arena") with { Closes = closes }] }));
+    }
+
+    /// <summary>It stays in the config for ever, for the currency of players who were away. What it sold may be gone from the game.</summary>
+    [Fact]
+    public async Task AnEventThatIsOverDoesNotHoldUpTheServer()
+    {
+        var plan = KaedaPlan with { Start = At("2025-01-05T04:00Z"), End = At("2025-01-19T04:00Z"), Unit = "u_gone" };
+        var content = Normal with { Events = [plan], Shops = [Normal.Shops[0], new("kaeda_shop", [new("k_copy", [new("u_gone", 1)], [new("kaeda_token", 40)], new(6, StockPer.Event))])] };
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), Setting, ShopKnobs.Start(content));
+        using var player = await server.PlayerAsync();
+        Assert.Equal(["arena"], (await player.Shops.GetShops()).Shops.Select(shop => shop.Id));
+    }
+
+    /// <summary>The numbers of the spec, 11.1, 12.2 and 7.4, and our own start values, written down once more by hand.</summary>
+    [Fact]
+    public void TheNumbersUntilTheConfigHasThem()
+    {
+        var content = ShopContent.From(ShopContents.Config);
+        Assert.Equal(new EventRules(new TimeSpan(7, 0, 0, 0), "gold", 4, 1, 6), content.EventRules);
+        Assert.Equal((100, 1, 0, 0, 0), (content.Rules.MostAtOnce, content.UnitLuck, content.Shops.Count, content.Events.Count, content.Closed.Count));
+        Assert.Equal(["item_places 1000", "unit_places 1000"], content.Rules.MostHeld.Select(most => $"{most.Key} {most.Value}").Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>Each server that the tests above start has them all.</summary>
+    [Fact]
+    public void TheJobsRun() => Assert.Equal(["EventPromises", "LeftoverJob"], postgres.Server.Services.GetServices<IHostedService>()
+        .Where(service => service.GetType().Namespace == typeof(ShopBook).Namespace && service is BackgroundService).Select(service => service.GetType().Name));
+
+    private static Task BoxSamplesNotFoundAsync(Func<Task> call) => Refusal.IsAsync(Grpc.Core.StatusCode.NotFound, ErrorCodes.NotFound, call);
+}

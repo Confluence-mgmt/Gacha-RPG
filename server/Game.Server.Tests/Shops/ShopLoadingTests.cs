@@ -115,6 +115,27 @@ public sealed class ShopLoadingTests(ITestOutputHelper output)
         output.WriteLine($"400 lines of a real kind: {watch.ElapsedMilliseconds} ms");
     }
 
+    /// <summary>When a copy has every break, each more of the unit is tokens, for ever. So that is a trade like any other.</summary>
+    [Fact]
+    public void AUnitIsAlsoItsTokens()
+    {
+        var copies = new Dictionary<string, ItemAmount> { ["unit_a"] = new("token", 50), ["unit_none_sells"] = new("token", 1_000) };
+        Assert.Null(Load(Line("copy", "50 token", "1 unit_a")));
+        Assert.Contains("nothing: copy + one more unit_a (", Load(Line("copy", "49 token", "1 unit_a")));
+        Assert.Contains("nothing: copies + one more unit_a (", Load(Line("copies", "149 token", "3 unit_a")));
+        Assert.Contains("nothing: stone + copy + one more unit_a (", Load(Line("stone", "10 token", "1 a"), Line("copy", "4 a", "1 unit_a")));
+        // And into gold: story_1 gives 10 snowflakes and is worth 1,000 gold, at most 100 gold for one.
+        Assert.Null(Load(Line("flakes", "1 snowflake", "1 unit_a"), Line("gold", "5 token", "10 gold")));
+        Assert.Contains("worth more gold", Load(Line("flakes", "1 snowflake", "1 unit_a"), Line("gold", "5 token", "11 gold")));
+
+        string? Load(params ShopLine[] lines)
+        {
+            var event_ = lines.Where(line => line.Price.Any(cost => cost.Item == "snowflake")).ToArray();
+            return Failure(() => new ShopBook(Rules,
+                [new("s", [.. lines.Except(event_), Line("other", "1 medal", "1 soul")]), SnowShop with { Lines = [.. event_, .. SnowShop.Lines] }], Events(Snow), copies));
+        }
+    }
+
     [Fact]
     public void GoldByADetour()
     {

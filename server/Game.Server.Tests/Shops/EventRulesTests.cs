@@ -160,8 +160,12 @@ public sealed class EventRulesTests
         var now = At("2027-01-15T00:00Z");
         Assert.Null(Change(Snow, Snow, now));
         Assert.Null(Change(Snow, Snow with { End = Snow.End.AddDays(9) }, now));
-        Assert.Null(Change(Snow, Snow with { End = now }, now));
-        Assert.Contains("event snow: it would end in the past", Change(Snow, Snow with { End = now - Tick }, now));
+        // An end that players have seen never moves earlier (ruling R52), not even by one tick.
+        const string seen = "event snow: players have seen its end, which may only move later";
+        Assert.Contains(seen, Change(Snow, Snow with { End = Snow.End - Tick }, Snow.Start));
+        Assert.Null(Change(Snow, Snow with { End = Snow.End - Tick }, Snow.Start - Tick));
+        Assert.Contains(seen, Change(Snow, Snow with { End = now }, now));
+        Assert.Contains(seen, Change(Snow, Snow with { End = now - Tick }, now));
         Assert.Null(Change(Snow, Snow with { LeftoverGold = 21, CurrencyPerEnergy = 1 }, now));
         Assert.Contains("event snow: what is left over would be worth less", Change(Snow, Snow with { LeftoverGold = 19 }, now));
 
@@ -180,16 +184,18 @@ public sealed class EventRulesTests
 
         // Over, the shop still open: it may go on, but not have ended earlier. Closed: it stays closed.
         Assert.Null(Change(Snow, Snow with { End = Snow.End.AddDays(30) }, Snow.End));
-        Assert.Contains("it would end in the past", Change(Snow, Snow with { End = Snow.End - Tick }, Snow.End.AddDays(1)));
+        Assert.Contains(seen, Change(Snow, Snow with { End = Snow.End - Tick }, Snow.End.AddDays(1)));
         var closed = Snow.End.AddDays(7);
         Assert.Null(Change(Snow, Snow, closed));
         Assert.Contains("event snow: its shop is closed and would open again", Change(Snow, Snow with { End = Snow.End + Tick }, closed));
 
         // The days of the shop after the event are promised too.
-        Assert.Contains("event snow: its shop would close too early", Change(Snow, Snow, Snow.End, days: 6));
-        Assert.Contains("event snow: its shop would close too early", Change(Snow, Snow with { End = now }, now, days: 6));
+        const string shop = "event snow: players have seen when its shop closes, which may only move later";
+        Assert.Contains(shop, Change(Snow, Snow, Snow.End, days: 6));
+        Assert.Contains(shop, Change(Snow, Snow with { End = Snow.End.AddDays(1) - Tick }, now, days: 6));
         Assert.Null(Change(Snow, Snow with { End = Snow.End.AddDays(1) }, Snow.End, days: 6));
-        Assert.Null(Change(Snow, Snow with { End = now }, now, days: 8));
+        Assert.Contains(seen, Change(Snow, Snow with { End = now }, now, days: 30));
+        Assert.Null(Change(Snow, Snow, now, days: 8));
 
         static string? Change(EventPlan old, EventPlan? plan, DateTimeOffset now, int days = 7)
         {
