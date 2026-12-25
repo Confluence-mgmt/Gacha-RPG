@@ -27,7 +27,7 @@
 
 **Must-hold:** 3, 5
 
-**Notes:** Positions are 1/1000 of a field unit. A square root, if needed, is a whole-number one.
+**Notes:** A unit that is `Performing` stays in its action. `ReachMilli` 0 means the reach of its style. Positions are 1/1000 of a field unit. A square root, if needed, is a whole-number one.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 

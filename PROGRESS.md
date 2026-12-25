@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:13Z | T-004 in strict review
+Heartbeat: 2026-12-25T06:32Z | T-001 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium, medium or full (`docs/addons/MANY-AGENTS.md`). Add-ons: recovery, 
 ## Now
 
 - Phase: 0, running since 2026-12-25
-- Next up: T-012 to T-017 when T-002 and T-003 are on main, then T-025, T-026
+- Next up: T-012 to T-017 when T-002 and T-003 are on main
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -20,13 +20,11 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-001 (PR 2, round 1 changes) | worker | worker-T-001 | claude/T-001-format-secrets | ../Gacha-RPG-T-001 |
-| T-002 (PR 3, 3cceb5d) | reviewer | reviewer-T-002 | claude/T-002-config | ../Gacha-RPG-T-002 |
-| T-003 | worker | worker-T-003 | claude/T-003-sim-core | ../Gacha-RPG-T-003 |
-| T-004 (PR 5, c94ceb4) | two reviewers (R11) | reviewer-T-004, attacker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
-| T-025 | worker | worker-T-025 | claude/T-025-style-guide | ../Gacha-RPG-T-025 |
-| T-026 (PR 4, 85b55e7) | reviewer | reviewer-T-026 | claude/T-026-art-tools | ../Gacha-RPG-T-026 |
-| T-027 | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
+| T-002 (PR 3, d744113, round 2) | reviewer | reviewer-T-002 | claude/T-002-config | ../Gacha-RPG-T-002 |
+| T-003 (PR 6, round 1 changes) | worker | worker-T-003 | claude/T-003-sim-core | ../Gacha-RPG-T-003 |
+| T-004 (PR 5, round 1) | worker, findings of both reviews | worker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |
+| T-025 (PR 8, c282f3b) | reviewer and blind judge | reviewer-T-025, judge-T-025 | claude/T-025-style-guide | ../Gacha-RPG-T-025 |
+| T-027 (PR 7, b628ef5) | reviewer | reviewer-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 
 ## Order into main
 
@@ -39,7 +37,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-035 |
-| Ruling | R18 |
+| Ruling | R23 |
 
 ## Waiting
 
