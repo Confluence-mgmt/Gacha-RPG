@@ -25,6 +25,8 @@ def cut(a, b): return (max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[
 def there(a): return a[2] > a[0] and a[3] > a[1]
 def meet(a, b): c = cut(a, b); return c[2] - c[0] > L.SLACK and c[3] - c[1] > L.SLACK
 def inside(a, b, x=L.SLACK, y=L.SLACK): return a[0] >= b[0] - x and a[1] >= b[1] - y and a[2] <= b[2] + x and a[3] <= b[3] + y
+def equal(a, b): return a.kind != "text" != b.kind and inside(a.shapes[0], b.shapes[0]) and inside(b.shapes[0], a.shapes[0])
+def area(r): return (r[2] - r[0]) * (r[3] - r[1])
 def above(a, b): return b.startswith(a + "/")          # is a the parent of b, or its parent
 def size_of(r): return f"{r[2] - r[0]:.4g} x {r[3] - r[1]:.4g}"
 
@@ -37,6 +39,8 @@ class Element:
         self.seen = [s for s in map(self.visible, self.shapes) if there(s)]
         self.hit = self.visible(box(raw["hit"])) if "hit" in raw else None
         if self.hit and not there(self.hit): self.hit = None
+        # where scrolling does not bring it back, a text behind a mask is lost, not away
+        self.lost = self.kind == "text" and (not raw["lines"] or bool(self.clip) and not all(there(cut(s, self.scroll_free(s, self.clip))) for s in self.shapes))
         self.name = self.id + (f' "{raw["text"][:40]}"' if self.kind == "text" else "")
 
     def visible(self, r): return cut(r, self.clip) if self.clip else r
@@ -66,18 +70,20 @@ def measure(folder, size, tokens, excused):
         all_e = [Element(raw, i) for i, raw in enumerate(d["elements"])]
         # behind a scrim nothing can be pressed or has to be read
         front = max((e.order for e in all_e if e.kind == "scrim"), default=-1)
-        live = [e for e in all_e if e.order > front and (e.seen or e.kind == "text" and not e.raw["lines"])]
+        live = [e for e in all_e if e.order > front and (e.seen or e.lost)]
         if not any(e.kind in ("text", "box", "mark") for e in live): raise L.Bad("nothing is left to check: no text, box or mark" + (" after the scrim" if front >= 0 else ""))
     except L.Bad as e: return [Fault("format", "layout.json", str(e))]
 
     faults = []
-    if all(a == b for a, b in pic.getextrema()): return [Fault("picture", "picture.png", "the whole picture is one color: nothing was drawn")]
+    flat = lambda im: all(a == b for a, b in im.getextrema())        # a few pixels first: mostly they are the answer already
+    if flat(pic.resize((60, 120), 0)) and flat(pic): return [Fault("picture", "picture.png", "the whole picture is one color: nothing was drawn")]
     for e in all_e: faults += token_faults(e, tokens)
     for e in live:
         if e.kind == "text": faults += text_faults(e, live)
         if e.hit: faults += tap_faults(e)
         if e.kind in ("text", "box", "mark"): faults += safe_faults(e, box(d["safe"]))
     faults = [f for f in faults + hit_overlaps(live) if not excused(f)]
+    faults += [f for f in box_faults(live, bare, scale, tokens) if not excused(f)]
     laps, unreadable = overlap_faults(live, excused)
     faults += laps
     # a text with one of these faults is red already, its contrast would be the same fault told twice
@@ -146,6 +152,24 @@ def token_faults(e, tokens):
     return [Fault("token", e.id, f"{e.name}: {s}") for s in out]
 
 
+def box_faults(live, bare, scale, tokens):
+    """The color of a box against the picture. Art says nothing about its color, letters are not in bare.png"""
+    out, by_id = [], {e.id: e for e in live}
+    px = lambda r: tuple(v * scale for v in r)
+    colors = {L.rgb(v) for kind, v in tokens.values() if kind == "color"}
+    for e in live:
+        if e.kind not in ("box", "mark"): continue
+        # a veil: art much larger than the box and all over it, such as a dark rim of the screen. It hides nothing, but it changes the colors a bit
+        later = [o for o in live if o.order > e.order and o.seen and o.kind != "text"]
+        veil = [o for o in later if o.kind == "art" and not above(e.id, o.id) and inside(e.seen[0], o.seen[0]) and area(o.seen[0]) > 1.5 * area(e.seen[0])]
+        over = [px(o.seen[0]) for o in later if o not in veil]
+        up = [by_id.get(e.id[:i]) for i, c in enumerate(e.id) if c == "/"]
+        color = L.rgb(e.raw["color"]) if "color" in e.raw else None
+        wrong = M.surface(bare, px(e.seen[0]), over, [L.rgb(o.raw["color"]) for o in up if o and "color" in o.raw and o.kind != "text"], color, colors - {color}, M.OFF if veil else M.NEAR)
+        if wrong: out.append(Fault("token", e.id, f"{e.name} {wrong}"))
+    return out
+
+
 def text_faults(e, live):
     raw, out, size = e.raw, [], e.raw["size"]
     if size < L.MIN_TEXT - .05: out.append(Fault("text-size", e.id, f"{e.name}: {size:.4g} px, needs {L.MIN_TEXT}"))
@@ -196,8 +220,8 @@ def overlap_faults(live, excused):
             low, top = (a, b) if a.order < b.order else (b, a)
             hits = [(x, y) for x in low.seen for y in top.seen if meet(x, y)]
             texts = low.kind == top.kind == "text"
-            # drawn later and wholly on top of a larger thing: a layer, not a clash
-            if not hits or not texts and low.kind != "text" and all(inside(y, x) for x, y in hits): continue
+            # drawn later and wholly on top of a larger thing: a layer, not a clash. Two of one size are a clash: the lower one is never seen
+            if not hits or not texts and low.kind != "text" and all(inside(y, x) for x, y in hits) and not equal(low, top): continue
             unreadable.add(low.id)
             up = lambda s: ["/".join(s.split("/")[:n]) for n in range(1, s.count("/") + 2)]
             if not texts and any(frozenset((x, y)) in told for x in up(a.id) for y in up(b.id)): continue

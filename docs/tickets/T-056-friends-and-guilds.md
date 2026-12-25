@@ -17,7 +17,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
-**Blocked by:** T-004, T-053
+**Blocked by:** T-043
 
 **Done when:**
 1. Friends: 100 at most on both sides, by code or from the results screen; asking twice, asking each other at once and a blocked player are all answered right → `FriendRulesTests`
@@ -29,9 +29,15 @@
 7. Names go through a filter (wide letters, look-alikes, spaces between letters), can be reported and reset by the admin → `NameTests.Filter`
 8. Nobody under 13 has friends or a guild (18.4), and an unlock below the rank of 5.2 is refused → `SocialTests.Gates`
 
+**Already on main (PR 33):** the pure rules in `server/Game.Server/Social/` with their tests. What is left: contract, service, storage, friend codes, reports, the admin reset of a name, and the attack review. The config also needs `LeastDaysToLead` and `AllowedWords`.
+
 **Must-hold:** 4, 5
 
 **Notes:** First part: the pure rules with their tests, no database, no service, no shared file; they may start before the tickets this one is blocked by. Second part: contract, service, storage and an attack review. Read `server/README.md` first: it is the way every call that changes something works here (one change, one transaction, request ids, lock order, migrations). Every price, chance and limit comes from `/config`; is a value missing there, use it behind the config type and name it in the report, do not edit `config/`. Rules are pure C# without a database where possible, tested alone; the service around them is thin. Take the migration number given here. Migration number: 0010. The word list of the filter is our own small file with placeholder words of this project, not a downloaded one; the rules around it matter here. A name never goes into the log. Codes are random, cannot be counted through, and tries are limited. Online status shows only to friends.
+
+**From part 1, for part 2:** store the ids of the players a friend reward was paid for, and their sum, and keep both after unfriending. Keep `PlayerWeek` and `LeftAt` with the player, also after leaving a guild. One win for each battle and player. Lock the guild before each call, and two friends in a fixed order. Goal rewards for other members go out by mail. Send the app only `Seen`, never `Hidden` or the raw states. The `Key` of a guild is unique. Never log a `NameAnswer`. The config needs every value of `SocialRules.cs`; limits that the spec does not give, first values: a request lives 14 days, wait 24 h after leaving, 5 removals a day, goal steps 20, 50 and 100. The server needs ICU, or the name filter refuses to start.
+
+**From the review, for part 2:** lock the player as well as the guild. The friend code of a child answers exactly like a code that does not exist, also for somebody whose rank shows that the feature must be open.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 

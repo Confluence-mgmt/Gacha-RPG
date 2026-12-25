@@ -98,19 +98,52 @@ namespace Game.Client.Tests
             var names = Definitions().Select(Name).ToArray();
             Assert.That(names, Is.Unique);
             var uses = Definitions().ToDictionary(Name, References);
-            var libraries = Directory.GetFiles(Path.Combine(Client, "Assets/Plugins/NuGet"), "*.dll").Select(f => Path.GetFileName(f)!)
-                .Append("nunit.framework.dll").ToArray();
             foreach (var path in Definitions())
             {
                 var words = JsonDocument.Parse(File.ReadAllText(path)).RootElement;
                 Assert.AreEqual(Path.GetFileNameWithoutExtension(path), Name(path), path);
                 Assert.That(words.EnumerateObject().Select(w => w.Name), Is.SubsetOf(Keys), path);
                 foreach (var reference in uses[Name(path)])
-                    Assert.IsTrue(names.Contains(reference) || Known.Contains(reference), $"{path} refers to {reference}, which nobody knows");
+                    Assert.IsNull(Fault(reference, names), path);
                 if (words.TryGetProperty("precompiledReferences", out var list))
-                    Assert.That(list.EnumerateArray().Select(l => l.GetString()), Is.SubsetOf(libraries), path);
+                    Assert.That(list.EnumerateArray().Select(l => l.GetString()), Is.SubsetOf(Libraries()), path);
                 Assert.IsFalse(Reaches(Name(path), Name(path), uses, new HashSet<string>()), $"{Name(path)} needs itself, in a circle");
             }
+        }
+
+        [TestCase("Game.App", null)]
+        [TestCase("UnityEngine.UI", null)]
+        [TestCase("Unity.Timeline", "add it to Known in client/Dotnet/Tests/ProjectRulesTests.cs")]
+        [TestCase("GUID:0123", "write the name of the assembly")]
+        public void AWrongReferenceSaysWhatToDo(string reference, string? advice)
+        {
+            var fault = Fault(reference, new[] { "Game.App" });
+            if (advice == null) Assert.IsNull(fault);
+            else StringAssert.Contains(advice, fault);
+        }
+
+        private static string? Fault(string reference, string[] names)
+        {
+            if (reference.StartsWith("GUID:", StringComparison.OrdinalIgnoreCase))
+                return $"{reference}: write the name of the assembly instead. In Unity, turn off Use GUIDs in the assembly definition";
+            return names.Contains(reference) || Known.Contains(reference) ? null
+                : $"nobody knows {reference}. Misspelt? If it is an assembly of Unity or of a package in Packages/manifest.json, add it to Known in client/Dotnet/Tests/ProjectRulesTests.cs";
+        }
+
+        /// <summary>What precompiledReferences may name. Newtonsoft.Json comes with Unity's own package.</summary>
+        private static string[] Libraries() => Directory.GetFiles(Path.Combine(Client, "Assets/Plugins/NuGet"), "*.dll")
+            .Select(f => Path.GetFileName(f)!).Append("nunit.framework.dll").Append("Newtonsoft.Json.dll").ToArray();
+
+        [Test]
+        public void NewtonsoftMayBeNamedAsALibrary() => CollectionAssert.Contains(Libraries(), "Newtonsoft.Json.dll");
+
+        /// <summary>Reflection fills Game.Config, and IL2CPP removes what nobody calls by name.</summary>
+        [Test]
+        public void Il2cppKeepsTheConfig()
+        {
+            var kept = System.Xml.Linq.XDocument.Parse(Read("Assets/link.xml")).Root!;
+            Assert.AreEqual("linker", kept.Name.LocalName);
+            Assert.That(kept.Elements("assembly").Where(a => (string?)a.Attribute("preserve") == "all").Select(a => (string?)a.Attribute("fullname")), Does.Contain("Game.Config"));
         }
 
         private static bool Reaches(string from, string goal, Dictionary<string, string[]> uses, HashSet<string> seen) =>

@@ -32,6 +32,8 @@
 
 **Notes:** Generated database passwords use letters and digits only, 32 or more: the secret scan can miss some with symbols. Write the monthly cost estimate into `infra/README.md` first. Applying it spends money, so the orchestrator starts it only after the person approved the account and the budget. From T-004, all needed here: TLS, the real address of the caller behind the load balancer (login limits count by address), a limit on made-up session tokens, a separate database user for migrations, a separate limit on new accounts for each address, and a daily clean-up of guests that never played.
 
+**Server image:** the official .NET 10 image on plain Ubuntu. Alpine, and chiseled without `-extra`, lack ICU, and then the name filter (T-056) refuses to start. Never set `InvariantGlobalization`.
+
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
 ---
