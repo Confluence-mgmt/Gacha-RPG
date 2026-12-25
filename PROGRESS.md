@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T10:06Z | T-060 in review
+Heartbeat: 2026-12-25T10:08Z | T-046 rules are on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,6 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-046 (PR 25 with the rules: approved, merging after PR 21; service, storage and attack review in a second PR after T-043) | orchestrator | main session | claude/T-046-summon | ../Gacha-RPG-T-046 |
 | T-043 (PR 31) | worker | worker-T-043 | claude/T-043-box | ../Gacha-RPG-T-043 |
 | T-056 (first the pure rules; service and storage in a second PR after T-043) | worker | worker-T-056 | claude/T-056-social | ../Gacha-RPG-T-056 |
 | T-060 (PR 32, 3a1f5ef, round 1, the pure rules; service and storage in a second PR after T-043 and T-048) | reviewer | reviewer-T-060 | claude/T-060-shops | ../Gacha-RPG-T-060 |
