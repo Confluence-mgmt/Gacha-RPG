@@ -27,7 +27,9 @@ if [ "${1:-}" = --test ]; then
   shift
   cd "$here"
   [ $# = 0 ] || exec "$venv/bin/python" -m unittest -v "$@"
-  # Two at once, which halves the wait. Both reports are shown whole, and one red one is enough.
+  # Two at once, one core each: small pictures gain nothing from more, and the two would fight over them. Both reports are
+  # shown whole, and one red one is enough.
+  export OPENBLAS_NUM_THREADS=1 OPENCV_FOR_THREADS_NUM=1
   logs=$(mktemp -d); bad=0
   "$venv/bin/python" -m unittest -v tests.test_post > "$logs/post" 2>&1 & one=$!
   "$venv/bin/python" -m unittest -v tests.test_limits tests.test_timing > "$logs/timing" 2>&1 & two=$!

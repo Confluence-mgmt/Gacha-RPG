@@ -16,7 +16,6 @@ from artpost.cutout import cut_out, excess
 from artpost.finish import finish, hold, nearest, palette_of, to_lab
 from artpost.notes import notes
 from artpost.run import Unit, run
-from artpost.review import on, stands
 from artpost.settings import InputError, timing
 from artpost.sheet import marks_of
 from tests import draw

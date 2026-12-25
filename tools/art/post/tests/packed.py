@@ -9,16 +9,12 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from artpost import checks
 from artpost.run import Unit, run
-from artpost.review import on
 from tests import draw
 
 STRIKE, N = 14, 30  # Frames count from 1.
 SHA = lambda data: hashlib.sha256(data).hexdigest()[:12]  # Comparing the files themselves takes minutes when they differ.
 EFFECT = {"frame": 7, "id": "fx_fire_slash_m", "at": "weapon"}
-
-
 
 
 class Packed(unittest.TestCase):

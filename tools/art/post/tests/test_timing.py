@@ -11,7 +11,6 @@ from PIL import Image
 
 from artpost import checks
 from artpost.clip import pick, read_clip, stiff_end
-from artpost.notes import notes
 from artpost.run import Unit, run
 from artpost.review import GREY, on, stands
 from artpost.settings import InputError, phases, timing
