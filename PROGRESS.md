@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T10:49Z | T-057 in review
+Heartbeat: 2026-12-25T10:49Z | T-057: a late season is paid once
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
