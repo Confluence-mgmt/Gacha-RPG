@@ -102,7 +102,8 @@ namespace Game.Sim
         {
             RefList<RunningEffect> list = target.Status.Running;
             int giver = run.Source;
-            // The seconds go on when one takes the place of another. With a new start every 29 ticks it would never pay.
+            // The seconds go on when one takes the place of another, now or later. With a new start every 29 ticks it would
+            // never pay, and with a clock for each a change between two would lose or double a payment.
             for (int i = 0; i < list.Count; i++)
                 if (!list[i].Waits && Replaces(run, list[i])) run.StartTick = list[i].StartTick;
 
@@ -179,8 +180,7 @@ namespace Game.Sim
 
         /// <summary>
         /// Decides again who counts and who waits among the rivals of this one. Asked when one comes, ends or is used up, and not
-        /// on every hit: a barrier that counts goes on until it is empty. Who takes over goes on with the seconds of
-        /// <paramref name="changed"/>, so no payment is lost or doubled.
+        /// on every hit: a barrier that counts goes on until it is empty. No clock moves here: Start gave all of a group the same.
         /// </summary>
         private static void Elect(RefList<RunningEffect> list, in RunningEffect changed)
         {
@@ -197,7 +197,6 @@ namespace Game.Sim
                     waits |= j > i ? ValueOf(list[j]) >= ValueOf(one) : ValueOf(list[j]) > ValueOf(one);
                 }
 
-                if (one.Waits && !waits) one.StartTick = changed.StartTick;
                 one.Waits = waits;
             }
         }
