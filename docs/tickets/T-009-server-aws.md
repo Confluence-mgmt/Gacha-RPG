@@ -23,6 +23,8 @@
 4. The database cannot be reached from the internet → `deploy_smoke_db_closed`
 5. GitHub signs in to AWS with short-lived OIDC roles, not stored keys → `infra_plan_check`
 6. Restoring a backup was done once and written down → `infra/README.md`
+7. Before the public can reach it: a limit for each address on every call, on made-up tokens and on new guests, at the balancer → `deploy_smoke_limits`
+8. Logs have a size limit, not only a date: one guest can cause up to 2 GB a day → `infra_plan_check`
 
 **Must-hold:** 2, 4
 

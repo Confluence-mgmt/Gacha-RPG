@@ -26,6 +26,10 @@
 5. Each battle edge case below → `BattleEdgeTests`
 6. A 3-minute battle replays in under 300 ms on GitHub's machine, measured as work done for each tick, with the time printed → `ReplayCostTests.UnderBudget`
 7. 1,000 random fights: no crash, same hash twice → `DeterminismTests.SameInputSameHash`
+8. An effect that names an element or race reaches only those allies (R33) → `EffectTargetTests.OnlyElementOrRace`. `GaugeRules` is filled from `combat.gauge` and `combat.ether`, points x 1000, and two effects of one unit in one category have different ids → `BattleTests.GaugeFromConfig`
+9. A hit whose plain product passes the 64-bit limit, but whose result fits, is still right: guards the split in `Times` → `DamageTests.NoOverflow`
+10. While all its orbs are full a boss starts no other skill, so the big attack comes exactly 2 seconds after the warning. `BreakRules` is filled from `bosses.rules` with all four cancellers → `BattleTests.WarningIsKept`
+11. Taunt changes the target of `Single` actions only (R22): `Flow/ActionStep.cs` picks again through `PickTarget` for every area today → `BattleTests.TauntOnlySingle`
 
 **Must-hold:** 1, 3, 5
 
