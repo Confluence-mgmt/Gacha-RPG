@@ -8,7 +8,7 @@ import numpy as np
 from . import checks, pack
 from .align import measure, plan
 from .clip import pick, read_clip, read_image
-from .cutout import cut_out, place, resize, screen_of, wears_green
+from .cutout import cut_out, matte, place, resize, rim_width, screen_of, wears_green
 from .finish import finish, palette_of
 from .settings import SETTINGS, InputError, timing
 from .sheet import contact_sheet
@@ -75,10 +75,12 @@ class Unit:
         scale = self.figure / (tall["bottom"] - tall["top"])
         one = {i: cut_out(frames[i], self.keeps_green) for i in sorted(set(index))}
         spreads = [screen_of(frames[i])[1] for i in one]
+        # Green clothes are half clear in the raw matte, so there the filled one is measured.
+        rims = [scale * rim_width(p[..., 3] if self.keeps_green else matte(frames[i])[2]) for i, p in one.items()]
         small = {i: resize(p, scale) for i, p in one.items()}
         moves = plan([measure(small[i], self.figure) for i in index], self.marks, mode, pivot)
         placed = [place(small[i], s, size) for i, s in zip(index, moves["shifts"])]
-        done = finish(placed, self.palette, row["loop"])
+        done = finish(placed, self.palette, row["loop"] and not row["loop_from"])
         after = [measure(d.astype(np.float32) / [1, 1, 1, 255], self.figure) for d in done]
         found = [checks.feet(after, moves, mode, pivot),
                  checks.height(after, self.marks, row["height"], pivot),
@@ -87,7 +89,7 @@ class Unit:
                  checks.limbs(placed, self.master, row["limbs"], self.figure),
                  checks.objects(placed),
                  *checks.camera(moves["pan"], checks.zoom(placed), mode, self.figure),
-                 *checks.edges(placed, done, spreads, self.palette, self.keeps_green),
+                 *checks.edges(done, rims, spreads, self.palette, self.keeps_green),
                  checks.cropped(list(one.values()), placed)]
         if row["loop"]: found.append(checks.loop(placed, row["loop_from"]))
         report = dict(ok=all(c["ok"] for c in found), clip=job["clip"], clip_sha256=sha(clip), source_frames=index, guessed=guessed, checks=found)

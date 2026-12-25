@@ -44,17 +44,31 @@ def drop_specks(alpha):
     return np.where(keep[labels], alpha, 0).astype(np.float32)
 
 
+def matte(img):
+    """How much of each pixel is figure, before anything is filled or cleaned."""
+    raw = img[..., :3].astype(np.float32)
+    key, _ = screen_of(img[..., :3])
+    part = 1 - greenness(cv2.GaussianBlur(raw, (3, 3), 0)) / greenness(key)
+    alpha = np.clip((part - CUT["alpha_low"]) / (CUT["alpha_high"] - CUT["alpha_low"]), 0, 1)
+    return raw, key, drop_specks(alpha)
+
+
+def rim_width(alpha):
+    """How many pixels wide the half clear rim is, on average. A haze around the figure makes it wide."""
+    lines = cv2.findContours((alpha > .5).astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)[0]
+    return float(((alpha > .08) & (alpha < .92)).sum() / max(1.0, sum(cv2.arcLength(c, True) for c in lines)))
+
+
 def cut_out(img, keeps_green=False):
     """One picture without its green. keeps_green: the character wears green, so only the rim is cleaned of spill."""
     if img.shape[2] == 4 and img[..., 3].min() < 250:
         out = img.astype(np.float32); out[..., 3] /= 255
         return out
-    raw = img[..., :3].astype(np.float32)
-    key, _ = screen_of(img[..., :3])
-    soft = cv2.GaussianBlur(raw, (3, 3), 0)
-    part = 1 - greenness(soft) / greenness(key)
-    alpha = np.clip((part - CUT["alpha_low"]) / (CUT["alpha_high"] - CUT["alpha_low"]), 0, 1)
-    alpha = drop_specks(alpha)
+    raw, key, full = matte(img)
+    # The slow part only looks at the figure and a little around it.
+    rows, cols = np.where(full.any(axis=1))[0], np.where(full.any(axis=0))[0]
+    part = np.s_[max(0, rows[0] - 4):rows[-1] + 5, max(0, cols[0] - 4):cols[-1] + 5]
+    raw, alpha = raw[part], full[part]
     # Green cloth inside the figure is not a hole: only a real opening reaches the colour of the screen.
     inside = alpha > 0.05
     n, labels, stats, _ = cv2.connectedComponentsWithStats((~inside).astype(np.uint8), connectivity=4)
@@ -65,13 +79,13 @@ def cut_out(img, keeps_green=False):
     # Take the screen's share out of mixed pixels, then the spill, then let the rim take its colour from just inside.
     a = np.maximum(alpha, 0.15)[..., None]
     color = np.clip((raw - (1 - a) * key) / a, 0, 255)
-    rows = np.where(inside.any(axis=1))[0]
     near = depth <= max(4, CUT["spill_band"] * (rows[-1] - rows[0])) if keeps_green else np.ones(alpha.shape, bool)
     color[..., 1] = np.where(near, np.minimum(color[..., 1], np.maximum(color[..., 0], color[..., 2])), color[..., 1])
     core = (alpha > 0.95) & (depth >= 2.5)
     inner, far = nearest_colors(color, core)
-    color = np.where((~core & (far <= 4))[..., None], inner, color)
-    return np.dstack([color, alpha]).astype(np.float32)
+    out = np.zeros((*img.shape[:2], 4), np.float32)
+    out[part] = np.dstack([np.where((~core & (far <= 4))[..., None], inner, color), alpha])
+    return out
 
 
 def wears_green(master):
@@ -97,7 +111,7 @@ def resize(pic, scale):
 def place(pic, shift, size):
     """Moves the picture by a part of a pixel if need be, onto a square canvas."""
     pre = np.dstack([pic[..., :3] * pic[..., 3:], pic[..., 3]])
-    return _divide(cv2.warpAffine(pre, np.float32([[1, 0, shift[0]], [0, 1, shift[1]]]), (size, size), flags=cv2.INTER_LINEAR))
+    return _divide(cv2.warpAffine(pre, np.float32([[1, 0, shift[0]], [0, 1, shift[1]]]), (size, size), flags=cv2.INTER_CUBIC))
 
 
 def _divide(pre):

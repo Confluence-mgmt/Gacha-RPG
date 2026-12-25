@@ -34,16 +34,25 @@ def read_clip(path):
 
 
 def _thumbs(frames):
-    small = [cv2.resize(f, (64, max(8, 64 * f.shape[0] // f.shape[1])), interpolation=cv2.INTER_AREA).astype(np.float32) for f in frames]
-    return np.stack(small)
+    """Small pictures of the difference to the screen, with the figure's middle in the middle: a slow drift must not count."""
+    out = []
+    for f in frames:
+        t = cv2.resize(f, (96, max(8, 96 * f.shape[0] // f.shape[1])), interpolation=cv2.INTER_AREA).astype(np.float32)
+        t = np.abs(t - np.median(np.concatenate([t[0], t[-1], t[:, 0], t[:, -1]]), axis=0))
+        weight = cv2.threshold(t.max(axis=2), 40, 1, cv2.THRESH_BINARY)[1]
+        m = cv2.moments(weight)
+        if m["m00"]:
+            to = np.float32([[1, 0, t.shape[1] / 2 - m["m10"] / m["m00"]], [0, 1, t.shape[0] / 2 - m["m01"] / m["m00"]]])
+            t = cv2.warpAffine(t, to, (t.shape[1], t.shape[0]))
+        out.append(t)
+    return np.stack(out)
 
 
 def _reach(frames):
     """How far the figure stretches in each frame, in thumb pixels: a first guess at the strike."""
     out = []
     for t in _thumbs(frames):
-        back = np.median(np.concatenate([t[0], t[-1], t[:, 0], t[:, -1]]), axis=0)
-        cols = np.where((np.abs(t - back).max(axis=2) > 40).sum(axis=0) > 0)[0]
+        cols = np.where((t.max(axis=2) > 40).any(axis=0))[0]
         out.append(cols[-1] - cols[0] if len(cols) else 0)
     return np.convolve(np.pad(np.array(out, float), 1, mode="edge"), [0.25, 0.5, 0.25], mode="valid")
 
@@ -65,13 +74,16 @@ def pick(frames, row, job):
     start, end, hit, mid = number("start") or 0, number("end"), number("hit"), number("loop_start")
     if row["loop"]:
         thumbs, turn = _thumbs(frames), row["loop_from"]
-        far = lambda a, b: float(np.abs(thumbs[a] - thumbs[b]).mean())
+        step = lambda a, b: float(np.abs(thumbs[a] - thumbs[b]).mean())
+
+        def far(a, b):  # Same pose AND same direction: half way through a breath the pose is the same too.
+            return step(a, b) + step(a + 1, b + 1) if b < last else step(a, b) + step(max(0, a - 1), b - 1) if a else 2 * step(a, b)
         if turn and mid is None: guessed.append("loop_start")
         if end is None: guessed.append("end")
         length = last - start
         mids = [start] if not turn else [mid] if mid is not None else range(start + int(length * .35), start + int(length * .6) + 1)
         # The longest loop wins when several ends fit equally well.
-        ends = [end] if end is not None else range(start + int(length * (.8 if turn else .5)), last + 1)
+        ends = [end] if end is not None else range(start + int(length * (.8 if turn else .6)), last + 1)
         pairs = [(round(far(m, e), 1), -(e - m), m, e) for m in mids for e in ends if e > m]
         if not pairs: raise InputError("the loop has no length: check start, loop_start and end")
         _, _, mid, end = min(pairs)

@@ -30,11 +30,10 @@ def palette_of(master, colors=None):
 
 def nearest(lab, palette_lab):
     """Index of the closest palette colour, and the distance to it."""
-    best, dist = np.empty(len(lab), np.int32), np.empty(len(lab), np.float32)
-    for i in range(0, len(lab), 20000):
-        d = ((lab[i:i + 20000, None] - palette_lab[None]) ** 2).sum(axis=2)
-        best[i:i + 20000] = d.argmin(axis=1); dist[i:i + 20000] = np.sqrt(d.min(axis=1))
-    return best, dist
+    a, b = lab.reshape(-1, 3).astype(np.float32), palette_lab.reshape(-1, 3).astype(np.float32)
+    d = (a * a).sum(axis=1)[:, None] + (b * b).sum(axis=1)[None] - 2 * a @ b.T
+    best = d.argmin(axis=1)
+    return best, np.sqrt(np.maximum(d[np.arange(len(a)), best], 0))
 
 
 def fixed_noise(size):
@@ -46,26 +45,38 @@ def fixed_noise(size):
 
 
 def hold(pics, loops):
-    """A pixel keeps its value until it has really changed. This takes out the noise of video between frames."""
-    def step(now, held):
-        pre = lambda p: np.dstack([p[..., :3] * p[..., 3:], p[..., 3] * 255])
-        off = np.abs(cv2.GaussianBlur(pre(now), (3, 3), 0) - cv2.GaussianBlur(pre(held), (3, 3), 0))
-        new = (off[..., :3].max(axis=2) > FINISH["hold_color"]) | (off[..., 3] > FINISH["hold_alpha"] * 255)
-        return np.where(new[..., None], now, held)
-    held, out = pics[0], []
+    """A pixel keeps its value until it has really changed. This takes out the noise of video between frames.
+    Next to a line inside the figure more is allowed, because there a hundredth of a pixel of movement already shows."""
+    box = np.ones((3, 3), np.uint8)
+
+    def look(p):
+        return cv2.GaussianBlur(np.dstack([p[..., :3] * p[..., 3:], p[..., 3] * 255]), (3, 3), 0)
+    def spread(p): return cv2.dilate(p, box) - cv2.erode(p, box)
+    soft = [look(p) for p in pics]
+    held, held_soft, out = pics[0], soft[0], []
     for _ in range(2 if loops else 1):  # A loop goes round once first, so that its start also follows from its end.
         out = []
-        for p in pics:
-            held = step(p, held); out.append(held)
+        for now, now_soft in zip(pics, soft):
+            # A line gives room only where both pictures have it. Otherwise the trace of a blade that has gone would stay.
+            off = np.abs(now_soft - held_soft) - FINISH["hold_slope"] * np.minimum(spread(held_soft), spread(now_soft))
+            new = (cv2.max(cv2.max(off[..., 0], off[..., 1]), off[..., 2]) > FINISH["hold_color"]) | (off[..., 3] > FINISH["hold_alpha"] * 255)
+            new = (new | (now_soft[..., 3] < 3))[..., None]
+            held, held_soft = np.where(new, now, held), np.where(new, now_soft, held_soft)
+            out.append(held)
     return out
 
 
 def finish(pics, palette, loops):
+    """loops: the last frame leads back to the first."""
     size = pics[0].shape[0]
-    noise = fixed_noise(size)[..., None] * np.float32([FINISH["noise"], 0, 0])
+    # Only the part of the canvas that is used, with room for the bleed. The noise stays tied to the canvas.
+    used = np.max([p[..., 3] for p in pics], axis=0) > 0
+    rows, cols = np.where(used.any(axis=1))[0], np.where(used.any(axis=0))[0]
+    part = np.s_[max(0, rows[0] - 8):rows[-1] + 9, max(0, cols[0] - 8):cols[-1] + 9]
+    noise = fixed_noise(size)[part][..., None] * np.float32([FINISH["noise"], 0, 0])
     lab, dark = to_lab(palette), palette[palette.sum(axis=1).argmin()]
     out = []
-    for pic in hold(pics, loops):
+    for pic in hold([p[part] for p in pics], loops):
         alpha = np.clip((pic[..., 3] - 0.06) / 0.88, 0, 1)
         color = pic[..., :3]
         depth = cv2.distanceTransform((alpha > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
@@ -77,5 +88,7 @@ def finish(pics, palette, loops):
         # Colour under the clear pixels next to the figure: a renderer that blends neighbours would otherwise pull in black.
         near, far = nearest_colors(flat, alpha > 0.5)
         flat = np.where((~shown & (far <= FINISH["bleed_px"]))[..., None], near, flat)
-        out.append(np.dstack([flat, np.round(alpha * 255)]).astype(np.uint8))
+        done = np.zeros((size, size, 4), np.uint8)
+        done[part] = np.dstack([flat, np.round(alpha * 255)])
+        out.append(done)
     return out

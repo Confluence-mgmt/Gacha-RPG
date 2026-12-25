@@ -69,25 +69,26 @@ def objects(pics):
 
 
 def zoom(pics):
-    """Follows points on the figure from frame to frame. When most of them move apart together, the camera moved."""
+    """Follows points on the figure from the first frame on. When most of them moved apart together, the camera moved.
+    A crouch or a swing moves only some of them."""
     grey = [cv2.cvtColor((p[..., :3] * p[..., 3:] + 128 * (1 - p[..., 3:])).astype(np.uint8), cv2.COLOR_BGR2GRAY) for p in pics]
-    size, worst = 1.0, 0.0
+    start = cv2.goodFeaturesToTrack(grey[0], 150, 0.01, 5, mask=(pics[0][..., 3] > 0.5).astype(np.uint8))
+    if start is None: return 0.0
+    now, sizes = start, []
     cv2.setRNGSeed(27)
-    for a, b, p in zip(grey, grey[1:], pics):
-        pts = cv2.goodFeaturesToTrack(a, 150, 0.01, 5, mask=(p[..., 3] > 0.5).astype(np.uint8))
-        if pts is None or len(pts) < 12: continue
-        moved, ok, _ = cv2.calcOpticalFlowPyrLK(a, b, pts, None, winSize=(21, 21), maxLevel=3)
-        good = ok.ravel() == 1
-        if good.sum() < 12: continue
-        m, inside = cv2.estimateAffinePartial2D(pts[good], moved[good], method=cv2.RANSAC, ransacReprojThreshold=1.0)
-        if m is None or inside.mean() < 0.6: continue
-        size *= float(np.hypot(m[0, 0], m[1, 0]))
-        worst = max(worst, abs(size - 1))
-    return worst
+    for a, b in zip(grey, grey[1:]):
+        now, ok, _ = cv2.calcOpticalFlowPyrLK(a, b, now, None, winSize=(21, 21), maxLevel=3)
+        start, now = start[ok.ravel() == 1], now[ok.ravel() == 1]
+        if len(now) < 20: break
+        m, inside = cv2.estimateAffinePartial2D(start, now, method=cv2.RANSAC, ransacReprojThreshold=1.5)
+        sizes.append(abs(np.hypot(m[0, 0], m[1, 0]) - 1) if m is not None and inside.mean() >= 0.6 else 0.0)
+    # The middle of three frames, so that one bad guess does not count.
+    return float(max(np.median(sizes[i:i + 3]) for i in range(max(1, len(sizes) - 2)))) if sizes else 0.0
 
 
 def camera(pan, zoomed, mode, figure):
     limit = LIMITS["pan_share_stride" if mode == "stride" else "pan_share"]
+    if mode == "fall": pan = 0.0  # The lowest point of a falling body moves by itself.
     return [result("camera_pan", pan / figure, limit, "the camera slides: the whole figure wanders across the picture"),
             result("camera_zoom", zoomed, LIMITS["zoom_share"], "the camera zooms: the whole figure grows or shrinks")]
 
@@ -105,7 +106,8 @@ def loop(pics, start):
     return result("loop", _step(ring[-1], ring[0]), limit, "the loop jumps from its last frame to its first")
 
 
-def edges(pics, done, spreads, palette, keeps_green):
+def edges(done, rims, spreads, palette, keeps_green):
+    """rims: how wide the half clear rim was in each frame, before it was cleaned."""
     own = palette[greenness(palette) > LIMITS["green_excess"]] if keeps_green else np.empty((0, 3), np.float32)
     own = {tuple(c) for c in own.astype(int)}
     worst = 0.0
@@ -115,12 +117,8 @@ def edges(pics, done, spreads, palette, keeps_green):
         px = d[rim][:, :3].astype(int)
         green = px[greenness(px) > LIMITS["green_excess"]]
         worst = max(worst, sum(tuple(c) not in own for c in green) / max(1, len(px)))
-    soft = 0.0
-    for p in pics:
-        line = sum(cv2.arcLength(c, True) for c in cv2.findContours((p[..., 3] > .5).astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)[0])
-        soft = max(soft, ((p[..., 3] > .08) & (p[..., 3] < .92)).sum() / max(1.0, line))
     return [result("edges_green", worst, LIMITS["green_share"], "green is left on the rim"),
-            result("edges_soft", soft, LIMITS["soft_edge_px"], "the rim is a haze: glow, smoke or heavy blur around the figure"),
+            result("edges_soft", max(rims), LIMITS["soft_edge_px"], "the rim is a haze: glow, smoke or heavy blur around the figure"),
             result("screen", max(spreads), LIMITS["screen_spread"], "the green behind the figure is not even")]
 
 

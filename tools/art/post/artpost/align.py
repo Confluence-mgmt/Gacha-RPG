@@ -7,14 +7,18 @@ from .settings import SETTINGS
 ALIGN = SETTINGS["align"]
 
 
-def _edge(sums, want, last):
-    """Where a row or column of sums first (or last) reaches the wanted amount, to a part of a pixel."""
-    hit = np.where(sums >= want)[0]
-    if not len(hit): return np.nan
-    i = hit[-1] if last else hit[0]
-    j = i + (1 if last else -1)
-    rest = float(sums[j]) / want if 0 <= j < len(sums) else 0.0
-    return i + 1 + rest if last else i - rest
+def _edge(alpha, side, count):
+    """Where the figure ends on one side, to a part of a pixel: in every row (or column) the place where alpha passes
+    one half, then the mean of the outermost few. side is top, bottom, left or right."""
+    a = alpha if side in ("top", "bottom") else alpha.T
+    if side in ("bottom", "right"): a = a[::-1]
+    a = np.vstack([np.zeros((1, a.shape[1]), a.dtype), a])
+    cols = np.where((a > 0.5).any(axis=0))[0]
+    if not len(cols): return np.nan
+    row = (a[:, cols] > 0.5).argmax(axis=0)
+    now, before = a[row, cols].astype(float), a[row - 1, cols].astype(float)
+    place = np.sort(row - (now - 0.5) / (now - before) - 0.5)[:count].mean()
+    return float(len(a) - 1 - place if side in ("bottom", "right") else place)
 
 
 def body_of(alpha, figure):
@@ -29,12 +33,9 @@ def measure(pic, figure):
     """Feet and head of one frame. bottom, top, left, right, middle, chest: all in pixels, with parts."""
     alpha = pic[..., 3]
     body = body_of(alpha, figure)
-    want = max(3.0, figure * 0.015)
-    bottom = _edge(body.sum(axis=1), want, True)
-    top = _edge(alpha.sum(axis=1), want, False)
+    bottom, top = _edge(body, "bottom", max(6, int(figure * 0.05))), _edge(alpha, "top", 4)
     strip = body[max(0, int(bottom - figure * 0.04)):int(np.ceil(bottom))]
-    left, right = _edge(strip.sum(axis=0), want, False), _edge(strip.sum(axis=0), want, True)
-    if np.isnan(left): left = right = float(np.average(np.arange(body.shape[1]), weights=strip.sum(axis=0) + 1e-6))
+    left, right = _edge(strip, "left", 4), _edge(strip, "right", 4)
     tall = bottom - top
     chest = body[int(top + .3 * tall):int(top + .6 * tall) + 1].sum(axis=0) + 1e-6
     return dict(bottom=bottom, top=top, left=left, right=right, middle=(left + right) / 2,
@@ -54,11 +55,11 @@ def smooth_path(values):
     return fit
 
 
-def snapped(values):
+def snapped(values, limit=ALIGN["snap_to_px"]):
     """What to undo: the slow drift, plus small slips. A big jump is left in, because hiding it would hide a broken clip."""
     v, path = np.asarray(values, float), smooth_path(values)
     off = np.abs(v - path)
-    return np.where((off > ALIGN["snap_from_px"]) & (off <= ALIGN["snap_to_px"]), v, path), path
+    return np.where((off > ALIGN["snap_from_px"]) & (off <= limit), v, path), path
 
 
 def plan(marks, master, mode, pivot):
@@ -73,7 +74,7 @@ def plan(marks, master, mode, pivot):
     ground = col("bottom")
     if mode == "leap":
         down = path = np.linspace(ground[0], ground[-1], len(marks))
-    else: down, path = snapped(ground)
+    else: down, path = snapped(ground, np.inf if mode == "fall" else ALIGN["snap_to_px"])
     if mode == "stride":
         name = "chest"; across = xpath = smooth_path(col(name))
     elif mode in ("fall", "leap"):

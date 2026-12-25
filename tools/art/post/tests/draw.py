@@ -94,7 +94,7 @@ def poses(action, n):
         if action in ("idle", "guard"): p.update(breath=wave(t), arm=20 + 5 * wave(t))
         elif action == "move": p.update(stride=wave(t), arm=20 + 18 * wave(t))
         elif action == "victory": p.update(arm=20 + 150 * min(1, t * 2.5) + (6 * wave((t - .5) * 2) if t > .5 else 0))
-        elif action == "ko": p.update(fall=-math.pi / 2 * min(1, t * 1.4) ** 2, dx=0, dy=0)
+        elif action == "ko": p.update(fall=-math.pi / 2 * min(1, t * 1.4) ** 2, dx=105 * min(1, t * 1.4) ** 2, dy=0)
         elif action == "hit": p.update(crouch=.25 * math.sin(math.pi * t), arm=20 - 15 * math.sin(math.pi * t))
         else:  # An attack: wind up, strike at 45% of the clip, and back.
             arm = np.interp(t, [0, .3, .45, .6, 1], [20, -35, 95, 80, 20])
