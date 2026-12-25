@@ -1,0 +1,85 @@
+using Game.Config;
+using Game.Contracts;
+using Game.Server.Box;
+using Game.Server.Data;
+using Game.Server.Equipment;
+using Game.Server.Growth;
+
+namespace Game.Server.Battles;
+
+// What battles need from other features. Each feature registers its own in its IFeature, and that one counts instead of the
+// stand-in below. All of them run inside the change that starts or ends the battle: README.md.
+
+/// <summary>What a stage costs. The token names the fight, so that it is paid once and comes back once.</summary>
+public interface IStageCost
+{
+    /// <summary>Takes it from the player of this change, or refuses.</summary>
+    /// <returns>What was really paid.</returns>
+    Task<int> TakeAsync(Change change, Guid token, Stage stage);
+
+    /// <summary>For a battle that ended without a result. Called at most once for each.</summary>
+    /// <returns>What came back.</returns>
+    Task<int> GiveBackAsync(Change change, Guid token);
+}
+
+/// <summary>Whether the player may enter a stage now.</summary>
+public interface IStageGate
+{
+    /// <summary>Throws a RefusedException with a code of its own feature when the stage is closed.</summary>
+    Task EnterAsync(Change change, Stage stage);
+}
+
+/// <summary>What a won battle gives.</summary>
+public interface IStageDrops
+{
+    /// <summary>Rolls it now. Never from the seed of the battle: the phone knows that one before it plays.</summary>
+    Task<StageWin> RollAsync(Change change, WonBattle won);
+}
+
+/// <param name="UnitXp">For each unit of the team.</param>
+public sealed record StageWin(IReadOnlyList<Gift> Gifts, int UnitXp);
+
+/// <summary>Hears of every won battle, once, in the change that ends it. Any number of features may register one.</summary>
+public interface IWinReport
+{
+    /// <returns>What it gives for it, such as the crystals of a goal. Usually nothing.</returns>
+    Task<IReadOnlyList<Gift>> WonAsync(Change change, WonBattle won);
+}
+
+/// <param name="Config">The one it began with, perhaps not the live one.</param>
+/// <param name="Units">As they were at the start, with their Luck.</param>
+/// <param name="End">What the server's own replay came to.</param>
+public sealed record WonBattle(Guid Token, Stage Stage, GameConfig Config, IReadOnlyList<BattleUnit> Units, DateTimeOffset StartedAt, Sim.BattleState End);
+
+/// <summary>The rules of growing, and a unit of the box as they want it.</summary>
+public interface IUnitNumbers
+{
+    (UnitGrowth Rules, OwnedUnit Unit) Of(GameConfig config, BoxUnit unit);
+}
+
+/// <summary>What equipment is worth.</summary>
+public interface IItemNumbers
+{
+    ItemWorkshop Of(GameConfig config);
+}
+
+/// <summary>
+/// Until the other features are there: nothing costs anything, every stage is open, and a win gives nothing. Without the
+/// numbers of a unit no battle begins at all, because one with wrong numbers would be worse.
+/// </summary>
+internal sealed class StandIns : IStageCost, IStageGate, IStageDrops, IUnitNumbers, IItemNumbers
+{
+    public Task<int> TakeAsync(Change change, Guid token, Stage stage) => Task.FromResult(0);
+
+    public Task<int> GiveBackAsync(Change change, Guid token) => Task.FromResult(0);
+
+    public Task EnterAsync(Change change, Stage stage) => Task.CompletedTask;
+
+    public Task<StageWin> RollAsync(Change change, WonBattle won) => Task.FromResult(new StageWin([], 0));
+
+    (UnitGrowth Rules, OwnedUnit Unit) IUnitNumbers.Of(GameConfig config, BoxUnit unit) =>
+        throw new InvalidOperationException("No feature has registered the numbers of units yet (IUnitNumbers)");
+
+    ItemWorkshop IItemNumbers.Of(GameConfig config) =>
+        throw new InvalidOperationException("No feature has registered the numbers of equipment yet (IItemNumbers)");
+}

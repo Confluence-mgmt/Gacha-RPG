@@ -12,6 +12,9 @@
     <PackageReference Include="dbup-postgresql" />
     <ProjectReference Include="../../shared/Game.Contracts/Game.Contracts.csproj" />
     <ProjectReference Include="../../shared/Game.Config/Game.Config.csproj" />
+    <!-- The same fight as in the app. The server plays battles again with it. -->
+    <ProjectReference Include="../../sim/Game.Sim/Game.Sim.csproj" />
+    <ProjectReference Include="../../sim/Game.Sim.FromConfig/Game.Sim.FromConfig.csproj" />
     <!-- The full check of a config, the same one as in scripts/check.sh. -->
     <ProjectReference Include="../../tools/validator/Game.Config.Validator.csproj" />
     <Content Include="../../config/*.json" Link="config/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
