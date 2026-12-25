@@ -1,0 +1,377 @@
+using System.Diagnostics;
+using Cysharp.Threading;
+using Game.Config;
+using Game.Contracts;
+using Game.Server.Box;
+using Game.Server.Configs;
+using Game.Server.Hosting;
+using Game.Server.Privacy;
+using Game.Server.Rooms;
+using Game.Server.Tests.Battles;
+using Game.Server.Tests.Box;
+using Game.Server.Tests.Daily;
+using Game.Server.Tests.Drops;
+using Game.Server.Tests.Social;
+using Game.Sim;
+using Game.Sim.FromConfig;
+using Grpc.Net.Client;
+using MagicOnion.Client;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using static Game.Server.Tests.PostgresFixture;
+
+namespace Game.Server.Tests.Rooms;
+
+/// <summary>The clock and the loop of the rooms on one test server. Nothing in a room moves until a test says so.</summary>
+internal sealed class RoomKnobs
+{
+    /// <summary>Servers of other tests need no thread that plays rooms.</summary>
+    public const string RealLoop = "Test:RealRoomLoop";
+
+    /// <summary>With numbers of which none is one of the spec.</summary>
+    public const string OddTerms = "Test:OddRooms";
+
+    private long _now = 10_000_000;
+
+    public long Now => Interlocked.Read(ref _now);
+
+    public ManualLogicLooperPool Loop { get; } = new(SimInfo.TicksPerSecond);
+
+    public void Move(long ms) => Interlocked.Add(ref _now, ms);
+}
+
+internal sealed class RoomKnobsFeature : IFeature
+{
+    public static readonly RoomTerms Odd = new() { Rules = RoomSamples.Odd, ArtsChainMs = 1_400, ArtsChainStepBp = 700, ArtsChainMostBp = 1_300 };
+
+    public void AddServices(IServiceCollection services)
+    {
+        services.AddSingleton<RoomKnobs>();
+        services.AddSingleton(s => Is(s, RoomKnobs.RealLoop) ? new RoomClock(() => (long)Stopwatch.GetElapsedTime(0).TotalMilliseconds) : new RoomClock(() => s.GetRequiredService<RoomKnobs>().Now));
+        services.AddSingleton<ILogicLooperPool>(s => Is(s, RoomKnobs.RealLoop) ? new LogicLooperPool(SimInfo.TicksPerSecond, 2, RoundRobinLogicLooperPoolBalancer.Instance) : s.GetRequiredService<RoomKnobs>().Loop);
+        services.AddSingleton(s => new RoomTermsOf(config => Is(s, RoomKnobs.OddTerms) ? Odd : RoomTerms.From(config)));
+    }
+
+    private static bool Is(IServiceProvider services, string setting) => services.GetRequiredService<IConfiguration>()[setting] is not null;
+}
+
+/// <summary>A server with raids, whose rooms move when the test says so.</summary>
+internal sealed class RoomServer : IAsyncDisposable
+{
+    public const int Energy = 7;
+
+    /// <summary>What the first look at a new player finds.</summary>
+    public const int FullEnergy = 60;
+
+    /// <summary>Two rats that anybody beats, a giant that nobody beats, and a rat that takes some minutes.</summary>
+    public static readonly (string File, string Text)[] Files =
+    [
+        .. BattleSamples.FilesWith(ratHealth: 400_000).Where(file => file.File is not ("stages" or "enemies")),
+        ("enemies", """
+            { "enemies": [
+              { "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 300000, "atk": 90, "def": 100 }, "skills": ["k_bite"] },
+              { "id": "e_tough", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 90000000, "atk": 90, "def": 100 }, "skills": ["k_bite"] },
+              { "id": "e_giant", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 90000000, "atk": 9000000, "def": 100 }, "skills": ["k_bite"] }] }
+            """),
+        ("stages", $$"""
+            { "stages": [
+              { "id": "st_rats", "energy": {{Energy}}, "drops": ["d_raid"], "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }, { "enemy": "e_rat", "xMilli": 11000, "depthMilli": 1000 }] }] },
+              { "id": "st_tough", "energy": 11, "waves": [{ "enemies": [{ "enemy": "e_tough", "xMilli": 9000, "depthMilli": 2000 }] }] },
+              { "id": "st_giant", "energy": 13, "waves": [{ "enemies": [{ "enemy": "e_giant", "xMilli": 9000, "depthMilli": 2000 }] }] }] }
+            """),
+        ("drops", """
+            { "drops": [
+              { "id": "d_raid", "entries": [{ "reward": { "kind": "material", "id": "ma_tooth", "count": 3 }, "chanceBp": 10000 }] },
+              { "id": "d_luck", "entries": [{ "reward": { "kind": "currency", "id": "dupe_token", "count": 5 }, "chanceBp": 10000 }] }] }
+            """),
+        ("raids", """{ "raids": [{ "id": "r_rats", "stage": "st_rats" }, { "id": "r_tough", "stage": "st_tough" }, { "id": "r_giant", "stage": "st_giant" }] }"""),
+    ];
+
+    public static (string Name, string Value) Content { get; } = TestConfig.With(Files);
+
+    public static readonly GameConfig Config = BattleSamples.Load(Content);
+
+    private RoomServer(TestServer server) => Server = server;
+
+    public TestServer Server { get; }
+
+    public RoomKnobs Knobs => Server.Services.GetRequiredService<RoomKnobs>();
+
+    public RoomKeeper Keeper => Server.Services.GetRequiredService<RoomKeeper>();
+
+    public string Hash => Server.Services.GetRequiredService<ServerConfig>().LiveHash.ToString();
+
+    public string Address => Server.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
+
+    public static Task<RoomServer> StartAsync(PostgresFixture postgres, params (string Name, string Value)[] settings) => StartAsync(postgres, null, settings);
+
+    /// <summary>Its job comes round when the test says so, and phones are never thought dead because the machine is busy.</summary>
+    public static async Task<RoomServer> StartAsync(PostgresFixture postgres, ILoggerProvider? log, params (string Name, string Value)[] settings) =>
+        await OnAsync(await postgres.NewDatabaseAsync(), log, settings);
+
+    public static async Task<RoomServer> OnAsync(string database, ILoggerProvider? log, params (string Name, string Value)[] settings)
+    {
+        var server = await TestServer.StartAsync(database, log,
+            [Content, (DropContent.Test, "yes"), DailyServer.AnyTime, ("Rooms:JobSeconds", "60"), ("Rooms:SilentSeconds", "180"), ("Rooms:HeartbeatMs", "600000"), ("Rooms:MostTickMs", "33"), .. settings]);
+        server.Services.GetRequiredService<FriendKnobs>().Terms = FriendServer.Odd with { FirstBattle = new(new("ma_tooth", 100), 1_000) };
+        return new(server);
+    }
+
+    /// <summary>An adult with four units, all energy, and a phone that is connected.</summary>
+    public async Task<RoomPlayer> PlayerAsync(bool connected = true)
+    {
+        var account = await Server.NewPlayerAsync();
+        TestPeople.Set(account.Id, new(new(AgeBand.Adult), RegionState.None, DeletionState.None), "2-3");
+        await BoxSamples.ChangeAsync(Server, account.Id, (box, change, request) => box.GiveAsync(change, request, "Test.New",
+            [Gift.Unit("u_ace", 4), Gift.Unit("u_mate", 6), Gift.Unit("u_three", 1), Gift.Unit("u_four", 2), Gift.Item("eq_shield")]));
+        var units = await BattleSamples.IdsAsync(Server, account.Id, "units", "unit");
+        await BattleSamples.WearAsync(Server, (await BattleSamples.IdsAsync(Server, account.Id, "equipment", "item"))["eq_shield"], units["u_ace"], 1);
+        var player = new RoomPlayer(this, account, [units["u_ace"], units["u_mate"], units["u_three"], units["u_four"]]);
+        if (connected) await player.ConnectAsync();
+        return player;
+    }
+
+    public async Task<RoomPlayer[]> PlayersAsync(int count)
+    {
+        var players = new RoomPlayer[count];
+        for (var i = 0; i < count; i++) players[i] = await PlayerAsync();
+        return players;
+    }
+
+    /// <summary>Time goes on, in the steps of the loop.</summary>
+    public void Pass(long ms)
+    {
+        for (; ms > 0; ms -= 33)
+        {
+            Knobs.Move(Math.Min(33, ms));
+            Knobs.Loop.Tick();
+        }
+    }
+
+    /// <summary>Waits for the database and the network, which take real time. The clock of the rooms goes on meanwhile only if the test wants that.</summary>
+    public async Task UntilAsync(Func<bool> done, long passEachTime = 0, string what = "")
+    {
+        var began = Stopwatch.GetTimestamp();
+        while (!done())
+        {
+            if (Stopwatch.GetElapsedTime(began) > TimeSpan.FromSeconds(60)) Assert.Fail($"It never came: {what}");
+            if (passEachTime > 0) Pass(passEachTime);
+            else Knobs.Loop.Tick();
+            await Task.Delay(1);
+        }
+    }
+
+    /// <summary>These players sit in one room, each with units, and nobody is ready.</summary>
+    public async Task<string> RoomAsync(string raid, params RoomPlayer[] players)
+    {
+        await players[0].DoAsync(hub => hub.Create(players[0].NewRoom(raid)));
+        var code = players[0].Room!.Code;
+        foreach (var guest in players[1..]) await guest.DoAsync(hub => hub.Join(guest.Code(code)));
+        foreach (var player in players) await player.ChooseAsync();
+        return code;
+    }
+
+    /// <summary>Everybody says yes, and the countdown runs to its end.</summary>
+    public async Task FightAsync(params RoomPlayer[] players)
+    {
+        await ReadyAsync(players);
+        Pass(3_000);
+        await UntilAsync(() => players.All(player => player.Fight is not null), what: "the fight");
+    }
+
+    public async Task ReadyAsync(params RoomPlayer[] players)
+    {
+        foreach (var player in players)
+        {
+            var version = players[0].Room!.Version;
+            await UntilAsync(() => player.Room!.Version >= version, what: "the newest room");
+            await player.ReadyAsync();
+        }
+    }
+
+    /// <summary>To the end, with whatever they do in it.</summary>
+    public Task ToTheEndAsync(params RoomPlayer[] players) => UntilAsync(() => players.All(player => player.Reward is not null), 66, "the rewards");
+
+    /// <summary>What the database has about the newest fight of this player.</summary>
+    public Task<string> FightRowAsync(Guid player) => ScalarAsync<string>(Server.Database,
+        """
+        SELECT concat_ws(' ', coalesce(f.result, 'open'), p.state, p.acted) FROM room_fighters p JOIN room_fights f ON f.id = p.fight_id
+        WHERE p.player_id = @me ORDER BY p.started_at DESC LIMIT 1
+        """, ("me", player));
+
+    public Task RunJobAsync() => Server.Services.GetRequiredService<RoomJob>().RunOnceAsync(default);
+
+    /// <summary>As if all fights had begun, been alive and ended that much earlier.</summary>
+    public Task AgeAsync(TimeSpan by) => ExecuteAsync(Server.Database,
+        """
+        ALTER TABLE room_fights DISABLE TRIGGER guard_room_fight;
+        UPDATE room_fights SET started_at = started_at - @by, alive_at = alive_at - @by, ended_at = ended_at - @by;
+        ALTER TABLE room_fights ENABLE ALWAYS TRIGGER guard_room_fight;
+        """, ("by", by));
+
+    public ValueTask DisposeAsync() => Server.DisposeAsync();
+}
+
+/// <summary>
+/// A player and the phone in use. It plays every fight itself, with the same Game.Sim, from what the server says and nothing else,
+/// and compares every hash.
+/// </summary>
+internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] units) : IRoomHubReceiver
+{
+    private GrpcChannel? _channel;
+    private IRoomHub? _hub;
+
+    public Guid Id => account.Id;
+
+    public TestPlayer Account => account;
+
+    public long[] Units => units;
+
+    public RoomInfo? Room { get; private set; }
+
+    public RoomFightInfo? Fight { get; private set; }
+
+    /// <summary>The fight as this phone shows it.</summary>
+    public Battle? Battle { get; private set; }
+
+    /// <summary>All inputs that this phone has played.</summary>
+    public List<RoomInput> Inputs { get; } = [];
+
+    public List<BattleEvent> Events { get; } = [];
+
+    /// <summary>Hashes that were right. A wrong one is in Wrong.</summary>
+    public int Hashes { get; private set; }
+
+    public string? Wrong { get; private set; }
+
+    public RoomResult? Result { get; private set; }
+
+    public RoomReward? Reward { get; private set; }
+
+    public List<RoomPhrase> Phrases { get; } = [];
+
+    public RoomClosed? Closed { get; private set; }
+
+    public IRoomHub Hub => _hub!;
+
+    public int Tag => Game.Server.Social.FriendReplies.Tag(Id);
+
+    public RoomSeat Me => Room!.Seats.Single(seat => seat.Number == Room.You);
+
+    /// <summary>The same account on one more phone, which has seen nothing yet.</summary>
+    public RoomPlayer OtherPhone(RoomServer? on = null) => new(on ?? server, account, units);
+
+    public async Task<RoomPlayer> ConnectAsync()
+    {
+        _channel = GrpcChannel.ForAddress(server.Address, new() { HttpHandler = new SocketsHttpHandler { UseProxy = false }, DisposeHttpClient = true });
+        _hub = await StreamingHubClient.ConnectAsync<IRoomHub, IRoomHubReceiver>(_channel, this, option: new(new() { { "authorization", "Bearer " + account.Token } }));
+        return this;
+    }
+
+    /// <summary>The network is gone, without a word.</summary>
+    public async Task HangUpAsync()
+    {
+        var phones = server.Keeper.PhoneCount;
+        await _hub!.DisposeAsync();
+        _channel!.Dispose();
+        await server.UntilAsync(() => server.Keeper.PhoneCount < phones, what: "the server notices");
+    }
+
+    /// <summary>Another connection, and back into the room.</summary>
+    public async Task ComeBackAsync()
+    {
+        await ConnectAsync();
+        await DoAsync(hub => hub.Join(Code("")));
+    }
+
+    public CreateRoomRequest NewRoom(string raid, RoomKind kind = RoomKind.Code) => new()
+    {
+        RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = server.Hash, Raid = raid, Kind = kind,
+    };
+
+    public JoinRoomRequest Code(string code) => new() { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = server.Hash, Code = code };
+
+    public static RoomRequest Plain => new() { RequestId = Guid.NewGuid() };
+
+    /// <summary>Must work.</summary>
+    public async Task DoAsync(Func<IRoomHub, Task<RoomAnswer>> deed) => Assert.Null(await AskAsync(deed));
+
+    public async Task<string?> AskAsync(Func<IRoomHub, Task<RoomAnswer>> deed) => (await deed(Hub).WaitAsync(TimeSpan.FromSeconds(60))).Refused;
+
+    public Task ChooseAsync(params BattleAuto?[] auto) => DoAsync(hub => hub.ChooseUnits(new() { RequestId = Guid.NewGuid(), Units = units, Auto = auto }));
+
+    public Task ReadyAsync(bool ready = true) => DoAsync(hub => hub.SetReady(new() { RequestId = Guid.NewGuid(), Ready = ready, Seen = Room!.Version }));
+
+    /// <summary>With the first unit of this player, or the one named by its place among all four.</summary>
+    public RoomTapRequest NewTap(InputAction action = InputAction.Skill, int? unit = null, int? seenTick = null, int target = BattleInput.AnyTarget) => new()
+    {
+        RequestId = Guid.NewGuid(),
+        SeenTick = seenTick ?? Battle!.State.Tick,
+        Unit = unit ?? Array.FindIndex(Fight!.Units, one => one.PlayerSlot == Room!.You),
+        Action = (int)action,
+        Target = target,
+    };
+
+    public Task TapAsync(InputAction action = InputAction.Skill) => DoAsync(hub => hub.Tap(NewTap(action)));
+
+    public Task<int> EnergyAsync() => ScalarAsync<int>(server.Server.Database, "SELECT coalesce((SELECT points FROM energy WHERE player_id = @me), 60)", ("me", Id));
+
+    public Task<long> HasAsync(string item) => ScalarAsync<long>(server.Server.Database, "SELECT coalesce((SELECT amount FROM wallet WHERE player_id = @me AND item = @item), 0)", ("me", Id), ("item", item));
+
+    public async Task<LastRoomFight?> LastAsync()
+    {
+        using var phone = server.Server.Connect(account.Token);
+        return (await phone.Service<IRoomService>().GetLastRoomFight()).Last;
+    }
+
+    void IRoomHubReceiver.OnRoom(RoomInfo room)
+    {
+        if (Room is not null && Room.Code == room.Code && Closed is null && room.Version < Room.Version) Wrong ??= $"room {room.Version} after {Room.Version}";
+        (Room, Closed) = (room, null);
+        if (room.Stage is RoomStage.Lobby) (Fight, Battle, Result, Reward) = (null, null, null, null);
+    }
+
+    void IRoomHubReceiver.OnFight(RoomFightInfo fight)
+    {
+        var rules = RulesFromConfig.Make(RoomServer.Config);
+        rules = rules with { Flow = rules.Flow with { ArtsChainTicks = fight.ArtsChain.Ticks, ArtsChainStepBp = fight.ArtsChain.StepBp, ArtsChainMaxBp = fight.ArtsChain.MostBp } };
+        var setup = BattleSamples.Begin(RoomServer.Content, new() { Stage = fight.Stage, Seed = fight.Seed, Units = fight.Units }).Setup;
+        if (BattleFingerprint.Of(rules, setup, fight.Seed) != fight.StartHash) Wrong ??= "another beginning";
+        var battle = Battle.Create(rules, setup, fight.Seed);
+        Inputs.Clear();
+        Events.Clear();
+        Play(battle, fight.Tick, fight.Inputs);
+        (Battle, Result, Reward, Fight) = (battle, null, null, fight); // the fight last: tests wait for it
+    }
+
+    void IRoomHubReceiver.OnSteps(RoomSteps steps)
+    {
+        if (steps.Tick <= Battle!.State.Tick) Wrong ??= $"steps to {steps.Tick} at tick {Battle.State.Tick}";
+        Play(Battle, steps.Tick, steps.Inputs);
+        if (steps.Hash is not { } hash) return;
+        if (hash == Battle.StateHash()) Hashes++;
+        else Wrong ??= $"another state after tick {steps.Tick}";
+    }
+
+    void IRoomHubReceiver.OnResult(RoomResult result) => Result = result;
+
+    void IRoomHubReceiver.OnReward(RoomReward reward) => Reward = reward;
+
+    void IRoomHubReceiver.OnPhrase(RoomPhrase phrase) => Phrases.Add(phrase);
+
+    void IRoomHubReceiver.OnClosed(RoomClosed closed) => Closed = closed;
+
+    private void Play(Battle battle, int to, RoomInput[] inputs)
+    {
+        if (inputs.Any(input => input.Tick <= battle.State.Tick || input.Tick > to)) Wrong ??= "an input for another moment";
+        while (battle.State.Tick < to)
+        {
+            battle.Step([.. inputs.Where(input => input.Tick == battle.State.Tick + 1).Select(input => new BattleInput(input.Tick, input.PlayerSlot, input.UnitSlot, (InputAction)input.Action, input.Target))]);
+            for (var i = 0; i < battle.Events.Count; i++) Events.Add(battle.Events[i]);
+        }
+        Inputs.AddRange(inputs);
+    }
+}
