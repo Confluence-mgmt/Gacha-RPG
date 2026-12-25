@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T16:46Z | T-056 friends: last points
+Heartbeat: 2026-12-25T16:55Z | T-065 approved; T-068 takes its follow-ups
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
