@@ -19,8 +19,8 @@ tools/art/jobs/run.sh --help                         the rest
    `references` it is made from words, with them from recorded pictures (take the edit model). The prompt is sent as
    written, so say in it what a battle still needs: faces left, light from above and slightly in front, whole body, flat
    green background. Eight designs are eight names. It lands in `art-src/units/<unit>/still/<name>/level-0-1/`.
-   Made elsewhere: `run.sh still ...` copies the picture into `art-src/units/<unit>/still/<name>/` and writes its papers: tool, model,
-   prompt, terms, cost, and the recorded pictures it was made from.
+   Made elsewhere: `run.sh still ...` copies the picture into `art-src/units/<unit>/still/<name>/` and writes its papers:
+   tool, model, prompt, terms, cost, and the recorded pictures it was made from.
 2. `run.sh review <asset.json> --verdict approved --by founder --why "..."`. Without this no clip is made.
 3. Write the job file, as in `examples/`. `motion` says only what the figure does. The locked camera, the flat
    background and "no effects" are added from `settings.json`.
