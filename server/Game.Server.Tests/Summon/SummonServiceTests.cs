@@ -269,11 +269,13 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         _server.Knobs().Dice = Unlucky;
         await phone.PullAsync("lim_far");
         await phone.PullAsync("lim_far");
+        _server.Knobs().Terms["lim_far"] = new(Hours(-2), Hours(-1), true, null); // over. Before that it could not go (ruling R52)
         GoLive(_server, Changed("lim_far", null));
         Assert.DoesNotContain((await phone.Service<ISummonService>().GetBanners()).Banners, b => b.Id == "lim_far");
         Assert.Equal(["lim_far", "lim_far"], (await phone.PullsAsync()).Pulls.Select(p => p.BannerId));
         await phone.PullAsync("lim_a"); // the others go on
         GoLive(_server, AsItIs);
+        OpenAll(_server);
         Assert.Equal("since 2, sure False, pulls 2", Show((await phone.PageAsync("lim_far")).Info.Counters));
     }
 

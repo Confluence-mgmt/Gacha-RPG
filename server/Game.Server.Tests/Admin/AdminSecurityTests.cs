@@ -163,6 +163,12 @@ public sealed partial class AdminSecurityTests(AdminServer admin, PostgresFixtur
         Assert.Null(server.Host().Address);
         Assert.Single(log.Lines, line => line.StartsWith("Critical There is no admin page", StringComparison.Ordinal));
         await server.NewPlayerAsync();
+
+        // The old server has gone, as in every deploy: the page comes by itself.
+        other.Stop();
+        await AdminSteps.UntilAsync("the page", () => Task.FromResult(server.Host().Address != null));
+        using var browser = await server.LoggedInAsync();
+        Assert.Contains("The newest gifts", (await browser.GetAsync("/")).Text);
     }
 
     [Fact]

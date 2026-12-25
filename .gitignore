@@ -19,6 +19,7 @@ client/[Tt]emp/
 client/[Ll]ogs/
 client/[Uu]ser[Ss]ettings/
 client/[Bb]uild*/
+client/ProjectSettings/PackageManager.policy
 client/*.csproj
 client/*.sln
 *.ulf

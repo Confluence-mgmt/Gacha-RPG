@@ -204,17 +204,26 @@ namespace Game.Client.Tests
         [TestCase("ProjectSettings.asset", "allowedAutorotateToPortraitUpsideDown: 0")]
         [TestCase("ProjectSettings.asset", "allowedAutorotateToLandscapeRight: 0")]
         [TestCase("ProjectSettings.asset", "allowedAutorotateToLandscapeLeft: 0")]
-        [TestCase("ProjectSettings.asset", "iPhone: 1", Description = "IL2CPP on iOS")]
-        [TestCase("ProjectSettings.asset", "Android: 1", Description = "IL2CPP on Android")]
+        [TestCase("ProjectSettings.asset", "scriptingBackend/iPhone: 1", Description = "IL2CPP on iOS")]
+        [TestCase("ProjectSettings.asset", "scriptingBackend/Android: 1", Description = "IL2CPP on Android")]
         [TestCase("ProjectSettings.asset", "iOSTargetOSVersionString: 16.0")]
         [TestCase("ProjectSettings.asset", "AndroidMinSdkVersion: 29", Description = "Android 10")]
         [TestCase("ProjectSettings.asset", "AndroidTargetArchitectures: 2", Description = "ARM64")]
         [TestCase("ProjectSettings.asset", "activeInputHandler: 1", Description = "The new input system")]
         public void Settings(string file, string line)
         {
-            // The one line with this name, so that a second one cannot say something else further down.
+            // The one line with this name, so that a second one cannot say something else further down. "a/b" is b in the one list a:
+            // iPhone and Android stand in several lists.
+            var lines = Read("ProjectSettings/" + file).Split('\n');
+            if (line.Split('/') is { Length: 2 } parts)
+            {
+                // Everything up to the next name on the level of the list, so that nothing after an empty line is overlooked.
+                Assert.AreEqual(new[] { $"  {parts[0]}:" }, lines.Where(l => l.TrimStart().StartsWith(parts[0] + ":", StringComparison.Ordinal)));
+                var start = Array.IndexOf(lines, $"  {parts[0]}:");
+                (lines, line) = (lines.Skip(start + 1).TakeWhile(l => !Regex.IsMatch(l, "^ {0,2}[^ ]")).ToArray(), parts[1]);
+            }
             var name = line.Split(':')[0] + ":";
-            Assert.AreEqual(new[] { line }, Read("ProjectSettings/" + file).Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith(name, StringComparison.Ordinal)));
+            Assert.AreEqual(new[] { line }, lines.Select(l => l.Trim()).Where(l => l.StartsWith(name, StringComparison.Ordinal)));
         }
 
         [Test]

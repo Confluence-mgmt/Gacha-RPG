@@ -20,6 +20,7 @@ public sealed class BattleService(
 {
     private const string Finish = "Battles.Finish"; // also the reason in the ledger, the box and the mail
 
+    [Switch(Stage = nameof(StartBattleRequest.Stage))]
     public async UnaryResult<BattleInfo> StartBattle(StartBattleRequest request) =>
         await ChangeAsync("Battles.Start", request, async change =>
         {
@@ -64,6 +65,7 @@ public sealed class BattleService(
     public async UnaryResult<GetOpenBattleReply> GetOpenBattle() =>
         new() { Battle = await store.FindOpenAsync(PlayerId, Cancel) is { } open ? open.ToInfo(BackIfGivenUp(open)) : null };
 
+    [Switch(StaysOpen = "the battle has begun, and its energy is paid")]
     public async UnaryResult<FinishBattleReply> FinishBattle(FinishBattleRequest request)
     {
         checker.CheckShape(request);
@@ -99,6 +101,7 @@ public sealed class BattleService(
         });
     }
 
+    [Switch(StaysOpen = "the battle has begun, and its energy is paid")]
     public async UnaryResult<GiveUpBattleReply> GiveUpBattle(GiveUpBattleRequest request) =>
         await ChangeAsync("Battles.GiveUp", request, async change =>
         {

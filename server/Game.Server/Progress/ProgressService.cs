@@ -37,6 +37,7 @@ public sealed class ProgressService(
 {
     public async UnaryResult<ProgressInfo> GetProgress() => Info(await LookAsync());
 
+    [Switch]
     public async UnaryResult<ProgressReply> Open(OpenProgressRequest request)
     {
         if (request.RequestId == Guid.Empty) throw RefusedException.BadRequest();
@@ -50,6 +51,7 @@ public sealed class ProgressService(
         });
     }
 
+    [Switch]
     public async UnaryResult<ProgressReply> PassStep(PassStepRequest request)
     {
         if (request.Seen is null || !Enum.IsDefined(request.Step)) throw RefusedException.BadRequest();
@@ -66,6 +68,7 @@ public sealed class ProgressService(
         });
     }
 
+    [Switch]
     public async UnaryResult<ProgressReply> ChooseStarter(ChooseStarterRequest request)
     {
         if (request.Seen is null || request.Unit is null) throw RefusedException.BadRequest();
@@ -76,6 +79,7 @@ public sealed class ProgressService(
         });
     }
 
+    [Switch]
     public async UnaryResult<ProgressReply> DrawFree(DrawFreeRequest request)
     {
         if (request.Seen is null) throw RefusedException.BadRequest();
@@ -88,6 +92,7 @@ public sealed class ProgressService(
         });
     }
 
+    [Switch]
     public async UnaryResult<ProgressReply> KeepFree(KeepFreeRequest request)
     {
         if (request.Seen is null) throw RefusedException.BadRequest();
