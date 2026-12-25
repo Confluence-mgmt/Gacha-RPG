@@ -1,4 +1,4 @@
-## T-022 Server checks every battle
+## T-022 Same battle on phones and server
 
 **User:** Cheaters cannot invent a win
 
@@ -8,23 +8,20 @@
 
 - R3: Unity 6000.3.31f1, .NET SDK 10.0.405, MagicOnion 7.12.0, LogicLooper 1.7.0, MasterMemory 4.0.0, Npgsql 11.0.0. A MagicOnion call was run on .NET 10 before choosing. No previews
 - R5: Seconds from config become ticks: seconds x 30. Per-second amounts are applied on each unit's every 30th tick. 2x speed means two ticks per rendered step, never a different tick length
-- R11: Private repo and strict review (`docs/STRICT-MODE.md`) apply to wallet, summon, purchase and account code from its first ticket
+- R11: Strict review (`docs/STRICT-MODE.md`) apply to wallet, summon, purchase and account code from its first ticket
 
 **Borrows:** none: `Game.Sim` runs on the server
 
-**Owns:** `server/` `shared/Game.Contracts/` `tools/crosscheck/` `.github/workflows/crosscheck.yml` `client/Assets/Game/BattleNet/`
+**Owns:** `tools/crosscheck/` `.github/workflows/crosscheck.yml` `client/Assets/Game/BattleNet/`
 
-**Stays out of:** `sim/`, `infra/`
+**Stays out of:** `sim/`, `infra/`, `server/`
 
-**Blocked by:** T-009, T-018, T-020
+**Blocked by:** T-009, T-020, T-052
 
 **Done when:**
-1. `StartBattle` returns seed and token, `FinishBattle` replays the inputs and answers only from its own result → `BattleApiTests.ServerReplays`
-2. An edited input log, result, seed, team or config version is refused → `BattleApiTests.EditedResultRefused`
-3. Finishing twice answers once → `RequestIdTests.RepeatReturnsFirstAnswer`
-4. Resume within 10 minutes from the saved inputs, or give up → `BattleApiTests.ResumeWindow`
-5. A battle is replayed with the config version it began with → `BattleApiTests.UsesOwnConfigVersion`
-6. 200 recorded battles give the same hash on iPhone, Android (IL2CPP, ARM64) and server → `crosscheck.yml`
+1. 200 recorded battles give the same hash on iPhone, Android (IL2CPP, ARM64) and server → `crosscheck.yml`
+2. The app starts a battle, keeps its inputs, sends them, and offers to resume after it was closed → `BattleNetTests.SendAndResume`
+3. A lost connection at the end repeats the same request and shows the first answer → `BattleNetTests.RepeatAfterDrop`
 
 **Must-hold:** 3, 4
 

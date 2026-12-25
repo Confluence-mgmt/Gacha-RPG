@@ -27,7 +27,7 @@
 
 **Must-hold:** 2
 
-**Notes:** Read section 21 of `docs/GACHA_RPG_SPEC.md` for names and kits: the one exception to "this file is enough". Fresh judges test first; the person has the last word. Before any final art of u02 and later.
+**Notes:** Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. Read section 21 of `docs/GACHA_RPG_SPEC.md` for names and kits: the one exception to "this file is enough". Fresh judges test first; the person has the last word. Before any final art of u02 and later.
 
 **Levels in the add-on:** [GS] and [STD] build as written. [GS~] allow a few percent. [OURS] build it, keep the value in a token or config file.
 
