@@ -1,0 +1,674 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "combat.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rules"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "battle",
+        "movement",
+        "actions",
+        "cutIn",
+        "gauge",
+        "ether",
+        "damage",
+        "elements",
+        "auto"
+      ],
+      "properties": {
+        "battle": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "unitsPerParty",
+            "wavesUsual",
+            "wavesMin",
+            "wavesMax",
+            "skillsReadyAtWaveStart",
+            "continueCostCrystals",
+            "continueCostStepCrystals",
+            "continueHealBp",
+            "continueFailsBonusGoals",
+            "timeLimitMs"
+          ],
+          "properties": {
+            "unitsPerParty": { "type": "integer", "minimum": 1 },
+            "wavesUsual": { "type": "integer", "minimum": 1 },
+            "wavesMin": { "type": "integer", "minimum": 1 },
+            "wavesMax": { "type": "integer", "minimum": 1 },
+            "skillsReadyAtWaveStart": { "type": "boolean" },
+            "continueCostCrystals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "continueCostStepCrystals": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "continueHealBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "continueFailsBonusGoals": { "type": "boolean" },
+            "timeLimitMs": {
+              "type": "integer",
+              "minimum": 100,
+              "multipleOf": 100
+            }
+          }
+        },
+        "movement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "fieldWidthMilli",
+            "fieldDepthMilli",
+            "depthMatters",
+            "rangedHoldMinMilli",
+            "rangedHoldMaxMilli",
+            "lineAreaDepthMilli",
+            "floatIgnoresGroundAreas",
+            "pushRecoverMs",
+            "meleeReachMilli",
+            "walkMilliPerSecond",
+            "dashMilliPerSecond"
+          ],
+          "properties": {
+            "fieldWidthMilli": { "type": "integer", "minimum": 1 },
+            "fieldDepthMilli": { "type": "integer", "minimum": 1 },
+            "depthMatters": { "type": "boolean" },
+            "rangedHoldMinMilli": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rangedHoldMaxMilli": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lineAreaDepthMilli": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "floatIgnoresGroundAreas": { "type": "boolean" },
+            "pushRecoverMs": {
+              "type": "integer",
+              "minimum": 100,
+              "multipleOf": 100
+            },
+            "meleeReachMilli": { "type": "integer", "minimum": 1 },
+            "walkMilliPerSecond": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "dashMilliPerSecond": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "actions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "basicPowerBp",
+            "skillCancelsBasic",
+            "skill",
+            "arts",
+            "trueArts",
+            "superArts",
+            "equipment"
+          ],
+          "properties": {
+            "basicPowerBp": { "type": "integer", "minimum": 1 },
+            "skillCancelsBasic": { "type": "boolean" },
+            "skill": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "gaugeCost",
+                "powerBp",
+                "cooldownMs",
+                "breakValue"
+              ],
+              "properties": {
+                "gaugeCost": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "powerBp": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "cooldownMs": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "multipleOf": 100
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "multipleOf": 100
+                    }
+                  }
+                },
+                "breakValue": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "arts": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "gaugeCost",
+                "powerBp",
+                "breakValue"
+              ],
+              "properties": {
+                "gaugeCost": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "powerBp": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "breakValue": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "trueArts": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "gaugeCost",
+                "powerBp",
+                "breakValue"
+              ],
+              "properties": {
+                "gaugeCost": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "powerBp": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "breakValue": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "superArts": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["gaugeCost", "powerBp"],
+              "properties": {
+                "gaugeCost": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "powerBp": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "equipment": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "gaugeCost",
+                "cooldownMs",
+                "breakValue"
+              ],
+              "properties": {
+                "gaugeCost": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cooldownMs": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "multipleOf": 100
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "multipleOf": 100
+                    }
+                  }
+                },
+                "breakValue": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "cutIn": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "artsMs",
+            "trueArtsMs",
+            "superArtsMs",
+            "pausesSolo",
+            "pausesCoop",
+            "coopOnlyCasterSeesFull"
+          ],
+          "properties": {
+            "artsMs": {
+              "type": "integer",
+              "minimum": 0,
+              "multipleOf": 100
+            },
+            "trueArtsMs": {
+              "type": "integer",
+              "minimum": 0,
+              "multipleOf": 100
+            },
+            "superArtsMs": {
+              "type": "integer",
+              "minimum": 0,
+              "multipleOf": 100
+            },
+            "pausesSolo": { "type": "boolean" },
+            "pausesCoop": { "type": "boolean" },
+            "coopOnlyCasterSeesFull": { "type": "boolean" }
+          }
+        },
+        "gauge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max",
+            "maxAwakened",
+            "maxAscended",
+            "hp50ThresholdBp",
+            "targetMilliPerSecond"
+          ],
+          "properties": {
+            "max": { "type": "integer", "minimum": 1 },
+            "maxAwakened": { "type": "integer", "minimum": 1 },
+            "maxAscended": { "type": "integer", "minimum": 1 },
+            "hp50ThresholdBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "targetMilliPerSecond": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "newTeam",
+                "endOfStory",
+                "raidReady"
+              ],
+              "properties": {
+                "newTeam": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "endOfStory": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "raidReady": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ether": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "gaugePerOrb",
+            "powerPerOrbBp",
+            "maxOrbsPerAction",
+            "brokenTargetsDrop"
+          ],
+          "properties": {
+            "gaugePerOrb": { "type": "integer", "minimum": 1 },
+            "powerPerOrbBp": { "type": "integer", "minimum": 1 },
+            "maxOrbsPerAction": { "type": "integer", "minimum": 0 },
+            "brokenTargetsDrop": { "type": "boolean" }
+          }
+        },
+        "damage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "attackScale",
+            "attackHalf",
+            "defenseHalf",
+            "minimumDamage",
+            "criticalBp",
+            "superCriticalBp",
+            "criticalIgnoresDefense",
+            "criticalChanceMinBp",
+            "criticalChanceMaxBp",
+            "criticalDamageUpAdds",
+            "killerBucket",
+            "brokenBp",
+            "contentBp"
+          ],
+          "properties": {
+            "attackScale": { "type": "integer", "minimum": 1 },
+            "attackHalf": { "type": "integer", "minimum": 1 },
+            "defenseHalf": { "type": "integer", "minimum": 1 },
+            "minimumDamage": { "type": "integer", "minimum": 0 },
+            "criticalBp": { "type": "integer", "minimum": 1 },
+            "superCriticalBp": { "type": "integer", "minimum": 1 },
+            "criticalIgnoresDefense": { "type": "boolean" },
+            "criticalChanceMinBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "criticalChanceMaxBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "criticalDamageUpAdds": { "type": "boolean" },
+            "killerBucket": {
+              "type": "string",
+              "enum": [
+                "atk",
+                "damage_dealt",
+                "damage_taken"
+              ]
+            },
+            "brokenBp": { "type": "integer", "minimum": 1 },
+            "contentBp": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "elements": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["advantageBp", "disadvantageBp", "neutralBp", "beats"],
+          "properties": {
+            "advantageBp": { "type": "integer", "minimum": 1 },
+            "disadvantageBp": { "type": "integer", "minimum": 1 },
+            "neutralBp": { "type": "integer", "minimum": 1 },
+            "beats": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "attacker",
+                  "target"
+                ],
+                "properties": {
+                  "attacker": {
+                    "type": "string",
+                    "enum": [
+                      "neutral",
+                      "fire",
+                      "water",
+                      "earth",
+                      "light",
+                      "dark"
+                    ]
+                  },
+                  "target": {
+                    "type": "string",
+                    "enum": [
+                      "neutral",
+                      "fire",
+                      "water",
+                      "earth",
+                      "light",
+                      "dark"
+                    ]
+                  }
+                }
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        "auto": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "maxRulesPerUnit",
+            "newUnitSetting",
+            "conditions",
+            "soloSpeeds",
+            "coopSpeeds"
+          ],
+          "properties": {
+            "maxRulesPerUnit": { "type": "integer", "minimum": 0 },
+            "newUnitSetting": {
+              "type": "string",
+              "enum": ["on", "boss_only", "off"]
+            },
+            "conditions": {
+              "type": "array",
+              "minItems": 0,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "enemy_broken",
+                  "orbs_at_least",
+                  "own_health_under",
+                  "any_ally_health_under",
+                  "own_gauge_at_least",
+                  "wave_number",
+                  "enemy_count"
+                ]
+              },
+              "uniqueItems": true
+            },
+            "soloSpeeds": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "uniqueItems": true
+            },
+            "coopSpeeds": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -28,7 +28,7 @@
 
 **Must-hold:** 3, 5
 
-**Notes:** Multiply in the printed order, divide by 10,000 after each step and round down. Another order gives other results and breaks replays.
+**Notes:** Ruling R29: "Arts damage up" covers Arts, True Arts and Super Arts; "critical damage up" also adds to a super critical (3.0 + bonus), behind a config value. Multiply in the printed order, divide by 10,000 after each step and round down. Another order gives other results and breaks replays.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 

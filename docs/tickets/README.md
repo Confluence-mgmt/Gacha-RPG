@@ -7,7 +7,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | Ticket | Name | Lane | Blocked by | State |
 |---|---|---|---|---|
 | T-001 | Format and secret scan | parallel | none | merged |
-| T-002 | Config: schemas, loader, validator | parallel | none | review |
+| T-002 | Config: schemas, loader, validator | parallel | none | approved b22bd7ff529e0a336b63d6a4546eb721721e7840 |
 | T-003 | Sim core: ticks, random, hash | parallel | none | review |
 | T-004 | Server: login and safe requests | parallel | none | in flight |
 | T-005 | Strings: names and text | parallel | none | merged |
@@ -32,7 +32,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
 | T-025 | Style guide with three directions | parallel | none | parked |
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
-| T-027 | Art tools: cut out, check, pack | parallel | none | review |
+| T-027 | Art tools: cut out, check, pack | parallel | none | in flight |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | todo |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | todo |
 | T-030 | Master character: Kaeda, still | serial | T-036, T-039 | todo |
@@ -40,7 +40,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
 | T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033 | todo |
-| T-035 | Take out Agent Sprite Forge | serial | none | review |
+| T-035 | Take out Agent Sprite Forge | serial | none | merged |
 | T-036 | Our own art client (D05) | parallel | T-035 | review |
 | T-037 | Retiming and pose checks (D05) | parallel | T-027 | todo |
 | T-038 | Screen capture and check tools | parallel | none | in flight |

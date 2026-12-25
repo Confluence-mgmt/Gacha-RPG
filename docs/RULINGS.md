@@ -33,3 +33,4 @@ Small decisions, one line each, so that many agents build the same thing. In thi
 | R26 | Frame numbers | Frames count from 1: hit 9 is the ninth picture. The tables of spec 15.6 and add-on 9.2 agree on 5, 9 and 14 only this way | Design add-on 9.2 |
 | R27 | A 10+1 pull shows eleven | The add-on's drawing shows ten results, the spec sells 10+1. All eleven are shown | Default. Spec section 9 |
 | R28 | Pictures of other games | Only design and review agents look, to study layout. Kept in `gs-reference/` outside the repo, never in a prompt, a generator, a commit or the store | Design add-on 11.4 |
+| R29 | Two damage questions | "Arts damage up" covers Arts, True Arts and Super Arts. "Critical damage up" also adds to a super critical: 3.0 + bonus. Both behind a config value | Default, review of T-002. GS checklist items may change it |

@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "banners.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["banners"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "banners": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "ratesBp",
+          "softFrom",
+          "softStepBp",
+          "hardAt",
+          "featuredShareBp",
+          "carryGroup",
+          "crystalsSingle",
+          "crystalsMulti",
+          "multiCount",
+          "multiFloor"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "kind": {
+            "type": "string",
+            "enum": ["limited", "standard", "equipment"]
+          },
+          "ratesBp": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [],
+            "properties": {
+              "ascended": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "star5": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "star4": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              },
+              "star3": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000
+              }
+            }
+          },
+          "softFrom": { "type": "integer", "minimum": 0 },
+          "softStepBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+          "hardAt": { "type": "integer", "minimum": 1 },
+          "featuredShareBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+          "carryGroup": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "crystalsSingle": { "type": "integer", "minimum": 1 },
+          "crystalsMulti": { "type": "integer", "minimum": 1 },
+          "multiCount": { "type": "integer", "minimum": 1 },
+          "multiFloor": {
+            "type": "string",
+            "enum": ["star3", "star4", "star5", "ascended"]
+          },
+          "featured": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "pool": {
+            "type": "array",
+            "minItems": 0,
+            "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+            "uniqueItems": true
+          }
+        }
+      }
+    }
+  }
+}
