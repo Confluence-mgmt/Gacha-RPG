@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T21:21Z | Notes: T-062 merged
+Heartbeat: 2026-12-25T21:22Z | Notes: a question for the lawyer
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
