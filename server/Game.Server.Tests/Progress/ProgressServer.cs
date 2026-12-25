@@ -179,6 +179,11 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
         ["new_stage"] = _ => Odd with { Story = [.. Odd.Story!, new("t_x", 4, null, ["t_c"], [])] },
         ["moved_stage"] = _ => Odd with { Story = [.. Odd.Story!.Select(stage => stage.Id == "t_d" ? stage with { Chapter = 4 } : stage), new("t_x", 7, null, ["t_d"], [])] },
         ["chapter_between"] = _ => Odd with { Story = [.. Odd.Story!, new("t_x", 5, null, ["t_c"], [])] },
+        ["shorter_chapter"] = _ => Odd with
+        {
+            Story = [.. Odd.Story!.Select(stage => stage.Id == "t_c" ? stage with { Chapter = 7 } : stage)],
+            Unlocks = [.. Odd.Unlocks!.Select(row => row.Chapter is null ? row : new(row.Feature, Rank: 90))],
+        },
         ["starter"] = _ => Odd with { Starters = ["w_sun", "w_ghost"] },
         ["pool"] = _ => Odd with { FreeBanner = Banner with { Tiers = [new(PullTier.Ascended, 2_500, ["w_king"]), new(PullTier.Star4, 7_500, ["w_leaf", "u_ace"])] } },
         ["pool_ghost"] = _ => Odd with { FreeBanner = Banner with { Tiers = [new(PullTier.Ascended, 2_500, ["w_king"]), new(PullTier.Star4, 7_500, ["w_ghost"])] } },

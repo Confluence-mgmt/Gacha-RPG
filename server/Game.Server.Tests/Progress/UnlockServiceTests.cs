@@ -153,6 +153,20 @@ public sealed class UnlockServiceTests : IClassFixture<ProgressServer>
         Assert.Equal("t_x", (await there.LookAsync()).Next.Stage); // the new stage is there to play all the same
     }
 
+    /// <summary>The next version of the game takes a stage out of a chapter. Nothing else opens, and still it is written down.</summary>
+    [Fact]
+    public async Task AShorterChapterIsWonAtTheNextOpen()
+    {
+        await using var next = await ProgressServer.StartAsync(world.Server.Database, "shorter_chapter");
+        using var walker = await world.PlayerAsync();
+        await walker.ToAsync(SessionStep.Finished);
+        Assert.Equal(0, await walker.CountAsync("progress_chapters"));
+        using var there = walker.On(next);
+        Assert.Empty((await there.OpenAsync()).Opened);
+        Assert.Equal(1, await walker.CountAsync("progress_chapters"));
+        Assert.Equal(4, await ChaptersAsync(world.Server, walker)); // also where the chapter is still the long one
+    }
+
     private static async Task<int> ChaptersAsync(TestServer server, Walker walker)
     {
         await using var scope = server.Services.CreateAsyncScope();
@@ -207,18 +221,18 @@ public sealed class UnlockServiceTests : IClassFixture<ProgressServer>
         }
     }
 
-    /// <summary>The commands that Npgsql itself reports, only those of this database. As in BoxTests.</summary>
+    /// <summary>The commands that Npgsql itself reports for this call. Jobs of the servers ask on their own at any moment: as in FriendTraceTests.</summary>
     private async Task<int> StatementsAsync(Func<Task> call)
     {
-        var name = await ScalarAsync<string>(world.Server.Database, "SELECT current_database()");
         var count = 0;
+        using var mine = new Activity("count").SetIdFormat(ActivityIdFormat.W3C).Start();
         using var listener = new ActivityListener
         {
-            ShouldListenTo = source => source.Name == "Npgsql",
+            ShouldListenTo = source => source.Name is "Npgsql" or "Microsoft.AspNetCore", // without the second one a call has no number
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
             ActivityStopped = activity =>
             {
-                if (activity.TagObjects.Any(tag => Equals(tag.Value, name) || (tag.Value is string text && text.StartsWith(name + "|", StringComparison.Ordinal)))) Interlocked.Increment(ref count);
+                if (activity.TraceId == mine.TraceId && activity.Source.Name == "Npgsql") Interlocked.Increment(ref count);
             },
         };
         ActivitySource.AddActivityListener(listener);
