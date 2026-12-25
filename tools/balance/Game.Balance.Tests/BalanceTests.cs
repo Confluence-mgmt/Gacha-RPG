@@ -1,0 +1,277 @@
+using Game.Config;
+using Newtonsoft.Json.Linq;
+
+namespace Game.Balance.Tests;
+
+/// <summary>All fights of the shipped config, played once for all tests.</summary>
+public sealed class ShippedReport
+{
+    public Report Report { get; } = Report.Play(Kit.Config, Party.Shipped, Kit.Fights, Kit.Sure);
+}
+
+internal static class Kit
+{
+    /// <summary>
+    /// Fewer than the tool plays, so the limits here are wider: a right game breaks one of them less than once in 10,000 sets of seeds.
+    /// For the three limits of wins ATestIsNotAGameOfDice works that out exactly, for a game that lies on the limit itself. All other
+    /// numbers lie at least 13 standard deviations of 200 fights from their limit (200 drawn 200 times out of 1,000 played fights, 2026-12-25).
+    /// </summary>
+    public const int Fights = 200;
+    public const double Sure = 4.5;
+
+    public static ConfigFiles Shipped { get; } = ConfigFiles.FromFolder(Path.Combine(AppContext.BaseDirectory, "config"));
+    public static GameConfig Config { get; } = ConfigLoader.Load(Shipped);
+
+    public static ConfigFiles Changed(string file, Action<JObject> change)
+    {
+        var root = ConfigLoader.Parse(Shipped, file);
+        change(root);
+        return Shipped.With(file, root.ToString());
+    }
+
+    public static JToken Row(JObject root, string file, string id) => root[file]!.Single(r => (string?)r["id"] == id);
+}
+
+public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedReport>
+{
+    private const string Stage = "fire_giant_advanced";
+
+    private readonly Report _report = shipped.Report;
+
+    [Fact]
+    public void FireGiantExists()
+    {
+        var tables = Kit.Config.Tables;
+        var stage = tables.StageTable.FindById(Stage);
+        Assert.Equal(3, stage.Waves.Count);
+        Assert.Equal(70, stage.Level);
+        var spawn = Assert.Single(stage.Waves[2].Enemies);
+        var boss = tables.BossTable.FindById(spawn.Boss!);
+        var giant = tables.EnemyTable.FindById(boss.Enemy);
+        Assert.Equal((EnemyKind.GiantBossAdvanced, 70, Element.Fire), (giant.Kind, giant.Level, giant.Element));
+        Assert.True(boss.BreakBar > 0);
+        Assert.Equal(4_500, tables.SkillTable.FindById(boss.BigAttack).HealthShareBp);
+        Assert.Equal(AreaType.All, tables.SkillTable.FindById(boss.BigAttack).Area?.Type);
+        // Areas reach from the middle of a body, so nothing may stand near somebody as wide as this.
+        Assert.True(giant.HalfWidthMilli >= 2_500);
+
+        var bench = new Bench(Kit.Config, Party.Shipped);
+        Assert.Equal([3, 1, 1], stage.Waves.Select(w => w.Enemies.Count));
+        Assert.Equal([EnemyKind.Mob, EnemyKind.Elite, EnemyKind.GiantBossAdvanced], stage.Waves.Select(w => bench.EnemiesOf(w).Select(e => e.Kind!.Value).Distinct().Single()));
+        Assert.All(_report.Reports, r => Assert.Equal(Stage, r.Stage.Id));
+    }
+
+    /// <summary>By hand from section 6.10, level 70: 9,360 damage a second.</summary>
+    [Theory]
+    [InlineData("en_ember_hound", 24_960)] // 8 s x 9,360, for three of them
+    [InlineData("en_furnace_knight", 140_400)] // 15 s x 9,360
+    [InlineData("en_fire_giant_advanced", 561_600)] // 60 s x 9,360
+    public void HealthFromTime(string id, int health)
+    {
+        var enemy = Kit.Config.Tables.EnemyTable.FindById(id);
+        Assert.Equal((health, 2_346), (enemy.Stats.Hp, enemy.Stats.Atk));
+        Assert.Empty(new Numbers(Kit.Config, Party.Shipped).Wrong());
+
+        // It follows the time and the damage, and the tool writes it: nothing else in the file changes.
+        var files = Kit.Changed("combat", r =>
+        {
+            foreach (var target in r["rules"]!["difficulty"]!["targets"]!) target["seconds"] = (int)target["seconds"]! * 2;
+        });
+        var written = Numbers.Written(files, Party.Shipped);
+        Assert.Equal(2 * health, ConfigLoader.Load(written).Tables.EnemyTable.FindById(id).Stats.Hp);
+        Assert.Equal(files.Text("skills"), written.Text("skills"));
+        Assert.Equal(files.Text("enemies"), Kit.Shipped.Text("enemies"));
+        Assert.Equal(Kit.Shipped.Text("enemies")!.Split('\n').Length, written.Text("enemies")!.Split('\n').Length);
+    }
+
+    /// <summary>
+    /// The power of the giant's fist by hand. The four have 6,500 health and 2,475 defense on average at level 90, and 80.9% of it at
+    /// level 70: 5,258 and 2,002. 8% of that health is 420.7. An attack of 2,346 gives 700 x 2,346 / 5,846 = 280.9, and 5,000 / 7,002 of it
+    /// comes through: 200.6. 420.7 / 200.6 = 209.7%.
+    /// </summary>
+    [Fact]
+    public void PowerFromHealthShare()
+    {
+        var fist = Kit.Config.Tables.SkillTable.FindById("en_fire_giant_fist");
+        Assert.Equal(800, fist.HealthShareBp);
+        Assert.InRange(fist.PowerBp!.Value, 20_960, 20_980);
+
+        var typed = Kit.Changed("skills", r => Kit.Row(r, "skills", "en_fire_giant_fist")["powerBp"] = 25_000);
+        var wrong = Assert.Single(new Numbers(ConfigLoader.Load(typed), Party.Shipped).Wrong());
+        Assert.Equal(("skills", "en_fire_giant_fist", "powerBp", 25_000L, (long)fist.PowerBp!), wrong);
+        Assert.Equal(fist.PowerBp, ConfigLoader.Load(Numbers.Written(typed, Party.Shipped)).Tables.SkillTable.FindById("en_fire_giant_fist").PowerBp);
+    }
+
+    [Fact]
+    public void WithinTwentyPercent()
+    {
+        var counted = _report.Reports.Where(Report.Counts).ToList();
+        Assert.Equal([Style.NewUnits, Style.Careful], counted.Select(r => r.Style));
+        foreach (var r in counted)
+        {
+            Assert.Equal((70, 8 + 15 + 60, Kit.Fights), (r.PartyLevel, r.TargetSeconds, r.Fights.Count));
+            Assert.InRange(r.Ticks / 30 / r.TargetSeconds, 0.8, 1.2);
+            Assert.Equal(r.Ticks, Enumerable.Range(0, 3).Sum(r.WaveTicks), 3);
+        }
+
+        // A weaker team wins less often. That who plays well does not win less often is one of the problems: 97.7% and 89.2% lie too near
+        // to each other to compare the averages of 200 fights.
+        double Wins(int level) => _report.Reports.Single(r => r.Style == Style.NewUnits && r.PartyLevel == level).WinBp;
+        Assert.True(Wins(70) > Wins(60));
+        Assert.Empty(_report.Problems());
+    }
+
+    [Fact]
+    public void HitShares()
+    {
+        // Section 6.10, typed by hand.
+        var wanted = new Dictionary<EnemyKind, (int Min, int Max, int? Big)>
+        {
+            [EnemyKind.Mob] = (300, 500, null),
+            [EnemyKind.Elite] = (600, 600, 2_000),
+            [EnemyKind.GiantBossAdvanced] = (800, 800, 4_500),
+        };
+        var auto = _report.Reports.First(r => r.Style == Style.NewUnits && Report.Counts(r));
+        var skills = _report.SkillsOf(auto.Stage).ToList();
+        Assert.Equal(9, skills.Count);
+        foreach (var (enemy, skill, isBig) in skills)
+        {
+            var (min, max, big) = wanted[enemy.Kind!.Value];
+            var took = auto.ShareOf(skill.Id);
+            Assert.True(took != null, skill.Id + " never hit anybody");
+            Assert.InRange(took!.Value, (isBig ? big!.Value : min) - 200, (isBig ? big!.Value : max) + 200);
+        }
+
+        Assert.Equal(["en_furnace_knight_slam", "en_fire_giant_eruption"], skills.Where(s => s.IsBig).Select(s => s.Skill.Id));
+    }
+
+    /// <summary>Section 6.4: 3 to 4 at the end of the story, from generators alone (ruling R49). Orbs and gifts come on top.</summary>
+    [Fact]
+    public void GaugeTarget()
+    {
+        foreach (var r in _report.Reports.Where(Report.Counts))
+        {
+            Assert.InRange(r.FromGenerators, 3.0, 4.0);
+            Assert.True(r.FromOrbs > 0 && r.FromGifts > 0);
+        }
+
+        Assert.Equal(new[] { GaugeStage.NewTeam, GaugeStage.NewTeam, GaugeStage.EndOfStory, GaugeStage.EndOfStory, GaugeStage.EndOfStory, GaugeStage.EndOfStory, GaugeStage.RaidReady, GaugeStage.RaidReady },
+            Kit.Config.Combat.Difficulty!.Points.Select(point => point.Gauge!.Value));
+    }
+
+    /// <summary>Counted anew from the gauge of the units: what they have, and what they paid for Arts, is what they gained. Orbs above a full gauge are lost.</summary>
+    [Fact]
+    public void GaugeIsCountedRight()
+    {
+        var setup = Sim.FromConfig.SetupFromConfig.Make(Kit.Config, Stage, Party.Shipped.Make(Kit.Config, 70, Fight.AutoOf(Style.Auto)));
+        var battle = Sim.Battle.Create(Sim.FromConfig.RulesFromConfig.Make(Kit.Config), setup, 1);
+        long gained = 0;
+        var before = new long[4];
+        while (battle.State.Outcome == Sim.BattleOutcome.Running)
+        {
+            battle.Step();
+            long paid = 0, back = 0;
+            for (var i = 0; i < battle.Events.Count; i++)
+            {
+                var e = battle.Events[i];
+                if (e.Type == Sim.BattleEventType.GaugeChanged && e.Amount < 0) paid -= e.Amount;
+                if (e.Type == Sim.BattleEventType.ActionCancelled && e.Kind != 0 && i > 0 && battle.Events[i - 1] is { Type: Sim.BattleEventType.GaugeChanged, Amount: 100_000 }) back += 100_000;
+            }
+
+            for (var u = 0; u < 4; u++)
+            {
+                gained += battle.State.Units[u].Gauge.Milli - before[u];
+                before[u] = battle.State.Units[u].Gauge.Milli;
+            }
+
+            gained += paid - back;
+        }
+
+        var log = Fight.Play(Kit.Config, Sim.FromConfig.RulesFromConfig.Make(Kit.Config), setup, 1, Style.Auto);
+        Assert.Equal(battle.State.Tick, log.Ticks);
+        Assert.InRange(log.GeneratorMilli / 30 + log.OrbMilli + log.GiftMilli, gained, gained * 1.15);
+    }
+
+    [Fact]
+    public void TheSameTableEveryTime()
+    {
+        Report Again() => Report.Play(Kit.Config, Party.Shipped, 8);
+        var first = Again().Tables();
+        Assert.Equal(first, Again().Tables());
+        Assert.DoesNotContain(first.Split('\n'), line => line.Length > 200);
+    }
+
+    /// <summary>The growth curve of the party gives the attack and health of every row of 6.10, within the rounding of the table.</summary>
+    [Fact]
+    public void ThePartyGrowsLikeTheTable()
+    {
+        foreach (var point in Kit.Config.Combat.Difficulty!.Points)
+        {
+            Assert.InRange(Party.AtLevel(2_900, point.Level), point.UnitAtk - 1, point.UnitAtk + 1);
+            Assert.InRange(Party.AtLevel(6_400, point.Level), point.UnitHp - 1, point.UnitHp + 1);
+        }
+
+        var stats = Party.Shipped.Units.Select(m => Party.Shipped.StatsOf(Kit.Config, m, 90)).ToList();
+        Assert.Equal(2_900, stats.Average(s => s.Atk));
+        Assert.InRange(stats.Average(s => s.Hp), 6_400, 6_500);
+        Assert.Empty(Party.Shipped.Problems(Kit.Config));
+        Assert.Equal([Tier.Star5, Tier.Star5, Tier.Awakened, Tier.Ascended], new[] { 1, 70, 80, 90 }.Select(Party.Shipped.TierAt));
+    }
+
+    [Fact]
+    public void APartyNobodyCouldHave()
+    {
+        var member = Party.Shipped.Units[0];
+        string Problem(Member bad) => Assert.Single((Party.Shipped with { Units = [bad] }).Problems(Kit.Config));
+        Assert.Contains("units.json has none", Problem(member with { Unit = "u99" }));
+        Assert.Contains("equipment.json has none", Problem(member with { Equipment = ["eq_none"] }));
+        Assert.Contains("whose slot takes Physical", Problem(member with { Equipment = ["eq_mending_chime"] }));
+        Assert.Contains("4 items, and it has 3 slots", Problem(member with { Equipment = [null, null, null, null] }));
+    }
+
+    public static TheoryData<string, string, string> OutOfBalance => new()
+    {
+        { "combat", "rules.difficulty.limits.timeBp", "it should take 83 s" },
+        { "combat", "rules.difficulty.limits.workPerTick", "Give the stage fewer enemies" },
+        { "combat", "rules.difficulty.limits.stunShareBp", "Give the actions with a stun longer cooldowns" },
+        { "combat", "rules.gauge.targetMilliPerSecond.endOfStory.max", "Change gaugeMilliPerSecond" },
+        { "combat", "rules.difficulty.limits.shareBp", "Look at its element" },
+    };
+
+    /// <summary>With a limit of 1 nothing is good enough, and each sentence names the stage and what to change.</summary>
+    [Theory]
+    [MemberData(nameof(OutOfBalance))]
+    public void SaysWhatToChange(string file, string path, string sentence)
+    {
+        var files = Kit.Changed(file, r => r.SelectToken(path)!.Replace(1));
+        var problems = new Report(ConfigLoader.Load(files), Party.Shipped, _report.Reports).Problems().ToList();
+        Assert.NotEmpty(problems);
+        Assert.All(problems, p => Assert.StartsWith(Stage, p));
+        Assert.Contains(problems, p => p.Contains(sentence));
+    }
+
+    [Fact]
+    public void AStageNobodyCanWin()
+    {
+        var files = Kit.Changed("effects", r =>
+        {
+            foreach (var heal in r["effects"]!.Where(e => (string?)e["kind"] is "heal" or "mitigation")) heal["amountBp"] = 1;
+        });
+        files = files.With("skills", Kit.Shipped.Text("skills")!.Replace("\"cooldownMs\": 6000", "\"cooldownMs\": 100"));
+        var problems = Report.Play(ConfigLoader.Load(files), Party.Shipped, 20).Problems().ToList();
+        Assert.Contains(problems, p => p.Contains("of the fights, and 70% is the least"));
+    }
+
+    [Fact]
+    public void WhatAnAuthorForgets()
+    {
+        string Problem(string file, string id, Action<JToken> change) =>
+            Assert.Single(new Numbers(ConfigLoader.Load(Kit.Changed(file, r => change(Kit.Row(r, file, id)))), Party.Shipped).Problems());
+        Assert.Contains("give it a \"kind\" and a \"level\"", Problem("enemies", "en_slag_crab", r => ((JObject)r).Remove("kind")));
+        Assert.Contains("give it a \"kind\" and a \"level\"", Problem("enemies", "en_slag_crab", r => r["level"] = 71));
+        Assert.Contains("give it a \"healthShareBp\"", Problem("skills", "en_slag_crab_claw", r => ((JObject)r).Remove("healthShareBp")));
+        Assert.Contains("must take 3% to 5% of health, and it says 5.1%", Problem("skills", "en_slag_crab_claw", r => r["healthShareBp"] = 510));
+        Assert.Contains("must take 45% of health, and it says 60%", Problem("skills", "en_fire_giant_eruption", r => r["healthShareBp"] = 6_000));
+        Assert.Contains("must take 20% of health, and it says 19%", Problem("skills", "en_furnace_knight_slam", r => r["healthShareBp"] = 1_900));
+    }
+}

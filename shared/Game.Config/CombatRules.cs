@@ -21,6 +21,8 @@ namespace Game.Config
         public DamageRules Damage { get; init; } = new DamageRules();
         public ElementRules Elements { get; init; } = new ElementRules();
         public AutoRules Auto { get; init; } = new AutoRules();
+        /// <summary>For the balance tool. No fight reads it. Null in versions from before the key.</summary>
+        public DifficultyRules? Difficulty { get; init; }
     }
 
     [MessagePackObject(true)]
@@ -36,6 +38,17 @@ namespace Game.Config
         public int ContinueHealBp { get; init; }
         public bool ContinueFailsBonusGoals { get; init; }
         public int TimeLimitMs { get; init; }
+        /// <summary>Where the units of a party start, by their place in it. Null in versions from before the key.</summary>
+        public IReadOnlyList<FieldPlace>? PartyPlaces { get; init; }
+        /// <summary>So many of a unit's passives work before it is awakened. Null in versions from before the key: all.</summary>
+        public int? PassivesBeforeAwakening { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record FieldPlace
+    {
+        public int XMilli { get; init; }
+        public int DepthMilli { get; init; }
     }
 
     [MessagePackObject(true)]
@@ -66,6 +79,8 @@ namespace Game.Config
     {
         public int BasicPowerBp { get; init; }
         public bool SkillCancelsBasic { get; init; }
+        /// <summary>The span of a heal, as a share of the target's health. For the validator. Null in versions from before the key.</summary>
+        public IntRange? HealBp { get; init; }
         public ActionRules Skill { get; init; } = new ActionRules();
         public ActionRules Arts { get; init; } = new ActionRules();
         public ActionRules TrueArts { get; init; } = new ActionRules();
@@ -135,6 +150,10 @@ namespace Game.Config
         public int CriticalChanceMinBp { get; init; }
         public int CriticalChanceMaxBp { get; init; }
         public bool CriticalDamageUpAdds { get; init; }
+        /// <summary>Ruling R29. Null in versions from before the key: true.</summary>
+        public bool? CriticalDamageUpOnSuper { get; init; }
+        /// <summary>The Arts that "Arts damage up" makes stronger (ruling R29). Null in versions from before the key: all three.</summary>
+        public IReadOnlyList<AutoArts>? ArtsDamageUpOn { get; init; }
         public DamageBucket KillerBucket { get; init; }
         public int BrokenBp { get; init; }
         public int ContentBp { get; init; }
@@ -161,11 +180,75 @@ namespace Game.Config
     {
         public int MaxRulesPerUnit { get; init; }
         public AutoSetting NewUnitSetting { get; init; }
+        /// <summary>The same for each kind of slot (ruling R48). Null in versions from before the key: NewUnitSetting for all.</summary>
+        public NewUnitSlots? NewUnitSlots { get; init; }
         /// <summary>Which Arts auto saves for on a new unit (ruling R38). Null in versions from before the key: the plain Arts.</summary>
         public AutoArts? NewUnitArts { get; init; }
         public IReadOnlyList<AutoCondition> Conditions { get; init; } = new AutoCondition[0];
         public IReadOnlyList<int> SoloSpeeds { get; init; } = new int[0];
         public IReadOnlyList<int> CoopSpeeds { get; init; } = new int[0];
+    }
+
+    [MessagePackObject(true)]
+    public sealed record NewUnitSlots
+    {
+        public AutoSetting Skill { get; init; }
+        /// <summary>All three Arts.</summary>
+        public AutoSetting Arts { get; init; }
+        public AutoSetting Equipment { get; init; }
+    }
+
+    /// <summary>Section 6.10: how long each enemy should last and how hard it hits, and how far the balance bot may be off.</summary>
+    [MessagePackObject(true)]
+    public sealed record DifficultyRules
+    {
+        public IReadOnlyList<ReferencePoint> Points { get; init; } = new ReferencePoint[0];
+        public IReadOnlyList<EnemyTarget> Targets { get; init; } = new EnemyTarget[0];
+        public BalanceLimits Limits { get; init; } = new BalanceLimits();
+    }
+
+    /// <summary>What the party that an enemy is made for is worth.</summary>
+    [MessagePackObject(true)]
+    public sealed record ReferencePoint
+    {
+        public int Level { get; init; }
+        public int UnitAtk { get; init; }
+        public int UnitHp { get; init; }
+        public int PartyDamagePerSecond { get; init; }
+        /// <summary>What generators should give a unit at this level. Null in versions from before the key.</summary>
+        public GaugeStage? Gauge { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record EnemyTarget
+    {
+        public EnemyKind Kind { get; init; }
+        /// <summary>So many of them last Seconds together.</summary>
+        public int PerWave { get; init; }
+        public int Seconds { get; init; }
+        /// <summary>What a normal hit takes, as a share of the health of the reference unit.</summary>
+        public int HitMinBp { get; init; }
+        public int HitMaxBp { get; init; }
+        /// <summary>Null: it has no big attack.</summary>
+        public int? BigBp { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record BalanceLimits
+    {
+        /// <summary>How far the real time may be from the target time.</summary>
+        public int TimeBp { get; init; }
+        /// <summary>How far a hit may be from the share in the table, in points of health.</summary>
+        public int ShareBp { get; init; }
+        /// <summary>The longest that stuns may hold a boss, as a share of its time in the field.</summary>
+        public int StunShareBp { get; init; }
+        /// <summary>The most a tick may cost the server. The unit: tools/balance/README.md.</summary>
+        public int WorkPerTick { get; init; }
+        /// <summary>The bots must win at least this often at the level of the stage.</summary>
+        public int AutoWinBp { get; init; }
+        public int CarefulWinBp { get; init; }
+        /// <summary>And a party ten levels lower at most this often, or the stage would not be hard. Null in versions from before the key.</summary>
+        public int? LowerWinBp { get; init; }
     }
 
     /// <summary>The "rules" part of status.json, one row. Section 6.8.</summary>
