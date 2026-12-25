@@ -8,6 +8,9 @@ namespace Game.Sim.Tests
 {
     public class MovementTests
     {
+        /// <summary>Random fights in the check (ruling R35). Raise it for a long run.</summary>
+        private const int Fights = 500;
+
         private static readonly ActionConfig Strike = Kit.Action(ActionSlot.Basic) with { CooldownTicks = 90 };
 
         private static long DistanceSquared(UnitState a, UnitState b)
@@ -161,6 +164,95 @@ namespace Game.Sim.Tests
             Assert.Equal(new[] { 2_600, 2_000, 2_000, 2_000 }, units.Take(4).Select(unit => unit.Movement.X));
         }
 
+        // Enemies on both sides must not send it back and forth.
+        [Theory]
+        [InlineData(MovementStyle.Ranged)]
+        [InlineData(MovementStyle.Float)]
+        public void RangedComesToRestBetweenEnemies(MovementStyle style)
+        {
+            BattleContext between = Field(new[] { At(8_000, 0, Styled(style)) }, new[] { At(4_000, 0), At(12_000, 0) });
+            between.Move(100);
+            Assert.Equal((0, 0), between.State.Units[0].Place()); // back to its own side, away from the nearer one
+
+            BattleContext mirrored = Field(new[] { At(16_000, 0), At(8_000, 0) }, new[] { At(12_000, 0, Styled(style)) });
+            mirrored.Move(100);
+            Assert.Equal((20_000, 0), mirrored.State.Units[2].Place());
+
+            for (int number = 0; number < Fights; number++)
+            {
+                var random = new Random(number);
+                UnitSetup Anywhere(UnitConfig? unit = null) => At(random.Next(20_001), random.Next(4_001), unit);
+                BattleContext ctx = Field(
+                    new[] { Anywhere(Styled(style)) }, Enumerable.Range(0, random.Next(1, 5)).Select(_ => Anywhere()).ToArray());
+                ctx.Move(250);
+                (int X, int Y) rest = ctx.State.Units[0].Place();
+                for (int tick = 0; tick < 4; tick++)
+                {
+                    ctx.Move();
+                    Assert.True(rest == ctx.State.Units[0].Place(), $"field {number}: {rest} to {ctx.State.Units[0].Place()}");
+                }
+            }
+        }
+
+        // An action can be aimed at somebody who is not the nearest.
+        [Theory]
+        [InlineData(MovementStyle.Melee, 16_500, 60, 14_000, 13_500)]
+        [InlineData(MovementStyle.Dash, 16_500, 60, 14_000, 13_500)]
+        [InlineData(MovementStyle.Ranged, 6_000, 15, 5_000, 4_000)]
+        [InlineData(MovementStyle.Float, 6_000, 15, 5_000, 4_000)]
+        public void WalksToTheChosenTargetUntilItFalls(MovementStyle style, int atChosen, int ticks, int halfway, int atNearest)
+        {
+            BattleContext Walk()
+            {
+                BattleContext ctx = Field(new[] { At(2_000, 0, Styled(style)) }, new[] { At(12_000, 0), At(18_000, 0) });
+                ctx.State.Units[0].Approach(ctx.State.Units[2]);
+                return ctx;
+            }
+
+            BattleContext arrives = Walk();
+            arrives.Move(100);
+            Assert.Equal(atChosen, arrives.State.Units[0].Movement.X);
+
+            BattleContext falls = Walk();
+            falls.Move(ticks);
+            Assert.Equal(halfway, falls.State.Units[0].Movement.X); // already past the place it takes for the nearest one
+            falls.State.Units[2].Health = 0;
+            falls.Move(100);
+            Assert.Equal(atNearest, falls.State.Units[0].Movement.X);
+        }
+
+        [Theory]
+        [InlineData(MovementStyle.Melee, 0, 16_500)]
+        [InlineData(MovementStyle.Dash, 0, 16_500)]
+        [InlineData(MovementStyle.Ranged, 0, 6_000)]
+        [InlineData(MovementStyle.Ranged, 500, 17_500)]
+        [InlineData(MovementStyle.Float, 500, 17_500)]
+        public void WalksInItsRowWhenRowsDoNotCount(MovementStyle style, int reach, int expected)
+        {
+            UnitConfig config = Styled(style) with { Actions = new[] { Strike with { ReachMilli = reach } } };
+            BattleContext ctx = Field(new[] { At(2_000, 3_000, config) }, new[] { At(18_000, 0) }, MovementTestRules.Spec with { DepthMatters = false });
+            UnitState unit = ctx.State.Units[0];
+            unit.Approach(ctx.State.Units[1]);
+            for (int tick = 0; tick < 100; tick++)
+            {
+                ctx.Move();
+                Assert.Equal(3_000, unit.Movement.Y);
+            }
+
+            Assert.Equal(expected, unit.Movement.X);
+        }
+
+        // Its way is measured to the edge, not to a point beyond: it gets back into its row while it steps back.
+        [Fact]
+        public void CorneredUnitTakesTheStraightWay()
+        {
+            BattleContext ctx = Field(new[] { At(500, 0, Styled(MovementStyle.Ranged)) }, new[] { At(5_000, 0) });
+            UnitState unit = ctx.State.Units[0];
+            unit.Movement.Y = 2_000;
+            ctx.Move();
+            Assert.Equal((452, 1_806), unit.Place()); // 200 long, towards (0, 0)
+        }
+
         [Fact]
         public void MoveSpeedUpCounts()
         {
@@ -170,6 +262,9 @@ namespace Game.Sim.Tests
             unit.Stats[StatKind.MoveSpeedUp] = 5_000;
             ctx.Move();
             Assert.Equal(2_300, unit.Movement.X);
+            unit.Stats[StatKind.MoveSpeedUp] = -20_000;
+            ctx.Move();
+            Assert.Equal(2_300, unit.Movement.X); // slowed by more than all it has: it stands, it does not walk backwards
         }
 
         [Theory]
@@ -215,6 +310,17 @@ namespace Game.Sim.Tests
             Assert.Equal(4_000, unit.Movement.X);
             ctx.Move(30);
             Assert.Equal(9_000, unit.Movement.X); // where it stood before the first push
+        }
+
+        [Fact]
+        public void PushedFromBehind()
+        {
+            BattleContext ctx = Field(new[] { At(9_000, 0) }, new[] { At(5_000, 0, Kit.Boss) });
+            UnitState unit = ctx.State.Units[0];
+            ctx.Modules.Movement.Push(ctx, ctx.State.Units[1], unit, 2_000);
+            Assert.Equal(11_000, unit.Movement.X); // away from the source, not towards the own side
+            ctx.Move(30);
+            Assert.Equal(9_000, unit.Movement.X);
         }
 
         [Fact]
@@ -265,7 +371,7 @@ namespace Game.Sim.Tests
         [Fact]
         public void StaysInField()
         {
-            const int Fights = 10_000, Ticks = 120;
+            const int Ticks = 120;
             long pushes = 0, moves = 0, starts = 0;
             for (int number = 0; number < Fights; number++)
             {

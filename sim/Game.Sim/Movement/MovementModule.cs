@@ -140,9 +140,9 @@ namespace Game.Sim
 
             long nearest = RootUp(Math.Max(0, near * near - rows * rows));
             long farthest = Root(far * far - rows * rows);
-            long across = Math.Clamp(Math.Abs((long)at.X - to.X), Math.Min(nearest, farthest), farthest);
-            int side = Math.Sign(at.X - to.X);
-            StepTo(ctx, unit, to.X + across * (side == 0 ? OwnSide(unit) : side), row);
+            // Always on the own side of the target. Whoever backs off to either side swings between two enemies for ever.
+            long across = Math.Clamp(((long)at.X - to.X) * OwnSide(unit), Math.Min(nearest, farthest), farthest);
+            StepTo(ctx, unit, to.X + across * OwnSide(unit), row);
         }
 
         /// <summary>One tick in a straight line, never past the goal.</summary>
