@@ -123,7 +123,7 @@ public sealed class ReplayTests(ITestOutputHelper output)
         Assert.Equal((played.Won, played.Ticks, played.EndHash), (replayed.Outcome == BattleOutcome.Victory, replayed.Ticks, replayed.Hash));
     }
 
-    /// <summary>The copy that a player has fights, and not the unit as it can become: true arts come with awakening.</summary>
+    /// <summary>The copy that a player has fights, and not the unit as it can become: true_arts comes with awakening.</summary>
     [Fact]
     public void ACopyFightsAtItsOwnTier()
     {
