@@ -20,7 +20,7 @@ internal static class PrivacySamples
         new(Feature.Friends, AgeBand.YoungTeen),
         new(Feature.Guild, AgeBand.YoungTeen),
         new(Feature.CoopWithStrangers, AgeBand.YoungTeen),
-        new(Feature.Purchase, AgeBand.YoungTeen),
+        new(Feature.Purchase, AgeBand.OldTeen),
         new(Feature.PaidPull, AgeBand.OldTeen),
         new(Feature.ChatSigns, AgeBand.YoungTeen),
         new(Feature.NameChoice, AgeBand.YoungTeen),
@@ -43,7 +43,7 @@ internal static class PrivacySamples
     public static Who Player(AgeBand? band, RegionState? region = null, DeletionState? deletion = null) =>
         new(new(band), region ?? Germany, deletion ?? DeletionState.None);
 
-    public static DeletionState Leaving { get; } = new(Now.AddDays(5), Now.AddDays(6), false);
+    public static DeletionState Leaving { get; } = new(Now.AddDays(5), Now.AddDays(6), false, false);
 
     /// <summary>UTC, for example "2026-03-02 04:00".</summary>
     public static DateTimeOffset T(string utc) => DateTimeOffset.Parse(utc, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);

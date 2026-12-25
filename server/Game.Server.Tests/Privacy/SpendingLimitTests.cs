@@ -8,12 +8,12 @@ public sealed class SpendingLimitTests
 {
     private static readonly TimeSpan Wait = TimeSpan.FromDays(7);
     private static readonly SpendingBook Book = new(Wait, Calendar);
-    private static readonly AccessAnswer May = Table.Ask(Feature.Purchase, Player(AgeBand.Adult), Now);
+    private static readonly AccessTable.Answer May = Table.Ask(Feature.Purchase, Player(AgeBand.Adult), Now);
 
     private static SpendingState Limited(long cents) => Yes(Book.SetLimit(SpendingState.None, cents, Now));
 
     private static SpendingState Buy(SpendingState state, string id, long cents, DateTimeOffset now) =>
-        Book.Paid(Yes(Book.Start(state, id, cents, May, now)), id, cents, now);
+        Book.Paid(Yes(Book.Start(state, id, cents, false, May, now)), id, cents, now);
 
     [Fact]
     public void LowerAtOnceHigherLater()
@@ -47,7 +47,7 @@ public sealed class SpendingLimitTests
         Assert.Null(Yes(Book.SetLimit(SpendingState.None, null, Now)).Raise);
 
         // A raise that held once is saved with the next change and stays when the clock goes back.
-        var bought = Yes(Book.Start(state, "a", 4_000, May, from));
+        var bought = Yes(Book.Start(state, "a", 4_000, false, May, from));
         Assert.Equal(5_000, Book.Look(bought, Now).Limit);
         Assert.Equal(5_000, Book.Look(Book.Paid(state, "a", 1, from), Now).Limit);
         Assert.Equal(5_000, Yes(Book.SetLimit(state, 4_000, from)).Limit + 1_000);
@@ -57,22 +57,22 @@ public sealed class SpendingLimitTests
     public void StopsBeforeTheStoreIsAsked()
     {
         var state = Buy(Limited(1_000), "a", 600, Now);
-        No(PrivacyRefusal.OverLimit, Book.Start(state, "b", 401, May, Now));
-        state = Yes(Book.Start(state, "b", 400, May, Now)); // open ones count, or two at once would pass
-        No(PrivacyRefusal.OverLimit, Book.Start(state, "c", 1, May, Now));
-        No(PrivacyRefusal.OverLimit, Book.Start(state, "c", long.MaxValue, May, Now));
+        No(PrivacyRefusal.OverLimit, Book.Start(state, "b", 401, false, May, Now));
+        state = Yes(Book.Start(state, "b", 400, false, May, Now)); // open ones count, or two at once would pass
+        No(PrivacyRefusal.OverLimit, Book.Start(state, "c", 1, false, May, Now));
+        No(PrivacyRefusal.OverLimit, Book.Start(state, "c", SpendingBook.HighestCents, false, May, Now));
         Assert.Equal(0, Book.Look(state, Now).Left);
 
         state = Yes(Book.Cancel(state, "b"));
         Assert.Equal(400, Book.Look(state, Now).Left);
-        No(PrivacyRefusal.OverLimit, Book.Start(Limited(0), "a", 1, May, Now));
+        No(PrivacyRefusal.OverLimit, Book.Start(Limited(0), "a", 1, false, May, Now));
         Assert.Null(Book.Look(Buy(SpendingState.None, "a", 1_000_000, Now), Now).Left);
     }
 
     [Fact]
     public void MoneyThatWasTakenIsNeverRefused()
     {
-        var state = Yes(Book.Start(Limited(1_000), "a", 900, May, Now));
+        var state = Yes(Book.Start(Limited(1_000), "a", 900, false, May, Now));
         state = Yes(Book.SetLimit(state, 100, Now));
         state = Book.Paid(state, "a", 900, Now);
         Assert.Equal((900, 0), (Book.Look(state, Now).Used, Book.Look(state, Now).Left)); // lowered in between
@@ -81,7 +81,7 @@ public sealed class SpendingLimitTests
         state = Book.Paid(state, "nobody started it", 50, Now);
         Assert.Equal(950, Book.Look(state, Now).Used);
 
-        var late = Yes(Book.Cancel(Yes(Book.Start(Limited(1_000), "a", 900, May, Now)), "a"));
+        var late = Yes(Book.Cancel(Yes(Book.Start(Limited(1_000), "a", 900, false, May, Now)), "a"));
         late = Yes(Book.Cancel(late, "a"));
         Assert.Equal(850, Book.Look(Book.Paid(late, "a", 850, Now), Now).Used); // cancelled here, paid there, at another price
     }
@@ -92,17 +92,17 @@ public sealed class SpendingLimitTests
     {
         var end = T("2027-01-01 03:59:59");
         var next = T("2027-01-01 04:00");
-        var state = Yes(Book.Start(Limited(1_000), "a", 1_000, May, end));
-        No(PrivacyRefusal.OverLimit, Book.Start(state, "b", 1, May, end));
+        var state = Yes(Book.Start(Limited(1_000), "a", 1_000, false, May, end));
+        No(PrivacyRefusal.OverLimit, Book.Start(state, "b", 1, false, May, end));
         Assert.Equal(next, Book.Look(state, end).NextMonthAt);
         Assert.Equal(new(1_000, 0, 1_000, null, T("2027-02-01 04:00")), Book.Look(state, next));
 
         state = Book.Paid(state, "a", 1_000, next);
         Assert.Equal(0, Book.Look(state, next).Used);
         Assert.Equal(1_000, Book.Look(state, end).Used);
-        state = Yes(Book.Start(state, "b", 1_000, May, next));
+        state = Yes(Book.Start(state, "b", 1_000, false, May, next));
         Assert.Equal(1_000, Book.Look(state, end).Used); // the clock goes back: still January
-        No(PrivacyRefusal.OverLimit, Book.Start(state, "c", 1, May, end));
+        No(PrivacyRefusal.OverLimit, Book.Start(state, "c", 1, false, May, end));
 
         // A refund of the last month gives nothing to this one.
         state = Yes(Book.Refund(state, "a"));
@@ -130,15 +130,48 @@ public sealed class SpendingLimitTests
         var state = Buy(Limited(1_000), "a", 1, Now);
         No(PrivacyRefusal.NoSuchLimit, Book.SetLimit(state, -1, Now));
         No(PrivacyRefusal.NoSuchLimit, Book.SetLimit(state, long.MinValue, Now));
-        No(PrivacyRefusal.AlreadyCounted, Book.Start(state, "a", 1, May, Now));
+        No(PrivacyRefusal.AlreadyCounted, Book.Start(state, "a", 1, false, May, Now));
         No(PrivacyRefusal.UnknownPurchase, Book.Cancel(state, "b"));
         No(PrivacyRefusal.UnknownPurchase, Book.Refund(state, "b"));
         No(PrivacyRefusal.AlreadyPaid, Book.Cancel(state, "a"));
-        No(PrivacyRefusal.NotAllowed, Book.Start(state, "b", 1, Table.Ask(Feature.Purchase, Player(AgeBand.Child), Now), Now));
-        No(PrivacyRefusal.NotAllowed, Book.Start(state, "b", 1, Table.Ask(Feature.PaidPull, Player(AgeBand.YoungTeen), Now), Now));
-        No(PrivacyRefusal.NotAllowed, Book.Start(state, "b", 1, Table.Ask(Feature.Friends, Player(AgeBand.Adult), Now), Now));
-        No(PrivacyRefusal.NotAllowed, Book.Start(state, "b", 1, Table.AskPull(Player(AgeBand.Adult), 1, 1, Now), Now)); // a free pull buys nothing
-        Yes(Book.Start(state, "b", 1, Table.Ask(Feature.PaidPull, Player(AgeBand.Adult), Now), Now));
+        No(PrivacyRefusal.NotAllowed, Book.Start(state, "b", 1, false, Table.Ask(Feature.Purchase, Player(AgeBand.Child), Now), Now));
+        No(PrivacyRefusal.NotAllowed, Book.Start(state, "b", 1, true, Table.Ask(Feature.PaidPull, Player(AgeBand.YoungTeen), Now), Now));
+        No(PrivacyRefusal.NotAllowed, Book.Start(state, "b", 1, false, Table.Ask(Feature.Friends, Player(AgeBand.Adult), Now), Now));
+        Assert.All([true, false], random => No(PrivacyRefusal.NotAllowed, Book.Start(state, "b", 1, random, Table.AskPull(Player(AgeBand.Adult), 1, 1, Now), Now))); // a free pull buys nothing
+    }
+
+    /// <summary>The answer must be the one for what the shop sells: nobody gets a random pack with the yes for a plain one.</summary>
+    [Fact]
+    public void RandomContentNeedsItsOwnAnswer()
+    {
+        var open = new AccessTable([new(Feature.Purchase, AgeBand.YoungTeen), new(Feature.PaidPull, AgeBand.OldTeen)], Regions);
+        foreach (var buyer in new[] { Player(AgeBand.YoungTeen, In("BE")), Player(AgeBand.YoungTeen), Player(AgeBand.Adult, In("BE")), Player(AgeBand.Adult) })
+        {
+            var plain = open.Ask(Feature.Purchase, buyer, Now);
+            var pull = open.Ask(Feature.PaidPull, buyer, Now);
+            Yes(Book.Start(SpendingState.None, "a", 1, false, plain, Now));
+            No(PrivacyRefusal.NotAllowed, Book.Start(SpendingState.None, "a", 1, true, plain, Now));
+            No(PrivacyRefusal.NotAllowed, Book.Start(SpendingState.None, "a", 1, false, pull, Now));
+            Assert.Equal(pull.Refused == null ? null : PrivacyRefusal.NotAllowed, Book.Start(SpendingState.None, "a", 1, true, pull, Now).Refused);
+        }
+        Yes(Book.Start(SpendingState.None, "a", 1, true, open.Ask(Feature.PaidPull, Player(AgeBand.Adult), Now), Now));
+    }
+
+    /// <summary>No sum in a saved state can make every later look fail.</summary>
+    [Fact]
+    public void AbsurdSums()
+    {
+        foreach (var cents in new[] { SpendingBook.HighestCents + 1, long.MaxValue })
+        {
+            Assert.Throws<ArgumentOutOfRangeException>("cents", () => Book.Start(SpendingState.None, "a", cents, false, May, Now));
+            Assert.Throws<ArgumentOutOfRangeException>("cents", () => Book.Paid(SpendingState.None, "a", cents, Now));
+            Refused("no such purchase", () => Book.Look(SpendingState.None with { Purchases = [new("a", cents, new(2026, 12, 1), PurchaseStep.Paid)] }, Now));
+        }
+        var state = Limited(long.MaxValue);
+        for (var i = 0; i < 1_000; i++) state = Book.Paid(state, $"{i}", SpendingBook.HighestCents, Now);
+        Assert.Equal(1_000 * SpendingBook.HighestCents, Book.Look(state, Now).Used);
+        Assert.Equal(long.MaxValue - (1_000 * SpendingBook.HighestCents), Book.Look(state, Now).Left);
+        Assert.Equal(0, Book.Look(Yes(Book.SetLimit(state, 1, Now)), Now).Left);
     }
 
     [Fact]
@@ -146,9 +179,9 @@ public sealed class SpendingLimitTests
     {
         Refused("no wait", () => _ = new SpendingBook(TimeSpan.Zero, Calendar));
         Assert.Throws<ArgumentNullException>(() => new SpendingBook(Wait, null!));
-        Assert.Throws<ArgumentOutOfRangeException>("cents", () => Book.Start(SpendingState.None, "a", 0, May, Now));
+        Assert.Throws<ArgumentOutOfRangeException>("cents", () => Book.Start(SpendingState.None, "a", 0, false, May, Now));
         Assert.Throws<ArgumentOutOfRangeException>("cents", () => Book.Paid(SpendingState.None, "a", 0, Now));
-        Assert.Throws<ArgumentException>("id", () => Book.Start(SpendingState.None, " ", 1, May, Now));
+        Assert.Throws<ArgumentException>("id", () => Book.Start(SpendingState.None, " ", 1, false, May, Now));
         Assert.Throws<ArgumentException>("id", () => Book.Paid(SpendingState.None, " ", 1, Now));
 
         var good = new CountedPurchase("a", 1, new(2026, 12, 1), PurchaseStep.Paid);
@@ -206,7 +239,7 @@ public sealed class SpendingLimitTests
                         else (to, from) = (wanted, from != null && (wanted ?? long.MaxValue) <= (to ?? long.MaxValue) ? from : now + wait);
                         break;
                     case 1 or 2:
-                        var answer = book.Start(state, id, cents, May, now);
+                        var answer = book.Start(state, id, cents, false, May, now);
                         if (known) No(PrivacyRefusal.AlreadyCounted, answer);
                         else if (used + cents > (limit ?? long.MaxValue)) No(PrivacyRefusal.OverLimit, answer);
                         else (state, bought[id]) = (Yes(answer), (cents, month, "open"));

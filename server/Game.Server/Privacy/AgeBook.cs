@@ -41,18 +41,30 @@ public sealed class BirthMonth(int year, int month)
 
 /// <summary>All that is saved about the age.</summary>
 /// <param name="Answer">Null: not asked yet, or no answer.</param>
-public sealed record AgeState(AgeBand? Answer)
+/// <param name="Correction">How often support has put the band right. No player and no phone can raise it.</param>
+public sealed record AgeState(AgeBand? Answer, int Correction = 0)
 {
-    public static AgeState None { get; } = new((AgeBand?)null);
+    public static AgeState None { get; } = new(null, 0);
 
     /// <summary>Without an answer, or with one this version does not know, a child.</summary>
     public AgeBand Band => Answer is { } band && Enum.IsDefined(band) ? band : AgeBand.Child;
 
     /// <summary>
-    /// When two accounts or a phone and an account come together: the youngest answer wins. For linking, for a second phone,
-    /// for a phone that remembers its answer after the app was installed again, and for a band from Apple or Google.
+    /// When two accounts come together: the one that support corrected more often wins, else the youngest answer. Both must come
+    /// from our own database, never from a phone.
     /// </summary>
-    public AgeState Join(AgeState other) => Answer == null ? other : other.Answer == null || Band <= other.Band ? this : other;
+    public AgeState Join(AgeState other) =>
+        Answer == null ? other
+        : other.Answer == null || Correction > other.Correction ? this
+        : Correction < other.Correction || other.Band < Band ? other
+        : this;
+
+    /// <summary>
+    /// What comes from outside: the band a phone remembers after the app was installed again, or one from Apple or Google. It
+    /// only makes younger, and does nothing after a correction by support, or a mistyped answer would come back for ever.
+    /// </summary>
+    /// <param name="said">Null: nothing.</param>
+    public AgeState JoinPhone(AgeBand? said) => Join(new(said));
 }
 
 /// <summary>
@@ -70,7 +82,9 @@ public sealed class AgeBook
     private const int FirstClock = 14;
     private const int LastClock = -12;
 
-    // Spec 18.4, from COPPA (16 CFR 312.2) and the FTC's order in the Genshin case. The config may only be stricter.
+    // Spec 18.4. The config may only be stricter. 13 is COPPA (16 CFR 312.2). 16 is from the FTC's order in the Genshin case,
+    // which asks for more than no paid pulls: no spending at all from 13 to 15 without the consent of a parent. We have no such
+    // consent, so ruling R46 opens Feature.Purchase at 16 too. That is a row of the config, not a floor here.
     private const int LowestYoungTeen = 13;
     private const int LowestOldTeen = 16;
     private const int LowestAdult = 18;
@@ -92,6 +106,13 @@ public sealed class AgeBook
         }
     }
 
+    /// <summary>
+    /// Only for the admin page, after support has looked at it: the one way to an older band. The player answers again as before
+    /// afterwards, and can only become younger.
+    /// </summary>
+    public static AgeState CorrectBySupport(AgeState state, AgeBand band) =>
+        Enum.IsDefined(band) ? new(band, state.Correction + 1) : throw new ArgumentOutOfRangeException(nameof(band), "no such band");
+
     /// <summary>The first answer counts. A later one can only make the band younger.</summary>
     public PrivacyAnswer<AgeState> Answer(AgeState state, BirthMonth birth, DateTimeOffset now)
     {
@@ -105,7 +126,7 @@ public sealed class AgeBook
             : AgeBand.Child;
         return state.Answer != null && band > state.Band
             ? PrivacyAnswer<AgeState>.No(PrivacyRefusal.OlderThanBefore)
-            : PrivacyAnswer<AgeState>.Yes(new(band));
+            : PrivacyAnswer<AgeState>.Yes(state with { Answer = band });
 
         long MonthAt(int hours)
         {

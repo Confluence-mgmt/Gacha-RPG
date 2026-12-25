@@ -5,25 +5,37 @@ namespace Game.Server.Privacy;
 /// <param name="OpenPayments">Payments the store has not ended.</param>
 public sealed record Losses(long PaidCrystals, long FreeCrystals, int CardDays, int OpenPayments, bool LeadsGuild);
 
+/// <summary>Two buttons with a confirmation each. The value goes with the call, so the first button twice is never the second.</summary>
+public enum DeletionWay
+{
+    /// <summary>What a forgotten value is. Refused.</summary>
+    Unnamed,
+    /// <summary>With a wait in which it can be taken back.</summary>
+    AfterWait,
+    /// <summary>With no way back, as Apple asks for.</summary>
+    Now,
+}
+
 /// <summary>
 /// For the screen, before the player says yes, and again at each login while the wait runs. The screen also says that
 /// purchases stay in our books without a name, and that a refund is a matter of the store.
 /// </summary>
-/// <param name="Wait">So long it can be taken back.</param>
-public sealed record DeletionWarning(Losses Loses, TimeSpan Wait);
+/// <param name="Wait">So long it can be taken back. Zero: never.</param>
+public sealed record DeletionWarning(DeletionWay Way, Losses Loses, TimeSpan Wait);
 
 /// <param name="EndsAt">The account goes then. Null: nobody asked.</param>
 /// <param name="LatestAt">With a payment still open it goes then.</param>
+/// <param name="IsFinal">It cannot be taken back.</param>
 /// <param name="IsDone">It is gone. Nothing leads back.</param>
-public sealed record DeletionState(DateTimeOffset? EndsAt, DateTimeOffset? LatestAt, bool IsDone)
+public sealed record DeletionState(DateTimeOffset? EndsAt, DateTimeOffset? LatestAt, bool IsFinal, bool IsDone)
 {
-    public static DeletionState None { get; } = new(null, null, false);
+    public static DeletionState None { get; } = new(null, null, false, false);
 
     public bool IsRunning => EndsAt != null && !IsDone;
 }
 
 /// <summary>
-/// Deleting an account: warn, wait, delete. In the wait the player can log in, play, pull with free crystals, get a payment
+/// Deleting an account: warn, wait, delete. Or at once, then only an open payment is waited for. In the wait the player can log in, play, pull with free crystals, get a payment
 /// that was on its way, export and take the deletion back. Everything in <see cref="AccessTable"/> is closed: nothing new is
 /// bought or linked, and no new friend, guild or room begins.
 /// </summary>
@@ -51,24 +63,32 @@ public sealed class DeletionBook
         this.paymentWait = paymentWait;
     }
 
-    public DeletionWarning Warn(Losses losses)
+    public DeletionWarning Warn(Losses losses, DeletionWay way)
     {
+        if (!IsWay(way)) throw new ArgumentOutOfRangeException(nameof(way), "no such way");
         ArgumentNullException.ThrowIfNull(losses);
         if (losses.PaidCrystals < 0 || losses.FreeCrystals < 0 || losses.CardDays < 0 || losses.OpenPayments < 0) throw new ArgumentOutOfRangeException(nameof(losses), "below zero");
-        return new(losses, wait);
+        return new(way, losses, WaitOf(way));
     }
 
+    /// <summary>Asked with a wait, it can still become at once. Not the other way round.</summary>
     /// <param name="losses">As they are now.</param>
     /// <param name="seen">What the app showed. From the phone: it is only compared.</param>
-    public PrivacyAnswer<DeletionState> Ask(DeletionState state, Losses losses, DeletionWarning? seen, DateTimeOffset now)
+    public PrivacyAnswer<DeletionState> Ask(DeletionState state, DeletionWay way, Losses losses, DeletionWarning? seen, DateTimeOffset now)
     {
         Check(state);
         if (state.IsDone) return PrivacyAnswer<DeletionState>.No(PrivacyRefusal.AlreadyDeleted);
-        if (state.IsRunning) return PrivacyAnswer<DeletionState>.No(PrivacyRefusal.AlreadyAsked);
+        if (!IsWay(way)) return PrivacyAnswer<DeletionState>.No(PrivacyRefusal.NoSuchWay);
+        if (state.IsFinal || (state.IsRunning && way == DeletionWay.AfterWait)) return PrivacyAnswer<DeletionState>.No(PrivacyRefusal.AlreadyAsked);
         if (seen == null) return PrivacyAnswer<DeletionState>.No(PrivacyRefusal.NotWarned);
-        return seen != Warn(losses)
-            ? PrivacyAnswer<DeletionState>.No(PrivacyRefusal.WarningChanged)
-            : PrivacyAnswer<DeletionState>.Yes(new(now + wait, now + wait + paymentWait, false));
+        if (seen != Warn(losses, way)) return PrivacyAnswer<DeletionState>.No(PrivacyRefusal.WarningChanged);
+        var ends = now + WaitOf(way);
+        var latest = ends + paymentWait;
+        return PrivacyAnswer<DeletionState>.Yes(new(
+            state.EndsAt < ends ? state.EndsAt : ends, // never later than was promised before
+            state.LatestAt < latest ? state.LatestAt : latest,
+            way == DeletionWay.Now,
+            false));
     }
 
     /// <summary>Until the account is really gone, also when the job that deletes is late.</summary>
@@ -76,11 +96,14 @@ public sealed class DeletionBook
     {
         Check(state);
         return state.IsDone ? PrivacyAnswer<DeletionState>.No(PrivacyRefusal.AlreadyDeleted)
+            : state.IsFinal ? PrivacyAnswer<DeletionState>.No(PrivacyRefusal.NoWayBack)
             : state.IsRunning ? PrivacyAnswer<DeletionState>.Yes(DeletionState.None)
             : PrivacyAnswer<DeletionState>.No(PrivacyRefusal.NotAsked);
     }
 
-    /// <summary>For the job, in the same change that removes everything.</summary>
+    /// <summary>
+    /// In the same change that removes everything: for the job, and right after <see cref="Ask"/> for whoever chose at once.
+    /// </summary>
     public PrivacyAnswer<DeletionState> Finish(DeletionState state, int openPayments, DateTimeOffset now)
     {
         Check(state);
@@ -93,8 +116,12 @@ public sealed class DeletionBook
             : PrivacyAnswer<DeletionState>.Yes(state with { IsDone = true });
     }
 
+    private TimeSpan WaitOf(DeletionWay way) => way == DeletionWay.Now ? TimeSpan.Zero : wait;
+
+    private static bool IsWay(DeletionWay way) => way is DeletionWay.AfterWait or DeletionWay.Now;
+
     private static void Check(DeletionState state)
     {
-        if (state.EndsAt == null != (state.LatestAt == null) || state.LatestAt < state.EndsAt || (state.IsDone && state.EndsAt == null)) throw new ArgumentException("no such deletion can be saved", nameof(state));
+        if (state.EndsAt == null != (state.LatestAt == null) || state.LatestAt < state.EndsAt || ((state.IsDone || state.IsFinal) && state.EndsAt == null)) throw new ArgumentException("no such deletion can be saved", nameof(state));
     }
 }

@@ -40,6 +40,12 @@ public sealed record SpendingNow(long? Limit, long Used, long? Left, LimitRaise?
 /// </summary>
 public sealed class SpendingBook
 {
+    /// <summary>
+    /// For one purchase, far above any price. It is no rule of the game: with it, no number of purchases can become a sum that
+    /// does not fit, which would make every later look at this player fail.
+    /// </summary>
+    public const long HighestCents = int.MaxValue;
+
     private readonly TimeSpan raiseWait;
     private readonly GameCalendar calendar;
 
@@ -72,12 +78,14 @@ public sealed class SpendingBook
     }
 
     /// <summary>Before the store is asked for money.</summary>
-    /// <param name="allowed">The answer for <see cref="Feature.Purchase"/>, or for <see cref="Feature.PaidPull"/> if the content is random.</param>
-    public PrivacyAnswer<SpendingState> Start(SpendingState state, string id, long cents, AccessAnswer allowed, DateTimeOffset now)
+    /// <param name="random">What the shop in the config says about this item: its content is random. Never what the phone says.</param>
+    /// <param name="allowed">The answer for <see cref="Feature.PaidPull"/> if the content is random, else for <see cref="Feature.Purchase"/>.</param>
+    public PrivacyAnswer<SpendingState> Start(SpendingState state, string id, long cents, bool random, AccessTable.Answer allowed, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentOutOfRangeException.ThrowIfLessThan(cents, 1);
-        if (!allowed.Allows(Feature.Purchase) && !allowed.Allows(Feature.PaidPull)) return PrivacyAnswer<SpendingState>.No(PrivacyRefusal.NotAllowed);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(cents, HighestCents);
+        if (!allowed.Allows(random ? Feature.PaidPull : Feature.Purchase)) return PrivacyAnswer<SpendingState>.No(PrivacyRefusal.NotAllowed);
         var settled = Settle(state, now);
         if (Find(state, id) != null) return PrivacyAnswer<SpendingState>.No(PrivacyRefusal.AlreadyCounted);
         var month = MonthOf(state, now);
@@ -94,6 +102,7 @@ public sealed class SpendingBook
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentOutOfRangeException.ThrowIfLessThan(cents, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(cents, HighestCents);
         var settled = Settle(state, now);
         return Find(state, id) switch
         {
@@ -153,6 +162,6 @@ public sealed class SpendingBook
     {
         if (state.Limit < 0 || (state.Raise != null && AtMost(state.Raise.To, state.Limit))) throw new ArgumentException("no such limit can be saved", nameof(state));
         if (state.Purchases.DistinctBy(purchase => purchase.Id).Count() != state.Purchases.Count) throw new ArgumentException("a purchase is there twice", nameof(state));
-        if (state.Purchases.Any(purchase => purchase.Cents < 1 || purchase.Month.Day != 1 || !Enum.IsDefined(purchase.Step))) throw new ArgumentException("no such purchase can be saved", nameof(state));
+        if (state.Purchases.Any(purchase => purchase.Cents is < 1 or > HighestCents || purchase.Month.Day != 1 || !Enum.IsDefined(purchase.Step))) throw new ArgumentException("no such purchase can be saved", nameof(state));
     }
 }

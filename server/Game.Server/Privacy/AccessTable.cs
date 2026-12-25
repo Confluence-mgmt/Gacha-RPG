@@ -8,11 +8,11 @@ public enum Feature
     /// <summary>What a forgotten value is. Always closed.</summary>
     Unnamed,
     Linking, Friends, Guild, CoopWithStrangers,
-    /// <summary>Paying money for something whose content is known.</summary>
+    /// <summary>Paying money for something whose content is known. From 16 on, ruling R46: one row in the config opens it at 13.</summary>
     Purchase,
     /// <summary>
     /// Everything random that was paid for: a pull bought with money, a pack with random content, a pull with crystals that
-    /// were bought. It includes <see cref="Purchase"/>, so one question is enough.
+    /// were bought. Whoever may do this may do <see cref="Purchase"/> too, so one question is enough.
     /// </summary>
     PaidPull,
     ChatSigns,
@@ -44,27 +44,8 @@ public enum AccessRefusal
     /// or whose list is full.
     /// </summary>
     OtherNotAvailable,
-}
-
-/// <summary>
-/// Only <see cref="AccessTable"/> can make one. A rule that takes it as a parameter cannot be called by somebody who forgot to
-/// ask, and <see cref="Allows"/> sees when the question was about something else.
-/// </summary>
-public sealed class AccessAnswer
-{
-    private readonly Feature feature;
-
-    internal AccessAnswer(Feature feature, AccessRefusal? refused)
-    {
-        this.feature = feature;
-        Refused = refused;
-    }
-
-    /// <summary>Null: allowed.</summary>
-    public AccessRefusal? Refused { get; }
-
-    /// <param name="asked">What is about to be done, once more.</param>
-    public bool Allows(Feature asked) => Refused == null && asked == feature;
+    /// <summary>This is between two players, and only one was asked about: a fault of ours. <see cref="AccessTable.AskWith"/> is the question.</summary>
+    OtherNotAsked,
 }
 
 /// <summary>
@@ -73,6 +54,9 @@ public sealed class AccessAnswer
 /// </summary>
 public sealed class AccessTable
 {
+    // Everything that is missing here is between two players, so that a new feature begins with the stricter question.
+    private static readonly FrozenSet<Feature> ForOneAlone = new[] { Feature.Linking, Feature.Purchase, Feature.PaidPull, Feature.NameChoice }.ToFrozenSet();
+
     private readonly FrozenDictionary<Feature, AgeBand> from;
     private readonly RegionBook regions;
 
@@ -97,40 +81,77 @@ public sealed class AccessTable
         }
     }
 
-    /// <summary>May this player? If another player takes part, <see cref="AskWith"/> is the question.</summary>
-    public AccessAnswer Ask(Feature feature, Who who, DateTimeOffset now)
-    {
-        ArgumentNullException.ThrowIfNull(who);
-        AccessRefusal? refused =
-            !from.TryGetValue(feature, out var band) ? AccessRefusal.Closed
-            : who.Age.Band < band ? AccessRefusal.Age
-            : feature == Feature.PaidPull && !regions.AllowsPaidRandom(who.Region, now) ? AccessRefusal.Region
-            : who.Deletion.IsRunning || who.Deletion.IsDone ? AccessRefusal.AccountLeaves
-            : null;
-        return new(feature, refused);
-    }
+    /// <summary>May this player? Never a yes for what is between two players: there <see cref="AskWith"/> is the question.</summary>
+    public Answer Ask(Feature feature, Who who, DateTimeOffset now) =>
+        new Given(feature, WhyNot(feature, who, now) ?? (ForOneAlone.Contains(feature) ? null : AccessRefusal.OtherNotAsked), false);
 
-    /// <summary>May these two? For an invitation, a request, a message, a room.</summary>
-    public AccessAnswer AskWith(Feature feature, Who who, Who other, DateTimeOffset now)
+    /// <summary>May these two? For an invitation, a request, a message, a room, with each other player in it.</summary>
+    public Answer AskWith(Feature feature, Who who, Who other, DateTimeOffset now)
     {
-        var mine = Ask(feature, who, now);
-        return mine.Refused == null && Ask(feature, other, now).Refused != null ? new(feature, AccessRefusal.OtherNotAvailable) : mine;
+        var others = WhyNot(feature, other, now);
+        return new Given(feature, WhyNot(feature, who, now) ?? (others == null ? null : AccessRefusal.OtherNotAvailable), true);
     }
 
     /// <summary>
     /// A pull for crystals. The wallet spends free ones first, so it is a paid pull as soon as they are not enough.
-    /// <see cref="AccessAnswer.Allows"/> is then true for <see cref="Feature.PaidPull"/>, else for <see cref="Feature.FreePull"/>.
+    /// <see cref="Answer.Allows"/> is then true for <see cref="Feature.PaidPull"/>, else for <see cref="Feature.FreePull"/>.
     /// </summary>
     /// <param name="price">In crystals.</param>
     /// <param name="free">
     /// Free crystals held, read under the player's lock in the same change that takes them. Free is only what came from play.
     /// Crystals from a purchase, a bonus on it, a gift or a gift card are paid ones, and so is a ticket bought with them.
     /// </param>
-    public AccessAnswer AskPull(Who who, long price, long free, DateTimeOffset now)
+    public Answer AskPull(Who who, long price, long free, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(who);
         ArgumentOutOfRangeException.ThrowIfNegative(price);
         ArgumentOutOfRangeException.ThrowIfNegative(free);
-        return price <= free ? new(Feature.FreePull, null) : Ask(Feature.PaidPull, who, now);
+        return price <= free ? new Given(Feature.FreePull, null, false) : Ask(Feature.PaidPull, who, now);
+    }
+
+    private AccessRefusal? WhyNot(Feature feature, Who who, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(who);
+        return !from.TryGetValue(feature, out var band) ? AccessRefusal.Closed
+            : who.Age.Band < band ? AccessRefusal.Age
+            : feature == Feature.PaidPull && !regions.AllowsPaidRandom(who.Region, now) ? AccessRefusal.Region
+            : who.Deletion.IsRunning || who.Deletion.IsDone ? AccessRefusal.AccountLeaves
+            : null;
+    }
+
+    /// <summary>
+    /// What the table said, for one question. Use it in the same change in which it was asked and never keep it: a minute later
+    /// the player may be younger, elsewhere or leaving. A rule that takes one as a parameter cannot be called by somebody who
+    /// forgot to ask. Only the table makes real ones: its private <see cref="Given"/> is the only kind that ever says yes.
+    /// </summary>
+    public abstract class Answer
+    {
+        private protected Answer()
+        {
+        }
+
+        /// <summary>Null: allowed.</summary>
+        public AccessRefusal? Refused => this is Given given ? given.Reason : AccessRefusal.Closed;
+
+        /// <summary>Whether the question was about both players.</summary>
+        public bool OtherAsked => this is Given { Both: true };
+
+        /// <summary>
+        /// Nothing about this player stands in the way. Only for showing a button or making something empty, such as a guild
+        /// without members. To do it with somebody, <see cref="Allows"/> must say yes.
+        /// </summary>
+        public bool OwnSideIsOpen => Refused is null or AccessRefusal.OtherNotAsked or AccessRefusal.OtherNotAvailable;
+
+        /// <param name="asked">What is about to be done, once more.</param>
+        public bool Allows(Feature asked) => this is Given given && given.Reason == null && given.Feature == asked;
+    }
+
+    private sealed class Given(Feature feature, AccessRefusal? reason, bool both) : Answer
+    {
+        public Feature Feature => feature;
+
+        public AccessRefusal? Reason => reason;
+
+        public bool Both => both;
     }
 }

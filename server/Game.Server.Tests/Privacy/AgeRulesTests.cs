@@ -14,8 +14,8 @@ public sealed class AgeRulesTests
     [Fact]
     public void OnlyTheBand()
     {
-        var property = Assert.Single(typeof(AgeState).GetProperties(BindingFlags.Public | BindingFlags.Instance), p => p.Name != nameof(AgeState.Band));
-        Assert.Equal(typeof(AgeBand?), property.PropertyType);
+        var saved = typeof(AgeState).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => (p.Name, p.PropertyType));
+        Assert.Equal([("Answer", typeof(AgeBand?)), ("Correction", typeof(int)), ("Band", typeof(AgeBand))], saved);
         Assert.Empty(typeof(BirthMonth).GetProperties(BindingFlags.Public | BindingFlags.Instance));
         Assert.Empty(typeof(BirthMonth).GetFields(BindingFlags.Public | BindingFlags.Instance));
 
@@ -131,6 +131,88 @@ public sealed class AgeRulesTests
         No(PrivacyRefusal.OlderThanBefore, Book.Answer(new(AgeBand.Child), new(2013, 6), Now.AddYears(5))); // years later too: only support knows
     }
 
+    /// <summary>A mistyped answer: support puts it right once, and no phone that remembers it closes the player out again.</summary>
+    [Fact]
+    public void OnlySupportCorrects()
+    {
+        var wrong = Yes(Book.Answer(AgeState.None, new(2026, 12), Now));
+        var right = AgeBook.CorrectBySupport(wrong, AgeBand.Adult);
+        Assert.Equal(new(AgeBand.Adult, 1), right);
+        Assert.Equal(right, right.Join(wrong));
+        Assert.Equal(right, wrong.Join(right));
+        Assert.Equal(right, right.JoinPhone(AgeBand.Child));
+        Assert.Equal(right, AgeState.None.Join(right));
+
+        // Downwards too, and the later correction wins.
+        var child = AgeBook.CorrectBySupport(right, AgeBand.Child);
+        Assert.Equal(new(AgeBand.Child, 2), child);
+        Assert.Equal(child, child.Join(right));
+        Assert.Equal(child, right.Join(child));
+        Assert.Equal(AgeBand.YoungTeen, new AgeState(AgeBand.Adult, 3).Join(new(AgeBand.YoungTeen, 3)).Band);
+        Assert.Equal(AgeBand.YoungTeen, new AgeState(AgeBand.YoungTeen, 3).Join(new(AgeBand.Adult, 3)).Band);
+
+        // The player's own answers go on as before: only younger, and the number stays.
+        Assert.Equal(new(AgeBand.OldTeen, 1), Yes(Book.Answer(right, new(2009, 6), Now)));
+        No(PrivacyRefusal.OlderThanBefore, Book.Answer(child, new(1990, 6), Now));
+
+        Assert.Throws<ArgumentOutOfRangeException>("band", () => AgeBook.CorrectBySupport(wrong, (AgeBand)99));
+    }
+
+    /// <summary>What a phone or a store says never counts as a correction, whatever it claims.</summary>
+    [Fact]
+    public void PhonesOnlyMakeYounger()
+    {
+        foreach (var mine in Enum.GetValues<AgeBand>())
+        {
+            foreach (var said in Enum.GetValues<AgeBand>())
+            {
+                Assert.Equal(new(mine < said ? mine : said), new AgeState(mine).JoinPhone(said));
+            }
+            Assert.Equal(new(mine), new AgeState(mine).JoinPhone(null));
+            Assert.Equal(AgeBand.Child, new AgeState(mine).JoinPhone((AgeBand)99).Band);
+        }
+        Assert.Equal(new(AgeBand.Child), AgeState.None.JoinPhone(AgeBand.Child));
+    }
+
+    /// <summary>Answers, corrections, phones and other accounts in any order, against a plain list of all that was said.</summary>
+    [Fact]
+    public void RandomLives()
+    {
+        var random = new Random(46);
+        for (var player = 0; player < 5_000; player++)
+        {
+            var state = AgeState.None;
+            var said = new List<(int Correction, AgeBand Band)>();
+            for (var i = 0; i < 10; i++)
+            {
+                var band = (AgeBand)random.Next(4);
+                var number = said.Count == 0 ? 0 : said.Max(s => s.Correction);
+                switch (random.Next(5))
+                {
+                    case 0:
+                        state = AgeBook.CorrectBySupport(state, band);
+                        said.Add((number + 1, band));
+                        break;
+                    case 1:
+                        state = state.JoinPhone(band);
+                        said.Add((0, band));
+                        break;
+                    case 2:
+                        var other = random.Next(4);
+                        state = random.Next(2) == 0 ? state.Join(new(band, other)) : new AgeState(band, other).Join(state);
+                        said.Add((other, band));
+                        break;
+                    default:
+                        state = Book.Answer(state, new(new[] { 2020, 2012, 2009, 1990 }[(int)band], 6), Now).Change ?? state;
+                        said.Add((number, band));
+                        break;
+                }
+                var highest = said.Max(s => s.Correction);
+                Assert.Equal(new(said.Where(s => s.Correction == highest).Min(s => s.Band), highest), state);
+            }
+        }
+    }
+
     /// <summary>However often and in whatever order: never above the youngest answer.</summary>
     [Fact]
     public void RandomAnswers()
@@ -163,7 +245,7 @@ public sealed class AgeRulesTests
             [Feature.Friends] = teens,
             [Feature.Guild] = teens,
             [Feature.CoopWithStrangers] = teens,
-            [Feature.Purchase] = teens,
+            [Feature.Purchase] = [AgeBand.OldTeen, AgeBand.Adult],
             [Feature.PaidPull] = [AgeBand.OldTeen, AgeBand.Adult],
             [Feature.ChatSigns] = teens,
             [Feature.NameChoice] = teens,
@@ -173,13 +255,13 @@ public sealed class AgeRulesTests
         {
             foreach (var band in Enum.GetValues<AgeBand>())
             {
-                var answer = Table.Ask(feature, Player(band), Now);
+                var answer = Table.AskWith(feature, Player(band), Player(AgeBand.Adult), Now);
                 var allowed = may[feature].Contains(band);
                 Assert.Equal(allowed, answer.Allows(feature));
                 Assert.Equal(allowed ? null : may[feature].Length == 0 ? AccessRefusal.Closed : AccessRefusal.Age, answer.Refused);
             }
-            Assert.False(Table.Ask(feature, Player(null), Now).Allows(feature));
-            Assert.False(Table.Ask(feature, Player((AgeBand)99), Now).Allows(feature));
+            Assert.False(Table.AskWith(feature, Player(null), Player(AgeBand.Adult), Now).Allows(feature));
+            Assert.False(Table.AskWith(feature, Player((AgeBand)99), Player(AgeBand.Adult), Now).Allows(feature));
         }
     }
 
