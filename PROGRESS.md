@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T06:00Z | T-005 in review, T-026 started
+Heartbeat: 2026-12-25T06:01Z | T-001 and T-005 in review
 Dial: medium
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-001 | worker | worker-T-001 | claude/T-001-format-secrets | ../Gacha-RPG-T-001 |
+| T-001 (PR 2, 0a9eb7c) | reviewer | reviewer-T-001 | claude/T-001-format-secrets | ../Gacha-RPG-T-001 |
 | T-002 | worker | worker-T-002 | claude/T-002-config | ../Gacha-RPG-T-002 |
 | T-003 | worker | worker-T-003 | claude/T-003-sim-core | ../Gacha-RPG-T-003 |
 | T-004 | worker | worker-T-004 | claude/T-004-server-login | ../Gacha-RPG-T-004 |

@@ -13,3 +13,5 @@ as free, but the people who made them never had. They were public by then.
 
 | What | Where in the project | Maker and page | Licence, the sentence that allows it | Checked on, by |
 |---|---|---|---|---|
+| gitleaks 8.30.1 (program, fetched at check time, not in the repo) | `tools/hygiene/hygiene.py` | Zachary Rice, https://github.com/gitleaks/gitleaks/blob/v8.30.1/LICENSE | MIT: "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction" | 2026-12-25, T-001 worker |
+| Newtonsoft.Json 13.0.3 (NuGet package, not copied in) | `shared/Game.Strings` | James Newton-King, https://github.com/JamesNK/Newtonsoft.Json/blob/master/LICENSE.md | MIT: "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction" | 2026-12-25, T-005 worker |
