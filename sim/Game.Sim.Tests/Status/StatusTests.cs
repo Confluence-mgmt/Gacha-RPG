@@ -22,6 +22,7 @@ namespace Game.Sim.Tests
         public void EachEffect(StatusKind kind, int seconds)
         {
             var kit = new StatusKit();
+            kit[0].MaxHealth = kit[0].Health = 100_000; // enough to live through a burn
             kit.Give(Ailment(kind));
             AssertDoesItsThing(kit, kind);
             BattleEvent landed = Assert.Single(kit.All(BattleEventType.StatusLanded));
