@@ -13,7 +13,7 @@
 
 **Borrows:** What is there: the change handler, wallet and box, the config types, the rules in `Drops`, `Growth` and `Equipment` for shape and names. Look up how it is usually done before you write it (R19)
 
-**Owns:** `server/Game.Server/Social/` `server/Game.Server.Tests/Social/` `shared/Game.Contracts/Social/` `server/Game.Server/Migrations/0010_*.sql`
+**Owns:** `server/Game.Server/Social/` `server/Game.Server.Tests/Social/` `shared/Game.Contracts/Social/` `server/Game.Server/Migrations/0010_*.sql` `server/Game.Server/Migrations/0018_*.sql`
 
 **Stays out of:** `config/`, `sim/`, `client/`, the folders of other features, `server/Game.Server/Hosting/` and `Data/`: a feature registers itself
 
@@ -30,6 +30,8 @@
 8. Nobody under 13 has friends or a guild (18.4), and an unlock below the rank of 5.2 is refused → `SocialTests.Gates`
 
 **Already on main (PR 33):** the pure rules in `server/Game.Server/Social/` with their tests. What is left: contract, service, storage, friend codes, reports, the admin reset of a name, and the attack review. The config also needs `LeastDaysToLead` and `AllowedWords`.
+
+**Guilds, the last part:** migration 0018. Service and storage, `GuildTests.LastPlace`, `GuildTests.GoalOnce`, goal mails, the nightly change of leader, reports, the admin reset of a name, the gate.
 
 **Must-hold:** 4, 5
 

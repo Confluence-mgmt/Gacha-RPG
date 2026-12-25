@@ -97,7 +97,21 @@ public sealed class UnitGrowth
     /// <summary>All the XP from level 1 to this one.</summary>
     public int TotalXp(int level) => (int)xpTo[level - 1];
 
+    /// <summary>What the unit still needs to be at this level. 0 when it is there or above.</summary>
+    public int XpTo(GrowthState state, int level) => (int)XpRoom(state, level);
+
     public int LevelCapOf(UnitTier tier) => LineOf(tier).LevelCap;
+
+    /// <summary>How far XP items help.</summary>
+    public int ItemLevelCapOf(UnitTier tier) => Math.Min(LevelCapOf(tier), rules.ItemLevelCap);
+
+    public int MaxBreaksOf(UnitTier tier) => LineOf(tier).MaxBreaks;
+
+    /// <summary>What one of it gives to this unit.</summary>
+    public long XpOf(XpItem item, GrowthUnit kind) => (long)item.Xp * (item.Element == kind.Element ? rules.SameElementBp : Whole) / Whole;
+
+    /// <summary>An awakened unit still has 5.</summary>
+    public static int StarsOf(UnitTier tier) => Math.Min((int)tier + 3, 5);
 
     /// <summary>The most that boosts can add now.</summary>
     public UnitStats BoostRoom(GrowthState state)
@@ -136,9 +150,8 @@ public sealed class UnitGrowth
         if (items.Any(use => !xpItems.ContainsKey(use.Item))) return Refuse(GrowthRefusal.UnknownItem);
         if (items.Count == 0 || items.Any(use => use.Count < 1)) return Refuse(GrowthRefusal.BadCount);
         var state = unit.State;
-        var cap = LevelCapOf(state.Tier);
-        if (state.Level >= cap) return Refuse(GrowthRefusal.LevelCap);
-        cap = Math.Min(cap, rules.ItemLevelCap);
+        if (state.Level >= LevelCapOf(state.Tier)) return Refuse(GrowthRefusal.LevelCap);
+        var cap = ItemLevelCapOf(state.Tier);
         if (state.Level >= cap) return Refuse(GrowthRefusal.OnlyBattles);
 
         var costs = new List<ItemAmount>();
@@ -148,8 +161,7 @@ public sealed class UnitGrowth
         {
             if (gained >= room) break;
             var item = xpItems[id];
-            var bp = item.Element == unit.Kind.Element ? rules.SameElementBp : Whole;
-            var each = (long)item.Xp * bp / Whole;
+            var each = XpOf(item, unit.Kind);
             var used = Math.Min(count, RoundUp(room - gained, each));
             costs.Add(new(id, used));
             gained += used * each;
@@ -186,8 +198,7 @@ public sealed class UnitGrowth
         Check(unit);
         if (Blocked(unit, duplicate) is { } reason) return Refuse(reason);
         if (unit.State.Breaks >= LineOf(unit.State.Tier).MaxBreaks) return Refuse(GrowthRefusal.MaxBreaks);
-        var stars = Math.Min((int)unit.State.Tier + 3, 5);
-        var luck = fuseLuck(unit.State.Luck, duplicate.State.Luck, stars, unit.Kind.Farmed);
+        var luck = fuseLuck(unit.State.Luck, duplicate.State.Luck, StarsOf(unit.State.Tier), unit.Kind.Farmed);
         return Answer(unit, unit.State with { Breaks = unit.State.Breaks + 1, Luck = luck }, [], _ => 0, used: Using(duplicate, luck - unit.State.Luck));
     }
 
