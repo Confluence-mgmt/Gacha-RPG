@@ -100,15 +100,20 @@ public sealed class PeopleNow(FriendTerms terms, SocialGates gates, DateTimeOffs
             };
     }
 
-    /// <summary>Why this player can be in no guild. Only for the player.</summary>
-    public string? GuildClosed(Guid me)
+    /// <summary>
+    /// Why this player cannot come into a guild: not found one, not join, not be invited. Only for the player. The rank is a gate
+    /// for that alone: whoever is in a guild stays, also when the config asks for a higher one.
+    /// </summary>
+    public string? GuildClosed(Guid me) => GuildEnds(me) ?? (gates.Guild(people[me].Gate) == GateRefusal.RankTooLow ? SocialErrorCodes.RankTooLow : null);
+
+    /// <summary>Why this player can be in no guild, also not in the one of now: age, or the account leaves.</summary>
+    public string? GuildEnds(Guid me)
     {
         var mine = terms.Access.Ask(Feature.Guild, people[me].Who, now);
         return mine.OwnSideIsOpen
             ? gates.Guild(people[me].Gate) switch
             {
-                null => null,
-                GateRefusal.RankTooLow => SocialErrorCodes.RankTooLow,
+                null or GateRefusal.RankTooLow => null,
                 GateRefusal.TooYoung => SocialErrorCodes.TooYoung,
                 var reason => throw new InvalidOperationException($"No answer for {reason}"),
             }
