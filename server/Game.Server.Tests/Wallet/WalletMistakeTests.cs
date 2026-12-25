@@ -58,6 +58,33 @@ public sealed class WalletMistakeTests(PostgresFixture postgres)
         await NothingChanged(player);
     }
 
+    [Theory]
+    [InlineData(5)]
+    [InlineData(1001)]
+    public async Task WalletWorkThatIsNotAwaitedIsRefused(int price)
+    {
+        var log = new LogCatcher();
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log);
+        var (player, phone) = await RichPlayer(server);
+        using var _ = phone;
+
+        // The table is locked until the change has long ended, so that the wallet is surely still at work then.
+        await using var other = new NpgsqlConnection(server.Database);
+        await other.OpenAsync();
+        await using var transaction = await other.BeginTransactionAsync();
+        await using (var hold = new NpgsqlCommand("LOCK TABLE wallet", other, transaction)) await hold.ExecuteNonQueryAsync();
+        var call = Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, async () =>
+            await phone.Service<ITestShopService>().ForgetToWait(Request(price, 0)));
+        while (!call.IsCompleted && await ScalarAsync<long>(server.Database, "SELECT count(*) FROM pg_locks WHERE NOT granted") == 0)
+            await Task.Delay(20);
+        await Task.Delay(300);
+        await transaction.CommitAsync();
+        await call;
+
+        await NothingChanged(player, server);
+        Assert.Contains(log.Lines, l => l.Contains("is not awaited", StringComparison.Ordinal));
+    }
+
     /// <summary>TakeAsync(change, request, "x") must not compile: a list with "params" may be left out.</summary>
     [Fact]
     public void AmountsCannotBeLeftOut()
@@ -195,10 +222,11 @@ public sealed class WalletMistakeTests(PostgresFixture postgres)
 
     private static TestShopRequest Request(int price, int count) => new() { RequestId = Guid.NewGuid(), Price = price, Count = count };
 
-    private async Task<(TestPlayer Player, TestClient Phone)> RichPlayer()
+    private async Task<(TestPlayer Player, TestClient Phone)> RichPlayer(TestServer? server = null)
     {
-        var player = await postgres.Server.NewPlayerAsync();
-        var phone = postgres.Server.Connect(player.Token);
+        server ??= postgres.Server;
+        var player = await server.NewPlayerAsync();
+        var phone = server.Connect(player.Token);
         await phone.Service<ITestWalletService>().Trade(new TradeRequest
         {
             RequestId = Guid.NewGuid(),
@@ -207,8 +235,8 @@ public sealed class WalletMistakeTests(PostgresFixture postgres)
         return (player, phone);
     }
 
-    private async Task NothingChanged(TestPlayer player) => Assert.Equal("crystals_free 1000, 1 row", await ScalarAsync<string>(
-        postgres.Shared,
+    private async Task NothingChanged(TestPlayer player, TestServer? server = null) => Assert.Equal("crystals_free 1000, 1 row", await ScalarAsync<string>(
+        (server ?? postgres.Server).Database,
         """
         SELECT (SELECT string_agg(item || ' ' || amount, ', ') FROM wallet WHERE player_id = @id)
             || ', ' || (SELECT count(*) FROM wallet_ledger WHERE player_id = @id) || ' row'

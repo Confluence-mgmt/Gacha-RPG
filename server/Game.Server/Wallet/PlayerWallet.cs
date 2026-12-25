@@ -47,18 +47,18 @@ public sealed class PlayerWallet(GameConfig config)
 
     /// <param name="gains">May be empty: some fights drop nothing.</param>
     public Task<Balances> GiveAsync(Change change, IChangeRequest request, string reason, IReadOnlyCollection<Amount> gains) =>
-        OrFailAsync(change, () => MoveAsync(change, request, reason, [], gains));
+        change.MustSucceedAsync(() => MoveAsync(change, request, reason, [], gains));
 
     /// <summary>Takes, then gives. What is given cannot help to pay. An empty list of costs is refused.</summary>
     public Task<Balances> ExchangeAsync(
         Change change, IChangeRequest request, string reason, IReadOnlyCollection<Amount> costs, IReadOnlyCollection<Amount> gains) =>
-        OrFailAsync(change, () => costs.Count > 0
+        change.MustSucceedAsync(() => costs.Count > 0
             ? MoveAsync(change, request, reason, costs, gains)
             : throw new ArgumentException("There is nothing to pay. If it is free, say zero", nameof(costs)));
 
     /// <summary>Only for the purchases of Phase 7. Nothing else may make a paid crystal, a test sees to that.</summary>
     internal Task<Balances> GivePaidCrystalsAsync(Change change, IChangeRequest request, string reason, long count) =>
-        OrFailAsync(change, async () =>
+        change.MustSucceedAsync(async () =>
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
             await WriteAsync(change, request, reason, GiveRows, [new(WalletItems.CrystalsPaid, count)]);
@@ -79,20 +79,6 @@ public sealed class PlayerWallet(GameConfig config)
         await using var row = await read.ExecuteReaderAsync(cancel);
         while (await row.ReadAsync(cancel)) rows.Add(row.GetString(0), row.GetInt64(1));
         return rows;
-    }
-
-    /// <summary>Whatever goes wrong in here, the change is over. A caller that goes on regardless would keep half of it.</summary>
-    private static async Task<Balances> OrFailAsync(Change change, Func<Task<Balances>> work)
-    {
-        try
-        {
-            return await work();
-        }
-        catch (Exception e)
-        {
-            change.Fail(e);
-            throw;
-        }
     }
 
     private async Task<Balances> MoveAsync(

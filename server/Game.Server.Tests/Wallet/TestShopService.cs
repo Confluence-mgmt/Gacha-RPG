@@ -18,6 +18,9 @@ public interface ITestShopService : IService<ITestShopService>
 
     /// <summary>Its list of costs came out empty.</summary>
     UnaryResult<Balances> ForgetThePrice(TestShopRequest request);
+
+    /// <summary>Does not wait for the wallet.</summary>
+    UnaryResult<Balances> ForgetToWait(TestShopRequest request);
 }
 
 [MessagePackObject]
@@ -52,4 +55,11 @@ public sealed class TestShopService(ChangeHandler changes, PlayerWallet wallet)
 
     public async UnaryResult<Balances> ForgetThePrice(TestShopRequest request) =>
         await ChangeAsync("Test.ForgetThePrice", request, change => wallet.TakeAsync(change, request, "Test.ForgetThePrice", []));
+
+    public async UnaryResult<Balances> ForgetToWait(TestShopRequest request) =>
+        await ChangeAsync("Test.ForgetToWait", request, change =>
+        {
+            _ = wallet.TakeAsync(change, request, "Test.ForgetToWait", new Amount(WalletItems.Crystals, request.Price));
+            return Task.FromResult(new Balances());
+        });
 }

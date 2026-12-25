@@ -91,13 +91,22 @@ internal sealed class SummonFeature : IFeature
 ```
 
 - **Config:** take a `GameConfig` in the constructor. It is the live version, the same one for the whole call. Such a class is `AddScoped`, never `AddSingleton`: the server refuses to start if a singleton takes one, because it would keep that version for ever.
-- **Nightly jobs:** `services.AddHostedService<...>`. A job is a singleton, so it takes an `IServiceScopeFactory` and asks for the config anew each time it runs. Take a `TimeProvider` for the time, so that a test can turn the clock (`WalletMistakeTests.ProofRunsEveryNightAndSaysWhatIsWrong`).
+- **Nightly jobs:** `services.AddHostedService<...>`. A job is a singleton, so it takes an `IServiceScopeFactory` and asks for the config anew each time it runs. Take a `TimeProvider` for the time, so that a test can turn the clock (`WalletMistakeTests.ProofRunsEveryNightAndSaysWhatIsWrong`). **Every server runs every job.**
+- **A job that rewards players** goes through `ChangeHandler.RunForJobAsync`, there is no other way. It gives once for each job name, day and player, however many servers run it:
 
   ```csharp
   await using var scope = scopes.CreateAsyncScope();
   var config = scope.ServiceProvider.GetRequiredService<GameConfig>();
+  var wallet = scope.ServiceProvider.GetRequiredService<PlayerWallet>();
+  foreach (var player in winners)
+      await changes.RunForJobAsync("Arena.SeasonReward", lastDayOfTheSeason, player, (change, request) =>
+          wallet.GiveAsync(change, request, "Arena.SeasonReward", new Amount(WalletItems.Crystals, reward)), stop);
   ```
-- **A job that writes** uses `BeginWriteAsync` and says so in its own file: `[WritingJob("why it needs no request id")]` on a sealed `BackgroundService`, in a file with the name of the class. A test refuses it anywhere else, so a call can never get around the request id. It must do no harm when it runs twice, because every server runs it. It cannot take or give: `PlayerWallet` needs a change of a player.
+
+  - The day is what the reward is for, not when the job runs. It may be at most `RequestDays` - 2 days ago (5), then the job is refused: the first answer may be forgotten, and a repeat would give again.
+  - Everything one player gets from one job goes into one such change. A second one under the same name and day gives nothing: it gets the first answer.
+  - It is a change like any other: the answer is stored, and all rules of "Adding a call that changes something" hold. An error for one player must not stop the rest: catch it outside `RunForJobAsync`, log it, go on, and run again later.
+- **A job that tidies up**, such as deleting old rows, uses `BeginWriteAsync` and says so in its own file: `[WritingJob("why it may happen twice")]` on a sealed `BackgroundService`, in a file with the name of the class. A test refuses it anywhere else. It cannot reach the wallet: only `ChangeHandler` can make the `Change` that `PlayerWallet` asks for.
 - **Error codes:** a class `<Feature>ErrorCodes` in your contracts folder, each code starting with the feature's name: `SummonErrorCodes.BannerClosed = "summon_banner_closed"`. A test holds everyone to it, so two features can never choose the same code. Throw `new RefusedException(StatusCode.FailedPrecondition, SummonErrorCodes.BannerClosed)`.
 - **Tests:** `phone.Service<ISummonService>()` calls yours. Rows that `/config` does not have yet: `TestServer.StartAsync(database, TestConfig.With(("banners", "{ ... }")))`.
 
@@ -118,7 +127,7 @@ public sealed class SummonService(ChangeHandler changes, PlayerWallet wallet) : 
 }
 ```
 
-- `TakeAsync` takes all or refuses with `wallet_not_enough`. After any error in the wallet the whole change is undone, also when you catch it. `GiveAsync` gives. `ExchangeAsync` does both in one step, take first, and one answer covers both.
+- `TakeAsync` takes all or refuses with `wallet_not_enough`. After any error in the wallet the whole change is undone, also when you catch it. The same if you do not `await` it. `GiveAsync` gives. `ExchangeAsync` does both in one step, take first, and one answer covers both.
 - Put the returned `Balances` into the reply. It holds what there is now of everything touched, and both kinds of crystals. All of it: `IWalletService.GetWallet`.
 - Say `crystals`, never which kind. Free ones are spent first, and given ones are free. Only purchases (Phase 7) make paid ones.
 - An item is the id of a currency in `shop.json` or a material in `growth.json`. Any other name is a fault of ours: the call fails and nothing changes. `WalletItems` has crystals and gold.

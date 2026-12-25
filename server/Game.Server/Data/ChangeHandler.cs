@@ -4,6 +4,7 @@ using System.Text;
 using Game.Contracts;
 using Game.Server.Hosting;
 using MessagePack;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Game.Server.Data;
@@ -13,8 +14,11 @@ namespace Game.Server.Data;
 /// answer, so either all of it happened or none of it. A repeat of a request id gets the first answer.
 /// Lock order and a recipe for new calls: server/README.md.
 /// </summary>
-public sealed class ChangeHandler(NpgsqlDataSource database, DatabasePlaces places)
+public sealed class ChangeHandler(
+    NpgsqlDataSource database, DatabasePlaces places, IOptions<ServerSettings> settings, TimeProvider clock)
 {
+    private static readonly Key Mine = new();
+
     /// <param name="call">A fixed name, such as "Units.LevelUp". It is stored: never rename one that is live.</param>
     /// <param name="request">The object that came in, not a copy.</param>
     /// <param name="change">Does the work through the given context and returns the new state of what it changed.</param>
@@ -23,13 +27,44 @@ public sealed class ChangeHandler(NpgsqlDataSource database, DatabasePlaces plac
         where TRequest : IChangeRequest
     {
         using var place = await places.ForChangeAsync(playerId, cancel);
-        return await RunAsync(_ => Task.FromResult(playerId), call, request.RequestId, Wire.ReceivedHash(request), change, cancel);
+        return await RunCoreAsync(_ => Task.FromResult(playerId), call, request.RequestId, Wire.ReceivedHash(request), change, cancel);
     }
+
+    /// <summary>
+    /// How a background job gives a player something: once for each job, day and player, however many servers run it and
+    /// however often. The request id is worked out from those three, so whoever comes second gets the first answer.
+    /// </summary>
+    /// <param name="job">A fixed name, such as "Arena.SeasonReward". One change a day for each player and name.</param>
+    /// <param name="day">What the reward is for, UTC. For a season its last day. Not "today" worked out anew by a late repeat.
+    /// Refused when it is so long ago that the first answer may be forgotten.</param>
+    /// <param name="change">Gets the change and the request to hand to PlayerWallet.</param>
+    public async Task<TAnswer> RunForJobAsync<TAnswer>(
+        string job, DateOnly day, Guid playerId, Func<Change, IChangeRequest, Task<TAnswer>> change, CancellationToken cancel)
+    {
+        // A request is remembered for RequestDays, counted from when it ran. One day less, because clocks differ.
+        var age = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime).DayNumber - day.DayNumber;
+        if (age < 0 || age >= Math.Max(1, settings.Value.RequestDays - 1))
+            throw new ArgumentOutOfRangeException(nameof(day), $"{job} for {day:yyyy-MM-dd}: a repeat would no longer be known, or the day has not come");
+
+        var content = Encoding.UTF8.GetBytes($"{job}\n{day:yyyy-MM-dd}\n{playerId}");
+        var request = new JobRequest(new Guid(SHA256.HashData(content).AsSpan(0, 16)));
+        using var place = await places.ForChangeAsync(playerId, cancel);
+        return await RunCoreAsync(
+            _ => Task.FromResult(playerId), "Job:" + job, request.RequestId, content, context => change(context, request), cancel);
+    }
+
+    /// <summary>Whether it is the key that only this class can make.</summary>
+    internal static bool Opens(object? key) => key is Key;
 
     /// <summary>For Login alone, which first has to find or make the player. Everybody else uses the one above.</summary>
     /// <param name="findPlayer">Runs first in the transaction. May take locks that come before the player's.</param>
     /// <param name="content">What a repeat must have in common with the first request. Only its hash is stored.</param>
-    internal async Task<TAnswer> RunAsync<TAnswer>(
+    internal Task<TAnswer> RunForLoginAsync<TAnswer>(
+        Func<Change, Task<Guid>> findPlayer, string call, Guid requestId, byte[] content,
+        Func<Change, Task<TAnswer>> change, CancellationToken cancel) =>
+        RunCoreAsync(findPlayer, call, requestId, content, change, cancel);
+
+    private async Task<TAnswer> RunCoreAsync<TAnswer>(
         Func<Change, Task<Guid>> findPlayer, string call, Guid requestId, byte[] content,
         Func<Change, Task<TAnswer>> change, CancellationToken cancel)
     {
@@ -39,8 +74,8 @@ public sealed class ChangeHandler(NpgsqlDataSource database, DatabasePlaces plac
         await using var connection = await database.OpenConnectionAsync(cancel);
         await using var transaction = await connection.BeginWriteAsync(cancel); // leaving without a commit undoes everything
 
-        var playerId = await findPlayer(new Change(connection, transaction, Guid.Empty, cancel));
-        var context = new Change(connection, transaction, playerId, cancel);
+        var playerId = await findPlayer(new Change(Mine, connection, transaction, Guid.Empty, cancel));
+        var context = new Change(Mine, connection, transaction, playerId, cancel);
 
         // All changes of one player happen one after the other. "No key" lets others point at this player meanwhile.
         await using (var takeLock = context.Command("SELECT 1 FROM players WHERE id = @me FOR NO KEY UPDATE"))
@@ -51,7 +86,7 @@ public sealed class ChangeHandler(NpgsqlDataSource database, DatabasePlaces plac
             return MessagePackSerializer.Deserialize<TAnswer>(first, Wire.Options, cancel);
 
         var answer = await change(context);
-        context.ThrowIfFailed();
+        await context.EndAsync();
 
         await using (var remember = context.Command(
             """
@@ -81,6 +116,10 @@ public sealed class ChangeHandler(NpgsqlDataSource database, DatabasePlaces plac
         if (!row.GetFieldValue<byte[]>(0).AsSpan().SequenceEqual(fingerprint)) throw RefusedException.RequestIdReused();
         return row.GetFieldValue<byte[]>(1);
     }
+
+    private sealed class Key;
+
+    private sealed record JobRequest(Guid RequestId) : IChangeRequest;
 }
 
 /// <summary>What a change may use: the player whose lock is held, and commands inside the transaction. It cannot commit.</summary>
@@ -88,10 +127,18 @@ public sealed class Change
 {
     private readonly NpgsqlConnection _connection;
     private readonly NpgsqlTransaction _transaction;
+    private readonly Lock _gate = new();
     private ExceptionDispatchInfo? _failure;
+    private TaskCompletionSource _allDone = new();
+    private int _running;
+    private bool _over;
 
-    internal Change(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid playerId, CancellationToken cancel) =>
+    /// <param name="key">Only ChangeHandler has it: a change made elsewhere would have neither the player's lock nor a request id.</param>
+    internal Change(object key, NpgsqlConnection connection, NpgsqlTransaction transaction, Guid playerId, CancellationToken cancel)
+    {
+        if (!ChangeHandler.Opens(key)) throw new InvalidOperationException("Only ChangeHandler makes a Change. A job uses RunForJobAsync");
         (_connection, _transaction, PlayerId, Cancel) = (connection, transaction, playerId, cancel);
+    }
 
     public Guid PlayerId { get; }
 
@@ -105,8 +152,43 @@ public sealed class Change
         return command;
     }
 
-    /// <summary>From here on this change can never be committed, also when somebody catches the error. The first one counts.</summary>
-    internal void Fail(Exception why) => _failure ??= ExceptionDispatchInfo.Capture(why);
+    /// <summary>
+    /// For work that a caller must neither forget to wait for nor go on without. If it fails, this change can never be
+    /// committed, also when somebody catches the error.
+    /// </summary>
+    internal async Task<T> MustSucceedAsync<T>(Func<Task<T>> work)
+    {
+        lock (_gate)
+        {
+            if (_over) throw new InvalidOperationException("This change is over");
+            if (_running++ == 0) _allDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+        try
+        {
+            return await work();
+        }
+        catch (Exception e)
+        {
+            lock (_gate) _failure ??= ExceptionDispatchInfo.Capture(e);
+            throw;
+        }
+        finally
+        {
+            lock (_gate)
+                if (--_running == 0) _allDone.SetResult();
+        }
+    }
 
-    internal void ThrowIfFailed() => _failure?.Throw();
+    /// <summary>The caller's part is done. Throws if anything in it failed or is still running.</summary>
+    internal async Task EndAsync()
+    {
+        Task? left;
+        lock (_gate) (_over, left) = (true, _running > 0 ? _allDone.Task : null);
+        if (left is not null)
+        {
+            await left; // the connection must be free before the change can be undone
+            throw new InvalidOperationException("The change ended while the wallet was still at work: a call of PlayerWallet is not awaited", _failure?.SourceException);
+        }
+        _failure?.Throw();
+    }
 }
