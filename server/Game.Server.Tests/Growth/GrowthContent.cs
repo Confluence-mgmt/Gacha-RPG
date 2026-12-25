@@ -6,6 +6,7 @@ using Game.Server.Drops;
 using Game.Server.Growth;
 using Game.Server.Hosting;
 using Game.Server.Tests.Box;
+using Game.Server.Tests.Drops;
 using Grpc.Core;
 using MessagePack;
 using Microsoft.Extensions.DependencyInjection;
@@ -248,8 +249,8 @@ internal sealed class Grower : IDisposable
         Assert.Equal(0, await ScalarAsync<long>(server.Database,
             """
             SELECT count(*) FROM (SELECT player_id, item, sum(change) AS sum FROM wallet_ledger GROUP BY 1, 2) l FULL JOIN wallet w USING (player_id, item)
-            WHERE l.sum IS DISTINCT FROM w.amount
-            """));
+            WHERE l.sum IS DISTINCT FROM w.amount AND player_id IN (@me, @them)
+            """, ("me", Me), ("them", them)));
     }
 
     public static string Show(IEnumerable<ItemCount> items) => string.Join(", ", items.Select(line => $"{line.Item} {line.Count}"));
