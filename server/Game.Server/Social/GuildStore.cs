@@ -61,6 +61,24 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
     public static async Task<bool> LockAsync(Func<string, NpgsqlCommand> command, Guid guild, CancellationToken cancel) =>
         await OneAsync(command, "SELECT 1 FROM guilds WHERE id = @id AND closed_at IS NULL FOR NO KEY UPDATE", cancel, new NpgsqlParameter("id", guild)) != null;
 
+    /// <summary>
+    /// For an account that goes: its own lock, then all guilds that have a row with it, in their order. The only place that holds
+    /// more than one, and whoever holds one waits for no second.
+    /// </summary>
+    /// <param name="command">With @me.</param>
+    public static async Task LockAllOfAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        await RunAsync(command, "SELECT 1 FROM friend_books WHERE player_id = @me FOR UPDATE", cancel);
+        await RunAsync(command,
+            """
+            SELECT 1 FROM guilds WHERE id IN (
+                SELECT guild_id FROM guild_members WHERE player_id = @me UNION SELECT guild_id FROM guild_invites WHERE @me IN (player_id, by_id)
+                UNION SELECT guild_id FROM guild_requests WHERE player_id = @me UNION SELECT guild_id FROM guild_removals WHERE player_id = @me
+                UNION SELECT guild_id FROM guild_wins WHERE player_id = @me UNION SELECT guild_id FROM guild_reports WHERE by_id = @me)
+            ORDER BY id FOR NO KEY UPDATE
+            """, cancel);
+    }
+
     public static async Task<Guid?> GuildOfAsync(Func<string, NpgsqlCommand> command, Guid player, CancellationToken cancel) =>
         await OneAsync(command, "SELECT guild_id FROM guild_members WHERE player_id = @player", cancel, new NpgsqlParameter("player", player)) as Guid?;
 
@@ -174,10 +192,10 @@ public sealed class GuildStore(GuildTerms terms, IOptions<ServerSettings> server
         "UPDATE guilds SET name = @name, about = @about, open = @open, mark = gen_random_uuid() WHERE id = @guild", cancel,
         new("name", name), new("about", about), new("open", open), new("guild", guild));
 
-    /// <summary>The end of a guild: nobody finds it any more, and the name is free.</summary>
+    /// <summary>The end of a guild: nobody finds it any more, its words are gone and the name is free.</summary>
     public static async Task CloseAsync(Func<string, NpgsqlCommand> command, Guid guild, DateTimeOffset now, CancellationToken cancel)
     {
-        await RunAsync(command, "UPDATE guilds SET closed_at = @now WHERE id = @guild", cancel, new("guild", guild), Now(now));
+        await RunAsync(command, "UPDATE guilds SET closed_at = @now, name = '-', about = '' WHERE id = @guild", cancel, new("guild", guild), Now(now));
         foreach (var table in new[] { "guild_names", "guild_invites", "guild_requests", "guild_removals" })
             await RunAsync(command, $"DELETE FROM {table} WHERE guild_id = @guild", cancel, new NpgsqlParameter("guild", guild));
     }

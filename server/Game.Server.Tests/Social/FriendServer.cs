@@ -50,7 +50,9 @@ internal sealed class TestPeople(FriendKnobs? knobs = null) : IPlayersWho, IStag
             knobs.Meanwhile = null;
             await meanwhile();
         }
-        return players.Where(All.ContainsKey).ToDictionary(player => player, player => All[player].Who);
+        // A deletion that was really asked for counts as in the feature that this one stands for.
+        var real = await new PlayersWho().ReadAsync(command, players, cancel);
+        return players.Where(All.ContainsKey).ToDictionary(player => player, player => real[player].Deletion is { } leaves && leaves != DeletionState.None ? All[player].Who with { Deletion = leaves } : All[player].Who);
     }
 
     public Task<IReadOnlySet<Guid>> ReadAsync(Func<string, NpgsqlCommand> command, string stage, IReadOnlyCollection<Guid> players, CancellationToken cancel) =>
@@ -78,7 +80,7 @@ public interface ITestBattleService : IService<ITestBattleService>
 {
     UnaryResult<FirstBattleInfo> End(EndBattleRequest request);
 
-    /// <summary>The deletion of the account begins, as T-062 will do it.</summary>
+    /// <summary>What the deletion of an account does here, without the rest. GuildLeaveTests has the real one.</summary>
     UnaryResult<bool> Leave(LeaveRequest request);
 }
 

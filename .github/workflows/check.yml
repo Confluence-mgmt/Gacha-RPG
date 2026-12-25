@@ -1,4 +1,4 @@
-# Copy to .github/workflows/check.yml. Runs scripts/check.sh on every pushed branch, main included.
+# Runs scripts/check.sh on every pushed branch, main included, in three parts side by side (T-072).
 # scripts/merge-pr.sh joins main into the branch first, so what is checked is what main becomes.
 # If the project needs tools that GitHub's machine does not have, write scripts/setup.sh. It is run when it exists.
 name: check
@@ -11,7 +11,12 @@ concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  check:
+  part:
+    strategy:
+      fail-fast: false # so that one run shows everything that is red
+      matrix:
+        part: [server-1, server-2, others]
+    name: part ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -20,5 +25,14 @@ jobs:
           persist-credentials: false
       - name: Set up
         run: if [ -f scripts/setup.sh ]; then bash scripts/setup.sh; fi
-      - name: Run the project check
-        run: bash scripts/check.sh
+      - name: Run this part of the project check
+        run: bash scripts/check.sh ${{ matrix.part }}
+  # The one that counts for scripts/lib.sh and for GitHub's own rules. It runs always: a job that is left out counts as good there.
+  check:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part is green
+        run: '[ "${{ needs.part.result }}" = success ]'

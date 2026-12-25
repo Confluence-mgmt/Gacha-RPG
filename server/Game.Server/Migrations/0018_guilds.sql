@@ -3,7 +3,7 @@
 -- Lock order: friend_books of the players, sorted, then the one row of guilds (server/README.md, 4). Whatever belongs to a
 -- guild changes only under the lock of that row.
 
--- A guild that is closed keeps its row, because wins, rewards and reports point at it. It has no name any more.
+-- A guild that is closed keeps its row, because wins, rewards and reports point at it. Its words go when it closes.
 CREATE TABLE guilds (
     id         uuid PRIMARY KEY DEFAULT gen_random_uuid(), -- random, and so nobody can count guilds
     name       text NOT NULL CHECK (octet_length(name) BETWEEN 1 AND 200),
