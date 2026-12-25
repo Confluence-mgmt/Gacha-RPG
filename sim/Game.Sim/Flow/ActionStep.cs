@@ -69,7 +69,10 @@ namespace Game.Sim
         private static void EmitAction(BattleContext ctx, BattleEventType type, UnitState unit, ActionConfig config) =>
             ctx.Emit(new BattleEvent(type, unit.Index, unit.Action.Target)
             {
-                ActionId = config.Id, ActionSerial = unit.Action.Serial, Kind = (int)config.Slot, Amount = config.DurationTicks,
+                ActionId = config.Id,
+                ActionSerial = unit.Action.Serial,
+                Kind = (int)config.Slot,
+                Amount = config.DurationTicks,
             });
     }
 }

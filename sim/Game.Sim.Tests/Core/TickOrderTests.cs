@@ -14,8 +14,18 @@ namespace Game.Sim.Tests
             BattleModules modules = Kit.Fakes();
             var steps = new BattleSteps(modules)
             {
-                Inputs = recorder, Auto = recorder, EnemyChoices = recorder, Movement = recorder, Actions = recorder, Damage = recorder,
-                Ether = recorder, Timers = recorder, GaugeGain = recorder, Deaths = recorder, WaveEnd = recorder, Hash = recorder,
+                Inputs = recorder,
+                Auto = recorder,
+                EnemyChoices = recorder,
+                Movement = recorder,
+                Actions = recorder,
+                Damage = recorder,
+                Ether = recorder,
+                Timers = recorder,
+                GaugeGain = recorder,
+                Deaths = recorder,
+                WaveEnd = recorder,
+                Hash = recorder,
             };
             Battle battle = Battle.Create(Kit.Config, Kit.Setup(new[] { Kit.Unit }, Kit.Unit), 1, modules, steps);
             recorder.Calls.Clear();

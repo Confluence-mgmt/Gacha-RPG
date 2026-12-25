@@ -38,7 +38,8 @@ namespace Game.Sim.Tests
         [Fact]
         public void StreamsAndSeedsDiffer()
         {
-            uint[][] all = (from seed in Enumerable.Range(0, 50) from stream in Enumerable.Range(0, 4)
+            uint[][] all = (from seed in Enumerable.Range(0, 50)
+                            from stream in Enumerable.Range(0, 4)
                             select Take(new RngStreams((ulong)seed), stream, 4)).ToArray();
             Assert.Equal(200, all.Select(values => string.Join(",", values)).Distinct().Count());
         }

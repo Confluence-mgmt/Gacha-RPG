@@ -45,7 +45,9 @@ namespace Game.Sim
             action.Phase = ActionPhase.None;
             ctx.Emit(new BattleEvent(BattleEventType.ActionCancelled, unit.Index, action.Target)
             {
-                ActionId = unit.Config.ActionIn(action.Slot)!.Id, ActionSerial = action.Serial, Kind = (int)reason,
+                ActionId = unit.Config.ActionIn(action.Slot)!.Id,
+                ActionSerial = action.Serial,
+                Kind = (int)reason,
             });
         }
     }

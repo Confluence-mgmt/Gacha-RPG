@@ -61,16 +61,16 @@ namespace Game.Sim.Tests
         public static BattleModules Fakes(
             IMovement? movement = null, IDamage? damage = null, IGauge? gauge = null, IBreak? breaks = null,
             IStatus? status = null, IAuto? auto = null, IActions? actions = null, IEffects? effects = null) => new BattleModules
-        {
-            Movement = movement ?? new FakeMovement(),
-            Damage = damage ?? new FakeDamage(),
-            Gauge = gauge ?? new FakeGauge(),
-            Break = breaks ?? new FakeBreak(),
-            Status = status ?? new FakeStatus(),
-            Auto = auto ?? new FakeAuto(),
-            Actions = actions ?? new ActionFlow(),
-            Effects = effects ?? new EffectFlow(),
-        };
+            {
+                Movement = movement ?? new FakeMovement(),
+                Damage = damage ?? new FakeDamage(),
+                Gauge = gauge ?? new FakeGauge(),
+                Break = breaks ?? new FakeBreak(),
+                Status = status ?? new FakeStatus(),
+                Auto = auto ?? new FakeAuto(),
+                Actions = actions ?? new ActionFlow(),
+                Effects = effects ?? new EffectFlow(),
+            };
 
         /// <summary>The next tick, as Battle.Step does it before step 1.</summary>
         public static void NextTick(this BattleContext ctx, params BattleInput[] inputs)

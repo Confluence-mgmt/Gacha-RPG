@@ -30,7 +30,9 @@ namespace Game.Sim
                 flags = HitFlags.Covered;
                 ctx.Emit(new BattleEvent(BattleEventType.CoverRedirected, aimedAt.Index, target.Index)
                 {
-                    ActionId = pending.Action.Id, ActionSerial = pending.ActionSerial, HitIndex = pending.HitIndex,
+                    ActionId = pending.Action.Id,
+                    ActionSerial = pending.ActionSerial,
+                    HitIndex = pending.HitIndex,
                 });
             }
 
@@ -59,8 +61,13 @@ namespace Game.Sim
         private static void EmitHit(BattleContext ctx, in PendingHit pending, UnitState target, long through, long full, HitFlags flags) =>
             ctx.Emit(new BattleEvent(BattleEventType.Hit, pending.Source, target.Index)
             {
-                ActionId = pending.Action.Id, ActionSerial = pending.ActionSerial, HitIndex = pending.HitIndex,
-                Kind = (int)pending.Action.Element, Amount = through, Extra = full, Flags = flags,
+                ActionId = pending.Action.Id,
+                ActionSerial = pending.ActionSerial,
+                HitIndex = pending.HitIndex,
+                Kind = (int)pending.Action.Element,
+                Amount = through,
+                Extra = full,
+                Flags = flags,
             });
     }
 }

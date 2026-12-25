@@ -96,7 +96,8 @@ namespace Game.Sim.Tests
                 """);
             var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
             {
-                RedirectStandardOutput = true, WorkingDirectory = SimFolder,
+                RedirectStandardOutput = true,
+                WorkingDirectory = SimFolder,
             };
             // Its own configuration, so that it never touches the files of the normal build. No helpers that live on.
             foreach (string argument in new[]
