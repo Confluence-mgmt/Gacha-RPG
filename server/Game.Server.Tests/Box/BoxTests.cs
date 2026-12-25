@@ -1,0 +1,245 @@
+using System.Diagnostics;
+using Game.Contracts;
+using Game.Server.Box;
+using Grpc.Core;
+using MessagePack;
+using static Game.Server.Tests.Box.BoxSamples;
+using static Game.Server.Tests.PostgresFixture;
+
+namespace Game.Server.Tests.Box;
+
+[Collection(ServerTests.Name)]
+public sealed class BoxTests(BoxServer box, Xunit.Abstractions.ITestOutputHelper output) : IClassFixture<BoxServer>
+{
+    private readonly TestServer _server = box.Server;
+
+    [Fact]
+    public async Task OnlyMine()
+    {
+        using var mine = _server.Connect((await _server.NewPlayerAsync()).Token);
+        using var theirs = _server.Connect((await _server.NewPlayerAsync()).Token);
+        var (myUnit, myItem) = await OneOfEachAsync(mine);
+        var (unit, item) = await OneOfEachAsync(theirs);
+        var mail = (await theirs.RunAsync(new() { Mail = MailContents.Write([Gift.Unit("u4", 1)]) })).Lines[0].MailId;
+        var (before, mineBefore) = (await theirs.BoxAsync(), await mine.BoxAsync());
+
+        foreach (var (u, i, m) in new[] { (unit, item, mail), (long.MaxValue, long.MaxValue, long.MaxValue), (-1, -1, -1), (item, unit, unit) })
+        {
+            await NotFound(() => LockUnitAsync(mine, u, true));
+            await NotFound(() => LockItemAsync(mine, i, true));
+            await NotFound(() => mine.ClaimAsync(m));
+            await NotFound(() => TeamAsync(mine, 1, myUnit, u));
+            await NotFound(() => mine.RunAsync(new() { UseUnits = [myUnit, u] }));
+            await NotFound(() => mine.RunAsync(new() { UseItems = [myItem, i] }));
+            await NotFound(() => mine.RunAsync(new() { Grow = u }));
+            await NotFound(() => mine.RunAsync(new() { Enhance = i }));
+            await NotFound(() => mine.RunAsync(new() { Wear = [i], WornBy = myUnit }));
+            await NotFound(() => mine.RunAsync(new() { Wear = [myItem], WornBy = u }));
+        }
+        Assert.Equivalent(before, await theirs.BoxAsync(), strict: true);
+        Assert.Equivalent(mineBefore, await mine.BoxAsync(), strict: true);
+
+        static Task NotFound(Func<Task> call) => Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, call);
+    }
+
+    [Fact]
+    public async Task LockedIsSafe()
+    {
+        using var phone = _server.Connect((await _server.NewPlayerAsync()).Token);
+        var (unit, item) = await OneOfEachAsync(phone);
+        var (other, otherItem) = await OneOfEachAsync(phone);
+
+        await LockUnitAsync(phone, unit, true);
+        await LockItemAsync(phone, item, true);
+        await Safe(BoxErrorCodes.UnitLocked, BoxErrorCodes.ItemLocked);
+        await LockUnitAsync(phone, unit, false);
+        await LockItemAsync(phone, item, false);
+
+        await phone.RunAsync(new() { Wear = [item], WornBy = unit });
+        await Safe(BoxErrorCodes.UnitEquipped, BoxErrorCodes.ItemWorn);
+        await phone.RunAsync(new() { Wear = [item] });
+
+        await TeamAsync(phone, 3, 0, unit);
+        Assert.Equal([0, unit, 0, 0], (await phone.BoxAsync()).Teams.Single().Units);
+        await RefusedAsync(BoxErrorCodes.UnitInTeam, () => phone.RunAsync(new() { UseUnits = [other, unit] }));
+        await TeamAsync(phone, 3);
+
+        // Free of all that, it goes. Then it is gone, and its last state is still written down.
+        await phone.RunAsync(new() { UseUnits = [other, unit], UseItems = [item, otherItem] });
+        var state = await phone.BoxAsync();
+        Assert.Equal((0, 0), (state.Units.Length, state.Items.Length));
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => phone.RunAsync(new() { UseUnits = [unit] }));
+        Assert.Equal("given 1, used 1", await ScalarAsync<string>(_server.Database,
+            "SELECT string_agg(event || ' ' || (state ->> 'level'), ', ' ORDER BY id) FROM box_history WHERE thing_id = @id", ("id", unit)));
+        Assert.Equal(0, await WrongAsync(_server));
+
+        async Task Safe(string unitCode, string itemCode)
+        {
+            // With a good one before it, so that half of it would show.
+            await RefusedAsync(unitCode, () => phone.RunAsync(new() { UseUnits = [other, unit] }));
+            await RefusedAsync(itemCode, () => phone.RunAsync(new() { UseItems = [otherItem, item] }));
+            await RefusedAsync(unitCode, () => phone.RunAsync(new() { UseUnits = [unit], Trouble = BoxTrouble.CatchesTheRefusal, Give = MailContents.Write([Gift.Goods("gold", 1)]) }));
+            var now = await phone.BoxAsync();
+            Assert.Equal((2, 2), (now.Units.Length, now.Items.Length));
+        }
+    }
+
+    [Fact]
+    public async Task UsedUpOnce()
+    {
+        using var phone = _server.Connect((await _server.NewPlayerAsync()).Token);
+        var (unit, item) = await OneOfEachAsync(phone);
+        foreach (var twice in new BoxTestRequest[] { new() { UseUnits = [unit, unit] }, new() { UseItems = [item, item] } })
+            await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => phone.RunAsync(twice));
+
+        var won = 0;
+        await Task.WhenAll(Enumerable.Range(0, 12).Select(async _ =>
+        {
+            try
+            {
+                await phone.RunAsync(new() { UseUnits = [unit], UseItems = [item], Give = MailContents.Write([Gift.Goods("gold", 10)]) });
+                Interlocked.Increment(ref won);
+            }
+            catch (RpcException e) when (e.StatusCode == StatusCode.NotFound)
+            {
+            }
+        }));
+        Assert.Equal(1, won);
+        Assert.Equal(10, (await phone.Service<IWalletService>().GetWallet()).Items.Single().Count);
+    }
+
+    /// <summary>Locked in time: it is still there. Too late: the player learns it. Never a lock on something that then goes.</summary>
+    [Fact]
+    public async Task LockingWhileItIsUsedUp()
+    {
+        using var phone = _server.Connect((await _server.NewPlayerAsync()).Token);
+        for (var round = 0; round < 12; round++)
+        {
+            var (unit, _) = await OneOfEachAsync(phone);
+            var (locked, used) = await Both(LockUnitAsync(phone, unit, true), phone.RunAsync(new() { UseUnits = [unit] }));
+            Assert.Equal((locked, !used), (!used, (await phone.BoxAsync()).Units.Any(u => u.Id == unit && u.Locked)));
+            Assert.NotEqual(locked, used);
+        }
+
+        static async Task<(bool, bool)> Both(Task a, Task b)
+        {
+            await Task.WhenAll(a.ContinueWith(_ => { }, TaskScheduler.Default), b.ContinueWith(_ => { }, TaskScheduler.Default));
+            return (a.IsCompletedSuccessfully, b.IsCompletedSuccessfully);
+        }
+    }
+
+    [Fact]
+    public async Task ManyKindsOfChangesAtOnceNeverBlockEachOther()
+    {
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
+        var (unit, item) = await OneOfEachAsync(phone);
+        var before = await ScalarAsync<long>(_server.Database, "SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()");
+        await Task.WhenAll(Enumerable.Range(0, 30).Select(async i =>
+        {
+            Task call = (i % 6) switch
+            {
+                0 => LockUnitAsync(phone, unit, i % 4 == 0),
+                1 => LockItemAsync(phone, item, i % 4 == 0),
+                2 => TeamAsync(phone, 1, unit),
+                3 => phone.RunAsync(new() { Wear = [item], WornBy = unit, Grow = unit, Enhance = item }),
+                4 => phone.RunAsync(new() { Mail = MailContents.Write([Gift.Item("eq_1")]), Enhance = item, Grow = unit }),
+                _ => phone.GiveAsync(Gift.Unit("u5", 1), Gift.Goods("gold", 1)),
+            };
+            await call;
+        }));
+        Assert.Equal(before, await ScalarAsync<long>(_server.Database, "SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()"));
+        Assert.Equal(10, (await phone.BoxAsync()).Units.Single(u => u.Id == unit).Breaks);
+        Assert.Equal(0, await WrongAsync(_server));
+    }
+
+    [Fact]
+    public async Task Teams()
+    {
+        using var phone = _server.Connect((await _server.NewPlayerAsync()).Token);
+        var units = (await phone.GiveAsync(Gift.Unit("u4", 1), Gift.Unit("u5", 1), Gift.Unit("ua", 1), Gift.Unit("ub", 1), Gift.Unit("u4", 1))).Lines.Select(l => l.Unit!.Id).ToArray();
+
+        await TeamAsync(phone, 1, units[0], units[1], units[2], units[3]);
+        await TeamAsync(phone, 10, units[1], 0, units[4]);
+        await TeamAsync(phone, 1, units[3], units[0]); // the whole team, so nobody of the old one is left
+        Assert.Equal(["1: 3 0 - -", "10: 1 - 4 -"], (await phone.BoxAsync()).Teams.Select(t =>
+            $"{t.Number}: {string.Join(' ', t.Units.Select(id => id == 0 ? "-" : Array.IndexOf(units, id).ToString()))}"));
+
+        await RefusedAsync(BoxErrorCodes.TeamSameUnit, () => TeamAsync(phone, 1, units[0], units[4])); // two copies
+        foreach (var (number, team) in new (int, long[]?)[] { (1, [units[0], units[0], 0, 0]), (0, [0, 0, 0, 0]), (11, [0, 0, 0, 0]), (65537, [0, 0, 0, 0]), (1, []), (1, [0, 0, 0, 0, 0]), (1, null) })
+            await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, async () =>
+                await phone.Service<IBoxService>().SaveTeam(new() { RequestId = Guid.NewGuid(), Number = number, Units = team! }));
+        Assert.Equal(2, (await phone.BoxAsync()).Teams.Length);
+    }
+
+    /// <summary>
+    /// The goal is 100 ms. This machine may be busy, so what can go wrong is counted: how often the database is asked, however
+    /// full the box is, and how much is sent. The time is printed, and only a very long one is a failure.
+    /// </summary>
+    [Fact]
+    public async Task FullBoxIsFast()
+    {
+        var player = await _server.NewPlayerAsync();
+        using var phone = _server.Connect(player.Token);
+        await phone.BoxAsync();
+        var empty = await CountAsync(() => phone.BoxAsync());
+
+        var first = await phone.GiveAsync([.. Enumerable.Range(0, 996).Select(i => Gift.Unit("u4", i % 5)), Gift.Unit("u5", 1), Gift.Unit("ua", 1), Gift.Unit("ub", 1), Gift.Unit("u4", 1)]);
+        await phone.GiveAsync(Gift.Item("eq_1", 1000));
+        await phone.GiveAsync(Gift.Item("eq_1", 1000));
+        for (var team = 1; team <= 10; team++) await TeamAsync(phone, team, [.. first.Lines[^4..].Select(l => l.Unit!.Id)]);
+
+        GetBoxReply full = null!;
+        var queries = await CountAsync(async () => full = await phone.BoxAsync());
+        Assert.Equal((1000, 1000, 10, 50), (full.Units.Length, full.Items.Length, full.Teams.Length, full.MailWaiting));
+        Assert.Equal(empty, queries);
+        Assert.InRange(queries, 1, 5);
+        var bytes = MessagePackSerializer.Serialize(full).Length;
+        Assert.InRange(bytes, 10_000, 80_000);
+
+        var times = new List<double>();
+        for (var i = 0; i < 20; i++)
+        {
+            var start = Stopwatch.GetTimestamp();
+            await phone.Player.GetState();
+            await phone.BoxAsync();
+            times.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        }
+        output.WriteLine($"GetState and GetBox, 1,000 units and 1,000 items: fastest {times.Min():F1} ms, middle {times.Order().ElementAt(10):F1} ms, {queries} queries, {bytes} bytes");
+        Assert.True(times.Min() < 1000, $"the fastest of 20 took {times.Min()} ms");
+
+        // The commands that Npgsql itself reports, a batch once. Only those of this server's database.
+        async Task<int> CountAsync(Func<Task> call)
+        {
+            var name = await ScalarAsync<string>(_server.Database, "SELECT current_database()");
+            var count = 0;
+            using var listener = new ActivityListener
+            {
+                ShouldListenTo = source => source.Name == "Npgsql",
+                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+                ActivityStopped = activity =>
+                {
+                    if (activity.TagObjects.Any(tag => Equals(tag.Value, name) || (tag.Value is string text && text.StartsWith(name + "|", StringComparison.Ordinal)))) Interlocked.Increment(ref count);
+                },
+            };
+            ActivitySource.AddActivityListener(listener);
+            await call();
+            return count;
+        }
+    }
+
+    private static async Task<(long Unit, long Item)> OneOfEachAsync(TestClient phone)
+    {
+        var got = await phone.GiveAsync(Gift.Unit("u4", 1), Gift.Item("eq_1"));
+        return (got.Lines[0].Unit!.Id, got.Lines[1].Item!.Id);
+    }
+
+    private static async Task LockUnitAsync(TestClient phone, long unit, bool locked) =>
+        Assert.Equal(locked, (await phone.Service<IBoxService>().LockUnit(new() { RequestId = Guid.NewGuid(), UnitId = unit, Locked = locked })).Locked);
+
+    private static async Task LockItemAsync(TestClient phone, long item, bool locked) =>
+        Assert.Equal(locked, (await phone.Service<IBoxService>().LockItem(new() { RequestId = Guid.NewGuid(), ItemId = item, Locked = locked })).Locked);
+
+    private static async Task TeamAsync(TestClient phone, int number, params long[] units) =>
+        await phone.Service<IBoxService>().SaveTeam(new() { RequestId = Guid.NewGuid(), Number = number, Units = [.. units, .. new long[4 - units.Length]] });
+}
