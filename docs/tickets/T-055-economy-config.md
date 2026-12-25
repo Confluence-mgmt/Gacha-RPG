@@ -20,5 +20,8 @@
 3. The validator refuses an item that nobody can earn, one that nobody can spend, and a cost or reward that names an unknown item → `ConfigValidatorTests.EarnedAndSpent`
 4. The banners of 9.1 to 9.3 are there with test units, and their chances add up to 100% → `EconomyConfigTests.BannersAddUp`
 5. Luck and drops of section 10: Luck steps, chance per Luck point, the 80 to 99 rule, host and guest caps, room slots, Luck caps by stars (summoned, farmed, awakened, ascended), start Luck, Luck per gem, clears until the main item is sure, which drop line is the main item, which table Luck slots roll, which units are farmed → `EconomyConfigTests.LuckNumbers`
+6. Banners can say "no guarantee" (the standard banner) and how many pulls give the choice (60). The validator refuses a featured unit that is also in the pool, a limited banner without other Ascended units, and a rise without `softFrom` → `ConfigValidatorTests.Banners`
+7. The most guests in a room and at most one main drop table for each stage → `ConfigValidatorTests.Drops`
+8. Growth of 7.2 to 7.5: XP curve, XP items and the +50%, the level limit for items (90), cap, breaks and bonus of each tier, last tier and tokens of each type, stat line, bonus per break, boost items and room, stone and token ids, fragment of each unit. A step can cost "material of the unit's element" or "this unit's fragment" and can have a second way to pay → `EconomyConfigTests.GrowthNumbers`
 
 **Must-hold:** 5
