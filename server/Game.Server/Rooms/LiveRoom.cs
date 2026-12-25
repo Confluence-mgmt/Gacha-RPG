@@ -186,13 +186,12 @@ public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Fu
 
     private void Attach(RoomPhone phone, long now)
     {
-        // First what the others still miss. The new phone gets the whole fight up to this tick, and the next message goes on from there.
-        TellSteps();
         if (_phones.GetValueOrDefault(phone.Player) is { } older && older != phone) older.Room = null;
         _phones[phone.Player] = phone;
         phone.Room = this;
         if (phone.IsGone) Room.Lost(phone.Player, phone.Id, now); // it hung up on the way in, and found no room to say so
         Show(now);
+        // Up to this tick. The next steps have no input from before it: an input is told in the same round in which it is played.
         if (_playing is { } playing) phone.Show(screen => screen.OnFight(playing.Paid.ToInfo(Room.SeatOf(phone.Player)!.Number)));
     }
 
