@@ -142,6 +142,7 @@ class Hygiene(unittest.TestCase):
             "a.svg": key, "a.pdf": b"%PDF-1.4\n" + key, "package-lock.json": key, "node_modules/a/b.js": key, "go.sum": key,
             "pnpm-lock.yaml": key, "zero.dat": b"\0\1\2\n" + key, "zip.dat": b"PK\3\4" + key + b"\0", "gitleaks.toml": key,
             "wide.txt": b"\xff\xfe" + ("first\n" + key.decode()).encode("utf-16-le"), "marked.txt": key,
+            "cut.txt": b"x " * 9_990 + key + b" x" * 60_000,  # on the place where the first piece ends
             "long.txt": filler + key + b"\n" + filler, "one line.txt": b"x " * 60_000 + key + b" x" * 60_000,
         }
         (self.dir / ".gitattributes").write_text("marked.txt binary\n", encoding="utf-8")
