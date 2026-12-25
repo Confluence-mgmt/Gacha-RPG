@@ -18,11 +18,19 @@ KNOWN, LONGEST = set(NAMES["fingerprints"]), NAMES["longest_in_words"]
 # Glued to other letters ("...style") a name is still a name. Only for long ones: short ones hide in ordinary words.
 INSIDE = NAMES["lengths_searched_inside_words"]
 
+_SAME = json.loads((JOBS / "sameness_words.json").read_text(encoding="utf-8"))
+# Beside "a name" or "a word": a name we do not know, told by the words that stand before it.
+BORROWED = re.compile(r"(?i:\b(?:art|artwork|painting|painted|drawn|drawing|illustration|illustrated|designed|inspired) by) +(?:the +)?[A-Z]\w+|(?i:\bin the (?:style|manner) of) +(?:the +)?[A-Z]\w+")
+
 
 def words(text):
     text = unicodedata.normalize("NFKD", str(text))
     text = "".join(c for c in text if unicodedata.category(c) not in ("Mn", "Cf"))
     return re.findall(r"[^\W_]+", re.sub(r"['’`]", "", text).casefold())
+
+
+SAME = {"".join(words(entry)): kind for kind in ("words", "artists") for entry in _SAME[kind]}
+SAME_LONGEST = max(len(words(entry)) for kind in ("words", "artists") for entry in _SAME[kind])
 
 
 def fingerprint(text):
@@ -42,6 +50,20 @@ def check_text(text, where):
         for size in INSIDE:
             if any(fingerprint(word[i:i + size]) in KNOWN for i in range(len(word) - size + 1)):
                 raise Refused(f"{where}: \"{word}\" holds a name of the game we learn from (law 7)")
+
+
+def check_sameness(text, where):
+    """Design add-on 9.1. Only for words we send ourselves: a record of an older picture has to stay true."""
+    found = words(text)
+    for size in range(1, SAME_LONGEST + 1):
+        for i in range(len(found) - size + 1):
+            kind = SAME.get("".join(found[i:i + size]))
+            if not kind: continue
+            here = " ".join(found[i:i + size])
+            if kind == "artists": raise Refused(f"{where}: \"{here}\" is the name of an artist or a studio. Their look is theirs. Describe shape, material, use and personality")
+            raise Refused(f"{where}: \"{here}\" makes every picture look alike (design add-on 9.1). Describe shape, material, use and personality instead")
+    borrowed = BORROWED.search(unicodedata.normalize("NFKC", str(text)))
+    if borrowed: raise Refused(f"{where}: \"{borrowed.group(0)}\" asks for the look of somebody else (design add-on 9.1). Describe shape, material, use and personality instead")
 
 
 def sha256(path):
