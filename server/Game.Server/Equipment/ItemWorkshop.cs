@@ -131,8 +131,9 @@ public sealed class ItemWorkshop
     public EquipAnswer<WearChange> Equip(EquipUnit unit, int slot, OwnedItem item, IEnumerable<OwnedItem> owned, bool takeFromOther = false)
     {
         Check(item);
-        var worn = WornBy(unit, owned);
-        if (Array.Exists(worn, other => other.Id == item.Id && other.Worn != item.Worn)) throw new ArgumentException($"item {item.Id} is in two places", nameof(owned));
+        OwnedItem[] all = [.. owned];
+        var worn = WornBy(unit, all);
+        if (Array.Exists(all, other => other.Id == item.Id && other.Worn != item.Worn)) throw new ArgumentException($"item {item.Id} is in two places", nameof(owned));
         if (slot < 0 || slot >= unit.Slots.Count) return Refuse<WearChange>(EquipRefusal.UnknownSlot);
         var to = new WornAt(unit.Id, slot);
         if (item.Worn == to) return Refuse<WearChange>(EquipRefusal.AlreadyThere);
@@ -175,13 +176,16 @@ public sealed class ItemWorkshop
         if (copies.Any(copy => copy.Kind != item.Kind)) return Refuse<ItemChange>(EquipRefusal.OtherKind);
         if (copies.Any(copy => copy.Locked)) return Refuse<ItemChange>(EquipRefusal.Locked);
         if (copies.Any(copy => copy.Worn != null)) return Refuse<ItemChange>(EquipRefusal.Worn);
-        long breaks = item.State.Breaks;
-        foreach (var copy in copies)
-        {
-            if (breaks >= rules.MaxBreaks) return Refuse<ItemChange>(EquipRefusal.MaxBreaks);
-            breaks += 1L + (rules.CopyBreaksCount ? copy.State.Breaks : 0);
-        }
-        return Changed(item, item.State with { Breaks = (int)Math.Min(breaks, rules.MaxBreaks) }, [], [.. copies.Select(copy => copy.Id)], _ => 0);
+        // Looked at together, so their order makes no difference: none is used that the others make needless.
+        var room = (long)rules.MaxBreaks - item.State.Breaks;
+        var gives = copies.Sum(Gives);
+        if (gives - copies.Min(Gives) >= room) return Refuse<ItemChange>(EquipRefusal.MaxBreaks);
+        // What is over the limit is less than any one copy gives, so the first can name all of it.
+        var over = Math.Max(0, gives - room);
+        UsedItem[] used = [.. copies.OrderBy(copy => copy.Id).Select((copy, i) => new UsedItem(copy.Id, (int)(1L + copy.State.Breaks - Gives(copy) + (i == 0 ? over : 0))))];
+        return Changed(item, item.State with { Breaks = (int)(item.State.Breaks + gives - over) }, [], used, _ => 0);
+
+        long Gives(OwnedItem copy) => 1L + (rules.CopyBreaksCount ? copy.State.Breaks : 0);
     }
 
     /// <param name="breaks">How many, not how many stones.</param>
@@ -195,10 +199,10 @@ public sealed class ItemWorkshop
     }
 
     /// <param name="chaptersWon">The last chapter of the story that the player has won. 0: none.</param>
-    public EquipAnswer<CraftChange> Craft(string recipe, int count, int chaptersWon, Func<string, long> held)
+    public EquipAnswer<CraftChange> Craft(string? recipe, int count, int chaptersWon, Func<string, long> held)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(chaptersWon);
-        if (!recipes.TryGetValue(recipe, out var found)) return Refuse<CraftChange>(EquipRefusal.UnknownRecipe);
+        if (recipe == null || !recipes.TryGetValue(recipe, out var found)) return Refuse<CraftChange>(EquipRefusal.UnknownRecipe);
         if (count < 1 || count > rules.MostCraftedAtOnce) return Refuse<CraftChange>(EquipRefusal.BadCount);
         if (chaptersWon < found.AfterChapter) return Refuse<CraftChange>(EquipRefusal.ChapterNotWon);
         ItemAmount[] costs = [.. Sum(found.Cost, kinds[found.Makes].Type).Select(cost => cost with { Count = cost.Count * count })];
@@ -222,7 +226,7 @@ public sealed class ItemWorkshop
         return new(missing.Length > 0 ? EquipRefusal.NotEnough : null, change, missing);
     }
 
-    private EquipAnswer<ItemChange> Changed(OwnedItem item, ItemState after, ItemAmount[] costs, long[] used, Func<string, long> held) =>
+    private EquipAnswer<ItemChange> Changed(OwnedItem item, ItemState after, ItemAmount[] costs, UsedItem[] used, Func<string, long> held) =>
         Priced(new ItemChange(after, NumbersOf(item.Kind, item.State), NumbersOf(item.Kind, after), costs, used), costs, held);
 
     private LevelLine[] LevelsOf(string kind) => levels[kinds[kind].Stars];

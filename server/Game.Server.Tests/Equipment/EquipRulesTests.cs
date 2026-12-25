@@ -21,6 +21,7 @@ public sealed class EquipRulesTests
         ["stone without name"] = r => r with { BreakStones = new Dictionary<EquipType, string>(r.BreakStones) { [EquipType.Heal] = " " } },
         ["stone twice"] = r => r with { BreakStones = new Dictionary<EquipType, string>(r.BreakStones) { [EquipType.Heal] = "stone_magic" } },
         ["stone of no type"] = r => r with { BreakStones = new Dictionary<EquipType, string>(r.BreakStones) { [(EquipType)5] = "x" } },
+        ["stone of no type, shared"] = r => r with { BreakStones = new Dictionary<EquipType, string>(r.BreakStones) { [(EquipType)5] = "stone_magic" } },
         ["no stars"] = r => r with { Stars = [] },
         ["stars twice"] = r => r with { Stars = [.. r.Stars, r.Stars[0]] },
         ["0 stars"] = r => r with { Stars = [.. r.Stars, r.Stars[0] with { Stars = 0 }] },
@@ -132,6 +133,7 @@ public sealed class EquipRulesTests
         var second = Item(2, "sword");
         Assert.Equal(EquipRefusal.SameKindTwice, Spec.Equip(unit, 1, second, [worn, second]).Refused);
         Assert.Null(Spec.Equip(unit, 0, second, [worn, second]).Refused); // in its place
+        Assert.Equal([new(3, null, new(1, 1))], Spec.Equip(unit, 1, Item(3, "axe"), [worn]).Change!.Moves); // another kind beside it
         Assert.Null(Spec.Equip(unit, 1, second, [worn with { Worn = new(9, 0) }]).Refused); // on another unit
         Assert.Null(new ItemWorkshop(Rules with { SameKindTwice = true }, Kinds).Equip(unit, 1, second, [worn, second]).Refused);
     }
@@ -183,6 +185,13 @@ public sealed class EquipRulesTests
     public void Numbers(int level, int breaks, int hp, int atk, int def, int strength, int power, int cooldown) =>
         Assert.Equal(new ItemNumbers(new(hp, atk, def), strength, power, cooldown), Spec.NumbersOf("sword", new(level, breaks)));
 
+    [Fact]
+    public void NumbersOfAStrongItem()
+    {
+        var strong = new ItemWorkshop(Rules with { Recipes = [] }, [Sword with { PowerBp = 900_000, Stats = new(900_000, 900_000, 900_000), CooldownMs = 900_000 }]);
+        Assert.Equal(new ItemNumbers(new(1_710_000, 1_710_000, 1_710_000), 14_500, 1_305_000, 630_000), strong.NumbersOf("sword", new(10, 10)));
+    }
+
     /// <summary>1,001 ms x 0.8889 = 889.8 and 1,001 x 0.5556 = 556.2: up, so never shorter than promised.</summary>
     [Theory]
     [InlineData(1, 0, 700, 4, 9_000, 299, 1_001)]
@@ -200,7 +209,7 @@ public sealed class EquipRulesTests
         Assert.Equal(new ItemState(5, 2), change.After);
         Assert.Equal([new("ore_physical", (3 * 4) + (3 * 5)), new("gold", 1_000)], change.Costs);
         Assert.Equal((Spec.NumbersOf("sword", new(3, 2)), Spec.NumbersOf("sword", new(5, 2))), (change.NumbersBefore, change.NumbersAfter));
-        Assert.Empty(change.UsedItems);
+        Assert.Empty(change.Used);
         // The price of its own stars and type.
         Assert.Equal([new("ore_heal", 2 * 2), new("gold", 200)], Spec.Enhance(Item(1, "balm4"), 2, Rich).Change!.Costs);
         Assert.Equal([new("dust", 9), new("shard_support", 9)], Odd.Enhance(Item(1, "horn"), 3, Rich).Change!.Costs);
@@ -276,7 +285,7 @@ public sealed class EquipRulesTests
         var item = Item(1, "sword", level: 4, breaks: 7);
         var change = Spec.LimitBreak(item, [Item(2, "sword", level: 9, breaks: 5), Item(3, "sword")]).Change!;
         Assert.Equal(new ItemState(4, 9), change.After);
-        Assert.Equal([2, 3], change.UsedItems);
+        Assert.Equal([new(2, LostBreaks: 5), new(3, LostBreaks: 0)], change.Used);
         Assert.Empty(change.Costs);
         Assert.Equal((31_600, 29_200), (change.NumbersBefore.CooldownMs, change.NumbersAfter.CooldownMs));
         Assert.Equal(change.NumbersBefore with { CooldownMs = 29_200 }, change.NumbersAfter); // only the cooldown
@@ -290,6 +299,36 @@ public sealed class EquipRulesTests
         Assert.Equal(3, Odd.LimitBreak(Item(1, "horn"), [Item(2, "horn", breaks: 2)]).Change!.After.Breaks);
         Assert.Equal(4, Odd.LimitBreak(Item(1, "horn", breaks: 3), [Item(2, "horn", breaks: int.MaxValue)]).Change!.After.Breaks);
         Assert.Equal(EquipRefusal.MaxBreaks, Odd.LimitBreak(Item(1, "horn"), [Item(2, "horn", breaks: 3), Item(3, "horn")]).Refused);
+    }
+
+    /// <summary>At 4 breaks at most, by what the item has and what the copies 2, 3 and so on have.</summary>
+    [Theory]
+    [InlineData(0, new[] { 0, 3 }, null)] // the 3 would be enough alone
+    [InlineData(1, new[] { 0, 1 }, 0)]
+    [InlineData(1, new[] { 1, 1 }, 1)]
+    [InlineData(1, new[] { 0, 2 }, null)]
+    [InlineData(0, new[] { 1, 2 }, 1)]
+    [InlineData(2, new[] { 1 }, 0)]
+    [InlineData(2, new[] { 2 }, 1)]
+    [InlineData(3, new[] { 5 }, 5)]
+    [InlineData(4, new[] { 0 }, null)]
+    [InlineData(0, new[] { 0, 0, 1 }, 0)]
+    [InlineData(1, new[] { int.MaxValue, int.MaxValue }, null)]
+    public void OrderOfTheCopiesMakesNoDifference(int has, int[] copies, int? lost)
+    {
+        OwnedItem[] list = [.. copies.Select((breaks, i) => Item(i + 2, "horn", breaks: breaks))];
+        foreach (var order in new OwnedItem[][] { list, [.. list.Reverse()] })
+        {
+            var answer = Odd.LimitBreak(Item(1, "horn", breaks: has), order);
+            Assert.Equal(lost == null ? EquipRefusal.MaxBreaks : null, answer.Refused);
+            if (answer.Change is not { } change) continue;
+            Assert.Equal(list.Select((copy, i) => new UsedItem(copy.Id, i == 0 ? lost!.Value : 0)), change.Used);
+            // Nothing disappears without being named.
+            Assert.Equal(has + copies.Sum(breaks => 1 + breaks), change.After.Breaks + lost);
+        }
+        // Without counting them, each copy names all it had.
+        var plain = Spec.LimitBreak(Item(1, "sword"), [.. copies.Select((breaks, i) => Item(i + 2, "sword", breaks: breaks)).Reverse()]).Change!;
+        Assert.Equal(copies.Select((breaks, i) => new UsedItem(i + 2, breaks)), plain.Used);
     }
 
     [Fact]
@@ -371,7 +410,8 @@ public sealed class EquipRulesTests
     [InlineData("craft_twig", 100, 0, EquipRefusal.BadCount)]
     [InlineData("Craft_twig", 1, 0, EquipRefusal.UnknownRecipe)]
     [InlineData("twig", 1, 0, EquipRefusal.UnknownRecipe)]
-    public void CraftLimits(string recipe, int count, int chapters, EquipRefusal? refused) => Assert.Equal(refused, Spec.Craft(recipe, count, chapters, Rich).Refused);
+    [InlineData(null, 1, 0, EquipRefusal.UnknownRecipe)]
+    public void CraftLimits(string? recipe, int count, int chapters, EquipRefusal? refused) => Assert.Equal(refused, Spec.Craft(recipe, count, chapters, Rich).Refused);
 
     [Fact]
     public void OtherChapter()
@@ -392,6 +432,7 @@ public sealed class EquipRulesTests
         {
             Sword with { Id = " " }, Sword with { Stars = 2 }, Sword with { Stars = 6 }, Sword with { Type = (EquipType)5 }, Sword with { CooldownMs = 0 }, Sword with { PowerBp = -1 },
             Sword with { Stats = new(-1, 0, 0) }, Sword with { Stats = new(0, -1, 0) }, Sword with { Stats = new(0, 0, -1) }, Sword with { Stats = new(0, 0, int.MaxValue) },
+            Sword with { Stats = new(0, int.MaxValue, 0) }, Sword with { Stats = new(int.MaxValue, 0, 0) }, Sword with { PowerBp = int.MaxValue },
         })
         {
             Assert.Throws<ArgumentException>(() => new ItemWorkshop(Rules with { Recipes = [] }, [kind]));
@@ -422,6 +463,9 @@ public sealed class EquipRulesTests
         var item = Item(1, "wand");
         Assert.Throws<ArgumentException>(() => Spec.Equip(Unit(), 0, item, [item with { Id = 2, Worn = new(1, 0) }, item with { Id = 3, Worn = new(1, 0) }]));
         Assert.Throws<ArgumentException>(() => Spec.Equip(Unit(), 0, item, [item with { Worn = new(1, 1) }]));
+        // The caller says nobody wears it, but another unit does.
+        Assert.Throws<ArgumentException>(() => Spec.Equip(Unit(), 0, item, [item with { Worn = new(9, 0) }]));
+        Assert.Throws<ArgumentException>(() => Spec.Equip(Unit(), 0, item with { Worn = new(8, 0) }, [item with { Worn = new(9, 0) }], takeFromOther: true));
         Assert.Throws<ArgumentOutOfRangeException>(() => Spec.Equip(Unit(breaks: -1), 0, item, []));
         foreach (var bad in new[] { item with { Kind = "?" }, Item(1, "wand", level: 0), Item(1, "wand", breaks: -1) })
         {
@@ -441,8 +485,14 @@ public sealed class EquipRulesTests
         var price = new List<CostLine> { new(1, "gold") };
         var stones = Each("stone");
         var rules = new ItemWorkshop(Last(Rules, line => line with { Cost = price }, 5) with { BreakStones = stones, Recipes = [new("r", "sword", 0, price)] }, Kinds);
+        var ore = Each("ore");
+        List<CostLine> byType = [new(1, ByType: ore)];
+        var typed = new ItemWorkshop(Last(Rules, line => line with { Cost = byType }, 5) with { Recipes = [new("r", "sword", 0, byType)] }, Kinds);
         price.Clear();
         stones.Clear();
+        ore.Clear();
+        Assert.Equal([new("ore_physical", 1)], typed.Enhance(Item(1, "sword", 9), 10, Rich).Change!.Costs);
+        Assert.Equal([new("ore_physical", 1)], typed.Craft("r", 1, 0, Rich).Change!.Costs);
         Assert.Equal([new("gold", 1)], rules.Enhance(Item(1, "sword", 9), 10, Rich).Change!.Costs);
         Assert.Equal([new("gold", 1)], rules.Craft("r", 1, 0, Rich).Change!.Costs);
         Assert.Equal([new("stone_physical", 1)], rules.LimitBreakWithStones(Item(1, "sword"), 1, Rich).Change!.Costs);

@@ -100,9 +100,12 @@ public sealed record WearChange(IReadOnlyList<ItemMove> Moves);
 /// <param name="StrengthBp">For the effects of the ability. It is in <paramref name="PowerBp"/> already.</param>
 public sealed record ItemNumbers(ItemStats Stats, int StrengthBp, int PowerBp, int CooldownMs);
 
+/// <param name="LostBreaks">Those of its own breaks that did not go into the other item.</param>
+public sealed record UsedItem(long Id, int LostBreaks);
+
 /// <param name="Costs">Each material once.</param>
-/// <param name="UsedItems">These copies are gone afterwards.</param>
-public sealed record ItemChange(ItemState After, ItemNumbers NumbersBefore, ItemNumbers NumbersAfter, IReadOnlyList<ItemAmount> Costs, IReadOnlyList<long> UsedItems);
+/// <param name="Used">These copies are gone afterwards. In the order of their ids.</param>
+public sealed record ItemChange(ItemState After, ItemNumbers NumbersBefore, ItemNumbers NumbersAfter, IReadOnlyList<ItemAmount> Costs, IReadOnlyList<UsedItem> Used);
 
 /// <summary>So many new items of this kind, each with this state.</summary>
 /// <param name="Costs">For all of them together, each material once.</param>
