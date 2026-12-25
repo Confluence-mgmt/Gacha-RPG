@@ -1,0 +1,353 @@
+using System.Security.Cryptography;
+using System.Text;
+using Game.Contracts;
+using Game.Server.Privacy;
+using Grpc.Core;
+using MessagePack;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using static Game.Server.Tests.PostgresFixture;
+using static Game.Server.Tests.Privacy.PrivacyPlayer;
+using static Game.Server.Tests.Privacy.PrivacySamples;
+
+namespace Game.Server.Tests.Privacy;
+
+/// <summary>The age question, countries and gates as a phone sees them, with a real database.</summary>
+[Collection(ServerTests.Name)]
+public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
+{
+    private readonly PrivacyServer _privacy;
+    private readonly PostgresFixture _postgres;
+
+    public AgeServiceTests(PrivacyServer privacy, PostgresFixture postgres)
+    {
+        (_privacy, _postgres) = (privacy, postgres);
+        privacy.Reset();
+    }
+
+    /// <summary>
+    /// The month and year are nowhere afterwards: no table, no stored answer, no line of the log. And the check sum that is
+    /// stored for repeats does not give them away either.
+    /// </summary>
+    [Fact]
+    public async Task NoDateAnywhere()
+    {
+        var log = new LogCatcher();
+        var database = await _postgres.NewDatabaseAsync();
+        await using var server = await PrivacyServer.StartAsync(database, log);
+        using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        var request = Answer(1997, 3);
+        await player.Privacy.AnswerAge(request);
+        await RefusedAsync(PrivacyErrorCodes.TooLongAgo, () => player.AnswerAsync(1937, 3));
+        await RefusedAsync(PrivacyErrorCodes.NotBornYet, () => player.AnswerAsync(2077, 3));
+
+        Assert.Equal($"({player.Id},3,0,,f,,,)", await player.RowAsync("privacy_players"));
+        foreach (var table in await TablesAsync(database))
+        {
+            var rows = await ScalarAsync<string>(database, $"SELECT coalesce(string_agg((to_jsonb(t) - 'fingerprint' - 'answer' - 'request_id' - 'player_id' - 'id' - 'secret_hash' - 'session_hash' - 'content_hash')::text, ' '), '') FROM {table} t");
+            Assert.DoesNotContain("1997", rows, StringComparison.Ordinal);
+        }
+        var answer = await ScalarAsync<byte[]>(database, "SELECT answer FROM requests WHERE request_id = @id", ("id", request.RequestId));
+        Assert.DoesNotContain("1997", MessagePackSerializer.ConvertToJson(answer), StringComparison.Ordinal);
+        Assert.NotEmpty(log.Lines);
+        Assert.All(log.Lines, line => Assert.DoesNotMatch("1997|1937|2077", line));
+
+        // Whoever has the database knows the id of the request and its check sum, and tries every month of a life.
+        var stored = await ScalarAsync<byte[]>(database, "SELECT fingerprint FROM requests WHERE request_id = @id", ("id", request.RequestId));
+        Assert.Equal([], Fitting(new byte[32]));
+        Assert.Equal([(1997, 3)], Fitting(request.Salt)); // so the attack works, and it is the salt that stops it
+
+        (int, int)[] Fitting(byte[] salt) => [.. from year in Enumerable.Range(1990, 40) from month in Enumerable.Range(1, 12)
+            let content = SHA256.HashData(MessagePackSerializer.Serialize(new AnswerAgeRequest { RequestId = request.RequestId, Year = year, Month = month, Salt = salt }))
+            where SHA256.HashData([.. Encoding.UTF8.GetBytes("Privacy.AnswerAge"), 0, .. content]).AsSpan().SequenceEqual(stored)
+            select (year, month)];
+    }
+
+    [Fact]
+    public async Task ASaltThatIsNoneIsRefused()
+    {
+        using var player = await _privacy.PlayerAsync();
+        foreach (var salt in new[] { null, [], new byte[32], TestServer.NewSecret()[..31], [.. TestServer.NewSecret(), 1], [.. Enumerable.Repeat<byte[]>([1, 2, 3, 4, 5, 6, 7, 7], 4).SelectMany(b => b)] })
+        {
+            var request = Answer(2001, 6);
+            request.Salt = salt!;
+            await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, async () => await player.Privacy.AnswerAge(request));
+        }
+        Assert.Equal("", await player.RowAsync("privacy_players"));
+    }
+
+    /// <summary>In December 2026. With 14, 19 and 23 years, counted from the end of the month of birth.</summary>
+    [Theory]
+    [InlineData(2012, 12, PlayerAgeBand.Child, "")]
+    [InlineData(2012, 11, PlayerAgeBand.YoungTeen, "Friends, CoopWithStrangers, NameChoice")]
+    [InlineData(2007, 12, PlayerAgeBand.YoungTeen, "Friends, CoopWithStrangers, NameChoice")]
+    [InlineData(2007, 11, PlayerAgeBand.OldTeen, "Linking, Friends, Guild, CoopWithStrangers, Purchase, NameChoice")]
+    [InlineData(2003, 11, PlayerAgeBand.Adult, "Linking, Friends, Guild, CoopWithStrangers, Purchase, PaidPull, NameChoice")]
+    public async Task TheAnswerOpensDoors(int year, int month, PlayerAgeBand band, string open)
+    {
+        using var player = await _privacy.PlayerAsync(country: "DE");
+        var before = await player.LookAsync();
+        Assert.Equal((false, PlayerAgeBand.Child, ""), (before.AgeAnswered, before.Band, await player.OpenAsync()));
+
+        var after = await player.AnswerAsync(year, month);
+
+        Assert.Equal((true, band, open), (after.AgeAnswered, after.Band, await player.OpenAsync()));
+        Assert.Equivalent(await player.LookAsync(), after, strict: true);
+        Assert.Equal(DoorReason.Closed, after.Doors.Single(door => door.Door == PrivacyDoor.ChatSigns).Why); // no row in the terms
+        Assert.All(after.Doors, door => Assert.Equal(door.IsOpen, door.Why == DoorReason.None));
+        if (band == PlayerAgeBand.Child) Assert.Equal(7, after.Doors.Count(door => door.Why == DoorReason.Age));
+    }
+
+    [Fact]
+    public async Task EveryMistakeHasItsOwnWord()
+    {
+        using var player = await _privacy.PlayerAsync();
+        await RefusedAsync(PrivacyErrorCodes.NoSuchMonth, () => player.AnswerAsync(2001, 13));
+        await RefusedAsync(PrivacyErrorCodes.NotBornYet, () => player.AnswerAsync(2027, 2));
+        await RefusedAsync(PrivacyErrorCodes.TooLongAgo, () => player.AnswerAsync(1994, 6));
+        await RefusedAsync(PrivacyErrorCodes.TooLongAgo, () => player.AnswerAsync(int.MinValue, 6));
+        await RefusedAsync(PrivacyErrorCodes.NotBornYet, () => player.AnswerAsync(int.MaxValue, 6));
+        await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => player.AnswerAsync(2001, 6, (PlayerAgeBand)7));
+        Assert.False((await player.LookAsync()).AgeAnswered);
+        await player.AnswerAsync(2010, 6);
+        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => player.AnswerAsync(2001, 6));
+        Assert.Equal(PlayerAgeBand.YoungTeen, (await player.LookAsync()).Band);
+    }
+
+    /// <summary>Again, with a new install, from two phones on two servers at one moment, or after deleting the account.</summary>
+    [Fact]
+    public async Task NoWayUp()
+    {
+        using var asked = await _privacy.PlayerAsync(AgeBand.YoungTeen);
+        using var installed = await asked.AgainAsync();
+        Assert.Equal(asked.Id, installed.Id);
+        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => installed.AnswerAsync(2001, 6));
+        Assert.Equal(PlayerAgeBand.Child, (await installed.AnswerAsync(2020, 6)).Band); // younger is always possible
+        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => installed.AnswerAsync(2010, 6));
+
+        // A new account, but the phone remembers. No word about why it is younger than typed.
+        using var fresh = await _privacy.PlayerAsync();
+        Assert.Equal(PlayerAgeBand.YoungTeen, (await fresh.AnswerAsync(2001, 6, PlayerAgeBand.YoungTeen)).Band);
+        using var older = await _privacy.PlayerAsync();
+        Assert.Equal(PlayerAgeBand.OldTeen, (await older.AnswerAsync(2006, 6, PlayerAgeBand.Adult)).Band); // nor makes it older
+
+        await using var second = await PrivacyServer.StartAsync(_privacy.Server.Database);
+        for (var i = 0; i < 12; i++)
+        {
+            using var one = await _privacy.PlayerAsync();
+            using var other = new PrivacyPlayer(second, one.Account);
+            var answers = await Task.WhenAll(Try(one, 2001), Try(other, 2020), Try(one, 2006), Try(other, 2001));
+            Assert.Equal("ok", answers[1]);
+            Assert.All(answers, answer => Assert.True(answer is "ok" or PrivacyErrorCodes.AnsweredBefore));
+            Assert.Equal(PlayerAgeBand.Child, (await one.LookAsync()).Band);
+        }
+
+        static async Task<string> Try(PrivacyPlayer player, int year)
+        {
+            try
+            {
+                await player.AnswerAsync(year, 6);
+                return "ok";
+            }
+            catch (RpcException e)
+            {
+                return e.Status.Detail;
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DeletingAndStartingAgainIsNoWayUp()
+    {
+        using var player = await _privacy.PlayerAsync(AgeBand.YoungTeen);
+        Assert.True((await player.DeleteAsync(DeletionChoice.Now)).IsDone);
+        using var second = await player.AgainAsync();
+        Assert.NotEqual(player.Id, second.Id);
+        Assert.False((await second.LookAsync()).AgeAnswered);
+        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => second.AnswerAsync(2001, 6));
+
+        // Not either by deleting an account in which nothing was answered.
+        await second.DeleteAsync(DeletionChoice.Now);
+        using var third = await second.AgainAsync();
+        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => third.AnswerAsync(2001, 6));
+        Assert.Equal(PlayerAgeBand.YoungTeen, (await third.AnswerAsync(2010, 6)).Band);
+
+        // Younger stays younger too.
+        await third.AnswerAsync(2020, 6);
+        await third.DeleteAsync(DeletionChoice.Now);
+        using var fourth = await third.AgainAsync();
+        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => fourth.AnswerAsync(2010, 6));
+
+        // What support has put right holds on this device too, and an age is not remembered for ever: 47 days.
+        await fourth.AnswerAsync(2020, 6);
+        await ExecuteAsync(_privacy.Server.Database, "UPDATE privacy_players SET band = 3, correction = 1 WHERE player_id = @me", ("me", fourth.Id));
+        await fourth.DeleteAsync(DeletionChoice.Now);
+        using var fifth = await fourth.AgainAsync();
+        Assert.Equal(PlayerAgeBand.Adult, (await fifth.AnswerAsync(2001, 6)).Band);
+
+        using var other = await _privacy.PlayerAsync(AgeBand.Child);
+        await other.DeleteAsync(DeletionChoice.Now);
+        _privacy.Now = PrivacySamples.Now.AddDays(47).AddSeconds(-1);
+        await _privacy.Job.RunOnceAsync(default);
+        using var tooSoon = await other.AgainAsync();
+        await RefusedAsync(PrivacyErrorCodes.AnsweredBefore, () => tooSoon.AnswerAsync(2001, 6));
+        _privacy.Now = PrivacySamples.Now.AddDays(47);
+        await _privacy.Job.RunOnceAsync(default);
+        Assert.Equal(PlayerAgeBand.Adult, (await tooSoon.AnswerAsync(2001, 6)).Band);
+    }
+
+    /// <summary>On every server, at the next call, without a new login.</summary>
+    [Fact]
+    public async Task AYoungerBandClosesAtOnce()
+    {
+        await using var second = await PrivacyServer.StartAsync(_privacy.Server.Database);
+        using var player = await _privacy.PlayerAsync(AgeBand.Adult, "DE");
+        using var there = new PrivacyPlayer(second, player.Account);
+        using var friend = await _privacy.PlayerAsync(AgeBand.OldTeen);
+        await player.CrystalsAsync(free: 3, paid: 90);
+        Assert.Equal("ok", await there.UseAsync(new() { Use = PrivacyUse.NeedPull, Count = 4 }));
+        Assert.Equal("ok", await there.UseAsync(new() { Use = PrivacyUse.NeedWith, Feature = Feature.Friends, Others = [friend.Id] }));
+        Assert.Equal("ok", await friend.UseAsync(new() { Use = PrivacyUse.NeedWith, Feature = Feature.Friends, Others = [player.Id] }));
+
+        await player.AnswerAsync(2020, 6);
+
+        await RefusedAsync(PrivacyErrorCodes.NotForThisAccount, () => there.UseAsync(new() { Use = PrivacyUse.NeedPull, Count = 4 }));
+        Assert.Equal("ok", await there.UseAsync(new() { Use = PrivacyUse.NeedPull, Count = 3 })); // all of it free
+        await RefusedAsync(PrivacyErrorCodes.NotForThisAccount, () => there.UseAsync(PrivacyUse.Start, "p", 5));
+        await RefusedAsync(PrivacyErrorCodes.NotForThisAccount, () => there.UseAsync(new() { Use = PrivacyUse.NeedWith, Feature = Feature.Friends, Others = [friend.Id] }));
+        // The friend hears the same as for a player who does not exist.
+        foreach (var other in new[] { player.Id, Guid.NewGuid() })
+            await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => friend.UseAsync(new() { Use = PrivacyUse.NeedWith, Feature = Feature.Friends, Others = [other] }));
+        using var adult = await _privacy.PlayerAsync(AgeBand.Adult);
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => friend.UseAsync(new() { Use = PrivacyUse.NeedWith, Feature = Feature.Friends, Others = [adult.Id, player.Id] }));
+        // Whoever cannot pay at all hears it from the wallet, not here.
+        Assert.Equal("ok", await there.UseAsync(new() { Use = PrivacyUse.NeedPull, Count = 94 }));
+    }
+
+    [Fact]
+    public async Task ForgettingTheOtherIsAFault()
+    {
+        using var player = await _privacy.PlayerAsync(AgeBand.Adult);
+        await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, () => player.UseAsync(new() { Use = PrivacyUse.Need, Feature = Feature.Friends }));
+        await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, () => player.UseAsync(new() { Use = PrivacyUse.NeedWith, Feature = Feature.Friends }));
+        await RefusedAsync(PrivacyErrorCodes.Closed, () => player.UseAsync(new() { Use = PrivacyUse.NeedWith, Feature = Feature.ChatSigns, Others = [player.Id] }));
+    }
+
+    /// <summary>The store and the connection must both allow it. Codes of two and of three letters.</summary>
+    [Theory]
+    [InlineData("DEU", "DE", true)]
+    [InlineData("usa", "DE", true)]
+    [InlineData("DE", "BR", false)]
+    [InlineData("BRA", "DE", false)]
+    [InlineData("DE", null, false)]
+    [InlineData(null, "DE", false)]
+    [InlineData("DE", "XX", false)]
+    [InlineData("DE", "T1", false)]
+    [InlineData("ZZZ", "DE", false)]
+    [InlineData("FRA", "FR", false)] // a country that is not in the config
+    public async Task BothSignsOfACountry(string? store, string? connection, bool open)
+    {
+        using var player = await _privacy.PlayerAsync(AgeBand.Adult);
+        var info = await player.LandAsync(store, connection);
+        Assert.Equal((open, open ? DoorReason.None : DoorReason.Country), info.Doors.Where(door => door.Door == PrivacyDoor.PaidPull).Select(door => (door.IsOpen, door.Why)).Single());
+        Assert.True(info.Doors.Single(door => door.Door == PrivacyDoor.Purchase).IsOpen);
+        await player.CrystalsAsync(0, 10);
+        if (open) Assert.Equal("ok", await player.UseAsync(new() { Use = PrivacyUse.NeedPull, Count = 10 }));
+        else await RefusedAsync(PrivacyErrorCodes.CountryClosed, () => player.UseAsync(new() { Use = PrivacyUse.NeedPull, Count = 10 }));
+    }
+
+    [Fact]
+    public async Task ACountryCountsForFiveDaysAndIsThenForgotten()
+    {
+        using var player = await _privacy.PlayerAsync(AgeBand.Adult, "BR");
+        _privacy.Now = PrivacySamples.Now.AddDays(5).AddMinutes(-1);
+        await player.LandAsync("DE", "DE");
+        Assert.DoesNotContain("PaidPull", await player.OpenAsync());
+        _privacy.Now = PrivacySamples.Now.AddDays(5);
+        Assert.Contains("PaidPull", await player.OpenAsync());
+        Assert.Contains("BR", await player.RowAsync("privacy_countries"));
+        await _privacy.Job.RunOnceAsync(default);
+        Assert.Equal($"({player.Id},DE,\"2026-12-30 11:59:00+00\")", await player.RowAsync("privacy_countries"));
+        Assert.Contains("PaidPull", await player.OpenAsync());
+        _privacy.Now = PrivacySamples.Now.AddDays(11);
+        await _privacy.Job.RunOnceAsync(default);
+        Assert.Equal("", await player.RowAsync("privacy_countries"));
+        Assert.DoesNotContain("PaidPull", await player.OpenAsync());
+    }
+
+    [Fact]
+    public void CountriesOfTheStores()
+    {
+        Assert.Equal(["DE", "BR", "BE", "NL", "US", "JP", "GB", "KR", "CH"], new[] { "DEU", "BRA", "BEL", "NLD", "USA", "JPN", "GBR", "KOR", "CHE" }.Select(CountryCodes.Read));
+        Assert.All(new[] { null, "", "D", "DE ", "XX", "ZZ", "EU", "UK", "XXX", "DEUT", "12", "дe" }, code => Assert.Null(CountryCodes.Read(code)));
+        Assert.True(CountryCodes.Count > 480, $"{CountryCodes.Count} codes: this machine has no list of countries (ICU)");
+    }
+
+    /// <summary>The config of today has none of the values. Then everything is closed, everybody is a child, and the log names each of them.</summary>
+    [Fact]
+    public async Task WithoutTheConfigEverythingStaysClosed()
+    {
+        var log = new LogCatcher();
+        await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), log);
+        Assert.Equal(10, log.Lines.Count(line => line.StartsWith("Error The config does not have ", StringComparison.Ordinal) || line.StartsWith("Error Privacy:CountryHeader", StringComparison.Ordinal)));
+        using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        await RefusedAsync(PrivacyErrorCodes.Closed, () => player.AnswerAsync(1980, 6));
+        await player.LandAsync("DE", "DE");
+        await RefusedAsync(PrivacyErrorCodes.Closed, async () => await player.Privacy.ExportData(new() { RequestId = Guid.NewGuid() }));
+        await RefusedAsync(PrivacyErrorCodes.Closed, () => player.WarningAsync(DeletionChoice.AfterWait));
+        await player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 7 });
+        await RefusedAsync(PrivacyErrorCodes.Closed, async () => await player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 8 }));
+        var info = await player.LookAsync();
+        Assert.Equal((false, PlayerAgeBand.Child, 7L), (info.AgeAnswered, info.Band, info.Spending.LimitCents));
+        Assert.All(info.Doors, door => Assert.Equal((false, DoorReason.Closed), (door.IsOpen, door.Why)));
+        Assert.Equal("", await player.RowAsync("privacy_countries"));
+
+        // Leaving is possible even so.
+        Assert.True((await player.DeleteAsync(DeletionChoice.Now)).IsDone);
+    }
+
+    [Fact]
+    public async Task NonsenseInTheTermsStopsTheServer()
+    {
+        var terms = PrivacyServer.Odd;
+        Assert.ThrowsAny<ArgumentException>(() => new PrivacyRules(terms with { ExportEvery = TimeSpan.Zero }));
+        Assert.ThrowsAny<ArgumentException>(() => new PrivacyRules(terms with { DeviceRemembers = TimeSpan.Zero }));
+        Assert.ThrowsAny<ArgumentException>(() => new PrivacyRules(terms with { DeletionWait = TimeSpan.FromDays(27) }));
+        // The check runs when a real server starts. A region is a country, and that is read from the config today.
+        var region = TestConfig.With(("regions", """{ "regions": [{ "id": "europe", "paidRandomItems": true }] }"""));
+        var e = await Assert.ThrowsAnyAsync<ArgumentException>(async () => await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), region));
+        Assert.Contains("a region is not a country code", e.Message);
+    }
+
+    [Fact]
+    public async Task TheConfigSwitchesACountryOff()
+    {
+        var on = TestConfig.With(("regions", """{ "regions": [{ "id": "de", "paidRandomItems": true }, { "id": "br", "paidRandomItems": false }] }"""));
+        await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), on);
+        await using var scope = server.Services.CreateAsyncScope();
+        Assert.Equal([new("br", false), new("de", true)], scope.ServiceProvider.GetRequiredService<PrivacyTerms>().Countries.OrderBy(rule => rule.Country));
+    }
+
+    /// <summary>One wrong hour would delete accounts and raise limits.</summary>
+    [Fact]
+    public async Task AWrongClockSavesNothing()
+    {
+        var log = new LogCatcher();
+        await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), log);
+        server.Services.GetRequiredService<PrivacyKnobs>().Terms = PrivacyServer.Odd;
+        using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        var clock = server.Services.GetRequiredService<Daily.DailyKnobs>();
+        foreach (var off in new[] { 62, -62 })
+        {
+            clock.Off = TimeSpan.FromSeconds(off);
+            await Refusal.IsAsync(StatusCode.Unavailable, ErrorCodes.TryAgain, () => player.AnswerAsync(2001, 6));
+            await Assert.ThrowsAnyAsync<Exception>(() => PrivacyServer.JobOf(server).RunOnceAsync(default));
+        }
+        Assert.Equal(4, log.Lines.Count(line => line.StartsWith("Critical The clock of this server", StringComparison.Ordinal)));
+        clock.Off = TimeSpan.Zero;
+        await player.AnswerAsync(2001, 6);
+    }
+
+    internal static async Task<string[]> TablesAsync(string database) =>
+        await ScalarAsync<string[]>(database, "SELECT array_agg(relname::text ORDER BY relname) FROM pg_class WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace");
+}

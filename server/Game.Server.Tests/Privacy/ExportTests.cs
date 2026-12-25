@@ -1,0 +1,162 @@
+using System.Text;
+using Game.Contracts;
+using Game.Server.Data;
+using Game.Server.Privacy;
+using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json.Linq;
+using Npgsql;
+using static Game.Server.Tests.PostgresFixture;
+using static Game.Server.Tests.Privacy.PrivacyPlayer;
+
+namespace Game.Server.Tests.Privacy;
+
+/// <summary>The file with everything we hold about a player.</summary>
+[Collection(ServerTests.Name)]
+public sealed class ExportTests : IClassFixture<PrivacyServer>
+{
+    private readonly PrivacyServer _privacy;
+    private readonly PostgresFixture _postgres;
+
+    public ExportTests(PrivacyServer privacy, PostgresFixture postgres)
+    {
+        (_privacy, _postgres) = (privacy, postgres);
+        privacy.Reset();
+    }
+
+    /// <summary>
+    /// Goes over every table that the database really has. A new one, or a new column, is red until its feature says what it is:
+    /// AddPlayerTables, see README.md of Privacy/.
+    /// </summary>
+    [Fact]
+    public async Task AllAndOnlyMine()
+    {
+        var database = await _postgres.NewDatabaseAsync();
+        await using var server = await PrivacyServer.StartAsync(database);
+        await using var scope = server.Services.CreateAsyncScope();
+        var tables = scope.ServiceProvider.GetServices<PlayerTable>().ToArray();
+        var filler = new TableFiller(database, tables);
+        await filler.PrepareAsync();
+        Assert.Empty(scope.ServiceProvider.GetRequiredService<PlayerTables>().Problems(filler.Catalog));
+        var (anna, bert) = ((await server.NewPlayerAsync()).Id, (await server.NewPlayerAsync()).Id);
+        await filler.FillAsync(anna, "anna", bert);
+        await filler.FillAsync(bert, "bert", anna);
+
+        await using var source = NpgsqlDataSource.Create(database);
+        var text = Encoding.UTF8.GetString(await scope.ServiceProvider.GetRequiredService<DataExport>().MakeAsync(
+            sql => new(sql, null) { Connection = source.OpenConnection(), Parameters = { new("me", anna) } }, anna, PrivacySamples.Now, default));
+
+        Assert.DoesNotContain("bert", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(bert.ToString(), text, StringComparison.Ordinal);
+        Assert.DoesNotContain(Convert.ToHexString("anna"u8), text, StringComparison.OrdinalIgnoreCase); // no secret, no packed bytes
+        var parts = JObject.Parse(text)["parts"]!.ToDictionary(part => (string)part["name"]!);
+        var about = tables.Where(table => table.NoPlayersBecause == null).ToArray();
+        Assert.Equal(filler.Catalog.Columns.Select(column => column.Table).Distinct().Except(["config_versions", "schemaversions"]).Order(), parts.Keys.Order());
+        foreach (var table in about)
+        {
+            var part = parts[table.Name];
+            var columns = filler.Catalog.Columns.Where(column => column.Table == table.Name).Select(column => column.Name).ToArray();
+            // Every column that is no player is explained, or left out with a reason.
+            var named = ((JObject)part["fields"]!).Properties().Concat(((JObject)part["leftOut"]!).Properties()).ToArray();
+            Assert.Equal(columns.Except(table.Whose).Except(table.AlsoRemovedBy).Order(), named.Select(field => field.Name).Order());
+            Assert.All(named, field => Assert.True(((string)field.Value!).Length > 3, $"{table.Name}.{field.Name} has no explanation"));
+            if (table.Where != null) continue; // DeleteTests has a test for each of these
+            var entry = Assert.IsType<JObject>(Assert.Single(part["entries"]!));
+            Assert.Equal(((JObject)part["fields"]!).Properties().Select(field => field.Name), entry.Properties().Select(field => field.Name));
+            foreach (var field in entry.Properties().Where(field => filler.Catalog.Columns.Any(c => c.Table == table.Name && c.Name == field.Name && c.Type is "text" or "jsonb" or "bigint" or "integer" or "smallint")))
+                if (table.Name != "players") Assert.Contains(filler.Written(table.Name, anna, field.Name)!.Replace("\"", "").Replace(" ", ""), field.Value.ToString(Newtonsoft.Json.Formatting.None).Replace("\"", "").Replace(" ", ""));
+        }
+        Assert.Contains("anna", parts["mail"]["entries"]![0]!["contents"]!["of"]!.ToString());
+    }
+
+    /// <summary>What a player really gets, through the calls, with the values worked out by hand.</summary>
+    [Fact]
+    public async Task OneReadableFile()
+    {
+        using var player = await _privacy.PlayerAsync(AgeBand.OldTeen, "DE");
+        await player.CrystalsAsync(free: 31, paid: 0);
+        await player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 1234 });
+
+        var info = await player.Privacy.ExportData(new() { RequestId = Guid.NewGuid() });
+
+        var file = await LoadAsync(player, info);
+        Assert.Equal((file.Length, 1, _privacy.Now.ToUnixTimeMilliseconds(), _privacy.Now.AddHours(11).ToUnixTimeMilliseconds()), ((int)info.Bytes, info.Parts, info.MadeAtMs, info.NextAtMs));
+        Assert.Equivalent(info, (await player.LookAsync()).Export, strict: true);
+        var text = Encoding.UTF8.GetString(file);
+        Assert.Contains("\n  \"parts\": [\n    {\n", text); // lines and steps, for people
+        var json = JObject.Parse(text);
+        Assert.Equal((player.Id.ToString(), 2026), ((string)json["player"]!, ((DateTime)json["madeAt"]!).Year));
+        Assert.Equal(["about", "madeAt", "player", "parts"], json.Properties().Select(p => p.Name));
+        var privacy = json["parts"]!.Single(part => (string)part["name"]! == "privacy_players");
+        Assert.Equal((2, 1234), ((int)privacy["entries"]![0]!["band"]!, (int)privacy["entries"]![0]!["limit_cents"]!));
+        Assert.Equal("Your spending limit for a month, in US cents.", (string)privacy["fields"]!["limit_cents"]!);
+        Assert.Equal("It is removed.", (string)privacy["whenYouDeleteTheAccount"]!);
+        var ledger = json["parts"]!.Single(part => (string)part["name"]! == "wallet_ledger");
+        Assert.Equal(("crystals_free", 31, "Test.Trade"), ((string)ledger["entries"]![0]!["item"]!, (int)ledger["entries"]![0]!["change"]!, (string)ledger["entries"]![0]!["reason"]!));
+        Assert.StartsWith("It stays, but no longer says that it was you. ", (string)ledger["whenYouDeleteTheAccount"]!);
+        Assert.Equal("DE", (string)json["parts"]!.Single(part => (string)part["name"]! == "privacy_countries")["entries"]![0]!["country"]!);
+        Assert.DoesNotContain(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(player.Account.Secret)), text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ABigFileComesInParts()
+    {
+        using var player = await _privacy.PlayerAsync();
+        await ExecuteAsync(_privacy.Server.Database,
+            "INSERT INTO energy_payments SELECT @me, gen_random_uuid(), n, now(), now() FROM generate_series(1, 4000) n", ("me", player.Id));
+        var info = await player.Privacy.ExportData(new() { RequestId = Guid.NewGuid() });
+        Assert.InRange(info.Parts, 3, 8);
+        Assert.Equal((info.Bytes + 262_143) / 262_144, info.Parts);
+        var file = await LoadAsync(player, info);
+        Assert.Equal(info.Bytes, file.Length);
+        Assert.Equal(4000, JObject.Parse(Encoding.UTF8.GetString(file))["parts"]!.Single(part => (string)part["name"]! == "energy_payments")["entries"]!.Count());
+
+        using var other = await _privacy.PlayerAsync();
+        foreach (var (who, id, part) in new[] { (player, info.Id, info.Parts), (player, info.Id, -1), (player, info.Id, int.MaxValue), (player, Guid.NewGuid(), 0), (other, info.Id, 0) })
+            await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, async () => await who.Privacy.GetExportPart(new() { Id = id, Part = part }));
+    }
+
+    [Fact]
+    public async Task OnceInElevenHoursAndThenItIsGone()
+    {
+        using var player = await _privacy.PlayerAsync();
+        var first = await ExportAsync();
+        _privacy.Now = PrivacySamples.Now.AddHours(11).AddMilliseconds(-1);
+        await RefusedAsync(PrivacyErrorCodes.ExportTooSoon, ExportAsync);
+        Assert.NotEmpty((await player.Privacy.GetExportPart(new() { Id = first.Id })).Content);
+        _privacy.Now = PrivacySamples.Now.AddHours(11);
+        await GoneAsync(); // also when the job is late
+        Assert.Null((await player.LookAsync()).Export);
+        await _privacy.Job.RunOnceAsync(default);
+        Assert.Equal("", await player.RowAsync("privacy_exports"));
+        var second = await ExportAsync();
+        Assert.NotEqual(first.Id, second.Id);
+        await GoneAsync();
+
+        // Two phones at one moment make one.
+        _privacy.Now = PrivacySamples.Now.AddHours(30);
+        var both = await Task.WhenAll(Enumerable.Range(0, 6).Select(async _ =>
+        {
+            try
+            {
+                await ExportAsync();
+                return "ok";
+            }
+            catch (RpcException e)
+            {
+                return e.Status.Detail;
+            }
+        }));
+        Assert.Equal((1, 5), (both.Count(how => how == "ok"), both.Count(how => how == PrivacyErrorCodes.ExportTooSoon)));
+
+        async Task<ExportInfo> ExportAsync() => await player.Privacy.ExportData(new() { RequestId = Guid.NewGuid() });
+        Task GoneAsync() => Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, async () => await player.Privacy.GetExportPart(new() { Id = first.Id }));
+    }
+
+    private static async Task<byte[]> LoadAsync(PrivacyPlayer player, ExportInfo info)
+    {
+        var file = new MemoryStream();
+        for (var part = 0; part < info.Parts; part++) file.Write((await player.Privacy.GetExportPart(new() { Id = info.Id, Part = part })).Content);
+        return file.ToArray();
+    }
+}

@@ -1,0 +1,102 @@
+using Game.Server.Privacy;
+using Npgsql;
+
+namespace Game.Server.Tests.Privacy;
+
+/// <summary>
+/// Puts a row for a player into every table that there is, also into those of a feature that this test has never heard of. It
+/// asks the database what they look like, so nobody has to write rows for it. Only in a database of its own: it takes the CHECKs
+/// away, because no general value fits all of them.
+/// </summary>
+internal sealed class TableFiller(string database, IReadOnlyList<PlayerTable> tables)
+{
+    private readonly Dictionary<(string Table, Guid Player), Dictionary<string, string?>> written = [];
+    private int next = 100;
+
+    public TableCatalog Catalog { get; private set; } = null!;
+
+    public async Task PrepareAsync()
+    {
+        await using var source = NpgsqlDataSource.Create(database);
+        Catalog = await TableCatalog.ReadAsync(source.CreateCommand, default);
+        await using var drop = source.CreateCommand(
+            """
+            DO $$ DECLARE one record; BEGIN
+                FOR one IN SELECT conrelid::regclass AS owner, conname FROM pg_constraint WHERE contype = 'c' AND connamespace = 'public'::regnamespace
+                LOOP EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I', one.owner, one.conname); END LOOP;
+            END $$
+            """);
+        await drop.ExecuteNonQueryAsync();
+    }
+
+    /// <param name="name">Is in every text of the player.</param>
+    /// <param name="other">Stands in every column that holds somebody else.</param>
+    public async Task FillAsync(Guid player, string name, Guid other)
+    {
+        await using var source = NpgsqlDataSource.Create(database);
+        written[(TableCatalog.Players, player)] = new() { ["id"] = player.ToString() };
+        written[(TableCatalog.Players, other)] = new() { ["id"] = other.ToString() };
+        await using (var update = source.CreateCommand($"UPDATE players SET {string.Join(", ", ColumnsOf(TableCatalog.Players).Where(c => c.Name != "id").Select(c => $"{c.Name} = {Literal(Value(c, name))}::{c.Type}"))} WHERE id = '{player}'"))
+            await update.ExecuteNonQueryAsync();
+
+        var left = tables.Where(table => table.NoPlayersBecause == null && table.Name != TableCatalog.Players).ToList();
+        while (left.Count > 0)
+        {
+            var table = left.First(one => !Catalog.Links.Any(link => link.From == one.Name && link.To != one.Name && left.Any(l => l.Name == link.To)));
+            left.Remove(table);
+            var row = ColumnsOf(table.Name).ToDictionary(column => column.Name, column => (string?)Value(column, name));
+            foreach (var link in Catalog.Links.Where(link => link.From == table.Name && link.To != table.Name))
+                for (var i = 0; i < link.Columns.Length; i++)
+                {
+                    var owner = link.To == TableCatalog.Players && link.Columns[i] != table.Whose.FirstOrDefault() ? other : player;
+                    if (written.TryGetValue((link.To, owner), out var target)) row[link.Columns[i]] = target[link.ToColumns[i]];
+                }
+            foreach (var (whose, i) in table.Whose.Select((column, i) => (column, i)))
+                row[whose] = ColumnsOf(table.Name).Single(c => c.Name == whose).Type == "uuid[]" ? $"{{{player},{other}}}" : (i == 0 ? player : other).ToString();
+            foreach (var also in table.AlsoRemovedBy) row[also] = other.ToString();
+            written[(table.Name, player)] = row;
+            await using var insert = source.CreateCommand(
+                $"INSERT INTO {table.Name} ({string.Join(", ", row.Keys)}) OVERRIDING SYSTEM VALUE VALUES ({string.Join(", ", row.Select(cell => $"{Literal(cell.Value)}::{ColumnsOf(table.Name).Single(c => c.Name == cell.Key).Type}"))})");
+            await insert.ExecuteNonQueryAsync();
+        }
+    }
+
+    /// <summary>What the row of this player has there.</summary>
+    public string? Written(string table, Guid player, string column) => written[(table, player)][column];
+
+    /// <summary>Every row of the database as text, with its table in front.</summary>
+    public async Task<string[]> RowsAsync()
+    {
+        await using var source = NpgsqlDataSource.Create(database);
+        var rows = new List<string>();
+        foreach (var table in Catalog.Columns.Select(column => column.Table).Distinct())
+        {
+            await using var read = source.CreateCommand($"SELECT to_jsonb(t)::text FROM {table} t");
+            await using var row = await read.ExecuteReaderAsync();
+            while (await row.ReadAsync()) rows.Add($"{table}: {row.GetString(0)}");
+        }
+        return [.. rows];
+    }
+
+    private IEnumerable<TableColumn> ColumnsOf(string table) => Catalog.Columns.Where(column => column.Table == table);
+
+    private string Value(TableColumn column, string name)
+    {
+        var number = ++next;
+        return column.Type switch
+        {
+            "uuid" => Guid.NewGuid().ToString(),
+            "uuid[]" or "text[]" or "integer[]" or "bigint[]" => "{}",
+            "boolean" => "true",
+            "smallint" or "integer" or "bigint" or "xid8" or "numeric" or "double precision" or "real" => number.ToString(),
+            "date" => new DateOnly(2001, 1, 1).AddDays(number).ToString("yyyy-MM-dd"),
+            "timestamp with time zone" => new DateTime(2001, 1, 1).AddHours(number).ToString("yyyy-MM-dd HH:00:00+00"),
+            "json" or "jsonb" => $$"""{"of": "{{name}} {{number}}"}""",
+            "bytea" => @"\x" + Convert.ToHexString(System.Text.Encoding.UTF8.GetBytes($"{name} {number}")),
+            "text" => $"{name} {number}",
+            _ => throw new NotSupportedException($"{column.Table}.{column.Name} is {column.Type}: say here what to put into one"),
+        };
+    }
+
+    private static string Literal(string? value) => value == null ? "NULL" : $"'{value.Replace("'", "''", StringComparison.Ordinal)}'";
+}

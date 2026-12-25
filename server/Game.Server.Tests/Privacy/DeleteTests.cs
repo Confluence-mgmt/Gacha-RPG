@@ -1,0 +1,368 @@
+using System.Text;
+using Game.Contracts;
+using Game.Server.Data;
+using Game.Server.Privacy;
+using Game.Server.Wallet;
+using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Npgsql;
+using static Game.Server.Tests.PostgresFixture;
+using static Game.Server.Tests.Privacy.PrivacyPlayer;
+using static Game.Server.Tests.Privacy.PrivacySamples;
+
+namespace Game.Server.Tests.Privacy;
+
+/// <summary>Deleting an account: the wait, the way back, the job, and what is left.</summary>
+[Collection(ServerTests.Name)]
+public sealed class DeleteTests : IClassFixture<PrivacyServer>
+{
+    private readonly PrivacyServer _privacy;
+    private readonly PostgresFixture _postgres;
+
+    public DeleteTests(PrivacyServer privacy, PostgresFixture postgres)
+    {
+        (_privacy, _postgres) = (privacy, postgres);
+        privacy.Reset();
+    }
+
+    /// <summary>
+    /// Goes over every table that the database really has. A new one, or a new column, is red until its feature says what
+    /// becomes of it: AddPlayerTables, see README.md of Privacy/.
+    /// </summary>
+    [Fact]
+    public async Task EveryTable()
+    {
+        var database = await _postgres.NewDatabaseAsync();
+        await using var server = await PrivacyServer.StartAsync(database);
+        await using var scope = server.Services.CreateAsyncScope();
+        var tables = scope.ServiceProvider.GetServices<PlayerTable>().ToArray();
+        var filler = new TableFiller(database, tables);
+        await filler.PrepareAsync();
+        Assert.Empty(scope.ServiceProvider.GetRequiredService<PlayerTables>().Problems(filler.Catalog));
+        var (anna, bert) = ((await server.NewPlayerAsync()).Id, (await server.NewPlayerAsync()).Id);
+        await filler.FillAsync(anna, "anna", bert);
+        await filler.FillAsync(bert, "bert", anna);
+        await ExecuteAsync(database, "UPDATE privacy_deletions SET ends_at = '2026-12-20Z', latest_at = '2026-12-21Z', is_final = false, gone_at = NULL, gone_in = NULL WHERE player_id = @me", ("me", anna));
+        var before = await filler.RowsAsync();
+        Assert.All(tables.Where(table => table.NoPlayersBecause == null && table.Where == null), table =>
+            Assert.Contains(before, row => row.StartsWith(table.Name + ":", StringComparison.Ordinal) && row.Contains(anna.ToString(), StringComparison.Ordinal)));
+
+        Assert.Equal(1, await PrivacyServer.JobOf(server).RunOnceAsync(default));
+
+        var after = await filler.RowsAsync();
+        foreach (var table in tables)
+        {
+            var mine = after.Where(row => row.StartsWith(table.Name + ":", StringComparison.Ordinal) && IsAnnas(row)).ToArray();
+            if (table.StaysBecause == null)
+            {
+                Assert.True(mine.Length == 0, $"{table.Name} still has {string.Join('\n', mine)}");
+                continue;
+            }
+            foreach (var row in mine)
+                foreach (var cleared in table.Fields.Where(field => field.IsCleared && filler.Written(table.Name == "players" ? "logins" : table.Name, anna, "player_id") != null))
+                    Assert.DoesNotContain("anna", Newtonsoft.Json.Linq.JObject.Parse(row[(table.Name.Length + 2)..])[cleared.Column]?.ToString() ?? "", StringComparison.Ordinal);
+        }
+        // Only these stay at all. One more here is a decision, not an oversight.
+        Assert.Equal(["box_history", "players", "privacy_deletions", "pulls", "summon_choices", "wallet", "wallet_ledger"],
+            after.Where(IsAnnas).Select(row => row[..row.IndexOf(':')]).Distinct().Order(StringComparer.Ordinal));
+        // Everything of somebody else is as it was. Only privacy_devices got a new row.
+        Assert.Equal(before.Where(row => !IsAnnas(row)).Order(StringComparer.Ordinal), after.Where(row => !IsAnnas(row) && !row.StartsWith("privacy_devices:", StringComparison.Ordinal)
+            || before.Contains(row)).Where(row => !IsAnnas(row)).Order(StringComparer.Ordinal));
+        Assert.Contains("\"rank\": 1,", after.Single(row => row.StartsWith("players:", StringComparison.Ordinal) && row.Contains(anna.ToString(), StringComparison.Ordinal)));
+
+        bool IsAnnas(string row) => row.Contains(anna.ToString(), StringComparison.Ordinal) || row.Contains("anna", StringComparison.Ordinal)
+            || row.Contains(Convert.ToHexString("anna"u8), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>What a later feature forgets stops the deletion of everybody and is a critical line. Nothing is kept in silence.</summary>
+    [Theory]
+    [InlineData("CREATE TABLE guild_notes (id integer PRIMARY KEY, author uuid, note text)", "guild_notes: nobody says")]
+    [InlineData("ALTER TABLE energy ADD COLUMN note text", "energy: note: nobody says what it is")]
+    [InlineData("ALTER TABLE players ADD COLUMN name text", "players: name: nobody says what it is")]
+    [InlineData("CREATE SCHEMA other; CREATE TABLE other.units (player_id uuid)", "other.units: nobody says")]
+    [InlineData("CREATE TABLE friendships (id uuid)", "friendships: nobody ends them")]
+    public async Task WhatNobodySpokeForStopsEverything(string sql, string problem)
+    {
+        var log = new LogCatcher();
+        var database = await _postgres.NewDatabaseAsync();
+        await using var server = await PrivacyServer.StartAsync(database, log);
+        using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        await player.DeleteAsync(DeletionChoice.AfterWait);
+        Assert.DoesNotContain(log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal));
+        await ExecuteAsync(database, sql);
+        server.Services.GetRequiredService<Daily.DailyKnobs>().Now = PrivacySamples.Now.AddDays(20);
+
+        Assert.Equal(0, await PrivacyServer.JobOf(server).RunOnceAsync(default));
+        Assert.Contains(log.Lines, line => line.StartsWith($"Critical The account {player.Id} could not be deleted", StringComparison.Ordinal) && line.Contains(problem, StringComparison.Ordinal));
+        await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, async () => await player.Privacy.ExportData(new() { RequestId = Guid.NewGuid() }));
+        await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, () => player.DeleteAsync(DeletionChoice.Now));
+        Assert.False((await player.LookAsync()).Deletion.IsDone); // it is still all there
+
+        // The next server says so when it starts.
+        var second = new LogCatcher();
+        await using var next = await PrivacyServer.StartAsync(database, second);
+        Assert.Contains(second.Lines, line => line.StartsWith("Critical No account can be deleted", StringComparison.Ordinal) && line.Contains(problem, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TheWaitAndTheWayBack()
+    {
+        using var player = await _privacy.PlayerAsync(AgeBand.OldTeen, "DE");
+        await player.CrystalsAsync(free: 12, paid: 340);
+        _privacy.Knobs.Loses[player.Id] = (17, true);
+        await player.UseAsync(PrivacyUse.Start, "open", 99);
+
+        var warning = await player.WarningAsync(DeletionChoice.AfterWait);
+        Assert.Equivalent(new DeletionWarningInfo { Choice = DeletionChoice.AfterWait, PaidCrystals = 340, FreeCrystals = 12, CardDays = 17, OpenPayments = 1, LeadsGuild = true, WaitMs = 788_400_000 }, warning, strict: true); // 219 hours
+        await RefusedAsync(PrivacyErrorCodes.NoDeletion, KeepAsync);
+
+        var asked = await player.DeleteAsync(DeletionChoice.AfterWait);
+        Assert.Equivalent(new DeletionInfo { IsRunning = true, EndsAtMs = Ms("2027-01-03 15:00"), LatestAtMs = Ms("2027-01-05 20:00"), CanTakeBack = true }, asked, strict: true);
+        var info = await player.LookAsync();
+        Assert.Equivalent(asked, info.Deletion, strict: true);
+        Assert.All(info.Doors.Where(door => door.Door is not (PrivacyDoor.ChatSigns or PrivacyDoor.PaidPull)), door => Assert.Equal((false, DoorReason.AccountLeaves), (door.IsOpen, door.Why)));
+        await RefusedAsync(PrivacyErrorCodes.AccountLeaves, () => player.UseAsync(PrivacyUse.Start, "new", 1));
+        await RefusedAsync(PrivacyErrorCodes.DeletionRuns, () => player.DeleteAsync(DeletionChoice.AfterWait));
+
+        // Until the job has really done it, also when it is late.
+        _privacy.Now = T("2027-02-20 12:00");
+        Assert.Equivalent(new DeletionInfo(), await KeepAsync(), strict: true);
+        Assert.Equal(0, await _privacy.Job.RunOnceAsync(default));
+        Assert.Contains("Purchase", await player.OpenAsync());
+        Assert.Equal("", await player.RowAsync("privacy_deletions"));
+
+        async Task<DeletionInfo> KeepAsync() => await player.Privacy.KeepAccount(new() { RequestId = Guid.NewGuid() });
+    }
+
+    [Fact]
+    public async Task TheJobDeletesAtTheMomentAndNotBefore()
+    {
+        using var player = await _privacy.PlayerAsync(AgeBand.Adult);
+        await player.DeleteAsync(DeletionChoice.AfterWait);
+        _privacy.Now = T("2027-01-03 15:00").AddMilliseconds(-1);
+        Assert.Equal(0, await _privacy.Job.RunOnceAsync(default));
+        Assert.True((await player.LookAsync()).Deletion.IsRunning);
+        _privacy.Now = T("2027-01-03 15:00");
+        Assert.Equal(1, await _privacy.Job.RunOnceAsync(default));
+        await GoneAsync(player);
+        Assert.Equal(0, await _privacy.Job.RunOnceAsync(default));
+        using var again = await player.AgainAsync();
+        Assert.NotEqual(player.Id, again.Id);
+    }
+
+    [Fact]
+    public async Task OnlyWhoSawTheWarningCanDelete()
+    {
+        using var player = await _privacy.PlayerAsync();
+        await player.CrystalsAsync(free: 5, paid: 6);
+        var seen = await player.WarningAsync(DeletionChoice.Now);
+        await RefusedAsync(PrivacyErrorCodes.NotWarned, () => AskAsync(DeletionChoice.Now, null));
+        await RefusedAsync(PrivacyErrorCodes.NoSuchChoice, () => AskAsync(DeletionChoice.None, seen));
+        await RefusedAsync(PrivacyErrorCodes.NoSuchChoice, () => AskAsync((DeletionChoice)3, seen));
+        await RefusedAsync(PrivacyErrorCodes.NoSuchChoice, () => player.WarningAsync(DeletionChoice.None));
+        // The first button twice is never the second one.
+        await RefusedAsync(PrivacyErrorCodes.WarningChanged, async () => await AskAsync(DeletionChoice.Now, await player.WarningAsync(DeletionChoice.AfterWait)));
+        foreach (var spoil in new Action<DeletionWarningInfo>[] { w => w.PaidCrystals++, w => w.FreeCrystals++, w => w.CardDays++, w => w.OpenPayments++, w => w.LeadsGuild = true, w => w.WaitMs++, w => w.WaitMs = long.MinValue, w => w.WaitMs = long.MaxValue })
+        {
+            var other = await player.WarningAsync(DeletionChoice.Now);
+            spoil(other);
+            await RefusedAsync(PrivacyErrorCodes.WarningChanged, () => AskAsync(DeletionChoice.Now, other));
+        }
+        await player.CrystalsAsync(free: 1, paid: 0);
+        await RefusedAsync(PrivacyErrorCodes.WarningChanged, () => AskAsync(DeletionChoice.Now, seen));
+        Assert.Equal("", await player.RowAsync("privacy_deletions"));
+        Assert.DoesNotContain(player.Id, _privacy.Knobs.Asked);
+
+        async Task<DeletionInfo> AskAsync(DeletionChoice choice, DeletionWarningInfo? warning) => await player.Privacy.DeleteAccount(new() { RequestId = Guid.NewGuid(), Choice = choice, Seen = warning });
+    }
+
+    /// <summary>R46: at once, with its own confirmation. The ledger adds up afterwards, with crystals left, and holds no name.</summary>
+    [Fact]
+    public async Task AtOnceWithCrystalsLeft()
+    {
+        using var player = await _privacy.PlayerAsync(AgeBand.Adult, "DE");
+        using var other = await _privacy.PlayerAsync();
+        await player.CrystalsAsync(free: 12, paid: 340);
+        await other.CrystalsAsync(free: 3, paid: 4);
+        var ledger = await player.RowAsync("wallet_ledger");
+
+        Assert.Equivalent(new DeletionInfo { EndsAtMs = _privacy.Now.ToUnixTimeMilliseconds(), LatestAtMs = _privacy.Now.AddHours(53).ToUnixTimeMilliseconds(), IsDone = true }, await player.DeleteAsync(DeletionChoice.Now), strict: true);
+
+        await GoneAsync(player);
+        Assert.Contains(player.Id, _privacy.Knobs.Asked);
+        Assert.Equal(ledger, await player.RowAsync("wallet_ledger"));
+        Assert.Empty(await _privacy.Server.Services.GetServices<IHostedService>().OfType<LedgerProof>().Single().RunOnceAsync(default));
+        Assert.Equal(3, (await other.Phone.Service<IWalletService>().GetWallet()).CrystalsFree);
+    }
+
+    [Fact]
+    public async Task FromTheWaitToAtOnce()
+    {
+        using var player = await _privacy.PlayerAsync(AgeBand.Adult);
+        await player.DeleteAsync(DeletionChoice.AfterWait);
+        Assert.True((await player.DeleteAsync(DeletionChoice.Now)).IsDone);
+        await GoneAsync(player);
+    }
+
+    /// <summary>The account waits for a payment that the store has not ended, but not for ever, and what was paid is still counted.</summary>
+    [Fact]
+    public async Task APaymentUnderWay()
+    {
+        PrivacyPlayer paid = await _privacy.PlayerAsync(AgeBand.Adult, "DE"), never = await _privacy.PlayerAsync(AgeBand.Adult, "DE"), wait = await _privacy.PlayerAsync(AgeBand.Adult, "DE");
+        foreach (var player in new[] { paid, never, wait }) await player.UseAsync(PrivacyUse.Start, "p", 50);
+        foreach (var player in new[] { paid, never })
+            Assert.Equivalent(new DeletionInfo { IsRunning = true, EndsAtMs = _privacy.Now.ToUnixTimeMilliseconds(), LatestAtMs = _privacy.Now.AddHours(53).ToUnixTimeMilliseconds() }, await player.DeleteAsync(DeletionChoice.Now), strict: true);
+        await wait.DeleteAsync(DeletionChoice.AfterWait);
+        await RefusedAsync(PrivacyErrorCodes.NoWayBack, async () => await paid.Privacy.KeepAccount(new() { RequestId = Guid.NewGuid() }));
+        await RefusedAsync(PrivacyErrorCodes.DeletionRuns, () => paid.DeleteAsync(DeletionChoice.Now));
+        Assert.Equal(0, await _privacy.Job.RunOnceAsync(default));
+
+        Assert.Equal("ok", await paid.UseAsync(PrivacyUse.Paid, "p", 50));
+        Assert.Equal(1, await _privacy.Job.RunOnceAsync(default));
+        await GoneAsync(paid);
+        _privacy.Now = PrivacySamples.Now.AddHours(53).AddSeconds(-1);
+        Assert.Equal(0, await _privacy.Job.RunOnceAsync(default));
+        _privacy.Now = PrivacySamples.Now.AddHours(53);
+        Assert.Equal(1, await _privacy.Job.RunOnceAsync(default));
+        await GoneAsync(never);
+        _privacy.Now = PrivacySamples.Now.AddHours(219 + 53).AddSeconds(-1);
+        Assert.Equal(0, await _privacy.Job.RunOnceAsync(default));
+        _privacy.Now = PrivacySamples.Now.AddHours(219 + 53);
+        Assert.Equal(1, await _privacy.Job.RunOnceAsync(default));
+        await GoneAsync(wait);
+    }
+
+    /// <summary>Many servers run the job, over and over. Each account goes once.</summary>
+    [Fact]
+    public async Task TwoServersOneJob()
+    {
+        var database = await _postgres.NewDatabaseAsync();
+        await using var one = await PrivacyServer.StartAsync(database);
+        await using var two = await PrivacyServer.StartAsync(database);
+        var players = new List<PrivacyPlayer>();
+        for (var i = 0; i < 25; i++) players.Add(new(one, await one.NewPlayerAsync()));
+        foreach (var player in players) await player.DeleteAsync(DeletionChoice.AfterWait);
+        foreach (var server in new[] { one, two }) server.Services.GetRequiredService<Daily.DailyKnobs>().Now = PrivacySamples.Now.AddDays(30);
+
+        var done = await Task.WhenAll(new[] { one, two, one, two }.Select(server => Task.Run(() => PrivacyServer.JobOf(server).RunOnceAsync(default))));
+
+        Assert.Equal(25, done.Sum());
+        foreach (var player in players) await GoneAsync(player, one);
+    }
+
+    /// <summary>One account fails, one is killed in the middle, one is busy. The others go on, and the next run does what is left.</summary>
+    [Fact]
+    public async Task TroubleWithOneStopsNobody()
+    {
+        var log = new LogCatcher();
+        var database = await _postgres.NewDatabaseAsync();
+        await using var server = await PrivacyServer.StartAsync(database, log);
+        var knobs = server.Services.GetRequiredService<PrivacyKnobs>();
+        var players = new List<PrivacyPlayer>();
+        for (var i = 0; i < 5; i++) players.Add(new(server, await server.NewPlayerAsync()));
+        foreach (var player in players)
+        {
+            await player.AnswerAsync(2010, 6);
+            await player.DeleteAsync(DeletionChoice.AfterWait);
+        }
+        knobs.Trouble[players[0].Id] = _ => throw new InvalidOperationException("on purpose");
+        knobs.Trouble[players[1].Id] = async run =>
+        {
+            run.CommandText = "DELETE FROM energy; SELECT pg_terminate_backend(pg_backend_pid())";
+            await run.ExecuteNonQueryAsync();
+        };
+        server.Services.GetRequiredService<Daily.DailyKnobs>().Now = PrivacySamples.Now.AddDays(30);
+
+        await using (var busy = new NpgsqlConnection(database))
+        {
+            await busy.OpenAsync();
+            await using var hold = await busy.BeginTransactionAsync();
+            await using (var take = new NpgsqlCommand($"SELECT 1 FROM players WHERE id = '{players[2].Id}' FOR UPDATE", busy, hold)) await take.ExecuteScalarAsync();
+            Assert.Equal(2, await PrivacyServer.JobOf(server).RunOnceAsync(default));
+        }
+
+        foreach (var player in players[3..]) await GoneAsync(player, server);
+        foreach (var player in players[..3]) Assert.Equal(($"({player.Id},1,0,,f,,,)", true), (await player.RowAsync("privacy_players"), (await player.LookAsync()).Deletion.IsRunning));
+        Assert.Single(log.Lines, line => line.StartsWith($"Critical The account {players[0].Id} could not be deleted", StringComparison.Ordinal) && line.Contains("on purpose", StringComparison.Ordinal));
+        Assert.Single(log.Lines, line => line.StartsWith($"Warning The account {players[1].Id} could not be deleted", StringComparison.Ordinal));
+        knobs.Trouble.Clear();
+        Assert.Equal(3, await PrivacyServer.JobOf(server).RunOnceAsync(default));
+        foreach (var player in players) await GoneAsync(player, server);
+    }
+
+    /// <summary>
+    /// In a battle or a room: a call or a job that is on its way when the account goes writes nothing afterwards, not even
+    /// without a login.
+    /// </summary>
+    [Fact]
+    public async Task NothingIsWrittenForAnAccountThatIsGone()
+    {
+        using var player = await _privacy.PlayerAsync();
+        using var other = await _privacy.PlayerAsync();
+        await player.CrystalsAsync(free: 1, paid: 0);
+        // The call is past the login and waits for the player's lock, which the deletion holds.
+        var changes = _privacy.Server.Services.GetRequiredService<ChangeHandler>();
+        await player.DeleteAsync(DeletionChoice.Now);
+        var before = await player.RowAsync("wallet_ledger");
+        var e = await Assert.ThrowsAsync<PostgresException>(() => GiveAsync(player.Id));
+        Assert.Contains("this account was deleted", e.Message);
+        Assert.True(Hosting.Faults.IsPassing(e)); // the app hears "try_again", and then "not_logged_in"
+        await GiveAsync(other.Id);
+
+        Assert.Equal(before, await player.RowAsync("wallet_ledger"));
+        Assert.Equal("", await player.RowAsync("requests"));
+        await GoneAsync(player);
+
+        Task<bool> GiveAsync(Guid to) => changes.RunForJobAsync("Test.Late", DateOnly.FromDateTime(PrivacySamples.Now.UtcDateTime), to, async (change, request) =>
+        {
+            await using var scope = _privacy.Server.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<PlayerWallet>().GiveAsync(change, request, "Test.Late", new Amount("crystals", 7));
+            return true;
+        }, default);
+    }
+
+    [Fact]
+    public async Task TheLogSaysThatNobodyEndsFriendships()
+    {
+        var log = new LogCatcher();
+        await using var server = await PrivacyServer.StartAsync(await _postgres.NewDatabaseAsync(), log);
+        using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        await player.DeleteAsync(DeletionChoice.AfterWait);
+        Assert.Single(log.Lines, line => line.Contains("nothing ends its friendships", StringComparison.Ordinal));
+        Assert.Equal([player.Id], server.Services.GetRequiredService<PrivacyKnobs>().Asked);
+    }
+
+    /// <summary>What the device remembers is in the export of the next account on it, and only there.</summary>
+    [Fact]
+    public async Task TheExportShowsWhatTheDeviceRemembers()
+    {
+        using var player = await _privacy.PlayerAsync(AgeBand.YoungTeen);
+        await player.DeleteAsync(DeletionChoice.Now);
+        using var again = await player.AgainAsync();
+        using var other = await _privacy.PlayerAsync();
+        Assert.Equal("[{\"band\":1,\"correction\":0,\"kept_since\":\"2026-12-25T12:00:00+00:00\"}]", await DevicesAsync(again));
+        Assert.Equal("[]", await DevicesAsync(other));
+
+        static async Task<string> DevicesAsync(PrivacyPlayer player)
+        {
+            var info = await player.Privacy.ExportData(new() { RequestId = Guid.NewGuid() });
+            using var file = System.Text.Json.JsonDocument.Parse((await player.Privacy.GetExportPart(new() { Id = info.Id })).Content);
+            var part = file.RootElement.GetProperty("parts").EnumerateArray().Single(p => p.GetProperty("name").GetString() == "privacy_devices");
+            return System.Text.Json.JsonSerializer.Serialize(part.GetProperty("entries"), new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        }
+    }
+
+    private static long Ms(string utc) => T(utc).ToUnixTimeMilliseconds();
+
+    /// <summary>The login is gone, and in no table is anything left but what may stay.</summary>
+    private async Task GoneAsync(PrivacyPlayer player, TestServer? server = null)
+    {
+        await Refusal.IsAsync(StatusCode.Unauthenticated, ErrorCodes.NotLoggedIn, () => player.LookAsync());
+        var database = (server ?? _privacy.Server).Database;
+        var left = new List<string>();
+        foreach (var table in await AgeServiceTests.TablesAsync(database))
+            if (await ScalarAsync<bool>(database, $"SELECT EXISTS (SELECT 1 FROM {table} t WHERE t::text LIKE '%' || @me || '%')", ("me", player.Id.ToString()))) left.Add(table);
+        Assert.Subset(new HashSet<string> { "players", "privacy_deletions", "wallet", "wallet_ledger" }, left.ToHashSet());
+    }
+}
