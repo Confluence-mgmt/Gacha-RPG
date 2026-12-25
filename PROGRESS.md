@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-25T07:04Z | The person's 14 screenshots described in words, their details put into the battle tickets
+Heartbeat: 2026-12-25T07:06Z | T-038 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-013 | worker | worker-T-013 | claude/T-013-damage | ../Gacha-RPG-T-013 |
 | T-027 (PR 7, round 1 changes) | worker | worker-T-027 | claude/T-027-art-pack | ../Gacha-RPG-T-027 |
 | T-036 (PR 10, 1c7b311) | reviewer | reviewer-T-036 | claude/T-036-own-art-client | ../Gacha-RPG-T-036 |
-| T-038 | worker | worker-T-038 | claude/T-038-ui-tools | ../Gacha-RPG-T-038 |
+| T-038 (PR 11, 6c7be58) | reviewer | reviewer-T-038 | claude/T-038-ui-tools | ../Gacha-RPG-T-038 |
 
 ## Order into main
 
