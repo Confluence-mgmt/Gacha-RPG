@@ -1,0 +1,7 @@
+{
+    "name": "Game.Sim",
+    "rootNamespace": "Game.Sim",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}
