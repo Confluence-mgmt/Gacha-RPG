@@ -1,31 +1,38 @@
-# Unity on GitHub's machines (R8, R24). Only on pushes to this repo's own branches, so a pull request from a copy never
-# gets the Unity login. Only actions from GitHub itself. Unity comes from Unity's own server, see client/ci/.
+# Unity on GitHub's machines (R8, R24). OFF: it only starts by hand, and only when the repository variable UNITY_LICENCE_READY
+# is "yes". Unity refused the founder's Personal licence file on 2026-12-25 (exit 198, no entitlement). What is open: client/README.md.
+# Never for pull requests, so a copy of the repo never gets the login. Only actions from GitHub itself.
 name: client
-on:
-  push:
-    branches: [main, 'claude/**', '!**/run-**']
-    paths: ['client/**', 'sim/Game.Sim/**', 'shared/**', '.github/workflows/client.yml']
+on: workflow_dispatch
 permissions:
   contents: read
 concurrency:
-  group: client-${{ github.ref }}
-  cancel-in-progress: false # a run that is cut off could not give the licence back
+  group: unity # one machine at a time holds the licence, in the whole repo
+  cancel-in-progress: false # a run that is cut off could not give it back
 jobs:
-  probe:
-    # Off until the founder has settled the licence: Unity refused the Personal file on 2026-12-25 (error 404, exit 198).
+  unity:
     if: vars.UNITY_LICENCE_READY == 'yes'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install Unity
-        run: bash client/ci/install-unity.sh
-      - name: Activate and print the version
+      - run: bash scripts/setup.sh
+      - run: bash client/ci/prepare.sh
+      - run: bash client/ci/install-unity.sh
+      - name: Take the licence
+        id: licence
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash client/ci/licence.sh take
+      - name: Settings, then every test in edit and play mode
+        run: bash client/ci/unity-tests.sh
+      - name: Give the licence back
+        if: always() && steps.licence.outcome != 'skipped'
+        env:
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-        run: bash client/ci/with-licence.sh bash -c '. client/ci/versions.sh; "$UNITY_ROOT/Editor/Unity" -version'
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: bash client/ci/licence.sh return
