@@ -43,6 +43,9 @@ public sealed class ArenaSizeTests(PostgresFixture postgres, ITestOutputHelper o
             times.Sort();
             output.WriteLine($"a list {what} among {Players} players, one of {fairOneOf} fair: half within {times[10]:0} ms, the slowest {times[^1]:0} ms");
         }
+        var clean = Stopwatch.StartNew();
+        await arena.Job().CleanUpAsync(default);
+        output.WriteLine($"cleaning up among {Players} copies: {clean.ElapsedMilliseconds} ms");
         // Drawn from everywhere: 120 of thousands are nearly never the same.
         if (fairOneOf == 1) Assert.True(seen.Distinct().Count() > 100, $"only {seen.Distinct().Count()} different ones");
     }
@@ -61,7 +64,7 @@ public sealed class ArenaSizeTests(PostgresFixture postgres, ITestOutputHelper o
         if (Players > 100_000)
         {
             // The whole would take an hour. The table is made for all of them, then the first ones show how fast it goes.
-            while (await ScalarAsync<long>(arena.Database, "SELECT count(*) FROM arena_seasons") == 0) await Task.WhenAny(run, Task.Delay(200));
+            while (!run.IsCompleted && await ScalarAsync<long>(arena.Database, "SELECT count(*) FROM arena_seasons") == 0) await Task.Delay(200);
             output.WriteLine($"the table of {Players / 2} Masters: {watch.Elapsed.TotalSeconds:0.0} s");
             watch.Restart();
             stop.CancelAfter(TimeSpan.FromMinutes(1));

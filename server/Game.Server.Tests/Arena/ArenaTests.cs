@@ -154,6 +154,7 @@ public sealed class ArenaTests(PostgresFixture postgres) : IAsyncLifetime
         arena.Now += TimeSpan.FromMilliseconds(ArenaServer.Rules.FightMs);
         var reply = await me.FinishAsync(won);
         Assert.Equal((ArenaResult.TooLate, "too_late", true, 0), (reply.Result, await me.EndOfAsync(late.Token), reply.RatingMoved < 0, reply.Received.Lines.Length));
+        Assert.Equal(0, await ScalarAsync<int>(arena.Database, "SELECT replays FROM arena_fights WHERE id = @id", ("id", late.Token))); // nobody plays it again for nothing
         Assert.Equal(1_300 + 1_350, await me.GetAsync<int>("rating") + await other.GetAsync<int>("rating"));
     }
 

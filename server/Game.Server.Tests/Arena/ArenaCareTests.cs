@@ -61,8 +61,8 @@ public sealed class ArenaCareTests(PostgresFixture postgres)
         await using var arena = await ArenaServer.StartAsync(postgres);
         using var me = await arena.NewAsync();
         using var other = await arena.NewAsync(defends: ["u_three"]);
-        var fight = await me.StartAsync(await me.OfferAsync(other));
-        // Damage of the config is a quarter, u_five is gone and with it "prey", and of the Arena only two numbers are the same.
+        var fight = await me.StartAsync(await me.OfferHouseAsync("soft")); // it takes many hits, so less damage is another fight
+        // Damage of the config is a quarter, that of the Arena is another one, and "soft" is gone.
         var files = BattleSamples.Files.Select(file => file.File switch
         {
             "combat" => (file.File, System.Text.RegularExpressions.Regex.Replace(file.Text, "\"contentBp\": 10000", "\"contentBp\": 2500")),

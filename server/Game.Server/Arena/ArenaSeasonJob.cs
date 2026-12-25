@@ -142,17 +142,19 @@ public sealed class ArenaSeasonJob(
             while (await row.ReadAsync(cancel)) masters.Add(new(row.GetGuid(0), row.GetInt32(1), row.GetInt32(2)));
         }
         var table = book.Table(masters);
-        await using (var write = Command(
-            """
-            WITH kept AS (INSERT INTO arena_tables (season, player_id, place, rating) SELECT @season, * FROM unnest(@players, @places, @ratings))
-            UPDATE arena_seasons SET masters = @count WHERE season = @season
-            """))
+        // In bites, or many Masters take longer than one statement may. It is still one change: all of the table or none.
+        foreach (var bite in table.Chunk(Bite))
         {
-            write.Parameters.AddWithValue("players", table.Select(line => line.Player).ToArray());
-            write.Parameters.AddWithValue("places", table.Select(line => line.Place).ToArray());
-            write.Parameters.AddWithValue("ratings", table.Select(line => line.Rating).ToArray());
-            write.Parameters.AddWithValue("count", table.Count);
+            await using var write = Command("INSERT INTO arena_tables (season, player_id, place, rating) SELECT @season, * FROM unnest(@players, @places, @ratings)");
+            write.Parameters.AddWithValue("players", bite.Select(line => line.Player).ToArray());
+            write.Parameters.AddWithValue("places", bite.Select(line => line.Place).ToArray());
+            write.Parameters.AddWithValue("ratings", bite.Select(line => line.Rating).ToArray());
             await write.ExecuteNonQueryAsync(cancel);
+        }
+        await using (var count = Command("UPDATE arena_seasons SET masters = @count WHERE season = @season"))
+        {
+            count.Parameters.AddWithValue("count", table.Count);
+            await count.ExecuteNonQueryAsync(cancel);
         }
         await transaction.CommitAsync(cancel);
         log.LogInformation("The Arena season {Season} is over, with {Masters} Masters in its table", season, table.Count);

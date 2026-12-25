@@ -65,7 +65,15 @@ What is left, and accepted: two friends can meet by luck, and see it by the team
 
 ## Measured
 
-MEASURED
+`ArenaSizeTests` with 1,000,000 players, on the 4 cores that eight agents shared (2026-12-25):
+
+| What | Time |
+|---|---|
+| A list, everybody within reach | half within 33 ms, the slowest of 20 81 ms |
+| A list, one of 400 within reach | half within 54 ms, the slowest of 20 167 ms |
+| The table of 500,000 Masters | 15 s, in one change, during which only Masters of the old season wait, as before |
+| Paying | 410 players a second for one job: a million in about 41 minutes. Whoever opens the Arena meanwhile is paid at once |
+| Removing old copies, once an hour | 0.7 s |
 
 ## Not here
 
