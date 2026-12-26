@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T02:49Z | T-040 in review, T-083 planned: real pictures out of Unity
+Heartbeat: 2026-12-26T02:51Z | T-020 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,7 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-011 comfort settings | worker | - | claude/T-011-comfort | ../Gacha-RPG-T-011 |
 | T-040 plain look and parts (PR 83, de480a7 green), fresh review running | reviewer | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
-| T-020 battle on screen (built on the approved T-007) | worker | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
+| T-020 battle on screen (PR 84, 94c7d8e), fresh review running. Follow-up: units of the party that stand on one spot get a small offset in the picture by their place in the team | reviewer | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
 | T-028 frame player and ArtLab (PR 79): review of dd36fca found six points, being fixed | worker | - | claude/T-028-frame-player | ../Gacha-RPG-T-028 |
 | T-059 public matchmaking, second part (migration 0021) | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-061 weekly raid, second part | worker | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
