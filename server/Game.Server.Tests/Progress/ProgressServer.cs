@@ -274,7 +274,7 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
     public static (string File, string Text)[] FilesWithout(params string[] gone) =>
     [
         .. BattleSamples.Files.Where(file => file.File is not ("growth" or "units" or "stages" or "skills" or "enemies" or "shop")),
-        ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "fair_coin" }, { "id": "again_coin" }], "items": [] }"""),
+        ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "fair_coin" }, { "id": "again_coin" }], "shops": [] }"""),
         ("enemies", """
             { "enemies": [{ "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 400000, "atk": 90, "def": 100 }, "skills": ["k_bite"] }] }
             """),
@@ -298,7 +298,7 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
               "bosses": [{ "id": "b_rat", "enemy": "e_rat", "breakBar": 32000, "orbMs": 29000, "bigAttack": "k_bite" }] }
             """),
         ("growth", """{ "materials": [{ "id": "ma_tooth", "unearnable": "test" }, { "id": "xp_big", "unearnable": "test" }], "steps": [] }"""),
-        ("events", """{ "events": [{ "id": "fair", "stages": ["v_fair"] }] }"""),
+        ("events", """{ "events": [{ "id": "fair", "closed": "a test", "stages": [{ "stage": "v_fair" }] }] }"""),
         ("raids", """{ "raids": [{ "id": "king", "stage": "r_king" }] }"""),
     ];
 

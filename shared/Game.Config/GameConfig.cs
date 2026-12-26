@@ -16,6 +16,9 @@ namespace Game.Config
             Box = tables.BoxLimitsTable.TryFindById(BoxLimits.OnlyId, out var box) ? box : null;
             Equipment = tables.EquipmentRulesTable.TryFindById(EquipmentRules.OnlyId, out var equipment) ? equipment : null;
             Story = tables.StoryRulesTable.TryFindById(StoryRules.OnlyId, out var story) ? story : null;
+            Drops = tables.DropRulesTable.TryFindById(DropRules.OnlyId, out var drops) ? drops : null;
+            Shops = tables.ShopNumbersTable.TryFindById(ShopNumbers.OnlyId, out var shops) ? shops : null;
+            Events = tables.EventNumbersTable.TryFindById(EventNumbers.OnlyId, out var events) ? events : null;
             Ages = tables.AgeRulesTable.TryFindById(AgeRules.OnlyId, out var ages) ? ages : null;
         }
 
@@ -28,12 +31,15 @@ namespace Game.Config
         /// <summary>Null only in versions from before player_ranks.json. The validator wants it.</summary>
         public PlayerRankRules? Ranks { get; }
 
-        /// <summary>These three are null only in versions from before the keys. The validator wants them.</summary>
+        /// <summary>All below are null only in versions from before the keys. The validator wants them.</summary>
         public UnitGrowthRules? Growth { get; }
         public BoxLimits? Box { get; }
         public EquipmentRules? Equipment { get; }
         public StoryRules? Story { get; }
         public AgeRules? Ages { get; }
+        public DropRules? Drops { get; }
+        public ShopNumbers? Shops { get; }
+        public EventNumbers? Events { get; }
 
         /// <summary>Everything that has rows: Tables.UnitTable.TryFindById("u01", out var unit).</summary>
         public MemoryDatabase Tables { get; }

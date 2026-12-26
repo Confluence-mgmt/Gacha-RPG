@@ -96,7 +96,7 @@ internal static class ShopContents
 
     public static (string Name, string Value) Setting { get; } = BoxSamples.With("""
         { "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "medal" }, { "id": "mark" }, { "id": "break_stone" }, { "id": "soul" },
-          { "id": "kaeda_token" }, { "id": "snowflake" }, { "id": "ice" }, { "id": "late_token" }], "items": [] }
+          { "id": "kaeda_token" }, { "id": "snowflake" }, { "id": "ice" }, { "id": "late_token" }], "shops": [] }
         """);
 
     public static GameConfig Config { get; } = ConfigLoader.Load(ConfigFiles.FromFolder(Setting.Value));

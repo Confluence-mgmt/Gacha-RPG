@@ -21,6 +21,8 @@ TAKEN = (
     # UniversalRenderPipelineGlobalSettings.cs). The project settings point at the first one, and that one at the second.
     "Assets/UniversalRenderPipelineGlobalSettings.asset", "Assets/UniversalRenderPipelineGlobalSettings.asset.meta",
     "Assets/DefaultVolumeProfile.asset", "Assets/DefaultVolumeProfile.asset.meta",
+    # How Unity took in the pictures of a look: ours hold only a guid.
+    "Assets/Art/UiKit/Resources/Looks/*/Pictures/*.meta",
     "Packages/packages-lock.json",
     "ProjectSettings",
     # One for each call of Unity: PlayMode-Game.App.Tests.xml, and EditMode-again1.xml after a test that hung.

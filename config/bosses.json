@@ -13,12 +13,12 @@
     ]
   },
   "bosses": [
-    { "id": "fire_giant_advanced", "enemy": "en_fire_giant_advanced", "breakBar": 32000, "orbMs": 2900, "bigAttack": "en_fire_giant_eruption", "pushMilli": 3000 },
-    { "id": "bell_warden_l15", "enemy": "en_bell_warden_l15", "breakBar": 24000, "orbMs": 2900, "bigAttack": "en_bell_warden_l15_toll", "pushMilli": 2000 },
-    { "id": "tide_cantor_l35", "enemy": "en_tide_cantor_l35", "breakBar": 24000, "orbMs": 2900, "bigAttack": "en_tide_cantor_l35_toll", "pushMilli": 2000 },
-    { "id": "root_regent_l60", "enemy": "en_root_regent_l60", "breakBar": 24000, "orbMs": 2900, "bigAttack": "en_root_regent_l60_toll", "pushMilli": 2000 },
-    { "id": "bell_warden_l35", "enemy": "en_bell_warden_l35", "breakBar": 24000, "orbMs": 2900, "bigAttack": "en_bell_warden_l35_toll", "pushMilli": 2000 },
-    { "id": "tide_cantor_l50", "enemy": "en_tide_cantor_l50", "breakBar": 24000, "orbMs": 2900, "bigAttack": "en_tide_cantor_l50_toll", "pushMilli": 2000 },
-    { "id": "root_regent_l70", "enemy": "en_root_regent_l70", "breakBar": 24000, "orbMs": 2900, "bigAttack": "en_root_regent_l70_toll", "pushMilli": 2000 }
+    { "id": "fire_giant_advanced", "enemy": "en_fire_giant_advanced", "breakBar": 32000, "orbMs": 3100, "bigAttack": "en_fire_giant_eruption", "pushMilli": 3000 },
+    { "id": "bell_warden_l15", "enemy": "en_bell_warden_l15", "breakBar": 24000, "orbMs": 2500, "bigAttack": "en_bell_warden_l15_toll", "pushMilli": 2000 },
+    { "id": "tide_cantor_l35", "enemy": "en_tide_cantor_l35", "breakBar": 24000, "orbMs": 2500, "bigAttack": "en_tide_cantor_l35_toll", "pushMilli": 2000 },
+    { "id": "root_regent_l60", "enemy": "en_root_regent_l60", "breakBar": 24000, "orbMs": 2500, "bigAttack": "en_root_regent_l60_toll", "pushMilli": 2000 },
+    { "id": "bell_warden_l35", "enemy": "en_bell_warden_l35", "breakBar": 24000, "orbMs": 2500, "bigAttack": "en_bell_warden_l35_toll", "pushMilli": 2000 },
+    { "id": "tide_cantor_l50", "enemy": "en_tide_cantor_l50", "breakBar": 24000, "orbMs": 2500, "bigAttack": "en_tide_cantor_l50_toll", "pushMilli": 2000 },
+    { "id": "root_regent_l70", "enemy": "en_root_regent_l70", "breakBar": 24000, "orbMs": 2500, "bigAttack": "en_root_regent_l70_toll", "pushMilli": 2000 }
   ]
 }

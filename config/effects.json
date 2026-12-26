@@ -106,7 +106,7 @@
       "id": "eq_yoke", "kind": "status", "stacks": false, "status": "paralysis"
     },
     {
-      "id": "eq_mend", "kind": "heal", "stacks": false, "amountBp": 2000
+      "id": "eq_mend", "kind": "heal", "stacks": false, "amountBp": 2500
     },
     {
       "id": "eq_ward", "kind": "mitigation", "stacks": false, "durationMs": 10000, "amountBp": 3000
@@ -124,13 +124,22 @@
       "id": "en_crust", "kind": "mitigation", "stacks": false, "durationMs": 11000, "amountBp": 6000
     },
     {
-      "id": "eq_worn_mend", "kind": "heal", "stacks": false, "amountBp": 1200
+      "id": "eq_worn_mend", "kind": "heal", "stacks": false, "amountBp": 1500
     },
     {
       "id": "eq_worn_ward", "kind": "mitigation", "stacks": false, "durationMs": 10000, "amountBp": 1800
     },
     {
       "id": "eq_worn_tune", "kind": "gauge_gift", "stacks": false, "gauge": 6
+    },
+    {
+      "id": "eq_polished_mend", "kind": "heal", "stacks": false, "amountBp": 2000
+    },
+    {
+      "id": "eq_polished_ward", "kind": "mitigation", "stacks": false, "durationMs": 10000, "amountBp": 2400
+    },
+    {
+      "id": "eq_polished_tune", "kind": "gauge_gift", "stacks": false, "gauge": 8
     }
   ]
 }

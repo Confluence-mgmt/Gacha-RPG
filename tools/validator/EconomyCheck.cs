@@ -50,7 +50,7 @@ internal sealed partial class LinkCheck
         {
             Need("equipment", recipe.Id, tables.EquipmentTable.TryFindById(recipe.Makes, out _), $"equipment \"{recipe.Makes}\"");
             CheckPrice("equipment", recipe.Id, "costs", recipe.Costs);
-            if (recipe.StartsAt is { } at && !DateTimeOffset.TryParse(at, System.Globalization.CultureInfo.InvariantCulture, out _)) Bad("equipment", recipe.Id, $"startsAt {at} is no date");
+            if (recipe.StartsAt is { } at && !Moment.TryRead(at, out _)) Bad("equipment", recipe.Id, $"startsAt {at} is no date");
         }
         Usable(growth, equipment);
     }
@@ -164,9 +164,10 @@ internal sealed partial class LinkCheck
         foreach (var recipe in tables.CraftRecipeTable.All)
             if (GoldFor(recipe.Makes, 1) is { } back && recipe.Costs.Where(IsGold).ToList() is { Count: > 0 } paid && paid.Sum(cost => (long)cost.Count) is var price && back >= price)
                 Bad("equipment", recipe.Id, $"costs {price} gold, and what it makes sells for {back}");
-        foreach (var offer in tables.ShopItemTable.All)
-            if (offer.Reward.Kind == RewardKind.Equipment && offer.Reward.Id is { } sold && IsGold(offer.Price) && GoldFor(sold, offer.Reward.Count) is { } back && back >= offer.Price.Count)
-                Bad("shop", offer.Id, $"costs {offer.Price.Count} gold, and what is in it sells for {back}");
+        // Longer ways, over a currency or a unit, are for the check of the server (config/README.md).
+        foreach (var line in ShopLines.Where(line => line.Price.All(IsGold)))
+            if (line.Gives.Where(gain => gain.Kind == RewardKind.Equipment).Sum(gain => GoldFor(gain.Id ?? "", gain.Count) ?? 0) is > 0 and var back && line.Price.Sum(cost => (long)cost.Count) is var price && back >= price)
+                Bad("shop", line.Id, $"costs {price} gold, and what is in it sells for {back}");
 
         bool IsGold(Cost cost) => cost.Kind == RewardKind.Currency && gold.Contains(cost.Id);
 
@@ -275,8 +276,8 @@ internal sealed partial class LinkCheck
         var fragments = tables.GrowthStepTable.All.SelectMany(Prices).Any(cost => cost.OfUnit) ? tables.UnitTable.All.Select(u => u.Fragment).OfType<string>() : [];
         foreach (var item in growth.Xp.Items.Where(i => i.Element is not { } its || elements.Contains(its)).Select(i => i.Id).Concat(growth.Boosts.Items.Select(i => i.Id)).Append(growth.BreakStone)
             .Concat(equipment.BreakStones.All().Values).Concat(fragments)) uses.Add((RewardKind.Material, item));
-        foreach (var item in tables.ShopItemTable.All) uses.Add((item.Price.Kind, item.Price.Id));
-        if (config.Combat.Battle.ContinueCostCrystals > 0 || tables.BannerTable.All.Any(b => b.CrystalsSingle > 0))
+        foreach (var cost in ShopLines.SelectMany(line => line.Price)) uses.Add((cost.Kind, cost.Id));
+        if (config.Combat.Battle.ContinueCostCrystals > 0 || OpenBanners.Any())
             foreach (var crystals in tables.CurrencyTable.All.Where(c => c.Kind == CurrencyKind.Crystals)) uses.Add((RewardKind.Currency, crystals.Id));
 
         void Check(string file, RewardKind kind, string id, string? unspendable)

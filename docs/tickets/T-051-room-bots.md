@@ -65,3 +65,18 @@ Breaking one of these makes the game wrong, not just unfinished. Each has an aut
 #### 23. Edge cases that apply
 
 **Co-op.** Two players take the last seat: one gets it, one sees the list again. Same account on two phones: the newest wins and the old one closes. Different app versions: cannot join, with a clear update message. A player's unit is changed elsewhere during the fight: the fight uses the saved copy.
+
+## Review, round 1 (7e35d5c refused)
+
+The comparison of hashes, "finished" and "left out" are sound, and there is no leak in `server/Rooms`. To repair:
+
+1. HIGH: the check is red at random (1 of 6 on healthy code): `HeapOnce` weighs a cold server (`WarmUp = 0`). Warm up, or judge only watched objects and counts in the check and the heap in warmed runs. Do not just raise the number
+2. HIGH: the outcome of the phone's own fight is never compared with what the server says and stores. `LiveRoom.Over` always "Lost" stayed green. Compare all three, and let the check have at least one raid that is won
+3. HIGH: taps that are all refused, or accepted and dropped, stay green. Each accepted tap must come back in `OnSteps` (not when the connection broke or in the last tick), and the share of refused ones gets a limit
+4. MEDIUM: 13.4 is played but not judged. Check: auto about 3 s after a loss and at once after leaving; what is stored for whoever left; some taps sent twice with one id count once
+5. MEDIUM: broken connections that nobody planned get a written limit for each phone and minute
+6. MEDIUM: README says the log stands in `room_fights`, and it does not. On a truth fault the bots write setup, seed and received inputs into `--folder`
+7. LOW: a test of `Phone` with one wrong hash; `Path.GetFullPath` for `--folder`; a time limit in `Child.AskAsync`; `Pay.cs` is empty, so rewards and energy are not judged: do it, now that T-055 has stages with drops on main
+8. README: about 800 rooms a core is by processor time and not reached, one loop gave out near 590; open are 1,000 at once, TLS and load balancer. Run the thousand once more on the final commit
+
+Break scripts: `rev51/` in the scratchpad of the session, if it still exists.

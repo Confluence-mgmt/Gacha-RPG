@@ -89,7 +89,7 @@ public class EconomyConfigTests
         Assert.Equal((1_000, 1_000, 20, 10), (box.UnitPlaces, box.ItemPlaces, box.ThingsInMail, box.Teams));
         Assert.All(Shipped.Growth!.Xp.Items, i => Assert.Equal(i.Id == "xp_small" ? 100 : 1_000, i.Xp));
         Assert.All(Shipped.Tables.MaterialTable.All, m => Assert.Equal(999_999, m.Limit));
-        Assert.All(Shipped.Tables.CurrencyTable.All, c => Assert.Equal(c.Id == "gold" ? 999_999_999 : 999_999, c.Limit));
+        Assert.All(Shipped.Tables.CurrencyTable.All.Where(c => c.Kind != CurrencyKind.Event), c => Assert.Equal(c.Id == "gold" ? 999_999_999 : 999_999, c.Limit));
         Assert.All(Shipped.Tables.UnitTable.All.SelectMany(u => u.Slots), s => Assert.Equal((Math.Min(s.Start + 1, s.Max), s.Max), (s.StartAwakened ?? s.Start, s.MaxAwakened ?? s.Max)));
     }
 
@@ -108,7 +108,7 @@ public class EconomyConfigTests
     public void AUnitNeedsNoFragmentForAStepItNeverTakes()
     {
         var problems = new ConfigValidator().Check(Sample.Changed("growth", r => r["steps"]![2]!["costs"]![0] = JToken.Parse("""{ "kind": "material", "count": 5, "ofUnit": true }""")));
-        Assert.Equal(["u_fire_attacker_01"], problems.Where(p => p.Reason.Contains("has no fragment", StringComparison.Ordinal)).Select(p => p.Id));
+        Assert.Equal(["u_fire_attacker_01", "u_other"], problems.Where(p => p.Reason.Contains("has no fragment", StringComparison.Ordinal)).Select(p => p.Id));
     }
 
     /// <summary>A mark that is not true any more would hide the day on which the last source goes away.</summary>
