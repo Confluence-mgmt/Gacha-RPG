@@ -108,6 +108,7 @@ internal static class BattleSamples
         return (RulesFromConfig.Make(config), SetupFromConfig.Make(config, info.Stage, [.. info.Units.Select(unit => new PlayerUnit
         {
             UnitId = unit.Unit, Tier = (Tier)unit.Tier, MaxHealth = unit.MaxHealth, Attack = unit.Attack, Defense = unit.Defense, Equipment = unit.Items,
+            Worn = [.. unit.Worn.Select(item => item is null ? null : new ItemPower(item.StrengthBp, item.PowerBp, item.CooldownMs))],
             PlayerSlot = unit.PlayerSlot, UnitSlot = unit.UnitSlot,
             Auto = unit.Auto is not { } auto ? new() : new()
             {

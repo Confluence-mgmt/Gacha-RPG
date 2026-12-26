@@ -4,6 +4,11 @@ using C = Game.Config;
 
 namespace Game.Sim.FromConfig
 {
+    /// <summary>What the ability of a worn item is worth, with the level and breaks of that item in it.</summary>
+    /// <param name="StrengthBp">Of everything in it that has a size: heals, effects, gauge and break. 10,000 is as written.</param>
+    /// <param name="PowerBp">Of its damage, with the strength in it already. 0: it does none.</param>
+    public sealed record ItemPower(int StrengthBp, int PowerBp, int CooldownMs);
+
     /// <summary>What a player brings: a unit of the config with its growth worked out, its items and its settings.</summary>
     public sealed record PlayerUnit
     {
@@ -14,6 +19,8 @@ namespace Game.Sim.FromConfig
         public long Defense { get; init; }
         /// <summary>Rows of equipment.json for Equip1 to Equip3. Null: an empty slot.</summary>
         public string?[] Equipment { get; init; } = Array.Empty<string?>();
+        /// <summary>What those items are worth, by the same places. Where nothing is said, the ability is as written in the config.</summary>
+        public ItemPower?[] Worn { get; init; } = Array.Empty<ItemPower?>();
         public int PlayerSlot { get; init; }
         public int UnitSlot { get; init; }
         /// <summary>How far this copy has grown: before it is awakened it has no true_arts and not all passives yet, before it is ascended
@@ -151,9 +158,9 @@ namespace Game.Sim.FromConfig
             C.Tier tier = unit.Tier ?? row.Tier;
             if (tier > row.Tier) throw new ConfigToSimException("unit " + row.Id, "it cannot grow that far");
             var actions = new List<ActionConfig>();
-            void Add(string? id, ActionSlot slot)
+            void Add(string? id, ActionSlot slot, ItemPower? power = null)
             {
-                if (id != null) actions.Add(_actions.Make(id, slot));
+                if (id != null) actions.Add(_actions.Make(id, slot, power));
             }
 
             Add(row.Basic, ActionSlot.Basic);
@@ -163,7 +170,12 @@ namespace Game.Sim.FromConfig
             if (tier >= C.Tier.Ascended) Add(row.SuperArts, ActionSlot.SuperArts);
             if (unit.Equipment.Length > ActionSlot.Equip3 - ActionSlot.Equip1 + 1) throw new ConfigToSimException("unit " + row.Id, "it wears too many items");
             for (int i = 0; i < unit.Equipment.Length; i++)
-                if (unit.Equipment[i] is { } item) Add(_config.Tables.EquipmentTable.All[ItemIndex(item)].Skill, ActionSlot.Equip1 + i);
+            {
+                if (!(unit.Equipment[i] is { } item)) continue;
+                ItemPower? power = i < unit.Worn.Length ? unit.Worn[i] : null;
+                if (power != null && (power.StrengthBp < 1 || power.PowerBp < 0 || power.CooldownMs < 1)) throw new ConfigToSimException("item " + item, "it cannot be worth that little");
+                Add(_config.Tables.EquipmentTable.All[ItemIndex(item)].Skill, ActionSlot.Equip1 + i, power);
+            }
 
             var passives = new List<EffectConfig>();
             int known = tier >= C.Tier.Awakened ? row.Passives.Count : Math.Min(row.Passives.Count, _config.Combat.Battle.PassivesBeforeAwakening ?? row.Passives.Count);
