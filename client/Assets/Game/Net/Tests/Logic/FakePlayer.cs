@@ -79,6 +79,7 @@ namespace Game.Net.Tests
         public List<MailInfo> Mail { get; }
         public List<SwitchedOff> Off { get; } = new List<SwitchedOff>();
         public SwitchedOff? Maintenance { get; set; }
+        public LoginInfo Login { get; set; } = new LoginInfo();
 
         /// <summary>Mail whose content finds no room.</summary>
         public HashSet<long> NoRoom { get; } = new HashSet<long>();
@@ -144,7 +145,7 @@ namespace Game.Net.Tests
 
         private Balances All() => Now(Wallet.Keys);
 
-        private DailyInfo Daily() => new DailyInfo { ServerTimeMs = Server.TimeMs, DayEndsAtMs = DayEndsAtMs ?? Server.TimeMs + 20_000_000, Energy = Energy, Missions = Missions.ToArray() };
+        private DailyInfo Daily() => new DailyInfo { ServerTimeMs = Server.TimeMs, DayEndsAtMs = DayEndsAtMs ?? Server.TimeMs + 20_000_000, Energy = Energy, Login = Login, Missions = Missions.ToArray() };
 
         private GetMailReply MailFrom(GetMailRequest request)
         {

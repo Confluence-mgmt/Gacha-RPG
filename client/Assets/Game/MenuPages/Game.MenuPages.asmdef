@@ -1,0 +1,6 @@
+{
+    "name": "Game.MenuPages",
+    "rootNamespace": "Game.MenuPages",
+    "references": ["Game.Sim.FromConfig", "Game.Sim", "Game.Config", "Game.BattleView", "Game.App", "Game.Comfort", "Game.Menu", "Game.Net", "Game.UiKit", "Game.Contracts", "Game.Strings", "Unity.InputSystem"],
+    "autoReferenced": true
+}
