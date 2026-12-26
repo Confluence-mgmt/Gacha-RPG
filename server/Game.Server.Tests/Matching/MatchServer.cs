@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using Game.Contracts;
 using Game.Server.Arena;
@@ -7,6 +8,7 @@ using Game.Server.Rooms;
 using Game.Server.Tests.Rooms;
 using Grpc.Net.Client;
 using MagicOnion.Client;
+using MagicOnion.Serialization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -102,14 +104,18 @@ internal sealed class Seeking(RoomServer server, RoomPlayer player) : IMatchHubR
 
     public MatchFound? Found { get; private set; }
 
-    public MatchEnded? Ended { get; private set; }
+    /// <summary>The newest one.</summary>
+    public MatchEnded? Ended => Ends.LastOrDefault();
+
+    /// <summary>A phone can hear two: why the wait is over, and then that a newer phone is there.</summary>
+    public ImmutableList<MatchEnded> Ends { get; private set; } = [];
 
     public Seeking OtherPhone() => new(server, player);
 
-    public async Task<Seeking> ConnectAsync()
+    public async Task<Seeking> ConnectAsync(IMagicOnionSerializerProvider? serializer = null)
     {
         _channel = GrpcChannel.ForAddress(server.Address, new() { HttpHandler = new SocketsHttpHandler { UseProxy = false }, DisposeHttpClient = true });
-        _hub = await StreamingHubClient.ConnectAsync<IMatchHub, IMatchHubReceiver>(_channel, this, option: new(new() { { "authorization", "Bearer " + player.Account.Token } }));
+        _hub = await StreamingHubClient.ConnectAsync<IMatchHub, IMatchHubReceiver>(_channel, this, StreamingHubClientOptions.CreateWithDefault(callOptions: new(new() { { "authorization", "Bearer " + player.Account.Token } }), serializerProvider: serializer));
         return this;
     }
 
@@ -155,7 +161,7 @@ internal sealed class Seeking(RoomServer server, RoomPlayer player) : IMatchHubR
 
     void IMatchHubReceiver.OnFound(MatchFound found) => Found = found;
 
-    void IMatchHubReceiver.OnEnded(MatchEnded ended) => Ended = ended;
+    void IMatchHubReceiver.OnEnded(MatchEnded ended) => Ends = Ends.Add(ended);
 
     private JoinMatchRequest With(Action<JoinMatchRequest>? but)
     {

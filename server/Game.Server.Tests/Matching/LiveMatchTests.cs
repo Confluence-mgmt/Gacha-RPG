@@ -457,7 +457,7 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
 
     private const string SwitchOff = "INSERT INTO switches (kind, name, text) VALUES ('feature', @name, 'soon')";
 
-    private static async Task<int> PowerAsync(RoomServer server, Seeking one, int unit)
+    internal static async Task<int> PowerAsync(RoomServer server, Seeking one, int unit)
     {
         await using var scope = server.Server.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<MatchDoor>().PowerAsync(one.Id, one.Player.Units[unit], default);

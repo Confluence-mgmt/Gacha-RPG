@@ -16,6 +16,9 @@ public sealed class MatchSettings
     /// <summary>Live connections, waiting or not. A look at so many who wait takes a fraction of a second: README.md.</summary>
     [Range(1, 100_000)] public int MostPhones { get; set; } = 1_000;
 
+    /// <summary>So many joins ask the database at the same time, each with one connection. Far fewer than the pool has.</summary>
+    [Range(1, 100)] public int JoinsAtOnce { get; set; } = 8;
+
     /// <summary>A connection that has not waited for so long is ended.</summary>
     [Range(1, 86_400)] public int IdlePhoneSeconds { get; set; } = 120;
 
@@ -71,10 +74,11 @@ public sealed class MatchJob(MatchKeeper keeper, IOptions<MatchSettings> setting
 {
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
-        var pause = TimeSpan.FromMilliseconds(settings.Value.RoundMs);
+        // While nobody can wait there is only one thing to look for: phones that sit there all the same.
+        var pause = keeper.IsOpen ? TimeSpan.FromMilliseconds(settings.Value.RoundMs) : TimeSpan.FromSeconds(settings.Value.IdlePhoneSeconds);
         try
         {
-            while (keeper.IsOpen)
+            while (true)
             {
                 await clock.Wait(pause, stop);
                 try

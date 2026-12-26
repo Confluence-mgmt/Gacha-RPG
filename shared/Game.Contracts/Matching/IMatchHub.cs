@@ -15,7 +15,10 @@ namespace Game.Contracts
     /// </remarks>
     public interface IMatchHub : IStreamingHub<IMatchHub, IMatchHubReceiver>
     {
-        /// <summary>One tap. Also to come back after a lost connection or on another phone: the newest phone counts.</summary>
+        /// <summary>
+        /// One tap. Also to come back after a lost connection or on another phone: the newest phone counts. A refusal changes nothing about
+        /// a wait from before, with one exception: whoever may not play with strangers by now waits no longer, and OnEnded says so too.
+        /// </summary>
         Task<MatchReply> Join(JoinMatchRequest request);
 
         /// <summary>Too often in a short time costs a pause: PauseMs.</summary>
@@ -36,7 +39,10 @@ namespace Game.Contracts
         /// <summary>The group is there, and a room with a seat for this player. The fight begins by itself as soon as all have come.</summary>
         void OnFound(MatchFound found);
 
-        /// <summary>The player waits no longer, for another reason than an own tap.</summary>
+        /// <summary>
+        /// The player waits no longer, for another reason than an own tap. An older phone hears one more when its wait is over:
+        /// "matching_other_phone". After OnFound that changes nothing: the seat in the room is there.
+        /// </summary>
         void OnEnded(MatchEnded ended);
     }
 

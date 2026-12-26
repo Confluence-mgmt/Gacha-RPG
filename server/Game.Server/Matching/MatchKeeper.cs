@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Threading.RateLimiting;
 using Game.Contracts;
 using Game.Server.Configs;
 using Game.Server.Rooms;
@@ -12,7 +13,7 @@ namespace Game.Server.Matching;
 /// while something waits, asks the database or takes the lock of a room.
 /// </summary>
 public sealed class MatchKeeper(
-    MatchPlan plan, RaidRooms rooms, RoomKeeper keeper, RoomClock clock, IServiceScopeFactory scopes, ServerConfig server, IOptions<MatchSettings> options, ILogger<MatchKeeper> log)
+    MatchPlan plan, RaidRooms rooms, RoomKeeper keeper, RoomClock clock, IServiceScopeFactory scopes, ServerConfig server, IOptions<MatchSettings> options, ILogger<MatchKeeper> log) : IDisposable
 {
     private const int WeightOfJoin = 10, WeightOfTap = 2;
 
@@ -27,17 +28,24 @@ public sealed class MatchKeeper(
         : new(terms.Rules, server.Live.Tables.RaidTable.All.Select(raid => new Raid(raid.Id, 1)), [Version], terms.Regions);
 
     private readonly Lock _gate = new();
-    private readonly Dictionary<Guid, MatchPhone> _phones = []; // the newest of each player
+    private readonly Dictionary<Guid, MatchPhone> _open = []; // every connection that we have not ended, by its own id
+    private readonly Dictionary<Guid, MatchPhone> _newest = []; // of each player, one of those above
     private readonly Dictionary<long, Ticket> _tickets = []; // exactly those of _queue.Waiting
     private readonly List<Group> _groups = []; // whose first fight has not begun
     private MatchQueue _queue = MatchQueue.Empty;
     private bool _stops;
 
+    /// <summary>
+    /// After a restart everybody joins at once. Each join takes one connection to the database at a time, and only so many of them do it
+    /// together: the others wait here, and the rest of the server goes on. One phone asks one thing after the other, so the line is short.
+    /// </summary>
+    private readonly ConcurrencyLimiter _joins = new(new() { PermitLimit = options.Value.JoinsAtOnce, QueueLimit = 2 * options.Value.MostPhones, QueueProcessingOrder = QueueProcessingOrder.OldestFirst });
+
     public bool IsOpen => _maker is not null;
 
     public int PhoneCount
     {
-        get { lock (_gate) return _phones.Count; }
+        get { lock (_gate) return _open.Count; }
     }
 
     public int WaitingCount
@@ -65,11 +73,12 @@ public sealed class MatchKeeper(
         lock (_gate)
         {
             if (_stops) phone.Line.Close(MatchingErrorCodes.ServerStops);
-            else if (_phones.Count >= _settings.MostPhones && !_phones.ContainsKey(player)) phone.Line.Close(MatchingErrorCodes.ServerFull);
+            else if (_open.Count >= _settings.MostPhones && !_newest.ContainsKey(player)) phone.Line.Close(MatchingErrorCodes.ServerFull);
             else
             {
-                if (_phones.GetValueOrDefault(player) is { } older && !Waits(older)) older.Line.Close(MatchingErrorCodes.OtherPhone);
-                _phones[player] = phone;
+                var older = _newest.GetValueOrDefault(player);
+                (_open[id], _newest[player]) = (phone, phone);
+                if (older is not null) CloseIfOlder(older);
             }
         }
         return phone;
@@ -79,12 +88,10 @@ public sealed class MatchKeeper(
     public void Gone(MatchPhone phone)
     {
         phone.Line.Gone(clock.Now());
-        lock (_gate)
-        {
-            if (_phones.GetValueOrDefault(phone.Player) == phone) _phones.Remove(phone.Player);
-            if (Waits(phone)) Drop(MatchGroups.NumberOf(phone.Player));
-        }
+        lock (_gate) Forget(phone);
     }
+
+    public void Dispose() => _joins.Dispose();
 
     // ---- What a phone asks
 
@@ -101,22 +108,25 @@ public sealed class MatchKeeper(
 
         var number = MatchGroups.NumberOf(phone.Player);
         MatchEntry? entry;
-        await using (var scope = scopes.CreateAsyncScope())
+        using (var place = await _joins.AcquireAsync(1, cancel))
         {
+            if (!place.IsAcquired) return No(ErrorCodes.TooManyRequests);
+            await using var scope = scopes.CreateAsyncScope();
             (entry, var no, var mustGo) = await scope.ServiceProvider.GetRequiredService<MatchDoor>().LookAsync(phone.Player, raid, units, request.Auto ?? [], cancel);
             if (no is not null)
             {
-                // The phone that asked has its answer. An older one that still waits hears it too.
-                if (mustGo) lock (_gate) End(number, no, except: phone);
+                // Whichever phone waits hears it, this one or an older one.
+                if (mustGo) lock (_gate) End(number, no);
                 return new() { Refused = no.Code, Off = no.Off };
             }
         }
         cancel.ThrowIfCancellationRequested();
+        CountThoseWhoWent(number); // before the new wait begins, or the next look would count against it
 
         lock (_gate)
         {
             if (phone.Line.ClosedFor is { } closed) return No(closed);
-            if (_phones.GetValueOrDefault(phone.Player) != phone) return No(MatchingErrorCodes.OtherPhone);
+            if (_newest.GetValueOrDefault(phone.Player) != phone) return No(MatchingErrorCodes.OtherPhone);
             var before = _tickets.GetValueOrDefault(number);
             if (before is not null && before.Phone.Player != phone.Player) return No(ErrorCodes.TryAgain);
             var answer = _maker.Join(_queue, new(number, phone.Id, new(raid, 1), entry!.Power, Version, AgeBand.Older, true,
@@ -124,7 +134,7 @@ public sealed class MatchKeeper(
             if (answer.Refused is { } refused) return new() { Refused = CodeOf(refused), PauseMs = Ms(answer.PauseLeft) };
             _queue = answer.Queue;
             _tickets[number] = new(phone, raid, units, entry.Choice);
-            if (answer.Closed is not null) before!.Phone.Line.Close(MatchingErrorCodes.OtherPhone);
+            if (before is not null) CloseIfOlder(before.Phone);
             return new() { WaitedMs = Ms(_queue.Clock - _queue.Waiting[number].Since) };
         }
     }
@@ -139,6 +149,7 @@ public sealed class MatchKeeper(
             var answer = _maker.Leave(_queue, number, phone.Id, Time());
             if (answer.Refused is { } refused) return No(CodeOf(refused));
             (_queue, _) = (answer.Queue, _tickets.Remove(number));
+            CloseIfOlder(phone);
             return new() { PauseMs = PauseOf(number) };
         }
     }
@@ -164,9 +175,9 @@ public sealed class MatchKeeper(
     /// </summary>
     public async Task LookAsync(CancellationToken cancel)
     {
+        LookForIdlePhones(); // also while nobody can wait
         if (_maker is null) return;
         CountThoseWhoWent();
-        LookForIdlePhones();
         Dictionary<long, Ticket> asked;
         lock (_gate) asked = new(_tickets);
         if (asked.Count == 0) return;
@@ -214,10 +225,11 @@ public sealed class MatchKeeper(
         lock (_gate)
         {
             _stops = true;
-            foreach (var phone in Phones()) phone.Line.Close(MatchingErrorCodes.ServerStops);
+            foreach (var phone in _open.Values) phone.Line.Close(MatchingErrorCodes.ServerStops);
             _queue = MatchQueue.Empty;
             _tickets.Clear();
-            _phones.Clear();
+            _newest.Clear();
+            _open.Clear();
         }
     }
 
@@ -241,15 +253,17 @@ public sealed class MatchKeeper(
                 if (seated.Contains(player)) ticket.Phone.Show(screen => screen.OnFound(new() { Raid = match.Raid.Boss, Players = seated.Length, JoinWithinMs = gatherMs }));
                 else if (room is not null || refused == RoomsErrorCodes.InAnotherRoom) ticket.Phone.Show(screen => screen.OnEnded(new() { Code = MatchingErrorCodes.InARoom }));
                 else if (!_stops && ticket.Phone.IsThere && _tickets.TryAdd(place.Who.Player, ticket)) _queue = WithBack(_queue, [place]); // the server has no room just now
+                CloseIfOlder(ticket.Phone);
             }
         }
     }
 
     /// <summary>Leaving a group counts like leaving the line, or people would do it until they like the others.</summary>
-    private void CountThoseWhoWent()
+    /// <param name="only">For somebody who joins: just this player. Null: all.</param>
+    private void CountThoseWhoWent(long? only = null)
     {
         Group[] groups;
-        lock (_gate) groups = [.. _groups];
+        lock (_gate) groups = [.. _groups.Where(group => only is null || group.Match.Players.Any(one => one.Player == only))];
         foreach (var group in groups)
         {
             var (gone, isOver) = group.Room.GroupNews(); // the gate of the room, and not ours
@@ -259,10 +273,13 @@ public sealed class MatchKeeper(
                 {
                     var number = MatchGroups.NumberOf(player);
                     if (group.Match.Players.FirstOrDefault(one => one.Player == number) is not { } was) continue;
+                    var again = _queue.Waiting.GetValueOrDefault(number);
                     var answer = onPurpose ? _maker!.LeftGroup(_queue, group.Match, number, was.Connection, Time()) : _maker!.LostGroup(_queue, group.Match, number, was.Connection, Time());
                     _queue = answer.Queue;
-                    if (answer.Closed is not null && _tickets.Remove(number, out var again))
-                        again.Phone.Show(screen => screen.OnEnded(new() { Code = MatchingErrorCodes.Paused, PauseMs = PauseOf(number) }));
+                    if (answer.Closed is null) continue;
+                    // The rules end a wait that began before this was counted. Without a pause there is no reason to: joining a moment later would have worked.
+                    _queue = WithBack(_queue, [again!]);
+                    if (PauseOf(number) is > 0 and var pause) End(number, new(MatchingErrorCodes.Paused), pause);
                 }
                 if (isOver) _groups.Remove(group);
             }
@@ -274,11 +291,11 @@ public sealed class MatchKeeper(
         var now = clock.Now();
         lock (_gate)
         {
-            foreach (var phone in _phones.Values)
+            foreach (var phone in _open.Values.ToArray())
             {
                 if (Waits(phone)) phone.Line.IdleSince = null;
                 else if (phone.Line.IdleSince is not { } since) phone.Line.IdleSince = now;
-                else if (now - since >= _settings.IdlePhoneSeconds * 1000L) phone.Line.Close(MatchingErrorCodes.Idle);
+                else if (now - since >= _settings.IdlePhoneSeconds * 1000L) Close(phone, MatchingErrorCodes.Idle);
             }
         }
     }
@@ -290,10 +307,7 @@ public sealed class MatchKeeper(
         var live = await scope.ServiceProvider.GetRequiredService<RoomStore>().LiveSessionsAsync([.. asked.Select(one => one.Phone.Line.Session.ToArray())], cancel);
         lock (_gate)
             foreach (var one in asked.Where(one => !live.Contains(Convert.ToHexString([.. one.Phone.Line.Session]))))
-            {
-                if (Waits(one.Phone)) Drop(MatchGroups.NumberOf(one.Phone.Player));
-                one.Phone.Line.Close(ErrorCodes.NotLoggedIn);
-            }
+                Close(one.Phone, ErrorCodes.NotLoggedIn);
     }
 
     private bool Waits(MatchPhone phone) => _tickets.GetValueOrDefault(MatchGroups.NumberOf(phone.Player))?.Phone == phone;
@@ -304,14 +318,37 @@ public sealed class MatchKeeper(
     }
 
     /// <summary>Out of the line, and the phone hears why. The reason is always one of this player alone.</summary>
-    private void End(long number, MatchNo why, MatchPhone? except = null)
+    private void End(long number, MatchNo why, int pauseMs = 0)
     {
         if (!_tickets.TryGetValue(number, out var ticket)) return;
         Drop(number);
-        if (ticket.Phone != except) ticket.Phone.Show(screen => screen.OnEnded(new() { Code = why.Code, Off = why.Off }));
+        ticket.Phone.Show(screen => screen.OnEnded(new() { Code = why.Code, Off = why.Off, PauseMs = pauseMs }));
+        CloseIfOlder(ticket.Phone);
     }
 
-    private IEnumerable<MatchPhone> Phones() => _phones.Values.Concat(_tickets.Values.Select(one => one.Phone)).Distinct().ToArray();
+    /// <summary>We end this connection. It has no say any more and takes no place, although the network needs a moment for it.</summary>
+    private void Close(MatchPhone phone, string code)
+    {
+        Forget(phone);
+        phone.Line.Close(code);
+    }
+
+    /// <summary>An older phone may stay as long as it waits, and no longer. Call it after everything that can end a wait or bring a newer phone.</summary>
+    private void CloseIfOlder(MatchPhone phone)
+    {
+        if (!Waits(phone) && _newest.GetValueOrDefault(phone.Player) != phone) Close(phone, MatchingErrorCodes.OtherPhone);
+    }
+
+    /// <summary>When it was the newest one, and an older one still waits, that is the newest again.</summary>
+    private void Forget(MatchPhone phone)
+    {
+        _open.Remove(phone.Line.Id);
+        var number = MatchGroups.NumberOf(phone.Player);
+        if (Waits(phone)) Drop(number);
+        if (_newest.GetValueOrDefault(phone.Player) != phone) return;
+        if (_open.Values.FirstOrDefault(other => other.Player == phone.Player) is { } older) _newest[phone.Player] = older;
+        else _newest.Remove(phone.Player);
+    }
 
     /// <summary>For the rules, which want a time that only goes forward, read while the lock is held.</summary>
     private TimeSpan Time() => TimeSpan.FromMilliseconds(clock.Now() - _began);

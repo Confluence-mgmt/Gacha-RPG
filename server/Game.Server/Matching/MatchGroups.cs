@@ -36,16 +36,17 @@ public sealed class MatchGroups(
 
     /// <summary>
     /// After the start and not after the end: a copy of what each of them played with a moment ago, however it goes. Each player by
-    /// themselves, so one who fails takes nothing from the others.
+    /// themselves, one after the other with one connection, and one who fails takes nothing from the others.
     /// </summary>
     public async Task LendAsync(PaidFight fight, CancellationToken cancel)
     {
         if (plan.Terms is not { } terms) return;
         var day = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
-        await Task.WhenAll([.. fight.Order.Fighters.Select(async fighter =>
+        var failed = new List<Exception>();
+        foreach (var fighter in fight.Order.Fighters)
         {
             var unit = Copy(fight.Units.First(one => one.PlayerSlot == fighter.Seat && one.UnitSlot == 0), 0);
-            await changes.RunForJobAsync($"Matching.Lend.{fight.Order.FightId}", day, fighter.Player, async (change, _) =>
+            var lend = changes.RunForJobAsync($"Matching.Lend.{fight.Order.FightId}", day, fighter.Player, async (change, _) =>
             {
                 var now = clock.GetUtcNow();
                 var may = access.Ask(Feature.CoopWithStrangers, await players.ReadAsync(change.Command, change.PlayerId, change.Cancel), now).OwnSideIsOpen;
@@ -53,7 +54,10 @@ public sealed class MatchGroups(
                 else await MatchStore.TakeBackAsync(change);
                 return may;
             }, cancel);
-        })]);
+            await ((Task)lend).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (lend.Exception is { } why) failed.Add(why);
+        }
+        if (failed.Count > 0) throw new AggregateException($"{failed.Count} units of fight {fight.Order.FightId} are not there to borrow", failed);
     }
 
     /// <summary>The rules count with numbers. These are the random part of the id, so two players with the same one do not happen, and where it would matter it is looked at.</summary>

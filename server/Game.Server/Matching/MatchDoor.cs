@@ -34,22 +34,24 @@ public sealed class MatchDoor(
     /// The same questions as at the door of a room, for this player alone. The age first, then what is unlocked: door.WhyLockedAsync
     /// asks Progress/ for raids with others and for this kind of raid, and the feature that has the raid.
     /// </summary>
-    /// <returns>What to join with, or why not. "MustGo": then a wait from before is over too.</returns>
+    /// <remarks>One connection after the other, never two at once: with a full pool each join would wait for the second one of another.</remarks>
+    /// <returns>What to join with, or why not. "MustGo": then a wait from before is over too. Only the age does that: any other no is about this raid or these units, and the wait may be for others.</returns>
     /// <exception cref="RefusedException">The units are not this player's, or cannot fight together.</exception>
     public async Task<(MatchEntry? Entry, MatchNo? No, bool MustGo)> LookAsync(Guid player, string raid, long[] units, BattleAuto?[] auto, CancellationToken cancel)
     {
         if (await door.WhyAloneAsync(player, cancel) is { } alone) return (null, new(alone), true);
-        if (await door.WhyLockedAsync(player, raid, cancel) is { } locked) return (null, new(locked), true);
-        if (await WhyOffAsync(raid, cancel) is { } off) return (null, off, true);
+        if (await door.WhyLockedAsync(player, raid, cancel) is { } locked) return (null, new(locked), false);
+        if (await WhyOffAsync(raid, cancel) is { } off) return (null, off, false);
         var choice = await starter.LookAsync(player, units, auto, cancel);
 
+        var power = await PowerAsync(player, units[0], cancel);
         await using var connection = await database.OpenConnectionAsync(cancel);
         NpgsqlCommand Command(string sql) => new(sql, connection) { Parameters = { new("me", player) } };
         var state = await daily.LookAsync(Command, cancel);
         var cost = book.Energy.CostOf(EnergyUse.Battle, door.StageOf(raid)?.Energy ?? 0, state.MadeAt, state.Now);
         if (book.Energy.Look(book.EnergyOf(state), state.Rank, state.Now).Points < cost) return (null, new(MatchingErrorCodes.NotEnoughEnergy), false);
         var blocked = await MatchStore.BlocksAsync(Command, [player], null, cancel);
-        return (new(await PowerAsync(player, units[0], cancel), choice, [.. blocked[player]]), null, false);
+        return (new(power, choice, [.. blocked[player]]), null, false);
     }
 
     /// <summary>A few questions for all of them together, once a round. What is unlocked stays unlocked, and the start of the fight asks everything once more.</summary>
