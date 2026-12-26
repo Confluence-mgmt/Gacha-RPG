@@ -74,9 +74,10 @@ namespace Game.Impact.Tests
         public void EveryStrikeIsTheRightOne()
         {
             var seen = new HashSet<StrikeKind>();
-            for (ulong seed = 1; seed <= 6; seed++)
+            var bigAttacks = 0;
+            for (ulong seed = 1; seed <= 7; seed++)
             {
-                var stage = Stage.Of(Fights.Start(seed, seed == 6 ? Fights.WithAWeakBoss : null));
+                var stage = Stage.Of(Fights.Start(seed, seed == 6 ? Fights.WithAWeakBoss : seed == 7 ? Fights.WithAnAngryBoss : null));
                 var struck = new List<(StrikeKind Kind, int Source, int Target)>();
                 stage.Show.Struck += (kind, source, target) => struck.Add((kind, source, target));
                 stage.Fight.Ticked += () =>
@@ -93,6 +94,7 @@ namespace Game.Impact.Tests
                         if (what.Type != BattleEventType.Hit || (what.Flags & (HitFlags.Missed | HitFlags.Immune)) != 0) continue;
                         var action = stage.Fight.Figures[what.Source].Unit.Config.Actions.Single(a => a.Id == what.ActionId);
                         var isLast = what.HitIndex == action.Hits.Length - 1;
+                        if (isLast && action.Slot == ActionSlot.BossAttack) bigAttacks++;
                         wanted.Add((action.Slot is ActionSlot.Arts or ActionSlot.TrueArts or ActionSlot.SuperArts or ActionSlot.BossAttack && isLast ? StrikeKind.Arts
                             : (what.Flags & HitFlags.Critical) != 0 ? StrikeKind.Critical
                             : action.Slot == ActionSlot.Basic ? StrikeKind.Basic : StrikeKind.Skill, what.Source, what.Target));
@@ -104,6 +106,7 @@ namespace Game.Impact.Tests
                 stage.Until(() => stage.Fight.IsOver);
             }
             CollectionAssert.AreEquivalent(Kinds, seen, "each kind was there");
+            Assert.Greater(bigAttacks, 0, "the big attack of a boss counts as one of the strongest");
         }
 
         [Test]
@@ -233,15 +236,57 @@ namespace Game.Impact.Tests
             often.Mode = CutInMode.Off;
             Assert.AreEqual(0, Length(often));
 
-            // The pause button stops it too.
-            var paused = Stage.Of(Fights.Start(1));
-            paused.Rest(.5f);
-            paused.Show.Call(0, ActionSlot.Arts);
-            paused.Rest(.3f);
-            var at = paused.Show.CutIn.Time;
-            paused.Fight.Clock.Set(Hold.Player, true);
-            paused.Rest(3);
-            Assert.AreEqual(at, paused.Show.CutIn.Time);
+            // The pause button and an open text stop it too.
+            foreach (var why in new[] { Hold.Player, Hold.Reading })
+            {
+                var paused = Stage.Of(Fights.Start(1));
+                paused.Rest(.5f);
+                paused.Show.Call(0, ActionSlot.Arts);
+                paused.Rest(.3f);
+                var at = paused.Show.CutIn.Time;
+                paused.Fight.Clock.Set(why, true);
+                paused.Rest(3);
+                Assert.AreEqual(at, paused.Show.CutIn.Time, why.ToString());
+            }
+        }
+
+        /// <summary>Nobody else has an Arts to show: only the finger can shorten it.</summary>
+        [Test]
+        public void AFingerShortensALoneCutIn()
+        {
+            var lone = Stage.Quiet();
+            lone.Show.Call(0, ActionSlot.Arts);
+            lone.Until(() => !lone.Fight.Clock.IsHeld);
+            Assert.AreEqual(1f, lone.Held, .04f, "without a finger it is whole");
+
+            foreach (var action in new[] { InputAction.Arts, InputAction.TrueArts, InputAction.SuperArts, InputAction.Skill })
+            {
+                var tapped = Stage.Quiet();
+                tapped.Show.Call(0, ActionSlot.Arts);
+                tapped.Rest(.2f);
+                var setup = tapped.Fight.Figures[1].Unit.Setup;
+                tapped.Fight.Press(new BattleInput(0, setup.PlayerSlot, setup.UnitSlot, action));
+                tapped.Until(() => !tapped.Fight.Clock.IsHeld);
+                Assert.AreEqual(action == InputAction.Skill ? 1f : .45f, tapped.Held, .04f, action.ToString());
+                if (action == InputAction.Skill) continue;
+                // Its picture waits for the next one, for the tenth of a second that a tick may take, and no longer.
+                var stays = 0f;
+                for (; tapped.Show.Over.Any(p => p.Alpha > 0); stays += Stage.Picture) tapped.Next();
+                Assert.AreEqual(.1f, stays, 1.5f * Stage.Picture);
+            }
+        }
+
+        [Test]
+        public void EveryoneWhoWaitsGetsHisTurn()
+        {
+            var stage = Stage.Quiet();
+            for (var unit = 0; unit < 4; unit++) stage.Show.Call(unit, ActionSlot.Arts);
+            var came = new List<int>();
+            stage.Until(() => !stage.Fight.Clock.IsHeld, () =>
+            {
+                if (stage.Show.CutIn.IsOn && (came.Count == 0 || came[came.Count - 1] != stage.Show.CutIn.Unit)) came.Add(stage.Show.CutIn.Unit);
+            });
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, came);
         }
 
         [Test]
@@ -278,7 +323,84 @@ namespace Game.Impact.Tests
             Assert.IsFalse(stage.Fight.Clock.IsHeld);
         }
 
+        [Test]
+        public void TogetherNobodyWaitsForTheNameOfSomebodyElse()
+        {
+            // Two of them came first. My own one begins with its Arts all the same, at once and whole.
+            var stage = Stage.Quiet(change: Fights.OfTwoPlayers);
+            stage.Show.Call(3, ActionSlot.SuperArts);
+            stage.Show.Call(3, ActionSlot.TrueArts);
+            stage.Rest(.2f);
+            stage.Show.Call(0, ActionSlot.Arts);
+            stage.Next();
+            Assert.AreEqual(0, stage.Show.CutIn.Unit, "at once");
+            Assert.AreEqual(1, stage.Count(ImpactPicture.FigureBody));
+
+            // Nor does theirs cut mine short. It says its name afterwards.
+            stage.Show.Call(3, ActionSlot.Arts);
+            var mine = 0f;
+            for (; stage.Show.CutIn.IsOn && stage.Show.CutIn.Unit == 0; mine += Stage.Picture) stage.Next();
+            Assert.AreEqual(.8f, mine, .03f);
+            Assert.IsTrue(stage.Show.CutIn.IsOn, "now theirs");
+            Assert.AreEqual(3, stage.Show.CutIn.Unit);
+
+            // Two of my own still take turns.
+            stage = Stage.Quiet(change: Fights.OfTwoPlayers);
+            stage.Show.Call(0, ActionSlot.Arts);
+            stage.Show.Call(3, ActionSlot.Arts);
+            stage.Show.Call(1, ActionSlot.Arts);
+            var order = new List<int>();
+            stage.Until(() => !stage.Show.CutIn.IsOn, () =>
+            {
+                if (stage.Show.CutIn.IsOn && (order.Count == 0 || order[order.Count - 1] != stage.Show.CutIn.Unit)) order.Add(stage.Show.CutIn.Unit);
+            });
+            CollectionAssert.AreEqual(new[] { 0, 1, 3 }, order);
+
+            // However many names wait: mine still finds a place.
+            stage = Stage.Quiet(change: Fights.OfTwoPlayers);
+            stage.Show.Call(0, ActionSlot.Arts);
+            for (var i = 0; i < 20; i++) stage.Show.Call(3, ActionSlot.Arts);
+            stage.Show.Call(1, ActionSlot.Arts);
+            stage.Until(() => stage.Show.CutIn.Unit != 0);
+            Assert.AreEqual(1, stage.Show.CutIn.Unit);
+        }
+
         // ---- What eyes and ears can bear
+
+        [Test]
+        public void ABreakComesOutOfSilence()
+        {
+            var stage = Stage.Quiet();
+            var enemy = stage.Enemy.Unit.Index;
+            stage.Rest(.1f);
+            stage.Show.Strike(StrikeKind.Skill, 0, enemy, Element.Fire);
+            stage.Show.Strike(StrikeKind.Break, 0, enemy, Element.Fire);
+            stage.Show.Strike(StrikeKind.Basic, 0, enemy, Element.Fire);
+            var quiet = 0f;
+            var last = StrikeKind.Basic;
+            while (true)
+            {
+                stage.Next();
+                if (!stage.Show.IsQuiet) break;
+                quiet += Stage.Picture;
+                Assert.IsEmpty(stage.Heard, "nothing at all while it is quiet");
+                stage.Show.Strike(last = last == StrikeKind.Basic ? StrikeKind.Skill : StrikeKind.Basic, 0, enemy, Element.Fire);
+            }
+            Assert.AreEqual(.12f, quiet, 1.5f * Stage.Picture);
+            stage.Next();
+            CollectionAssert.AreEqual(new[] { Sound.Break }, stage.Heard.Select(h => h.Sound), "the bell alone, and nothing that had waited");
+            stage.Show.Strike(StrikeKind.Skill, 0, enemy, Element.Fire);
+            stage.Next();
+            Assert.AreEqual(2, stage.Heard.Count, "and it goes on");
+
+            // A cut-in that begins in the silence is only late: its bell is not lost.
+            stage = Stage.Quiet();
+            stage.Show.Strike(StrikeKind.Break, 0, enemy, Element.Fire);
+            stage.Next();
+            stage.Show.Call(0, ActionSlot.Arts);
+            stage.Rest(.3f);
+            CollectionAssert.IsSubsetOf(new[] { Sound.Break, Sound.Bell }, stage.Heard.Select(h => h.Sound));
+        }
 
         [Test]
         public void FlashAndLayerLimit()
@@ -365,6 +487,196 @@ namespace Game.Impact.Tests
             Assert.AreNotEqual(0, flashes.Show.ShakeX);
         }
 
+        // ---- What each number of the config does. The shipped ones, so that nobody turns one off without noticing.
+
+        [Test]
+        public void WeakHitsLeaveLightForStrongOnes()
+        {
+            int Lights(params StrikeKind[] kinds)
+            {
+                var stage = Stage.Quiet();
+                var (count, was) = (0, 0f);
+                foreach (var kind in kinds)
+                {
+                    stage.Show.Strike(kind, 0, stage.Enemy.Unit.Index, Element.Fire);
+                    stage.Next();
+                    if (stage.Light > was + .05f) count++;
+                    for (was = stage.Light; was > 0; was = stage.Light) stage.Next();
+                }
+                return count;
+            }
+            Assert.AreEqual(1, Lights(StrikeKind.Basic, StrikeKind.Basic, StrikeKind.Basic));
+            Assert.AreEqual(2, Lights(StrikeKind.Skill, StrikeKind.Critical, StrikeKind.Skill, StrikeKind.Basic));
+            Assert.AreEqual(3, Lights(StrikeKind.Basic, StrikeKind.Skill, StrikeKind.Skill, StrikeKind.Break, StrikeKind.Skill));
+        }
+
+        [Test]
+        public void EachHitSoundsALittleDifferent()
+        {
+            var stage = Stage.Quiet();
+            for (var i = 0; i < 40; i++)
+            {
+                stage.Show.Strike(StrikeKind.Skill, 0, stage.Enemy.Unit.Index, Element.Fire);
+                stage.Next();
+            }
+            Assert.That(stage.Heard.Min(h => h.Pitch), Is.InRange(.92f, .94f));
+            Assert.That(stage.Heard.Max(h => h.Pitch), Is.InRange(1.06f, 1.08f));
+            Assert.IsTrue(stage.Heard.All(h => Math.Abs(h.Loud - .6f) < .001f), "loud enough, and not at the limit: many come together");
+        }
+
+        [Test]
+        public void TheFieldShakesInSteps()
+        {
+            var stage = Stage.Quiet();
+            stage.Show.Strike(StrikeKind.Arts, 0, stage.Enemy.Unit.Index, Element.Fire);
+            var places = new List<(float, float)>();
+            for (var i = 0; i < 30; i++)
+            {
+                stage.Next();
+                var place = (stage.Show.ShakeX, stage.Show.ShakeY);
+                if (place != (0f, 0f) && (places.Count == 0 || places[places.Count - 1] != place)) places.Add(place);
+            }
+            Assert.That(places.Count, Is.InRange(4, 5), "a new place each fifteenth of a second, not in each picture");
+
+            // While the clock stands, by whatever hold, nothing trembles.
+            stage.Show.Strike(StrikeKind.Arts, 0, stage.Enemy.Unit.Index, Element.Fire);
+            stage.Next();
+            Assert.AreNotEqual((0f, 0f), (stage.Show.ShakeX, stage.Show.ShakeY));
+            stage.Fight.Clock.Set(Hold.Player, true);
+            stage.Next();
+            Assert.AreEqual((0f, 0f), (stage.Show.ShakeX, stage.Show.ShakeY));
+        }
+
+        [Test]
+        public void TheLightOfEachRowIsStrong()
+        {
+            float Most(StrikeKind kind, Func<Stage, float> what)
+            {
+                var stage = Stage.Quiet();
+                stage.Show.Strike(kind, 0, stage.Enemy.Unit.Index, Element.Fire);
+                var most = 0f;
+                for (var i = 0; i < 20; i++)
+                {
+                    stage.Next();
+                    most = Math.Max(most, what(stage));
+                }
+                return most;
+            }
+            float Edge(Stage stage) => stage.Show.Field.Where(p => p.Picture == ImpactPicture.Edge).Sum(p => p.Alpha);
+            Assert.That(Most(StrikeKind.Arts, s => s.ScreenLight), Is.InRange(.3f, .5f));
+            Assert.That(Most(StrikeKind.Break, s => s.ScreenLight), Is.InRange(.4f, .6f));
+            Assert.That(Most(StrikeKind.Last, Edge), Is.InRange(.6f, .8f));
+            Assert.AreEqual(1, Most(StrikeKind.Arts, s => s.Count(ImpactPicture.Glow)), "light on the floor");
+        }
+
+        /// <summary>Half dark while one of ours prepares, black from its first hit on.</summary>
+        [Test]
+        public void ItGetsDarkForOurOwnArts()
+        {
+            var stage = Stage.Of(Fights.Start(1));
+            var struck = false;
+            stage.Fight.Ticked += () =>
+            {
+                for (var i = 0; i < stage.Fight.Events.Count; i++)
+                {
+                    var what = stage.Fight.Events[i];
+                    struck |= what.Type == BattleEventType.Hit && what.Source == 0;
+                }
+            };
+            bool Works() => stage.Fight.Figures[0].Unit.Action.Phase != ActionPhase.None && ImpactRows.IsArts(stage.Fight.Figures[0].Unit.Action.Slot);
+            var others = stage.Fight.Figures.Skip(1).Take(3).ToArray();
+            float before = 0, after = 0;
+            for (var i = 0; i < 60 * 60 && after < .9f; i++)
+            {
+                stage.Next();
+                if (!Works()) struck = false;
+                // Only when nobody else makes it dark.
+                if (!Works() || others.Any(o => o.Unit.Action.Phase != ActionPhase.None && ImpactRows.IsArts(o.Unit.Action.Slot))) continue;
+                if (struck) after = Math.Max(after, stage.Dark);
+                else before = Math.Max(before, stage.Dark);
+            }
+            Assert.That(before, Is.InRange(.45f, .55f), "before the first hit");
+            Assert.Greater(after, .9f, "after it");
+        }
+
+        [Test]
+        public void EachCutInHasItsOwnLook()
+        {
+            // What there is of each, by its time in ms.
+            (int From, int To, float Size) White(ActionSlot level)
+            {
+                var stage = Stage.Quiet();
+                stage.Show.Call(0, level);
+                (int From, int To, float Size) seen = (-1, -1, 0);
+                stage.Until(() => !stage.Fight.Clock.IsHeld, () =>
+                {
+                    var white = stage.Show.Over.Where(p => p.Alpha > 0 && p.Tint == "sign" && (p.Picture == ImpactPicture.Disc || (p.Picture == ImpactPicture.Square && p.Height > 500))).ToArray();
+                    if (white.Length == 0) return;
+                    var ms = (int)(stage.Show.CutIn.Time * 1000);
+                    seen = (seen.From < 0 ? ms : seen.From, ms, Math.Max(seen.Size, white[0].Width));
+                });
+                return seen;
+            }
+            var arts = White(ActionSlot.Arts);
+            Assert.AreEqual(240, arts.From, 20, "a white disc when the figure stands");
+            Assert.AreEqual(470, arts.To, 20);
+            Assert.Greater(arts.Size, 1500, "it grows beyond the field");
+            Assert.AreEqual(-1, White(ActionSlot.TrueArts).From);
+            var super = White(ActionSlot.SuperArts);
+            Assert.That(super.From, Is.InRange(0, 20), "all white at first");
+            Assert.AreEqual(70, super.To, 20);
+
+            (float Comes, float Stands, float Leaves, int ColoredAt) Body(ActionSlot level)
+            {
+                var stage = Stage.Quiet();
+                stage.Show.Call(0, level);
+                var steps = Rules.CutIns.Of(level);
+                float comes = 0, stands = 0, leaves = 0;
+                var coloredAt = 0;
+                stage.Until(() => !stage.Fight.Clock.IsHeld, () =>
+                {
+                    if (stage.Count(ImpactPicture.FigureBody) == 0) return;
+                    var body = stage.One(ImpactPicture.FigureBody);
+                    var ms = (int)(stage.Show.CutIn.Time * 1000);
+                    if (comes == 0)
+                    {
+                        comes = body.Width;
+                        Assert.Less(body.Alpha, .6f, "without its colors at first");
+                    }
+                    if (coloredAt == 0 && body.Alpha > .99f) coloredAt = ms;
+                    if (stands == 0 && ms >= steps.StrikeMs + steps.EntryMs) stands = body.Width;
+                    if (ms < Lengths.Of(level) - steps.ExitMs) leaves = body.Width;
+                });
+                return (comes, stands, leaves, coloredAt);
+            }
+            var (a, t, u) = (Body(ActionSlot.Arts), Body(ActionSlot.TrueArts), Body(ActionSlot.SuperArts));
+            Assert.AreEqual(1, a.Comes / a.Stands, .02f, "it slides in");
+            Assert.Greater(t.Comes / t.Stands, 1.35f, "it comes from very near");
+            Assert.That(u.Comes / u.Stands, Is.InRange(1.12f, 1.3f));
+            Assert.That(a.Leaves / a.Stands, Is.InRange(1.025f, 1.06f), "it goes on growing");
+            Assert.That(t.Leaves / t.Stands, Is.InRange(1.035f, 1.07f));
+            Assert.That(u.Leaves / u.Stands, Is.InRange(1.05f, 1.09f));
+            Assert.AreEqual(240, a.ColoredAt, 20);
+            Assert.AreEqual(450, t.ColoredAt, 20);
+            Assert.AreEqual(530, u.ColoredAt, 20);
+        }
+
+        [Test]
+        public void ReducedShakeCalmsTheZoomToo()
+        {
+            var rules = Rules with { Comfort = Rules.Comfort with { ShakeBp = 5000 } };
+            float Zoom(bool isReduced)
+            {
+                var stage = Stage.Quiet(rules);
+                stage.Show.ReducedShake = isReduced;
+                stage.Show.Strike(StrikeKind.Critical, 0, stage.Enemy.Unit.Index, Element.Fire);
+                stage.Next();
+                return stage.Show.Zoom - 1;
+            }
+            Assert.AreEqual(.03f, Zoom(false), .002f);
+            Assert.AreEqual(.015f, Zoom(true), .001f);
+        }
+
         // ---- Law 3
 
         [Test]
@@ -416,6 +728,14 @@ namespace Game.Impact.Tests
             Assert.AreEqual(Hold.Player, stage.Fight.Clock.Holds, "only what is its own");
             stage.Fight.Clock.Set(Hold.Player, false);
             stage.Fight.Pass(.1f);
+            Assert.IsTrue(stage.Fight.Figures.All(f => f.Late == 0 && f.AsideX == 0));
+
+            // In the middle of a hit: whoever stood still stands where he is, though nobody calls us any more.
+            stage = Stage.Quiet();
+            stage.Show.Strike(StrikeKind.Arts, 0, stage.Enemy.Unit.Index, Element.Fire);
+            stage.Rest(.2f);
+            Assert.IsTrue(stage.Enemy.Late > 0 && stage.Enemy.AsideX != 0);
+            stage.Show.Stop();
             Assert.IsTrue(stage.Fight.Figures.All(f => f.Late == 0 && f.AsideX == 0));
         }
 

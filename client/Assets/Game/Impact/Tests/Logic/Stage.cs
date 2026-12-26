@@ -35,6 +35,12 @@ namespace Game.Impact.Tests
             Waves = setup.Waves.Select(w => w with { Enemies = w.Enemies.Select(e => !e.Unit.IsBoss ? e : e with { Unit = e.Unit with { MaxHealth = e.Unit.MaxHealth * 4, Break = e.Unit.Break with { BarMax = 50 } } }).ToArray() }).ToArray(),
         };
 
+        /// <summary>One that strikes with all its might every few seconds.</summary>
+        public static BattleSetup WithAnAngryBoss(BattleSetup setup) => setup with
+        {
+            Waves = setup.Waves.Select(w => w with { Enemies = w.Enemies.Select(e => !e.Unit.IsBoss ? e : e with { Unit = e.Unit with { Break = e.Unit.Break with { OrbTicks = 15 } } }).ToArray() }).ToArray(),
+        };
+
         public static void PlayUntil(Fight fight, Func<bool> isSo)
         {
             for (var i = 0; i < 1200 * 60 && !isSo(); i++) fight.Pass(Stage.Picture);
@@ -55,24 +61,25 @@ namespace Game.Impact.Tests
 
         private double _now;
 
-        private Stage(Fight fight, SeenCutIns? seen)
+        private Stage(Fight fight, SeenCutIns? seen, ImpactRules? rules = null)
         {
             Fight = fight;
             Layout = new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
-            Show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, seen ?? new SeenCutIns(null, _ => { }));
+            Show = new ImpactShow(fight, rules ?? Fights.Config.Impact!, Fights.Config.Combat.CutIn, seen ?? new SeenCutIns(null, _ => { }));
             Show.Fit(Layout);
         }
 
         public static Stage Of(Fight fight, SeenCutIns? seen = null) => new Stage(fight, seen);
 
         /// <summary>The party still comes in: time passes, and nobody hits anybody.</summary>
-        public static Stage Quiet() => new Stage(Fights.Start(1, skip: false), null);
+        /// <param name="rules">Null: the shipped ones.</param>
+        public static Stage Quiet(ImpactRules? rules = null, Func<BattleSetup, BattleSetup>? change = null) => new Stage(Fights.Start(1, change, false), null, rules);
 
         public Fight Fight { get; }
         public FieldLayout Layout { get; }
         public ImpactShow Show { get; }
         public Figure Enemy => Fight.Figures.FirstOrDefault(f => f.IsEnemy && f.Unit.Present && f.Unit.Alive) ?? Fight.Figures.Last();
-        public List<(Sound Sound, float Pitch, double At)> Heard { get; } = new List<(Sound, float, double)>();
+        public List<(Sound Sound, float Pitch, float Loud, double At)> Heard { get; } = new List<(Sound, float, float, double)>();
 
         /// <summary>How long the clock was held since the last cut-in began.</summary>
         public float Held { get; private set; }
@@ -84,7 +91,7 @@ namespace Game.Impact.Tests
             if (isHeld) Held += Picture;
             Show.Draw(Picture);
             _now += Picture;
-            while (Show.TakeSound(out var sound)) Heard.Add((sound.Sound, sound.Pitch, _now));
+            while (Show.TakeSound(out var sound)) Heard.Add((sound.Sound, sound.Pitch, sound.Loud, _now));
         }
 
         public void Rest(float seconds)
