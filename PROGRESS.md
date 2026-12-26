@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T20:26Z | T-094 approved, merges next
+Heartbeat: 2026-12-26T20:38Z | T-093 built, waits for a reviewer
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,9 +29,9 @@ Enough to pick each one up again after a crash.
 | T-092 a closed app goes on with the same fight | worker | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
 | T-082 raid, arena and room screens | worker | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
 | T-088 raids hold on a bad line | worker | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
-| T-093 no file that every ticket changes | worker | - | claude/T-093-no-hot-files | ../Gacha-RPG-T-093 |
+| T-093 no file that every ticket changes (PR 131): 816af40, green; needs a reviewer, FIRST free place | - | - | claude/T-093-no-hot-files | ../Gacha-RPG-T-093 |
 | T-095 enough free crystals, two events a month | worker | - | claude/T-095-crystal-income | ../Gacha-RPG-T-095 |
-| Guard: each .asmdef compiled by itself (PR 129): approved aca8298, merges after PR 123; then a small second PR (claude/asmdef-guard-2) | orchestrator | - | claude/asmdef-guard | ../Gacha-RPG-asmdef-guard |
+| Guard, second small PR (three points of the review): claude/asmdef-guard-2 | worker | - | claude/asmdef-guard-2 | ../Gacha-RPG-asmdef-guard |
 
 ## Order into main
 
