@@ -49,7 +49,7 @@ namespace Game.BuildInfo.Tests
             Assert.AreEqual($"v{Application.version} · {commit} · #12", Line()!.text);
         }
 
-        /// <summary>One line between the buttons of Home and the tabs, and a finger goes through it.</summary>
+        /// <summary>One line over the top bar, and a finger goes through it.</summary>
         [UnityTest]
         public IEnumerator SmallAndNotInTheWay()
         {
@@ -60,10 +60,10 @@ namespace Game.BuildInfo.Tests
             var place = label.worldBound;
             Assert.Less(place.width, all.width);
             Assert.Greater(place.xMin, all.xMin);
-            // The tabs reach 191 up, the lowest buttons begin at 234. On a small test window one pixel is several units.
+            // The test window has no notch, so the strip begins at the very top. On a small one a pixel is several units.
             var menu = Menu()!.worldBound;
-            Assert.AreEqual(193, menu.yMax - place.yMax, 8, "over the tabs");
-            Assert.AreEqual(231, menu.yMax - place.yMin, 8, "under the buttons");
+            Assert.AreEqual(-3, place.yMin - menu.yMin, 8);
+            Assert.AreEqual(35, place.yMax - menu.yMin, 8, "over the top bar, which begins at 33");
             Assert.AreNotSame(label, label.panel.Pick(place.center));
             Assert.AreNotSame(label.parent, label.panel.Pick(place.center));
         }
