@@ -1,12 +1,13 @@
 ## T-040 Tokens, parts and the gallery (D03)
 
-**User:** Every screen feels like the same game
+**User:** Every screen works, reads well and belongs to the same game
 
 **Lane:** serial
 
 **Read:** This file is enough. The laws and the sections of the design add-on it needs are copied below. Rulings that apply:
 
 - R8: Client logic is plain C# compiled and tested by `dotnet` too. Unity builds run in their own GitHub workflow
+- R58: The game first, its look later: one plain look now, made to be exchanged
 - R24: No third-party skill, agent plugin, prompt pack or community MCP server or bridge. Ordinary well-known libraries from the official package source, pinned, are allowed
 
 **Borrows:** W3C Design Tokens format for the token file. Unity uGUI and UI Toolkit
@@ -15,19 +16,19 @@
 
 **Stays out of:** `client/Assets/Scenes/`
 
-**Blocked by:** T-039
+**Blocked by:** T-006, T-038, T-054
 
 **Done when:**
-1. One token file holds colors, type, spacing, times and easing of the chosen direction, and both UI systems read it → `TokenTests.OneSource`
+1. One token file holds colors, type, spacing, times and easing of one plain, calm look, and both UI systems read it. A second, tiny made-up theme replaces token file and pictures and nothing else → `TokenTests.OneSource`, `TokenTests.AnotherLook`
 2. Every part of 4.4 exists once, with normal, pressed, disabled, loading, selected and new → `GalleryTests.EveryPartEveryState`
 3. The gallery opens inside the app and is captured → `ScreenshotTests.Gallery`
 4. A screen file with a loose color, size or font makes the check red → `tokens_only`
 5. Menu times of 7.1, and the player can always act before an animation ends → `MotionTests.MenuTimes`
-6. Rich material only in the four places of 4.2 → `docs/style/judge.md`
+6. Text reads on every ground (4.5 to 1) and every state shows by shape or word too, on small phone, tall phone and tablet → every check of `tools/ui`, `scripts/check.d/64-tokens.sh`
 
 **Must-hold:** none
 
-**Notes:** Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. The gallery is a screen, not a fifth scene (spec 4.2 allows four). Parts that stretch are cut into nine; bars are filled by code.
+**Notes:** Ruling R58 wins over the text of the add-on below about the chosen direction, rich material and judges. Reuse from branch `claude/T-039-directions` what is technique (layout files, token file, two surfaces, ink measuring, captures, tap answers), not its pictures. Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. The gallery is a screen, not a fifth scene (spec 4.2 allows four). Parts that stretch are cut into nine; bars are filled by code.
 
 **Levels in the add-on:** [GS] and [STD] build as written. [GS~] allow a few percent. [OURS] build it, keep the value in a token or config file.
 

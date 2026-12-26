@@ -8,7 +8,6 @@ Only money, legal agreements, public or irreversible steps, and taste.
 |---|---|---|---|
 | 1 | Optional, two minutes: on GitHub under Settings, Environments, open `unity`, allow only the branch `main`, and move the Unity secrets there | Until then, anybody with write access to the repo could read the login | Today that is only you and this project's agents, so it can wait |
 | 2 | Optional, one minute: on GitHub under Settings, Actions, General, "Approval for running fork pull request workflows": choose "Require approval for all external contributors" | The repo is public. Without it a stranger may be able to cut off a running Unity test. They cannot read anything | Do it together with number 1 |
-| 3 | Which look: A Bell Foundry (dark, metal, glow), B Sky Chart (paper and ink), C Island Festival (bright, comic)? Pictures and clips came in the chat on 26 December | Every screen, character and effect is built on it | A. Work goes on with A until you say otherwise |
 
 ## Decided while you were away
 
@@ -23,6 +22,7 @@ Only money, legal agreements, public or irreversible steps, and taste.
 | 7 | Idle players in co-op would earn like everybody else | They get half of the rewards, and their guaranteed item waits (ruling R50) | One value in the config |
 | 8 | A new config could have ended an event earlier than players were told | An end that was shown never moves earlier. For an emergency there is a switch on the admin page (ruling R52) | Tell me, it is one check on the server |
 | 9 | A review script sent a few test requests to outside websites by mistake | They held only made-up test data, no real key and nothing about players. Attack tests may now only reach this machine (`docs/STRICT-MODE.md`) | Nothing to undo |
+| 10 | You liked none of the three looks and said: build the game first | The app gets one plain, clean look with the layout of your screenshots. A new round comes later, with real painted art, shown to you only when it holds up beside them (ruling R58, ticket T-076) | Say so, and the look comes earlier |
 
 ## Stopped at a one-way door
 
