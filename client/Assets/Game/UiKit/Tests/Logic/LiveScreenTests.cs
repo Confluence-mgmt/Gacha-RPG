@@ -189,6 +189,29 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(3, heard.Count, "it is on its way out");
         }
 
+        /// <summary>A rope: it follows the finger down, never above its place, and says 0 before the tap when the finger lets go.</summary>
+        [Test]
+        public void ARopeFollowsTheFinger()
+        {
+            var paper = new Paper();
+            var live = Open(new ScreenLayout("bell", new[] { E("Rope", "art", "top", e => (e.Art, e.Pull, e.HitNumbers) = ("knob", true, new float[] { 0, 0, 200, 200 })) }), paper);
+            var heard = new List<string>();
+            live.Tapped += id => heard.Add("tap " + id);
+            live.Slid += (id, down) => heard.Add(id + " " + down);
+            live.Now = 1000;
+            var hand = paper.Hands["Rope"];
+            hand.Down(500, 500);
+            hand.Move(510, 560);
+            hand.Move(510, 450);
+            hand.Move(510, 700);
+            hand.Up(true);
+            CollectionAssert.AreEqual(new[] { "Rope 60", "Rope 0", "Rope 200", "Rope 0", "tap Rope" }, heard);
+            hand.Down(500, 500);
+            hand.Move(500, 600);
+            hand.Cancel();
+            CollectionAssert.AreEqual(new[] { "Rope 100", "Rope 0" }, heard.Skip(5));
+        }
+
         /// <summary>Teams, groups of the shop, pages of a banner: over parts that take taps themselves.</summary>
         [Test]
         public void AStripOfPagesTurnsAndItsCardsStillTakeATap()
