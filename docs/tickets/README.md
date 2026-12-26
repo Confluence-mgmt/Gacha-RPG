@@ -80,7 +80,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
-| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | in flight |
+| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | approved 2c848b2783105efd199f0b89da3a650ca160a3a8 |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | todo |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | todo |
