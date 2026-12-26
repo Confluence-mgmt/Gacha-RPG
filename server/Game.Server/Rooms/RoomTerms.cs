@@ -5,7 +5,7 @@ using Game.Sim;
 
 namespace Game.Server.Rooms;
 
-/// <summary>What /config will say about rooms.</summary>
+/// <summary>What /config says about rooms.</summary>
 public sealed record RoomTerms
 {
     public required RoomRules Rules { get; init; }
@@ -17,32 +17,34 @@ public sealed record RoomTerms
 
     public required int ArtsChainMostBp { get; init; }
 
-    /// <summary>
-    /// The one place to change when the config has these (T-055). Where each number comes from: README.md. Only the units are in
-    /// combat.json already.
-    /// </summary>
-    public static RoomTerms From(GameConfig config) => new()
+    /// <summary>All of it stands in rooms.json, and the units in combat.json.</summary>
+    /// <exception cref="InvalidOperationException">The version is from before these numbers.</exception>
+    public static RoomTerms From(GameConfig config)
     {
-        Rules = new()
+        var rooms = config.Rooms ?? throw new InvalidOperationException($"version {config.Version} is from before rooms.json");
+        return new()
         {
-            Units = config.Combat.Battle.UnitsPerParty,
-            CountdownMs = 3_000,
-            HoldSeatMs = 60_000,
-            IdleMs = 900_000,
-            LeavesPerRoom = 2,
-            AutoAfterMs = 3_000,
-            MostLagMs = 1_000,
-            InputsPerSecond = 5,
-            InputsAtOnce = 10,
-            Phrases = 18,
-            PhraseEveryMs = 1_000,
-            IdleWinsInFull = 3,
-            IdleShareBp = 5_000,
-        },
-        ArtsChainMs = 3_000,
-        ArtsChainStepBp = 1_000,
-        ArtsChainMostBp = 3_000,
-    };
+            Rules = new()
+            {
+                Units = config.Combat.Battle.UnitsPerParty,
+                CountdownMs = rooms.CountdownMs,
+                HoldSeatMs = rooms.HoldSeatMs,
+                IdleMs = rooms.IdleMs,
+                LeavesPerRoom = rooms.LeavesPerRoom,
+                AutoAfterMs = rooms.AutoAfterMs,
+                MostLagMs = rooms.MostLagMs,
+                InputsPerSecond = rooms.InputsPerSecond,
+                InputsAtOnce = rooms.InputsAtOnce,
+                Phrases = rooms.Phrases,
+                PhraseEveryMs = rooms.PhraseEveryMs,
+                IdleWinsInFull = rooms.IdleWinsInFull,
+                IdleShareBp = rooms.IdleShareBp,
+            },
+            ArtsChainMs = rooms.ArtsChainMs,
+            ArtsChainStepBp = rooms.ArtsChainStepBp,
+            ArtsChainMostBp = rooms.ArtsChainMostBp,
+        };
+    }
 
     /// <summary>With Arts Chain, unless the config has brought its own numbers along by now: then those count.</summary>
     public BattleConfig With(BattleConfig rules) => rules.Flow.ArtsChainTicks != 0 ? rules : rules with

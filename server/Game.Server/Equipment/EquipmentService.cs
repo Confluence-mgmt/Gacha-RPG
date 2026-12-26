@@ -1,6 +1,7 @@
 using System.Data;
 using Game.Contracts;
 using Game.Server.Box;
+using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
@@ -17,7 +18,7 @@ namespace Game.Server.Equipment;
     "a player alone with their own things, and nothing here costs money",
     nameof(GetUnitEquipment), nameof(GetItem), nameof(GetRecipes), nameof(GetEquipPreview), nameof(GetEnhancePreview), nameof(GetLimitBreakItemPreview), nameof(GetCraftPreview), nameof(Equip), nameof(Enhance), nameof(LimitBreakItem), nameof(Craft))]
 public sealed class EquipmentService(
-    NpgsqlDataSource database, ChangeHandler changes, EquipmentBook book, EquipmentReader reader, PlayerBox box, PlayerWallet wallet)
+    NpgsqlDataSource database, ChangeHandler changes, EquipmentBook book, EquipmentReader reader, PlayerBox box, PlayerWallet wallet, IMissionReports missions)
     : PlayerServiceBase<IEquipmentService>(changes), IEquipmentService
 {
     public async UnaryResult<GetUnitEquipmentReply> GetUnitEquipment(GetUnitEquipmentRequest request) => await LookAsync(async source =>
@@ -121,6 +122,8 @@ public sealed class EquipmentService(
     private async Task<ItemReply> SaveAsync(Change change, string call, IChangeRequest request, long item, Plan<ItemStep, ItemChange> plan)
     {
         var done = plan.Change!;
+        var before = (await EquipmentReader.ItemsAsync(new(change.Command, change.Cancel), [item]))[0]!.State;
+        await missions.ReportAsync(change, MissionKinds.UnitGrown, Math.Max(0, done.After.Level - before.Level) + Math.Max(0, done.After.Breaks - before.Breaks));
         if (done.Used.Count > 0) await box.UseUpAsync(change, request, call, [.. done.Used.Select(copy => Thing.Item(copy.Id))]);
         var balances = done.Costs.Count > 0 ? await wallet.TakeAsync(change, request, call, Amounts(done.Costs)) : await wallet.GiveAsync(change, request, call, []);
         await box.SaveAsync(change, request, call, item, done.After);

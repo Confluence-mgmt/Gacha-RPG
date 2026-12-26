@@ -290,22 +290,6 @@ namespace Game.Config
         public IReadOnlyList<DropEntry> Entries { get; init; } = new DropEntry[0];
     }
 
-    [MemoryTable("energy"), MessagePackObject(true)]
-    public sealed record EnergyRules
-    {
-        public const string OnlyId = "energy";
-        [PrimaryKey] public string Id { get; init; } = OnlyId;
-        /// <summary>Null until the energy system is built.</summary>
-        public int? RegenMs { get; init; }
-    }
-
-    [MemoryTable("mission"), MessagePackObject(true)]
-    public sealed record Mission
-    {
-        [PrimaryKey] public string Id { get; init; } = "";
-        public IReadOnlyList<Reward> Rewards { get; init; } = new Reward[0];
-    }
-
     [MemoryTable("arena_rank"), MessagePackObject(true)]
     public sealed record ArenaRank
     {

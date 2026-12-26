@@ -113,7 +113,12 @@ public sealed record UsedUnit(long Id, GrowthState Was, int KeptLuck, int LostLu
 /// <param name="LostXp">From a battle: all that did not fit. From items: what is too little for the smallest item.</param>
 /// <param name="Used">This unit is gone afterwards.</param>
 public sealed record GrowthChange(
-    GrowthState After, UnitStats StatsBefore, UnitStats StatsAfter, IReadOnlyList<ItemAmount> Costs, IReadOnlyList<ItemAmount> Gives, int LostXp, UsedUnit? Used);
+    GrowthState After, UnitStats StatsBefore, UnitStats StatsAfter, IReadOnlyList<ItemAmount> Costs, IReadOnlyList<ItemAmount> Gives, int LostXp, UsedUnit? Used)
+{
+    /// <summary>As a mission counts them: MissionKinds.UnitGrown. A boost costs nothing but its items.</summary>
+    public int Steps(GrowthState before) => Math.Max(0, After.Level - before.Level) + Math.Max(0, After.Tier - before.Tier) + Math.Max(0, After.Breaks - before.Breaks)
+        + (After.Boosts == before.Boosts ? 0 : (int)Costs.Sum(cost => cost.Count));
+}
 
 /// <summary>Both the preview and the change itself: there is only this one way to work it out.</summary>
 /// <param name="Refused">Null: it can be done.</param>

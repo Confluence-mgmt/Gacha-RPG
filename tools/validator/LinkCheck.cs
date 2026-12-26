@@ -30,6 +30,8 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
         foreach (var drop in tables.DropTable.All) CheckDrop(drop);
         PlayerRanks();
         Rewards();
+        Daily();
+        People();
         Economy();
         Goods();
         Progress();
@@ -347,8 +349,6 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
 
     private void Rewards()
     {
-        foreach (var mission in tables.MissionTable.All)
-            foreach (var reward in mission.Rewards) CheckReward("missions", mission.Id, reward);
         foreach (var rank in tables.ArenaRankTable.All)
             foreach (var reward in rank.Rewards) CheckReward("arena", rank.Id, reward);
         foreach (var raid in tables.RaidTable.All) Need("raids", raid.Id, tables.StageTable.TryFindById(raid.Stage, out _), $"stage \"{raid.Stage}\"");
@@ -395,7 +395,9 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
         foreach (var stage in tables.StageTable.All) Give((stage.Story?.Goals ?? []).SelectMany(goal => goal.Gets));
         // The free summon of the first session. What has no chance is refused in its own check.
         foreach (var id in config.Story?.FirstSession.FreeSummon.Pool ?? []) sources.Add((RewardKind.Unit, id));
-        foreach (var mission in tables.MissionTable.All) Give(mission.Rewards);
+        Give(DailyRewards.Where(line => !line.Retired).SelectMany(line => line.Rewards));
+        var social = config.Social!;
+        Give(social.Guilds.GoalSteps.SelectMany(step => step.Gives).Append(social.Friends.FirstBattle).Select(cost => new Reward { Kind = cost.Kind, Id = cost.Id, Count = cost.Count }));
         // While it runs, every win gives it.
         foreach (var e in OpenEvents.Where(e => e.Currency != null)) sources.Add((RewardKind.Currency, e.Currency!));
         foreach (var rank in tables.ArenaRankTable.All) Give(rank.Rewards);
@@ -415,7 +417,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
         void Check(string file, RewardKind kind, string id, string? unearnable)
         {
             if (unearnable == null && !sources.Contains((kind, id)))
-                Bad(file, id, "nobody can earn it: no banner, stage drop, bonus goal, shop, mission, event, arena rank or recipe gives it. If that is meant, say why in \"unearnable\"");
+                Bad(file, id, "nobody can earn it: no banner, stage drop, bonus goal, shop, login, mission, goal of guilds, first battle with somebody, event, arena rank or recipe gives it. If that is meant, say why in \"unearnable\"");
         }
         foreach (var u in tables.UnitTable.All.Where(u => !u.Starter)) Check("units", RewardKind.Unit, u.Id, u.Unearnable);
         foreach (var e in tables.EquipmentTable.All) Check("equipment", RewardKind.Equipment, e.Id, e.Unearnable);

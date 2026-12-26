@@ -1,5 +1,6 @@
 using Game.Contracts;
 using Game.Server.Box;
+using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Wallet;
@@ -9,7 +10,7 @@ using Npgsql;
 
 namespace Game.Server.Summon;
 
-public sealed class SummonService(NpgsqlDataSource database, ChangeHandler changes, SummonBook book, SummonDice dice, PlayerBox box, TimeProvider clock)
+public sealed class SummonService(NpgsqlDataSource database, ChangeHandler changes, SummonBook book, SummonDice dice, PlayerBox box, IMissionReports missions, TimeProvider clock)
     : PlayerServiceBase<ISummonService>(changes), ISummonService
 {
     private const int PullsOnAPage = 50;
@@ -40,6 +41,7 @@ public sealed class SummonService(NpgsqlDataSource database, ChangeHandler chang
         // Else somebody pays for a guarantee that their other phone has just used up.
         if (request.SeenPulls != counters.Pulls) throw Refused(SummonErrorCodes.CountersMoved);
         var result = banner.Rules.Pull(counters, request.Multi ? banner.Row.MultiCount : 1, dice.Below);
+        await missions.ReportAsync(change, MissionKinds.Summoned, result.Results.Count);
         var received = await box.ExchangeAsync(change, request, "Summon.Pull",
             [new(WalletItems.Crystals, request.Multi ? banner.Row.CrystalsMulti : banner.Row.CrystalsSingle)],
             [.. result.Results.Select(pulled => book.GiftOf(banner, pulled.Id, dice))]);

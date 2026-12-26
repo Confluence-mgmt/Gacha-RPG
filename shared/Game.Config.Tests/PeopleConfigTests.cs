@@ -1,0 +1,86 @@
+using Game.Config.Validator;
+using Newtonsoft.Json.Linq;
+
+namespace Game.Config.Tests;
+
+/// <summary>social.json, rooms.json and what regions.json says beside the countries: the shipped rows, and one sentence for each mistake.</summary>
+public class PeopleConfigTests
+{
+    private static readonly GameConfig Shipped = ConfigLoader.Load(Sample.Shipped);
+
+    private static List<ConfigProblem> Check(ConfigFiles files) => [.. new ConfigValidator().Check(files)];
+
+    private static readonly Dictionary<string, (string File, string Id, string Reason, Action<JObject> Change)> Cases = new()
+    {
+        ["a first battle for nothing we know"] = ("social", "friends.firstBattle", "currency \"golb\", which does not exist", r => r["friends"]!["firstBattle"]!["id"] = "golb"),
+        ["more than the database takes"] = ("social", "-", "firstBattlesMost: number too big", r => r["friends"]!["firstBattlesMost"] = 1_001),
+        ["officers only"] = ("social", "guilds", "30 officers do not fit into 30 places with a leader", r => r["guilds"]!["mostOfficers"] = 30),
+        ["steps that do not rise"] = ("social", "guilds.goalSteps", "the step at 50 wins is not above the one before it", r => r["guilds"]!["goalSteps"]![0]!["wins"] = 50),
+        ["a step that gives what nobody knows"] = ("social", "guilds.goalSteps", "currency \"golb\", which does not exist", r => r["guilds"]!["goalSteps"]![2]!["gives"]![0]!["id"] = "golb"),
+        ["a step that gives one thing twice"] = ("social", "guilds.goalSteps", "names \"guild_mark\" 2 times", r => ((JArray)r["guilds"]!["goalSteps"]![0]!["gives"]!).Add(r["guilds"]!["goalSteps"]![0]!["gives"]![0]!.DeepClone())),
+        ["a name that does not fit"] = ("social", "names", "do not fit, or not into 15 bytes", r => r["names"]!["maxBytes"] = 15),
+        ["a letter as a mark"] = ("social", "texts", "the mark \"x\" is none", r => r["texts"]!["marks"] = "-x"),
+        ["a bad word with a space"] = ("social", "badWords", "\"so bad\" has other signs than letters", r => r["badWords"]![0]!["word"] = "so bad"),
+        ["a word that is bad and allowed"] = ("social", "allowedWords", "is bad and allowed", r => r["allowedWords"] = new JArray("Blorp")),
+        ["a number too few"] = ("rooms", "-", "countdownMs: is missing", r => ((JObject)r["rules"]!).Remove("countdownMs")),
+        ["more than all of the reward"] = ("rooms", "-", "idleShareBp: number too big", r => r["rules"]!["idleShareBp"] = 10_001),
+        ["a feature twice"] = ("regions", "privacy.access", "names \"Friends\" 2 times", r => r["privacy"]!["access"]![0]!["feature"] = "friends"),
+        ["a feature for children"] = ("regions", "-", "is not one of the allowed values", r => r["privacy"]!["access"]![0]!["from"] = "child"),
+        ["paid pulls too young"] = ("regions", "privacy.access", "PaidPull is open from YoungTeen, spec 18.4 allows it from OldTeen", r => Row(r, "paid_pull")["from"] = "young_teen"),
+        ["paid pulls without purchases"] = ("regions", "privacy.access", "somebody could buy a pull but nothing else", r => Row(r, "paid_pull").Remove("closed")),
+        ["a deletion that takes too long"] = ("regions", "privacy", "a deletion could take 29 days with an open payment, more than 28", r => r["privacy"]!["paymentWaitDays"] = 15),
+    };
+
+    public static IEnumerable<object[]> Names => Cases.Keys.Select(name => new object[] { name });
+
+    [Theory]
+    [MemberData(nameof(Names))]
+    public void EachMistakeIsNamed(string name)
+    {
+        var (file, id, reason, change) = Cases[name];
+        var problems = Check(Sample.Change(Sample.Shipped, file, change));
+        Assert.True(problems.Exists(p => p.File == file && p.Id == id && p.Reason.Contains(reason, StringComparison.Ordinal)), string.Join("\n", problems));
+    }
+
+    /// <summary>13.5, 13.6, 18.4 and 23 of the spec, and the ticket of guilds. The others are ours: config/README.md.</summary>
+    [Fact]
+    public void FriendAndGuildNumbers()
+    {
+        var (friends, guilds) = (Shipped.Social!.Friends, Shipped.Social.Guilds);
+        Assert.Equal((100, 14, "crystals", 1, 100), (friends.MostFriends, friends.RequestDays, friends.FirstBattle.Id, friends.FirstBattle.Count, friends.FirstBattlesMost));
+        Assert.Equal((30, 3, 30, 14, 24, 5), (guilds.MostMembers, guilds.MostOfficers, guilds.LeaderGoneDays, guilds.RequestDays, guilds.LeaveWaitHours, guilds.ReportsPerDay));
+        Assert.Equal([(20, "guild_mark", 50), (50, "guild_mark", 100), (100, "guild_mark", 150)], guilds.GoalSteps.Select(step => (step.Wins, step.Gives.Single().Id, step.Gives.Single().Count)));
+    }
+
+    /// <summary>13.1, 13.2 and 13.4.</summary>
+    [Fact]
+    public void RoomNumbers()
+    {
+        var rooms = Shipped.Rooms!;
+        Assert.Equal((3_000, 3_000, 18, 3, 5_000), (rooms.CountdownMs, rooms.AutoAfterMs, rooms.Phrases, rooms.IdleWinsInFull, rooms.IdleShareBp));
+        Assert.Equal((3_000, 1_000, 3_000), (rooms.ArtsChainMs, rooms.ArtsChainStepBp, rooms.ArtsChainMostBp));
+    }
+
+    /// <summary>18.4 and ruling R46. Nothing with real money is open, and no country is until a lawyer has looked at it.</summary>
+    [Fact]
+    public void AgesAndCountries()
+    {
+        var privacy = Shipped.Privacy!;
+        Assert.Equal(["Purchase OldTeen", "PaidPull OldTeen"], privacy.Access.Where(row => row.Closed != null).Select(row => $"{row.Feature} {row.From}"));
+        Assert.Equal(Enum.GetValues<GatedFeature>().Order(), privacy.Access.Select(row => row.Feature).Order());
+        Assert.All(privacy.Access.Where(row => row.Closed == null), row => Assert.Equal(YoungestBand.YoungTeen, row.From));
+        Assert.Equal((3, 7, 14, 3), (privacy.CountryCountsDays, privacy.RaiseWaitDays, privacy.DeletionWaitDays, privacy.PaymentWaitDays));
+        Assert.Equal(0, Shipped.Tables.RegionTable.Count);
+    }
+
+    /// <summary>A version from before the two files stays readable, for its battles.</summary>
+    [Fact]
+    public void AnOldVersionIsRead()
+    {
+        var old = ConfigLoader.Load(Sample.Shipped.With("social", null).With("rooms", null).With("regions", """{ "regions": [] }"""));
+        Assert.Equal((null, null, null), (old.Social, old.Rooms, old.Privacy));
+        Assert.Equal(["rooms", "social"], Check(Sample.Shipped.With("social", null).With("rooms", null)).Where(p => p.Reason == "the file is missing").Select(p => p.File).Order());
+    }
+
+    private static JObject Row(JObject root, string feature) => root["privacy"]!["access"]!.OfType<JObject>().First(row => (string?)row["feature"] == feature);
+}

@@ -1,11 +1,12 @@
 using Game.Config;
+using Game.Server.Daily;
 using Game.Server.Privacy;
 using Game.Server.Wallet;
 using static Game.Server.Social.SocialCheck;
 
 namespace Game.Server.Social;
 
-/// <summary>What /config will say about friends.</summary>
+/// <summary>What /config says about friends.</summary>
 public sealed record FriendTerms
 {
     public required GateRules Gates { get; init; }
@@ -32,21 +33,38 @@ public sealed record FriendTerms
     internal const long MostEver = 1_000;
 
     /// <summary>
-    /// The stage that opens friends and the ages stand in the config. For the rest this is the one place to change (part 4 of T-055).
-    /// 13, 100 friends, rank 15 and 1 crystal up to 100: spec 13.5 and 18.4. 14 days: the ticket. The others are start values of ours.
+    /// The limits stand in social.json. What opens friends and guilds are the unlocks in stages.json, and from which age and up to which band is what
+    /// Privacy/ says: else this folder would draw the line somewhere else, or the screen would name another stage than the one that counts.
     /// </summary>
-    public static FriendTerms From(GameConfig config) => new()
+    /// <exception cref="InvalidOperationException">The version is from before these numbers.</exception>
+    public static FriendTerms From(GameConfig config)
     {
-        Gates = new(MinAge: 13, FriendsStage: StageOf(config), GuildRank: 15),
-        Friends = new() { MostFriends = 100, MostSent = 30, MostWaiting = 50, RequestDays = 14, MostBlocked = 200 },
-        FirstBattle = new(new(WalletItems.Crystals, 1), 100),
-        Access = new([new(Feature.Friends, AgeBand.YoungTeen), new(Feature.Guild, AgeBand.YoungTeen)], new RegionBook([], TimeSpan.FromDays(3))),
-        // Those of Privacy/, or friends would draw the line somewhere else. A version without them has no players with an age either.
-        Ages = PrivacyTerms.AgesOf(config) ?? new() { YoungTeenFrom = 13, OldTeenFrom = 16, AdultFrom = 18, Oldest = 120 },
-        OnlineMinutes = 5,
-        MetHours = 24,
-        MostMet = 20,
-    };
+        var friends = SocialOf(config).Friends;
+        var privacy = PrivacyTerms.From(config, DailyRules.From(config));
+        // A version from before the ages has no players with an age either, and there everybody is too young.
+        var ages = privacy.Ages ?? new() { YoungTeenFrom = 120, OldTeenFrom = 121, AdultFrom = 122, Oldest = 123 };
+        return new()
+        {
+            Gates = new(ages.YoungTeenFrom, StageOf(config), config.Story?.Unlocks.FirstOrDefault(row => row.Feature == UnlockFeature.Guilds)?.Rank ?? int.MaxValue),
+            Friends = new()
+            {
+                MostFriends = friends.MostFriends,
+                MostSent = friends.MostSent,
+                MostWaiting = friends.MostWaiting,
+                RequestDays = friends.RequestDays,
+                MostBlocked = friends.MostBlocked,
+            },
+            FirstBattle = new(new(friends.FirstBattle.Id, friends.FirstBattle.Count), friends.FirstBattlesMost),
+            Access = new PrivacyRules(privacy).Access,
+            Ages = ages,
+            OnlineMinutes = friends.OnlineMinutes,
+            MetHours = friends.MetHours,
+            MostMet = friends.MostMet,
+        };
+    }
+
+    internal static SocialNumbers SocialOf(GameConfig config) =>
+        config.Social ?? throw new InvalidOperationException($"version {config.Version} is from before social.json");
 
     /// <summary>The one of the unlocks, or the screen would name another stage than the one that counts. A version without them has none that anybody could win.</summary>
     private static string StageOf(GameConfig config) =>

@@ -60,7 +60,7 @@ namespace Game.Config
             builder.Append(Rows<Currency>(files, "shop", "currencies"));
             builder.Append(OneIfThere<ShopNumbers>(files, "shop", "rules"));
             builder.Append(HasKey(files, "shop", "shops") ? Rows<ShopRow>(files, "shop", "shops") : new List<ShopRow>());
-            builder.Append(Rows<Mission>(files, "missions", "missions"));
+            builder.Append(WholeIfNew<DailyContent>(files, "missions", "rules"));
             builder.Append(OneIfThere<EventNumbers>(files, "events", "rules"));
             builder.Append(Rows<GameEvent>(files, "events", "events"));
             builder.Append(Rows<ArenaRank>(files, "arena", "ranks"));
@@ -70,6 +70,9 @@ namespace Game.Config
             builder.Append(One<CombatRules>(files, "combat", "rules"));
             builder.Append(Rows<Region>(files, "regions", "regions"));
             builder.Append(OneIfThere<AgeRules>(files, "regions", "ages"));
+            builder.Append(OneIfThere<PrivacyNumbers>(files, "regions", "privacy"));
+            builder.Append(files.Text("social") == null ? new SocialNumbers[0] : WholeIfNew<SocialNumbers>(files, "social", "friends"));
+            builder.Append(files.Text("rooms") == null ? new RoomNumbers[0] : One<RoomNumbers>(files, "rooms", "rules"));
             builder.Append(Rows<Flag>(files, "flags", "flags"));
             return new GameConfig(files.Version, new MemoryDatabase(builder.Build()));
         }
@@ -108,6 +111,17 @@ namespace Game.Config
         /// <summary>For keys that versions from before them do not have. Such a version stays readable, for its battles.</summary>
         private static T[] OneIfThere<T>(ConfigFiles files, string file, string key) where T : class =>
             HasKey(files, file, key) ? One<T>(files, file, key) : new T[0];
+
+        /// <summary>
+        /// The whole file as one row, for lists that have an order: a table would sort them by their ids. A version from before the
+        /// file had this key gives none.
+        /// </summary>
+        private static T[] WholeIfNew<T>(ConfigFiles files, string file, string key) where T : class
+        {
+            var root = Parse(files, file);
+            root.Remove("$schema");
+            return root[key] == null ? new T[0] : new[] { Read<T>(file, root) };
+        }
 
         private static bool HasKey(ConfigFiles files, string file, string key) => Parse(files, file)[key] != null;
 

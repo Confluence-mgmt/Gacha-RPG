@@ -127,11 +127,17 @@ internal static class Sample
                 s["shops"] = JArray.Parse(
                     """[{ "id": "sh_01", "lines": [{ "id": "li_01", "gives": [{ "kind": "material", "id": "ma_01", "count": 1 }], "price": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }]""");
             }).Text("shop"))
-            .With("missions", """{ "missions": [{ "id": "mi_01", "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }""")
+            .With("missions", """
+                { "rules": { "dayStartsAtUtcHour": 4, "weekStartsOn": "monday", "claimableAfter": 1 },
+                  "loginTracks": [{ "id": "lo_01", "repeats": true, "days": [[{ "kind": "currency", "id": "crystals", "count": 1 }]] }],
+                  "missions": [
+                    { "id": "mi_01", "period": "once", "counts": "login", "goal": 1, "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] },
+                    { "id": "mi_02", "members": ["mi_01"], "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }
+                """)
             .With("events", Change(Shipped, "events", e => e["events"] = JArray.Parse("""[{ "id": "ev_01", "closed": "a sample", "stages": [{ "stage": "st_01" }] }]""")).Text("events"))
             .With("arena", """{ "ranks": [{ "id": "ar_01", "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }""")
             .With("raids", """{ "raids": [{ "id": "ra_01", "stage": "st_01" }] }""")
-            .With("regions", """{ "regions": [{ "id": "re_01", "paidRandomItems": false }] }""")
+            .With("regions", Change(Shipped, "regions", r => { r.Remove("ages"); r["regions"] = JArray.Parse("""[{ "id": "re_01", "paidRandomItems": false }]"""); }).Text("regions"))
             .With("flags", """{ "flags": [{ "id": "fl_01", "on": true }] }""")
             .With("bosses", Change(Shipped, "bosses", b => b["bosses"] = JArray.Parse(
                 """[{ "id": "bo_01", "enemy": "en_01", "breakBar": 9000, "bigAttack": "n_01", "damageOnlyFrom": "magic" }]""")).Text("bosses"));
