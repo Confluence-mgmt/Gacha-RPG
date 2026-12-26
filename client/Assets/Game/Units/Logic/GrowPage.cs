@@ -188,7 +188,7 @@ namespace Game.Units
             }
         }
 
-        private static float[] PlaceAt(int place) => new[] { 32f + 211.5f * place, 1622, 160, 160 };
+        private static float[] PlaceAt(int place) => new[] { 32f + 211.5f * place, 1618, 160, 160 };
 
         private IEnumerable<Element> Frame(GrowSheet s)
         {
@@ -216,7 +216,7 @@ namespace Game.Units
             for (var i = 0; plates && i < s.Plates.Length; i++)
             {
                 var (text, then, tint) = s.Plates[i];
-                var y = 1043 + 65 * i;
+                var y = 1038 + 65 * i;
                 yield return Make.Part("Plate/" + i, "name-plate", "top", 25, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (text, "small", tint));
                 if (then == null) continue;
                 yield return Make.Part("Plate/" + i + "/Arrow", "art", "top", 270, y + 8, 34, 34, e => (e.Art, e.Tint) = ("icon_next", "ready"));
@@ -233,7 +233,7 @@ namespace Game.Units
             yield return Make.Part("Panel", "panel", "bottom", 4, 1562, 1072, 323);
             yield return Make.Text("PlacesTitle", "bottom", 40, 1566, 700, 48, s.PlacesTitle, "label");
             for (var i = 0; i < s.Places.Length; i++) yield return Place(i, s.Places[i]);
-            if (s.CanFill) yield return Make.Part("Fill", "second-button", "bottom", 24, 1797, 270, 82, e => (e.Text, e.Role) = (words.Text(TextIds.Fill), "label"));
+            if (s.CanFill) yield return Make.Part("Fill", "second-button", "bottom", 24, 1800, 270, 82, e => (e.Text, e.Role) = (words.Text(TextIds.Fill), "label"));
             if (s.Cost == null) yield break;
             yield return Make.Part("Cost", "currency-chip", "bottom", 700, 1804, 340, 64, e => (e.Icon, e.Text) = ("gold", s.Cost));
             if (s.CostShort) yield return Make.Text("Cost/Short", "bottom", 452, 1810, 240, 52, words.Text(TextIds.NotEnough), "low", "right");
@@ -290,7 +290,7 @@ namespace Game.Units
             var full = _before == null ? s.Full : _before.Full + (s.Full - _before.Full) * run;
             var more = _before == null ? Math.Max(0, s.FullThen - s.Full) : 0;
             yield return Make.Part("Bar", "progress-bar", "bottom", 256, 1472, 603, 35, e => (e.Value, e.Lost, e.Max) = (Math.Min(1, full), Math.Min(1, more), s.Steps));
-            yield return Make.Text("Next", "bottom", 430, 1509, 440, 46, s.Next, "small", "right");
+            yield return Make.Text("Next", "bottom", 430, 1509, 430, 46, s.Next, "small", "right");
             // Beside the bar, at each step that is made.
             var running = _before != null && _since >= RunFrom && run < 1;
             yield return Make.Text("Up", "bottom", 556, 1420, 440, 50, running && _phase != 3 ? Desk.Words.Text(TextIds.Up) : null, "gain", "right");

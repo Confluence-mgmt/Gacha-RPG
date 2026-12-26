@@ -27,6 +27,8 @@ screen.Change("Quests", e => e.State = State.Loading);
 - **Rows that walk**: `Change` with another rect moves a row of a list, and another picture or tint is only painted over: nothing is
   built. `Game.Menu.LongList` makes a list of a thousand out of a few rows with it. Another state or a sign more builds that row again.
 - **Five beside each other**: `unit-card` with form `list`, 168 x 168: element, level, orbs, `"on"` for the lock. `item-card` takes `"on"` too.
+  In a list these cards always have room for all their signs, so that a card that walks is never built again.
+- **A button that cannot be used now** has `"tint": "off"`: it looks dull, and a tap still says why. `Disabled` takes no taps.
 - **Another look**: a folder `Resources/Looks/[name]` with `look.json` and `Pictures`. What it leaves out comes from Plain. The tests
   wear one, `Tests/Resources/Looks/Tiny`. Drop a better picture with the same name into `Art/UiKit` and every screen has it.
 - **On a phone**: a development build, Art Lab on Home, then Parts. A build for players has none of it (`ArtLab/`).
