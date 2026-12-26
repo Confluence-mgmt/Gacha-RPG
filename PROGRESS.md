@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T09:01Z | T-051 review round 1, new ticket T-088 bad lines, T-083 goes on with the letters
+Heartbeat: 2026-12-26T09:06Z | T-077 approved 7012188
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,8 +22,8 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-086 one connection at a time | worker | - | claude/T-086-connections | ../Gacha-RPG-T-086 |
-| T-051 a thousand rooms of bots (PR 97): review refused 7e35d5c, points stand at the end of the ticket. Next free place: the builder repairs | next | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
-| T-077 menu frame and Home (PR 93): review refused b9736fe, two high (endless reload after a refused read, gifts box locks the player in), four medium; builder fixes | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
+| T-051 a thousand rooms of bots (PR 97): review refused 7e35d5c, builder repairs the points at the end of the ticket | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
+| T-077 menu frame and Home (PR 93): approved at 7012188, merging. Then T-079, T-080, T-081 join main | orchestrator | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
 | T-079 units, equipment and growing, begun on top of T-077 (b9736fe) | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
 | T-080 summon screens, begun on top of T-079 (fcf42d9: long lists) | worker | - | claude/T-080-summon | ../Gacha-RPG-T-080 |
 | T-081 shop, menu, friends and town, begun on top of T-079 (ae16ca6: long lists) | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
