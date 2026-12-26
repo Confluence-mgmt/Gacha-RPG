@@ -446,7 +446,16 @@ namespace Game.RoomScreens.Tests
             if (!(You is { Here: true } you)) return;
             var info = new RoomInfo
             {
-                Version = _version, Code = Code, Kind = Kind, Stage = Stage, Raid = Raid, Host = Host, You = you.Number, StartsInMs = Stage == RoomStage.Countdown ? (int)_left : 0, Problem = Problem, Off = Off,
+                Version = _version,
+                Code = Code,
+                Kind = Kind,
+                Stage = Stage,
+                Raid = Raid,
+                Host = Host,
+                You = you.Number,
+                StartsInMs = Stage == RoomStage.Countdown ? (int)_left : 0,
+                Problem = Problem,
+                Off = Off,
                 Seats = Seats.Select(s => new RoomSeat { Number = s.Number, Tag = s.Tag, Here = s.Here, Ready = s.Ready, Brings = Brings(s), Units = s.Units }).ToArray(),
             };
             _all.Tell(r => r.OnRoom(MessagePackSerializer.Deserialize<RoomInfo>(MessagePackSerializer.Serialize(info))));
