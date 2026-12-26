@@ -10,23 +10,29 @@
 
 With a version from before `arena.json` had rules it is closed for everybody, and the log says at the start what is missing.
 
-What must hold is checked by the validator (`tools/validator/ArenaCheck.cs`) and by `ArenaTerms.Check`: `fightMs` is at least the time limit of a battle and three minutes, and the house teams fill a list. They go from weak ones up to the strongest players, or the strongest player lives off prey. `wins.weak` is empty on purpose. Healing 8000 is the value of the spec. Damage is 800 and not the 6000 of the spec: with 6000 most fights end in one second, and the 40 to 90 s of the spec are what counts (ruling R63).
+What must hold is checked by the validator (`tools/validator/ArenaCheck.cs`) and by `ArenaTerms.Check`: `fightMs` is at least the time limit of a battle and three minutes, and the house teams fill a list. They go from weak ones up to the strongest players, or the strongest player lives off prey. `wins.weak` is empty on purpose. Healing 8000 is the value of the spec. Damage is 250 and not the 6000 of the spec: with 6000 most fights end in one second, and the 40 to 90 s of the spec are what counts (ruling R63).
 
 **When the numbers of units, skills or items change, measure again** and set `damageBp` so that the median of all house teams lies in 40 to 90 s:
 
     dotnet test server/Game.Server.Tests --filter "FullyQualifiedName~ShippedArenaTests" --logger "console;verbosity=detailed"
 
-It prints the seconds of each house team against itself and how often each team wins. Today: 52 s, a single team 28 to 139 s, none of 162 fair fights ends by the time limit, and the defender wins two of three (the attackers here play on auto).
+It prints the seconds of each house team against itself and how often the attacker and each team win. Today, with 2.5% damage:
 
-- **Below 20%:** `house_01`, because there is nobody weaker to meet, and **a strong team without a healer** (19% in the middle, 10% at the end of growth, against the same strength). `u05` is the only healer there is. Another one, or skills that weaken healing, is the way out, not another number here.
-- **Above 80%:** none.
+| The attacker | Seconds, median (from, to) | Wins of 162 fair fights | Ended by the time limit |
+|---|---|---|---|
+| On auto, whatever the settings: "Boss only" is On here (ruling R64) | 58 (30 to 121) | 99% | none |
+| By hand and well (`CarefulPlayer` of the balance tool) | 62 (30 to 214) | 96% | 1 |
+
+**So the attacker wins nearly always, at any damage.** A defender is played by weaker rules: it uses whatever is ready, by chance. T-070 lets it play by its own auto rules. That comes before the first real player, has the limits for fair fights, and measures again.
+
+Until then nobody can tell which team is weak. Every team wins as the attacker and loses as the defender: `house_01`, which only meets stronger ones, wins 33% of its fights on auto and 50% by hand, all others 39 to 67%, and a team without a healer 50% like the rest. `u05` is the only healer there is, so look at teams without it first when T-070 is done.
 
 ## A fight on the phone
 
 The phone does what `ArenaFight.Begin` does, and gets the same `StartHash`:
 
 1. The rules of the config. `Status.HealingBp` is `HealingBp`. In every effect the three strengths per second (`MaxHealthPerSecondBp`, `CasterAttackPerSecondBp`, `BossCasterAttackPerSecondBp`) times `DamageBp` / 10000, rounded down: damage over time does not go through `ContentBp`. `EnemySkill2` is one more slot in `ArtsDamageUpSlots`.
-2. `Mine` as in a battle on the first stage of the config, but each with `ContentBp` = `damage.contentBp` times `DamageBp` / 10000.
+2. `Mine` as in a battle on the first stage of the config, but each with `ContentBp` = `damage.contentBp` times `DamageBp` / 10000, and every auto setting that is "Boss only" is On (ruling R64), also those that a unit never got: no unit is a boss here. The app shows it so, and sends On when the player changes one to "Boss only" in the middle of a fight, because the sim takes a tap as it is. The app has no Arena yet.
 3. `Theirs` made in the same way, then turned into one wave of enemies: `StartX` is the width of the field minus `StartX`, slots 0, no auto settings. The basic attack and the skill stay. Into `EnemySkill2` to `4` go, in this order: the Arts they chose (or the next lower, or the next higher they have), then their items by slot. With Arts and three items the last item is left out.
 
 **Why so:** the sim plays auto rules and drops orbs only for the side of the players. An enemy uses whatever is ready, by chance. So of a defender's own auto settings only the choice of Arts counts. The others are saved in the copy for the day the sim can play them.

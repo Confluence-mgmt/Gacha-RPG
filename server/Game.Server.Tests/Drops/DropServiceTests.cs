@@ -799,6 +799,19 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         Assert.Equal(2, log.Lines.Count(line => line.StartsWith("Warning", StringComparison.Ordinal) && line.Contains("has a boss, but the config names no main item")));
     }
 
+    /// <summary>A level of the Weekly Raid needs none, because a full win gives its goods. An open raid is not one of them.</summary>
+    [Fact]
+    public void AnOpenRaidWithoutAMainItemIsInTheLog()
+    {
+        var shipped = ConfigLoader.Load(TestConfig.Shipped);
+        var log = new LogCatcher();
+        using var logs = LoggerFactory.Create(builder => builder.AddProvider(log));
+        new DropBook(new(config => DropTerms.From(config) with { Of = stage => DropTerms.From(config).Of(stage) with { MainItem = null } }), new KnobRelease(new() { Terms = DropTerms.From }), logs.CreateLogger<DropBook>()).Check(shipped);
+        string[] named = [.. log.Lines.Where(line => line.Contains("names no main item"))];
+        Assert.Contains(named, line => line.Contains("fire_giant_advanced"));
+        Assert.DoesNotContain(named, line => line.Contains("raid_"));
+    }
+
     [Fact]
     public void WhatDoesNotFitIsNamed()
     {

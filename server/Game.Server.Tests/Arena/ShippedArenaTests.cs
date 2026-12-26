@@ -1,3 +1,4 @@
+using Game.Balance;
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Arena;
@@ -104,29 +105,49 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
         }
     }
 
-    /// <summary>12.1 and ruling R63: 40 to 90 seconds. Between equals, both on auto, of every strength.</summary>
+    /// <summary>
+    /// 12.1 and rulings R63 and R64: 40 to 90 seconds. Between equals of every strength, for an attacker who never opened the
+    /// settings of auto, one with everything On and one who plays by hand.
+    /// </summary>
     [Fact]
     public void AFightLastsAsLongAsTheSpecSays()
     {
-        var seconds = Terms.House.Select(team => (team.Id, Seconds: Enumerable.Range(1, 5).Select(seed => Play(team.Units, team.Units, seed).Seconds).Order().ElementAt(2))).ToArray();
-        output.WriteLine(string.Join("\n", seconds));
-        Assert.InRange(seconds.Select(one => one.Seconds).Order().ElementAt(seconds.Length / 2), 40, 90);
+        var (never, on, hand) = (Seconds(Attacker.NewUnits), Seconds(Attacker.AllOn), Seconds(Attacker.ByHand));
+        Assert.Equal(on, never); // nobody loses by a setting made for the story
         // One pair of teams may be further away: a team without items or with two healers takes long, one with nobody who heals
-        // is soon over, and one number for the damage cannot put that right. Measured: 28 to 139 s.
-        Assert.All(seconds, one => Assert.InRange(one.Seconds, 20, 150));
+        // is soon over, and one number for the damage cannot put that right. Measured: 30 to 121 s on auto, 30 to 214 s by hand,
+        // where a whole team waits with its Arts for the right moment.
+        Assert.All(on, one => Assert.InRange(one, 20, 150));
+        Assert.All(hand, one => Assert.InRange(one, 20, 250));
+
+        int[] Seconds(Attacker who)
+        {
+            var seconds = Terms.House.AsParallel().AsOrdered().Select(team => Enumerable.Range(1, 5).Select(seed => Play(team.Units, team.Units, seed, who).Seconds).Order().ElementAt(2)).ToArray();
+            var median = seconds.Order().ElementAt(seconds.Length / 2);
+            output.WriteLine($"{who}: median {median} s, house_01 to house_21 against themselves: {string.Join(" ", seconds)}");
+            Assert.InRange(median, 40, 90);
+            return seconds;
+        }
     }
 
-    /// <summary>Ruling R63. Fair pairs, each team as attacker and as defender: few fights end by the time limit, and what wins too often or too seldom is known.</summary>
+    /// <summary>Rulings R63 and R64. Fair pairs, each team as attacker and as defender: few fights end by the time limit, and which team is worth less than the others is known.</summary>
     [Fact]
     public void NoTeamIsUnbeatable()
     {
         var house = Terms.House.Select(team => (team.Id, team.Units, Power: Terms.Power.Of(team.Units))).ToArray();
-        var fights = Measure(house, (one, other) => IsFair(one.Power, other.Power), 3);
-        // The first team only meets stronger ones.
-        Assert.Equal(["house_01"], Odd(fights));
-        var late = fights.Count(fight => fight.Seconds >= Shipped.Combat.Battle.TimeLimitMs / 1_000);
-        output.WriteLine($"{late} of {fights.Length} fights end by the time limit, the attacker wins {fights.Average(fight => fight.Won ? 100.0 : 0):0}%");
-        Assert.InRange(late, 0, fights.Length / 100);
+        foreach (var who in new[] { Attacker.NewUnits, Attacker.ByHand })
+        {
+            var fights = Measure(house, (one, other) => IsFair(one.Power, other.Power), 3, who);
+            Assert.Empty(Odd(fights));
+            var late = fights.Count(fight => fight.Seconds >= Shipped.Combat.Battle.TimeLimitMs / 1_000);
+            var wins = fights.Average(fight => fight.Won ? 100.0 : 0);
+            output.WriteLine($"{who}: {late} of {fights.Length} fights end by the time limit, the attacker wins {wins:0}%");
+            Assert.InRange(late, 0, fights.Length / 100);
+            // This is not how it should be. A defender uses whatever is ready, by chance, while the attacker plays by rules, and no
+            // number for the damage cures that. T-070 does, before the first real player, and brings the limits for fair fights
+            // in place of this line.
+            Assert.InRange(wins, 90, 100);
+        }
 
         // At one strength, every four of the five units there are.
         List<string> odd = [];
@@ -136,10 +157,9 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
             foreach (var unit in house.OrderBy(team => Math.Abs(Array.IndexOf(house, team) - strength)).SelectMany(team => team.Units)) all.TryAdd(unit.Unit, unit);
             var kinds = all.Keys.Order(StringComparer.Ordinal).Select(gone => ($"{house[strength].Id} without {gone}",
                 (IReadOnlyList<BattleUnit>)[.. all.Where(unit => unit.Key != gone).OrderBy(unit => unit.Key, StringComparer.Ordinal).Select((unit, slot) => Placed(unit.Value, slot))], 0L)).ToArray();
-            odd.AddRange(Odd(Measure(kinds, (_, _) => true, 6)));
+            odd.AddRange(Odd(Measure(kinds, (_, _) => true, 6, Attacker.NewUnits)));
         }
-        // u05 is the only healer. From the middle on, who has none loses to who has one. Arena/README.md names it.
-        Assert.Equal(["house_14 without u05", "house_21 without u05"], odd);
+        Assert.Empty(odd);
 
         static bool IsFair(long one, long other) => other * 10_000 >= one * Terms.Rules.LowestPowerBp && other * 10_000 <= one * Terms.Rules.HighestPowerBp;
 
@@ -159,18 +179,29 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
             return [.. shares.Where(one => one.Wins is < 20 or > 80).Select(one => one.Team)];
         }
 
-        static (string Attacker, string Defender, bool Won, int Seconds)[] Measure((string Id, IReadOnlyList<BattleUnit> Units, long Power)[] teams, Func<(string Id, IReadOnlyList<BattleUnit> Units, long Power), (string Id, IReadOnlyList<BattleUnit> Units, long Power), bool> meet, int times) =>
+        static (string Attacker, string Defender, bool Won, int Seconds)[] Measure((string Id, IReadOnlyList<BattleUnit> Units, long Power)[] teams, Func<(string Id, IReadOnlyList<BattleUnit> Units, long Power), (string Id, IReadOnlyList<BattleUnit> Units, long Power), bool> meet, int times, Attacker who) =>
             [.. (from one in teams from other in teams where one.Id != other.Id && meet(one, other) from seed in Enumerable.Range(1, times) select (one, other, seed)).AsParallel().AsOrdered().Select(fight =>
             {
-                var (won, seconds) = Play(fight.one.Units, fight.other.Units, fight.seed);
+                var (won, seconds) = Play(fight.one.Units, fight.other.Units, fight.seed, who);
                 return (fight.one.Id, fight.other.Id, won, seconds);
             })];
     }
 
-    private static (bool Won, int Seconds) Play(IReadOnlyList<BattleUnit> attackers, IReadOnlyList<BattleUnit> defenders, int seed)
+    /// <summary>Who holds the phone of the attacker. NewUnits: on auto, with the settings that a new unit has.</summary>
+    private enum Attacker { NewUnits, AllOn, ByHand }
+
+    private static (bool Won, int Seconds) Play(IReadOnlyList<BattleUnit> attackers, IReadOnlyList<BattleUnit> defenders, int seed, Attacker who)
     {
-        var battle = ArenaFight.Begin(Shipped, attackers, defenders, Terms.DamageBp, Terms.HealingBp, (ulong)seed).Create();
-        while (battle.State.Outcome == BattleOutcome.Running) battle.Step([]);
+        var mine = ArenaFight.Shown(attackers);
+        if (who != Attacker.NewUnits)
+            foreach (var unit in mine) unit.Auto = new() { Modes = [.. Enumerable.Repeat((int)(who == Attacker.AllOn ? AutoMode.On : AutoMode.Off), 5)] };
+        var beginning = ArenaFight.Begin(Shipped, mine, defenders, Terms.DamageBp, Terms.HealingBp, (ulong)seed);
+        var (battle, hands, taps) = (beginning.Create(), new CarefulPlayer(Shipped, beginning.Setup), new List<BattleInput>());
+        while (battle.State.Outcome == BattleOutcome.Running)
+        {
+            if (who == Attacker.ByHand) hands.Look(battle.State, taps);
+            battle.Step(taps.ToArray());
+        }
         return (battle.State.Outcome == BattleOutcome.Victory, battle.State.Tick / SimInfo.TicksPerSecond);
     }
 
