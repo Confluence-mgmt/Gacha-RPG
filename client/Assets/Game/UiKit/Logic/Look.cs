@@ -96,6 +96,9 @@ namespace Game.UiKit
         public float Size(string name) => Number("size." + name);
         public float Space(string name) => Number("space." + name);
 
+        /// <summary>Whether the look has this picture for a state, such as button_down. Every picture that can have one stands under slice.</summary>
+        public bool Has(string picture) => _tokens.ContainsKey("slice." + picture);
+
         /// <summary>How many pixels at the left and the right of a picture keep their shape when it stretches. 0: it has one shape.</summary>
         public int Slice(string picture) => _tokens.ContainsKey("slice." + picture) ? (int)Number("slice." + picture) : 0;
 

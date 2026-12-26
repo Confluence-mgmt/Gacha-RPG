@@ -1,0 +1,305 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Game.UiKit
+{
+    /// <summary>uGUI: the battle.</summary>
+    internal sealed class CanvasSurface : IKitSurface
+    {
+        private readonly KitArt _art;
+        private readonly RectTransform _root;
+        private readonly Dictionary<string, Node> _nodes = new Dictionary<string, Node>();
+        private readonly Dictionary<string, List<TextMeshProUGUI>> _words = new Dictionary<string, List<TextMeshProUGUI>>();
+        private RectTransform? _list;
+        private Box _window;
+        private bool _wordsShown = true;
+
+        /// <summary>safe: where the game may put things. all: the whole canvas, whose top left is our zero.</summary>
+        public CanvasSurface(RectTransform safe, RectTransform all, KitArt art)
+        {
+            _art = art;
+            _root = Rect("UiKit", safe);
+            _root.anchorMin = _root.anchorMax = new Vector2(.5f, .5f);
+            _root.pivot = new Vector2(0, 1);
+            _root.sizeDelta = all.rect.size;
+            _root.position = all.TransformPoint(new Vector3(all.rect.xMin, all.rect.yMax));
+        }
+
+        public void List(Box window, float height)
+        {
+            _window = window;
+            var view = Rect("List", _root);
+            Lay(view, window, default, 0, 1);
+            view.gameObject.AddComponent<RectMask2D>();
+            // Something to grab between the rows.
+            view.gameObject.AddComponent<Image>().color = UnityEngine.Color.clear;
+            _list = Rect("Rows", view);
+            Lay(_list, new Box(window.X, window.Y, window.Width, height), window, 0, 1);
+            var scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = view;
+            scroll.content = _list;
+            scroll.horizontal = false;
+        }
+
+        public void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList)
+        {
+            if (!_nodes.TryGetValue(part, out var node))
+            {
+                var parent = inList ? _list! : _root;
+                var holder = Rect(part, parent);
+                Lay(holder, box, inList ? _window : default, .5f, .5f);
+                _nodes.Add(part, node = new Node(holder, box));
+            }
+            foreach (var old in node.Pieces) _words.Remove(old.Id);
+            node.Clear();
+            var drawing = Rect("Pieces", node.Holder);
+            Lay(drawing, box, box, .5f, .5f);
+            drawing.SetAsFirstSibling();
+            node.Drawing = drawing.gameObject;
+            node.Pieces = pieces;
+            foreach (var p in pieces)
+            {
+                if (p.Kind == PieceKind.Word) Word(p, drawing, box);
+                else Picture(p, drawing, box);
+            }
+            node.Graphics = drawing.GetComponentsInChildren<Graphic>(true);
+            if (!_wordsShown) ShowWords(false);
+        }
+
+        public void Touch(string part, Box place, Touch touch)
+        {
+            var node = _nodes[part];
+            var ring = Rect("Ring", node.Holder);
+            Lay(ring, Around(node.Box), node.Box, .5f, .5f);
+            var light = ring.gameObject.AddComponent<Image>();
+            light.sprite = _art.Picture("tap_ring");
+            light.color = _art.Color("ready");
+            light.raycastTarget = false;
+            node.Ring = light;
+            light.canvasRenderer.SetAlpha(0);
+            var hand = Rect("Touch", node.Holder);
+            Lay(hand, place, node.Box, .5f, .5f);
+            hand.gameObject.AddComponent<Image>().color = UnityEngine.Color.clear;
+            var finger = hand.gameObject.AddComponent<Finger>();
+            finger.Touch = touch;
+            finger.Root = _root;
+            finger.Holds = _list == null || !hand.IsChildOf(_list);
+            if (!finger.Holds) finger.Scroll = _list!.parent.GetComponent<ScrollRect>();
+        }
+
+        public void Pose(string part, Pose pose)
+        {
+            var node = _nodes[part];
+            node.Holder.localScale = new Vector3(pose.Scale, pose.Scale, 1);
+            node.Holder.anchoredPosition = node.At + new Vector2(pose.Side, -pose.Move);
+            node.Alpha.alpha = pose.Alpha;
+            var light = 1 - pose.Dark;
+            foreach (var g in node.Graphics)
+                g.canvasRenderer.SetColor(new Color(light, light, light, g is TextMeshProUGUI && !_wordsShown ? 0 : 1));
+            if (node.Ring == null) return;
+            node.Ring.canvasRenderer.SetAlpha(pose.RingAlpha);
+            var way = .55f + .45f * pose.RingWay;
+            node.Ring.rectTransform.localScale = new Vector3(way, way, 1);
+        }
+
+        public IReadOnlyList<Box> InkOf(Piece piece) => _words[piece.Id].SelectMany(InkOfLine).ToArray();
+
+        public void ShowWords(bool on)
+        {
+            _wordsShown = on;
+            foreach (var word in _words.Values.SelectMany(w => w)) word.canvasRenderer.SetAlpha(on ? 1 : 0);
+        }
+
+        public void Dispose() => UnityEngine.Object.Destroy(_root.gameObject);
+
+        /// <summary>The light of a tap goes a little over the edge of its part, never over its neighbors' faces.</summary>
+        internal static Box Around(Box box)
+        {
+            var size = Math.Min(Math.Max(box.Width, box.Height), Math.Min(box.Width, box.Height) * 1.25f) + 40;
+            return new Box(box.MiddleX - size / 2, box.MiddleY - size / 2, size, size);
+        }
+
+        private void Picture(Piece p, RectTransform parent, Box from)
+        {
+            var rect = Rect(p.Id, parent);
+            Lay(rect, p.Box, from, .5f, .5f);
+            if (p.Cover)
+            {
+                var raw = rect.gameObject.AddComponent<RawImage>();
+                raw.texture = _art.Picture(p.Picture).texture;
+                raw.color = _art.Color(p.Tint);
+                raw.raycastTarget = false;
+                raw.uvRect = Part(raw.texture.width, raw.texture.height, p.Box);
+                return;
+            }
+            var image = rect.gameObject.AddComponent<Image>();
+            image.sprite = _art.Picture(p.Picture);
+            image.color = _art.Color(p.Tint);
+            image.raycastTarget = false;
+            if (p.Kind == PieceKind.Ring)
+            {
+                image.type = Image.Type.Filled;
+                image.fillMethod = Image.FillMethod.Radial360;
+                image.fillOrigin = (int)Image.Origin360.Top;
+                image.fillClockwise = true;
+                image.fillAmount = p.Share;
+            }
+            else if (_art.Look.Slice(p.Picture) > 0) image.type = Image.Type.Sliced;
+        }
+
+        private void Word(Piece p, RectTransform parent, Box from)
+        {
+            var role = _art.Look.Role(p.Role);
+            var words = new List<TextMeshProUGUI>();
+            foreach (var (line, box) in _art.Lines(p))
+            {
+                var rect = Rect(p.Id, parent);
+                Lay(rect, box, from, .5f, .5f);
+                var holder = rect.gameObject;
+                // Off while it is set up: a TextMeshPro that wakes up without a font looks for a default one, and there is none.
+                holder.SetActive(false);
+                var text = holder.AddComponent<TextMeshProUGUI>();
+                text.font = _art.Letters(role);
+                text.fontSharedMaterial = _art.LettersMaterial(p.Role);
+                text.fontSize = role.Size;
+                text.color = _art.Color(p.WordColor == "" ? role.Color : p.WordColor);
+                text.richText = false;
+                text.raycastTarget = false;
+                text.textWrappingMode = TextWrappingModes.NoWrap;
+                text.overflowMode = TextOverflowModes.Overflow;
+                text.alignment = p.Align == "left" ? TextAlignmentOptions.CaplineLeft : p.Align == "right" ? TextAlignmentOptions.CaplineRight : TextAlignmentOptions.Capline;
+                text.text = line;
+                holder.SetActive(true);
+                words.Add(text);
+            }
+            _words.Add(p.Id, words);
+        }
+
+        private IEnumerable<Box> InkOfLine(TextMeshProUGUI text)
+        {
+            text.ForceMeshUpdate();
+            var info = text.textInfo;
+            var glyphs = info.characterInfo.Take(info.characterCount).Where(c => c.isVisible).Select(c =>
+            {
+                var m = c.textElement.glyph.metrics;
+                return new Glyph(c.lineNumber, c.origin, c.baseLine, m.horizontalBearingX, m.horizontalBearingY, m.width, m.height, c.scale);
+            });
+            return Ink.Lines(glyphs, (x, y) =>
+            {
+                var p = _root.InverseTransformPoint(text.rectTransform.TransformPoint(new Vector3(x, y)));
+                return (p.x, -p.y);
+            });
+        }
+
+        /// <summary>The part of a picture that has the shape of its place, in shares of it, from the middle.</summary>
+        private static Rect Part(float width, float height, Box box)
+        {
+            var wide = Math.Min(1f, box.Width / box.Height / (width / height));
+            var high = Math.Min(1f, box.Height / box.Width / (height / width));
+            return new Rect((1 - wide) / 2, (1 - high) / 2, wide, high);
+        }
+
+        private static RectTransform Rect(string name, Transform parent)
+        {
+            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            return rect;
+        }
+
+        /// <summary>Puts a rectangle where the box is, inside a parent whose box is "from". The pivot is a share from the bottom left.</summary>
+        private static void Lay(RectTransform rect, Box box, Box from, float pivotX, float pivotY)
+        {
+            rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
+            rect.pivot = new Vector2(pivotX, pivotY);
+            rect.sizeDelta = new Vector2(box.Width, box.Height);
+            rect.anchoredPosition = new Vector2(box.X - from.X + pivotX * box.Width, -(box.Y - from.Y + (1 - pivotY) * box.Height));
+        }
+
+        private sealed class Node
+        {
+            public Node(RectTransform holder, Box box)
+            {
+                Holder = holder;
+                Box = box;
+                At = holder.anchoredPosition;
+                Alpha = holder.gameObject.AddComponent<CanvasGroup>();
+            }
+
+            public RectTransform Holder { get; }
+            public Box Box { get; }
+            public Vector2 At { get; }
+            public CanvasGroup Alpha { get; }
+            public Image? Ring { get; set; }
+            public GameObject? Drawing { get; set; }
+            public IReadOnlyList<Piece> Pieces { get; set; } = Array.Empty<Piece>();
+            public Graphic[] Graphics { get; set; } = Array.Empty<Graphic>();
+
+            public void Clear()
+            {
+                if (Drawing == null) return;
+                Drawing.SetActive(false); // gone now, although Unity destroys it only at the end of the frame
+                UnityEngine.Object.Destroy(Drawing);
+            }
+        }
+
+        private sealed class Finger : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+        {
+            private bool _inside;
+
+            public Touch Touch { get; set; } = null!;
+            public RectTransform Root { get; set; } = null!;
+
+            /// <summary>In a list the same finger may want to move the list: then this part lets go.</summary>
+            public bool Holds { get; set; }
+            public ScrollRect? Scroll { get; set; }
+
+            public void OnPointerDown(PointerEventData data)
+            {
+                _inside = true;
+                Touch.Down(X(data));
+            }
+
+            public void OnPointerUp(PointerEventData data)
+            {
+                if (!_inside) return;
+                _inside = false;
+                Touch.Up(RectTransformUtility.RectangleContainsScreenPoint((RectTransform)transform, data.position, data.pressEventCamera));
+            }
+
+            public void OnInitializePotentialDrag(PointerEventData data)
+            {
+                if (Scroll != null) Scroll.OnInitializePotentialDrag(data);
+            }
+
+            public void OnBeginDrag(PointerEventData data)
+            {
+                if (Holds || Scroll == null) return;
+                if (_inside) Touch.Up(false);
+                _inside = false;
+                Scroll.OnBeginDrag(data);
+            }
+
+            public void OnDrag(PointerEventData data)
+            {
+                if (!Holds && Scroll != null) Scroll.OnDrag(data);
+                else if (_inside) Touch.Move(X(data));
+            }
+
+            public void OnEndDrag(PointerEventData data)
+            {
+                if (!Holds && Scroll != null) Scroll.OnEndDrag(data);
+            }
+
+            private float X(PointerEventData data)
+            {
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(Root, data.position, data.pressEventCamera, out var at);
+                return at.x;
+            }
+        }
+    }
+}

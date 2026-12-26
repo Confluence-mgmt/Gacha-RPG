@@ -35,11 +35,14 @@ namespace Game.UiKit
         [JsonProperty("wide")] public bool Wide;
         [JsonProperty("state")][JsonConverter(typeof(StringEnumConverter))] public State State;
 
-        /// <summary>small, medium or battle for a card, round for a button, back for the way back, orbs for a star row, cover for a picture.</summary>
+        /// <summary>Some parts have more than one build: see Parts, and gallery.json for an example of each.</summary>
         [JsonProperty("form")] public string Form = "";
         [JsonProperty("text")] public string? Text;
         [JsonProperty("text2")] public string? Text2;
         [JsonProperty("text3")] public string? Text3;
+
+        /// <summary>A word on a plate of its own: the kind of an event, alone or together.</summary>
+        [JsonProperty("tag")] public string? Tag;
         [JsonProperty("role")] public string? Role;
         [JsonProperty("align")] public string? Align;
         [JsonProperty("icon")] public string? Icon;
@@ -59,6 +62,13 @@ namespace Game.UiKit
         /// <summary>A red mark with a number: something can be claimed here, or ends today.</summary>
         [JsonProperty("mark")] public string? Mark;
         [JsonProperty("on")] public bool On;
+
+        /// <summary>A word or two on a small flag over the upper edge: new, complete, sale, leader. flagTint is a name of the look.</summary>
+        [JsonProperty("flag")] public string? Flag;
+        [JsonProperty("flagTint")] public string? FlagTint;
+
+        /// <summary>It is the frame of the menus, such as the top bar: it stands still while one page goes and the next one comes.</summary>
+        [JsonProperty("still")] public bool Still;
 
         public Box Rect => new Box(Numbers[0], Numbers[1], Numbers[2], Numbers[3]);
 
@@ -123,6 +133,7 @@ namespace Game.UiKit
     /// Puts the drawn layout on every other glass. top and bottom stay at their end, so that a thumb finds things where they were.
     /// field is what lies between: it gives way. A tablet gets more room, not bigger buttons. What runs to the edge of the glass, also
     /// where nothing can be pressed: fill all of it, roof from its top, floor to its bottom, sky from its top to the floor.
+    /// between reaches from the top to the bottom and keeps its shape: a large figure, which other things may cover.
     /// list is a list that a finger can move: its rows start where the top ends, and show only in the window above the bottom.
     /// </summary>
     public sealed class Placing
@@ -167,8 +178,11 @@ namespace Game.UiKit
                 case "bottom": return new Box(x, r.Y + Down, width, r.Height);
                 case "floor": return new Box(x, r.Y + Down, width, _glass.Height - (r.Y + Down)); // down to the edge of the glass
                 case "middle": return new Box(x, _glass.Safe.MiddleY + r.MiddleY - (DrawnAbove + DrawnHeight - DrawnBelow) / 2 - r.Height / 2, width, r.Height);
+                case "between":
+                    var tall = r.Height + Down - Up;
+                    return new Box(_glass.Width / 2 + r.MiddleX - DrawnWidth / 2 - r.Width * tall / r.Height / 2, r.Y + Up, r.Width * tall / r.Height, tall);
                 case "field":
-                    float top = _fieldTop + Up, share = (_fieldEnd + Down - top) / (_fieldEnd - _fieldTop), small = Math.Min(1, share);
+                    float top = _fieldTop + Up, share = (_fieldEnd + Down - top) / (_fieldEnd - _fieldTop), small = e.Part == "art" ? Math.Min(1, share) : 1; // words stay as large as they are
                     float w = r.Width * small, h = r.Height * small;
                     return new Box(_glass.Width / 2 + (r.MiddleX - DrawnWidth / 2) * small - w / 2, top + (r.MiddleY - _fieldTop) * share - h / 2, w, h);
                 default: throw new FormatException(e.Id + ": nobody knows the place '" + e.At + "'");

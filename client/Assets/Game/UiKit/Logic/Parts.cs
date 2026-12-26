@@ -18,16 +18,18 @@ namespace Game.UiKit
 
         private static readonly Dictionary<string, Action<Pen>> Known = new Dictionary<string, Action<Pen>>(StringComparer.Ordinal)
         {
-            ["main-button"] = p => Button(p, "main", "main"),
-            ["second-button"] = p => Button(p, "button", "button"),
-            ["danger-button"] = p => Button(p, "danger", "button"),
+            ["main-button"] = p => Button(p, "main", "main", "main"),
+            ["second-button"] = p => Button(p, "button", p.E.Tint ?? "button", "button"),
+            ["danger-button"] = p => Button(p, "button", "danger", "button"),
             ["icon-button"] = IconButton,
+            ["tick-box"] = TickBox,
             ["tab"] = Tab,
             ["panel"] = Panel,
             ["pop-up"] = PopUp,
             ["bottom-bar"] = p => p.Picture("", p.Box, "bar_bottom", "bar", "art"),
             ["top-bar"] = p => p.Picture("", p.Box, "bar_top", "bar", "art"),
             ["title-plate"] = TitlePlate,
+            ["name-plate"] = NamePlate,
             ["unit-card"] = UnitCard,
             ["item-card"] = ItemCard,
             ["currency-chip"] = CurrencyChip,
@@ -38,6 +40,7 @@ namespace Game.UiKit
             ["timer-flag"] = TimerFlag,
             ["banner-card"] = BannerCard,
             ["list-row"] = ListRow,
+            ["stage-row"] = StageRow,
             ["slider"] = Slider,
             ["switch"] = Switch,
             ["toast"] = Toast,
@@ -46,20 +49,21 @@ namespace Game.UiKit
             ["sticker"] = Sticker,
             ["number-roller"] = NumberRoller,
             ["text"] = Text,
+            ["scrim"] = p => p.Picture("", p.Box, "ground", "scrim", "scrim"),
             ["art"] = p => p.Picture("", p.Box, p.E.Art ?? "place", p.E.Tint ?? "", "art", p.E.Form == "cover"),
         };
 
-        // What a finger does something with. The others only show.
+        // What a finger does something with. The others only show. The scrim takes every tap beside a pop-up.
         private static readonly HashSet<string> Touched = new HashSet<string>(StringComparer.Ordinal)
         {
-            "main-button", "second-button", "danger-button", "icon-button", "tab", "unit-card", "item-card", "currency-chip",
-            "banner-card", "list-row", "slider", "switch", "sticker",
+            "main-button", "second-button", "danger-button", "icon-button", "tick-box", "tab", "unit-card", "item-card", "currency-chip",
+            "banner-card", "list-row", "stage-row", "slider", "switch", "sticker", "scrim",
         };
 
-        /// <summary>The parts of the add-on. text and art are what screens put between them.</summary>
-        public static IEnumerable<string> Names => Known.Keys.Where(k => k != "text" && k != "art");
+        /// <summary>The parts of the add-on. text, art and scrim are what screens put between and behind them.</summary>
+        public static IEnumerable<string> Names => Known.Keys.Where(k => k != "text" && k != "art" && k != "scrim");
 
-        public static bool CanBeTouched(Element e) => Touched.Contains(e.Part) && (e.Part != "currency-chip" || e.On);
+        public static bool CanBeTouched(Element e) => Touched.Contains(e.Part) && (e.Part != "currency-chip" || e.On) && (e.Part != "list-row" || e.Form != "button");
 
         /// <summary>A finger does nothing on what is locked or not there yet.</summary>
         public static bool Answers(Element e) => CanBeTouched(e) && e.State != State.Disabled && e.State != State.Loading;
@@ -76,7 +80,7 @@ namespace Game.UiKit
             return pen.Pieces;
         }
 
-        private static void Button(Pen p, string tint, string role)
+        private static void Button(Pen p, string plate, string tint, string role)
         {
             var e = p.E;
             var b = p.Box;
@@ -84,17 +88,25 @@ namespace Game.UiKit
             {
                 p.Plate("disc", tint);
                 p.Icon("/Icon", b.Part(b.Width * .27f, b.Height * .12f, b.Width * .46f, b.Height * .46f), e.Icon ?? "map", role + "Icon");
-                p.Word("/Label", b.Part(b.Width * .08f, b.Height * .55f, b.Width * .84f, b.Height * .22f), e.Text, "mainBig");
-                if (e.Text2 != null) p.Word("/Cost", b.Part(b.Width * .3f, b.Height * .77f, b.Width * .4f, b.Height * .13f), e.Text2, "mainSmall");
+                p.Word("/Label", b.Part(b.Width * .08f, b.Height * .565f, b.Width * .84f, b.Height * .22f), e.Text, role == "main" ? "mainBig" : "section");
+                if (e.Text2 != null) p.Word("/Cost", b.Part(b.Width * .3f, b.Height * .81f, b.Width * .4f, b.Height * .13f), e.Text2, "mainSmall");
+                return;
+            }
+            if (e.Form == "arch")
+            {
+                // It stands on the big round button, as wide as it.
+                p.Plate("arch", tint);
+                p.Word("/Label", b.Part(b.Width * .2f, b.Height * .2f, b.Width * .6f, b.Height * .4f), e.Text, "title");
+                p.Word("/Line", b.Part(b.Width * .12f, b.Height * .62f, b.Width * .76f, b.Height * .28f), e.Text2, "label");
                 return;
             }
             var back = e.Form == "back";
-            p.Plate(back ? "back" : "button", tint);
+            p.Plate(back ? "back" : plate, tint);
             var sink = p.State == State.Pressed ? 4 : 0;
-            float left = back ? 44 : 16, right = 16;
+            float left = back ? 44 : 14, right = p.E.Text2 != null ? 28 : 14;
             if (e.Icon != null)
             {
-                var size = Math.Min(b.Height - 32, 84);
+                var size = Math.Min(84, Math.Min(b.Height - 32, b.Width * .27f));
                 p.Icon("/Icon", b.Part(left + 4, (b.Height - size) / 2 + sink, size, size), e.Icon, role + "Icon");
                 left += size + 12;
             }
@@ -106,11 +118,30 @@ namespace Game.UiKit
         private static void IconButton(Pen p)
         {
             var b = p.Box;
+            if (p.E.Form == "round")
+            {
+                // The word lies over the foot of the picture, as wide as the button.
+                p.Plate("disc", p.E.Tint ?? "button");
+                p.Icon("/Icon", b.Part(b.Width * .22f, b.Height * (p.E.Text == null ? .22f : .12f), b.Width * .56f, b.Height * .56f), p.E.Icon ?? "menu", "buttonIcon");
+                p.Word("/Label", b.Part(0, b.Height - 52, b.Width, 50), p.E.Text, "number");
+                return;
+            }
             p.Plate("button", p.E.Tint ?? "button");
             var label = p.E.Text != null;
             var size = Math.Min(b.Width, b.Height - (label ? 34 : 0)) - 28;
             p.Icon("/Icon", b.Part((b.Width - size) / 2, label ? 10 : (b.Height - size) / 2, size, size), p.E.Icon ?? "menu", "buttonIcon");
             if (label) p.Word("/Label", b.Part(4, b.Height - 46, b.Width - 8, 38), p.E.Text, "small");
+        }
+
+        /// <summary>A box to tick, with its word below.</summary>
+        private static void TickBox(Pen p)
+        {
+            var b = p.Box;
+            var size = Math.Min(b.Width, b.Height - (p.E.Text == null ? 0 : 48));
+            var box = b.Part((b.Width - size) / 2, 0, size, size);
+            p.Plate("button", p.E.On ? "chosen" : "tab", box);
+            if (p.E.On) p.Icon("/Sign", box.Grown(-size * .16f), "check", "onChosen");
+            p.Word("/Label", b.Part(0, size + 4, b.Width, 44), p.E.Text, "label");
         }
 
         private static void Tab(Pen p)
@@ -129,9 +160,9 @@ namespace Game.UiKit
             var top = 20f;
             if (p.E.Text != null)
             {
-                p.Word("/Title", p.Box.Part(28, 16, p.Box.Width - 56, 60), p.E.Text, "section", "left");
-                p.Picture("/Line", p.Box.Part(24, 80, p.Box.Width - 48, 4), "line", "edge", "art");
-                top = 96;
+                p.Word("/Title", p.Box.Part(28, 24, p.Box.Width - 56, 60), p.E.Text, "section", "left");
+                p.Picture("/Line", p.Box.Part(24, 88, p.Box.Width - 48, 4), "line", "edge", "art");
+                top = 104;
             }
             if (p.E.Text2 != null) p.Word("/Words", p.Box.Part(28, top, p.Box.Width - 56, p.Box.Height - top - 20), p.E.Text2, "body", "left", lines: true);
         }
@@ -140,17 +171,24 @@ namespace Game.UiKit
         {
             var b = p.Box;
             p.Plate("popup", "raised");
-            p.Word("/Title", b.Part(40, 28, b.Width - 80, 72), p.E.Text, "title");
-            p.Picture("/Line", b.Part(40, 108, b.Width - 80, 4), "line", "edge", "art");
-            p.Word("/Words", b.Part(48, 128, b.Width - 96, b.Height - 160), p.E.Text2, "body", "center", lines: true);
+            p.Picture("/Pill", b.Part(b.Width * .05f, 36, b.Width * .9f, 84), "band_points", "title", "box");
+            p.Word("/Pill/Title", b.Part(b.Width * .05f + 28, 40, b.Width * .9f - 56, 76), p.E.Text, "section");
+            p.Word("/Words", b.Part(48, 148, b.Width - 96, b.Height - 180), p.E.Text2, "body", "center", lines: true);
         }
 
         /// <summary>The name of a screen, on a plate cut at an angle, as every screen of the reference has it.</summary>
         private static void TitlePlate(Pen p)
         {
             p.Plate("title", "title");
-            p.Word("/Title", p.Box.Part(32, 6, p.Box.Width * .62f, p.Box.Height - 12), p.E.Text, "section", "left");
+            p.Word("/Title", p.Box.Part(48, 6, p.Box.Width * (p.E.Text2 == null ? 1 : .62f) - (p.E.Text2 == null ? 110 : 48), p.Box.Height - 12), p.E.Text, "section", "left");
             if (p.E.Text2 != null) p.Word("/Count", p.Box.Part(p.Box.Width * .62f, 6, p.Box.Width * .38f - 72, p.Box.Height - 12), p.E.Text2, "label", "right");
+        }
+
+        /// <summary>A name in the middle of a plate: the place where one is, a player, the group of an offer.</summary>
+        private static void NamePlate(Pen p)
+        {
+            p.Plate("pill", p.E.Tint ?? "well");
+            p.Word("/Name", p.Box.Grown(-6), p.E.Text, p.E.Role ?? "body");
         }
 
         private static void UnitCard(Pen p)
@@ -162,11 +200,15 @@ namespace Game.UiKit
                 BattleCard(p);
                 return;
             }
+            if (e.Form == "team")
+            {
+                TeamCard(p);
+                return;
+            }
             p.Plate("card", ElementTint(e));
             var medium = e.Form == "medium";
             var art = medium ? b.Part(10, 10, b.Width - 20, b.Height - 118) : b.Grown(-10);
             p.Picture("/Face", art, e.Art ?? "face", "", "art");
-            p.Badge("/Element", b.Part(4, 4, 52, 52), e.Icon ?? "fire", "mark");
             if (medium)
             {
                 p.Word("/Name", b.Part(12, b.Height - 106, b.Width - 24, 48), e.Text, "label");
@@ -175,8 +217,25 @@ namespace Game.UiKit
             else if (e.Text != null)
             {
                 p.Picture("/Band", b.Part(10, b.Height - 54, b.Width - 20, 44), "band", "shade", "box");
-                p.Word("/Level", b.Part(14, b.Height - 54, b.Width - 28, 44), e.Text, "small", "right");
+                p.Word("/Level", b.Part(56, b.Height - 54, b.Width - 70, 44), e.Text, "small", "right");
             }
+            p.Badge("/Element", medium ? b.Part(4, b.Height - 160, 52, 52) : b.Part(4, b.Height - 58, 52, 52), e.Icon ?? "fire", "mark");
+        }
+
+        /// <summary>One of the four in the head of the team screens: the figure on its lit platform, level and luck.</summary>
+        private static void TeamCard(Pen p)
+        {
+            var e = p.E;
+            var b = p.Box;
+            p.Plate("card", ElementTint(e));
+            var inside = b.Grown(-10);
+            p.Picture("/Place", inside, "place", "", "art", true);
+            var wide = Math.Min(inside.Width, (b.Height - 130) * 200 / 240);
+            p.Picture("/Figure", new Box(b.MiddleX - wide / 2, b.Bottom - 112 - wide * 1.2f, wide, wide * 1.2f), e.Art ?? "fighter", "", "art");
+            p.Badge("/Element", b.Part(14, 40, 56, 56), e.Icon ?? "fire", "mark");
+            p.Picture("/Band", b.Part(10, b.Height - 106, b.Width - 20, 96), "band", "shade", "box");
+            p.Word("/Band/Level", b.Part(20, b.Height - 104, b.Width - 40, 46), e.Text, "number");
+            p.Word("/Band/Luck", b.Part(20, b.Height - 58, b.Width - 40, 44), e.Text2, "label");
         }
 
         /// <summary>One fighter under the field: face, at most five signs, health, skill, three rings and how far the big attack is.</summary>
@@ -187,15 +246,17 @@ namespace Game.UiKit
             var ready = e.Count > 0;
             var low = e.Value < .25f;
             p.Plate(ready ? "card_ready" : "card", low ? "danger" : ready ? "ready" : "edge");
-            var face = b.Part(10, 10, b.Width - 20, b.Height - 128);
+            var face = b.Part(10, 10, b.Width - 20, b.Height - 122);
             p.Picture("/Face", face, e.Art ?? "face", "", "art");
-            p.Badge("/Element", b.Part(b.Width - 62, 4, 56, 56), e.Icon ?? "fire", "mark");
-            // What it can do now stands on a band over the shoulders. Its shape says it too: none, plain, pointed.
+            p.Badge("/Element", b.Part(6, 90, 56, 56), e.Icon ?? "fire", "mark");
+            p.MarksFrom = 40;
+            if (e.Text != null) p.Above = 12;
+            // What it can do now breaks out at the top. Its shape says it too: none, plain, pointed.
             if (e.Text != null)
             {
-                var band = new Box(b.X + 8, face.Bottom - 56, b.Width - 16, 52);
-                p.Picture("/Word", band, e.Count > 1 ? "band_points" : "band", ready ? "ready" : "shade", "box");
-                p.Word("/Word/Text", band.Grown(-2), e.Text, ready ? "ready" : "label");
+                var band = b.Part(6, -14, b.Width - 12, 52);
+                p.Picture("/Word", band, e.Count > 1 ? "band_points" : "band", ready ? "ready" : "shade", "mark");
+                p.Word("/Word/Text", band.Grown(-2), e.Text, "ready");
             }
             var y = face.Bottom - b.Y + 4;
             for (var i = 0; i < Math.Min(3, e.Icons.Length); i++)
@@ -214,20 +275,20 @@ namespace Game.UiKit
             var waiting = e.Form == "battle" && e.Value > 0;
             var kind = e.Tint ?? "physical";
             p.Plate(waiting ? "card" : "item", waiting ? "waiting" : kind);
-            var size = Math.Min(b.Height - 58, b.Width * .56f);
-            p.Icon("/Icon", b.Part(e.Form == "battle" ? 58 : (b.Width - size) / 2, 8, size, size), e.Icon ?? "blade", waiting ? "faded" : "buttonIcon");
+            var size = waiting ? 62 : Math.Min(b.Height - 58, b.Width * .56f);
+            p.Icon("/Icon", b.Part(e.Form == "battle" ? 58 : (b.Width - size) / 2 - (e.Count > 0 ? 16 : 0), 8, size, size), e.Icon ?? "blade", waiting ? "faded" : "buttonIcon");
             p.Word("/Name", b.Part(8, b.Height - 50, b.Width - 16, 42), e.Text, waiting ? "smallQuiet" : "small");
             if (e.Form == "battle")
             {
-                p.Icon("/Target", b.Part(6, 6, 46, 46), "target_" + (e.Art ?? "foe"), "sign", "mark");
+                p.Icon("/Target", b.Part(8, 32, 42, 42), "target_" + (e.Art ?? "foe"), "sign", "mark");
                 if (!waiting) return;
-                p.Word("/Seconds", b.Part(b.Width - 92, 14, 80, 62), e.Text2, "numberBig", "right");
-                p.Bar("/Wait", b.Part(12, b.Height - 74, b.Width - 24, 22), 1 - e.Value, kind);
+                p.Word("/Seconds", b.Part(b.Width - 126, 14, 80, 56), e.Text2, "numberBig", "right");
+                p.Bar("/Wait", b.Part(12, b.Height - 74, b.Width - 24, 20), 1 - e.Value, kind);
             }
             else if (e.Max > 0 || e.Count > 0)
             {
-                p.Icon("/Star", b.Part(b.Width - 62, 4, 56, 56), "star", "star", "mark");
-                p.Word("/Star/Count", b.Part(b.Width - 60, 8, 52, 52), Number(e.Count), "onStar");
+                p.Icon("/Star", b.Part(b.Width - 54, 46, 50, 50), "star", "star", "mark");
+                p.Word("/Star/Count", b.Part(b.Width - 54, 49, 50, 46), Number(e.Count), "onStar");
             }
         }
 
@@ -237,7 +298,7 @@ namespace Game.UiKit
             p.Plate("pill", "well");
             p.Icon("/Icon", b.Part(6, (b.Height - 60) / 2, 60, 60), p.E.Icon ?? "gold", p.ColorOf(p.E.Icon ?? "gold"));
             var plus = p.E.On ? 48 : 0;
-            p.Word("/Number", b.Part(68, 6, b.Width - 86 - plus, b.Height - 12), p.E.Text, "number", "right");
+            p.Word("/Number", b.Part(66, 6, b.Width - 80 - plus, b.Height - 12), p.E.Text, "number", "right");
             if (p.E.On) p.Icon("/More", b.Part(b.Width - 56, (b.Height - 44) / 2, 44, 44), "plus", "chosen");
         }
 
@@ -257,7 +318,8 @@ namespace Game.UiKit
             p.Bar("", words ? b.Part(0, b.Height - 30, b.Width, 30) : b, p.State == State.Loading ? 0 : p.E.Value, p.E.Tint ?? "progress", p.E.Lost, "box");
             for (var i = 1; i < p.E.Max; i++) p.Picture("/Step " + i, new Box(b.X + b.Width * i / p.E.Max - 3, b.Bottom - Math.Min(30, b.Height), 6, Math.Min(30, b.Height)), "line", "shade", "art");
             if (!words) return;
-            p.Word("/Name", b.Part(0, 0, b.Width * .6f, b.Height - 32), p.E.Text, "label", "left");
+            p.MarksFrom = b.Height - 24;
+            p.Word("/Name", b.Part(0, 0, p.E.Text2 == null ? b.Width : b.Width * .6f, b.Height - 32), p.E.Text, "label", "left");
             if (p.E.Text2 != null) p.Word("/Number", b.Part(b.Width * .6f, 0, b.Width * .4f, b.Height - 32), p.E.Text2, "label", "right");
         }
 
@@ -287,10 +349,16 @@ namespace Game.UiKit
             p.Picture("/Art", b.Grown(-10), p.E.Art ?? "place", "", "art");
             p.Picture("/Band", b.Part(10, b.Height - 74, b.Width - 20, 64), "band", "shade", "box");
             p.Word("/Title", b.Part(24, b.Height - 74, b.Width - 48, 64), p.E.Text, "button", "left");
+            // What kind it is stands at the left, how long it stays at the right.
+            if (p.E.Tag != null)
+            {
+                p.Picture("/Kind", b.Part(24, 46, Math.Min(b.Width * .36f, 260), 48), "band_points", "support", "box");
+                p.Word("/Kind/Word", b.Part(48, 46, Math.Min(b.Width * .36f, 260) - 48, 48), p.E.Tag, "small");
+            }
             if (p.E.Text2 == null) return;
-            var flag = b.Part(-6, -14, Math.Min(b.Width * .7f, 250), 52);
-            p.Picture("/Flag", flag, "flag", "danger", "mark");
-            p.Word("/Flag/Text", flag.Part(18, 2, flag.Width - 46, 48), p.E.Text2, "small", "left");
+            var left = b.Part(b.Width - 274, 14, 260, 56);
+            p.Picture("/Left", left, "band_points", "danger", "box");
+            p.Word("/Left/Time", left.Grown(-4), p.E.Text2, "small");
         }
 
         private static void ListRow(Pen p)
@@ -306,12 +374,14 @@ namespace Game.UiKit
                 else p.Icon("/Icon", b.Part(16, 16, size, size), e.Icon!, "buttonIcon");
                 left = size + 36;
             }
-            var right = 72f;
-            p.Icon("/Go", b.Part(b.Width - 60, (b.Height - 48) / 2, 48, 48), "next", "faded");
+            // form button: the right end is free for a button of its own, such as Use, and the row itself takes no taps.
+            var right = e.Form == "button" ? 240f : 72f;
+            if (e.Form != "button") p.Icon("/Go", b.Part(b.Width - 60, (b.Height - 48) / 2, 48, 48), "next", "faded");
             if (e.Text3 != null)
             {
-                p.Word("/Value", b.Part(b.Width - right - 220, b.Height / 2 - 30, 220, 60), e.Text3, "number", "right");
-                right += 236;
+                if (e.Form == "button") p.Word("/Value", b.Part(b.Width - 270, 14, 220, 46), e.Text3, "label", "right");
+                else p.Word("/Value", b.Part(b.Width - right - 220, b.Height / 2 - 30, 220, 60), e.Text3, "number", "right");
+                right += e.Form == "button" ? 0 : 236;
             }
             if (e.Max > 0)
             {
@@ -324,11 +394,36 @@ namespace Game.UiKit
             if (two) p.Word("/Line", b.Part(left, b.Height / 2 + 6, b.Width - left - right, 44), e.Text2, "quiet", "left");
         }
 
+        /// <summary>
+        /// A stage: name, goals, how it is played, how hard, one sentence, battles and energy. The last 150 at the right stay free
+        /// for the button with the magnifier: it is a part of its own.
+        /// </summary>
+        private static void StageRow(Pen p)
+        {
+            var e = p.E;
+            var b = p.Box;
+            p.Plate("row", e.Tint ?? "panel");
+            p.Free = 150;
+            p.Word("/Name", b.Part(28, 26, b.Width - 360, 58), e.Text, "body", "left");
+            for (var i = 0; i < Math.Max(3, e.Icons.Length); i++)
+                p.Icon("/Goal " + (i + 1), b.Part(b.Width - 322 + i * 56, 30, 50, 50), i < e.Count ? "done" : "open", i < e.Count ? "star" : "faded");
+            p.Picture("/Line", b.Part(20, 92, b.Width - 180, 3), "line", "edge", "art");
+            p.Word("/Players", b.Part(28, 100, 180, 44), e.Tag, "label", "left");
+            for (var i = 0; i < Math.Min(10, e.Max); i++) p.Icon("/Hard " + (i + 1), b.Part(212 + i * 44, 102, 40, 40), "star", "star");
+            p.Word("/Words", b.Part(28, 150, b.Width - 350, b.Height - 160), e.Text2, "quiet", "left", lines: true);
+            p.Word("/Cost", b.Part(b.Width - 310, 150, 284, b.Height - 160), e.Text3, "label", "right", lines: true);
+        }
+
+        /// <summary>The value under a finger. The knob ends inside the bar, so its middle does not reach the very ends.</summary>
+        public static float SliderValue(Box box, float x) => Math.Min(1, Math.Max(0, (x - box.X - Knob / 2) / (box.Width - Knob)));
+
+        private const float Knob = 68;
+
         private static void Slider(Pen p)
         {
             var b = p.Box;
             p.Bar("", new Box(b.X, b.MiddleY - 16, b.Width, 32), p.E.Value, "progress", 0, "box");
-            p.Picture("/Knob", new Box(b.X + (b.Width - 68) * p.E.Value, b.MiddleY - 34, 68, 68), "knob", "knob", "art");
+            p.Picture("/Knob", new Box(b.X + (b.Width - Knob) * p.E.Value, b.MiddleY - Knob / 2, Knob, Knob), "knob", "knob", "art");
         }
 
         private static void Switch(Pen p)
@@ -353,7 +448,7 @@ namespace Game.UiKit
         private static void EmptyState(Pen p)
         {
             var b = p.Box;
-            p.Plate("well", "well");
+            p.Plate("panel", "bar");
             var size = Math.Min(180, b.Height * .4f);
             p.Icon("/Icon", b.Part((b.Width - size) / 2, b.Height * .08f, size, size), p.E.Icon ?? "chest", "faded");
             p.Word("/Title", b.Part(24, b.Height * .52f, b.Width - 48, 66), p.E.Text, "section");
@@ -364,7 +459,7 @@ namespace Game.UiKit
         {
             var b = p.Box;
             p.Plate("speech", "raised", b.Part(0, 24, b.Width, b.Height - 24));
-            var plate = b.Part(28, 0, Math.Min(b.Width * .55f, 420), 60);
+            var plate = b.Part(48, 0, Math.Min(b.Width * .55f, 420), 60);
             p.Picture("/Who", plate, "flag", "title", "mark");
             p.Word("/Who/Name", plate.Part(22, 4, plate.Width - 56, 52), p.E.Text, "label", "left");
             p.Word("/Words", b.Part(36, 70, b.Width - 72, b.Height - 100), p.E.Text2, "body", "left", lines: true);
@@ -380,11 +475,11 @@ namespace Game.UiKit
         private static void NumberRoller(Pen p)
         {
             var b = p.Box;
-            p.Plate("well", "well");
+            p.Plate("row", "bar");
             var third = b.Width / 3;
             p.Word("/Old", b.Part(16, 8, third - 32, b.Height - 16), p.E.Text, "quiet", "left");
             p.Icon("/Arrow", b.Part(third - 34, b.Height / 2 - 24, 48, 48), "next", "faded");
-            p.Word("/New", b.Part(third + 16, 8, third - 8, b.Height - 16), p.E.Text2, "numberBig");
+            p.Word("/Now", b.Part(third + 16, 8, third - 8, b.Height - 16), p.E.Text2, "numberBig");
             p.Word("/Change", b.Part(2 * third + 8, 8, third - 24, b.Height - 16), p.E.Text3, "gain", "right");
         }
 
@@ -407,6 +502,14 @@ namespace Game.UiKit
                 _look = look;
             }
 
+            /// <summary>How far under the top of the part the signs of its state sit.</summary>
+            public float MarksFrom { get; set; } = -14;
+
+            /// <summary>How far something breaks out over the top, so that the frame of a selected part goes round it.</summary>
+            public float Above { get; set; }
+
+            /// <summary>How much of the right end takes no tap, because another part lies there.</summary>
+            public float Free { get; set; }
             public Element E { get; }
             public Box Box { get; }
             public State State => E.State;
@@ -419,14 +522,15 @@ namespace Game.UiKit
             {
                 if (State == State.Disabled) tint = "off";
                 // Sunk in and flat are other pictures, if the look has them: a shape, not only a color.
-                var name = State == State.Pressed && _look.Slice(picture + "_down") > 0 ? picture + "_down"
-                    : State == State.Disabled && _look.Slice(picture + "_flat") > 0 ? picture + "_flat" : picture;
+                var name = State == State.Pressed && _look.Has(picture + "_down") ? picture + "_down"
+                    : State == State.Disabled && _look.Has(picture + "_flat") ? picture + "_flat" : picture;
                 Picture("", at ?? Box, name, tint, "box");
             }
 
             public void Picture(string name, Box box, string picture, string tint, string counts, bool cover = false)
             {
-                if (State == State.Loading && name != "" && picture != "line" && _look.Slice(picture) == 0) Bone(name, box);
+                if (State == State.Disabled && tint == "ready") tint = "off";
+                if (State == State.Loading && name != "" && (picture.StartsWith("band", StringComparison.Ordinal) || !_look.Has(picture))) Bone(name, box);
                 else _pieces.Add(new Piece(E.Id + name, PieceKind.Picture, box) { Picture = picture, Tint = tint, Counts = counts, Cover = cover });
             }
 
@@ -447,7 +551,7 @@ namespace Game.UiKit
 
             public void Bar(string name, Box box, float share, string tint, float lost = 0, string counts = "box")
             {
-                _pieces.Add(new Piece(E.Id + name, PieceKind.Picture, box) { Picture = "bar", Tint = "well", Counts = counts });
+                _pieces.Add(new Piece(E.Id + name, PieceKind.Picture, box) { Picture = "bar", Tint = "edge", Counts = counts });
                 if (State == State.Loading) return;
                 var inside = box.Grown(-Math.Min(5, box.Height * .2f));
                 var full = Math.Min(1, Math.Max(0, share));
@@ -470,7 +574,12 @@ namespace Game.UiKit
                 }
                 _pieces.Add(new Piece(E.Id + name, PieceKind.Word, box)
                 {
-                    Text = text!, Role = role, Align = align, Lines = lines, Counts = "text", WordColor = State == State.Disabled ? "offText" : "",
+                    Text = text!,
+                    Role = role,
+                    Align = align,
+                    Lines = lines,
+                    Counts = "text",
+                    WordColor = State == State.Disabled && role != "onStar" ? "offText" : "",
                 });
             }
 
@@ -479,23 +588,24 @@ namespace Game.UiKit
             {
                 if (_pieces.Count == 0) return;
                 var first = _pieces[0];
-                if (CanBeTouched(E))
+                if (CanBeTouched(E) && E.Part != "scrim")
                 {
                     var least = _look.Size(Tap);
-                    first.Hit = Box.AtLeast(least, least);
+                    first.Hit = new Box(Box.X, Box.Y, Box.Width - Free, Box.Height).AtLeast(least, least);
                     first.Part = E.Part;
                 }
-                else if (E.Part != "text" && E.Part != "art") first.Part = E.Part;
+                else if (E.Part != "text" && E.Part != "art" && E.Part != "scrim" && E.Part != "star-row") first.Part = E.Part;
                 switch (State)
                 {
-                    case State.Pressed when _look.Slice(first.Picture) == 0 || !first.Picture.EndsWith("_down", StringComparison.Ordinal):
-                        Add("/Pressed", Box.Grown(-4), "edge_down", "shade", "art");
+                    case State.Pressed when !first.Picture.EndsWith("_down", StringComparison.Ordinal):
+                        // Right on the plate, under the words: they stay as clear as before.
+                        _pieces.Insert(1, new Piece(E.Id + "/Pressed", PieceKind.Picture, Box) { Picture = "edge_down", Tint = "shade" });
                         break;
                     case State.Loading when _pieces.All(p => p.Picture != "bone"):
                         Bone("/Soon", Box.Part(Box.Width * .3f, Box.Height * .4f, Box.Width * .4f, Box.Height * .2f));
                         break;
                     case State.Selected:
-                        Add("/Chosen", Box.Grown(8), "edge_chosen", "chosen", "art");
+                        Add("/Chosen", new Box(Box.X, Box.Y - Above, Box.Width, Box.Height + Above).Grown(8), "edge_chosen", "chosen", "art");
                         Corner("/Tick", "tick", "chosen", right: true);
                         break;
                     case State.Disabled:
@@ -505,14 +615,22 @@ namespace Game.UiKit
                         Corner("/New", "new", "new", right: false);
                         break;
                 }
+                if (E.Flag != null)
+                {
+                    // Over a tab it is as wide as the tab. Over anything else it starts beside the sign for new.
+                    var wide = E.Part == "tab" ? Box.Width - 8 : Math.Min(Box.Width - 100, 300);
+                    var flag = E.Part == "tab" ? Box.Part(4, -30, wide, 44) : Box.Part(48, -14, wide, 44);
+                    Add("/Flag", flag, "ribbon", E.FlagTint ?? "heal", "mark");
+                    _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag, Role = "small", Counts = "text" });
+                }
                 if (E.Mark == null) return;
-                var at = new Box(Box.Right - 42, Box.Y - 14, 56, 56);
+                var at = new Box(Box.Right - 48, Box.Y - 16, 52, 52);
                 Add("/Mark", at, "mark", "danger", "mark");
                 _pieces.Add(new Piece(E.Id + "/Mark/Count", PieceKind.Word, at) { Text = E.Mark, Role = "small", Counts = "text" });
             }
 
             private void Corner(string name, string icon, string tint, bool right) =>
-                Add(name, new Box(right ? Box.Right - 40 : Box.X - 12, Box.Y - 12, 52, 52), "icon_" + icon, tint, "mark");
+                Add(name, new Box(right ? Box.Right - (E.Mark == null ? 40 : 96) : Box.X - 4, Box.Y + MarksFrom, 44, 44), "icon_" + icon, tint, "mark");
 
             private void Add(string name, Box box, string picture, string tint, string counts) =>
                 _pieces.Add(new Piece(E.Id + name, PieceKind.Picture, box) { Picture = picture, Tint = tint, Counts = counts });

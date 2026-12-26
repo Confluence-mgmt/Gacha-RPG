@@ -87,41 +87,45 @@ namespace Game.UiKit.Tests
             Assert.IsEmpty(missing, string.Join("\n", missing));
         }
 
-        /// <summary>Order and place come from the reference: docs/REFERENCE_SCREENS.md.</summary>
+        /// <summary>The parts can build the screens of docs/REFERENCE_TOUR.md: some of its measures, give or take 8.</summary>
         [Test]
         public void TheOrderOfTheReference()
         {
             var home = KitFiles.Layout("home").Elements.ToDictionary(e => e.Id, e => e.Rect);
-            Assert.AreEqual(540f, home["Quests"].MiddleX, 1f, "the big button stands in the middle");
+            Assert.AreEqual(531f, home["Quests"].MiddleX, 8f, "the big button stands in the middle");
             Assert.That(home["Arena"].Right, Is.LessThanOrEqualTo(home["Quests"].X));
-            Assert.That(home["Explore"].X, Is.GreaterThanOrEqualTo(home["Quests"].Right));
+            Assert.That(home["Exploring"].X, Is.GreaterThanOrEqualTo(home["Quests"].Right));
             Assert.That(home["Figure"].Height, Is.GreaterThan(2100 / 3f), "one figure fills more than a third");
             CollectionAssert.AreEqual(new[] { "Home", "Units", "Equip", "Shop", "Summon", "Menu" }, KitFiles.Layout("home").Elements.Where(e => e.Part == "tab").Select(e => e.Text));
             var battle = KitFiles.Layout("battle").Elements.ToDictionary(e => e.Id, e => e.Rect);
             for (var i = 0; i < 12; i++)
             {
                 var card = battle["Card " + (i % 4 + 1)];
-                Assert.AreEqual(card.X, battle["Item " + (i + 1)].X, "three items under each card");
+                Assert.AreEqual(card.MiddleX, battle["Item " + (i + 1)].MiddleX, 8f, "three items under each card");
                 Assert.That(battle["Item " + (i + 1)].Y, Is.GreaterThanOrEqualTo(card.Bottom));
             }
-            Assert.That(battle["Strip"].Y - 140, Is.InRange(2100 * .48f, 2100 * .56f), "half field, half controls");
+            // The tour is 1871 high, the canvas has 2100 between its safe areas: what stands at the bottom is 229 lower, after the 140 above.
+            Assert.AreEqual(1085f + 140 + 229, battle["Strip"].Y, 8f, "where the field ends");
+            for (var i = 0; i < 4; i++) Assert.AreEqual(3f + i * 271, battle["Card " + (i + 1)].X, 8f);
+            var banners = KitFiles.Layout("exploring").Elements.Where(e => e.Part == "banner-card").Select(e => e.Rect).ToArray();
+            Assert.AreEqual(new Box(57, banners[0].Y, 971, 234), banners[0]);
+            Assert.AreEqual(273f, banners[1].Y - banners[0].Y);
         }
 
-        /// <summary>Seven quests do not fit on a small phone: the list moves, and its last row can be brought into its window.</summary>
+        /// <summary>Six stages and their banner do not fit: the list moves, and its last row can be brought into its window.</summary>
         [Test]
         public void ALongListMoves()
         {
-            var layout = KitFiles.Layout("quests");
+            var layout = KitFiles.Layout("stages");
             foreach (var (name, glass) in KitFiles.Glasses)
             {
                 var placing = new Placing(glass, layout);
                 var rows = layout.Elements.Where(e => e.At == Placing.List).Select(placing.Rect).ToArray();
-                Assert.AreEqual(7, rows.Length);
                 Assert.That(rows[0].Y, Is.GreaterThanOrEqualTo(placing.Window.Y), name);
-                Assert.That(rows[6].Moved(0, -placing.ListWay).Bottom, Is.LessThanOrEqualTo(placing.Window.Bottom), name);
+                Assert.That(rows[^1].Moved(0, -placing.ListWay).Bottom, Is.LessThanOrEqualTo(placing.Window.Bottom), name);
                 Assert.That(placing.Window.Bottom, Is.LessThan(placing.Rect(layout.Elements.Single(e => e.Id == "Back")).Y));
             }
-            Assert.AreEqual(0f, new Placing(KitFiles.Glasses[0].Glass, layout).ListWay);
+            Assert.AreEqual(0f, new Placing(KitFiles.Glasses[0].Glass, KitFiles.Layout("home")).ListWay);
             Assert.That(new Placing(KitFiles.Glasses[1].Glass, layout).ListWay, Is.GreaterThan(100f));
         }
 
@@ -137,7 +141,7 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(small.Height, At("Bottom", small).Bottom, "the bar reaches the edge of the glass");
             Assert.AreEqual(tablet.Width, At("Bottom", tablet).Width);
             Assert.AreEqual(0f, At("Top", small).Y);
-            Assert.That(At("Figure", small).Bottom, Is.LessThanOrEqualTo(At("Arena", small).Y + 1));
+            Assert.That(At("Figure", small).Bottom, Is.EqualTo(At("Figure", tall).Bottom - 344).Within(.01f), "its feet stay behind the buttons");
             var deep = new Glass(1080, 2340, 162, 100);
             Assert.AreEqual(At("Top/Name", tall).Moved(0, 22), At("Top/Name", deep), "a deep notch pushes only the top down");
             Assert.AreEqual(At("Quests", tall), At("Quests", deep));

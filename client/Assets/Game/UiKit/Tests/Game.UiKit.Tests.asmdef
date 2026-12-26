@@ -1,0 +1,21 @@
+{
+    "name": "Game.UiKit.Tests",
+    "rootNamespace": "Game.UiKit.Tests",
+    "references": [
+        "Game.App",
+        "Game.UiKit",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Newtonsoft.Json.dll"
+    ]
+}

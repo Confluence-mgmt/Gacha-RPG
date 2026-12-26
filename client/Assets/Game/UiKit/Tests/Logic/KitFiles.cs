@@ -9,7 +9,7 @@ namespace Game.UiKit.Tests
     /// <summary>The files of the kit, read without Unity.</summary>
     internal static class KitFiles
     {
-        public static readonly string[] Screens = { "home", "battle", "quests", "units" };
+        public static readonly string[] Screens = { "home", "battle", "stages", "exploring", "prepare", "units", "leave" };
 
         /// <summary>tools/ui wants three kinds of glass, the add-on names four: the fourth is a phone with a deep notch.</summary>
         public static readonly (string Name, Glass Glass)[] Glasses =

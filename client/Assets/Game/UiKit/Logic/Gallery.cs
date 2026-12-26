@@ -12,7 +12,7 @@ namespace Game.UiKit
     public static class Gallery
     {
         public const string Next = "Next", Back = "Back";
-        private const float Left = 32, Wide = Placing.DrawnWidth - 2 * Left, Top = 376, End = 1820, Gap = 28, Caption = 44;
+        private const float Left = 32, Wide = Placing.DrawnWidth - 2 * Left, Top = 376, End = 1820, Gap = 28, Head = 76, Caption = 44;
         private static readonly State[] States = (State[])Enum.GetValues(typeof(State));
 
         public static IReadOnlyList<ScreenLayout> Pages(string json, Func<string, string, string> words)
@@ -26,29 +26,37 @@ namespace Game.UiKit
                 var perRow = Math.Min(States.Length, (int)((Wide + Gap) / (Math.Max(size[0], 150) + Gap)));
                 var rows = (States.Length + perRow - 1) / perRow;
                 var rowHeight = Math.Max(size[1], 124) + Caption + Gap;
-                var height = 60 + rows * rowHeight;
-                if (page.Count > 0 && y + height > End)
+                void Turn()
                 {
                     pages.Add(Finish(page, pages.Count));
                     page = new List<Element>();
                     y = Top;
                 }
-                if (y + height > End) throw new FormatException("too big for one page: " + sample["part"]);
+
+                // A part stays on one page if it can. A very high one goes on on the next.
+                if (page.Count > 0 && y + Head + rows * rowHeight > End) Turn();
                 var name = Name(sample);
-                page.Add(Text(name + "/Name", new Box(Left, y, Wide, 56), name, "section", "left"));
-                for (var i = 0; i < States.Length; i++)
+                for (var row = 0; row < rows; row++)
                 {
-                    var cell = Wide / perRow;
-                    var x = Left + cell * (i % perRow) + (cell - size[0]) / 2;
-                    var top = y + 60 + i / perRow * rowHeight;
-                    var e = ScreenLayout.Parse(new JObject { ["screen"] = "", ["elements"] = new JArray(Bare(sample)) }.ToString(), words).Elements[0];
-                    e.Id = name + " " + States[i];
-                    e.State = States[i];
-                    e.Numbers = new[] { x, top + (rowHeight - Caption - Gap - size[1]) / 2, size[0], size[1] };
-                    page.Add(e);
-                    page.Add(Text(e.Id + "/State", new Box(Left + cell * (i % perRow), top + rowHeight - Caption - Gap + 14, cell, Caption), States[i].ToString(), "quiet", "center"));
+                    if (row > 0 && y + rowHeight > End) Turn();
+                    if (row == 0 || page.Count == 0)
+                    {
+                        page.Add(Text(name + (row == 0 ? "/Name" : "/Name again"), new Box(Left, y, Wide, 56), name, "section", "left"));
+                        y += Head;
+                    }
+                    for (var i = row * perRow; i < Math.Min(States.Length, (row + 1) * perRow); i++)
+                    {
+                        var cell = Wide / perRow;
+                        var left = Left + cell * (i % perRow);
+                        var e = ScreenLayout.Parse(new JObject { ["screen"] = "", ["elements"] = new JArray(Bare(sample)) }.ToString(), words).Elements[0];
+                        e.Id = name + " " + States[i];
+                        e.State = States[i];
+                        e.Numbers = new[] { left + (cell - size[0]) / 2, y + (rowHeight - Caption - Gap - size[1]) / 2, size[0], size[1] };
+                        page.Add(e);
+                        page.Add(Text(e.Id + "/State", new Box(left, y + rowHeight - Caption - Gap + 14, cell, Caption), States[i].ToString(), "quiet", "center"));
+                    }
+                    y += rowHeight;
                 }
-                y += height;
             }
             pages.Add(Finish(page, pages.Count));
             return pages;
@@ -73,7 +81,12 @@ namespace Game.UiKit
 
         private static Element Text(string id, Box box, string text, string role, string align) => new Element
         {
-            Id = id, Part = "text", Numbers = new[] { box.X, box.Y, box.Width, box.Height }, Text = text, Role = role, Align = align,
+            Id = id,
+            Part = "text",
+            Numbers = new[] { box.X, box.Y, box.Width, box.Height },
+            Text = text,
+            Role = role,
+            Align = align,
         };
 
         private static ScreenLayout Finish(List<Element> page, int number)

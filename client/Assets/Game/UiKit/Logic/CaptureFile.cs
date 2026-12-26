@@ -33,7 +33,7 @@ namespace Game.UiKit
             if (p.Part != null) o["part"] = p.Part;
             if (p.Kind != PieceKind.Word)
             {
-                if (p.Counts != "art") o["painted"] = true;
+                if (p.Counts == "box" || p.Counts == "mark") o["painted"] = true;
                 return o;
             }
             var role = look.Role(p.Role);

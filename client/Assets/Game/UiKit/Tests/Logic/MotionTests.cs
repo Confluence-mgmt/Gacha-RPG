@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace Game.UiKit.Tests
 {
-    /// <summary>The times of design add-on 7.1, and that no movement ever keeps a finger waiting.</summary>
+    /// <summary>The times of docs/REFERENCE_TOUR.md, and of design add-on 7.1 where it is silent, and that no movement ever keeps a finger waiting.</summary>
     public sealed class MotionTests
     {
         [Test]
@@ -26,8 +26,8 @@ namespace Game.UiKit.Tests
             }
             Assert.AreEqual(m.Arrived(100, 0, 4), m.Arrived(130, 1, 4), .0001f, "30 ms from one part to the next");
             Assert.That(m.Arrived(50, 0, 1), Is.GreaterThan(.5f), "it starts fast");
-            Assert.AreEqual(160f, m.CloseTime);
-            Assert.AreEqual(1f, m.Left(160), .0001f);
+            Assert.AreEqual(200f, m.CloseTime, "docs/REFERENCE_TOUR.md: 0.2 s to the right");
+            Assert.AreEqual(1f, m.Left(200), .0001f);
             Assert.AreEqual(.96f, m.PopUp(0), .0001f);
             Assert.AreEqual(1f, m.PopUp(200), .0001f);
             foreach (var to in new long[] { 1, 100, 1_000_000, 9_000_000_000 }) Assert.That(m.RollTime(0, to), Is.InRange(400f, 900f));
@@ -39,7 +39,7 @@ namespace Game.UiKit.Tests
 
             // The light of a tap: out, weaker and weaker, gone.
             Assert.AreEqual((0f, 0f), m.Ring(-1));
-            Assert.AreEqual((0f, 0f), m.Ring(420));
+            Assert.AreEqual((0f, 0f), m.Ring(350));
             Assert.That(m.Ring(300).Way, Is.GreaterThan(m.Ring(100).Way));
             Assert.That(m.Ring(300).Alpha, Is.LessThan(m.Ring(100).Alpha - .3f));
         }
@@ -62,7 +62,7 @@ namespace Game.UiKit.Tests
             stage.Close(1000);
             Assert.IsFalse(stage.Press("Quests", 1010));
             Assert.IsFalse(stage.Gone(1100));
-            Assert.IsTrue(stage.Gone(1160));
+            Assert.IsTrue(stage.Gone(1200));
         }
 
         [Test]
@@ -88,6 +88,66 @@ namespace Game.UiKit.Tests
             stage.Press("A", 4000);
             stage.Change(new Element { Id = "A", Part = "main-button", State = State.Disabled });
             Assert.IsFalse(stage.Release("A", 4050));
+        }
+
+        /// <summary>
+        /// Rows from the right, 0.05 s apart, all there after 0.3 s and a little. The old page goes to the right in 0.2 s. The frame of
+        /// the menus stands still. Between menus and quest places 0.15 s to black and 0.2 s back.
+        /// </summary>
+        [Test]
+        public void PagesComeAndGoLikeTheTour()
+        {
+            var m = new Motion(KitFiles.Plain());
+            Assert.AreEqual(m.RowArrived(100, 0), m.RowArrived(150, 1), .0001f);
+            for (var row = 0; row < 60; row++) Assert.AreEqual(1f, m.RowArrived(500, row), .001f, "row " + row);
+
+            var layout = KitFiles.Layout("stages");
+            var stage = new Stage(m, layout.Elements, 0);
+            Assert.AreEqual(1080f, stage.PoseOf("Row 1", 0).Side, .01f);
+            Assert.IsTrue(stage.Press("Row 1", 0), "a row on its way in can be tapped");
+            Assert.AreEqual(Pose.Still, stage.PoseOf("Top", 0));
+            Assert.AreEqual(Pose.Still, stage.PoseOf("Tabs/Shop", 0));
+            stage.Close(1000);
+            Assert.AreEqual(1080f, stage.PoseOf("Title", 1200).Side, .01f);
+            Assert.AreEqual(Pose.Still, stage.PoseOf("Top", 1100));
+
+            var fade = new Stage(m, layout.Elements, 0, Way.Fade);
+            Assert.AreEqual(.5f, fade.PoseOf("Top", 100).Alpha, .0001f);
+            Assert.AreEqual(1f, fade.PoseOf("Top", 200).Alpha, .0001f);
+            fade.Close(1000);
+            Assert.IsFalse(fade.Gone(1149));
+            Assert.IsTrue(fade.Gone(1150));
+            Assert.AreEqual(0f, fade.PoseOf("Row 1", 1150).Alpha, .0001f);
+        }
+
+        /// <summary>A pop-up drops in as one, what lies behind it only gets dark, and a tap beside it is told too.</summary>
+        [Test]
+        public void APopUpDropsIn()
+        {
+            var layout = KitFiles.Layout("leave");
+            var stage = new Stage(new Motion(KitFiles.Plain()), layout.Elements, 0, Way.PopUp);
+            Assert.AreEqual(.96f, stage.PoseOf("Box", 0).Scale, .0001f);
+            Assert.AreEqual(1f, stage.PoseOf("Box", 200).Scale, .0001f);
+            Assert.IsTrue(stage.Press("Scrim", 0));
+            Assert.AreEqual(Pose.Still, stage.PoseOf("Scrim", 100));
+            Assert.IsTrue(stage.Release("Scrim", 120));
+            stage.Close(200);
+            Assert.AreEqual(0f, stage.PoseOf("Box", 400).Alpha, .0001f);
+            Assert.AreEqual(0f, stage.PoseOf("Scrim", 400).Alpha, .0001f);
+        }
+
+        /// <summary>The knob follows the finger: put on the value it was given, its middle is under the finger again.</summary>
+        [Test]
+        public void ASliderFollowsTheFinger()
+        {
+            var box = new Box(100, 0, 400, 68);
+            Assert.AreEqual(0f, Parts.SliderValue(box, 0));
+            Assert.AreEqual(1f, Parts.SliderValue(box, 900));
+            foreach (var x in new[] { 150f, 290f, 440f })
+            {
+                var e = new Element { Id = "S", Part = "slider", Value = Parts.SliderValue(box, x) };
+                Assert.AreEqual(x, Parts.Build(e, box, KitFiles.Plain()).Single(p => p.Id == "S/Knob").Box.MiddleX, .01f);
+            }
         }
     }
 }

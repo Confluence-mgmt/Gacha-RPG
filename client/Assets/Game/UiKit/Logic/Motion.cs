@@ -3,12 +3,13 @@ using System.Collections.Generic;
 
 namespace Game.UiKit
 {
-    /// <summary>How a part stands at one moment. Move is in units, downwards. Ring: how far the light of a tap is, and how much still shows.</summary>
+    /// <summary>How a part stands at one moment. Side and Move are in units, to the right and downwards. Ring: how far the light of a tap is, and how much still shows.</summary>
     public readonly struct Pose
     {
-        public Pose(float scale, float move, float alpha, float dark, float ringWay, float ringAlpha)
+        public Pose(float scale, float side, float move, float alpha, float dark, float ringWay, float ringAlpha)
         {
             Scale = scale;
+            Side = side;
             Move = move;
             Alpha = alpha;
             Dark = dark;
@@ -17,18 +18,19 @@ namespace Game.UiKit
         }
 
         public float Scale { get; }
+        public float Side { get; }
         public float Move { get; }
         public float Alpha { get; }
         public float Dark { get; }
         public float RingWay { get; }
         public float RingAlpha { get; }
-        public static Pose Still => new Pose(1, 0, 1, 0, 0, 0);
+        public static Pose Still => new Pose(1, 0, 0, 1, 0, 0, 0);
     }
 
-    /// <summary>The times and curves of the menus (design add-on 7.1), as numbers over time in milliseconds. The values are tokens.</summary>
+    /// <summary>The times and curves of the menus (docs/REFERENCE_TOUR.md, where it is silent design add-on 7.1), as numbers over time in milliseconds. The values are tokens.</summary>
     public sealed class Motion
     {
-        private readonly float _press, _release, _ring, _open, _step, _close, _popUp, _rollLeast, _rollMost, _lost;
+        private readonly float _press, _release, _ring, _open, _step, _close, _popUp, _row, _rowStep, _fadeOut, _fadeIn, _rollLeast, _rollMost, _lost;
         private readonly Curve _soft, _fast;
 
         public Motion(Look look)
@@ -39,6 +41,10 @@ namespace Game.UiKit
             _open = look.Time("open");
             _step = look.Time("step");
             _close = look.Time("close");
+            _row = look.Time("row");
+            _rowStep = look.Time("rowStep");
+            _fadeOut = look.Time("fadeOut");
+            _fadeIn = look.Time("fadeIn");
             _popUp = look.Time("popup");
             _rollLeast = look.Time("rollLeast");
             _rollMost = look.Time("rollMost");
@@ -78,6 +84,13 @@ namespace Game.UiKit
             return _soft.At((since - index * step) / one);
         }
 
+        /// <summary>A row of a list comes in from the right. A long list does not take longer: what is not seen yet is there at once.</summary>
+        public float RowArrived(float since, int index) => index * _rowStep > 300 ? 1 : _soft.At((since - index * _rowStep) / _row);
+
+        public float FadedIn(float since) => Math.Min(1, Math.Max(0, since / _fadeIn));
+        public float FadedOut(float since) => Math.Min(1, Math.Max(0, since / _fadeOut));
+        public float FadeOutTime => _fadeOut;
+
         /// <summary>0 while it is all there, 1 when it is gone.</summary>
         public float Left(float since) => _fast.At(since / _close);
 
@@ -93,6 +106,19 @@ namespace Game.UiKit
         public float Lost(float since) => 1 - _soft.At((since - _lost / 2) / (_lost / 2));
     }
 
+    /// <summary>How a screen comes and goes.</summary>
+    public enum Way
+    {
+        /// <summary>To another page of the menus: the old one slides out to the right, the rows of the new one come in from there.</summary>
+        Page,
+
+        /// <summary>Through black, between the menus and the quest places.</summary>
+        Fade,
+
+        /// <summary>Over the screen that stays behind it.</summary>
+        PopUp,
+    }
+
     /// <summary>
     /// Fingers and time on one screen, without anything to draw. Every part can be pressed from the first moment, also while the
     /// screen is still opening: nothing here waits for a movement to end.
@@ -101,16 +127,21 @@ namespace Game.UiKit
     {
         private readonly Motion _motion;
         private readonly Dictionary<string, Actor> _actors = new Dictionary<string, Actor>(StringComparer.Ordinal);
-        private readonly bool _popUp;
+        private readonly Way _way;
+        private readonly float _wide;
+        private readonly int _others;
         private float _opened, _closed = float.PositiveInfinity;
 
-        /// <summary>parts: in the order in which one reads them.</summary>
-        public Stage(Motion motion, IReadOnlyList<Element> parts, float now, bool popUp = false)
+        /// <summary>parts: in the order in which one reads them. wide: the glass, which is how far a page slides.</summary>
+        public Stage(Motion motion, IReadOnlyList<Element> parts, float now, Way way = Way.Page, float wide = 1080)
         {
             _motion = motion;
-            _popUp = popUp;
+            _way = way;
+            _wide = wide;
             _opened = now;
-            foreach (var e in parts) _actors.Add(e.Id, new Actor(e, _actors.Count));
+            int others = 0, rows = 0;
+            foreach (var e in parts) _actors.Add(e.Id, new Actor(e, e.At == Placing.List ? rows++ : others++));
+            _others = others;
         }
 
         /// <summary>The part has another state or another value now.</summary>
@@ -139,7 +170,7 @@ namespace Game.UiKit
         }
 
         public void Close(float now) => _closed = Math.Min(_closed, now);
-        public bool Gone(float now) => now - _closed >= _motion.CloseTime;
+        public bool Gone(float now) => now - _closed >= (_way == Way.Fade ? _motion.FadeOutTime : _motion.CloseTime);
 
         /// <summary>To the end of the opening, for pictures.</summary>
         public void Settle() => _opened = float.NegativeInfinity;
@@ -147,6 +178,7 @@ namespace Game.UiKit
         public Pose PoseOf(string id, float now)
         {
             var a = _actors[id];
+            if (a.Element.Part == "scrim") return new Pose(1, 0, 0, now < _closed ? 1 : 1 - _motion.Left(now - _closed), 0, 0, 0);
             float size = 1, dark = 0;
             (float Way, float Alpha) ring = (0, 0);
             if (a.Down)
@@ -159,12 +191,21 @@ namespace Game.UiKit
                 size = _motion.Released(now - a.ReleasedAt, a.From);
                 if (a.Rings) ring = _motion.Ring(now - a.ReleasedAt);
             }
-            // Pictures that fill the place stay where they are: only things on them arrive.
-            if (a.Element.At == "fill") return new Pose(size, 0, 1, dark, ring.Way, ring.Alpha);
-            var here = _popUp ? 1 : _motion.Arrived(now - _opened, a.Index, _actors.Count);
-            if (_popUp) size *= _motion.PopUp(now - _opened);
-            var left = now < _closed ? 0 : _motion.Left(now - _closed);
-            return new Pose(size, 40 * (1 - here) + 24 * left, Math.Min(1, here * 2) * (1 - left), dark, ring.Way, ring.Alpha);
+            var e = a.Element;
+            Pose At(float side, float move, float alpha) => new Pose(size, side, move, alpha, dark, ring.Way, ring.Alpha);
+            float open = now - _opened, gone = now < _closed ? -1 : now - _closed;
+            if (_way == Way.Fade) return At(0, 0, gone < 0 ? _motion.FadedIn(open) : 1 - _motion.FadedOut(gone));
+            if (_way == Way.PopUp)
+            {
+                size *= _motion.PopUp(open);
+                return At(0, 24 * Math.Max(0, _motion.Left(gone)), 1 - _motion.Left(gone));
+            }
+            // The frame of the menus and the picture behind it all stand still.
+            if (e.Still || e.At == "fill") return At(0, 0, 1);
+            var away = _wide * _motion.Left(gone);
+            if (e.At == Placing.List) return At(_wide * (1 - _motion.RowArrived(open, a.Index)) + away, 0, 1);
+            var here = _motion.Arrived(open, a.Index, _others);
+            return At(away, 40 * (1 - here), Math.Min(1, here * 2));
         }
 
         private sealed class Actor

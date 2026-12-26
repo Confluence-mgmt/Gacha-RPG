@@ -1,0 +1,7 @@
+{
+    "name": "Game.UiKit.Editor",
+    "rootNamespace": "Game.UiKit.Editor",
+    "includePlatforms": ["Editor"],
+    "references": ["Game.UiKit"],
+    "autoReferenced": false
+}
