@@ -27,7 +27,7 @@ public sealed class RaidFight
     private readonly List<BattleInput> _restores = [];
     private bool _abandoned;
 
-    /// <param name="setup">Made with <see cref="RaidParty.Arrange"/>, from the config with which the room began.</param>
+    /// <param name="setup">Made with <see cref="Battles.Replay.Begin"/>, from the config with which the room began.</param>
     public RaidFight(RoomRules rules, BattleConfig config, BattleSetup setup, ulong seed)
     {
         (_rules, _setup, Seed) = (rules, setup, seed);
