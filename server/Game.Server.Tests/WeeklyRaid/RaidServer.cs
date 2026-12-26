@@ -140,6 +140,12 @@ internal sealed class RaidServer(RoomServer rooms) : IAsyncDisposable
         return await phone.Service<IWeeklyRaidService>().GetWeeklyRaid();
     }
 
+    public async Task<WeeklyRaidRanking> RankingAsync(RoomPlayer player, WeeklyRaidRankingBy by = WeeklyRaidRankingBy.Damage, bool lastWeek = false)
+    {
+        using var phone = rooms.Server.Connect(player.Account.Token);
+        return await phone.Service<IWeeklyRaidService>().GetWeeklyRaidRanking(new() { By = by, LastWeek = lastWeek });
+    }
+
     /// <summary>What a room asks before anybody pays.</summary>
     public async Task<(FightOrder Order, RoomRaidRules Rules)> AskAsync(string raid, params Guid[] players)
     {

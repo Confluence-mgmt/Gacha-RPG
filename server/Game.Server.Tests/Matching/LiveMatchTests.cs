@@ -269,6 +269,31 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
         Assert.DoesNotContain(one.Player.Inputs, input => input.PlayerSlot == 0);
     }
 
+    /// <summary>The copy of one of them cannot be saved. The log says so, with the fight, the others lend all the same, and the fight goes on.</summary>
+    [Fact]
+    public async Task AUnitThatCouldNotBeLentIsInTheLog()
+    {
+        var log = new LogCatcher();
+        await using var server = await MatchServer.StartAsync(postgres, log);
+        var all = await server.SeekersAsync(2);
+        var (ann, bob) = (all[0].Player, all[1].Player);
+        await ExecuteAsync(server.Server.Database,
+            $"""
+            CREATE FUNCTION on_purpose() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.player_id = '{ann.Id}' THEN RAISE EXCEPTION 'on purpose'; END IF; RETURN NEW; END $$;
+            CREATE TRIGGER on_purpose BEFORE INSERT ON match_lenders FOR EACH ROW EXECUTE FUNCTION on_purpose()
+            """);
+        foreach (var player in new[] { ann, bob }) await player.ConnectAsync();
+        await server.RoomAsync("r_rats", ann, bob); // the host is the one who fails, and comes first
+        await server.FightAsync(ann, bob);
+        await server.UntilAsync(() => log.Lines.Any(Says), what: "a line in the log");
+        Assert.Equal(1, await LendersAsync(server));
+        Assert.Equal(1, await ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM match_lenders WHERE player_id = @bob", ("bob", bob.Id)));
+        await server.ToTheEndAsync(ann, bob);
+        Assert.Equal((null, "won paid f"), (ann.Wrong, await server.FightRowAsync(ann.Id)));
+
+        bool Says(string line) => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains($"1 units of fight {ann.Fight!.Fight} are not there to borrow", StringComparison.Ordinal);
+    }
+
     /// <summary>With borrowed units a fight is won and paid like any other, and only those who were there get something.</summary>
     [Fact]
     public async Task BorrowedUnitsGetNothing()

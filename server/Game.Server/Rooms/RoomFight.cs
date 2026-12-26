@@ -86,7 +86,8 @@ public sealed record FightReport(Guid Fight, string Result, int? Ticks, ulong? H
 
 /// <param name="Left">On purpose, and that before the last tick.</param>
 /// <param name="Acted">One tap counted, at least.</param>
-public sealed record FighterReport(Guid Player, bool Left, bool Acted);
+/// <param name="Damage"><see cref="RaidFight.DamageOf"/>.</param>
+public sealed record FighterReport(Guid Player, bool Left, bool Acted, long Damage);
 
 /// <summary>What a player has chosen for a room: how the units look to the others, and their auto settings.</summary>
 public sealed record RoomChoice(IReadOnlyList<RoomUnit> Shown, IReadOnlyDictionary<long, BattleAuto?> Auto)

@@ -1,3 +1,4 @@
+using Game.Contracts;
 using Game.Server.Data;
 using Npgsql;
 using NpgsqlTypes;
@@ -63,6 +64,70 @@ internal static class RaidStore
         add.Parameters.AddWithValue("frame", newFrame);
         await add.ExecuteNonQueryAsync(change.Cancel);
     }
+
+    /// <summary>
+    /// For the ranking: the best damage of everybody in this fight, in the week in which it began. In the transaction of the end, under
+    /// nobody's lock: the rows go in the order of the players, and whoever pays an older win at this moment holds one of them for a moment.
+    /// It looks at all fights of that week, so it also finds one that was missed before, and a second time changes nothing.
+    /// </summary>
+    public static async Task KeepBestAsync(Func<string, NpgsqlCommand> command, Guid fight, CancellationToken cancel)
+    {
+        await using var write = command(
+            """
+            INSERT INTO weekly_raid_weeks AS old (player_id, week, wins, crystals, best_damage, best_damage_at)
+            SELECT me.player_id, me.week, 0, 0, best.damage, best.ended_at
+            FROM room_fighters here JOIN weekly_raid_fights me ON me.player_id = here.player_id AND me.fight_id = here.fight_id, LATERAL (
+                SELECT p.damage, f.ended_at FROM weekly_raid_fights e JOIN room_fighters p ON p.fight_id = e.fight_id AND p.player_id = e.player_id JOIN room_fights f ON f.id = e.fight_id
+                WHERE e.player_id = me.player_id AND e.week = me.week AND p.damage > 0 ORDER BY p.damage DESC, f.ended_at LIMIT 1) AS best
+            WHERE here.fight_id = @fight AND EXISTS (SELECT FROM logins WHERE player_id = me.player_id)
+            ORDER BY me.player_id
+            ON CONFLICT (player_id, week) DO UPDATE SET best_damage = excluded.best_damage, best_damage_at = excluded.best_damage_at
+            WHERE excluded.best_damage > coalesce(old.best_damage, 0)
+            """);
+        write.Parameters.AddWithValue("fight", fight);
+        await write.ExecuteNonQueryAsync(cancel);
+    }
+
+    /// <summary>The first ones of a week.</summary>
+    /// <param name="among">Only these. Null: everybody.</param>
+    public static async Task<IReadOnlyList<RaidRank>> BestAsync(
+        Func<string, NpgsqlCommand> command, WeeklyRaidRankingBy by, DateOnly week, IReadOnlyCollection<Guid>? among, int most, CancellationToken cancel)
+    {
+        var (value, at) = ColumnsOf(by);
+        // Two statements and no "OR": the one for everybody reads the first lines of an index, however many there are.
+        await using var read = command(
+            $"SELECT player_id, {value}::bigint, {at} FROM weekly_raid_weeks WHERE week = @week AND {value} > 0{(among is null ? "" : " AND player_id = ANY(@among)")} ORDER BY {value} DESC, {at}, player_id LIMIT @most");
+        read.Parameters.AddWithValue("week", week);
+        read.Parameters.AddWithValue("most", most);
+        if (among is not null) read.Parameters.AddWithValue("among", among.ToArray());
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        var found = new List<RaidRank>();
+        while (await row.ReadAsync(cancel)) found.Add(new(row.GetGuid(0), row.GetInt64(1), row.GetFieldValue<DateTimeOffset>(2)));
+        return found;
+    }
+
+    /// <summary>How many of that week stand before this one, in the same order.</summary>
+    public static async Task<int> BeforeAsync(Func<string, NpgsqlCommand> command, WeeklyRaidRankingBy by, DateOnly week, RaidRank one, CancellationToken cancel)
+    {
+        var (value, at) = ColumnsOf(by);
+        await using var read = command(
+            $"""
+            SELECT ((SELECT count(*) FROM weekly_raid_weeks WHERE week = @week AND {value} > @value)
+                + (SELECT count(*) FROM weekly_raid_weeks WHERE week = @week AND {value} = @value AND {value} > 0 AND ({at}, player_id) < (@at, @one)))::integer
+            """);
+        read.Parameters.AddWithValue("week", week);
+        read.Parameters.AddWithValue("value", one.Value);
+        read.Parameters.AddWithValue("at", one.At);
+        read.Parameters.AddWithValue("one", one.Player);
+        return (int)(await read.ExecuteScalarAsync(cancel))!;
+    }
+
+    private static (string Value, string At) ColumnsOf(WeeklyRaidRankingBy by) => by switch
+    {
+        WeeklyRaidRankingBy.Damage => ("best_damage", "best_damage_at"),
+        WeeklyRaidRankingBy.Wins => ("wins", "last_win_at"),
+        _ => throw new ArgumentOutOfRangeException(nameof(by), by, "nothing to rank by"),
+    };
 
     /// <summary>A raid that somebody has begun in this week, although it is none of these. Null: none.</summary>
     public static async Task<string?> OtherOfWeekAsync(NpgsqlDataSource database, DateOnly week, DateTimeOffset start, IEnumerable<string> raids, CancellationToken cancel)
