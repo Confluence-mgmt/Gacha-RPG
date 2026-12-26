@@ -12,8 +12,17 @@ namespace Game.Editor.Tests
     /// </summary>
     public sealed class SaysWhichTest : ITestRunCallback
     {
-        public void RunStarted(ITest testsToRun) { }
-        public void RunFinished(ITestResult testResults) { }
+        private StackTraceLogType _before;
+
+        /// <summary>A Debug.Log brings 30 lines of stack with it, and the end of the log is all there is of a run that hangs.</summary>
+        public void RunStarted(ITest testsToRun)
+        {
+            _before = Application.GetStackTraceLogType(LogType.Log);
+            Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
+        }
+
+        public void RunFinished(ITestResult testResults) => Application.SetStackTraceLogType(LogType.Log, _before);
+
         public void TestFinished(ITestResult result) { }
 
         public void TestStarted(ITest test)

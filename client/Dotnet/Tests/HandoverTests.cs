@@ -43,7 +43,7 @@ namespace Game.Client.Tests
             [Settings] = "PlayerSettings:\n  companyName: Game\n  cloudProjectId: \n  framebufferDepthMemorylessMode: 0\n  projectName: \n  organizationId: \n  cloudEnabled: 0\n",
             ["ProjectSettings/Packages/com.unity.services/Settings.json"] = "{ \"projectId\": \"\", \"organizationId\": null, \"userId\": 0 }\r\n",
             ["Build/tests/EditMode.xml"] = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<test-run id=\"2\" start-time=\"2026-12-25 20:43:59Z\"><test-case fullname=\"A.B\" result=\"Passed\"/></test-run>",
-            ["Build/tests/PlayMode.xml"] = "<test-case fullname=\"Game.App.Tests.BuildListTests.AnyOtherExtraSceneStays(&quot;Assets/Scenes/InitTestScene0f8fad5b-d9cb-469f-a165-70867728950e.unity&quot;)\"/>\n" +
+            ["Build/tests/PlayMode-Game.App.Tests.xml"] = "<test-case fullname=\"Game.App.Tests.BuildListTests.AnyOtherExtraSceneStays(&quot;Assets/Scenes/InitTestScene0f8fad5b-d9cb-469f-a165-70867728950e.unity&quot;)\"/>\n" +
                 "  at /home/runner/work/Gacha-RPG/Gacha-RPG/client/Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/A.cs:120\n",
         };
 
