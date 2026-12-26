@@ -13,7 +13,7 @@ tools/ui/run.sh --fonts [how many] [seed]        1,000 honest and 1,000 faint te
 
 It ends with 0 when all is well, 1 when it found faults, 2 when it could not start, for example because there is no screen in the folder. One capture takes about a fifth of a second, a whole screen one to two seconds.
 
-**Where the captures live (ruling R31).** Not in the repo. The client workflow makes them, runs `check` on them and keeps them as build artifacts. In the repo are the brief, the score and at most three small pictures of an approved screen. `scripts/check.sh` runs only the tests of this folder.
+**Where the captures live (ruling R31).** Not in the repo. The client workflow makes them, runs `check` on them and keeps them as build artifacts: `client/README.md`, "Pictures of every screen". In the repo are the brief, the score and at most three small pictures of an approved screen. `scripts/check.sh` runs only the tests of this folder.
 
 **1,000 honest and 1,000 faint texts.** `--fonts` draws texts in Barlow Semi Condensed and Saira Condensed, in four weights, six sizes and many looks: outlines of 2 to 6 px around Chalk, Mist, Molten and Alarm, glow, shadow, over a painting and so on. None of them may be red. Then as many in random colors that nobody can read well, and each must be red. It ends with 1 if one is judged wrongly. Run it when you change `measure.py`, by hand: it takes one to two minutes and is not in `scripts/check.sh`. A second number after how many draws other ones: `--fonts 1000 7`. It fetches the two fonts once from the npm registry, one fixed version checked by its SHA-256, into the cache of this tool. They are under the SIL Open Font License 1.1 and never come into the repo.
 
