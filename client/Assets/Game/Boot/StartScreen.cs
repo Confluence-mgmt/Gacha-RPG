@@ -11,14 +11,15 @@ namespace Game.Boot
 {
     /// <summary>
     /// Between StartFlow and what is seen of it. What is shown, and when, is decided in Boot/Logic. In Home it stands in front of the
-    /// menus until the player is signed in, and again when the server does not answer after the app came back.
+    /// menus until the player is signed in, and again when the server does not answer after the app came back. When the account is
+    /// gone it comes in front of everything, in every scene.
     /// </summary>
     internal sealed class StartScreen : MonoBehaviour
     {
         private StartFlow _flow = null!;
         private StringTable _texts = null!;
         private StartView _start = null!;
-        private bool _atHome;
+        private bool _atHome, _waits;
         private bool _away;
         private bool _leaving;
 
@@ -30,15 +31,25 @@ namespace Game.Boot
                 _texts = await Words.LoadAsync();
                 if (this == null) return; // the scene is gone already
                 _atHome = frame.SceneName == SceneNames.Home;
-                _start = new StartView(frame, new Dictionary<string, Action>
+                _waits = !_atHome && frame.SceneName != SceneNames.Boot;
+                var buttons = new Dictionary<string, Action>
                 {
+                    ["start"] = () => Run(_flow.StartAsync),
+                    ["go-on"] = () => Run(_flow.GoOn),
+                    ["keep"] = () => Run(_flow.KeepAsync),
                     ["retry"] = () => Run(_flow.RunAsync),
                     ["start-new"] = () => Run(_flow.StartAnewAsync),
                     ["update"] = () => Application.OpenURL(GameNet.Settings.Store),
                     ["give-up"] = _flow.GiveUp,
+                };
+                _start = new StartView(frame, id =>
+                {
+                    if (buttons.TryGetValue(id, out var act)) act();
+                    else Run(stop => _flow.TapAgeAsync(id, stop));
                 });
                 _flow.Changed += Show;
                 Show();
+                if (_waits) return;
                 if (_flow.Step != StartStep.Ready) Run(_flow.RunAsync);
             }
             catch (Exception e) { Debug.LogException(e, this); }
@@ -46,9 +57,13 @@ namespace Game.Boot
 
         private void Show()
         {
+            // A fight goes on until the account is gone. From then on this scene is only the way to a new start, and then Home.
+            if (_waits && !_flow.IsCutOff) return;
+            _waits = false;
             var ready = _flow.Step == StartStep.Ready;
+            var title = _texts.Text(TextIds.Title);
             if (ready && _atHome) _start.Hide();
-            else _start.Show(_texts.Text(TextIds.Title), StartPage.For(_flow.Step, _texts, _flow.OldPlayer, GameNet.Settings.Store.Length > 0, _flow.CanGiveUp, _flow.GaveUp));
+            else _start.Show(_flow.Step == StartStep.AgeQuestion ? StartLayout.For(title, _flow.Age, _texts) : StartLayout.For(title, StartPage.For(_flow, _texts, GameNet.Settings.Store.Length > 0)));
             if (!ready || _atHome || _leaving) return;
             _leaving = true;
             SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);

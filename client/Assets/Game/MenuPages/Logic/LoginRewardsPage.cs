@@ -20,6 +20,7 @@ namespace Game.MenuPages
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
+            yield return SocialPage.EndOfList();
             if (!Desk.Player.Loaded)
             {
                 for (var i = 0; i < 2; i++) yield return Make.Part("Coming " + i, "panel", "list", 60, 563 + 560 * i, 960, 540, e => (e.Text, e.State) = ("", State.Loading));

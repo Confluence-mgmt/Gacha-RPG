@@ -1,35 +1,35 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Game.App;
 using Game.UiKit;
+using UnityEngine.UIElements;
 
 namespace Game.Boot
 {
-    /// <summary>Draws a StartPage with the parts of the kit, over everything else in the scene.</summary>
+    /// <summary>Draws what StartLayout says, with the parts of the kit, over everything else in the scene.</summary>
     internal sealed class StartView
     {
         /// <summary>Over the menus: when the app comes back and finds no server, it stands in front of Home.</summary>
         private const int Layer = 100;
 
         private readonly SceneFrame _frame;
-        private readonly IReadOnlyDictionary<string, Action> _buttons;
+        private readonly Action<string> _tapped;
         private KitScreen? _screen, _old;
         private ScreenLayout? _layout;
 
-        /// <param name="buttons">What a tap does, by the id in StartLayout.</param>
-        public StartView(SceneFrame frame, IReadOnlyDictionary<string, Action> buttons)
+        /// <param name="tapped">Gets the id in the layout.</param>
+        public StartView(SceneFrame frame, Action<string> tapped)
         {
             _frame = frame;
-            _buttons = buttons;
+            _tapped = tapped;
         }
 
-        public void Show(string title, StartPage page)
+        public void Show(ScreenLayout layout)
         {
-            var layout = StartLayout.For(title, page);
             if (_screen != null && _layout!.Elements.Select(e => e.Id).SequenceEqual(layout.Elements.Select(e => e.Id)))
             {
-                foreach (var e in layout.Elements.Where(e => e.Text != _screen.Part(e.Id).Text)) _screen.Change(e.Id, now => now.Text = e.Text);
+                foreach (var e in layout.Elements.Where(e => _screen.Part(e.Id) is var now && (e.Text != now.Text || e.Tint != now.Tint || e.State != now.State)))
+                    _screen.Change(e.Id, now => (now.Text, now.Tint, now.State) = (e.Text, e.Tint, e.State));
                 return;
             }
             Drop(_old);
@@ -39,10 +39,8 @@ namespace Game.Boot
             if (_old != null)
                 foreach (var e in layout.Elements) e.Held = true;
             _screen = KitScreen.Open(_frame, layout, KitSystem.Menu, Way.Fade, layer: Layer);
-            _screen.Tapped += id =>
-            {
-                if (_buttons.TryGetValue(id, out var act)) act();
-            };
+            _screen.Tapped += _tapped;
+            Over(1);
         }
 
         public void Hide()
@@ -50,6 +48,16 @@ namespace Game.Boot
             Drop(_old);
             if (_screen != null) _screen.Close(); // it takes itself away
             _old = _screen = null;
+            Over(0);
+        }
+
+        /// <summary>
+        /// The buttons of a fight are drawn on the canvas, which has 0. With the same number Unity promises neither what is seen in
+        /// front nor what gets the finger: https://discussions.unity.com/t/how-to-make-ui-toolkit-overlay-ugui-raycast/905048
+        /// </summary>
+        private void Over(int order)
+        {
+            if (_frame.Menu.panel is IRuntimePanel panel) panel.panelSettings.sortingOrder = order;
         }
 
         /// <summary>With every picture: the one before stands until the new one is drawn.</summary>

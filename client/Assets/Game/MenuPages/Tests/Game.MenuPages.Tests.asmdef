@@ -9,6 +9,7 @@
         "Game.Config",
         "Game.BattleView",
         "Game.App",
+        "Game.Boot",
         "Game.Boot.Tests",
         "Game.Comfort",
         "Game.ShopScreens.Tests",

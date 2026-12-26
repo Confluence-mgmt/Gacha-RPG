@@ -65,6 +65,12 @@ public sealed class ComfortFeature : IFeature
 - `python3 -I client/ci/meta.py fix` makes the `.meta` files. Commit them, `Comfort.meta` beside the folder too.
 - `scripts/turn.sh dotnet test client/Dotnet/Tests` after `bash client/ci/prepare.sh`.
 - Both sides of `Assert.AreEqual` with tuples need the same kinds of numbers: Unity's NUnit never finds `(1, 2)` and `(1L, 2)` the same. `Dotnet/Tests/Assert.cs` says so.
+- dotnet builds all features as one assembly, Unity one per `.asmdef`. `Dotnet/Tests/AssemblyWallsTests.cs` therefore compiles every
+  `.asmdef` of `Assets` by itself: an `internal` of another one, or a type of one that is not under `references`, is red with file, line and
+  what to do. In the `Logic` folders it reports every error of the compiler. In the files that need Unity it reports only what is surely ours,
+  and these stay unseen until Unity runs: wrong names of Unity or of its packages, a missing `UnityEngine.UI` or `Unity.*` under
+  `references`, a line where the type of ours comes out of a call of Unity (`GetComponent<X>().Hidden`), and code under `#if` for a phone
+  or a player, because it looks through the editor's eyes.
 
 ## Talk to the server
 
@@ -156,7 +162,8 @@ and the list of steps says whether it is only the pictures.
   Unity is unpacked on all processors, and the pictures are packed two at a time. `pictures time:` in the log says what drawing and packing took. The
   largest saving that is left is one start of Unity for all play mode tests, about 100 s, but then one that crashes takes the others with it.
   The pictures too have one start of Unity for each test assembly that makes some, since one start for all needed 7 minutes (run 51960538375). Each
-  ends after 7 minutes, once more without a test that hung, never longer, and all of them together after 30.
+  ends after 7 minutes, once more without a test that hung. After 15 minutes none starts any more: those left out are named and the run is red. After 30
+  GitHub cuts the step off, and then the script ends its Unity before the licence goes back. For that the workflow starts it with `exec`.
 - **A look at the download:** `index.html` shows every screen in three sizes with its faults above it, `check.txt` has all faults as text. Beside each
   `picture.png` lies `bare.png`, the same without words, and `layout.json`, what should be where. For how it is meant: the preview of the same page
   (`Assets/Game/UiKit/README.md`).
