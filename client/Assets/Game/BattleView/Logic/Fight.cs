@@ -60,6 +60,9 @@ namespace Game.BattleView
         public ulong Seed { get; }
         public FightClock Clock { get; }
 
+        /// <summary>Whoever wants to let something shine asks here first.</summary>
+        public FlashGuard Flashes { get; } = new FlashGuard();
+
         /// <summary>To read. Nobody outside the sim changes it.</summary>
         public BattleState State => _battle.State;
 
@@ -82,6 +85,12 @@ namespace Game.BattleView
         /// <summary>The party comes in, or the way to the next battle is shown. The sim waits meanwhile.</summary>
         public Moment Moment { get; private set; }
 
+        /// <summary>What was pressed and is not played yet: while the clock is held it waits here.</summary>
+        public IReadOnlyList<BattleInput> Waiting => _pressed;
+
+        /// <summary>Once for each picture, when its time has passed and nothing is drawn yet. Also while the clock is held.</summary>
+        public event Action? Passed;
+
         /// <summary>After each tick, when Events and Figures are those of this tick. At 2x often twice in one picture.</summary>
         public event Action? Ticked;
 
@@ -99,10 +108,12 @@ namespace Game.BattleView
         /// <param name="seconds">Since the last one, on a real clock.</param>
         public void Pass(float seconds)
         {
+            Flashes.Pass(seconds);
             Clock.Add(seconds, SimInfo.TicksPerSecond);
             if (Moment.Kind != MomentKind.None && Clock.Time - Moment.Since >= Moment.Ticks) SkipMoment();
             while (GoesOn && Clock.TakeTick()) Step();
             if (!GoesOn) Clock.StayAtTheLastTick();
+            Passed?.Invoke();
         }
 
         /// <summary>The fight goes on at once, and whoever was still to come is there.</summary>

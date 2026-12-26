@@ -8,7 +8,7 @@
     "date": "2026-12-26",
     "licence": "ours",
     "changed_by_a_person": "nothing",
-    "stand_ins": "figure, boss, fighter to fighter4, face to face4, place and place_field only hold the place of real art. They are not characters of the game"
+    "stand_ins": "figure, boss, fighter to fighter4, face to face4, place, place_field, sea, land to land3 and cloud only hold the place of real art. They are not characters of the game"
   },
   "fonts": {
     "where": "Resources/Looks/Plain/BarlowSemiCondensed-600.ttf and -700.ttf",

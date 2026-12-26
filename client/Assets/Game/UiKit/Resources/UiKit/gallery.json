@@ -34,6 +34,7 @@
   {"part": "list-row", "size": [1000, 130], "icon": "map", "text": "The Sunken Mill", "text2": "Battles 3, energy 10", "count": 2, "max": 3},
   {"part": "list-row", "size": [1000, 150], "form": "button", "icon": "potion", "text": "Salt Potion", "text2": "Fills 30% of the energy", "text3": "22"},
   {"part": "stage-row", "size": [1000, 246], "text": "The Last Bell Tower", "tag": "Together", "text2": "The ringer never came down again.", "text3": "Battles 2\nEnergy 40", "count": 1, "max": 7},
+  {"part": "stage-row", "form": "no-goals", "size": [1000, 246], "text": "The Practice Yard II", "tag": "Alone", "text2": "Straw does not hit back.", "text3": "Battles 2\nEnergy 10", "max": 4},
   {"part": "slider", "size": [320, 68], "value": 0.6},
   {"part": "switch", "size": [150, 72], "on": true},
   {"part": "toast", "size": [480, 100], "text": "Marlow joined you", "icon": "check"},

@@ -146,6 +146,7 @@ public sealed class GuildJobTests(FriendServer server, PostgresFixture postgres)
     [Fact]
     public async Task WinsAreCountedWhileTheNightHoldsAConnection()
     {
+        await server.Server.Keeper().RunOnceAsync(false, default); // a win that another test left would wait for the lock too
         await using var other = new NpgsqlConnection(server.Database + ";Pooling=false");
         await other.OpenAsync();
         await using var hold = new NpgsqlCommand("BEGIN; LOCK TABLE guild_wins IN SHARE MODE", other); // may be read, not tidied
