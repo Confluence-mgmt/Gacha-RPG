@@ -1,12 +1,12 @@
 # Weekly Raid
 
-Spec 13.3 and 13.4. One boss from Monday 04:00 UTC to the next Monday, five levels, as many tries as a player wants. It is fought in a raid room. **Closed until the config has its numbers** (T-055).
+Spec 13.3 and 13.4. One boss from Monday 04:00 UTC to the next Monday, five levels, as many tries as a player wants. It is fought in a raid room. Its numbers stand in `raids.json`.
 
 | Class | Is |
 |---|---|
 | `RaidBook` | The rules: which raid it is and what somebody gets. No clock, no database, no dice of its own |
-| `RaidTerms` | Every number, and `Check`, which finds terms that make no sense. The one place to change with T-055 |
-| `RaidSetup` | Puts the rules of the week into a battle, as data for `Game.Sim` |
+| `RaidTerms` | Every number. `From` is the one place that reads them, and `Check` finds terms that make no sense |
+| `RaidSetup` (`sim/Game.Sim.FromConfig`) | Puts the rules of the week into a battle, as data for `Game.Sim`. The phone uses the same code, or its fight had another start hash |
 | `RaidState`, `RaidEntry` | What is saved: a player's week, and a player's fight |
 
 ## What holds
@@ -40,25 +40,20 @@ The first five are ruling R55. The others are our own choice.
 
 **From elsewhere (R19):** fighting on without the full reward until the week turns is the known "loot lockout" of raids: the boss can be beaten any number of times, the loot comes only so often until the reset (Blizzard Support, us.support.blizzard.com/en/help/article/269958; read as a search result, it speaks of one time and not of three). The numbers are those of the spec. Everything else is made of what the project has: `GameCalendar`, `RoomRules`, `UnlockBook`, `DropTable`. For the list of the weeks nothing was looked up.
 
-## What the config has to say (T-055)
+## What the config says
 
-Until all of it is there, `RaidTerms.From` gives no terms and the names of what is missing, and every question is answered with `Closed`.
-
-| Missing | Where |
+| What | Where |
 |---|---|
-| Bosses with their levels in order, and for each level a row with a stage. Its boss needs an enemy of the kind `weekly_raid`, else the room takes it for an open raid | `raids.json`, `enemies.json` |
-| `levelsPerBoss` (5), `rulesPerBoss` (3) | `raids.json` |
-| Each level: gold and materials for every win | `raids.json` |
-| Each level: cores, stones and crystals (at least 3) for a full win, no gold there. The last one: its frame | `raids.json` |
-| `fullWinsPerWeek` (3), `crystalsPerWeek` (7) | `raids.json` |
-| The rules: a name and effects for the boss and for the team. Rows of `effects.json` fit, each with a group of its own (`stackGroup` = its number) | `raids.json` |
-| `mostRiseBp`, `mostCutBp`: the most that one change adds, and the most that the rules of a week take away. Proposed: 10000 and 5000 | `raids.json` |
-| The weeks: from which one on, the bosses one after the other, other rules for one of them | `raids.json` |
-| The row of the unlocks: rank 20 and an awakened unit | the table of T-058, `ProgressTerms.Unlocks` |
+| Bosses with their levels in order, and for each level a row with a stage. Its boss is an enemy of the kind `weekly_raid`, else the room takes it for an open raid | `bosses` and `raids` in `raids.json`, `enemies.json` |
+| Each level: gold and materials for every win (`always`), cores, stones and at least 3 crystals for a full win (`full`, `crystals`), no gold there. The last one: its frame | `raids` |
+| Levels and rules of a boss, full wins and crystals of a week, the most that one change adds and that the rules of a week take away | `rules` |
+| The rules by name, with rows of `effects.json` for the boss and for the team | `bossRules` |
+| From which week on which bosses, one after the other, and other rules for one of them | `weeks` |
+| Rank 20 and an awakened unit | `rules.unlocks` in `stages.json` |
 
-The items `raid_core` and `break_stone` (`GrowthTerms`) and `gold` have to be known. Four values have a home and get no second one: the beginning of day and week (`DailyRules`), the three idle wins in full and the half (`RoomRules`, `RoomTerms.From` of T-050), the chance of a halved drop (`DropTerms.HalvedKeepsBp`).
+A version from before these has no Weekly Raid: `RaidTerms.From` names what is missing, and every question is answered with `Closed`. Four values have a home and get no second one: the beginning of day and week (`missions.json`), the three idle wins in full and the half (`rooms.json`), the chance of a halved drop (`drops.json`).
 
-The phone needs the rules too, with the same code, or its fight has another start hash. So with the config `RaidSetup` moves to `sim/Game.Sim.FromConfig`, which also makes the effects out of the rows. That folder belongs to T-055.
+**A raid never leaves `raids.json`**, only the list of the weeks: somebody may still be owed something for it.
 
 # On the server
 

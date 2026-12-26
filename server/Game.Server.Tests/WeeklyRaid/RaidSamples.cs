@@ -7,13 +7,14 @@ using Game.Server.Tests.Drops;
 using Game.Server.Wallet;
 using Game.Server.WeeklyRaid;
 using Game.Sim;
+using Game.Sim.FromConfig;
 using Newtonsoft.Json.Linq;
 using EffectKind = Game.Sim.EffectKind;
 using EffectTarget = Game.Sim.EffectTarget;
 
 namespace Game.Server.Tests.WeeklyRaid;
 
-/// <summary>The numbers of the spec, until they are in /config, others that share none with them, and a config that knows their raids and items.</summary>
+/// <summary>The numbers of the spec with raids of its own, others that share none with them, and a config that knows their raids and items.</summary>
 internal static class RaidSamples
 {
     /// <summary>A Monday, and the first moment of its week.</summary>

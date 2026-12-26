@@ -7,7 +7,7 @@ using static Game.Server.Social.SocialCheck;
 
 namespace Game.Server.Social;
 
-/// <summary>What /config will say about guilds. Who may have one at all is in <see cref="FriendTerms"/>.</summary>
+/// <summary>What /config says about guilds. Who may have one at all is in <see cref="FriendTerms"/>.</summary>
 public sealed record GuildTerms
 {
     /// <summary>What the goal gives and the shop of T-060 takes.</summary>
@@ -25,44 +25,47 @@ public sealed record GuildTerms
     /// <summary>So many guilds one search shows.</summary>
     public required int MostFound { get; init; }
 
-    /// <summary>The words are made up and stand for rude ones. Real lists come with the config, for each language.</summary>
-    private static readonly BadWord[] PlaceholderWords = [new("blorp", false), new("zibbel", false), new("wozz", true)];
-
-    /// <summary>
-    /// The one place to change when the config has these (T-055). 30 members, 3 officers, 30 days, three steps: spec 13.6 and 23.
-    /// 14 days, 24 hours, 5 a day and 20, 50 and 100 wins: the ticket. The others are start values of ours.
-    /// </summary>
-    public static GuildTerms From(GameConfig config) => new()
+    /// <summary>All of it stands in social.json.</summary>
+    /// <exception cref="InvalidOperationException">The version is from before these numbers.</exception>
+    public static GuildTerms From(GameConfig config)
     {
-        Guild = new()
+        var social = FriendTerms.SocialOf(config);
+        var guild = social.Guilds;
+        BadWord[] bad = [.. social.BadWords.Select(word => new BadWord(word.Word, word.WholeOnly))];
+        return new()
         {
-            MostMembers = 30,
-            MostOfficers = 3,
-            LeaderGoneDays = 30,
-            LeastDaysToLead = 7,
-            MostInvites = 30,
-            MostInvitesWaiting = 20,
-            MostRequests = 50,
-            MostRequestsSent = 5,
-            RequestDays = 14,
-            LeaveWaitHours = 24,
-            MostRemovedPerDay = 5,
-            RemovedDays = 7,
-            GoalOwnWins = 1,
-            GoalSteps = [new(20, [new(Marks, 50)]), new(50, [new(Marks, 100)]), new(100, [new(Marks, 150)])],
-        },
-        Names = new(3, 16, 48, "-'._", PlaceholderWords, []),
-        Texts = new(0, 200, 600, "-'._,;:!?()&+/", PlaceholderWords, []),
-        Reports = new(5, 7),
-        MostFound = 20,
-    };
+            Guild = new()
+            {
+                MostMembers = guild.MostMembers,
+                MostOfficers = guild.MostOfficers,
+                LeaderGoneDays = guild.LeaderGoneDays,
+                LeastDaysToLead = guild.LeastDaysToLead,
+                MostInvites = guild.MostInvites,
+                MostInvitesWaiting = guild.MostInvitesWaiting,
+                MostRequests = guild.MostRequests,
+                MostRequestsSent = guild.MostRequestsSent,
+                RequestDays = guild.RequestDays,
+                LeaveWaitHours = guild.LeaveWaitHours,
+                MostRemovedPerDay = guild.MostRemovedPerDay,
+                RemovedDays = guild.RemovedDays,
+                GoalOwnWins = guild.GoalOwnWins,
+                GoalSteps = [.. guild.GoalSteps.Select(step => new GoalStep(step.Wins, [.. step.Gives.Select(gives => new ItemAmount(gives.Id, gives.Count))]))],
+            },
+            Names = Rules(social.Names),
+            Texts = Rules(social.Texts),
+            Reports = new(guild.ReportsPerDay, guild.EditWaitDays),
+            MostFound = guild.MostFound,
+        };
+
+        NameRules Rules(TextLimits text) => new(text.MinLetters, text.MaxLetters, text.MaxBytes, text.Marks, bad, social.AllowedWords);
+    }
 
     /// <exception cref="ArgumentException">The server must not start with these.</exception>
     internal void Check()
     {
         _ = new GuildHall(Guild);
-        _ = new NameFilter(Names);
-        _ = new NameFilter(Texts);
+        _ = new NameFilter(Names, WordList.Shipped);
+        _ = new NameFilter(Texts, WordList.Shipped, isText: true);
         // "Guild " and six digits is what a guild is called after a reset.
         Need(Names is { MinLetters: >= 1, MaxLetters: >= 12, MaxBytes: >= 12 and <= 200 } && Texts.MaxBytes <= 2_000, "a name or text of a guild does not fit into the database, or the made-up name does not fit the rules");
         Need(MostFound is >= 1 and <= 100 && Reports is { MostPerDay: >= 1, EditWaitDays: >= 0 and <= 3_650 }, "a limit for guilds is too low or endless");

@@ -9,12 +9,12 @@ namespace Game.Config
     /// <summary>The text of the config files of one version, exactly as they came. Nothing in here is checked yet.</summary>
     public sealed class ConfigFiles
     {
-        /// <summary>The 20 files of section 17.1 player_ranks (ruling R56) and impact (T-023), without ".json".</summary>
+        /// <summary>The 20 files of section 17.1, player_ranks (ruling R56), impact (T-023), and social, rooms and matching (T-055), without ".json".</summary>
         public static readonly IReadOnlyList<string> Names = new[]
         {
             "units", "skills", "effects", "equipment", "enemies", "stages", "bosses", "banners", "drops", "growth",
             "energy", "shop", "missions", "events", "arena", "raids", "status", "combat", "regions", "flags",
-            "player_ranks", "impact",
+            "player_ranks", "impact", "social", "rooms", "matching",
         };
 
         private readonly SortedDictionary<string, string> texts;

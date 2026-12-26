@@ -1,4 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using Game.Config;
 using Game.Server.Daily;
 using Game.Server.Drops;
@@ -6,6 +8,7 @@ using Game.Server.Progress;
 using Game.Server.Rooms;
 using Game.Server.Wallet;
 using Game.Sim;
+using Game.Sim.FromConfig;
 using EffectKind = Game.Sim.EffectKind;
 using EffectTarget = Game.Sim.EffectTarget;
 
@@ -23,11 +26,6 @@ public sealed record RaidLevel(string Raid, IReadOnlyList<Amount> Always, IReadO
 /// <param name="Rules">Ids of the rules that count when the list of the weeks names none.</param>
 public sealed record RaidBoss(string Id, IReadOnlyList<RaidLevel> Levels, IReadOnlyList<string> Rules);
 
-/// <summary>Something that is different about a fight, as data for the sim.</summary>
-/// <param name="Boss">What the boss has from the start to the end.</param>
-/// <param name="Team">What every unit of the players has.</param>
-public sealed record RaidRule(string Id, IReadOnlyList<EffectConfig> Boss, IReadOnlyList<EffectConfig> Team);
-
 /// <summary>One week.</summary>
 /// <param name="Rules">Null: those of the boss.</param>
 public sealed record RaidTurn(string Boss, IReadOnlyList<string>? Rules = null);
@@ -36,7 +34,7 @@ public sealed record RaidTurn(string Boss, IReadOnlyList<string>? Rules = null);
 /// <param name="From">The first day of a week.</param>
 public sealed record RaidPlanFrom(DateOnly From, IReadOnlyList<RaidTurn> Turns);
 
-/// <summary>What /config will say about the Weekly Raid.</summary>
+/// <summary>What /config says about the Weekly Raid.</summary>
 public sealed record RaidTerms
 {
     /// <summary>The one of energy and missions: when a day and a week begin.</summary>
@@ -78,21 +76,51 @@ public sealed record RaidTerms
     /// </summary>
     public required IReadOnlyList<RaidPlanFrom> Weeks { get; init; }
 
+    // Asked with every call.
+    private static readonly ConditionalWeakTable<GameConfig, RaidPlan> Plans = [];
+
     /// <summary>
-    /// The one place to change when the config has the Weekly Raid (T-055): make the terms from it. Until then it is closed for
-    /// everybody, and the log names what is missing. Four values have a home already and get no second one: README.md.
+    /// All of it stands in raids.json. Four values have a home already and get no second one: README.md. A version from before that has no Weekly Raid.
     /// </summary>
-    public static RaidPlan From(GameConfig config) => new(null,
-    [
-        "raids.json: the bosses with their levels in order" + (config.Tables.RaidTable.Count > 0 ? "" : ", and a row with a stage for each level"),
-        "raids.json: how many levels and how many rules a boss has",
-        "raids.json: gold and materials of each level for every win",
-        "raids.json: cores, stones and crystals of each level for a full win, and the frame of the last one",
-        "raids.json: how many wins of a week are full, and how many crystals a week has",
-        "raids.json: the rules, with what they do to the boss and to the team, and the most that they may change",
-        "raids.json: from which week on which boss comes, and with which rules",
-        "the row for the Weekly Raid in the table of the unlocks: rank and awakened unit",
-    ]);
+    public static RaidPlan From(GameConfig config) => Plans.GetValue(config, Make);
+
+    private static RaidPlan Make(GameConfig config)
+    {
+        var gate = ProgressTerms.From(config).Unlocks?.FirstOrDefault(row => row.Feature == Feature.WeeklyRaid);
+        List<string> missing = [];
+        if (config.WeeklyRaid is null) missing.Add("raids.json: the bosses, their rules, the weeks and all numbers");
+        if (gate is null) missing.Add("stages.json: the row for the Weekly Raid in the table of the unlocks");
+        if (config.Daily is null) missing.Add("missions.json: when a day and a week begin");
+        if (config.Rooms is null) missing.Add("rooms.json: all of its numbers");
+        if (config.Drops is null) missing.Add("drops.json: its rules");
+        if (missing.Count > 0) return new(null, missing);
+
+        var (raid, rules, daily) = (config.WeeklyRaid!, config.WeeklyRaid!.Rules, DailyRules.From(config));
+        return new(new()
+        {
+            Calendar = new(daily.DayStartsAtUtcHour, daily.WeekStartsOn),
+            Gate = gate!,
+            Rooms = RoomTerms.From(config).Rules,
+            HalvedKeepsBp = config.Drops!.HalvedKeepsBp,
+            FullWinsPerWeek = rules.FullWinsPerWeek,
+            CrystalsPerWeek = rules.CrystalsPerWeek,
+            LevelsPerBoss = rules.LevelsPerBoss,
+            RulesPerBoss = rules.RulesPerBoss,
+            MostRiseBp = rules.MostRiseBp,
+            MostCutBp = rules.MostCutBp,
+            Rules = [.. raid.BossRules.Select(rule => RaidSetup.RuleOf(config, rule.Id))],
+            Bosses = [.. raid.Bosses.Select(boss => new RaidBoss(boss.Id, [.. boss.Levels.Select(LevelOf)], boss.Rules))],
+            Weeks = [.. raid.Weeks.Select(plan => new RaidPlanFrom(DateOnly.ParseExact(plan.From, "yyyy-MM-dd", CultureInfo.InvariantCulture), [.. plan.Turns.Select(turn => new RaidTurn(turn.Boss, turn.Rules))]))],
+        }, []);
+
+        RaidLevel LevelOf(string id)
+        {
+            var row = config.Tables.RaidTable.TryFindById(id, out var found) ? found : throw new InvalidOperationException($"raids.json has a level \"{id}\" and no such raid");
+            return new(id, Gives(row.Always), Gives(row.Full), row.Crystals ?? 0, row.Frame);
+        }
+
+        static Amount[] Gives(IReadOnlyList<Cost>? gives) => [.. (gives ?? []).Select(good => new Amount(good.Id, good.Count))];
+    }
 
     // Far above anything that makes sense. They keep every sum from overflowing.
     private const long MostOfOneItem = int.MaxValue;

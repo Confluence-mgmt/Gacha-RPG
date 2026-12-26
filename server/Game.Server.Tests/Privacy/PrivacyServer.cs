@@ -18,7 +18,7 @@ using static Game.Server.Tests.Privacy.PrivacySamples;
 
 namespace Game.Server.Tests.Privacy;
 
-/// <summary>What a test can turn on its own server: the values that /config does not have yet, and a feature that has to end something.</summary>
+/// <summary>What a test can turn on its own server: other values than those of /config, and a feature that has to end something.</summary>
 public sealed class PrivacyKnobs
 {
     /// <summary>Null: the real ones.</summary>
@@ -35,9 +35,18 @@ public sealed class PrivacyKnobs
 
 internal sealed class PrivacyKnobsFeature : IFeature
 {
+    /// <summary>For a server with a version from before regions.json had anything of this. Nobody can upload such a one today, but fights and rooms of then still read it.</summary>
+    public static readonly (string Name, string Value) FromBefore = ("Test:PrivacyFromBefore", "yes");
+
+    private static readonly Lazy<PrivacyTerms> Before = new(() =>
+    {
+        var config = ConfigLoader.Load(TestConfig.Shipped.With("regions", """{ "regions": [] }"""));
+        return PrivacyTerms.From(config, DailyRules.From(config));
+    });
+
     public void AddServices(IServiceCollection services)
     {
-        services.AddSingleton<PrivacyKnobs>();
+        services.AddSingleton(s => new PrivacyKnobs { Terms = s.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()[FromBefore.Name] is null ? null : Before.Value });
         services.AddScoped(s => s.GetRequiredService<PrivacyKnobs>().Terms ?? PrivacyTerms.From(s.GetRequiredService<GameConfig>(), s.GetRequiredService<DailyRules>()));
         services.AddScoped<ILeavingAccount, TestLeaving>();
     }

@@ -11,8 +11,8 @@ using Npgsql;
 namespace Game.ServerForBots;
 
 /// <summary>
-/// Found by the server like its own features. It opens two doors that /config cannot open yet (T-055): from which age on people play together, and what unlocks when. The bots have both by their rows in
-/// the database, so each door still asks it. Take them out when the server starts without the errors that name them.
+/// Found by the server like its own features. It opens two doors that /config had no keys for when the bots were written (T-055 brought them): from which age on people play together, and what unlocks when. The bots have both by their rows in
+/// the database, so each door still asks it. Nobody has tried the bots without them yet.
 /// The features are asked in the order of their full names, and the last one wins. So the namespace has to come after Game.Server and a dot.
 /// </summary>
 public sealed class HostFeature : IFeature

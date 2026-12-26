@@ -11,6 +11,7 @@ using Game.Server.Tests.Daily;
 using Game.Server.Tests.Progress;
 using Game.Server.Tests.Rooms;
 using Game.Server.WeeklyRaid;
+using Game.Sim.FromConfig;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

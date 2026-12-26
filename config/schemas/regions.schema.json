@@ -3,7 +3,7 @@
   "title": "regions.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["regions"],
+  "required": ["privacy", "regions"],
   "properties": {
     "$schema": { "type": "string" },
     "ages": {
@@ -17,6 +17,33 @@
         "oldest": { "type": "integer", "minimum": 1, "maximum": 150 }
       }
     },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["access", "countryCountsDays", "raiseWaitDays", "deletionWaitDays", "paymentWaitDays", "exportEveryHours", "deviceRemembersDays"],
+      "properties": {
+        "access": {
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["feature", "from"],
+            "properties": {
+              "feature": { "type": "string", "enum": ["linking", "friends", "guild", "coop_with_strangers", "purchase", "paid_pull", "chat_signs", "name_choice"] },
+              "from": { "type": "string", "enum": ["young_teen", "old_teen", "adult"] },
+              "closed": { "type": "string", "minLength": 1, "description": "Why nobody has it yet" }
+            }
+          }
+        },
+        "countryCountsDays": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "raiseWaitDays": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "deletionWaitDays": { "type": "integer", "minimum": 1, "maximum": 28 },
+        "paymentWaitDays": { "type": "integer", "minimum": 0, "maximum": 28 },
+        "exportEveryHours": { "type": "integer", "minimum": 1, "maximum": 8760 },
+        "deviceRemembersDays": { "type": "integer", "minimum": 1, "maximum": 3650 }
+      }
+    },
     "regions": {
       "type": "array",
       "minItems": 0,
@@ -24,10 +51,7 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["id", "paidRandomItems"],
-        "properties": {
-          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "paidRandomItems": { "type": "boolean" }
-        }
+        "properties": { "id": { "type": "string", "pattern": "^[a-z]{2}$" }, "paidRandomItems": { "type": "boolean" } }
       }
     }
   }

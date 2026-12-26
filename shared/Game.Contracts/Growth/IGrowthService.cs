@@ -25,7 +25,10 @@ namespace Game.Contracts
 
         UnaryResult<GrowthReply> Ascend(AscendRequest request);
 
-        /// <summary>With a stone or a duplicate. Also turns a duplicate that no copy can use any more into tokens.</summary>
+        /// <summary>
+        /// With stones, duplicates or both, one break for each: as many as GrowthInfo.MostAtOnce says, all of them or none. Also turns
+        /// duplicates that no copy can use any more into tokens.
+        /// </summary>
         UnaryResult<GrowthReply> LimitBreak(LimitBreakRequest request);
 
         /// <summary>With boost items of one kind. No more are used than still help.</summary>
@@ -113,22 +116,34 @@ namespace Game.Contracts
         /// <summary>So that a request that forgot it does not use up anything.</summary>
         Nothing,
         Stone,
-        /// <summary>The duplicate is gone afterwards. Its Luck is added, whatever else it had is lost.</summary>
+        /// <summary>
+        /// Each duplicate is gone afterwards. Its Luck is added, up to the cap right after its break, whatever else it had is lost.
+        /// Breaks with stones can come along, see LimitBreakRequest.Stones.
+        /// </summary>
         Duplicate,
-        /// <summary>No break: the unit has all it can ever have, and the duplicate becomes GrowthInfo.TokensForDuplicate.</summary>
+        /// <summary>No break: the unit has all it can ever have, and each duplicate becomes GrowthInfo.TokensForDuplicate.</summary>
         DuplicateForTokens,
     }
 
     [MessagePackObject]
     public sealed class LimitBreakRequest : IGrowthRequest
     {
+        /// <summary>Only so that no message is endless. How many the game allows is in GrowthInfo.MostAtOnce, and is less.</summary>
+        public const int MostLines = 20;
+
         [Key(0)] public Guid RequestId { get; set; }
         [Key(1)] public long UnitId { get; set; }
         [Key(2)] public string Seen { get; set; } = "";
         [Key(3)] public BreakWith With { get; set; }
 
-        /// <summary>The unit that is used up. 0 with a stone.</summary>
+        /// <summary>The unit that is used up. 0 with a stone, or when Duplicates names them.</summary>
         [Key(4)] public long DuplicateId { get; set; }
+
+        /// <summary>Instead of DuplicateId: the units that are used up, in this order. If one of them may not be used, none is.</summary>
+        [Key(5)] public long[] Duplicates { get; set; } = Array.Empty<long>();
+
+        /// <summary>So many breaks with stones: alone with BreakWith.Stone, where 0 means one, or after those of BreakWith.Duplicate.</summary>
+        [Key(6)] public int Stones { get; set; }
     }
 
     [MessagePackObject]
@@ -240,7 +255,7 @@ namespace Game.Contracts
         /// <summary>Null: this is its last tier.</summary>
         [Key(9)] public TierStep? NextTier { get; set; }
 
-        /// <summary>One break with a stone. Null: it has all the breaks of its tier.</summary>
+        /// <summary>One break with a stone, so more cost that much more. Null: it has all the breaks of its tier.</summary>
         [Key(10)] public PriceInfo? Stone { get; set; }
 
         /// <summary>What a duplicate becomes now. 0: it is still worth a break, now or after the next tiers.</summary>
@@ -249,6 +264,9 @@ namespace Game.Contracts
         [Key(12)] public XpItemInfo[] XpItems { get; set; } = Array.Empty<XpItemInfo>();
 
         [Key(13)] public BoostItemInfo[] BoostItems { get; set; } = Array.Empty<BoostItemInfo>();
+
+        /// <summary>So many stones and duplicates together one LimitBreak takes now. 0: it has all the breaks of its tier, but not yet all it can ever have.</summary>
+        [Key(14)] public int MostAtOnce { get; set; }
     }
 
     [MessagePackObject]
@@ -268,8 +286,11 @@ namespace Game.Contracts
         /// <summary>XP that was too little for the smallest item.</summary>
         [Key(4)] public int LostXp { get; set; }
 
-        /// <summary>Null: none was used up.</summary>
+        /// <summary>The first of Duplicates. Null: none was used up.</summary>
         [Key(5)] public UsedDuplicate? Duplicate { get; set; }
+
+        /// <summary>All that were used up, in the order of the request, each with the Luck that went over at its break.</summary>
+        [Key(6)] public UsedDuplicate[] Duplicates { get; set; } = Array.Empty<UsedDuplicate>();
     }
 
     /// <summary>What a step would do if it came now.</summary>
@@ -339,7 +360,7 @@ namespace Game.Contracts
 
         public const string UnknownItem = "growth_unknown_item";
 
-        /// <summary>No item, or a number that cannot be.</summary>
+        /// <summary>No item, a number that cannot be, or more materials than GrowthInfo.MostAtOnce allows any unit.</summary>
         public const string BadCount = "growth_bad_count";
 
         public const string UnknownWay = "growth_unknown_way";
@@ -362,7 +383,7 @@ namespace Game.Contracts
         /// <summary>No tokens: the duplicate is worth a break, now or after the next tiers.</summary>
         public const string CanStillBreak = "growth_can_still_break";
 
-        /// <summary>A unit cannot be used up for itself.</summary>
+        /// <summary>A unit cannot be used up for itself, nor twice.</summary>
         public const string SameUnit = "growth_same_unit";
 
         /// <summary>It is no duplicate.</summary>

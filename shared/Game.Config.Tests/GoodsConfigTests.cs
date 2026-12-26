@@ -185,10 +185,11 @@ public class GoodsConfigTests
         Assert.Contains("market_bell", Unearned(waits));
         // Its shop is closed with it, so nobody can spend them either.
         Assert.Contains(Check(waits), p => p.Id == "market_bell" && p.Reason.StartsWith("nobody can use it", StringComparison.Ordinal));
-        // Nobody has medals, so what costs medals does not count.
-        var onlyThere = Sample.Change(Sample.Change(Sample.Shipped, "drops", r => Swap(r["drops"]!, "boost_hp_king")), "shop", r => Of(Of(r["shops"]!, "sh_market")["lines"]!, "market_boost_hp_king").Remove());
+        // When nobody has medals, what costs medals does not count.
+        var onlyThere = Sample.Change(Sample.Change(Sample.Shipped, "drops", r => Swap(r["drops"]!, "boost_hp_king")), "shop", r => Of(Of(r["shops"]!, "sh_market")["lines"]!, "market_boost_hp_king").Remove())
+            .With("arena", Sample.Shipped.Text("arena")!.Replace("arena_medal", "gold", StringComparison.Ordinal));
         Assert.Contains("boost_hp_king", Unearned(onlyThere));
-        Assert.DoesNotContain("boost_hp_king", Unearned(Sample.Change(onlyThere, "shop", r => Drop(Of(r["currencies"]!, "arena_medal"), "unearnable"))
+        Assert.DoesNotContain("boost_hp_king", Unearned(onlyThere
             .With("drops", Sample.Change(onlyThere, "drops", r => Of(r["drops"]!, "dr_l01_gold")["entries"]![0]!["reward"]!["id"] = "arena_medal").Text("drops"))));
     }
 

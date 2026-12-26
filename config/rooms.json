@@ -1,0 +1,20 @@
+{
+  "$schema": "schemas/rooms.schema.json",
+  "rules": {
+    "countdownMs": 3000,
+    "holdSeatMs": 60000,
+    "idleMs": 900000,
+    "leavesPerRoom": 2,
+    "autoAfterMs": 3000,
+    "mostLagMs": 1000,
+    "inputsPerSecond": 5,
+    "inputsAtOnce": 10,
+    "phrases": 18,
+    "phraseEveryMs": 1000,
+    "idleWinsInFull": 3,
+    "idleShareBp": 5000,
+    "artsChainMs": 3000,
+    "artsChainStepBp": 1000,
+    "artsChainMostBp": 3000
+  }
+}

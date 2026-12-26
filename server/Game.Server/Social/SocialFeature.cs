@@ -45,6 +45,7 @@ internal sealed class SocialFeature : IFeature
                 log.LogError("Friends are closed for everybody: {Reason}", reason);
             var guilds = get.GetRequiredService<GuildTerms>();
             guilds.Check();
+            if (config.Social?.BadWordsMissing is { } why) log.LogError("The list of bad words is only a sample, so nearly every name passes: {Reason}", why);
             foreach (var reason in guilds.ClosedBecause(config, terms, get.GetRequiredService<IPlayersWho>()))
                 log.LogError("Guilds are closed for everybody: {Reason}", reason);
         }
