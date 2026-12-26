@@ -1,7 +1,6 @@
 using Game.Config;
 using Game.Server.Drops;
 using Game.Server.Progress;
-using Game.Server.Tests.Progress;
 using Game.Server.WeeklyRaid;
 using Game.Sim;
 using Game.Sim.FromConfig;
@@ -12,11 +11,12 @@ using static Game.Server.Tests.WeeklyRaid.RaidSamples;
 
 namespace Game.Server.Tests.WeeklyRaid;
 
-public sealed class RaidWeekTests
+[Collection(ServerTests.Name)]
+public sealed partial class RaidWeekTests(PostgresFixture postgres)
 {
     private static readonly RaidBook Book = RaidSamples.Book();
     private static readonly TimeSpan Moment = TimeSpan.FromTicks(1);
-    private static readonly Guid Ann = Guid.NewGuid(), Bob = Guid.NewGuid();
+    private static readonly Guid Ann = Guid.NewGuid();
 
     /// <summary>One and the same book, so without a start of the server.</summary>
     [Fact]
@@ -116,38 +116,14 @@ public sealed class RaidWeekTests
         static UnitSetup[] Others(BattleSetup setup) => [.. setup.Waves.SelectMany(wave => wave.Enemies).Where(enemy => !enemy.Unit.IsBoss)];
     }
 
-    /// <summary>Below the rank or without an awakened unit, host or guest. The table of the unlocks says it, with the row of the config.</summary>
-    [Theory]
-    [InlineData(19, true, false)]
-    [InlineData(20, false, false)]
-    [InlineData(1, false, false)]
-    [InlineData(20, true, true)]
-    [InlineData(99, true, true)]
-    public void Gate(int rank, bool awakened, bool isOpen)
-    {
-        UnlockBook unlocks = new([.. ProgressSamples.SpecUnlocks.Where(row => row.Feature != Feature.WeeklyRaid), Spec.Gate], new(ProgressSamples.SpecStages));
-        var (state, facts) = (ProgressState.New, new PlayerFacts(rank, awakened));
-        Assert.Equal(isOpen, RaidBook.IsUnlocked(unlocks, state, facts));
-        RaidSeat asked = new(Ann, RaidBook.IsUnlocked(unlocks, state, facts), null), fine = new(Bob, true, null);
-        foreach (var seats in new RaidSeat[][] { [asked], [asked, fine], [fine, asked] })
-        {
-            var answer = Book.Begin(Guid.NewGuid(), "wyrm_1", seats, Start);
-            if (isOpen) Assert.Equal(seats.Select(seat => seat.Player), Did(answer).Entries.Select(entry => entry.Player));
-            else Refused(RaidRefusal.Locked, answer, who: Ann);
-        }
-        // What was open once stays open, as everywhere (T-058).
-        Assert.True(RaidBook.IsUnlocked(unlocks, state with { Features = [Feature.WeeklyRaid] }, facts));
-    }
-
     [Fact]
     public void BrokenCallers()
     {
-        RaidSeat ann = new(Ann, true, null);
-        Assert.Throws<ArgumentException>(() => Book.Begin(Guid.Empty, "wyrm_1", [ann], Start));
+        Assert.Throws<ArgumentException>(() => Book.Begin(Guid.Empty, "wyrm_1", [Ann], Start));
         Assert.Throws<ArgumentException>(() => Book.Begin(Guid.NewGuid(), "wyrm_1", [], Start));
-        Assert.Throws<ArgumentException>(() => Book.Begin(Guid.NewGuid(), "wyrm_1", [ann, ann], Start));
-        Assert.Throws<ArgumentException>(() => Book.Begin(Guid.NewGuid(), "wyrm_1", [new(Guid.Empty, true, null)], Start));
-        Assert.Throws<ArgumentException>(() => Book.Begin(Guid.NewGuid(), "wyrm_1", [.. Enumerable.Range(0, 5).Select(_ => new RaidSeat(Guid.NewGuid(), true, null))], Start));
+        Assert.Throws<ArgumentException>(() => Book.Begin(Guid.NewGuid(), "wyrm_1", [Ann, Ann], Start));
+        Assert.Throws<ArgumentException>(() => Book.Begin(Guid.NewGuid(), "wyrm_1", [Guid.Empty], Start));
+        Assert.Throws<ArgumentException>(() => Book.Begin(Guid.NewGuid(), "wyrm_1", [.. Enumerable.Range(0, 5).Select(_ => Guid.NewGuid())], Start));
     }
 
     /// <summary>With the config of today everything is refused, and it says what is missing. So nothing here runs on made-up numbers.</summary>
@@ -161,7 +137,7 @@ public sealed class RaidWeekTests
             Assert.Equal(8, plan.Missing.Distinct().Count());
             var closed = new RaidBook(plan);
             Refused(RaidRefusal.Closed, closed.WeekOf(Start));
-            Refused(RaidRefusal.Closed, closed.Begin(Guid.NewGuid(), "wyrm_1", [new(Ann, true, null)], Start));
+            Refused(RaidRefusal.Closed, closed.Begin(Guid.NewGuid(), "wyrm_1", [Ann], Start));
             Refused(RaidRefusal.Closed, closed.End(RaidState.New(Ann, Monday), Did(Begin("wyrm_1", Start)).Entries[0], Won(), NoDice));
         }
     }
@@ -208,6 +184,8 @@ public sealed class RaidWeekTests
         Bad("two with the same one", WithWyrm(wyrm with { Levels = kraken.Levels }));
         Bad("no raid with a stage", WithLevel(level => level with { Raid = "wyrm_9" }));
         Bad("has no boss", WithLevel(level => level with { Raid = "calm" }));
+        // A room lets everybody into such a one, in every week, whenever this feature is closed.
+        Bad("no enemy of the kind weekly_raid", WithLevel(level => level with { Raid = "giant" }));
         Bad("broken reward", WithLevel(level => level with { Always = [new("dust", 0)] }));
         Bad("broken reward", WithLevel(level => level with { Full = [new("raid_cores", 1)] }));
         Bad("broken reward", WithLevel(level => level with { Full = [new("raid_core", 1), new("raid_core", 1)] }));
@@ -341,7 +319,7 @@ public sealed class RaidWeekTests
     private static void Bad(string why, RaidTerms terms) =>
         Assert.Contains(why, Assert.Throws<ArgumentException>(() => terms.Check(Content, OfDrops)).Message, StringComparison.Ordinal);
 
-    private static RaidAnswer<RaidBegin> Begin(string raid, DateTimeOffset now) => Book.Begin(Guid.NewGuid(), raid, [new(Ann, true, null)], now);
+    private static RaidAnswer<RaidBegin> Begin(string raid, DateTimeOffset now) => Book.Begin(Guid.NewGuid(), raid, [Ann], now);
 
     private static BattleSetup Setup() => SetupFromConfig.Make(Content, "st_wyrm_1",
         [.. Content.Tables.UnitTable.All.Take(4).Select((unit, i) => new PlayerUnit
