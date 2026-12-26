@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T09:37Z | T-083 part 3 approved 9df719b
+Heartbeat: 2026-12-26T09:38Z | T-078 begins with the quest screens
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,6 +24,7 @@ Enough to pick each one up again after a crash.
 | T-086 one connection at a time | worker | - | claude/T-086-connections | ../Gacha-RPG-T-086 |
 | T-051 a thousand rooms of bots (PR 97): review refused 7e35d5c, builder repairs the points at the end of the ticket | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-077 menu frame and Home (PR 93): approved at 7012188, merging. Then T-079, T-080, T-081 join main | orchestrator | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
+| T-078 quests, stages and Prepare first (criteria 1 to 4), begun on top of T-077; results after T-021 | worker | - | claude/T-078-quests | ../Gacha-RPG-T-078 |
 | T-079 units, equipment and growing, begun on top of T-077 (b9736fe) | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
 | T-080 summon screens, begun on top of T-079 (fcf42d9: long lists) | worker | - | claude/T-080-summon | ../Gacha-RPG-T-080 |
 | T-081 shop, menu, friends and town, begun on top of T-079 (ae16ca6: long lists) | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
