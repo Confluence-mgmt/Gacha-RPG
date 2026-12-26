@@ -1,0 +1,29 @@
+{
+  "$schema": "schemas/social.schema.json",
+  "friends": {
+    "mostFriends": 100, "mostSent": 30, "mostWaiting": 50, "requestDays": 14, "mostBlocked": 200,
+    "firstBattle": { "kind": "currency", "id": "crystals", "count": 1 }, "firstBattlesMost": 100,
+    "onlineMinutes": 5, "metHours": 24, "mostMet": 20
+  },
+  "guilds": {
+    "mostMembers": 30, "mostOfficers": 3, "leaderGoneDays": 30, "leastDaysToLead": 7,
+    "mostInvites": 30, "mostInvitesWaiting": 20, "mostRequests": 50, "mostRequestsSent": 5, "requestDays": 14,
+    "leaveWaitHours": 24, "mostRemovedPerDay": 5, "removedDays": 7,
+    "goalOwnWins": 1,
+    "goalSteps": [
+      { "wins": 20, "gives": [{ "kind": "currency", "id": "guild_mark", "count": 50 }] },
+      { "wins": 50, "gives": [{ "kind": "currency", "id": "guild_mark", "count": 100 }] },
+      { "wins": 100, "gives": [{ "kind": "currency", "id": "guild_mark", "count": 150 }] }
+    ],
+    "reportsPerDay": 5, "editWaitDays": 7, "mostFound": 20
+  },
+  "names": { "minLetters": 3, "maxLetters": 16, "maxBytes": 48, "marks": "-'._" },
+  "texts": { "minLetters": 0, "maxLetters": 200, "maxBytes": 600, "marks": "-'._,;:!?()&+/" },
+  "badWordsMissing": "made-up words only, so that the filter can be tried. The real list for each language is T-091, before the first real player",
+  "badWords": [
+    { "word": "blorp", "wholeOnly": false },
+    { "word": "zibbel", "wholeOnly": false },
+    { "word": "wozz", "wholeOnly": true }
+  ],
+  "allowedWords": []
+}

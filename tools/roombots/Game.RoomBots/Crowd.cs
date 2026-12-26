@@ -96,7 +96,7 @@ public static class Crowd
     {
         Directory.CreateDirectory(order.Folder);
         var config = Path.Combine(order.Folder, "config-" + Guid.NewGuid().ToString("N"));
-        Content.Write(config, order.Raids.Contains(Content.Short));
+        Content.Write(config, order.Raids.Contains(Content.Short), order.HoldMs);
         await using var postgres = await Postgres.StartAsync();
         await using var server = new Child<HostLook>([Host.Argument], order.Cores,
         [

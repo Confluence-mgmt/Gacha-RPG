@@ -3,7 +3,7 @@
 Spec 18.4 and ruling R46: age band, countries, the monthly limit, export and deletion. This is a build list, a lawyer looks at it before launch.
 
 - `AccessTable`, `AgeBook`, `RegionBook`, `SpendingBook`, `DeletionBook`: the pure rules, no clock and no database.
-- `PrivacyTerms`: what the config says. The one place to change with T-055.
+- `PrivacyTerms`: what `regions.json` says. `From` is the one place that reads it.
 - `PrivacyService`, `PrivacyStore`, `PlayersWho`: the calls, the SQL for `0015_privacy.sql`, and what is known of players right now.
 - For other features: `PlayerAccess`, `PlayerSpending`, `PlayersWho` (what `Social/` asks as `IPlayersWho`), `AddPlayerTables`, `ILeavingAccount`.
 - `DeletionJob`, `AccountEraser`, `DataExport`.
@@ -31,20 +31,22 @@ public async UnaryResult<PullReply> Pull(PullRequest request) => await ChangeAsy
 - A new feature gets a name in `Feature`. It is closed until the config has a row for it, and counts as between two players until it is named in `ForOneAlone`.
 - The player who is refused because of the other one gets the same answer as for somebody who does not exist or who blocks. No answer, list or name may show who is a child, so everybody starts with a made-up name.
 
-## Sample values, until the config has them
+## The values, in `regions.json`
 
 | What | Value |
 |---|---|
-| Bands begin at | 13, 16, 18. Above 120 is a typing mistake. The config may only be higher. **It has them**: `ages` in `regions.json` |
-| Purchase | from 16 (R46). This one row opens it at 13 |
-| Paid pull | from 16, never lower |
+| Bands begin at | 13, 16, 18. Above 120 is a typing mistake. The config may only be higher |
+| Purchase | from 16 (R46), and `closed` for everybody until a store is connected. This one row opens it at 13 |
+| Paid pull | from 16, never lower. `closed` too, and no country is in `regions` until a lawyer has filled the list |
 | All others | from 13, never lower |
 | A country goes on counting | 3 days after the last sign of it |
 | A higher monthly limit | after 7 days |
 | Deletion | after 14 days, or at once |
+| An export | every 24 hours (ours) |
+| A device remembers the band of a deleted account | 365 days (ours) |
 | Extra time for an open payment | 3 days. Both together at most 28 days (GDPR 12(3): one month) |
 
-Until T-055 has added the others, everything that needs one is closed, and the server names each at its start (`PrivacyTerms.Missing`). Also missing: how often an export can be made, and how long a device remembers the band of a deleted account.
+What has no row in `privacy.access`, or one with `closed`, is closed for everybody, and the server names each at its start (`PrivacyTerms.Missing`).
 
 ## A new table or column
 
@@ -81,7 +83,7 @@ A text that somebody here wrote about a player is the player's to see, and goes 
 
 ## How it works
 
-`FriendTerms` has an `AccessTable` of its own with a row that opens friends at 13. It draws the line at the ages of the config, like this folder. When the config has the rows (part 4 of T-055), both must take the table from the services.
+`FriendTerms` and this folder read the same rows (`privacy.access`), so friends open at one age.
 
 - **Age.** Only the band is saved. The request store keeps a check sum of each request, and the few months of a life could be tried out against that. So the app sends 32 random bytes with the answer (`Salt`), and nobody keeps them.
 - **No way up.** An older answer than the last one is refused. The band of a deleted account is kept for its device, or deleting and starting again would be the way. The app keeps its secret after a deletion, so the next account on it is known: its first answer is made younger without a word. A new install that lost its secret is a new player to us, like a new phone.

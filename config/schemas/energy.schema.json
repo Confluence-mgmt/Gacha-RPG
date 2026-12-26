@@ -9,8 +9,30 @@
     "rules": {
       "type": "object",
       "additionalProperties": false,
-      "required": [],
-      "properties": { "regenMs": {"type": "integer", "minimum": 100, "multipleOf": 100} }
+      "required": ["regenMs", "capAtRankOne", "capPerRank", "highestCap", "refillPoints", "refillPrice", "refillsPerDay", "freeStoryDays"],
+      "properties": {
+        "regenMs": { "type": "integer", "minimum": 1000, "maximum": 86400000, "multipleOf": 100, "description": "One point comes back in this time" },
+        "capAtRankOne": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "capPerRank": { "type": "integer", "minimum": 0, "maximum": 1000, "description": "More for each rank after the first" },
+        "highestCap": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "refillPoints": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "refillPrice": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "id", "count"],
+            "properties": {
+              "kind": { "type": "string", "enum": ["material", "currency"] },
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+              "count": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+            }
+          }
+        },
+        "refillsPerDay": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "freeStoryDays": { "type": "integer", "minimum": 0, "maximum": 365, "description": "24 hours each, from the moment the account was made" }
+      }
     }
   }
 }

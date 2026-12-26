@@ -35,7 +35,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | in flight |
-| T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | todo |
+| T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | in flight |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
@@ -60,7 +60,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
-| T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | approved e54a389fa21cae712391a6cb654b9739509046ab |
+| T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | merged |
 | T-056 | Friends and guilds | parallel | T-043 | merged |
 | T-057 | Arena on the server | parallel | T-052 | merged |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | merged |
@@ -83,7 +83,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
-| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | in flight |
+| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | approved 05990c963ccc114d4186801f151c4a46c6fd913f |
 | T-079 | Units, equipment and growing | parallel | T-077 | merged |
 | T-080 | Summon | parallel | T-028, T-077 | merged |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | merged |
@@ -92,7 +92,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | in flight |
 | T-086 | One database connection at a time | parallel | none | merged |
-| T-087 | Several breaks in one tap | parallel | T-055, T-086 | approved 6923826451440cd09bf82d8d7d330d981032c6e3 |
+| T-087 | Several breaks in one tap | parallel | T-055, T-086 | merged |
 | T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | todo |
 | T-089 | The first start, and the start after a deletion | serial | T-081 | in flight |
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | todo |
@@ -100,3 +100,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | todo |
 | T-093 | No file that every ticket has to change | serial | T-055, T-085, T-087, T-091 | todo |
 | T-094 | Art tools for key poses in pixels | parallel | T-036, T-037 | in flight |
+| T-095 | Enough crystals for a free player, every month | parallel | T-049, T-085 | todo |

@@ -55,6 +55,14 @@ public sealed class Bench(GameConfig config, Party party)
     public IEnumerable<Enemy> EnemiesOf(Wave wave) =>
         wave.Enemies.Select(s => config.Tables.EnemyTable.FindById(s.Enemy ?? config.Tables.BossTable.FindById(s.Boss!).Enemy));
 
+    /// <summary>A level of the Weekly Raid is always fought with the rules of its boss.</summary>
+    private RaidRule[] RulesOf(Stage stage)
+    {
+        var raid = config.Tables.RaidTable.All.FirstOrDefault(row => row.Stage == stage.Id)?.Id;
+        var boss = config.WeeklyRaid?.Bosses.FirstOrDefault(row => row.Levels.Contains(raid));
+        return [.. (boss?.Rules ?? []).Select(rule => RaidSetup.RuleOf(config, rule))];
+    }
+
     /// <summary>The same seeds every time, so the same config gives the same table.</summary>
     /// <param name="auto">Left out: the settings of this player.</param>
     public StageReport Play(Stage stage, Style style, int fights, int levelsLower = 0, AutoSetup? auto = null)
@@ -62,6 +70,7 @@ public sealed class Bench(GameConfig config, Party party)
         var level = Math.Max(1, stage.Level!.Value - levelsLower);
         var rules = RulesFromConfig.Make(config);
         var setup = SetupFromConfig.Make(config, stage.Id, party.Make(config, level, auto ?? Fight.AutoOf(style)));
+        if (RulesOf(stage) is { Length: > 0 } raid) setup = RaidSetup.With(setup, raid);
         var logs = new FightLog[fights];
         Parallel.For(0, fights, i => logs[i] = Fight.Play(config, rules, setup, (ulong)i + 1, style));
         return new(stage, style, level, stage.Waves.Sum(SecondsOf), logs);
