@@ -73,7 +73,7 @@ namespace Game.Menu
             _frame = new Layer(glass, FrameLayer);
             _frame.Tapped += id =>
             {
-                if (_popUps.Count > 0) return;
+                if (_popUps.Count > 0 || _shown!.Foot == MenuFoot.Dark) return;
                 foreach (var bar in new[] { MenuFrame.TabPrefix, MenuFrame.PlacePrefix })
                     if (id.StartsWith(bar, StringComparison.Ordinal)) Go(id.Substring(bar.Length), null, true);
             };
@@ -441,6 +441,18 @@ namespace Game.Menu
             foreach (var (popUp, layer) in _popUps)
                 if (popUp == page) layer.ListAt = 0;
             if (page == _shown && !_page.Leaving) _page.ListAt = 0;
+        }
+
+        internal float Pushed(MenuPage page) => LayerOf(page)?.ListAt ?? page.ListAt;
+
+        internal void Change(MenuPage page, Element part) => LayerOf(page)?.Change(part);
+
+        /// <summary>Where a page stands, unless it is leaving.</summary>
+        private Layer? LayerOf(MenuPage page)
+        {
+            foreach (var (popUp, layer) in _popUps)
+                if (popUp == page) return layer;
+            return page == _shown && _page.IsOpen && !_page.Leaving ? _page : null;
         }
 
         internal void ShowAgain(MenuPage page)

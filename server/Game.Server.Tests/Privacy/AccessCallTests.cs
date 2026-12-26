@@ -36,17 +36,11 @@ public sealed class AccessCallTests
         [typeof(SummonService)] = ["GetBanners", "GetBanner", "Choose", "GetPulls"],
     };
 
-    /// <summary>
-    /// These should ask and do not yet. Pull has to call PlayerAccess.NeedPullAsync. It can do no harm as long as nobody can have
-    /// a crystal that was paid for, which the second half of the test below holds.
-    /// </summary>
-    private static readonly string[] StillToDo = ["SummonService.Pull"];
-
     [Fact]
     public void EveryCallAsks()
     {
-        Assert.Equal(StillToDo, Silent(typeof(ServerApp).Assembly).Except(Before.SelectMany(service => service.Value.Select(call => $"{service.Key.Name}.{call}"))));
-        // Whoever makes the first paid crystal finds this red, and closes the gap first.
+        Assert.Empty(Silent(typeof(ServerApp).Assembly).Except(Before.SelectMany(service => service.Value.Select(call => $"{service.Key.Name}.{call}"))));
+        // Whoever makes the first paid crystal finds this red, and looks first whether everything that takes crystals for something random asks.
         Assert.Equal(["PlayerWallet.cs"], Directory.EnumerateFiles(FeatureTests.ServerSource(), "*.cs", SearchOption.AllDirectories)
             .Where(file => File.ReadAllText(file).Contains("GivePaidCrystalsAsync", StringComparison.Ordinal)).Select(Path.GetFileName));
     }
