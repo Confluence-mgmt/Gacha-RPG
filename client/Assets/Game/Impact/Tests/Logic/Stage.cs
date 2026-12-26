@@ -130,7 +130,7 @@ namespace Game.Impact.Tests
 
         /// <summary>What covers at least half of the field, but the figure: counted from what is drawn, not from what the code says about itself.</summary>
         public int Layers => Show.Field.Concat(Show.Over).Count(p => p.Alpha > 0 && Covers(p) && p.Picture != ImpactPicture.FigureBack && p.Picture != ImpactPicture.FigureBody && p.Picture != ImpactPicture.FigureFront)
-            + (Fight.Moment.DarkAtTime(Fight.Clock.Time) > 0 ? 1 : 0);
+            + (Fight.Moment.DarkAtTime(Fight.Clock.Time) > 0 ? 2 : 0);
 
         public float ScreenLight => Show.Field.Where(p => p.Picture == ImpactPicture.Square && p.Tint != Night).Sum(p => p.Alpha);
         public float Dark => Show.Field.Where(p => p.Picture == ImpactPicture.Square && p.Tint == Night).Sum(p => p.Alpha);

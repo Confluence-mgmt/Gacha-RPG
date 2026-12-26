@@ -38,6 +38,8 @@ namespace Game.Impact
     {
         private const int MostWaiting = 8, MostSounds = 16;
         private const float Ms = 1000;
+        /// <summary>On the way to the next battle BattleView darkens the field and BattleOverlay what lies over it: two layers that are not ours.</summary>
+        private const int DarkOfTheWay = 2;
         private const string Night = "night";
 
         private readonly Fight _fight;
@@ -138,6 +140,12 @@ namespace Game.Impact
             }
             if (!(seconds > 0)) seconds = 0;
             _time += seconds;
+            // Together a cut-in can still run when the way to the next battle begins. That one covers the field already.
+            if (_isOn && IsOnTheWay)
+            {
+                (_isOn, _waits, _goodbye) = (false, 0, 0);
+                LetGo();
+            }
             // The pause button and an open text stop a cut-in too.
             if ((_fight.Clock.Holds & (Hold.Player | Hold.Reading)) == 0) Run(Math.Min(seconds, FightClock.LongestFrame) * Ms);
             _hits.Draw(_field, _over, CutInShow.FirstShard, _time, ReducedFlashes ? _rules.Comfort.FlashBp / 10_000f : 1, ReducedShake ? _rules.Comfort.ShakeBp / 10_000f : 1, _layout);
@@ -361,10 +369,12 @@ namespace Game.Impact
             HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, layout.FieldHeight / 2, layout.Width + 180, layout.FieldHeight + 180, 0, _dark, Night);
 
             // The limit itself, whatever stands above: the cut-in first, then the dark, then light.
-            var room = _rules.Flashes.ScreenLayers - (_fight.Moment.DarkAtTime(_fight.Clock.Time) > 0 ? 1 : 0) - CutInShow.Covering(_over);
+            var room = _rules.Flashes.ScreenLayers - (IsOnTheWay ? DarkOfTheWay : 0) - CutInShow.Covering(_over);
             if (_dark > 0 && room-- <= 0) _field[0].Alpha = 0;
             if (HitShow.HasLight(_field) && room <= 0) _hits.NoLight(_field);
         }
+
+        private bool IsOnTheWay => _fight.Moment.DarkAtTime(_fight.Clock.Time) > 0;
 
         private void Clear()
         {

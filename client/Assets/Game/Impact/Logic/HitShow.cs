@@ -83,8 +83,14 @@ namespace Game.Impact
                 var way = _dice.Between(0, 2 * (float)Math.PI);
                 Next(_sparks, ref _nextSpark) = new Spark
                 {
-                    X = place.X, Y = middle, At = time, Way = way, Tint = i % 3 == 0 ? Light : TintOf(element),
-                    Far = place.Width * _dice.Between(.5f, 1.3f), Long = _dice.Between(60, 130), Lasts = _rules.SparksStayMs / TickMs * _dice.Between(.75f, 1),
+                    X = place.X,
+                    Y = middle,
+                    At = time,
+                    Way = way,
+                    Tint = i % 3 == 0 ? Light : TintOf(element),
+                    Far = place.Width * _dice.Between(.5f, 1.3f),
+                    Long = _dice.Between(60, 130),
+                    Lasts = _rules.SparksStayMs / TickMs * _dice.Between(.75f, 1),
                 };
             }
 
@@ -220,8 +226,13 @@ namespace Game.Impact
             for (var i = 0; i < Shards; i++)
                 _shards[i] = new Shard
                 {
-                    X = layout.Width * (.08f + (.84f * (i + _dice.Next()) / Shards)), Y = layout.FieldHeight - FieldLayout.BossStripHeight, Size = _dice.Between(26, 58),
-                    Right = _dice.Between(-160, 160), Up = _dice.Between(380, 760), Turn = _dice.Between(0, 360), Spin = _dice.Between(-500, 500),
+                    X = layout.Width * (.08f + (.84f * (i + _dice.Next()) / Shards)),
+                    Y = layout.FieldHeight - FieldLayout.BossStripHeight,
+                    Size = _dice.Between(26, 58),
+                    Right = _dice.Between(-160, 160),
+                    Up = _dice.Between(380, 760),
+                    Turn = _dice.Between(0, 360),
+                    Spin = _dice.Between(-500, 500),
                 };
         }
 

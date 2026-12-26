@@ -286,7 +286,7 @@ namespace Game.Impact.Tests
             for (ulong seed = 1; seed <= 4; seed++)
                 foreach (var isWild in new[] { false, true })
                 {
-                    var stage = Stage.Of(Fights.Start(seed));
+                    var stage = Stage.Of(Fights.Start(seed, seed % 2 == 0 ? Fights.OfTwoPlayers : null));
                     stage.Fight.Clock.NextSpeed();
                     var random = new Random((int)seed);
                     var began = new List<double>();

@@ -89,7 +89,15 @@ namespace Game.Impact
 
         private static float Seconds(Sound sound) => sound switch
         {
-            Sound.Basic => .14f, Sound.Skill => .4f, Sound.Critical => .6f, Sound.Arts => 1.1f, Sound.Break => 2.2f, Sound.Victory => 2, Sound.Bell => .8f, Sound.Rush => .28f, Sound.Tear => .2f,
+            Sound.Basic => .14f,
+            Sound.Skill => .4f,
+            Sound.Critical => .6f,
+            Sound.Arts => 1.1f,
+            Sound.Break => 2.2f,
+            Sound.Victory => 2,
+            Sound.Bell => .8f,
+            Sound.Rush => .28f,
+            Sound.Tear => .2f,
             _ => 0,
         };
 
