@@ -31,7 +31,7 @@ namespace Game.BattleView
     /// </summary>
     public sealed class Fight
     {
-        private const int MostStrikes = 16;
+        public const int MostStrikes = 16;
 
         private readonly Battle _battle;
         private readonly Figure[] _figures;

@@ -108,6 +108,34 @@ namespace Game.BattleView
             return (light + ((0.08f - light) * seen), solid);
         }
 
+        /// <summary>The whole picture for a texture: four bytes a pixel, red green blue alpha, the lowest row first. Takes a moment, so not on the main thread.</summary>
+        public static byte[] Paint(PlainShape shape, int size)
+        {
+            var bytes = new byte[size * size * 4];
+            for (var row = 0; row < size; row++)
+                for (var column = 0; column < size; column++)
+                {
+                    var (light, solid) = Pixel(shape, (column + 0.5f) / size, 1 - ((row + 0.5f) / size), 1f / size);
+                    var at = ((row * size) + column) * 4;
+                    bytes[at] = bytes[at + 1] = bytes[at + 2] = (byte)(light * 255);
+                    bytes[at + 3] = (byte)(solid * 255);
+                }
+            return bytes;
+        }
+
+        /// <summary>A white dot with a soft edge: shadows, light and hits.</summary>
+        public static byte[] PaintDot(int size)
+        {
+            var bytes = new byte[size * size * 4];
+            for (var i = 0; i < size * size; i++)
+            {
+                var far = Length((((i % size) + 0.5f) / size) - 0.5f, (((i / size) + 0.5f) / size) - 0.5f) * 2;
+                bytes[i * 4] = bytes[(i * 4) + 1] = bytes[(i * 4) + 2] = 255;
+                bytes[(i * 4) + 3] = (byte)(255 * Math.Min(1, Math.Max(0, (1 - far) * 2.5f)));
+            }
+            return bytes;
+        }
+
         // Signed distances, below 0 is inside: https://iquilezles.org/articles/distfunctions2d (the ideas, circle and capsule).
         private static float Distance(PlainShape shape, float x, float y)
         {
@@ -153,12 +181,8 @@ namespace Game.BattleView
             return Length(px - (dx * along), py - (dy * along)) - r;
         }
 
-        private static float Min(params float[] all)
-        {
-            var least = all[0];
-            foreach (var one in all) least = Math.Min(least, one);
-            return least;
-        }
+        private static float Min(float a, float b, float c, float d, float e, float f = 9, float g = 9) =>
+            Math.Min(Math.Min(Math.Min(a, b), Math.Min(c, d)), Math.Min(Math.Min(e, f), g));
 
         private static float Length(float x, float y) => (float)Math.Sqrt((x * x) + (y * y));
 

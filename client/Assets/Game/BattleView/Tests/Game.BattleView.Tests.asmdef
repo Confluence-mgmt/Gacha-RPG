@@ -4,6 +4,7 @@
     "references": [
         "Game.App",
         "Game.BattleView",
+        "Game.Boot",
         "Game.Config",
         "Game.Sim",
         "Game.Sim.FromConfig",

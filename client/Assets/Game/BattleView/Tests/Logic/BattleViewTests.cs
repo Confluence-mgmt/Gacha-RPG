@@ -418,7 +418,17 @@ namespace Game.BattleView.Tests
                 if (shape != PlainShape.Beast) Assert.That(solid.Max(p => p.Y) - solid.Min(p => p.Y), Is.InRange(250, 285), shape + ": its height");
                 Assert.Greater(solid.Min(p => p.X), 20);
                 Assert.Less(solid.Max(p => p.X), size - 20);
+
+                // The same as bytes for a texture, whose first row is the lowest one.
+                var bytes = PlainLooks.Paint(shape, 96);
+                Assert.AreEqual(96 * 96 * 4, bytes.Length);
+                int Alpha(float x, float y) => bytes[((((int)((1 - y) * 96)) * 96) + (int)(x * 96)) * 4 + 3];
+                Assert.AreEqual(255, Alpha(0.5f, 0.62f));
+                Assert.AreEqual(0, Alpha(0.5f, 0.95f));
+                Assert.AreEqual(0, Alpha(0.02f, 0.02f));
             }
+            Assert.AreEqual(255, PlainLooks.PaintDot(16)[(((8 * 16) + 8) * 4) + 3]);
+            Assert.AreEqual(0, PlainLooks.PaintDot(16)[3]);
         }
 
         [Test]

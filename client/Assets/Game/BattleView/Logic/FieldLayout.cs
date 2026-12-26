@@ -74,6 +74,7 @@ namespace Game.BattleView
 
         /// <summary>The field goes from 0 to here. The cards begin below.</summary>
         public float FieldHeight { get; }
+
         /// <summary>The feet are between these two, clear of the boss strip.</summary>
         public float BandTop => BandBottom - BandHeight;
         public float BandBottom => FieldHeight - UnderBand;
