@@ -19,8 +19,9 @@ namespace Game.Impact.Tests
         /// Arts may make a large part of the glass flash more than three times in one second, whatever the ground is like.
         /// </summary>
         [Test, Combinatorial]
-        public void OneGuardForAllLight([Values("alone", "alone at 2x", "together")] string how, [Values] bool isCalm, [Values(0, .2f, .45f, .8f)] float ground)
+        public void OneGuardForAllLight([Values("alone", "alone at 2x", "together")] string how, [Values] bool isCalm)
         {
+            var grounds = new float?[] { null, .2f, .45f, .8f };
             var isTogether = how == "together";
             var arts = 0;
             foreach (var mode in new[] { CutInMode.Full, CutInMode.Short, CutInMode.Off })
@@ -28,7 +29,7 @@ namespace Game.Impact.Tests
                 {
                     var fight = Fights.Start(2, setup => Attacks.Endless(Attacks.With(elements)(isTogether ? Fights.OfTwoPlayers(setup) : setup)));
                     if (how == "alone at 2x") fight.Clock.NextSpeed();
-                    var screen = new WholeScreen(fight, isCalm, ground == 0 ? (float?)null : ground, new SeenCutIns(null, _ => { }) { Mode = mode });
+                    var screen = new WholeScreen(fight, isCalm, grounds, new SeenCutIns(null, _ => { }) { Mode = mode });
                     var mine = Attacks.Tapping(fight);
                     var others = Attacks.Tapping(fight, 1);
                     fight.Ticked += () =>
@@ -42,11 +43,14 @@ namespace Game.Impact.Tests
                         if (isTogether) others();
                         screen.Next();
                     }
-                    var (area, at) = screen.LargestThrice();
-                    var what = $"{mode}, {elements[0]}: {screen.MostBegan} [{screen.WhichBegan}], {area / 1000:0}k at {at:0.00}, hits {screen.HitsShone}, arts {arts}";
-                    TestContext.Out.WriteLine(what);
-                    Assert.LessOrEqual(screen.MostBegan, 3, "lights in one second, " + what);
-                    Assert.Less(area, WholeScreen.LargeArea, "a large place flashed three times in one second, " + what);
+                    for (var g = 0; g < grounds.Length; g++)
+                    {
+                        var (area, at) = screen.LargestThrice(g);
+                        var what = $"{mode}, {elements[0]}, ground {grounds[g]}: {screen.MostBegan} [{screen.WhichBegan}], {area / 1000:0}k at {at:0.00}, hits {screen.HitsShone}, arts {arts}";
+                        TestContext.Out.WriteLine(what);
+                        Assert.LessOrEqual(screen.MostBegan, 3, "lights in one second, " + what);
+                        Assert.Less(area, WholeScreen.LargeArea, "a large place flashed three times in one second, " + what);
+                    }
                 }
             Assert.Greater(arts, 60, "the finger was fast enough");
         }
@@ -117,7 +121,7 @@ namespace Game.Impact.Tests
             {
                 var used = new HashSet<EffectCell>();
                 var fight = Fights.Start(3, setup => Attacks.Endless(Attacks.All(setup, element)));
-                var stage = new WholeScreen(fight, false, null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+                var stage = new WholeScreen(fight, false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
                 var tap = Attacks.Tapping(fight);
                 while (stage.Now < 8)
                 {
@@ -212,7 +216,7 @@ namespace Game.Impact.Tests
         }
 
         [Test]
-        public void TheListOfAUnitIsReadAndWhatNobodyCanDrawIsSaid()
+        public void AnUnknownEffectIsSaidOnce()
         {
             Assert.IsTrue(EffectId.TryRead("fx_fire_slash_m", out var id));
             Assert.AreEqual((Element.Fire, EffectLayer.Slash, 1f), (id.Element, id.Layer, id.Scale));
@@ -277,7 +281,7 @@ namespace Game.Impact.Tests
             foreach (var isCalm in new[] { false, true })
             {
                 var fight = Fights.Start(2, setup => Attacks.Endless(setup));
-                var screen = new WholeScreen(fight, isCalm, null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+                var screen = new WholeScreen(fight, isCalm, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
                 var tap = Attacks.Tapping(fight);
                 while (screen.Now < 8)
                 {

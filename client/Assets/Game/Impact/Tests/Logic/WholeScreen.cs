@@ -25,22 +25,26 @@ namespace Game.Impact.Tests
         private static readonly Dictionary<string, float> Tints = new Dictionary<string, float>();
         private static readonly float[] Gray = Enumerable.Range(0, 256).Select(v => Linear(v / 255f)).ToArray();
 
-        private readonly float? _ground;
+        private readonly float?[] _grounds;
         private readonly FieldLayout _layout;
-        private readonly List<Place> _places = new List<Place>();
+        private readonly List<Place[]> _places = new List<Place[]>(); // each one on every ground
         private readonly List<(double At, string Who)> _began = new List<(double, string)>();
         private readonly List<Piece> _over = new List<Piece>();
         private readonly List<(Piece Mark, float Alpha, bool IsOver)> _laid = new List<(Piece, float, bool)>();
-        private readonly List<(int Place, int Way, double At)> _turns = new List<(int, int, double)>();
+        private readonly List<(int Place, int Way, double At)>[] _turns; // on every ground
         private float _wasHit, _wasWord;
         private bool _shone;
         private int _wereEffects;
 
         /// <param name="ground">How bright the place is, linear: on a bright one the dark is the flash. Null: the placeholder one, which is dark.</param>
-        public WholeScreen(Fight fight, bool isCalm, float? ground, SeenCutIns? seen = null)
+        public WholeScreen(Fight fight, bool isCalm, float? ground, SeenCutIns? seen = null) : this(fight, isCalm, new[] { ground }, seen) { }
+
+        /// <param name="grounds">The same fight on several ones at once.</param>
+        public WholeScreen(Fight fight, bool isCalm, float?[] grounds, SeenCutIns? seen = null)
         {
             Fight = fight;
-            _ground = ground;
+            _grounds = grounds;
+            _turns = grounds.Select(_ => new List<(int, int, double)>()).ToArray();
             Desk = new Desk(fight);
             _layout = Desk.Field;
             Show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, seen ?? new SeenCutIns(null, _ => { }), effects: Effects = Attacks.Of(fight));
@@ -48,7 +52,7 @@ namespace Game.Impact.Tests
             (Show.ReducedFlashes, Show.ReducedShake) = (isCalm, isCalm);
             if (isCalm) Desk.Overlay.Calm = .25f;
             for (var x = Cell / 2; x < _layout.Width; x += Cell)
-                for (var y = Cell / 2; y < _layout.FieldHeight; y += Cell) _places.Add(new Place(x, y));
+                for (var y = Cell / 2; y < _layout.FieldHeight; y += Cell) _places.Add(grounds.Select(_ => new Place(x, y)).ToArray());
         }
 
         public Fight Fight { get; }
@@ -62,17 +66,18 @@ namespace Game.Impact.Tests
         public string WhichBegan { get; private set; } = "";
 
         /// <summary>The largest area that a flash after the second one within one second had, of all that began since the start.</summary>
-        public (float Area, double At) LargestThrice()
+        public (float Area, double At) LargestThrice(int ground = 0)
         {
+            var turns = _turns[ground];
             // A change is one of many when a large area gets brighter, or darker, within a twentieth of a second.
             var together = new List<(int Place, int Way, double At)>();
-            for (int i = 0, from = 0, to = 0; i < _turns.Count; i++)
+            for (int i = 0, from = 0, to = 0; i < turns.Count; i++)
             {
-                while (_turns[from].At < _turns[i].At - Together) from++;
-                while (to < _turns.Count && _turns[to].At <= _turns[i].At + Together) to++;
+                while (turns[from].At < turns[i].At - Together) from++;
+                while (to < turns.Count && turns[to].At <= turns[i].At + Together) to++;
                 var count = 0;
-                for (var k = from; k < to; k++) if (_turns[k].Way == _turns[i].Way) count++;
-                if (count * Cell * Cell >= LargeArea) together.Add(_turns[i]);
+                for (var k = from; k < to; k++) if (turns[k].Way == turns[i].Way) count++;
+                if (count * Cell * Cell >= LargeArea) together.Add(turns[i]);
             }
             var flashes = new List<double>[_places.Count];
             for (var i = 0; i < flashes.Length; i++) flashes[i] = new List<double>();
@@ -119,7 +124,14 @@ namespace Game.Impact.Tests
             _over.Clear();
             _over.AddRange(Show.Over.Where(p => p.Alpha > 0));
             for (var i = 0; i < _places.Count; i++)
-                if (_places[i].Turn(BrightnessAt(_places[i].X, _places[i].Y)) is var way && way != 0) _turns.Add((i, way, Now));
+            {
+                // Everything that lies over the ground takes a part of it away and adds something, so two looks are enough for all grounds.
+                var (x, y) = (_places[i][0].X, _places[i][0].Y);
+                var black = BrightnessAt(x, y, 0);
+                var part = BrightnessAt(x, y, 1) - black;
+                for (var g = 0; g < _grounds.Length; g++)
+                    if (_places[i][g].Turn(black + (part * (_grounds[g] ?? Placeholder(y)))) is var way && way != 0) _turns[g].Add((i, way, Now));
+            }
 
             var hit = Show.Field.Concat(Show.Over).Where(p => p.Alpha > 0 && p.Tint != "night" && !p.IsGhost && (p.Picture is ImpactPicture.Burst or ImpactPicture.Edge or ImpactPicture.Disc
                 || (p.Width * p.Height > _layout.Width * _layout.FieldHeight / 2 && p.Picture is ImpactPicture.Square or ImpactPicture.Panel))).Select(p => p.Alpha).DefaultIfEmpty(0).Max();
@@ -141,9 +153,10 @@ namespace Game.Impact.Tests
             if (_began.Count > MostBegan) (MostBegan, WhichBegan) = (_began.Count, string.Join(" ", _began.Select(b => $"{b.Who} {b.At:0.00}")));
         }
 
-        private float BrightnessAt(float x, float y)
+        private float Placeholder(float y) => y > _layout.BandTop - 10 ? .078f : y > _layout.BandTop * .55f ? .058f : .035f;
+
+        private float BrightnessAt(float x, float y, float light)
         {
-            var light = _ground ?? (y > _layout.BandTop - 10 ? .078f : y > _layout.BandTop * .55f ? .058f : .035f);
             for (var i = 0; i < Show.Field.Length; i++)
             {
                 if (i == ImpactShow.UnderTheFigures) light = Over(Over(light, Effects.Under, x, y), Effects.Over, x, y);
