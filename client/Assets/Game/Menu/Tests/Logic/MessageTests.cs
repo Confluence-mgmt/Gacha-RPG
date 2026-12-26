@@ -109,7 +109,7 @@ namespace Game.Menu.Tests
             menu.Desk.Say(BoxErrorCodes.Full);
             for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
             _ = Buy(menu, () => done++);
-            Assert.AreEqual((1460 - 50, 0), (menu.Player.Wallet["crystals"], done), "it happened, and nobody here knows");
+            Assert.AreEqual((1460 - 50L, 0), (menu.Player.Wallet["crystals"], done), "it happened, and nobody here knows");
             menu.Tap("Close");
             menu.Pass(300);
             Assert.AreEqual("No connection", menu.Part("Box").Text);
