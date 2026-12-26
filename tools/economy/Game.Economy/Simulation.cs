@@ -4,7 +4,7 @@ using Game.Server.Configs;
 namespace Game.Economy;
 
 /// <summary>What one player has at the end of a day.</summary>
-public sealed record Snapshot(int Day, int Rank, int StagesWon, int TeamLevel, int Awakened, int Ascended, int Pulls, long FreeCrystalsSoFar, long Crystals, long Gold, long Souls);
+public sealed record Snapshot(int Day, int Rank, int StagesWon, int TeamLevel, int Awakened, int Ascended, int UnitsPulled, int EquipmentPulled, long FreeCrystalsSoFar, long Crystals, long Gold, long Souls);
 
 /// <summary>One life, over.</summary>
 /// <param name="FirstDay">The day, from 1, on which something was done for the first time.</param>
@@ -13,11 +13,16 @@ public sealed record Life(Habits Type, IReadOnlyDictionary<int, Snapshot> Days, 
     public long FreeCrystals(int month) => Purse.Came(Server.Wallet.WalletItems.Crystals, month) - Purse.Sources(Server.Wallet.WalletItems.Crystals, month).Where(line => line.From == Purse.Bought).Sum(line => line.Count);
 }
 
-public sealed record Outcome(Rules Rules, Assumptions Assumptions, IReadOnlyList<Life> Lives)
+/// <param name="Starts">Free daily players, one list for each start date.</param>
+/// <param name="Visits">Free daily players with other visits, in the order of players.json.</param>
+public sealed record Outcome(Rules Rules, Assumptions Assumptions, IReadOnlyList<Life> Lives, IReadOnlyList<IReadOnlyList<Life>> Starts, IReadOnlyList<IReadOnlyList<Life>> Visits)
 {
     public const int DaysInMonth = 30;
 
     public IEnumerable<Life> Of(string type) => Lives.Where(life => life.Type.Id == type);
+
+    /// <summary>What the middle free daily player gets in a month, on average over the start dates.</summary>
+    public long FreeCrystals(int month) => (long)Math.Round(Starts.Average(lives => Checks.Middle(lives.Select(life => life.FreeCrystals(month)))), MidpointRounding.AwayFromZero);
 
     public int Months => Assumptions.Days / DaysInMonth;
 }
@@ -32,12 +37,27 @@ public static class Simulation
     {
         if (assumptions.Problems().ToList() is { Count: > 0 } problems) throw new InvalidOperationException(string.Join("\n", problems));
         var server = ServerConfig.Load(folder);
-        var rules = new Rules(server, new(assumptions.Start.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
-        Habits[] players = [.. assumptions.Types.SelectMany(type => Enumerable.Repeat(type, type.Players))];
-        var lives = new Life[players.Length];
-        Parallel.For(0, players.Length, i => lives[i] = Live(rules, assumptions, players[i], i));
-        return new(rules, assumptions, lives);
+        var rules = new Rules(server, Midnight(assumptions));
+        var plans = assumptions.Types.SelectMany(type => Enumerable.Repeat((Rules: rules, Assumptions: assumptions, Habits: type), type.Players)).ToList();
+        var others = plans.Count;
+        var (each, daily) = (assumptions.PlayersOfEachStart, assumptions.Types.FirstOrDefault(type => type.Id == Checks.FreeDaily));
+        if (daily != null)
+        {
+            for (var start = 0; start < assumptions.Starts; start++)
+            {
+                var later = assumptions with { Start = assumptions.Start.AddDays(start * assumptions.DaysBetweenStarts) };
+                plans.AddRange(Enumerable.Repeat((start == 0 ? rules : new Rules(server, Midnight(later)), later, daily), each));
+            }
+            foreach (var visits in assumptions.OtherVisits)
+                plans.AddRange(Enumerable.Repeat((rules, assumptions, daily with { SessionHours = visits.SessionHours, SessionMinutes = visits.SessionMinutes }), each));
+        }
+        var lives = new Life[plans.Count];
+        Parallel.For(0, lives.Length, i => lives[i] = Live(plans[i].Rules, plans[i].Assumptions, plans[i].Habits, i));
+        var groups = lives[others..].Chunk(each).ToList();
+        return new(rules, assumptions, lives[..others], [.. groups.Take(assumptions.Starts)], [.. groups.Skip(assumptions.Starts)]);
     }
+
+    private static DateTimeOffset Midnight(Assumptions assumptions) => new(assumptions.Start.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
     private static Life Live(Rules rules, Assumptions assumptions, Habits habits, int number)
     {
@@ -60,6 +80,6 @@ public static class Simulation
         var (awakened, ascended, _, level) = player.Look();
         var free = Enumerable.Range(0, player.Purse.Month + 1).Sum(month =>
             player.Purse.Sources(Server.Wallet.WalletItems.Crystals, month).Where(line => line.From != Purse.Bought).Sum(line => line.Count));
-        return new(day, player.Rank, player.Story.Won.Count, level, awakened, ascended, (int)player.Pulls, free, player.Purse.Held(Server.Wallet.WalletItems.Crystals), player.Purse.Held(Server.Wallet.WalletItems.Gold), player.Purse.Held("soul"));
+        return new(day, player.Rank, player.Story.Won.Count, level, awakened, ascended, player.UnitsPulled, player.EquipmentPulled, free, player.Purse.Held(Server.Wallet.WalletItems.Crystals), player.Purse.Held(Server.Wallet.WalletItems.Gold), player.Purse.Held("soul"));
     }
 }

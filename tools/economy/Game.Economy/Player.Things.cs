@@ -36,7 +36,7 @@ public sealed partial class Player
 
     private string? KindOf(long id) => _units.Find(unit => unit.Id == id)?.Unit;
 
-    private void AddUnit(string kind, int luck)
+    internal void AddUnit(string kind, int luck)
     {
         var row = _rules.Config.Tables.UnitTable.FindById(kind);
         var most = _units.Where(unit => unit.Unit == kind).Select(unit => (int?)unit.State.Breaks).Max();

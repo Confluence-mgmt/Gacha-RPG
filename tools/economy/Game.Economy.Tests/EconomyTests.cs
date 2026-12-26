@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Game.Config;
+using Game.Server.Configs;
 using Game.Server.Wallet;
 
 namespace Game.Economy.Tests;
@@ -80,15 +81,137 @@ public class EconomyTests
     public void FreePlayer()
     {
         // Shipped: he awakens in time and wins the raid, but gets too few crystals.
-        var shipped = Checks.FreePlayer(Run(6, 90)).ToList();
-        Assert.Equal(["free_crystals_month_2", "free_crystals_month_3"], shipped.Select(finding => finding.Id));
-
-        // 226 in the second month is right. In the third there is an event on top: too many.
-        var generous = Checks.FreePlayer(Run(6, 90, DayStages(4))).ToList();
-        Assert.Equal(["free_crystals_month_3"], generous.Select(finding => finding.Id));
+        Assert.Equal(["free_crystals_month_1", "free_crystals_month_2", "free_crystals_month_3"], Checks.FreePlayer(Run(6, 90)).Select(finding => finding.Id));
+        // Two crystals a day more are right for the later months, four are too many there and right for the first.
+        Assert.Equal(["free_crystals_month_1"], Checks.FreePlayer(Run(6, 90, DayStages(3))).Select(finding => finding.Id));
+        Assert.Equal(["free_crystals_month_2", "free_crystals_month_3"], Checks.FreePlayer(Run(6, 90, DayStages(5))).Select(finding => finding.Id));
 
         Assert.Equal(["awaken_by_day_7"], Checks.FreePlayer(Run(6, 7, Souls(3000))).Select(finding => finding.Id));
         Assert.Equal(["raid_by_day_21"], Checks.FreePlayer(Run(6, 21, ("stages", "\"weekly_raid\", \"rank\": 20", "\"weekly_raid\", \"rank\": 40"))).Select(finding => finding.Id));
+    }
+
+    /// <summary>"A free daily player can" means nine of ten.</summary>
+    [Fact]
+    public void EightOfTenAreNotEnough()
+    {
+        var ten = Run(10, 21);
+        Assert.Empty(Checks.FreePlayer(ten));
+        foreach (var (what, id) in new[] { ("awakened", "awaken_by_day_7"), ("won a Weekly Raid", "raid_by_day_21") })
+        {
+            Assert.Empty(Checks.FreePlayer(Without(1)));
+            Assert.Equal([id], Checks.FreePlayer(Without(2)).Select(finding => finding.Id));
+
+            Outcome Without(int players) => ten with
+            {
+                Lives = [.. ten.Of(Checks.FreeDaily).Select((life, i) => i >= players ? life : life with { FirstDay = life.FirstDay.Where(line => line.Key != what).ToDictionary() })],
+            };
+        }
+    }
+
+    /// <summary>One stone more or less in a month is chance. Ten of a thing are a pile, and one of them used is a use.</summary>
+    [Theory]
+    [InlineData(9, 0, false)]
+    [InlineData(10, 0, true)]
+    [InlineData(10, 1, false)]
+    [InlineData(100, 9, true)]
+    public void AFewAreNoPile(int came, int went, bool isFinding)
+    {
+        var purse = new Purse(1);
+        purse.Get("stone_physical", came, "test");
+        purse.Pay("stone_physical", went, "test");
+        var outcome = Base.Value with { Lives = [Base.Value.Of(Checks.FreeDaily).First() with { Purse = purse }] };
+        Assert.Equal(isFinding ? ["only_grows:stone_physical"] : [], Checks.OnlyGrows(outcome).Select(finding => finding.Id));
+    }
+
+    /// <summary>The day on which an account is made moves a season or an event into another month, so one date alone says little.</summary>
+    [Fact]
+    public void CrystalsAreAnAverageOverStartDates()
+    {
+        var outcome = Shipped.Value.Outcome;
+        Assert.Equal(7, outcome.Starts.Count);
+        var middles = outcome.Starts.Select(lives => Checks.Middle(lives.Select(life => life.FreeCrystals(1)))).ToList();
+        Assert.True(middles.Max() - middles.Min() > 20, $"all start dates give about the same: {string.Join(", ", middles)}");
+        Assert.Equal(middles.Average(), outcome.FreeCrystals(1), 0.5);
+    }
+
+    // ---- What a sensible player does, and what the server does for him ----
+
+    /// <summary>The market sells 10 crystals for 300 bells, three times. Whoever earned that many has them, however rarely he plays.</summary>
+    [Fact]
+    public void NobodyWastesTheBellsOfAnEvent()
+    {
+        var casual = Assumptions.Shipped.Smaller(80, 90);
+        var lives = Simulation.Run(Config, casual with { Types = [.. casual.Types.Where(type => type.Id == "free_casual")] }).Lives;
+        var bells = lives.Select(life => life.Purse.Came("market_bell", 2)).ToList();
+        Assert.Contains(bells, count => count is >= 300 and < 900);
+        Assert.Equal(bells.Select(count => Math.Min(3, count / 300) * 10), lives.Select(life => life.Purse.Sources(WalletItems.Crystals, 2).Where(line => line.From == "shops").Sum(line => line.Count)));
+    }
+
+    /// <summary>As long as the event runs there may be something better to save for. Bells for gold are for its end.</summary>
+    [Fact]
+    public void GoldForBellsWaitsForTheEnd()
+    {
+        var player = NewPlayer(new(2027, 3, 1, 12, 0, 0, TimeSpan.Zero), out var rules);
+        foreach (var stage in rules.Places.Keys.Where(id => id.StartsWith("s1_", StringComparison.Ordinal)).OrderBy(id => int.Parse(id[3..])))
+        {
+            Assert.True(player.Fight(rules.Places[stage], How.Alone, won: true, []));
+            // The first session sends him home, to his units and back.
+            player.PassHome();
+            player.Grow();
+        }
+        Assert.True(player.CanUse(Game.Server.Progress.Feature.Shop));
+        // Three times 300 for crystals, and 10 more.
+        player.Purse.Get("market_bell", 910, "test");
+        player.Shop();
+        Assert.Equal((10, 0), (player.Purse.Held("market_bell"), player.Purse.Sources(WalletItems.Gold, 0).Where(line => line.From == "shops").Sum(line => line.Count)));
+        player.Now = new(2027, 3, 16, 12, 0, 0, TimeSpan.Zero);
+        player.Shop();
+        Assert.Equal((0, 1_000), (player.Purse.Held("market_bell"), player.Purse.Sources(WalletItems.Gold, 0).Where(line => line.From == "shops").Sum(line => line.Count)));
+    }
+
+    /// <summary>In the free first week a stage costs nothing. Its bells come with the first win, and not again (ruling R57).</summary>
+    [Fact]
+    public void AFreeStageGivesBellsOnce()
+    {
+        var player = NewPlayer(new(2027, 3, 1, 12, 0, 0, TimeSpan.Zero), out var rules);
+        player.EventRuns = true;
+        var place = rules.Places["s1_1"];
+        Assert.Equal(0, player.CostOf(place, How.Alone));
+        Assert.True(player.Fight(place, How.Alone, won: true, []));
+        Assert.Equal(place.Stage.Energy, player.Purse.Held("market_bell"));
+        Assert.True(player.Fight(place, How.Alone, won: true, []));
+        Assert.Equal(place.Stage.Energy, player.Purse.Held("market_bell"));
+    }
+
+    /// <summary>No banner with units is open, so no life shows this: a copy that no unit can use any more is worth tokens.</summary>
+    [Fact]
+    public void ACopyTooManyBecomesTokens()
+    {
+        // In the shipped config the last two breaks need an ascended unit. Here all of them can be had at once.
+        var player = NewPlayer(new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero), out var rules, With(("growth", "\"levelCap\": 70, \"maxBreaks\": 5", "\"levelCap\": 70, \"maxBreaks\": 7"), ("growth", "\"levelCap\": 90, \"maxBreaks\": 5", "\"levelCap\": 90, \"maxBreaks\": 7")));
+        var kind = player.Units[0].Unit;
+        var line = rules.Box.Duplicates.Single(line => line.Type == rules.Config.Tables.UnitTable.FindById(kind).Tier);
+        for (var copy = 0; copy < 20 && Breaks() < line.LastBreak; copy++)
+        {
+            Assert.Equal(0, player.Purse.Held(rules.Box.DupeToken));
+            player.AddUnit(kind, 1);
+            player.Grow();
+        }
+        Assert.Equal(line.LastBreak, Breaks());
+        var units = player.Units.Count;
+        player.AddUnit(kind, 1);
+        Assert.Equal((units, line.Tokens), (player.Units.Count, player.Purse.Held(rules.Box.DupeToken)));
+
+        int Breaks() => player.Units.Where(unit => unit.Unit == kind).Max(unit => unit.State.Breaks);
+    }
+
+    /// <summary>What comes out of the banner for equipment is not called a unit.</summary>
+    [Fact]
+    public void OnlyEquipmentIsPulled()
+    {
+        Assert.All(Shipped.Value.Outcome.Lives, life => Assert.Equal(0, life.Days[90].UnitsPulled));
+        Assert.Contains(Shipped.Value.Outcome.Lives, life => life.Days[90].EquipmentPulled > 0);
+        Assert.Contains("No banner with units is open", Shipped.Value.Report, StringComparison.Ordinal);
     }
 
     /// <summary>The bosses are really fought, and a team that loses there is a finding.</summary>
@@ -136,7 +259,7 @@ public class EconomyTests
         "rank" => life.Days[30].Rank,
         "level" => life.Days[30].TeamLevel,
         "ascended" => life.Days[30].Ascended,
-        "pulls" => life.Days[30].Pulls,
+        "pulls" => life.Days[30].EquipmentPulled,
         "crystals for energy" => life.Purse.Spent(WalletItems.Crystals, "energy", 0),
         "crystals of login" => From(life, WalletItems.Crystals, "login"),
         "crystals of missions" => From(life, WalletItems.Crystals, "missions"),
@@ -176,6 +299,15 @@ public class EconomyTests
 
     // ---- Helpers ----
 
+    /// <summary>Through the first session.</summary>
+    private static Player NewPlayer(DateTimeOffset madeAt, out Rules rules, string? config = null)
+    {
+        rules = new(ServerConfig.Load(config ?? Config), madeAt);
+        var player = new Player(rules, new(1, 1), madeAt, 1);
+        player.Begin(allUnits: false);
+        return player;
+    }
+
     private static (string File, string From, string To) DayStages(int crystals) =>
         ("missions", "\"goal\": 3, \"rewards\": [{ \"kind\": \"currency\", \"id\": \"crystals\", \"count\": 1", $"\"goal\": 3, \"rewards\": [{{ \"kind\": \"currency\", \"id\": \"crystals\", \"count\": {crystals}");
 
@@ -185,7 +317,10 @@ public class EconomyTests
         [life.Type.Id, .. life.Days.Values.Select(day => day.ToString()), .. life.Purse.Items.Order(StringComparer.Ordinal).Select(item => $"{item} {life.Purse.Held(item)}")])));
 
     /// <summary>A small run on the shipped config, or on one with other numbers. The server's own validator has to accept those too.</summary>
-    private static Outcome Run(int playersOfEach, int days, params (string File, string From, string To)[] changes)
+    private static Outcome Run(int playersOfEach, int days, params (string File, string From, string To)[] changes) => Simulation.Run(With(changes), Assumptions.Shipped.Smaller(playersOfEach, days));
+
+    /// <returns>The folder of a config with these changes.</returns>
+    private static string With(params (string File, string From, string To)[] changes)
     {
         var files = ConfigFiles.FromFolder(Config);
         foreach (var (file, from, to) in changes)
@@ -197,6 +332,6 @@ public class EconomyTests
         var folder = Path.Combine(AppContext.BaseDirectory, "test-configs", files.Version);
         Directory.CreateDirectory(folder);
         foreach (var name in files.Present) File.WriteAllText(Path.Combine(folder, $"{name}.json"), files.Text(name));
-        return Simulation.Run(folder, Assumptions.Shipped.Smaller(playersOfEach, days));
+        return folder;
     }
 }

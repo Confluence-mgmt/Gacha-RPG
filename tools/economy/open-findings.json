@@ -3,15 +3,15 @@
   "findings": [
     {
       "id": "only_grows:gold",
-      "repair": "Until then nothing: no single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened and ascended at once uses 700,000 gold. One a month would use a tenth of the income of a free daily player."
+      "repair": "No single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened and ascended at once uses 700,000 gold. One a month would use about a tenth of the income of a free daily player, which is just at the limit."
     },
     {
       "id": "only_grows:soul",
-      "repair": "Until then nothing: no single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened and ascended at once uses 90 souls. Even one a month would use only 6 of 100 that a free daily player gets, so the Giant Boss then has to give fewer, or later steps have to cost more."
+      "repair": "No single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened and ascended at once uses 90 souls. Even one a month would use only 6 of 100 that a free daily player gets, so the Giant Boss then has to give fewer, or later steps have to cost more."
     },
     {
       "id": "only_grows:raid_core",
-      "repair": "Until then nothing: no single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened and ascended at once uses 10 cores, and a free daily player gets about 45 a month. One a month is enough."
+      "repair": "No single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened and ascended at once uses 10 cores, and a free daily player gets about 45 a month. One a month is enough."
     },
     {
       "id": "only_grows:giant_fire_fragment",
@@ -19,7 +19,7 @@
     },
     {
       "id": "only_grows:xp_big",
-      "repair": "Until then nothing: no single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened and ascended at once uses about 2,000 of these. One a month would use a tenth of what a free daily player gets."
+      "repair": "No single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened and ascended at once uses about 2,000 of these. One a month would use a little less than a tenth of what a free daily player gets, so that alone does not turn it green: the stages also have to give fewer, or a second use is needed."
     },
     {
       "id": "only_grows:enhance_small",
@@ -30,16 +30,16 @@
       "repair": "The same as enhance small. The guild shop also sells them, to players who have too many already."
     },
     {
-      "id": "only_grows:stone_physical",
-      "repair": "Only the big spender, whose physical equipment has all its breaks. Goes away with new equipment."
-    },
-    {
       "id": "free_crystals_month_2",
-      "repair": "Two events a month, as the spec plans, instead of one in three months: a trial with one like ev_market_01 (30 crystals) twice a month gives 196. With week_stages in missions.json from 3 to 5 crystals on top it gives 204 in month 2 and 216 in month 3."
+      "repair": "Two events of 14 days in every month, as the spec plans, instead of one in three months, and in missions.json day 7 of the login week from 2 to 7 crystals. A trial with both gives 223 in month 2 and 218 in month 3. The events alone give 204 and 198. Each event needs its own shop and currency."
     },
     {
       "id": "free_crystals_month_3",
       "repair": "The same change as for month 2."
+    },
+    {
+      "id": "free_crystals_month_1",
+      "repair": "Mostly the same change as for month 2: with it the first month has 538, two too few. Ten crystals more in it once, for example on day 7 of the first login days (missions.json, track start, from 30 to 40), would be enough."
     }
   ]
 }

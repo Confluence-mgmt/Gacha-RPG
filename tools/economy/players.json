@@ -4,11 +4,22 @@
   "days": 90,
   "seed": 49,
   "secondsBetweenFights": 15,
+  "starts": 7,
+  "daysBetweenStarts": 4,
+  "playersOfEachStart": 10,
+  "otherVisits": [
+    { "name": "One visit of 25 minutes", "sessionHours": [15], "sessionMinutes": 25 },
+    { "name": "Three visits of 10 minutes", "sessionHours": [3, 9, 15], "sessionMinutes": 10 }
+  ],
   "why": {
     "start": "The day all accounts are made. Chosen so that the one event of events.json (from 1 March 2027) lies whole in the third month: the second month then shows the game without an event, the third with one.",
     "days": "Spec 11.5.",
     "seed": "Any number. The same one gives the same report to the letter.",
-    "secondsBetweenFights": "Result screen, choosing, loading. Ours. The fight itself takes the time that its level is built for (combat.json, difficulty.targets)."
+    "secondsBetweenFights": "Result screen, choosing, loading. Ours. The fight itself takes the time that its level is built for (combat.json, difficulty.targets).",
+    "starts": "Free crystals are judged by the average over so many start dates, because a season, a raid week or an event falls into one month or the next by luck of the date: one day later moves the result by more than 30 crystals.",
+    "daysBetweenStarts": "Seven starts, each four days after the one before: every day of the week once, and spread over nearly a whole month.",
+    "playersOfEachStart": "Free daily players only. Their crystals hardly differ, so ten are enough to find the middle one.",
+    "otherVisits": "The free daily player with everything as below, only with other visits: they show how much his visits alone decide."
   },
   "types": [
     {

@@ -51,7 +51,7 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
         if (player.Progress.Session.Next == FirstStep.AgeQuestion) player.Begin(habits.RedrawsForAllUnits);
         player.ComeIn();
         player.VisitGuild(habits.GuildWinsOfOthers);
-        if (shops || rules.Shops.Events.Pages(player.Now).Any(page => !page.Earning)) player.Shop();
+        if (shops) player.Shop();
         player.Pull();
         Grow();
 
@@ -70,6 +70,8 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
         var tries = isLast ? habits.ArenaFightsPerDay : habits.ArenaFightsPerDay / habits.SessionHours.Count * (_arena == 0 ? 1 : 2);
         while (_arena < tries && player.FightInArena(dice.Percent(habits.ArenaWinPercent), habits.SeasonPlace)) _arena++;
 
+        // The shop of an event closes, so its currency is looked at after every visit.
+        if (rules.Shops.Events.Pages(player.Now).Count > 0) player.Shop();
         player.ClaimMissions();
         // Otherwise the next visit begins with it.
         if (isLast) Grow();

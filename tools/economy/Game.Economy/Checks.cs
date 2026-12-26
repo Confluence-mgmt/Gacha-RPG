@@ -21,6 +21,10 @@ public static class Checks
 {
     public const string FreeDaily = "free_daily";
     public const int LeastCrystals = 200, MostCrystals = 240;
+
+    /// <summary>"About 600" in the first 30 days (11.3). As wide around it as the 200 to 240 are around 220, which is a tenth.</summary>
+    public const int LeastFirstMonth = 540, MostFirstMonth = 660;
+
     public const int AwakenByDay = 7, RaidByDay = 21;
 
     /// <summary>"A free daily player can": nine of ten do. The tenth had bad luck with his units.</summary>
@@ -31,6 +35,9 @@ public static class Checks
 
     /// <summary>In the last month a type uses at least so much of what it gets. Below a tenth the pile grows for ever, whether or not one is used now and then.</summary>
     public const int LeastUsedPercent = 10;
+
+    /// <summary>Of one thing, in a month. A pile of less is chance: one stone more or less from the raid would turn the check red.</summary>
+    public const int LeastPile = 10;
 
     public static IReadOnlyList<Finding> All(Outcome outcome, IReadOnlyList<RealFights.Line> fights) => [.. OnlyGrows(outcome), .. FreePlayer(outcome), .. RealFights.Findings(fights)];
 
@@ -44,8 +51,7 @@ public static class Checks
         foreach (var (item, _, _) in outcome.Rules.Goods.Where(good => good.Unspendable == null))
         {
             var stuck = outcome.Assumptions.Types.Select(type => (type.Id, Came: outcome.Of(type.Id).Sum(life => life.Purse.Came(item, last)), Went: outcome.Of(type.Id).Sum(life => life.Purse.Went(item, last)), Players: outcome.Of(type.Id).Count()))
-                // Less than one for each player in a month is too little to say anything.
-                .Where(type => type.Came >= type.Players && type.Went * 100 < type.Came * LeastUsedPercent).ToList();
+                .Where(type => type.Came >= LeastPile * (long)type.Players && type.Went * 100 < type.Came * LeastUsedPercent).ToList();
             if (stuck.Count > 0)
                 yield return new($"only_grows:{item}", $"{Text.Name(item)} can only grow. In the last month {string.Join(", ", stuck.Select(type => $"{type.Id} got {Text.Number(type.Came / type.Players)} each and used {Text.Number(type.Went / type.Players)}"))}.");
         }
@@ -59,10 +65,13 @@ public static class Checks
             yield return new("awaken_by_day_7", $"Only {awakened}% of the free daily players have an awakened unit by day {AwakenByDay}, and {LeastPercent}% should. {When(lives, "awakened")}");
         if (outcome.Assumptions.Days >= RaidByDay && PercentBy(lives, "won a Weekly Raid", RaidByDay) is var raid && raid < LeastPercent)
             yield return new("raid_by_day_21", $"Only {raid}% of the free daily players have won Weekly Raid level 1 by day {RaidByDay}, and {LeastPercent}% should. {When(lives, "won a Weekly Raid")}");
-        // The first month is another one: first clears, the start track, new friends. The promise of 11.3 is about every month after it.
-        for (var month = 1; month < outcome.Months; month++)
-            if (Middle(lives.Select(life => life.FreeCrystals(month))) is var crystals && crystals is < LeastCrystals or > MostCrystals)
-                yield return new($"free_crystals_month_{month + 1}", $"The middle free daily player gets {crystals} crystals in month {month + 1}, and it should be {LeastCrystals} to {MostCrystals}.");
+        for (var month = 0; month < outcome.Months; month++)
+        {
+            // The first month is another one: first clears, the start track, new friends.
+            var (least, most) = month == 0 ? (LeastFirstMonth, MostFirstMonth) : (LeastCrystals, MostCrystals);
+            if (outcome.FreeCrystals(month) is var crystals && (crystals < least || crystals > most))
+                yield return new($"free_crystals_month_{month + 1}", $"The middle free daily player gets {crystals} free crystals in month {month + 1}, and it should be {least} to {most}. This is the average over {outcome.Starts.Count} start dates.");
+        }
     }
 
     private static string When(IReadOnlyList<Life> lives, string what)
@@ -82,7 +91,8 @@ public static class Checks
 
 /// <summary>
 /// The lives above are won with dice. Here the real sim plays the first visits to a boss of some free daily players, with exactly the units and
-/// equipment that they had: the proof that the dice were not too kind.
+/// equipment that they had. It shows whether such a team can win there at all. It is no proof that the dice are right: at a first visit the real
+/// fights can be won less often than the dice say, and the report shows both.
 /// </summary>
 public static class RealFights
 {

@@ -73,7 +73,9 @@ public sealed partial class Player
     /// <summary>The first time that something was done, by the moment.</summary>
     public Dictionary<string, DateTimeOffset> First { get; } = new(StringComparer.Ordinal);
 
-    public long Pulls { get; private set; }
+    public int UnitsPulled { get; private set; }
+
+    public int EquipmentPulled { get; private set; }
 
     private PlayerFacts Facts => new(Rank, _units.Exists(unit => unit.State.Tier >= UnitTier.Awakened), _units.Exists(unit => IsAscendedAtCap(unit)));
 
@@ -358,23 +360,39 @@ public sealed partial class Player
 
     // ---- Shops and banners ----
 
-    /// <summary>Buys what the player can pay, line by line: first what is there only a few times.</summary>
+    /// <summary>
+    /// Buys what the player can pay, line by line: first crystals, then what is there only a few times. While an event still gives its currency, the price of
+    /// the crystals that are left stays in the purse, and what never runs out has to wait.
+    /// </summary>
     public void Shop()
     {
         if (!CanUse(Feature.Shop)) return;
         var day = _rules.Calendar.StartOf(_rules.Calendar.DayOf(Now));
         var time = new ShopTime(Now, day, _rules.Calendar.StartOf(_rules.Calendar.WeekOf(Now)));
+        var events = _rules.Shops.Events.Pages(Now);
         foreach (var shop in _rules.Shops.Shops.Open(Now))
         {
+            var earning = events.Any(page => page.Earning && page.Event.Shop == shop.Id);
+            var kept = new Dictionary<string, long>(StringComparer.Ordinal);
+            long Free(string item) => _held(item) - kept.GetValueOrDefault(item);
             // Showing a page takes long. Places in the box are not bought: nobody here fills one.
             bool Wants(IReadOnlyList<Server.Shops.ItemAmount> price, IReadOnlyList<Server.Shops.ItemAmount> gives) =>
-                price.All(cost => cost.Item != Crystals && _held(cost.Item) >= cost.Count) && gives.All(gain => _rules.IsGood(gain.Item));
+                price.All(cost => cost.Item != Crystals && Free(cost.Item) >= cost.Count) && gives.All(gain => _rules.IsGood(gain.Item));
             if (!shop.Lines.Any(line => Wants(line.Price, line.Gives))) continue;
             foreach (var line in _rules.Shops.Shops.Show(shop.Id, _bought, _held, time)!.Lines.OrderBy(line => line.Stock == null).ThenByDescending(line => line.Gives.Any(gain => gain.Item == Crystals)))
             {
-                if (!Wants(line.Price, line.Gives)) continue;
-                var count = line.Price.Min(cost => _held(cost.Item) / cost.Count);
-                if (_rules.Shops.Shops.Buy(new(shop.Id, line.Id, (int)Math.Min(Math.Min(count, line.Left ?? count), _rules.MostAtOnce), line.Mark), _bought, _held, time).Change is not { } done) continue;
+                if (earning && line.Stock == null) continue;
+                var before = _bought.Count;
+                Buy(line);
+                if (earning && line.Left is { } left && line.Gives.Any(gain => gain.Item == Crystals))
+                    foreach (var cost in line.Price) kept[cost.Item] = kept.GetValueOrDefault(cost.Item) + (cost.Count * (left - (_bought.Count > before ? _bought[^1].Count : 0)));
+            }
+
+            void Buy(ShownLine line)
+            {
+                if (!Wants(line.Price, line.Gives)) return;
+                var count = line.Price.Min(cost => Free(cost.Item) / cost.Count);
+                if (_rules.Shops.Shops.Buy(new(shop.Id, line.Id, (int)Math.Min(Math.Min(count, line.Left ?? count), _rules.MostAtOnce), line.Mark), _bought, _held, time).Change is not { } done) return;
                 foreach (var cost in done.Costs) Purse.Pay(cost.Item, cost.Count, "shops");
                 foreach (var gain in done.Gives) Purse.Get(gain.Item, gain.Count, "shops");
                 _bought.Add(done.Bought);
@@ -391,10 +409,15 @@ public sealed partial class Player
         {
             var result = banner.Rules.Pull(_pulls.GetValueOrDefault(key, SummonCounters.New), banner.Row.MultiCount, _dice.Below);
             Purse.Pay(Crystals, banner.Row.CrystalsMulti, "pulls");
-            foreach (var pulled in result.Results) Take(_rules.Banners.GiftOf(banner, pulled.Id, new(_dice.Below)), "pulls");
+            foreach (var pulled in result.Results)
+            {
+                var gift = _rules.Banners.GiftOf(banner, pulled.Id, new(_dice.Below));
+                if (gift.Kind == GiftKind.Unit) UnitsPulled++;
+                else EquipmentPulled++;
+                Take(gift, "pulls");
+            }
             _pulls[key] = result.After;
             Count(MissionKinds.Summoned, result.Results.Count);
-            Pulls += result.Results.Count;
         }
     }
 

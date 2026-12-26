@@ -11,6 +11,7 @@
     <ServerGarbageCollector>true</ServerGarbageCollector>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Game.Economy.Tests" />
     <!-- The rules. Nothing of the game is written down here a second time (EconomyTests.SameRules). -->
     <ProjectReference Include="../../../server/Game.Server/Game.Server.csproj" />
     <!-- Plays the fights of the checks and knows how long a stage takes. -->

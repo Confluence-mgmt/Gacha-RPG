@@ -1,4 +1,5 @@
 using System.Text;
+using Game.Config;
 using Game.Server.Wallet;
 
 namespace Game.Economy;
@@ -20,10 +21,10 @@ public static class ReportText
         var free = outcome.Of(Checks.FreeDaily).ToList();
         Line(Answer("A free player who comes every day awakens a unit in the first week.", "awaken_by_day_7", $"{Checks.PercentBy(free, "awakened", Checks.AwakenByDay)}% do by day {Checks.AwakenByDay}, the middle one on day {FirstDay(free, "awakened")}."));
         Line(Answer("He wins a Weekly Raid within three weeks.", "raid_by_day_21", $"{Checks.PercentBy(free, "won a Weekly Raid", Checks.RaidByDay)}% do by day {Checks.RaidByDay}, the middle one on day {FirstDay(free, "won a Weekly Raid")}."));
-        Line(Answer($"After the first month he gets {Checks.LeastCrystals} to {Checks.MostCrystals} free crystals a month.", "free_crystals", $"He gets {string.Join(" and ", Enumerable.Range(1, outcome.Months - 1).Select(month => $"{Crystals(free, month)} in month {month + 1}"))}."));
+        Line(Answer($"He gets about 600 free crystals in the first month, and {Checks.LeastCrystals} to {Checks.MostCrystals} in each one after it.", "free_crystals", $"He gets {string.Join(", ", Enumerable.Range(0, outcome.Months).Select(month => $"{outcome.FreeCrystals(month)} in month {month + 1}"))}, on average over {outcome.Starts.Count} start dates."));
         var piles = findings.Where(finding => finding.Id.StartsWith("only_grows", StringComparison.Ordinal)).Select(finding => Text.Name(finding.Id.Split(':')[1])).ToList();
         Line(Answer("Everything that comes in is also good for something, still in the last month.", "only_grows", piles.Count == 0 ? "" : $"These only pile up: {string.Join(", ", piles)}."));
-        Line(Answer("His team at that moment is good enough for the bosses.", "real_fight", $"Real fights, played by the program with the units he then has: {string.Join(", ", fights.Select(fight => $"{Text.Name(fight.Stage)} {fight.ByHandPercent}% won by hand and {fight.AutoPercent}% on auto"))}."));
+        Line(Answer("His team can win against a boss when he first comes there.", "real_fight", $"At least {Checks.LeastRealWinsPercent}% of the real fights by hand should be won. Played with the units he then has: {string.Join(", ", fights.Select(fight => $"{Text.Name(fight.Stage)} {fight.ByHandPercent}% won by hand and {fight.AutoPercent}% on auto"))}."));
         Line();
 
         Line("## What a player has");
@@ -40,7 +41,7 @@ public static class ReportText
             Table(["", .. Simulation.ShownDays.Select(day => $"Day {day}")],
             [
                 Row("Player rank", day => day.Rank), Row("Story stages won", day => day.StagesWon), Row("Level of the team", day => day.TeamLevel), Row("Awakened units", day => day.Awakened),
-                Row("Ascended units", day => day.Ascended), Row("Units pulled", day => day.Pulls), Row("Free crystals so far", day => day.FreeCrystalsSoFar), Row("Crystals in hand", day => day.Crystals),
+                Row("Ascended units", day => day.Ascended), Row("Units pulled", day => day.UnitsPulled), Row("Equipment pulled", day => day.EquipmentPulled), Row("Free crystals so far", day => day.FreeCrystalsSoFar), Row("Crystals in hand", day => day.Crystals),
                 Row("Gold in hand", day => day.Gold), Row("Souls in hand", day => day.Souls),
             ]);
 
@@ -59,12 +60,24 @@ public static class ReportText
 
         Line("## Where the crystals come from");
         Line();
-        Line("Of the free player who comes every day, on average:");
+        Line($"Of the free player who comes every day, on average over {outcome.Starts.Count} start dates, {outcome.Assumptions.DaysBetweenStarts} days apart. On which day the account is made decides whether a season, a raid week or an event falls into one month or the next.");
         Line();
-        var sources = Enumerable.Range(0, outcome.Months).SelectMany(month => free.SelectMany(life => life.Purse.Sources(WalletItems.Crystals, month)).Select(line => line.From)).Distinct().Order(StringComparer.Ordinal).ToList();
+        var starts = outcome.Starts.SelectMany(lives => lives).ToList();
+        var sources = Enumerable.Range(0, outcome.Months).SelectMany(month => starts.SelectMany(life => life.Purse.Sources(WalletItems.Crystals, month)).Select(line => line.From)).Distinct().Order(StringComparer.Ordinal).ToList();
         Table(["", .. Enumerable.Range(1, outcome.Months).Select(month => $"Month {month}")],
         [
-            .. sources.Select(source => (string[])[source, .. Enumerable.Range(0, outcome.Months).Select(month => Text.Number(free.Sum(life => life.Purse.Sources(WalletItems.Crystals, month).Where(line => line.From == source).Sum(line => line.Count)) / free.Count))]),
+            .. sources.Select(source => (string[])[source, .. Enumerable.Range(0, outcome.Months).Select(month => Text.Number((long)Math.Round(starts.Average(life => life.Purse.Sources(WalletItems.Crystals, month).Where(line => line.From == source).Sum(line => line.Count)))))]),
+        ]);
+        Line();
+
+        Line("## What the visits decide");
+        Line();
+        Line("The same free player who comes every day, with nothing changed but his visits. More visits use more of the energy that comes back, so they decide the day of the first Weekly Raid.");
+        Line();
+        Table(["", "Awakens a unit on day", "Wins a Weekly Raid on day", $"Has won one by day {Checks.RaidByDay}"],
+        [
+            .. outcome.Assumptions.OtherVisits.Select((visits, i) => (visits.Name, Lives: outcome.Visits[i])).Append(("As above, three visits of 25 minutes", free))
+                .Select(line => (string[])[line.Item1, FirstDay(line.Item2, "awakened"), FirstDay(line.Item2, "won a Weekly Raid"), $"{Checks.PercentBy(line.Item2, "won a Weekly Raid", Checks.RaidByDay)}%"]),
         ]);
         Line();
 
@@ -76,6 +89,8 @@ public static class ReportText
             Line($"- {finding.Text}");
             Line($"  - What would repair it: {known.RepairOf(finding.Id) ?? "not looked at yet."}");
         }
+        var units = outcome.Rules.Config.Tables.BannerTable.All.Where(banner => banner.Kind != BannerKind.Equipment).ToList();
+        if (units.Count > 0 && units.All(banner => banner.Closed != null)) Line("- No banner with units is open yet, the config says so itself. All crystals go into equipment, nobody pulls a unit, and nobody gets a dupe token.");
         var never = outcome.Rules.Goods.Where(good => outcome.Lives.All(life => Enumerable.Range(0, outcome.Months).All(month => life.Purse.Came(good.Id, month) == 0))).ToList();
         if (never.Count > 0) Line($"- Nobody ever got any of these: {string.Join(", ", never.Select(good => Text.Name(good.Id)))}.");
         var marked = outcome.Rules.Goods.Where(good => good.Unspendable != null).ToList();
@@ -86,7 +101,7 @@ public static class ReportText
         Line();
         Line("- How people play is a guess. Every guess stands in `tools/economy/players.json` with its reason.");
         Line("- What a stage drops, what a unit costs, when something opens: all of that is asked of the server's own rules.");
-        Line("- Most fights are not played but rolled. A player only enters a stage when his team is as strong as the stage asks for, and then wins as often as `tools/balance` promises.");
+        Line($"- Most fights are not played but rolled. A player only enters a stage when his team is as strong as the stage asks for, and then wins as often as `tools/balance` promises: {outcome.Rules.Config.Combat.Difficulty!.Limits.CarefulWinBp / 100}% by hand, {outcome.Rules.Config.Combat.Difficulty.Limits.AutoWinBp / 100}% on auto. At the first visit to a boss the real fights above can be won less often than that, so the first days there may be a little too kind.");
         Line("- The others in a room, in the Arena and in the guild are only assumed. In the Arena everybody meets somebody as strong as himself.");
         Line("- Mails, gifts of friends and crafting are left out. The packs for money stand in `players.json`, because the config has none yet.");
         return text.ToString();
@@ -102,8 +117,6 @@ public static class ReportText
             foreach (var row in rows) Line($"| {string.Join(" | ", row)} |");
         }
     }
-
-    private static long Crystals(IEnumerable<Life> lives, int month) => Checks.Middle(lives.Select(life => life.FreeCrystals(month)));
 
     private static string Life(Habits type)
     {
