@@ -83,7 +83,10 @@ namespace Game.FramePlayer.Tests
             Assert.AreEqual("Speed 0.5x", Menu().Q<Button>("speed").text);
         }
 
-        /// <summary>A figure outlives its pictures: a battle that ends, or a test that leaves the scene open.</summary>
+        /// <summary>
+        /// A figure outlives its pictures: a battle that ends, or a test that leaves the scene open. The first run stood still here, in the
+        /// sweep that Clear started then. The lines in the log say how far it came, if it ever does again.
+        /// </summary>
         [UnityTest]
         public IEnumerator ClearWhileFiguresLive()
         {
@@ -98,8 +101,10 @@ namespace Game.FramePlayer.Tests
             var atlas = pictures.SpriteOf(part, "basic_1", 1)!.texture;
             Assert.IsTrue(atlas != null);
 
+            Debug.Log("clears");
             UnitLibrary.Clear();
             UnitLibrary.Clear();
+            Debug.Log("cleared");
             Assert.IsEmpty(_source.Held);
             var again = UnitLibrary.Load(DrawnUnits.Boss)!;
             Assert.AreNotSame(pictures, again, "in the same frame");
@@ -109,6 +114,7 @@ namespace Game.FramePlayer.Tests
                 view.Advance(1 / 12.0);
                 Press("next");
                 yield return null;
+                Debug.Log("one frame after Clear");
             }
             Assert.AreEqual(4, view.Player.Frame, "the clock goes on");
             Assert.IsTrue(view.GetComponentsInChildren<SpriteRenderer>().All(r => r.sprite == null));
