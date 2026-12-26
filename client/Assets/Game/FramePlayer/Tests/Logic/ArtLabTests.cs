@@ -116,23 +116,30 @@ namespace Game.FramePlayer.Tests
             StringAssert.Contains("client/Assets/Art/Units", empty.Words());
         }
 
+        /// <summary>What is in the scene ArtLab: the lab for figures and the gallery of the parts. Each is an assembly of its own.</summary>
+        private static readonly string[] Rooms = { "Game/FramePlayer/ArtLab/Game.FramePlayer.ArtLab.asmdef", "Game/UiKit/ArtLab/Game.UiKit.ArtLab.asmdef" };
+
         /// <summary>
-        /// Unity compiles the lab only into the editor and into development builds, so a build for players has no code that could
-        /// show it. Its scene is an empty frame there. Nobody else may lead to it either.
+        /// Unity compiles these rooms only into the editor and into development builds, so a build for players has no code that could
+        /// show them. Their scene is an empty frame there. Nobody else may lead to it either.
         /// </summary>
         [Test]
         public void NotForPlayers()
         {
             var game = Path.Combine(DrawnUnits.Project, "Assets");
-            var lab = File.ReadAllText(Path.Combine(game, "Game/FramePlayer/ArtLab/Game.FramePlayer.ArtLab.asmdef"));
-            Assert.That(Regex.Match(lab, "\"defineConstraints\": (\\[[^]]*\\])").Groups[1].Value, Is.EqualTo("[\"UNITY_EDITOR || DEVELOPMENT_BUILD\"]"));
-
             string Name(string file) => Path.GetRelativePath(game, file).Replace('\\', '/');
             bool IsTest(string file) => Name(file).Contains("/Tests/");
-            Assert.IsEmpty(Directory.GetFiles(game, "*.asmdef", SearchOption.AllDirectories)
-                .Where(f => !IsTest(f) && Path.GetFileName(f) != "Game.FramePlayer.ArtLab.asmdef" && File.ReadAllText(f).Contains("Game.FramePlayer.ArtLab")).Select(Name));
+            var assemblies = Directory.GetFiles(game, "*.asmdef", SearchOption.AllDirectories).Where(f => !IsTest(f)).ToArray();
+            foreach (var room in Rooms)
+            {
+                var file = Path.Combine(game, room);
+                Assert.That(Regex.Match(File.ReadAllText(file), "\"defineConstraints\": (\\[[^]]*\\])").Groups[1].Value, Is.EqualTo("[\"UNITY_EDITOR || DEVELOPMENT_BUILD\"]"), room);
+                Assert.IsEmpty(assemblies.Where(f => Name(f) != room && File.ReadAllText(f).Contains(Path.GetFileNameWithoutExtension(room))).Select(Name), "these lead into " + room);
+                // Another assembly below the room would take its files out of it.
+                Assert.AreEqual(new[] { room }, assemblies.Select(Name).Where(f => f.StartsWith(Path.GetDirectoryName(room) + "/", StringComparison.Ordinal)).ToArray());
+            }
             Assert.AreEqual(new[] { "Game/App/Logic/SceneNames.cs" }, Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories)
-                .Where(f => !IsTest(f) && !Name(f).StartsWith("Game/FramePlayer/ArtLab/", StringComparison.Ordinal) && Regex.IsMatch(File.ReadAllText(f), "SceneNames\\.ArtLab|[\"/ ]ArtLab(\"|\\.unity)"))
+                .Where(f => !IsTest(f) && !Rooms.Any(r => Name(f).StartsWith(Path.GetDirectoryName(r) + "/", StringComparison.Ordinal)) && Regex.IsMatch(File.ReadAllText(f), "SceneNames\\.ArtLab|[\"/ ]ArtLab(\"|\\.unity)"))
                 .Select(Name).ToArray());
         }
     }

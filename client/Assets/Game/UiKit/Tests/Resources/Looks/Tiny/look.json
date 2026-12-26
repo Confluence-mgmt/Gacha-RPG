@@ -1,0 +1,12 @@
+{
+ "$description": "A made-up look for TokenTests.AnotherLook: a light one with its own letters in size and spacing, one button picture. Everything else comes from the plain look.",
+ "color": {
+  "$type": "color",
+  "night": {"$value": {"colorSpace": "srgb", "components": [0.94, 0.92, 0.86], "hex": "#F0EBDB"}},
+  "main": {"$value": {"colorSpace": "srgb", "components": [0.18, 0.36, 0.72], "hex": "#2E5CB8"}},
+  "onMain": {"$value": {"colorSpace": "srgb", "components": [1, 1, 1], "hex": "#FFFFFF"}}
+ },
+ "size": {"$type": "dimension", "button": {"$value": {"value": 52, "unit": "px"}}},
+ "slice": {"$type": "dimension", "button": {"$value": {"value": 40, "unit": "px"}}},
+ "time": {"$type": "duration", "open": {"$value": {"value": 200, "unit": "ms"}}}
+}

@@ -1,0 +1,11 @@
+{
+ "about": "A pop-up over a screen: open it with Way.PopUp",
+ "screen": "leave",
+ "elements": [
+  {"id": "Place", "part": "art", "rect": [0, 0, 1080, 2340], "at": "fill", "art": "place", "form": "cover"},
+  {"id": "Scrim", "part": "scrim", "rect": [0, 0, 1080, 2340], "at": "fill"},
+  {"id": "Box", "part": "pop-up", "rect": [40, 860, 1000, 560], "at": "middle", "text": "Leave the fight?", "text2": "You keep what you found. The energy is gone."},
+  {"id": "Box/Leave", "part": "danger-button", "rect": [140, 1240, 370, 132], "at": "middle", "text": "Leave"},
+  {"id": "Box/Stay", "part": "main-button", "rect": [570, 1240, 370, 132], "at": "middle", "text": "Stay"}
+ ]
+}

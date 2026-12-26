@@ -55,9 +55,20 @@ namespace Game.Client.Tests
         public void TestsAllOfMain()
         {
             Assert.AreEqual(
-                new[] { "      - uses: " + Checkout, "        with:", "          persist-credentials: false", "      - name: Was the last sign-in refused" },
-                Lines.SkipWhile(l => l != "      - uses: " + Checkout).Take(4));
+                new[] { "      - uses: " + Checkout, "        with:", "          persist-credentials: false", "          lfs: true", "      - name: Was the last sign-in refused" },
+                Lines.SkipWhile(l => l != "      - uses: " + Checkout).Take(5));
             Assert.IsEmpty(Lines.Where(l => l.Contains("github.event") || l.Contains("sparse") || l.Contains("ref:")));
+        }
+
+        /// <summary>Without `lfs: true` a checkout holds 130 bytes of text for each picture, and the app would start without any.</summary>
+        [Test]
+        public void FetchesThePictures()
+        {
+            var kinds = ClientFolder.Read("../.gitattributes").Split('\n').Where(l => l.StartsWith("client/Assets/", StringComparison.Ordinal) && l.Contains("filter=lfs")).Select(l => l.Split(' ')[0]).ToArray();
+            var files = kinds.SelectMany(k => Directory.GetFiles(Path.Combine(ClientFolder.Path, "..", k.Substring(0, k.IndexOf("/**", StringComparison.Ordinal))), Path.GetFileName(k), SearchOption.AllDirectories)).ToArray();
+            Assert.IsNotEmpty(files, "there are pictures in LFS today");
+            var checkout = Lines.SkipWhile(l => l != "      - uses: " + Checkout).Skip(1).TakeWhile(l => !l.StartsWith("      - ", StringComparison.Ordinal));
+            CollectionAssert.Contains(checkout, "          lfs: true", files.Length + " files of client/Assets are in Git LFS");
         }
 
         /// <summary>
