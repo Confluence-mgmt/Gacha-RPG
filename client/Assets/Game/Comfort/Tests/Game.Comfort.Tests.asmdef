@@ -1,0 +1,17 @@
+{
+    "name": "Game.Comfort.Tests",
+    "rootNamespace": "Game.Comfort.Tests",
+    "references": [
+        "Game.Comfort",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ]
+}
