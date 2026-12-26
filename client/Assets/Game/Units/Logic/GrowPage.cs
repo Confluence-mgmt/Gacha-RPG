@@ -93,8 +93,8 @@ namespace Game.Units
                 foreach (var e in Lights()) yield return e;
             if (_phase == 1 || _phase == 2) yield return Make.Text("Word", "top", 185, 783, 700, 180, _word, "mainBig");
             if (_phase != 3) yield break;
-            yield return Make.Part("Says", "panel", "top", 60, 1030, 960, 120, e => e.Tint = "shade");
-            yield return Make.Text("Says/Words", "top", 88, 1050, 904, 80, _says, "body", "center", true);
+            yield return Make.Part("Says", "panel", "top", 60, 1030, 960, 76, e => e.Tint = "shade");
+            yield return Make.Text("Says/Words", "top", 88, 1034, 904, 68, _says, "body", "center");
         }
 
         public sealed override void Tapped(string id)
