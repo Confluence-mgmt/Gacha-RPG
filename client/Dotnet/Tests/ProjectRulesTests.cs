@@ -247,6 +247,24 @@ namespace Game.Client.Tests
             Assert.IsEmpty(Directory.GetFiles(package, "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains("/Linked/")));
         }
 
+        /// <summary>A new work folder has no Assets/Plugins before prepare.sh made it, and nobody should take its .meta for a leftover.</summary>
+        [Test]
+        public void MetaSaysThatTheFolderIsNotPreparedYet()
+        {
+            var temp = Directory.CreateTempSubdirectory("client-meta-").FullName;
+            try
+            {
+                Directory.CreateDirectory(temp + "/Assets");
+                File.WriteAllText(temp + "/Assets/Plugins.meta", "guid: " + new string('a', 32) + "\n");
+                var (code, text) = Meta("check", temp);
+                Assert.AreEqual(1, code);
+                StringAssert.Contains("Assets/Plugins.meta belongs to nothing yet: run client/ci/prepare.sh first", text);
+                Directory.CreateDirectory(temp + "/Assets/Plugins");
+                Assert.AreEqual(0, Meta("check", temp).Code);
+            }
+            finally { Directory.Delete(temp, true); }
+        }
+
         private static (int Code, string Text) Meta(string what, string root) => ClientFolder.Python("meta.py", "", null, what, root);
 
         private static IEnumerable<string> Definitions() => new[] { "Assets", "Packages" }

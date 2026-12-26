@@ -48,7 +48,8 @@ def main(what, root):
     for path in list(everything(root)):
         name = path.relative_to(root).as_posix()
         if path.suffix == ".meta":
-            if not path.with_suffix("").exists(): faults.append(f"{name} belongs to nothing")
+            if name == "Assets/Plugins.meta" and not path.with_suffix("").exists(): faults.append(f"{name} belongs to nothing yet: run client/ci/prepare.sh first, it makes that folder")
+            elif not path.with_suffix("").exists(): faults.append(f"{name} belongs to nothing")
             found = GUID.search(path.read_text(encoding="utf-8"))
             if found: seen[found.group(1)].append(name)
             else: faults.append(f"{name} has no guid")

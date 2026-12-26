@@ -82,7 +82,7 @@ public sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoo
     }
 
     /// <summary>The hash of the token that this connection came with. SessionAuthentication has let it in by it.</summary>
-    private static byte[] SessionOf(HttpContext http) =>
+    internal static byte[] SessionOf(HttpContext http) =>
         http.Request.Headers.Authorization.ToString() is { } header && header.LastIndexOf(' ') is var space && Secrets.FromText(header[(space + 1)..]) is { } token ? Secrets.Hash(token) : [];
 
     private static Task<RoomAnswer> Answer(string? refused) => Task.FromResult(new RoomAnswer { Refused = refused });

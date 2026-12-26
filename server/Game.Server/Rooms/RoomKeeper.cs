@@ -13,7 +13,7 @@ namespace Game.Server.Rooms;
 /// All live rooms and phones of this server. The hub asks it, the loop plays its rooms, and the work for the database is done here,
 /// beside the loop. No lock belongs to two rooms: each has its gate, and <see cref="RaidRooms"/> never holds its own while it waits for one.
 /// </summary>
-public sealed class RoomKeeper(
+public sealed partial class RoomKeeper(
     RaidRooms rooms, RoomRules rules, IOptions<RoomSettings> options, RoomClock clock, RoomLoad load, ILogicLooperPool loops, IServiceScopeFactory scopes, ServerConfig server,
     ILogger<RoomKeeper> log) : IDisposable
 {
@@ -314,6 +314,7 @@ public sealed class RoomKeeper(
         try
         {
             await using var scope = scopes.CreateAsyncScope();
+            if (live.Kind == RoomKind.Public) start = start with { Order = await scope.ServiceProvider.GetRequiredService<IRoomGroups>().FillAsync(order, _stopping.Token) };
             (paid, putOut) = await scope.ServiceProvider.GetRequiredService<RoomStarter>().StartAsync(start, _stopping.Token);
         }
         catch (RefusedException e)
@@ -333,10 +334,12 @@ public sealed class RoomKeeper(
         {
             // If it was written down after all, nobody says any more that it is alive, and RoomJob gives the energy back.
             _open.TryRemove(order.FightId, out _);
+            if (live.GoesOnWithoutThePayer(why)) (why, putOut) = (RoomsErrorCodes.Changed, order.Payer);
             live.DidNotBegin(order, why, putOut, clock.Now(), off);
             Tidy(live);
         }
         else if (!Begin(live, paid)) await EndAsync(live, FightReport.Cancelled(order.FightId));
+        else Work(() => LendAsync(paid));
     }
 
     /// <summary>From here on somebody has paid. Whatever goes wrong, the fight has to get an end.</summary>
