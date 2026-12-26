@@ -50,3 +50,7 @@
 **From T-058:** for each stage of the story its chapter, `hardOf`, after which stages it opens and its goals with rewards; the table of unlocks; units with `starter`; the stages of the first session; the banner of the free summon (without `hardAt`) and its redraws; daily stages with their elements and those of each day. Until then a real server refuses every battle with `progress_closed`. List: `server/Game.Server/Progress/README.md`.
 
 **Must-hold:** 5
+
+**Part 4, raid (from T-061):** the eight groups in `WeeklyRaid/README.md` with `mostRiseBp` 10000, `mostCutBp` 5000, at least 3 crystals for a full win and 7 a week; the boss is an enemy of kind `weekly_raid`; a raid never leaves `raids.json`, only the list of weeks.
+
+**Part 4, matchmaking (from T-059), start values:** 4 seats; an offer stands 20 s; steps after 0, 5 and 10 s with 10, 15 and 25% difference in power and 50, 100 and 150 ms delay; a borrowed unit within 25% of the power, from fights of the last 7 days; 5 free leaves and 8 free losses within 5 minutes, then a pause of 30 s; at most 200 blocked players looked at; 10 s to gather. Also: weights of the stats for power (as in the arena), the regions, and for each raid its boss and level, so that levels of one boss are told apart. List: `server/Game.Server/Matching/README.md`.
