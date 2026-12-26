@@ -394,6 +394,34 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual(0, summon.Done.Count);
         }
 
+        /// <summary>The clock of the server is behind ours, so it still has the banner: it is asked once and not with every picture.</summary>
+        [Test]
+        public void AnEndThatTheServerDoesNotSeeYet()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            var then = menu.Desk.Now.ToUnixTimeMilliseconds();
+            summon.Clock = () => then;
+            summon.Banners[0].Info.EndsAtMs = then + 5000;
+            menu.Tap("Tabs/Summon");
+            menu.Pass(700);
+            var lists = menu.Server.Calls.Count(c => c == "GetBanners");
+            menu.Pass(8000);
+            Assert.AreEqual(lists + 1, menu.Server.Calls.Count(c => c == "GetBanners"));
+            Assert.IsFalse(menu.Tap("Banner/ba_lim"), "nobody enters it any more");
+            summon.Banners[0].Info.EndsAtMs = menu.Desk.Now.ToUnixTimeMilliseconds() + 3000;
+            menu.Desk.Load(menu.Desk.Page!);
+            menu.Pass(100);
+            Assert.IsTrue(menu.Tap("Banner/ba_lim"));
+            menu.Pass(700);
+            var asked = menu.Server.Calls.Count(c => c == "GetBanner");
+            menu.Pass(8000);
+            Assert.That(menu.Server.Calls.Count(c => c == "GetBanner"), Is.LessThanOrEqualTo(asked + 1));
+            Assert.AreEqual("off", menu.Part("Single").Tint);
+            Assert.IsNull(menu.Desk.PopUp);
+        }
+
         /// <summary>Where the law or an age forbids it, bought crystals buy no pull, and free ones still do.</summary>
         [Test]
         public void Closed()
