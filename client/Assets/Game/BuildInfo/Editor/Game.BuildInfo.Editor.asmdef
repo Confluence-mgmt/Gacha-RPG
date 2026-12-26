@@ -1,0 +1,7 @@
+{
+    "name": "Game.BuildInfo.Editor",
+    "rootNamespace": "Game.BuildInfo.Editor",
+    "references": ["Game.BuildInfo"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
