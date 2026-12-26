@@ -1,0 +1,7 @@
+{
+    "name": "Game.Editor.ArtImport",
+    "rootNamespace": "Game.Editor.ArtImport",
+    "references": ["Game.FramePlayer"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

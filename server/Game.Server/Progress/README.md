@@ -10,6 +10,7 @@
 | `StageEntry`, `StageWins` | the seams of Battles/: the door and the win |
 | `EventRelease` | since when players may know a stage: `IStageRelease` for the page of the odds and the door |
 | `StageWinners`, `StoryChapters` | who has won a stage, for friends. The last chapter that was won together with all before it, for recipes. It is written down in `progress_chapters`, so it never goes back when a stage comes into a chapter or moves |
+| `WonBefore` | whether a stage was won before this change (ruling R57): the one place, for the rank XP of a battle and for event currency |
 | `ProgressService` | the calls of the app |
 | `SavedAge` | whether the age question is answered, from Privacy/ |
 | `ProgressTables` | what the export shows. All five tables go with the account |

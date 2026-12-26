@@ -149,7 +149,7 @@ place. There is no stand-in: a server in which one is missing does not start (`S
 **A start**, in this order, all in one change: an older battle that is too late is closed, the door, the odds, the team and its numbers,
 the seed, the energy, the event, the row. Whatever refuses takes back all of it, also the closing.
 
-**A win:** the end in the row, the drops, the XP, the reports, and last all gifts in one list. If one of them fails, everything is taken
+**A win:** the end in the row, the drops, the XP, the reports, all gifts in one list, and last the XP for the rank of the player (`Ranks/README.md`). If one of them fails, everything is taken
 back and the battle is still open. The XP comes before the reports, because a unit that reaches its cap can open something.
 
 - What was paid is kept under the token by `IPlayerEnergy`: the stage may be gone when it comes back. It forgets payments after `RequestDays`,
@@ -164,8 +164,6 @@ back and the battle is still open. The XP comes before the reports, because a un
 - XP of a stage for the units of the team: `BattleTerms.UnitXpOf` gives 0. That is the one place to change.
 - The numbers of Luck (`DropTerms`), the times and goods of events (`ShopContent`). The Luck table, the main item and the story are there.
   In a version without the story no battle begins at all (`progress_closed`).
-- XP for the rank of the player is nowhere: neither a number nor a column to count it in. Whoever builds it calls `IPlayerEnergy.RankUpAsync`
-  and then `IPlayerUnlocks.SettleAsync`, best as one more `IWinReport`.
 
 ## Not here
 
