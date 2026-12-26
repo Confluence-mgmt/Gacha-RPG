@@ -34,6 +34,8 @@
     { "id": "first_summon", "period": "once", "counts": "summoned", "goal": 1, "rewards": [{ "kind": "currency", "id": "gold", "count": 500 }] },
     { "id": "first_growth", "period": "once", "counts": "unit_grown", "goal": 1, "rewards": [{ "kind": "currency", "id": "gold", "count": 500 }] },
     { "id": "first_return", "period": "once", "counts": "login", "goal": 2, "rewards": [{ "kind": "currency", "id": "gold", "count": 500 }] },
+    { "id": "first_two_weeks", "period": "once", "counts": "login", "goal": 14, "rewards": [{ "kind": "currency", "id": "crystals", "count": 30 }] },
+    { "id": "first_four_weeks", "period": "once", "counts": "login", "goal": 28, "rewards": [{ "kind": "currency", "id": "crystals", "count": 30 }] },
     { "id": "day_login", "period": "daily", "counts": "login", "goal": 1, "rewards": [{ "kind": "currency", "id": "gold", "count": 500 }] },
     { "id": "day_stages", "period": "daily", "counts": "stage_won", "goal": 3, "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] },
     { "id": "week_login", "period": "weekly", "counts": "login", "goal": 5, "rewards": [{ "kind": "currency", "id": "crystals", "count": 2 }] },

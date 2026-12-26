@@ -80,14 +80,44 @@ public class EconomyTests
     [Fact]
     public void FreePlayer()
     {
-        // Shipped: he awakens in time and wins the raid, but gets too few crystals.
-        Assert.Equal(["free_crystals_month_1", "free_crystals_month_2", "free_crystals_month_3"], Checks.FreePlayer(Run(6, 90)).Select(finding => finding.Id));
-        // Two crystals a day more are right for the later months, four are too many there and right for the first.
-        Assert.Equal(["free_crystals_month_1"], Checks.FreePlayer(Run(6, 90, DayStages(3))).Select(finding => finding.Id));
-        Assert.Equal(["free_crystals_month_2", "free_crystals_month_3"], Checks.FreePlayer(Run(6, 90, DayStages(5))).Select(finding => finding.Id));
+        // Shipped: he awakens in time, wins the raid, and gets the crystals of the spec.
+        Assert.Empty(Checks.FreePlayer(Run(6, 90)));
+        // Without the crystals of the events every month has too few, with four more a day each has too many.
+        var months = new[] { "free_crystals_month_1", "free_crystals_month_2", "free_crystals_month_3" };
+        Assert.Equal(months, Checks.FreePlayer(Run(6, 90, ("shop", "\"id\": \"crystals\", \"count\": 10 }]", "\"id\": \"crystals\", \"count\": 1 }]"))).Select(finding => finding.Id));
+        Assert.Equal(months, Checks.FreePlayer(Run(6, 90, DayStages(5))).Select(finding => finding.Id));
+        // What only a new account gets changes only the first month. A login week that gives a little more is felt in the later ones.
+        Assert.Equal(months[..1], Checks.FreePlayer(Run(6, 90, ("missions", "\"goal\": 28, \"rewards\": [{ \"kind\": \"currency\", \"id\": \"crystals\", \"count\": 30", "\"goal\": 28, \"rewards\": [{ \"kind\": \"currency\", \"id\": \"crystals\", \"count\": 130"))).Select(finding => finding.Id));
+        Assert.Equal(months[1..], Checks.FreePlayer(Run(6, 90, ("missions", "\"id\": \"crystals\", \"count\": 7", "\"id\": \"crystals\", \"count\": 14"))).Select(finding => finding.Id));
 
         Assert.Equal(["awaken_by_day_7"], Checks.FreePlayer(Run(6, 7, Souls(3000))).Select(finding => finding.Id));
         Assert.Equal(["raid_by_day_21"], Checks.FreePlayer(Run(6, 21, ("stages", "\"weekly_raid\", \"rank\": 20", "\"weekly_raid\", \"rank\": 40"))).Select(finding => finding.Id));
+    }
+
+    /// <summary>The edges themselves are still right. One more or less is not, and it is the average over the start dates that counts.</summary>
+    [Theory]
+    [InlineData(0, 539, 539, true)]
+    [InlineData(0, 540, 540, false)]
+    [InlineData(0, 660, 660, false)]
+    [InlineData(0, 661, 661, true)]
+    [InlineData(1, 199, 199, true)]
+    [InlineData(1, 200, 200, false)]
+    [InlineData(1, 240, 240, false)]
+    [InlineData(1, 241, 241, true)]
+    [InlineData(2, 200, 280, false)]
+    [InlineData(2, 200, 282, true)]
+    public void TheEdgesOfTheCrystals(int month, int one, int other, bool isFinding)
+    {
+        Life With(int crystals)
+        {
+            var purse = new Purse(3) { Month = month };
+            purse.Get(WalletItems.Crystals, crystals, "test");
+            purse.Get(WalletItems.Crystals, 1_000, Purse.Bought);
+            return Base.Value.Of(Checks.FreeDaily).First() with { Purse = purse };
+        }
+
+        var outcome = Base.Value with { Assumptions = Base.Value.Assumptions with { Days = 90 }, Starts = [[With(one)], [With(other)]] };
+        Assert.Equal(isFinding, Checks.FreePlayer(outcome).Any(finding => finding.Id == $"free_crystals_month_{month + 1}"));
     }
 
     /// <summary>"A free daily player can" means nine of ten.</summary>
@@ -123,6 +153,35 @@ public class EconomyTests
         Assert.Equal(isFinding ? ["only_grows:stone_physical"] : [], Checks.OnlyGrows(outcome).Select(finding => finding.Id));
     }
 
+    /// <summary>No fault, but the report names it: a few came, and nobody used one.</summary>
+    [Theory]
+    [InlineData(9, 0, true)]
+    [InlineData(9, 1, false)]
+    [InlineData(10, 0, false)]
+    [InlineData(0, 0, false)]
+    public void AFewThatNobodyUsesAreNamed(int came, int went, bool isNamed)
+    {
+        var purse = new Purse(1);
+        purse.Get("stone_physical", came, "test");
+        purse.Pay("stone_physical", went, "test");
+        var outcome = Base.Value with { Lives = [Base.Value.Of(Checks.FreeDaily).First() with { Purse = purse }] };
+        Assert.Equal(isNamed ? ["stone_physical"] : [], Checks.FewAndUnused(outcome));
+        Assert.Equal(isNamed, ReportText.Of(outcome with { Lives = [.. outcome.Lives, .. Base.Value.Lives.Select(life => life with { Purse = new(1) })] }, [], [], OpenFindings.Shipped).Contains("nobody used one: stone physical.", StringComparison.Ordinal));
+    }
+
+    /// <summary>While the shop of an event is open its currency may still be spent. Once it has closed, what lies there is a pile.</summary>
+    [Theory]
+    [InlineData(30, false)] // 30 January 2027: the choir sings until 1 February
+    [InlineData(38, false)] // its shop is open for a week more
+    [InlineData(39, true)]
+    public void AnEventThatStillRunsIsNoPile(int days, bool isFinding)
+    {
+        var purse = new Purse(1);
+        purse.Get("choir_sheet", 70, "test");
+        var outcome = Base.Value with { Lives = [Base.Value.Of(Checks.FreeDaily).First() with { Purse = purse }], Assumptions = Base.Value.Assumptions with { Days = days } };
+        Assert.Equal(isFinding ? ["only_grows:choir_sheet"] : [], Checks.OnlyGrows(outcome).Select(finding => finding.Id));
+    }
+
     /// <summary>The day on which an account is made moves a season or an event into another month, so one date alone says little.</summary>
     [Fact]
     public void CrystalsAreAnAverageOverStartDates()
@@ -136,15 +195,17 @@ public class EconomyTests
 
     // ---- What a sensible player does, and what the server does for him ----
 
-    /// <summary>The market sells 10 crystals for 300 bells, three times. Whoever earned that many has them, however rarely he plays.</summary>
+    /// <summary>The shop of an event sells 10 crystals for 300 of its currency, three times. Whoever earned that many has them, however rarely he plays.</summary>
     [Fact]
     public void NobodyWastesTheBellsOfAnEvent()
     {
         var casual = Assumptions.Shipped.Smaller(80, 90);
         var lives = Simulation.Run(Config, casual with { Types = [.. casual.Types.Where(type => type.Id == "free_casual")] }).Lives;
-        var bells = lives.Select(life => life.Purse.Came("market_bell", 2)).ToList();
-        Assert.Contains(bells, count => count is >= 300 and < 900);
-        Assert.Equal(bells.Select(count => Math.Min(3, count / 300) * 10), lives.Select(life => life.Purse.Sources(WalletItems.Crystals, 2).Where(line => line.From == "shops").Sum(line => line.Count)));
+        var months = Enumerable.Range(0, 3).ToList();
+        var currencies = ServerConfig.Load(Config).Live.Tables.GameEventTable.All.Select(it => it.Currency!).ToList();
+        Assert.Contains(lives, life => life.Purse.Came("market_bell", 2) is >= 300 and < 900);
+        Assert.Equal(lives.Select(life => currencies.Sum(item => Math.Min(3, months.Sum(month => life.Purse.Came(item, month)) / 300) * 10)),
+            lives.Select(life => months.Sum(month => life.Purse.Sources(WalletItems.Crystals, month).Where(line => line.From == "shops").Sum(line => line.Count))));
     }
 
     /// <summary>As long as the event runs there may be something better to save for. Bells for gold are for its end.</summary>

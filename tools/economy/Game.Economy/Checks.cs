@@ -43,18 +43,35 @@ public static class Checks
 
     /// <summary>
     /// For each thing: a type still got it in the last month, and used less than a tenth of that. What the config itself calls "unspendable",
-    /// with a reason, is left out: the report lists it.
+    /// with a reason, is left out: the report lists it. So is the currency of an event whose shop is still open when the days are over: whoever saves
+    /// for something there has bought nothing yet, and when the shop closes the rest turns into gold.
     /// </summary>
     public static IEnumerable<Finding> OnlyGrows(Outcome outcome)
     {
         var last = outcome.Months - 1;
-        foreach (var (item, _, _) in outcome.Rules.Goods.Where(good => good.Unspendable == null))
+        foreach (var item in Judged(outcome))
         {
             var stuck = outcome.Assumptions.Types.Select(type => (type.Id, Came: outcome.Of(type.Id).Sum(life => life.Purse.Came(item, last)), Went: outcome.Of(type.Id).Sum(life => life.Purse.Went(item, last)), Players: outcome.Of(type.Id).Count()))
                 .Where(type => type.Came >= LeastPile * (long)type.Players && type.Went * 100 < type.Came * LeastUsedPercent).ToList();
             if (stuck.Count > 0)
                 yield return new($"only_grows:{item}", $"{Text.Name(item)} can only grow. In the last month {string.Join(", ", stuck.Select(type => $"{type.Id} got {Text.Number(type.Came / type.Players)} each and used {Text.Number(type.Went / type.Players)}"))}.");
         }
+    }
+
+    /// <summary>No fault, only good to know: in the last month a few came, fewer than a pile for a player of any type, and nobody used one.</summary>
+    public static IEnumerable<string> FewAndUnused(Outcome outcome)
+    {
+        var last = outcome.Months - 1;
+        return Judged(outcome).Where(item =>
+            outcome.Lives.Any(life => life.Purse.Came(item, last) > 0) && outcome.Lives.All(life => life.Purse.Went(item, last) == 0)
+            && outcome.Assumptions.Types.All(type => outcome.Of(type.Id).Sum(life => life.Purse.Came(item, last)) is var came && (came == 0 || came < LeastPile * (long)outcome.Of(type.Id).Count())));
+    }
+
+    private static IEnumerable<string> Judged(Outcome outcome)
+    {
+        var end = outcome.Rules.Calendar.StartOf(outcome.Assumptions.Start.AddDays(outcome.Assumptions.Days));
+        var open = outcome.Rules.Shops.Events.Pages(end).Select(page => page.Event.Currency).ToHashSet(StringComparer.Ordinal);
+        return outcome.Rules.Goods.Where(good => good.Unspendable == null && !open.Contains(good.Id)).Select(good => good.Id);
     }
 
     public static IEnumerable<Finding> FreePlayer(Outcome outcome)

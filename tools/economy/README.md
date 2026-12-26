@@ -15,6 +15,17 @@ bash scripts/check.d/65-economy.sh
 **Write REPORT.md again** and commit it whenever you change `config/`, `players.json`, `open-findings.json`, a rule of the server that a player
 notices, or this tool. The test `Repeatable` is red until you do. If the config does not change what players have, the file stays the same.
 
+**Whoever changes what happens after a win on the server** (`BattleRewards`, `RoomEnder`) changes `Player.Win` too. Everything else is asked of the
+server's own rules, but the order after a win is written down here once more.
+
+**Two sources of crystals in `config/missions.json` that are not what they seem:**
+
+- Day 7 of the login week gives 7 crystals, and the spec says 2. The 5 more (about 21 a month) **stand in for new story and mail** (25 a month in spec
+  11.3), which do not exist yet. When they do, this goes back to 2: otherwise a free player gets more than 240.
+- `first_two_weeks` and `first_four_weeks` give 30 crystals each for 14 and 28 days of play, once. They bring the first month to about 600, and not
+  sooner: he has enough for the 70 pulls after which the first banner is sure to give an Ascended unit anyway, but the 140 that make the *featured*
+  one sure need about 640. So nobody has that one for free at once.
+
 - `players.json`: how people play. All guesses, each with its reason.
 - `open-findings.json`: what is known to be wrong, and what would repair it. The check is red when something new is wrong, and also when one of
   these is repaired: then take its line out.
