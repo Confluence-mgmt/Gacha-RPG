@@ -14,6 +14,8 @@ namespace Game.Results
         public const string TooLateBody = "results.too_late_body";
         public const string BadBody = "results.bad_body";
         public const string Waiting = "results.waiting";
+        public const string WaitingTime = "results.waiting_time";
+        public const string WaitingLate = "results.waiting_late";
         public const string Send = "results.send";
         public const string Later = "results.later";
         public const string Time = "results.time";
@@ -37,6 +39,8 @@ namespace Game.Results
         public const string More = "results.more";
         public const string Total = "results.total";
         public const string Again = "results.again";
+        public const string TeamGone = "results.team_gone";
+        public const string TeamGoneBody = "results.team_gone_body";
         public const string Auto = "results.auto";
         public const string Ok = "results.ok";
         public const string Details = "results.details";

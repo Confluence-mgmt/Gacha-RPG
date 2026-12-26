@@ -19,7 +19,10 @@ namespace Game.Results
 
         protected EndPage(FightResult fight) => Fight = fight;
 
-        protected FightResult Fight { get; }
+        protected FightResult Fight { get; private protected set; }
+
+        /// <summary>The player has seen how it ended, so nobody needs it any more once he goes.</summary>
+        protected virtual bool IsSeen => true;
 
         public override MenuFoot Foot => MenuFoot.Nothing;
         public override bool HasBack => false;
@@ -69,9 +72,17 @@ namespace Game.Results
             }
         }
 
+        /// <summary>Nothing leads back from here, so the gesture does what OK does.</summary>
+        public override bool GoesBack()
+        {
+            Leave();
+            return true;
+        }
+
         /// <summary>Back to the list that the stage was chosen from. What led from there to the fight is skipped.</summary>
         protected void Leave()
         {
+            if (IsSeen) AfterTheFight.Keeper.Forget(Fight);
             while (Desk.Way.Now is EndPage || Desk.Way.Now is PreparePage || Desk.Way.Now is ModePage)
                 if (!Desk.Way.Pop()) break;
             // So that the frame says the right words while this page goes, it lies right in front of that list for a moment.
@@ -89,7 +100,12 @@ namespace Game.Results
                 return;
             }
             var team = Fight.Team.Where(u => Desk.Player.Unit(u) != null).ToArray();
-            if (team.Length == 0) return; // OK leads to Prepare, where he makes another one
+            if (team.Length < Fight.Team.Length)
+            {
+                Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.TeamGone), Desk.Words.Text(TextIds.TeamGoneBody), Desk.Words.Text(TextIds.Ok)));
+                return;
+            }
+            AfterTheFight.Keeper.Forget(Fight);
             QuestFight.Start(Desk, Fight.Stage, team, QuestPlaces.ChoiceOf(Desk).Auto, _config, () => _config = null);
         }
 

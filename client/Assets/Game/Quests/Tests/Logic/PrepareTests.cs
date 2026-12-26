@@ -300,7 +300,7 @@ namespace Game.Quests.Tests
                 Assert.IsNull(QuestFight.Now);
                 _fights.Clear();
                 _menu.Desk.End();
-                QuestFight.Enter(_menu.Desk, _calls.Battle!);
+                QuestFight.Enter(_menu.Desk, _calls.Battle!, 0);
                 Assert.IsEmpty(_fights, "nobody is there any more who wanted it");
                 Assert.IsNull(QuestFight.Now);
             }

@@ -8,6 +8,7 @@ using Game.Net;
 using Game.Quests;
 using Game.UiKit;
 using Grpc.Core;
+using MagicOnion;
 
 namespace Game.Results
 {
@@ -25,10 +26,13 @@ namespace Game.Results
 
         private FinishBattleReply? _reply;
         private (string Title, string Text)? _over;
-        private bool _known, _idle;
+        private bool _known, _idle, _renewed;
+        private int _tries, _repeat = -1;
         private float _ran, _waited;
 
         public ResultPage(FightResult fight) : base(fight) { }
+
+        protected override bool IsSeen => !IsWaiting;
 
         private bool IsWaiting => _reply == null && _over == null;
         private bool Won => _reply?.Result == BattleResult.Won;
@@ -77,10 +81,7 @@ namespace Game.Results
         public override void Tapped(string id)
         {
             if (id == "Send") Send();
-            else if (id == "Later")
-            {
-                if (!Desk.Busy) Leave();
-            }
+            else if (id == "Later") Later();
             else if (id != Anywhere) base.Tapped(id);
             else if (Runs)
             {
@@ -94,7 +95,45 @@ namespace Game.Results
             }
         }
 
-        private void Send() => _ = Desk.ChangeAsync(Fight.End, (s, r) => s.Service<IBattleService>().FinishBattle(r), Take, Refused, () => Finish(TextIds.Over, TextIds.OverBody));
+        /// <summary>The gesture does what a tap on the page does.</summary>
+        public override bool GoesBack()
+        {
+            if (IsWaiting) Later();
+            else if (Won) Tapped(Anywhere);
+            else return base.GoesBack();
+            return true;
+        }
+
+        private void Later()
+        {
+            if (!Desk.Busy) Leave();
+        }
+
+        private void Send() => _ = Desk.ChangeAsync(Fight.End, Ask, Take, Refused, Unknown, (Desk.Words.Text(TextIds.Later), Later));
+
+        private UnaryResult<FinishBattleReply> Ask(GameConnection server, FinishBattleRequest request)
+        {
+            _tries++;
+            return server.Service<IBattleService>().FinishBattle(request);
+        }
+
+        /// <summary>
+        /// The phone does not send this request any more, as after its clock went back, so nobody knows whether it arrived. That is no
+        /// answer. The same id once more is safe, because the server knows it. Should he himself refuse the id, as when another version
+        /// of the app wrote it differently, then a new one: he goes by the token, and gives nothing twice.
+        /// </summary>
+        private void Unknown()
+        {
+            if (!IsWaiting) return;
+            if (_tries == _repeat) // nothing lay between: it was he
+            {
+                if (_renewed) return; // the page has Send and Later
+                _renewed = true;
+                AfterTheFight.Keeper.Keep(Fight = Fight.WithNewId());
+            }
+            _repeat = _tries + 1;
+            Send();
+        }
 
         private void Take(FinishBattleReply reply)
         {
@@ -121,6 +160,7 @@ namespace Game.Results
             switch (ServerFaults.CodeOf(fault))
             {
                 case BattleErrorCodes.Over:
+                case ErrorCodes.NotFound: // so long ago that the server has forgotten it
                     Finish(TextIds.Over, TextIds.OverBody);
                     return true;
                 case BattleErrorCodes.TooLate:
@@ -139,12 +179,12 @@ namespace Game.Results
         {
             if (!IsWaiting) return;
             _over = (title, text);
+            AfterTheFight.Keeper.Forget(Fight);
             Done();
         }
 
         private void Done()
         {
-            AfterTheFight.Keeper.Forget(Fight);
             QuestFight.Ended(Fight.End.Token);
             Show();
             Desk.Load(this);
@@ -153,7 +193,10 @@ namespace Game.Results
         private IEnumerable<Element> Waits()
         {
             if (!_idle) yield break;
-            yield return Make.Text("Words", "top", 130, 760, 820, 220, Desk.Words.Text(TextIds.Waiting), "number", "center", true);
+            // By the clock of the server. One that says more than there ever was is wrong, and then no time stands there.
+            var left = Fight.UntilMs - Desk.Now.ToUnixTimeMilliseconds();
+            var text = Fight.UntilMs == 0 || left > Fight.WithinMs ? Desk.Words.Text(TextIds.Waiting) : left <= 0 ? Desk.Words.Text(TextIds.WaitingLate) : Desk.Words.Text(TextIds.WaitingTime, ("time", Desk.Left(Fight.UntilMs)));
+            yield return Make.Text("Words", "top", 130, 760, 820, 220, text, "number", "center", true);
             yield return Make.Part("Later", "second-button", "bottom", 44, 2103, 286, 104, e => e.Text = Desk.Words.Text(TextIds.Later));
             yield return Make.Part("Send", "main-button", "bottom", 400, 2103, 286, 104, e => e.Text = Desk.Words.Text(TextIds.Send));
         }

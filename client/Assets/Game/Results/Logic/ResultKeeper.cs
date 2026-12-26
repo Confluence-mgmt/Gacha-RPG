@@ -13,7 +13,7 @@ namespace Game.Results
     /// </summary>
     public sealed class ResultKeeper
     {
-        private const string Format = "result-1", Ending = ".result";
+        private const string Format = "result-2", Ending = ".result", New = ".new";
 
         private readonly string? _folder;
         private readonly Action<string> _report;
@@ -35,7 +35,8 @@ namespace Game.Results
         {
             if (!_kept.TryGetValue(player, out var result))
             {
-                Try("read", folder => result = Read(PathOf(folder, player), player));
+                // One that is whole and has not come to its place yet is the newer one: the app died in between.
+                Try("read", folder => result = Read(PathOf(folder, player) + New, player) ?? Read(PathOf(folder, player), player));
                 _kept[player] = result;
             }
             return result;
@@ -46,7 +47,12 @@ namespace Game.Results
         {
             if (Of(result.Player) is { } kept && kept.End.RequestId != result.End.RequestId) return;
             _kept[result.Player] = null;
-            Try("remove", folder => File.Delete(PathOf(folder, result.Player)));
+            Try("remove", folder =>
+            {
+                var path = PathOf(folder, result.Player);
+                if (File.Exists(path + New)) File.Delete(path + New);
+                if (File.Exists(path)) File.Delete(path);
+            });
         }
 
         private static string PathOf(string folder, Guid player) => Path.Combine(folder, player.ToString("N") + Ending);
@@ -56,7 +62,7 @@ namespace Game.Results
             Directory.CreateDirectory(folder);
             var path = PathOf(folder, result.Player);
             // Under another name first: what has the right name is whole.
-            using (var file = new FileStream(path + ".new", FileMode.Create))
+            using (var file = new FileStream(path + New, FileMode.Create))
             {
                 using var writer = new BinaryWriter(file);
                 writer.Write(Format);
@@ -73,11 +79,14 @@ namespace Game.Results
                 var end = MessagePackSerializer.Serialize(result.End);
                 writer.Write(end.Length);
                 writer.Write(end);
+                writer.Write(result.UntilMs);
+                writer.Write(result.WithinMs);
+                writer.Write(Format); // whole up to here
                 writer.Flush();
                 file.Flush(true);
             }
-            File.Delete(path);
-            File.Move(path + ".new", path);
+            if (!File.Exists(path)) File.Move(path + New, path);
+            else File.Replace(path + New, path, null);
         }
 
         /// <summary>Null: there is none, or it is broken.</summary>
@@ -92,9 +101,11 @@ namespace Game.Results
                 var stage = reader.ReadString();
                 var team = Many(reader, () => reader.ReadInt64());
                 var units = Many(reader, () => new UnitSums(reader.ReadString(), Enumerable.Range(0, Game.BattleOverlay.Tally.Counts).Select(_ => reader.ReadInt64()).ToArray()));
-                return new FightResult(player, stage, team, MessagePackSerializer.Deserialize<FinishBattleRequest>(reader.ReadBytes(reader.ReadInt32())), units);
+                var end = MessagePackSerializer.Deserialize<FinishBattleRequest>(reader.ReadBytes(reader.ReadInt32()));
+                var (until, within) = (reader.ReadInt64(), reader.ReadInt64());
+                return reader.ReadString() == Format ? new FightResult(player, stage, team, end, units, until, within) : null;
             }
-            catch (Exception e) when (e is IOException || e is ArgumentException || e is FormatException || e is MessagePackSerializationException) { return null; }
+            catch (Exception) { return null; }
         }
 
         private static T[] Many<T>(BinaryReader reader, Func<T> one)
@@ -104,11 +115,12 @@ namespace Game.Results
             return Enumerable.Range(0, count).Select(_ => one()).ToArray();
         }
 
+        /// <summary>Whatever goes wrong here, the fight and what is in memory stay.</summary>
         private void Try(string what, Action<string> action)
         {
             if (_folder == null) return;
             try { action(_folder); }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { _report($"could not {what} a result: {e.GetType().Name}"); }
+            catch (Exception e) { _report($"could not {what} a result: {e.GetType().Name}"); }
         }
     }
 }

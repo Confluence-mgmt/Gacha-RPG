@@ -27,7 +27,8 @@ namespace Game.Results
         {
             if (!(QuestFight.Now is { } battle) || battle.Stage != order.Stage || battle.Seed != order.Seed || !fight.IsOver) return false;
             var won = fight.State.Outcome == BattleOutcome.Victory;
-            if (phase == (won ? EndPhase.Standing : EndPhase.Results)) Keeper.Keep(Of(battle, fight, tally, won));
+            // The results are the last chance: a victory that is kept already stays as it is, with its id.
+            if ((phase == EndPhase.Results || won && phase == EndPhase.Standing) && Keeper.Of(SignIn.Player)?.End.Token != battle.Token) Keeper.Keep(Of(battle, fight, tally, won));
             return true;
         }
 
@@ -39,6 +40,9 @@ namespace Game.Results
             return kept == null ? null : new ResultPage(kept);
         }
 
+        /// <summary>For QuestFight.Result.</summary>
+        public static MenuPage? Waiting(Guid? token) => Keeper.Of(SignIn.Player) is { } kept && (token == null || kept.End.Token == token) ? new ResultPage(kept) : null;
+
         private static FightResult Of(BattleInfo battle, Fight fight, Tally tally, bool won) => new FightResult(SignIn.Player, battle.Stage, battle.Units.Select(u => u.Id).ToArray(), new FinishBattleRequest
         {
             RequestId = Guid.NewGuid(),
@@ -49,6 +53,13 @@ namespace Game.Results
             EndHash = fight.Hash,
             // For the log of the server, and he takes no more than this.
             AppVersion = new string(AppVersion.Where(c => c < 128 && char.IsLetterOrDigit(c) || c == '.' || c == '+' || c == '-').Take(32).ToArray()),
-        }, battle.Units.Select((u, place) => new UnitSums(u.Unit, Enumerable.Range(0, Tally.Counts).Select(c => tally.Of(place, (Count)c)).ToArray())).ToArray());
+        }, battle.Units.Select((u, place) => new UnitSums(u.Unit, Sums(tally, place))).ToArray(), QuestFight.UntilMs, battle.FinishWithinMs);
+
+        /// <summary>Only to look at. A fault in there must not cost the win.</summary>
+        private static long[] Sums(Tally tally, int place)
+        {
+            try { return Enumerable.Range(0, Tally.Counts).Select(c => tally.Of(place, (Count)c)).ToArray(); }
+            catch (Exception) { return new long[Tally.Counts]; }
+        }
     }
 }

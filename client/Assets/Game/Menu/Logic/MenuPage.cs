@@ -74,6 +74,9 @@ namespace Game.Menu
         public virtual void Tapped(string id) { }
         public virtual void Slid(string id, float value) { }
 
+        /// <summary>The back gesture of the phone. True: the page has done something of its own, as one that nothing leads back to.</summary>
+        public virtual bool GoesBack() => false;
+
         /// <summary>way: 1 is the next one, -1 the one before.</summary>
         public virtual void Swiped(string name, int way) { }
 

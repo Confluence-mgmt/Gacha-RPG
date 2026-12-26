@@ -16,7 +16,7 @@ namespace Game.Quests
 
         public static IEnumerable<MenuPlace> All()
         {
-            yield return new MenuPlace(Quests, ToTheNewest) { Missions = new[] { "stage_won", "story", "boss_won" } };
+            yield return new MenuPlace(Quests, ToTheNewest) { Missions = new[] { "stage_won", "story", "boss_won" }, Flag = _ => QuestFight.Result?.Invoke(null) == null ? null : TextIds.ResultWaits };
             yield return new MenuPlace(World, () => new MapPage());
             yield return new MenuPlace(Exploring, () => new ExploringPage());
         }
@@ -56,13 +56,19 @@ namespace Game.Quests
             return true;
         }
 
-        /// <summary>First the newest stages. Back leads to their chapter, then to the map.</summary>
+        /// <summary>First the newest stages, and in front of them the result that the player has not seen. Back leads to their chapter, then to the map.</summary>
         private static void ToTheNewest(MenuDesk desk)
         {
             var spot = new Spot();
             desk.Way.Push(World, new MapPage());
             desk.Way.Push(World, new ChapterPage(spot));
-            desk.Go(new StoryListPage(spot));
+            var list = new StoryListPage(spot);
+            if (QuestFight.Result?.Invoke(null) is { } result)
+            {
+                desk.Way.Push(World, list);
+                desk.Go(result);
+            }
+            else desk.Go(list);
         }
 
         public sealed class Choice

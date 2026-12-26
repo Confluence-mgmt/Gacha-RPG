@@ -21,6 +21,12 @@ namespace Game.Quests
         /// <summary>Opens the Battle scene. False: one is loading already. QuestsFeature sets it, a test its own.</summary>
         public static Func<FightOrder, bool> Open { get; set; } = _ => false;
 
+        /// <summary>
+        /// The page of a fight that ended on this phone and whose answer is not here yet, by its token, or whichever it is for null. Results
+        /// sets it. Null: there is none. Giving such a fight up, or going on with it, would throw a win away.
+        /// </summary>
+        public static Func<Guid?, MenuPage?>? Result { get; set; }
+
         private static BattleInfo? _now;
         private static Guid _whose;
 
@@ -30,6 +36,9 @@ namespace Game.Quests
             get => _whose == SignIn.Player ? _now : null;
             private set => (_now, _whose) = (value, SignIn.Player);
         }
+
+        /// <summary>Until then the server takes the end of Now, by his clock.</summary>
+        public static long UntilMs { get; private set; }
 
         /// <param name="auto">False: nothing happens by itself. True: each unit as a new one is. The server keeps no settings of the player yet.</param>
         /// <param name="otherConfig">The server plays with another config by now than the one that was named.</param>
@@ -46,9 +55,10 @@ namespace Game.Quests
             _ = desk.ChangeAsync(request, (s, r) => s.Service<IBattleService>().StartBattle(r), battle =>
             {
                 TakeEnergy(desk, battle.Energy);
-                if (battle.Closed == null) Enter(desk, battle);
+                var until = desk.Now.ToUnixTimeMilliseconds() + battle.FinishWithinMs;
+                if (battle.Closed == null) Enter(desk, battle, until);
                 else desk.Open(new MessagePopUp(desk.Words.Text(TextIds.ClosedTitle), desk.Words.Text(battle.Closed.CostBack > 0 ? TextIds.ClosedOldBack : TextIds.ClosedOld, ("stage", Stages.Name(desk, battle.Closed.Stage)), ("energy", battle.Closed.CostBack)),
-                    null, desk.Words.Text(TextIds.Ok), () => Enter(desk, battle)));
+                    null, desk.Words.Text(TextIds.Ok), () => Enter(desk, battle, until)));
             }, refusal =>
             {
                 switch (Game.Net.ServerFaults.CodeOf(refusal))
@@ -70,7 +80,8 @@ namespace Game.Quests
         }
 
         /// <summary>Also a fight that was begun before and is still open.</summary>
-        public static void Enter(MenuDesk desk, BattleInfo battle)
+        /// <param name="untilMs">When the time to finish it is over, by the clock of the server.</param>
+        public static void Enter(MenuDesk desk, BattleInfo battle, long untilMs)
         {
             if (Now?.Token != battle.Token) Now = null; // only one can be open, so that one is over
             var order = new FightOrder(battle.Stage, battle.Units.Select(ToSim).ToArray(), battle.Seed);
@@ -82,7 +93,7 @@ namespace Game.Quests
             // First the sheet that takes the taps. Where none can come up the menus are gone, or another fight is loading.
             var leaving = new LeavingPopUp();
             if (!desk.Open(leaving)) return;
-            if (Open(order)) Now = battle;
+            if (Open(order)) (Now, UntilMs) = (battle, untilMs);
             else desk.Close(leaving);
         }
 

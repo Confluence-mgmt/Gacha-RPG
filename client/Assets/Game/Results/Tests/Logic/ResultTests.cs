@@ -31,6 +31,7 @@ namespace Game.Results.Tests
         private string _folder = "";
 
         private Func<MenuDesk, MenuPage?>? _first;
+        private Func<Guid?, MenuPage?>? _result;
         private string _version = "";
 
         [SetUp]
@@ -52,6 +53,8 @@ namespace Game.Results.Tests
             AfterTheFight.AppVersion = "1.0 (beta)";
             _first = MenuPlaces.First;
             MenuPlaces.First = AfterTheFight.First;
+            _result = QuestFight.Result;
+            QuestFight.Result = AfterTheFight.Waiting;
         }
 
         [TearDown]
@@ -59,6 +62,7 @@ namespace Game.Results.Tests
         {
             MenuPlaces.First = _first; // in Unity the scene tests need the real one
             QuestFight.Open = _before;
+            QuestFight.Result = _result;
             AfterTheFight.Keeper = _keeper;
             AfterTheFight.AppVersion = _version;
             SignIn.Leave();
@@ -215,6 +219,14 @@ namespace Game.Results.Tests
             Tap(EndPage.Anywhere);
             Assert.AreEqual("x800", Opened("Drop/0"));
 
+            // The app is closed while the drops stand there: they were not put away, so they come once more, and nothing is given.
+            SecondLogin();
+            Assert.IsTrue(_menu.Desk.Page is ResultPage);
+            CollectionAssert.AreEquivalent(given, _menu.Player.Wallet);
+            Assert.AreEqual(given["gold"], _menu.Desk.Player.Count("gold"));
+            ToTheDrops();
+            Tap("Ok");
+
             // Seen is seen.
             SecondLogin();
             Assert.IsFalse(_menu.Desk.Page is EndPage);
@@ -316,6 +328,252 @@ namespace Game.Results.Tests
             _calls.No = null;
             _menu.ComeBack();
             Assert.IsTrue(_menu.Desk.Page is ResultPage);
+        }
+
+        /// <summary>He goes on without an answer, with Later in the box. Battle and an empty tank lead to the result, never to giving it up, and so does the button on Home.</summary>
+        [TestCase("battle")]
+        [TestCase("energy")]
+        [TestCase("home")]
+        public void AWinThatWaitsIsNotGivenUp(string way)
+        {
+            Begin(Easy);
+            _menu.Server.Offline = true;
+            Play();
+            while (_menu.Desk.PopUp is MessagePopUp) Tap("Close"); // the last one says Later
+            Assert.IsTrue(_menu.Desk.Page is StageListPage);
+            _menu.Server.Offline = false;
+            if (way == "energy") _menu.Player.Energy.Points = 1;
+            _menu.Desk.Refresh();
+            _menu.Pass(100);
+            if (way == "home")
+            {
+                _menu.Desk.Go("Home");
+                _menu.Pass(1000);
+                Assert.AreEqual("Result", Flag());
+                _menu.Desk.Go("Quests");
+                _menu.Pass(1000);
+            }
+            else
+            {
+                Tap("Stage/" + Easy);
+                if (way == "battle") Tap(MenuFrame.Main);
+            }
+            Assert.IsNull(_menu.Desk.PopUp);
+            Assert.IsTrue(_menu.Desk.Page is ResultPage);
+            ToTheDrops();
+            Assert.AreEqual("x800", Opened("Drop/0"));
+            Tap("Ok");
+            Assert.IsTrue(_menu.Desk.Page is StageListPage);
+            Assert.AreEqual(1, _calls.Finished.Count);
+            Assert.AreEqual(184_250 + 800, _menu.Player.Wallet["gold"]);
+            Assert.IsNull(Flag());
+
+            // The small flag on the button of Home.
+            string? Flag() => MenuPlaces.Find("Quests")!.Flag!(_menu.Desk.Player) is { } id ? PaperMenu.Words.Text(id) : null;
+        }
+
+        /// <summary>Won without a net, and the clock of the phone goes back. Nobody knows whether it arrived, so it goes out once more, with the same id.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TheClockGoesBack(bool arrived)
+        {
+            Begin(Easy);
+            if (arrived) for (var i = 0; i < 4; i++) _menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            else _menu.Server.Offline = true;
+            Play();
+            _menu.Server.TimeMs -= 3_600_000;
+            // Without a net the clock alone ends nothing.
+            _menu.Server.Offline = true;
+            for (var i = 0; i < 4; i++) Tap("Yes");
+            Assert.AreEqual(Kept!.End.RequestId, AfterTheFight.Keeper.Of(SignIn.Player)!.End.RequestId);
+            _menu.Server.TimeMs -= 3_600_000;
+            _menu.Server.Offline = false;
+            while (_menu.Desk.PopUp is MessagePopUp) Tap("Yes");
+            Tap(EndPage.Anywhere);
+            Assert.AreEqual("800", _menu.Part("Gold").Text);
+            Assert.AreEqual(1, _calls.Finished.Count);
+            Assert.AreEqual(Kept.End.RequestId, _calls.Finished[0].RequestId);
+        }
+
+        /// <summary>The server refuses the id itself. Then he is asked by the token under a new one, and as long as he says nothing the win stays.</summary>
+        [Test]
+        public void TheServerRefusesTheId()
+        {
+            _calls.No = ErrorCodes.RequestIdReused;
+            Begin(Easy);
+            Play();
+            Assert.AreEqual(2, _calls.Finished.Select(f => f.RequestId).Distinct().Count());
+            Assert.AreEqual(3, _calls.Finished.Count, "it does not go on for ever");
+            Assert.IsNotNull(AfterTheFight.Keeper.Of(SignIn.Player));
+            _calls.No = null;
+            Tap("Send");
+            Tap(EndPage.Anywhere);
+            Assert.AreEqual("800", _menu.Part("Gold").Text);
+        }
+
+        [Test]
+        public void LaterWhileItIsUnderWay()
+        {
+            Begin(Easy);
+            _calls.No = ErrorCodes.Internal;
+            Play();
+            _menu.Faults.Clear();
+            Tap("Close");
+            _calls.No = null;
+            _menu.Hold = true;
+            Tap("Send", 0);
+            Tap("Later", 0);
+            Assert.IsTrue(_menu.Desk.BackPressed());
+            Assert.IsTrue(_menu.Desk.Page is ResultPage);
+            _menu.Hold = false;
+            _menu.Pass(100);
+            Assert.IsTrue(_menu.Has("Gold"));
+        }
+
+        /// <summary>The gesture of the phone jumps over nothing: it ends the running up, then leads to the drops, then to the list.</summary>
+        [Test]
+        public void TheBackGesture()
+        {
+            Fight(Easy);
+            Assert.IsTrue(_menu.Desk.BackPressed());
+            Assert.AreEqual("800", _menu.Part("Gold").Text);
+            Assert.IsTrue(_menu.Desk.BackPressed());
+            _menu.Pass(1000);
+            Assert.IsTrue(_menu.Desk.Page is DropsPage);
+            Assert.IsNotNull(AfterTheFight.Keeper.Of(SignIn.Player));
+            Assert.IsTrue(_menu.Desk.BackPressed());
+            _menu.Pass(1000);
+            Assert.IsTrue(_menu.Desk.Page is StageListPage);
+            Assert.IsNull(AfterTheFight.Keeper.Of(SignIn.Player));
+        }
+
+        /// <summary>How long there is still time to send it, by the clock of the server.</summary>
+        [Test]
+        public void TheTimeLeft()
+        {
+            Begin(Easy);
+            _calls.No = ErrorCodes.Internal;
+            Play();
+            _menu.Faults.Clear();
+            Tap("Close");
+            StringAssert.Contains("within 59 min", _menu.Part("Words").Text);
+            _menu.Server.TimeMs += 3_600_000;
+            _menu.Desk.Refresh();
+            _menu.Pass(100);
+            _menu.Faults.Clear();
+            Tap("Close");
+            StringAssert.Contains("is over", _menu.Part("Words").Text);
+            _menu.Server.TimeMs -= 7_200_000;
+            _menu.Desk.Refresh();
+            _menu.Pass(100);
+            _menu.Faults.Clear();
+            Tap("Close");
+            StringAssert.Contains("soon", _menu.Part("Words").Text);
+        }
+
+        /// <summary>The server plays with a newer config by now: he says so, and the next tap has it.</summary>
+        [Test]
+        public void AgainAfterAnotherConfig()
+        {
+            Fight(Easy);
+            ToTheDrops();
+            _quests.Config = new string('b', 64);
+            Tap("Again");
+            Assert.IsTrue(_menu.Desk.PopUp is MessagePopUp);
+            Tap("Close");
+            _quests.Config = new string('a', 64);
+            var asked = _menu.Server.Calls.Count(c => c == "GetConfigVersion");
+            Tap("Again");
+            Assert.AreEqual(asked + 1, _menu.Server.Calls.Count(c => c == "GetConfigVersion"));
+            Tap("Again");
+            Assert.IsNotNull(_quests.Battle);
+        }
+
+        [Test]
+        public void AgainWithUnitsGone()
+        {
+            Fight(Easy);
+            ToTheDrops();
+            _menu.Player.Units.RemoveAll(u => u.Id == Kept!.Team[0]);
+            _menu.Desk.Refresh();
+            _menu.Pass(100);
+            Tap("Again");
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.TeamGoneBody), ((MessagePopUp)_menu.Desk.PopUp!).Says);
+            Assert.AreEqual(1, _quests.Started.Count);
+        }
+
+        [Test]
+        public void AgainOnAShutStage()
+        {
+            Fight(Easy);
+            ToTheDrops();
+            _menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Feature, Name = "Battles", Text = "We mend the arena." });
+            _menu.Desk.Refresh();
+            _menu.Pass(100);
+            Tap("Again");
+            Assert.IsTrue(_menu.Desk.PopUp is MessagePopUp);
+            Assert.AreEqual(1, _quests.Started.Count);
+        }
+
+        /// <summary>What is said about another fight touches neither the one that runs nor the result that waits.</summary>
+        [Test]
+        public void AnotherFightIsAnother()
+        {
+            Begin(Easy);
+            QuestFight.Ended(Guid.NewGuid());
+            Assert.IsNotNull(QuestFight.Now);
+            _menu.Server.Offline = true;
+            Play();
+            var newer = Kept!.WithNewId();
+            AfterTheFight.Keeper.Keep(newer);
+            AfterTheFight.Keeper.Forget(Kept);
+            Assert.AreEqual(newer.End.RequestId, AfterTheFight.Keeper.Of(SignIn.Player)!.End.RequestId);
+            NewApp();
+            Assert.AreEqual(newer.End.RequestId, AfterTheFight.Keeper.Of(SignIn.Player)!.End.RequestId);
+        }
+
+        /// <summary>The app dies between the two names of the file: the newer one is whole, wherever the old one is.</summary>
+        [Test]
+        public void TheAppDiesWhileItWrites()
+        {
+            Begin(Easy);
+            _menu.Server.Offline = true;
+            Play();
+            var file = Directory.GetFiles(_folder).Single();
+            var old = File.ReadAllBytes(file);
+            var newer = Kept!.WithNewId();
+            AfterTheFight.Keeper.Keep(newer);
+            CollectionAssert.AreEqual(new[] { file }, Directory.GetFiles(_folder));
+            File.Move(file, file + ".new");
+            Assert.AreEqual(newer.End.RequestId, Read()!.End.RequestId, "the old one is gone");
+            File.WriteAllBytes(file, old);
+            Assert.AreEqual(newer.End.RequestId, Read()!.End.RequestId, "the old one is still there");
+            var bytes = File.ReadAllBytes(file + ".new");
+            File.WriteAllBytes(file + ".new", bytes.Take(bytes.Length - 1).ToArray());
+            Assert.AreEqual(Kept.End.RequestId, Read()!.End.RequestId, "the new one is cut off");
+            AfterTheFight.Keeper.Forget(Kept);
+            Assert.IsEmpty(Directory.GetFiles(_folder));
+
+            FightResult? Read()
+            {
+                NewApp();
+                return AfterTheFight.Keeper.Of(SignIn.Player);
+            }
+        }
+
+        /// <summary>The folder cannot be used, or the sums cannot be read: the win counts all the same.</summary>
+        [Test]
+        public void AFaultCostsNoWin()
+        {
+            Begin(Easy);
+            var says = 0;
+            AfterTheFight.Keeper = new ResultKeeper("no\0folder", _ => says++);
+            ResultCalls.Play(PaperMenu.Config, _order!, (order, fight, _, phase) => AfterTheFight.Ended(order, fight, null!, phase));
+            Assert.Greater(says, 0);
+            Assert.AreEqual(1, AfterTheFight.Keeper.Of(SignIn.Player)!.Units.Select(u => u.Sums.Sum()).Distinct().Count());
+            _menu.Desk.End();
+            _menu.ComeBack();
+            Assert.IsTrue(_menu.Has("Gold"));
         }
 
         [Test]

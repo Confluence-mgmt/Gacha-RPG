@@ -1,6 +1,7 @@
 using System.IO;
 using Game.BattleOverlay;
 using Game.Menu;
+using Game.Quests;
 using UnityEngine;
 
 namespace Game.Results
@@ -14,6 +15,7 @@ namespace Game.Results
             AfterTheFight.Keeper = new ResultKeeper(Path.Combine(Application.persistentDataPath, "result"), text => Debug.LogWarning("Results: " + text));
             AfterTheFight.AppVersion = Application.version;
             MenuPlaces.First = AfterTheFight.First;
+            QuestFight.Result = AfterTheFight.Waiting;
         }
 
         /// <summary>After BattleOverlayFeature has begun anew: nobody promises which Register comes first.</summary>
