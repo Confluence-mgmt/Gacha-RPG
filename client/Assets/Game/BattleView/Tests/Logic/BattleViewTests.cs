@@ -467,7 +467,11 @@ namespace Game.BattleView.Tests
                     var dice = new Random((fights * 31) + seed);
                     var team = units.OrderBy(_ => dice.Next()).Take(4).Select((unit, place) => new Game.Sim.FromConfig.PlayerUnit
                     {
-                        UnitId = unit.Id, MaxHealth = unit.Stats90.Hp, Attack = unit.Stats90.Atk, Defense = unit.Stats90.Def, UnitSlot = place,
+                        UnitId = unit.Id,
+                        MaxHealth = unit.Stats90.Hp,
+                        Attack = unit.Stats90.Atk,
+                        Defense = unit.Stats90.Def,
+                        UnitSlot = place,
                     }).ToArray();
                     var fight = new FightOrder(stage.Id, team, (ulong)seed).Start(Shipped.Value);
                     fight.SkipMoment();
