@@ -205,7 +205,7 @@ public sealed class PrivacyPlayer(TestServer server, TestPlayer account) : IDisp
 
     public async Task<string> UseAsync(UsePrivacyRequest request) => await Phone.Service<ITestPrivacyService>().WithHeaders(Headers()).Use(request);
 
-    private Metadata Headers()
+    internal Metadata Headers()
     {
         var headers = new Metadata { { "authorization", "Bearer " + account.Token } };
         foreach (var land in Lands) headers.Add(PrivacyServer.Header, land);

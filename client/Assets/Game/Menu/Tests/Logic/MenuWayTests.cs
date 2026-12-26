@@ -214,6 +214,84 @@ namespace Game.Menu.Tests
             Assert.AreEqual(0, menu.Pose("Title").Side);
         }
 
+        /// <summary>A box of a thousand: a few cards walk, nothing is built, and what one sees and taps is always the right one.</summary>
+        [TestCase(1000), TestCase(998), TestCase(64), TestCase(3)]
+        public void ALongListHasOnlyAFewCards(int count)
+        {
+            var page = new Long { Count = count };
+            using var menu = new PaperMenu(new MenuPlace("Units", () => page));
+            menu.Start();
+            Go(menu, "Tabs/Units", "Long");
+            var opened = menu.Opened.Count;
+            Assert.That(menu.Ids.Count(i => i.StartsWith("Unit/", StringComparison.Ordinal)), Is.LessThanOrEqualTo(65));
+            void Check(string where)
+            {
+                var seen = new Dictionary<int, string>();
+                foreach (var id in menu.Ids.Where(i => i.StartsWith("Unit/", StringComparison.Ordinal) && i != "Unit/End"))
+                {
+                    var box = menu.Place(id);
+                    float x = box.X, y = box.Y - menu.ListAt;
+                    if (y > 2044 || y + 168 < 552) continue; // out of sight
+                    var index = (int)Math.Round((box.Y - 552) / 184) * 5 + (int)Math.Round((x - 36) / 204);
+                    Assert.IsFalse(seen.ContainsKey(index), where + ": twice");
+                    seen.Add(index, id);
+                    Assert.AreEqual("Lv " + index, menu.Part(id).Text, where);
+                    Assert.AreEqual(index, page.Which(id), where);
+                }
+                for (var i = 0; i < count; i++)
+                {
+                    var y = 552 + i / 5 * 184 - menu.ListAt;
+                    if (y < 2044 && y + 168 > 552) Assert.IsTrue(seen.ContainsKey(i), where + ": " + i + " is missing");
+                }
+            }
+            Check("at the top");
+            menu.Built();
+            var asked = page.Asked;
+            menu.Pass(500);
+            Assert.AreEqual(asked, page.Asked, "nothing moves, and still it asks");
+            var end = 0f;
+            foreach (var step in new[] { 137f, 611f, -90f, 5000f, -2500f })
+                for (var at = step > 0 ? 0f : end; at >= 0 && at <= (count + 4) / 5 * 184 + 400; at += step)
+                {
+                    menu.Scroll(at);
+                    end = at;
+                    menu.Pass(PaperMenu.Picture);
+                    Check(step + " at " + at);
+                }
+            Assert.AreEqual(opened, menu.Opened.Count, "a screen was opened again");
+            Assert.AreEqual(0, menu.Built(), "a card was built again");
+
+            // Back out of a page: it stands where it was, with the right cards from the first picture on.
+            menu.Scroll(Math.Min(3000, end));
+            var left = menu.ListAt;
+            menu.Pass(100);
+            menu.Desk.Go(new List("Units", _made));
+            menu.Pass(500);
+            menu.Tap("Back");
+            menu.Pass(PaperMenu.Picture * 18);
+            Assert.AreEqual(left, menu.ListAt);
+            menu.Pass(500);
+            Check("back");
+        }
+
+        /// <summary>As while equipping: the tabs stay where they are, and none of them leads away.</summary>
+        [Test]
+        public void DarkTabsDoNotAnswer()
+        {
+            using var menu = new PaperMenu(Tabs().Append(new MenuPlace("World", () => new Dark())).ToArray());
+            menu.Start();
+            menu.Desk.Go("World");
+            menu.Pass(500);
+            Assert.AreEqual("off", menu.Part("Tabs/Units").Tint);
+            menu.Tap("Tabs/Units");
+            menu.Pass(500);
+            Assert.AreEqual("Dark", menu.Part("Title").Text);
+            menu.Tap("Back");
+            menu.Pass(500);
+            Assert.AreNotEqual("off", menu.Part("Tabs/Units").Tint);
+            Go(menu, "Tabs/Units", "Units");
+        }
+
         [Test]
         public void TheBarOfTheQuestsIsAWayToo()
         {
@@ -284,6 +362,34 @@ namespace Game.Menu.Tests
             var asked = menu.Server.Calls.Length;
             menu.Tap("Yes");
             Assert.That(menu.Server.Calls.Length, Is.GreaterThan(asked), "Retry asks again");
+        }
+
+        private sealed class Long : MenuPage
+        {
+            private readonly LongList _list = new LongList("Unit", 5, new Game.UiKit.Box(36, 552, 168, 168), 204, 184);
+            public int Count { get; set; }
+            public int Asked { get; private set; }
+            public override string? Title => "Long";
+            public int? Which(string id) => _list.IndexOf(id);
+            public override IEnumerable<Element> Parts() => _list.Parts(Count, Card, Pushed);
+
+            public override void Tick(float milliseconds)
+            {
+                foreach (var e in _list.Walked(Pushed)) Change(e);
+            }
+
+            private Element Card(int index)
+            {
+                Asked++;
+                return new Element { Part = "unit-card", Form = "list", Text = "Lv " + index, Icon = index % 2 == 0 ? "fire" : "water" };
+            }
+        }
+
+        private sealed class Dark : MenuPage
+        {
+            public override string? Title => "Dark";
+            public override MenuFoot Foot => MenuFoot.Dark;
+            public override IEnumerable<Element> Parts() => Array.Empty<Element>();
         }
 
         private sealed class Slow : MenuPage

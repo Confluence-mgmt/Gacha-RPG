@@ -1,0 +1,18 @@
+using Game.Menu;
+using UnityEngine;
+
+namespace Game.SummonScreens
+{
+    /// <summary>Makes the tab Summon known, and lends the stage the pictures of the units.</summary>
+    internal static class SummonFeature
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Register()
+        {
+            var memory = new PullMemory(SummonPlaces.Folder(Application.persistentDataPath), Debug.LogWarning);
+            foreach (var place in SummonPlaces.All(memory)) MenuPlaces.Add(place);
+            StageFigures.Of = FigureOnStage.Of;
+            StageFigures.Free = Game.FramePlayer.UnitLibrary.Clear;
+        }
+    }
+}

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T12:36Z | PR 113 on main
+Heartbeat: 2026-12-26T14:09Z | T-078 part 1 approved, T-081 in second review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,16 +21,15 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-051 a thousand rooms of bots (PR 97): review refused 7e35d5c, builder repairs the points at the end of the ticket | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
-| T-078 quests (PR 106): review refused 8646096, repairs running (list with the builder), then the second part, Results | worker | - | claude/T-078-quests | ../Gacha-RPG-T-078 |
-| T-079 units, equipment and growing (PR 102): review refused d30900f, repairs running (a stone paid without a question, Reset, team list) | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
-| T-080 summon screens (PR 99): review refused b9843ec: price not seen, paid pull forgotten when the clock moves, and small things (list with the builder; reproductions in scratchpad rev99/p.cs) | worker | - | claude/T-080-summon | ../Gacha-RPG-T-080 |
-| T-081 shop, menu, friends and town (PR 103): review refused 1f7c2e0, repairs running. Export row hidden until T-090. No text chat for guilds (spec 13.1) | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
-| T-023 impact: hit stop, shake, flash, cut-ins, sound (PR 108, 38d7155 green): fresh review running | reviewer | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
-| T-075 and T-086 follow-ups (PR 111): a request without an answer is never told as refused (shared by all pages, R51), and the check prints what the one-connection watch found (once after `Privacy.DeleteTests`, run 51940886220; 5 local runs clean) | orchestrator | - | claude/T-075-lost | ../Gacha-RPG-T-075 |
-| T-055 part 4 (PR 107, d1ea3a2 green): fresh review running. After it T-055 is closed and T-085, T-087, T-049 are free | reviewer | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
-| T-087 several breaks in one tap, begun on top of T-055 part 4 (d1ea3a2) | worker | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
-| T-083 and T-021 in Unity: run 51945488029 made all 132 pictures without a fault, the fight is shown. Two scene tests left, repaired in PR 113. A green run closes T-083 | orchestrator | - | claude/T-077-two | ../Gacha-RPG-T-077 |
+| T-051 a thousand rooms of bots (PR 97, 75c46dc): repairs handed in, second round running | reviewer | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
+| T-078 quests: first part (PR 106) approved at c66c148, merging; second part, Results, being built on claude/T-078-results | worker | - | claude/T-078-quests | ../Gacha-RPG-T-078 |
+| T-079 units, equipment and growing (PR 102): repaired at a6daa92, second review running | reviewer | - | claude/T-079-units | ../Gacha-RPG-T-079 |
+| T-081 shop, menu, friends and town (PR 103): repaired at 1533351, second review running. Export row hidden until T-090 | reviewer | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
+| T-023 battle impact (PR 108): refused at 38d7155, repairs running (too many flashes together with the big words) | worker | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
+| T-055 part 4 (PR 107): refused at d1ea3a2, repairs running (arena measured with a weak attacker, server does not start with files the validator passes, rewards out of reach). After it T-055 is closed and T-085, T-091, T-049 are free | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
+| T-085 raid ranking and what the raid screens need, on top of T-055 part 4, migration 0023 | worker | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
+| T-080 follow-up (PR 115): two scene tests red in Unity run 51953735686, repaired at 434b00f, review running | orchestrator | - | claude/T-080-scene | ../Gacha-RPG-T-080 |
+| T-087 several breaks in one tap (PR 112, 6923826 green): built, waits for a fresh reviewer; merges after PR 107 | reviewer | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
 
 ## Order into main
 
@@ -42,8 +41,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-089 |
-| Ruling | R64 |
+| Ticket | T-092 |
+| Ruling | R65 |
 
 ## Waiting
 

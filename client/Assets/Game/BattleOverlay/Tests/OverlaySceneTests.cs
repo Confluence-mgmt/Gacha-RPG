@@ -49,6 +49,7 @@ namespace Game.BattleOverlay.Tests
             var wasAuto = _overlay.IsAuto;
             Tap(Middle("Auto"));
             yield return Until(() => _overlay.IsAuto != wasAuto);
+            yield return Until(() => fight.Inputs.Count > 0); // the button shows it at once, the sim gets it with the next tick
             yield return Until(() => _overlay.Hands.RefusalOf(0, ActionSlot.Skill) == ActionRefusal.None || fight.IsOver);
             var before = fight.Inputs.Count;
             Tap(Middle("Card 1"));

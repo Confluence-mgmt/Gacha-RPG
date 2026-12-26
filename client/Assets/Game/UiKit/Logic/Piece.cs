@@ -1,3 +1,5 @@
+using System;
+
 namespace Game.UiKit
 {
     public enum PieceKind
@@ -51,11 +53,19 @@ namespace Game.UiKit
         /// <summary>Only what lies in here can be seen and pressed: the window of a list that a finger can move.</summary>
         public Box? Window { get; set; }
 
-        /// <summary>What was built for the other one serves for this one too: only text, share and place may be new.</summary>
-        public bool SameBuild(Piece other) =>
-            Id == other.Id && Kind == other.Kind && Picture == other.Picture && Tint == other.Tint && Cover == other.Cover && Role == other.Role
-            && WordColor == other.WordColor && Align == other.Align && Lines == other.Lines && (!Cover && !Lines || SameContent(other));
+        /// <summary>
+        /// What was built for the other one serves for this one too: only text, share, place, and picture and tint of a plain picture may
+        /// be new. x and y: how far all of the part has moved since.
+        /// </summary>
+        public bool SameBuild(Piece other, float x = 0, float y = 0) =>
+            Id == other.Id && Kind == other.Kind && Cover == other.Cover && Role == other.Role && WordColor == other.WordColor && Align == other.Align
+            && Lines == other.Lines && (Kind == PieceKind.Picture && !Cover || SamePaint(other)) && (!Cover && !Lines || SameContent(other, x, y));
 
-        public bool SameContent(Piece other) => Text == other.Text && Share.Equals(other.Share) && Box.Equals(other.Box);
+        public bool SamePaint(Piece other) => Picture == other.Picture && Tint == other.Tint;
+
+        public bool SameContent(Piece other, float x = 0, float y = 0) =>
+            Text == other.Text && Share.Equals(other.Share) && Near(Box.X, other.Box.X + x) && Near(Box.Y, other.Box.Y + y) && Near(Box.Width, other.Box.Width) && Near(Box.Height, other.Box.Height);
+
+        private static bool Near(float a, float b) => Math.Abs(a - b) < .01f;
     }
 }

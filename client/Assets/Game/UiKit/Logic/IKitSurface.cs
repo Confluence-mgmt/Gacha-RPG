@@ -24,7 +24,10 @@ namespace Game.UiKit
 
         void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList);
 
-        /// <summary>One piece of a part has another text, share or place. Nothing else about it is new, and nothing is built.</summary>
+        /// <summary>A part, with all its pieces and where a finger presses it, stands somewhere else now. It is as large as before.</summary>
+        void Move(string part, Box box);
+
+        /// <summary>One piece of a part has another text, share, place, picture or tint. Nothing else about it is new, and nothing is built.</summary>
         void Alter(string part, Piece piece);
 
         void Touch(string part, Box place, Hand hand);
