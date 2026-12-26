@@ -12,11 +12,11 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
 | T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | merged |
-| T-007 | Boot: log in and show a server value | serial | T-005, T-006 | approved d0a51cbd2c9cd359e166f51034082076d163b28a |
+| T-007 | Boot: log in and show a server value | serial | T-005, T-006 | merged |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
-| T-010 | Agent test A: build info panel | parallel | T-007 | todo |
-| T-011 | Agent test B: comfort settings | parallel | T-007 | todo |
+| T-010 | Agent test A: build info panel | parallel | T-007 | in flight |
+| T-011 | Agent test B: comfort settings | parallel | T-007 | in flight |
 | T-012 | Movement and reach | parallel | T-002, T-003 | merged |
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | merged |
@@ -80,5 +80,11 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
-| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | approved 0be9c0f461c567b974fba7a9033ba6c287d610f9 |
+| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | in flight |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
+| T-077 | Menu frame and Home | serial | T-007, T-040 | todo |
+| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | todo |
+| T-079 | Units, equipment and growing | parallel | T-077 | todo |
+| T-080 | Summon | parallel | T-028, T-077 | todo |
+| T-081 | Shop, menu, friends and town | parallel | T-077 | todo |
+| T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-077, T-078 | todo |

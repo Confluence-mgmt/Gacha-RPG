@@ -1,0 +1,6 @@
+{
+    "name": "Game.Net",
+    "rootNamespace": "Game.Net",
+    "references": ["Game.Contracts", "Cysharp.Net.Http.YetAnotherHttpHandler"],
+    "autoReferenced": true
+}

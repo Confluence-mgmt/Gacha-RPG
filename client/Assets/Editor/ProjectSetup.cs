@@ -29,6 +29,8 @@ namespace Game.Editor
             PlayerSettings.iOS.targetOSVersionString = "16.0";
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            // Unity asks for the internet by itself only when it finds network classes it knows, and ours comes from a plug-in.
+            PlayerSettings.Android.forceInternetPermission = true;
             foreach (var target in new[] { NamedBuildTarget.iOS, NamedBuildTarget.Android })
             {
                 PlayerSettings.SetScriptingBackend(target, ScriptingImplementation.IL2CPP);
