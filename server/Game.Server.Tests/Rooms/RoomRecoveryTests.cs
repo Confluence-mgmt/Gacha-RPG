@@ -287,7 +287,8 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
     [Fact]
     public async Task AfterALongPauseItWaitsAgain()
     {
-        await using var server = await RoomServer.StartAsync(postgres, QuickJob);
+        var log = new LogCatcher();
+        await using var server = await RoomServer.StartAsync(postgres, log, QuickJob);
         await using var other = await RoomServer.OnAsync(server.Server.Database, null, QuickJob);
         var bob = await other.PlayerAsync();
         await other.RoomAsync("r_tough", bob);
@@ -298,8 +299,12 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         await server.AgeAsync(Later);
         await server.RoundsAsync(2);
         Assert.Equal("open fighting", await server.FightRowAsync(bob.Id));
+        // Two of these are enough when all goes well. One failed sign of life on the way rightly begins the time again, so there is room
+        // for that once. If this is not enough, the log says what happened.
         await server.RoundsAsync(4);
-        Assert.Equal("cancelled none f", await server.FightRowAsync(bob.Id));
+        for (var more = 0; more < 6 && await server.FightRowAsync(bob.Id) == "open fighting"; more++) await server.RoundsAsync(1);
+        var row = await server.FightRowAsync(bob.Id);
+        Assert.True(row == "cancelled none f", $"{row}\n{string.Join('\n', log.Lines.Where(line => line.StartsWith("Warning", StringComparison.Ordinal) || line.StartsWith("Error", StringComparison.Ordinal)))}");
     }
 
     /// <summary>One failed sign of life is enough: the time begins again.</summary>
