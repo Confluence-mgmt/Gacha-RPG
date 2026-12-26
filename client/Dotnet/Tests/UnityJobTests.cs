@@ -479,8 +479,13 @@ true
                 ClientFolder.Run("chmod", "", null, "+x", temp + "/unity/Editor/Unity");
                 ClientFolder.Run("bash", "", new()
                 {
-                    ["UNITY_LICENSE"] = "", ["UNITY_SERIAL"] = Serial, ["UNITY_EMAIL"] = "somebody@example.com", ["UNITY_PASSWORD"] = "word-of-nobody",
-                    ["SIGN_IN_LIMIT"] = how == "deaf" ? "2" : "60", ["HOME"] = temp + "/home", ["TMPDIR"] = temp + "/tmp",
+                    ["UNITY_LICENSE"] = "",
+                    ["UNITY_SERIAL"] = Serial,
+                    ["UNITY_EMAIL"] = "somebody@example.com",
+                    ["UNITY_PASSWORD"] = "word-of-nobody",
+                    ["SIGN_IN_LIMIT"] = how == "deaf" ? "2" : "60",
+                    ["HOME"] = temp + "/home",
+                    ["TMPDIR"] = temp + "/tmp",
                 }, temp + "/github.sh");
                 var shown = File.ReadAllLines(temp + "/shown").Where(l => !l.StartsWith("::add-mask::", StringComparison.Ordinal));
                 return (string.Join("\n", shown) + "\n", string.Join(", ", File.ReadAllLines(temp + "/order")), File.Exists(temp + "/taken"));
