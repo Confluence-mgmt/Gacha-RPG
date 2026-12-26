@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T17:50Z | T-055 merged
+Heartbeat: 2026-12-26T18:03Z | T-087 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place: T-093 after T-085, T-087 and T-091, T-088 after T-085, T-092 after T-078, T-049 after T-055, T-082 after T-085 and T-078, then T-069 and T-090
+- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of the pictures: overlaps in town, login rewards): T-093 after T-085, T-087 and T-091, T-088 after T-085, T-092 after T-078, T-082 after T-085 and T-078, then T-069 and T-090
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -29,7 +29,6 @@ Enough to pick each one up again after a crash.
 | T-085 raid ranking (PR 118): refused at 57ee476 (two slow queries, five rules without a test; it counts right), being repaired, then the last round with the same reviewer. T-088 waits for it | worker | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
 | T-091 word list for names (PR 121): refused at 1b1794b (gamer spellings pass, slow 200-letter texts, words missing, ordinary sentences refused), being repaired; merges after PR 107. No native speaker has read the lists yet | worker | - | claude/T-091-words | ../Gacha-RPG-T-091 |
 | T-049 economy simulator, on top of T-055 part 4 | worker | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
-| T-087 several breaks in one tap (PR 112): approved at 6923826, merges after PR 107. Follow-ups: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json | orchestrator | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
 
 ## Order into main
 
