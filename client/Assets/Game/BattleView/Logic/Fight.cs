@@ -60,6 +60,9 @@ namespace Game.BattleView
         public ulong Seed { get; }
         public FightClock Clock { get; }
 
+        /// <summary>Whoever wants to let something shine asks here first.</summary>
+        public FlashGuard Flashes { get; } = new FlashGuard();
+
         /// <summary>To read. Nobody outside the sim changes it.</summary>
         public BattleState State => _battle.State;
 
@@ -105,6 +108,7 @@ namespace Game.BattleView
         /// <param name="seconds">Since the last one, on a real clock.</param>
         public void Pass(float seconds)
         {
+            Flashes.Pass(seconds);
             Clock.Add(seconds, SimInfo.TicksPerSecond);
             if (Moment.Kind != MomentKind.None && Clock.Time - Moment.Since >= Moment.Ticks) SkipMoment();
             while (GoesOn && Clock.TakeTick()) Step();

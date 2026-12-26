@@ -13,7 +13,7 @@
     "shakeStepMs": 67,
     "sparksStayMs": 260,
     "dark": { "artsBp": 5000, "strikeBp": 10000, "inMs": 67, "outMs": 300 },
-    "flashes": { "perSecond": 3, "screenLayers": 2, "basicMost": 1, "skillMost": 2 },
+    "flashes": { "perSecond": 3, "wholePerSecond": 2, "screenLayers": 2, "basicMost": 1, "skillMost": 2 },
     "comfort": { "flashBp": 2500, "shakeBp": 0 },
     "sound": { "pitchBp": 800, "loudBp": 6000 },
     "cutIns": {

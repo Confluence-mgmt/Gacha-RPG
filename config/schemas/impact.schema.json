@@ -41,9 +41,10 @@
         "flashes": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["perSecond", "screenLayers", "basicMost", "skillMost"],
+          "required": ["perSecond", "wholePerSecond", "screenLayers", "basicMost", "skillMost"],
           "properties": {
             "perSecond": { "type": "integer", "minimum": 1, "maximum": 3 },
+            "wholePerSecond": { "type": "integer", "minimum": 1, "maximum": 2 },
             "screenLayers": { "type": "integer", "minimum": 1, "maximum": 2 },
             "basicMost": { "type": "integer", "minimum": 0, "maximum": 3 },
             "skillMost": { "type": "integer", "minimum": 0, "maximum": 3 }

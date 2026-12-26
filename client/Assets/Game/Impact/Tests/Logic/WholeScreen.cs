@@ -9,7 +9,8 @@ namespace Game.Impact.Tests
 {
     /// <summary>
     /// A fight as a player has it before his eyes: the ground, the hits, the cut-ins and what the overlay lays over them, in one place. It counts
-    /// flashes twice over: by the light that somebody switches on, and by how bright each place of the glass really is (WCAG 2.3.1).
+    /// flashes twice over: by the light that somebody switches on, and by how bright each place of the glass really is (WCAG 2.3.1). As there,
+    /// only what changes together counts: a figure that moves changes one place after the other, and that is no flash.
     /// </summary>
     internal sealed class WholeScreen
     {
@@ -17,6 +18,7 @@ namespace Game.Impact.Tests
         public const float LargeArea = 130_000;
 
         private const float Cell = 60;
+        private const double Together = .05;
 
         private static readonly Dictionary<ImpactPicture, byte[]> Pictures = new Dictionary<ImpactPicture, byte[]>();
 
@@ -25,6 +27,7 @@ namespace Game.Impact.Tests
         private readonly List<Place> _places = new List<Place>();
         private readonly List<(double At, string Who)> _began = new List<(double, string)>();
         private readonly List<(Piece Mark, float Alpha, bool IsOver)> _laid = new List<(Piece, float, bool)>();
+        private readonly List<(int Place, int Way, double At)> _turns = new List<(int, int, double)>();
         private float _wasHit, _wasWord;
         private bool _shone;
 
@@ -52,9 +55,37 @@ namespace Game.Impact.Tests
         public int MostBegan { get; private set; }
         public string WhichBegan { get; private set; } = "";
 
-        /// <summary>The largest area that was brighter and darker again three times within one second.</summary>
-        public float LargestThrice { get; private set; }
-        public double ThriceAt { get; private set; }
+        /// <summary>The largest area that a flash after the second one within one second had, of all that began since the start.</summary>
+        public (float Area, double At) LargestThrice()
+        {
+            // A change is one of many when a large area gets brighter, or darker, within a twentieth of a second.
+            var together = new List<(int Place, int Way, double At)>();
+            for (int i = 0, from = 0, to = 0; i < _turns.Count; i++)
+            {
+                while (_turns[from].At < _turns[i].At - Together) from++;
+                while (to < _turns.Count && _turns[to].At <= _turns[i].At + Together) to++;
+                var count = 0;
+                for (var k = from; k < to; k++) if (_turns[k].Way == _turns[i].Way) count++;
+                if (count * Cell * Cell >= LargeArea) together.Add(_turns[i]);
+            }
+            var flashes = new List<double>[_places.Count];
+            for (var i = 0; i < flashes.Length; i++) flashes[i] = new List<double>();
+            var ways = new int[_places.Count];
+            (float, double) largest = (0, 0);
+            foreach (var (place, way, at) in together)
+            {
+                if (ways[place] == way) continue; // the same change going on
+                ways[place] = way;
+                flashes[place].Add(at);
+                if (!IsThrice(flashes[place], at)) continue;
+                var area = flashes.Count(f => IsThrice(f, at)) * Cell * Cell;
+                if (area > largest.Item1) largest = (area, at);
+            }
+            return largest;
+
+            // Three times brighter and darker again: the sixth change from the end is still within the second.
+            bool IsThrice(List<double> changes, double now) => changes.Count >= 6 && changes[changes.Count - 6] > now - 1;
+        }
 
         /// <summary>How many times a word shone, and how many times the field did after a hit.</summary>
         public int WordsShone { get; private set; }
@@ -79,9 +110,8 @@ namespace Game.Impact.Tests
                     if (mark.On && mark.Kind == PieceKind.Picture && (group.Id != "Way" || mark.Id == "Way/Band"))
                         _laid.Add((new Piece { X = mark.Box.X, Y = mark.Box.Y, Width = mark.Box.Width, Height = mark.Box.Height, Tint = mark.Tint }, group.Alpha * mark.Alpha * Desk.Look.Color(mark.Tint).A, !isUnder));
             }
-            foreach (var place in _places) place.Add(BrightnessAt(place.X, place.Y), Now);
-            var thrice = _places.Count(p => p.Turns >= 6) * Cell * Cell;
-            if (thrice > LargestThrice) (LargestThrice, ThriceAt) = (thrice, Now);
+            for (var i = 0; i < _places.Count; i++)
+                if (_places[i].Turn(BrightnessAt(_places[i].X, _places[i].Y)) is var way && way != 0) _turns.Add((i, way, Now));
 
             var hit = Show.Field.Concat(Show.Over).Where(p => p.Alpha > 0 && p.Tint != "night" && !p.IsGhost && (p.Picture is ImpactPicture.Burst or ImpactPicture.Edge or ImpactPicture.Disc
                 || (p.Width * p.Height > _layout.Width * _layout.FieldHeight / 2 && p.Picture is ImpactPicture.Square or ImpactPicture.Panel))).Select(p => p.Alpha).DefaultIfEmpty(0).Max();
@@ -142,7 +172,6 @@ namespace Game.Impact.Tests
         /// <summary>One place of the glass. A turn: at least a tenth brighter or darker than where it last turned, and the darker one below .8.</summary>
         private sealed class Place
         {
-            private readonly Queue<double> _turns = new Queue<double>();
             private float _far = -1;
             private int _way;
 
@@ -150,22 +179,23 @@ namespace Game.Impact.Tests
 
             public float X { get; }
             public float Y { get; }
-            public int Turns => _turns.Count;
 
-            public void Add(float light, double now)
+            /// <returns>1: it got brighter now, -1: darker, 0: neither.</returns>
+            public int Turn(float light)
             {
-                while (_turns.Count > 0 && _turns.Peek() <= now - 1) _turns.Dequeue();
-                if (_far < 0) _far = light;
-                else if (_way >= 0 && light < _far - .1f && light < .8f) Turn(-1, light, now);
-                else if (_way <= 0 && light > _far + .1f && _far < .8f) Turn(1, light, now);
-                else if (_way > 0) _far = Math.Max(_far, light);
-                else if (_way < 0) _far = Math.Min(_far, light);
-            }
-
-            private void Turn(int way, float light, double now)
-            {
-                _turns.Enqueue(now);
-                (_way, _far) = (way, light);
+                if (_far < 0)
+                {
+                    _far = light;
+                    return 0;
+                }
+                if (_way >= 0 && light < _far - .1f && light < .8f) (_way, _far) = (-1, light);
+                else if (_way <= 0 && light > _far + .1f && _far < .8f) (_way, _far) = (1, light);
+                else
+                {
+                    _far = _way > 0 ? Math.Max(_far, light) : _way < 0 ? Math.Min(_far, light) : _far;
+                    return 0;
+                }
+                return _way;
             }
         }
     }

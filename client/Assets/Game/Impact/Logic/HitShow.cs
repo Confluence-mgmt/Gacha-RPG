@@ -55,7 +55,8 @@ namespace Game.Impact
         public static string TintOf(Element element) => Tints[(int)element];
 
         /// <param name="flashes">The guard allows it.</param>
-        public void Strike(StrikeKind kind, StrikeRules row, int source, int target, Element element, bool flashes, double now, FieldLayout layout)
+        /// <param name="shines">It also allows light over the whole field.</param>
+        public void Strike(StrikeKind kind, StrikeRules row, int source, int target, Element element, bool flashes, bool shines, double now, FieldLayout layout)
         {
             var time = _fight.Clock.Time;
             if (kind == StrikeKind.Last)
@@ -66,7 +67,7 @@ namespace Game.Impact
                 Stop(target, row);
             }
             if (row.ShakeMs > 0 && row.ShakeSize * Left(_time) >= _shake.ShakeSize * Left(_shakeAt)) (_shake, _shakeAt, _shakeStep) = (row, time, -1);
-            if (flashes && (row.ScreenBp > 0 || row.EdgeBp > 0)) (_screen, _screenAt) = (row, now);
+            if (shines) (_screen, _screenAt) = (row, now);
             if (kind == StrikeKind.Break) Shatter(now, layout);
             if (target < 0) return;
 

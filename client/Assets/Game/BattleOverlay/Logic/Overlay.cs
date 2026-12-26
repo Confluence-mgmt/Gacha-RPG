@@ -207,6 +207,9 @@ namespace Game.BattleOverlay
             var tick = Fight.State.Tick + (Fight.Clock.IsHeld || Fight.Moment.Kind != MomentKind.None ? 0 : Fight.Clock.Blend);
             var dark = Fight.Moment.DarkAtTime(time);
 
+            // Down once and up once, over the whole field.
+            if (dark > 0 != _dark.On || (dark < 1 && _wasBlack)) Fight.Flashes.Change();
+            _wasBlack = dark >= 1;
             _dark.On = dark > 0;
             _dark.Alpha = dark * .94f;
             DrawMoment(time);
@@ -434,6 +437,7 @@ namespace Game.BattleOverlay
         }
 
         private int _saidWave;
+        private bool _wasBlack;
 
         private Box Stop(int wave, int waves) => new Box(_wayLine.Right - (waves < 2 ? 0 : _wayLine.Width * wave / (waves - 1)) - 17, _wayLine.MiddleY - 17, 34, 34);
 
@@ -455,14 +459,14 @@ namespace Game.BattleOverlay
                 }
             }
             var since = (float)(time - _lastSince) / SimInfo.TicksPerSecond;
-            _last.Draw(End.Phase == EndPhase.Fighting ? since : -1, LastSeconds - BigWord.Length(0, WordWay.Strike), Calm);
+            _last.Draw(End.Phase == EndPhase.Fighting ? since : -1, LastSeconds - BigWord.Length(0, WordWay.Strike), Calm, Fight.Flashes);
         }
 
         private void DrawEnd()
         {
             var isWon = End.Outcome == BattleOutcome.Victory;
-            _victory.Draw(isWon ? End.WordSince : -1, EndFlow.WordStays, Calm);
-            _defeat.Draw(isWon ? -1 : End.WordSince, EndFlow.WordStays, Calm);
+            _victory.Draw(isWon ? End.WordSince : -1, EndFlow.WordStays, Calm, Fight.Flashes);
+            _defeat.Draw(isWon ? -1 : End.WordSince, EndFlow.WordStays, Calm, Fight.Flashes);
             _endDark.On = End.Dark > 0;
             _endDark.Alpha = End.Dark;
         }

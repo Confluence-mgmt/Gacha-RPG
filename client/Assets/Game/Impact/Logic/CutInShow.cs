@@ -15,6 +15,7 @@ namespace Game.Impact
         private const int WhiteAt = FirstLayer + Layers, BandAt = WhiteAt + 1, LineAt = BandAt + 1;
         // From the foot of the field, as the recording has them at 1085.
         private const float PanelTop = 789, PanelFoot = 302, BandMiddle = 227, BandHeight = 116, ArtsMiddle = 631, ArtsHeight = 658, WideMiddle = 560, DiscMiddle = 538, DiscSize = 628;
+        private const float Solid = .9f;
         private const string Dark = "night", Bright = "sign";
 
         private static readonly string[] GhostTints = { "element_fire", "element_earth", "element_water" };
@@ -24,10 +25,11 @@ namespace Game.Impact
 
         /// <param name="ms">Since it began.</param>
         /// <param name="length">How long this one is, short or not.</param>
-        /// <param name="isBright">The guard let the panel shine. Else it is dark.</param>
+        /// <param name="panel">The color of the panel, as the guard allows it.</param>
         /// <param name="isLit">The same for the white light in the middle.</param>
+        /// <param name="isStill">The figure stands there at once, in its own colors. For one that follows others too fast.</param>
         /// <param name="isWhole">Else only the name, for an Arts of somebody else.</param>
-        public static void Draw(Piece[] over, ref WordPlace name, ref WordPlace levelWord, float ms, float length, ActionSlot level, CutInSteps steps, string tint, bool isBright, bool isLit, bool isWhole, FieldLayout layout)
+        public static void Draw(Piece[] over, ref WordPlace name, ref WordPlace levelWord, float ms, float length, ActionSlot level, CutInSteps steps, string tint, string panel, bool isLit, bool isStill, bool isWhole, FieldLayout layout)
         {
             Clear(over, ref name, ref levelWord);
             if (ms >= length) return;
@@ -38,13 +40,13 @@ namespace Game.Impact
 
             var isWide = level != ActionSlot.Arts;
             var isSuper = level == ActionSlot.SuperArts;
-            var comes = Settle((ms - steps.StrikeMs) / steps.EntryMs);
+            var comes = isStill ? 1 : Settle((ms - steps.StrikeMs) / steps.EntryMs);
             var stays = Part((ms - stands) / Math.Max(1, leavesAt - stands));
             float top = isWide ? 0 : foot - PanelTop, bottom = isWide ? foot : foot - PanelFoot;
             var width = isSuper ? Mix(720, 980, comes) + (60 * stays) + (200 * leaves) : layout.Width;
             if (ms >= steps.StrikeMs)
             {
-                HitShow.Put(ref over[PanelAt], isWide ? ImpactPicture.Square : ImpactPicture.Panel, middle, (top + bottom) / 2, width, bottom - top, 0, .9f * (1 - leaves), isBright ? tint : Dark);
+                HitShow.Put(ref over[PanelAt], isWide ? ImpactPicture.Square : ImpactPicture.Panel, middle, (top + bottom) / 2, width, bottom - top, 0, Solid * (1 - leaves), panel);
                 for (var i = 0; i < 2 && isSuper; i++)
                     HitShow.Put(ref over[BorderAt + i], ImpactPicture.Glow, middle + ((i * 2 - 1) * width / 2), foot / 2, 70, foot * 1.4f, 0, 1 - leaves, "gold");
             }
@@ -60,7 +62,7 @@ namespace Game.Impact
                 HitShow.Put(ref over[FirstStreak + i], ImpactPicture.Spark, layout.Width + long_ - (run * (layout.Width + (2 * long_))), Mix(from, bottom - 20, share), long_, 8 + (10 * share), 180,
                     (ms < stands ? .9f : .45f) * Part(ms / 30) * (1 - leaves), Bright);
             }
-            if (ms >= steps.StrikeMs) Figure(over, ms, comes, stays, leaves, steps, isWide, isSuper, tint, layout);
+            if (ms >= steps.StrikeMs) Figure(over, ms, comes, stays, leaves, steps, isWide, isSuper, isStill, tint, layout);
 
             var lit = (ms - steps.FlashAtMs) / Math.Max(1, steps.FlashMs);
             if (!isLit || !(lit >= 0 && lit < 1)) return;
@@ -81,9 +83,15 @@ namespace Game.Impact
         /// <summary>How many of its pictures cover the field.</summary>
         public static int Covering(Piece[] over) => (over[PanelAt].Alpha > 0 ? 1 : 0) + (over[WhiteAt].Alpha > 0 ? 1 : 0);
 
-        private static void Figure(Piece[] over, float ms, float comes, float stays, float leaves, CutInSteps steps, bool isWide, bool isSuper, string tint, FieldLayout layout)
+        /// <summary>What lies over a large part of the field: a panel by its color, else the band of a name.</summary>
+        public static string? CoverOf(Piece[] over) => over[PanelAt].Alpha > 0 ? over[PanelAt].Tint : over[BandAt].Alpha > 0 ? "" : null;
+
+        /// <summary>It fades already, so to have it whole again would be new light.</summary>
+        public static bool IsPanelLeaving(Piece[] over) => over[PanelAt].Alpha < Solid;
+
+        private static void Figure(Piece[] over, float ms, float comes, float stays, float leaves, CutInSteps steps, bool isWide, bool isSuper, bool isStill, string tint, FieldLayout layout)
         {
-            var colored = Part((ms - steps.StrikeMs) / Math.Max(1, steps.ColorMs - steps.StrikeMs));
+            var colored = isStill ? 1 : Part((ms - steps.StrikeMs) / Math.Max(1, steps.ColorMs - steps.StrikeMs));
             var tall = isSuper ? 900 : isWide ? 1000 : ArtsHeight;
             var y = layout.FieldHeight - (isWide ? WideMiddle : ArtsMiddle);
             var scale = Mix(steps.ComesAtBp / 10_000f, 1, comes) * (1 + (steps.GrowsBp / 10_000f * stays)) * (isSuper ? 1 + (.3f * leaves) : 1);

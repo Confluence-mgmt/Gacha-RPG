@@ -101,6 +101,8 @@ namespace Game.Config
     {
         /// <summary>Never more, whatever happens. 3 is the limit of WCAG 2.3.1.</summary>
         public int PerSecond { get; init; }
+        /// <summary>Of those, the ones that fill a large part of the glass. Two are one less than WCAG 2.3.1 has.</summary>
+        public int WholePerSecond { get; init; }
         /// <summary>Things that cover the whole field at the same time.</summary>
         public int ScreenLayers { get; init; }
         /// <summary>A basic attack flashes only if there were fewer than so many. The rest is kept for what counts more.</summary>

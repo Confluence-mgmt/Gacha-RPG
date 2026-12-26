@@ -18,7 +18,7 @@ namespace Game.Impact.Tests
         public static Fight Start(ulong seed, Func<BattleSetup, BattleSetup>? change = null, bool skip = true)
         {
             var fight = FightOrder.Test(Config, seed).Start(Config);
-            if (change != null) fight = new Fight(fight.Rules, change(fight.Setup), seed, fight.Figures.Select(f => f.Id).ToArray(), Config.Combat.Auto.CoopSpeeds);
+            if (change != null) fight = new Fight(fight.Rules, change(fight.Setup), seed, fight.Figures.Select(f => f.Id).ToArray(), change == OfTwoPlayers ? Config.Combat.Auto.CoopSpeeds : Config.Combat.Auto.SoloSpeeds);
             if (skip) fight.SkipMoment();
             return fight;
         }

@@ -444,10 +444,11 @@ namespace Game.Impact.Tests
                 var seen = new SeenCutIns(null, _ => { }) { Mode = seed == 3 ? CutInMode.Short : CutInMode.Full };
                 var screen = new WholeScreen(fight, isCalm, isBright, seen);
                 for (var after = 0f; after < 6; after += fight.IsOver ? Stage.Picture : 0) screen.Next();
-                var what = $"seed {seed}, {screen.Show.Seen.Mode}: {screen.MostBegan} [{screen.WhichBegan}], {screen.LargestThrice / 1000:0}k at {screen.ThriceAt:0.00}, words {screen.WordsShone}, hits {screen.HitsShone}";
+                var (area, at) = screen.LargestThrice();
+                var what = $"seed {seed}, {screen.Show.Seen.Mode}: {screen.MostBegan} [{screen.WhichBegan}], {area / 1000:0}k at {at:0.00}, words {screen.WordsShone}, hits {screen.HitsShone}";
                 TestContext.Out.WriteLine(what);
                 Assert.LessOrEqual(screen.MostBegan, 3, "lights in one second, " + what);
-                Assert.Less(screen.LargestThrice, WholeScreen.LargeArea, "a large place flashed three times in one second, " + what);
+                Assert.Less(area, WholeScreen.LargeArea, "a large place flashed three times in one second, " + what);
                 words += screen.WordsShone;
             }
             Assert.Greater(words, 0, "the words may still shine when there is room");

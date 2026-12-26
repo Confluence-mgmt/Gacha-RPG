@@ -40,13 +40,15 @@ namespace Game.Impact
         private const float Ms = 1000;
         /// <summary>On the way to the next battle BattleView darkens the field and BattleOverlay what lies over it: two layers that are not ours.</summary>
         private const int DarkOfTheWay = 2;
+        /// <summary>For the guard: something large that comes and goes is two changes.</summary>
+        private const int ComesAndGoes = 2;
         private const string Night = "night";
 
         private readonly Fight _fight;
         private readonly ImpactRules _rules;
         private readonly CutInRules _lengths;
         private readonly HitShow _hits;
-        private readonly FlashGuard _guard;
+        private readonly FlashGuard _guard; // the one of the fight, for the words of the overlay ask it too
         private readonly bool _holds;
         private readonly int _player;
         private readonly bool[] _struck; // this one's Arts has hit already
@@ -58,10 +60,12 @@ namespace Game.Impact
         private WordPlace _name, _levelWord;
         private Called _now;
         private float _ms, _from, _length, _still, _goodbye;
-        private bool _isOn, _isBright, _isLit, _isAsked, _hasRushed, _hasTorn;
+        private bool _isOn, _isLit, _isStill, _isAsked, _hasRushed, _hasTorn;
         private int _waits, _passes, _asked;
         private double _time, _blackUntil = double.NegativeInfinity;
         private float _dark;
+        private string? _covered;
+        private string _panel = Night;
 
         /// <param name="player">Whose phone this is, by BattleInput.PlayerSlot.</param>
         public ImpactShow(Fight fight, ImpactRules rules, CutInRules lengths, SeenCutIns seen, int player = 0)
@@ -72,7 +76,8 @@ namespace Game.Impact
             Seen = seen;
             _player = player;
             _hits = new HitShow(fight, rules);
-            _guard = new FlashGuard(rules.Flashes.PerSecond);
+            _guard = fight.Flashes;
+            _guard.Allow(rules.Flashes.PerSecond, rules.Flashes.WholePerSecond);
             _struck = new bool[fight.Figures.Count];
             var isSolo = true;
             foreach (var figure in fight.Figures) isSolo &= figure.IsEnemy || figure.Unit.Setup.PlayerSlot == player;
@@ -115,16 +120,23 @@ namespace Game.Impact
         public void Fit(FieldLayout layout) => _layout = layout;
 
         /// <summary>One hit. Fights do it by themselves; this is for looking at one.</summary>
-        public void Strike(StrikeKind kind, int source, int target, Element element) => Strike(kind, source, target, element, MayFlash(kind), true);
+        public void Strike(StrikeKind kind, int source, int target, Element element) => Strike(kind, source, target, element, AskFor(kind), true);
 
         /// <summary>One Arts begins. Fights do it by themselves; this is for looking at one.</summary>
         public void Call(int unit, ActionSlot level)
         {
-            var mine = _fight.Figures[unit].Unit.Setup.PlayerSlot == _player;
-            if (Seen.Mode == CutInMode.Off || _waits == MostWaiting) return;
-            _waiting[_waits++] = new Called { Unit = unit, Level = level, IsWhole = mine || !_lengths.CoopOnlyCasterSeesFull };
+            if (Seen.Mode == CutInMode.Off) return;
+            var isMine = _fight.Figures[unit].Unit.Setup.PlayerSlot == _player;
+            // My own ones come first. The names of others stand behind them, and the last of those gives way when there is no place left.
+            var at = _waits;
+            while (isMine && at > 0 && !_waiting[at - 1].IsMine) at--;
+            if (at == MostWaiting) return;
+            _waits = Math.Min(_waits + 1, MostWaiting);
+            Array.Copy(_waiting, at, _waiting, at + 1, _waits - 1 - at);
+            _waiting[at] = new Called { Unit = unit, Level = level, IsMine = isMine, IsWhole = isMine || !_lengths.CoopOnlyCasterSeesFull };
             if (_holds) _fight.Clock.Set(Hold.CutIn, true);
-            if (!_isOn || _goodbye > 0) Begin();
+            // Mine begins with its Arts, whatever somebody else's name is doing.
+            if (!_isOn || _goodbye > 0 || (isMine && !_now.IsMine)) Begin();
         }
 
         /// <summary>Once for each picture, after the fight has passed its time.</summary>
@@ -149,15 +161,16 @@ namespace Game.Impact
             // The pause button and an open text stop a cut-in too.
             if ((_fight.Clock.Holds & (Hold.Player | Hold.Reading)) == 0) Run(Math.Min(seconds, FightClock.LongestFrame) * Ms);
             _hits.Draw(_field, _over, CutInShow.FirstShard, _time, ReducedFlashes ? _rules.Comfort.FlashBp / 10_000f : 1, ReducedShake ? _rules.Comfort.ShakeBp / 10_000f : 1, _layout);
-            if (_isOn) CutInShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _now.Tint, _isBright, _isLit, _now.IsWhole, _layout);
+            if (_isOn) CutInShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _now.Tint, _panel, _isLit, _isStill, _now.IsWhole, _layout);
             else CutInShow.Clear(_over, ref _name, ref _levelWord);
             Darken(seconds);
+            CountCutIn();
         }
 
-        /// <summary>The next sound whose time has come. False: none.</summary>
+        /// <summary>The next sound whose time has come. False: none, or it is quiet.</summary>
         public bool TakeSound(out SoundAsk sound)
         {
-            for (var i = 0; i < _asked; i++)
+            for (var i = 0; i < _asked && !IsQuiet; i++)
             {
                 if (_sounds[i].At > _time) continue;
                 sound = _sounds[i].Ask;
@@ -191,7 +204,7 @@ namespace Game.Impact
             for (var i = 0; i < events.Count; i++)
                 if (KindOf(events[i]) is { } kind) strongest = Math.Max(strongest, (int)kind);
             // All hits of one tick are one flash and one sound, those of the strongest.
-            var flashes = strongest >= 0 && MayFlash((StrikeKind)strongest);
+            var light = strongest >= 0 ? AskFor((StrikeKind)strongest) : default;
             var fallen = -1;
             for (var i = 0; i < events.Count; i++)
             {
@@ -200,7 +213,7 @@ namespace Game.Impact
                 if (what.Type == BattleEventType.ActionStarted && what.Source >= 0 && IsArts((ActionSlot)what.Kind) && !_fight.Figures[what.Source].IsEnemy) Call(what.Source, (ActionSlot)what.Kind);
                 if (!(KindOf(what) is { } kind)) continue;
                 var isAll = kind == StrikeKind.Last;
-                Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, flashes, (int)kind == strongest);
+                Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (int)kind == strongest);
                 if ((int)kind == strongest) strongest = -1;
             }
         }
@@ -222,18 +235,25 @@ namespace Game.Impact
             return (what.Flags & HitFlags.Critical) != 0 ? StrikeKind.Critical : slot == ActionSlot.Basic ? StrikeKind.Basic : StrikeKind.Skill;
         }
 
-        private bool MayFlash(StrikeKind kind) => _rules.Strikes.Of(kind).FlashMs > 0 && _guard.Ask(_time,
-            kind == StrikeKind.Basic ? _rules.Flashes.BasicMost : kind == StrikeKind.Skill || kind == StrikeKind.Critical ? _rules.Flashes.SkillMost : _rules.Flashes.PerSecond);
+        /// <summary>What the guard allows for a hit: light on the target, and light over the whole field. The second one leaves room for a cut-in that comes.</summary>
+        private (bool OnTarget, bool Everywhere) AskFor(StrikeKind kind)
+        {
+            var row = _rules.Strikes.Of(kind);
+            if (row.FlashMs == 0) return default;
+            if (!ReducedFlashes && row.ScreenBp + row.EdgeBp > 0 && _guard.AskWhole(row.FlashMs / Ms, 1)) return (true, true);
+            return (row.FlashSize > 0 && _guard.Ask(kind == StrikeKind.Basic ? _rules.Flashes.BasicMost : kind == StrikeKind.Skill || kind == StrikeKind.Critical ? _rules.Flashes.SkillMost : _rules.Flashes.PerSecond), false);
+        }
 
-        private void Strike(StrikeKind kind, int source, int target, Element element, bool flashes, bool sounds)
+        private void Strike(StrikeKind kind, int source, int target, Element element, (bool OnTarget, bool Everywhere) light, bool sounds)
         {
             var row = _rules.Strikes.Of(kind);
             Struck?.Invoke(kind, source, target);
             if (_layout == null) return;
-            _hits.Strike(kind, row, source, target, element, flashes, _time, _layout);
+            _hits.Strike(kind, row, source, target, element, light.OnTarget, light.Everywhere, _time, _layout);
             if (source >= 0 && !_fight.Figures[source].IsEnemy && IsArts(_fight.Figures[source].Unit.Action.Slot)) _struck[source] = true;
             if (row.DarkMs > 0) _blackUntil = _fight.Clock.Time + (row.DarkMs / Ms * SimInfo.TicksPerSecond);
             if (!sounds) return;
+            if (IsQuiet && kind < StrikeKind.Break) return; // the Break has the ear for itself
             if (row.QuietMs > 0) _asked = 0; // it drops out
             Ask(kind switch { StrikeKind.Basic => Sound.Basic, StrikeKind.Skill => Sound.Skill, StrikeKind.Critical => Sound.Critical, StrikeKind.Arts => Sound.Arts, StrikeKind.Break => Sound.Break, _ => Sound.Victory },
                 row.QuietMs / Ms, 1);
@@ -269,7 +289,7 @@ namespace Game.Impact
             // One that follows another begins with its figure, else the field would blink between the two.
             if (follows) (_ms, _from, _length) = (steps.StrikeMs, steps.StrikeMs, _length + steps.StrikeMs);
             else _from = 0;
-            (_isBright, _isLit, _isAsked, _hasRushed, _hasTorn) = (false, false, !_now.IsWhole, !_now.IsWhole, !_now.IsWhole);
+            (_isLit, _isStill, _isAsked, _hasRushed, _hasTorn) = (false, false, !_now.IsWhole, !_now.IsWhole, !_now.IsWhole);
             Ask(Sound.Bell, 0, _now.IsWhole ? 1 : .5f);
             if (follows) Arrive(steps);
         }
@@ -290,9 +310,11 @@ namespace Game.Impact
             if (!_isAsked && steps.FlashMs > 0 && _ms >= steps.FlashAtMs)
             {
                 _isAsked = true;
-                _isLit = _ms < steps.FlashAtMs + steps.FlashMs && MayShine();
+                // Its panel is still to come, or it is there and still has to go.
+                _isLit = !ReducedFlashes && _ms < steps.FlashAtMs + steps.FlashMs && _guard.AskWhole(steps.FlashMs / Ms, _hasRushed ? 1 : ComesAndGoes);
             }
-            var isWaiting = _waits > 0 || ArtsArePressed();
+            // Nobody else cuts my own one short.
+            var isWaiting = (_waits > 0 && (_waiting[0].IsMine || !_now.IsMine)) || ArtsArePressed();
             if (isWaiting && _ms - _from >= _rules.CutIns.WaitingStopMs)
             {
                 if (_waits > 0)
@@ -320,11 +342,15 @@ namespace Game.Impact
         {
             if (_hasRushed || _ms < steps.StrikeMs) return;
             _hasRushed = true;
-            _isBright = MayShine();
             Ask(Sound.Rush, 0, .7f);
+            // One that follows another changes the whole picture twice: the figure goes pale and gets its colors. When there was too much of that
+            // already, it only takes the place of the one before, on the panel that is there.
+            var follows = !string.IsNullOrEmpty(_covered);
+            _isStill = follows && !_guard.HasRoom(ComesAndGoes + 1);
+            if (_isStill && !CutInShow.IsPanelLeaving(_over)) return;
+            if (follows && !_isStill) _guard.Change();
+            _panel = !ReducedFlashes && _guard.Ask() ? _now.Tint : Night;
         }
-
-        private bool MayShine() => !ReducedFlashes && _guard.Ask(_time, _rules.Flashes.PerSecond);
 
         private void LetGo()
         {
@@ -374,6 +400,16 @@ namespace Game.Impact
             if (HitShow.HasLight(_field) && room <= 0) _hits.NoLight(_field);
         }
 
+        /// <summary>A panel or a band that comes, goes or gets another color changes a large part of the glass. The guard counts it.</summary>
+        private void CountCutIn()
+        {
+            var covers = CutInShow.CoverOf(_over);
+            if (covers == _covered) return;
+            // The band of its name is there a moment before the panel: one coming, not two.
+            if (_covered != "" || covers == null) _guard.Change();
+            _covered = covers;
+        }
+
         private bool IsOnTheWay => _fight.Moment.DarkAtTime(_fight.Clock.Time) > 0;
 
         private void Clear()
@@ -383,6 +419,7 @@ namespace Game.Impact
             (_isOn, _waits, _goodbye, _asked, _dark, _blackUntil) = (false, 0, 0, 0, 0, double.NegativeInfinity);
             for (var i = 0; i < _field.Length; i++) _field[i].Alpha = 0;
             for (var i = 0; i < _over.Length; i++) _over[i].Alpha = 0;
+            CountCutIn();
             _name.Alpha = _levelWord.Alpha = 0;
         }
 
@@ -390,7 +427,7 @@ namespace Game.Impact
         {
             public int Unit;
             public ActionSlot Level;
-            public bool IsWhole;
+            public bool IsMine, IsWhole;
             public string Tint;
         }
     }
