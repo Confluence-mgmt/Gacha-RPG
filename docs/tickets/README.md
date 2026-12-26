@@ -84,7 +84,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | in flight |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | todo |
-| T-079 | Units, equipment and growing | parallel | T-077 | todo |
+| T-079 | Units, equipment and growing | parallel | T-077 | in flight |
 | T-080 | Summon | parallel | T-028, T-077 | todo |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | todo |
 | T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | todo |

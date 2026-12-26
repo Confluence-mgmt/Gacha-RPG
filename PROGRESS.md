@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T07:25Z | T-083 approved
+Heartbeat: 2026-12-26T07:26Z | T-077 in review, T-079 begun
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,8 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-086 one connection at a time | worker | - | claude/T-086-connections | ../Gacha-RPG-T-086 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
-| T-077 menu frame and Home, begun on top of T-040 and T-020 (both approved) | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
+| T-077 menu frame and Home (PR 93, b9736fe green): fresh review running, builder adds the captures of T-083 | worker, reviewer | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
+| T-079 units, equipment and growing, begun on top of T-077 (b9736fe) | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
 | T-021 battle controls and overlay, begun on top of T-040 and T-020 | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
 | T-055 part 3 (PR 91): strict review refused ab0622d, two medium (a closed event with drops stops the server; rooms give no unit XP) and seven low: builder fixes them before part 4 | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | T-055 part 4 (missions, arena, rooms, raid, privacy, unit XP, matchmaking last), cut from ab0622d | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
