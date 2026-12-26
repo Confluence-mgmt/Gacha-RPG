@@ -92,6 +92,15 @@ public sealed class Deeds
 
     public int Restored { get; private set; }
 
+    /// <summary>
+    /// After a hang-up, and sooner than 3 seconds behind it. That is no fault by itself: the time counts from the last sign of life, and a phone on a bad line can have been silent for two seconds before it hangs up. When
+    /// it is more than now and then, the server does not wait. A phone that falls silent says nothing about it: nobody knows when it was heard for the last time.
+    /// </summary>
+    public int Early { get; private set; }
+
+    /// <summary>All of them after a hang-up.</summary>
+    public int AfterHangUp { get; private set; }
+
     /// <summary>The same for whoever left.</summary>
     public int TakenOverFromLeaver { get; private set; }
 
@@ -145,7 +154,15 @@ public sealed class Deeds
             var began = Array.Find(byServer, input => input.Tick > away.From && input.Tick <= until && input.TryReadAuto(out _, out var mode) && mode == AutoMode.On).Tick; // 0: it never did. Else it gives back what was before
             var latest = Math.Max(0, away.From) + AutoAfter + AutoSlack;
             if (latest <= until && !(IsAllOn(latest) && IsAllOn(until))) _wrong.Add($"{name}: lost in tick {away.From}, and at {latest} its units were not on auto");
-            else if (began > 0) TakenOver++;
+            else if (began > 0)
+            {
+                TakenOver++;
+                if (away is { From: >= 0, How: Gone.HangsUp })
+                {
+                    AfterHangUp++;
+                    if (began <= away.From + AutoAfter) Early++;
+                }
+            }
             if (began == 0 || away.Back is not { } back || back + 1 > _played.Tick) return;
             var (before, after) = (AutoAt(began - 1), AutoAt(back + 1));
             if (before.Keys.Any(slot => before[slot] != after[slot])) _wrong.Add($"{name}: back in tick {back}, and auto is not as it was before tick {began}");
@@ -176,10 +193,7 @@ public sealed class Deeds
     private static string? WhyNotNow(PhoneFacts phone, int tick)
     {
         if (phone.Leaves is { } leaves && tick > leaves.Asked) return null;
-        if (phone.Absences.Exists(away => tick > away.From && (away.Back is { } back && tick > back ? tick == back + 1 : IsLongEnough(away)))) return null;
+        if (phone.Absences.Exists(away => tick > away.From && (away.Back is not { } back || tick <= back + 1))) return null;
         return phone.Absences.LastOrDefault(away => away.From < tick) is { } last ? $"after the loss in tick {last.From}{(last.Back is { } there ? $" and the way back in {there}" : "")}" : "and the player was there";
-
-        // A phone that falls silent was heard for the last time some while before, and nobody can say when.
-        bool IsLongEnough(Absence away) => away is not { From: >= 0, How: Gone.HangsUp } || tick > away.From + AutoAfter;
     }
 }

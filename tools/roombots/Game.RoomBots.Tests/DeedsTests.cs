@@ -60,9 +60,20 @@ public sealed class DeedsTests
             Assert.Contains("not on auto", Assert.Single(Play([], phone => phone.Absences.Add(new(100, how)), Off).Wrong));
             Assert.Contains("not on auto", Assert.Single(Play([Auto(281, AutoSlot.Skill)], phone => phone.Absences.Add(new(100, how)), Off).Wrong)); // too late
         }
-        Assert.Contains("switched auto in tick 190", Assert.Single(Play([Auto(190, AutoSlot.Skill)], phone => phone.Absences.Add(new(100, Gone.HangsUp)), Off).Wrong)); // too early
         Assert.Contains("the player was there", Assert.Single(Play([Auto(190, AutoSlot.Skill)], _ => { }, Off).Wrong));
         Assert.Contains("the player was there", Assert.Single(Play([Auto(99, AutoSlot.Skill)], phone => phone.Absences.Add(new(100, Gone.FallsSilent) { Back = 120 }), Off).Wrong));
+    }
+
+    /// <summary>One line can have been silent before the phone hung up. Two of two cannot.</summary>
+    [Fact]
+    public void AutoThatDoesNotWaitIsRed()
+    {
+        foreach (var (first, second, isGood) in new[] { (191, 191, true), (190, 191, true), (190, 190, false) })
+        {
+            RoomFacts[] rooms = [.. new[] { first, second }.Select(tick => Room([Auto(tick, AutoSlot.Skill)], phone => phone.Absences.Add(new(100, Gone.HangsUp)), Off))];
+            Assert.Equal(isGood, Judge.Of(rooms, new(), []).Deeds.IsGood);
+        }
+        Assert.Equal(0, Play([Auto(150, AutoSlot.Skill)], phone => phone.Absences.Add(new(100, Gone.FallsSilent)), Off).Early);
     }
 
     [Fact]

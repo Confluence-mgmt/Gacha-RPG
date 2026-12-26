@@ -30,7 +30,8 @@ in the database, and so is what each player did there: who left has nothing comi
 
 - a tap to which the server said yes comes back once, within a second. Not judged: taps of a phone whose line broke without a plan, and those of the last second before somebody leaves;
 - nothing comes that nobody tapped. So a tap that was sent twice with one id counts once (a fifth of all taps are), and one that was refused not at all;
-- auto takes over from who lost the connection: not before 3 seconds, and at the latest 3 seconds after that. The server asks a phone every second and gives it up after 2, so it can know just in time; the rest is for the line
+- auto takes over from who lost the connection, 3 seconds after the last sign of life, and at the latest 3 seconds after that. Sooner than 3 seconds after a hang-up it may come in 1 of 10 cases, and once more in a run: the line can have been
+  silent before. The server asks a phone every second and gives it up after 2, so it can know just in time; the rest is for the line
   and a busy machine. Who comes back finds auto as it was;
 - it takes over at once from who leaves: 5 ticks, because the screen may be 3 behind;
 - of the taps that nothing kept from counting (2 seconds before the end, a loss or the leaving) **at the most 10% are refused**, and 10 more in the whole run, because one hole in one line takes all taps of that player with it. By the line alone it should be about 1 in 100: two losses in a row make the screen a second old.
