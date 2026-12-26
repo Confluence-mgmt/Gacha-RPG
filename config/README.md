@@ -197,6 +197,7 @@ Abilities of items take 30 to 40 s, the healing one gives 25%.
 | `ba_equipment_01` | always open, half of the 5-star ones are the Clapper Spear, one 4-star in 11 is sure. Without the Yoke Hammer, which only the Fire Giant gives |
 | the five `eq_polished_...` | 4-star copies of our own items with 80% (spec 8), so that the chance of 20% for four stars gives something |
 | Cooldown of the spear and the glass | 30 s, the shortest that the spec allows. It was 20 s |
+| `bosses.orbMs` | 3.1 s for the Fire Giant, 2.5 s for the bosses of the story (all had 2.9 s). With the longer cooldowns of the items the giant won too often, and the bosses of the story never got to a second big attack. Measured with the balance tool: 90% of the giant's fights are won on auto, 95% by hand |
 | `eq_worn_mend`, `eq_polished_mend` | 15% and 20%: 60% and 80% of 25% |
 | `fire_giant_advanced` | surely 2 or 4 souls (2.6 on average), a fragment in half of the wins (every tenth of these two), the Yoke Hammer in 3%, surely after 20 clears without it, else stones for enhancing. Luck: gold, a soul, seeds |
 | `unitXp` | 50 and a tenth of the XP that a level takes at the level of the stage |
