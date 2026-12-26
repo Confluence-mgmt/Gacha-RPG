@@ -118,7 +118,7 @@ namespace Game.Units.Tests
                 menu.Tap("Main");
                 Shot("Unit-light", 600);
                 Shot("Unit-word", 1300);
-                Shot("Unit-says", 1600);
+                Shot("Unit-says", 1800);
                 menu.Pass(8000);
                 menu.Tap("Back");
                 menu.Pass(1000);

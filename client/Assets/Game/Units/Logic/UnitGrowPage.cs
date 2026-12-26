@@ -44,7 +44,7 @@ namespace Game.Units
         /// <summary>For the one part of the page that the preview does not bring.</summary>
         protected virtual Task MoreAsync() => Task.CompletedTask;
 
-        protected GrowthInfo? After => Preview?.After?.Now;
+        protected GrowthInfo? After => HasStep ? Preview?.After?.Now : null;
 
         /// <summary>Words of the button while the step cannot be done.</summary>
         protected override string? Missing =>
@@ -123,13 +123,17 @@ namespace Game.Units
             if (HasStep) Again();
         }
 
-        /// <summary>It came to nothing. What the server says about now is shown, and the chosen step is asked about anew.</summary>
-        protected void Refused(RpcException fault)
+        /// <summary>It came to nothing. What the server says about now is shown, or asked for, and the chosen step is asked about anew.</summary>
+        private void Refused(RpcException fault) => (Now, Preview) = (GrowthRefused.Of(fault)?.Now, null);
+
+        /// <summary>Nobody knows whether it happened. Whoever wants it once more, chooses it once more.</summary>
+        private void Lost()
         {
-            if (GrowthRefused.Of(fault)?.Now is { } now) Now = now;
+            Now = null;
+            Set(new Dictionary<string, long>());
         }
 
         protected void Send<TRequest>(TRequest request, Func<GameConnection, TRequest, MagicOnion.UnaryResult<GrowthReply>> call, string word, Func<GrowthReply, int> steps) where TRequest : IGrowthRequest =>
-            Send(request, call, reply => Done(reply, word, steps(reply)), Refused);
+            Send(request, call, reply => Done(reply, word, steps(reply)), Refused, Lost);
     }
 }

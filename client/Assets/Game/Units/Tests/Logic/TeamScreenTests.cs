@@ -90,6 +90,34 @@ namespace Game.Units.Tests
             Assert.AreEqual("Team 10", menu.Part("Team").Text);
         }
 
+        /// <summary>Whoever stands somewhere already is only replaced after a question, whichever button does it.</summary>
+        [Test]
+        public void AFilledTeamIsAskedFor()
+        {
+            using var menu = Open(p => p.Teams.Add(new TeamInfo { Number = 2, Units = new long[] { 105, 0, 0, 0 } }));
+            void No(string says)
+            {
+                menu.Pass(500);
+                StringAssert.Contains(says, ((MessagePopUp)menu.Desk.PopUp!).Says);
+                Assert.IsEmpty(menu.Server.Calls.Where(c => c == "SaveTeam"));
+                menu.Tap("Close");
+                menu.Pass(500);
+                Assert.IsEmpty(menu.Server.Calls.Where(c => c == "SaveTeam"));
+            }
+            menu.Tap("Auto");
+            No("replaced");
+            menu.Tap("Keep");
+            menu.Pass(500);
+            menu.Tap("Save/2");
+            No("under number 2");
+            menu.Tap("Auto");
+            menu.Pass(500);
+            menu.Tap("Yes");
+            menu.Pass(500);
+            CollectionAssert.AreEqual(new long[] { 101, 102, 105, 104 }, Saved(menu, 1));
+            CollectionAssert.AreEqual(new long[] { 105, 0, 0, 0 }, Saved(menu, 2));
+        }
+
         [Test]
         public void SomebodyElseStandsThere()
         {
@@ -178,12 +206,62 @@ namespace Game.Units.Tests
             Assert.AreEqual("plus", menu.Part("Member/1/2").Icon);
         }
 
+        /// <summary>
+        /// Every tap is a team of its own: one that was refused leaves nothing behind for the next, and what is on its way does not change
+        /// under a second tap.
+        /// </summary>
+        [Test]
+        public void EveryTapIsItsOwnTeam()
+        {
+            using var menu = Open(p => p.Units.Add(FakePlayer.Unit(111, "u01", 1, 5)));
+            menu.Tap("Member/1/2");
+            menu.Pass(1000);
+            menu.Tap("Card/1"); // the same unit twice
+            menu.Pass(1000);
+            StringAssert.Contains("twice", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            menu.Tap("Close");
+            menu.Pass(300);
+            string Card(string level) => menu.Ids.Single(i => i.StartsWith("Card/", StringComparison.Ordinal) && i != "Card/End" && menu.Part(i).Text == level);
+            var (free, other) = (Card("Lv " + menu.Player.Units.Single(u => u.Id == 105).Level), Card("Lv 88"));
+            for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
+            menu.Hold = true;
+            menu.Tap(free);
+            menu.Tap(other);
+            menu.Hold = false;
+            menu.Pass(500);
+            menu.Tap("Yes");
+            menu.Pass(1000);
+            Assert.IsEmpty(menu.Faults);
+            CollectionAssert.AreEqual(new long[] { 101, 102, 105, 104 }, Saved(menu, 1));
+        }
+
+        /// <summary>The answer comes when the player looks at something else already: he stays there.</summary>
+        [Test]
+        public void ALateAnswerThrowsNobodyOut()
+        {
+            using var menu = Open();
+            menu.Tap("Member/1/2");
+            menu.Pass(1000);
+            menu.Hold = true;
+            menu.Tap("Card/0");
+            menu.Pass(100);
+            Assert.IsTrue(menu.Tap("Back"));
+            menu.Pass(1000);
+            Assert.AreEqual("Edit team", menu.Part("Title").Text);
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
+            CollectionAssert.AreEqual(new long[] { 0, 102, 101, 104 }, Saved(menu, 1));
+        }
+
         [Test]
         public void AnAnswerThatComesTooLate()
         {
             using var menu = Open();
-            menu.Hold = true;
             menu.Tap("Auto");
+            menu.Pass(300);
+            menu.Hold = true;
+            menu.Tap("Yes");
             menu.Pass(100);
             menu.Tap("Tabs/Home");
             menu.Pass(1000);

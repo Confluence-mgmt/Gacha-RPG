@@ -30,8 +30,12 @@ namespace Game.Units
         /// <summary>The unit has all that it can ever have.</summary>
         private bool Tokens => Now?.TokensForDuplicate > 0;
 
-        /// <summary>The duplicate that is chosen, or null: a stone.</summary>
-        private UnitInfo? Duplicate => Chosen.Count > 0 && long.TryParse(Chosen.First().Key, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? Desk.Player.Unit(id) : null;
+        /// <summary>The number of the duplicate that is chosen. 0: a stone, or nothing.</summary>
+        private long Copy => Chosen.Count > 0 && long.TryParse(Chosen.First().Key, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0;
+
+        /// <summary>That duplicate went away meanwhile. Then nothing is chosen: a stone never takes its place by itself.</summary>
+        private bool Gone => Copy != 0 && Desk.Player.Unit(Copy) == null;
+        protected override bool HasStep => base.HasStep && !Gone;
 
         protected override GrowSheet? Sheet()
         {
@@ -57,16 +61,17 @@ namespace Game.Units
             sheet.Places = Enumerable.Range(0, Places).Select(i =>
             {
                 if (i >= AtOnce) return new GrowPlace { Closed = true };
-                if (i >= Chosen.Count) return new GrowPlace();
-                return Duplicate is { } copy ? new GrowPlace { Card = UnitCards.Small(Desk, copy) } : PlaceOf(Chosen.First().Key, "x 1");
+                if (i >= Chosen.Count || Gone) return new GrowPlace();
+                return Copy != 0 && Desk.Player.Unit(Copy) is { } copy ? new GrowPlace { Card = UnitCards.Small(Desk, copy) } : PlaceOf(Chosen.First().Key, "x 1");
             }).ToArray();
             sheet.CanFill = true;
-            if (Duplicate == null && now.Stone?.Needs.FirstOrDefault(n => n.Item == PlayerStore.Gold) is { } gold) (sheet.Cost, sheet.CostShort) = (Written.Number(gold.Count), gold.Missing > 0);
+            if (Copy == 0 && now.Stone?.Needs.FirstOrDefault(n => n.Item == PlayerStore.Gold) is { } gold) (sheet.Cost, sheet.CostShort) = (Written.Number(gold.Count), gold.Missing > 0);
             return sheet;
         }
 
         protected override async Task MoreAsync()
         {
+            if (Gone) Set(new Dictionary<string, long>());
             // Without it the page only does not say what the unit could wear then.
             if (_slots.Length == 0) _slots = (await Desk.Server.Service<IEquipmentService>().GetUnitEquipment(new GetUnitEquipmentRequest { UnitId = UnitId })).Unit.Slots;
         }
@@ -123,8 +128,8 @@ namespace Game.Units
         private LimitBreakRequest Request(string seen)
         {
             var id = Guid.NewGuid();
-            return Duplicate is { } copy
-                ? new LimitBreakRequest { RequestId = id, UnitId = UnitId, Seen = seen, With = Tokens ? BreakWith.DuplicateForTokens : BreakWith.Duplicate, DuplicateId = copy.Id }
+            return Copy != 0
+                ? new LimitBreakRequest { RequestId = id, UnitId = UnitId, Seen = seen, With = Tokens ? BreakWith.DuplicateForTokens : BreakWith.Duplicate, DuplicateId = Copy }
                 : new LimitBreakRequest { RequestId = id, UnitId = UnitId, Seen = seen, With = BreakWith.Stone };
         }
     }

@@ -27,6 +27,9 @@ namespace Game.Units
         /// <summary>The two rows of the panel: what stands before them, and the buttons. The first one of each is All.</summary>
         protected abstract (string Name, string[] Choices)[] Rows { get; }
 
+        /// <summary>The sign before a word in the panel, such as that of an element. Null: only the word.</summary>
+        protected virtual string? Sign(int row, int choice) => null;
+
         /// <summary>The words of each order that the list can have.</summary>
         protected abstract string[] Orders { get; }
 
@@ -148,15 +151,20 @@ namespace Game.Units
                 for (var i = 0; i < choices.Length; i++)
                 {
                     var (chosen, word) = (on == i, choices[i]);
-                    yield return Make.Part(key + i, "tab", "top", 203 + 146.6f * i, y, 132, 78, e => (e.Text, e.State) = (word, chosen ? State.Selected : State.Normal));
+                    var (x, sign) = (203 + 146.6f * i, Sign(row, i));
+                    yield return Make.Part(key + i, "tab", "top", x, y, 132, 78, e => (e.Text, e.State) = (sign == null ? word : null, chosen ? State.Selected : State.Normal));
+                    if (sign == null) continue;
+                    yield return Make.Part(key + i + "/Sign", "element-badge", "top", x + 3, y + 18, 42, 42, e => e.Icon = sign);
+                    yield return Make.Text(key + i + "/Word", "top", x + 46, y + 14, 84, 50, word, "small");
                 }
             }
             yield return Make.Part("Shut", "second-button", "top", 12, 813, 176, 78, e => e.Text = Desk.Words.Text(TextIds.Shut));
-            yield return Make.Part("Search", "second-button", "top", 202, 813, 560, 78, e =>
+            yield return Make.Part("Search", "second-button", "top", 202, 813, 275, 78, e =>
             {
                 e.Icon = "search";
-                e.Text = Filter.Search != "" ? Filter.Search : Desk.Words.Text(TextIds.Search);
-                e.Role = "label";
+                // What is typed is longer than the field: its end is what one looks at.
+                e.Text = Filter.Search == "" ? Desk.Words.Text(TextIds.Search) : Filter.Search.Length > 10 ? Filter.Search.Substring(Filter.Search.Length - 10) : Filter.Search;
+                e.Role = "small";
                 e.Tint = Filter.Search != "" ? "button" : "tab";
             });
             yield return Make.Part("Favourites", "tab", "top", 788, 813, 276, 78, e => (e.Text, e.State) = (Desk.Words.Text(TextIds.Favourites), Filter.Favourites ? State.Selected : State.Normal));

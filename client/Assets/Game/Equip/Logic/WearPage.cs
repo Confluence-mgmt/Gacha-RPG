@@ -138,7 +138,7 @@ namespace Game.Equip
 
         private void Send(EquipRequest request, EquipPreview preview)
         {
-            var from = Desk.Player.Items.FirstOrDefault(i => i.Id == request.ItemId);
+            var from = _now!.Choices.FirstOrDefault(c => c.Item.Item.Id == request.ItemId)?.Item.Item;
             var (unit, slot) = (from?.WornBy ?? 0, from?.Slot ?? 0);
             _ = SendAsync();
 
@@ -148,7 +148,7 @@ namespace Game.Equip
                 {
                     if (unit != 0) _took(unit, slot, request.ItemId);
                     if (Desk.Page == this) Desk.Back();
-                }, true);
+                });
                 if (done || Desk.Page != this) return;
                 (_now, _preview) = (null, null); // how it is now
                 Show();

@@ -26,6 +26,9 @@ namespace Game.Equip
         /// <summary>After it is known how the item is now: what was chosen may not fit any more.</summary>
         protected virtual void Arrived() { }
 
+        /// <summary>Nothing is chosen any more.</summary>
+        protected virtual void Clear() { }
+
         protected override string? Missing =>
             Now == null ? Desk.Words.Text(Units.TextIds.Wait)
             : !HasStep ? NoStep
@@ -38,13 +41,11 @@ namespace Game.Equip
         {
             var server = Desk.Server.Service<IEquipmentService>();
             Preview = null;
-            if (Now == null)
-            {
-                var now = await server.GetItem(new GetItemRequest { ItemId = ItemId });
-                if (!still()) return;
-                Now = now;
-                Arrived();
-            }
+            // Its preview says only what the step changes, so how the item is now is asked for each time.
+            var now = await server.GetItem(new GetItemRequest { ItemId = ItemId });
+            if (!still()) return;
+            Now = now;
+            Arrived();
             Show();
             if (!HasStep) return;
             var preview = await PreviewAsync(server);
@@ -95,6 +96,7 @@ namespace Game.Equip
                 Now!.Item = reply.Step.After;
                 Now.Copies = Now.Copies.Where(c => reply.Step.Used.All(u => u.Item.Id != c.Item.Item.Id)).ToArray();
                 Preview = null;
+                Clear();
                 Arrived();
                 Celebrate(before, Desk.Words.Text(word), Desk.Words.Text(TextIds.Says), steps);
                 Desk.Player.Lose(reply.Step.Used.Select(u => u.Item.Id));
@@ -103,8 +105,12 @@ namespace Game.Equip
                 if (Desk.Page == this) Again();
             }, fault =>
             {
-                Now = EquipmentRefused.Of(fault)?.Item ?? Now;
-                Arrived();
+                (Now, Preview) = (EquipmentRefused.Of(fault)?.Item, null);
+                if (Now != null) Arrived();
+            }, () =>
+            {
+                (Now, Preview) = (null, null);
+                Clear();
             });
     }
 
@@ -119,6 +125,8 @@ namespace Game.Equip
         protected override string Does => Desk.Words.Text(Units.TextIds.EnhanceDo);
         protected override bool HasStep => Now != null && Now.Item.Item.Level < Now.MaxLevel;
         protected override string NoStep => Refusals.Short(Desk, EquipmentErrorCodes.MaxLevel);
+
+        protected override void Clear() => _to = 0;
 
         protected override void Arrived() => _to = Math.Min(Now!.MaxLevel, Math.Max(_to, Now.Item.Item.Level + 1));
 
@@ -206,7 +214,12 @@ namespace Game.Equip
 
         private int Room => Now == null ? 0 : Now.MaxBreaks - Now.Item.Item.Breaks;
         private string Stone => Desk.Config.Equipment!.BreakStones.All()[(Game.Config.SlotType)Now!.Item.Type];
+
+        /// <summary>So many breaks the stones are enough for.</summary>
+        private long Payable => Desk.Player.Count(Stone) / Desk.Config.Equipment!.StonesPerBreak;
         private long[] Ids => _chosen.Keys.Where(k => k != Stone).Select(long.Parse).ToArray();
+
+        protected override void Clear() => _chosen = new Dictionary<string, long>();
 
         protected override void Arrived()
         {
@@ -257,7 +270,7 @@ namespace Game.Equip
 
         private IEnumerable<Material> Usable(GetItemReply now)
         {
-            yield return Material.Kind(Desk, Stone, Desk.Player.Count(Stone), Stones);
+            yield return Material.Kind(Desk, Stone, Payable, Stones);
             foreach (var c in now.Copies)
                 yield return new Material(c.Item.Item.Id.ToString(), Things.Name(Desk.Words, c.Item.Item.Item), () => ItemCards.Small(Desk, c.Item.Item), 1, Copies, true, c.Refused == null ? null : Refusals.Long(Desk, c.Refused));
         }
@@ -270,7 +283,7 @@ namespace Game.Equip
         {
             if (Now == null) return;
             var free = Now.Copies.Where(c => c.Refused == null && c.Item.Item.Level == 1 && c.Item.Item.Breaks == 0 && c.Item.Stars < 5).Take(Room).ToArray();
-            var stones = Math.Min(Room, Desk.Player.Count(Stone));
+            var stones = Math.Min(Room, Payable);
             if (free.Length == 0 && stones == 0)
             {
                 Desk.Open(new MessagePopUp(Title!, Desk.Words.Text(Units.TextIds.NoMaterial), Desk.Words.Text(Units.TextIds.Shut)));
@@ -285,11 +298,7 @@ namespace Game.Equip
         {
             var request = Ask(Preview!.Seen);
             var steps = Preview.Step!.After.Item.Breaks - Now!.Item.Item.Breaks;
-            void Go()
-            {
-                _chosen = new Dictionary<string, long>();
-                Send(request, (s, r) => s.Service<IEquipmentService>().LimitBreakItem(r), Units.TextIds.Broken, steps);
-            }
+            void Go() => Send(request, (s, r) => s.Service<IEquipmentService>().LimitBreakItem(r), Units.TextIds.Broken, steps);
             var used = Preview.Step.Used;
             if (used.Length == 0)
             {

@@ -56,32 +56,58 @@ namespace Game.Equip.Tests
         public IEnumerator PutOnAndBack()
         {
             yield return Open("Tabs/Units", "Columns", "Slot/0/0");
-            yield return Until(() => Finger.Tap("Auto"));
-            yield return Until(() => Finger.Part("Slot/1/0")?.Part == "item-card" && Finger.Part("Auto")?.State == Game.UiKit.State.Normal);
-            yield return Until(() => Finger.Tap("Finish"));
-            yield return Until(() => Finger.Part("Units_list") != null);
+            yield return Until(() => Finger.Tap("Auto"), At("a tap on Auto"));
+            yield return Until(() => Finger.Part("Slot/1/0")?.Part == "item-card" && Finger.Part("Auto")?.State == Game.UiKit.State.Normal, At("after it"));
+            yield return Until(() => Finger.Tap("Finish"), At("a tap on Finish"));
+            yield return Until(() => Finger.Part("Units_list") != null, At("after it"));
             Assert.IsTrue(_phone.Player.Items.Any(i => i.WornBy == 102 && i.Slot == 0));
         }
 
-        /// <summary>From Home through some taps to a page. The last part is only there when that page has its answer.</summary>
+        /// <summary>
+        /// From Home through some taps to a page. The last part is only there when that page has its answer.
+        /// </summary>
         private static IEnumerator Open(params string[] way)
         {
             yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
-            yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("title") == null);
-            for (var i = 0; i < way.Length - 1; i++)
+            yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("title") == null, At("Home"));
+            // The menus stand where the player left them, also after a new start of the scene: one page after the other.
+            // A tab has no way back, and the columns have Finish.
+            yield return Until(() =>
             {
-                var next = way[i];
-                yield return Until(() => Finger.Tap(next));
+                if (Finger.Part("Missions") != null) return true;
+                if (!Finger.Tap("Back") && !Finger.Tap("Finish")) Finger.Tap("Tabs/Home");
+                return false;
+            }, At("back to Home"));
+            for (var i = 1; i < way.Length; i++)
+            {
+                var (button, next) = (way[i - 1], way[i]);
+                yield return Go(button, () => Finger.Part(next) != null);
+                // For a moment both pages stand there. A filter, a pop-up or a chosen card leaves its button where it is.
+                var old = button.StartsWith("Tabs/", StringComparison.Ordinal) ? "Missions" : button.Contains("_") || button == "Columns" || button == "Card/0" ? button : null;
+                if (old != null) yield return Until(() => Finger.Part(old) == null, At("the page before " + next + " leaves"));
             }
-            yield return Until(() => Finger.Part(way[way.Length - 1]) != null);
         }
 
-        private static IEnumerator Until(Func<bool> done)
+        /// <summary>
+        /// As a player does it: again, if nothing happened. When a page is drawn anew, the old picture stands there for one more frame
+        /// and is deaf already (Menu/Logic/Layer.cs).
+        /// </summary>
+        private static IEnumerator Go(string button, Func<bool> there) => Until(() =>
+        {
+            if (there()) return true;
+            Finger.Tap(button);
+            return false;
+        }, At("after " + button));
+
+        /// <summary>Which step waited in vain, and what stood there.</summary>
+        private static Func<string> At(string step) => () => step + ": " + Finger.Everything();
+
+        private static IEnumerator Until(Func<bool> done, Func<string> what)
         {
             var end = Time.realtimeSinceStartup + 20;
             while (!done())
             {
-                if (Time.realtimeSinceStartup > end) Assert.Fail("after 20 seconds: " + Finger.Everything());
+                if (Time.realtimeSinceStartup > end) Assert.Fail("20 seconds, " + what());
                 yield return null;
             }
         }

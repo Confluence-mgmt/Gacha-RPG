@@ -52,6 +52,8 @@ namespace Game.Units
             (Desk.Words.Text(TextIds.Element), new[] { TextIds.All, TextIds.Fire, TextIds.Water, TextIds.Earth, TextIds.Light, TextIds.Dark }.Select(t => Desk.Words.Text(t)).ToArray()),
         };
 
+        protected override string? Sign(int row, int choice) => row == 1 && choice > 0 ? ((Game.Config.Element)choice).ToString().ToLowerInvariant() : null;
+
         protected override string[] Orders => new[] { TextIds.ByElement, TextIds.ByLevel, TextIds.ByRarity, TextIds.ByNewest }.Select(t => Desk.Words.Text(t)).ToArray();
 
         protected override string Nothing => Desk.Words.Text(_for == UnitsFor.Evolve ? TextIds.NoneToEvolve : TextIds.NoUnits);

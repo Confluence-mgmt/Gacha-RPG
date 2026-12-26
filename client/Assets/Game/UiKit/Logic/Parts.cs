@@ -639,6 +639,10 @@ namespace Game.UiKit
                     case State.Selected:
                         Add("/Chosen", new Box(Box.X, Box.Y - Above, Box.Width, Box.Height + Above).Grown(8), "edge_chosen", "chosen", "art");
                         Corner("/Tick", "tick", "chosen", right: true);
+                        // A card that is one of many says it across as well.
+                        if (E.Text3 == null || !E.Part.EndsWith("-card", StringComparison.Ordinal)) break;
+                        Picture("/Across", Box.Part(6, Box.Height / 2 - 26, Box.Width - 12, 52), "band", "shade", "mark");
+                        Word("/Across/Word", Box.Part(8, Box.Height / 2 - 24, Box.Width - 16, 48), E.Text3, "small");
                         break;
                     case State.Disabled:
                         Corner("/Lock", "lock", "offText", right: true);

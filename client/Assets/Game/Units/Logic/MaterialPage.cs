@@ -49,6 +49,7 @@ namespace Game.Units
         private readonly Dictionary<string, long> _chosen;
         private readonly Action<Dictionary<string, long>> _set;
         private readonly LongList _list = new LongList("Card", 5, new Box(GridPage.Edge, 552, GridPage.Size, GridPage.Size), GridPage.StepRight, GridPage.StepDown);
+        private readonly bool _began;
         private Material? _last;
 
         /// <param name="places">So many kinds or single things go in at once.</param>
@@ -58,12 +59,18 @@ namespace Game.Units
             (_title, _nothing, _places, _most, _set) = (title, nothing, places, most, set);
             _things = things.Where(t => t.Have > 0).ToArray();
             _chosen = chosen.Where(c => _things.Any(t => t.Id == c.Key && t.Why == null)).ToDictionary(c => c.Key, c => c.Value);
+            _began = _chosen.Count > 0;
             _last = _things.FirstOrDefault(t => !t.Single && _chosen.ContainsKey(t.Id));
         }
 
         public override string? Title => _title;
-        public override string? Main => Desk.Words.Text(TextIds.Set);
-        public override bool MainReady => _chosen.Count > 0;
+
+        /// <summary>How many there are of the kind that is chosen, or could be.</summary>
+        public override string? TitleCount => (_last ?? _things.FirstOrDefault(t => !t.Single)) is { } kind ? Desk.Words.Text(TextIds.Held, ("count", Written.Number(kind.Have))) : null;
+        public override string? Main => _chosen.Count == 0 ? Desk.Words.Text(TextIds.Set) : Desk.Words.Text(TextIds.SetCount, ("count", Written.Number(_chosen.Values.Sum())));
+
+        /// <summary>To take everything out again is a choice too.</summary>
+        public override bool MainReady => _chosen.Count > 0 || _began;
 
         public override IEnumerable<Element> Parts()
         {
@@ -109,7 +116,7 @@ namespace Game.Units
                     More(long.MaxValue / 2);
                     break;
                 case MenuFrame.Main:
-                    if (_chosen.Count == 0) return;
+                    if (!MainReady) return;
                     if (Desk.Back()) _set(new Dictionary<string, long>(_chosen));
                     break;
             }
@@ -121,7 +128,7 @@ namespace Game.Units
             var card = thing.Card();
             var chosen = _chosen.TryGetValue(thing.Id, out var count);
             if (!thing.Single) card.Text = chosen ? count + "/" + Written.Number(thing.Have) : Written.Number(thing.Have);
-            if (chosen) card.State = State.Selected;
+            if (chosen) (card.State, card.Text3) = (State.Selected, Desk.Words.Text(TextIds.Selected));
             else if (thing.Why != null || _places > 1 && _chosen.Count >= _places && SameGroup(thing)) card.Tint = "off"; // it still says why
             return card;
         }

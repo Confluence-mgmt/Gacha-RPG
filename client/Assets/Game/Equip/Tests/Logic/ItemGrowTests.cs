@@ -150,6 +150,32 @@ namespace Game.Equip.Tests
             Assert.IsFalse(menu.Desk.Player.Items.Any(i => i.Id == 303));
         }
 
+        /// <summary>"Use what I have" takes the copies that nobody ever grew, and none of the others.</summary>
+        [Test]
+        public void GrownCopiesAreNotTakenByItself()
+        {
+            using var menu = Open(EquipPlaces.Break, p =>
+            {
+                p.Items.Single(i => i.Id == 302).Level = 9;
+                p.Items.Add(new ItemInfo { Id = 320, Item = "eq_worn_clapper_spear", Level = 4 });
+                p.Items.Add(new ItemInfo { Id = 321, Item = "eq_worn_clapper_spear", Level = 1, Breaks = 2 });
+                p.Items.Add(new ItemInfo { Id = 322, Item = "eq_worn_clapper_spear", Level = 1 });
+            });
+            TapCard(menu, "Lv 9");
+            menu.Tap("Fill");
+            menu.Pass(300);
+            Assert.AreEqual("plus", menu.Part("Place/1").Icon, "one");
+            menu.Tap("Main");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(10000);
+            CollectionAssert.AreEquivalent(new long[] { 302, 320, 321 }, menu.Player.Items.Where(i => i.Item == "eq_worn_clapper_spear").Select(i => i.Id));
+            // None is left that never grew: then stones.
+            menu.Tap("Fill");
+            menu.Pass(300);
+            Assert.AreEqual("3/3", menu.Part("Place/0").Text);
+        }
+
         [Test]
         public void TheList()
         {
@@ -258,6 +284,118 @@ namespace Game.Equip.Tests
             menu.Pass(300);
             Assert.AreEqual(0, Count(menu, "Sell") - 1);
             Assert.IsFalse(menu.Has("Sum"));
+        }
+
+        private static void NoAnswerAndAnotherTime(PaperMenu menu, int hours, string button)
+        {
+            for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            menu.Tap(button);
+            menu.Pass(300);
+            Assert.AreEqual("No connection", menu.Part("Box").Text);
+            menu.Server.TimeMs += hours * 3_600_000L;
+            menu.Tap("Yes");
+            menu.Pass(500);
+            Assert.AreEqual("No answer came", menu.Part("Box").Text);
+            menu.Tap("Close");
+            menu.Pass(500);
+            Assert.IsNull(menu.Desk.PopUp);
+        }
+
+        /// <summary>It was paid, no answer came, and nobody can say any more whether it happened: the page shows how it is, and what stands there is true.</summary>
+        [TestCase(25)]
+        [TestCase(-2)]
+        public void NobodyPaysTwice(int hours)
+        {
+            using (var menu = Open(EquipPlaces.Enhance))
+            {
+                TapCard(menu, "Lv 5");
+                NoAnswerAndAnotherTime(menu, hours, "Main");
+                Assert.AreEqual((6, 45L), (Item(menu, 301).Level, menu.Player.Wallet["enhance_small"]));
+                Assert.AreEqual("6/10", menu.Part("Line/0/Now").Text);
+                Assert.AreEqual("7", menu.Part("Line/0/Then").Text);
+                Assert.AreEqual("45/18", menu.Part("Place/0").Text);
+            }
+            using (var menu = Open(EquipPlaces.Break))
+            {
+                TapCard(menu, "Lv 5");
+                menu.Tap("Place/0");
+                menu.Pass(1000);
+                menu.Tap("Card/0");
+                menu.Tap("Main");
+                menu.Pass(1000);
+                NoAnswerAndAnotherTime(menu, hours, "Main");
+                Assert.AreEqual("2/10", menu.Part("Line/0/Now").Text);
+                Assert.AreEqual("Choose material", menu.Part("Main").Text);
+                menu.Tap("Main");
+                menu.Pass(500);
+                Assert.AreEqual((2, 2L), (Item(menu, 301).Breaks, menu.Player.Wallet["stone_physical"]));
+            }
+            using (var menu = Open(EquipPlaces.Sell))
+            {
+                TapCard(menu, "Lv 4", "guard");
+                menu.Tap("Main");
+                menu.Pass(300);
+                NoAnswerAndAnotherTime(menu, hours, "Yes");
+                Assert.IsFalse(menu.Has("Sum"));
+                Assert.AreEqual("off", menu.Part("Main").Tint);
+                menu.Tap("Main");
+                menu.Pass(500);
+                Assert.AreEqual((10, 184_350L), (menu.Player.Items.Count, menu.Player.Wallet["gold"]));
+            }
+        }
+
+        /// <summary>The server says no without a word about how the item is now: the page asks, and does not go on with the old one.</summary>
+        [Test]
+        public void ARefusalThatBringsNothing()
+        {
+            using var menu = Open(EquipPlaces.Enhance);
+            TapCard(menu, "Lv 5");
+            Item(menu, 301).Level = 8;
+            menu.Server.Accidents.Enqueue(FakeServer.Accident.BadRequest);
+            menu.Tap("Main");
+            menu.Pass(500);
+            menu.Tap("Close");
+            menu.Pass(300);
+            menu.Faults.Clear(); // the desk tells it as a fault of ours
+            Assert.AreEqual("8/10", menu.Part("Line/0/Now").Text);
+            Assert.AreEqual("9", menu.Part("Line/0/Then").Text);
+        }
+
+        /// <summary>The app comes back to the front: what another phone did meanwhile is seen, also when the step still goes.</summary>
+        [Test]
+        public void EveryLoadAsksForTheItem()
+        {
+            using var menu = Open(EquipPlaces.Enhance);
+            TapCard(menu, "Lv 5");
+            Item(menu, 301).Level = 6;
+            menu.Desk.Refresh();
+            menu.Pass(300);
+            Assert.AreEqual("6/10", menu.Part("Line/0/Now").Text);
+            Assert.AreEqual("7", menu.Part("Line/0/Then").Text);
+        }
+
+        /// <summary>A refusal leaves what was chosen, and a step that was done lets a light fly from every place that had something on it.</summary>
+        [Test]
+        public void TheChoiceStaysUntilItIsDone()
+        {
+            using var menu = Open(EquipPlaces.Break);
+            TapCard(menu, "Lv 5");
+            menu.Tap("Fill");
+            menu.Pass(300);
+            Item(menu, 301).Level = 6;
+            menu.Tap("Main");
+            menu.Pass(500);
+            StringAssert.Contains("not as you saw it", Says(menu));
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.AreEqual("3/3", menu.Part("Place/0").Text, "what was chosen");
+            menu.Tap("Main");
+            menu.Pass(300);
+            Assert.IsTrue(menu.Has("Light/0/0"));
+            Assert.IsFalse(menu.Has("Light/1/0"));
+            menu.Pass(10000);
+            Assert.AreEqual(4, Item(menu, 301).Breaks);
+            Assert.AreEqual("Choose material", menu.Part("Main").Text);
         }
 
         /// <summary>He taps one more while the server is asked: no question about the old choice comes up.</summary>

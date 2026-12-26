@@ -245,6 +245,160 @@ namespace Game.Equip.Tests
             Assert.IsEmpty(menu.Faults);
         }
 
+        /// <summary>The same while a step of it is with the server already: that one still counts, and there is no next one.</summary>
+        [Test]
+        public void LeavingStopsAutoEquipAtItsStep()
+        {
+            using var menu = Open();
+            var slow = menu.Server.Slow!;
+            menu.Server.Slow = () =>
+            {
+                if (menu.Server.Calls.Last() == "Equip") menu.Hold = true;
+                return slow();
+            };
+            menu.Tap("Auto");
+            menu.Pass(100);
+            Assert.AreEqual(1, Count(menu, "Equip"));
+            Assert.IsTrue(menu.Tap("Finish"));
+            menu.Pass(1000);
+            menu.Server.Slow = slow;
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.AreEqual(1, Count(menu, "Equip"));
+            Assert.AreEqual("101.0=301", Worn(menu));
+            Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
+        }
+
+        /// <summary>What was asked to come off, as unit and slot.</summary>
+        private static string[] Off(PaperMenu menu) => menu.Server.Arrived.Where(a => a.Call.EndsWith("/Equip", StringComparison.Ordinal))
+            .Select(a => MessagePack.MessagePackSerializer.Deserialize<EquipRequest>(a.Bytes)).Where(r => r.ItemId == 0).Select(r => r.UnitId + "." + r.Slot).ToArray();
+
+        private static PaperMenu OpenToReset()
+        {
+            var menu = Open(p =>
+            {
+                p.Wears(101, 0, 302);
+                p.Wears(102, 1, 309);
+            });
+            menu.Tap("Auto");
+            menu.Pass(500);
+            Assert.AreEqual("101.0=301 101.2=307 102.0=304 102.1=305 102.2=311 104.0=303 104.2=309", Worn(menu));
+            menu.Server.Arrived.Clear();
+            menu.Tap("Reset");
+            menu.Pass(300);
+            return menu;
+        }
+
+        private const string Before = "101.0=302 102.1=309";
+
+        /// <summary>The old item goes straight into its slot. Only what must end empty is taken off, what another slot gets back leaves its own by that, and nobody stands there without anything meanwhile.</summary>
+        [Test]
+        public void ResetUndressesNobody()
+        {
+            using var menu = OpenToReset();
+            menu.Tap("Yes");
+            menu.Pass(500);
+            Assert.AreEqual(Before, Worn(menu));
+            CollectionAssert.AreEquivalent(new[] { "101.2", "102.0", "102.2", "104.0" }, Off(menu));
+            Assert.AreEqual(6, Count(menu, "Equip"));
+        }
+
+        /// <summary>Finish in the middle of it waits until all is back.</summary>
+        [Test]
+        public void FinishWaitsForReset()
+        {
+            using var menu = OpenToReset();
+            menu.Hold = true;
+            menu.Tap("Yes");
+            menu.Pass(300);
+            menu.Tap("Finish");
+            menu.Pass(1000);
+            Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page);
+            Assert.AreEqual(State.Loading, menu.Part("Finish").State);
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.AreEqual(Before, Worn(menu));
+            Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
+        }
+
+        /// <summary>The phone's own way back does not wait. Then it goes on behind the next page.</summary>
+        [Test]
+        public void ResetGoesOnAfterLeaving()
+        {
+            using var menu = OpenToReset();
+            menu.Hold = true;
+            menu.Tap("Yes");
+            menu.Pass(300);
+            Assert.IsTrue(menu.Desk.BackPressed());
+            menu.Pass(1000);
+            Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.AreEqual(Before, Worn(menu));
+            Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
+            Assert.IsEmpty(menu.Faults);
+        }
+
+        /// <summary>The net is gone at any one of its calls, on the way there or back: it is told, and after Retry it goes on to its end.</summary>
+        [TestCase(FakeServer.Accident.LostOnTheWay)]
+        [TestCase(FakeServer.Accident.LostAnswer)]
+        public void ResetWithoutANet(FakeServer.Accident accident)
+        {
+            for (var at = 0; at < 12; at++)
+            {
+                using var menu = OpenToReset();
+                for (var i = 0; i < at; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.None);
+                for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(accident);
+                menu.Tap("Yes");
+                menu.Pass(500);
+                Assert.AreEqual("No connection", menu.Part("Box").Text, "call " + at);
+                Assert.IsTrue(menu.Player.Items.Any(i => i.WornBy == 101 && i.Slot == 0) && menu.Player.Items.Any(i => i.WornBy == 102 && i.Slot == 1), "nobody stands there naked");
+                menu.Tap("Yes");
+                menu.Pass(500);
+                Assert.IsNull(menu.Desk.PopUp, "call " + at);
+                Assert.AreEqual(Before, Worn(menu), "call " + at);
+                Assert.AreEqual("off", menu.Part("Reset").Tint);
+            }
+        }
+
+        /// <summary>One old item is worn by somebody else since, or sold: that is told, and all the others come back.</summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void OneThatCannotComeBack(bool sold)
+        {
+            using var menu = OpenToReset();
+            if (sold) menu.Player.Items.RemoveAll(i => i.Id == 302);
+            else menu.Player.Wears(105, 0, 302);
+            menu.Tap("Yes");
+            menu.Pass(500);
+            Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp);
+            Assert.AreEqual("101.0=301 102.1=309" + (sold ? "" : " 105.0=302"), Worn(menu));
+        }
+
+        /// <summary>Something was put on from another phone since the menus started: how it was is what the server says when the page opens.</summary>
+        [Test]
+        public void ResetKnowsItFromTheServer()
+        {
+            using var menu = new PaperMenu(UnitPlaces.All().Concat(EquipPlaces.All()).ToArray());
+            menu.Player.WithUnits().WithGear().WithItems();
+            menu.Start();
+            menu.Player.Wears(101, 0, 301);
+            menu.Desk.Go(UnitPlaces.Tab);
+            menu.Pass(1000);
+            menu.Tap(UnitPlaces.Columns);
+            menu.Pass(1000);
+            Assert.AreEqual("off", menu.Part("Reset").Tint);
+            menu.Tap("Auto");
+            menu.Pass(500);
+            menu.Tap("Reset");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(500);
+            Assert.AreEqual("101.0=301", Worn(menu));
+            Assert.IsNull(menu.Desk.PopUp);
+            Assert.AreEqual("off", menu.Part("Reset").Tint);
+        }
+
         /// <summary>The server is away while Auto equip asks: the button comes back, and the player is told why.</summary>
         [Test]
         public void NoAnswerForAutoEquip()

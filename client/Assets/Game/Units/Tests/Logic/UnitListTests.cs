@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using Game.Contracts;
 using Game.Menu;
@@ -160,7 +159,6 @@ namespace Game.Units.Tests
             var layouts = menu.Opened.Count;
             menu.Built();
             var most = 200 * 184f;
-            var watch = Stopwatch.StartNew();
             for (var y = 0f; y < most; y += 90)
             {
                 menu.Scroll(y);
@@ -168,7 +166,6 @@ namespace Game.Units.Tests
             }
             Assert.AreEqual(0, menu.Built(), "no card is built");
             Assert.AreEqual(layouts, menu.Opened.Count, "and no screen");
-            TestContext.WriteLine("410 pictures in " + watch.ElapsedMilliseconds + " ms");
 
             // A finger that rests costs nothing at all.
             menu.Pass(200);
@@ -189,14 +186,22 @@ namespace Game.Units.Tests
             menu.Pass(1000);
             Assert.AreEqual(level, menu.Part("Level").Text);
 
-            // The order of 1,000 in less than one picture and a half.
+            // Another filter or order: the cards on the glass are built once, not the thousand, and the list begins at its top.
             menu.Tap("Back");
             menu.Pass(1000);
             menu.Tap("Filter");
             menu.Pass(300);
-            watch.Restart();
-            for (var i = 0; i < 10; i++) menu.Tap(i % 2 == 0 ? "Second/1" : "Second/0");
-            Assert.That(watch.ElapsedMilliseconds / 10, Is.LessThan(200), "on a loaded machine that builds pieces for a test");
+            for (var i = 0; i < 4; i++)
+            {
+                menu.Scroll(3000);
+                menu.Pass(100);
+                Assert.AreEqual(3000, menu.ListAt, .01f);
+                menu.Built();
+                menu.Tap(i % 2 == 0 ? "Second/1" : "Second/0");
+                menu.Pass(100);
+                Assert.That(menu.Built(), Is.LessThanOrEqualTo(120));
+                Assert.AreEqual(0, menu.ListAt, .01f);
+            }
         }
     }
 }

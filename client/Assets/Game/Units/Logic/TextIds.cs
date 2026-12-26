@@ -12,6 +12,7 @@ namespace Game.Units
         public const string Equipment = "units.equipment";
         public const string Auto = "units.auto";
         public const string AutoSame = "units.auto_same";
+        public const string AutoAsk = "units.auto_ask";
         public const string Save = "units.save";
         public const string Load = "units.load";
         public const string SaveTitle = "units.save_title";
@@ -103,6 +104,9 @@ namespace Game.Units
         public const string NoMaterial = "units.no_material";
         public const string PlacesFull = "units.places_full";
         public const string Set = "units.set";
+        public const string SetCount = "units.set_count";
+        public const string Selected = "units.selected";
+        public const string Held = "units.held";
         public const string Most = "units.most";
         public const string HaveOf = "units.have_of";
         public const string UsesUp = "units.uses_up";

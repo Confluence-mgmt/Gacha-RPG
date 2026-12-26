@@ -95,7 +95,7 @@ namespace Game.Units
             }
             if (_all.Length > 1)
             {
-                yield return Arrow("Before", "icon_back", "top", 46, 836, 0);
+                yield return Arrow("Before", "icon_prev", "top", 46, 836, 0);
                 yield return Arrow("Next", "icon_next", "top", 980, 836, 956);
             }
 

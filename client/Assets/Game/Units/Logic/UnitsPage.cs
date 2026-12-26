@@ -36,7 +36,7 @@ namespace Game.Units
             for (var i = 0; i < team.Length; i++)
                 // Each team has cards of its own: so the next one comes in and does not only change.
                 yield return Member(Desk, "Member/" + number + "/" + i, team[i], i == 0, 556, 362, "Team");
-            yield return Arrow("Before", "icon_back", 27, 0);
+            yield return Arrow("Before", "icon_prev", 27, 0);
             yield return Arrow("Next", "icon_next", 1000, 956);
             for (var i = 1; i <= Most; i++)
             {
@@ -129,22 +129,31 @@ namespace Game.Units
 
         private void Pick(int place)
         {
-            var (number, team) = (_number, Ids(_number));
-            Desk.Go(UnitListPage.ForTeam(team[place], unit =>
+            var number = _number;
+            UnitListPage list = null!;
+            list = UnitListPage.ForTeam(Ids(number)[place], unit =>
             {
-                // Who stands in this team already changes places with whoever stands here.
+                // A team of its own for each tap: the one before may still be on its way, or was refused. Who stands in this team already changes places with whoever stands here.
+                var team = Ids(number);
                 var other = unit == 0 ? -1 : Array.IndexOf(team, unit);
                 if (other >= 0) team[other] = team[place];
                 team[place] = unit;
-                Send(number, team, () => Desk.Back());
-            }));
+                Send(number, team, () =>
+                {
+                    if (Desk.Page == list) Desk.Back(); // else he went somewhere else meanwhile
+                });
+            });
+            Desk.Go(list);
         }
 
         private void Auto()
         {
             var team = AutoTeam.Of(Desk);
-            if (team.SequenceEqual(Ids(_number))) Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Auto), Desk.Words.Text(TextIds.AutoSame), Desk.Words.Text(TextIds.Shut)));
-            else Send(_number, team);
+            var (number, now) = (_number, Ids(_number));
+            void Go() => Send(number, team);
+            if (team.SequenceEqual(now)) Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Auto), Desk.Words.Text(TextIds.AutoSame), Desk.Words.Text(TextIds.Shut)));
+            else if (now.All(u => u == 0)) Go();
+            else Ask(TextIds.Auto, TextIds.AutoAsk, number, Go);
         }
 
         /// <summary>This team, also under another number. What stood there is asked for first.</summary>
@@ -153,7 +162,7 @@ namespace Game.Units
             var team = Ids(_number);
             void Go() => Send(number, team);
             if (Ids(number).All(u => u == 0)) Go();
-            else Ask(TextIds.SaveAsk, number, Go);
+            else Ask(TextIds.SaveTitle, TextIds.SaveAsk, number, Go);
         }
 
         private void Load(int number)
@@ -161,10 +170,10 @@ namespace Game.Units
             var (to, team) = (_number, Ids(number));
             void Go() => Send(to, team);
             if (Ids(to).All(u => u == 0)) Go();
-            else Ask(TextIds.LoadAsk, number, Go);
+            else Ask(TextIds.SaveTitle, TextIds.LoadAsk, number, Go);
         }
 
-        private void Ask(string text, int number, Action go) => Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.SaveTitle),
+        private void Ask(string title, string text, int number, Action go) => Desk.Open(new MessagePopUp(Desk.Words.Text(title),
             Desk.Words.Text(text, ("number", number), ("now", _number)), Desk.Words.Text(TextIds.Shut), Desk.Words.Text(TextIds.Yes), go));
 
         private void Send(int number, long[] team, Action? then = null) => _ = Desk.ChangeAsync(new SaveTeamRequest { RequestId = Guid.NewGuid(), Number = number, Units = team },
