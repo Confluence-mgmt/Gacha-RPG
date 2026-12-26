@@ -115,7 +115,7 @@ public sealed class ArenaServer : IAsyncDisposable
     internal static async Task<ArenaServer> StartAsync(PostgresFixture postgres, ArenaTerms? terms = null, params (string Name, string Value)[] settings)
     {
         var both = new ArenaServer();
-        var database = await postgres.NewDatabaseAsync();
+        var database = settings.FirstOrDefault(setting => setting.Name == ServerApp.DatabaseVariable).Value ?? await postgres.NewDatabaseAsync();
         (string, string)[] all = [BattleSamples.Content, DailyServer.AnyTime, ArenaPlans.Use(terms ?? Terms), .. settings];
         for (var i = 0; i < both.servers.Length; i++) both.servers[i] = await TestServer.StartAsync(database, both.Log, all);
         both.Now = ArenaSamples.Noon;

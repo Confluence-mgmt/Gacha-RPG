@@ -109,7 +109,7 @@ internal sealed class NumbersJob(
         async Task<HashSet<Guid>> ActiveAsync() => active ??= await PlayersAsync(connection, numbers.Single(number => number.Key == BasicNumbers.Active), day, cancel);
 
         foreach (var number in numbers.Where(number => number.Sql != null && !known.Contains((day, number.Key))))
-            await TryAsync(number.Key, async () => await SaveAsync(day, number.Key, await ValuesAsync(number), cancel));
+            await TryAsync(number.Key, async () => await SaveAsync(connection, day, number.Key, await ValuesAsync(number), cancel));
         foreach (var (days, key) in BasicNumbers.Returns)
         {
             var joined = day.AddDays(-days);
@@ -117,7 +117,7 @@ internal sealed class NumbersJob(
             await TryAsync(key, async () =>
             {
                 var (fresh, all) = (await JoinedAsync(connection, joined, cancel), await ActiveAsync());
-                await SaveAsync(joined, key, new() { [""] = (fresh.Count(all.Contains), fresh.Count) }, cancel);
+                await SaveAsync(connection, joined, key, new() { [""] = (fresh.Count(all.Contains), fresh.Count) }, cancel);
             });
         }
 
@@ -184,9 +184,9 @@ internal sealed class NumbersJob(
         }
     }
 
-    private async Task SaveAsync(DateOnly day, string number, Dictionary<string, (long Value, long? Of)> values, CancellationToken cancel)
+    /// <summary>Over the connection that has the turn, between two questions: a job that holds one must not wait for another (server/README.md).</summary>
+    private static async Task SaveAsync(NpgsqlConnection connection, DateOnly day, string number, Dictionary<string, (long Value, long? Of)> values, CancellationToken cancel)
     {
-        await using var connection = await database.OpenConnectionAsync(cancel);
         await using var transaction = await connection.BeginWriteAsync(cancel);
         await using var save = new NpgsqlCommand(
             """
