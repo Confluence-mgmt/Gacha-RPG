@@ -81,10 +81,11 @@ public sealed class BannerPromiseTests(PostgresFixture postgres)
         await phone.PullAsync("lim_a");
         Assert.Contains(log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal) && line.Contains("do not go live", StringComparison.Ordinal) && line.Contains("banner lim_a", StringComparison.Ordinal));
 
-        // One that does not fit together closes no banner either.
-        GoLive(server, Changed("lim_a", banner => (banner["featured"], banner["pool"]) = ("u5", new JArray("ua", "ub", "uw", "u4"))));
+        // One that does not fit together closes no banner either. The checks of the config refuse all that we know of, so this one is broken behind them.
+        server.Knobs().IsBroken = banner => banner.CrystalsSingle == 14;
+        GoLive(server, Changed("lim_a", banner => banner["crystalsSingle"] = 14));
         await phone.PullAsync("lim_a");
-        Assert.Contains(log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal) && line.Contains("do not go live", StringComparison.Ordinal) && line.Contains("not of its best tier", StringComparison.Ordinal));
+        Assert.Contains(log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal) && line.Contains("do not go live", StringComparison.Ordinal) && line.Contains("lim_a: ends before it starts", StringComparison.Ordinal));
 
         // The next good one is live again.
         GoLive(server, Changed("lim_a", banner => banner["crystalsSingle"] = 13));

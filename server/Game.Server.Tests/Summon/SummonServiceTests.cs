@@ -475,10 +475,11 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
     [Fact]
     public async Task NoStartWithAWrongBanner()
     {
-        // The validator lets this one through.
         var files = Changed("lim_a", b => (b["featured"], b["pool"]) = ("u5", new JArray("ua", "ub", "uw", "u4")));
-        var e = await Assert.ThrowsAnyAsync<ArgumentException>(async () => await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), Setting(files)));
-        Assert.Contains("lim_a: features something", e.Message);
+        var e = await Assert.ThrowsAnyAsync<InvalidOperationException>(async () => await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), Setting(files)));
+        Assert.Contains("lim_a: features u5, which is Star5 and not of the best tier, Ascended", e.Message);
+        // And the book of the server by itself.
+        Assert.Contains("lim_a: features something", Assert.ThrowsAny<ArgumentException>(() => Book(files, new(null, null, null)).Check()).Message);
     }
 
     /// <summary>Times, choice and Luck are those of the config, and what is closed there does not exist for players.</summary>
