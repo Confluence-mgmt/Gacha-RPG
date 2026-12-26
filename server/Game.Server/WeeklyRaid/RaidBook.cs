@@ -1,5 +1,4 @@
 using Game.Server.Drops;
-using Game.Server.Progress;
 using Game.Server.Rooms;
 using Game.Server.Wallet;
 
@@ -23,11 +22,8 @@ public sealed class RaidBook(RaidPlan plan)
 {
     private const int DaysInWeek = 7;
 
-    /// <summary>
-    /// Whether this player has unlocked it (5.2). The table of the unlocks decides, here as for every feature: what was open once
-    /// stays open.
-    /// </summary>
-    public static bool IsUnlocked(UnlockBook unlocks, ProgressState state, PlayerFacts facts) => unlocks.Check(state, facts, Feature.WeeklyRaid) == null;
+    /// <summary>Whether it is a level of any boss, also one of another week.</summary>
+    public bool Has(string raid) => plan.Terms is { } terms && Find(terms, raid) != null;
 
     /// <summary>For the screen, and for the week whose state to load.</summary>
     public RaidAnswer<RaidWeek> WeekOf(DateTimeOffset now)
@@ -41,22 +37,21 @@ public sealed class RaidBook(RaidPlan plan)
             week, terms.Calendar.StartOf(week.AddDays(DaysInWeek)), boss.Id, boss.Levels, [.. (turn.Rules ?? boss.Rules).Select(name => terms.Rules.Single(rule => rule.Id == name))]));
     }
 
-    /// <summary>A fight begins. Week and guilds are those of this moment, whatever happens until it ends.</summary>
+    /// <summary>A fight begins. The week is that of this moment, whatever happens until it ends.</summary>
     /// <param name="fight">A new id of the server.</param>
     /// <param name="raid">The level that the host chose.</param>
-    /// <param name="seats">Everybody who fights, not only the host.</param>
-    public RaidAnswer<RaidBegin> Begin(Guid fight, string raid, IReadOnlyList<RaidSeat> seats, DateTimeOffset now)
+    /// <param name="players">Everybody who fights, not only the host. All have unlocked it: the caller has asked.</param>
+    public RaidAnswer<RaidBegin> Begin(Guid fight, string raid, IReadOnlyList<Guid> players, DateTimeOffset now)
     {
         if (fight == Guid.Empty) throw new ArgumentException("no id", nameof(fight));
         if (plan.Terms is not { } terms) return No<RaidBegin>(RaidRefusal.Closed);
-        if (seats.Count < 1 || seats.Count > terms.Rooms.Units || seats.Any(seat => seat.Player == Guid.Empty) || seats.DistinctBy(seat => seat.Player).Count() != seats.Count)
-            throw new ArgumentException("nobody, too many, or somebody twice", nameof(seats));
+        if (players.Count < 1 || players.Count > terms.Rooms.Units || players.Contains(Guid.Empty) || players.Distinct().Count() != players.Count)
+            throw new ArgumentException("nobody, too many, or somebody twice", nameof(players));
         if (Find(terms, raid) == null) return No<RaidBegin>(RaidRefusal.UnknownRaid);
-        var (refused, week, _) = WeekOf(now);
+        var (refused, week) = WeekOf(now);
         if (refused is { } reason) return No<RaidBegin>(reason);
         if (week!.Levels.All(level => level.Raid != raid)) return No<RaidBegin>(RaidRefusal.OtherWeek);
-        if (seats.FirstOrDefault(seat => !seat.IsUnlocked) is { } locked) return new(RaidRefusal.Locked, null, locked.Player);
-        return Yes(new RaidBegin(week.Week, week.Rules, [.. seats.Select(seat => new RaidEntry(fight, seat.Player, week.Week, raid, seat.Guild, IsSettled: false))]));
+        return Yes(new RaidBegin(week.Week, week.Rules, [.. players.Select(player => new RaidEntry(fight, player, week.Week, raid, IsSettled: false))]));
     }
 
     /// <summary>The fight is over for one player: what to save and what to give.</summary>
@@ -72,7 +67,7 @@ public sealed class RaidBook(RaidPlan plan)
 
         var settled = entry with { IsSettled = true };
         var share = terms.Rooms.RewardShareBp(report.Outcome == RaidOutcome.Won, report.Left, report.Acted, report.IdleWinsToday);
-        if (share == 0) return Yes(new RaidEnd(state, settled, IsFull: false, IsHalved: false, [], null, null));
+        if (share == 0) return Yes(new RaidEnd(state, settled, IsFull: false, IsHalved: false, [], null));
 
         var (isFull, isHalved) = (state.Wins < terms.FullWinsPerWeek, share < RoomRules.FullBp);
         var gives = level.Always.Select(Part).ToList();
@@ -93,9 +88,7 @@ public sealed class RaidBook(RaidPlan plan)
                 Crystals = state.Crystals + gives.Where(line => line.Item == WalletItems.Crystals).Sum(line => line.Count),
                 Frames = frame == null ? state.Frames : new HashSet<string>(state.Frames, StringComparer.Ordinal) { frame },
             },
-            settled, isFull, isHalved, gives, frame,
-            // As a halved win does not move the count to a sure item either (R50).
-            isHalved ? null : entry.Guild));
+            settled, isFull, isHalved, gives, frame));
 
         // R50: gold is cut, a material is there or not, because half of one cannot be.
         Amount Part(Amount line) => line.Item == WalletItems.Gold ? line with { Count = Share(line.Count) } : Stays() ? line : line with { Count = 0 };
