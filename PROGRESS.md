@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T13:00Z | R64, T-091; T-023 and T-055 part 4 refused
+Heartbeat: 2026-12-26T13:00Z | next free numbers
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -41,7 +41,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-089 |
+| Ticket | T-092 |
 | Ruling | R65 |
 
 ## Waiting
