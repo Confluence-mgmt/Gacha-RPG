@@ -1,0 +1,30 @@
+## T-076 The look, second round
+
+**User:** Opens the game and it looks at least as good as the one he knows
+
+**Lane:** serial
+
+**Read:** This file, `docs/REFERENCE_SCREENS.md`, `docs/style/options.md` and `judge.md` on branch `claude/T-039-directions` (what was shown before), sections 3, 4, 11 and 12 of `docs/DESIGN_ADDON.md`. Rulings that apply:
+
+- R24: No third-party skill, agent plugin, prompt pack or community MCP server
+- R28, R30: The real screenshots are the source of truth
+- R58: Why this comes late, and that nothing waits for it
+
+**Borrows:** The parts and the token file of T-040, the art tool of T-036, the real figure of T-030
+
+**Owns:** `client/Assets/Art/UiKit/` `docs/style/look2.md` `docs/style/judge.md`
+
+**Stays out of:** Screen code, `sim/`, `server/`, `config/`
+
+**Blocked by:** T-021, T-030, T-040
+
+**Done when:**
+1. Home and Battle with real painted art, in the running app: two proposals that differ in shape, material and light, not only in color → `docs/style/look2.md`
+2. Each stands beside the real screenshot of the same screen, outside the repo, and a fresh judge who is not told which is ours says where ours is weaker. Nothing is shown to the person before ours holds up in depth, light, detail and lettering → `docs/style/look2.md`
+3. Only token file and pictures changed → `TokenTests.AnotherLook`, and no screen file is in the diff
+4. The person likes one, seen on his phone → `QUESTIONS.md, answered`
+5. A fresh judge names no copied picture, sign or character → `docs/style/judge.md`
+
+**Must-hold:** 3
+
+**Notes:** The first round (T-039) failed because everything was drawn by code, with stand-in figures and the same shapes three times. So: painted pictures first, then the frames around them. Look, never copy: no pixel, color or picture of the other game goes into the repo or a generator (law 7).

@@ -15,7 +15,7 @@
 
 **Stays out of:** `client/`
 
-**Blocked by:** T-036, T-039
+**Blocked by:** T-036
 
 **Done when:**
 1. 8 designs, one refined, with the rejected ones and reasons kept → `art-src/u01/asset.json`

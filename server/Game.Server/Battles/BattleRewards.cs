@@ -9,9 +9,11 @@ namespace Game.Server.Battles;
 public sealed class BattleRewards(
     GameConfig live, PlayerBox box, IStageDrops drops, IEnumerable<IWinReport> reports, IUnitNumbers numbers, ILogger<BattleRewards> log)
 {
-    public async Task<(Received Received, UnitInfo[] Units)> GiveAsync(Change change, IChangeRequest request, string reason, WonBattle won)
+    public async Task<(Received Received, UnitInfo[] Units, StageLoot? Loot)> GiveAsync(Change change, IChangeRequest request, string reason, WonBattle won)
     {
         var win = await drops.RollAsync(change, won);
+        // Before the reports: a unit that reaches its cap with this win can open something, and Progress/ looks at the units.
+        var units = await GiveXpAsync(change, request, reason, won.Units, win.UnitXp);
         List<Gift> gifts = [.. win.Gifts];
         foreach (var report in reports) gifts.AddRange(await report.WonAsync(change, won));
 
@@ -22,8 +24,7 @@ public sealed class BattleRewards(
             log.LogError("Battle {Token} should give {Gift}, but: {Problem}", won.Token, gift, gift.Problem(live));
             gifts.Remove(gift);
         }
-        var units = await GiveXpAsync(change, request, reason, won.Units, win.UnitXp);
-        return (await box.GiveAsync(change, request, reason, gifts), units);
+        return (await box.GiveAsync(change, request, reason, gifts), units, win.Loot);
     }
 
     /// <summary>To the units as they are now. One that is gone meanwhile gets nothing.</summary>

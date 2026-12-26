@@ -11,14 +11,15 @@ namespace Game.Sim.FromConfig
 
         public ActionFromConfig(C.GameConfig config) => _config = config;
 
-        public ActionConfig Make(string id, ActionSlot slot)
+        /// <param name="item">Of a worn item. Null: as written.</param>
+        public ActionConfig Make(string id, ActionSlot slot, ItemPower? item = null)
         {
             C.Skill row = Row(id, out int number);
             int duration = row.DurationTicks;
-            HitConfig[] hits = Hits(row, duration / 2);
+            HitConfig[] hits = Hits(row, duration / 2, item);
             var others = new List<EffectConfig>();
             foreach (C.AppliedEffect applied in row.Effects)
-                if (applied.Target != C.EffectTarget.Hit) others.Add(Effect(applied, false));
+                if (applied.Target != C.EffectTarget.Hit) others.Add(Sized(Effect(applied, false), item));
             return new ActionConfig
             {
                 Id = number,
@@ -26,7 +27,7 @@ namespace Game.Sim.FromConfig
                 Element = (Element)(row.Element ?? C.Element.Neutral),
                 DamageType = (DamageType)(row.DamageType ?? C.DamageType.Physical),
                 GaugeCostMilli = CostOf(slot) * Units.Milli,
-                CooldownTicks = Units.ToTicks(row.CooldownMs),
+                CooldownTicks = Units.ToTicks(item?.CooldownMs ?? row.CooldownMs),
                 DurationTicks = duration,
                 ReachMilli = row.ReachMilli ?? 0,
                 Area = row.Area == null ? new AreaSpec() : new AreaSpec
@@ -61,20 +62,30 @@ namespace Game.Sim.FromConfig
         }
 
         /// <summary>
+        /// With the strength of an item: heals, barriers, buffs and gauge have a size. How often and how long, an ailment and what
+        /// is only there or not have none.
+        /// </summary>
+        private static EffectConfig Sized(EffectConfig effect, ItemPower? item) => item == null || effect.StatKind == StatKind.SuperCritical ? effect
+            : effect with { RateBp = Of(effect.RateBp, item), Amount = Of(effect.Amount, item) };
+
+        private static long Of(long written, ItemPower? item) => item == null ? written : written * item.StrengthBp / SimInfo.FullBp;
+
+        /// <summary>
         /// Shares out power and break. Each hit gets what the shares up to it are worth less what is given already, so the sum is
         /// exact whatever is rounded. Effects on whoever is hit come with the first hit, once for each target.
         /// </summary>
-        private HitConfig[] Hits(C.Skill row, int middle)
+        private HitConfig[] Hits(C.Skill row, int middle, ItemPower? item)
         {
+            long wholePower = item?.PowerBp ?? row.PowerBp ?? 0, wholeBreak = Of(row.BreakValue, item);
             var effects = new List<EffectConfig>();
             foreach (C.AppliedEffect applied in row.Effects)
-                if (applied.Target == C.EffectTarget.Hit) effects.Add(Effect(applied, false));
+                if (applied.Target == C.EffectTarget.Hit) effects.Add(Sized(Effect(applied, false), item));
 
             // No hits, but something for whoever is hit: one hit without power, which does no damage.
             if (row.Hits.Count == 0)
             {
-                if (effects.Count == 0 && row.BreakValue == 0) return Array.Empty<HitConfig>();
-                return new[] { new HitConfig { AtTick = middle, BreakDamage = row.BreakValue, Effects = effects.ToArray() } };
+                if (effects.Count == 0 && wholeBreak == 0) return Array.Empty<HitConfig>();
+                return new[] { new HitConfig { AtTick = middle, BreakDamage = (int)wholeBreak, Effects = effects.ToArray() } };
             }
 
             var hits = new HitConfig[row.Hits.Count];
@@ -82,7 +93,7 @@ namespace Game.Sim.FromConfig
             for (int i = 0; i < hits.Length; i++)
             {
                 share += row.Hits[i].ShareBp;
-                long powerSoFar = (row.PowerBp ?? 0) * share / SimInfo.FullBp, brokenSoFar = row.BreakValue * share / SimInfo.FullBp;
+                long powerSoFar = wholePower * share / SimInfo.FullBp, brokenSoFar = wholeBreak * share / SimInfo.FullBp;
                 hits[i] = new HitConfig
                 {
                     AtTick = row.Hits[i].AtTick,

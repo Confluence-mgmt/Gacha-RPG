@@ -86,9 +86,10 @@ public sealed class ArenaFightTests
     public void WhatIsNotShownIsNotNeeded()
     {
         var auto = new BattleAuto { Arts = 1, Modes = [0, 1, 2, 0], Rules = [new() { Condition = 0, Value = 0, Action = 1 }] };
-        BattleUnit[] all = [new() { Id = 912, Unit = "u_three", Tier = 3, MaxHealth = 70_000, Attack = 9_000, Defense = 1_000, Items = [null, "eq_shield", null], Worn = [null, new() { StrengthBp = 5 }, null], UnitSlot = 0, Luck = 55, Auto = auto }];
+        BattleUnit[] all = [new() { Id = 912, Unit = "u_three", Tier = 3, MaxHealth = 70_000, Attack = 9_000, Defense = 1_000, Items = [null, "eq_shield", null], Worn = [null, new() { StrengthBp = 5_300, PowerBp = 0, CooldownMs = 17_000 }, null], UnitSlot = 0, Luck = 55, Auto = auto }];
         var shown = Assert.Single(ArenaFight.Shown(all));
-        Assert.Equal((0L, 0, 0, 1), (shown.Id, shown.Luck, shown.Worn.Length, shown.Auto!.Arts));
+        Assert.Equal((0L, 0, 1), (shown.Id, shown.Luck, shown.Auto!.Arts));
+        Assert.Equal((5_300, 0, 17_000), (shown.Worn[1]!.StrengthBp, shown.Worn[1]!.PowerBp, shown.Worn[1]!.CooldownMs));
         Assert.Empty(shown.Auto.Rules);
         Assert.Empty(shown.Auto.Modes);
         Assert.Equal(Begin(theirs: all).Fingerprint, Begin(theirs: [shown]).Fingerprint);

@@ -146,8 +146,8 @@ def shorten(text, limit, change):
     return "\n".join(line[:-TAIL - 1] + " (cut)" if line.endswith("\0") else line for line in text.split("\n"))
 
 
-def redact(text, env):
-    values = known(env)
+def redact(text, env, more=()):
+    values = known(env, more)
 
     def without_values(part):
         for value in values: part = value.sub("(secret)", part)

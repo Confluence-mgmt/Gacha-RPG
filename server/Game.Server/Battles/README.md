@@ -14,14 +14,15 @@ gets only what the player tapped, plays the battle again with `Game.Sim`, and an
 | `Fighters` | the one way in which a unit of a player becomes a unit of a fight |
 | `BattleCleanup` | deletes battles that ended more than `KeepDays` ago |
 | `BattleRewards` | what a win brings, through `PlayerBox`, in the change that ends the battle |
-| `Seams.cs` | what other features plug in |
+| `Seams.cs`, `Plugs.cs` | what a battle needs from other features, and who gives it |
 
 ## The same fight in the app
 
 The app works out no numbers. `BattleInfo.Units` holds HP, ATK and DEF with level, breaks, boosts and items in them, and the worn
 items by slot, with what their abilities are worth (`Worn`). The app does two things, and gets the same fight:
 
-1. each `BattleUnit` becomes a `PlayerUnit`, field by field, like `Fighters.ToSim`, with its tier;
+1. each `BattleUnit` becomes a `PlayerUnit`, field by field, like `Fighters.ToSim`, with its tier and with `Worn`: what the abilities of its
+   items are worth. Without it an item would do what the config says, which is what it does at its last level;
 2. `Battle.Create(RulesFromConfig.Make(config), SetupFromConfig.Make(config, info.Stage, units), info.Seed)`, with the config whose
    hash is `info.ConfigHash`.
 
@@ -131,30 +132,43 @@ long on a slow one:
   seconds on a basic attack that hits everybody, one replay took 35 seconds (on our busy machine, a Debug build; the fight above takes 0.6 there). That is
   over `ReplaySeconds`, so nobody could win such a stage. Each new stage should be measured like this before it goes live.
 
-## Seams
+## What is plugged in
 
-Each has one method that matters, a stand-in in `Seams.cs`, and a double in the tests. A feature registers its own in its `IFeature`.
+`Seams.cs` says what a battle needs, `Plugs.cs` passes it on to the feature that has the rules. A rule in there would be in the wrong
+place. There is no stand-in: a server in which one is missing does not start (`Seams.NeedAll`).
 
-| Seam | Who | Stand-in |
+| Seam | Plugged in | What it asks |
 |---|---|---|
-| `IStageCost` | energy, T-048. Returns what really moved, and the new state for the answer | costs nothing |
-| `IStageGate` | stages, T-058 | everything is open |
-| `IStageDrops` | drops, with `StageDrops` | nothing. It rolls below a number with `RandomNumberGenerator` |
-| `IWinReport` | missions, progress, first clear. Any number of them | nobody listens |
-| `IUnitNumbers` | growth, plugged in: `GrowthNumbers` | |
-| `IItemNumbers` | equipment, T-045 | none: `StartBattle` fails until it is there |
+| `IStageGate` | `StageEntry` of Progress/ | is the stage open, today, and in an event that is on; may players know of it |
+| `IStageDrops.NeedOdds` | `LootDrops` | `DropBook`: can the drops be shown and rolled. If not: `not_found`, and a critical line in the log |
+| `IUnitNumbers`, `IItemNumbers` | `GrowthNumbers`, `EquipmentNumbers` | the books of the two screens, so the numbers are the same |
+| `IStageCost` | `EnergyCost` | `IPlayerEnergy`, then `EventEarnings.BeginAsync` with what was really paid. `EnergyUse.Story` where Progress/ says that the stage is of the story, else `Battle` |
+| `IStageDrops.RollAsync` | `LootDrops` | `StageLooter`, and `StageXpOf` for the XP of the units |
+| `IWinReport`, any number of them | `EventWins`, and `StageWins` of Progress/ | what the event promised at the start; the win, the goals, and the missions |
 
-- `IStageCost` keeps what was paid under the token: the stage may be gone when it comes back. It is not asked for battles that are older than
-  the payments that `IPlayerEnergy` keeps (`RequestDays`): those end without a refund, and the energy is long full again.
-- `IPlayerEnergy` is there now, but nobody has said yet which stages are `EnergyUse.Story`, so it is not plugged in here.
-- They run inside the change. If one throws, everything is taken back and the battle is still open.
-- `WonBattle.StartedAt` is the time of the start: a daily stage counts for the day on which it began.
+**A start**, in this order, all in one change: an older battle that is too late is closed, the door, the odds, the team and its numbers,
+the seed, the energy, the event, the row. Whatever refuses takes back all of it, also the closing.
+
+**A win:** the end in the row, the drops, the XP, the reports, and last all gifts in one list. If one of them fails, everything is taken
+back and the battle is still open. The XP comes before the reports, because a unit that reaches its cap can open something.
+
+- What was paid is kept under the token by `IPlayerEnergy`: the stage may be gone when it comes back. It forgets payments after `RequestDays`,
+  and refuses to give back what it does not know. `EnergyCost` looks first, so such a battle ends without a refund and locks nobody out.
+- `WonBattle.StartedAt` is the time of the start: a daily stage counts for the day on which it began. Missions count for the day of the end.
 - `WonBattle.Falls` says how often each unit fell, also when it was revived: for goals like "nobody fell". Time, survivors and continues are
   in `End`.
 - A drop that the live config no longer knows is left out and logged, so that it does not keep back the rest.
 
+## Until the config has it (T-055)
+
+- XP of a stage for the units of the team: `BattleTerms.UnitXpOf` gives 0. That is the one place to change.
+- Which table the Luck slots roll and which item is the main one (`DropTerms`), the times and goods of events (`ShopContent`), the story
+  (`ProgressTerms`). Without the story no battle begins at all (`progress_closed`).
+- XP for the rank of the player is nowhere: neither a number nor a column to count it in. Whoever builds it calls `IPlayerEnergy.RankUpAsync`
+  and then `IPlayerUnlocks.SettleAsync`, best as one more `IWinReport`.
+
 ## Not here
 
-- The strength and cooldown of a worn item go to the app and stay in the row, but `PlayerUnit` has no place for them yet: in a fight every
-  item works as written in the config. The day the sim takes them, `Fighters.ToSim` and the app pass `Worn` on.
-- To continue after a defeat for crystals (spec 17.3). A tap with `Continue` is refused.
+- To continue after a defeat for crystals (spec 17.3). A tap with `Continue` is refused, because the phone could write one for nothing. The
+  way to do it: a call of its own takes the crystals and writes the tick into the row of the battle, one change. The server adds the
+  `Continue` at that tick when it plays the battle again, and the sim itself sets `BonusGoalsFailed`, which `StageWins` looks at already.
