@@ -83,6 +83,7 @@ internal static class RaidSamples
         var stages = ConfigLoader.Parse(shipped, "stages");
         var rows = (JArray)stages["stages"]!;
         var raids = new JArray();
+        foreach (var key in new[] { "drops", "luckTable", "mainItem" }) ((JObject)rows[0]).Remove(key); // what the tests bring takes their place
         foreach (var id in new[] { "wyrm", "kraken" }.SelectMany(boss => Enumerable.Range(1, 5).Select(level => $"{boss}_{level}")))
         {
             var stage = (JObject)rows[0].DeepClone();
@@ -99,7 +100,7 @@ internal static class RaidSamples
         return ConfigLoader.Load(shipped
             .With("stages", stages.ToString())
             .With("raids", new JObject { ["raids"] = raids }.ToString())
-            .With("drops", drops)
+            .With("drops", $$"""{ "rules": {{ConfigLoader.Parse(shipped, "drops")["rules"]}}, {{drops.TrimStart()[1..]}}""")
             .With("growth", growth.ToString()));
     }
 
