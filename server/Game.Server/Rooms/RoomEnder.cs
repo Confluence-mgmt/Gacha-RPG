@@ -6,6 +6,7 @@ using Game.Server.Data;
 using Game.Server.Drops;
 using Game.Server.Hosting;
 using Game.Server.Ranks;
+using Game.Server.Selling;
 using Game.Server.Shops;
 using Game.Server.Social;
 using Microsoft.Extensions.Options;
@@ -17,7 +18,7 @@ namespace Game.Server.Rooms;
 /// the one that made the fight does it, and when that one is gone, any other. No step waits for a player that it is not about.
 /// </summary>
 public sealed class RoomEnder(
-    RoomJob job, ChangeHandler changes, RoomStore store, RoomDoor door, RoomTerms terms, DailyRules daily, ConfigArchive archive, StageLooter looter, EventEarnings events, PlayerBox box, IPlayerRanks ranks, IPlayerEnergy energy,
+    RoomJob job, ChangeHandler changes, RoomStore store, RoomDoor door, RoomTerms terms, DailyRules daily, ConfigArchive archive, StageLooter looter, EventEarnings events, AutoSeller seller, IPlayerRanks ranks, IPlayerEnergy energy,
     IMissionReports missions, PlayerFriends friends, PlayerGuild guild, IOptions<ServerSettings> settings, TimeProvider clock, ILogger<RoomEnder> log)
 {
     /// <summary>Also the reason in the ledger, the box and the mail. Stored: never rename them.</summary>
@@ -89,7 +90,8 @@ public sealed class RoomEnder(
                     [.. saved.Players.Select(one => new WonSeat(
                         one.Player, [.. saved.Team.Where(unit => unit.PlayerSlot == one.Seat).Select(unit => unit.Luck)], one.Player == player && share < RoomRules.FullBp))]));
                 var earned = Share(await events.WonAsync(change, fight), share);
-                (reward.Received, reward.Loot) = (await box.GiveAsync(change, request, Win, [.. roll.Gifts, .. earned]), roll.Loot); // one list, and nothing comes twice
+                reward.Loot = roll.Loot;
+                (reward.Received, reward.Sold) = await seller.PlaceAsync(change, request, Win, config!, saved.Stage, roll.Gifts, [.. earned]); // by the choice of this player, and nothing comes twice
                 await missions.ReportAsync(change, MissionKinds.CoopWon, at: endedAt);
                 await missions.ReportAsync(change, MissionKinds.BossWon, at: endedAt);
                 // All the energy of the stage counts for everybody (R57), and the stage is the one of the start.

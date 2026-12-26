@@ -3,6 +3,8 @@
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><IsPackable>false</IsPackable></PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Game/*/Tests/Logic/**/*.cs" LinkBase="Game" />
+    <!-- Needs Unity, and runs here against StandIns.cs as in a player, without UNITY_EDITOR: FramePlayerFreesTests. -->
+    <Compile Include="../../Assets/Game/FramePlayer/*.cs" LinkBase="Unity" />
     <!-- Reads the C# files that need Unity. It finds wrong grammar, not wrong names. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

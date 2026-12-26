@@ -1,0 +1,7 @@
+{
+    "name": "Game.Sim.FromConfig",
+    "rootNamespace": "Game.Sim.FromConfig",
+    "references": ["Game.Sim", "Game.Config"],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

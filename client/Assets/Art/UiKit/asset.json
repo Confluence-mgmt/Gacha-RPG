@@ -1,0 +1,25 @@
+{
+  "about": "One record for the whole folder (law 8). Every picture is drawn by our own code. No picture model was used, nothing was fetched, traced or measured from another game.",
+  "pictures": {
+    "where": "Resources/Looks/Plain/Pictures, and the two of the test look in client/Assets/Game/UiKit/Tests/Resources/Looks/Tiny/Pictures",
+    "tool": "client/Assets/Game/UiKit/Preview~/preview.mjs pictures (SVG, drawn by a headless Chromium)",
+    "model": "none for the pictures. The drawing code was written by a coding agent (Claude) for ticket T-040",
+    "prompt": "none. What each picture shows stands in client/Assets/Game/UiKit/Preview~/pictures.mjs",
+    "date": "2026-12-26",
+    "licence": "ours",
+    "changed_by_a_person": "nothing",
+    "stand_ins": "figure, boss, fighter to fighter4, face to face4, place and place_field only hold the place of real art. They are not characters of the game"
+  },
+  "fonts": {
+    "where": "Resources/Looks/Plain/BarlowSemiCondensed-600.ttf and -700.ttf",
+    "source": "Barlow Semi Condensed SemiBold and Bold, github.com/jpt/barlow, unchanged but for the file names",
+    "licence": "SIL Open Font License 1.1, BarlowSemiCondensed-OFL.txt beside them"
+  },
+  "text_mesh_pro": {
+    "where": "Resources/TextMeshPro and Resources/TMP Settings.asset",
+    "source": "TMP Essential Resources in com.unity.textmeshpro 3.2.0-pre.15, from packages.unity.com, Unity's own registry",
+    "licence": "Unity Companion License, LICENSE.md beside them: only for projects made with Unity",
+    "date": "2026-12-26",
+    "changed": "only the six files that text needs. Shader: shader_feature became multi_compile, because our materials are made while the game runs and a build would leave their outline out. Settings: no default font and no default sprites"
+  }
+}

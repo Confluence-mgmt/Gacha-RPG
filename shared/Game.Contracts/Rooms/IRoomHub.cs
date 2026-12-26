@@ -336,6 +336,22 @@ namespace Game.Contracts
 
         /// <summary>The names of the rules of this raid. They go into the BattleSetup before the battle is made. Empty for most raids.</summary>
         [Key(9)] public string[] Rules { get; set; } = Array.Empty<string>();
+
+        /// <summary>
+        /// Units that nobody in the room has brought: copies from players who raided lately, and the auto rules play them. Label them. Only
+        /// in a public room, and then a player can bring fewer units than RoomSeat.Brings said.
+        /// </summary>
+        [Key(10)] public RoomBorrowed[] Borrowed { get; set; } = Array.Empty<RoomBorrowed>();
+    }
+
+    [MessagePackObject]
+    public sealed class RoomBorrowed
+    {
+        /// <summary>BattleUnit.PlayerSlot in Units. Nobody sits on that seat.</summary>
+        [Key(0)] public int Seat { get; set; }
+
+        /// <summary>Of the owner, as in RoomSeat.Tag.</summary>
+        [Key(1)] public int Tag { get; set; }
     }
 
     /// <summary>As in Game.Sim.FlowRules.</summary>
@@ -407,6 +423,12 @@ namespace Game.Contracts
 
         /// <summary>What the win did for the player's rank. Null after a defeat, and for a win from before there were ranks.</summary>
         [Key(6)] public RankEarned? Rank { get; set; }
+
+        /// <summary>
+        /// Copies that this player lets go by itself (ISellingService), and for how much. They are in Loot and not in Received, only their gold is in
+        /// Received.Balances. Null: none.
+        /// </summary>
+        [Key(7)] public AutoSold? Sold { get; set; }
     }
 
     [MessagePackObject]
