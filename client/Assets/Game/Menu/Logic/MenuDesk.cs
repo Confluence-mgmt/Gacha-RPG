@@ -316,10 +316,15 @@ namespace Game.Menu
                 if (ServerFaults.CodeOf(e) == ErrorCodes.RequestIdReused)
                 {
                     Lost();
-                    lost?.Invoke();
+                    try { lost?.Invoke(); }
+                    catch (Exception wrong) { Trouble(wrong); }
                     return;
                 }
-                if (ServerFaults.Of(e) == ServerFault.Refused && refused?.Invoke(e) == true) return;
+                try
+                {
+                    if (ServerFaults.Of(e) == ServerFault.Refused && refused?.Invoke(e) == true) return;
+                }
+                catch (Exception wrong) { Trouble(wrong); }
                 // Nobody knows whether it happened, so there is no way but to ask again.
                 Tell(e, () => _ = ChangeAsync(request, call, done, refused, lost), true);
                 return;
@@ -340,8 +345,7 @@ namespace Game.Menu
         /// <summary>The phone or the server does not take the same request any more (WaitingRequests), and there was no answer to it before.</summary>
         private void Lost()
         {
-            foreach (var (popUp, _) in _popUps.ToArray())
-                if (!(popUp is MessagePopUp)) Close(popUp);
+            while (_popUps.Select(p => p.PopUp).LastOrDefault(p => !(p is MessagePopUp { Stays: true })) is { } open) Close(open);
             Open(new MessagePopUp(Words.Text(TextIds.LostTitle), Words.Text(TextIds.LostBody), Words.Text(TextIds.Close)) { OfAChange = true });
             Refresh();
         }
