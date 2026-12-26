@@ -26,7 +26,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | merged |
 | T-019 | First fight content and balance bot | serial | T-018, T-053 | merged |
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | merged |
-| T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | in flight |
+| T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | approved dcdf00f24f69fd466e80255b883ab53901b9d5a6 |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
 | T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | in flight |
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |

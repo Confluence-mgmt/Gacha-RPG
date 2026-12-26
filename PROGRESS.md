@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T11:01Z | T-055 part 4 in review
+Heartbeat: 2026-12-26T11:03Z | T-021 approved dcdf00f
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Enough to pick each one up again after a crash.
 | T-079 units, equipment and growing (PR 102, d30900f green): fresh review running, with the recording | reviewer | - | claude/T-079-units | ../Gacha-RPG-T-079 |
 | T-080 summon screens (PR 99, b9843ec green): fresh strict review running, with the recording | reviewer | - | claude/T-080-summon | ../Gacha-RPG-T-080 |
 | T-081 shop, menu, friends and town, begun on top of T-079 (ae16ca6: long lists) | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
-| T-021 battle controls (PR 95): second round good at 18fe031; builder adds two tests and the .asmdef lines of PR 104, then merge | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
+| T-021 battle controls (PR 95): approved at dcdf00f, merging | orchestrator | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
 | T-023 impact: pause, shake, flash, cut-ins, sound. Begun on top of T-021 (18fe031) | worker | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
 | T-055 part 4 (PR 107, d1ea3a2 green): fresh review running. After it T-055 is closed and T-085, T-087, T-049 are free | reviewer | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-083: letters on main (PR 101). Unity did not compile Home for want of two references: guard on main (PR 104); Unity compiles now, repairs of Home on main (PR 105), Unity run awaited. T-083 is closed when a Unity run is green with all pictures | orchestrator | - | claude/T-083-letters | ../Gacha-RPG-T-083 |
