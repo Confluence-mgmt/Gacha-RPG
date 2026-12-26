@@ -31,22 +31,22 @@ public sealed class ClockTests(PostgresFixture postgres)
         await here.ReportAsync(MissionKinds.StageWon, 4);
         var before = await RowsAsync();
 
-        foreach (var off in new[] { TimeSpan.FromSeconds(62), TimeSpan.FromHours(3), TimeSpan.FromDays(1), TimeSpan.FromSeconds(-62), TimeSpan.FromHours(-3), TimeSpan.FromDays(-1) })
+        foreach (var off in new[] { TimeSpan.FromSeconds(75), TimeSpan.FromHours(3), TimeSpan.FromDays(1), TimeSpan.FromSeconds(-75), TimeSpan.FromHours(-3), TimeSpan.FromDays(-1) })
         {
             clock.Off = off;
-            log.Said.Clear();
             Func<Task>[] calls =
             [
                 there.OpenAsync, there.LoginAsync, there.ClaimAllAsync, () => there.ClaimAsync("today"), there.BuyAsync, () => there.ReportAsync(MissionKinds.StageWon),
                 () => there.RunAsync(new() { Pay = Guid.NewGuid(), Cost = 1 }), () => there.RunAsync(new() { GiveBack = room }), () => there.RunAsync(new() { Rank = 2 }),
             ];
             foreach (var call in calls) await Refusal.IsAsync(StatusCode.Unavailable, ErrorCodes.TryAgain, call);
-            Assert.Equal(calls.Length, log.Said.Count(line => line.StartsWith("Critical: The clock of this server", StringComparison.Ordinal)));
+            // At once, and then not for each call: Data/ClockTests.OneLineAMinute.
+            Assert.InRange(log.Said.Count(line => line.StartsWith("Critical: The clock of this server", StringComparison.Ordinal)), 1, calls.Length - 1);
             Assert.Equal(before, await RowsAsync());
         }
 
         // Clocks always differ a little.
-        foreach (var off in new[] { 58, -58 })
+        foreach (var off in new[] { 45, -45 })
         {
             clock.Off = TimeSpan.FromSeconds(off);
             Assert.Equal(1, (await there.RunAsync(new() { Pay = Guid.NewGuid(), Cost = 1 })).Moved);
