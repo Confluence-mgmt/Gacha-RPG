@@ -103,7 +103,7 @@ def main(words):
         print(f"trial: {sum(studio.spent(u, trial=True) for u in studio.units()):.2f} of {SETTINGS['limits']['usd_trial']:.2f} USD")
     elif a.what == "demo" and a.poses:
         about = poses(a.folder.resolve())
-        print(f"{sum(len(p) for way in about['ways'].values() for p in way.values())} poses in {len(about['ways'])} ways, pretend. For real they would hold or take {about['pretend_usd']:.2f} USD")
+        print(f"{sum(len(p) for way in about['ways'].values() for p in way.values())} poses in {len(about['ways'])} ways, pretend. The pretend ledger counts {about['pretend_usd']:.2f} USD")
     elif a.what == "demo": show(*demo(a.folder.resolve()))
     elif a.what == "fingerprint": print(guard.fingerprint(a.name))
 

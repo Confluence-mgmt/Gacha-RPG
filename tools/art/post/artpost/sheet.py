@@ -77,7 +77,7 @@ def contact_sheet(path, title, master, actions, timing, reports, figure, firsts,
     y = 40
     for name, bad, notes, look, cells in blocks:
         draw.text((8, y + 3), name, font=font, fill="white")
-        if name != "approved still": draw.text((330, y + 3), bad or ("held poses: only an eye can judge them" if "shows" in reports.get(name.split()[0], {}) else "script checks passed"), font=font, fill="salmon" if bad else "lightgreen")
+        if name != "approved still": draw.text((330, y + 3), bad or ("held poses: only an eye can judge them" if "shows" in reports.get(name.split()[0], {}) else "script checks passed"), font=font, fill="salmon" if bad else "gold" if "shows" in reports.get(name.split()[0], {}) else "lightgreen")
         y += HEAD
         for words in ["Look here: " + n for n in notes] + look:
             draw.text((8, y + 3), words, font=font, fill="gold" if words.startswith("Look here") else "white"); y += HEAD

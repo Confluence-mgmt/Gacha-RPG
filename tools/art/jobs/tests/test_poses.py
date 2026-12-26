@@ -89,6 +89,13 @@ class Poses(Case):
         self.refused("was made from the pose", studio.run, self.pose(pose="hit", still=again.relative_to(self.root).as_posix()))
         self.assertEqual(len(fal.sent), 1)
 
+    def test_a_clip_from_a_pixel_still_is_a_guide(self):
+        """Way C: the small still is enlarged for the video model too."""
+        fal = PretendFal()
+        _, about = self.studio(fal).run(self.job(action="skill", still=STILL, trial="c"))
+        with Image.open(io.BytesIO(next(iter(fal.uploads.values())))) as img: self.assertEqual((img.size, img.mode), ((1024, 1024), "RGB"))
+        self.assertEqual((about["sent"][0]["enlarged"], about["trial"]), (4, "c"))
+
     def test_a_guide_shows_only_the_pose(self):
         out, _ = self.studio().run(self.job(action="skill"))
         guide = stills.frame(self.root, out / "asset.json", 30, "strike").relative_to(self.root).as_posix()

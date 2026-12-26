@@ -79,7 +79,7 @@ def panel(frame, doc, scale, back):
 
 
 def _runs(frames):
-    """(first frame from 0, how many) for each picture that stands still."""
+    """(place in the list, how many) for each picture that stands still."""
     out = []
     for i, f in enumerate(frames):
         if i and np.array_equal(f, frames[i - 1]): out[-1][1] += 1
@@ -129,7 +129,7 @@ def compare(ways, action, out):
     most = max(len(p[5]) for p in packs)
     page = Image.new("RGB", (most * (WIDE // 2 + 6) + 6, 50 + len(packs) * (HIGH + 46)), (58, 58, 64))
     draw = ImageDraw.Draw(page)
-    draw.text((8, 12), f"{action}: every way, every pose, on quiet and on busy ground. Which figure is one person throughout? Which strike hits hardest?", font=font, fill="gold")
+    draw.text((8, 4), f"{action}: every way, every pose, on quiet and on busy ground.\nWhich figure is one person throughout? Which strike hits hardest?", font=ImageFont.load_default(16), fill="gold")
     for w, (name, doc, row, frames, scale, runs) in enumerate(packs):
         y = 50 + w * (HIGH + 46)
         draw.text((8, y + 4), f"{name}: {len(runs)} pictures, {len(frames)} frames" + (f", hit on frame {row['hits'][0]}" if row["hits"] else ""), font=font, fill="white")

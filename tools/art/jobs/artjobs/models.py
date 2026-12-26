@@ -77,7 +77,7 @@ def check(job, kind, prompt, pictures, loop=False):
         if "joints" in job: raise Refused(f"{job['model']} takes no joints. Say the pose in words")
     small = model.get("picture_smallest", 0)
     for path in pictures:
-        if min(_size(path)) < small and not (kind in ("pose", "repair") and max(_size(path)) <= PICTURES["small"]):  # A small one is enlarged on its way.
+        if min(_size(path)) < small and not _grows(kind, path):  # A small one is enlarged on its way.
             raise Refused(f"{path.name} is smaller than {small} pixels on one side, {job['model']} does not take it")
 
 
@@ -123,6 +123,13 @@ def _mask(size, boxes, times=1):
     return _png(mask)
 
 
+def _grows(kind, picture):
+    """Is this a picture in true pixels, which a big model must see enlarged? For a clip only the finished pixel still: small and with a clear background."""
+    with Image.open(picture) as img:
+        if max(img.size) > PICTURES["small"]: return False
+        return kind in ("pose", "repair") or kind == "clip" and img.mode == "RGBA" and img.getchannel("A").getextrema()[0] == 0
+
+
 def views(job, kind, sent):
     """What leaves this machine: a list of (bytes, type, what we did to it) for the recorded pictures in `sent`."""
     out, model = [], of(job["model"], kind)
@@ -131,8 +138,8 @@ def views(job, kind, sent):
         with Image.open(io.BytesIO(data)) as img:
             mime, size = Image.MIME[img.format], img.size
             if lab and mime != "image/png": data, mime = _png(img.convert("RGBA")), "image/png"
-            if not lab and kind in ("pose", "repair") and max(size) <= PICTURES["small"]:
-                many = max(1, PICTURES["sides"].get(job["resolution"], 1024) // max(size))
+            if not lab and _grows(kind, io.BytesIO(data)):
+                many = max(1, PICTURES["sides"].get(job.get("resolution"), 1024) // max(size))
                 big, screen = _enlarge(img, many)
                 out.append((big, "image/png", {"enlarged": many, **({"screen": screen} if screen else {})}))
                 if i == 0: times = many

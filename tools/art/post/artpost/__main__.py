@@ -90,4 +90,4 @@ try: sys.exit({"run": do_run, "grid": do_grid, "compare": do_compare}[a.command]
 except InputError as e: print(f"art: {e}", file=sys.stderr); sys.exit(2)
 except Exception:  # Our own mistake. Exit 1 would read as "retake the clip".
     traceback.print_exc()
-    print("art: this is a fault in the art tools, not in the picture", file=sys.stderr); sys.exit(3)
+    print("art: this is a fault in the art tools, not in the clip or the picture", file=sys.stderr); sys.exit(3)
