@@ -38,9 +38,9 @@ lengths 0.8, 1.2 and 2.0 s those of the spec.
 | Name | slides in from the left, 0.07 | the same way, settled at 0.30 (add-on 7.3) |
 | White disc | from 0.37, radius 314, covers at 0.47, gone 0.57 to 0.63 | from 0.24, radius 314, gone after 0.23. Earlier because ours is half as long |
 | Leaves | a band of streaks, 0.27 | to the left, toward the enemy, 0.12 (add-on 7.3) |
-| Still beat after Arts, True, Super | 0.13 to 0.17, 0.63, 0.2 | 0.2, 0.3, 0.4 (add-on 7.3) |
-| True Arts | whole field, comes 1.6x large, name 2.2x; own colors at 0.45; leaves in 0.2 as shadows | the same |
-| Super Arts | panel 180 to 900, at rest 50 to 1030, bright borders; own colors at 0.53; name at 0.47; leaves in 0.17, larger and fainter; white 0.07 before it | the same |
+| Still beat after `arts`, `trueArts`, `superArts` | 0.13 to 0.17, 0.63, 0.2 | 0.2, 0.3, 0.4 (add-on 7.3) |
+| `trueArts` | whole field, comes 1.6x large, name 2.2x; own colors at 0.45; leaves in 0.2 as shadows | the same |
+| `superArts` | panel 180 to 900, at rest 50 to 1030, bright borders; own colors at 0.53; name at 0.47; leaves in 0.17, larger and fainter; white 0.07 before it | the same |
 | Next one waits | cut at 0.37 to 0.47, the next picture follows directly | 0.45, the same |
 | Dark while an Arts works | half (mean 71 to 34) until the card stops burning; black within 0.07 from its hit on, back in 0.3 | the same. The figures stay lit |
 | Shake | only the field, the bars and cards stand still; a new point each 1/15 s, right-up and left-down; 6 to 10, stronger up to 25, strong 32 to 51 units | 1/15 s, the same way; 14 for a skill, 26 critical, 50 Arts and Break, none for a basic hit (add-on 7.2) |
