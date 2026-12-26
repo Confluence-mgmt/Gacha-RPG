@@ -1,0 +1,50 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace Game.UiKit.Tests
+{
+    /// <summary>What Preview~/preview.mjs draws, on a machine without Unity: client/Build/pieces/(look)/(screen)/(glass).json, which is not in the repo.</summary>
+    public static class PreviewFile
+    {
+        /// <param name="build">client/Build</param>
+        public static void Write(string build, string screen, string glassName, IReadOnlyList<Piece> pieces, Look look, Glass glass)
+        {
+            var file = Path.Combine(build, "pieces", look.Name, screen, glassName + ".json");
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, new JObject
+            {
+                ["pieces"] = new JArray(pieces.Select(p => new JObject
+                {
+                    ["id"] = p.Id,
+                    ["kind"] = p.Kind.ToString(),
+                    ["box"] = new JArray(p.Box.X, p.Box.Y, p.Box.Width, p.Box.Height),
+                    ["picture"] = p.Picture,
+                    ["tint"] = p.Tint == "" ? "" : look.Color(p.Tint).Hex,
+                    ["alpha"] = p.Tint == "" ? 1 : look.Color(p.Tint).A,
+                    ["share"] = p.Share,
+                    ["cover"] = p.Cover,
+                    ["align"] = p.Align,
+                    ["text"] = p.Text,
+                    ["color"] = p.Kind == PieceKind.Word ? look.Color(p.WordColor == "" ? look.Role(p.Role).Color : p.WordColor).Hex : "",
+                    ["wrap"] = p.Lines,
+                    ["window"] = p.Window is { } w ? new JArray(w.X, w.Y, w.Width, w.Height) : null,
+                    ["slice"] = new JArray(look.SliceDown(p.Picture), look.Slice(p.Picture)),
+                    ["role"] = p.Kind == PieceKind.Word ? Role(look, look.Role(p.Role)) : null,
+                })),
+                ["layout"] = JObject.Parse(CaptureFile.Write(pieces, look, glass, _ => new Box[0], null, null)),
+            }.ToString(Formatting.None));
+        }
+
+        private static JObject Role(Look look, Role r) => new JObject
+        {
+            ["file"] = r.FontFile,
+            ["size"] = r.Size,
+            ["outline"] = r.Outline == "" ? "" : look.Color(r.Outline).Hex,
+            ["width"] = r.OutlineWidth,
+            ["shadow"] = r.ShadowDown,
+        };
+    }
+}

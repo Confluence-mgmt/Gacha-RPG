@@ -89,7 +89,9 @@ writes its own before it starts. No secret goes in there. `http` is refused, exc
 | The phone does not open the storage now | "Please try again". After three tries also "This does not help", which leads to the question above |
 | Android has lost the key | The same question as on a new phone. The old file is kept. Before Android 13 a broken key looks like the row above |
 
-**The words** come from `/strings`. The editor reads the files there, and `Boot/Editor/TextsIntoTheBuild.cs` takes them into a build.
+**The words** come from `/strings`: `text.en.json`, `names.en.json` and one file per feature in `strings/text` and `strings/names`. The
+editor reads the files there, and `App/Editor/WordsIntoTheBuild.cs` takes them into a build. **A screen of the menus**:
+`Assets/Game/Menu/README.md`.
 
 Without Unity: `Net/Tests/Logic` and `Boot/Tests/Logic` with a stand-in for the network, and `Dotnet/ServerTests` with the real server
 (`scripts/check.d/45-client-server.sh`).

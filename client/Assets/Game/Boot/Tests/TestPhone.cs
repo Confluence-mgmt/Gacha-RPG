@@ -1,0 +1,39 @@
+using System;
+using System.IO;
+using Game.App;
+using Game.Net;
+using Game.Net.Tests;
+using UnityEngine;
+
+namespace Game.Boot.Tests
+{
+    /// <summary>
+    /// Needs Unity: play mode. For tests of real scenes: a new phone with a player who is well on his way, and a stand-in for the
+    /// network and the secure storage. Make it in SetUp, load the Boot or the Home scene, and Dispose it in TearDown.
+    /// </summary>
+    public sealed class TestPhone : IDisposable
+    {
+        private readonly string _folder = Path.Combine(Application.temporaryCachePath, "phone-" + Guid.NewGuid().ToString("N"));
+
+        public TestPhone()
+        {
+            Server = new FakeServer();
+            Player = new FakePlayer(Server);
+            var waiting = new WaitingRequests(Path.Combine(_folder, "waiting"), "1.0", () => Server.TimeMs, _ => { });
+            GameNet.Use(Server.Connect(waiting), new DeviceAccount(Store, Path.Combine(_folder, "account.txt"), _ => { }));
+            BootFeature.Forget();
+        }
+
+        public FakeServer Server { get; }
+        public FakePlayer Player { get; }
+        public FakeSecretStore Store { get; } = new FakeSecretStore();
+
+        public void Dispose()
+        {
+            SafeArea.Phone = null;
+            GameNet.Use(null, null);
+            BootFeature.Forget();
+            if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+        }
+    }
+}

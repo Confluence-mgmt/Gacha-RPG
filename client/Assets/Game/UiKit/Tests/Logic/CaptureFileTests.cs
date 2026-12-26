@@ -1,7 +1,7 @@
 using System.IO;
 using System.Linq;
-using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Newtonsoft.Json;
 using NUnit.Framework;
 
 namespace Game.UiKit.Tests
@@ -62,47 +62,15 @@ namespace Game.UiKit.Tests
         [Test]
         public void PiecesForThePreview()
         {
-            var folder = Path.Combine(KitFiles.Assets, "../Build/pieces");
+            var folder = Path.Combine(KitFiles.Assets, "../Build");
             foreach (var layout in KitFiles.Screens.Select(KitFiles.Layout).Concat(KitFiles.GalleryPages()))
                 foreach (var look in new[] { KitFiles.Plain(), KitFiles.Tiny() })
                     foreach (var (name, glass) in KitFiles.Glasses)
                     {
                         var pieces = Composer.Pieces(layout, new Placing(glass, layout), look).ToArray();
-                        var file = Path.Combine(folder, look.Name, layout.Name, name + ".json");
-                        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-                        File.WriteAllText(file, new JObject
-                        {
-                            ["pieces"] = new JArray(pieces.Select(p => new JObject
-                            {
-                                ["id"] = p.Id,
-                                ["kind"] = p.Kind.ToString(),
-                                ["box"] = new JArray(p.Box.X, p.Box.Y, p.Box.Width, p.Box.Height),
-                                ["picture"] = p.Picture,
-                                ["tint"] = p.Tint == "" ? "" : look.Color(p.Tint).Hex,
-                                ["alpha"] = p.Tint == "" ? 1 : look.Color(p.Tint).A,
-                                ["share"] = p.Share,
-                                ["cover"] = p.Cover,
-                                ["align"] = p.Align,
-                                ["text"] = p.Text,
-                                ["color"] = p.Kind == PieceKind.Word ? look.Color(p.WordColor == "" ? look.Role(p.Role).Color : p.WordColor).Hex : "",
-                                ["wrap"] = p.Lines,
-                                ["window"] = p.Window is { } w ? new JArray(w.X, w.Y, w.Width, w.Height) : null,
-                                ["slice"] = new JArray(look.SliceDown(p.Picture), look.Slice(p.Picture)),
-                                ["role"] = p.Kind == PieceKind.Word ? Role(look, look.Role(p.Role)) : null,
-                            })),
-                            ["layout"] = JObject.Parse(CaptureFile.Write(pieces, look, glass, _ => new Box[0], null, null)),
-                        }.ToString(Formatting.None));
+                        PreviewFile.Write(folder, layout.Name, name, pieces, look, glass);
                         Assert.That(pieces.Length, Is.GreaterThanOrEqualTo(10), layout.Name);
                     }
         }
-
-        private static JObject Role(Look look, Role r) => new JObject
-        {
-            ["file"] = r.FontFile,
-            ["size"] = r.Size,
-            ["outline"] = r.Outline == "" ? "" : look.Color(r.Outline).Hex,
-            ["width"] = r.OutlineWidth,
-            ["shadow"] = r.ShadowDown,
-        };
     }
 }

@@ -6,8 +6,6 @@ namespace Game.Boot
         public const string Title = "boot.title";
         public const string Connecting = "boot.connecting";
         public const string LoggingIn = "boot.logging_in";
-        public const string PlayerRank = "home.player_rank";
-        public const string ServerTime = "home.server_time";
         public const string OfflineTitle = "offline.title";
         public const string OfflineBody = "offline.body";
         public const string Retry = "offline.retry";

@@ -24,6 +24,7 @@ namespace Game.BuildInfo.Tests
         public void NewPhone()
         {
             _server = new ServerWithConfig { Version = 12 };
+            _ = new FakePlayer(_server.Rest); // the menus of Home ask for him
             _folder = Path.Combine(Application.temporaryCachePath, "build-info-" + Guid.NewGuid().ToString("N"));
             var waiting = new WaitingRequests(Path.Combine(_folder, "waiting"), "1.0", () => _server.Rest.TimeMs, _ => { });
             GameNet.Use(_server.Connect(waiting), new DeviceAccount(new FakeSecretStore(), Path.Combine(_folder, "account.txt"), _ => { }));
