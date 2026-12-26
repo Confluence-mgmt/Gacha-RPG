@@ -41,7 +41,14 @@ public sealed class ShopPage : MenuPage
   the list, so a box of 1,000 has 60 cards. `Pushed` is how far the list was pushed up, `Change(element)` changes one part alone.
 - **`Foot => MenuFoot.Dark`**: the tabs stay but are dull and do not answer, as while a team is equipped.
 - **Ways**: `Desk.Go("Units", with)` to a place, `Desk.Go(page)` to a page of your own, `Desk.Open(popUp)`, `Desk.Close(popUp)`,
-  `Desk.Back()`. A second tap does nothing by itself. The gesture of the phone taps the part `Close` of a pop-up.
+  `Desk.Back()`. A second tap does nothing by itself.
+- **Pop-ups**: call the button that closes yours `Close`, the gesture of the phone taps it too. While your `Parts` has none, as before the
+  answer is there, the frame puts one at the foot, so nobody is locked in.
+- **When something fails** you do nothing: a question that failed is one message with Retry, a change without an answer has only Retry, a
+  refused one says why and the player is asked for anew. Messages wait for each other, those about a change come first.
+- **Title**: the plate stands still while pages change and has the words of the next page at once. `Title` must not need an answer.
+- **Time**: write how long something lasts with `Desk.Left(untilMs)`. It is written anew by itself when it changes. At the end of the day
+  of the game the frame asks for the player again; offers of a day that only your page knows are yours to ask for.
 - **ChangeAsync** for everything that changes something: one at a time, waits, sends the very same request again on Retry, and tells a
   refusal in the words `refused.[code of the server]`. Put yours into your own file of words.
 - **Value**: only what the server says. Give each answer to `Desk.Player.Take`, and the top bar and the red marks follow.

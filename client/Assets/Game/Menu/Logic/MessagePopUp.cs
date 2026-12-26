@@ -9,7 +9,7 @@ namespace Game.Menu
     {
         private readonly string _title, _text;
         private readonly string? _yes, _no;
-        private readonly Action? _go;
+        private Action? _go;
 
         /// <param name="yes">The orange button, which does go. Null: only the other one.</param>
         /// <param name="no">Closes it. Null: there is no way round it.</param>
@@ -20,6 +20,27 @@ namespace Game.Menu
         }
 
         public string Says => _text;
+
+        /// <summary>The way out is as its maker said: when nobody knows whether something was paid, there is none.</summary>
+        public override bool HasClose => _no != null;
+
+        /// <summary>About something that was to change. It comes before those that wait: what it brings must not be lost.</summary>
+        internal bool OfAChange { get; set; }
+
+        /// <summary>About a question that got no good answer.</summary>
+        internal bool OfAQuestion { get; set; }
+
+        /// <summary>
+        /// True: this one says it already, so the other one need not come. Two questions that failed in the same way are one
+        /// message, and its Retry asks both again.
+        /// </summary>
+        internal bool Covers(MessagePopUp other)
+        {
+            if ((_title, _text, _yes, _no) != (other._title, other._text, other._yes, other._no)) return false;
+            if (OfAQuestion && other.OfAQuestion) _go += other._go;
+            else if (_yes != null) return false; // what its button does may be something else
+            return true;
+        }
 
         public override IEnumerable<Element> Parts()
         {

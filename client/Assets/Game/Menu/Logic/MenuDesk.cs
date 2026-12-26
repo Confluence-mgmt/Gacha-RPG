@@ -19,18 +19,26 @@ namespace Game.Menu
     /// </summary>
     public sealed class MenuDesk
     {
-        private const int PageLayer = 0, FrameLayer = 10, PopUpLayer = 20, RewardLayer = 40, WaitLayer = 50;
+        private const int PageLayer = 0, PlateLayer = 5, FrameLayer = 10, PopUpLayer = 20, RewardLayer = 40, WaitLayer = 50;
 
         /// <summary>A short wait shows nothing: a sheet that comes and goes at once only frightens.</summary>
         public const float WaitsQuietly = 500;
 
+        /// <summary>When the day of the game ends every phone asks for the new one, but not all of them in the same second: some time within this one.</summary>
+        public const int DaySpread = 60_000;
+
         private readonly IMenuGlass _glass;
         private readonly Func<DateTimeOffset> _now;
         private readonly Action<Exception> _report;
-        private readonly Layer _page, _frame, _wait;
+        private readonly Layer _page, _plate, _frame, _wait;
         private readonly TopBar _top;
         private readonly RewardFlight _flight;
         private readonly List<(MenuPopUp PopUp, Layer Layer)> _popUps = new List<(MenuPopUp, Layer)>();
+
+        /// <summary>Messages that wait until the one in front is closed.</summary>
+        private readonly List<MessagePopUp> _next = new List<MessagePopUp>();
+        private readonly int _dayLate = 1000 + new Random(Guid.NewGuid().GetHashCode()).Next(DaySpread - 1000);
+        private long _dayAsked, _leftIsNew = long.MaxValue;
         private MenuPage? _shown;
         private float? _busy;
         private bool _over;
@@ -51,7 +59,7 @@ namespace Game.Menu
             _page = new Layer(glass, PageLayer);
             _page.Tapped += id =>
             {
-                if (_popUps.Count > 0 || _page.Leaving) return;
+                if (_popUps.Count > 0) return;
                 if (id == MenuFrame.Back) Back();
                 else _shown!.Tapped(id);
             };
@@ -61,6 +69,7 @@ namespace Game.Menu
                 if (_popUps.Count == 0) _shown!.Swiped(name, step);
             };
             _page.Closed += Enter;
+            _plate = new Layer(glass, PlateLayer);
             _frame = new Layer(glass, FrameLayer);
             _frame.Tapped += id =>
             {
@@ -133,7 +142,9 @@ namespace Game.Menu
                 layer.Drop();
             }
             _popUps.Clear();
-            foreach (var layer in new[] { _page, _frame, _wait }) layer.Drop();
+            _next.Clear();
+            foreach (var layer in new[] { _page, _plate, _frame, _wait }) layer.Drop();
+            _flight.End();
         }
 
         /// <summary>With every picture.</summary>
@@ -147,12 +158,28 @@ namespace Game.Menu
                 layer.Tick();
             }
             _page.Tick();
+            _plate.Tick();
             _frame.Tick();
-            _top.Show();
+            _top.Tick();
             _flight.Tick(milliseconds);
+            Clock(Now.ToUnixTimeMilliseconds());
             if (_busy == null) return;
             _busy += milliseconds;
             if (_busy >= WaitsQuietly) Wait(_busy.Value - WaitsQuietly);
+        }
+
+        /// <summary>A new day of the game brings new missions and refills, and what says how long something lasts goes on by itself.</summary>
+        private void Clock(long now)
+        {
+            var day = Player.Daily.DayEndsAtMs;
+            if (Player.Loaded && day != _dayAsked && now >= day + _dayLate)
+            {
+                _dayAsked = day; // once, also when the answer does not come or has the old day still
+                _ = LoadPlayerAsync();
+            }
+            if (now < _leftIsNew) return;
+            _leftIsNew = long.MaxValue; // whoever writes it now says again when it changes
+            PlayerChanged();
         }
 
         /// <summary>
@@ -210,28 +237,46 @@ namespace Game.Menu
             if (Busy) return true;
             if (PopUp is { } front)
             {
-                if (_popUps[_popUps.Count - 1].Layer.Has("Close")) front.Tapped("Close");
+                if (front.FrameCloses) Close(front);
+                else if (_popUps[_popUps.Count - 1].Layer.Has(MenuFrame.Close)) front.Tapped(MenuFrame.Close);
                 return true;
             }
             return Back();
         }
 
-        /// <summary>Over everything that is there. The same kind twice opens nothing.</summary>
+        /// <summary>
+        /// Over everything that is there. The same kind twice opens nothing. Only messages wait for each other: none is lost, and
+        /// one about something that was to change comes before the others.
+        /// </summary>
         public bool Open(MenuPopUp popUp)
         {
-            if (_over || PopUp?.GetType() == popUp.GetType()) return false;
+            if (_over) return false;
+            if (PopUp is MessagePopUp front && popUp is MessagePopUp next)
+            {
+                if (front.Covers(next) || _next.Any(m => m.Covers(next))) return false;
+                _next.Insert(next.OfAChange ? _next.Count(m => m.OfAChange) : _next.Count, next);
+                return true;
+            }
+            if (PopUp?.GetType() == popUp.GetType()) return false;
+            Put(popUp);
+            return true;
+        }
+
+        private void Put(MenuPopUp popUp)
+        {
             var layer = new Layer(_glass, PopUpLayer + _popUps.Count);
             popUp.On = this;
             _popUps.Add((popUp, layer));
             layer.Tapped += id =>
             {
-                if (PopUp == popUp && !layer.Leaving && id != "Shade") popUp.Tapped(id);
+                if (PopUp != popUp || layer.Leaving || id == "Shade") return;
+                if (id == MenuFrame.Close && popUp.FrameCloses) Close(popUp);
+                else popUp.Tapped(id);
             };
             layer.Slid += (id, value) => popUp.Slid(id, value);
             layer.Swiped += (name, step) => popUp.Swiped(name, step);
-            layer.Show(MenuFrame.PopUp(popUp), Game.UiKit.Way.PopUp);
+            layer.Show(MenuFrame.PopUp(this, popUp), Game.UiKit.Way.PopUp);
             _ = LoadAsync(popUp);
-            return true;
         }
 
         /// <summary>It counts as gone from now on, also while one still sees it go.</summary>
@@ -243,6 +288,10 @@ namespace Game.Menu
             _popUps.RemoveAt(at);
             popUp.Left();
             layer.Leave();
+            if (!(popUp is MessagePopUp) || _next.Count == 0) return;
+            var next = _next[0];
+            _next.RemoveAt(0);
+            Put(next);
         }
 
         /// <summary>
@@ -262,7 +311,7 @@ namespace Game.Menu
                 Ready();
                 if (_over || ServerFaults.Of(e) == ServerFault.Refused && refused?.Invoke(e) == true) return;
                 // Nobody knows whether it happened, so there is no way but to ask again.
-                Tell(e, () => _ = ChangeAsync(request, call, done, refused), false);
+                Tell(e, () => _ = ChangeAsync(request, call, done, refused), true);
                 return;
             }
             catch (Exception e)
@@ -315,43 +364,45 @@ namespace Game.Menu
             if (flag != null) button.Flag = Words.Text(flag);
         }
 
-        /// <summary>Such as "3 days", by the clock of the server. The last minute says 1.</summary>
+        /// <summary>Such as "3 days", by the clock of the server. The last minute says 1. Everything that stands there is written anew when this changes.</summary>
         public string Left(long untilMs)
         {
-            var left = TimeSpan.FromMilliseconds(Math.Max(0, untilMs - Now.ToUnixTimeMilliseconds()));
+            var now = Now.ToUnixTimeMilliseconds();
+            var left = TimeSpan.FromMilliseconds(Math.Max(0, untilMs - now));
+            if (untilMs > now)
+            {
+                var one = left.TotalHours >= 24 ? 86_400_000L : left.TotalMinutes >= 60 ? 3_600_000 : 60_000;
+                var rest = (long)left.TotalMilliseconds / one * one;
+                _leftIsNew = Math.Min(_leftIsNew, rest == 0 ? untilMs : untilMs - rest + 1);
+            }
             if (left.TotalHours >= 24) return Words.Text(TextIds.Days, ("count", (int)left.TotalDays));
             if (left.TotalMinutes >= 60) return Words.Text(TextIds.Hours, ("count", (int)left.TotalHours));
             return Words.Text(TextIds.Minutes, ("count", Math.Max(1, (int)left.TotalMinutes)));
         }
 
-        /// <summary>Tells the player what a refusal or a missing answer means. again: what Retry does.</summary>
-        public void Tell(RpcException fault, Action again, bool canLeave = true)
+        /// <summary>
+        /// Tells the player what a refusal or a missing answer means. again: what Retry does. A question can always be asked again.
+        /// A change that got no answer must be, and one that was refused would only be refused again.
+        /// </summary>
+        private void Tell(RpcException fault, Action again, bool changes)
         {
             if (_over) return;
-            var close = Words.Text(TextIds.Close);
-            switch (ServerFaults.Of(fault))
+            var kind = ServerFaults.Of(fault);
+            var code = TextIds.Refused + ServerFaults.CodeOf(fault);
+            var (title, text) = kind == ServerFault.NoAnswer ? (Words.Text(TextIds.OfflineTitle), Words.Text(TextIds.OfflineBody))
+                : kind == ServerFault.UpdateNeeded ? (Words.Text(TextIds.UpdateTitle), Words.Text(TextIds.UpdateBody))
+                : kind == ServerFault.Refused && SwitchedOff.Of(fault) is { } off ? OffWords(off)
+                : kind == ServerFault.Refused && Words.HasText(code) ? (Words.Text(TextIds.RefusedTitle), Words.Text(code))
+                : (null, null);
+            if (title == null)
             {
-                case ServerFault.NoAnswer:
-                    Open(new MessagePopUp(Words.Text(TextIds.OfflineTitle), Words.Text(TextIds.OfflineBody), canLeave ? close : null, Words.Text(TextIds.Retry), again));
-                    return;
-                case ServerFault.UpdateNeeded:
-                    Open(new MessagePopUp(Words.Text(TextIds.UpdateTitle), Words.Text(TextIds.UpdateBody), close));
-                    return;
-                case ServerFault.NotLoggedIn:
-                    Trouble(fault);
-                    return;
+                _report(fault);
+                (title, text) = (Words.Text(TextIds.TroubleTitle), Words.Text(TextIds.TroubleBody));
             }
-            // What the player saw is not how it is: ask again, so that he sees it.
-            _ = LoadPlayerAsync();
-            if (SwitchedOff.Of(fault) is { } off)
-            {
-                var (title, text) = OffWords(off);
-                Open(new MessagePopUp(title, text, close));
-                return;
-            }
-            var words = TextIds.Refused + ServerFaults.CodeOf(fault);
-            if (Words.HasText(words)) Open(new MessagePopUp(Words.Text(TextIds.RefusedTitle), Words.Text(words), close));
-            else Trouble(fault);
+            var retry = kind == ServerFault.NoAnswer || !changes && kind != ServerFault.UpdateNeeded;
+            Open(new MessagePopUp(title, text!, changes && retry ? null : Words.Text(TextIds.Close), retry ? Words.Text(TextIds.Retry) : null, retry ? again : null) { OfAChange = changes, OfAQuestion = !changes });
+            // What the player saw is not how it is: ask, so that he sees it. Never after a question, or a server in trouble would be asked for ever.
+            if (changes && kind == ServerFault.Refused) _ = LoadPlayerAsync();
         }
 
         /// <summary>Tells the player what a code of the server means, when it came in an answer and not as a refusal.</summary>
@@ -386,10 +437,12 @@ namespace Game.Menu
             if (page is MenuPopUp)
             {
                 foreach (var (popUp, layer) in _popUps)
-                    if (popUp == page) layer.Show(MenuFrame.PopUp(popUp), Game.UiKit.Way.PopUp);
+                    if (popUp == page) layer.Show(MenuFrame.PopUp(this, popUp), Game.UiKit.Way.PopUp);
                 return;
             }
-            if (page == _shown && _page.IsOpen && !_page.Leaving) _page.Show(MenuFrame.Page(this, page), page.Way);
+            if (page != _shown || !_page.IsOpen || _page.Leaving) return;
+            _page.Show(MenuFrame.Page(this, page), page.Way);
+            Plate();
         }
 
         private MenuPage MakePage(MenuPlace place, object? with)
@@ -426,6 +479,17 @@ namespace Game.Menu
         {
             if (_shown != null) _frame.Show(MenuFrame.Bars(this, _shown, _top), Game.UiKit.Way.Page);
             _top.Show();
+            Plate();
+        }
+
+        /// <summary>It says the words of the next page while the old one still leaves. When that one has none, it stays without words until it is there.</summary>
+        private void Plate()
+        {
+            if (!(Way.Now is { } page)) return;
+            page.On = this;
+            if (MenuFrame.Plate(page) is { } plate) _plate.Show(plate, Game.UiKit.Way.Page);
+            else if (page == _shown) _plate.Drop();
+            else if (_plate.IsOpen) _plate.Change(MenuFrame.Title, e => (e.Text, e.Text2) = (null, null));
         }
 
         private void PlayerChanged()
@@ -445,7 +509,7 @@ namespace Game.Menu
             try { await ask(); }
             catch (RpcException e)
             {
-                if (!_over && still()) Tell(e, () => _ = AskAsync(ask, still));
+                if (!_over && still()) Tell(e, () => _ = AskAsync(ask, still), false);
             }
             catch (Exception e)
             {

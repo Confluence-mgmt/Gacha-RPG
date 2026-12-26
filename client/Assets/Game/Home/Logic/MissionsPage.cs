@@ -46,7 +46,7 @@ namespace Game.Home
                     e.Tint = m.State == MissionProgress.Ready ? "heal" : "panel";
                     e.Icon = reward == null ? "mission" : Things.Icon(reward.Item);
                     e.Text = Things.Words(words, TextIds.Mission + ".", m.Id, ("goal", m.Goal)) ?? words.Text(TextIds.Mission);
-                    e.Text2 = string.Join(", ", m.Rewards.Select(r => words.Text(TextIds.Thing, ("name", Things.Name(words, r.Item)), ("count", Written.Number(r.Count)))));
+                    e.Text2 = Contents.Of(words, 1, m.Rewards.Select(r => (r.Item, r.Count)).ToArray());
                 });
                 if (m.State != MissionProgress.Claimed)
                     yield return Make.Text("Done/" + id, "list", 780, y + 170, 212, 46, words.Text(TextIds.Done, ("done", m.Done), ("goal", m.Goal)), "label", "center");

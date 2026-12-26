@@ -67,6 +67,64 @@ namespace Game.Menu.Tests
             Assert.AreEqual("14/119", menu.Part("Top/Energy").Text2);
         }
 
+        /// <summary>A picture in which nothing is new writes no words and asks for no memory: 60 times a second it would add up.</summary>
+        [Test]
+        public void NothingNewCostsNothing()
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            menu.Pass(3000);
+            ToFullSecond(menu);
+            menu.Pass(100);
+            for (var i = 0; i < 100; i++) menu.Desk.Tick(.01f);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 1000; i++) menu.Desk.Tick(.01f);
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.LessThan(1000), "bytes for 1,000 pictures");
+
+            // And what is new still shows.
+            var text = menu.Part("Top/Energy").Text;
+            menu.Pass(1000);
+            Assert.AreNotEqual(text, menu.Part("Top/Energy").Text);
+        }
+
+        /// <summary>The place of a counter does not grow, so a long number is written in short, never more than there is.</summary>
+        [TestCase(99_999, "99,999", "99,999")]
+        [TestCase(100_000, "100K", "100,000")]
+        [TestCase(999_999, "999K", "999,999")]
+        [TestCase(1_290_000, "1.2M", "1,290,000")]
+        [TestCase(1_000_000, "1M", "1,000,000")]
+        [TestCase(12_990_000, "12M", "12,990,000")]
+        [TestCase(999_999_999, "999M", "999M")]
+        [TestCase(99_999_999, "99M", "99,999,999")]
+        [TestCase(1_250_000_000, "1.2B", "1.2B")]
+        public void LongNumbersFit(long count, string crystals, string gold)
+        {
+            using var menu = new PaperMenu();
+            (menu.Player.Wallet["crystals"], menu.Player.Wallet["gold"]) = (count, count);
+            menu.Start();
+            Assert.AreEqual((crystals, gold), (menu.Part("Top/Crystals").Text, menu.Part("Top/Gold").Text));
+            foreach (var (chip, end) in new[] { ("Top/Crystals", 38), ("Top/Gold", 54) })
+            {
+                // Barlow Semi Condensed at 40: a digit is 20.4 wide, a comma or a point 9.9, K, M and B 25.2. The coin ends at 54 of its 60. Five digits may touch the corner of the crystal.
+                var number = menu.Pieces.Single(p => p.Id == chip + "/Number");
+                var wide = number.Text!.Sum(c => char.IsDigit(c) ? 20.4f : char.IsLetter(c) ? 25.2f : 9.9f);
+                Assert.That(number.Box.Right - wide, Is.GreaterThan(menu.Pieces.Single(p => p.Id == chip + "/Icon").Box.X + end), chip + " lies over its picture");
+            }
+        }
+
+        /// <summary>The number is still running when the next one comes, too long to run: it does not end at the old one.</summary>
+        [Test]
+        public void AShortNumberStopsTheRun()
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            menu.Desk.Player.Take(menu.Player.Got(FakeGoods(("crystals", 5000))));
+            menu.Pass(100);
+            menu.Desk.Player.Take(menu.Player.Got(FakeGoods(("crystals", 500_000))));
+            menu.Pass(3000);
+            Assert.AreEqual("506K", menu.Part("Top/Crystals").Text);
+        }
+
         /// <summary>By numbers alone, also where the phone slept for hours.</summary>
         [TestCase(0, 10, 100, "03:00")]
         [TestCase(1, 10, 100, "03:00")]
@@ -93,6 +151,23 @@ namespace Game.Menu.Tests
             var player = new PlayerStore(null!);
             player.Take(new DailyInfo { Energy = new EnergyInfo { Points = 131, Cap = 119, MsForOnePoint = 180_000 } });
             Assert.AreEqual((131, 119, (TimeSpan?)null), player.EnergyAt(DateTimeOffset.UtcNow));
+        }
+
+        /// <summary>What is gone on the server is gone here, and who asks while an answer is on its way gets a newer one.</summary>
+        [Test]
+        public void AskingAgainForgetsWhatIsGone()
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            Assert.AreEqual(34, menu.Desk.Player.Count("xp_big"));
+            menu.Hold = true;
+            _ = menu.Desk.Player.LoadAsync();
+            menu.Player.Wallet.Remove("xp_big");
+            _ = menu.Desk.Player.LoadAsync();
+            menu.Hold = false;
+            Assert.AreEqual(0, menu.Desk.Player.Count("xp_big"));
+            CollectionAssert.DoesNotContain(menu.Desk.Player.Goods.Select(g => g.Key), "xp_big");
+            Assert.AreEqual(3, menu.Server.Calls.Count(c => c == "GetWallet"), "at the start, and then two in turn");
         }
 
         /// <summary>An answer that was asked for before a change and comes after it must not put the old number back.</summary>
