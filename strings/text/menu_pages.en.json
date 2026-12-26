@@ -273,6 +273,5 @@
   "refused.social_name_bad_word": "This name cannot be used. Choose another one.",
   "refused.social_text_too_long": "These words are too many.",
   "refused.social_text_sign": "There is a sign in it that cannot be used.",
-  "refused.social_text_bad_word": "These words cannot be used. Choose others.",
-  "refused.selling_changed": "Something has changed. You see now how it is."
+  "refused.social_text_bad_word": "These words cannot be used. Choose others."
 }

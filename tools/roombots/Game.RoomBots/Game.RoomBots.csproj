@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- Runs on our machines only, never in Unity. -->
+    <LangVersion>14.0</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MagicOnion.Client" />
+    <ProjectReference Include="../../../server/Game.Server/Game.Server.csproj" />
+    <ProjectReference Include="../../../sim/Game.Sim/Game.Sim.csproj" />
+    <ProjectReference Include="../../../sim/Game.Sim.FromConfig/Game.Sim.FromConfig.csproj" />
+    <None Include="../../../server/Game.Server.Tests/temp-postgres.sh" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../balance/party.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

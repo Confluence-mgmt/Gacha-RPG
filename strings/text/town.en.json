@@ -15,9 +15,6 @@
   "town.need_line": "{name}: {need}, you have {have}",
   "town.values": "Health {hp}, attack {atk}, defense {def}",
   "town.to_mail": "No room in the box: {count} of them wait in the mail.",
-  "refused.equipment_changed": "Something is not as you saw it. You see now how it is.",
-  "refused.equipment_closed": "This is not open yet, for nobody.",
-  "refused.equipment_bad_count": "Choose how many.",
   "refused.equipment_unknown_recipe": "This cannot be made any more.",
   "refused.equipment_chapter_not_won": "Win the chapter first."
 }

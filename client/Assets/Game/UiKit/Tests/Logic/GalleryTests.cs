@@ -51,6 +51,20 @@ namespace Game.UiKit.Tests
             Assert.IsFalse(Parts.CanBeTouched(new Element { Part = "currency-chip" }), "a chip without a plus only shows");
         }
 
+        /// <summary>What cannot be done now looks like it, and a tap still says why: no button stays bright because of the color of its kind.</summary>
+        [Test]
+        public void ADullButtonLooksDullAndAnswers()
+        {
+            foreach (var part in new[] { "main-button", "second-button", "icon-button" })
+            {
+                var dull = new Element { Id = "X", Part = part, Text = "Go", Tint = "off" };
+                var pieces = Parts.Build(dull, new Box(0, 0, 300, 130), KitFiles.Plain()).ToArray();
+                Assert.AreEqual("off", pieces[0].Tint, part);
+                Assert.AreEqual("offText", pieces.Single(p => p.Text == "Go").WordColor, part);
+                Assert.IsTrue(Parts.Answers(dull), part);
+            }
+        }
+
         /// <summary>A row whose right end holds a button of its own, such as Use, takes no taps itself. Every other row does.</summary>
         [Test]
         public void ARowWithItsOwnButtonLeavesTheTapsToIt()
