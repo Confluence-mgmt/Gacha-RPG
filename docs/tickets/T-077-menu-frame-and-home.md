@@ -13,7 +13,7 @@
 
 **Borrows:** Parts and tokens of T-040, the net code of T-007
 
-**Owns:** `client/Assets/Game/Menu/` `client/Assets/Game/Home/`
+**Owns:** `client/Assets/Game/Menu/` `client/Assets/Game/Home/` `client/Assets/Game/App/` `client/Assets/Game/Boot/` `client/Assets/Game/Net/Tests/`
 
 **Stays out of:** `client/Assets/Game/BattleView/`, `client/Assets/Game/BattleOverlay/`, `server/`
 
@@ -28,6 +28,7 @@
 6. The figure of the first team member stands behind Home, changes, and shows its values at a tap → `HomeTests.Figure`
 7. Gifts, news, items and missions: read, use, claim, claim all, GO! leads to the place → `HomeTests.GiftsAndMissions`
 8. Captures of all these, each beside its second of the recording, outside the repo: every part has its partner in the same place, and no picture, frame or word is theirs → `client/Assets/Game/Home/README.md`
+9. Five screen tickets can work side by side without a shared file (found by T-010): texts may lie in one file for each feature, loaded and checked together, a word twice is an error; one stand-in server for tests that a feature adds its calls to; "signed in" and the reader for packed files are asked in one public place, not in Boot → `SideBySideTests`
 
 **Must-hold:** none
 

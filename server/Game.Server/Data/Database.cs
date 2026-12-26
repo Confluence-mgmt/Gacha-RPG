@@ -5,9 +5,13 @@ namespace Game.Server.Data;
 
 public static class Database
 {
-    /// <summary>Limits for every connection, so that nothing that hangs can hold a player's lock for long.</summary>
+    /// <summary>
+    /// Limits for every connection, so that nothing that hangs can hold a player's lock for long. The last one: a statement
+    /// ends when nobody is there for its answer. The request to cancel it gets lost if it comes before the statement does, then
+    /// Npgsql hangs up after 2 seconds, and Postgres would not look.
+    /// </summary>
     private const string SessionLimits =
-        "-c lock_timeout=5s -c statement_timeout=10s -c idle_in_transaction_session_timeout=10s";
+        "-c lock_timeout=5s -c statement_timeout=10s -c idle_in_transaction_session_timeout=10s -c client_connection_check_interval=1s";
 
     /// <summary>
     /// For the running server. Connections are read-only until BeginWriteAsync, so a change that goes around the
@@ -35,6 +39,30 @@ public static class Database
             await transaction.DisposeAsync();
             throw;
         }
+    }
+
+    /// <summary>
+    /// Ends the session of this connection from outside, for code that does not let go of it. Over a connection of its own,
+    /// because this one may be busy and the pool may be empty. A role may end its own sessions. Throws when that did not work
+    /// within three seconds.
+    /// </summary>
+    /// <param name="connection">Only for where and as whom.</param>
+    /// <param name="processId">Of the session.</param>
+    /// <param name="seen">A time of the database at which this session was there. Postgres gives the number of a session that
+    /// ended to a new one, and that one began later. So nobody else can be hit.</param>
+    internal static Task EndSessionAsync(this NpgsqlConnection connection, int processId, DateTimeOffset seen) =>
+        EndAsync(connection, processId, seen).WaitAsync(TimeSpan.FromSeconds(3)); // whatever it is that takes long
+
+    private static async Task EndAsync(NpgsqlConnection connection, int processId, DateTimeOffset seen)
+    {
+        var alone = new NpgsqlConnectionStringBuilder(connection.ConnectionString) { Pooling = false, Timeout = 3, CommandTimeout = 3 };
+        await using var other = await connection.CloneWithAsync(alone.ConnectionString);
+        await other.OpenAsync();
+        await using var end = new NpgsqlCommand("SELECT pg_terminate_backend(pid, 2000) FROM pg_stat_activity WHERE pid = @pid AND backend_start < @seen", other);
+        end.Parameters.AddWithValue("pid", processId);
+        end.Parameters.AddWithValue("seen", seen.UtcDateTime);
+        // No row: it is gone already, for example by idle_in_transaction_session_timeout.
+        if (await end.ExecuteScalarAsync() is false) throw new TimeoutException("Postgres did not end the session in 2 seconds");
     }
 
     private static NpgsqlDataSource Open(string connectionString, string options, bool noTimeLimit = false)

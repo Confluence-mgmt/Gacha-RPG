@@ -22,6 +22,12 @@ public sealed class ServerSettings
     /// <summary>Changes of one player that run at once. A few more wait in line, the rest are refused.</summary>
     [Range(1, 10_000)] public int ChangesAtOncePerPlayer { get; set; } = 8;
 
+    /// <summary>
+    /// The same for calls that only read. Few, because one can ask for a thousand rows, and because the connections must be
+    /// enough for many such players. A long line, because a screen opens with several of them.
+    /// </summary>
+    [Range(1, 10_000)] public int ReadsAtOncePerPlayer { get; set; } = 2;
+
     /// <summary>Twice as many may come at one moment, for example when the app starts.</summary>
     [Range(1, 1_000_000)] public int CallsPerSecondPerPlayer { get; set; } = 20;
 
