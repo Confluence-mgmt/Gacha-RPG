@@ -23,7 +23,7 @@ public sealed class ChangeDeadlineTests(PostgresFixture postgres)
     /// <summary>The server's own setting is checked in <see cref="NothingEndsBeforeIt"/>.</summary>
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(20);
 
-    public enum Stuck { HeedsItsToken, WaitsForEver, HoldsItsThread, InAStatement, InAStatementWithoutToken, BetweenRows, TriesAgainForEver }
+    public enum Stuck { HeedsItsToken, WaitsForEver, HoldsItsThread, InAStatement, InAStatementWithoutToken, BetweenRows, TriesAgainForEver, WithoutASession }
 
     [Theory]
     [InlineData(Stuck.HeedsItsToken, false)]
@@ -37,6 +37,7 @@ public sealed class ChangeDeadlineTests(PostgresFixture postgres)
     [InlineData(Stuck.InAStatementWithoutToken, true)]
     [InlineData(Stuck.BetweenRows, false)]
     [InlineData(Stuck.TriesAgainForEver, false)]
+    [InlineData(Stuck.WithoutASession, false)]
     public async Task AStuckChangeGivesEverythingBack(Stuck how, bool hungUp)
     {
         // One place, and one connection beside the one that the test keeps. Whoever holds on to either stops the player for ever.
@@ -61,7 +62,7 @@ public sealed class ChangeDeadlineTests(PostgresFixture postgres)
 
         // Code that heeds its token ends at the deadline itself. Were more time to pass here, a busy machine would look like code that
         // ignores it: a second of the server is a moment for us, and Postgres needs its own time to cancel a statement.
-        var ignores = how is Stuck.WaitsForEver or Stuck.HoldsItsThread or Stuck.InAStatementWithoutToken or Stuck.BetweenRows or Stuck.TriesAgainForEver;
+        var ignores = how is Stuck.WaitsForEver or Stuck.HoldsItsThread or Stuck.InAStatementWithoutToken or Stuck.BetweenRows or Stuck.TriesAgainForEver or Stuck.WithoutASession;
         Task<bool> EndsAsync(Func<bool> there) => ignores ? PassAsync(world, there) : Task.FromResult(there());
         world.Clock.Pass(Deadline);
         if (hungUp) await UntilAsync(() => EndsAsync(() => Undone(world).Any()), "the deadline ends it");
@@ -81,6 +82,8 @@ public sealed class ChangeDeadlineTests(PostgresFixture postgres)
         Assert.NotNull(await over.Task.WaitAsync(Soon));
         Assert.Equal((12, 1L), (await world.RankAsync(), await world.RememberedAsync(request)));
         Assert.Equal(ignores ? 1 : 0, world.Log.Lines.Count(line => line.StartsWith("Critical The code of Test.TwoSteps does not stop", StringComparison.Ordinal)));
+        // Also when the connection had broken before: then there is nothing left to end.
+        Assert.DoesNotContain(world.Log.Lines, line => line.Contains("could not be ended", StringComparison.Ordinal));
     }
 
     /// <summary>Postgres gives the number of a session that ended to a new one. Such a stranger is left alone.</summary>
@@ -246,6 +249,11 @@ public sealed class ChangeDeadlineTests(PostgresFixture postgres)
         await using var numbers = change.Command("SELECT generate_series(1, 1000000)");
         await using var rows = how == Stuck.BetweenRows ? await numbers.ExecuteReaderAsync(CancellationToken.None) : null;
         if (rows is not null) await rows.ReadAsync(CancellationToken.None);
+        if (how == Stuck.WithoutASession)
+        {
+            await using var end = change.Command("SELECT pg_terminate_backend(pg_backend_pid())");
+            await Assert.ThrowsAnyAsync<NpgsqlException>(() => end.ExecuteNonQueryAsync(CancellationToken.None));
+        }
         hangs.SetResult();
         switch (how)
         {
@@ -253,6 +261,7 @@ public sealed class ChangeDeadlineTests(PostgresFixture postgres)
                 await Task.Delay(Timeout.Infinite, change.Cancel);
                 break;
             case Stuck.WaitsForEver:
+            case Stuck.WithoutASession:
                 await letGo;
                 break;
             case Stuck.HoldsItsThread:
