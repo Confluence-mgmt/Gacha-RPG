@@ -107,6 +107,7 @@ namespace Game.UiKit
         /// <summary>How far the pen goes for these words, in units of the design.</summary>
         public float Width(string text, Role role)
         {
+            if (text == "") return 0;
             var font = Letters(role);
             font.TryAddCharacters(text);
             var scale = role.Size / font.faceInfo.pointSize * font.faceInfo.scale;
