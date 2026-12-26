@@ -173,7 +173,6 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
     public static Dictionary<string, Func<GameConfig, ProgressTerms>> Terms { get; } = new()
     {
         ["odd"] = _ => Odd,
-        ["shipped"] = ProgressTerms.From,
         ["odd_without_unlocks"] = _ => Odd with { Unlocks = null, Redraws = null },
         ["shorter"] = config => config.Tables.StageTable.TryFindById("t_a", out var _) ? Odd : Shorter,
         ["closed_later"] = config => config.Tables.StageTable.TryFindById("nobody", out var _) ? Odd : Odd with { Story = null },

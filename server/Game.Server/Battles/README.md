@@ -162,8 +162,8 @@ back and the battle is still open. The XP comes before the reports, because a un
 ## Until the config has it (T-055)
 
 - XP of a stage for the units of the team: `BattleTerms.UnitXpOf` gives 0. That is the one place to change.
-- Which table the Luck slots roll and which item is the main one (`DropTerms`), the times and goods of events (`ShopContent`), the story
-  (`ProgressTerms`). Without the story no battle begins at all (`progress_closed`).
+- The numbers of Luck (`DropTerms`), the times and goods of events (`ShopContent`). The Luck table, the main item and the story are there.
+  In a version without the story no battle begins at all (`progress_closed`).
 - XP for the rank of the player is nowhere: neither a number nor a column to count it in. Whoever builds it calls `IPlayerEnergy.RankUpAsync`
   and then `IPlayerUnlocks.SettleAsync`, best as one more `IWinReport`.
 

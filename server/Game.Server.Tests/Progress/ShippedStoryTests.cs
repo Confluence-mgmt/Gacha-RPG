@@ -1,14 +1,8 @@
 using System.Text.Json;
 using Game.Config;
 using Game.Contracts;
-using Game.Server.Battles;
-using Game.Server.Box;
 using Game.Server.Daily;
-using Game.Server.Data;
 using Game.Server.Drops;
-using Game.Server.Equipment;
-using Game.Server.Growth;
-using Game.Server.Hosting;
 using Game.Server.Privacy;
 using Game.Server.Progress;
 using Game.Server.Social;
@@ -17,45 +11,11 @@ using Game.Server.Tests.Box;
 using Game.Server.Tests.Daily;
 using Game.Server.Tests.Privacy;
 using Game.Sim;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json.Linq;
 using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests.Progress;
-
-/// <summary>A battle with the real drops, units and items of /config. Until T-067 plugs them in for every server.</summary>
-internal sealed class ShippedSeamsFeature : IFeature
-{
-    public static (string Name, string Value) Setting { get; } = (ProgressServer.Setting, "shipped");
-
-    public void AddServices(IServiceCollection services)
-    {
-        Real<IStageDrops, ShippedSeams>();
-        Real<IUnitNumbers, ShippedSeams>();
-        Real<IItemNumbers, ShippedSeams>();
-
-        void Real<T, TReal>()
-            where T : class
-            where TReal : T
-        {
-            var last = services.Last(one => one.ServiceType == typeof(T));
-            services.AddScoped<T>(s => s.GetRequiredService<IConfiguration>()[Setting.Name] == Setting.Value
-                ? ActivatorUtilities.CreateInstance<TReal>(s)
-                : (T)(last.ImplementationFactory?.Invoke(s) ?? ActivatorUtilities.CreateInstance(s, last.ImplementationType!)));
-        }
-    }
-}
-
-internal sealed class ShippedSeams(StageLooter looter) : IStageDrops, IUnitNumbers, IItemNumbers
-{
-    public async Task<StageWin> RollAsync(Change change, WonBattle won) =>
-        new((await looter.RollAsync(change, new(won.Token, won.Stage.Id, won.Config, change.PlayerId, [new(change.PlayerId, [.. won.Units.Select(unit => unit.Luck)])]))).Gifts, 0);
-
-    (UnitGrowth Rules, OwnedUnit Unit) IUnitNumbers.Of(GameConfig config, BoxUnit unit) => (GrowthBook.Of(config).Rules, GrowthBook.Of(config).Owned(unit));
-
-    ItemWorkshop IItemNumbers.Of(GameConfig config) => EquipmentBook.Of(config).Rules;
-}
 
 /// <summary>/config as it is, and a real player in it.</summary>
 [Collection(ServerTests.Name)]
@@ -123,10 +83,10 @@ public sealed class ShippedStoryTests(PostgresFixture postgres)
         Assert.Equal((SessionStep.Finished, NextKind.Story, "s1_4"), (now.Session.Step, now.Next.Kind, now.Next.Stage));
         Assert.Equal(["s1_1", "s1_2", "s1_3", "s1_4"], now.Stages.Select(stage => stage.Id));
         Assert.Equal([Game.Contracts.Unlock.DailyMissions, Game.Contracts.Unlock.Shop], now.Unlocks.Where(row => row.Open).Select(row => row.What));
-        // One crystal for each goal that was met.
+        // One crystal for each goal that was met, and nothing else gives any in the first session.
         var done = now.Stages.SelectMany(stage => stage.Goals).Count(goal => goal.Done);
         Assert.InRange(done, 1, 9);
-        Assert.Equal(done, await ScalarAsync<long>(server.Database, "SELECT amount FROM wallet WHERE player_id = @me AND item = 'crystals_free'", ("me", walker.Id)) - (3 * 5)); // the double of IWinReport gives 5 for each win
+        Assert.Equal(done, await ScalarAsync<long>(server.Database, "SELECT amount FROM wallet WHERE player_id = @me AND item = 'crystals_free'", ("me", walker.Id)));
 
         Task<long> HeldAsync(string good) => ScalarAsync<long>(server.Database, "SELECT coalesce(sum(amount), 0)::bigint FROM wallet WHERE player_id = @me AND item = @item", ("me", walker.Id), ("item", good));
 
@@ -272,7 +232,7 @@ public sealed class ShippedStoryTests(PostgresFixture postgres)
 
     private async Task<TestServer> StartAsync(LogCatcher log)
     {
-        var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, DailyServer.AnyTime, ShippedSeamsFeature.Setting);
+        var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, DailyServer.AnyTime, Wiring.RealSeamsFeature.Setting);
         server.Services.GetRequiredService<ProgressKnobs>().AgeIsGiven = null; // the answer that Privacy/ has saved
         return server;
     }

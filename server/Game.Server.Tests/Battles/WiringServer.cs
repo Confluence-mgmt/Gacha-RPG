@@ -199,7 +199,11 @@ namespace Game.Server.Tests.Battles
                 """)));
             Change("stages", root =>
             {
-                foreach (var id in new[] { "t_b", "x_giant" }) Row(root["stages"]!, id)["drops"] = new JArray("d_side", "d_boss");
+                foreach (var id in new[] { "t_b", "x_giant" })
+                {
+                    var stage = Row(root["stages"]!, id);
+                    (stage["drops"], stage["luckTable"]) = (new JArray("d_side", "d_boss"), "d_luck");
+                }
                 foreach (var id in new[] { "v_lost", "v_wild" })
                 {
                     var stage = Row(root["stages"]!, "v_fair").DeepClone();
