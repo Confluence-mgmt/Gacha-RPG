@@ -64,8 +64,8 @@ namespace Game.ShopScreens
             var count = shop.Lines.Length;
             if (count > 1)
             {
-                yield return Arrow(Before + id, 8, 0, "icon_back", y + 230);
-                yield return Arrow(After + id, 1022, 956, "icon_next", y + 230);
+                yield return Arrow(Before + id, 8, 0, "icon_back", y + 199);
+                yield return Arrow(After + id, 1022, 956, "icon_next", y + 199);
                 var step = count <= MostDots ? 34 : 34f * MostDots / count;
                 for (var i = 0; i < count; i++)
                 {
