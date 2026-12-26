@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T05:16Z | T-059 back to the builder
+Heartbeat: 2026-12-26T05:16Z | PR 88 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -30,7 +30,7 @@ Enough to pick each one up again after a crash.
 | T-050 earnings in rooms, part 2 (PR 82, 6d745c5 green): three fixes read, breaks running, then merge | orchestrator | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
 | T-055 parts 1 and 2 on main. Part 3 (giant drops, banners, Luck, shops, events) being built | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | Repair of the Unity hang (T-028) on main, PR 89. Its Unity run decides, then T-040 (PR 83) and T-020 (PR 84) merge | - | - | - | - |
-| Shaky test ReadLimitTests.Bystander: counted by pg_locks now, PR 88 (410dc12), short review running | reviewer | - | claude/T-068-waits | scratchpad |
+| Shaky test ReadLimitTests.Bystander: PR 88 approved, merging | orchestrator | - | claude/T-068-waits | scratchpad |
 | T-075 parts 1 and 2 on main. Its last half (rank XP from rooms) is in PR 82 of T-050. Also: server/README lock row "A battle is won" gets rank_xp, players, energy, progress_features | - | - | - | - |
 
 ## Order into main
