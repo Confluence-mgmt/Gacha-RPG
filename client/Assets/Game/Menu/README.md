@@ -37,8 +37,11 @@ public sealed class ShopPage : MenuPage
 
 - **Show** as often as you like: what is new comes in as rows do, what was there only changes, the list stays where it is.
 - **Measures**: UiKit/README.md. A list ends above the tabs by itself. End it with `Make.Room` so that its last row clears Back.
+- **Long lists**, five units a row and more than a screen: `LongList`, with an example in its file. Its cards walk while a finger moves
+  the list, so a box of 1,000 has 60 cards. `Pushed` is how far the list was pushed up, `Change(element)` changes one part alone.
+- **`Foot => MenuFoot.Dark`**: the tabs stay but are dull and do not answer, as while a team is equipped.
 - **Ways**: `Desk.Go("Units", with)` to a place, `Desk.Go(page)` to a page of your own, `Desk.Open(popUp)`, `Desk.Close(popUp)`,
-  `Desk.Back()`. A second tap does nothing by itself.
+  `Desk.Back()`. A second tap does nothing by itself. Something runs that must not end half done: `MayLeave` says false, and the page calls `Desk.Back()` when it is through.
 - **Pop-ups**: call the button that closes yours `Close`, the gesture of the phone taps it too. While your `Parts` has none, as before the
   answer is there, the frame puts one at the foot, so nobody is locked in.
 - **When something fails** you do nothing: a question that failed is one message with Retry, a change without an answer has only Retry, a
@@ -47,7 +50,9 @@ public sealed class ShopPage : MenuPage
 - **Time**: write how long something lasts with `Desk.Left(untilMs)`. It is written anew by itself when it changes. At the end of the day
   of the game the frame asks for the player again; offers of a day that only your page knows are yours to ask for.
 - **ChangeAsync** for everything that changes something: one at a time, waits, sends the very same request again on Retry, and tells a
-  refusal in the words `refused.[code of the server]`. Put yours into your own file of words.
+  refusal in the words `refused.[code of the server]`. Put yours into your own file of words. When nobody can find out any more whether
+  it happened (no answer, and the request got too old), all pop-ups close, the player reads that, and everything is asked for anew. That
+  is no refusal: `refused` is not called then, `lost` is. Open nothing there, it would lie over that message.
 - **Value**: only what the server says. Give each answer to `Desk.Player.Take`, and the top bar and the red marks follow.
 - **Off or not open yet**: `Feature` (name of the part of the server) and `Needs` on the place. The button turns dull and says why.
 - **Offers on Home**: `MenuPlaces.AddBanners("Shop", desk => ...)`. **Missions**: `Missions = new[] { "summoned" }` on the place, then
@@ -67,7 +72,9 @@ A button is there when somebody brings its place. Nobody does, and its room stay
 | Quest bar (`Foot => MenuFoot.Quests`, `Way => Way.Fade`) | `Home`, `World`, `Shrines`, `Side`, `Exploring` |
 | Home | `Gifts`, `News`, `Items`, `Starter`, `Event_missions`, `Expedition`, `Pass`, `Missions`, `Event`, `Raid`, `Quests`, `Arena`, `Exploring`, `Town`, `Join` |
 
-Now there: Home, Gifts, Items, Missions, and Quests as a stand-in that opens the test fight. News has no source on the server.
+Now there: Home, Gifts, Items, Missions, and Quests, World, Exploring (`Quests/README.md`). News has no source on the server.
+
+`SignedOut` has no button: the desk opens it by itself when the account was deleted (`MenuDesk.GonePlace`, brought by MenuPages).
 
 ## Test it
 

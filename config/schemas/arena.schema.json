@@ -58,7 +58,7 @@
         },
         "tryRegenMs": {
           "type": "integer",
-          "minimum": 1,
+          "minimum": 300000,
           "maximum": 86400000
         },
         "fightMs": {
@@ -224,7 +224,7 @@
     },
     "ranks": {
       "type": "array",
-      "minItems": 0,
+      "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,

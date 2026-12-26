@@ -40,6 +40,13 @@ namespace Game.Net
         /// <summary>The server knows an id for 7 days. After that a repeat would count as new.</summary>
         public static readonly TimeSpan Longest = TimeSpan.FromDays(1);
 
+        /// <summary>
+        /// So far a clock may go back between two tries of a running app and nothing is lost: phones set theirs right all the time, by
+        /// seconds. It is safe: a repeat goes out at most this much later than after a day, and the server knows the id for 7. What lies in
+        /// a file since the app last ran has no such leave, nobody knows how long that was.
+        /// </summary>
+        public static readonly TimeSpan ClockSlip = TimeSpan.FromMinutes(10);
+
         private const string Format = "waiting-1";
         private const string Ending = ".request";
 
@@ -68,14 +75,16 @@ namespace Game.Net
         }
 
         /// <summary>Call it before the first try. With an id that waits already it gives back that one: only its bytes may be sent.</summary>
-        public WaitingRequest Keep(Guid id, Guid player, string call, byte[] bytes)
+        /// <param name="onPhone">False: only as long as the app runs, for what may not lie on the phone.</param>
+        public WaitingRequest Keep(Guid id, Guid player, string call, byte[] bytes, bool onPhone = true)
         {
             if (id == Guid.Empty) throw new ArgumentException(call + " has no request id");
             if (_waiting.TryGetValue(id, out var known))
             {
                 if (known.Call != call || !known.Bytes.AsSpan().SequenceEqual(bytes))
                     throw new InvalidOperationException(call + ": a new request needs a new request id");
-                if (!IsTooOld(known.FirstSentMs, _nowMs())) return known;
+                var now = _nowMs();
+                if (!IsTooOld(known.FirstSentMs, Math.Max(now, Math.Min(known.FirstSentMs, now + (long)ClockSlip.TotalMilliseconds)))) return known;
                 // The same words as the server's, because the same follows: drop it and ask for the state again.
                 Done(known);
                 throw new RpcException(new Status(StatusCode.AlreadyExists, ErrorCodes.RequestIdReused));
@@ -83,7 +92,7 @@ namespace Game.Net
             var request = new WaitingRequest(id, player, call, bytes, _nowMs());
             _waiting.Add(id, request);
             // A full phone must not stop the game: then it waits only as long as the app runs.
-            Try("keep", () => Write(request));
+            if (onPhone) Try("keep", () => Write(request));
             return request;
         }
 
@@ -92,6 +101,12 @@ namespace Game.Net
         {
             _waiting.Remove(request.Id);
             Try("remove", () => File.Delete(PathOf(request.Id)));
+        }
+
+        /// <summary>Everything, whoever's it is: the account is gone.</summary>
+        public void Drop()
+        {
+            foreach (var request in _waiting.Values.ToArray()) Done(request);
         }
 
         /// <summary>What to send again for this player, the oldest first. What may not be sent any more is dropped here.</summary>

@@ -1,0 +1,139 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Game.Menu;
+using Game.Net;
+using Grpc.Core;
+
+namespace Game.Units
+{
+    public static class GrowPages
+    {
+        public static MenuPage Of(UnitsFor what, long unit) => what switch
+        {
+            UnitsFor.Enhance => new EnhancePage(unit),
+            UnitsFor.Evolve => new EvolvePage(unit),
+            UnitsFor.Break => new BreakPage(unit),
+            _ => new UnitPage(unit),
+        };
+    }
+
+    /// <summary>What all pages have in common on which a unit grows.</summary>
+    public abstract class UnitGrowPage : GrowPage
+    {
+        protected UnitGrowPage(long unit) => UnitId = unit;
+
+        protected long UnitId { get; }
+
+        /// <summary>As the server said it last.</summary>
+        protected GrowthInfo? Now { get; private set; }
+
+        /// <summary>What the chosen step would do. Null: nothing is chosen, or the answer is on its way.</summary>
+        protected GrowthPreview? Preview { get; private set; }
+
+        /// <summary>Material by its id, or a unit by its number: how many.</summary>
+        protected Dictionary<string, long> Chosen { get; private set; } = new Dictionary<string, long>();
+
+        /// <summary>There is a step to ask about.</summary>
+        protected virtual bool HasStep => Chosen.Count > 0;
+
+        protected abstract Task<GrowthPreview> PreviewAsync(IGrowthService server);
+
+        /// <summary>For the one part of the page that the preview does not bring.</summary>
+        protected virtual Task MoreAsync() => Task.CompletedTask;
+
+        protected GrowthInfo? After => HasStep ? Preview?.After?.Now : null;
+
+        /// <summary>Words of the button while the step cannot be done.</summary>
+        protected override string? Missing =>
+            Now == null ? Desk.Words.Text(TextIds.Wait)
+            : !HasStep ? NoStep
+            : Preview == null ? Desk.Words.Text(TextIds.Wait)
+            : Preview.Refused is { } code ? Refusals.Short(Desk, code) : null;
+
+        /// <summary>What to do first, when nothing is chosen.</summary>
+        protected abstract string NoStep { get; }
+
+        protected override string? Why => Preview?.Refused is { } code ? Refusals.Long(Desk, code, Preview.Missing) : null;
+
+        protected sealed override async Task AskAsync(Func<bool> still)
+        {
+            var server = Desk.Server.Service<IGrowthService>();
+            Preview = null;
+            if (Now == null || !HasStep)
+            {
+                var now = await server.GetGrowth(new GetGrowthRequest { UnitId = UnitId });
+                if (!still()) return;
+                Now = now;
+                await MoreAsync();
+                if (!still()) return;
+            }
+            Show();
+            if (!HasStep) return;
+            var preview = await PreviewAsync(server);
+            if (!still()) return;
+            (Preview, Now) = (preview, preview.Now);
+            Show();
+        }
+
+        protected override void InfoTapped() => Desk.Go(new UnitPage(UnitId));
+
+        /// <summary>What was set on the page with the material. The page asks about it when it stands there again.</summary>
+        protected void Set(Dictionary<string, long> chosen)
+        {
+            Chosen = chosen;
+            Preview = null;
+        }
+
+        protected GrowSheet Common(GrowthInfo now)
+        {
+            var words = Desk.Words;
+            var (unit, then) = (now.Unit, After);
+            GrowValue Value(string name, Func<GrowthInfo, long> of, bool full = false) => new GrowValue(words.Text(name), of(now), then == null ? (long?)null : of(then), full);
+            return new GrowSheet
+            {
+                Name = UnitCards.Name(Desk, unit),
+                Element = Things.ElementOf(Desk.Config, unit.Unit),
+                Picture = Things.Figure(unit.Unit),
+                Star = Value(TextIds.Breaks, g => g.Unit.Breaks),
+                Level = new GrowValue("", unit.Level, null, false, l => words.Text(TextIds.Level, ("level", l))),
+                ValuesTitle = words.Text(TextIds.Values),
+                Values = new[]
+                {
+                    Value(TextIds.Hp, g => g.Stats.Hp), Value(TextIds.Atk, g => g.Stats.Atk), Value(TextIds.Def, g => g.Stats.Def),
+                    Value(TextIds.Luck, g => g.Unit.Luck, unit.Luck >= now.MaxLuck && now.MaxLuck > 0),
+                },
+                PlacesTitle = words.Text(TextIds.Materials),
+            };
+        }
+
+        protected GrowPlace PlaceOf(string item, string text, bool isShort = false) => new GrowPlace { Icon = Things.Icon(item), Tint = Material.CardTint(item), Text = text, Short = isShort };
+
+        /// <summary>The step was done: what it answered is how it is now.</summary>
+        protected void Done(GrowthReply reply, string word, int steps)
+        {
+            var before = Sheet()!;
+            (Now, Preview, Chosen) = (reply.Now, null, new Dictionary<string, long>());
+            Celebrate(before, Desk.Words.Text(word), Desk.Words.Text(TextIds.Says + (1 + reply.Now.Unit.Level % 3)), steps);
+            if (reply.Duplicate != null) Desk.Player.Lose(new[] { reply.Duplicate.Unit.Id });
+            Desk.Player.Take(reply.Now.Unit);
+            Desk.Player.Take(reply.Received);
+            if (HasStep) Again();
+        }
+
+        /// <summary>It came to nothing. What the server says about now is shown, or asked for, and the chosen step is asked about anew.</summary>
+        private void Refused(RpcException fault) => (Now, Preview) = (GrowthRefused.Of(fault)?.Now, null);
+
+        /// <summary>Nobody knows whether it happened. Whoever wants it once more, chooses it once more.</summary>
+        private void Lost()
+        {
+            Now = null;
+            Set(new Dictionary<string, long>());
+        }
+
+        protected void Send<TRequest>(TRequest request, Func<GameConnection, TRequest, MagicOnion.UnaryResult<GrowthReply>> call, string word, Func<GrowthReply, int> steps) where TRequest : IGrowthRequest =>
+            Send(request, call, reply => Done(reply, word, steps(reply)), Refused, Lost);
+    }
+}

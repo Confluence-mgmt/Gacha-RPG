@@ -1,0 +1,145 @@
+using System;
+using System.IO;
+using System.Linq;
+using Game.Contracts;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.Net.Tests;
+using Game.UiKit;
+using NUnit.Framework;
+
+namespace Game.Units.Tests
+{
+    /// <summary>Where the parts stand, against the seconds of the recording in README.md, and pieces for a picture without Unity.</summary>
+    public sealed class UnitPreviewTests
+    {
+        /// <summary>A box with many units, one of them with a duplicate.</summary>
+        public static void Many(FakePlayer player)
+        {
+            player.WithUnits().WithGear().WithItems();
+            var kinds = new[] { "u01", "u02", "u04", "u05", "u06" };
+            for (var i = 0; i < 60; i++) player.Units.Add(new UnitInfo { Id = 1000 + i, Unit = kinds[i % 5], Tier = i % 5, Level = 5 + i % 40, Luck = 5, Breaks = i % 5, Locked = i % 7 == 0 });
+            player.Wears(101, 0, 301);
+            player.Wears(101, 1, 305);
+            player.Wallet["boost_hp"] = 40;
+            player.Teams.Add(new TeamInfo { Number = 3, Units = new long[] { 105, 1004, 1002, 1001 } });
+        }
+
+        /// <summary>Everything that a tab of the frame leads to, so that the tabs are all there.</summary>
+        private static MenuPlace[] Places() => UnitPlaces.All()
+            .Concat(MenuFrame.Tabs.Append(UnitPlaces.Columns).Append("Items").Where(t => t != UnitPlaces.Tab && t != MenuFrame.Home).Select(t => new MenuPlace(t, _ => { }))).ToArray();
+
+        /// <summary>Left, right, top, bottom on a glass 1871 high without a rim, from docs/REFERENCE_TOUR.md. The same in Unity: UnitsSceneTests.cs.</summary>
+        public static readonly (string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] Table =
+        {
+            ("Columns", 390, 687, 836, 1127, true),
+            ("Units_enhance", 35, 524, 1131, 1307, true),
+            ("Units_evolve", 560, 1049, 1131, 1307, true),
+            ("Units_break", 35, 524, 1335, 1512, true),
+            ("Units_list", 560, 1049, 1335, 1512, true),
+            ("Items", 40, 317, 1543, 1651, true),
+        };
+
+        [Test]
+        public void TheTabStandsAsInTheTable()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, Places());
+                Many(menu.Player);
+                menu.Start();
+                menu.Tap("Tabs/Units");
+                menu.Pass(1000);
+                Compare(menu, name, glass, Table);
+                for (var i = 0; i < 3; i++) Assert.AreEqual(271, menu.Place("Member/1/" + (i + 1)).X - menu.Place("Member/1/" + i).X, 5, name);
+            }
+        }
+
+        public static void Compare(PaperMenu menu, string name, Glass glass, (string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] table)
+        {
+            var side = (glass.Width - 1080) / 2;
+            foreach (var (id, left, right, top, bottom, foot) in table)
+            {
+                var box = menu.Place(id);
+                var down = foot ? glass.Height - glass.Below - 1871 : glass.Above;
+                Assert.AreEqual(left + side, box.X, 8.01f, name + " left of " + id);
+                Assert.AreEqual(right + side, box.Right, 8.01f, name + " right of " + id);
+                Assert.AreEqual(top + down, box.Y, 8.01f, name + " top of " + id);
+                Assert.AreEqual(bottom + down, box.Bottom, 8.01f, name + " bottom of " + id);
+            }
+        }
+
+        /// <summary>For our own eyes, on a machine without Unity (README.md): client/Build is not in the repo.</summary>
+        [Test]
+        public void PiecesForThePreview()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, Places());
+                Many(menu.Player);
+                menu.Start();
+                void Shot(string screen, float after = 1000)
+                {
+                    menu.Pass(after);
+                    menu.WritePieces(screen, name);
+                }
+                menu.Tap("Tabs/Units");
+                Shot("Units-team");
+                menu.Tap("Keep");
+                Shot("Units-teams", 500);
+                menu.Tap("Close");
+                menu.Pass(300);
+                menu.Tap("Units_list");
+                Shot("Units-list");
+                menu.Tap("Filter");
+                Shot("Units-filter", 400);
+                menu.Tap("Order");
+                Shot("Units-order", 400);
+                menu.Tap("Close");
+                menu.Pass(300);
+                menu.Tap("Filter");
+                menu.Tap("Card/0");
+                Shot("Unit");
+                menu.Tap("Back");
+                menu.Pass(1000);
+                menu.Tap("Back");
+                menu.Pass(1000);
+                menu.Tap("Units_enhance");
+                menu.Pass(1000);
+                menu.Tap("Card/1");
+                menu.Pass(1000);
+                menu.Tap("Place/0");
+                menu.Pass(1000);
+                menu.Tap("Card/0");
+                menu.Tap("Ten");
+                Shot("Unit-material", 300);
+                menu.Tap("Main");
+                Shot("Unit-enhance");
+                menu.Tap("Main");
+                Shot("Unit-light", 600);
+                Shot("Unit-word", 1300);
+                Shot("Unit-says", 1800);
+                menu.Pass(8000);
+                menu.Tap("Back");
+                menu.Pass(1000);
+                menu.Tap("Back");
+                menu.Pass(1000);
+                menu.Tap("Units_evolve");
+                menu.Pass(1000);
+                menu.Tap("Card/2");
+                Shot("Unit-evolve");
+                menu.Tap("Back");
+                menu.Pass(1000);
+                menu.Tap("Back");
+                menu.Pass(1000);
+                menu.Tap("Units_break");
+                menu.Pass(1000);
+                menu.Tap("Card/2");
+                menu.Pass(1000);
+                menu.Tap("Fill");
+                Shot("Unit-break", 300);
+            }
+            Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Units-team")));
+        }
+    }
+}

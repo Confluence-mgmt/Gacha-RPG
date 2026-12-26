@@ -22,7 +22,7 @@
         "phrases": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "Twelve stickers and six phrases. The app has a picture or text for each" },
         "phraseEveryMs": { "type": "integer", "minimum": 100, "maximum": 60000 },
         "idleWinsInFull": { "type": "integer", "minimum": 0, "maximum": 1000 },
-        "idleShareBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "idleShareBp": { "type": "integer", "minimum": 1, "maximum": 10000 },
         "artsChainMs": { "type": "integer", "minimum": 100, "maximum": 60000 },
         "artsChainStepBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
         "artsChainMostBp": { "type": "integer", "minimum": 0, "maximum": 50000 }

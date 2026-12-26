@@ -15,6 +15,7 @@ namespace Game.UiKit
         private readonly Way _way;
         private readonly Dictionary<string, Element> _elements = new Dictionary<string, Element>(StringComparer.Ordinal);
         private readonly Dictionary<string, Piece[]> _drawn = new Dictionary<string, Piece[]>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Box> _at = new Dictionary<string, Box>(StringComparer.Ordinal);
         private readonly Dictionary<string, Pose> _shown = new Dictionary<string, Pose>(StringComparer.Ordinal);
         private readonly Dictionary<string, (long From, long To, float Since)> _rolling = new Dictionary<string, (long, long, float)>(StringComparer.Ordinal);
         private IKitSurface? _surface;
@@ -165,7 +166,12 @@ namespace Game.UiKit
                 swipe == null ? null : (Action<int>)(way =>
                 {
                     if (_closedAt == null) Swiped?.Invoke(swipe, way);
-                }));
+                }),
+                e.Pull ? down =>
+                {
+                    if (_closedAt == null) Slid?.Invoke(id, down);
+                }
+            : (Action<float>?)null);
         }
 
         /// <summary>The light of a tap is at the finger, and goes only a little over the edge of a small part.</summary>
@@ -184,20 +190,37 @@ namespace Game.UiKit
             Slid?.Invoke(id, value);
         }
 
-        /// <summary>Only what is new is touched: a number that counts and a knob under a finger come here with every picture.</summary>
+        /// <summary>
+        /// Only what is new is touched: a number that counts and a knob under a finger come here with every picture. A row that left the
+        /// window of its list walks to the other end and becomes another one: so a list of a thousand has a few rows.
+        /// </summary>
         private void Put(Element e)
         {
-            var pieces = Parts.Build(e, _placing.Rect(e), _look, e.At == Placing.List ? _placing.Window : (Box?)null).ToArray();
-            var known = _drawn.TryGetValue(e.Id, out var old) && old.Length == pieces.Length && old.Zip(pieces, (a, b) => a.SameBuild(b)).All(same => same);
+            var box = _placing.Rect(e);
+            var pieces = Parts.Build(e, box, _look, e.At == Placing.List ? _placing.Window : (Box?)null).ToArray();
+            float x = 0, y = 0;
+            if (_drawn.TryGetValue(e.Id, out var old) && e.At == Placing.List && !_at[e.Id].Equals(box))
+            {
+                (x, y) = (box.X - _at[e.Id].X, box.Y - _at[e.Id].Y);
+                _surface!.Move(e.Id, box);
+            }
+            var known = old != null && old.Length == pieces.Length;
+            for (var i = 0; known && i < pieces.Length; i++) known = pieces[i].SameBuild(old![i], x, y);
             _drawn[e.Id] = pieces;
+            _at[e.Id] = box;
             if (!known)
             {
-                _surface!.Put(e.Id, _placing.Rect(e), pieces, e.At == Placing.List);
+                _surface!.Put(e.Id, box, pieces, e.At == Placing.List);
                 _shown.Remove(e.Id);
                 return;
             }
             for (var i = 0; i < pieces.Length; i++)
-                if (!pieces[i].SameContent(old![i])) _surface!.Alter(e.Id, pieces[i]);
+            {
+                var paint = pieces[i].SamePaint(old![i]);
+                if (paint && pieces[i].SameContent(old[i], x, y)) continue;
+                _surface!.Alter(e.Id, pieces[i]);
+                if (!paint) _shown.Remove(e.Id); // how dark it is under a finger belongs to the new color too
+            }
         }
 
         private void Show()

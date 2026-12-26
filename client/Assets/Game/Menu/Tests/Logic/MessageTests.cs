@@ -123,6 +123,135 @@ namespace Game.Menu.Tests
             Assert.IsNull(menu.Desk.PopUp, "the same words twice are one message");
         }
 
+        /// <summary>
+        /// It was paid, no answer came, and the clock of the phone was moved before Retry. Nobody can ask for that answer any more. To
+        /// say that it failed, with the box still open, makes the player pay twice.
+        /// </summary>
+        [TestCase(25)]
+        [TestCase(-2)]
+        public void WhenNobodyKnowsNothingIsCalledRefused(int hours)
+        {
+            using var menu = new PaperMenu(new MenuPlace("Shop", () => new Arena()));
+            menu.Server.Read("IArenaService/GetArenaFight", () => new GetArenaFightReply());
+            menu.Start();
+            menu.Tap("Tabs/Shop");
+            menu.Pass(500);
+            menu.Desk.Open(new Loading { There = true });
+            menu.Pass(300);
+            for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            var (done, refused, lost) = (0, 0, 0);
+            _ = Buy(menu, () => done++, _ => ++refused > 0, () => lost++);
+            menu.Pass(300);
+            Assert.AreEqual((1460L - 50, "No connection"), (menu.Player.Wallet["crystals"], menu.Part("Box").Text));
+
+            menu.Server.TimeMs += hours * 3_600_000L;
+            menu.Server.Arrived.Clear();
+            menu.Tap("Yes");
+            menu.Pass(500);
+            Assert.AreEqual((0, 0, 1), (done, refused, lost));
+            Assert.AreEqual("No answer came", menu.Part("Box").Text);
+            Assert.IsFalse(menu.Has("Yes"), "nothing is sent again");
+            Assert.AreEqual(1, menu.Ids.Count(i => i == "Box"));
+            Assert.IsFalse(menu.Has("Panel"), "what was tapped is closed");
+            CollectionAssert.IsSupersetOf(menu.Server.Calls, new[] { "GetBox", "GetArenaFight" }, "the player sees how it is");
+            CollectionAssert.DoesNotContain(menu.Server.Calls, "BuyEnergy");
+            Assert.AreEqual(1460L - 50, menu.Desk.Player.Crystals);
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.IsNull(menu.Desk.PopUp);
+        }
+
+        /// <summary>
+        /// Other things are open when that is found out. A question with a price goes, also one that another pop-up opens as it closes.
+        /// What only says something stays, and this message comes before those that wait. A fault of the page in lost is told.
+        /// </summary>
+        [Test]
+        public void WhatIsOpenWhenNobodyKnows()
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            menu.Hold = true;
+            var bought = 0;
+            _ = menu.Desk.ChangeAsync(new BuyEnergyRequest { RequestId = Guid.NewGuid(), Offer = "offer-1" }, async (s, r) =>
+            {
+                await s.Service<IBoxService>().GetBox();
+                throw FakeServer.Refused(ErrorCodes.RequestIdReused);
+            }, (DailyReply _) => { }, _ => throw new AssertionException("nobody refused it"), () => throw new InvalidOperationException("the page"));
+            menu.Desk.Open(new MessagePopUp("Hint", "first", "Close"));
+            menu.Desk.Say(BoxErrorCodes.Full);
+            menu.Hold = false;
+            menu.Pass(300);
+            Assert.AreEqual("the page", menu.Faults.Single().Message);
+            Assert.AreEqual("first", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.AreEqual("No answer came", menu.Part("Box").Text);
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.AreEqual("Your box is full. Make room and try again.", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            menu.Faults.Clear();
+            while (menu.Desk.PopUp != null) { menu.Tap("Close"); menu.Pass(300); }
+
+            menu.Hold = true;
+            _ = menu.Desk.ChangeAsync(new BuyEnergyRequest { RequestId = Guid.NewGuid(), Offer = "offer-1" }, async (s, r) =>
+            {
+                await s.Service<IBoxService>().GetBox();
+                throw FakeServer.Refused(ErrorCodes.RequestIdReused);
+            }, (DailyReply _) => { });
+            var price = new MessagePopUp("Refill", "for 50?", "Close", "Use", () => bought++);
+            menu.Desk.Open(new Loading { There = true, Leaves = () => menu.Desk.Open(price) });
+            menu.Hold = false;
+            menu.Pass(300);
+            Assert.AreEqual("No answer came", menu.Part("Box").Text);
+            Assert.IsFalse(menu.Has("Yes"));
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.IsNull(menu.Desk.PopUp);
+
+            // The question waits behind a message: it does not come after it either.
+            menu.Hold = true;
+            _ = menu.Desk.ChangeAsync(new BuyEnergyRequest { RequestId = Guid.NewGuid(), Offer = "offer-1" }, async (s, r) =>
+            {
+                await s.Service<IBoxService>().GetBox();
+                throw FakeServer.Refused(ErrorCodes.RequestIdReused);
+            }, (DailyReply _) => { });
+            menu.Desk.Open(new MessagePopUp("Hint", "first", "Close"));
+            menu.Desk.Open(price);
+            menu.Hold = false;
+            menu.Pass(300);
+            var said = new List<string>();
+            for (var i = 0; i < 5 && menu.Desk.PopUp is MessagePopUp box; i++)
+            {
+                said.Add(box.Says);
+                menu.Tap("Close");
+                menu.Pass(300);
+            }
+            CollectionAssert.DoesNotContain(said, "for 50?");
+            Assert.AreEqual(2, said.Count, string.Join(" | ", said));
+            Assert.AreEqual(0, bought);
+        }
+
+        /// <summary>The player signed out, or the fight began, before the answer came: it belongs to nobody here any more.</summary>
+        [TestCase(null)]
+        [TestCase(ErrorCodes.RequestIdReused)]
+        [TestCase(ErrorCodes.NotFound)]
+        public void AnAnswerAfterTheEndDoesNothing(string? code)
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            var heard = 0;
+            menu.Hold = true;
+            var sent = menu.Desk.ChangeAsync(new BuyEnergyRequest { RequestId = Guid.NewGuid(), Offer = "offer-1" }, async (s, r) =>
+            {
+                var reply = await s.Service<IDailyService>().BuyEnergy(r);
+                return code == null ? reply : throw FakeServer.Refused(code);
+            }, _ => heard++, _ => ++heard > 0, () => heard++);
+            menu.Desk.End();
+            menu.Hold = false;
+            Assert.IsTrue(sent.IsCompleted);
+            Assert.AreEqual((1460L - 50, 0), (menu.Player.Wallet["crystals"], heard));
+        }
+
         /// <summary>Two questions without an answer are one message, and its Retry asks both again.</summary>
         [Test]
         public void OneRetryForAllQuestions()
@@ -168,7 +297,8 @@ namespace Game.Menu.Tests
             menu.Desk.Close(popUp);
         }
 
-        private static Task Buy(PaperMenu menu, Action done) => menu.Desk.ChangeAsync(new BuyEnergyRequest { RequestId = Guid.NewGuid(), Offer = "offer-1" }, (s, r) => s.Service<IDailyService>().BuyEnergy(r), _ => done());
+        private static Task Buy(PaperMenu menu, Action done, Func<RpcException, bool>? refused = null, Action? lost = null) =>
+            menu.Desk.ChangeAsync(new BuyEnergyRequest { RequestId = Guid.NewGuid(), Offer = "offer-1" }, (s, r) => s.Service<IDailyService>().BuyEnergy(r), _ => done(), refused, lost);
 
         private sealed class Arena : MenuPage
         {
@@ -181,6 +311,8 @@ namespace Game.Menu.Tests
         {
             public bool There { get; set; }
             public string? Heard { get; private set; }
+            public Action? Leaves { get; set; }
+            public override void Left() => Leaves?.Invoke();
 
             public override IEnumerable<Element> Parts()
             {

@@ -51,7 +51,7 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["id", "paidRandomItems"],
-        "properties": { "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }, "paidRandomItems": { "type": "boolean" } }
+        "properties": { "id": { "type": "string", "pattern": "^[a-z]{2}$" }, "paidRandomItems": { "type": "boolean" } }
       }
     }
   }

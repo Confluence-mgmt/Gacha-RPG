@@ -1,4 +1,5 @@
 using System;
+using Game.BattleView;
 using Game.UiKit;
 
 namespace Game.BattleOverlay
@@ -22,6 +23,7 @@ namespace Game.BattleOverlay
         private readonly Group _band, _light;
         private readonly WordWay _way;
         private readonly string _text;
+        private readonly bool[] _asked = new bool[3], _shines = new bool[3]; // each of its lights, in their order
 
         internal BigWord(Sheet sheet, string id, string text, Element place, Box box, WordWay way, string bandTint, Func<string, string, float> width)
         {
@@ -80,7 +82,8 @@ namespace Game.BattleOverlay
 
         /// <param name="since">Seconds since it began. Before 0 and after its length nothing is there.</param>
         /// <param name="calm">1, or less when the player wants no flashes.</param>
-        internal void Draw(float since, float stays, float calm)
+        /// <param name="guard">The one of the fight. When it says no, the word comes without light.</param>
+        internal void Draw(float since, float stays, float calm, FlashGuard guard)
         {
             var length = Length(stays, _way);
             var leaveSeconds = Leaves(_way);
@@ -112,12 +115,22 @@ namespace Game.BattleOverlay
                 }
                 g.Alpha = Math.Min(Part(comes * 2.5f), 1 - goes);
             }
+            if (_band.On != isOn) guard.Change(); // it goes across the whole glass
+            if (!isOn) Array.Clear(_asked, 0, _asked.Length);
             _band.On = isOn;
             _band.Alpha = .72f * Math.Min(Part(since / .2f), 1 - Part(leaves / leaveSeconds));
             // Light when all letters stand, and once more when the struck word goes.
-            var flash = Math.Max(Peak(since - AllSeconds), _way == WordWay.Strike ? Math.Max(Peak(since), Peak(leaves)) : 0);
-            _light.On = isOn && flash > 0 && _way != WordWay.Sink;
+            var flash = !isOn || _way == WordWay.Sink ? 0 : _way == WordWay.Spin ? Shine(0, since - AllSeconds, guard)
+                : Math.Max(Shine(0, since, guard), Math.Max(Shine(1, since - AllSeconds, guard), Shine(2, leaves, guard)));
+            _light.On = flash > 0;
             _light.Alpha = .7f * flash * calm;
+        }
+
+        private float Shine(int light, float since, FlashGuard guard)
+        {
+            var peak = Peak(since);
+            if (peak > 0 && !_asked[light]) (_asked[light], _shines[light]) = (true, guard.AskWhole(FlashSeconds, 0));
+            return _shines[light] ? peak : 0;
         }
 
         private static float Peak(float since) => since < 0 || since > FlashSeconds ? 0 : 1 - since / FlashSeconds;

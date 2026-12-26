@@ -271,6 +271,19 @@ public sealed class ReportTests
             Assert.True(bench.Play(Giant, Style.Auto, Kit.Fights, 0, new AutoSetup { Modes = modes }).WinInterval(Kit.Sure).High < 7_000);
     }
 
+    /// <summary>The boss of a week is never fought without its rules, so its numbers must not be found without them.</summary>
+    [Fact]
+    public void TheWeeklyRaidIsPlayedWithTheRulesOfItsBoss()
+    {
+        Assert.NotEqual(Ticks("""[{ "id": "dawn_herald_1", "stage": "raid_dawn_herald_1" }]"""), Ticks(null));
+
+        int[] Ticks(string? onlyRaids)
+        {
+            var config = onlyRaids is null ? Kit.Config : ConfigLoader.Load(Kit.Shipped.With("raids", $$"""{ "raids": {{onlyRaids}} }"""));
+            return [.. new Bench(config, Party.Shipped).Play(config.Tables.StageTable.FindById("raid_dawn_herald_1"), Style.Careful, 3).Fights.Select(fight => fight.Ticks)];
+        }
+    }
+
     /// <summary>Ten long fights that are nearly two: a fourth of the others is enough for each.</summary>
     [Fact]
     public void TheWeeklyRaidIsPlayedLessOften()

@@ -6,7 +6,7 @@
     "tryRegenMs": 1800000,
     "fightMs": 780000,
     "beginnerWins": 10,
-    "damageBp": 800,
+    "damageBp": 250,
     "healingBp": 8000,
     "startRating": 1500,
     "lowestRating": 1000,

@@ -42,7 +42,7 @@ namespace Game.Net.Tests
                 .Change<ClaimMailRequest, ClaimMailReply>("IBoxService/ClaimMail", ClaimMail)
                 .Read("IProgressService/GetProgress", () => Progress)
                 .Change<OpenProgressRequest, ProgressReply>("IProgressService/Open", _ => new ProgressReply { Received = Got(), Progress = Progress })
-                .Read<GetGrowthRequest, GrowthInfo>("IGrowthService/GetGrowth", r => new GrowthInfo { Unit = Units.Single(u => u.Id == r.UnitId), Stats = new StatsInfo { Hp = 6200, Atk = 4100, Def = 2300 }, LevelCap = 120 })
+                .Read<GetGrowthRequest, GrowthInfo>("IGrowthService/GetGrowth", r => Growth(Units.Single(u => u.Id == r.UnitId)))
                 .Read("IDailyService/GetDaily", Daily)
                 .Change<ClaimMissionRequest, DailyReply>("IDailyService/ClaimMission", r => Claim(Missions.Where(m => m.Id == r.Mission && m.State == MissionProgress.Ready).Take(1).ToArray()))
                 .Change<ClaimAllMissionsRequest, DailyReply>("IDailyService/ClaimAllMissions", _ => Claim(Missions.Where(m => m.State == MissionProgress.Ready).ToArray()))
@@ -70,12 +70,16 @@ namespace Game.Net.Tests
         /// <summary>When the day of the game ends. Null: a few hours after each question.</summary>
         public long? DayEndsAtMs { get; set; }
         public List<UnitInfo> Units { get; }
+
+        /// <summary>What the server says about a unit that grows. The screens of the units bring one that knows prices (FakeGrowth).</summary>
+        public Func<UnitInfo, GrowthInfo> Growth { get; set; } = u => new GrowthInfo { Unit = u, Stats = new StatsInfo { Hp = 6200, Atk = 4100, Def = 2300 }, LevelCap = 120 };
         public List<ItemInfo> Items { get; } = new List<ItemInfo>();
         public List<TeamInfo> Teams { get; }
         public List<MissionInfo> Missions { get; }
         public List<MailInfo> Mail { get; }
         public List<SwitchedOff> Off { get; } = new List<SwitchedOff>();
         public SwitchedOff? Maintenance { get; set; }
+        public LoginInfo Login { get; set; } = new LoginInfo();
 
         /// <summary>Mail whose content finds no room.</summary>
         public HashSet<long> NoRoom { get; } = new HashSet<long>();
@@ -141,7 +145,7 @@ namespace Game.Net.Tests
 
         private Balances All() => Now(Wallet.Keys);
 
-        private DailyInfo Daily() => new DailyInfo { ServerTimeMs = Server.TimeMs, DayEndsAtMs = DayEndsAtMs ?? Server.TimeMs + 20_000_000, Energy = Energy, Missions = Missions.ToArray() };
+        private DailyInfo Daily() => new DailyInfo { ServerTimeMs = Server.TimeMs, DayEndsAtMs = DayEndsAtMs ?? Server.TimeMs + 20_000_000, Energy = Energy, Login = Login, Missions = Missions.ToArray() };
 
         private GetMailReply MailFrom(GetMailRequest request)
         {

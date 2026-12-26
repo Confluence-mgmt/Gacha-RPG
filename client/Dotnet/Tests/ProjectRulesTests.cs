@@ -230,6 +230,8 @@ namespace Game.Client.Tests
                         if ((next != Start || from == one) && needs.Add(next)) Reach(byName[next]);
                 }
             }
+            // Unity: "Assembly has duplicate references", and then it compiles nothing.
+            Assert.IsEmpty(all.SelectMany(a => a.Is.references.Concat(a.Is.precompiledReferences).GroupBy(n => n).Where(g => g.Count() > 1).Select(g => $"{a.Is.name}: \"{g.Key}\"")), "these stand there twice");
             Assert.IsEmpty(missing, "Write these into the .asmdef of the one before the colon, under references, or under precompiledReferences when it ends with .dll:\n" + string.Join("\n", missing));
 
             // The nearest .asmdef above a file is the one it belongs to.

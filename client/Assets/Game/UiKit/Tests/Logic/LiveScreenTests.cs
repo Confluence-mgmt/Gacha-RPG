@@ -91,6 +91,42 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(built + 1, paper.Order.Count, "another state has other pieces");
         }
 
+        /// <summary>A list of a thousand has a few rows: the one that left at the top becomes the next one at the bottom.</summary>
+        [Test]
+        public void ARowWalksAndBecomesAnotherOneWithoutBeingBuilt()
+        {
+            Element Card(string id, float y) => new Element { Id = id, Part = "unit-card", Form = "list", At = "list", Numbers = new[] { 36, y, 168, 168 }, Art = "face", Icon = "fire", Text = "Lv 1", Max = 2 };
+            var layout = new ScreenLayout("x", new[] { Card("A", 552), Card("B", 736), new Element { Id = "End", Part = "text", At = "list", Numbers = new float[] { 0, 9000, 1080, 10 } } });
+            var paper = new Paper();
+            var live = Open(layout, paper);
+            var built = paper.Order.Count;
+            live.Now = 1000;
+            live.Change("A", e => (e.Numbers, e.Art, e.Icon, e.Text, e.Count) = (new float[] { 240, 920, 168, 168 }, "face2", "water", "Lv 70", 1));
+            Assert.AreEqual(built, paper.Order.Count, "it was built again");
+            Assert.AreEqual(new Box(240, 920, 168, 168), paper.Moved["A"]);
+            Assert.AreEqual("face2", paper.Now["A/Face"].Picture);
+            Assert.AreEqual("element_water", paper.Now["A"].Tint);
+            Assert.AreEqual("orb_on", paper.Now["A/Orb 1"].Picture);
+            Assert.AreEqual("orb", paper.Now["A/Orb 2"].Picture);
+            Assert.AreEqual(new Box(290, 946, 104, 40), live.Pieces.Single(p => p.Id == "A/Level").Box);
+
+            // The light comes up where the row is now, and only what is new is touched when it walks on as it is.
+            paper.Hands["A"].Down(300, 1000);
+            Assert.AreEqual(300f, paper.Lights["A"].MiddleX);
+            paper.Hands["A"].Cancel();
+            paper.Altered = 0;
+            live.Change("A", e => e.Numbers = new float[] { 36, 1104, 168, 168 });
+            Assert.AreEqual(0, paper.Altered, "its pieces go with it");
+            Assert.AreEqual(1104f, paper.Moved["A"].Y);
+            live.Change("A", e => (e.Flag, e.On, e.Max) = ("Team 1", true, 1));
+            Assert.AreEqual(built, paper.Order.Count, "it had room for all of them");
+            Assert.AreEqual("Team 1", live.Pieces.Single(p => p.Id == "A/Flag/Word").Text);
+            Assert.AreEqual(0f, live.Pieces.Single(p => p.Id == "A/Orb 2").Box.Width);
+            live.Change("A", e => e.State = State.Selected);
+            Assert.AreEqual(built + 1, paper.Order.Count, "chosen is another build");
+            Assert.AreEqual(1, paper.Order.Count(o => o == "B"), "the others are left alone");
+        }
+
         [Test]
         public void ItSaysClosedAlsoWhenItIsBuiltAgainOnItsWayOut()
         {
@@ -151,6 +187,29 @@ namespace Game.UiKit.Tests
             hand.Move(500, 900);
             hand.Up(true);
             Assert.AreEqual(3, heard.Count, "it is on its way out");
+        }
+
+        /// <summary>A rope: it follows the finger down, never above its place, and says 0 before the tap when the finger lets go.</summary>
+        [Test]
+        public void ARopeFollowsTheFinger()
+        {
+            var paper = new Paper();
+            var live = Open(new ScreenLayout("bell", new[] { E("Rope", "art", "top", e => (e.Art, e.Pull, e.HitNumbers) = ("knob", true, new float[] { 0, 0, 200, 200 })) }), paper);
+            var heard = new List<string>();
+            live.Tapped += id => heard.Add("tap " + id);
+            live.Slid += (id, down) => heard.Add(id + " " + down);
+            live.Now = 1000;
+            var hand = paper.Hands["Rope"];
+            hand.Down(500, 500);
+            hand.Move(510, 560);
+            hand.Move(510, 450);
+            hand.Move(510, 700);
+            hand.Up(true);
+            CollectionAssert.AreEqual(new[] { "Rope 60", "Rope 0", "Rope 200", "Rope 0", "tap Rope" }, heard);
+            hand.Down(500, 500);
+            hand.Move(500, 600);
+            hand.Cancel();
+            CollectionAssert.AreEqual(new[] { "Rope 100", "Rope 0" }, heard.Skip(5));
         }
 
         /// <summary>Teams, groups of the shop, pages of a banner: over parts that take taps themselves.</summary>
@@ -265,6 +324,7 @@ namespace Game.UiKit.Tests
             public Dictionary<string, Hand> Hands { get; } = new Dictionary<string, Hand>();
             public Dictionary<string, Box> Lights { get; } = new Dictionary<string, Box>();
             public Dictionary<string, Pose> Poses { get; } = new Dictionary<string, Pose>();
+            public Dictionary<string, Box> Moved { get; } = new Dictionary<string, Box>();
             public int Altered { get; set; }
             public float ListAt { get; set; }
 
@@ -277,10 +337,13 @@ namespace Game.UiKit.Tests
                 foreach (var p in pieces) Now[p.Id] = p;
             }
 
+            public void Move(string part, Box box) => Moved[part] = box;
+
             public void Alter(string part, Piece piece)
             {
                 Altered++;
-                Assert.IsTrue(Now[piece.Id].SameBuild(piece));
+                var from = Now[piece.Id];
+                Assert.IsTrue(piece.SameBuild(from, piece.Box.X - from.Box.X, piece.Box.Y - from.Box.Y));
                 Now[piece.Id] = piece;
             }
 

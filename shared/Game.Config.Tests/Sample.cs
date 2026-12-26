@@ -138,7 +138,7 @@ internal static class Sample
             .With("arena", Change(Shipped, "arena", a => a["house"] = new JArray(Enumerable.Range(1, 5).Select(i => JToken.Parse(
                 $$"""{ "id": "ho_0{{i}}", "units": [{ "unit": "u_gen", "tier": "star5", "level": 1, "breaks": 0, "items": [null, null, null] }] }""")))).Text("arena"))
             .With("raids", """{ "raids": [{ "id": "ra_01", "stage": "st_01" }] }""")
-            .With("regions", Change(Shipped, "regions", r => { r.Remove("ages"); r["regions"] = JArray.Parse("""[{ "id": "re_01", "paidRandomItems": false }]"""); }).Text("regions"))
+            .With("regions", Change(Shipped, "regions", r => { r.Remove("ages"); r["regions"] = JArray.Parse("""[{ "id": "de", "paidRandomItems": false }]"""); }).Text("regions"))
             .With("flags", """{ "flags": [{ "id": "fl_01", "on": true }] }""")
             .With("bosses", Change(Shipped, "bosses", b => b["bosses"] = JArray.Parse(
                 """[{ "id": "bo_01", "enemy": "en_01", "breakBar": 9000, "bigAttack": "n_01", "damageOnlyFrom": "magic" }]""")).Text("bosses"));

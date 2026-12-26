@@ -41,6 +41,7 @@ namespace Game.Menu
         private long _dayAsked, _leftIsNew = long.MaxValue;
         private MenuPage? _shown;
         private float? _busy;
+        private MenuPopUp? _gone;
         private bool _over;
 
         /// <param name="config">The shipped one, for what never changes about a unit or a thing. What counts, the server says.</param>
@@ -73,7 +74,7 @@ namespace Game.Menu
             _frame = new Layer(glass, FrameLayer);
             _frame.Tapped += id =>
             {
-                if (_popUps.Count > 0) return;
+                if (_popUps.Count > 0 || _shown!.Foot == MenuFoot.Dark) return;
                 foreach (var bar in new[] { MenuFrame.TabPrefix, MenuFrame.PlacePrefix })
                     if (id.StartsWith(bar, StringComparison.Ordinal)) Go(id.Substring(bar.Length), null, true);
             };
@@ -82,6 +83,9 @@ namespace Game.Menu
             _flight = new RewardFlight(new Layer(glass, RewardLayer), glass.Look, _top.Arrived);
             player.Changed += PlayerChanged;
         }
+
+        /// <summary>The id of the place that says that the account is deleted. No button leads there; the desk goes there by itself.</summary>
+        public const string GonePlace = "SignedOut";
 
         /// <summary>What the server said about the player. Give it every answer that brings or takes something.</summary>
         public PlayerStore Player { get; }
@@ -163,9 +167,22 @@ namespace Game.Menu
             _top.Tick();
             _flight.Tick(milliseconds);
             Clock(Now.ToUnixTimeMilliseconds());
+            Gone();
             if (_busy == null) return;
             _busy += milliseconds;
             if (_busy >= WaitsQuietly) Wait(_busy.Value - WaitsQuietly);
+        }
+
+        /// <summary>
+        /// The account was deleted, whoever found it out and wherever the player is: what the place GonePlace opens comes over
+        /// everything, once, and stands there until somebody is signed in.
+        /// </summary>
+        private void Gone()
+        {
+            if (!Server.IsSignedOut || _gone != null && _popUps.Any(p => p.PopUp == _gone)) return;
+            if (!(MenuPlaces.Find(GonePlace)?.Go is { } open)) return;
+            open(this);
+            _gone = PopUp;
         }
 
         /// <summary>A new day of the game brings new missions and refills, and what says how long something lasts goes on by itself.</summary>
@@ -199,6 +216,7 @@ namespace Game.Menu
                 return false;
             }
             if (!anew && _page.Leaving) return false;
+            if (it.Go == null && Held()) return false;
             if (it.Go != null)
             {
                 it.Go(this);
@@ -217,16 +235,19 @@ namespace Game.Menu
         /// <summary>To another page of the same feature, such as one unit out of a list.</summary>
         public bool Go(MenuPage page)
         {
-            if (_page.Leaving || _over) return false;
+            if (_page.Leaving || _over || Held()) return false;
             Way.Push(Way.Place, page);
             Leave();
             return true;
         }
 
-        /// <summary>One step back. False: this is Home.</summary>
+        /// <summary>The page that stands there does not let the player go yet (MenuPage.MayLeave).</summary>
+        private bool Held() => _shown != null && !_page.Leaving && !_shown.MayLeave();
+
+        /// <summary>One step back. False: this is Home, or the page holds back.</summary>
         public bool Back()
         {
-            if (_page.Leaving || !Way.Pop()) return false;
+            if (_page.Leaving || Held() || !Way.Pop()) return false;
             Leave();
             return true;
         }
@@ -234,6 +255,7 @@ namespace Game.Menu
         /// <summary>The back gesture of the phone: the pop-up first, then the page. False: there is nothing to go back from.</summary>
         public bool BackPressed()
         {
+            if (PopUp == null && Held()) return true; // it is told also while Busy
             if (Busy) return true;
             if (PopUp is { } front)
             {
@@ -298,8 +320,11 @@ namespace Game.Menu
         /// Sends something that changes something, once: a second tap meanwhile does nothing, and without an answer the player gets
         /// Retry, which sends the very same request. done gets the answer; give what it brings to Player there. A refusal is told to
         /// the player, refused may do something about it: true when it did, then nothing is told.
+        /// Sometimes nobody can find out any more whether it happened: then refused is not asked, because it was not refused. All
+        /// pop-ups close, so that nothing with an old price can be tapped again, the player reads it and sees how it stands. lost is
+        /// for what else a page has to do then. When the menus have ended meanwhile, neither is called, and done is not either.
         /// </summary>
-        public async Task ChangeAsync<TRequest, TReply>(TRequest request, Func<GameConnection, TRequest, UnaryResult<TReply>> call, Action<TReply> done, Func<RpcException, bool>? refused = null)
+        public async Task ChangeAsync<TRequest, TReply>(TRequest request, Func<GameConnection, TRequest, UnaryResult<TReply>> call, Action<TReply> done, Func<RpcException, bool>? refused = null, Action? lost = null)
             where TRequest : IChangeRequest
         {
             if (Busy || _over) return;
@@ -309,9 +334,21 @@ namespace Game.Menu
             catch (RpcException e)
             {
                 Ready();
-                if (_over || ServerFaults.Of(e) == ServerFault.Refused && refused?.Invoke(e) == true) return;
+                if (_over) return;
+                if (ServerFaults.CodeOf(e) == ErrorCodes.RequestIdReused)
+                {
+                    Lost();
+                    try { lost?.Invoke(); }
+                    catch (Exception wrong) { Trouble(wrong); }
+                    return;
+                }
+                try
+                {
+                    if (ServerFaults.Of(e) == ServerFault.Refused && refused?.Invoke(e) == true) return;
+                }
+                catch (Exception wrong) { Trouble(wrong); }
                 // Nobody knows whether it happened, so there is no way but to ask again.
-                Tell(e, () => _ = ChangeAsync(request, call, done, refused), true);
+                Tell(e, () => _ = ChangeAsync(request, call, done, refused, lost), true);
                 return;
             }
             catch (Exception e)
@@ -321,9 +358,19 @@ namespace Game.Menu
                 return;
             }
             Ready();
+            if (_over) return; // somebody else may play by now
             // Nobody waits for this: what a page does wrong with the answer would be lost.
             try { done(reply); }
             catch (Exception e) { Trouble(e); }
+        }
+
+        /// <summary>The phone or the server does not take the same request any more (WaitingRequests), and there was no answer to it before.</summary>
+        private void Lost()
+        {
+            _next.RemoveAll(m => !m.Stays); // also what only waits behind a message
+            while (_popUps.Select(p => p.PopUp).LastOrDefault(p => !(p is MessagePopUp { Stays: true })) is { } open) Close(open);
+            Open(new MessagePopUp(Words.Text(TextIds.LostTitle), Words.Text(TextIds.LostBody), Words.Text(TextIds.Close)) { OfAChange = true });
+            Refresh();
         }
 
         /// <summary>
@@ -386,7 +433,7 @@ namespace Game.Menu
         /// </summary>
         private void Tell(RpcException fault, Action again, bool changes)
         {
-            if (_over) return;
+            if (_over || Server.IsSignedOut) return; // the account is deleted, and what stands in front says so
             var kind = ServerFaults.Of(fault);
             var code = TextIds.Refused + ServerFaults.CodeOf(fault);
             var (title, text) = kind == ServerFault.NoAnswer ? (Words.Text(TextIds.OfflineTitle), Words.Text(TextIds.OfflineBody))
@@ -417,6 +464,18 @@ namespace Game.Menu
             foreach (var (popUp, layer) in _popUps)
                 if (popUp == page) layer.ListAt = 0;
             if (page == _shown && !_page.Leaving) _page.ListAt = 0;
+        }
+
+        internal float Pushed(MenuPage page) => LayerOf(page)?.ListAt ?? page.ListAt;
+
+        internal void Change(MenuPage page, Element part) => LayerOf(page)?.Change(part);
+
+        /// <summary>Where a page stands, unless it is leaving.</summary>
+        private Layer? LayerOf(MenuPage page)
+        {
+            foreach (var (popUp, layer) in _popUps)
+                if (popUp == page) return layer;
+            return page == _shown && _page.IsOpen && !_page.Leaving ? _page : null;
         }
 
         internal void ShowAgain(MenuPage page)

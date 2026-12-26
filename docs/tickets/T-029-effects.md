@@ -10,9 +10,9 @@
 
 **Borrows:** Unity particles, flipbooks and shaders. No Effekseer (C8)
 
-**Owns:** `client/Assets/Game/Effects/` `client/Assets/Art/Effects/`
+**Owns:** `client/Assets/Game/Effects/` `client/Assets/Art/Effects/` `client/Assets/Game/Impact/`
 
-**Stays out of:** `client/Assets/Game/Impact/` (T-023)
+**Stays out of:** `client/Assets/Game/Battle/` (T-092), `client/Assets/Game/UiKit/`
 
 **Blocked by:** T-028, T-023
 
@@ -20,11 +20,13 @@
 1. All 6 layers for one Arts of each element used in the first fight, driven by `effects` in `animation.json` → `EffectsTests.SixLayers`
 2. Each element is recognised without color by a blind judge → `docs/style/judge.md`
 3. Readable at 120 px with 4 units and a boss → `ScreenshotTests.CrowdedFight`
-4. The frame rate holds on the reference phone → `device check, by hand`
+4. Effects ask the one guard of light in `client/Assets/Game/Impact/` before anything bright or dark covers a large part of the screen, also the dark behind an Arts (`Darken()` in `ImpactShow.cs`), so a player who taps one Arts after the other never sees more than three large flashes in a second, on dark and on bright ground → `EffectsTests.OneGuardForAllLight`
+5. Leftovers of T-023: the last hit of a fight gets its light first; a small flare on a burning card asks the guard; plain hits return when the cut-in painter fails in the middle of a fight; the band of a big word, the dark on the way to the next battle and the bell in the silence of a Break each have a test that notices their loss; a throw in `ImpactScreen.Update` takes back once and puts the field back to its place → `ImpactLeftoverTests`
+6. The frame rate holds on the reference phone → `device check, by hand`
 
 **Must-hold:** 2
 
-**Notes:** none
+**Notes:** Until 4 is done, an arena picture may be no brighter than gray #7B7B7B. No painted art exists yet: shapes come from code (R58), and the pictures are exchangeable later. Nothing moves in a way that makes garbage. The judge gets the pictures only, without their names. Unity runs on GitHub after the merge; before it, `dotnet` tests and pictures made with the painter that `tools/ui` or `client/Dotnet` has.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 

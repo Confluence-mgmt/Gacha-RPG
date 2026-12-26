@@ -53,6 +53,10 @@ public class RaidConfigTests
         ["weeks out of order"] = ("weeks", "2026-12-21 is not after the line before it", r => ((JArray)r["weeks"]!).Add(r["weeks"]![0]!.DeepClone())),
         ["a week without its boss"] = ("weeks", "boss \"x\", which does not exist", r => r["weeks"]![0]!["turns"]![0]!["boss"] = "x"),
         ["a week with a rule too few"] = ("weeks", "has 1 rules, not 3", r => r["weeks"]![0]!["turns"]![0]!["rules"] = new JArray("cracks")),
+        ["a boss that nobody meets"] = ("hollow_mountain", "stands in no week, so nobody ever fights it", r => ((JArray)r["weeks"]![0]!["turns"]!).Last!.Remove()),
+        ["a boss whose turn never comes"] = ("hollow_mountain", "stands in no week, so nobody ever fights it", r =>
+            ((JArray)r["weeks"]!).Add(JObject.Parse("""{ "from": "2026-12-28", "turns": [{ "boss": "dawn_herald" }] }"""))),
+        ["a closed boss in a week"] = ("hollow_mountain", "is closed and stands in the week from 2026-12-21", r => r["bosses"]![1]!["closed"] = "a test"),
         ["bosses without numbers"] = ("rules", "are missing", r => r.Remove("rules")),
     };
 
@@ -75,6 +79,40 @@ public class RaidConfigTests
         var more = Sample.Change(Sample.Shipped, "effects", r => Of(r, "effects", "wr_bright_plate").Replace(JObject.Parse("""{ "id": "wr_bright_plate", "kind": "mitigation", "stacks": true, "amountBp": 3001 }""")));
         Assert.Contains(Check(more), p => p is { File: "raids", Id: "dawn_herald" } && p.Reason.Contains("together take 5001 away, more than mostCutBp 5000", StringComparison.Ordinal));
     }
+
+    /// <summary>On the side of the team too, and what is taken from an attack like what a shield keeps.</summary>
+    [Fact]
+    public void AllRulesOfAWeekTogetherLeaveTheTeamEnough()
+    {
+        var weak = Sample.Change(Sample.Shipped, "effects", r =>
+        {
+            foreach (var (id, less) in new[] { ("wr_cracks", 2_600), ("wr_heavy_steps_team", 2_500) })
+                Of(r, "effects", id).Replace(new JObject { ["id"] = id, ["kind"] = "atk_down", ["stacks"] = true, ["amountBp"] = less });
+        });
+        Assert.Contains(Check(weak), p => p is { File: "raids", Id: "hollow_mountain" } && p.Reason.Contains("together take 5100 away, more than mostCutBp 5000", StringComparison.Ordinal));
+    }
+
+    /// <summary>The luck of a stage rolls with every win too, like its other tables.</summary>
+    [Fact]
+    public void CoresInTheLuckOfAStageAreNamed()
+    {
+        var luck = Sample.Change(Sample.Shipped, "stages", r => Of(r, "stages", "raid_dawn_herald_1")["luckTable"] = "dr_l60_luck");
+        luck = Sample.Change(luck, "drops", r => Of(r, "drops", "dr_l60_luck")["entries"]![0]!["reward"] = JObject.Parse("""{ "kind": "material", "id": "raid_core", "count": 1 }"""));
+        Assert.Contains(Check(luck), p => p is { File: "raids", Id: "dawn_herald_1" } && p.Reason.Contains("its stage drops \"raid_core\" with every win", StringComparison.Ordinal));
+    }
+
+    /// <summary>Two weeks until the next line: the second turn of the first one comes.</summary>
+    [Fact]
+    public void ABossWithOneWeekIsMet() => Assert.Empty(Check(Sample.Change(Sample.Shipped, "raids", r =>
+        ((JArray)r["weeks"]!).Add(JObject.Parse("""{ "from": "2027-01-04", "turns": [{ "boss": "dawn_herald" }] }""")))));
+
+    /// <summary>A boss that is broken leaves the weeks and stays in the file, with the reason.</summary>
+    [Fact]
+    public void AClosedBossNeedsNoWeek() => Assert.DoesNotContain(Check(Sample.Change(Sample.Shipped, "raids", r =>
+    {
+        r["bosses"]![1]!["closed"] = "a test";
+        ((JArray)r["weeks"]![0]!["turns"]!).Last!.Remove();
+    })), p => p.Id == "hollow_mountain");
 
     /// <summary>What the code of the sim refuses is said here with the name of the rule, not when the first room starts.</summary>
     [Fact]

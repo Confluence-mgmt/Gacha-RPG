@@ -113,8 +113,9 @@
         "required": ["word", "wholeOnly"],
         "properties": { "word": { "type": "string", "minLength": 2 }, "wholeOnly": { "type": "boolean" } }
       },
-      "description": "Made-up words stand here until the real lists for each language are bought or made"
+      "description": "Whole names with one of these are refused"
     },
+    "badWordsMissing": { "type": "string", "minLength": 3, "description": "Why badWords is only a sample. The server says so at its start. It goes when the real list is there" },
     "allowedWords": { "type": "array", "minItems": 0, "items": { "type": "string", "minLength": 2 } }
   }
 }

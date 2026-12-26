@@ -19,6 +19,7 @@
   },
   "names": { "minLetters": 3, "maxLetters": 16, "maxBytes": 48, "marks": "-'._" },
   "texts": { "minLetters": 0, "maxLetters": 200, "maxBytes": 600, "marks": "-'._,;:!?()&+/" },
+  "badWordsMissing": "made-up words only, so that the filter can be tried. The real list for each language is T-091, before the first real player",
   "badWords": [
     { "word": "blorp", "wholeOnly": false },
     { "word": "zibbel", "wholeOnly": false },

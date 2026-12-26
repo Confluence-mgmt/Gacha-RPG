@@ -26,7 +26,7 @@ public static class ArenaFight
         var stage = config.Tables.StageTable.All[0].Id;
         // The factor of the content is for all damage of hits. Damage over time does not go through it, so its strength is less.
         var content = Part(config.Combat.Damage.ContentBp, damageBp);
-        UnitSetup[] mine = [.. Side(attackers).Select(unit => unit with { ContentBp = content })];
+        UnitSetup[] mine = [.. Side(attackers).Select(unit => unit with { ContentBp = content, Auto = unit.Auto with { Modes = [.. unit.Auto.Modes.Select(InTheArena)] } })];
         UnitSetup[] theirs = [.. Side(defenders).Select(unit => Defender(rules, unit) with { ContentBp = content })];
         return new(rules with
         {
@@ -61,6 +61,12 @@ public static class ArenaFight
         UnitSlot = unit.UnitSlot,
         Auto = unit.Auto is null ? null : new() { Arts = unit.Auto.Arts },
     })];
+
+    /// <summary>
+    /// Ruling R64. No unit of a player is a boss for the sim, so whoever left "Boss only" as it comes would never use Arts or
+    /// items here. The settings are full by now: SetupFromConfig puts those of a new unit where there are none.
+    /// </summary>
+    private static AutoMode InTheArena(AutoMode mode) => mode == AutoMode.BossOnly ? AutoMode.On : mode;
 
     /// <summary>One item of three has no slot left: the last one that it wears.</summary>
     private static UnitSetup Defender(BattleConfig rules, UnitSetup unit)

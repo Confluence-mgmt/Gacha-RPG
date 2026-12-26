@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Game.Menu;
+
+namespace Game.Units
+{
+    /// <summary>Levels with XP material, and values and Luck: with boost material of one kind at a time.</summary>
+    public sealed class EnhancePage : UnitGrowPage
+    {
+        private const string Xp = "xp";
+
+        public EnhancePage(long unit) : base(unit) { }
+
+        public override string? Title => Desk.Words.Text(TextIds.Enhance);
+        protected override string Does => Desk.Words.Text(TextIds.EnhanceDo);
+        protected override string NoStep => Desk.Words.Text(TextIds.ChooseMaterial);
+
+        private bool Boosts => Now!.BoostItems.Any(b => Chosen.ContainsKey(b.Item));
+
+        protected override GrowSheet? Sheet()
+        {
+            if (!(Now is { } now)) return null;
+            var (words, then, unit) = (Desk.Words, After, Now.Unit);
+            var sheet = Common(now);
+            var full = unit.Level >= now.LevelCap;
+            sheet.Lines = new[]
+            {
+                new GrowValue(words.Text(TextIds.LevelName), unit.Level, then?.Unit.Level, full, l => l + "/" + now.LevelCap, Written.Number),
+                new GrowValue(words.Text(TextIds.Xp), full ? 0 : unit.Xp, then?.Unit.Xp, full),
+            };
+            sheet.PlatesTitle = words.Text(TextIds.Boosted);
+            (string, string?, string) Boost(string name, Func<UnitInfo, int> has, Func<StatsInfo, int> room, string tint)
+            {
+                string Say(GrowthInfo g) => words.Text(TextIds.BoostOf, ("name", words.Text(name)), ("now", Written.Number(has(g.Unit))), ("most", Written.Number(room(g.BoostRoom))));
+                return (Say(now), then != null && has(then.Unit) != has(unit) ? Say(then) : null, tint);
+            }
+            sheet.Plates = new[]
+            {
+                Boost(TextIds.Hp, u => u.BoostHp, r => r.Hp, "heal"), Boost(TextIds.Atk, u => u.BoostAtk, r => r.Atk, "physical"), Boost(TextIds.Def, u => u.BoostDef, r => r.Def, "defense"),
+            };
+            float Way(GrowthInfo g) => g.XpToNextLevel == 0 ? 1 : (float)g.Unit.Xp / (g.Unit.Xp + g.XpToNextLevel);
+            sheet.Full = Way(now);
+            sheet.FullThen = then == null ? sheet.Full : then.Unit.Level > unit.Level ? 1 : Way(then);
+            sheet.Next = full ? words.Text(TextIds.Max) : words.Text(TextIds.Next, ("count", Written.Number(now.XpToNextLevel)));
+            sheet.Places = Chosen.Take(5).Select(c => PlaceOf(c.Key, "x " + Written.Number(c.Value))).Concat(Enumerable.Repeat(new GrowPlace(), 5)).Take(5).ToArray();
+            sheet.CanFill = true;
+            return sheet;
+        }
+
+        protected override async Task<GrowthPreview> PreviewAsync(IGrowthService server) => Boosts ? await server.GetBoostPreview(BoostWith("")) : await server.GetLevelUpPreview(LevelWith(""));
+
+        protected override void Choose(int place)
+        {
+            if (Now is { } now) Desk.Go(new MaterialPage(Title!, Desk.Words.Text(TextIds.NoMaterial),
+                now.XpItems.Select(x => Material.Kind(Desk, x.Item, x.Have, Xp)).Concat(now.BoostItems.Select(b => Material.Kind(Desk, b.Item, b.Have, b.Item))),
+                5, 9999, Chosen, Set));
+        }
+
+        /// <summary>
+        /// All that still helps, and no more: what fits only this element first, the large before the small, and one more to go over the
+        /// edge, the smallest that does. Without XP to give, the first boost that still has room.
+        /// </summary>
+        protected override void Fill()
+        {
+            if (!(Now is { } now)) return;
+            var chosen = new Dictionary<string, long>();
+            long left = now.XpFromItems;
+            foreach (var x in now.XpItems.Where(x => x.Xp > 0).OrderByDescending(x => x.Xp).ThenByDescending(x => x.Item, StringComparer.Ordinal))
+            {
+                if (chosen.Count == 5) break;
+                var count = Math.Min(x.Have, left / x.Xp);
+                if (count > 0) chosen.Add(x.Item, count);
+                left -= count * x.Xp;
+            }
+            if (left > 0 && now.XpItems.Where(x => x.Xp >= left && x.Have > Has(chosen, x.Item) && (chosen.Count < 5 || chosen.ContainsKey(x.Item))).OrderBy(x => x.Xp).FirstOrDefault() is { } last)
+                chosen[last.Item] = Has(chosen, last.Item) + 1;
+            if (chosen.Count == 0)
+                foreach (var b in now.BoostItems)
+                {
+                    var room = new[] { (now.BoostRoom.Hp - now.Unit.BoostHp, b.Adds.Hp), (now.BoostRoom.Atk - now.Unit.BoostAtk, b.Adds.Atk), (now.BoostRoom.Def - now.Unit.BoostDef, b.Adds.Def) }
+                        .Where(r => r.Item2 > 0 && r.Item1 > 0).Select(r => (r.Item1 + r.Item2 - 1) / r.Item2).DefaultIfEmpty(0).Max();
+                    if (Math.Min(room, b.Have) <= 0) continue;
+                    chosen.Add(b.Item, Math.Min(room, b.Have));
+                    break;
+                }
+            if (chosen.Count == 0)
+            {
+                Desk.Open(new MessagePopUp(Title!, Desk.Words.Text(TextIds.NothingHelps), Desk.Words.Text(TextIds.Shut)));
+                return;
+            }
+            Set(chosen);
+            Again();
+        }
+
+        protected override void Do()
+        {
+            var seen = Preview!.Seen;
+            if (Boosts) Send(BoostWith(seen), (s, r) => s.Service<IGrowthService>().Boost(r), TextIds.Stronger, _ => 3);
+            else
+            {
+                var level = Now!.Unit.Level;
+                Send(LevelWith(seen), (s, r) => s.Service<IGrowthService>().LevelUp(r), TextIds.LevelUp, r => r.Now.Unit.Level - level);
+            }
+        }
+
+        private static long Has(Dictionary<string, long> of, string item) => of.TryGetValue(item, out var count) ? count : 0;
+
+        private LevelUpRequest LevelWith(string seen) => new LevelUpRequest { RequestId = Guid.NewGuid(), UnitId = UnitId, Seen = seen, Items = Chosen.Select(c => new ItemCount { Item = c.Key, Count = c.Value }).ToArray() };
+        private BoostRequest BoostWith(string seen) => new BoostRequest { RequestId = Guid.NewGuid(), UnitId = UnitId, Seen = seen, Item = Chosen.First().Key, Count = (int)Chosen.First().Value };
+    }
+}

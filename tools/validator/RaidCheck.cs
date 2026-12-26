@@ -68,6 +68,20 @@ internal sealed partial class LinkCheck
             }
         }
 
+        foreach (var boss in weekly.Bosses)
+        {
+            var from = weekly.Weeks.Where((plan, at) => Shown(plan, at).Any(turn => turn.Boss == boss.Id)).FirstOrDefault()?.From;
+            if (boss.Closed == null && from == null) Bad("raids", boss.Id, "stands in no week, so nobody ever fights it. Say in \"closed\" why, or give it a week");
+            if (boss.Closed != null && from != null) Bad("raids", boss.Id, $"is closed and stands in the week from {from}");
+        }
+
+        // The turns that come before the next line begins.
+        IEnumerable<WeeklyRaidTurn> Shown(WeeklyRaidPlan plan, int at) =>
+            at + 1 < weekly.Weeks.Count && DayOf(plan) is { } from && DayOf(weekly.Weeks[at + 1]) is { } next ? plan.Turns.Take((next.DayNumber - from.DayNumber) / 7) : plan.Turns;
+
+        static DateOnly? DayOf(WeeklyRaidPlan plan) =>
+            DateOnly.TryParseExact(plan.From, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
+
         RaidRule EffectsOf(WeeklyRaidRule rule)
         {
             var good = rule.Boss.Concat(rule.Team).ToArray();

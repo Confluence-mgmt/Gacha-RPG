@@ -16,17 +16,19 @@ namespace Game.UiKit
         private readonly Action<bool> _letGo;
         private readonly Action<float>? _slide;
         private readonly Action<int>? _swipe;
+        private readonly Action<float>? _pull;
         private float _startX, _startY, _x;
         private bool _down, _sideways;
 
-        /// <summary>letGo: true for a tap. swipe: 1 to the next one, the finger went to the left, -1 to the one before.</summary>
-        public Hand(bool inList, Action<float, float> press, Action<bool> letGo, Action<float>? slide, Action<int>? swipe)
+        /// <summary>letGo: true for a tap. swipe: 1 to the next one, the finger went to the left, -1 to the one before. pull: how far down it is, 0 at the end.</summary>
+        public Hand(bool inList, Action<float, float> press, Action<bool> letGo, Action<float>? slide, Action<int>? swipe, Action<float>? pull = null)
         {
             _inList = inList;
             _press = press;
             _letGo = letGo;
             _slide = slide;
             _swipe = swipe;
+            _pull = pull;
         }
 
         /// <summary>This finger slides or swipes, and does not tap any more.</summary>
@@ -48,6 +50,7 @@ namespace Game.UiKit
         {
             if (!_down) return false;
             _x = x;
+            _pull?.Invoke(Math.Max(0, y - _startY));
             float side = Math.Abs(x - _startX), along = Math.Abs(y - _startY);
             if (!_sideways && Math.Max(side, along) > Slip)
             {
@@ -72,6 +75,7 @@ namespace Game.UiKit
         {
             if (!_down) return;
             _down = false;
+            _pull?.Invoke(0);
             if (_sideways && _slide == null)
             {
                 if (Math.Abs(_x - _startX) >= Swipe) _swipe!(_x < _startX ? 1 : -1);
@@ -86,6 +90,7 @@ namespace Game.UiKit
         {
             if (!_down) return;
             _down = false;
+            _pull?.Invoke(0);
             if (!_sideways || _slide != null) _letGo(false);
         }
     }
