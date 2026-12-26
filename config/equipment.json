@@ -6,7 +6,7 @@
     "stonesPerBreak": 1, "copyBreaksCount": false, "mostCraftedAtOnce": 1,
     "stars": [
       {
-        "stars": 3, "powerBp": 6000,
+        "stars": 3, "powerBp": 6000, "sellGold": 100,
         "levels": [
           { "statBp": 5500, "strengthBp": 7300, "costs": [] },
           { "statBp": 6000, "strengthBp": 7600, "costs": [{ "kind": "material", "id": "enhance_small", "count": 1 }, { "kind": "currency", "id": "gold", "count": 500 }] },
@@ -21,7 +21,7 @@
         ]
       },
       {
-        "stars": 4, "powerBp": 8000,
+        "stars": 4, "powerBp": 8000, "sellGold": 300,
         "levels": [
           { "statBp": 5500, "strengthBp": 7300, "costs": [] },
           { "statBp": 6000, "strengthBp": 7600, "costs": [{ "kind": "material", "id": "enhance_small", "count": 2 }, { "kind": "currency", "id": "gold", "count": 1000 }] },
@@ -36,7 +36,7 @@
         ]
       },
       {
-        "stars": 5, "powerBp": 10000,
+        "stars": 5, "powerBp": 10000, "sellGold": 1000,
         "levels": [
           { "statBp": 5500, "strengthBp": 7300, "costs": [] },
           { "statBp": 6000, "strengthBp": 7600, "costs": [{ "kind": "material", "id": "enhance_small", "count": 3 }, { "kind": "currency", "id": "gold", "count": 1500 }] },

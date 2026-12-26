@@ -103,7 +103,10 @@ package: one line there, and its version in `Directory.Packages.props`. A new Un
 `.md` files, the folders that `ci/link_shared.py` links in, and what builds them. Its `paths` list says it, and a test keeps that
 complete. Server, notes, tickets, `config/` start none. Each run tests all of main. It also starts by hand on main. Never for a pull
 request, another branch or a copy of the repo. One at a time, none is cut off, and of those that wait only the newest stays.
-A red run is repaired before the next change to the app is merged.
+A red run is repaired before the next change to the app is merged. Edit mode is
+one call of Unity, play mode one for each test assembly, so that one red assembly hides no other. A call has 4 minutes, a normal one takes less than one.
+When a test hangs, the log has the stacks of all threads and the C# methods of the main one (`ci/stacks.sh`, with gdb), the name of the test
+(`Assets/Editor/Tests/SaysWhichTest.cs`) and the last 150 lines. Then the others run again without it, three times at most, and the run is red.
 
 A run that wrote something new, or changed a committed file, says so in its log ("not as in the repo") and stays green. The third one
 wrote only `URPProjectSettings.asset`, which is committed now.
@@ -135,6 +138,13 @@ addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours
 - a part of a password. Half a serial it does find;
 - a value it was not told, without the look of a login: a word, or a random text of under 40 characters, like `kp4qr`. What follows
   "access token" it does hide, unless it is a plain word.
+
+**Pictures come through Git LFS**, `lfs: true` at its checkout: without it they are 130 bytes of text each. One run fetches 1.4 MB
+(130 files, 26 December 2026). A free account has 10 GiB of traffic and 10 GiB of storage a month, and what GitHub's own machines
+fetch counts
+([GitHub](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), looked up on that day): enough for about 7,000 runs, so
+there is no cache. When it is used up LFS stops for the rest of the month, and the job with it. So: add a cache of `.git/lfs` once
+`git lfs ls-files -s` says more than 50 MB, which is 200 runs a month. The check for every push fetches none.
 
 The job uses actions from GitHub alone, each by its full commit. A newer one is a change like any other.
 

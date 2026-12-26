@@ -100,18 +100,7 @@ public sealed class RoomGateTests(PostgresFixture postgres)
     [InlineData(SwitchKinds.Event, "fair", SwitchesErrorCodes.Off)]
     public async Task ASwitchStopsNewFightsOnly(string kind, string name, string code)
     {
-        var start = DateTimeOffset.UtcNow.AddDays(-1);
-        var content = ShopContent.From(RoomServer.Config);
-        content = content with
-        {
-            Rules = content.Rules with { MostHeld = content.Rules.MostHeld.Where(most => most.Key != "ma_tooth").ToDictionary() }, // the currency of an event has none
-            Stages = [.. content.Stages.Select(stage => stage with { EventOnly = stage.Id == "st_rats", GoldWorth = 1_000_000 })],
-            EventRules = new(TimeSpan.FromHours(1), "gold", UnitLevels: 1, UnitBosses: 0, UnitCopies: 1),
-            Events = [new("fair", EventTemplate.Unit, start, start.AddDays(9), "fair_shop", "ma_tooth", 1, [new("st_rats", 1)], Unit: "u_ace")],
-            Shops = [new("fair_shop", [new("copy", [new("u_ace", 1)], [new("ma_tooth", 1)], new(1, StockPer.Event))])],
-            Closed = [],
-        };
-        await using var server = await RoomServer.StartAsync(postgres, ShopKnobs.Start(content));
+        await using var server = await RoomServer.StartAsync(postgres, ShopKnobs.Start(Fair()));
         var players = await server.PlayersAsync(4);
         var (ann, bob, cid, dan) = (players[0], players[1], players[2], players[3]);
         await server.RoomAsync("r_rats", ann);
@@ -141,6 +130,150 @@ public sealed class RoomGateTests(PostgresFixture postgres)
         await ExecuteAsync(server.Server.Database, "UPDATE switches SET on_at = clock_timestamp()");
         await server.FightAsync(bob, cid);
         Assert.Null(cid.Room!.Off);
+    }
+
+    /// <summary>12.1 and R57: a win gives the currency of the event to everybody, also to those who joined for free, and half to whoever did nothing too often.</summary>
+    [Fact]
+    public async Task EventsPayEverybodyInTheRoom()
+    {
+        var log = new LogCatcher();
+        await using var server = await RoomServer.StartAsync(postgres, log, ShopKnobs.Start(Fair()));
+        server.Server.Services.GetRequiredService<Drops.DropKnobs>().Dice = _ => 9_999; // no drop that is halved stays
+        var players = await server.PlayersAsync(2);
+        var (ann, bob) = (players[0], players[1]);
+        await server.RoomAsync("r_rats", players);
+        for (var i = 0; i < 4; i++)
+        {
+            if (i > 0) await ann.DoAsync(hub => hub.PlayAgain(RoomPlayer.Plain));
+            await server.UntilAsync(() => ann.Room!.Stage == RoomStage.Lobby && bob.Room!.Stage == RoomStage.Lobby);
+            await server.FightAsync(players);
+            await ann.TapAsync();
+            await server.ToTheEndAsync(players);
+            await server.UntilAsync(() => ann.Room!.Stage == RoomStage.Results && bob.Room!.Stage == RoomStage.Results);
+            // 3 are the drop, the rest is from the event.
+            Assert.Equal((8L, i < 3 ? 8L : 2L), (Got(ann), Got(bob)));
+            Assert.Equal((RoomServer.RankXp, i < 3 ? RoomServer.RankXp : RoomServer.RankXp / 2), (ann.Reward!.Rank!.Gained, bob.Reward!.Rank!.Gained));
+        }
+        Assert.DoesNotContain(log.Lines, line => line.Contains("nobody said that it began", StringComparison.Ordinal));
+
+        static long Got(RoomPlayer player) => player.Reward!.Received.Lines.Where(line => line.Id == "ma_tooth").Sum(line => line.Count);
+    }
+
+    /// <summary>A win is owed for longer than event_fights are kept, and the player goes on playing. What nobody owes any more goes away.</summary>
+    [Fact]
+    public async Task AnOldWinStillGivesItsCurrency()
+    {
+        var log = new LogCatcher();
+        await using var server = await RoomServer.StartAsync(postgres, log, ShopKnobs.Start(Fair()));
+        var ann = await server.PlayerAsync();
+        await server.RoomAsync("r_rats", ann);
+        await server.FightAsync(ann);
+        await ExecuteAsync(server.Server.Database,
+            """
+            CREATE FUNCTION on_purpose() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.state = 'paid' THEN RAISE EXCEPTION 'on purpose'; END IF; RETURN NEW; END $$;
+            CREATE TRIGGER on_purpose BEFORE UPDATE ON room_fighters FOR EACH ROW EXECUTE FUNCTION on_purpose()
+            """);
+        await server.UntilAsync(() => ann.Room!.Stage == RoomStage.Results && log.Lines.Any(line => line.Contains("still owed the reward", StringComparison.Ordinal)), 330);
+        await ann.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
+
+        await NineDaysAsync();
+        await server.RoomAsync("r_rats", ann);
+        await server.FightAsync(ann); // cleans up
+        await ExecuteAsync(server.Server.Database, "DROP TRIGGER on_purpose ON room_fighters; DROP FUNCTION on_purpose()");
+        await server.RunJobAsync();
+        Assert.Equal(8, await ann.HasAsync("ma_tooth"));
+
+        await ann.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
+        await server.UntilAsync(() => server.Keeper.OpenFights.Count == 0, 33);
+        Assert.Equal(2L, await RowsAsync());
+        await NineDaysAsync();
+        await server.RoomAsync("r_rats", ann);
+        await server.FightAsync(ann);
+        Assert.Equal(1L, await RowsAsync()); // the won one is paid, the left one gives nothing
+
+        Task<long> RowsAsync() => ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM event_fights");
+
+        async Task NineDaysAsync()
+        {
+            await server.AgeAsync(TimeSpan.FromDays(9));
+            await ExecuteAsync(server.Server.Database, "UPDATE event_fights SET began_at = began_at - interval '9 days', paid_at = paid_at - interval '9 days'");
+        }
+    }
+
+    /// <summary>R56: host and guest get a new rank by one win, and with it all their energy.</summary>
+    [Fact]
+    public async Task AWinMovesTheRankOn()
+    {
+        var quick = ("player_ranks", """{ "rules": { "xpPerEnergy": 3, "stretches": [{ "from": 1, "to": 5, "first": 10, "more": 5 }] } }""");
+        await using var server = await RoomServer.StartAsync(postgres, TestConfig.With([.. RoomServer.Files, quick]));
+        var players = await server.PlayersAsync(2);
+        await server.RoomAsync("r_rats", players);
+        await server.FightAsync(players);
+        Assert.Equal(RoomServer.FullEnergy - RoomServer.Energy, await players[0].EnergyAsync());
+        await server.ToTheEndAsync(players);
+        foreach (var player in players)
+        {
+            var rank = player.Reward!.Rank!;
+            Assert.Equal((21L, 1, 2, 11L), (rank.Gained, rank.Before.Rank, rank.After.Rank, rank.After.Xp)); // 7 energy, 3 XP each, and 10 make rank 2
+            Assert.Equal((2, 11L), (await ScalarAsync<int>(server.Server.Database, "SELECT rank FROM players WHERE id = @me", ("me", player.Id)), await player.RankXpAsync()));
+            Assert.InRange(await player.EnergyAsync(), RoomServer.FullEnergy, int.MaxValue);
+            Assert.Equal(await player.EnergyAsync(), rank.Energy!.Points);
+        }
+    }
+
+    /// <summary>It goes off when RoomSwitch has looked already, and before the event does: nobody pays, and the room can start again.</summary>
+    [Theory]
+    [InlineData(SwitchKinds.All, "", SwitchesErrorCodes.Maintenance)]
+    [InlineData(SwitchKinds.Event, "fair", SwitchesErrorCodes.Off)]
+    public async Task ASwitchInTheMiddleOfAStart(string kind, string name, string code)
+    {
+        await using var server = await RoomServer.StartAsync(postgres, ShopKnobs.Start(Fair()));
+        var players = await server.PlayersAsync(2);
+        await server.RoomAsync("r_rats", players);
+        server.Knobs.InTheStart = () => ExecuteAsync(server.Server.Database, "INSERT INTO switches (kind, name, text) VALUES (@kind, @name, 'Back at 3')", ("kind", kind), ("name", name));
+        await server.ReadyAsync(players);
+        await server.PassAsync(3_100);
+        await server.UntilAsync(() => players.All(player => player.Room!.Problem is not null));
+        foreach (var player in players)
+            Assert.Equal((code, "Back at 3", RoomStage.Lobby, RoomServer.FullEnergy), (player.Room!.Problem, player.Room.Off!.Text, player.Room.Stage, await player.EnergyAsync()));
+        Assert.Equal(0L, await ScalarAsync<long>(server.Server.Database, "SELECT (SELECT count(*) FROM room_fights) + (SELECT count(*) FROM event_fights) + (SELECT count(*) FROM energy_payments)"));
+
+        server.Knobs.InTheStart = null;
+        await ExecuteAsync(server.Server.Database, "UPDATE switches SET on_at = clock_timestamp()");
+        await server.FightAsync(players);
+        Assert.Equal(2L, await ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM event_fights"));
+    }
+
+    /// <summary>Else everybody would wait for a reward that can never be rolled.</summary>
+    [Fact]
+    public async Task ARaidWithBrokenDropsDoesNotStart()
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var knobs = server.Server.Services.GetRequiredService<Drops.DropKnobs>();
+        var good = knobs.Terms!;
+        knobs.Terms = config => good(config) with { Of = _ => new(LuckTable: "d_none", MainItem: null) };
+        var ann = await server.PlayerAsync();
+        await server.RoomAsync("r_rats", ann);
+        await server.ReadyAsync(ann);
+        await server.PassAsync(3_100);
+        await server.UntilAsync(() => ann.Room!.Problem is not null);
+        Assert.Equal((RoomsErrorCodes.RaidClosed, RoomServer.FullEnergy), (ann.Room!.Problem, await ann.EnergyAsync()));
+    }
+
+    /// <summary>An event is on, and the stage of r_rats belongs to it. A win there gives 5 of its currency.</summary>
+    private static ShopContent Fair()
+    {
+        var start = DateTimeOffset.UtcNow.AddDays(-1);
+        var content = ShopContent.From(RoomServer.Config);
+        return content with
+        {
+            Rules = content.Rules with { MostHeld = content.Rules.MostHeld.Where(most => most.Key != "ma_tooth").ToDictionary() }, // the currency of an event has none
+            Stages = [.. content.Stages.Select(stage => stage with { EventOnly = stage.Id == "st_rats", GoldWorth = 1_000_000 })],
+            EventRules = new(TimeSpan.FromHours(1), "gold", UnitLevels: 1, UnitBosses: 0, UnitCopies: 1),
+            Events = [new("fair", EventTemplate.Unit, start, start.AddDays(9), "fair_shop", "ma_tooth", 1, [new("st_rats", 5)], Unit: "u_ace")],
+            Shops = [new("fair_shop", [new("copy", [new("u_ace", 1)], [new("ma_tooth", 1)], new(1, StockPer.Event))])],
+            Closed = [],
+        };
     }
 
     /// <summary>A raid with rules, limits and rewards of its own, from the door to the results.</summary>
@@ -192,9 +325,9 @@ public sealed class RoomGateTests(PostgresFixture postgres)
         var files = RoomServer.Files.Select(file => file.File != "enemies" ? file : (file.File, file.Text.Replace("\"id\": \"e_tough\",", "\"id\": \"e_tough\", \"kind\": \"weekly_raid\",", StringComparison.Ordinal))).ToArray();
         await using var server = await RoomServer.StartAsync(postgres, TestConfig.With(files));
         var ann = await server.PlayerAsync();
-        Assert.Equal(RoomsErrorCodes.RaidClosed, await ann.AskAsync(hub => hub.Create(ann.NewRoom("r_tough"))));
+        Assert.Equal(WeeklyRaidErrorCodes.Closed, await ann.AskAsync(hub => hub.Create(ann.NewRoom("r_tough"))));
         await ann.DoAsync(hub => hub.Create(ann.NewRoom("r_rats")));
-        Assert.Equal(RoomsErrorCodes.RaidClosed, await ann.AskAsync(hub => hub.ChooseRaid(new() { RequestId = Guid.NewGuid(), Raid = "r_tough" })));
+        Assert.Equal(WeeklyRaidErrorCodes.Closed, await ann.AskAsync(hub => hub.ChooseRaid(new() { RequestId = Guid.NewGuid(), Raid = "r_tough" })));
         server.Knobs.Raids = new TestRaids("r_tough");
         await ann.DoAsync(hub => hub.ChooseRaid(new() { RequestId = Guid.NewGuid(), Raid = "r_tough" }));
     }

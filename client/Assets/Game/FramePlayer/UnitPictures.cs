@@ -12,6 +12,7 @@ namespace Game.FramePlayer
         public const float PixelsPerUnit = 100;
 
         private readonly Dictionary<FramePicture, Sprite> _sprites = new Dictionary<FramePicture, Sprite>();
+        private readonly List<FigureView> _views = new List<FigureView>();
         private bool _gone;
 
         /// <summary>Throws FormatException when an atlas is not the one that animation.json talks about.</summary>
@@ -41,12 +42,21 @@ namespace Game.FramePlayer
             return _gone ? null : _sprites[picture];
         }
 
+        /// <summary>Every figure that shows these pictures says so, and says when it goes.</summary>
+        internal void Add(FigureView view) => _views.Add(view);
+
+        internal void Remove(FigureView view) => _views.Remove(view);
+
+        /// <summary>
+        /// Nobody holds a sprite when it goes: first the figures are emptied, then the sprites are destroyed, at once, and only then
+        /// may the atlases go (UnitLibrary.Clear).
+        /// </summary>
         public void Dispose()
         {
             _gone = true;
-            foreach (var sprite in _sprites.Values)
-                if (Application.isPlaying) UnityEngine.Object.Destroy(sprite);
-                else UnityEngine.Object.DestroyImmediate(sprite);
+            foreach (var view in _views) view.Empty();
+            _views.Clear();
+            foreach (var sprite in _sprites.Values) UnityEngine.Object.DestroyImmediate(sprite);
             _sprites.Clear();
         }
     }

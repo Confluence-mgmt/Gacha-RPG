@@ -41,6 +41,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          lfs: true # the pictures of the app: without this they are 130 bytes of text each. How much it is: client/README.md
       # First of all, and without the login. A refused one is never tried again by itself: the account could be locked.
       - name: Was the last sign-in refused
         env:
