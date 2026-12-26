@@ -3,6 +3,7 @@ using Game.Server.Data;
 using Game.Server.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json.Linq;
 using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 
@@ -29,6 +30,57 @@ public sealed class ServerConfigTests(PostgresFixture postgres)
         Assert.Contains(named, e.Message);
         Assert.Contains("is not good", e.Message);
         Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'"));
+    }
+
+    /// <summary>One for each feature that builds its rules at the start. Refused before the first look at the database, so none of them ever gets a number.</summary>
+    [Theory]
+    [InlineData("missions", "loginTracks[1].repeats", "false", "one day a login gives nothing")]
+    [InlineData("rooms", "rules.idleShareBp", "0", "idleShareBp")]
+    [InlineData("regions", "regions", """[{ "id": "europe", "paidRandomItems": true }]""", "regions")]
+    [InlineData("arena", "ranks", "[]", "ranks")]
+    public async Task WhatNoFeatureCanUseNeverGoesLive(string file, string path, string value, string named)
+    {
+        var database = await postgres.NewDatabaseAsync();
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => TestServer.StartAsync(database, TestConfig.With((file, Changed(file, path, value)))));
+        Assert.Contains("is not good", e.Message);
+        Assert.Contains(named, e.Message);
+        Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM pg_tables WHERE tablename = 'config_versions'"));
+    }
+
+    /// <summary>The second check without the first one, so that a hole in the validator is no hole in the server.</summary>
+    [Theory]
+    [InlineData("missions", "loginTracks[1].repeats", "false", "no track repeats")]
+    [InlineData("missions", "missions[0].rewards[0].id", "\"golb\"", "golb")]
+    [InlineData("regions", "regions", """[{ "id": "europe", "paidRandomItems": true }]""", "not a country code")]
+    [InlineData("social", "friends.firstBattle.id", "\"golb\"", "golb")]
+    [InlineData("social", "guilds.mostMembers", "201", "too large for one screen")]
+    [InlineData("matching", "gatherMs", "60000", "less than a room holds a seat")]
+    [InlineData("arena", "ranks", "[]", "no ranks")]
+    [InlineData("arena", "house[1].id", "\"house_01\"", "a house team is there twice")]
+    [InlineData("raids", "rules.rulesPerBoss", "2", "The Weekly Raid")]
+    public void EachFeatureSaysWhatItCannotUse(string file, string path, string value, string named)
+    {
+        var config = Game.Config.ConfigLoader.Load(TestConfig.Shipped.With(file, Changed(file, path, value)));
+        Assert.Contains(ServerConfig.Usable(config), problem => problem.File == file && problem.Reason.Contains(named, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void WhoDoesNothingGetsSomething()
+    {
+        var config = Game.Config.ConfigLoader.Load(TestConfig.Shipped.With("rooms", Changed("rooms", "rules.idleShareBp", "0")));
+        Assert.Contains(ServerConfig.Usable(config), problem => problem.Reason.Contains("the share of somebody who does nothing", StringComparison.Ordinal));
+        // Rooms are a feature of their own, also without the Weekly Raid.
+        Assert.Contains(ServerConfig.Usable(Game.Config.ConfigLoader.Load(TestConfig.Shipped.With("rooms", null))), problem => problem.File == "rooms");
+    }
+
+    [Fact]
+    public void WhatShipsIsUsable() => Assert.Empty(ServerConfig.Usable(Game.Config.ConfigLoader.Load(TestConfig.Shipped)));
+
+    private static string Changed(string file, string path, string value)
+    {
+        var root = Game.Config.ConfigLoader.Parse(TestConfig.Shipped, file);
+        root.SelectToken(path, errorWhenNoMatch: true)!.Replace(JToken.Parse(value));
+        return root.ToString();
     }
 
     [Fact]

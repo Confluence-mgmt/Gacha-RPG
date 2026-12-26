@@ -125,6 +125,11 @@
               "type": "string",
               "pattern": "^[a-z][a-z0-9_]*$"
             }
+          },
+          "closed": {
+            "type": "string",
+            "minLength": 3,
+            "description": "Why it stands in no week. Its levels stay in the file: somebody may still be owed something"
           }
         }
       }

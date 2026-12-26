@@ -21,9 +21,17 @@ public class ArenaConfigTests
         ["a rank that gives one thing twice"] = ("ranks.h.first", "names \"arena_medal\" 2 times", r => ((JArray)r["ranks"]![0]!["first"]!).Add(r["ranks"]![0]!["first"]![0]!.DeepClone())),
         ["a place that gives what nobody knows"] = ("places", "material \"golb\", which does not exist", r => r["places"]![4]!["gives"] = JArray.Parse("""[{ "kind": "material", "id": "golb", "count": 1 }]""")),
         ["easy wins that give more"] = ("wins", "a win that is too easy gives more \"arena_medal\" than one of beginner", r => r["wins"]!["weak"] = JArray.Parse("""[{ "kind": "currency", "id": "arena_medal", "count": 5 }]""")),
+        ["no ranks"] = ("-", "ranks: ", r => r["ranks"] = new JArray()),
+        ["ranks upside down"] = ("g", "asks for 3 badges, less than the 4 of the rank before it", r => (r["ranks"]![0]!["badges"], r["ranks"]![1]!["badges"]) = (4, 3)),
+        ["a rank that gives less than the one before it"] = ("g", "gives less \"arena_medal\" than the rank before it", r => r["ranks"]![1]!["season"]![0]!["count"] = 99),
+        ["a rank that gives less for reaching it"] = ("g", "gives less \"arena_medal\" than the rank before it", r => r["ranks"]![1]!["first"]![0]!["count"] = 49),
         ["a rank twice"] = ("h", "stands 2 times in \"ranks\"", r => r["ranks"]![1]!["id"] = "h"),
         ["a better place after a worse one"] = ("places", "the line after place 10 is not for a worse place", r => r["places"]![2]!["upTo"] = 9),
         ["a place for a better rating after a worse one"] = ("places", "the line after place 1 is not for a worse place", r => r["places"]![1]!["minRating"] = 2_001),
+        ["places that leave somebody out"] = ("places", "the last line is not for everybody who is left", r => ((JArray)r["places"]!).Last!.Remove()),
+        ["a last place that wants a rating"] = ("places", "the last line is not for everybody who is left", r => r["places"]![4]!["minRating"] = 1_001),
+        ["no places"] = ("places", "the last line is not for everybody who is left", r => r["places"] = new JArray()),
+        ["tries without end"] = ("-", "tryRegenMs: number too small", r => r["rules"]!["tryRegenMs"] = 299_999),
         ["equals that are not equal"] = ("expected", "the first line is not 5000 for equals", r => r["expected"]![0]!["winsBp"] = 5_001),
         ["a better one who wins less"] = ("expected", "the line from 11 is not above the one before it", r => r["expected"]![2]!["winsBp"] = 5_100),
         ["too few house teams"] = ("house", "4 teams cannot fill a list of 5", r => r["house"] = new JArray(r["house"]!.Take(4))),
@@ -38,6 +46,7 @@ public class ArenaConfigTests
         ["an item that nobody knows"] = ("house_21", "equipment \"eq_no\", which does not exist", r => r["house"]![20]!["units"]![0]!["items"]![0]!["id"] = "eq_no"),
         ["an item in a wrong slot"] = ("house_21", "u01 cannot wear \"eq_storm_glass\" there", r => r["house"]![20]!["units"]![0]!["items"]![0]!["id"] = "eq_storm_glass"),
         ["an item twice"] = ("house_21", "names \"eq_tuning_fork\" 2 times", r => r["house"]![20]!["units"]![0]!["items"]![2]!["id"] = "eq_tuning_fork"),
+        ["an item with too many breaks"] = ("house_21", "\"eq_clapper_spear\" cannot have level 10 and 11 breaks", r => r["house"]![20]!["units"]![0]!["items"]![0]!["breaks"] = 11),
         ["an item above its last level"] = ("house_21", "\"eq_clapper_spear\" cannot have level 11 and 10 breaks", r => r["house"]![20]!["units"]![0]!["items"]![0]!["level"] = 11),
     };
 
@@ -53,16 +62,38 @@ public class ArenaConfigTests
     }
 
     [Fact]
-    public void ThereIsARankThatOpensIt() => Assert.Contains(
-        Check(Sample.Change(Sample.Shipped, "stages", r => r["rules"]!["unlocks"]!.Single(row => (string?)row["feature"] == "arena").Remove())), p => p.File == "arena" && p.Reason.Contains("from which rank", StringComparison.Ordinal));
+    public void ThereIsARankThatOpensIt()
+    {
+        Assert.Contains(Check(Unlocks(row => row.Remove())), IsNamed);
+        // Open after a stage is not enough: the server asks for a rank.
+        Assert.Contains(Check(Unlocks(row => row.Replace(JObject.Parse("""{ "feature": "arena", "stage": "s1_3" }""")))), IsNamed);
+
+        static ConfigFiles Unlocks(Action<JToken> change) => Sample.Change(Sample.Shipped, "stages", r => change(r["rules"]!["unlocks"]!.Single(row => (string?)row["feature"] == "arena")));
+
+        static bool IsNamed(ConfigProblem p) => p.File == "arena" && p.Reason.Contains("from which rank", StringComparison.Ordinal);
+    }
+
+    /// <summary>What a unit can be stands in units.json, and a house team has no more than a player could have.</summary>
+    [Fact]
+    public void AHouseTeamIsWhatAPlayerCouldHave()
+    {
+        Named("house_21", "u01 is never Ascended", unit => { unit["tier"] = "awakened"; unit.Remove("superArts"); });
+        Named("house_21", "u01 cannot wear \"eq_clapper_spear\" there", unit => (unit["slots"]![0]!["start"], unit["slots"]![0]!["max"]) = (4, 4));
+
+        static void Named(string team, string reason, Action<JObject> change)
+        {
+            var problems = Check(Sample.Change(Sample.Shipped, "units", r => change(r["units"]!.OfType<JObject>().Single(unit => (string?)unit["id"] == "u01"))));
+            Assert.True(problems.Exists(p => p.File == "arena" && p.Id == team && p.Reason.Contains(reason, StringComparison.Ordinal)), string.Join("\n", problems));
+        }
+    }
 
     /// <summary>12.1 of the spec. The table is the one of FIDE (handbook.fide.com/chapter/B022024, 8.1.2). The others are ours: config/README.md.</summary>
     [Fact]
     public void ArenaNumbers()
     {
         var rules = Shipped.Rules;
-        // 8% damage and not the 60% beside the 40 to 90 seconds of 12.1: ruling R63, held by ShippedArenaTests of the server.
-        Assert.Equal((4, 5, 30 * 60_000, 10, 800, 8_000), (rules.TeamSize, rules.StoredTries, rules.TryRegenMs, rules.BeginnerWins, rules.DamageBp, rules.HealingBp));
+        // 2.5% damage and not the 60% beside the 40 to 90 seconds of 12.1: ruling R63, held by ShippedArenaTests of the server.
+        Assert.Equal((4, 5, 30 * 60_000, 10, 250, 8_000), (rules.TeamSize, rules.StoredTries, rules.TryRegenMs, rules.BeginnerWins, rules.DamageBp, rules.HealingBp));
         Assert.Equal(["h", "g", "f", "e", "d", "c", "b", "a", "s", "ss"], Shipped.Ranks.Select(rank => rank.Id));
         Assert.Equal((51, 26, 5_400, 736, 10_000), (Shipped.Expected.Count, Shipped.Expected[4].From, Shipped.Expected[4].WinsBp, Shipped.Expected[^1].From, Shipped.Expected[^1].WinsBp));
         Assert.Empty(Shipped.Wins.Weak);

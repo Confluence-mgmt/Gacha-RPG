@@ -20,9 +20,14 @@ public class DailyConfigTests
         ["a mission reward that nobody knows"] = ("missions", "day_login", "currency \"golb\", which does not exist", r => Of(r, "day_login")["rewards"]![0]!["id"] = "golb"),
         ["too much equipment"] = ("missions", "day_login", "gives more than 5 pieces of equipment at once", r => Of(r, "day_login")["rewards"] = JArray.Parse("""[{ "kind": "equipment", "id": "eq_clapper_spear", "count": 6 }]""")),
         ["a unit as a reward"] = ("missions", "day_login", "is not one of the allowed values (is \"unit\")", r => Of(r, "day_login")["rewards"]![0]!["kind"] = "unit"),
+        ["logins that end one day"] = ("missions", "loginTracks", "no track repeats, so one day a login gives nothing", r => r["loginTracks"]![1]!["repeats"] = false),
         ["a login track twice"] = ("missions", "week", "stands 2 times", r => r["loginTracks"]![0]!["id"] = "week"),
         ["a mission twice"] = ("missions", "day_login", "stands 2 times", r => Of(r, "day_stages")["id"] = "day_login"),
         ["a mission without a goal"] = ("missions", "day_login", "needs period, counts and goal, or members", r => Of(r, "day_login").Remove("goal")),
+        ["two logins in one day"] = ("missions", "day_login", "wants 2 logins, and a day has 1", r => Of(r, "day_login")["goal"] = 2),
+        ["eight logins in one week"] = ("missions", "week_login", "wants 8 logins, and a week has 7", r => Of(r, "week_login")["goal"] = 8),
+        ["a mission that gives one thing twice"] = ("missions", "day_login", "names \"gold\" 2 times", r => Twice(Of(r, "day_login")["rewards"]!)),
+        ["a login that gives one thing twice"] = ("missions", "week", "names \"crystals\" 2 times", r => Twice(r["loginTracks"]![1]!["days"]![3]!)),
         ["a mission without a period"] = ("missions", "day_login", "needs period, counts and goal, or members", r => Of(r, "day_login").Remove("period")),
         ["a mission that counts nothing"] = ("missions", "day_login", "needs period, counts and goal, or members", r => Of(r, "day_login").Remove("counts")),
         ["a kind that nobody reports"] = ("missions", "day_login", "is not one of the allowed values (is \"slept\")", r => Of(r, "day_login")["counts"] = "slept"),
@@ -81,6 +86,12 @@ public class DailyConfigTests
 
         static long Crystals(IEnumerable<Reward> rewards) => rewards.Where(reward => reward.Id == "crystals").Sum(reward => (long)reward.Count);
     }
+
+    /// <summary>As many days as there are, and once in all is never too many.</summary>
+    [Fact]
+    public void AsManyLoginsAsThereAreDaysAreFine() => Assert.Empty(Check(Sample.Change(Sample.Shipped, "missions", r => (Of(r, "week_login")["goal"], Of(r, "first_return")["goal"]) = (7, 30))));
+
+    private static void Twice(JToken goods) => ((JArray)goods).Add(goods[0]!.DeepClone());
 
     private static JObject Of(JObject root, string id) => root["missions"]!.OfType<JObject>().First(row => (string?)row["id"] == id);
 

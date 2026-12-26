@@ -55,6 +55,8 @@ namespace Game.Config
         public IReadOnlyList<string> Levels { get; init; } = new string[0];
         /// <summary>Those that count when the week names none.</summary>
         public IReadOnlyList<string> Rules { get; init; } = new string[0];
+        /// <summary>Why it stands in no week. Null: it stands in one, now, before or later.</summary>
+        public string? Closed { get; init; }
     }
 
     /// <summary>Something that is different about a fight, from the start to the end. Rows of effects.json.</summary>

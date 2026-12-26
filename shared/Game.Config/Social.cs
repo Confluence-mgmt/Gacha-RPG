@@ -19,6 +19,8 @@ namespace Game.Config
         /// <summary>What a guild says about itself.</summary>
         public TextLimits Texts { get; init; } = new TextLimits();
         public IReadOnlyList<RudeWord> BadWords { get; init; } = new RudeWord[0];
+        /// <summary>Why the bad words are not the real ones yet. Null: they are.</summary>
+        public string? BadWordsMissing { get; init; }
         /// <summary>Harmless words with a bad one inside.</summary>
         public IReadOnlyList<string> AllowedWords { get; init; } = new string[0];
     }

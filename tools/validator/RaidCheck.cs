@@ -68,6 +68,13 @@ internal sealed partial class LinkCheck
             }
         }
 
+        foreach (var boss in weekly.Bosses)
+        {
+            var from = weekly.Weeks.FirstOrDefault(plan => plan.Turns.Any(turn => turn.Boss == boss.Id))?.From;
+            if (boss.Closed == null && from == null) Bad("raids", boss.Id, "stands in no week, so nobody ever fights it. Say in \"closed\" why, or give it a week");
+            if (boss.Closed != null && from != null) Bad("raids", boss.Id, $"is closed and stands in the week from {from}");
+        }
+
         RaidRule EffectsOf(WeeklyRaidRule rule)
         {
             var good = rule.Boss.Concat(rule.Team).ToArray();

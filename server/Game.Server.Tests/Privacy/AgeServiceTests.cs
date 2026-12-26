@@ -420,10 +420,12 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
         Assert.ThrowsAny<ArgumentException>(() => new PrivacyRules(terms with { ExportEvery = TimeSpan.Zero }));
         Assert.ThrowsAny<ArgumentException>(() => new PrivacyRules(terms with { DeviceRemembers = TimeSpan.Zero }));
         Assert.ThrowsAny<ArgumentException>(() => new PrivacyRules(terms with { DeletionWait = TimeSpan.FromDays(27) }));
+        Assert.Contains("a region is not a country code", Assert.ThrowsAny<ArgumentException>(() => new PrivacyRules(terms with { Countries = [new("europe", true)] })).Message);
         // The check runs when a real server starts. A region is a country, and that is read from the config today.
         var region = Regions(root => root["regions"] = JArray.Parse("""[{ "id": "europe", "paidRandomItems": true }]"""));
-        var e = await Assert.ThrowsAnyAsync<ArgumentException>(async () => await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), region));
-        Assert.Contains("a region is not a country code", e.Message);
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(async () => await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), region));
+        Assert.Contains("is not good", e.Message);
+        Assert.Contains("regions[0].id", e.Message);
     }
 
     [Fact]

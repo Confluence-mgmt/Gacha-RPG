@@ -21,15 +21,20 @@ internal sealed partial class LinkCheck
         foreach (var (id, _, rewards) in DailyRewards)
         {
             foreach (var reward in rewards) CheckReward("missions", id, reward);
+            Once("missions", id, rewards.Select(reward => reward.Id ?? ""));
             if (rewards.Where(reward => reward.Kind == RewardKind.Equipment).Sum(reward => (long)reward.Count) > MostPieces) Bad("missions", id, $"gives more than {MostPieces} pieces of equipment at once");
         }
-        var missions = config.Daily!.Missions;
+        if (!config.Daily!.LoginTracks.Any(track => track.Repeats)) Bad("missions", "loginTracks", "no track repeats, so one day a login gives nothing");
+        var missions = config.Daily.Missions;
         var once = missions.Where(mission => mission is { Period: MissionTime.Once, Members: null }).ToLookup(mission => mission.Id, StringComparer.Ordinal);
         foreach (var mission in missions)
         {
             if (mission.Members is not { } members)
             {
                 if (mission.Period == null || mission.Counts == null || mission.Goal == null) Bad("missions", mission.Id, "needs period, counts and goal, or members");
+                // The server counts one login a day.
+                if (mission is { Counts: MissionCount.Login, Period: MissionTime.Daily, Goal: > 1 }) Bad("missions", mission.Id, $"wants {mission.Goal} logins, and a day has 1");
+                if (mission is { Counts: MissionCount.Login, Period: MissionTime.Weekly, Goal: > 7 }) Bad("missions", mission.Id, $"wants {mission.Goal} logins, and a week has 7");
                 continue;
             }
             if (mission.Period != null || mission.Counts != null || mission.Goal != null) Bad("missions", mission.Id, "has members, so it can have no period, counts or goal");

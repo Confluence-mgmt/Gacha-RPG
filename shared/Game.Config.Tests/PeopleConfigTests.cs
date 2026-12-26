@@ -19,11 +19,13 @@ public class PeopleConfigTests
         ["a step that gives what nobody knows"] = ("social", "guilds.goalSteps", "currency \"golb\", which does not exist", r => r["guilds"]!["goalSteps"]![2]!["gives"]![0]!["id"] = "golb"),
         ["a step that gives one thing twice"] = ("social", "guilds.goalSteps", "names \"guild_mark\" 2 times", r => ((JArray)r["guilds"]!["goalSteps"]![0]!["gives"]!).Add(r["guilds"]!["goalSteps"]![0]!["gives"]![0]!.DeepClone())),
         ["a name that does not fit"] = ("social", "names", "do not fit, or not into 15 bytes", r => r["names"]!["maxBytes"] = 15),
+        ["a name with more letters at least than at most"] = ("social", "names", "17 to 16 letters do not fit", r => r["names"]!["minLetters"] = 17),
         ["a letter as a mark"] = ("social", "texts", "the mark \"x\" is none", r => r["texts"]!["marks"] = "-x"),
         ["a bad word with a space"] = ("social", "badWords", "\"so bad\" has other signs than letters", r => r["badWords"]![0]!["word"] = "so bad"),
         ["a word that is bad and allowed"] = ("social", "allowedWords", "is bad and allowed", r => r["allowedWords"] = new JArray("Blorp")),
         ["a number too few"] = ("rooms", "-", "countdownMs: is missing", r => ((JObject)r["rules"]!).Remove("countdownMs")),
         ["more than all of the reward"] = ("rooms", "-", "idleShareBp: number too big", r => r["rules"]!["idleShareBp"] = 10_001),
+        ["nothing for whoever does nothing"] = ("rooms", "-", "idleShareBp: number too small", r => r["rules"]!["idleShareBp"] = 0),
         ["a late first step"] = ("matching", "steps", "the first step does not begin at 0", r => r["steps"]![0]!["afterMs"] = 1),
         ["a step at the same time"] = ("matching", "steps", "the step after 5000 is not later than the one before it", r => r["steps"]![2]!["afterMs"] = 5_000),
         ["a step that looks less far"] = ("matching", "steps", "the step after 10000 looks less far than the one before it", r => r["steps"]![2]!["delayMs"] = 99),
@@ -36,6 +38,14 @@ public class PeopleConfigTests
         ["a feature for children"] = ("regions", "-", "is not one of the allowed values", r => r["privacy"]!["access"]![0]!["from"] = "child"),
         ["paid pulls too young"] = ("regions", "privacy.access", "PaidPull is open from YoungTeen, spec 18.4 allows it from OldTeen", r => Row(r, "paid_pull")["from"] = "young_teen"),
         ["paid pulls without purchases"] = ("regions", "privacy.access", "somebody could buy a pull but nothing else", r => Row(r, "paid_pull").Remove("closed")),
+        ["purchases later than paid pulls"] = ("regions", "privacy.access", "opens later than PaidPull", r =>
+            {
+                Row(r, "paid_pull").Remove("closed");
+                Row(r, "purchase").Remove("closed");
+                Row(r, "purchase")["from"] = "adult";
+            }
+        ),
+        ["a region that is no country"] = ("regions", "europe", "regions[0].id: pattern mismatch", r => r["regions"] = JArray.Parse("""[{ "id": "europe", "paidRandomItems": true }]""")),
         ["a deletion that takes too long"] = ("regions", "privacy", "a deletion could take 29 days with an open payment, more than 28", r => r["privacy"]!["paymentWaitDays"] = 15),
     };
 
