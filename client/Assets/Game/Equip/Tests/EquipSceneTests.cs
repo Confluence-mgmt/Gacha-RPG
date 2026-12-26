@@ -72,12 +72,7 @@ namespace Game.Equip.Tests
             yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("title") == null, At("Home"));
             // The menus stand where the player left them, also after a new start of the scene: one page after the other.
             // A tab has no way back, and the columns have Finish.
-            yield return Until(() =>
-            {
-                if (Finger.Part("Missions") != null) return true;
-                if (!Finger.Tap("Back") && !Finger.Tap("Finish")) Finger.Tap("Tabs/Home");
-                return false;
-            }, At("back to Home"));
+            yield return Tapping(() => Finger.Tap("Back") || Finger.Tap("Finish") || Finger.Tap("Tabs/Home"), () => Finger.Part("Missions") != null, "back to Home");
             for (var i = 1; i < way.Length; i++)
             {
                 var (button, next) = (way[i - 1], way[i]);
@@ -88,16 +83,22 @@ namespace Game.Equip.Tests
             }
         }
 
+        private static IEnumerator Go(string button, Func<bool> there) => Tapping(() => Finger.Tap(button), there, "after " + button);
+
         /// <summary>
         /// As a player does it: again, if nothing happened. When a page is drawn anew, the old picture stands there for one more frame
-        /// and is deaf already (Menu/Logic/Layer.cs).
+        /// and is deaf already (Menu/Logic/Layer.cs). A tap that was taken has a second to show what it does: a second one would open and shut a filter.
         /// </summary>
-        private static IEnumerator Go(string button, Func<bool> there) => Until(() =>
+        private static IEnumerator Tapping(Func<bool> tap, Func<bool> there, string step)
         {
-            if (there()) return true;
-            Finger.Tap(button);
-            return false;
-        }, At("after " + button));
+            var next = 0f;
+            return Until(() =>
+            {
+                if (there()) return true;
+                if (Time.realtimeSinceStartup >= next && tap()) next = Time.realtimeSinceStartup + 1;
+                return false;
+            }, At(step));
+        }
 
         /// <summary>Which step waited in vain, and what stood there.</summary>
         private static Func<string> At(string step) => () => step + ": " + Finger.Everything();
