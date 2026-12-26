@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T04:02Z | T-061 back to the builder, R62
+Heartbeat: 2026-12-26T04:02Z | next ruling R63
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -44,7 +44,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-086 |
-| Ruling | R62 |
+| Ruling | R63 |
 
 ## Waiting
 
