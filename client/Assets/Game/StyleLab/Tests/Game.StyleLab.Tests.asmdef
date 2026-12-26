@@ -1,0 +1,21 @@
+{
+    "name": "Game.StyleLab.Tests",
+    "rootNamespace": "Game.StyleLab.Tests",
+    "references": [
+        "Game.App",
+        "Game.StyleLab",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Newtonsoft.Json.dll"
+    ]
+}

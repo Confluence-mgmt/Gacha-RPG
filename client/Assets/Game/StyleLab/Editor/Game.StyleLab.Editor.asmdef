@@ -1,0 +1,7 @@
+{
+    "name": "Game.StyleLab.Editor",
+    "rootNamespace": "Game.StyleLab.Editor",
+    "includePlatforms": ["Editor"],
+    "references": ["Game.StyleLab"],
+    "autoReferenced": false
+}

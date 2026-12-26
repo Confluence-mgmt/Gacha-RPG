@@ -1,0 +1,6 @@
+{
+    "name": "Game.StyleLab",
+    "rootNamespace": "Game.StyleLab",
+    "references": ["Game.App", "UnityEngine.UI", "Unity.TextMeshPro"],
+    "autoReferenced": true
+}
