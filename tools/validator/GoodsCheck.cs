@@ -11,6 +11,7 @@ internal sealed partial class LinkCheck
     /// <summary>The shop of a closed event is closed too.</summary>
     private IEnumerable<ShopRowLine> ShopLines => tables.ShopRowTable.All.Where(shop => !tables.GameEventTable.All.Any(e => e.Closed != null && e.Shop == shop.Id)).SelectMany(shop => shop.Lines);
 
+    [Check]
     private void Goods()
     {
         // The schemas want all three, and without them nobody gets here.
