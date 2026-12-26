@@ -1,0 +1,6 @@
+{
+    "name": "Game.BattleOverlay",
+    "rootNamespace": "Game.BattleOverlay",
+    "references": ["Game.Sim.FromConfig", "Game.Net", "Game.Contracts", "Game.App", "Game.BattleView", "Game.Boot", "Game.Comfort", "Game.Config", "Game.Sim", "Game.Strings", "Game.UiKit", "UnityEngine.UI", "Unity.InputSystem", "Unity.TextMeshPro"],
+    "autoReferenced": true
+}
