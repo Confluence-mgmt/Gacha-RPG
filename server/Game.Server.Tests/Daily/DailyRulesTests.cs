@@ -22,11 +22,12 @@ public sealed class DailyRulesTests
         Assert.Equal((4, DayOfWeek.Monday, 1), (rules.DayStartsAtUtcHour, rules.WeekStartsOn, rules.ClaimableAfter));
         Assert.Equal([new("crystals", 3)], rules.Energy.RefillPrice);
         Assert.Equal(Energy with { RefillPrice = rules.Energy.RefillPrice }, rules.Energy);
-        Assert.Equal("gold 100, gold 200, gold 300, gold 400, gold 500, gold 600, crystals 30 / crystals 1, crystals 1, crystals 1, crystals 1, crystals 1, crystals 1, crystals 2",
+        Assert.Equal("gold 100, gold 200, gold 300, gold 400, gold 500, gold 600, crystals 30 / crystals 1, crystals 1, crystals 1, crystals 1, crystals 1, crystals 1, crystals 7",
             string.Join(" / ", rules.LoginTracks.Select(track => string.Join(", ", track.Days.Select(Show)))));
         Assert.Equal(
             [
                 "first_stages Once stage_won 3: gold 500", "first_summon Once summoned 1: gold 500", "first_growth Once unit_grown 1: gold 500", "first_return Once login 2: gold 500",
+                "first_two_weeks Once login 14: crystals 30", "first_four_weeks Once login 28: crystals 30",
                 "day_login Daily login 1: gold 500", "day_stages Daily stage_won 3: crystals 1", "week_login Weekly login 5: crystals 2", "week_stages Weekly stage_won 20: crystals 3",
             ],
             rules.Missions.Select(m => $"{m.Id} {m.Period} {m.Counts} {m.Goal}: {Show(m.Gets)}"));
@@ -97,7 +98,8 @@ public sealed class DailyRulesTests
                 if (line.Mission.Period == MissionPeriod.Weekly) weekly += Crystals(got.Gets);
             }
         }
-        Assert.Equal((210, 240, 150), (daily, logins, weekly));
+        // Of the 13 for a week of logins 5 stand in for new story and mail (T-095). The spec says 8, which are 240 here.
+        Assert.Equal((210, 390, 150), (daily, logins, weekly));
 
         static long Crystals(IReadOnlyList<ItemAmount> gets) => gets.Where(line => line.Item == "crystals").Sum(line => line.Count);
     }
@@ -113,7 +115,8 @@ public sealed class DailyRulesTests
         new DailyBook(rules, config).Check();
         var all = rules.Missions.Single(m => m.Id == "first_all");
         Assert.Equal([new("star5_choice_ticket", 1)], all.Gets);
-        var list = rules.Missions.Where(m => m.Period == MissionPeriod.Once && m != all).ToArray();
+        // Without the two that take weeks: the ticket is for the second day.
+        var list = rules.Missions.Where(m => m.Period == MissionPeriod.Once && m != all && m is not { Counts: MissionKinds.Login, Goal: > 2 }).ToArray();
         Assert.Equal(list.Select(m => m.Id), all.Members!);
         Assert.Equal(4, new DailyBook(rules, config).Missions.Look(MissionState.Empty, Noon).Single(line => line.Mission.Id == "first_all").Mission.Goal);
         Assert.Contains(list, m => m is { Counts: MissionKinds.Login, Goal: 2 });

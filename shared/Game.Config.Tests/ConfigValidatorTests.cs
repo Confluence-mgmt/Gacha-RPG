@@ -447,8 +447,9 @@ public class ConfigValidatorTests
     public void EverythingCountableIsListed()
     {
         var tables = ConfigLoader.Load(Sample.Shipped).Tables;
-        Assert.Equal(["ArenaMedal arena_medal", "Crystals crystals", "DupeToken dupe_token", "Event market_bell", "Gold gold", "GuildMark guild_mark", "Soul soul"],
-            tables.CurrencyTable.All.Select(c => $"{c.Kind} {c.Id}").Order(StringComparer.Ordinal));
+        Assert.Equal(["ArenaMedal arena_medal", "Crystals crystals", "DupeToken dupe_token", "Gold gold", "GuildMark guild_mark", "Soul soul"],
+            tables.CurrencyTable.All.Where(c => c.Kind != CurrencyKind.Event).Select(c => $"{c.Kind} {c.Id}").Order(StringComparer.Ordinal));
+        Assert.Equal(tables.GameEventTable.All.Select(e => e.Currency!).Order(StringComparer.Ordinal), tables.CurrencyTable.All.Where(c => c.Kind == CurrencyKind.Event).Select(c => c.Id).Order(StringComparer.Ordinal));
         Assert.Equal(["BreakStone 1", "Boost 6", "Enhance 2", "EquipmentBreakStone 5", "Evolution 15", "Fragment 3", "RaidCore 1", "Xp 7"],
             tables.MaterialTable.All.GroupBy(m => m.Kind).Select(g => $"{g.Key} {g.Count()}").OrderBy(line => line == "BreakStone 1" ? "" : line, StringComparer.Ordinal));
         Assert.All(tables.CurrencyTable.All.Where(c => c.Kind != CurrencyKind.Event).Select(c => c.Limit).Concat(tables.MaterialTable.All.Select(m => m.Limit)), limit => Assert.True(limit > 0));

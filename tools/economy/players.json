@@ -12,7 +12,7 @@
     { "name": "Three visits of 10 minutes", "sessionHours": [3, 9, 15], "sessionMinutes": 10 }
   ],
   "why": {
-    "start": "The day all accounts are made. Chosen so that the one event of events.json (from 1 March 2027) lies whole in the third month: the second month then shows the game without an event, the third with one.",
+    "start": "The day all accounts are made. Four days before the first event of events.json. From then on one event follows the other, until the last of the start dates has had its 90 days.",
     "days": "Spec 11.5.",
     "seed": "Any number. The same one gives the same report to the letter.",
     "secondsBetweenFights": "Result screen, choosing, loading. Ours. The fight itself takes the time that its level is built for (combat.json, difficulty.targets).",

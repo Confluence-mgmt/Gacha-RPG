@@ -3,8 +3,36 @@
   "rules": { "shopDays": 7, "unitLevels": 4, "unitBosses": 1, "unitCopies": 6, "goldWorthPerEnergy": 100 },
   "events": [
     {
+      "id": "ev_rope_01", "template": "collection", "startsAt": "2027-01-04T04:00:00Z", "endsAt": "2027-01-18T04:00:00Z",
+      "shop": "sh_rope", "currency": "rope_strand", "currencyPerEnergy": 1, "leftoverGold": 50
+    },
+    {
+      "id": "ev_choir_01", "template": "collection", "startsAt": "2027-01-18T04:00:00Z", "endsAt": "2027-02-01T04:00:00Z",
+      "shop": "sh_choir", "currency": "choir_sheet", "currencyPerEnergy": 1, "leftoverGold": 50
+    },
+    {
+      "id": "ev_forge_01", "template": "collection", "startsAt": "2027-02-01T04:00:00Z", "endsAt": "2027-02-15T04:00:00Z",
+      "shop": "sh_forge", "currency": "forge_nail", "currencyPerEnergy": 1, "leftoverGold": 50
+    },
+    {
+      "id": "ev_root_01", "template": "collection", "startsAt": "2027-02-15T04:00:00Z", "endsAt": "2027-03-01T04:00:00Z",
+      "shop": "sh_root", "currency": "root_acorn", "currencyPerEnergy": 1, "leftoverGold": 50
+    },
+    {
       "id": "ev_market_01", "template": "collection", "startsAt": "2027-03-01T04:00:00Z", "endsAt": "2027-03-15T04:00:00Z",
       "shop": "sh_market", "currency": "market_bell", "currencyPerEnergy": 1, "leftoverGold": 50
+    },
+    {
+      "id": "ev_ferry_01", "template": "collection", "startsAt": "2027-03-15T04:00:00Z", "endsAt": "2027-03-29T04:00:00Z",
+      "shop": "sh_ferry", "currency": "reed_lantern", "currencyPerEnergy": 1, "leftoverGold": 50
+    },
+    {
+      "id": "ev_tinker_01", "template": "collection", "startsAt": "2027-03-29T04:00:00Z", "endsAt": "2027-04-12T04:00:00Z",
+      "shop": "sh_tinker", "currency": "tinker_button", "currencyPerEnergy": 1, "leftoverGold": 50
+    },
+    {
+      "id": "ev_kite_01", "template": "collection", "startsAt": "2027-04-12T04:00:00Z", "endsAt": "2027-04-26T04:00:00Z",
+      "shop": "sh_kite", "currency": "kite_ribbon", "currencyPerEnergy": 1, "leftoverGold": 50
     }
   ]
 }
