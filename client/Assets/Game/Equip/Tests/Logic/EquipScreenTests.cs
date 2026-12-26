@@ -145,7 +145,11 @@ namespace Game.Equip.Tests
         [Test]
         public void ResetGivesBackToAnotherTeam()
         {
-            using var menu = Open(p => p.Wears(105, 2, 307));
+            using var menu = Open(p =>
+            {
+                p.Units.Single(u => u.Id == 105).Breaks = 5; // else its slot does not take three stars
+                p.Wears(105, 2, 307);
+            });
             menu.Tap("Slot/0/2");
             menu.Pass(1000);
             TapCard(menu, "Lv 4", "guard", "In use");
