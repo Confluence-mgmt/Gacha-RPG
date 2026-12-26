@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from artjobs import SETTINGS, __main__ as cli, guard, models, provider, record, stills, terms
+from artjobs import JOBS, SETTINGS, __main__ as cli, guard, models, provider, record, stills, terms
 from artjobs.job import JobFailed, Studio, load
 from artjobs.pretend import KEY, PretendFal, PretendLab, pixel_figure
 from artjobs.provider import LAB, HOMES, ProviderError, Transport
@@ -109,6 +109,11 @@ class Poses(Case):
             self.refused(words, load, path)
         path.write_text(json.dumps(self.pose(resolution=None, level=None)))
         self.assertEqual(load(path), self.pose())
+
+    def test_the_examples_can_be_read(self):
+        kinds = [load(p)["kind"] for p in sorted((JOBS / "examples").glob("u01-*.json")) if p.stem not in ("u01-basic_1", "u01-key_1")]
+        self.assertEqual(sorted(kinds), ["joints", "pixels", "pose", "pose", "repair"])
+        for name in ("u01-pose", "u01-pose-pixellab", "u01-joints"): self.studio().plan(load(JOBS / "examples" / f"{name}.json"))
 
     def test_a_repair_changes_only_its_boxes(self):
         fal = PretendFal()

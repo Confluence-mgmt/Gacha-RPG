@@ -152,21 +152,39 @@ def _pick(grid, key, palette):
     return out.reshape(grid.shape[:2]), off.reshape(grid.shape[:2]), behind.reshape(grid.shape[:2])
 
 
+def mask_of(pic, colors):
+    """Where the picture has exactly one of these colors."""
+    out = np.zeros(pic.shape[:2], bool)
+    for c in colors: out |= (pic[..., :3] == c).all(axis=2)
+    return out & (pic[..., 3] > 0)
+
+
+def own_colors(pic, part, share):
+    """The colors that lie mostly inside `part` of the picture, by at least `share` of their pixels."""
+    seen = pic[..., 3] > 0
+    colors, inside = np.unique(pic[seen & part][:, :3], axis=0, return_counts=True)
+    return [tuple(c) for c, n in zip(colors.tolist(), inside) if n >= 3 and n >= share * mask_of(pic, [c]).sum()]
+
+
 def boots_of(still):
-    """The colors on the lowest four rows of the still: how a sole is told from a blade that hangs lower."""
-    seen = still[..., 3] > 0
-    low = np.flatnonzero(seen.any(axis=1))[-1]
-    part = still[low - 3:low + 1]
-    return {tuple(c) for c in part[part[..., 3] > 0][:, :3].tolist()}
+    """How a sole is told from a blade that hangs lower: the colors that only the boots have, and how many rows of outline lie
+    below them."""
+    wide = (still[..., 3] > 0).sum(axis=1)
+    rows = np.flatnonzero(wide)
+    low = np.flatnonzero(wide >= min(8, wide.max()))[-1]  # A blade that hangs lower is thinner than two feet.
+    part = np.zeros(still.shape[:2], bool)
+    part[low - (low - rows[0]) // 8:low + 1] = True
+    colors = own_colors(still, part, .6)
+    return colors, int(low - np.flatnonzero(mask_of(still, colors).any(axis=1))[-1]) if colors else 0
 
 
 def ground_of(picture, boots):
-    """The row under the soles: the lowest row with at least 3 pixels in the colors of the still's soles."""
-    match = np.zeros(picture.shape[:2], bool)
-    for c in boots: match |= (picture[..., :3] == c).all(axis=2)
-    rows = np.flatnonzero((match & (picture[..., 3] > 0)).sum(axis=1) >= 3)
-    if not len(rows): rows = np.flatnonzero((picture[..., 3] > 0).any(axis=1))
-    return int(rows[-1]) + 1
+    """The row under the soles."""
+    colors, below = boots
+    rows = np.flatnonzero(mask_of(picture, colors).sum(axis=1) >= 3)
+    if len(rows): return int(rows[-1]) + 1 + below
+    wide = (picture[..., 3] > 0).sum(axis=1)
+    return int(np.flatnonzero(wide >= min(8, wide.max()))[-1]) + 1
 
 
 def read(img, still=None, lift=0):

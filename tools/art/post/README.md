@@ -1,6 +1,6 @@
-# Art tools: cut out, retime, check, pack
+# Art tools: cut out, read back pixels, retime, check, pack, compare
 
-Turns the clips of one unit into atlases, `animation.json` and pictures for the reviewer (steps 6 to 9 and 11 of 15.3 in the spec, 9.2 and 9.3 of the design add-on).
+Turns the key poses or the clips of one unit into atlases, `animation.json` and pictures for the reviewer (steps 6 to 9 and 11 of 15.3 in the spec, 9.2 and 9.3 of the design add-on).
 
 **Frames count from 1 everywhere** (ruling R26): in clips, in `unit.json`, in `animation.json` and in the report. A clip of 96 frames has the frames 1 to 96.
 
@@ -8,6 +8,8 @@ Turns the clips of one unit into atlases, `animation.json` and pictures for the 
 tools/art/post/run.sh run <unit folder> --out <folder>                  the whole unit
 tools/art/post/run.sh run <unit folder> --out <folder> --action skill   look at one new clip, packs nothing
 tools/art/post/run.sh run <unit folder> --out <folder> --partial        pack although actions are missing
+tools/art/post/run.sh grid <large picture> --out <new folder>/still.png     read a large picture back into its pixels
+tools/art/post/run.sh compare --way "A=<pack>" --way "B=<pack>" --action skill --out <folder>     several ways beside each other
 tools/art/post/run.sh --test                                            the tests
 ```
 
@@ -24,6 +26,40 @@ Other files in the folder, such as Unity's `.meta`, are left alone. `--action` r
 Needs only `python3` with `venv`, and the internet on the first run. The packages are pinned with fingerprints in `requirements.txt` and go to
 `~/.cache/gacha-rpg-art-post`, outside the project (`ART_POST_CACHE` moves it). ffmpeg need not be installed: OpenCV's package
 brings its own reader (H.264, VP9 and others).
+
+## Key poses in true pixels (ruling R66)
+
+A battle figure is 96 to 110 pixels high on 256 x 256, made of a few poses that are held. The whole way for free: `python3 tools/art/demo.py <new folder>`.
+
+1. **The still**: `run.sh grid big.png --out .../still.png`. It finds the grid of the drawn "pixels", takes one color for each, takes off the flat background without a rim of its
+   color, and stands the soles on the ground line (y 232, x 128). At most 48 colors. A picture without a clear grid is refused with the reason (exit 2): make it again, do not shrink it.
+   `asset.json` goes along, with what was changed and without the old approval. A person looks at it and approves it.
+2. **Each pose**: the same with `--still still.png --weapon 101,203,68,218` (grip and tip in the still). It gets exactly the still's colors. For a leap: `--lift 20`. One picture of a strip: `--part 3`.
+   Then it is held against the still: height, length of the weapon, colors, stray pixels, a second weapon, more limbs, feet off the ground.
+   Each finding says "look here". **It never says that a pose is good. No script can.**
+3. **unit.json** names the poses:
+
+```json
+{
+  "unit": "u01", "kind": "unit", "pixels": true, "master": "still.png",
+  "weapon": [[101, 203], [68, 218]],
+  "anchors": { "weapon": [90, 180] },
+  "actions": {
+    "idle": { "poses": [{ "picture": "idle_1.png" }, { "picture": "idle_2.png" }] },
+    "skill": { "hit": 3, "poses": [{ "picture": "a.png" }, { "picture": "b.png" }, { "picture": "hit.png" }, { "picture": "after.png" }],
+               "effects": [{ "frame": 9, "id": "fx_fire_slash_m", "at": "weapon" }] }
+  }
+}
+```
+
+   - `hit`: which pose strikes, from 1. It begins on the hit frame of the table below and stands through "held". The poses before it share the wind-up, the last of them stands longest,
+     also through the smear frame. The poses after it share the way back.
+   - `hold` on every pose of an action sets the frames by hand. They must add up, and the strike must begin on the hit frame.
+   - `weapon` on a pose: its two ends by hand, where the script does not find the weapon.
+   - Light, slash and smear are effects of the app, never painted into the body. So there is no `smear` here.
+   - Clips are not taken: a clip can be the guide of a pose, see `../jobs/README.md`. Units made of clips work as before.
+4. `run.sh run` packs it into the same format as clips. A held pose lies in the atlas once and is named in many frames.
+5. `run.sh compare` reads finished packs and writes `compare_<action>.webp` (1080 wide, one row for each way, quiet and busy ground, real holds) and `compare_<action>.png` (every pose).
 
 ## What goes in (T-026 writes this)
 

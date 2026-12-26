@@ -5,25 +5,11 @@ import numpy as np
 from .align import body_of
 from .checks import _limbs
 from .finish import nearest, to_lab
-from .grid import boots_of, ground_of
+from .grid import boots_of, ground_of, mask_of, own_colors
 from .settings import SETTINGS
 
 PIXELS = SETTINGS["pixels"]
 NOTHING = "nothing found by script. That does not mean it is good: look at the picture"
-
-
-def _mask(pic, colors):
-    """Where the picture has exactly one of these colors."""
-    out = np.zeros(pic.shape[:2], bool)
-    for c in colors: out |= (pic[..., :3] == c).all(axis=2)
-    return out & (pic[..., 3] > 0)
-
-
-def _own(pic, part, share):
-    """The colors that lie mostly inside `part` of the picture, by at least `share` of their pixels."""
-    seen = pic[..., 3] > 0
-    colors, inside = np.unique(pic[seen & part][:, :3], axis=0, return_counts=True)
-    return [tuple(c) for c, n in zip(colors.tolist(), inside) if n >= 3 and n >= share * _mask(pic, [c]).sum()]
 
 
 def _beside(shape, ends, wide):
@@ -41,8 +27,8 @@ def _longest(points):
 def weapons(pic, colors):
     """Each piece in the colors of the weapon: (length, pixels), the largest first. A hand or an arm in front of it does not
     make two of it: pieces on one line are one."""
-    count, parts = cv2.connectedComponents(cv2.dilate(_mask(pic, colors).astype(np.uint8), np.ones((3, 3), np.uint8)), connectivity=8)
-    parts = np.where(_mask(pic, colors), parts, 0)
+    count, parts = cv2.connectedComponents(cv2.dilate(mask_of(pic, colors).astype(np.uint8), np.ones((3, 3), np.uint8)), connectivity=8)
+    parts = np.where(mask_of(pic, colors), parts, 0)
     pieces = sorted((np.argwhere(parts == i)[:, ::-1] for i in range(1, count)), key=len, reverse=True)
     pieces = [p for p in pieces if len(p) >= 4]
     out = []
@@ -64,26 +50,30 @@ class Still:
         self.picture, self.ends = picture, weapon
         self.colors = np.unique(picture[picture[..., 3] > 0][:, :3], axis=0).astype(np.float32)
         self.boots = boots_of(picture)
-        self.blade = _own(picture, _beside(picture.shape[:2], weapon, 3), .6) if weapon else []
+        self.blade = own_colors(picture, _beside(picture.shape[:2], weapon, 3), .6) if weapon else []
         self.weapon = (weapons(picture, self.blade) or [None])[0] if self.blade else None
         body = self.body(picture)
         rows = np.flatnonzero(body.any(axis=1))
         upper = np.zeros_like(body); upper[:rows[0] + (rows[-1] - rows[0]) * 2 // 5] = True
         top = np.zeros_like(body); top[:rows[0] + 9] = True
         # What tells the head from a hand held above it: the colors near the top that the rest of the figure hardly has.
-        self.crown = [c for c in _own(picture, upper, .6) if _mask(picture, [c])[top].any()]
+        self.crown = [c for c in own_colors(picture, upper, .6) if mask_of(picture, [c])[top].any()]
+        self.above = 0
+        self.above = int(self._top(picture) - rows[0])  # The outline above the hair has the color of every outline.
         self.height = self.height_of(picture)
 
     def body(self, pic):
         """The figure without its weapon and other thin things."""
-        blade = cv2.dilate(_mask(pic, self.blade).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+        blade = cv2.dilate(mask_of(pic, self.blade).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
         solid = np.where(blade, 0, pic[..., 3]).astype(np.float32) / 255
         return body_of(solid if (solid > 0).any() else pic[..., 3].astype(np.float32) / 255, 110) > 0
 
-    def height_of(self, pic):
-        rows = np.flatnonzero((_mask(pic, self.crown) & self.body(pic)).sum(axis=1) >= 3) if self.crown else []
+    def _top(self, pic):
+        rows = np.flatnonzero((mask_of(pic, self.crown) & self.body(pic)).sum(axis=1) >= 3) if self.crown else []
         if not len(rows): rows = np.flatnonzero(self.body(pic).any(axis=1))
-        return ground_of(pic, self.boots) - int(rows[0])
+        return int(rows[0]) - self.above
+
+    def height_of(self, pic): return ground_of(pic, self.boots) - self._top(pic)
 
     def notes(self, pic, weapon=None, limbs=2, leap=False):
         """Where to look, in words. weapon: the two ends by hand, for a pose where the script does not find them."""

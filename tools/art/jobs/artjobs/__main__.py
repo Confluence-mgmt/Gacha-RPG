@@ -22,6 +22,7 @@ import traceback
 from pathlib import Path
 
 from . import JOBS, PROJECT, SETTINGS, Refused, guard, keys, record, stills
+from .demo import poses
 from .job import JobFailed, Studio, load
 from .pretend import draw_still
 from .provider import ProviderError
@@ -73,7 +74,9 @@ def main(words):
     c.add_argument("--what", dest="edit", required=True)
     c.add_argument("--by", choices=record.WHO, required=True)
     for name in ("settle", "status"): sub.add_parser(name).add_argument("--pretend", action="store_true")
-    sub.add_parser("demo").add_argument("folder", type=Path)
+    c = sub.add_parser("demo")
+    c.add_argument("folder", type=Path)
+    c.add_argument("--poses", action="store_true", help="key poses in the three ways of the trial, instead of a clip")
     sub.add_parser("fingerprint").add_argument("name")
     a = p.parse_args(words)
     root = a.root.resolve()
@@ -98,6 +101,9 @@ def main(words):
             print(f"{unit}: {studio.spent(unit):.2f} of {SETTINGS['limits']['usd_per_unit']:.2f} USD, {len(clips)} clips sent, {sum(map(record.approved, clips))} approved, {len(stills)} stills, {sum(map(record.approved, stills))} approved, {len(studio.records(unit, 'poses'))} poses")
         print(f"all: {sum(map(studio.spent, studio.units())):.2f} of {SETTINGS['limits']['usd_total']:.2f} USD")
         print(f"trial: {sum(studio.spent(u, trial=True) for u in studio.units()):.2f} of {SETTINGS['limits']['usd_trial']:.2f} USD")
+    elif a.what == "demo" and a.poses:
+        about = poses(a.folder.resolve())
+        print(f"{sum(len(p) for way in about['ways'].values() for p in way.values())} poses in {len(about['ways'])} ways, pretend. For real they would hold or take {about['pretend_usd']:.2f} USD")
     elif a.what == "demo": show(*demo(a.folder.resolve()))
     elif a.what == "fingerprint": print(guard.fingerprint(a.name))
 

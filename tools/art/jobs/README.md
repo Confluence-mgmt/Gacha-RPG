@@ -1,15 +1,16 @@
-# Art jobs: words in, one still out. One approved still in, one clip out
+# Art jobs: words in, one still out. One approved still in, one key pose or one clip out
 
-A job file describes one picture or one action of one unit. The tool checks it, asks fal.ai for one file, and writes an
-`asset.json` beside it. Everything here is our own code: `artjobs/provider.py` speaks to fal.ai, written from its official
-pages (named at the top of that file) with Python's standard library. Ruling R24: no third-party skill.
-A clip then goes to `../post`, which cuts it out, checks it and packs it.
+A job file describes one picture or one action of one unit. The tool checks it, asks a seller (fal.ai or PixelLab) for one file,
+and writes an `asset.json` beside it. Everything here is our own code: `artjobs/provider.py` speaks to both, written from their
+official pages (named at the top of that file) with Python's standard library. Ruling R24: no third-party skill.
+Poses and clips then go to `../post`, which reads them back into pixels or cuts them out, and packs them.
 
 ```
+python3 tools/art/demo.py /tmp/pose-demo             see key poses work: three ways, from the still to the comparison. Free
 tools/art/jobs/run.sh demo /tmp/art-demo             see it work: a drawn figure, a pretend provider, no key, no money
 tools/art/jobs/run.sh check my-job.json              what a paid run would do and cost. Sends nothing
 tools/art/jobs/run.sh run my-job.json --pretend      the whole way for free, into artifacts/art/pretend/
-tools/art/jobs/run.sh run my-job.json --send         the paid run, into art-src/. Needs FAL_KEY
+tools/art/jobs/run.sh run my-job.json --send         the paid run, into art-src/. Needs FAL_KEY or PIXELLAB_KEY
 tools/art/jobs/run.sh --help                         the rest
 ```
 
@@ -31,6 +32,36 @@ tools/art/jobs/run.sh --help                         the rest
    the record of choices is what can be protected (spec 15.8).
 6. A hand edit: change the file, then `run.sh change <asset.json> --what "..." --by founder`. It needs a new approval.
 
+## Key poses in true pixels (ruling R66)
+
+Every kind has an example in `examples/`. All results are recorded, held in the ledger and limited like stills and clips.
+
+| `kind` | Gives | Goes along | Models |
+|---|---|---|---|
+| `pose` | one pose of one action | the approved still, always the still, never a pose. `change` says the one thing that is different. `guide`: a recorded frame that only shows where arms, legs and weapon are | `google/nano-banana-3/edit`, `openai/gpt-image-2.6/sunburst/edit` and `/flare/edit`, `blackforestlabs/flux-3.1/edit-image`, `pixellab/edit-image-pro-flash` |
+| `pose` with `joints` | 3 to 15 poses as one strip | the still and its 18 joints (`first`), and for each pose the joints that move. `looks` describes the figure | `pixellab/animate-with-skeleton-v3` |
+| `joints` | the 18 joints of the still, as JSON | the still | `pixellab/estimate-skeleton` |
+| `repair` | a pose with one part drawn anew | the pose and `boxes`, `[x, y, width, height]` in its pixels: only they may change | Nano Banana, GPT Image, `pixellab/inpaint-v3`, `pixellab/inpaint-image-pro-flash` |
+| `pixels` | a large picture turned into pixels by PixelLab, in the still's colors | the picture and the still | `pixellab/image-to-pixelart-pro-flash`. `../post/run.sh grid` does the same for free |
+
+1. The still must be in true pixels, 256 x 256: a large still goes through `../post/run.sh grid` first, which keeps its papers. Then it is
+   reviewed. For a big model it is enlarged by a whole number and laid on a flat color it does not wear (`sent` in the record).
+2. `trial`: the name of the way, such as `"a"`. As long as `trial_open` in `settings.json` is true, every one of these jobs needs it, and all of
+   them together may cost `usd_trial` (20 USD), with 4 tries a pose. Stills and clips may name it too, and then count there.
+3. A frame of a clip as a guide: `run.sh frame <clip's asset.json> --number 40 --name strike`.
+4. Then `../post/run.sh grid`, and on as in `../post/README.md`.
+
+**Models that bill by tokens** (Nano Banana, GPT Image): what is held is the most one request can cost. For Nano Banana that is its documented limit of
+output tokens, about 0.64 USD at 2K, and the answer itself says the true cost, which then counts (`reported`) until the bill. GPT Image names no limit and
+no cost: `tokens_most` in `models.json` is our own guess with room to spare, and it stays held until `run.sh settle`.
+**PixelLab** shows example prices only. Three times the example is held, and its answer says what it took. On a subscription it counts in
+generations, not in dollars: then the held amount stays.
+
+## Keys
+
+`FAL_KEY`, `PIXELLAB_KEY`, and if there is one `FAL_BILLING_KEY`. A proxy may add the real key on the way out: then the variable holds any word, and that is fine.
+`HTTPS_PROXY` is used, and the certificate file in `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE` or `NODE_EXTRA_CA_CERTS`. No key is ever written or printed.
+
 ## When it says no
 
 | It says | Because |
@@ -38,7 +69,7 @@ tools/art/jobs/run.sh --help                         the rest
 | names a thing of the game we learn from | Law 7. The names are in `gs_names.json` as fingerprints. New one: `run.sh fingerprint "<name>"` |
 | makes every picture look alike, the name of an artist | Design add-on 9.1. The lists are in `sameness_words.json`. Only for words we send, not for records of old pictures |
 | has no asset.json, not in art-src, not the file its record describes | Law 7. No script can recognise a copied drawing, so only pictures with papers are let in |
-| budget | `settings.json`: 40 USD a unit, 120 for all. Files on their way and stills count. A lost ledger frees nothing |
+| budget | `settings.json`: 40 USD a unit, 120 for all, 20 for the trial of the ways. Files on their way and stills count. A lost ledger frees nothing |
 | simplify the action | Three tries are used. Write a simpler `motion` and set `"level": 1`. After three more: the fallbacks in 15.7 |
 | the ledger ... cannot be read | A line in the middle is damaged. It may hide spent money, so nothing goes on. Mend it from the git history |
 | the price ... | On every paid run the price page is read again and compared with the text in `settings.json` |
@@ -54,7 +85,7 @@ One for each asset, in the folder of its file. `file` (name, sha256, bytes), `to
 `review` (verdict, by, why), `changes`, `pretend`.
 
 `cost.state` says how sure the number is: `held` (on its way or unknown, counts in full), `list_price` (done, price
-from the list), `billed` (what fal.ai really took), `not_charged`. fal.ai shows bills only to a key with the billing right,
+from the list), `reported` (what the answer said), `billed` (what fal.ai really took), `not_charged`. fal.ai shows bills only to a key with the billing right,
 so put such a key in `FAL_BILLING_KEY` and run `run.sh settle` within 90 days, the longest span fal.ai answers for.
 
 `by` is founder, reviewer or agent. Never a name: the project is public.
@@ -81,8 +112,8 @@ one folder. Two work folders that spend at the same time do not see each other.
 - Copies of the terms go to `artifacts/`, which git ignores, because they are other people's texts. The record keeps the
   address, the day and the sha256.
 - What fal.ai makes lies at an open address for at least 7 days. Whoever has the address can see it.
-- `models.json` holds the fields and prices of each model, compared with its page and its schema on 2026-12-25. Only models
-  with one fixed price for one file: the budget cannot hold one that bills by tokens. Kling has no size to choose, so
+- `models.json` holds the fields and prices of each model, compared with its page and its schema on 2026-12-26. A model
+  that bills by tokens needs a highest number of them (`tokens_most`), or the budget cannot hold it. Kling has no size to choose, so
   `resolution` does nothing there.
 - fal.ai may hand a request to another model when the first is busy. We switch that off: terms and price were checked for one.
 - Not tried with a real key yet. First try one still, then an idle and a walk.

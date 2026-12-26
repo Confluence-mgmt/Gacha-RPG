@@ -1,0 +1,8 @@
+{
+  "kind": "joints",
+  "unit": "u01",
+  "name": "joints",
+  "trial": "b",
+  "still": "art-src/units/u01/still/pixels/pixels.png",
+  "model": "pixellab/estimate-skeleton"
+}

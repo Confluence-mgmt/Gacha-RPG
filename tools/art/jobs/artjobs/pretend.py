@@ -37,6 +37,19 @@ def draw_still(path, size=512):
     img.save(path)
 
 
+def _hand(arm, x):
+    """Where the hand is, and the way to any point on the blade."""
+    way, side = ((-sin(radians(a)), cos(radians(a))) for a in (arm, arm + 25))
+    hand = (round(x - 4 + 24 * way[0]), round(170 + 24 * way[1]))
+    return hand, lambda far, off=0: (round(hand[0] + far * side[0] - off * side[1]), round(hand[1] + far * side[1] + off * side[0]))
+
+
+def pixel_ends(arm=40, lean=0, blade=36):
+    """The two ends of the blade of pixel_figure."""
+    at = _hand(arm, 128 - lean)[1]
+    return [list(at(4)), list(at(3 + blade))]
+
+
 def pixel_figure(arm=40, lean=0, blade=36, step=0):
     """A stand-in figure in true pixels: 256 x 256, clear background, 100 pixels high, facing left, on the ground line 232.
 
@@ -62,10 +75,7 @@ def pixel_figure(arm=40, lean=0, blade=36, step=0):
     d.rectangle((x - 4, 158, x + 4, 162), dark)
     d.pieslice((x - 17, 132, x + 16, 162), 185, 60, hair, ink)
     d.rectangle((x - 11, 147, x - 9, 151), ink)
-    way = (-sin(radians(arm)), cos(radians(arm)))
-    hand = (round(x - 4 + 24 * way[0]), round(170 + 24 * way[1]))
-    side = (-sin(radians(arm + 25)), cos(radians(arm + 25)))
-    at = lambda far, off=0: (round(hand[0] + far * side[0] - off * side[1]), round(hand[1] + far * side[1] + off * side[0]))
+    hand, at = _hand(arm, x)
     d.line((*at(4), *at(4 + blade)), ink, 5); d.line((*at(4), *at(3 + blade)), steel, 3); d.line((*at(6, 1), *at(1 + blade, 1)), shine, 1)
     d.line((*at(4, -5), *at(4, 5)), gold, 3)
     bar((x - 4, 170), hand, 8, light)
