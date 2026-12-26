@@ -1,0 +1,463 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Game.Net;
+using Game.Strings;
+using Game.UiKit;
+using Grpc.Core;
+using MagicOnion;
+
+namespace Game.Menu
+{
+    /// <summary>
+    /// The menus at work, and all that a page may ask for. It knows the way, opens and leaves pages and pop-ups, keeps the frame up
+    /// to date, sends what the player does to the server and says why something did not work. No Unity in it.
+    /// Use it from one thread only, in Unity the main thread.
+    /// </summary>
+    public sealed class MenuDesk
+    {
+        private const int PageLayer = 0, FrameLayer = 10, PopUpLayer = 20, RewardLayer = 40, WaitLayer = 50;
+
+        /// <summary>A short wait shows nothing: a sheet that comes and goes at once only frightens.</summary>
+        public const float WaitsQuietly = 500;
+
+        private readonly IMenuGlass _glass;
+        private readonly Func<DateTimeOffset> _now;
+        private readonly Action<Exception> _report;
+        private readonly Layer _page, _frame, _wait;
+        private readonly TopBar _top;
+        private readonly RewardFlight _flight;
+        private readonly List<(MenuPopUp PopUp, Layer Layer)> _popUps = new List<(MenuPopUp, Layer)>();
+        private MenuPage? _shown;
+        private float? _busy;
+        private bool _over;
+
+        /// <param name="now">The clock of the server.</param>
+        /// <param name="way">Where the player was. It goes on after a fight.</param>
+        public MenuDesk(IMenuGlass glass, PlayerStore player, GameConnection server, StringTable words, Func<DateTimeOffset> now, MenuWay way, Action<Exception> report)
+        {
+            _glass = glass;
+            Player = player;
+            Server = server;
+            Words = words;
+            Way = way;
+            _now = now;
+            _report = report;
+            _page = new Layer(glass, PageLayer);
+            _page.Tapped += id =>
+            {
+                if (_popUps.Count > 0 || _page.Leaving) return;
+                if (id == MenuFrame.Back) Back();
+                else _shown!.Tapped(id);
+            };
+            _page.Slid += (id, value) => _shown!.Slid(id, value);
+            _page.Swiped += (name, step) =>
+            {
+                if (_popUps.Count == 0) _shown!.Swiped(name, step);
+            };
+            _page.Closed += Enter;
+            _frame = new Layer(glass, FrameLayer);
+            _frame.Tapped += id =>
+            {
+                if (_popUps.Count > 0) return;
+                foreach (var bar in new[] { MenuFrame.TabPrefix, MenuFrame.PlacePrefix })
+                    if (id.StartsWith(bar, StringComparison.Ordinal)) Go(id.Substring(bar.Length), null, true);
+            };
+            _wait = new Layer(glass, WaitLayer);
+            _top = new TopBar(this, _frame);
+            _flight = new RewardFlight(new Layer(glass, RewardLayer), glass.Look, _top.Arrived);
+            player.Changed += PlayerChanged;
+        }
+
+        /// <summary>What the server said about the player. Give it every answer that brings or takes something.</summary>
+        public PlayerStore Player { get; }
+
+        /// <summary>For questions: <c>await Desk.Server.Service&lt;IBoxService&gt;().GetMail(...)</c>. What changes something goes through Change.</summary>
+        public GameConnection Server { get; }
+
+        /// <summary>Every word a player sees.</summary>
+        public StringTable Words { get; }
+
+        public MenuWay Way { get; }
+
+        /// <summary>The time of the server.</summary>
+        public DateTimeOffset Now => _now();
+
+        /// <summary>The times of the look, for what a page moves itself.</summary>
+        public Look Look => _glass.Look;
+
+        /// <summary>The page that stands there, or is about to come.</summary>
+        public MenuPage? Page => Way.Now;
+
+        /// <summary>The pop-up in front, or null.</summary>
+        public MenuPopUp? PopUp => _popUps.Count > 0 ? _popUps[_popUps.Count - 1].PopUp : null;
+
+        /// <summary>Something is on its way to the server that changes something. Until its answer nothing else is sent.</summary>
+        public bool Busy => _busy != null;
+
+        /// <summary>Puts everything up: Home, or where the player was before a fight.</summary>
+        public void Start()
+        {
+            if (Way.Now == null) Way.Start(MenuFrame.Home, MakePage(MenuPlaces.Find(MenuFrame.Home) ?? throw new InvalidOperationException("nobody brought Home"), null));
+            Enter();
+            _ = LoadPlayerAsync();
+        }
+
+        /// <summary>Another scene comes. The way stays.</summary>
+        public void End()
+        {
+            if (_over) return;
+            _over = true;
+            Player.Changed -= PlayerChanged;
+            _shown?.Left();
+            foreach (var (popUp, layer) in _popUps)
+            {
+                popUp.Left();
+                layer.Drop();
+            }
+            _popUps.Clear();
+            foreach (var layer in new[] { _page, _frame, _wait }) layer.Drop();
+        }
+
+        /// <summary>With every picture.</summary>
+        public void Tick(float milliseconds)
+        {
+            if (_over) return;
+            _shown?.Tick(milliseconds);
+            foreach (var (popUp, layer) in _popUps.ToArray())
+            {
+                popUp.Tick(milliseconds);
+                layer.Tick();
+            }
+            _page.Tick();
+            _frame.Tick();
+            _top.Show();
+            _flight.Tick(milliseconds);
+            if (_busy == null) return;
+            _busy += milliseconds;
+            if (_busy >= WaitsQuietly) Wait(_busy.Value - WaitsQuietly);
+        }
+
+        /// <summary>
+        /// To a place, by its id. It says why when it is switched off or not open yet. False: nothing happened, also on a second tap
+        /// while the page is leaving already.
+        /// </summary>
+        public bool Go(string place, object? with = null) => Go(place, with, Array.IndexOf(MenuFrame.Tabs, place) >= 0);
+
+        /// <summary>anew: from a bar at the foot. That is a new beginning, with only Home behind it, and it also works while a page is leaving.</summary>
+        private bool Go(string place, object? with, bool anew)
+        {
+            var it = MenuPlaces.Find(place);
+            if (it == null || _over) return false;
+            if (WhyNot(it) is { } why)
+            {
+                Open(new MessagePopUp(why.Title, why.Text, Words.Text(TextIds.Close)));
+                return false;
+            }
+            if (!anew && _page.Leaving) return false;
+            if (it.Go != null)
+            {
+                it.Go(this);
+                return true;
+            }
+            if (anew)
+            {
+                if (Way.Tab == place && Way.Place == place && Way.Depth == (place == MenuFrame.Home ? 1 : 2)) return false; // we are there
+                Way.Start(place, MakePage(it, with));
+            }
+            else Way.Push(place, MakePage(it, with));
+            Leave();
+            return true;
+        }
+
+        /// <summary>To another page of the same feature, such as one unit out of a list.</summary>
+        public bool Go(MenuPage page)
+        {
+            if (_page.Leaving || _over) return false;
+            Way.Push(Way.Place, page);
+            Leave();
+            return true;
+        }
+
+        /// <summary>One step back. False: this is Home.</summary>
+        public bool Back()
+        {
+            if (_page.Leaving || !Way.Pop()) return false;
+            Leave();
+            return true;
+        }
+
+        /// <summary>The back gesture of the phone: the pop-up first, then the page. False: there is nothing to go back from.</summary>
+        public bool BackPressed()
+        {
+            if (Busy) return true;
+            if (PopUp is { } front)
+            {
+                if (_popUps[_popUps.Count - 1].Layer.Has("Close")) front.Tapped("Close");
+                return true;
+            }
+            return Back();
+        }
+
+        /// <summary>Over everything that is there. The same kind twice opens nothing.</summary>
+        public bool Open(MenuPopUp popUp)
+        {
+            if (_over || PopUp?.GetType() == popUp.GetType()) return false;
+            var layer = new Layer(_glass, PopUpLayer + _popUps.Count);
+            popUp.On = this;
+            _popUps.Add((popUp, layer));
+            layer.Tapped += id =>
+            {
+                if (PopUp == popUp && !layer.Leaving && id != "Shade") popUp.Tapped(id);
+            };
+            layer.Slid += (id, value) => popUp.Slid(id, value);
+            layer.Swiped += (name, step) => popUp.Swiped(name, step);
+            layer.Show(MenuFrame.PopUp(popUp), Game.UiKit.Way.PopUp);
+            _ = LoadAsync(popUp);
+            return true;
+        }
+
+        /// <summary>It counts as gone from now on, also while one still sees it go.</summary>
+        public void Close(MenuPopUp popUp)
+        {
+            var at = _popUps.FindIndex(p => p.PopUp == popUp);
+            if (at < 0) return;
+            var layer = _popUps[at].Layer;
+            _popUps.RemoveAt(at);
+            popUp.Left();
+            layer.Leave();
+        }
+
+        /// <summary>
+        /// Sends something that changes something, once: a second tap meanwhile does nothing, and without an answer the player gets
+        /// Retry, which sends the very same request. done gets the answer; give what it brings to Player there. A refusal is told to
+        /// the player, refused may do something about it: true when it did, then nothing is told.
+        /// </summary>
+        public async Task ChangeAsync<TRequest, TReply>(TRequest request, Func<GameConnection, TRequest, UnaryResult<TReply>> call, Action<TReply> done, Func<RpcException, bool>? refused = null)
+            where TRequest : IChangeRequest
+        {
+            if (Busy || _over) return;
+            _busy = 0;
+            TReply reply;
+            try { reply = await call(Server, request); }
+            catch (RpcException e)
+            {
+                Ready();
+                if (_over || ServerFaults.Of(e) == ServerFault.Refused && refused?.Invoke(e) == true) return;
+                // Nobody knows whether it happened, so there is no way but to ask again.
+                Tell(e, () => _ = ChangeAsync(request, call, done, refused), false);
+                return;
+            }
+            catch (Exception e)
+            {
+                Ready();
+                Trouble(e);
+                return;
+            }
+            Ready();
+            done(reply);
+        }
+
+        /// <summary>
+        /// What was claimed flies up from the parts of that name on what is in front, and the counters wait for it. Call it before
+        /// the answer goes to Player.
+        /// </summary>
+        public void Fly(Received received, params string[] from)
+        {
+            var layer = _popUps.Count > 0 ? _popUps[_popUps.Count - 1].Layer : _page;
+            var places = from.Where(layer.Has).Select(id => Place(layer, id)).ToArray();
+            var things = received.Lines.Where(l => l.As != ReceivedAs.GoodsInMail && l.As != ReceivedAs.ItemInMail && l.As != ReceivedAs.UnitInMail).Select(l => l.Id).ToArray();
+            if (places.Length == 0 || things.Length == 0) return;
+            _top.Hold();
+            _flight.Start(things.Select((t, i) => (t, places[i % places.Length])).ToArray());
+        }
+
+        /// <summary>Why a place cannot be entered now, in the words of the server, or null. A place without Feature and Needs is always open.</summary>
+        public (string Title, string Text)? WhyNot(MenuPlace place)
+        {
+            if (!Player.Loaded) return null;
+            var off = place.Feature == null ? null : Player.Switches.Maintenance ?? Player.Switches.Off.FirstOrDefault(o => o.Kind == SwitchKinds.Feature && o.Name == place.Feature);
+            if (off != null) return OffWords(off);
+            if (place.Needs is { } what && Player.Progress.Unlocks.FirstOrDefault(u => u.What == what) is { Open: false } needs) return (Words.Text(TextIds.LockedTitle), Missing(needs));
+            return null;
+        }
+
+        /// <summary>What a button that leads to a place shows about it: how much waits, a flag, and that it is not open.</summary>
+        public void Sign(Element button, MenuPlace place)
+        {
+            if (!Player.Loaded) return;
+            if (WhyNot(place) != null)
+            {
+                button.Tint = "off"; // it still answers: a tap says why
+                return;
+            }
+            button.Mark = place.Mark?.Invoke(Player);
+            var flag = place.Flag?.Invoke(Player);
+            if (flag != null) button.Flag = Words.Text(flag);
+        }
+
+        /// <summary>Such as "3 days", by the clock of the server. The last minute says 1.</summary>
+        public string Left(long untilMs)
+        {
+            var left = TimeSpan.FromMilliseconds(Math.Max(0, untilMs - Now.ToUnixTimeMilliseconds()));
+            if (left.TotalHours >= 24) return Words.Text(TextIds.Days, ("count", (int)left.TotalDays));
+            if (left.TotalMinutes >= 60) return Words.Text(TextIds.Hours, ("count", (int)left.TotalHours));
+            return Words.Text(TextIds.Minutes, ("count", Math.Max(1, (int)left.TotalMinutes)));
+        }
+
+        /// <summary>Tells the player what a refusal or a missing answer means. again: what Retry does.</summary>
+        public void Tell(RpcException fault, Action again, bool canLeave = true)
+        {
+            if (_over) return;
+            var close = Words.Text(TextIds.Close);
+            switch (ServerFaults.Of(fault))
+            {
+                case ServerFault.NoAnswer:
+                    Open(new MessagePopUp(Words.Text(TextIds.OfflineTitle), Words.Text(TextIds.OfflineBody), canLeave ? close : null, Words.Text(TextIds.Retry), again));
+                    return;
+                case ServerFault.UpdateNeeded:
+                    Open(new MessagePopUp(Words.Text(TextIds.UpdateTitle), Words.Text(TextIds.UpdateBody), close));
+                    return;
+                case ServerFault.NotLoggedIn:
+                    Trouble(fault);
+                    return;
+            }
+            // What the player saw is not how it is: ask again, so that he sees it.
+            _ = LoadPlayerAsync();
+            if (SwitchedOff.Of(fault) is { } off)
+            {
+                var (title, text) = OffWords(off);
+                Open(new MessagePopUp(title, text, close));
+                return;
+            }
+            var words = TextIds.Refused + ServerFaults.CodeOf(fault);
+            if (Words.HasText(words)) Open(new MessagePopUp(Words.Text(TextIds.RefusedTitle), Words.Text(words), close));
+            else Trouble(fault);
+        }
+
+        internal void ShowAgain(MenuPage page)
+        {
+            if (_over) return;
+            if (page is MenuPopUp)
+            {
+                foreach (var (popUp, layer) in _popUps)
+                    if (popUp == page) layer.Show(MenuFrame.PopUp(popUp), Game.UiKit.Way.PopUp);
+                return;
+            }
+            if (page == _shown && _page.IsOpen && !_page.Leaving) _page.Show(MenuFrame.Page(this, page), page.Way);
+        }
+
+        private MenuPage MakePage(MenuPlace place, object? with)
+        {
+            var page = place.Page!();
+            page.With = with;
+            return page;
+        }
+
+        private void Leave()
+        {
+            Frame();
+            if (_page.Leaving) return; // it opens what the way says when it has left
+            if (!_page.IsOpen)
+            {
+                Enter();
+                return;
+            }
+            _shown!.ListAt = _page.ListAt;
+            _page.Leave();
+        }
+
+        private void Enter()
+        {
+            if (_over) return;
+            var page = _shown = Way.Now!;
+            page.On = this;
+            Frame();
+            _page.Show(MenuFrame.Page(this, page), page.Way, page.ListAt);
+            _ = LoadAsync(page);
+        }
+
+        private void Frame()
+        {
+            if (_shown != null) _frame.Show(MenuFrame.Bars(this, _shown, _top), Game.UiKit.Way.Page);
+            _top.Show();
+        }
+
+        private void PlayerChanged()
+        {
+            Frame();
+            if (_shown != null) ShowAgain(_shown);
+            foreach (var (popUp, _) in _popUps.ToArray()) ShowAgain(popUp);
+        }
+
+        private Task LoadPlayerAsync() => AskAsync(Player.LoadAsync, () => !_over);
+
+        private Task LoadAsync(MenuPage page) => AskAsync(page.LoadAsync, () => page is MenuPopUp ? _popUps.Any(p => p.PopUp == page) : page == Way.Now);
+
+        /// <summary>still: whoever asked is still there. Otherwise nobody wants to hear about it.</summary>
+        private async Task AskAsync(Func<Task> ask, Func<bool> still)
+        {
+            try { await ask(); }
+            catch (RpcException e)
+            {
+                if (!_over && still()) Tell(e, () => _ = AskAsync(ask, still));
+            }
+            catch (Exception e)
+            {
+                if (!_over && still()) Trouble(e);
+                else _report(e);
+            }
+        }
+
+        private void Trouble(Exception e)
+        {
+            _report(e);
+            Open(new MessagePopUp(Words.Text(TextIds.TroubleTitle), Words.Text(TextIds.TroubleBody), Words.Text(TextIds.Close)));
+        }
+
+        private (string, string) OffWords(SwitchedOff off) => (Words.Text(TextIds.OffTitle),
+            off.UntilMs is { } until && until > Now.ToUnixTimeMilliseconds() ? off.Text + "\n" + Words.Text(TextIds.OffUntil, ("time", Left(until))) : off.Text);
+
+        private string Missing(UnlockInfo needs)
+        {
+            if (needs.Stage != null) return Words.Text(TextIds.LockedStage, ("stage", Words.HasName("stage." + needs.Stage) ? Words.Name("stage." + needs.Stage) : needs.Stage));
+            if (needs.Chapter > 0) return Words.Text(TextIds.LockedChapter, ("chapter", needs.Chapter));
+            if (needs.Rank > 0) return Words.Text(TextIds.LockedRank, ("rank", needs.Rank));
+            return Words.Text(needs.Unit switch
+            {
+                UnlockUnit.Awakened => TextIds.LockedAwakened,
+                UnlockUnit.AscendedAtCap => TextIds.LockedAscended,
+                _ => TextIds.Locked,
+            });
+        }
+
+        /// <summary>A small sign that goes round, with a word. The picture stays, dark.</summary>
+        private void Wait(float since)
+        {
+            if (!_wait.IsOpen)
+                _wait.Show(new ScreenLayout("wait", new[]
+                {
+                    Make.Part("Shade", "scrim", "fill", 0, 0, 1080, 2340),
+                    Make.Part("Sign", "progress-ring", "middle", 460, 1040, 160, 160, e => e.Icon = "clock"),
+                    Make.Text("Word", "middle", 240, 1216, 600, 60, Words.Text(TextIds.Wait), "section", "center"),
+                }), Game.UiKit.Way.PopUp);
+            _wait.Change("Sign", e => e.Value = since % 1000 / 1000);
+        }
+
+        private void Ready()
+        {
+            _busy = null;
+            _wait.Drop();
+        }
+
+        /// <summary>Where a part is now, in measures from the top. A row that was moved out of sight counts as at the edge.</summary>
+        private static Box Place(Layer layer, string id)
+        {
+            var e = layer.Part(id);
+            var r = e.Rect;
+            return e.At == Placing.List ? new Box(r.X, Math.Min(1900, Math.Max(380, r.Y - layer.ListAt)), r.Width, r.Height) : r;
+        }
+    }
+}

@@ -11,11 +11,13 @@ namespace Game.Net.Tests
 {
     /// <summary>
     /// Stands where the network stands in the app: behind gRPC's own CallInvoker. So a test with it runs all of our net code,
-    /// the generated clients and the real messages. It remembers request ids as the real server does.
+    /// the generated clients and the real messages. It remembers request ids as the real server does. It knows the calls of the start.
+    /// A feature adds its own from its own tests, with Read and Change; FakePlayer adds those of the menu frame.
     /// </summary>
     public sealed class FakeServer : CallInvoker
     {
         private readonly Dictionary<Guid, byte[]> _answers = new Dictionary<Guid, byte[]>();
+        private readonly Dictionary<string, Func<byte[], byte[]>> _more = new Dictionary<string, Func<byte[], byte[]>>();
         private readonly Dictionary<string, Guid> _players = new Dictionary<string, Guid>();
 
         /// <summary>Every call that arrived, also those whose answer was lost.</summary>
@@ -38,6 +40,11 @@ namespace Game.Net.Tests
         public int Rank { get; set; } = 7;
 
         public long TimeMs { get; set; } = 1_798_210_983_000; // 2026-12-25 15:03:03 UTC
+
+        /// <summary>What Open answers.</summary>
+        public Func<DailyInfo> Daily { get; set; }
+
+        public FakeServer() => Daily = () => new DailyInfo { ServerTimeMs = TimeMs };
 
         /// <summary>How often a change really happened.</summary>
         public int Changes { get; private set; }
@@ -67,6 +74,37 @@ namespace Game.Net.Tests
             new GameConnection(this, waiting, nowMs ?? (() => TimeMs), (_, stop) => stop.IsCancellationRequested ? Task.FromCanceled(stop) : Task.CompletedTask, clock);
 
         public void EndSession() => Session = "";
+
+        /// <summary>A call that only asks, by its name in Game.Contracts: Read("IWalletService/GetWallet", () => ...). A call is added once.</summary>
+        public FakeServer Read<TReply>(string call, Func<TReply> answer) =>
+            Add(call, null, typeof(TReply), _ => MessagePackSerializer.Serialize(answer()));
+
+        public FakeServer Read<TRequest, TReply>(string call, Func<TRequest, TReply> answer) =>
+            Add(call, typeof(TRequest), typeof(TReply), bytes => MessagePackSerializer.Serialize(answer(MessagePackSerializer.Deserialize<TRequest>(bytes))));
+
+        /// <summary>A call that changes something. The same request id gets the same answer again, and answer is not asked a second time.</summary>
+        public FakeServer Change<TRequest, TReply>(string call, Func<TRequest, TReply> answer) where TRequest : IChangeRequest =>
+            Add(call, typeof(TRequest), typeof(TReply), bytes =>
+            {
+                var request = MessagePackSerializer.Deserialize<TRequest>(bytes);
+                return Once(request.RequestId, () => answer(request));
+            });
+
+        /// <summary>Throw it from an answer: the server says no. code is one of the codes in Game.Contracts, detail what comes along with it.</summary>
+        public static RpcException Refused(string code, string? trailer = null, object? detail = null) => trailer == null
+            ? No(StatusCode.FailedPrecondition, code)
+            : new RpcException(new Status(StatusCode.FailedPrecondition, code), new Metadata { { trailer, MessagePackSerializer.Serialize(detail!.GetType(), detail) } });
+
+        /// <summary>A stand-in that the real server does not have would make a test green for nothing.</summary>
+        private FakeServer Add(string call, Type? request, Type reply, Func<byte[], byte[]> answer)
+        {
+            var name = call.Split('/');
+            var method = typeof(ErrorCodes).Assembly.GetType("Game.Contracts." + name[0])?.GetMethod(name[^1]) ?? throw new ArgumentException("Game.Contracts has no call " + call);
+            if (method.GetParameters().Select(p => p.ParameterType).SingleOrDefault() != request) throw new ArgumentException(call + " takes something else than " + (request?.Name ?? "nothing"));
+            if (method.ReturnType.GetGenericArguments().Single() != reply) throw new ArgumentException(call + " answers something else than " + reply.Name);
+            if (!_more.TryAdd("/" + call, answer)) throw new ArgumentException(call + " is there already");
+            return this;
+        }
 
         public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(
             Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request)
@@ -107,6 +145,7 @@ namespace Game.Net.Tests
 
         private byte[] Answer(string call, byte[] bytes)
         {
+            if (_more.TryGetValue(call, out var more)) return more(bytes);
             switch (call)
             {
                 case GameConnection.LoginCall:
@@ -118,7 +157,7 @@ namespace Game.Net.Tests
                 case "/IPlayerService/GetState":
                     return MessagePackSerializer.Serialize(new GetStateReply { PlayerId = _players.Values.Last(), PlayerRank = Rank, ServerTimeMs = TimeMs });
                 case "/IDailyService/Open":
-                    return Once(MessagePackSerializer.Deserialize<OpenDailyRequest>(bytes).RequestId, () => new DailyReply { Daily = new DailyInfo { ServerTimeMs = TimeMs } });
+                    return Once(MessagePackSerializer.Deserialize<OpenDailyRequest>(bytes).RequestId, () => new DailyReply { Daily = Daily() });
                 default: throw No(StatusCode.Unimplemented, "Method is unimplemented.");
             }
         }

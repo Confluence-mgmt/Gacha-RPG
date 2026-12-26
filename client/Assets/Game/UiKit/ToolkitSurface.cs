@@ -16,13 +16,36 @@ namespace Game.UiKit
         private ScrollView? _list;
         private Box _window;
         private bool _wordsShown = true;
+        private float? _listWanted;
 
-        /// <summary>left and top: how far our zero, the corner of the whole canvas, lies outside the safe area of the menu.</summary>
-        public ToolkitSurface(VisualElement menu, float left, float top, float width, float height, KitArt art)
+        /// <summary>layer: a later one lies over an earlier one, whenever it was opened. left and top: how far our zero, the corner of the whole canvas, lies outside the safe area of the menu.</summary>
+        public ToolkitSurface(VisualElement menu, float left, float top, float width, float height, KitArt art, int layer = 0)
         {
             _art = art;
             _root = Place("UiKit", new Box(-left, -top, width, height), default);
-            menu.Add(_root);
+            _root.userData = layer;
+            var at = menu.childCount;
+            while (at > 0 && menu[at - 1].userData is int other && other > layer) at--;
+            menu.Insert(at, _root);
+        }
+
+        public float ListAt
+        {
+            get => _listWanted ?? _list?.scrollOffset.y ?? 0;
+            set
+            {
+                if (_list == null) return;
+                _listWanted = value;
+                Scroll();
+            }
+        }
+
+        /// <summary>Unity does not move a list whose height it has not laid out yet. Then it is done right after that.</summary>
+        private void Scroll()
+        {
+            if (_listWanted is not { } y || _list!.contentContainer.layout.height is not > 0) return;
+            _list.scrollOffset = new Vector2(0, y);
+            _listWanted = null;
         }
 
         public void List(Box window, float height)
@@ -31,6 +54,7 @@ namespace Game.UiKit
             _list = new ScrollView(ScrollViewMode.Vertical) { name = "List", verticalScrollerVisibility = ScrollerVisibility.Hidden };
             Lay(_list, window, default);
             _list.contentContainer.style.height = height;
+            _list.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Scroll());
             _root.Add(_list);
         }
 

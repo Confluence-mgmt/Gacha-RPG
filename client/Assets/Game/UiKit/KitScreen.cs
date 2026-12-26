@@ -14,6 +14,7 @@ namespace Game.UiKit
         private SceneFrame _frame = null!;
         private LiveScreen _live = null!;
         private KitSystem _system;
+        private int _layer;
         private string _look = Look.Plain;
         private string? _worn;
         private KitArt _art = null!;
@@ -42,8 +43,8 @@ namespace Game.UiKit
             set => _live.Now = value;
         }
 
-        /// <summary>way: how it comes and goes. To go to the next screen, Close this one and Open the other in Closed: this one stands for one more picture, so nothing flickers.</summary>
-        public static KitScreen Open(SceneFrame frame, ScreenLayout layout, KitSystem system, Way way = Way.Page, string look = Look.Plain)
+        /// <summary>layer: of the menus, a later one lies over an earlier one whenever it was opened. way: how it comes and goes. To go to the next screen, Close this one and Open the other in Closed: this one stands for one more picture, so nothing flickers.</summary>
+        public static KitScreen Open(SceneFrame frame, ScreenLayout layout, KitSystem system, Way way = Way.Page, string look = Look.Plain, int layer = 0)
         {
             var holder = new GameObject("KitScreen " + layout.Name);
             holder.transform.SetParent(frame.transform, false);
@@ -51,6 +52,7 @@ namespace Game.UiKit
             screen._frame = frame;
             screen._system = system;
             screen._look = look;
+            screen._layer = layer;
             screen._live = new LiveScreen(layout, way);
             screen._live.Tapped += id => screen.Tapped?.Invoke(id);
             screen._live.Slid += (id, value) => screen.Slid?.Invoke(id, value);
@@ -64,6 +66,13 @@ namespace Game.UiKit
 
         /// <summary>Another state, text or value for one part: Change("Start", e => e.State = State.Loading).</summary>
         public void Change(string id, Action<Element> change) => _live.Change(id, change);
+
+        /// <summary>How far a finger has pushed the list up. Give it to the same screen when it is opened again.</summary>
+        public float ListAt
+        {
+            get => _live.ListAt;
+            set => _live.ListAt = value;
+        }
 
         /// <summary>Counts the words of a part from one number to another (add-on 7.1). It can be tapped all the while.</summary>
         public void Roll(string id, long from, long to) => _live.Roll(id, from, to);
@@ -85,7 +94,7 @@ namespace Game.UiKit
 
         internal void Release(string id) => _live.LetGo(id, true);
 
-        internal bool Ready => _live.Built;
+        public bool Ready => _live.Built;
 
         /// <summary>layout.json of what stands on the screen now. The two pictures are null when nothing could draw them.</summary>
         internal string Describe(byte[]? picture, byte[]? bare) => CaptureFile.Write(_live.Pieces, _art.Look, Glass(), _surface.InkOf, picture, bare);
@@ -120,7 +129,7 @@ namespace Game.UiKit
             _art = KitArt.All.Rent(_look);
             _worn = _look;
             _surface = _system == KitSystem.Menu
-                ? new ToolkitSurface(_frame.Menu, _glass.Left, _glass.Top, _glass.Width, _glass.Height, _art)
+                ? new ToolkitSurface(_frame.Menu, _glass.Left, _glass.Top, _glass.Width, _glass.Height, _art, _layer)
                 : (IKitSurface)new CanvasSurface(_frame.Safe, (RectTransform)_frame.Safe.parent, _art);
             _live.Build(_surface, _art.Look, Glass());
             if (before != null) KitArt.All.Return(before); // after the new one is there: the same look is not made again

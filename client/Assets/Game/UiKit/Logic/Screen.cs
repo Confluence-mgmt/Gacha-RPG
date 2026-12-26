@@ -148,6 +148,7 @@ namespace Game.UiKit
     /// field is what lies between: it gives way. A tablet gets more room, not bigger buttons. What runs to the edge of the glass, also
     /// where nothing can be pressed: fill all of it, roof from its top, floor to its bottom, sky from its top to the floor.
     /// between reaches from the top to the bottom and keeps its shape: a large figure, which other things may cover.
+    /// tall hangs at the top and ends at the bottom: the frame of a pop-up. over stands at the bottom like Back, over a list that goes on under it.
     /// list is a list that a finger can move: its rows start where the top ends, and show only in the window above the bottom.
     /// </summary>
     public sealed class Placing
@@ -189,7 +190,9 @@ namespace Game.UiKit
                 case "sky": return new Box(0, 0, _glass.Width, Math.Min(_glass.Height, _floor + Down + 8)); // a little under the edge of the floor
                 case "top":
                 case List: return new Box(x, r.Y + Up, width, r.Height);
+                case "over":
                 case "bottom": return new Box(x, r.Y + Down, width, r.Height);
+                case "tall": return new Box(x, r.Y + Up, width, r.Height + Down - Up);
                 case "floor": return new Box(x, r.Y + Down, width, _glass.Height - (r.Y + Down)); // down to the edge of the glass
                 case "middle": return new Box(x, _glass.Safe.MiddleY + r.MiddleY - (DrawnAbove + DrawnHeight - DrawnBelow) / 2 - r.Height / 2, width, r.Height);
                 case "between":

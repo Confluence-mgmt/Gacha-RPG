@@ -1,0 +1,93 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Game.UiKit;
+
+namespace Game.Menu
+{
+    public enum MenuFoot
+    {
+        /// <summary>The six tabs.</summary>
+        Tabs,
+
+        /// <summary>The five round buttons of the quest places.</summary>
+        Quests,
+
+        /// <summary>Nothing, as while a team is changed.</summary>
+        Nothing,
+    }
+
+    /// <summary>
+    /// One page between the top bar and the tabs. It says what is on it, in Parts, and calls Show when that is something else now.
+    /// The rest is done here: what is new comes in as a list does, what was there before stands still and only changes, and a list
+    /// stays where the finger left it. Plain C#: the same page runs in a test without Unity.
+    /// </summary>
+    public abstract class MenuPage
+    {
+        internal MenuDesk? On { get; set; }
+        internal float ListAt { get; set; }
+
+        /// <summary>Everything a page may ask for: the player, the server, the words, the way to other pages.</summary>
+        protected MenuDesk Desk => On ?? throw new InvalidOperationException(GetType().Name + " is not open yet");
+
+        /// <summary>What the one who led here gave along: MenuDesk.Go(place, with). Null: nothing.</summary>
+        public object? With { get; internal set; }
+
+        /// <summary>The words on the title plate, ready to show. Null: no plate.</summary>
+        public virtual string? Title => null;
+
+        /// <summary>At the right end of the plate, such as "12/50".</summary>
+        public virtual string? TitleCount => null;
+
+        /// <summary>The one orange button at the foot, called "Main". Null: none.</summary>
+        public virtual string? Main => null;
+
+        /// <summary>False: the main button is dull. It still takes a tap, so that the page can say what is missing.</summary>
+        public virtual bool MainReady => true;
+
+        public virtual bool HasBack => true;
+
+        /// <summary>What it has at the foot. A place of the quests has their own bar, and its title stands in the middle at the top.</summary>
+        public virtual MenuFoot Foot => MenuFoot.Tabs;
+
+        /// <summary>False: a place without the top bar, as a town.</summary>
+        public virtual bool HasTopBar => Foot != MenuFoot.Quests;
+
+        /// <summary>The picture behind it. Null: the page brings one itself, as its first part.</summary>
+        public virtual string? Ground => "place";
+
+        /// <summary>Way.Fade between the menus and the quest places.</summary>
+        public virtual Way Way => Way.Page;
+
+        /// <summary>
+        /// Everything on it that is not the frame. Rects as docs/REFERENCE_TOUR.md has them, 140 more at the top, 369 more at the
+        /// bottom (UiKit/README.md). Rows are at "list". Called again with every Show, so it only looks and changes nothing.
+        /// </summary>
+        public abstract IEnumerable<Element> Parts();
+
+        /// <summary>Each time the page comes up, also on the way back to it. What fails in here is told to the player.</summary>
+        public virtual Task LoadAsync() => Task.CompletedTask;
+
+        public virtual void Tapped(string id) { }
+        public virtual void Slid(string id, float value) { }
+
+        /// <summary>way: 1 is the next one, -1 the one before.</summary>
+        public virtual void Swiped(string name, int way) { }
+
+        /// <summary>With every picture, while it is in front or lies under a pop-up. For what changes by itself.</summary>
+        public virtual void Tick(float milliseconds) { }
+
+        /// <summary>It goes away, for another page or another scene.</summary>
+        public virtual void Left() { }
+
+        /// <summary>Something on it is new. Does nothing while the page does not stand there.</summary>
+        protected void Show() => On?.ShowAgain(this);
+    }
+
+    /// <summary>A box over everything, which darkens. It has no title plate and no Back: it brings its buttons itself and calls Desk.Close.</summary>
+    public abstract class MenuPopUp : MenuPage
+    {
+        public sealed override Way Way => Way.PopUp;
+        public sealed override bool HasBack => false;
+    }
+}

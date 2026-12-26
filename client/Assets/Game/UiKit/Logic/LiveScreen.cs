@@ -25,6 +25,7 @@ namespace Game.UiKit
         private float _now;
         private float? _closedAt;
         private bool _told;
+        private float _listAt;
 
         public LiveScreen(ScreenLayout layout, Way way)
         {
@@ -48,6 +49,17 @@ namespace Game.UiKit
             {
                 _now = value;
                 Show();
+            }
+        }
+
+        /// <summary>How far a finger has pushed the list up. A screen that is opened again starts where it was left.</summary>
+        public float ListAt
+        {
+            get => _surface?.ListAt ?? _listAt;
+            set
+            {
+                _listAt = value;
+                if (_surface != null) _surface.ListAt = Math.Min(value, _placing.ListWay);
             }
         }
 
@@ -92,6 +104,7 @@ namespace Game.UiKit
         public void Build(IKitSurface surface, Look look, Glass glass)
         {
             var again = _surface != null;
+            _listAt = ListAt;
             _surface?.Dispose();
             _surface = surface;
             _look = look;
@@ -114,6 +127,7 @@ namespace Game.UiKit
                 Put(e);
                 if (Parts.CanBeTouched(e) || e.Swipe != null) surface.Touch(id, _drawn[id][0].Hit ?? _placing.Rect(e), HandFor(e));
             }
+            if (list) surface.ListAt = Math.Min(_listAt, _placing.ListWay);
             Show();
         }
 
