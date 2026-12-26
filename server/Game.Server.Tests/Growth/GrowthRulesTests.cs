@@ -568,6 +568,8 @@ public sealed class GrowthRulesTests
         ["stats fall"] = r => r with { StatStartBp = 10_001 },
         ["stats start below 0"] = r => r with { StatStartBp = -1 },
         ["breaks take stats"] = r => r with { StatPerBreakBp = -1 },
+        ["no break at once"] = r => r with { MostBreaksAtOnce = 0 },
+        ["more at once than a request holds"] = r => r with { MostBreaksAtOnce = 21 },
         ["no stone"] = r => r with { BreakStone = "" },
         ["no token"] = r => r with { DupeToken = " " },
         ["levels for nothing"] = r => r with { XpFactor = 0 },
