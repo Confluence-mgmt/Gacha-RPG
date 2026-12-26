@@ -3,7 +3,7 @@
 | Class | What it does |
 |---|---|
 | `ProgressBook` with `StageBook`, `DailyStages`, `UnlockBook`, `FirstSession`, `FirstSummon` | the rules. No database, no clock |
-| `ProgressTerms` | what /config has to say. `From` is the one place for T-055 |
+| `ProgressTerms` | what /config says |
 | `ProgressContent`, `ProgressContents` | the rules with one config, proved to fit it. One for each config, because a battle keeps the one it began with |
 | `ProgressStore` | all SQL. One statement reads everything, one writes what is new |
 | `PlayerProgress` | read under the lock, ask the rules, save. `IPlayerUnlocks` is its face for other features |
@@ -50,15 +50,15 @@ Giant Bosses are refused here, at the door: a stage with a boss that is in no ot
 
 - **A battle that uses everything (T-067)**: this folder takes no energy. Which stages are `EnergyUse.Story` and free in the first days says `ProgressContents.Of(config).UseOf(stage) == StageUse.Story`, all others are `Battle`. The door has refused a closed stage and an event that is over before `IStageCost` is asked. `StageWins` already reports `StageWon` or `BossWon` to the missions, once for each battle: do not do it again. Goals are in its gifts.
 
-## Until the config has it (T-055)
+## What the config says
 
-Missing: for each stage of the story its chapter, `hardOf`, after which stages it opens and its goals (what is counted, how much at most, the reward); the table of unlocks; units with `starter`; the stages of the two steps of the first session; the banner of the free summon without `hardAt`, and its redraws; the daily stages with their elements and the elements of each day.
+`stages.json`: at each stage of the story its `story` (chapter, number, `hardOf`, after which stages it opens, goals), at each daily stage its `daily` with an element or none, and in `rules` the table of unlocks, the first session with the free summon, and the elements of each day. `units.json`: `starter`. `regions.json`: `ages`. `ProgressTerms.From` reads them, `ShippedStoryTests` changes each once to see that it counts, and plays the first session with /config as it is. A version from before has none of it, and then the story is closed.
 
 - **Something is missing:** all of it is closed. Every call and every battle is refused with `progress_closed`, and the log has one error at the start that names what is missing. The numbers of the spec are not in the code.
 - **Something is there and wrong:** the server does not start, also when something else is missing. If such a config goes live later, the story closes, the log has a critical line, and nothing that was saved is lost.
 - **Never use an id again** for another stage, or within a stage for another goal. A stage that leaves the config stays won for whoever won it.
 - A stage of the story or a daily one cannot be in an event or a raid.
-- **The ages of the bands** (Privacy/) have to come with the story. Without them nobody can answer the age question, so no new player gets past the first step.
+- **The ages of the bands** (Privacy/) have to be there with the story, the validator holds that. Without them nobody can answer the age question, so no new player gets past the first step.
 
 ## What could go wrong
 
