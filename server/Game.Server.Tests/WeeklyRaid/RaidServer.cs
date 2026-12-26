@@ -78,7 +78,7 @@ internal sealed class RaidServer(RoomServer rooms) : IAsyncDisposable
             """),
         ("stages", $$"""
             { "stages": [
-              {{string.Join(", ", new[] { "st_rats", "st_story", "st_later", "st_day" }.Select(id => $$"""{ "id": "{{id}}", "energy": 3, "drops": [{{(id == "st_rats" ? "\"d_raid\"" : "")}}], "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }] }] }"""))}},
+              {{string.Join(", ", new[] { "st_rats", "st_story", "st_later", "st_day" }.Select(id => $$"""{ "id": "{{id}}", "energy": 3, {{(id == "st_rats" ? "\"drops\": [\"d_raid\"], \"luckTable\": \"d_luck\"," : "")}} "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }] }] }"""))}},
               {{string.Join(", ", Raids().Select(id => $$"""{ "id": "st_{{id}}", "energy": {{RoomServer.Energy}}, "waves": [{ "enemies": [{ "boss": "b_wyrm", "xMilli": 9000, "depthMilli": 2000 }] }] }"""))}}] }
             """),
         ("raids", $$"""{ "raids": [{ "id": "r_rats", "stage": "st_rats" }, {{string.Join(", ", Raids().Select(id => $$"""{ "id": "{{id}}", "stage": "st_{{id}}" }"""))}}] }"""),
@@ -86,6 +86,10 @@ internal sealed class RaidServer(RoomServer rooms) : IAsyncDisposable
     ];
 
     public static (string Name, string Value) Content { get; } = TestConfig.With(Files);
+
+    /// <summary>The same without this level in raids.json, as a server of before it was there.</summary>
+    public static (string Name, string Value) Without(string raid) =>
+        TestConfig.With([.. Files.Select(file => file.File != "raids" ? file : (file.File, file.Text.Replace($$""", { "id": "{{raid}}", "stage": "st_{{raid}}" }""", "", StringComparison.Ordinal)))]);
 
     public RoomServer Rooms => rooms;
 

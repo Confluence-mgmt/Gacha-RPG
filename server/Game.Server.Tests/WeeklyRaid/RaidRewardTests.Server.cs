@@ -102,15 +102,11 @@ public sealed partial class RaidRewardTests
         await using var server = await RaidServer.StartAsync(postgres);
         var ann = await server.PlayerAsync(connected: false);
         var fight = await server.BeginAsync("wyrm_5", ann.Id);
-        await ExecuteAsync(server.Database,
-            $"""
-            CREATE FUNCTION on_purpose() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'on purpose'; END $$;
-            CREATE TRIGGER on_purpose AFTER {deed} ON {table} FOR EACH STATEMENT EXECUTE FUNCTION on_purpose()
-            """);
+        await BreakAsync(server, table, deed);
         await Assert.ThrowsAnyAsync<Exception>(() => server.WonAsync(fight, "wyrm_5", ann.Id));
         Assert.Equal(((0L, 0L, 0L, 0L, 0L), "", "", "0 wyrm_5 open"), (await HeldAsync(ann), await server.WeeksAsync(ann.Id), await server.FramesAsync(ann.Id), await server.FightsAsync(ann.Id)));
 
-        await ExecuteAsync(server.Database, $"DROP TRIGGER on_purpose ON {table}; DROP FUNCTION on_purpose()");
+        await RepairAsync(server, table);
         Assert.Equal((true, 1, "wyrm_frame"), await server.WonAsync(fight, "wyrm_5", ann.Id) is { } reward ? (reward.Full, reward.WinsOfWeek, reward.Frame) : default);
         // Never a second time, even if the room forgot that it was paid.
         await Assert.ThrowsAsync<InvalidOperationException>(() => server.WonAsync(fight, "wyrm_5", ann.Id));
@@ -216,6 +212,75 @@ public sealed partial class RaidRewardTests
             await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(server.Database, bad));
         Assert.Equal("0 1 3", await server.WeeksAsync(ann.Id));
     }
+
+    /// <summary>
+    /// A deploy or a rollback: the server that won it cannot pay, and the one that looks after it has no numbers for the raid, or does
+    /// not even know the level. It must not say "paid": the reward stays owed, somebody hears of it, and the right server pays it once.
+    /// A lost fight owes nothing of the raid, so that server settles it.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AServerThatDoesNotKnowTheRaidLeavesTheRewardOwed(bool hasLevel)
+    {
+        await using var server = await RaidServer.StartAsync(postgres);
+        var (ann, bob) = (await server.PlayerAsync(), await server.PlayerAsync());
+        await BreakAsync(server, "weekly_raid_weeks", "INSERT");
+        await server.Rooms.RoomAsync("wyrm_5", ann);
+        await server.Rooms.FightAsync(ann);
+        await server.Rooms.PassAsync(200);
+        await ann.TapAsync();
+        await server.Rooms.UntilAsync(() => ann.Result is not null, 330);
+        Assert.Equal("won owed t", await server.Rooms.FightRowAsync(ann.Id));
+        var lost = await server.BeginAsync("wyrm_5", bob.Id);
+        await ExecuteAsync(server.Database,
+            """
+            INSERT INTO room_fights (id, payer_id, players, seats, result, energy_back, raid, stage, config_hash, seed, paid, team, start_hash, ended_at, ticks, end_hash)
+            SELECT @lost, @bob, ARRAY[@bob], '{0}', 'lost', 0, raid, stage, config_hash, seed, paid, team, start_hash, ended_at, ticks, end_hash FROM room_fights;
+            INSERT INTO room_fighters (fight_id, player_id, seat, state, acted) VALUES (@lost, @bob, 0, 'owed', false)
+            """, ("lost", lost), ("bob", bob.Id));
+        await server.Rooms.AgeAsync(TimeSpan.FromMinutes(5));
+
+        var log = new LogCatcher();
+        await using (var old = await RoomServer.OnAsync(server.Database, log, hasLevel ? RaidServer.Content : RaidServer.Without("wyrm_5")))
+        {
+            old.Server.Services.GetRequiredService<Daily.DailyKnobs>().Now = server.Clock.Now;
+            await old.RunJobAsync();
+        }
+        Assert.Equal(("won owed t", "0 wyrm_5 open"), (await server.Rooms.FightRowAsync(ann.Id), await server.FightsAsync(ann.Id)));
+        Assert.Equal((0L, 0L, 0L, 0L, 0L), await HeldAsync(ann));
+        Assert.Single(log.Lines, line => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains(ann.Fight!.Fight.ToString(), StringComparison.Ordinal) && line.Contains("still owed", StringComparison.Ordinal)
+            && line.Contains(hasLevel ? "does not say what it gives" : "has not been paid", StringComparison.Ordinal));
+        Assert.Equal(("lost paid f", "0 wyrm_5 open"), (await server.Rooms.FightRowAsync(bob.Id), await server.FightsAsync(bob.Id)));
+
+        await RepairAsync(server, "weekly_raid_weeks");
+        await using var good = await RaidServer.OnAsync(server.Database, like: server);
+        await good.Rooms.RunJobAsync();
+        await good.Rooms.RunJobAsync();
+        Assert.Equal(("won paid t", "0 wyrm_5 paid"), (await server.Rooms.FightRowAsync(ann.Id), await server.FightsAsync(ann.Id)));
+        Assert.Equal(((5_005L, 50L, 5L, 1L, 3L), "0 1 3", "wyrm_frame"), (await HeldAsync(ann), await server.WeeksAsync(ann.Id), await server.FramesAsync(ann.Id)));
+    }
+
+    /// <summary>Export and deletion ask for one player, so each table is sorted by player first.</summary>
+    [Fact]
+    public async Task EachTableIsSortedByPlayer()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var server = await RaidServer.OnAsync(database);
+        Assert.Equal("weekly_raid_fights player_id, weekly_raid_frames player_id, weekly_raid_weeks player_id", await ScalarAsync<string>(database,
+            """
+            SELECT string_agg(concat_ws(' ', c.relname, a.attname), ', ' ORDER BY c.relname) FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid
+            JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = i.indkey[0] WHERE i.indisprimary AND c.relname LIKE 'weekly_raid_%'
+            """));
+    }
+
+    private static Task BreakAsync(RaidServer server, string table, string deed) => ExecuteAsync(server.Database,
+        $"""
+        CREATE FUNCTION on_purpose() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'on purpose'; END $$;
+        CREATE TRIGGER on_purpose AFTER {deed} ON {table} FOR EACH STATEMENT EXECUTE FUNCTION on_purpose()
+        """);
+
+    private static Task RepairAsync(RaidServer server, string table) => ExecuteAsync(server.Database, $"DROP TRIGGER on_purpose ON {table}; DROP FUNCTION on_purpose()");
 
     private static async Task<(int Wins, int Left, int Crystals)> PageAsync(RaidServer server, RoomPlayer player)
     {

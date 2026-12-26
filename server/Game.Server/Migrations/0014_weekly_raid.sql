@@ -23,7 +23,7 @@ CREATE TABLE weekly_raid_fights (
     rules     text[] NOT NULL,
     begun_at  timestamptz NOT NULL DEFAULT clock_timestamp(),
     paid_at   timestamptz,                            -- null for ever if it was not won, or if the player left
-    PRIMARY KEY (fight_id, player_id)
+    PRIMARY KEY (player_id, fight_id)
 );
 CREATE INDEX weekly_raid_fights_old ON weekly_raid_fights (begun_at);
 
@@ -73,6 +73,20 @@ CREATE TRIGGER guard_weekly_raid_row BEFORE DELETE ON weekly_raid_weeks FOR EACH
 ALTER TABLE weekly_raid_weeks ENABLE ALWAYS TRIGGER guard_weekly_raid_row;
 CREATE TRIGGER guard_weekly_raid_row BEFORE DELETE ON weekly_raid_frames FOR EACH ROW EXECUTE FUNCTION guard_weekly_raid_row();
 ALTER TABLE weekly_raid_frames ENABLE ALWAYS TRIGGER guard_weekly_raid_row;
+
+-- A server whose config does not know the raid, during a deploy or after a rollback, would pay only the drops of the stage and say "paid".
+-- The right order marks the entry first, in the same change. A lost fight leaves it open, and is settled without it.
+CREATE FUNCTION guard_weekly_raid_is_paid() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (SELECT FROM weekly_raid_fights WHERE player_id = NEW.player_id AND fight_id = NEW.fight_id AND paid_at IS NULL)
+        AND EXISTS (SELECT FROM room_fights WHERE id = NEW.fight_id AND result = 'won') THEN
+        RAISE EXCEPTION 'the raid of room fight % has not been paid to player %', NEW.fight_id, NEW.player_id USING ERRCODE = 'restrict_violation';
+    END IF;
+    RETURN NEW;
+END
+$$;
+CREATE TRIGGER guard_weekly_raid_is_paid BEFORE UPDATE ON room_fighters FOR EACH ROW WHEN (NEW.state = 'paid') EXECUTE FUNCTION guard_weekly_raid_is_paid();
+ALTER TABLE room_fighters ENABLE ALWAYS TRIGGER guard_weekly_raid_is_paid;
 
 CREATE FUNCTION guard_old_weekly_raid_fight() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

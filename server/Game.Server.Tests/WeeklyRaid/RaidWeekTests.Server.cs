@@ -129,7 +129,7 @@ public sealed partial class RaidWeekTests
         static string Show(ItemCount[] items) => string.Join(", ", items.Select(item => $"{item.Item} {item.Count}"));
     }
 
-    /// <summary>As the config is today: it starts, says what is missing, and its raids are in no room.</summary>
+    /// <summary>As the config is today: it starts, says what is missing, and a room says the same as the page.</summary>
     [Fact]
     public async Task ClosedOnTheServerWithoutTheConfig()
     {
@@ -137,7 +137,39 @@ public sealed partial class RaidWeekTests
         await using var server = await RoomServer.StartAsync(postgres, log, RaidServer.Content);
         Assert.Equal(8, log.Lines.Count(line => line.Contains("The Weekly Raid is closed for everybody. Missing:", StringComparison.Ordinal)));
         var ann = await server.PlayerAsync();
-        Assert.Equal(RoomsErrorCodes.RaidClosed, await ann.AskAsync(hub => hub.Create(ann.NewRoom("wyrm_1"))));
+        Assert.Equal(WeeklyRaidErrorCodes.Closed, await ann.AskAsync(hub => hub.Create(ann.NewRoom("wyrm_1"))));
+    }
+
+    /// <summary>The numbers go while a room is open. Whoever comes, chooses or starts hears why, and nobody pays.</summary>
+    [Fact]
+    public async Task ARoomSaysThatItIsClosed()
+    {
+        await using var server = await RaidServer.StartAsync(postgres);
+        var (ann, bob, cid) = (await server.PlayerAsync(), await server.PlayerAsync(), await server.PlayerAsync());
+        await server.Rooms.RoomAsync("wyrm_1", ann, bob);
+        await server.Rooms.ReadyAsync(ann, bob);
+        server.Knobs.Plan = null;
+        Assert.Equal(WeeklyRaidErrorCodes.Closed, await cid.AskAsync(hub => hub.Create(cid.NewRoom("wyrm_1"))));
+        Assert.Equal(WeeklyRaidErrorCodes.Closed, await cid.AskAsync(hub => hub.Join(cid.Code(ann.Room!.Code))));
+        await server.Rooms.PassAsync(3_100);
+        await server.Rooms.UntilAsync(() => ann.Room!.Problem is not null && bob.Room!.Problem is not null);
+        Assert.Equal((WeeklyRaidErrorCodes.Closed, WeeklyRaidErrorCodes.Closed), (ann.Room!.Problem, bob.Room!.Problem));
+        Assert.Equal((RoomServer.FullEnergy, ""), (await ann.EnergyAsync(), await server.FightsAsync(ann.Id)));
+        Assert.Equal(WeeklyRaidErrorCodes.Closed, await ann.AskAsync(hub => hub.ChooseRaid(new() { RequestId = Guid.NewGuid(), Raid = "wyrm_2" })));
+        // Between the questions and the start.
+        Assert.Equal(WeeklyRaidErrorCodes.Closed, (await Assert.ThrowsAsync<RefusedException>(() => server.AskAsync("wyrm_1", ann.Id))).Message);
+    }
+
+    /// <summary>One made for the raid that is a level of no boss: a refusal like that of another week, and no broken start.</summary>
+    [Fact]
+    public async Task ALevelOfNoBossIsNotOfThisWeek()
+    {
+        await using var server = await RaidServer.StartAsync(postgres);
+        var plan = RaidServer.PlanAt(server.Clock.GetUtcNow());
+        server.Knobs.Plan = _ => new(plan.Terms! with { Bosses = [.. plan.Terms.Bosses.Select(boss => boss with { Levels = [.. boss.Levels.Where(level => level.Raid != "wyrm_1")] })] }, []);
+        var ann = await server.PlayerAsync();
+        Assert.Equal(WeeklyRaidErrorCodes.OtherWeek, await ann.AskAsync(hub => hub.Create(ann.NewRoom("wyrm_1"))));
+        Assert.Equal(WeeklyRaidErrorCodes.OtherWeek, (await Assert.ThrowsAsync<RefusedException>(() => server.AskAsync("wyrm_1", ann.Id))).Message);
     }
 
     /// <summary>A new config with another boss in a week that players have begun. The server starts, because it may be meant, but somebody hears of it.</summary>

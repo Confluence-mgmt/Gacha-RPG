@@ -27,7 +27,7 @@ public sealed class RaidBooks(RaidTermsOf terms, RoomTerms rooms)
     {
         RaidRefusal.Closed => WeeklyRaidErrorCodes.Closed,
         RaidRefusal.NoRaidNow => WeeklyRaidErrorCodes.NoRaidNow,
-        RaidRefusal.OtherWeek => WeeklyRaidErrorCodes.OtherWeek,
+        RaidRefusal.OtherWeek or RaidRefusal.UnknownRaid => WeeklyRaidErrorCodes.OtherWeek, // made for the raid, and a level of no boss
         _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "no player can cause it"),
     };
 }
@@ -38,7 +38,12 @@ internal sealed class WeeklyRaids(RaidBooks books, GameConfig live, IPlayerUnloc
     /// <summary>The app shows a text for it in the mailbox. Stored: never rename it.</summary>
     private const string Win = "WeeklyRaid.Win";
 
-    public bool Has(string raid) => books.Of(live).Has(raid);
+    /// <summary>
+    /// Also one that is made for the raid while this config has no numbers for it: during a deploy or after a rollback. Else the room of
+    /// this server would pay a won fight without it. So a room can say why it is closed, and WonAsync fails and leaves the reward owed.
+    /// </summary>
+    public bool Has(string raid) => books.Of(live).Has(raid)
+        || (live.Tables.RaidTable.TryFindById(raid, out var row) && live.Tables.StageTable.TryFindById(row.Stage, out var stage) && RoomDoor.IsWeekly(live, stage));
 
     public async Task<string?> WhyClosedAsync(Func<string, NpgsqlCommand> command, string raid, CancellationToken cancel)
     {

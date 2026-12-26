@@ -79,12 +79,14 @@ The phone needs the rules too, with the same code, or its fight has another star
 
 - **Once:** `paid_at` of the entry and "paid" of the room are written in one change. A second time is a fault of ours: it throws, and nothing is given.
 - **Whoever left, lost or was cancelled** is never told of. The entry stays open and goes by age.
-- **The guild** is the room's business: `PlayerGuild.BeginAsync` at the start, `WonAsync` for whoever did something. So no guild stands here. That is a little stricter than R55: the first three idle
-  wins of a day give everything and still do not count for the guild.
+- **The guild** is the room's business: `PlayerGuild.BeginAsync` at the start, `WonAsync` for whoever did something. So no guild stands here. An idle win never counts for it, also not one of the first
+  three of a day that give everything (ruling R62).
 - **Over Monday:** a fight that began on Sunday counts for the raid week of its beginning, and for the guild week in which it was won. The result may show both.
 - **Items that the live config has lost** are left out and logged, the rest comes.
-- **A raid must never leave `raids.json`** while somebody can still be owed something for it: the room asks for the feature of a raid with the live config, and one that nobody has gives only the drops of
-  its stage. Taking it out of the list of the weeks is enough.
+- **A server that does not know the raid** (an old one during a deploy, or after a rollback) pays nothing of a won fight. With the level in `raids.json` but without the numbers, `WeeklyRaids` still claims
+  it, and `WonAsync` throws. Without the level nobody claims it, and the database refuses "paid" while the entry is open. Both times the whole change is rolled back, an error is logged at each try, and
+  the reward stays owed until a server that knows the raid pays it.
+- **So a raid should stay in `raids.json`** while somebody can still be owed something for it: else it stays owed until it is back. Taking it out of the list of the weeks is enough.
 - **A changed week:** if the live list has another boss than the one that players have fought in this week, the start writes a critical line. It starts all the same, because a broken boss may have to go.
 - **Switch:** the one of the rooms. An own one would need a line in `SwitchBoard.Features` and a call that changes something, and this feature has none.
 - **Locks:** everything is the player's own and under the player's lock. The entries of guests are new rows, so nobody waits for them.
