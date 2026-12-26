@@ -9,6 +9,8 @@ Asked for by the person before any money is spent. Four researchers, and our own
 - One measured attack: about 8 body poses in 2 seconds, many held for 0.2 to 0.5 s, while the effects change about 20 times a second.
 - The spectacle is effects, number swarms and large painted hero pictures (cut-in, home, summon).
 
+- Later the same day, in two screenshots of the person (sharper than the video): figures are blocky, one of their pixels is about 2.4 to 2.9 on a canvas 1080 wide, ordinary figures about 60 to 65 of them high. Backdrops, glow and effects beside them are smooth. That mix is the look (R67). The heights above count pixels of the video, not pixels of the figure.
+
 ## What others do
 
 | Finding | Source | How sure |

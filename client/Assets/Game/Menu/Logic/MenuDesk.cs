@@ -455,7 +455,7 @@ namespace Game.Menu
         }
 
         /// <summary>Tells the player what a code of the server means, when it came in an answer and not as a refusal.</summary>
-        public void Say(string code) => Open(new MessagePopUp(Words.Text(TextIds.RefusedTitle), Words.Text(Words.HasText(TextIds.Refused + code) ? TextIds.Refused + code : TextIds.TroubleBody), Words.Text(TextIds.Close)));
+        public void Say(string code) => _ = !Server.IsSignedOut && Open(new MessagePopUp(Words.Text(TextIds.RefusedTitle), Words.Text(Words.HasText(TextIds.Refused + code) ? TextIds.Refused + code : TextIds.TroubleBody), Words.Text(TextIds.Close)));
 
         /// <summary>Calls LoadAsync of a page or pop-up once more, such as for the next part of a long list.</summary>
         public void Load(MenuPage page) => _ = LoadAsync(page);
@@ -567,7 +567,8 @@ namespace Game.Menu
             }
         }
 
-        private void Trouble(Exception e)
+        /// <summary>A fault of our own, such as an answer that cannot be read: it is reported, and the player reads that something went wrong. Also for the work of a page that nobody waits for.</summary>
+        public void Trouble(Exception e)
         {
             _report(e);
             Open(new MessagePopUp(Words.Text(TextIds.TroubleTitle), Words.Text(TextIds.TroubleBody), Words.Text(TextIds.Close)));

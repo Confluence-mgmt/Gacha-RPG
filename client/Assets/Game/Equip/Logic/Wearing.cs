@@ -33,9 +33,14 @@ namespace Game.Equip
             request.Seen = seen;
             await desk.ChangeAsync(request, Call, step =>
             {
-                foreach (var moved in step.Moved) desk.Player.Take(moved.Item);
-                done(step);
-                worn.TrySetResult(true);
+                var whole = false;
+                try
+                {
+                    foreach (var moved in step.Moved) desk.Player.Take(moved.Item);
+                    done(step);
+                    whole = true;
+                }
+                finally { worn.TrySetResult(whole); } // the desk tells what went wrong
             });
             // Not sent: something else is on its way just now.
             return sent && await worn.Task;

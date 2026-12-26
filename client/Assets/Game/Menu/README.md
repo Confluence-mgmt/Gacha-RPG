@@ -36,7 +36,7 @@ public sealed class ShopPage : MenuPage
 ```
 
 - **Show** as often as you like: what is new comes in as rows do, what was there only changes, the list stays where it is.
-- **Measures**: UiKit/README.md. A list ends above the tabs by itself. End it with `Make.Room` so that its last row clears Back.
+- **Measures**: UiKit/README.md. A list ends above the tabs by itself. End it with `Make.Room` so that its last row clears Back. With a main button it ends above that one: `SocialPage.EndOfList`.
 - **Long lists**, five units a row and more than a screen: `LongList`, with an example in its file. Its cards walk while a finger moves
   the list, so a box of 1,000 has 60 cards. `Pushed` is how far the list was pushed up, `Change(element)` changes one part alone.
 - **`Foot => MenuFoot.Dark`**: the tabs stay but are dull and do not answer, as while a team is equipped.

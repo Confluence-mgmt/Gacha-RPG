@@ -24,7 +24,7 @@ public sealed record EndToMove(SwitchKey Key, TimeSpan Off, DateTimeOffset Neede
 /// <summary>What there is to switch, and what follows from it. Reads the live config, no database.</summary>
 internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
 {
-    /// <summary>The first word of the name of a call or the Feature of its [Switch], and what the founder calls it. Privacy and logins are not here: nothing closes them.</summary>
+    /// <summary>The first word of the name of a call or the Feature of its [Switch], and what the founder calls it. WeeklyRaid has no such call, the rooms ask for it (RoomSwitch). Privacy and logins are not here: nothing closes them.</summary>
     public static IReadOnlyDictionary<string, string> Features { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Arena"] = "The Arena: new fights, teams and opponents",
@@ -41,6 +41,7 @@ internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
         ["Shops"] = "All shops",
         ["Social"] = "Friends",
         ["Summon"] = "All summoning",
+        ["WeeklyRaid"] = "The Weekly Raid alone: new rooms and new fights",
     };
 
     /// <summary>Of events, shops and banners only what players can see now. The name of something later would give it away.</summary>

@@ -115,6 +115,17 @@ namespace Game.Units.Tests
             Assert.AreEqual("Lv 90", menu.Part("Card/0").Text);
         }
 
+        /// <summary>A flag may hang over its card, but not over the sign of the element (run 51976583559).</summary>
+        [Test]
+        public void TheFlagOfATeamHidesNoElement()
+        {
+            using var menu = Open("Units_list");
+            var flags = menu.Pieces.Where(p => p.Id.StartsWith("Card/", StringComparison.Ordinal) && p.Id.EndsWith("/Flag", StringComparison.Ordinal) && p.Box.Width > 0).ToArray();
+            Assert.IsNotEmpty(flags);
+            foreach (var flag in flags)
+                Assert.LessOrEqual(flag.Box.Bottom, menu.Pieces.Single(p => p.Id == flag.Id.Replace("/Flag", "/Element")).Box.Y, flag.Id);
+        }
+
         [Test]
         public void TheKeyboardGoesWithThePage()
         {
