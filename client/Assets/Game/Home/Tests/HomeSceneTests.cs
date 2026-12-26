@@ -66,15 +66,17 @@ namespace Game.Home.Tests
         private static IEnumerator OpenHome()
         {
             yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
-            yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("Figure") != null && Finger.Part("title") == null && Finger.Part("Missions") != null);
+            yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("title") == null);
+            // The menus stand where the player left them, also after a new start of the scene: one glass after the other.
+            yield return Go("Back", () => Finger.Part("Figure") != null);
+            yield return Until(() => Finger.Part("Missions") != null);
         }
 
         /// <summary>part: something that is only there when the page has its answer.</summary>
         private static IEnumerator Open(string place, string part)
         {
             yield return OpenHome();
-            yield return Until(() => Finger.Tap(place));
-            yield return Until(() => Finger.Part(part) != null);
+            yield return Go(place, () => Finger.Part(part) != null);
         }
 
         /// <summary>From the start of the app to a page and back. Into the fight and out of it: QuestSceneTests.FromHomeIntoTheFightAndBack.</summary>
@@ -84,13 +86,25 @@ namespace Game.Home.Tests
             yield return SceneManager.LoadSceneAsync(SceneNames.Boot, LoadSceneMode.Single);
             yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("title") == null);
             Assert.AreEqual(SceneNames.Home, SceneManager.GetActiveScene().name);
-            yield return Until(() => Finger.Tap("Items"));
-            yield return Until(() => Finger.Part("Use/refill") != null);
+            yield return Go("Items", () => Finger.Part("Use/refill") != null);
             Assert.IsNull(Finger.Part("Figure"), "Home has left");
-            yield return Until(() => Finger.Tap("Back"));
-            yield return Until(() => Finger.Part("Figure") != null);
+            yield return Go("Back", () => Finger.Part("Figure") != null);
             Assert.AreEqual(DisplayStyle.None, Frame().Menu.Q("test-fight")?.style.display.value ?? DisplayStyle.None, "it would lie over the tabs");
         }
+
+        /// <summary>
+        /// As a player does it: again, if nothing happened. When a page is drawn anew, the old picture stands there for one more frame
+        /// and is deaf already (Menu/Logic/Layer.cs). Run 51933794053 hit that frame.
+        /// </summary>
+        private static IEnumerator Go(string button, Func<bool> there) => Until(() =>
+        {
+            if (there()) return true;
+            Finger.Tap(button);
+            return false;
+        }, At("after " + button));
+
+        /// <summary>Which step waited in vain, in which scene, and what stood there.</summary>
+        private static Func<string> At(string step) => () => step + ", in " + SceneManager.GetActiveScene().name + ": " + Finger.Everything();
 
         private static SceneFrame Frame() => UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single();
 
@@ -110,7 +124,8 @@ namespace Game.Home.Tests
                 var side = (glass.Width - 1080) / 2f;
                 var down = foot ? glass.Height - glass.Below - 1871 : glass.Above;
                 var off = new[] { (at.xMin - all.xMin) * one - left - side, (at.xMax - all.xMin) * one - right - side, (at.yMin - all.yMin) * one - top - down, (at.yMax - all.yMin) * one - bottom - down };
-                if (off.Any(o => Math.Abs(o) > 8.5f)) return id + " is off by " + string.Join(", ", off);
+                // 8 as without Unity, and up to 4 because Unity puts every part on whole pixels of the small window a test has.
+                if (off.Any(o => Math.Abs(o) > 12)) return id + " is off by " + string.Join(", ", off);
             }
             return "";
         }
