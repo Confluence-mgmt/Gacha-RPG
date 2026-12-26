@@ -32,7 +32,7 @@ public class ArenaConfigTests
         ["a unit that nobody knows"] = ("house_01", "unit \"u99\", which does not exist", r => r["house"]![0]!["units"]![1]!["unit"] = "u99"),
         ["a tier below the pulled one"] = ("house_01", "u01 is never Star4", r => r["house"]![0]!["units"]![0]!["tier"] = "star4"),
         ["a level above the cap"] = ("house_01", "u01 has level 71 and 0 breaks, but Star5 ends at 70 and 5", r => r["house"]![0]!["units"]![0]!["level"] = 71),
-        ["a team too big"] = ("house_01", "has 5 units, more than teamSize 4", r => ((JArray)r["house"]![0]!["units"]!).Add(new JObject { ["unit"] = "u06", ["tier"] = "star5", ["level"] = 5, ["breaks"] = 0, ["items"] = new JArray(null, null, null) })),
+        ["a team too big"] = ("house_01", "has 5 units, more than teamSize 4", r => ((JArray)r["house"]![0]!["units"]!).Add(new JObject { ["unit"] = "u06", ["tier"] = "star5", ["level"] = 5, ["breaks"] = 0, ["items"] = JArray.Parse("[null, null, null]") })),
         ["breaks above the cap"] = ("house_21", "u01 has level 120 and 8 breaks, but Ascended ends at 120 and 7", r => r["house"]![20]!["units"]![0]!["breaks"] = 8),
         ["a slot too few"] = ("house_21", "u01 has 3 slots, not 2", r => r["house"]![20]!["units"]![0]!["items"]![2]!.Remove()),
         ["an item that nobody knows"] = ("house_21", "equipment \"eq_no\", which does not exist", r => r["house"]![20]!["units"]![0]!["items"]![0]!["id"] = "eq_no"),
@@ -61,7 +61,8 @@ public class ArenaConfigTests
     public void ArenaNumbers()
     {
         var rules = Shipped.Rules;
-        Assert.Equal((4, 5, 30 * 60_000, 10, 6_000, 8_000), (rules.TeamSize, rules.StoredTries, rules.TryRegenMs, rules.BeginnerWins, rules.DamageBp, rules.HealingBp));
+        // 8% damage and not the 60% beside the 40 to 90 seconds of 12.1: ruling R63, held by ShippedArenaTests of the server.
+        Assert.Equal((4, 5, 30 * 60_000, 10, 800, 8_000), (rules.TeamSize, rules.StoredTries, rules.TryRegenMs, rules.BeginnerWins, rules.DamageBp, rules.HealingBp));
         Assert.Equal(["h", "g", "f", "e", "d", "c", "b", "a", "s", "ss"], Shipped.Ranks.Select(rank => rank.Id));
         Assert.Equal((51, 26, 5_400, 736, 10_000), (Shipped.Expected.Count, Shipped.Expected[4].From, Shipped.Expected[4].WinsBp, Shipped.Expected[^1].From, Shipped.Expected[^1].WinsBp));
         Assert.Empty(Shipped.Wins.Weak);
