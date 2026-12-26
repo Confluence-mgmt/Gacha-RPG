@@ -97,8 +97,8 @@ def main(words):
     elif a.what == "status":
         for unit in studio.units():
             clips = studio.records(unit, "clips").values()
-            stills = studio.records(unit, "still").values()
-            print(f"{unit}: {studio.spent(unit):.2f} of {SETTINGS['limits']['usd_per_unit']:.2f} USD, {len(clips)} clips sent, {sum(map(record.approved, clips))} approved, {len(stills)} stills, {sum(map(record.approved, stills))} approved, {len(studio.records(unit, 'poses'))} poses")
+            designs = studio.records(unit, "still").values()
+            print(f"{unit}: {studio.spent(unit):.2f} of {SETTINGS['limits']['usd_per_unit']:.2f} USD, {len(clips)} clips sent, {sum(map(record.approved, clips))} approved, {len(designs)} stills, {sum(map(record.approved, designs))} approved, {len(studio.records(unit, 'poses'))} poses")
         print(f"all: {sum(map(studio.spent, studio.units())):.2f} of {SETTINGS['limits']['usd_total']:.2f} USD")
         print(f"trial: {sum(studio.spent(u, trial=True) for u in studio.units()):.2f} of {SETTINGS['limits']['usd_trial']:.2f} USD")
     elif a.what == "demo" and a.poses:

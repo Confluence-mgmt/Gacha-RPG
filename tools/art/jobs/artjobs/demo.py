@@ -24,7 +24,7 @@ def poses(root):
     still = stills.add(root, "u01", "pixels", drawn, "drawn by code", "none", "a stand-in figure in pixels", "none needed, our own drawing", record.now()[:10], 0, pretend=True)
     record.review(still.parent / "asset.json", "approved", "reviewer", "stand-in for a pretend run")
     studio, made = Studio(root, pretend=True), {}
-    clip, _ = studio.run({"unit": "u01", "action": "skill", "still": STILL, "motion": "The figure swings its blade once from high to low.", "seconds": 3, "model": "fal-ai/kling-video/v3/standard/image-to-video", "resolution": "720p", "level": 0})
+    clip, _ = studio.run({"unit": "u01", "action": "skill", "trial": "c", "still": STILL, "motion": "The figure swings its blade once from high to low.", "seconds": 3, "model": "fal-ai/kling-video/v3/standard/image-to-video", "resolution": "720p", "level": 0})
     guide = stills.frame(root, clip / "asset.json", 40, "strike").relative_to(root).as_posix()
     for way in WAYS:
         for action, changes in POSES.items():

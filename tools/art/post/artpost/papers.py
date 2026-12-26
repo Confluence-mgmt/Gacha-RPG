@@ -23,7 +23,9 @@ def save(picture, source, out, about):
         if (record.get("file") or {}).get("sha256") != was: raise InputError(f"{papers} describes another picture than {source.name}")
         now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         # The money stays with the large picture, and so does the approval: this one is looked at anew.
-        for key in ("reservation", "trial", "outcome", "try"): record.pop(key, None)
+        # What names the paid request goes under "from", so that nobody asks for its bill twice.
+        source_of = {key: record.pop(key) for key in ("reservation", "request_id", "ledger_status", "trial", "outcome", "try") if key in record}
+        record["from"] = {**source_of, "sha256": was}
         record.update(cost={"usd": 0, "state": "part of the large picture"}, review=None, file={"name": out.name, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)})
         record["changes"] = [*(record.get("changes") or []), {"what": f"read back into its pixels by tools/art/post: {json.dumps(about)}", "by": "agent", "date": now, "from_sha256": was}]
     out.parent.mkdir(parents=True, exist_ok=True)

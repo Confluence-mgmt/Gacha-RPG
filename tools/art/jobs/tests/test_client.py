@@ -667,4 +667,6 @@ def run_slowly(root, part):
     print(Studio(root, pretend=True, fal=Slow(root, part)).run(picture)[1]["outcome"])
 
 
-if __name__ == "__main__": run_slowly(Path(sys.argv[1]), sys.argv[2]) if len(sys.argv) > 2 else die_everywhere(Path(sys.argv[1]))
+if __name__ == "__main__":
+    SETTINGS["limits"]["trial_open"] = False  # As in Case.setUp: this is another process.
+    run_slowly(Path(sys.argv[1]), sys.argv[2]) if len(sys.argv) > 2 else die_everywhere(Path(sys.argv[1]))

@@ -4,5 +4,6 @@
   "still": "art-src/units/u01/still/battle/battle.png",
   "motion": "The fighter steps in and swings the long blade once from high to low, then returns to the first stance.",
   "seconds": 3,
-  "model": "fal-ai/kling-video/v3/pro/image-to-video"
+  "model": "fal-ai/kling-video/v3/pro/image-to-video",
+  "trial": "c"
 }

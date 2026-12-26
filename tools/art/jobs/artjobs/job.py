@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -180,7 +181,6 @@ class Studio:
     def _pictures(self, job):
         """The recorded pictures of a pose, a repair and the like."""
         kind, unit = kind_of(job), job["unit"]
-        if "trial" not in job and LIMITS["trial_open"]: raise Refused('the trial of the ways is still open, so its limit counts: name the way, as "trial": "a"')
         if "still" in job: self._no_pose_inside(self._approved_still(job["still"], unit), job["still"])
         if "picture" in job: self._own_picture(job["picture"], unit, "picture", ("pose", "repair", "pixels") if kind == "repair" else ("pose", "repair", "still"))
         if "guide" in job: self._own_picture(job["guide"], unit, "guide", ("guide",))
@@ -195,6 +195,7 @@ class Studio:
         for name in ("usd_per_unit", "usd_total", "usd_trial"): record.amount(LIMITS[name], f"settings.json: {name}")
         for name in ("tries", "tries_trial"):
             if type(LIMITS[name]) is not int or LIMITS[name] < 0: raise Refused(f"settings.json: {name} must be a whole number, 0 or more. It is {LIMITS[name]!r}")
+        if "trial" not in job and LIMITS["trial_open"]: raise Refused('the trial of the ways is still open and everything counts against its limit: name what it is for, as "trial": "a"')
         guard.check_text(unit, "unit")
         said = KINDS[kind][2]
         for field in (said, "looks"):
@@ -369,7 +370,7 @@ class Studio:
             raise
         try:
             self._write_down(out, about)
-            self.settle(about["unit"])
+            self._ask_bills(about["unit"])
             about = record.read(out / "asset.json")
         except (OSError, Refused) as e:
             if not problem: raise
@@ -412,7 +413,7 @@ class Studio:
         self.ledger(unit).commit(number, "unknown", outcome=outcome, why=why)
         if not (out / "asset.json").is_file(): raise Refused(f"{self._short(out)} was cut off before anything was written. It is closed as unknown in the ledger and counts as paid")
         self._write_down(out, record.read(out / "asset.json"))
-        self.settle(unit)
+        self._ask_bills(unit)
         return out, record.read(out / "asset.json")
 
     def _waiting(self, job):
@@ -471,6 +472,11 @@ class Studio:
 
     # ---- the true cost
 
+    def _ask_bills(self, unit):
+        """After a job that is paid and whole. A fault here must not look like a failed job, or somebody pays for it again."""
+        try: self.settle(unit)
+        except Exception as e: print(f"the job is done, but its bill could not be asked for ({type(e).__name__}: {keys.clean(str(e))}). The money stays held. Later: run.sh settle", file=sys.stderr)
+
     def settle(self, unit="*"):
         """Asks the provider what each request was really billed and writes that down. Gives the number still open.
 
@@ -479,6 +485,7 @@ class Studio:
         still_open, key = 0, KEY if self.pretend else keys.use("FAL_BILLING_KEY") or keys.use("FAL_KEY")
         client = self._client(key, "fal.ai")
         for paper, about in self.made(unit).items():
+            if not about.get("reservation"): continue  # Read back from a large picture, or put there by hand: never a request of its own.
             if about.get("provider") == "PixelLab": continue  # PixelLab says it in its answer and has no list of bills.
             if not about.get("request_id") or about["ledger_status"] == "reserved" or about["cost"]["state"] == "billed": continue
             usd = None

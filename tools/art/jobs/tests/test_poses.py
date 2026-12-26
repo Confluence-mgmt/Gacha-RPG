@@ -157,6 +157,23 @@ class Prices(Case):
         with mock.patch.dict("artjobs.job.LIMITS", {"usd_per_unit": 1.2}): self.refused("budget: u01", self.studio().run, self.pose(model=NANO, pose="last"))
         self.refused("no known price", self.studio().run, self.pose(model=NANO, resolution="8K"))
 
+    def test_a_fault_while_asking_for_bills_never_looks_like_a_failed_job(self):
+        said = io.StringIO()
+        with mock.patch.object(Studio, "settle", side_effect=KeyError("reservation")), redirect_stderr(said):
+            _, about = self.studio().run(self.pose())
+        self.assertEqual(about["outcome"], "done")
+        self.assertIn("run.sh settle", said.getvalue())
+
+    def test_papers_without_a_request_of_their_own_have_no_bill(self):
+        """A still that was read back from a paid picture, with papers as an older tool wrote them."""
+        studio = self.studio(PretendFal(bill=0.05))
+        out, about = studio.run({"kind": "still", "unit": "u01", "name": "big", "prompt": "A short fighter in a red coat.", "references": [], "model": "blackforestlabs/flux-3.1/text-to-image", "resolution": "1K", "shape": "auto", "level": 0})
+        copy = studio.home / "u01/still/px"
+        copy.mkdir()
+        record.write(copy, {**{k: v for k, v in about.items() if k != "reservation"}, "cost": {"usd": 0, "state": "part of the large picture"}})
+        _, about = studio.run(self.pose())
+        self.assertEqual((about["outcome"], studio.settle(), studio.spent("u01")), ("done", 0, 0.1))
+
     def test_the_bill_beats_what_the_answer_said(self):
         fal = PretendFal(bill=0.05, billed_later=True)
         studio = self.studio(fal)
@@ -182,7 +199,14 @@ class Prices(Case):
             studio.run(self.job())  # Not a part of the trial.
             studio.ledger("u01").path.unlink()  # A lost ledger frees nothing here either.
             self.refused("budget: the trial used 0.12", studio.run, self.pose(trial="c"))
-        with mock.patch.dict("artjobs.job.LIMITS", {"trial_open": True}): self.refused("name the way", studio.run, self.pose(trial=None))
+        with mock.patch.dict("artjobs.job.LIMITS", {"trial_open": True}):  # Every kind, so that all of it counts.
+            picture = {"kind": "still", "unit": "u01", "name": "key_1", "prompt": "A short fighter in a red coat.", "references": [], "model": "blackforestlabs/flux-3.1/text-to-image", "resolution": "1K", "shape": "auto", "level": 0}
+            for job in (self.pose(trial=None), self.job(action="ko"), picture, {"kind": "joints", "unit": "u01", "name": "j", "still": STILL, "model": FIND, "level": 0}): self.refused("name what it is for", studio.run, job)
+            before = studio.spent("u01", trial=True)
+            studio.run({**picture, "trial": "still"})
+            studio.run(self.job(action="ko", trial="c"))
+            self.assertAlmostEqual(studio.spent("u01", trial=True) - before, 0.03 + 0.336)
+            for name in ("u01-basic_1", "u01-key_1"): self.assertIn("trial", load(JOBS / "examples" / f"{name}.json"))
         with mock.patch.dict("artjobs.job.LIMITS", {"trial_open": False}): studio.run(self.pose(trial=None))
 
     def test_the_trial_allows_four_tries(self):

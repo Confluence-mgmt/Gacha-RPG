@@ -20,7 +20,7 @@ import cv2
 from PIL import Image, PngImagePlugin
 
 from artjobs import JOBS, SETTINGS, Refused, __main__ as cli, guard, models, provider, record, stills, terms
-from artjobs.job import FIELDS, JobFailed, Studio, code_sha256, load
+from artjobs.job import FIELDS, LIMITS, JobFailed, Studio, code_sha256, load
 from artjobs.pretend import PretendFal, draw_still
 
 MODEL = "fal-ai/kling-video/v3/pro/image-to-video"
@@ -34,6 +34,7 @@ class Case(unittest.TestCase):
         self.root = Path(folder.name).resolve()
         for patch in (mock.patch.object(socket.socket, "connect", side_effect=AssertionError("a test tried to reach the network")),
                       mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.root / "config")}),
+                      mock.patch.dict(LIMITS, {"trial_open": False}),  # These tests are about the time after the trial. That time: test_poses.py.
                       mock.patch.object(provider.time, "sleep", lambda _: None)):
             patch.start()
             self.addCleanup(patch.stop)

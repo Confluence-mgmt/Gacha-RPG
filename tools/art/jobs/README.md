@@ -46,8 +46,8 @@ Every kind has an example in `examples/`. All results are recorded, held in the 
 
 1. The still must be in true pixels, 256 x 256: a large still goes through `../post/run.sh grid` first, which keeps its papers. Then it is
    reviewed. For a big model it is enlarged by a whole number and laid on a flat color it does not wear (`sent` in the record).
-2. `trial`: the name of the way, such as `"a"`. As long as `trial_open` in `settings.json` is true, every one of these jobs needs it, and all of
-   them together may cost `usd_trial` (20 USD), with 4 tries a pose. Stills and clips may name it too, and then count there.
+2. `trial`: what the job is for, such as `"a"`. As long as `trial_open` in `settings.json` is true, **every job needs it, stills and clips too**, and all of
+   them together may cost `usd_trial` (20 USD), with 4 tries each.
 3. A frame of a clip as a guide: `run.sh frame <clip's asset.json> --number 40 --name strike`.
 4. Then `../post/run.sh grid`, and on as in `../post/README.md`.
 

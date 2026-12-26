@@ -77,13 +77,14 @@ class Grid(unittest.TestCase):
             old, new = Path(tmp) / "a/generated.png", Path(tmp) / "b/hit.png"
             old.parent.mkdir()
             old.write_bytes(b"large")
-            record = {"schema": "asset.v1", "kind": "pose", "reservation": "r1", "trial": "a", "cost": {"usd": 0.6, "state": "held"}, "review": {"verdict": "approved"}, "changes": [],
+            record = {"schema": "asset.v1", "kind": "pose", "reservation": "r1", "request_id": "q1", "ledger_status": "done", "trial": "a", "cost": {"usd": 0.6, "state": "held"}, "review": {"verdict": "approved"}, "changes": [],
                       "references": [{"path": "x"}], "file": {"name": "generated.png", "sha256": hashlib.sha256(b"large").hexdigest()}}
             (old.parent / "asset.json").write_text(json.dumps(record))
             self.assertTrue(papers.save(pixel.figure()[0], old, new, {"cell": [8, 8]}))
             made = json.loads((new.parent / "asset.json").read_text())
             self.assertEqual((made["kind"], made["references"], made["review"], made["cost"]["usd"], made["file"]["sha256"]), ("pose", [{"path": "x"}], None, 0, hashlib.sha256(new.read_bytes()).hexdigest()))
-            self.assertEqual((made["changes"][0]["from_sha256"], "reservation" in made), (record["file"]["sha256"], False))
+            self.assertEqual((made["changes"][0]["from_sha256"], made["from"]), (record["file"]["sha256"], {"reservation": "r1", "request_id": "q1", "ledger_status": "done", "trial": "a", "sha256": record["file"]["sha256"]}))
+            self.assertFalse({"reservation", "request_id", "ledger_status", "trial"} & set(made))
             with self.assertRaisesRegex(InputError, "Take a new folder"): papers.save(pixel.figure()[0], old, new, {})
             old.write_bytes(b"another")
             with self.assertRaisesRegex(InputError, "describes another picture"): papers.save(pixel.figure()[0], old, Path(tmp) / "c/hit.png", {})
@@ -247,7 +248,59 @@ class Held(unittest.TestCase):
         with self.assertRaisesRegex(InputError, "has no action arts"): compare(ways, "arts", self.dir / "seen")
 
 
+class Commands(unittest.TestCase):
+    """grid and compare as a person types them. run is in test_post.py and above."""
+
+    def type(self, *words, code=0):
+        done = subprocess.run([sys.executable, "-m", "artpost", *map(str, words)], capture_output=True, text=True, cwd=Path(__file__).resolve().parent.parent)
+        self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+        return done.stdout + done.stderr
+
+    def test_grid_and_compare_as_typed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            cv2.imwrite(str(tmp / "big.png"), pixel.model(pixel.figure()[0], cell=8.0, start=(0, 0)))
+            still = tmp / "still/still.png"
+            self.assertIn("does not mean it is good", self.type("grid", tmp / "big.png", "--out", still))
+            self.assertIn("Take a new folder", self.type("grid", tmp / "big.png", "--out", still, code=2))
+            cv2.imwrite(str(tmp / "strip.png"), np.hstack([pixel.figure(arm=a)[0] for a in (0, 90, 130)]))
+            weapon = ",".join(str(v) for p in pixel.figure()[1] for v in p)
+            self.type("grid", tmp / "strip.png", "--still", still, "--weapon", weapon, "--part", 2, "--out", tmp / "b/b.png")
+            self.assertEqual(pixel.right(cv2.imread(str(tmp / "b/b.png"), cv2.IMREAD_UNCHANGED), pixel.figure(arm=90)[0]), 1)
+            self.assertIn("no strip of squares with a part 4", self.type("grid", tmp / "strip.png", "--part", 4, "--out", tmp / "c/c.png", code=2))
+            cv2.imwrite(str(tmp / "leap.png"), np.roll(pixel.figure()[0], -20, axis=0))
+            self.assertNotIn("moved onto it", self.type("grid", tmp / "leap.png", "--still", still, "--lift", 20, "--out", tmp / "d/d.png"))
+            self.assertIn("20 px above the ground line and were moved onto it", self.type("grid", tmp / "leap.png", "--still", still, "--out", tmp / "e/e.png"))
+            cv2.imwrite(str(tmp / "soft.png"), pixel.painting())
+            self.assertIn("no clear pixel grid", self.type("grid", tmp / "soft.png", "--out", tmp / "f/f.png", code=2))
+            self.assertFalse((tmp / "f").exists())
+            self.assertIn("holds no pack", self.type("compare", "--way", f"A={tmp / 'b'}", "--way", f"B={tmp / 'd'}", "--action", "skill", "--out", tmp / "seen", code=2))
+
+
 class WholeWay(unittest.TestCase):
+    def test_a_bought_still_is_read_back_and_carries_the_next_pose(self):
+        """Both tools together, with the bill coming in between: nothing is paid twice."""
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "jobs"))
+        self.addCleanup(sys.path.pop, 0)
+        from artjobs import record as papers_of_jobs
+        from artjobs.job import Studio
+        from artjobs.pretend import PretendFal
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            fal = PretendFal(billed_later=True)
+            studio = Studio(root, pretend=True, fal=fal)
+            studio.home = root / "art-src/units"  # Where a paid run writes.
+            big, about = studio.run({"kind": "still", "unit": "u01", "name": "big", "trial": "still", "prompt": "The only change: the arm points at 40 degrees.", "references": [], "model": "blackforestlabs/flux-3.1/text-to-image",
+                                     "resolution": "2K", "shape": "auto", "level": 0})
+            source, small = big / about["file"]["name"], root / "art-src/units/u01/still/px/px.png"
+            read = grid.read(cv2.imread(str(source), cv2.IMREAD_UNCHANGED))
+            papers.save(read.picture, source, small, read.about)
+            papers_of_jobs.review(small.parent / "asset.json", "approved", "founder", "one clean grid")
+            fal.billed_later, fal.bill = False, 0.05  # Now the bill is there.
+            _, pose = studio.run({"kind": "pose", "unit": "u01", "action": "skill", "pose": "back", "trial": "a", "still": small.relative_to(root).as_posix(), "change": "the sword arm points at 130 degrees",
+                                  "model": "blackforestlabs/flux-3.1/edit-image", "resolution": "2K", "level": 0})
+            self.assertEqual((pose["outcome"], len(fal.sent), studio.settle(), round(studio.spent("u01"), 6), round(studio.spent("u01", trial=True), 6)), ("done", 2, 0, 0.1, 0.1))
+
     def test_demo_runs_without_key_or_money(self):
         art = Path(__file__).resolve().parents[2]
         subprocess.run([str(art / "jobs/run.sh"), "--help"], check=True, capture_output=True)  # Makes its Python environment, if this is the first run.
