@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T20:46Z | T-082 rooms under way
+Heartbeat: 2026-12-26T20:58Z | T-094 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,7 +22,6 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-029 effects for five elements (PR 130): blind judge names all five, Dark only by elimination: one art round (Dark, Fire, Water, Earth, Light), then a new blind judge; strict review of the code at 8de2e9a running | worker, reviewer | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
-| T-094 art tools for key poses (PR 126): approved 9d24e68, merges after PR 122 | orchestrator | - | claude/T-094-key-poses | ../Gacha-RPG-T-094 |
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | T-097 the Unity licence always comes back (PR 132): 9999524, needs a strict reviewer, NEXT free place | - | - | claude/T-097-licence | ../Gacha-RPG-T-097 |
 | T-092 a closed app goes on with the same fight | worker | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
