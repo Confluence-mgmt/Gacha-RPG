@@ -872,8 +872,7 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
     }
 
     /// <summary>
-    /// The fragment stands at the unit. Farmed is still a guess (T-055): only what neither the player starts with nor any banner has,
-    /// as the featured one or in the pool.
+    /// Both stand at the unit, and nothing is guessed: a unit that no banner has is not farmed because of that.
     /// </summary>
     [Fact]
     public void TheFragmentAndWhatIsFarmed()
@@ -882,20 +881,15 @@ public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres)
         foreach (var unit in units["units"]!.AsArray())
         {
             var id = (string)unit!["id"]!;
-            if (id is "u4b" or "uw") unit.AsObject().Remove("unearnable");
-            if (id == "u4b") unit["starter"] = true;
+            if (id == "u4b") unit["farmed"] = true;
             if (id == "uw") unit["fragment"] = "giant_dark_fragment"; // its element is fire
         }
-        var banners = System.Text.Json.Nodes.JsonNode.Parse(GrowthContent.Files.Text("banners")!)!;
-        var featured = banners["banners"]![0]!.DeepClone();
-        (featured["id"], featured["kind"], featured["featured"], featured["featuredShareBp"]) = ("feat", "limited", "uw", 5_000);
-        banners["banners"]!.AsArray().Add(featured);
-        var config = ConfigLoader.Load(GrowthContent.Files.With("units", units.ToJsonString()).With("banners", banners.ToJsonString()));
+        var config = ConfigLoader.Load(GrowthContent.Files.With("units", units.ToJsonString()));
         Assert.DoesNotContain(config.Tables.BannerTable.All, banner => banner.Pool.Contains("uw"));
 
         var terms = GrowthTerms.From(config);
         Assert.Equal(
-            "u4 False , u4b False , u5 False , ua False giant_fire_fragment, ub True giant_water_fragment, uw False giant_dark_fragment",
+            "u4 False , u4b True , u5 False , ua False giant_fire_fragment, ub True giant_water_fragment, uw False giant_dark_fragment",
             string.Join(", ", config.Tables.UnitTable.All.OrderBy(unit => unit.Id, StringComparer.Ordinal).Select(unit => $"{unit.Id} {terms.Farmed(unit)} {terms.Fragment(unit)}")));
     }
 

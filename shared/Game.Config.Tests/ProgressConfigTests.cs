@@ -246,7 +246,7 @@ public class ProgressConfigTests
     private static readonly Dictionary<string, (string File, string Id, string Reason, Action<JObject> Change)> Cases = new()
     {
         ["of the story and daily"] = Of("s1_2", "is of the story and a daily stage", s => s["daily"] = new JObject()),
-        ["of the story and of an event"] = ("events", "s1_2", "and of the event ev_x", r => r["events"] = JArray.Parse("""[{ "id": "ev_x", "stages": ["s1_2"] }]""")),
+        ["of the story and of an event"] = ("events", "s1_2", "and of the event ev_x", r => r["events"] = JArray.Parse("""[{ "id": "ev_x", "closed": "a test", "stages": [{ "stage": "s1_2" }] }]""")),
         ["daily and of a raid"] = ("raids", "d_xp_1", "and of the raid ra_x", r => r["raids"] = JArray.Parse("""[{ "id": "ra_x", "stage": "d_xp_1" }]""")),
         ["a story without rules"] = ("stages", "rules", "is missing, but there are stages of the story", r => r.Remove("rules")),
         ["rules without a story"] = ("stages", "rules", "has nothing to open", r => { foreach (var stage in r["stages"]!) ((JObject)stage).Remove("story"); }

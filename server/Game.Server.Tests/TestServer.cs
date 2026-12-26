@@ -52,6 +52,7 @@ public sealed class TestServer : IAsyncDisposable
         var values = new Dictionary<string, string?>
         {
             [ServerApp.DatabaseVariable] = database,
+            ["Game:ConfigFolder"] = TestConfig.QuietFolder,
             ["Game:LoginsPerMinutePerAddress"] = "100000",
             ["Game:CallsPerSecondPerPlayer"] = "100000",
         };

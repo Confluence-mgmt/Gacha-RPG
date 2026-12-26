@@ -1,0 +1,206 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+using Newtonsoft.Json.Linq;
+
+namespace Game.UiKit
+{
+    /// <summary>What a part can be in (design add-on 4.4). Every part knows all of them.</summary>
+    public enum State
+    {
+        Normal,
+        Pressed,
+        Disabled,
+        Loading,
+        Selected,
+        New,
+    }
+
+    /// <summary>
+    /// One part on a screen: which one, where, and what it says. Never how it looks: no color, no size of letters, no font.
+    /// tint, role, icon and art are names that the look gives a meaning.
+    /// </summary>
+    [JsonObject(MemberSerialization.OptIn)]
+    public sealed class Element
+    {
+        [JsonProperty("id")] public string Id = "";
+        [JsonProperty("part")] public string Part = "";
+        [JsonProperty("rect")] public float[] Numbers = Array.Empty<float>();
+
+        /// <summary>How it moves on another glass: see Placing.</summary>
+        [JsonProperty("at")] public string At = "top";
+        [JsonProperty("wide")] public bool Wide;
+        [JsonProperty("state")][JsonConverter(typeof(StringEnumConverter))] public State State;
+
+        /// <summary>Some parts have more than one build: see Parts, and gallery.json for an example of each.</summary>
+        [JsonProperty("form")] public string Form = "";
+        [JsonProperty("text")] public string? Text;
+        [JsonProperty("text2")] public string? Text2;
+        [JsonProperty("text3")] public string? Text3;
+
+        /// <summary>A word on a plate of its own: the kind of an event, alone or together.</summary>
+        [JsonProperty("tag")] public string? Tag;
+        [JsonProperty("role")] public string? Role;
+        [JsonProperty("align")] public string? Align;
+        [JsonProperty("icon")] public string? Icon;
+        [JsonProperty("icons")] public string[] Icons = Array.Empty<string>();
+        [JsonProperty("art")] public string? Art;
+        [JsonProperty("tint")] public string? Tint;
+
+        /// <summary>0 to 1: how full it is. value2 is the second bar of a card, lost what was just taken away.</summary>
+        [JsonProperty("value")] public float Value;
+        [JsonProperty("value2")] public float Value2;
+        [JsonProperty("lost")] public float Lost;
+
+        /// <summary>count of max: stars, rings, orbs.</summary>
+        [JsonProperty("count")] public int Count;
+        [JsonProperty("max")] public int Max;
+
+        /// <summary>A red mark with a number: something can be claimed here, or ends today.</summary>
+        [JsonProperty("mark")] public string? Mark;
+        [JsonProperty("on")] public bool On;
+
+        /// <summary>A word or two on a small flag over the upper edge: new, complete, sale, leader. flagTint is a name of the look.</summary>
+        [JsonProperty("flag")] public string? Flag;
+        [JsonProperty("flagTint")] public string? FlagTint;
+
+        /// <summary>It is the frame of the menus, such as the top bar: it stands still while one page goes and the next one comes.</summary>
+        [JsonProperty("still")] public bool Still;
+
+        /// <summary>Where a finger can press, drawn like rect. Only a picture (art) needs it: with it a figure can be tapped. Nothing else may lie there.</summary>
+        [JsonProperty("hit")] public float[]? HitNumbers;
+
+        /// <summary>
+        /// What a finger turns when it goes over this part to the left or right: KitScreen.Swiped says this name. All four cards of a
+        /// team say the same one.
+        /// </summary>
+        [JsonProperty("swipe")] public string? Swipe;
+
+        public Box Rect => new Box(Numbers[0], Numbers[1], Numbers[2], Numbers[3]);
+
+        public Element Copy() => (Element)MemberwiseClone();
+    }
+
+    /// <summary>Which parts a screen has and where, drawn for 1080 x 2340 with 140 free at the top and 100 at the bottom.</summary>
+    public sealed class ScreenLayout
+    {
+        private static readonly Regex Pointer = new Regex(@"\{(\w+):([\w.]+)\}");
+
+        public ScreenLayout(string name, IReadOnlyList<Element> elements)
+        {
+            Name = name;
+            Elements = elements;
+            var twice = elements.GroupBy(e => e.Id).FirstOrDefault(g => g.Count() > 1);
+            if (twice != null) throw new FormatException("two parts are called " + twice.Key);
+            foreach (var e in elements)
+                if (e.Numbers.Length != 4) throw new FormatException(e.Id + " has no rectangle");
+            foreach (var e in elements)
+                if (e.HitNumbers != null && e.HitNumbers.Length != 4) throw new FormatException(e.Id + ": hit is no rectangle");
+        }
+
+        public string Name { get; }
+        public IReadOnlyList<Element> Elements { get; }
+
+        /// <summary>words: what {name:arts} and {text:boot.title} stand for. The words themselves live in strings/ only.</summary>
+        public static ScreenLayout Parse(string json, Func<string, string, string> words)
+        {
+            var root = JObject.Parse(json);
+            var elements = root["elements"]!.ToObject<Element[]>()!;
+            foreach (var e in elements)
+            {
+                e.Text = Said(e.Text, words);
+                e.Text2 = Said(e.Text2, words);
+                e.Text3 = Said(e.Text3, words);
+                e.Flag = Said(e.Flag, words);
+                e.Tag = Said(e.Tag, words);
+                e.Mark = Said(e.Mark, words);
+            }
+            return new ScreenLayout((string)root["screen"]!, elements);
+        }
+
+        private static string? Said(string? text, Func<string, string, string> words) =>
+            text == null ? null : Pointer.Replace(text, m => words(m.Groups[1].Value, m.Groups[2].Value));
+    }
+
+    /// <summary>The glass of a phone in units of the canvas: its size, and how much of the top and the bottom is not ours.</summary>
+    public readonly struct Glass
+    {
+        public Glass(float width, float height, float above, float below)
+        {
+            Width = width;
+            Height = height;
+            Above = above;
+            Below = below;
+        }
+
+        public float Width { get; }
+        public float Height { get; }
+        public float Above { get; }
+        public float Below { get; }
+        public Box Safe => new Box(0, Above, Width, Height - Above - Below);
+    }
+
+    /// <summary>
+    /// Puts the drawn layout on every other glass. top and bottom stay at their end, so that a thumb finds things where they were.
+    /// field is what lies between: it gives way. A tablet gets more room, not bigger buttons. What runs to the edge of the glass, also
+    /// where nothing can be pressed: fill all of it, roof from its top, floor to its bottom, sky from its top to the floor.
+    /// between reaches from the top to the bottom and keeps its shape: a large figure, which other things may cover.
+    /// list is a list that a finger can move: its rows start where the top ends, and show only in the window above the bottom.
+    /// </summary>
+    public sealed class Placing
+    {
+        public const float DrawnWidth = 1080, DrawnHeight = 2340, DrawnAbove = 140, DrawnBelow = 100;
+        public const string List = "list";
+        private const float Air = 10;
+        private readonly Glass _glass;
+        private readonly float _fieldTop, _fieldEnd, _floor, _listEnd;
+
+        public Placing(Glass glass, ScreenLayout layout)
+        {
+            _glass = glass;
+            // The field reaches from the lowest thing that hangs at the top to the highest one that stands at the bottom.
+            _fieldTop = layout.Elements.Where(e => e.At == "top" || e.At == "roof").Select(e => e.Rect.Bottom).DefaultIfEmpty(DrawnAbove).Max();
+            _fieldEnd = layout.Elements.Where(e => e.At == "bottom" || e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(DrawnHeight - DrawnBelow).Min();
+            _listEnd = layout.Elements.Where(e => e.At == List).Select(e => e.Rect.Bottom).DefaultIfEmpty(0).Max();
+            _floor = layout.Elements.Where(e => e.At == "floor").Select(e => e.Rect.Y).DefaultIfEmpty(DrawnHeight).Min();
+        }
+
+        private float Up => _glass.Above - DrawnAbove;
+        private float Down => _glass.Height - _glass.Below - (DrawnHeight - DrawnBelow);
+
+        /// <summary>Between what hangs at the top and what stands at the bottom.</summary>
+        public Box Window => new Box(0, _fieldTop + Up + Air, _glass.Width, _fieldEnd + Down - _fieldTop - Up - 2 * Air);
+
+        /// <summary>How far a finger can push the list up.</summary>
+        public float ListWay => Math.Max(0, _listEnd + Up + Air - Window.Bottom);
+
+        public Box Rect(Element e)
+        {
+            var r = e.Rect;
+            var side = (_glass.Width - DrawnWidth) / 2;
+            float x = e.Wide ? 0 : r.X + side, width = e.Wide ? _glass.Width : r.Width;
+            switch (e.At)
+            {
+                case "fill": return new Box(0, 0, _glass.Width, _glass.Height);
+                case "roof": return new Box(x, 0, width, r.Bottom + Up);
+                case "sky": return new Box(0, 0, _glass.Width, Math.Min(_glass.Height, _floor + Down + 8)); // a little under the edge of the floor
+                case "top":
+                case List: return new Box(x, r.Y + Up, width, r.Height);
+                case "bottom": return new Box(x, r.Y + Down, width, r.Height);
+                case "floor": return new Box(x, r.Y + Down, width, _glass.Height - (r.Y + Down)); // down to the edge of the glass
+                case "middle": return new Box(x, _glass.Safe.MiddleY + r.MiddleY - (DrawnAbove + DrawnHeight - DrawnBelow) / 2 - r.Height / 2, width, r.Height);
+                case "between":
+                    var tall = r.Height + Down - Up;
+                    return new Box(_glass.Width / 2 + r.MiddleX - DrawnWidth / 2 - r.Width * tall / r.Height / 2, r.Y + Up, r.Width * tall / r.Height, tall);
+                case "field":
+                    float top = _fieldTop + Up, share = (_fieldEnd + Down - top) / (_fieldEnd - _fieldTop), small = e.Part == "art" ? Math.Min(1, share) : 1; // words stay as large as they are
+                    float w = r.Width * small, h = r.Height * small;
+                    return new Box(_glass.Width / 2 + (r.MiddleX - DrawnWidth / 2) * small - w / 2, top + (r.MiddleY - _fieldTop) * share - h / 2, w, h);
+                default: throw new FormatException(e.Id + ": nobody knows the place '" + e.At + "'");
+            }
+        }
+    }
+}

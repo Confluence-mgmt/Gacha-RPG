@@ -40,9 +40,13 @@ public sealed class BattleWiringTests(WiringServer world) : IClassFixture<Wiring
             (Name<IStageCost>(), Name<IStageGate>(), Name<IStageDrops>(), Name<IUnitNumbers>(), Name<IItemNumbers>()));
         Assert.Equal(["EventWins", "StageWins"], scope.ServiceProvider.GetServices<IWinReport>().Select(one => one.GetType().Name).Order(StringComparer.Ordinal));
         ActivatorUtilities.CreateInstance<BattleService>(scope.ServiceProvider);
-        // The config has no XP for stages yet, and a server does not make some up. T-055 brings the numbers and changes this line.
-        var config = BattleSamples.Load(WiringServer.Content);
-        Assert.All(config.Tables.StageTable.All, stage => Assert.Equal(0, scope.ServiceProvider.GetRequiredService<StageXpOf>().Units(config, stage)));
+        // The XP of the stage in the config. A stage that says none gives none.
+        var stages = Newtonsoft.Json.Linq.JObject.Parse(BattleSamples.Files.Single(file => file.File == "stages").Text);
+        stages["stages"]![0]!["unitXp"] = 731;
+        var config = BattleSamples.Load(TestConfig.With([.. BattleSamples.Files.Where(file => file.File != "stages"), ("stages", stages.ToString())]));
+        var xp = config.Tables.StageTable.All.ToDictionary(stage => stage.Id, stage => scope.ServiceProvider.GetRequiredService<StageXpOf>().Units(config, stage));
+        Assert.Equal(731, xp[(string)stages["stages"]![0]!["id"]!]);
+        Assert.Equal(731, xp.Values.Sum());
 
         // And they are what the servers of this class have.
         await using var here = world.Server.Services.CreateAsyncScope();

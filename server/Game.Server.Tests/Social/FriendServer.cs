@@ -144,7 +144,7 @@ public sealed class FriendServer(PostgresFixture postgres) : IAsyncLifetime
     public async Task InitializeAsync()
     {
         var database = await postgres.NewDatabaseAsync();
-        var content = BoxSamples.With("""{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "guild_mark" }], "items": [] }""");
+        var content = BoxSamples.With("""{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "guild_mark" }], "shops": [] }""");
         // The jobs of the guilds run when a test says so.
         (string, string) asleep = ("Guilds:GoalSeconds", "86400");
         (Server, Second) = (await TestServer.StartAsync(database, [content, asleep, .. Settings]), await TestServer.StartAsync(database, content, ("Guilds:GoalSeconds", $"{SecondLooksEvery}"), Daily.DailyServer.AnyTime));

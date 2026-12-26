@@ -9,6 +9,7 @@ using Game.Server.Configs;
 using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Drops;
+using Game.Server.Growth;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
 using Game.Server.Progress;
@@ -63,6 +64,9 @@ internal sealed class RoomKnobs
     /// <summary>How long the loops take for a round.</summary>
     public double LoopMs { get; set; }
 
+    /// <summary>Happens once, when the server asks next how busy the loops are.</summary>
+    public Action? BeforeLoad { get; set; }
+
     /// <summary>Null: the feature that has the raid is not there.</summary>
     public IRoomRaids? Raids { get; set; }
 
@@ -95,7 +99,14 @@ internal sealed class RoomKnobsFeature : IFeature
     {
         services.AddSingleton<RoomKnobs>();
         services.AddSingleton(s => s.GetRequiredService<RoomKnobs>().Clock);
-        services.AddSingleton(s => new RoomLoad(() => s.GetRequiredService<RoomKnobs>().LoopMs));
+        services.AddSingleton(s => new RoomLoad(() =>
+        {
+            var knobs = s.GetRequiredService<RoomKnobs>();
+            var before = knobs.BeforeLoad;
+            knobs.BeforeLoad = null;
+            before?.Invoke();
+            return knobs.LoopMs;
+        }));
         services.AddSingleton<ILogicLooperPool>(s => Is(s, RoomKnobs.RealLoop) ? new LogicLooperPool(SimInfo.TicksPerSecond, 2, RoundRobinLogicLooperPoolBalancer.Instance) : s.GetRequiredService<RoomKnobs>().Loop);
         // The door of Progress/, where a test has a story. Else everything is open but what the test closes.
         services.AddScoped<IRoomGate>(s => s.GetRequiredService<ProgressKnobs>().Terms is null ? new TestRoomGate(s.GetRequiredService<RoomKnobs>()) : s.GetRequiredService<StageEntry>());
@@ -136,6 +147,9 @@ internal sealed class RoomServer : IAsyncDisposable
 {
     public const int Energy = 7;
 
+    /// <summary>For each unit after a win in r_rats. Odd, so that half of it must be rounded.</summary>
+    public const int UnitXp = 35;
+
     /// <summary>What the first look at a new player finds.</summary>
     public const int FullEnergy = 60;
 
@@ -151,7 +165,7 @@ internal sealed class RoomServer : IAsyncDisposable
             """),
         ("stages", $$"""
             { "stages": [
-              { "id": "st_rats", "energy": {{Energy}}, "drops": ["d_raid"], "luckTable": "d_luck", "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }, { "enemy": "e_rat", "xMilli": 11000, "depthMilli": 1000 }] }] },
+              { "id": "st_rats", "energy": {{Energy}}, "unitXp": {{UnitXp}}, "drops": ["d_raid"], "luckTable": "d_luck", "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }, { "enemy": "e_rat", "xMilli": 11000, "depthMilli": 1000 }] }] },
               { "id": "st_tough", "energy": 11, "waves": [{ "enemies": [{ "enemy": "e_tough", "xMilli": 9000, "depthMilli": 2000 }] }] },
               { "id": "st_giant", "energy": 13, "waves": [{ "enemies": [{ "enemy": "e_giant", "xMilli": 9000, "depthMilli": 2000 }] }] }] }
             """),
@@ -517,6 +531,14 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
     {
         await server.UntilAsync(() => LastAsync().Result is { EnergyComes: false }, what: "the energy");
         return await EnergyAsync();
+    }
+
+    /// <summary>All XP that each unit of the box ever got, by its kind.</summary>
+    public async Task<Dictionary<string, int>> UnitXpAsync()
+    {
+        using var phone = server.Server.Connect(account.Token);
+        var rules = GrowthBook.Of(RoomServer.Config).Rules;
+        return (await phone.BoxAsync()).Units.ToDictionary(unit => unit.Unit, unit => unit.Xp + rules.TotalXp(unit.Level), StringComparer.Ordinal);
     }
 
     public Task<long> RankXpAsync() => ScalarAsync<long>(server.Server.Database, "SELECT coalesce((SELECT xp FROM rank_xp WHERE player_id = @me), 0)::bigint", ("me", Id));

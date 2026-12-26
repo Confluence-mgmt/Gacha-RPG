@@ -197,7 +197,7 @@ public sealed class SummonTests : IClassFixture<SummonServer>, IDisposable
         Assert.Equal(count, answers[0].Pulls.Length);
         await Same(answers);
 
-        _server.Knobs().Terms[banner] = new(Hours(-2), Hours(-1), true, null);
+        _server.Knobs().Terms[banner] = new(Hours(-2), Hours(-1), null);
         await Same([await phone.PullAsync(request)]);
         OpenAll(_server);
         GoLive(_server, Changed(banner, b => b["crystalsMulti"] = 99));
@@ -289,7 +289,7 @@ public sealed class SummonTests : IClassFixture<SummonServer>, IDisposable
         await phone.PullAsync(again);
         Assert.Equal(request.Multi ? 0 : 32, await phone.CrystalsAsync());
 
-        void Times(double from, double to) => _server.Knobs().Terms["lim_a"] = new(Hours(from), Hours(to), true, null);
+        void Times(double from, double to) => _server.Knobs().Terms["lim_a"] = new(Hours(from), Hours(to), null);
         static Server.Box.Gift Gift1(long crystals) => Server.Box.Gift.Goods("crystals", crystals);
     }
 

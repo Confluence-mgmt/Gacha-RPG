@@ -11,7 +11,7 @@ namespace Game.Server.Rooms;
 /// Everything in here holds the gate of its own room and no other lock, waits for nothing and knows no database.
 /// </summary>
 /// <param name="guild">Of a room for a guild: that of the host when it was opened.</param>
-public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Func<long> stamp, ILogger log, Guid? guild = null)
+public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Func<long> stamp, ILogger log, Guid? guild = null)
 {
     /// <summary>The phones hear of the ticks ten times a second, and at once of every input.</summary>
     private const int TicksInOneMessage = 3;

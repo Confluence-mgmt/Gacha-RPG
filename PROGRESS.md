@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T06:38Z | Unity green again; T-083 begun
+Heartbeat: 2026-12-26T09:01Z | T-051 review round 1, new ticket T-088 bad lines, T-083 goes on with the letters
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- Next up, one per free place: T-085, then T-069 after T-050, T-055, T-059; T-078 to T-082 after T-077
+- Next up, one per free place: T-051 repairs, T-085 and T-087 after T-055 and T-086, then T-088 and T-069; T-078 to T-082 after T-077
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,16 +21,15 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-040 plain look and parts (PR 83) approved at e720769. Unity is green again (run 51909424726): merging after T-084 | orchestrator | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
-| T-020 battle on screen (PR 84) approved at c651b03, merging after T-040 | orchestrator | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
-| T-059 public matchmaking part 2 (PR 87): strict review refused 4af6624, a rush of joins stops the server for 15 s and four more: builder | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
-| T-084 selling items (PR 90) approved at 853d744, merges after PR 92 | orchestrator | - | claude/T-084-selling | ../Gacha-RPG-T-084 |
-| T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
-| T-077 menu frame and Home, begun on top of T-040 and T-020 (both approved) | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
-| T-021 battle controls and overlay, begun on top of T-040 and T-020 | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
-| T-055 part 3 (PR 91, ab0622d green): strict fresh review running. Fixes go here | reviewer | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
-| T-055 part 4 (missions, arena, rooms, raid, privacy, unit XP, matchmaking last), cut from ab0622d | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
-| T-083 real pictures out of Unity | worker | - | claude/T-083-pictures | ../Gacha-RPG-T-083 |
+| T-086 one connection at a time | worker | - | claude/T-086-connections | ../Gacha-RPG-T-086 |
+| T-051 a thousand rooms of bots (PR 97): review refused 7e35d5c, points stand at the end of the ticket. Next free place: the builder repairs | next | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
+| T-077 menu frame and Home (PR 93): review refused b9736fe, two high (endless reload after a refused read, gifts box locks the player in), four medium; builder fixes | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
+| T-079 units, equipment and growing, begun on top of T-077 (b9736fe) | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
+| T-080 summon screens, begun on top of T-079 (fcf42d9: long lists) | worker | - | claude/T-080-summon | ../Gacha-RPG-T-080 |
+| T-081 shop, menu, friends and town, begun on top of T-079 (ae16ca6: long lists) | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
+| T-021 battle controls (PR 95): review of 3eea863 asked for changes (4 medium, tests, places from the recording). Builder repairs, then my second round | builder | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
+| T-055 part 4 (missions, arena, rooms, raid, privacy, matchmaking): parts 1 to 3 are on main, builder joins main and goes on | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
+| T-083 pictures drawn, now the letters: outlines eat small words, 310 measured faults (run 51919935511) | worker | - | claude/T-083-letters | ../Gacha-RPG-T-083 |
 
 ## Order into main
 
@@ -42,7 +41,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-086 |
+| Ticket | T-089 |
 | Ruling | R63 |
 
 ## Waiting

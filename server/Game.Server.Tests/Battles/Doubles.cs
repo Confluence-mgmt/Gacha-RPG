@@ -28,6 +28,8 @@ internal sealed class Knobs
     public bool RealEnergy { get; set; }
     public bool ReportFails { get; set; }
     public IReadOnlyList<Gift> Drops { get; set; } = [Gift.Goods("ma_tooth", 3)];
+    /// <summary>What a goal gives with the win.</summary>
+    public IReadOnlyList<Gift> Rewards { get; set; } = [Gift.Goods("crystals", 5)];
     public int UnitXp { get; set; } = 130;
 
     /// <summary>With the runs that were taken back.</summary>
@@ -107,7 +109,7 @@ internal sealed class TestReport : IWinReport
     {
         var knobs = Knobs.Of(change.PlayerId);
         knobs.Wins.Enqueue(won);
-        return knobs.ReportFails ? throw new InvalidOperationException("test: the report fails") : Task.FromResult<IReadOnlyList<Gift>>([Gift.Goods("crystals", 5)]);
+        return knobs.ReportFails ? throw new InvalidOperationException("test: the report fails") : Task.FromResult(knobs.Rewards);
     }
 }
 

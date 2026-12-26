@@ -37,7 +37,7 @@ namespace Game.Client.Tests
         {
             var read = Linked().Concat(Projects()).Concat(new[] { "Directory.Build.props", "Directory.Packages.props", "global.json", "scripts/setup.sh", ".github/workflows/client.yml" }
                 .Concat(new[] { "Directory.Build.targets", "Directory.Build.rsp", "nuget.config", "NuGet.Config" }.Where(f => File.Exists(Path.Combine(Repo, f))))).ToArray();
-            foreach (var project in new[] { "sim/Game.Sim/", "shared/Game.Config/", "shared/Game.Contracts/", "shared/Game.Strings/", "client/NuGet/" })
+            foreach (var project in new[] { "sim/Game.Sim/", "sim/Game.Sim.FromConfig/", "shared/Game.Config/", "shared/Game.Contracts/", "shared/Game.Strings/", "client/NuGet/" })
                 Assert.IsTrue(read.Any(f => f.StartsWith(project, StringComparison.Ordinal)), project);
             var client = new[] { "client/Assets/Scenes/Home.unity", "client/Packages/manifest.json", "client/ProjectSettings/ProjectSettings.asset", "client/ci/versions.sh", "client/ci/sign-in-again.txt" };
             foreach (var file in read.Concat(client)) Assert.IsTrue(Counts(file), file + " starts no run: it is missing from `paths` in client.yml");
@@ -46,7 +46,7 @@ namespace Game.Client.Tests
             foreach (var file in new[]
             {
                 "server/Game.Server/Program.cs", "PROGRESS.md", "docs/tickets/T-073-unity-every-change.md", "docs/RULINGS.md", "config/units.json", "strings/en.json", "tools/hygiene/hygiene.py",
-                "sim/Game.Sim.Tests/A.cs", "sim/Game.Sim.FromConfig/A.cs", "sim/README.md", "shared/Game.Config.Tests/A.cs", ".github/workflows/check.yml", "scripts/check.sh", "client/README.md", "client/Assets/Game/Notes.md",
+                "sim/Game.Sim.Tests/A.cs", "sim/README.md", "shared/Game.Config.Tests/A.cs", ".github/workflows/check.yml", "scripts/check.sh", "client/README.md", "client/Assets/Game/Notes.md",
             }) Assert.IsFalse(Counts(file), file + " starts a run");
         }
 
@@ -55,9 +55,20 @@ namespace Game.Client.Tests
         public void TestsAllOfMain()
         {
             Assert.AreEqual(
-                new[] { "      - uses: " + Checkout, "        with:", "          persist-credentials: false", "      - name: Was the last sign-in refused" },
-                Lines.SkipWhile(l => l != "      - uses: " + Checkout).Take(4));
+                new[] { "      - uses: " + Checkout, "        with:", "          persist-credentials: false", "          lfs: true", "      - name: Was the last sign-in refused" },
+                Lines.SkipWhile(l => l != "      - uses: " + Checkout).Take(5));
             Assert.IsEmpty(Lines.Where(l => l.Contains("github.event") || l.Contains("sparse") || l.Contains("ref:")));
+        }
+
+        /// <summary>Without `lfs: true` a checkout holds 130 bytes of text for each picture, and the app would start without any.</summary>
+        [Test]
+        public void FetchesThePictures()
+        {
+            var kinds = ClientFolder.Read("../.gitattributes").Split('\n').Where(l => l.StartsWith("client/Assets/", StringComparison.Ordinal) && l.Contains("filter=lfs")).Select(l => l.Split(' ')[0]).ToArray();
+            var files = kinds.SelectMany(k => Directory.GetFiles(Path.Combine(ClientFolder.Path, "..", k.Substring(0, k.IndexOf("/**", StringComparison.Ordinal))), Path.GetFileName(k), SearchOption.AllDirectories)).ToArray();
+            Assert.IsNotEmpty(files, "there are pictures in LFS today");
+            var checkout = Lines.SkipWhile(l => l != "      - uses: " + Checkout).Skip(1).TakeWhile(l => !l.StartsWith("      - ", StringComparison.Ordinal));
+            CollectionAssert.Contains(checkout, "          lfs: true", files.Length + " files of client/Assets are in Git LFS");
         }
 
         /// <summary>
@@ -278,7 +289,7 @@ namespace Game.Client.Tests
                 with.Add(Regex.Matches(part, "^ +run: (.+)$", RegexOptions.Multiline).Select(m => m.Groups[1].Value).Single());
                 StringAssert.DoesNotContain("uses:", part);
             }
-            Assert.AreEqual(new[] { "bash client/ci/licence.sh take", "bash client/ci/licence.sh return", "python3 -I client/ci/handover.py \"$RUNNER_TEMP/from-unity\"" }, with);
+            Assert.AreEqual(new[] { "bash client/ci/licence.sh take", "bash client/ci/licence.sh return", "python3 -I client/ci/handover.py \"$RUNNER_TEMP/from-unity\" \"$RUNNER_TEMP/pictures\"" }, with);
         }
 
         /// <summary>A licence that is not given back is gone, and two machines at once would need two.</summary>
@@ -289,26 +300,29 @@ namespace Game.Client.Tests
             Assert.AreEqual(new[] { "  group: unity", "  cancel-in-progress: false" }, Lines.Skip(at + 1).TakeWhile(l => l[0] == ' '));
             var steps = Lines.SkipWhile(l => l != "      - name: Take the licence").ToArray();
             Assert.AreEqual(
-                new[] { "      - name: Take the licence", "      - name: Settings, then every test in edit and play mode", "      - name: Give the licence back",
-                    "      - name: Look through what Unity wrote", "      - name: Hand it over" },
+                new[] { "      - name: Take the licence", "      - name: Settings, then every test in edit and play mode", "      - name: Pictures of every screen",
+                    "      - name: Give the licence back", "      - name: Measure the pictures", "      - name: Look through what Unity wrote", "      - name: Hand it over", "      - name: Hand the pictures over" },
                 steps.Where(l => l.StartsWith("      - ", StringComparison.Ordinal)));
             Assert.AreEqual("        id: licence", steps[1]);
             Assert.AreEqual(
                 new[]
                 {
+                    "        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}",
                     "        if: always() && steps.licence.outcome != 'skipped'",
+                    "        if: ${{ !cancelled() && steps.pictures.outcome != 'skipped' }}",
                     "        if: always() && steps.tests.outcome != 'skipped'",
                     "        if: always() && steps.handover.outcome == 'success'",
+                    "        if: always() && steps.handover.outcome == 'success' && steps.pictures.outcome != 'skipped'",
                 },
                 steps.Where(l => l.Contains(" if:")));
             CollectionAssert.Contains(steps, "          TAKEN: ${{ steps.licence.outcome }}");
         }
 
-        /// <summary>What it uploads is public. So it is one folder, which handover.py makes (HandoverTests), and nothing else is kept.</summary>
+        /// <summary>What it uploads is public. So it is two folders, which handover.py makes (HandoverTests), and nothing else is kept.</summary>
         [Test]
-        public void HandsOverOneFolderOnly()
+        public void HandsOverItsOwnFoldersOnly()
         {
-            Assert.AreEqual(new[] { "      - uses: " + Checkout, "        uses: " + Upload }, Lines.Where(l => l.Contains("uses:")));
+            Assert.AreEqual(new[] { "      - uses: " + Checkout, "        uses: " + Upload, "        uses: " + Upload }, Lines.Where(l => l.Contains("uses:")));
             Assert.AreEqual(
                 new[]
                 {
@@ -320,10 +334,32 @@ namespace Game.Client.Tests
                     "          path: ${{ runner.temp }}/from-unity",
                     "          if-no-files-found: error",
                     "          retention-days: 3",
+                    "      - name: Hand the pictures over",
+                    "        if: always() && steps.handover.outcome == 'success' && steps.pictures.outcome != 'skipped'",
+                    "        uses: " + Upload,
+                    "        with:",
+                    "          name: pictures",
+                    "          path: ${{ runner.temp }}/pictures",
+                    "          if-no-files-found: warn",
+                    "          retention-days: 14",
                 },
                 Lines.SkipWhile(l => l != "      - name: Hand it over"));
             Assert.AreEqual("        id: handover", Lines.SkipWhile(l => l != "      - name: Look through what Unity wrote").ElementAt(1));
             Assert.AreEqual("        id: tests", Lines.SkipWhile(l => l != "      - name: Settings, then every test in edit and play mode").ElementAt(1));
+        }
+
+        /// <summary>After all other tests and in steps of their own, with an end to their patience. Nothing makes a red one green.</summary>
+        [Test]
+        public void ThePicturesHideNoOtherResult()
+        {
+            string[] Step(string name) => Lines.SkipWhile(l => l != "      - name: " + name).Skip(1).TakeWhile(l => !l.StartsWith("      - ", StringComparison.Ordinal)).ToArray();
+            Assert.AreEqual(new[] { "        id: tests", "        run: bash client/ci/unity-tests.sh" }, Step("Settings, then every test in edit and play mode"));
+            Assert.AreEqual(
+                new[] { "        id: pictures", "        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}", "        timeout-minutes: 20", "        run: bash client/ci/unity-tests.sh pictures" },
+                Step("Pictures of every screen"));
+            Assert.AreEqual(
+                new[] { "        if: ${{ !cancelled() && steps.pictures.outcome != 'skipped' }}", "        timeout-minutes: 10", "        run: python3 -I client/ci/pictures.py" },
+                Step("Measure the pictures"));
         }
 
         [Test]

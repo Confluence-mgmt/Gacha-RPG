@@ -111,7 +111,7 @@ internal static class GrowthContent
         Farmed = unit => unit.Id == "ub",
     };
 
-    /// <summary>The units of the box tests with stats of their own. "ub" is of another element, and only an event gives it, no banner.</summary>
+    /// <summary>The units of the box tests with stats of their own. "ub" is of another element, and farmed.</summary>
     private static ConfigFiles MakeFiles()
     {
         var files = ConfigFiles.FromFolder(BoxSamples.Content.Value);
@@ -120,8 +120,8 @@ internal static class GrowthContent
         {
             unit!["stats90"] = JsonNode.Parse("""{ "hp": 5900, "atk": 3070, "def": 2130 }""");
             var id = (string)unit["id"]!;
-            if (id == "ub") (unit["element"], unit["fragment"]) = ("water", "giant_water_fragment");
-            if (id is "ub" or "u5" or "u4") unit.AsObject().Remove("unearnable");
+            if (id == "ub") (unit["element"], unit["fragment"], unit["farmed"]) = ("water", "giant_water_fragment", true);
+            if (id is "u5" or "u4") unit.AsObject().Remove("unearnable");
         }
         var skills = JsonNode.Parse(files.Text("skills")!)!;
         skills["skills"]!.AsArray().Add(JsonNode.Parse("""
@@ -133,7 +133,7 @@ internal static class GrowthContent
             .With("enemies", """
                 { "enemies": [{ "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 400, "atk": 90, "def": 100 }, "skills": ["k_bite"] }] }
                 """)
-            .With("events", """{ "events": [{ "id": "ev_ub", "stages": ["st_ub"], "rewards": [{ "kind": "unit", "id": "ub", "count": 1 }] }] }""")
+            .With("events", """{ "events": [{ "id": "ev_ub", "closed": "a test", "stages": [{ "stage": "st_ub" }] }] }""")
             .With("stages", """
                 { "stages": [{ "id": "st_ub", "energy": 6, "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }] }] }] }
                 """)

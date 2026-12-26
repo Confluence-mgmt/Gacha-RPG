@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using NUnit.Framework;
 
 namespace Game.Client.Tests
@@ -157,11 +158,12 @@ namespace Game.Client.Tests
                 "ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory",
                 "ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory",
                 "ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings", import,
+                "GLX Extensions: GLX_ARB_context_flush_control GLX_ARB_create_context_no_error", "ARB_robustness GL_KHR_no_error GL_EXT_texture_sRGB (cut)",
             };
             var real = new[]
             {
                 "ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directoryAssets/A.cs(1,2): error CS0103: no Foo",
-                "ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings. NullReferenceException", import + "error: it broke",
+                "ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings. NullReferenceException", "GL_EXT_texture_sRGB: error in a shader", "Could not create texture from Assets/A.png: File could not be read", import + "error: it broke",
                 import.Replace("in 0.000760194 seconds", "failed"), import.Replace("Packages/com.unity.burst", "Assets/Game"), "x" + noise[1],
                 "Assets/A.cs(1,2): error CS0103: no Foo",
             };
@@ -170,11 +172,95 @@ namespace Game.Client.Tests
             foreach (var line in real) CollectionAssert.Contains(shown, line);
         }
 
+        /// <summary>One call more, and it draws. Every other call is as it was, without a graphics device and without a screen.</summary>
+        [Test]
+        public void OnlyThePicturesAreDrawn()
+        {
+            var plain = Run("none", Good, 0);
+            Assert.AreEqual(0, plain.Code, plain.Text);
+            Assert.That(plain.Ways, Is.All.EqualTo("-nographics, no screen"));
+            var drawn = Run("none", Good, 0, screen: "");
+            Assert.AreEqual(0, drawn.Code, drawn.Text);
+            Assert.AreEqual(new[] { "PlayMode Pictures" }, drawn.Calls);
+            Assert.AreEqual(new[] { "-force-glcore, :7 true llvmpipe 1" }, drawn.Ways);
+            Assert.AreEqual(new[] { "PlayMode-Pictures.xml" }, drawn.Left.Keys);
+            StringAssert.Contains("OpenGL renderer string: llvmpipe", drawn.Text);
+            StringAssert.Contains("Renderer: pretend llvmpipe", drawn.Text, "what Unity says it draws with");
+            StringAssert.IsMatch("pictures: 0 made in [0-9]+ s", drawn.Text);
+            StringAssert.Contains("the X server is gone\n", drawn.Text, "it does not live on");
+        }
+
+        [TestCase("no packages", "pictures: Ubuntu's packages xvfb libgl1-mesa-dri mesa-utils could not be installed")]
+        [TestCase("no server", "pictures: the X server (Xvfb) did not start")]
+        [TestCase("no OpenGL", "pictures: Mesa gives no OpenGL")]
+        [TestCase("old OpenGL", "pictures: this OpenGL is older than 4.5")]
+        public void WithoutAScreenItSaysWhatIsMissing(string screen, string words)
+        {
+            var run = Run("none", Good, 0, screen: screen);
+            Assert.AreEqual(1, run.Code, run.Text);
+            StringAssert.Contains(words + "\npictures: RED, Unity was not started\n", run.Text);
+            Assert.IsEmpty(run.Calls);
+        }
+
+        /// <summary>GitHub's machine has the X server, and may lack the rest.</summary>
+        [Test]
+        public void WhatIsMissingIsInstalled()
+        {
+            var run = Run("none", Good, 0, screen: "packages missing");
+            Assert.AreEqual(0, run.Code, run.Text);
+            Assert.AreEqual(new[] { "PlayMode Pictures" }, run.Calls);
+        }
+
+        [Test]
+        public void RedPicturesAreRed()
+        {
+            foreach (var (report, unity) in new[] { (Bad, 2), (Good, 2), (null, 0) })
+            {
+                var run = Run("PlayMode-Pictures", report, unity, screen: "");
+                Assert.AreEqual(1, run.Code, run.Text);
+                StringAssert.Contains("pictures: RED. The other tests ended before", run.Text);
+            }
+            var hung = Run("PlayMode-Pictures", Good, 0, hangs: "One Two Three", screen: "");
+            Assert.AreEqual(1, hung.Code, hung.Text);
+            Assert.AreEqual(2, hung.Calls.Length, "the licence waits: only once more");
+            StringAssert.Contains("too many hang", hung.Text);
+        }
+
+        [Test]
+        public void AnyOtherWordIsAFault() => Assert.AreEqual(2, ClientFolder.Run("bash", "", null, Path.Combine(ClientFolder.Path, "ci/unity-tests.sh"), "picture").Code);
+
+        /// <summary>The words of the script and of the tests in Unity: the category, and that this machine must draw.</summary>
+        [Test]
+        public void TheScriptAsksForTheTestsThatDraw()
+        {
+            var script = ClientFolder.Read("ci/unity-tests.sh");
+            var captures = ClientFolder.Read("Assets/Game/UiKit/Tests/Captures.cs");
+            StringAssert.Contains("tests PlayMode-Pictures -testPlatform PlayMode -testCategory Pictures\n", script);
+            StringAssert.Contains("const string Category = \"Pictures\";", captures);
+            StringAssert.Contains("export GAME_PICTURES=1\n", script);
+            StringAssert.Contains("GetEnvironmentVariable(\"GAME_PICTURES\") == \"1\"", captures);
+            foreach (var test in new[] { "UiKit/Tests/ScreenshotTests.cs", "BattleView/Tests/BattleSceneTests.cs" })
+                StringAssert.Contains("Category(Captures.Category)]", ClientFolder.Read("Assets/Game/" + test));
+        }
+
+        /// <summary>Unity says next to nothing about them, and then no screen has a picture.</summary>
+        [Test]
+        public void PointersOfGitLfsAreRedBeforeUnityStarts()
+        {
+            const string Pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:4d7a\nsize 12345\n";
+            var run = Run("none", Good, 0, picture: Encoding.ASCII.GetBytes(Pointer));
+            Assert.AreEqual(1, run.Code, run.Text);
+            StringAssert.Contains("Assets/a b.png\nunity: RED, 1 pictures are only pointers. Git LFS did not bring them\n", run.Text);
+            Assert.IsEmpty(run.Calls);
+            Assert.AreEqual(0, Run("none", Good, 0, picture: Png.Of(4, 4)).Code);
+        }
+
         /// <summary>
+        /// screen: null for the tests without pictures. Else the pictures, and what is wrong with the pretend screen.
         /// mode: the call that the test is about, such as EditMode or PlayMode-Game.A.Tests. PlayMode means both assemblies. hangs: names of
         /// tests of Game.A, and the first of them that is not filtered out hangs. assets: with the assemblies of the real project.
         /// </summary>
-        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false)
+        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null)
         {
             var temp = Directory.CreateTempSubdirectory("client-unity-").FullName;
             try
@@ -195,10 +281,18 @@ namespace Game.Client.Tests
                     Assembly("Game.A", "{ \"includePlatforms\": [] }");
                     Assembly("Game.Editor.Tests", "{ \"includePlatforms\": [\"Editor\"], \"defineConstraints\": [\"UNITY_INCLUDE_TESTS\"] }");
                 }
+                if (picture != null) File.WriteAllBytes(temp + "/client/Assets/a b.png", picture);
                 // The real gdb needs a real Unity. sudo, because the one of a GitHub machine takes a path of its own.
                 Directory.CreateDirectory(temp + "/bin");
                 File.WriteAllText(temp + "/bin/gdb", $"#!/usr/bin/env bash\nwhile [ \"$1\" != -p ]; do shift; done\nkill -0 $2 && echo '#0 Loop::Forever () of a living process, seen by {Mail}'\n");
                 File.WriteAllText(temp + "/bin/sudo", "#!/usr/bin/env bash\nshift; exec \"$@\"\n");
+                // The screen, too: the real one needs what may not be on this machine. Each says "command not found" as long as it is not installed.
+                var missing = screen == "packages missing" || screen == "no packages";
+                File.WriteAllText(temp + "/bin/apt-get", $"#!/usr/bin/env bash\n[ '{screen}' = 'packages missing' ] || exit 100\n[ $1 != install ] || mv {temp}/later/* {temp}/bin/\n");
+                Directory.CreateDirectory(temp + "/later");
+                File.WriteAllText($"{temp}/{(missing ? "later" : "bin")}/Xvfb", $"#!/usr/bin/env bash\n[ '{screen}' != 'no server' ] || exit 1\ntrap 'echo the X server is gone > {temp}/gone; exit' TERM\necho 7 >&3\nwhile :; do sleep 0.1; done\n");
+                File.WriteAllText($"{temp}/{(missing ? "later" : "bin")}/glxinfo", $"#!/usr/bin/env bash\n[ '{screen}' != 'no OpenGL' ] || {{ echo Error: unable to open display; exit 255; }}\n[ $DISPLAY = :7 ] || exit 3\n" +
+                    $"echo OpenGL renderer string: llvmpipe\necho 'OpenGL core profile version string: {(screen == "old OpenGL" ? "3.3" : "4.5")} (Core Profile) Mesa'\n");
                 if (filter == null) File.Copy(Path.Combine(ClientFolder.Path, "ci/redact.py"), temp + "/client/ci/redact.py");
                 else File.WriteAllText(temp + "/client/ci/redact.py", filter);
                 File.WriteAllText(temp + "/client/ci/versions.sh", $"UNITY_ROOT={temp}/unity\n");
@@ -209,11 +303,13 @@ namespace Game.Client.Tests
                 File.WriteAllText(temp + "/unity/Editor/Unity", $@"#!/usr/bin/env bash
 mode=settings name=settings
 while [ $# -gt 0 ]; do
-  case $1 in -logFile) log=$2;; -testPlatform) mode=$2; name=$2;; -testResults) xml=$2;; -assemblyNames) name=$mode-$2; assembly=$2;; -testFilter) without=$2;; esac
+  case $1 in -logFile) log=$2;; -testPlatform) mode=$2; name=$2;; -testResults) xml=$2;; -assemblyNames|-testCategory) name=$mode-$2; assembly=$2;; -nographics|-force-glcore) way=$1;; -testFilter) without=$2;; esac
   shift
 done
 echo ""$mode${{assembly:+ $assembly}}${{without:+ $without}}"" >> {temp}/calls
+[ ""$way"" = -nographics ] && echo ""$way, ${{DISPLAY:-no screen}}"" >> {temp}/ways || echo ""$way, $DISPLAY $LIBGL_ALWAYS_SOFTWARE $GALLIUM_DRIVER $GAME_PICTURES"" >> {temp}/ways
 cat {temp}/log > ""$log""
+[ ""$way"" = -nographics ] || echo '    Renderer: pretend llvmpipe' >> ""$log""
 if [ $name != {mode} ] && [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
 for test in {hangs}; do
   case ""$without"" in *""$test(""*) ;; *) echo ""test begins: Game.A.$test"" > ""$log""; cat {temp}/log >> ""$log""; exec sleep 300;; esac
@@ -221,9 +317,20 @@ done
 [ $mode = settings ] || [ ! -f {temp}/report.xml ] || cat {temp}/report.xml > ""$xml""
 exit {unity}
 ");
-                ClientFolder.Run("chmod", "", null, "+x", temp + "/unity/Editor/Unity", temp + "/bin/gdb", temp + "/bin/sudo");
-                var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret, ["UNITY_LIMIT"] = hangs.Length > 0 ? "2" : "60", ["PATH"] = temp + "/bin:" + Environment.GetEnvironmentVariable("PATH") }, temp + "/client/ci/unity-tests.sh");
-                return (code, text, Directory.GetFiles(temp + "/client/Build", "*", SearchOption.AllDirectories).ToDictionary(f => Path.GetFileName(f), File.ReadAllText), File.ReadAllLines(temp + "/calls"));
+                foreach (var program in Directory.GetFiles(temp + "/bin").Concat(Directory.GetFiles(temp + "/later")).Append(temp + "/unity/Editor/Unity")) ClientFolder.Run("chmod", "", null, "+x", program);
+                // Only programs that are asked for, else the X server of this machine would hide that one is missing.
+                var path = temp + "/bin:" + Environment.GetEnvironmentVariable("PATH");
+                if (missing)
+                {
+                    Directory.CreateDirectory(temp + "/few");
+                    foreach (var program in new[] { "bash", "env", "cat", "cp", "mv", "mkdir", "mktemp", "dirname", "basename", "python3", "grep", "sed", "sort", "head", "tail", "seq", "sleep", "timeout", "id", "find", "wc", "rm" })
+                        File.CreateSymbolicLink(temp + "/few/" + program, ClientFolder.Run("bash", "", null, "-c", "readlink -f $(command -v " + program + ")").Text.Trim());
+                    path = temp + "/bin:" + temp + "/few";
+                }
+                var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret, ["UNITY_LIMIT"] = hangs.Length > 0 ? "2" : "60", ["PATH"] = path, ["DISPLAY"] = "" }, new[] { temp + "/client/ci/unity-tests.sh" }.Concat(screen == null ? Array.Empty<string>() : new[] { "pictures" }).ToArray());
+                string[] Told(string file) => File.Exists(temp + "/" + file) ? File.ReadAllLines(temp + "/" + file) : Array.Empty<string>();
+                if (File.Exists(temp + "/gone")) text += File.ReadAllText(temp + "/gone");
+                return (code, text, Directory.GetFiles(temp + "/client/Build", "*", SearchOption.AllDirectories).ToDictionary(f => Path.GetFileName(f), File.ReadAllText), Told("calls"), Told("ways"));
             }
             finally { Directory.Delete(temp, true); }
         }

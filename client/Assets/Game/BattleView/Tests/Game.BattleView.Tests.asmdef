@@ -1,0 +1,28 @@
+{
+    "name": "Game.BattleView.Tests",
+    "rootNamespace": "Game.BattleView.Tests",
+    "references": [
+        "Game.App",
+        "Game.BattleView",
+        "Game.Boot",
+        "Game.Config",
+        "Game.Sim",
+        "Game.Sim.FromConfig",
+        "Game.Strings",
+        "Game.UiKit.Tests",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "MasterMemory.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "Newtonsoft.Json.dll"
+    ]
+}

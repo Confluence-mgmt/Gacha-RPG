@@ -267,7 +267,7 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         Assert.Null(players[1].Wrong);
     }
 
-    private sealed class BrokenSerializer : IMagicOnionSerializerProvider
+    internal sealed class BrokenSerializer : IMagicOnionSerializerProvider
     {
         private readonly IMagicOnionSerializerProvider _real = MessagePackMagicOnionSerializerProvider.Default;
 

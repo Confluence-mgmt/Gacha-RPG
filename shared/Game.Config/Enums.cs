@@ -25,7 +25,12 @@ namespace Game.Config
     public enum AutoCondition { EnemyBroken, OrbsAtLeast, OwnHealthUnder, AnyAllyHealthUnder, OwnGaugeAtLeast, WaveNumber, EnemyCount }
     public enum DamageBucket { Atk, DamageDealt, DamageTaken }
     public enum BannerKind { Limited, Standard, Equipment }
-    public enum RewardKind { Nothing, Unit, Equipment, Material, Currency }
+    /// <summary>The last two are room in the box. Only a shop gives them.</summary>
+    public enum RewardKind { Nothing, Unit, Equipment, Material, Currency, UnitPlaces, ItemPlaces }
+    /// <summary>When the stock of a line in a shop is new. Event: once for the event. Ever: never again.</summary>
+    public enum StockPeriod { Day, Week, Month, Event, Ever }
+    /// <summary>Section 12.2: one free unit with stages of its own, or currency from every stage of the game.</summary>
+    public enum EventForm { Unit, Collection }
     /// <summary>What a currency is for. All but Event stand for one row at most.</summary>
     public enum CurrencyKind { Crystals, Gold, Soul, DupeToken, ArenaMedal, GuildMark, Event }
     public enum MaterialKind { Evolution, Enhance, Xp, Boost, BreakStone, EquipmentBreakStone, Fragment, RaidCore }

@@ -82,6 +82,7 @@ internal static class RaidSamples
         ((JArray)growth["materials"]!).Add(new JObject { ["id"] = "dust", ["kind"] = "evolution", ["limit"] = 999_999, ["unearnable"] = "only in tests" });
         var stages = ConfigLoader.Parse(shipped, "stages");
         var rows = (JArray)stages["stages"]!;
+        foreach (var key in new[] { "drops", "luckTable", "mainItem" }) ((JObject)rows[0]).Remove(key); // what the tests bring takes their place
         var raids = new JArray { new JObject { ["id"] = "giant", ["stage"] = "st_giant" } };
         var giant = (JObject)rows[0].DeepClone();
         giant["id"] = "st_giant";
@@ -114,7 +115,7 @@ internal static class RaidSamples
             .With("enemies", enemies.ToString())
             .With("bosses", bosses.ToString())
             .With("raids", new JObject { ["raids"] = raids }.ToString())
-            .With("drops", drops)
+            .With("drops", $$"""{ "rules": {{ConfigLoader.Parse(shipped, "drops")["rules"]}}, {{drops.TrimStart()[1..]}}""")
             .With("growth", growth.ToString()));
     }
 

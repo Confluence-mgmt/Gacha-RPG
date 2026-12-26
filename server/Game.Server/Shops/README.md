@@ -1,7 +1,7 @@
 # Shops and events
 
 - `ShopRules`, `ShopBook`, `ShopLoops`, `EventRules`, `EventBook`: the pure rules. What a page shows and what a purchase does come from the same call, `ShopBook.Buy`.
-- `ShopContent`: what the config cannot say yet. The one place to change with T-055 is `ShopContent.From`.
+- `ShopContent`: what `shop.json` and `events.json` say, in the words of these rules. `ShopContent.From` is the one place that reads them. It leaves out closed events, their shops and stages.
 - `ShopsOfConfig`, `ShopShelf`: the shops of one config, proved to fit it. The server does not start with broken ones. A broken config that goes live later changes no shop, and the log says so as critical. Its new stages open all the same, unless they belong to an event, and earn nothing.
 - `ShopsService`, `ShopStore`: the calls, and the only SQL that writes `shop_purchases`, `event_leftovers` and the bought places in `players`. `ShopReplies` only copies.
 - `EventEarnings`: the entrance for battles and rooms, see below. The only SQL that writes `event_fights`.
@@ -50,6 +50,6 @@ Never take an event out of the config, also not years later: a player who was aw
 - What may still change in a running event: `EventBook.CheckFollows`. To run one again, make a new one with a new id. The same goes for a line of a shop: a purchase counts for its id for ever.
 - **A new thing that players see before paying** belongs into `ShopBook.MarkOf` too.
 
-## Not here yet
+## From the config
 
-`/config` cannot say these things, so today no shop is open and events of `events.json` stay closed (the log says so). Items in `shop.json` stop the server, because their prices would be ignored. T-055 has to bring: shops with their lines in order and their times; prices of several items; goods with counts, also places in the box; the stock and its period; the most in one purchase and the places in the box (the most one can hold of a currency or material is its `limit`); for each event its template, start, end, shop, currency, gold for what is left, currency of each stage or for each energy, coop boss and unit; for all events how long the shop stays open and how many levels, bosses and copies there must be; the worth in gold of each stage; the Luck with which a bought unit begins.
+`ShopContent.From` reads `rules` and the rows of `shop.json` and `events.json`. An event with `closed` stays closed with its shop and its stages, and the log says why. A stage is worth its energy times `goldWorthPerEnergy`. Tests get the events of `/config` moved far away (`TestConfig.Quiet`), so that nothing turns red on the day when one begins.

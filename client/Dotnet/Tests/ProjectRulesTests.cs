@@ -231,7 +231,7 @@ namespace Game.Client.Tests
         public void SharedCodeIsLinkedNeverCopied()
         {
             var package = Path.Combine(Client, "Packages/com.game.shared");
-            foreach (var (name, home) in new[] { ("Game.Sim", "sim"), ("Game.Config", "shared"), ("Game.Contracts", "shared"), ("Game.Strings", "shared") })
+            foreach (var (name, home) in new[] { ("Game.Sim", "sim"), ("Game.Sim.FromConfig", "sim"), ("Game.Config", "shared"), ("Game.Contracts", "shared"), ("Game.Strings", "shared") })
             {
                 var linked = Path.Combine(package, name, "Linked");
                 Assert.IsTrue(Directory.Exists(linked), "run client/ci/prepare.sh first");
@@ -245,6 +245,24 @@ namespace Game.Client.Tests
                 StringAssert.Contains("\"noEngineReferences\": true", File.ReadAllText(Path.Combine(package, name, name + ".asmdef")));
             }
             Assert.IsEmpty(Directory.GetFiles(package, "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains("/Linked/")));
+        }
+
+        /// <summary>A new work folder has no Assets/Plugins before prepare.sh made it, and nobody should take its .meta for a leftover.</summary>
+        [Test]
+        public void MetaSaysThatTheFolderIsNotPreparedYet()
+        {
+            var temp = Directory.CreateTempSubdirectory("client-meta-").FullName;
+            try
+            {
+                Directory.CreateDirectory(temp + "/Assets");
+                File.WriteAllText(temp + "/Assets/Plugins.meta", "guid: " + new string('a', 32) + "\n");
+                var (code, text) = Meta("check", temp);
+                Assert.AreEqual(1, code);
+                StringAssert.Contains("Assets/Plugins.meta belongs to nothing yet: run client/ci/prepare.sh first", text);
+                Directory.CreateDirectory(temp + "/Assets/Plugins");
+                Assert.AreEqual(0, Meta("check", temp).Code);
+            }
+            finally { Directory.Delete(temp, true); }
         }
 
         private static (int Code, string Text) Meta(string what, string root) => ClientFolder.Python("meta.py", "", null, what, root);

@@ -1,0 +1,6 @@
+{
+    "name": "Game.UiKit",
+    "rootNamespace": "Game.UiKit",
+    "references": ["Game.App", "Game.Strings", "UnityEngine.UI", "Unity.TextMeshPro"],
+    "autoReferenced": true
+}

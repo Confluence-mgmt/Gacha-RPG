@@ -10,7 +10,7 @@ namespace Game.Server.Rooms;
 /// </summary>
 /// <param name="most">Open rooms at once. It protects those who are playing: past it nobody can open another.</param>
 /// <param name="random">RandomNumberGenerator.GetInt32.</param>
-public sealed class RaidRooms(RoomRules rules, int most, Func<int, int> random)
+public sealed partial class RaidRooms(RoomRules rules, int most, Func<int, int> random)
 {
     private readonly Lock _gate = new(); // never held together with the gate of a room
     private readonly Dictionary<string, Entry> _byCode = [];

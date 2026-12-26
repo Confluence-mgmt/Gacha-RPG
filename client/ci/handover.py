@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Copies what Unity wrote, and what belongs into the repo, to a new folder that the job then hands over. EVERYBODY can download that.
 
-  python3 -I client/ci/handover.py <new folder>
+  python3 -I client/ci/handover.py <new folder> [new folder for the pictures of the screens]
 
-Only the paths in TAKEN. Every file is looked through first, with what redact.py knows. One find, and nothing at all is copied: the
+Only the paths in TAKEN, and the captures. Every file is looked through first, with what redact.py knows. One find, and nothing at all is copied: the
 log names the file, the kind of find, its line and the test it belongs to, never the value. A file that is no plain text cannot be looked through and stays here.
+A picture goes only when it is a picture and nothing else (png.py), and the words in it lie beside it in a file that is looked through.
 """
 import os, re, subprocess, sys
 import xml.etree.ElementTree as ET
@@ -12,7 +13,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import redact, serial  # both are files of ours, beside this one
+import png, redact, serial  # files of ours, beside this one
 
 TAKEN = (
     "Assets/Settings", "Assets/Settings.meta",
@@ -20,11 +21,16 @@ TAKEN = (
     # UniversalRenderPipelineGlobalSettings.cs). The project settings point at the first one, and that one at the second.
     "Assets/UniversalRenderPipelineGlobalSettings.asset", "Assets/UniversalRenderPipelineGlobalSettings.asset.meta",
     "Assets/DefaultVolumeProfile.asset", "Assets/DefaultVolumeProfile.asset.meta",
+    # How Unity took in the pictures of a look: ours hold only a guid.
+    "Assets/Art/UiKit/Resources/Looks/*/Pictures/*.meta",
     "Packages/packages-lock.json",
     "ProjectSettings",
     # One for each call of Unity: PlayMode-Game.App.Tests.xml, and EditMode-again1.xml after a test that hung.
     "Build/tests/EditMode*.xml", "Build/tests/PlayMode*.xml",
 )
+# The screens, as Tests/CaptureFolder.cs of the UiKit and pictures.py write them. They go into a folder of their own.
+CAPTURES = "Build/captures/"
+CAPTURE = re.compile(r"(?:check\.txt|index\.html|[a-z0-9-]+/(?:captures\.json|tokens\.json|[a-z]+-[a-z]+/(?:words\.txt|layout\.json|(?:picture|bare)\.png)))")
 # Unity scrambles this one, so nobody can say what is in it. Unity makes it anew where it is missing.
 NOT_TAKEN = {"ProjectSettings/PackageManager.policy"}
 # An id of the account or the machine. Unity writes some of these fields into every project, empty as long as it is not linked.
@@ -113,9 +119,17 @@ def files(root):
         if path.is_symlink(): yield path
         elif path.is_dir(): yield from sorted(p for p in path.rglob("*") if p.is_symlink() or p.is_file())
         elif path.exists(): yield path
+    captures = root / CAPTURES
+    if captures.is_symlink(): yield captures
+    elif captures.is_dir(): yield from (p for p in sorted(captures.rglob("*")) if p.is_symlink() or p.is_file())
 
 
-def main(root, target, env):
+def not_a_picture(path, data):
+    """Why a picture of a screen stays here, or ""."""
+    return png.fault(data) or ("" if (path.parent / "words.txt").is_file() else "nobody wrote down what it says")
+
+
+def main(root, target, pictures, env):
     for name in ("UNITY_EMAIL", "UNITY_PASSWORD"):
         if not env.get(name, "").strip(): sys.exit(f"handover: {name} is not set, so nobody could look for it")
     number, _ = serial.masked(env, sys.stdout)
@@ -124,28 +138,38 @@ def main(root, target, env):
     values = redact.known({**env, "UNITY_LICENSE": ""}, own)
     show = lambda text: print(redact.redact(text, env, own), flush=True)  # a file name can hold one of them too
 
-    good, bad = {}, False
+    good, shots, bad = {}, {}, False
     for path in files(root):
         name = path.relative_to(root).as_posix()
         if path.is_symlink(): show(f"handover: left here, a link: {name}"); continue
         if name in NOT_TAKEN: show(f"handover: left here, scrambled: {name}"); continue
-        data = path.read_bytes()
-        try: text = data.decode("utf-8")
-        except UnicodeDecodeError: text = "\0"
+        data, capture = path.read_bytes(), name.startswith(CAPTURES)
+        if capture and not CAPTURE.fullmatch(name[len(CAPTURES):]): show(f"handover: left here, no capture: {name}"); continue
+        if capture and path.suffix == ".png":
+            wrong = not_a_picture(path, data)
+            if wrong: show(f"handover: left here, {wrong}: {name}"); continue
+            text = ""  # its name is looked through all the same
+        else:
+            try: text = data.decode("utf-8")
+            except UnicodeDecodeError: text = "\0"
         if "\0" in text: show(f"handover: left here, no plain text: {name}"); continue
         places = finds(name + "\n" + text, values)
         if places: bad = True
         for place in places[:20]: show(f"handover: {name} holds {place}")
         if len(places) > 20: show(f"handover: {name} holds {len(places) - 20} more")
-        good[name] = data
+        if capture: shots[name[len(CAPTURES):]] = data
+        else: good[name] = data
     if bad: sys.exit("handover: STOPPED, nothing is handed over")
     if not good: sys.exit("handover: Unity wrote nothing of what we want")
 
-    target.mkdir(parents=True)  # red when it is there already: only what was looked through may lie in it
-    for name, data in good.items():
-        (target / name).parent.mkdir(parents=True, exist_ok=True)
-        (target / name).write_bytes(data)
-        show(f"handover: {name}")
+    for folder, taken in ((target, good), (pictures, shots)):
+        if not folder or not taken: continue
+        folder.mkdir(parents=True)  # red when it is there already: only what was looked through may lie in it
+        for name, data in taken.items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_bytes(data)
+            if taken is good: show(f"handover: {name}")
+    if pictures: show(f"handover: {sum(name.endswith('/picture.png') for name in shots)} pictures of screens")
     git = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "-uall", "--", "."], capture_output=True, text=True)
     changed = {line: any(name in line for name in good) for line in git.stdout.splitlines()}
     show("handover: ok")
@@ -154,6 +178,6 @@ def main(root, target, env):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2: sys.exit(__doc__)
+    if len(sys.argv) not in (2, 3): sys.exit(__doc__)
     sys.stdout.reconfigure(encoding="utf-8")
-    main(HERE.parent, Path(sys.argv[1]), os.environ)
+    main(HERE.parent, Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) == 3 else None, os.environ)

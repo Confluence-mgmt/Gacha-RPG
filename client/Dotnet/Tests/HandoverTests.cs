@@ -38,6 +38,7 @@ namespace Game.Client.Tests
             ["Assets/UniversalRenderPipelineGlobalSettings.asset.meta"] = "guid: 1123456789abcdef0123456789abcdef\n",
             ["Assets/DefaultVolumeProfile.asset"] = "  m_Name: DefaultVolumeProfile\n",
             ["Assets/DefaultVolumeProfile.asset.meta"] = "guid: 2123456789abcdef0123456789abcdef\n",
+            ["Assets/Art/UiKit/Resources/Looks/Plain/Pictures/place.png.meta"] = "guid: 3123456789abcdef0123456789abcdef\nTextureImporter:\n  textureShape: 1\n  userData: \n    spriteID: 5e97eb03825dee720800000000000000\n",
             ["Packages/packages-lock.json"] = "{ \"com.cysharp.yetanotherhttphandler\": {\n  \"version\": \"https://github.com/Cysharp/YetAnotherHttpHandler.git?path=src/YetAnotherHttpHandler#c386c1cc48d2e56711c15286cf2769353fdccf07\",\n" +
                 "  \"source\": \"git\",\n  \"hash\": \"c386c1cc48d2e56711c15286cf2769353fdccf07\" },\n  \"com.unity.burst\": { \"version\": \"1.8.25\", \"url\": \"https://packages.unity.com\" } }\n",
             [Settings] = "PlayerSettings:\n  companyName: Game\n  cloudProjectId: \n  framebufferDepthMemorylessMode: 0\n  projectName: \n  organizationId: \n  cloudEnabled: 0\n",
@@ -202,6 +203,90 @@ namespace Game.Client.Tests
                 StringAssert.Contains(file, run.Shown);
         }
 
+        /// <summary>The screens go into a folder of their own: the pictures as they are, and all that says what is on them.</summary>
+        [Test]
+        public void Captures()
+        {
+            var files = new Dictionary<string, byte[]>
+            {
+                ["home/captures.json"] = Text("{ \"screen\": \"home\" }"),
+                ["home/tokens.json"] = Text("{}"),
+                ["home/tall-normal/layout.json"] = Text("{ \"sha256\": { \"picture.png\": \"" + string.Concat(Enumerable.Repeat("0a1b2c3d", 8)) + "\" }, \"text\": \"184,250\" }"),
+                ["home/tall-normal/words.txt"] = Text("Quests\n"),
+                ["home/tall-normal/picture.png"] = Png.Of(1080, 2340),
+                ["home/tall-normal/bare.png"] = Png.Of(1080, 2340, 9),
+                ["battle-fight/tablet-normal/words.txt"] = Text("Wave 1\n"),
+                ["battle-fight/tablet-normal/picture.png"] = Png.Of(1440, 1920),
+                ["check.txt"] = Text("pictures: ok\n"),
+                ["index.html"] = Text("<!doctype html>"),
+            };
+            void All(string root)
+            {
+                foreach (var (name, data) in files) Bytes(root, name, data);
+            }
+            var good = Run(All);
+            Assert.AreEqual(0, good.Code, good.Shown);
+            Assert.That(good.Handed.Keys, Is.EquivalentTo(Wanted.Keys), "the other download has none of them");
+            Assert.AreEqual(files.OrderBy(f => f.Key, StringComparer.Ordinal), good.Pictures.OrderBy(f => f.Key, StringComparer.Ordinal));
+            StringAssert.Contains("handover: 2 pictures of screens\n", good.Shown);
+
+            // What is no picture, or more than one, or nobody can say what is written on it, stays here. The rest goes.
+            foreach (var (name, data, why) in new[]
+            {
+                ("home/tall-normal/bare.png", Png.With("tEXt", Text("Author\0me")), "more than a picture in it: a part tEXt"),
+                ("home/tall-normal/bare.png", Png.With("eXIf", Text("somewhere")), "more than a picture in it: a part eXIf"),
+                ("home/tall-normal/bare.png", Png.Of(9, 9).Concat(Text("more")).ToArray(), "more behind its end"),
+                ("home/tall-normal/bare.png", Png.Of(9, 9)[..^20], "broken or cut off"),
+                ("home/tall-normal/bare.png", Png.Of(9, 9, extra: 5), "more or less in it than its pixels"),
+                ("home/tall-normal/bare.png", Text("GIF89a"), "no PNG file"),
+                ("home/small-normal/picture.png", Png.Of(9, 9), "nobody wrote down what it says"),
+                ("home/tall-normal/other.png", Png.Of(9, 9), "no capture"),
+                ("home/tall-normal/raw.log", Text("x"), "no capture"),
+                ("home/clip/deep/picture.png", Png.Of(9, 9), "no capture"),
+                ("Home/tall-normal/picture.png", Png.Of(9, 9), "no capture"),
+            })
+            {
+                var run = Run(root =>
+                {
+                    All(root);
+                    Bytes(root, name, data);
+                });
+                Assert.AreEqual(0, run.Code, run.Shown);
+                StringAssert.Contains($"handover: left here, {why}: Build/captures/{name}\n", run.Shown);
+                CollectionAssert.DoesNotContain(run.Pictures.Keys, name);
+                Assert.AreEqual(files.Count - (files.ContainsKey(name) ? 1 : 0), run.Pictures.Count, name);
+            }
+
+            // One find stops all of it, in both folders.
+            foreach (var (name, text) in new[]
+            {
+                ("home/tall-normal/words.txt", "Player\n" + Mail), ("home/tall-normal/layout.json", "{ \"text\": \"" + Machine + "\" }"), ("check.txt", "User ID 4711"), ("index.html", Password), ("home/captures.json", "{\"userId\": \"kpqr\"}"),
+            })
+            {
+                var run = Run(root =>
+                {
+                    All(root);
+                    Bytes(root, name, Text(text));
+                });
+                Assert.AreEqual(1, run.Code, name);
+                StringAssert.Contains($"handover: Build/captures/{name} holds ", run.Shown);
+                Assert.IsEmpty(run.Handed);
+                Assert.IsEmpty(run.Pictures);
+                foreach (var value in new[] { Mail, Machine, Password }) StringAssert.DoesNotContain(value, run.Shown);
+            }
+            StringAssert.Contains("a link: Build/captures", Run(root => { Directory.CreateDirectory(root + "/Build"); Directory.CreateSymbolicLink(root + "/Build/captures", root); }).Shown);
+            Assert.IsEmpty(Run(_ => { }).Pictures, "none were made: that is said elsewhere");
+        }
+
+        private static byte[] Text(string text) => Encoding.UTF8.GetBytes(text);
+
+        private static void Bytes(string root, string name, byte[] data)
+        {
+            var path = Path.Combine(root, "Build/captures", name);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, data);
+        }
+
         /// <summary>Its one line is scrambled by Unity: the search would find nothing in it, whatever it says.</summary>
         [Test]
         public void WhatNobodyCanReadStaysHere()
@@ -279,23 +364,25 @@ namespace Game.Client.Tests
             File.WriteAllText(path, text);
         }
 
-        private static (int Code, string Shown, Dictionary<string, string> Handed) Run(Action<string> change, Dictionary<string, string>? login = null)
+        private static (int Code, string Shown, Dictionary<string, string> Handed, Dictionary<string, byte[]> Pictures) Run(Action<string> change, Dictionary<string, string>? login = null)
         {
             var temp = Directory.CreateTempSubdirectory("client-handover-").FullName;
             try
             {
                 var root = temp + "/client";
-                foreach (var file in new[] { "handover.py", "serial.py", "redact.py" }) Write(root, "ci/" + file, ClientFolder.Read("ci/" + file));
+                foreach (var file in new[] { "handover.py", "serial.py", "redact.py", "png.py" }) Write(root, "ci/" + file, ClientFolder.Read("ci/" + file));
                 foreach (var (name, text) in Wanted) Write(root, name, text);
                 change(root);
                 var environment = new Dictionary<string, string> { ["UNITY_SERIAL"] = "", ["UNITY_LICENSE"] = Licence, ["UNITY_EMAIL"] = Mail, ["UNITY_PASSWORD"] = Password };
                 foreach (var (name, value) in login ?? new()) environment[name] = value;
-                var (code, all) = ClientFolder.Run("python3", "", environment, "-I", root + "/ci/handover.py", temp + "/out");
+                var (code, all) = ClientFolder.Run("python3", "", environment, "-I", root + "/ci/handover.py", temp + "/out", temp + "/pictures");
                 // Orders to GitHub's machine, which hides these values from there on: LicenceTests.
                 var shown = string.Join("\n", all.Split('\n').Where(l => !l.StartsWith("::add-mask::", StringComparison.Ordinal)));
                 var handed = !Directory.Exists(temp + "/out") ? new() : Directory.GetFiles(temp + "/out", "*", SearchOption.AllDirectories)
                     .ToDictionary(f => Path.GetRelativePath(temp + "/out", f), File.ReadAllText);
-                return (code, shown, handed);
+                var pictures = !Directory.Exists(temp + "/pictures") ? new() : Directory.GetFiles(temp + "/pictures", "*", SearchOption.AllDirectories)
+                    .ToDictionary(f => Path.GetRelativePath(temp + "/pictures", f), File.ReadAllBytes);
+                return (code, shown, handed, pictures);
             }
             finally { Directory.Delete(temp, true); }
         }

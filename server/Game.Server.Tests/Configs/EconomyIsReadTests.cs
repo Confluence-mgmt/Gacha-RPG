@@ -2,7 +2,9 @@ using System.Text.Json;
 using Game.Config;
 using Game.Server.Box;
 using Game.Server.Equipment;
+using Game.Server.Drops;
 using Game.Server.Growth;
+using Game.Server.Selling;
 using Game.Server.Shops;
 using Game.Server.Tests.Box;
 using Newtonsoft.Json.Linq;
@@ -12,18 +14,23 @@ namespace Game.Server.Tests.Configs;
 /// <summary>A number or name in the config that nobody reads would be a lie to whoever changes it. So each is changed once, and the server must notice.</summary>
 public sealed class EconomyIsReadTests
 {
-    /// <summary>All that growing, equipment, boxes and shops make of a config.</summary>
+    /// <summary>All that growing, equipment, boxes, drops, shops and events make of a config.</summary>
     private static string Made(ConfigFiles files)
     {
         var config = ConfigLoader.Load(files);
+        var (drops, shops) = (DropTerms.From(config), ShopContent.From(config));
         var (growth, equipment) = (GrowthTerms.From(config), EquipmentTerms.From(config));
         return JsonSerializer.Serialize(new
         {
             growth.Rules,
             Fragments = config.Tables.UnitTable.All.Select(growth.Fragment),
             Equipment = equipment,
+            Selling = SellingTerms.From(config),
             Box = BoxRules.From(config),
-            ShopContent.From(config).Rules.MostHeld,
+            drops.Luck,
+            drops.MainAfterClears,
+            drops.HalvedKeepsBp,
+            Shops = shops,
         });
     }
 
@@ -32,7 +39,9 @@ public sealed class EconomyIsReadTests
     [Theory]
     [InlineData("growth", 200)]
     [InlineData("equipment", 150)]
-    [InlineData("shop", 6)]
+    [InlineData("shop", 200)]
+    [InlineData("events", 11)]
+    [InlineData("drops", 34)]
     public void EveryValueCounts(string file, int atLeast)
     {
         var before = Made(TestConfig.Shipped);
@@ -41,12 +50,17 @@ public sealed class EconomyIsReadTests
             .Where(value => !value.Path.StartsWith("equipment[", StringComparison.Ordinal) && NameOf(value) is not ("$schema" or "unearnable" or "unspendable" or "kind" or "powerBp"))
             // The name of a step is for people. The boss of a fragment only holds the units to it. A tier or type is a word from a list and is changed in the tests of the terms.
             .Where(value => !value.Path.StartsWith("steps[", StringComparison.Ordinal) || !value.Path.EndsWith("].id", StringComparison.Ordinal) || value.Path.Contains("osts[", StringComparison.Ordinal))
+            // The event names its currency, and ShopsOfConfig refuses one that is not there.
+            .Where(value => (string?)(value.Parent!.Parent as JObject)?["kind"] != "event")
+            // Those of the tables have tests of their own.
+            .Where(value => !value.Path.StartsWith("drops[", StringComparison.Ordinal))
+            .Where(value => NameOf(value) is not ("per" or "template"))
             .Where(value => NameOf(value) is not ("tier" or "type" or "last" or "from" or "element" or "boss")).ToArray();
         Assert.InRange(leaves.Length, atLeast, 5_000);
         foreach (var leaf in leaves)
         {
             var was = leaf.Value;
-            leaf.Value = was switch { long number => number + 1, bool yes => !yes, _ => was + "_x" };
+            leaf.Value = was switch { long number => number + 1, bool yes => !yes, string text when Moment.TryRead(text, out var at) => at.AddYears(1).ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture), _ => was + "_x" };
             Assert.True(Made(TestConfig.Shipped.With(file, root.ToString())) != before, $"{file}.json: nobody reads {leaf.Path}");
             leaf.Value = was;
         }
@@ -65,12 +79,12 @@ public sealed class EconomyIsReadTests
               "slots": 11, "slotsFullAtBreaks": 12, "sameKindTwice": true, "maxBreaks": 13, "cooldownPerBreakBp": 14, "stonesPerBreak": 15, "copyBreaksCount": false, "mostCraftedAtOnce": 16,
               "breakStones": { "physical": "bp", "magic": "bm", "defense": "bd", "heal": "bh", "support": "bs" },
               "stars": [
-                { "stars": 4, "powerBp": 17, "levels": [
+                { "stars": 4, "powerBp": 17, "sellGold": 44, "levels": [
                   { "statBp": 18, "strengthBp": 19, "costs": [] },
                   { "statBp": 20, "strengthBp": 21, "costs": [
                     { "kind": "currency", "id": "gold", "count": 22 },
                     { "kind": "material", "count": 23, "byType": { "physical": "cp", "magic": "cm", "defense": "cd", "heal": "ch", "support": "cs" } }] }] },
-                { "stars": 5, "powerBp": 24, "levels": [{ "statBp": 25, "strengthBp": 26, "costs": [] }] }]
+                { "stars": 5, "powerBp": 24, "sellGold": 45, "levels": [{ "statBp": 25, "strengthBp": 26, "costs": [] }] }]
             }
             """);
         equipment["recipes"] = JArray.Parse("""[{ "id": "re", "makes": "it", "afterChapter": 27, "startsAt": "2027-03-01T07:00:00Z", "costs": [{ "kind": "material", "id": "ma", "count": 28 }] }]""");
@@ -109,6 +123,7 @@ public sealed class EconomyIsReadTests
             },
             RecipeStarts = new Dictionary<string, DateTimeOffset> { ["re"] = new(2027, 3, 1, 7, 0, 0, TimeSpan.Zero) },
         }, EquipmentTerms.From(config));
+        Same(new Dictionary<int, int> { [4] = 44, [5] = 45 }, SellingTerms.From(config).GoldByStars);
         Same(new BoxRules
         {
             UnitPlaces = 31,
@@ -145,19 +160,41 @@ public sealed class EconomyIsReadTests
     public void WhatTheBooksRefuseIsAProblemOfTheConfig()
     {
         Assert.Contains("the server cannot use it", Refused("growth", root => (root["rules"]!["xp"]!["factor"], root["rules"]!["xp"]!["powerTenths"], root["rules"]!["tiers"]![4]!["levelCap"]) = (1_000, 30, 999)));
-        Assert.Contains("the server does not read them yet", Refused("shop", root => root["items"] = JArray.Parse(
-            """[{ "id": "sh_01", "reward": { "kind": "currency", "id": "gold", "count": 1 }, "price": { "kind": "currency", "id": "soul", "count": 1 } }]""")));
+        // 50 tokens for a stone, and 60 for giving it back.
+        Assert.Contains("the server cannot use it", Refused("shop", root => ((JArray)root["shops"]![0]!["lines"]!).Add(JObject.Parse(
+            """{ "id": "tokens_loop", "gives": [{ "kind": "currency", "id": "dupe_token", "count": 60 }], "price": [{ "kind": "material", "id": "break_stone", "count": 1 }] }"""))));
+        // R61: a medal line gives an item, the item sells for gold, and gold buys the medals again.
+        Assert.Contains("selling eq_worn_storm_glass", Refused("shop", root =>
+        {
+            var lines = (JArray)root["shops"]!.Single(shop => (string?)shop["id"] == "sh_arena")["lines"]!;
+            lines.Add(JObject.Parse("""{ "id": "arena_glass", "gives": [{ "kind": "equipment", "id": "eq_worn_storm_glass", "count": 1 }], "price": [{ "kind": "currency", "id": "arena_medal", "count": 1 }] }"""));
+            lines.Add(JObject.Parse("""{ "id": "arena_medals", "gives": [{ "kind": "currency", "id": "arena_medal", "count": 1 }], "price": [{ "kind": "currency", "id": "gold", "count": 1 }] }"""));
+        }));
 
         static string Refused(string file, Action<JObject> change)
         {
             var root = ConfigLoader.Parse(TestConfig.Shipped, file);
             change(root);
             Assert.Empty(new Game.Config.Validator.ConfigValidator().Check(TestConfig.Shipped.With(file, root.ToString())));
-            var folder = TestConfig.With((file, root.ToString())).Value;
+            var folder = TestConfig.Write(TestConfig.Shipped.With(file, root.ToString()));
             var message = Assert.Throws<InvalidOperationException>(() => Game.Server.Configs.ServerConfig.Load(folder)).Message;
             Assert.Contains($"{file}.json", message);
             return message;
         }
+    }
+
+    /// <summary>Banners and drops are proved before a config goes live too, not only at the next start. The validator refuses these as well.</summary>
+    [Theory]
+    [InlineData("banners", "banners[2].featuredShareBp", 10_000, "one that can never come")]
+    [InlineData("drops", "drops[0].entries[0].reward.count", 1_001, "more than the 1000")]
+    public void BannersAndDropsAreProvedToo(string file, string path, int number, string says)
+    {
+        var root = ConfigLoader.Parse(TestConfig.Shipped, file);
+        ((JValue)root.SelectToken(path)!).Value = number;
+        if (file == "drops") (root.SelectToken("drops[0].entries[0].reward")!["kind"], root.SelectToken("drops[0].entries[0].reward")!["id"]) = ("equipment", "eq_worn_storm_glass");
+        var problem = Assert.Single(Game.Server.Configs.ServerConfig.Usable(ConfigLoader.Load(TestConfig.Shipped.With(file, root.ToString()))));
+        Assert.Equal(file, problem.File);
+        Assert.Contains(says, problem.Reason);
     }
 
     /// <summary>The validator refuses these too. Should it miss one like them, the server still says no before players are on it.</summary>

@@ -1,0 +1,7 @@
+{
+    "name": "Game.UiKit.ArtLab",
+    "rootNamespace": "Game.UiKit.ArtLab",
+    "references": ["Game.App", "Game.Strings", "Game.UiKit"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_EDITOR || DEVELOPMENT_BUILD"]
+}
