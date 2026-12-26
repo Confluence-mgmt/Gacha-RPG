@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T04:02Z | next ruling R63
+Heartbeat: 2026-12-26T04:09Z | T-050 back to the builder
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-084 selling items (migration 0022) | worker | - | claude/T-084-selling | ../Gacha-RPG-T-084 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-061 weekly raid part 2 (PR 85): strict review refused c458ce1, five points, one can lose a reward during a deploy: builder | worker | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
-| T-050: rooms are on main. Second part (events and rank XP in rooms, four fixes; PR 82, 057f797 green), fresh attack running | reviewer | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
+| T-050 earnings in rooms, part 2 (PR 82): fresh attack refused 057f797, money right, but a server can cancel its own fights after a database outage: builder | worker | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
 | T-055 parts 1 and 2 on main. Part 3 (giant drops, banners, Luck, shops, events) being built | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | Unity hangs with T-028 (run 51890174084). PR 86 (time limit, names the test) approved, merging. Likely cause: `Resources.UnloadUnusedAssets` started in OnDestroy during a scene change; repair being built | worker | - | claude/T-028-unload | ../Gacha-RPG-T-028 |
 | Shaky test ReadLimitTests.Bystander: wait_event drops for a moment at deadlock_timeout. Counted by pg_locks now, tests running | - | - | claude/T-068-waits | scratchpad |
