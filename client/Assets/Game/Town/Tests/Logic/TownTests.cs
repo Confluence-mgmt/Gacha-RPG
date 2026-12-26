@@ -1,0 +1,222 @@
+using System;
+using System.Linq;
+using System.Reflection;
+using Game.Contracts;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.Net.Tests;
+using Game.ShopScreens;
+using Game.ShopScreens.Tests;
+using Game.UiKit;
+using NUnit.Framework;
+
+namespace Game.Town.Tests
+{
+    public sealed class TownTests
+    {
+        private static PaperMenu Open(out ForgeCalls forge, out ShopCalls shops, params MenuPlace[] more)
+        {
+            var menu = new PaperMenu(TownPlaces.All().Concat(more).ToArray());
+            forge = menu.Player.WithForge();
+            shops = menu.Player.WithShops();
+            menu.Start();
+            Assert.IsTrue(menu.Desk.Go("Town"));
+            menu.Pass(1000);
+            return menu;
+        }
+
+        private static void Tap(PaperMenu menu, params string[] ids)
+        {
+            foreach (var id in ids)
+            {
+                Assert.IsTrue(menu.Tap(id), id);
+                menu.Pass(1000);
+            }
+        }
+
+        private static string[] Rows(PaperMenu menu, string prefix) => menu.Ids.Where(i => i.StartsWith(prefix, StringComparison.Ordinal) && char.IsDigit(i[^1])).ToArray();
+
+        /// <summary>Each house leads to its own thing: crafting, what is always taken in exchange, and what ends.</summary>
+        [Test]
+        public void Houses()
+        {
+            using var menu = Open(out var forge, out _);
+            Assert.IsFalse(menu.Has("Title"));
+            Assert.IsFalse(menu.Has("Back"));
+            Assert.IsFalse(menu.Has("House/Arena"), "nobody brings it");
+            Assert.IsFalse(menu.Has("Name/Guild"));
+
+            // Crafting: the list, one of it, and the tap that makes it.
+            Tap(menu, "House/Forge");
+            Assert.AreEqual("Forge", menu.Part("Title").Text);
+            Assert.AreEqual("3 stars", menu.Part("Recipe/0").Text2);
+            Assert.AreEqual("You can make 2", menu.Part("Recipe/0").Text3);
+            Assert.AreEqual("After chapter 6 of the story", menu.Part("Recipe/1").Text3);
+            Tap(menu, "Recipe/0", "MorePieces");
+            Assert.AreEqual("Gold: " + Written.Number(menu.Desk.Player.Count("gold")) + " of 10,000", menu.Part("Need/1/Words").Text);
+            var (gold, items) = (menu.Desk.Player.Count("gold"), menu.Desk.Player.Box.Items.Length);
+            Tap(menu, "Craft");
+            Assert.AreEqual(gold - 10_000, menu.Desk.Player.Count("gold"));
+            Assert.AreEqual(5, menu.Player.Wallet["enhance_small"]);
+            Assert.AreEqual("Something is missing", menu.Part("Recipe/0").Text3, "the list is as it is now");
+            Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "Craft"));
+
+            // What is always there, at the alchemist.
+            Tap(menu, "Back", "House/Alchemist");
+            Assert.AreEqual(2, Rows(menu, "Line/").Length, string.Join(" ", menu.Ids));
+            StringAssert.Contains("Copy", menu.Part("Line/0").Text3);
+            Assert.IsFalse(menu.Has("Shops/sh_supplies"), "what costs crystals is in the shop");
+            Tap(menu, "Line/0");
+            Assert.IsTrue(menu.Has("Buy"));
+            Assert.AreEqual(0, menu.Server.Calls.Count(c => c == "Buy"));
+            Tap(menu, "Buy");
+            Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "Buy"));
+
+            // In the next part of the town, what ends.
+            Tap(menu, "Back");
+            var forgeAt = menu.Place("House/Forge").X;
+            Assert.IsTrue(menu.Tap("After"));
+            menu.Pass(60);
+            Assert.That(menu.Place("House/Forge").X, Is.LessThan(forgeAt), "it goes out at the left");
+            Assert.That(menu.Place("House/Shrine").X, Is.GreaterThan(815), "and the next one comes from the right");
+            menu.Pass(1000);
+            Assert.IsFalse(menu.Has("House/Forge"));
+            Assert.IsFalse(menu.Has("After"));
+            menu.Built();
+            menu.Pass(1000);
+            Assert.AreEqual(0, menu.Built(), "nothing moves, so nothing is built");
+            Tap(menu, "House/Shrine");
+            Assert.AreEqual(3, Rows(menu, "Line/").Length);
+            Assert.AreEqual("Ends in 2 d", menu.Part("Ends").Text);
+            Tap(menu, "Back");
+            Assert.IsTrue(menu.Has("House/Shrine"), "back in the part where one was");
+            menu.Swipe("House/Shrine", -1);
+            menu.Pass(1000);
+            Assert.AreEqual(forgeAt, menu.Place("House/Forge").X, .01f);
+        }
+
+        /// <summary>The houses of others lead where those places do.</summary>
+        [Test]
+        public void HousesOfOthers()
+        {
+            using var menu = Open(out _, out _, new MenuPlace("Guild", () => new ForgePage()), new MenuPlace("Arena", () => new ForgePage()) { Needs = Unlock.Arena });
+            menu.Player.Progress.Unlocks.Single(u => u.What == Unlock.Arena).Open = false;
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            Assert.AreEqual("Guild house", menu.Part("Name/Guild").Text);
+            Assert.AreEqual("off", menu.Part("House/Arena").Tint);
+            Tap(menu, "House/Guild");
+            Assert.IsTrue(menu.Has("Back"));
+        }
+
+        /// <summary>Every answer of the server is said, and nothing is made that was not seen.</summary>
+        [Test]
+        public void CraftingThatCannotBe()
+        {
+            using var menu = Open(out var forge, out _);
+            Tap(menu, "House/Forge", "Recipe/1", "Craft");
+            Assert.AreEqual(PaperMenu.Words.Text("refused.equipment_chapter_not_won"), menu.Part("Box").Text2);
+            CollectionAssert.DoesNotContain(menu.Server.Calls, "Craft");
+            Tap(menu, "Close", "Close", "Recipe/0");
+            forge.Changed();
+            forge.Recipes[0].Price[0].Count = 20;
+            Tap(menu, "Craft");
+            Assert.AreEqual(PaperMenu.Words.Text("refused.equipment_changed"), menu.Part("Box").Text2);
+            Assert.AreEqual(25, menu.Player.Wallet["enhance_small"]);
+            Tap(menu, "Close");
+            StringAssert.Contains("of 20", menu.Part("Need/0/Words").Text);
+            Tap(menu, "Craft");
+            Assert.AreEqual(5, menu.Player.Wallet["enhance_small"]);
+        }
+
+        [Test]
+        public void ALostAnswerNeverMakesTwo()
+        {
+            using var menu = Open(out _, out _);
+            Tap(menu, "House/Forge", "Recipe/0");
+            menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            menu.Tap("Craft");
+            menu.Tap("Craft");
+            menu.Pass(60_000);
+            if (menu.Has("Retry")) Tap(menu, "Retry");
+            Assert.AreEqual(15, menu.Player.Wallet["enhance_small"]);
+        }
+
+        /// <summary>While the numbers of another count are still on their way, the old ones cannot be tapped through.</summary>
+        [Test]
+        public void OnlyWhatStandsThereIsMade()
+        {
+            using var menu = Open(out _, out _);
+            Tap(menu, "House/Forge", "Recipe/0");
+            menu.Hold = true;
+            menu.Tap("MorePieces");
+            menu.Pass(50);
+            Assert.AreEqual(State.Loading, menu.Part("Craft").State);
+            Assert.AreEqual("2", menu.Part("Count").Text);
+            menu.Tap("Craft");
+            menu.Pass(50);
+            Assert.IsTrue(menu.Has("Close"));
+            menu.Hold = false;
+            menu.Pass(1000);
+            CollectionAssert.DoesNotContain(menu.Server.Calls, "Craft");
+        }
+
+        [Test]
+        public void ItSaysWhatWaitsInTheMail()
+        {
+            using var menu = Open(out var forge, out _);
+            forge.ToMail = 5;
+            Tap(menu, "House/Forge", "Recipe/0");
+            StringAssert.Contains("wait in the mail", menu.Part("Note").Text);
+        }
+
+        /// <summary>The exchange ends while the page stands: it is not there any more, and it is asked for once.</summary>
+        [Test]
+        public void AnEndIsSeenWhileThePageStands()
+        {
+            using var menu = Open(out _, out var shops);
+            shops.Shops.Single(s => s.Shop.Id == "sh_market").Shop.ClosesAtMs = menu.Desk.Now.ToUnixTimeMilliseconds() + 60_000;
+            Tap(menu, "After", "House/Shrine");
+            Assert.IsTrue(menu.Has("Line/0"));
+            menu.Server.Arrived.Clear();
+            menu.Pass(60_000);
+            Assert.AreEqual("Nothing is offered here right now.", menu.Part("None").Text2);
+            menu.Pass(OpenShops.Spread + 1000);
+            Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "GetShops"));
+        }
+
+        [Test]
+        public void NoTwoPlacesForAFingerShareOne()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                var others = new[] { new MenuPlace("Guild", () => new ForgePage()), new MenuPlace("Arena", () => new ForgePage()) };
+                using var menu = new PaperMenu(glass, TownPlaces.All().Concat(others).ToArray());
+                menu.Player.WithForge();
+                menu.Player.WithShops();
+                menu.Start();
+                menu.Desk.Go("Town");
+                menu.Pass(1000);
+                Touch.Apart(menu, name + " town");
+                Tap(menu, "After");
+                Touch.Apart(menu, name + " shrine");
+                foreach (var place in new[] { TownPlaces.Forge, TownPlaces.Alchemist, TownPlaces.Shrine })
+                {
+                    menu.Desk.Go(place);
+                    menu.Pass(1000);
+                    Touch.Apart(menu, name + " " + place);
+                }
+                menu.Desk.Go(TownPlaces.Forge);
+                menu.Pass(1000);
+                Tap(menu, "Recipe/0");
+                Touch.Apart(menu, name + " craft");
+            }
+        }
+
+        [Test]
+        public void EveryWordIsThere()
+        {
+            foreach (var field in typeof(TextIds).GetFields(BindingFlags.Public | BindingFlags.Static)) Assert.IsTrue(PaperMenu.Words.HasText((string)field.GetValue(null)!), field.Name);
+        }
+    }
+}

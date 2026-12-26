@@ -37,21 +37,21 @@ namespace Game.MenuPages
         {
             var words = Desk.Words;
             var now = Now;
-            yield return Make.Part("Sound", "panel", "list", 60, 563, 960, 470, e => e.Text = words.Text(TextIds.Sound));
+            yield return Make.Part("Sound", "panel", "list", 60, 563, 960, 530, e => e.Text = words.Text(TextIds.Sound));
             for (var i = 0; i < Volumes.Length; i++)
             {
                 var (id, get, _) = Volumes[i];
-                var y = 672 + 116 * i;
+                var y = 672 + 134 * i;
                 yield return Make.Text("Word/" + id, "list", 92, y + 25, 220, 60, words.Text(TextIds.Options + "." + id));
                 yield return Make.Part(Volume + id, "slider", "list", 330, y + 5, 520, 100, e => e.Value = get(now) / (float)ComfortSettings.LoudestVolume);
                 yield return Make.Text("Now/" + id, "list", 868, y + 25, 120, 60, Written.Number(get(now)), "number", "right");
             }
-            yield return Make.Part("Size", "panel", "list", 60, 1053, 960, 260, e => e.Text = words.Text(TextIds.LetterSize));
+            yield return Make.Part("Size", "panel", "list", 60, 1113, 960, 260, e => e.Text = words.Text(TextIds.LetterSize));
             var sizes = (TextSize[])Enum.GetValues(typeof(TextSize));
             for (var i = 0; i < sizes.Length; i++)
             {
                 var size = sizes[i];
-                yield return Make.Part(Letters + size, "tab", "list", 92 + 302 * i, 1166, 290, 124, e =>
+                yield return Make.Part(Letters + size, "tab", "list", 92 + 302 * i, 1226, 290, 124, e =>
                 {
                     e.Text = words.Text(TextIds.LetterSize + "." + size.ToString().ToLowerInvariant());
                     if (size == now.TextSize) e.State = State.Selected;
@@ -60,7 +60,7 @@ namespace Game.MenuPages
             for (var i = 0; i < Switches.Length; i++)
             {
                 var (id, get, _) = Switches[i];
-                var y = 1333 + 156 * i;
+                var y = 1393 + 156 * i;
                 yield return Make.Part("Row/" + id, "panel", "list", 60, y, 960, 140);
                 yield return Make.Text("Word/" + id, "list", 92, y + 20, 660, 100, words.Text(TextIds.Options + "." + id), "body", "left", true);
                 yield return Make.Part(Switch + id, "switch", "list", 800, y + 30, 180, 80, e => e.On = get(now));

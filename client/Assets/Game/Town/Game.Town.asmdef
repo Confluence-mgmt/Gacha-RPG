@@ -1,0 +1,14 @@
+{
+    "name": "Game.Town",
+    "rootNamespace": "Game.Town",
+    "references": [
+        "Game.App",
+        "Game.Menu",
+        "Game.Net",
+        "Game.UiKit",
+        "Game.Contracts",
+        "Game.Strings",
+        "Game.ShopScreens"
+    ],
+    "autoReferenced": true
+}

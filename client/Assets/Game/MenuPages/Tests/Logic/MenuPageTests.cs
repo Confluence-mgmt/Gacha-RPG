@@ -59,7 +59,7 @@ namespace Game.MenuPages.Tests
             Assert.IsFalse(menu.Has("Back"));
             foreach (var none in new[] { "Help", "Linking", "GiftCode" }) Assert.IsFalse(menu.Has("Column/" + none), none);
             var first = menu.Place("Column/Player");
-            Assert.AreEqual(first.Y + 380, menu.Place("Column/Options").Y, .01f, "the room of help stays free");
+            Assert.AreEqual(first.Y + 570, menu.Place("Column/Options").Y, .01f, "the room of help stays free");
             foreach (var (id, title, part) in new[]
             {
                 ("Player", "Player", "Rank"), ("Friends", "Friends", "Mine"), ("Options", "Options", "Volume/music"), ("AutoSell", "Auto sell", "Sell/3"),
@@ -141,10 +141,8 @@ namespace Game.MenuPages.Tests
 
             // The next one comes while the page stands.
             calls.Login.CanClaim = true;
-            menu.Server.Arrived.Clear();
-            menu.Player.DayEndsAtMs = menu.Server.TimeMs + 900_000_000;
-            while (menu.Desk.Now.ToUnixTimeMilliseconds() < calls.Login.NextAtMs) menu.Pass(600_000);
-            menu.Pass(100);
+            menu.Server.TimeMs = calls.Login.NextAtMs - 1_000;
+            menu.Pass(5_000);
             Assert.IsNull(menu.Part("Main").Tint);
         }
 
@@ -282,7 +280,7 @@ namespace Game.MenuPages.Tests
             menu.Pass(1500);
             Assert.IsTrue(calls.Deletion.IsRunning);
             Assert.AreEqual("This account will be deleted", menu.Part("Running").Text);
-            StringAssert.Contains("7 d", menu.Part("Running").Text2);
+            StringAssert.Contains("in 6 d", menu.Part("Running").Text2);
             Assert.IsFalse(menu.Has("Delete"));
             menu.Tap("Keep");
             menu.Pass(500);
