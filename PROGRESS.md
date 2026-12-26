@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T06:10Z | T-084 rooms wired
+Heartbeat: 2026-12-26T06:18Z | T-055 part 3 in review, part 4 begun
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,8 @@ Enough to pick each one up again after a crash.
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-077 menu frame and Home, begun on top of T-040 and T-020 (both approved) | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
 | T-021 battle controls and overlay, begun on top of T-040 and T-020 | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
-| T-055 parts 1 and 2 on main. Part 3 (giant drops, banners, Luck, shops, events) being built | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
+| T-055 part 3 (PR 91, ab0622d green): strict fresh review running. Fixes go here | reviewer | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
+| T-055 part 4 (missions, arena, rooms, raid, privacy, unit XP, matchmaking last), cut from ab0622d | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | Unity still hangs in ArtLabSceneTests.ClearWhileFiguresLive (run 51900046065), behind Clear, inside of the next frame. The next PR takes the stacks of the hung Unity, one call for each test assembly, the case in small tests, no renderer keeps a destroyed sprite. T-040 and T-020 wait for it | worker | - | claude/T-028-hang | ../Gacha-RPG-T-028 |
 
 ## Order into main
