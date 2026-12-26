@@ -3,7 +3,9 @@ import io
 import json
 import os
 import re
+import zlib
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timedelta
 from unittest import mock
 from urllib import request
 
@@ -23,6 +25,16 @@ NANO, SUNBURST, FLARE, FLUX = "google/nano-banana-3/edit", "openai/gpt-image-2.6
 EDIT, SKELETON, MEND, MEND_PRO, PIXELS, FIND = (f"pixellab/{n}" for n in ("edit-image-pro-flash", "animate-with-skeleton-v3", "inpaint-image-pro-flash", "inpaint-v3", "image-to-pixelart-pro-flash", "estimate-skeleton"))
 STILL = "art-src/units/u01/still/pixels/pixels.png"
 FIRST = {k: [0.5, round(0.4 + i / 60, 3)] for i, k in enumerate(models.JOINTS)}
+
+
+def crc(chunk): return zlib.crc32(chunk).to_bytes(4, "big")
+
+
+def clock_ahead(days):
+    class Later(datetime):
+        @classmethod
+        def now(cls, tz=None): return datetime.now(tz) + timedelta(days=days)
+    return Later
 
 
 class Case(test_jobs.Case):
@@ -174,6 +186,18 @@ class Prices(Case):
         _, about = studio.run(self.pose())
         self.assertEqual((about["outcome"], studio.settle(), studio.spent("u01")), ("done", 0, 0.1))
 
+    def test_every_picture_that_goes_along_is_in_the_ceiling(self):
+        studio = self.studio()
+        out, _ = studio.run(self.job(action="skill"))
+        guide = stills.frame(self.root, out / "asset.json", 30, "strike").relative_to(self.root).as_posix()
+        picture = self.in_art_src(studio.run(self.pose()), "a-skill-back")
+        for model, tokens, price in ((NANO, 1120, 1.764), (SUNBURST, 7000, 8), (FLARE, 7000, 8)):
+            basis = lambda job: int(re.search(r"(\d+) tokens image_in", studio.plan(job)["price"]).group(1))
+            alone, two = self.pose(model=model, pose="x"), self.pose(model=model, pose="x", guide=guide)
+            repair = {**self.pose(kind="repair", still=None, model=model), "picture": picture, "boxes": [[0, 0, 9, 9]]}
+            self.assertEqual((basis(alone), basis(two), basis(repair)), (tokens, 2 * tokens, 2 * tokens))  # The mask is a picture too.
+            self.assertGreater(studio.plan(two)["usd"] - studio.plan(alone)["usd"], tokens * price / 1e6 - 1e-4)
+
     def test_the_bill_beats_what_the_answer_said(self):
         fal = PretendFal(bill=0.05, billed_later=True)
         studio = self.studio(fal)
@@ -241,6 +265,47 @@ class Lab(Case):
         studio = self.studio(lab=PretendLab(usage={"type": "generations", "usd": None, "generations": 6}))
         _, about = studio.run(self.pose(model=EDIT))
         self.assertEqual((about["cost"]["state"], about["cost"]["generations"], studio.spent("u01")), ("list_price", 6, 0.123))
+
+    def test_a_bill_of_nothing_frees_nothing(self):
+        for usage in ({"type": "usd", "usd": 0}, {"type": "usd", "usd": 0.0}, {"type": "usd"}, {"type": "usd", "usd": -1}):
+            studio = self.studio(lab=PretendLab(usage=usage))
+            before = studio.spent("u01")
+            _, about = studio.run(self.pose(model=EDIT))
+            self.assertEqual((about["cost"]["state"], round(studio.spent("u01") - before, 6)), ("list_price", 0.123))
+
+    def test_nobody_asks_fal_for_a_bill_of_pixellab(self):
+        fal = PretendFal()
+        studio = self.studio(fal, PretendLab(usage={"type": "generations", "generations": 6}))
+        studio.run(self.pose(model=EDIT))
+        with mock.patch.object(fal, "api", side_effect=AssertionError("fal.ai was asked")): self.assertEqual(studio.settle(), 0)
+
+    def test_an_answer_that_is_no_picture_is_kept_and_can_be_closed(self):
+        code = lambda data: {"image": {"type": "base64", "base64": provider.base64.b64encode(data).decode()}}
+        whole = io.BytesIO(); pixel_figure().save(whole, "PNG")
+        huge = bytearray(whole.getvalue()); huge[16:24] = (60000).to_bytes(4, "big") * 2
+        huge[29:33] = crc(bytes(huge[12:29]))
+        for i, data in enumerate((b"<html>busy</html>", whole.getvalue()[:200], bytes(huge))):
+            lab = PretendLab(answer=code(data))
+            studio, job = self.studio(lab=lab), self.pose(model=EDIT, pose=f"p{i}")
+            for work in (studio.run, studio.resume):
+                with self.assertRaisesRegex(JobFailed, "do not understand"): work(job)
+            self.assertEqual(len(list((self.root / "artifacts/art/answers").glob("*.json"))), i + 1)
+            self.refused("less than a day", studio.close, job, "never a picture")
+            later = clock_ahead(days=2)
+            with mock.patch("artjobs.job.datetime", later): _, about = studio.close(job, "never a picture")
+            self.assertEqual((about["outcome"], about["cost"]["usd"]), ("closed", 0.123))
+
+    def test_a_missing_pose_or_another_size_is_said(self):
+        joints = {"first": FIRST, "poses": [{}] * 4}
+        code = lambda img: {"type": "base64", "base64": provider.base64.b64encode(models._png(img)).decode()}
+        for n, (count, size, words) in enumerate(((3, 256, "4 poses were asked for, 3 came"), (4, 128, "the picture is 512 x 128"), (4, 256, None))):
+            studio = self.studio(lab=PretendLab(answer={"images": [code(pixel_figure(arm=20 * i).resize((size, size))) for i in range(count)]}))
+            out, about = studio.run(self.pose(model=SKELETON, joints=joints, looks="a woman in a blue coat", pose=f"strip{n}"))
+            self.assertTrue((out / "generated.png").is_file())
+            self.assertEqual([words in s for s in about.get("look_here", [])], [True] if words else [], about.get("look_here"))
+        said = io.StringIO()
+        with redirect_stdout(said): cli.show(out, {**about, "look_here": ["3 came"]})
+        self.assertIn("look here: 3 came", said.getvalue())
 
     def test_poses_by_skeleton_become_one_strip(self):
         lab = PretendLab()

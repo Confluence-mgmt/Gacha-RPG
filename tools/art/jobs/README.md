@@ -53,7 +53,12 @@ Every kind has an example in `examples/`. All results are recorded, held in the 
 
 **Models that bill by tokens** (Nano Banana, GPT Image): what is held is the most one request can cost. For Nano Banana that is its documented limit of
 output tokens, about 0.64 USD at 2K, and the answer itself says the true cost, which then counts (`reported`) until the bill. GPT Image names no limit and
-no cost: `tokens_most` in `models.json` is our own guess with room to spare, and it stays held until `run.sh settle`.
+no cost: `tokens_most` in `models.json` is our own guess, and what it holds stays held until `run.sh settle`. **So make one picture first, read its
+bill (`settle`, or fal.ai's own page of usage), set `tokens_most` to what it shows with room to spare, and only then make more.**
+A request of these models that fails after its number keeps the whole amount held, because fal.ai may charge for it: about 31 such failures of Nano
+Banana at 2K fill the 20 USD of the trial although little was spent. Then: `run.sh settle` with a key in `FAL_BILLING_KEY` that may read bills. What was billed
+counts, and the rest is free again. When fal.ai lists no bill for a failed request it stays held: compare with the usage page of the account, and raise
+`usd_trial` only with the reason written into `why` in `settings.json`.
 **PixelLab** shows example prices only. Three times the example is held, and its answer says what it took. On a subscription it counts in
 generations, not in dollars: then the held amount stays.
 

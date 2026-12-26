@@ -44,6 +44,44 @@ class Grid(unittest.TestCase):
         squeezed = cv2.resize(pixel.model(pixel.figure()[0], cell=10), (2560, 1900), interpolation=cv2.INTER_LINEAR)
         with self.assertRaisesRegex(InputError, "not square"): grid.read(squeezed)
 
+    def test_a_grid_that_drifts_is_followed(self):
+        still, _ = pixel.figure()
+        pose, _ = pixel.figure(arm=130, lean=-4)
+        for cell, drift in ((8.0, .8), (8.0, 1.2), (9.3, 1.2)):  # So many cells the lines are off, in the middle of each half.
+            read = grid.read(pixel.model(pose, cell=cell, drift=drift, start=(0, 0)), still)
+            self.assertGreaterEqual(pixel.right(read.picture, pose), .98, (cell, drift, read.about))
+
+    def test_what_may_be_wrong_is_said(self):
+        still, _ = pixel.figure()
+        pose, _ = pixel.figure(arm=130, lean=-4)
+        self.assertEqual(grid.read(pixel.model(pose, cell=8.0, start=(0, 0)), still).about["look"], [])
+        for how, words in ((dict(cell=8.0, drift=2.0), "rows may be missing or double"), (dict(cell=9.3, drift=2.5), "rows may be missing or double"), (dict(cell=9.3, blur=3.0), "the grid is weak"), (dict(cell=8.0, blur=2.5), "the grid is weak")):
+            said = grid.read(pixel.model(pose, start=(0, 0), **how), still).about["look"]
+            self.assertTrue([s for s in said if words in s], (how, said))
+
+    def test_clothes_near_the_color_of_the_screen_do_not_vanish_silently(self):
+        """A coat of 30, 160, 74 before the green 0, 177, 64."""
+        def dressed(color):
+            img, _ = pixel.figure()
+            img[(img[..., :3] == pixel.COAT).all(axis=2), :3] = color
+            return grid.read(pixel.model(img, noise=5)).about["look"]
+        self.assertIn("cleared, but their color is not quite the background's", " ".join(dressed((74, 160, 30))))
+        self.assertEqual(dressed((128, 72, 62)), [])
+        self.assertEqual(grid.read(pixel.model(pixel.figure()[0], noise=8, blur=1.5)).about["look"], [])  # Noise and soft rims are no clothes.
+
+    def test_a_small_picture_with_cells_is_not_taken_for_pixels(self):
+        still, _ = pixel.figure()
+        twice = np.where(still[..., 3:] > 0, still[..., :3], np.uint8(pixel.GREEN)).repeat(2, 0).repeat(2, 1)
+        self.assertEqual(pixel.right(grid.read(twice, still).picture, still), 1)  # Enlarged exactly: known for sure.
+        noisy = np.clip(twice + np.random.RandomState(1).normal(0, 4, twice.shape), 0, 255).astype(np.uint8)
+        with self.assertRaisesRegex(InputError, "no clear pixel grid"): grid.read(noisy, still)
+
+    def test_a_mixed_cell_belongs_to_its_larger_half(self):
+        green, coat = np.float32(pixel.GREEN), np.float32(pixel.COAT)
+        for share, clear in ((.05, True), (.2, True), (.4, True), (.6, False), (.8, False)):
+            which, _, _ = grid._pick((green + share * (coat - green))[None, None], green, np.float32([pixel.COAT, pixel.STEEL]))
+            self.assertEqual(which[0, 0] < 0, clear, share)
+
     def test_no_rim_keeps_the_screen(self):
         want, _ = pixel.figure()
         read = grid.read(pixel.model(want, blur=3.0, noise=3))  # So soft that every rim cell is mixed.

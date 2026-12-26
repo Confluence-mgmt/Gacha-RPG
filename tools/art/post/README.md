@@ -33,6 +33,7 @@ A battle figure is 96 to 110 pixels high on 256 x 256, made of a few poses that 
 
 1. **The still**: `run.sh grid big.png --out .../still.png`. It finds the grid of the drawn "pixels", takes one color for each, takes off the flat background without a rim of its
    color, and stands the soles on the ground line (y 232, x 128). At most 48 colors. A picture without a clear grid is refused with the reason (exit 2): make it again, do not shrink it.
+   It says "look here" when the grid is weak, when a pose has other numbers of cells than the canvas (256), and when something near the color of the screen was cleared.
    `asset.json` goes along, with what was changed and without the old approval. A person looks at it and approves it.
 2. **Each pose**: the same with `--still still.png --weapon 101,203,68,218` (grip and tip in the still). It gets exactly the still's colors. For a leap: `--lift 20`. One picture of a strip: `--part 3`.
    Then it is held against the still: height, length of the weapon, colors, stray pixels, a second weapon, more limbs, feet off the ground.

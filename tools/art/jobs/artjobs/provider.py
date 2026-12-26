@@ -291,14 +291,18 @@ class LabClient(_Asking):
             return (json.dumps({"keypoints": points}, indent=1) + "\n").encode()
         found = answer.get("images") or [answer[k] for k in ("image", "image_url", "url") if answer.get(k)][:1]
         pictures = [self._picture(p) for p in found] if isinstance(found, list) else []
-        if not pictures or None in pictures:
-            # Paid, and their description does not say how each answer looks. So it stays waiting: mend this and resume.
+        opened = []
+        if None not in pictures:
+            try:
+                for p in pictures:
+                    with Image.open(io.BytesIO(p)) as img: opened.append(img.convert("RGBA"))
+            except (OSError, ValueError, SyntaxError, Image.DecompressionBombError): opened = []
+        if not opened or len({p.size for p in opened}) > 1:
+            # Paid, and their description does not say how each answer looks. So it stays waiting: mend this and resume. Or close it after a day.
             fault = ProviderError("the job is done, but we do not understand its answer. It is kept in artifacts/art/answers", code="odd_answer")
             fault.answer = answer
             raise fault
         if len(pictures) == 1: return pictures[0]
-        opened = [Image.open(io.BytesIO(p)).convert("RGBA") for p in pictures]
-        if len({p.size for p in opened}) > 1: raise ProviderError("the pictures of one job differ in size", code="odd_answer")
         wide, high = opened[0].size
         strip, out = Image.new("RGBA", (wide * len(opened), high)), io.BytesIO()
         for i, p in enumerate(opened): strip.paste(p, (i * wide, 0))
@@ -315,7 +319,7 @@ class LabClient(_Asking):
         except (ValueError, IndexError, binascii.Error): return None
         if shape.get("type") == "rgba_bytes":
             wide = shape.get("width")
-            if type(wide) is not int or wide < 1 or not data or len(data) % (4 * wide): return None
+            if type(wide) is not int or not 1 <= wide <= 65535 or not data or len(data) % (4 * wide) or len(data) // (4 * wide) > 65535: return None
             out = io.BytesIO()
             Image.frombytes("RGBA", (wide, len(data) // (4 * wide)), data).save(out, "PNG")
             return out.getvalue()

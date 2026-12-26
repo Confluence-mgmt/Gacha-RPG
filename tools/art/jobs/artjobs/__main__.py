@@ -43,6 +43,9 @@ def show(out, about):
     print(f"done: {out / about['file']['name']}\ntry {about['try']} of {SETTINGS['limits']['tries_trial' if 'trial' in about else 'tries']}, {cost['usd']:.3f} USD ({cost['state']}){', pretend' if about['pretend'] else ''}\nnext: run.sh review {out / 'asset.json'}")
 
 
+    for words in about.get("look_here", ()): print(f"look here: {words}")
+
+
 def main(words):
     p = argparse.ArgumentParser(prog="run.sh", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--root", type=Path, default=PROJECT, help=argparse.SUPPRESS)

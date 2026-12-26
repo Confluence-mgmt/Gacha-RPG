@@ -55,10 +55,12 @@ def do_grid():
         if count * img.shape[0] != img.shape[1] or not 1 <= a.part <= count: raise InputError(f"this is no strip of squares with a part {a.part}")
         img = img[:, (a.part - 1) * img.shape[0]:a.part * img.shape[0]]
     figure = grid.read(img, still, a.lift)
+    look = figure.about.pop("look")
     known = papers.save(figure.picture, a.picture, a.out, {**figure.about, **({"part": a.part} if a.part else {})})
     found = figure.about
     print(f"{a.out}: cells of {found['cell'][0]} x {found['cell'][1]} px, {found['colors']} colors" + ("" if known else ". No asset.json beside the source, so none was written"))
     said = Still(still, a.weapon).notes(figure.picture, limbs=2, leap=a.lift > 0) if still is not None else first(figure.picture)
+    said += look
     if found.get("moved_down"): said.append(f"the feet were {abs(found['moved_down'])} px {'above' if found['moved_down'] > 0 else 'below'} the ground line and were moved onto it. For a leap: --lift")
     if found["foreign"] > grid.PIXELS["color_far_share"]: said.append(f"{found['foreign']:.0%} of the figure had colors that the still does not have. They became the nearest of its own")
     for n in said or [NOTHING]: print(f"look here: {n}")

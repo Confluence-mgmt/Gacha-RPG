@@ -398,8 +398,23 @@ class Studio:
                 elif status in ("done", "unknown", "reserved"): cost.update(usd=cost["estimate_usd"], state="list_price" if status == "done" else "held")
                 else: cost.update(usd=0.0, state="not_charged")
             if line.get("generations") is not None: cost["generations"] = line["generations"]
-            if status == "done" and file and not now.get("file"): now["file"] = record.file_of(file)
+            if status == "done" and file and not now.get("file"):
+                now["file"] = record.file_of(file)
+                odd = self._unlike(now, file)
+                if odd: now["look_here"] = odd
         return record.update(out / "asset.json", work)
+
+    def _unlike(self, about, file):
+        """PixelLab gives back pictures of the still's size, and one for each pose. Said when it is otherwise. The file stays: it is paid."""
+        if about.get("provider") != "PixelLab" or about["kind"] not in ("pose", "repair"): return []
+        source = self.root / about["references"][0]["path"]
+        if not source.is_file(): return []
+        with Image.open(source) as img: wide, high = img.size
+        with Image.open(file) as img: got = img.size
+        poses = len(about["settings"].get("joints", {}).get("poses", ())) or 1
+        if got == (wide * poses, high): return []
+        if got[1] == high and not got[0] % wide: return [f"{poses} poses were asked for, {got[0] // wide} came"]
+        return [f"the picture is {got[0]} x {got[1]}, not {wide * poses} x {high}: {poses} of {wide} x {high}. Is a pose missing, or is the size another?"]
 
     def _sync(self, unit="*"):
         """After a crash between ledger and record: the record follows."""

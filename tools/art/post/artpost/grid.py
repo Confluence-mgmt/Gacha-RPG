@@ -37,48 +37,60 @@ def _edges(img, axis):
 
 
 def _in_step(edges, size):
-    """How far the edges lie on lines that are `size` apart, 0 to 1, and where the first line is."""
+    """How far the edges lie on lines that are `size` apart, 0 to 1."""
     at = np.arange(1, len(edges) + 1)  # Edge i lies between pixel i and i + 1, so on the line i + 1.
     wave = (edges * np.exp(2j * np.pi * at / size)).sum() / max(edges.sum(), 1e-6)
-    return abs(wave), (np.angle(wave) / (2 * np.pi) % 1) * size
+    return abs(wave)
 
 
 def _pitch(edges):
-    """The size of a cell along one direction, how sure (0 to 1), and the first line."""
+    """The size of a cell along one direction, and how sure (0 to 1)."""
     low, high = PIXELS["cell_px"]
     sizes, n = [low], len(edges)
     while sizes[-1] < high: sizes.append(sizes[-1] + 0.12 * sizes[-1] ** 2 / n)  # Fine enough that the last line is not missed.
     kept = np.flatnonzero(edges > edges.max() * 0.002)
-    if len(kept) < 6: return 0.0, 0.0, 0.0
+    if len(kept) < 6: return 0.0, 0.0
     at, weight, sizes = (kept + 1).astype(np.float32), edges[kept].astype(np.float32), np.float32(sizes)
     power = np.concatenate([np.abs((weight * np.exp(2j * np.pi * at / part[:, None])).sum(axis=1)) for part in np.array_split(sizes, 40)]) / weight.sum()
     best = float(sizes[power.argmax()])
     fine = np.linspace(best * (1 - .3 * best / n), best * (1 + .3 * best / n), 41)
-    best = max(fine, key=lambda s: _in_step(edges, s)[0])
-    return (best, *_in_step(edges, best))
+    best = max(fine, key=lambda s: _in_step(edges, s))
+    return best, _in_step(edges, best)
 
 
-def _lines(edges, size, first):
-    """The lines between the cells, from border to border. A slow drift of the grid is followed, a few cells at a time."""
+def _lines(edges, size):
+    """The lines between the cells, from border to border. The grid of a drawn picture drifts and its cells differ a little, so the lines
+    are not counted off: of all rows of lines whose distances stay near one size, this is the one with the most edges on it (dynamic
+    programming, as in R. Bellman, "Dynamic Programming", 1957). Where there are no edges the lines go on evenly."""
     n = len(edges)
-    lines = first + size * np.arange(-np.ceil(first / size) - 6, np.ceil((n - first) / size) + 7)
-    at, wide = np.arange(1, n + 1), 6 * size
-    wave = edges * np.exp(2j * np.pi * (at - first) / size)
-    near = np.exp(-0.5 * ((lines[:, None] - at[None]) / wide) ** 2)
-    local, weight = near @ wave, near @ edges
-    # Followed from line to line, so that it may add up to more than a cell. Where a part of the picture has no edges,
-    # it stays as it was beside it.
-    told = (weight > 0.01 * weight.max()) & (np.abs(local) > 0.3 * weight)
-    if told.sum() < 2: return lines
-    turn = np.unwrap(np.angle(local[told]))
-    turn -= 2 * np.pi * np.round(turn[weight[told].argmax()] / (2 * np.pi))
-    return lines + np.interp(lines, lines[told], turn) / (2 * np.pi) * size
+    soft = cv2.GaussianBlur(edges.astype(np.float32)[None], (0, 0), max(.5, size * .07))[0]
+    at = np.arange(0, 2 * n + 1) / 2  # Places, half a pixel apart. The edge between pixel i and i + 1 lies on i + 1.
+    pull = np.interp(at, np.arange(1, n + 1), soft)
+    pull = np.minimum(1, pull / max(np.percentile(soft[soft > 0], 95) if (soft > 0).any() else 1, 1e-6)) ** .75
+    for _ in range(2):  # The second time with the size that the figure itself has.
+        steps = np.arange(int(np.ceil(size * 1.6)), int(size * 2.4) + 1)
+        cost = 16 * (steps / 2 / size - 1) ** 2
+        best, back = pull.copy(), np.zeros(len(at), int)
+        for x in range(steps[0], len(at)):
+            many = np.searchsorted(steps, x, "right")
+            told = best[x - steps[:many]] - cost[:many]
+            k = told.argmax()
+            if x >= 2 * size or told[k] > 0: best[x] += told[k]; back[x] = steps[k]
+        x = len(at) - 1 - int(best[::-1][:int(2 * size)].argmax())
+        path = [x]
+        while back[x]: x -= back[x]; path.append(x)
+        lines = at[path[::-1]]
+        held = pull[path[::-1]] > .3
+        both = held[1:] & held[:-1]
+        if both.sum() >= 10: size = float(np.diff(lines)[both].mean())
+    # Lines beyond the borders, for the strips there.
+    return np.concatenate([[lines[0] - size], lines, [lines[-1] + size]])
 
 
 def cells(img):
     """The picture with one pixel for each cell, and what was found. Refuses a picture without a clear grid."""
     along, down = _edges(img, 1), _edges(img, 0)
-    (wide, sure_x, x0), (high, sure_y, y0) = _pitch(along), _pitch(down)
+    (wide, sure_x), (high, sure_y) = _pitch(along), _pitch(down)
     sure = min(sure_x, sure_y)
     how = f"(cells of {wide:.2f} x {high:.2f} px, {sure:.0%} of the edges in step, {PIXELS['grid_least']:.0%} needed)"
     if not wide or not high: raise InputError("there is no clear pixel grid in this picture: it has next to no edges")
@@ -86,7 +98,7 @@ def cells(img):
         raise InputError(f"there is no clear pixel grid in this picture {how}. It is painted softly, or its pixels are smaller than {PIXELS['cell_px'][0]} px or of mixed sizes. Make it again: ask for larger, even pixels")
     if abs(wide / high - 1) > PIXELS["grid_apart"]:
         raise InputError(f"the pixels are not square or not of one size {how}. Make it again")
-    lines = _lines(along, wide, x0), _lines(down, high, y0)
+    lines = _lines(along, wide), _lines(down, high)
     out = []
     for edge, limit in zip(lines, (img.shape[1], img.shape[0])):
         # A strip at the border counts as a cell when most of it is in the picture.
@@ -109,6 +121,26 @@ def _screen(grid):
     return key
 
 
+def _swallowed(grid, key, which):
+    """Cells that were taken for background although their color is not quite the background's: clothes in nearly the color of
+    the screen, or a shadow. Only areas at least 3 wide that touch the figure or lie in it: a soft rim is thinner."""
+    lab = to_lab(grid)
+    ring = np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])
+    noise = float(np.percentile(np.linalg.norm(ring - to_lab(key), axis=1), 99))
+    odd = ((which < 0) & (np.linalg.norm(lab - to_lab(key), axis=2) > 2 * noise + 2)).astype(np.uint8)
+    odd = cv2.morphologyEx(odd, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    count, parts, stats, _ = cv2.connectedComponentsWithStats(odd, connectivity=4)
+    near = cv2.dilate((which >= 0).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    return int(sum(stats[i, cv2.CC_STAT_AREA] for i in range(1, count) if stats[i, cv2.CC_STAT_AREA] >= PIXELS["stray_cells"] and near[parts == i].any()))
+
+
+def _blocks(img):
+    """The size of a pixel in a small picture that was enlarged exactly, or 0 when it is no such picture."""
+    for k in (4, 3, 2):
+        if not img.shape[0] % k and not img.shape[1] % k and np.array_equal(img, img[::k, ::k].repeat(k, 0).repeat(k, 1)): return k
+    return 1 if max(img.shape[:2]) <= PIXELS["frame"] or len(np.unique(img.reshape(-1, 3), axis=0)) <= 256 else 0
+
+
 def _own_colors(grid, key):
     """The colors of a still that has no palette yet, the most used first. Shades that differ only by noise become one."""
     lab = to_lab(grid)
@@ -127,11 +159,19 @@ def _own_colors(grid, key):
             close = np.linalg.norm(px[None] - some[:, None], axis=2) < PIXELS["same_color"]
             mine = close[close.sum(axis=1).argmax()]
             if mine.sum() < (1 if part is inner else 3): break  # A rim color of its own shows more than once.
-            found.append(np.median(flat[mine], axis=0)); counts.append(int(mine.sum()))
+            color = np.median(flat[mine], axis=0)
+            if part is inner or not found or not _is_mix(color, key, np.float32(found)): found.append(color); counts.append(int(mine.sum()))
             px, flat = px[~mine], flat[~mine]
     if not found: raise InputError("there is no figure in this picture")
     order = np.argsort(counts, kind="stable")[::-1][:PIXELS["colors"]]
     return np.round(np.float32(found)[order])
+
+
+def _is_mix(color, key, others):
+    """Is this only one of the other colors with some background in it?"""
+    way = others - key
+    share = np.clip(((color - key) * way).sum(axis=1) / np.maximum((way * way).sum(axis=1), 1e-6), 0, 1)
+    return bool((np.linalg.norm(key + share[:, None] * way - color, axis=1) < 16).any())
 
 
 def _pick(grid, key, palette):
@@ -198,7 +238,10 @@ def read(img, still=None, lift=0):
         img = np.where(img[..., 3:] >= 128, img[..., :3], np.uint8(back))
     img = np.ascontiguousarray(img[..., :3])
     size, pivot = PIXELS["frame"], PIXELS["pivot"]
-    if max(img.shape[:2]) <= size * 2: grid, about, middles = img.astype(np.float32), {"cell": [1, 1], "in_step": 1.0, "cells": [img.shape[1], img.shape[0]]}, [np.arange(n) + .5 for n in img.shape[1::-1]]  # Pixels already.
+    small = _blocks(img) if max(img.shape[:2]) <= size * 2 else 0
+    if small:  # Pixels already.
+        img = img[::small, ::small]
+        grid, about, middles = img.astype(np.float32), {"cell": [small, small], "in_step": 1.0, "cells": [img.shape[1], img.shape[0]]}, [np.arange(n) + .5 for n in img.shape[1::-1]]
     else: grid, about, middles = cells(img)
     key = _screen(grid)
     palette = _own_colors(grid, key) if still is None else np.unique(still[still[..., 3] > 0][:, :3], axis=0).astype(np.float32)
@@ -211,6 +254,12 @@ def read(img, still=None, lift=0):
     dust = [i for i in range(1, count) if stats[i, cv2.CC_STAT_AREA] < 3]
     which[np.isin(parts, dust)] = -1
     about["dust"] = len(dust)
+    look, lost = [], _swallowed(grid, key, which)
+    if lost: look.append(f"{lost} cells in or beside the figure were cleared, but their color is not quite the background's. Is a piece of clothing missing, or was there a shadow? Clothes near the color of the screen need another screen")
+    if still is not None and max(abs(n - size) for n in about["cells"]) > size * PIXELS["cells_off"]:
+        look.append(f"the picture has {about['cells'][0]} x {about['cells'][1]} cells, the still was sent with {size} x {size}. Its grid drifts, or it was drawn anew in another size: rows may be missing or double. Hold it against the still")
+    if about["in_step"] < PIXELS["grid_weak"]: look.append(f"the grid is weak: only {about['in_step']:.0%} of the edges lie on it. Thin lines may be wrong, look at them closely")
+    about["look"] = look
     solid = which >= 0
     inside = cv2.erode(solid.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
     about["foreign"] = round(float((off[inside] > PIXELS["color_far"]).mean()) if inside.any() else 0.0, 4)
