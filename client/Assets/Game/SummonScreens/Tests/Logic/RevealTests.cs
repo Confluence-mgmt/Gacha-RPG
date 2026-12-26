@@ -272,12 +272,248 @@ namespace Game.SummonScreens.Tests
             }
         }
 
+        /// <summary>
+        /// The clock of the phone moves between the lost answer and Retry, back a little, back a lot, or over a day. The pull was paid, so
+        /// whatever the phone thinks of it, the player sees it.
+        /// </summary>
+        [TestCase(-2_000L)]
+        [TestCase(-7_200_000L)]
+        [TestCase(90_000_000L)]
+        public void LostAnswerAndTheClockMoves(long by)
+        {
+            var (menu, summon) = SummonScreenTests.Open(_folder);
+            using var _1 = menu;
+            Lose(menu, summon, "u06");
+            Assert.AreEqual(1, summon.Done.Count);
+            menu.Server.TimeMs += by;
+            menu.Tap("Yes"); // Retry
+            menu.Pass(300);
+            if (menu.Desk.PopUp is MessagePopUp lost)
+            {
+                StringAssert.StartsWith("Your last summon got no answer in time.", lost.Says);
+                Assert.AreEqual(1, Directory.GetFiles(_folder).Length);
+                menu.Tap("Close");
+                menu.Pass(300);
+            }
+            Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+            Assert.AreEqual(1, summon.Done.Count);
+            Assert.AreEqual(1453, menu.Player.Wallet["crystals"], "paid once");
+        }
+
+        /// <summary>Only what the server decided about this very request makes the phone forget it.</summary>
+        [Test]
+        public void WhatProvesThatItNeverHappened()
+        {
+            foreach (var (code, left) in new[]
+            {
+                (SummonErrorCodes.CountersMoved, 0), (SummonErrorCodes.BannerChanged, 0), (SummonErrorCodes.BannerClosed, 0), (ErrorCodes.NotFound, 0), (WalletErrorCodes.NotEnough, 0),
+                (PrivacyErrorCodes.Closed, 0), (PrivacyErrorCodes.NotForThisAccount, 0), (PrivacyErrorCodes.CountryClosed, 0), (PrivacyErrorCodes.AccountLeaves, 0),
+                (ErrorCodes.RequestIdReused, 1), (ErrorCodes.Internal, 1), (SwitchesErrorCodes.Off, 1), ("a_new_code", 1),
+            })
+            {
+                var (menu, summon) = SummonScreenTests.Open(Kept(new PullRequest { RequestId = Guid.NewGuid(), BannerId = "ba_lim", Version = "ba_lim-v3", SeenPulls = 20 }, .5));
+                using var _1 = menu;
+                summon.Refuses = FakeServer.Refused(code);
+                menu.Start();
+                menu.Tap("Tabs/Summon");
+                menu.Pass(1000);
+                Assert.AreEqual(left, Directory.GetFiles(_folder).Length, code);
+            }
+        }
+
+        /// <summary>The banner is over and gone, and what was paid for there still comes.</summary>
+        [Test]
+        public void TheBannerOfALostAnswerIsGone()
+        {
+            var request = new PullRequest { RequestId = Guid.NewGuid(), BannerId = "ba_lim", Version = "ba_lim-v3", SeenPulls = 31 };
+            var (menu, summon) = SummonScreenTests.Open(Kept(request, 5.9));
+            using var _1 = menu;
+            CopyOf(menu, summon, request, FakeSummon.One("u06", SummonTier.Ascended));
+            summon.Banners.RemoveAt(0);
+            menu.Tap("Tabs/Summon");
+            menu.Pass(1000);
+            Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+        }
+
+        /// <summary>After six days a repeat might count as a new pull, so it is not sent any more, whatever the server would say.</summary>
+        [Test]
+        public void AfterSixDaysNothingIsSent()
+        {
+            Assert.AreEqual(6, PullMemory.Longest.TotalDays, "the server knows an id for 7 days (server/README.md)");
+            var request = new PullRequest { RequestId = Guid.NewGuid(), BannerId = "ba_lim", Version = "ba_lim-v3", SeenPulls = 20 };
+            var (menu, summon) = SummonScreenTests.Open(Kept(request, 6.1));
+            using var _1 = menu;
+            menu.Start();
+            menu.Tap("Tabs/Summon");
+            menu.Pass(1000);
+            CollectionAssert.DoesNotContain(menu.Server.Calls, "Pull");
+            CollectionAssert.DoesNotContain(menu.Server.Calls, "GetBanner");
+            Assert.IsEmpty(Directory.GetFiles(_folder));
+        }
+
+        /// <summary>
+        /// The look back for an old pull is slow, and the player rings again meanwhile. What he sees is the new one, and the old one comes
+        /// when that is closed.
+        /// </summary>
+        [Test]
+        public void AnOldBellNeverHidesTheNewOne()
+        {
+            var (menu, summon) = SummonScreenTests.Open(_folder);
+            using var _1 = menu;
+            summon.Next.Enqueue(FakeSummon.One("u06", SummonTier.Ascended));
+            summon.Next.Enqueue(FakeSummon.One("u02", SummonTier.Star4));
+            Lose(menu, summon);
+            menu.Desk.Close(menu.Desk.PopUp!); // as if the app had been closed
+            menu.Pass(300);
+            menu.Hold = true;
+            menu.Desk.Load(menu.Desk.Page!);
+            menu.LetOneCome(); // the banner
+            menu.LetOneCome(); // the doors
+            menu.Pass(50);
+            Assert.IsTrue(menu.Tap("Single"));
+            menu.Pass(300);
+            menu.LetOneCome(); // the banner, for the look back
+            menu.Pass(300);
+            Assert.IsInstanceOf<AskPopUp>(menu.Desk.PopUp, "nothing opens over a question");
+            menu.Tap("Yes");
+            menu.Hold = false;
+            menu.Pass(300);
+            Assert.AreEqual(2, summon.Done.Count);
+            Assert.AreEqual("u02", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+            ToTheEnd(menu);
+            Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+            ToTheEnd(menu);
+            Assert.IsNull(menu.Desk.PopUp);
+            Assert.IsEmpty(Directory.GetFiles(_folder));
+        }
+
+        /// <summary>The look back is on its way while the player goes Home. There no bell opens by itself, and the tab has the sign.</summary>
+        [Test]
+        public void NoBellOnAnotherPage()
+        {
+            var (menu, summon) = SummonScreenTests.Open(_folder);
+            using var _1 = menu;
+            Lose(menu, summon, "u06");
+            menu.Desk.Close(menu.Desk.PopUp!);
+            menu.Pass(300);
+            menu.Hold = true;
+            menu.Tap("Back");
+            menu.Pass(700);
+            menu.LetOneCome(); // the list: now it looks back
+            menu.Tap("Tabs/Home");
+            menu.Pass(700);
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.IsNull(menu.Desk.PopUp);
+            Assert.AreEqual("!", menu.Part("Tabs/Summon").Mark);
+            menu.Tap("Tabs/Summon");
+            menu.Pass(700);
+            Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+        }
+
+        /// <summary>Two from before come one after the other, the oldest first.</summary>
+        [Test]
+        public void TwoFromBefore()
+        {
+            PullRequest One(int seen) => new PullRequest { RequestId = Guid.NewGuid(), BannerId = "ba_lim", Version = "ba_lim-v3", SeenPulls = seen };
+            var (one, two) = (One(31), One(32));
+            Kept(one, 2);
+            var disk = new PullMemory(_folder, Assert.Fail);
+            disk.Keep(new KeptPull(Guid.Empty, new FakeServer().TimeMs - 86_400_000, two));
+            var (menu, summon) = SummonScreenTests.Open(_folder);
+            using var _1 = menu;
+            CopyOf(menu, summon, one, FakeSummon.One("u06", SummonTier.Ascended));
+            summon.Next.Enqueue(FakeSummon.One("u05", SummonTier.Star5));
+            menu.Desk.Server.Service<ISummonService>().Pull(two).ResponseAsync.GetAwaiter().GetResult();
+            menu.Tap("Tabs/Summon");
+            menu.Pass(700);
+            Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+            ToTheEnd(menu);
+            Assert.AreEqual("u05", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+            ToTheEnd(menu);
+            Assert.IsNull(menu.Desk.PopUp);
+            Assert.AreEqual(2, summon.Done.Count);
+        }
+
+        /// <summary>The sign at the tab is for something that may have happened, and not for a pull that was refused without a word.</summary>
+        [Test]
+        public void NoSignForWhatNeverHappened()
+        {
+            var (menu, summon) = SummonScreenTests.Open(_folder);
+            using (menu)
+            {
+                menu.Start();
+                SummonScreenTests.ToBanner(menu, "ba_lim");
+                summon.Refuses = FakeServer.Refused("switched_off", SwitchedOff.Trailer, new SwitchedOff { Kind = SwitchKinds.Banner, Name = "ba_lim", Text = "Off." });
+                menu.Tap("Single");
+                menu.Pass(300);
+                menu.Tap("Yes");
+                menu.Pass(300);
+                menu.Tap("Close");
+                menu.Pass(600);
+                Assert.IsNull(menu.Part("Tabs/Summon").Mark);
+                Assert.AreEqual(1, Directory.GetFiles(_folder).Length, "it is kept all the same");
+            }
+            Assert.IsFalse(new PullMemory(_folder, Assert.Fail).Any(Guid.Empty), "and the phone remembers that");
+        }
+
+        /// <summary>What became tokens is nothing new, and of two that are as good the one of the banner is the last.</summary>
+        [Test]
+        public void NewAndFeatured()
+        {
+            var reply = new PullReply
+            {
+                Pulls = new[] { FakeSummon.One("u01", SummonTier.Star5, true), FakeSummon.One("u05", SummonTier.Star5), FakeSummon.One("u04", SummonTier.Star3) },
+                Received = new Received { Lines = new[] { new ReceivedLine { As = ReceivedAs.Unit, Id = "u01" }, new ReceivedLine { As = ReceivedAs.UnitAsTokens, Id = "u05" }, new ReceivedLine { As = ReceivedAs.UnitInMail, Id = "u04" } } },
+            };
+            var cards = RevealCard.Of(reply, new PlayerStore(null!));
+            CollectionAssert.AreEqual(new[] { "u04", "u05", "u01" }, cards.Select(c => c.Id));
+            CollectionAssert.AreEqual(new[] { true, false, true }, cards.Select(c => c.IsNew));
+        }
+
+        /// <summary>One file that says nonsense, and one that cannot be opened, hide nothing.</summary>
+        [Test]
+        public void OneBadFileHidesNoOther()
+        {
+            var good = new PullRequest { RequestId = Guid.NewGuid(), BannerId = "ba_lim", Version = "v", SeenPulls = 1 };
+            Kept(good, 1);
+            File.WriteAllBytes(Path.Combine(_folder, "00000000000000000000000000000000.pull"), new byte[] { 255, 255, 255, 255, 15, 1, 1 });
+            var held = Path.Combine(_folder, "00000000000000000000000000000001.pull");
+            var told = new List<string>();
+            using (new FileStream(held, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+                Assert.AreEqual(good.RequestId, new PullMemory(_folder, told.Add).Of(Guid.Empty).Single().Request.RequestId);
+            Assert.AreEqual(1, told.Count);
+            Assert.IsTrue(File.Exists(held), "it may be a good one, only not now");
+            Assert.AreEqual(2, Directory.GetFiles(_folder).Length);
+        }
+
+        /// <summary>A pull that is paid, and every answer to it is lost. The question for Retry stands there.</summary>
+        private static void Lose(PaperMenu menu, FakeSummon summon, string? brings = null)
+        {
+            if (brings != null) summon.Next.Enqueue(FakeSummon.One(brings, SummonTier.Ascended));
+            menu.Start();
+            SummonScreenTests.ToBanner(menu, "ba_lim");
+            menu.Tap("Single");
+            menu.Pass(300);
+            for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            menu.Tap("Yes");
+            menu.Pass(300);
+            Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp);
+        }
+
+        private static void ToTheEnd(PaperMenu menu)
+        {
+            var bell = (RevealPopUp)menu.Desk.PopUp!;
+            for (var i = 0; i < 4 && menu.Desk.PopUp == bell; i++) menu.Tap("Close");
+            menu.Pass(300);
+        }
+
         /// <summary>A request that never arrived is never sent by us on another day: no crystals go without the player.</summary>
         [Test]
         public void NothingIsPulledByItself()
         {
             var request = new PullRequest { RequestId = Guid.NewGuid(), BannerId = "ba_lim", Version = "ba_lim-v3", SeenPulls = 31 };
-            foreach (var (days, left) in new[] { (0.5, 1), (2.0, 0), (8.0, 0) })
+            foreach (var (days, left) in new[] { (1.02, 1), (1.1, 0), (8.0, 0) })
             {
                 var (menu, summon) = SummonScreenTests.Open(Kept(request, days));
                 using var _1 = menu;

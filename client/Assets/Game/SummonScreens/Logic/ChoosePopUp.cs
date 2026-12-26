@@ -14,17 +14,26 @@ namespace Game.SummonScreens
     public sealed class ChoosePopUp : MenuPopUp
     {
         private const string Card = "Pick/";
-        private readonly BannerPage _page;
+        private BannerPage _page;
         private readonly Action _done;
-        private readonly (ItemChance Item, SummonTier Tier)[] _pool;
+        private (ItemChance Item, SummonTier Tier)[] _pool;
         private string? _chosen;
 
         public ChoosePopUp(BannerPage page, Action done)
         {
             (_page, _done) = (page, done);
-            _pool = page.Rows.SelectMany(r => r.Each).Concat(page.Info.Next.Tiers).OrderByDescending(t => t.Tier)
-                .SelectMany(t => t.Items.Select(i => (i, t.Tier))).GroupBy(i => i.i.Id).Select(g => g.First()).ToArray();
+            _pool = PoolOf(page);
         }
+
+        /// <summary>The page behind it was asked for anew.</summary>
+        internal void Renew(BannerPage page)
+        {
+            (_page, _pool) = (page, PoolOf(page));
+            Show();
+        }
+
+        private static (ItemChance Item, SummonTier Tier)[] PoolOf(BannerPage page) => page.Rows.SelectMany(r => r.Each).Concat(page.Info.Next.Tiers).OrderByDescending(t => t.Tier)
+                .SelectMany(t => t.Items.Select(i => (i, t.Tier))).GroupBy(i => i.i.Id).Select(g => g.First()).ToArray();
 
         public override IEnumerable<Element> Parts()
         {

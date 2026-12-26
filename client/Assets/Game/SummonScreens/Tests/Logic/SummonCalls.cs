@@ -35,13 +35,13 @@ namespace Game.SummonScreens.Tests
                 })
                 .Change<PullRequest, PullReply>("ISummonService/Pull", Pull)
                 .Change<ChooseRequest, ChooseReply>("ISummonService/Choose", Choose)
-                .Read("IPrivacyService/GetPrivacy", () => new PrivacyInfo { Doors = new[] { Door } });
+                .Read("IPrivacyService/GetPrivacy", () => new PrivacyInfo { Doors = Door == null ? Array.Empty<DoorInfo>() : new[] { Door } });
         }
 
         public List<BannerPage> Banners { get; }
 
-        /// <summary>For bought crystals.</summary>
-        public DoorInfo Door { get; set; } = new DoorInfo { Door = PrivacyDoor.PaidPull, IsOpen = true };
+        /// <summary>For bought crystals. Null: the server says nothing about it.</summary>
+        public DoorInfo? Door { get; set; } = new DoorInfo { Door = PrivacyDoor.PaidPull, IsOpen = true };
 
         /// <summary>What the next pulls bring, in order. After them: u05 of 5 stars, which is not how it really is.</summary>
         public Queue<PulledOne> Next { get; } = new Queue<PulledOne>();
@@ -80,7 +80,7 @@ namespace Game.SummonScreens.Tests
             if (request.Version != info.Version) throw FakeServer.Refused(SummonErrorCodes.BannerChanged);
             if (request.SeenPulls != info.Counters.Pulls) throw FakeServer.Refused(SummonErrorCodes.CountersMoved);
             var price = request.Multi ? info.PriceMulti : info.PriceSingle;
-            if (!Door.IsOpen && price > Math.Min(1000, _player.Wallet["crystals"])) throw FakeServer.Refused(PrivacyErrorCodes.NotForThisAccount);
+            if (Door?.IsOpen != true && price > Math.Min(1000, _player.Wallet["crystals"])) throw FakeServer.Refused(PrivacyErrorCodes.NotForThisAccount);
             _player.Pay(new ItemCount { Item = "crystals", Count = price });
             var pulls = Enumerable.Range(0, request.Multi ? info.MultiCount : 1).Select(_ => Next.Count > 0 ? Next.Dequeue() : One("u05", SummonTier.Star5)).ToArray();
             var lines = pulls.Select(Give).ToArray();
@@ -141,7 +141,7 @@ namespace Game.SummonScreens.Tests
                 },
                 Rows = new[]
                 {
-                    new ChanceRow { FromPull = 1, Each = Tiers("1.63", "0.4107", "93.37"), LastOfMulti = Tiers("2.71", "0.6821", "11.28") },
+                    new ChanceRow { FromPull = 1, Each = Tiers("1.64", "0.4119", "93.36"), LastOfMulti = Tiers("2.72", "0.6833", "11.27") },
                     new ChanceRow { FromPull = 61, Each = Tiers("7.44", "1.9042", "87.56"), LastOfMulti = Tiers("8.19", "2.0050", "10.02") },
                 },
             };

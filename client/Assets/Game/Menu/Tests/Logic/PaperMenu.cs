@@ -97,6 +97,9 @@ namespace Game.Menu.Tests
             }
         }
 
+        /// <summary>The oldest answer that waits (Hold) comes, and no other.</summary>
+        public void LetOneCome() => _held.Dequeue().SetResult(true);
+
         /// <summary>Signs in and opens Home.</summary>
         public void Start()
         {

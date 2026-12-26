@@ -18,6 +18,9 @@ namespace Game.SummonScreens
         private readonly PullMemory _memory;
         private BannerInfo[]? _banners;
 
+        /// <summary>A pull from before waits until nothing is in front.</summary>
+        private bool _later;
+
         /// <summary>The ends that the server was asked about when they came.</summary>
         private readonly HashSet<(string, long)> _asked = new HashSet<(string, long)>();
 
@@ -41,8 +44,6 @@ namespace Game.SummonScreens
                 var first = i == 0;
                 float x = first ? 60 : 32, y = first ? 595 : 1110 + 325 * (i - 1);
                 var info = _banners?[i];
-                // The end stands over the right corner of its picture, as in the reference.
-                yield return Make.Text("Ends/" + (info?.Id ?? "Coming " + i), "list", 440, y - 46, first ? 588 : 608, 44, info == null ? null : Say.Ends(Desk, info), "label", "right");
                 yield return Make.Part(info == null ? "Coming " + i : Card + info.Id, "banner-card", "list", x, y, first ? 968 : 1016, first ? 440 : 255, e =>
                 {
                     if (info == null)
@@ -54,6 +55,8 @@ namespace Game.SummonScreens
                     if (Say.IsOver(Desk, info)) e.State = State.Disabled;
                     if (info.Choice.Ready) e.Flag = words.Text(TextIds.Choose);
                 });
+                // The end stands over the right corner of its picture, on the edge of the smaller ones, as in the reference.
+                yield return Make.Text("Ends/" + (info?.Id ?? "Coming " + i), "list", 440, first ? y - 46 : y - 26, first ? 588 : 608, 44, info == null ? null : Say.Ends(Desk, info), "label", "right");
                 if (info?.Featured is { } id && Things.IsUnit(id))
                 {
                     var high = first ? 400f : 216f;
@@ -67,7 +70,7 @@ namespace Game.SummonScreens
             var reply = await Desk.Server.Service<ISummonService>().GetBanners();
             _banners = reply.Banners;
             Show();
-            await PullsBefore.ShowAsync(Desk, _memory);
+            if (await PullsBefore.ShowAsync(this, Desk, _memory)) _later = true;
         }
 
         public override void Tapped(string id)
@@ -78,6 +81,11 @@ namespace Game.SummonScreens
         /// <summary>A banner may end while the player looks at it. Then the server is asked once what there is now.</summary>
         public override void Tick(float milliseconds)
         {
+            if (_later && Desk.PopUp == null && !Desk.Busy && Desk.Page == this)
+            {
+                _later = false;
+                Desk.Load(this);
+            }
             var ended = false;
             foreach (var b in _banners ?? Array.Empty<BannerInfo>())
                 if (Say.IsOver(Desk, b) && _asked.Add((b.Id, b.EndsAtMs))) ended = true;

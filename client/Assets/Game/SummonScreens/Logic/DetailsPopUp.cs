@@ -16,7 +16,7 @@ namespace Game.SummonScreens
     {
         private const float RowHigh = 58;
 
-        private readonly BannerPage _page;
+        private BannerPage _page;
         // The words at the left, over the whole width when there is no number, and the number at the right.
         private readonly LongList _words = new LongList("Line", 1, new Box(64, 516, 952, 52), 0, RowHigh);
         private readonly LongList _numbers = new LongList("Number", 1, new Box(716, 516, 300, 52), 0, RowHigh);
@@ -26,6 +26,13 @@ namespace Game.SummonScreens
         private bool _own;
 
         public DetailsPopUp(BannerPage page) => _page = page;
+
+        /// <summary>The page behind it was asked for anew.</summary>
+        internal void Renew(BannerPage page)
+        {
+            (_page, _lines) = (page, null);
+            if (!_own) Show();
+        }
 
         public override IEnumerable<Element> Parts()
         {
@@ -48,7 +55,7 @@ namespace Game.SummonScreens
 
         public override async Task LoadAsync()
         {
-            if (!_own || _pulls != null) return;
+            if (!_own) return;
             var from = _before[_before.Count - 1];
             var reply = await Desk.Server.Service<ISummonService>().GetPulls(new GetPullsRequest { Before = from });
             if (from != _before[_before.Count - 1]) return; // the player has turned the page meanwhile

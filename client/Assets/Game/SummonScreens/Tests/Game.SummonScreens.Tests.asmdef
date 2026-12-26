@@ -2,6 +2,12 @@
     "name": "Game.SummonScreens.Tests",
     "rootNamespace": "Game.SummonScreens.Tests",
     "references": [
+        "Game.UiKit.ArtLab",
+        "Game.Sim.FromConfig",
+        "Game.Sim",
+        "Game.FramePlayer.ArtLab",
+        "Game.Config",
+        "Game.BattleView",
         "Game.App",
         "Game.Boot.Tests",
         "Game.SummonScreens",
@@ -25,6 +31,7 @@
         "UNITY_INCLUDE_TESTS"
     ],
     "precompiledReferences": [
+        "MasterMemory.dll",
         "nunit.framework.dll",
         "MessagePack.dll",
         "MessagePack.Annotations.dll",

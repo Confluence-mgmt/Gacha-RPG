@@ -56,6 +56,8 @@ namespace Game.SummonScreens
         public const string AfterPromise = "summon.after_promise";
         public const string NoPulls = "summon.no_pulls";
         public const string PulledAt = "summon.pulled_at";
+        public const string LostTitle = "summon.lost_title";
+        public const string Lost = "summon.lost";
         public const string AskPrice = "summon.ask_price";
         public const string AskFree = "summon.ask_free";
         public const string AskPaid = "summon.ask_paid";

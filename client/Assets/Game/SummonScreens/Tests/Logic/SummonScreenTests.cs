@@ -95,6 +95,7 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual("Your next summon: Ascended 1.63 %", menu.Part("Stage/Line/0").Text);
             Assert.AreEqual("Ascended for sure by summon 73 since the last one", menu.Part("Stage/Line/1").Text);
             Assert.AreEqual("Kaeda Voss for sure within 146 summons", menu.Part("Stage/Line/2").Text, "the worst case, on the banner itself");
+            Assert.AreEqual("Limited", menu.Part("Title").Text, "the kind of summon");
             Assert.AreEqual("Units 4/1,000", menu.Part("Room").Text);
             Assert.AreEqual("Crystals 1,460", menu.Part("Held").Text);
             Assert.AreEqual("12/73", menu.Part("Counter").Text);
@@ -215,8 +216,11 @@ namespace Game.SummonScreens.Tests
                 CollectionAssert.Contains(lines, (tier.Tier == SummonTier.Ascended ? "Ascended" : "4 stars", tier.Percent + " %"));
                 foreach (var item in tier.Items) CollectionAssert.Contains(lines, ("     " + Things.Name(PaperMenu.Words, item.Id), item.Percent + " %"));
             }
+            // Each in its own place: the next one, the last of the many, and the same two for everybody.
+            var order = info.Next.Tiers.Concat(info.Next.LastOfMulti).Concat(summon.Banners[0].Rows.SelectMany(r => r.Each.Concat(r.LastOfMulti))).SelectMany(t => t.Items.Select(i => i.Percent).Prepend(t.Percent)).Select(p => p + " %");
+            CollectionAssert.AreEqual(order, lines.Select(l => l.Number).Where(n => n != ""));
             // Nothing that the server did not send.
-            var sent = new HashSet<string>(summon.Banners[0].Rows.SelectMany(r => r.Each.Concat(r.LastOfMulti)).SelectMany(t => t.Items.Select(i => i.Percent).Append(t.Percent)).Select(p => p + " %"));
+            var sent = new HashSet<string>(order);
             Assert.IsEmpty(lines.Where(l => l.Number != "" && !sent.Contains(l.Number)));
             var words = lines.Select(l => l.Words).ToArray();
             CollectionAssert.Contains(words, "Your next summon, number 13");
@@ -394,6 +398,113 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual(0, summon.Done.Count);
         }
 
+        /// <summary>
+        /// While the box asks, the page learns of another price, or of a pull on another phone. The player gets what the box says or
+        /// nothing at all, and never pays what he did not see.
+        /// </summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void OnlyWhatTheBoxSaidIsBought(bool price)
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            var info = summon.Banners[0].Info;
+            info.Counters = new PullCounters { SinceBest = 72, Pulls = 100 };
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            menu.Tap("Single");
+            menu.Pass(300);
+            if (price) (info.PriceSingle, info.Version) = (700, "v4");
+            else info.Counters = new PullCounters { SinceBest = 0, Pulls = 101 }; // the sure one is used up
+            menu.Desk.Refresh();
+            menu.Pass(300);
+            Assert.AreEqual("7", menu.Part("Price").Text);
+            menu.Tap("Yes");
+            menu.Pass(300);
+            Assert.AreEqual(0, summon.Done.Count);
+            Assert.AreEqual(1460, menu.Player.Wallet["crystals"]);
+            StringAssert.Contains("Nothing was taken.", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.AreEqual(price ? "700" : "7", menu.Part("Single").Text2);
+            menu.Tap("Single");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(300);
+            Assert.AreEqual(1, summon.Done.Count);
+        }
+
+        /// <summary>We switched it off: its buttons are dull before anybody taps, and the words are those of the server.</summary>
+        [Test]
+        public void ASwitchedOffBannerSaysSoBefore()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Banner, Name = "ba_lim", Text = "The bell is being mended." });
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            Assert.AreEqual(("off", "off"), (menu.Part("Single").Tint, menu.Part("Multi").Tint));
+            menu.Tap("Multi");
+            menu.Pass(300);
+            Assert.AreEqual("The bell is being mended.", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            menu.Tap("Close");
+            menu.Pass(300);
+            menu.Tap("Back");
+            menu.Pass(700);
+            menu.Tap("Banner/ba_std");
+            menu.Pass(700);
+            Assert.IsNull(menu.Part("Single").Tint, "only that one");
+        }
+
+        /// <summary>The table that stands open says what the page has learned meanwhile.</summary>
+        [Test]
+        public void TheDetailsAreNeverOld()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            menu.Tap("Details");
+            menu.Pass(300);
+            Assert.AreEqual("1.63 %", menu.Part("Number/1").Text);
+            summon.Banners[0].Info.Next.Tiers[0].Percent = "0.11";
+            menu.Desk.Refresh();
+            menu.Pass(300);
+            Assert.AreEqual("0.11 %", menu.Part("Number/1").Text);
+
+            // An answer for a page of own pulls that the player has left already is not shown in place of the one he sees.
+            summon.Pulled(120);
+            menu.Tap("Pulls");
+            menu.Pass(300);
+            menu.Hold = true;
+            menu.Tap("Older");
+            menu.Pass(100);
+            menu.Tap("Newer");
+            menu.Pass(100);
+            menu.LetOneCome();
+            menu.Pass(100);
+            Assert.IsTrue(menu.Has("Coming"), "that was the older page");
+            menu.LetOneCome();
+            menu.Pass(100);
+            Assert.AreEqual("1 h ago", menu.Part("Number/0").Text);
+            menu.Hold = false;
+        }
+
+        /// <summary>Nobody sees the stage under a pop-up, so it stands still there.</summary>
+        [Test]
+        public void TheStageWaitsUnderAPopUp()
+        {
+            var (menu, _) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            menu.Tap("Details");
+            menu.Pass(BannerView.PosterStays * 2);
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.IsNotNull(menu.Part("Stage/Title").Text, "still the poster");
+        }
+
         /// <summary>The clock of the server is behind ours, so it still has the banner: it is asked once and not with every picture.</summary>
         [Test]
         public void AnEndThatTheServerDoesNotSeeYet()
@@ -451,6 +562,15 @@ namespace Game.SummonScreens.Tests
                 menu.Pass(300);
                 Assert.AreEqual(1, summon.Done.Count, "seven free crystals");
             }
+
+            // The server says nothing about it: that is no yes.
+            var (silent, three) = Open(Path.Combine(_folder, "silent"));
+            using var _3 = silent;
+            three.Door = null;
+            three.Banners[0].Info.PriceMulti = 1001;
+            silent.Start();
+            ToBanner(silent, "ba_lim");
+            Assert.AreEqual("off", silent.Part("Multi").Tint);
 
             // Too few crystals and no way to buy a pull with bought ones: nobody is sent to the shop for them.
             var (poor, two) = Open(_folder, null, new MenuPlace("Shop", _ => { }));

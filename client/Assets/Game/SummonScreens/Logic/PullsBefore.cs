@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Game.App;
 using Game.Contracts;
@@ -17,15 +18,28 @@ namespace Game.SummonScreens
     {
         public static Guid Player => SignIn.IsIn ? SignIn.Player : Guid.Empty;
 
-        /// <summary>The server said no to this very request, and always will. What is switched off or broke can still have an answer.</summary>
-        public static bool NeverHappened(RpcException e) =>
-            ServerFaults.Of(e) == ServerFault.Refused && SwitchedOff.Of(e) == null && ServerFaults.CodeOf(e) != ErrorCodes.Internal;
+        /// <summary>
+        /// The server decided about this very request and said no, so nothing was pulled and nothing paid. Only these prove it. Anything
+        /// else can also come from the phone itself, from a server that broke, or from a switch, which stands before the answers it remembers.
+        /// </summary>
+        private static readonly HashSet<string> Final = new HashSet<string>
+        {
+            SummonErrorCodes.BannerChanged, SummonErrorCodes.CountersMoved, SummonErrorCodes.BannerClosed, ErrorCodes.NotFound, WalletErrorCodes.NotEnough,
+            PrivacyErrorCodes.Closed, PrivacyErrorCodes.NotForThisAccount, PrivacyErrorCodes.CountryClosed, PrivacyErrorCodes.AccountLeaves,
+        };
 
-        public static async Task ShowAsync(MenuDesk desk, PullMemory memory)
+        public static bool NeverHappened(RpcException e) => ServerFaults.Of(e) == ServerFault.Refused && ServerFaults.CodeOf(e) is { } code && Final.Contains(code);
+
+        /// <summary>
+        /// page: the one that asks. When the player has left it, nothing opens any more. True: something else is in front, or there is one
+        /// more to see, so ask again when nothing is in front.
+        /// </summary>
+        public static async Task<bool> ShowAsync(MenuPage page, MenuDesk desk, PullMemory memory)
         {
             foreach (var kept in memory.Of(Player))
             {
-                if (desk.PopUp != null || desk.Busy) return; // it is being shown, or the next one is on its way
+                if (desk.Page != page) return false;
+                if (Hidden(desk)) return true;
                 var age = desk.Now - DateTimeOffset.FromUnixTimeMilliseconds(kept.AtMs);
                 if (age >= PullMemory.Longest)
                 {
@@ -34,20 +48,22 @@ namespace Game.SummonScreens
                 }
                 var server = desk.Server.Service<ISummonService>();
                 BannerInfo? info = null;
-                try
-                {
-                    info = (await server.GetBanner(new GetBannerRequest { BannerId = kept.Request.BannerId })).Info;
-                    if (info.Counters.Pulls == kept.Request.SeenPulls)
-                    {
-                        // It never happened. The net code may still send it for a day, so till then it is remembered.
-                        if (age >= PullMemory.MayStillArrive) memory.Forget(kept.Request.RequestId);
-                        continue;
-                    }
-                }
+                try { info = (await server.GetBanner(new GetBannerRequest { BannerId = kept.Request.BannerId })).Info; }
                 catch (RpcException e)
                 {
                     // A banner that is gone takes no new pull, and still knows the answers it gave.
-                    if (ServerFaults.Of(e) != ServerFault.Refused || SwitchedOff.Of(e) != null) return;
+                    if (!NeverHappened(e)) return false;
+                }
+                if (desk.Page != page) return false;
+                if (Hidden(desk)) return true;
+                var rests = info != null && info.Counters.Pulls == kept.Request.SeenPulls;
+                var news = memory.LetRest(kept, rests);
+                if (rests)
+                {
+                    // It never happened. The net code may still send it for a day, so till then it is remembered.
+                    if (age >= PullMemory.MayStillArrive) memory.Forget(kept.Request.RequestId);
+                    if (news) desk.Refresh(); // the sign at the tab goes
+                    continue;
                 }
                 PullReply reply;
                 try { reply = await server.Pull(kept.Request); }
@@ -57,15 +73,25 @@ namespace Game.SummonScreens
                     if (NeverHappened(e)) memory.Forget(kept.Request.RequestId);
                     continue;
                 }
-                if (Open(desk, memory, kept, reply, info, null)) return;
+                if (desk.Page != page) return false;
+                if (Hidden(desk) || !Open(desk, memory, kept, reply, info, null)) return true;
+                return memory.Of(Player).Count > 1;
             }
+            return false;
         }
 
-        /// <summary>From here on the player sees it. It is forgotten when all of it was seen.</summary>
+        /// <summary>A bell would lie over what the player does now, or look like the answer to a pull that is on its way.</summary>
+        private static bool Hidden(MenuDesk desk) => desk.PopUp != null || desk.Busy;
+
+        /// <summary>From here on the player sees it. It is forgotten when all of it was seen. False: something is in front.</summary>
         public static bool Open(MenuDesk desk, PullMemory memory, KeptPull kept, PullReply reply, BannerInfo? info, Action? again)
         {
             var cards = RevealCard.Of(reply, desk.Player);
-            if (cards.Length == 0) return false;
+            if (cards.Length == 0)
+            {
+                memory.Forget(kept.Request.RequestId); // an answer without anything in it: there is nothing to see
+                return true;
+            }
             return desk.Open(new RevealPopUp(cards, info is { SureAt: > 0 } ? (reply.Counters.SinceBest, info.SureAt) : ((long, long)?)null, () =>
             {
                 memory.Forget(kept.Request.RequestId);

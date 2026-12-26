@@ -1,6 +1,6 @@
 {
     "name": "Game.SummonScreens",
     "rootNamespace": "Game.SummonScreens",
-    "references": ["Game.App", "Game.Menu", "Game.UiKit", "Game.Net", "Game.FramePlayer", "Game.Config", "Game.Contracts", "Game.Strings"],
+    "references": ["Game.Sim.FromConfig", "Game.Sim", "Game.BattleView", "Game.App", "Game.Menu", "Game.UiKit", "Game.Net", "Game.FramePlayer", "Game.Config", "Game.Contracts", "Game.Strings"],
     "autoReferenced": true
 }

@@ -27,6 +27,7 @@ namespace Game.SummonScreens.Tests
 
         internal static readonly (string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] Banner =
         {
+            // Counter and Details are larger than in the recording on purpose, for the finger and their words (README.md).
             ("Room", 30, 420, 1145, 1199, true),
             ("Held", 650, 1050, 1145, 1199, true),
             ("Counter", 550, 780, 1233, 1350, true),
@@ -58,8 +59,11 @@ namespace Game.SummonScreens.Tests
                 menu.Tap("Tabs/Summon");
                 menu.Pass(1000);
                 Compare(menu, glass, name, List);
+                foreach (var (id, middle) in new[] { ("Ends/ba_lim", 435), ("Ends/ba_std", 967), ("Ends/ba_gear", 1289) })
+                    Assert.AreEqual(middle + glass.Above, menu.Place(id).Y + menu.Place(id).Height / 2, 8.01f, name + " " + id);
                 menu.Tap("Banner/ba_lim");
                 menu.Pass(1000);
+                Assert.AreEqual(1155 + glass.Height - glass.Below - 1871, menu.Place("Dots").Y + menu.Place("Dots").Height / 2, 8, name + " dots");
                 Compare(menu, glass, name, Banner);
                 // The stage goes from edge to edge and fills what is between the title and the row of numbers.
                 var stage = menu.Place("Stage/Ground");

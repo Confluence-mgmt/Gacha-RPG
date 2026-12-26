@@ -52,6 +52,8 @@
   "summon.after_promise": "These hold again after your promised {name}:",
   "summon.no_pulls": "You have not summoned yet.",
   "summon.pulled_at": "{time} ago",
+  "summon.lost_title": "No answer came",
+  "summon.lost": "Your last summon got no answer in time. If it went through, you see it now. If not, nothing was taken.",
   "summon.ask_price": "Price",
   "summon.ask_free": "Free crystals",
   "summon.ask_paid": "Bought crystals",
