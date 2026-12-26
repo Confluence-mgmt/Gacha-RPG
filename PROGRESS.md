@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T05:05Z | T-061 approved
+Heartbeat: 2026-12-26T05:14Z | T-061 on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,6 @@ Enough to pick each one up again after a crash.
 | T-059 public matchmaking part 2 (PR 87, 4af6624 green), strict fresh review running | reviewer | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-084 selling items (migration 0022) | worker | - | claude/T-084-selling | ../Gacha-RPG-T-084 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
-| T-061 weekly raid part 2 (PR 85) approved at 6704d5b, merging | orchestrator | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
 | T-077 menu frame and Home, begun on top of T-040 and T-020 (both approved) | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
 | T-050 earnings in rooms, part 2 (PR 82, 6d745c5 green): three fixes read, breaks running, then merge | orchestrator | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
 | T-055 parts 1 and 2 on main. Part 3 (giant drops, banners, Luck, shops, events) being built | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
