@@ -20,7 +20,7 @@ import cv2
 from PIL import Image, PngImagePlugin
 
 from artjobs import JOBS, SETTINGS, Refused, __main__ as cli, guard, models, provider, record, stills, terms
-from artjobs.job import FIELDS, JobFailed, Studio, code_sha256, load
+from artjobs.job import FIELDS, LIMITS, JobFailed, Studio, code_sha256, load
 from artjobs.pretend import PretendFal, draw_still
 
 MODEL = "fal-ai/kling-video/v3/pro/image-to-video"
@@ -34,11 +34,13 @@ class Case(unittest.TestCase):
         self.root = Path(folder.name).resolve()
         for patch in (mock.patch.object(socket.socket, "connect", side_effect=AssertionError("a test tried to reach the network")),
                       mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.root / "config")}),
+                      mock.patch.dict(LIMITS, {"trial_open": False}),  # These tests are about the time after the trial. That time: test_poses.py.
                       mock.patch.object(provider.time, "sleep", lambda _: None)):
             patch.start()
             self.addCleanup(patch.stop)
         os.environ.pop("FAL_KEY", None)
         os.environ.pop("FAL_BILLING_KEY", None)
+        os.environ.pop("PIXELLAB_KEY", None)
         self.still()
 
     def still(self, unit="u01", approve=True, **more):
@@ -438,7 +440,7 @@ class Round1(Case):
             asked = [float(n) for n in re.findall(r"\$(\d+(?:\.\d+)?)", text)]
             asked += [n * 2.2 for n in asked if "2.2x" in text] + [n / 5 for n in asked if text.startswith("For 5s")]
             row = models.MODELS[model]
-            mine = [*row.get("usd_per_second", {}).values(), *row.get("usd_per_picture", {}).values(), *([row["usd_per_reference"]] if "usd_per_reference" in row else [])]
+            mine = [*row.get("usd_per_second", {}).values(), *row.get("usd_per_picture", {}).values(), *row.get("usd_per_million", {}).values(), *([row["usd_per_reference"]] if "usd_per_reference" in row else [])]
             self.assertTrue(mine, model)
             for usd in mine: self.assertTrue(any(abs(usd - n) < 1e-6 for n in asked), (model, usd))
 
