@@ -16,7 +16,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
 | T-010 | Agent test A: build info panel | parallel | T-007 | approved 6a912a958926c557c3a72b472e71fc5f07493c41 |
-| T-011 | Agent test B: comfort settings | parallel | T-007 | approved f263bc0cb8d71d055756433471f679cfc6e9c90e |
+| T-011 | Agent test B: comfort settings | parallel | T-007 | approved 8e04d0ef5b6718cf76f095ef1cba1137940f4d84 |
 | T-012 | Movement and reach | parallel | T-002, T-003 | merged |
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | merged |
