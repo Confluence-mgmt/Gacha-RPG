@@ -9,7 +9,11 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
 - **Lost answer**: `PullMemory` writes a pull to a file of the phone before it is sent, and throws it away when the player has seen what
   came. `PullsBefore` looks into it whenever the list or a banner opens. It sends the very same request again only when the count of the
   server says that something was pulled since. So the player sees the same pull, or, if it never happened, nothing. It never begins one.
-  After six days it is forgotten, one day before the server forgets its answer.
+  After six days it is forgotten, one day before the server forgets its answer. Only a no of the server about this very pull removes the
+  file before (`PullsBefore.Final`). A clock that moved, a switch or a broken server prove nothing. A bell from before opens only when
+  nothing is in front, and only on the page that asked.
+- **What the box says is what is bought**: price, version and count go from the question to the server as the player saw them, even when
+  the page learns of others meanwhile. The server refuses if they are no longer right.
 - **Bought crystals**: `GetPrivacy` says whether they may buy a pull. If not, a pull that needs them is dull and says why. Free crystals
   always work. The server asks the same once more (`NeedPullAsync`).
 
@@ -34,11 +38,11 @@ run the tests (`--filter FullyQualifiedName~SummonScreens`), copy the pictures o
 
 | Capture | Second | The same | Not the same, and why |
 |---|---|---|---|
-| `Summon` | 395 | first banner 966 x 440, the next 1016 x 255, one every 325, end over the right corner, no Back | no flag for trying a unit out and no tickets: we have neither. An end is told as the time that is left |
-| `Banner` | 396.5 | stage from edge to edge, 383 to 1137, words about what is sure at its foot, arrows that blink, dots, room and crystals, counter, bought and free, both pulls, end and Details | no try-out, no pull for bought crystals only: their places are free. The counter says how near the sure one is, or the free choice; there is no exchange. Title: Summon |
+| `Summon` | 395 | first banner 966 x 440, the next 1016 x 255, one every 325, ends at the right corner, over the first picture and on the edge of the others, no Back | no flag for trying a unit out and no tickets: we have neither. An end is told as the time that is left |
+| `Banner` | 396.5 | stage from edge to edge, 383 to 1137, words about what is sure at its foot, arrows that blink, dots, room and crystals, counter, bought and free, both pulls, end and Details | no try-out, no pull for bought crystals only: their places are free. The counter says how near the sure one is, or the free choice; there is no exchange. `Counter` and `Details` are larger on purpose (240 x 124 and 200 x 124, there 170 x 95 and 135 x 67): each has to be hit with a finger and holds a word beside its sign |
 | `Banner-draws`, `-moves`, `-arts` | 402 to 415 | name and kind at the top left, small figure on a floor that goes back, note at the foot, moves one after the other for as long as there, page stays until the player turns it | a plain figure until there is art. No name of the move: there are none in `strings/` yet, `skill.[id]` in the names shows one |
 | `Banner-slides` | 401 | a page goes out sideways, the next one comes after it | in the time of the look, 0.25 s, there about 0.3 |
-| `Banner-values` | 434 | element, stars, values left, figure right | what the moves do is not there: no such texts yet |
+| `Banner-values` | 434 | element and stars on top, name under them, values left, figure right | what the moves do is not there: no such texts yet |
 | `Chances`, `Pulls` | not opened there | - | specification, 9.4 |
 | `Ask`, `Choice` | not opened there | - | specification, 9.3 and 9.4 |
 | `Bell...` | not shown there | - | add-on 8 |

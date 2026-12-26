@@ -66,14 +66,12 @@ namespace Game.SummonScreens.Tests
         {
             _summon.Next.Enqueue(FakeSummon.One("u02", SummonTier.Star4));
             yield return OpenBanner();
-            yield return Until(() => Finger.Tap("Single"));
-            yield return Until(() => Finger.Tap("Yes"));
-            yield return Until(() => Finger.Tap("Ring"));
-            yield return Until(() => Finger.Part("Card/1") != null);
+            yield return Go("Single", () => Finger.Part("Yes") != null);
+            yield return Go("Yes", () => Finger.Part("Ring") != null);
+            yield return Go("Ring", () => Finger.Part("Card/1") != null);
             Assert.AreEqual(1, _summon.Done.Count);
-            yield return Until(() => Finger.Tap("Close"));
-            yield return Until(() => Finger.Part("Card/1") == null && Finger.Part("Single") != null);
-            Assert.IsEmpty(Directory.GetFiles(_folder));
+            yield return Go("Close", () => Finger.Part("Card/1") == null && Finger.Part("Single") != null);
+            yield return Until(() => Directory.GetFiles(_folder).Length == 0, At("the pull was seen"));
         }
 
         /// <summary>A unit that has its pictures plays its own Skill on the stage, frame by frame, and leaves nothing behind.</summary>
@@ -82,58 +80,72 @@ namespace Game.SummonScreens.Tests
         {
             UnitLibrary.Use(new Lent());
             yield return OpenBanner();
-            yield return Until(() => Finger.Tap("Next"));
             var menu = UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single().Menu;
             VisualElement? Figure() => menu.Q("Stage/Ground")?.Q("Figure of the unit");
+            yield return Go("Next", () => Figure() != null);
             var seen = new HashSet<Sprite>();
             yield return Until(() =>
             {
                 if (Figure() is { } figure && figure[0].style.backgroundImage.value.sprite is { } sprite) seen.Add(sprite);
                 return seen.Count > 5;
-            });
-            yield return Until(() => Finger.Tap("Next"));
-            yield return Until(() => Finger.Part("Stage/Level")?.Text != null);
-            Assert.IsNull(Figure());
-            yield return Until(() => Finger.Tap("Back"));
-            yield return Until(() => Finger.Part("Banner/ba_lim") != null);
-            Assert.IsTrue(seen.All(s => s == null), "the pictures are free again");
+            }, At("the figure moves"));
+            yield return Go("Next", () => Finger.Part("Stage/Level")?.Text != null);
+            yield return Until(() => Figure() == null, At("the figure has left"));
+            yield return Go("Back", () => Finger.Part("Banner/ba_lim") != null);
+            yield return Until(() => seen.All(s => s == null), At("the pictures are free again"));
         }
 
+        /// <summary>The menus stand where the player left them, also after a new start of the scene: so Home first, then the tab.</summary>
         private static IEnumerator OpenList()
         {
             yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
-            yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("title") == null);
-            yield return Until(() => Finger.Tap("Tabs/Summon"));
-            yield return Until(() => Finger.Part("Banner/ba_lim") != null);
+            yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("title") == null, At("the start"));
+            yield return Until(() =>
+            {
+                if (Finger.Part("Figure") != null) return true;
+                if (!Finger.Tap("Close")) Finger.Tap("Tabs/Home");
+                return false;
+            }, At("home"));
+            yield return Go("Tabs/Summon", () => Finger.Part("Banner/ba_lim") != null);
         }
 
         private static IEnumerator OpenBanner()
         {
             yield return OpenList();
-            yield return Until(() => Finger.Tap("Banner/ba_lim"));
-            yield return Until(() => Finger.Part("Dots") != null);
+            yield return Go("Banner/ba_lim", () => Finger.Part("Dots") != null);
         }
 
         private static IEnumerator After(string tap, string part)
         {
             yield return OpenBanner();
-            yield return Until(() => Finger.Tap(tap));
-            yield return Until(() => Finger.Part(part) != null);
+            yield return Go(tap, () => Finger.Part(part) != null);
         }
 
         private static IEnumerator OpenBell()
         {
             yield return After("Single", "Yes");
-            yield return Until(() => Finger.Tap("Yes"));
-            yield return Until(() => Finger.Part("Ring") != null);
+            yield return Go("Yes", () => Finger.Part("Ring") != null);
         }
 
-        private static IEnumerator Until(Func<bool> done)
+        /// <summary>
+        /// As a player does it: again, if nothing happened. When a page is drawn anew, the old picture stands there for one more frame
+        /// and is deaf already (Menu/Logic/Layer.cs).
+        /// </summary>
+        private static IEnumerator Go(string button, Func<bool> there) => Until(() =>
+        {
+            if (there()) return true;
+            Finger.Tap(button);
+            return false;
+        }, At("after " + button));
+
+        private static Func<string> At(string step) => () => step + ": " + Finger.Everything();
+
+        private static IEnumerator Until(Func<bool> done, Func<string> what)
         {
             var end = Time.realtimeSinceStartup + 20;
             while (!done())
             {
-                if (Time.realtimeSinceStartup > end) Assert.Fail("after 20 seconds: " + Finger.Everything());
+                if (Time.realtimeSinceStartup > end) Assert.Fail("20 seconds: " + what());
                 yield return null;
             }
         }
