@@ -34,6 +34,9 @@ public sealed partial class RoomKeeper(
         RateLimitPartition.GetFixedWindowLimiter(player, _ => new() { PermitLimit = options.Value.WrongCodes, Window = TimeSpan.FromSeconds(options.Value.WrongCodesSeconds) }));
     private volatile bool _stops;
 
+    /// <summary>13.4. But never before a phone was asked twice: a server that asks less often cannot know sooner.</summary>
+    private readonly long _quietAfterMs = Math.Max(rules.AutoAfterMs, 2L * options.Value.HeartbeatMs);
+
     public IReadOnlyCollection<Guid> OpenFights => [.. _open.Keys];
 
     /// <summary>Whether it is one of them.</summary>
@@ -76,12 +79,16 @@ public sealed partial class RoomKeeper(
     /// <param name="wasSilent">It did not hang up, it stopped to answer. Then it was gone long before we knew.</param>
     public void Gone(RoomPhone phone, bool wasSilent = false)
     {
-        phone.Gone(wasSilent ? phone.HeardAt : clock.Now()); // first, so that a room it is just entering sees it
+        // When we have ended it, only what it said itself is a sign of life. Else a silent phone would get more time whenever a newer one comes.
+        phone.Gone(wasSilent || phone.ClosedFor is not null ? phone.HeardAt : clock.Now()); // first, so that a room it is just entering sees it
         _phones.TryRemove(new(phone.Player, phone));
         if (phone.Room is not { } room) return;
         room.Lost(phone, clock.Now());
         Tidy(room);
     }
+
+    /// <summary>Whether so long nothing was heard of it that nobody should count on it. Its connection can still be there.</summary>
+    public bool IsQuiet(RoomPhone phone) => clock.Now() - phone.HeardAt >= _quietAfterMs;
 
     /// <summary>Ends connections that have been in no room for a long time.</summary>
     public void LookForIdlePhones()
@@ -116,7 +123,7 @@ public sealed partial class RoomKeeper(
         if (IsBusy) return RoomsErrorCodes.ServerFull;
         var (room, refused) = rooms.Create(phone.Player, request.Raid, phone.Id, clock.Now());
         if (room is null) return refused;
-        var live = new LiveRoom(room, request.Kind, _settings.MostTickMs, clock.Stamp, log, guild);
+        var live = NewLive(room, request.Kind, guild);
         _live[room] = live;
         live.EnterFirst(phone, clock.Now());
         _ = loops.RegisterActionAsync((in LogicLooperActionContext _) => Frame(live));
@@ -431,6 +438,8 @@ public sealed partial class RoomKeeper(
     }
 
     // ---- Small things
+
+    private LiveRoom NewLive(RaidRoom room, RoomKind kind, Guid? guild = null) => new(room, kind, _settings.MostTickMs, clock.Stamp, log, guild) { QuietAfterMs = _quietAfterMs };
 
     /// <returns>Whether the room is closed.</returns>
     private bool Tidy(LiveRoom live)

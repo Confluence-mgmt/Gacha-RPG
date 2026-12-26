@@ -26,12 +26,14 @@ using Game.Sim.FromConfig;
 using Grpc.Core;
 using Grpc.Net.Client;
 using MagicOnion.Client;
+using MagicOnion.Server;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 using Feature = Game.Server.Privacy.Feature;
@@ -47,6 +49,9 @@ internal sealed class RoomKnobs
     /// <summary>With numbers of which none is one of the spec.</summary>
     public const string OddTerms = "Test:OddRooms";
 
+    /// <summary>The server asks its phones, and loses patience with them, when the test turns <see cref="Beats"/>.</summary>
+    public const string HandBeats = "Test:HandBeats";
+
     /// <summary>So much time or more, and only the test itself does what would come then.</summary>
     private static readonly TimeSpan Never = TimeSpan.FromSeconds(60);
 
@@ -55,6 +60,8 @@ internal sealed class RoomKnobs
     private int _waits;
 
     public long Now => Interlocked.Read(ref _now);
+
+    public FakeTimeProvider Beats { get; } = new();
 
     public ManualLogicLooperPool Loop { get; } = new(SimInfo.TicksPerSecond);
 
@@ -99,6 +106,7 @@ internal sealed class RoomKnobsFeature : IFeature
     public void AddServices(IServiceCollection services)
     {
         services.AddSingleton<RoomKnobs>();
+        services.AddOptions<MagicOnionOptions>().Configure<IServiceProvider>((all, s) => all.TimeProvider = Is(s, RoomKnobs.HandBeats) ? s.GetRequiredService<RoomKnobs>().Beats : null);
         services.AddSingleton(s => s.GetRequiredService<RoomKnobs>().Clock);
         services.AddSingleton(s => new RoomLoad(() =>
         {
@@ -215,7 +223,7 @@ internal sealed class RoomServer : IAsyncDisposable
     public static async Task<RoomServer> OnAsync(string database, ILoggerProvider? log, params (string Name, string Value)[] settings)
     {
         var server = await TestServer.StartAsync(database, log,
-            [Content, (DropContent.Test, "yes"), DailyServer.AnyTime, ("Rooms:JobSeconds", "60"), ("Matching:RoundMs", "60000"), ("Rooms:SilentSeconds", "240"), ("Rooms:HeartbeatMs", "600000"), ("Rooms:WrongCodesSeconds", "80000"), .. settings]);
+            [Content, (DropContent.Test, "yes"), DailyServer.AnyTime, ("Rooms:JobSeconds", "60"), ("Matching:RoundMs", "60000"), ("Rooms:SilentSeconds", "240"), ("Rooms:HeartbeatMs", "600000"), ("Rooms:PhoneSilentMs", "6000000"), ("Rooms:WrongCodesSeconds", "80000"), .. settings]);
         var social = server.Services.GetRequiredService<FriendKnobs>();
         (social.Terms, social.Guilds) = (FriendServer.Odd with { FirstBattle = new(new("ma_tooth", 100), 1_000) },
             GuildSamples.Odd with { Guild = GuildSamples.Odd.Guild with { GoalSteps = [new(99, [new("dupe_token", 1)])] } });
@@ -421,6 +429,10 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
     public long[] Units => units;
 
     private int _tick = -1;
+    private int _beats;
+
+    /// <summary>How often the server has asked whether this phone is there. It answers by itself.</summary>
+    public int Beats => Volatile.Read(ref _beats);
 
     public RoomInfo? Room { get; private set; }
 
@@ -462,10 +474,14 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
     /// <summary>The same account on one more phone, which has seen nothing yet.</summary>
     public RoomPlayer OtherPhone(RoomServer? on = null) => new(on ?? server, account, units);
 
-    public async Task<RoomPlayer> ConnectAsync()
+    /// <param name="through">The line of this phone. Null: a good one.</param>
+    public async Task<RoomPlayer> ConnectAsync(Tunnel? through = null)
     {
-        _channel = GrpcChannel.ForAddress(server.Address, new() { HttpHandler = new SocketsHttpHandler { UseProxy = false }, DisposeHttpClient = true });
-        _hub = await StreamingHubClient.ConnectAsync<IRoomHub, IRoomHubReceiver>(_channel, this, option: new(new() { { "authorization", "Bearer " + account.Token } }));
+        var network = new SocketsHttpHandler { UseProxy = false };
+        if (through is not null) network.ConnectCallback = through.ConnectAsync;
+        _channel = GrpcChannel.ForAddress(server.Address, new() { HttpHandler = network, DisposeHttpClient = true });
+        _hub = await StreamingHubClient.ConnectAsync<IRoomHub, IRoomHubReceiver>(_channel, this,
+            StreamingHubClientOptions.CreateWithDefault(callOptions: new(new() { { "authorization", "Bearer " + account.Token } })).WithServerHeartbeatReceived(_ => Interlocked.Increment(ref _beats)));
         server.Phones[this] = 0;
         return this;
     }

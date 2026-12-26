@@ -153,9 +153,9 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
     [Fact]
     public async Task ASilentPhoneIsGoneSinceItsLastSign()
     {
-        await using var server = await RoomServer.StartAsync(postgres, ("Rooms:HeartbeatMs", "300"));
+        await using var server = await RoomServer.StartAsync(postgres, ("Rooms:HeartbeatMs", "200"), ("Rooms:PhoneSilentMs", "600"));
         var all = server.Server.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<MagicOnion.Server.MagicOnionOptions>>().Value;
-        Assert.Equal((300.0, 600.0), (all.StreamingHubHeartbeatInterval!.Value.TotalMilliseconds, all.StreamingHubHeartbeatTimeout!.Value.TotalMilliseconds));
+        Assert.Equal((200.0, null), (all.StreamingHubHeartbeatInterval!.Value.TotalMilliseconds, all.StreamingHubHeartbeatTimeout)); // MagicOnion only asks: BadLineTests
 
         var ann = await server.PlayerAsync(connected: false);
         using var channel = GrpcChannel.ForAddress(server.Address, new() { HttpHandler = new SocketsHttpHandler { UseProxy = false }, DisposeHttpClient = true });

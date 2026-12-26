@@ -47,6 +47,29 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
         Assert.Equal(RoomsErrorCodes.NoRoom, await stranger.AskAsync(hub => hub.Join(stranger.Code(room.Code))));
     }
 
+    /// <summary>
+    /// A phone in a tunnel is still connected. The others do not get somebody who may never come, and it loses nothing: with its next sign of life it is the first in the line again.
+    /// </summary>
+    [Fact]
+    public async Task ASilentPhoneKeepsItsPlaceAndIsPutIntoNoGroup()
+    {
+        await using var server = await MatchServer.StartAsync(postgres, (RoomKnobs.HandBeats, "yes"), ("Rooms:HeartbeatMs", "1000"));
+        var all = await server.SeekersAsync(8);
+        await MatchServer.JoinAsync(all[..4]);
+        server.Knobs.Move(3_000);
+        await MatchServer.JoinAsync(all[1..5]); // they speak, the first one does not
+        await server.LookAsync();
+        await server.UntilAsync(() => all[1..5].All(one => one.Found is not null), what: "the group of the others");
+        Assert.Equal((1, null, 0), (server.Line().WaitingCount, all[0].Found, all[0].Ends.Count));
+
+        var waited = (await all[0].JoinAsync()).WaitedMs;
+        Assert.Equal(3_000, waited);
+        await MatchServer.JoinAsync(all[5..]);
+        await server.LookAsync();
+        await server.UntilAsync(() => all[0].Found is not null, what: "its own group");
+        Assert.Equal(0, server.Line().WaitingCount);
+    }
+
     /// <summary>Whoever hangs up is out of the line at once, and whoever comes on another phone is there once.</summary>
     [Fact]
     public async Task NoGhosts()

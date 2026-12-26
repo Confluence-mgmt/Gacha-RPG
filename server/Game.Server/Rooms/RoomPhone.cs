@@ -46,6 +46,9 @@ public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Act
     /// <summary>When the last word came from it, also one that only its app says by itself.</summary>
     public long HeardAt => Volatile.Read(ref _heardAt);
 
+    /// <summary>The fight in which auto plays for it, because it says nothing although its connection is there. Changed with the gate of its room held.</summary>
+    public Guid? QuietIn { get; set; }
+
     /// <summary>The code with which we ended it, or null. From then on it has no say.</summary>
     public string? ClosedFor => Volatile.Read(ref _closedFor);
 

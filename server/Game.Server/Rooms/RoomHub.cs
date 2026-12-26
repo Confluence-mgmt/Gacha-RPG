@@ -5,15 +5,14 @@ using Game.Server.Privacy;
 using Grpc.Core;
 using MagicOnion;
 using MagicOnion.Server;
-using MagicOnion.Server.Features;
 using MagicOnion.Server.Hubs;
 
 namespace Game.Server.Rooms;
 
 /// <summary>
 /// The live connection. It only says who asks, everything else is in <see cref="RoomKeeper"/>: a room lives on when a phone is gone.
-/// MagicOnion runs the requests of one connection one after the other. The heartbeat finds phones that went away without a word:
-/// each answers by itself, and one that is silent for the time limit is gone. Its times are in <see cref="RoomSettings"/>.
+/// MagicOnion runs the requests of one connection one after the other. The heartbeat only asks: each phone answers by itself, and
+/// <see cref="PhoneLine"/> finds those that went away without a word. The times are in <see cref="RoomSettings"/>.
 /// </summary>
 [Heartbeat]
 [RoomFaultFilter]
@@ -24,7 +23,7 @@ public sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoo
     private const string AsksAtTheStart = "it saves nothing and costs nothing. The start of the fight asks";
 
     private RoomPhone? _phone;
-    private IMagicOnionHeartbeatFeature? _beat;
+    private PhoneLine? _line;
 
     private RoomPhone Phone => _phone ?? throw new ReturnStatusException(StatusCode.FailedPrecondition, RoomsErrorCodes.NotInRoom);
 
@@ -70,14 +69,14 @@ public sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoo
         var http = Context.CallContext.GetHttpContext();
         var player = SessionAuthentication.PlayerIdOrNull(http.User) ?? throw RefusedException.NotLoggedIn();
         var phone = _phone = keeper.Open(player, ConnectionId, Client, http.Abort, SessionOf(http));
-        _beat = http.Features.Get<IMagicOnionHeartbeatFeature>();
-        _beat?.SetAckCallback(_ => phone.Heard(keeper.Now));
+        _line = PhoneLine.Of(http);
+        _line.Watch(() => phone.Heard(keeper.Now));
         return default;
     }
 
     protected override ValueTask OnDisconnected()
     {
-        if (_phone is { } phone) keeper.Gone(phone, wasSilent: _beat?.TimeoutToken.IsCancellationRequested == true);
+        if (_phone is { } phone) keeper.Gone(phone, wasSilent: _line?.FellSilent == true);
         return default;
     }
 

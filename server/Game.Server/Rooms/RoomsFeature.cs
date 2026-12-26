@@ -8,6 +8,7 @@ using Game.Server.Privacy;
 using Game.Server.Progress;
 using Game.Server.Social;
 using Game.Sim;
+using Grpc.AspNetCore.Server;
 using MagicOnion.Server;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -19,9 +20,12 @@ public sealed class RoomsFeature : IFeature
     public void AddServices(IServiceCollection services)
     {
         services.AddOptions<RoomSettings>().BindConfiguration("Rooms").ValidateDataAnnotations()
-            .Validate(s => s.SilentSeconds >= 4 * s.JobSeconds, "Rooms:SilentSeconds must be four times Rooms:JobSeconds at least").ValidateOnStart();
+            .Validate(s => s.SilentSeconds >= 4 * s.JobSeconds, "Rooms:SilentSeconds must be four times Rooms:JobSeconds at least")
+            .Validate(s => s.PhoneSilentMs >= 3L * s.HeartbeatMs, "Rooms:PhoneSilentMs must be three times Rooms:HeartbeatMs at least").ValidateOnStart();
         services.AddOptions<MagicOnionOptions>().Configure<IOptions<RoomSettings>>((all, mine) => // only hubs that say [Heartbeat]
-            (all.StreamingHubHeartbeatInterval, all.StreamingHubHeartbeatTimeout) = (TimeSpan.FromMilliseconds(mine.Value.HeartbeatMs), TimeSpan.FromMilliseconds(2.0 * mine.Value.HeartbeatMs)));
+            (all.StreamingHubHeartbeatInterval, all.StreamingHubHeartbeatTimeout) = (TimeSpan.FromMilliseconds(mine.Value.HeartbeatMs), null)); // it only asks. PhoneLine listens
+        services.AddSingleton<PhoneLines>();
+        services.Configure<GrpcServiceOptions>(all => all.Interceptors.Add<PhoneLines>());
         services.AddSingleton(new RoomTermsOf(RoomTerms.From));
         services.AddSingleton(new RoomClock(() => (long)Stopwatch.GetElapsedTime(0).TotalMilliseconds));
         services.AddSingleton<ILogicLooperPool>(s =>

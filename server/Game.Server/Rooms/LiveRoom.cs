@@ -34,6 +34,9 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
 
     public RaidRoom Room { get; } = room;
 
+    /// <summary>A phone of which nothing was heard for so long is not there for the fight, although its connection still is.</summary>
+    public long QuietAfterMs { get; init; } = long.MaxValue;
+
     public RoomKind Kind { get; } = kind;
 
     public Guid? Guild { get; } = guild;
@@ -49,6 +52,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
             try
             {
                 Room.Advance(now);
+                foreach (var phone in _phones.Values) Listen(phone, now);
                 work = Room.Phase == RoomPhase.Starting && _asked != Room.Order!.FightId ? AskForStart(Room.Order) : Play(now);
                 Show(now);
                 return work;
@@ -68,6 +72,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         lock (Room.Gate)
         {
             if (phone.ClosedFor is { } why) return why;
+            Listen(phone, now); // it speaks, so its tap must not find auto at its place
             var refused = deed(Room);
             Show(now);
             return refused;
@@ -202,6 +207,18 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         Show(now);
         // Up to this tick. The next steps have no input from before it: an input is told in the same round in which it is played.
         if (_playing is { } playing) phone.Show(screen => screen.OnFight(playing.Paid.ToInfo(Room.SeatOf(phone.Player)!.Number)));
+    }
+
+    /// <summary>13.4 counts from the last sign of life. When the next one comes over the same connection, the player has the units back.</summary>
+    private void Listen(RoomPhone phone, long now)
+    {
+        if (_playing is not { IsOver: false } playing) return;
+        var fight = playing.Paid.Order.FightId;
+        var silentMs = now - phone.HeardAt;
+        var isQuiet = silentMs >= QuietAfterMs;
+        if (isQuiet == (phone.QuietIn == fight)) return;
+        phone.QuietIn = isQuiet ? fight : null;
+        Room.Hear(phone.Player, phone.Id, isQuiet ? silentMs : null);
     }
 
     private RoomWork.Start AskForStart(FightOrder order)

@@ -144,6 +144,15 @@ public sealed partial class RaidRoom
         Version++;
     }
 
+    /// <summary>The connection is still there, but nothing comes from it, or something comes again. Only the fight cares: the seat and the "ready" stay.</summary>
+    /// <param name="silentMs">For how long already. Null: it is heard again.</param>
+    public void Hear(Guid player, Guid connection, long? silentMs)
+    {
+        if (SeatOf(player) is not { LostAt: null, Left: false } seat || seat.Connection != connection) return;
+        if (silentMs is { } ms) Fight?.Lost(seat.Number, ms);
+        else Fight?.Back(seat.Number);
+    }
+
     /// <summary>
     /// On purpose. During the fight the seat stays as one that has left, so that the units fight on. Whether it costs the reward is
     /// for <see cref="RaidFight.HasLeft"/> to say: after the last tick it does not.
