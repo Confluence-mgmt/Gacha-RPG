@@ -10,7 +10,7 @@ The looks are stand-ins (ruling R58): plain shapes in the frames of the later ar
 
 `BattleScreen.Open(new FightOrder(stage, party, seed))` goes to the Battle scene. The setup is made by `Game.Sim.FromConfig`, as on the server.
 A second call while one is loading is ignored and returns false. Without a call the scene says that the fight cannot start.
-`BattleScreen.OpenTest()` takes `FightOrder.Test`: the last stage with a boss and the first units of the config. The button `test-fight` on Home does
+`BattleScreen.OpenTest()` takes `FightOrder.Test`: the stage `FightOrder.TestStage` and the first units of the config. The button `test-fight` on Home does
 that. A development build has it on the start screen as well, because the test fight needs no server.
 
 ## For the controls and the overlay (T-021)
@@ -25,7 +25,7 @@ screen.WhenReady(() => Build(screen));   // at once, or when the fight is loaded
 
 | Question | Answer |
 |---|---|
-| Where does a unit stand on the screen? | `fight.Place(screen.Layout, fight.Figures[i])`: feet, head, width, height, in units of the canvas from its top left. `i` is the place in `BattleState.Units`, so `Figures[event.Target]` was hit. `figure.OpacityAt(fight.Clock.Time)` is 0 when it is not there. The party keeps half of the way to the rows of the start, so two of them never hide each other: only in the picture, `State` has the real place |
+| Where does a unit stand on the screen? | `fight.Place(screen.Layout, fight.Figures[i])`: feet, head, width, height, in units of the canvas from its top left. `i` is the place in `BattleState.Units`, so `Figures[event.Target]` was hit. `figure.OpacityAt(fight.Clock.Time)` is 0 when it is not there. The party keeps almost to the rows of the start, so two of them are always 52 pixels apart in depth, in every fight: only in the picture, `State` has the real place |
 | Where may I put things? | `screen.Layout`: the field ends at `FieldHeight`, everything below is free. Ask in each picture, a tablet can be turned into a window of another size. `frame.Menu` begins at the top of the safe area, the canvas at the top of the screen |
 | What happened? | `fight.Ticked`: after each tick, with `fight.Events` and `fight.State` of just this tick. At 2x there are two in one picture, so do not look in Update |
 | Which hits are shown now? | `fight.Strikes`, with the time since when |

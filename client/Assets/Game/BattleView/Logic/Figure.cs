@@ -9,6 +9,8 @@ namespace Game.BattleView
         /// <summary>A new enemy fades in, a fallen one fades out. A fallen unit of the player stays: it can be called back.</summary>
         public const float FadeTicks = 8, LieTicks = 14, ArriveTicks = 14;
 
+        private const float Lean = 0.1f;
+
         private readonly float _homeRow;
         private float _fromX, _fromDepth, _x, _depth;
         private Pose? _action;
@@ -48,10 +50,11 @@ namespace Game.BattleView
         public float DepthAt(float blend) => _fromDepth + ((_depth - _fromDepth) * blend);
 
         /// <summary>
-        /// The depth to draw. In the sim two of the party can stand on nearly one spot, before the same enemy. So here everyone of the party
-        /// keeps to the row where the team stood at the start, half of the way: all of them can be seen and tapped.
+        /// The depth to draw. In the sim two of the party can stand on nearly one spot, before the same enemy, or change rows. So here everyone
+        /// of the party keeps to the row of the start and leans only a tenth of the way to the real one. Rows of the start are 1,000 apart and
+        /// the field is 4,000 deep, so two of them are never closer than 900 - 400 = 500, that is 52 pixels, in whatever fight.
         /// </summary>
-        public float RowAt(float blend) => IsEnemy ? DepthAt(blend) : (DepthAt(blend) + _homeRow) / 2;
+        public float RowAt(float blend) => IsEnemy ? DepthAt(blend) : _homeRow + ((DepthAt(blend) - _homeRow) * Lean);
 
         /// <summary>0: not to be seen.</summary>
         public float OpacityAt(double time)

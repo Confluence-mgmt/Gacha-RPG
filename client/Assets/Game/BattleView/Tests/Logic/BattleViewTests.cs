@@ -448,28 +448,59 @@ namespace Game.BattleView.Tests
             Assert.Greater(seen, 20);
         }
 
-        /// <summary>Two of the party stand on nearly one spot in the sim, before the same enemy. On the screen nobody hides another one's head.</summary>
+        /// <summary>
+        /// Two of the party can stand on nearly one spot in the sim. On the screen nobody hides another one's head: on every stage with a boss
+        /// and some others, with other teams in another order, and other dice.
+        /// </summary>
         [Test]
         public void TheWholePartyCanBeSeen()
         {
-            var fight = Start(1);
             var layout = Layout(1080, 1920, 0);
-            var party = fight.Figures.Take(4).ToArray();
-            foreach (var one in party) Assert.AreEqual(one.Unit.Movement.Y, one.RowAt(1), "at the start they stand where the sim says");
-            var sameSpot = 0;
-            while (!fight.IsOver)
-            {
-                fight.Pass(Picture);
-                foreach (var a in party)
-                    foreach (var b in party)
+            var units = Shipped.Value.Tables.UnitTable.All.ToArray();
+            var stages = Shipped.Value.Tables.StageTable.All.ToArray();
+            var chosen = stages.Where((s, i) => i % 7 == 0 || s.Waves.Any(w => w.Enemies.Any(e => e.Boss != null))).ToArray();
+            Assert.Greater(chosen.Length, 10);
+            var (sameSpot, fights) = (0, 0);
+            foreach (var stage in chosen)
+                foreach (var seed in new[] { 1, 2, 3 })
+                {
+                    var dice = new Random((fights * 31) + seed);
+                    var team = units.OrderBy(_ => dice.Next()).Take(4).Select((unit, place) => new Game.Sim.FromConfig.PlayerUnit
                     {
-                        if (a == b || !a.Unit.Alive || !b.Unit.Alive) continue;
-                        if (Math.Abs(a.XAt(1) - b.XAt(1)) < 1_000 && Math.Abs(a.DepthAt(1) - b.DepthAt(1)) < 200) sameSpot++; // about 45 and 20 px
-                        FigurePlace here = fight.Place(layout, a), there = fight.Place(layout, b);
-                        Assert.IsTrue(Math.Abs(here.X - there.X) > 50 || Math.Abs(here.FeetY - there.FeetY) > 50, "{0} and {1} in tick {2}", a.Id, b.Id, fight.State.Tick);
+                        UnitId = unit.Id, MaxHealth = unit.Stats90.Hp, Attack = unit.Stats90.Atk, Defense = unit.Stats90.Def, UnitSlot = place,
+                    }).ToArray();
+                    var fight = new FightOrder(stage.Id, team, (ulong)seed).Start(Shipped.Value);
+                    fight.SkipMoment();
+                    var party = fight.Figures.Take(4).ToArray();
+                    foreach (var one in party) Assert.AreEqual(one.Unit.Movement.Y, one.RowAt(1), "at the start they stand where the sim says");
+                    for (var i = 0; i < 120 * SimInfo.TicksPerSecond && !fight.IsOver; i++)
+                    {
+                        Tick(fight, 1f / SimInfo.TicksPerSecond);
+                        for (var a = 0; a < 4; a++)
+                            for (var b = a + 1; b < 4; b++)
+                            {
+                                if (!party[a].Unit.Alive || !party[b].Unit.Alive) continue;
+                                if (Math.Abs(party[a].XAt(1) - party[b].XAt(1)) < 1_000 && Math.Abs(party[a].DepthAt(1) - party[b].DepthAt(1)) < 200) sameSpot++; // about 45 and 20 px
+                                var apart = Math.Abs(fight.Place(layout, party[a]).FeetY - fight.Place(layout, party[b]).FeetY);
+                                Assert.Greater(apart, 50, "{0} and {1} on {2}, dice {3}, tick {4}", party[a].Id, party[b].Id, stage.Id, seed, fight.State.Tick);
+                            }
                     }
-            }
-            Assert.Greater(sameSpot, 0, "otherwise this test sees nothing");
+                    fights++;
+                }
+            Assert.Greater(sameSpot, 100, "otherwise this test sees nothing");
+
+            // And whatever the sim does: the rows of the start are far enough apart for the worst case, two who changed sides.
+            var rows = Shipped.Value.Combat.Battle.PartyPlaces!.Select(p => p.DepthMilli).OrderBy(d => d).ToArray();
+            for (var i = 1; i < rows.Length; i++) Assert.GreaterOrEqual(rows[i] - rows[i - 1], 1_000);
+        }
+
+        [Test]
+        public void ATestFightThatIsGoneIsRefused()
+        {
+            var files = ConfigFiles.Names.ToDictionary(n => n, n => File.ReadAllText(Path.Combine(InRepo("config"), n + ".json")));
+            files["stages"] = files["stages"].Replace("\"" + FightOrder.TestStage + "\"", "\"another_stage\"");
+            var without = ConfigLoader.Load(new ConfigFiles(files));
+            StringAssert.Contains(FightOrder.TestStage, Assert.Throws<InvalidOperationException>(() => FightOrder.Test(without, 1))!.Message);
         }
 
         /// <summary>GameComfort sets it for the whole app: the battery saver and fast screens.</summary>

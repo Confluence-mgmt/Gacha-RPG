@@ -9,6 +9,9 @@ namespace Game.BattleView
     /// <summary>Which fight to show: what the server says at the start of a battle.</summary>
     public sealed class FightOrder
     {
+        /// <summary>The Fire Giant: three waves, all kinds of enemies, and a boss as large as they get.</summary>
+        public const string TestStage = "fire_giant_advanced";
+
         public FightOrder(string stage, IReadOnlyList<PlayerUnit> party, ulong seed)
         {
             Stage = stage;
@@ -31,8 +34,7 @@ namespace Game.BattleView
         public static FightOrder Test(GameConfig config, ulong seed)
         {
             var stages = config.Tables.StageTable.All;
-            // The last stage with a boss: the longest way, and it does not matter how many the story has.
-            var stage = stages.LastOrDefault(s => s.Waves.Any(w => w.Enemies.Any(e => e.Boss != null))) ?? stages[0];
+            if (!stages.Any(s => s.Id == TestStage)) throw new InvalidOperationException($"The test fight needs the stage {TestStage}, and the config has none. Choose another one: FightOrder.TestStage");
             var party = config.Tables.UnitTable.All.Take(config.Combat.Battle.UnitsPerParty).Select((unit, place) =>
             {
                 var worn = new List<Equipment?>();
@@ -51,7 +53,7 @@ namespace Game.BattleView
                     UnitSlot = place,
                 };
             }).ToArray();
-            return new FightOrder(stage.Id, party, seed);
+            return new FightOrder(TestStage, party, seed);
         }
 
         /// <summary>In the order of BattleState.Units: the party, then wave after wave.</summary>
