@@ -15,10 +15,10 @@ namespace Game.BuildInfo
         public const string LabelName = "build-info";
 
         /// <summary>
-        /// The free strip of Home: the tabs end 191 above the bottom, the buttons over them begin 43 higher (docs/REFERENCE_TOUR.md,
-        /// the canvas and Home). Drawn for a glass with 100 below that are not ours.
+        /// The free strip over the top bar: every screen begins 33 under the edge of the safe area or lower. At the foot Back, the main
+        /// button and the rows of a list take all the room.
         /// </summary>
-        private static readonly float[] Strip = { 110, 2340 - 100 - 193 - 38, 860, 38 };
+        private static readonly float[] Strip = { 110, 137, 860, 38 };
 
         /// <summary>Over the pages, under pop-ups and what covers everything.</summary>
         private const int Layer = 15;
@@ -54,7 +54,7 @@ namespace Game.BuildInfo
             else if (_strip == null)
             {
                 // Held: it is simply there, and does not come flying in with a page.
-                var line = new Element { Id = LabelName, Part = "text", At = "bottom", Numbers = Strip, Text = text, Role = "smallQuiet", Align = "center", Held = true };
+                var line = new Element { Id = LabelName, Part = "text", At = "top", Numbers = Strip, Text = text, Role = "smallQuiet", Align = "center", Held = true };
                 _strip = KitScreen.Open(_frame, new ScreenLayout(LabelName, new[] { line }), KitSystem.Menu, Way.Fade, layer: Layer);
             }
             else _strip.Change(LabelName, e => e.Text = text);
