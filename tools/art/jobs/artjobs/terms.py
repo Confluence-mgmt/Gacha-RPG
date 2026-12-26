@@ -4,17 +4,19 @@ The copies go to artifacts/, which git ignores: they are other people's texts an
 project keeps the address, the day and the sha256 of each copy.
 """
 import hashlib
+import html
 import json
 import re
 from datetime import date, datetime, timezone
 from http.client import HTTPException
 from urllib import error, parse, request
 
-from . import SETTINGS, Refused
+from . import SETTINGS, Refused, models
+from .provider import opener
 
 
 def fetch(url):
-    with request.urlopen(request.Request(url, headers={"User-Agent": "art-jobs/1"}), timeout=60) as answer:
+    with opener().open(request.Request(url, headers={"User-Agent": "art-jobs/1"}), timeout=60) as answer:
         return answer.read(20_000_000)
 
 
@@ -25,11 +27,16 @@ def _plain(page):
 
 def check_price(model, get=fetch):
     """Law of the budget: the price we count with is the price they ask. Says no when the page changed since we compared."""
-    known = SETTINGS["prices"]
-    page, read_on = SETTINGS["terms"]["model_page"].format(model=model), known["read_on"]
+    known, lab = SETTINGS["prices"], models.seller(model) == "PixelLab"
+    page, read_on = SETTINGS["pixellab"]["price_page"] if lab else SETTINGS["terms"]["model_page"].format(model=model), known["read_on"]
     if model not in known["texts"]: raise Refused(f"the price of {model} was never compared. Read {page}, compare it with models.json, then add it to settings.json")
     try: text = get(page).decode("utf-8", "replace").replace('\\"', '"')
     except (OSError, HTTPException) as e: text = "" if isinstance(e, error.HTTPError) and e.code < 500 else None
+    if lab and text is not None:
+        # One page for all: the part from this endpoint to the next.
+        part = _plain(text.encode()).split(f"POST /v2/ {models.MODELS[model]['path']} ", 1)[-1].split("POST /v2/ ")[0]
+        if re.search(re.escape(known["texts"][model]) + r"(?![\d.,:])", part): return f"the price page says the same as on {read_on}"
+        raise Refused(f"the price of {model} may have changed. Read {page}, compare it with models.json, then renew it in settings.json")
     here = [] if text is None else [text[m.start():m.start() + 3000] for m in re.finditer(re.escape(f'"modelUrl":"https://fal.run/{model}"'), text)]
     found = {m.group(1) for m in (re.search(r'"pricingInfoOverride":"(.*?)"', part) for part in here) if m}
     if found == {known["texts"][model]}: return f"the price page says the same as on {read_on}"
@@ -41,9 +48,20 @@ def check_price(model, get=fetch):
     return f"the price page could not be read, the list was compared {days} days ago"
 
 
+def _read_lab(copies):
+    """PixelLab has one page of terms for everything it makes."""
+    want = SETTINGS["pixellab"]
+    text = html.unescape(_plain(copies["provider"][0]))
+    day = re.search(r"Last Updated:? *(\d{4}-\d\d-\d\d)", text)
+    if not day or day.group(1) != want["terms_read"]:
+        raise Refused(f"the terms of PixelLab are of {day.group(1) if day else 'an unknown day'}, we have read those of {want['terms_read']}. Read {want['terms_page']}, then change terms_read in settings.json")
+    if want["sentence"] not in text: raise Refused(f"the sentence about commercial use is no longer on {want['terms_page']}. Read it again before going on")
+    return {"model_licence": "commercial", "model_page": want["price_page"], "sentence": want["sentence"], "provider_terms_of": day.group(1), "note": want["note"]}
+
+
 def read(root, model, get=fetch):
-    want, today = SETTINGS["terms"], datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    pages = {"provider": want["provider_page"], "licence": want["licence_page"], "model": want["model_record"].format(model=parse.quote(model, safe="/"))}
+    want, today, lab = SETTINGS["terms"], datetime.now(timezone.utc).strftime("%Y-%m-%d"), models.seller(model) == "PixelLab"
+    pages = {"provider": SETTINGS["pixellab"]["terms_page"]} if lab else {"provider": want["provider_page"], "licence": want["licence_page"], "model": want["model_record"].format(model=parse.quote(model, safe="/"))}
     copies, folder = {}, root / "artifacts" / "art" / "terms" / today
     folder.mkdir(parents=True, exist_ok=True)
     for name, url in pages.items():
@@ -53,6 +71,7 @@ def read(root, model, get=fetch):
         path = folder / f"{name}-{sha[:12]}{'.json' if name == 'model' else '.txt'}"
         path.write_bytes(data)
         copies[name] = data, {"page": url, "copy": path.relative_to(root).as_posix(), "sha256": sha}
+    if lab: return {"read_on": today, **_read_lab(copies), "copies": {k: v[1] for k, v in copies.items()}}
     day = re.search(r"Last Updated:? *([A-Z][a-z]+ \d{1,2}, \d{4})", _plain(copies["provider"][0]))
     if not day or day.group(1) != want["provider_page_read"]:
         raise Refused(f"the terms of the provider are of {day.group(1) if day else 'an unknown day'}, we have read those of {want['provider_page_read']}. "
