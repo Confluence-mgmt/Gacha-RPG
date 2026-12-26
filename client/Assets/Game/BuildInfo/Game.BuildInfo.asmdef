@@ -1,0 +1,6 @@
+{
+    "name": "Game.BuildInfo",
+    "rootNamespace": "Game.BuildInfo",
+    "references": ["Game.App", "Game.Boot", "Game.Net", "Game.Contracts"],
+    "autoReferenced": true
+}

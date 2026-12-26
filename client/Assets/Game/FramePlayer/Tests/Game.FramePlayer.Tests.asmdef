@@ -1,0 +1,19 @@
+{
+    "name": "Game.FramePlayer.Tests",
+    "rootNamespace": "Game.FramePlayer.Tests",
+    "references": [
+        "Game.App",
+        "Game.FramePlayer",
+        "Game.FramePlayer.ArtLab",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ]
+}
