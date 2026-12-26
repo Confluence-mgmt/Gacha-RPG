@@ -169,6 +169,57 @@ one element each weekday and all on the weekend, gold, XP and items every day, 1
 
 Left out on purpose, because they only compare with another game: 1.3 for a Broken target, 20 auto rules, 8 to 10 gauge a second.
 
+## Luck, banners, shops and events
+
+- `drops.rules.luck`: slots for the highest Luck of a party, for host and guests, and the caps. `units.farmed`: the other cap (5-star: 120, not 300).
+  A farmed unit is no starter, in no banner and in no free summon. A unit that comes only from drops or shops must be `farmed`.
+- `stages.unitXp`: XP for each unit of the team for a win.
+- Times are UTC and written in one way: `2027-03-01T04:00:00Z`. The first is the first moment, the last the first moment after it.
+- `closed` at a banner or event: why nobody can have it now. It may still lack what it needs, the log of the server says the reason, and it counts
+  as no source. Its shop and stages are closed too, so it names neither a shop for every day nor the shop of another event. Its stages may
+  have drops: nobody sees them.
+- An event that is over stays in the file as it is and is never marked `closed`: its shop and what is left of its currency still count. The rules
+  for unit events (`unitLevels`, `unitBosses`) are for events that have not ended yet.
+- `banners.hardAt`: without it nothing is guaranteed (the standard banner). `choiceAfter`: after so many pulls one of the pool by choice.
+- `shop.shops`: `lines` in the order of the screen, `gives` and `price` with one or more things each. `stock` is for each player, new each `day`,
+  `week` or `month`, once for the `event`, or once for `ever`. `unit_places` and `item_places` have no id: they are space in the box.
+- **The id of a line is never used again for something else:** purchases are kept under it.
+- An event has a shop and a currency of its own, never used by another one. `collection`: currency from every stage of the game, and the last line
+  of its shop is gold without end. `unit`: a unit, its own stages and a co-op boss.
+- **Two checks.** The validator says most of it. The server then builds its shops, events, banners and drops from the files
+  (`ServerConfig.Usable`) and refuses what does not work: gold or a price above what a call can hold, and longer ways to buy and sell in a loop,
+  also over sold items (ruling R61). It does so before a config goes live and at the start, and its tests do it with these files.
+- `events.rules.goldWorthPerEnergy`: what an event gives for a point of energy may be worth so much gold at most. The validator holds it below what
+  the poorest stage of the story gives, so nobody farms an event for gold.
+- **The event of March 2027 begins by itself.** An event that has begun cannot be taken back (ruling R52). To move it, change it before.
+
+**From the spec** (9.2, 9.3, 9.4, 10.2, 10.3, 11.1, 11.3, 12.1, 12.2): all of `drops.rules`, all chances, guarantees and prices of the banners, a floor of
+one 5-star in 11 for units, 700 medals for a Bond Stone, 30 crystals an event, 14 days, shop open 7 days more, 4 levels and a boss, 6 copies, last line gold.
+Abilities of items take 30 to 40 s, the healing one gives 25%.
+
+**Ours, start values:**
+
+| Where | What |
+|---|---|
+| `ba_equipment_01` | always open, half of the 5-star ones are the Clapper Spear, one 4-star in 11 is sure. Without the Yoke Hammer, which only the Fire Giant gives |
+| the five `eq_polished_...` | 4-star copies of our own items with 80% (spec 8), so that the chance of 20% for four stars gives something |
+| Cooldown of the spear and the glass | 30 s, the shortest that the spec allows. It was 20 s |
+| `bosses.orbMs` | 3.1 s for the Fire Giant, 2.5 s for the bosses of the story (all had 2.9 s). With the longer cooldowns of the items too many teams lost to the giant, and the bosses of the story never got to a second big attack. Measured with the balance tool: 90% of the giant's fights are won on auto, 95% by hand |
+| `eq_worn_mend`, `eq_polished_mend` | 15% and 20%: 60% and 80% of 25% |
+| `fire_giant_advanced` | surely 2 or 4 souls (2.6 on average), a fragment in half of the wins (every tenth of these two), the Yoke Hammer in 3%, surely after 20 clears without it, else stones for enhancing. Luck: gold, a soul, seeds |
+| `unitXp` | 50 and a tenth of the XP that a level takes at the level of the stage |
+| `sh_tokens` | Bond Stone 50 tokens, whetstones 20 each. No choice ticket: it needs 5-star units |
+| `sh_arena` | 5 souls for 200 medals (10 times a month), whetstones 250 (one of each a month), large seeds 100 (5 of each a month) |
+| `sh_guild` | 5 souls for 100 marks (twice a week), whetstones 150 (one of each a week), 5 `enhance_large` for 50 (5 times a week) |
+| `sh_supplies` | 50 places for units or items for 3 crystals, at most 1,000 more of each |
+| `ev_market_01`, `sh_market` | 1 to 15 March 2027, one Market Bell for each point of energy. All lines with a stock cost 6,000 together, about 430 energy a day |
+| `leftoverGold`, last line | 50 gold for one left over, 100 gold for one in the shop |
+| `goldWorthPerEnergy` | 100. 1-1 gives 144 |
+| `mostAtOnce`, `unitLuck` | 100 pieces in one purchase, a bought unit has 1 Luck |
+
+**Closed for now:** `ba_limited_01` and `ba_standard_01`, because units with 4 and 5 stars do not exist yet. There is no unit event for the same reason. The Water
+and Dark Giants do not exist, so their fragments have no source.
+
 ## Player ranks
 
 `player_ranks.json` has one line for each stretch of ranks: `from`, `to`, the XP of its `first` step, and how much `more` each step after that needs.

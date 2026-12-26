@@ -4,7 +4,7 @@
 - `SummonBook`: makes a row of `banners.json` into those rules, or says why it must never open. The server does not start with such a banner.
 - `SummonService`, `SummonStore`: the calls and the only SQL that writes `pulls`, `summon_counters` and `summon_choices`. `SummonReplies` only copies.
 - `BannerPromises`, `BannerShelf`: an end that players have seen never moves earlier (ruling R52). The server does not start with such a config, and one that goes live changes no banner. `banner_books` keeps the times of the newest config that a server started with. **Whoever builds the upload of a config must call `BannerPromises.KeepAsync` after it went live, as `EventPromises.KeepAsync`:** else a later end that it promised is forgotten at the next restart.
-- `SummonTerms`: what the config cannot say yet. The one place to change with T-055.
+- `SummonTerms`: times and choice of each banner, and the first Luck. A banner with `closed` in `banners.json` never begins and is not checked, the log says why.
 
 | What could go wrong | What holds |
 |---|---|

@@ -28,8 +28,8 @@ internal sealed class ShopFeature : IFeature
             await using var scope = scopes.CreateAsyncScope();
             _ = scope.ServiceProvider.GetRequiredService<ShopsOfConfig>();
             var has = content.Config(scope.ServiceProvider.GetRequiredService<GameConfig>());
-            if (has.Shops.Count == 0) log.LogWarning("No shop is open: the config cannot say yet what they sell (ShopContent.From, T-055)");
-            if (has.Closed.Count > 0) log.LogError("These events of events.json stay closed, and their stages too, because the config does not say when they are and what they give (ShopContent.From, T-055): {Events}", string.Join(", ", has.Closed));
+            if (has.Shops.Count == 0) log.LogWarning("No shop is open: shop.json has none");
+            if (has.Closed.Count > 0) log.LogWarning("These events of events.json stay closed, and their shops and stages too: {Events}", string.Join(", ", has.Closed));
         }
 
         public Task StopAsync(CancellationToken cancel) => Task.CompletedTask;

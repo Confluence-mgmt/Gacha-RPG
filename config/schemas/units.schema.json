@@ -169,6 +169,7 @@
             }
           },
           "starter": { "type": "boolean" },
+          "farmed": { "type": "boolean", "description": "Players win it in stages and no banner has it. It has another Luck cap" },
           "fragment": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]*$",

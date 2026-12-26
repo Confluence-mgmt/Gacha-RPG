@@ -181,7 +181,7 @@
     },
     {
       "id": "eq_clapper_spear_use", "kind": "equipment", "element": "neutral", "damageType": "physical", "powerBp": 900000,
-      "cooldownMs": 20000, "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+      "cooldownMs": 30000, "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
       "art": { "placeholder": true }
     },
     {
@@ -190,7 +190,7 @@
     },
     {
       "id": "eq_storm_glass_use", "kind": "equipment", "element": "neutral", "damageType": "magic", "powerBp": 900000,
-      "cooldownMs": 20000, "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+      "cooldownMs": 30000, "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
       "art": { "placeholder": true }
     },
     {
@@ -263,12 +263,12 @@
     },
     {
       "id": "eq_worn_clapper_spear_use", "kind": "equipment", "element": "neutral", "damageType": "physical", "powerBp": 540000,
-      "cooldownMs": 20000, "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+      "cooldownMs": 30000, "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
       "art": { "placeholder": true }
     },
     {
       "id": "eq_worn_storm_glass_use", "kind": "equipment", "element": "neutral", "damageType": "magic", "powerBp": 540000,
-      "cooldownMs": 20000, "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+      "cooldownMs": 30000, "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
       "art": { "placeholder": true }
     },
     {
@@ -282,6 +282,28 @@
     {
       "id": "eq_worn_tuning_fork_use", "kind": "equipment", "cooldownMs": 30000, "durationTicks": 15,
       "effects": [{ "effect": "eq_worn_tune", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
+    },
+    {
+      "id": "eq_polished_clapper_spear_use", "kind": "equipment", "element": "neutral", "damageType": "physical", "powerBp": 720000,
+      "cooldownMs": 30000, "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+      "art": { "placeholder": true }
+    },
+    {
+      "id": "eq_polished_storm_glass_use", "kind": "equipment", "element": "neutral", "damageType": "magic", "powerBp": 720000,
+      "cooldownMs": 30000, "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+      "art": { "placeholder": true }
+    },
+    {
+      "id": "eq_polished_warding_bell_use", "kind": "equipment", "cooldownMs": 40000, "durationTicks": 15,
+      "effects": [{ "effect": "eq_polished_ward", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
+    },
+    {
+      "id": "eq_polished_mending_chime_use", "kind": "equipment", "cooldownMs": 40000, "durationTicks": 15,
+      "effects": [{ "effect": "eq_polished_mend", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
+    },
+    {
+      "id": "eq_polished_tuning_fork_use", "kind": "equipment", "cooldownMs": 30000, "durationTicks": 15,
+      "effects": [{ "effect": "eq_polished_tune", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     },
     { "id": "en_ember_hound_l01_bite", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 20642, "healthShareBp": 400, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
     { "id": "en_slag_crab_l01_claw", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 25803, "healthShareBp": 500, "durationTicks": 75, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
