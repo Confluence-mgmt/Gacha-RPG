@@ -49,13 +49,20 @@ namespace Game.Town.Tests
             for (var i = 0; i < taps.Length; i++) yield return Go(taps[i], i + 1 < taps.Length ? taps[i + 1] : there);
         }
 
-        /// <summary>As a player does it: again, if nothing happened. A page that is drawn anew is deaf for one frame.</summary>
-        private static IEnumerator Go(string button, string there) => Until(() =>
+        /// <summary>
+        /// As a player does it: again, if nothing happened, because a page that is drawn anew is deaf for one frame. Not with every
+        /// frame: an arrow would turn on and on, and a switch back again.
+        /// </summary>
+        private static IEnumerator Go(string button, string there)
         {
-            if (Finger.Part(there) != null) return true;
-            Finger.Tap(button);
-            return false;
-        }, there + " after " + button);
+            var again = 0f;
+            return Until(() =>
+            {
+                if (Finger.Part(there) != null) return true;
+                if (Time.realtimeSinceStartup >= again && Finger.Tap(button)) again = Time.realtimeSinceStartup + 1;
+                return false;
+            }, there + " after " + button);
+        }
 
         private static IEnumerator Until(Func<bool> done, string step)
         {
