@@ -132,14 +132,18 @@ namespace Game.SummonScreens.Tests
 
         /// <summary>
         /// As a player does it: again, if nothing happened. When a page is drawn anew, the old picture stands there for one more frame
-        /// and is deaf already (Menu/Logic/Layer.cs).
+        /// and is deaf already (Menu/Logic/Layer.cs). Not with every frame: an arrow would turn on and on, and nothing would ever stand.
         /// </summary>
-        private static IEnumerator Go(string button, Func<bool> there) => Until(() =>
+        private static IEnumerator Go(string button, Func<bool> there)
         {
-            if (there()) return true;
-            Finger.Tap(button);
-            return false;
-        }, At("after " + button));
+            var again = 0f;
+            return Until(() =>
+            {
+                if (there()) return true;
+                if (Time.realtimeSinceStartup >= again && Finger.Tap(button)) again = Time.realtimeSinceStartup + 1;
+                return false;
+            }, At("after " + button));
+        }
 
         private static Func<string> At(string step) => () => step + ": " + Finger.Everything();
 

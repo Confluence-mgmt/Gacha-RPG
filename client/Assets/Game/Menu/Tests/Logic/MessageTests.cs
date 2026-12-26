@@ -207,6 +207,27 @@ namespace Game.Menu.Tests
             menu.Tap("Close");
             menu.Pass(300);
             Assert.IsNull(menu.Desk.PopUp);
+
+            // The question waits behind a message: it does not come after it either.
+            menu.Hold = true;
+            _ = menu.Desk.ChangeAsync(new BuyEnergyRequest { RequestId = Guid.NewGuid(), Offer = "offer-1" }, async (s, r) =>
+            {
+                await s.Service<IBoxService>().GetBox();
+                throw FakeServer.Refused(ErrorCodes.RequestIdReused);
+            }, (DailyReply _) => { });
+            menu.Desk.Open(new MessagePopUp("Hint", "first", "Close"));
+            menu.Desk.Open(price);
+            menu.Hold = false;
+            menu.Pass(300);
+            var said = new List<string>();
+            for (var i = 0; i < 5 && menu.Desk.PopUp is MessagePopUp box; i++)
+            {
+                said.Add(box.Says);
+                menu.Tap("Close");
+                menu.Pass(300);
+            }
+            CollectionAssert.DoesNotContain(said, "for 50?");
+            Assert.AreEqual(2, said.Count, string.Join(" | ", said));
             Assert.AreEqual(0, bought);
         }
 
