@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T15:25Z | T-089 started
+Heartbeat: 2026-12-26T15:26Z | T-085 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-023 battle impact (PR 108): refused at 38d7155, repairs running (too many flashes together with the big words) | worker | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
 | T-055 part 4 (PR 107): approved at 67aaa77, being merged; it closes T-055. Follow-ups: ArenaCheck.cs:88 names no mistake when the first star line is gone; RaidCheck counts a boss whose turn never comes | orchestrator | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-080 follow-up: the summon test lends a unit under its right name; the pictures of the screens get one Unity call per test assembly (PR 119), in review | reviewer | - | claude/T-080-lent | ../Gacha-RPG-T-080 |
-| T-085 raid ranking and what the raid screens need, on top of T-055 part 4, migration 0023 | worker | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
+| T-085 raid ranking and what the raid screens need (PR 118): at 57ee476, green, in review. Joins main after PR 107 | reviewer | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
 | T-091 a real word list for names, on top of T-055 part 4 | worker | - | claude/T-091-words | ../Gacha-RPG-T-091 |
 | T-049 economy simulator, on top of T-055 part 4 | worker | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
 | T-087 several breaks in one tap (PR 112): approved at 6923826, merges after PR 107. Follow-ups: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json | orchestrator | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
