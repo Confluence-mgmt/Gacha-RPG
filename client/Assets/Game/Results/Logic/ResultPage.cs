@@ -199,12 +199,13 @@ namespace Game.Results
                 var done = info?.Done == true;
                 all &= done;
                 yield return Make.Part("Goal/" + goal.Id + "/Sign", "art", "top", 160, y + 8, 112, 112, e => (e.Art, e.Tint) = (done ? "icon_done" : "icon_open", done ? "star" : "faded"));
-                yield return Make.Part("Goal/" + goal.Id, "list-row", "top", 290, y, 660, 128, e =>
-                {
-                    e.Form = "button";
-                    e.State = _known ? State.Normal : State.Loading;
-                    (e.Text, e.Text2) = (Stages.Asks(Desk, goal), string.Join(", ", (info?.Rewards ?? goal.Gets.Select(g => new ItemCount { Item = g.Id ?? "", Count = g.Count })).Select(g => Stages.Thing(Desk, g.Item, g.Count))));
-                });
+                yield return Make.Part("Goal/" + goal.Id, "list-row", "top", 290, y, 660, 128, e => e.Form = "button");
+                // Words of our own: a row keeps its right end free for a button, and a long goal needs that room.
+                var gets = info?.Rewards ?? goal.Gets.Select(g => new ItemCount { Item = g.Id ?? "", Count = g.Count });
+                yield return Words("/Asks", 10, 60, "body", Stages.Asks(Desk, goal));
+                yield return Words("/Gets", 70, 44, "quiet", string.Join(", ", gets.Select(g => Stages.Thing(Desk, g.Item, g.Count))));
+                Element Words(string id, float down, float high, string role, string text) => Make.Part("Goal/" + goal.Id + id, "text", "top", 314, y + down, 612, high, e =>
+                    (e.Text, e.Role, e.Align, e.State) = (text, role, "left", _known ? State.Normal : State.Loading));
                 y += 142;
             }
             if (!all) yield break;

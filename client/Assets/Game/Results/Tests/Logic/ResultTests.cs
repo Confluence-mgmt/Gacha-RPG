@@ -84,7 +84,7 @@ namespace Game.Results.Tests
             foreach (var goal in goals)
             {
                 Assert.AreEqual("star", _menu.Part("Goal/" + goal.Id + "/Sign").Tint);
-                StringAssert.StartsWith("Crystals x", _menu.Part("Goal/" + goal.Id).Text2);
+                StringAssert.StartsWith("Crystals x", _menu.Part("Goal/" + goal.Id + "/Gets").Text);
             }
             Assert.IsTrue(_menu.Has("All"));
 
@@ -270,7 +270,7 @@ namespace Game.Results.Tests
             Assert.AreEqual(6030, _menu.Desk.Player.Rank.Xp);
             Assert.AreEqual(89, _menu.Desk.Player.Unit(101)!.Level);
             var goals = PaperMenu.Config.Tables.StageTable.FindById(Easy).Story!.Goals;
-            Assert.IsTrue(goals.All(g => _menu.Part("Goal/" + g.Id).State == State.Loading));
+            Assert.IsTrue(goals.All(g => _menu.Part("Goal/" + g.Id + "/Asks").State == State.Loading));
             Assert.IsFalse(_menu.Has("All"));
             _menu.Hold = false;
             _menu.Pass(100);
