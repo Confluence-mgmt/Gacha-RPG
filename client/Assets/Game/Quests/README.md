@@ -1,6 +1,6 @@
 # From the map to the fight
 
-How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFERENCE_TOUR.md`. The result comes in `Results/` (T-078, second part).
+How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFERENCE_TOUR.md`. After the fight: `Results/README.md`.
 
 | Page | File | Asks the server for |
 |---|---|---|
@@ -15,7 +15,7 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
 - `QuestFight` builds the fight from the answer and compares the fingerprint. Another one: it gives the fight back at once, with the energy.
 - Before the energy sheet offers anything it asks for an open fight: giving that one up brings its energy back. It closes by itself when there is enough.
 - While the Battle scene loads `LeavingPopUp` takes every tap.
-- `QuestFight.Now` is the open fight of this player. Whoever sends its end needs the `Token`. Until the result does, a fight stays open, and the next Battle asks: go on or give up.
+- `QuestFight.Now` is the open fight of this player. `Results/` sends its end with the `Token`. A fight that was left stays open, and the next Battle asks: go on or give up.
 - Auto ticked: no settings go along, and each unit fights as a new one does (the server keeps none of the player yet). Not ticked: all modes are Off for this fight.
 
 ## Places of others

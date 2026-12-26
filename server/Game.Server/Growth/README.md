@@ -12,6 +12,17 @@
 
 No answer came? Send the same object again (server/README.md). A second tap is another request with the same `Seen`, so it is refused and never a second step.
 
+## Several breaks in one tap
+
+`LimitBreak` takes several duplicates (`Duplicates`, in this order) and stones (`Stones`) in one call. `GrowthInfo.MostAtOnce` says how many together, now, for this unit.
+
+- All of it or nothing: one change, one mark, one answer. One bad material refuses the whole call with the code of the first bad one, and nothing is used up.
+- The Luck of a duplicate is added right after its own break, so it stops at the cap as if each had come alone. `Duplicates` of the answer says for each what was kept and lost.
+- The mark stands for these duplicates in this order. The number of stones is not in it: the price of one stands on the screen.
+- Each break counts for the missions. Tokens for several duplicates of a full unit go the same way and count nothing.
+- `DuplicateId` with one duplicate, or "stone" without a number, is one break as before. `Duplicate` of the answer is the first of `Duplicates`.
+- The most at once is `GrowthRules.MostBreaksAtOnce`. `growth.json` has no number for it yet, so `GrowthTerms` takes the breaks that a unit can have in any tier: five.
+
 ## For other features
 
 XP from a battle (T-052). The one that is over the cap is lost (R41):
