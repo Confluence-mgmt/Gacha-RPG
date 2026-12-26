@@ -9,8 +9,6 @@ namespace Game.Server.Social;
 /// </summary>
 public sealed class WordList
 {
-    internal const char Any = '\0';
-
     private const string Folder = "words/";
 
     private static readonly Lazy<WordList> All = new(() =>
@@ -34,15 +32,14 @@ public sealed class WordList
         // "who re" is harmless, and in one piece it is not.
         Need(!all.Select(word => word.Letters).Intersect(HarmlessWords.Where(word => !word.Starts.Skip(1).Contains(true)).Select(word => word.Letters)).Any(), "a word is bad and allowed");
         Count = all.Length;
-        ByStart = all.SelectMany(word => new[] { (Key: (word.Letters[0], word.Letters[1]), Word: word), (Key: (word.Letters[0], Any), Word: word) })
-            .GroupBy(pair => pair.Key, pair => pair.Word).ToFrozenDictionary(group => group.Key, group => group.ToArray());
+        ByStart = all.GroupBy(word => (word.Letters[0], word.Letters[1])).ToFrozenDictionary(group => group.Key, group => group.ToArray());
     }
 
     /// <summary>All of /config/words.</summary>
     /// <exception cref="ArgumentException">Something in there cannot be used.</exception>
     public static WordList Shipped => All.Value;
 
-    /// <summary>By their first two letters, and by the first one and <see cref="Any"/>, so that a filter looks at few of them.</summary>
+    /// <summary>By their first two letters, so that a filter looks at few of them.</summary>
     internal FrozenDictionary<(char First, char Second), Bad[]> ByStart { get; }
 
     internal int Count { get; }
@@ -61,7 +58,7 @@ public sealed class WordList
             {
                 if (line[0] == '[')
                 {
-                    Need(line is "[inside]" or "[whole]" or "[accents]" or "[harmless]", $"{name}: there is no part {line}");
+                    Need(line is "[inside]" or "[whole]" or "[names]" or "[accents]" or "[harmless]", $"{name}: there is no part {line}");
                     part = line;
                     continue;
                 }
@@ -70,7 +67,7 @@ public sealed class WordList
                 {
                     Need(word.All(sign => char.IsLetterOrDigit(sign) || (sign == ' ' && part == "[harmless]")), $"{name}: a word has other signs than letters and digits");
                     if (part == "[harmless]") harmless.Add(Harmless.Of(word, alone: true));
-                    else bad.Add(new(part == "[accents]" ? word.ToLowerInvariant() : NameFilter.Plain(word), part != "[inside]"));
+                    else bad.Add(new(part == "[accents]" ? word.ToLowerInvariant() : NameFilter.Plain(word), part != "[inside]", part == "[names]"));
                 }
             }
         }
@@ -79,7 +76,8 @@ public sealed class WordList
 
     /// <param name="Letters">Small ones. One with an accent has to stand in the name with it.</param>
     /// <param name="WholeOnly">Not as a part of a longer word.</param>
-    internal readonly record struct Bad(string Letters, bool WholeOnly);
+    /// <param name="NamesOnly">In a sentence it is ordinary.</param>
+    internal readonly record struct Bad(string Letters, bool WholeOnly, bool NamesOnly = false);
 
     /// <param name="Letters">As those of <see cref="Bad"/>.</param>
     /// <param name="Starts">For each letter whether a new word begins with it.</param>

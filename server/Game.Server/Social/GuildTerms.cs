@@ -65,7 +65,7 @@ public sealed record GuildTerms
     {
         _ = new GuildHall(Guild);
         _ = new NameFilter(Names, WordList.Shipped);
-        _ = new NameFilter(Texts, WordList.Shipped);
+        _ = new NameFilter(Texts, WordList.Shipped, isText: true);
         // "Guild " and six digits is what a guild is called after a reset.
         Need(Names is { MinLetters: >= 1, MaxLetters: >= 12, MaxBytes: >= 12 and <= 200 } && Texts.MaxBytes <= 2_000, "a name or text of a guild does not fit into the database, or the made-up name does not fit the rules");
         Need(MostFound is >= 1 and <= 100 && Reports is { MostPerDay: >= 1, EditWaitDays: >= 0 and <= 3_650 }, "a limit for guilds is too low or endless");

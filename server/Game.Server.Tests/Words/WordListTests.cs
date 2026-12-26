@@ -21,7 +21,7 @@ public sealed class WordListTests(PostgresFixture postgres)
 
     private static readonly NameFilter Names = Filter(Shipped.Names);
 
-    private static readonly NameFilter Texts = Filter(Shipped.Texts);
+    private static readonly NameFilter Texts = Filter(Shipped.Texts, isText: true);
 
     /// <summary>The ones of the 2,000 that are refused, and why. More than five is too many.</summary>
     private static readonly string[] RefusedAllTheSame =
@@ -29,6 +29,7 @@ public sealed class WordListTests(PostgresFixture postgres)
         "Dick", // a first name, but on its own nearly always the other word. "Moby Dick" and "Dick Tracy" pass
         "Kike", // Spanish for Enrique, and in English one of the worst insults
         "Verga", // an Italian writer, and a very rude word in Spanish
+        "Bastarda", // an old kind of handwriting, and an insult in Spanish and Italian
     ];
 
     public static TheoryData<string> AllLanguages => [.. Languages];
@@ -39,16 +40,28 @@ public sealed class WordListTests(PostgresFixture postgres)
     public void RefusesWhatItShould(string language)
     {
         var (sample, passed) = (Lines("must-refuse.txt", ',')[language], new List<string>());
-        Assert.InRange(sample.Length, 15, 100);
+        Assert.InRange(sample.Length, 25, 100);
         foreach (var word in sample)
         {
             var expected = word.All(sign => sign < '\u0400') ? NameRefusal.BadWord : NameRefusal.SignNotAllowed;
             foreach (var text in new[] { word, word.ToUpperInvariant(), "you " + word + "!" })
                 if (Texts.Check(text).Refused != expected) passed.Add("text: " + text);
-            foreach (var name in new[] { word, "Xx " + word, char.IsDigit(word[^1]) ? word + "x" : word + "77", "Big" + char.ToUpperInvariant(word[0]) + word[1..] }.Where(name => name.Length <= Shipped.Names.MaxLetters))
+            foreach (var name in new[] { word, "Go " + word, $"xX{Big(word)}Xx", char.IsDigit(word[^1]) ? word + "x" : word + "77", "Big" + Big(word) }.Where(name => name.Length <= Shipped.Names.MaxLetters))
                 if (Names.Check(name).Refused != expected && !(name.Length < 3)) passed.Add("name: " + name);
         }
         Assert.Empty(passed);
+    }
+
+    /// <summary>A word that is bad in one language and ordinary in a sentence of another.</summary>
+    [Fact]
+    public void SomeAreRefusedOnlyAsNames()
+    {
+        foreach (var word in Lines("must-refuse.txt", ',')["names"])
+        {
+            Names.Check(word).Refused(NameRefusal.BadWord);
+            Names.Check("Go " + word).Refused(NameRefusal.BadWord);
+            Assert.Null(Texts.Check("we " + word + " you").Refused);
+        }
     }
 
     [Theory]
@@ -56,6 +69,7 @@ public sealed class WordListTests(PostgresFixture postgres)
     public void Disguised(string language)
     {
         var passed = new List<string>();
+        var listed = AllOf(WordList.Shipped).Select(word => word.Letters).ToHashSet();
         foreach (var word in Lines("must-refuse.txt", ',')[language].Where(word => word.All(char.IsLetter) && word.All(sign => sign < '\u0400')))
         {
             // One with an accent is another word without it, like the Spanish word for a cone.
@@ -66,11 +80,19 @@ public sealed class WordListTests(PostgresFixture postgres)
                 string.Concat(plain.Select((sign, at) => at == 0 ? sign : "aeiostbgz".IndexOf(sign, StringComparison.Ordinal) is >= 0 and var i ? "431057892"[i] : sign)), // digits
                 string.Join('.', plain.AsEnumerable()), string.Join('-', plain.AsEnumerable()), string.Join(" _", plain.AsEnumerable()), // signs
                 string.Concat(plain.Select(sign => $"{sign}{sign}")), string.Concat(plain.Select((sign, at) => at == 1 ? $"{sign}{sign}{sign}" : $"{sign}")), // doubled letters
-                string.Join(' ', plain.AsEnumerable()), $"we are {string.Join(' ', plain.AsEnumerable())} ok", plain[..1] + " " + plain[1..], // spaces
+                string.Join(' ', plain.AsEnumerable()), $"we are {string.Join(' ', plain.AsEnumerable())} ok", listed.Contains(plain) ? plain[..1] + " " + plain[1..] : plain, // spaces
                 string.Concat(plain.Select(sign => sign is >= 'a' and <= 'z' ? (char)(sign - 'a' + '\uFF41') : sign)), // wide letters
                 plain.Replace('i', '!'),
+                $"xX{Big(plain)}Xx", $"x{Big(plain)}x", $"Xx{Big(plain)}xX", $"xx{plain}xx", $"THE{Big(plain)}", $"{plain.ToUpperInvariant()}King", $"{plain.ToUpperInvariant()}xX", // as players write
+                plain.Replace('u', 'v'), plain.Replace('g', 'q'),
             ];
             passed.AddRange(tries.Where(text => Texts.Check(text).Refused != NameRefusal.BadWord));
+            // In a name a space is no excuse: there are few words in it.
+            for (var at = 1; at < plain.Length && plain.Length >= Shipped.Names.MinLetters && listed.Contains(plain); at++)
+            {
+                if (WordList.Shipped.HarmlessWords.Any(good => good.Letters == plain && good.Starts[at])) continue;
+                passed.AddRange(new[] { $"{plain[..at]} {plain[at..]}", $"Go {plain[..at]}-{plain[at..]}" }.Where(name => name.Length <= Shipped.Names.MaxLetters && Names.Check(name).Refused != NameRefusal.BadWord));
+            }
             if (!hasOwnAccent && string.Concat(plain.Select(sign => "aeiou".Contains(sign) ? $"{sign}\u0301" : $"{sign}")) is var accents && Texts.Check(accents).Refused != NameRefusal.BadWord) passed.Add(accents);
             // A Cyrillic or Greek letter that looks like ours does not get in at all.
             foreach (var (latin, other) in new[] { ('a', '\u0430'), ('e', '\u0435'), ('o', '\u043E'), ('i', '\u0456'), ('u', '\u03C5'), ('k', '\u03BA') })
@@ -92,6 +114,20 @@ public sealed class WordListTests(PostgresFixture postgres)
 
     /// <summary>Bad words that only appear when two harmless ones stand beside each other, and harmless expressions.</summary>
     [Theory]
+    [InlineData("Yoroshiku onegai shimasu, issho ni shite kudasai")]
+    [InlineData("Nani shite iru? Minna de boss o taoshite kudasai")]
+    [InlineData("Budem oslablyat vragov, ispolzovat i upotreblyat zelya")]
+    [InlineData("Ne nado oskorblyat igrokov, nado rasslablyatsya")]
+    [InlineData("Pique-nique dimanche, un pique nique entre amis. Quel succès, moi aussi, et la salle noire")]
+    [InlineData("Kwong Fuk Road, Tai Fuk, Fuk Wing Street")]
+    [InlineData("Park Byungshin, Kim Byung-shin and Lee Byeong-sin, Mr. Sik Park")]
+    [InlineData("Wu Jianren wrote it, Zhou Jianren read it")]
+    [InlineData("Bring a Bastard Sword, two bastard swords are better")]
+    [InlineData("Todos unidos, sin violar las reglas. Vamos a coger la espada")]
+    [InlineData("Şehitler ölmez, şehitlerimize saygı. Şahitler geldi")]
+    [InlineData("Read the FAQ about Louis XVI, it is on page XVIII")]
+    [InlineData("Pas de retard, le raton laveur est notre mascotte")]
+    [InlineData("Wir gehen unter Menschen. Die Piraten mit dem Totenkopf")]
     [InlineData("Somebody who really can: who read it, who is a bit childish?")]
     [InlineData("We push it to the limit, wish it luck")]
     [InlineData("The pen is mightier than the sword")]
@@ -114,6 +150,29 @@ public sealed class WordListTests(PostgresFixture postgres)
     [InlineData("Suki desu, yoroshiku onegai shimasu")]
     public void LeavesOrdinaryTexts(string text) => Assert.Equal(text.Contains("Ass", StringComparison.Ordinal) ? NameRefusal.BadWord : null, Texts.Check(text).Refused);
 
+    [Theory]
+    [InlineData("Bastard Sword")]
+    [InlineData("Storm Front")]
+    [InlineData("Push It")]
+    [InlineData("Pique-Nique")]
+    [InlineData("Byung-shin")]
+    [InlineData("Kwong Fuk")]
+    [InlineData("Wu Jianren")]
+    [InlineData("Dick Tracy")]
+    [InlineData("Van Dyke")]
+    [InlineData("Unter Menschen")]
+    [InlineData("xXWolfXx")]
+    [InlineData("Louis XVI")]
+    [InlineData("So Six")]
+    [InlineData("Put On")]
+    [InlineData("Tung Fuk")]
+    [InlineData("Felix")]
+    [InlineData("XxFelixxX")]
+    [InlineData("THEAxeKing")]
+    [InlineData("Class Act")]
+    [InlineData("As Seen On")]
+    public void LeavesOrdinaryNames(string name) => Assert.Null(Names.Check(name).Refused);
+
     /// <summary>Whoever names a guild after a hero or a thing of the game is not told off.</summary>
     [Fact]
     public void LeavesTheNamesOfTheGame()
@@ -133,33 +192,56 @@ public sealed class WordListTests(PostgresFixture postgres)
         static bool HasBadWord(string text) => text.Split('\n', '.', '{', '}').SelectMany(line => line.Chunk(190)).Any(piece => Texts.Check(new string(piece)).Refused == NameRefusal.BadWord);
     }
 
-    /// <summary>The quickest tenth of many, so that other programs on the same machine do not count.</summary>
+    /// <summary>What a check costs is counted, because time depends on what else the machine does. Only the ticket's own limit is a time: a name, in
+    /// the quickest tenth of many tries.</summary>
     [Fact]
     public void IsQuick()
     {
-        var long200 = string.Concat(Enumerable.Repeat("Ass1ssippi sh1ne puto5 kn1ght nazario f1cus ", 5))[..200].Replace("Ass1ssippi", "Mississipi", StringComparison.Ordinal).Replace("puto5", "putin", StringComparison.Ordinal);
-        Assert.Null(Texts.Check(long200).Refused);
-        // With making the filter, as every call of the game does.
-        Assert.InRange(Took(() => Filter(Shipped.Names).Check("Mississ1pp1 Kn1g")), 0, 1);
-        Assert.InRange(Took(() => Filter(Shipped.Names).Check("Scunthorpe Dicks")), 0, 1);
-        // The limit of the ticket is for a name. A text is twelve times as long.
-        Assert.InRange(Took(() => Filter(Shipped.Texts).Check(long200)), 0, 3);
-        // A run of one letter must not make it try everything.
-        foreach (var letter in "aks") Assert.InRange(Took(() => Filter(Shipped.Texts).Check(new string(letter, 200))), 0, 5);
-
-        static double Took(Action check)
+        foreach (var name in new[] { "Mississ1pp1 Kn1g", "Scunthorpe Dicks", "ssssssssssssssss", "s5s5s5s5s5s5s5s5", "v v v v v v v v" })
         {
-            const int times = 501;
-            var took = new double[times];
-            for (var i = 0; i < times; i++)
+            Assert.InRange(Steps(Shipped.Names, name), 1, 5_000);
+            var took = new double[501];
+            for (var i = 0; i < took.Length; i++)
             {
                 var start = Stopwatch.GetTimestamp();
-                check();
+                Filter(Shipped.Names).Check(name);
                 took[i] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             }
             Array.Sort(took);
-            return took[times / 10];
+            Assert.InRange(took[took.Length / 10], 0, 1);
         }
+    }
+
+    /// <summary>A changed app can send any text. Two letters that can be read alike, again and again, must not make the filter try everything.</summary>
+    [Theory]
+    [InlineData("\u00DF5")]
+    [InlineData("s5")]
+    [InlineData("s 5 ")]
+    [InlineData("t+")]
+    [InlineData("!l")]
+    [InlineData("a4")]
+    [InlineData("1l")]
+    [InlineData("I1l ")]
+    [InlineData("0o")]
+    [InlineData("s")]
+    [InlineData("k ")]
+    [InlineData("v")]
+    [InlineData("v v")]
+    [InlineData("rn")]
+    [InlineData("rnrn ")]
+    [InlineData("vvu")]
+    [InlineData("8b")]
+    [InlineData("g69q")]
+    [InlineData("Ss")]
+    [InlineData("sS5")]
+    [InlineData("pu")]
+    [InlineData("Scunthorpe ")]
+    public void NoTextIsSlow(string unit)
+    {
+        string Text(int letters) => string.Concat(Enumerable.Repeat(unit, letters))[..letters];
+        Assert.NotEqual(NameRefusal.SignNotAllowed, Texts.Check(Text(200)).Refused);
+        var (half, all) = (Steps(Shipped.Texts, Text(100)), Steps(Shipped.Texts, Text(200)));
+        Assert.True(all < 200_000 && all < (5 * half) + 100, $"{half} steps for 100 letters, {all} for 200");
     }
 
     [Fact]
@@ -187,7 +269,9 @@ public sealed class WordListTests(PostgresFixture postgres)
             var ann = await server.GuestAsync();
             await Refusal.IsAsync(StatusCode.FailedPrecondition, SocialErrorCodes.NameBadWord, () => ann.FoundAsync("Sh1thead"));
             await Refusal.IsAsync(StatusCode.FailedPrecondition, SocialErrorCodes.TextBadWord, () => ann.FoundAsync(about: "no n a z i s"));
-            Assert.Equal("Scunthorpe", (await ann.FoundAsync("Scunthorpe")).Name);
+            await Refusal.IsAsync(StatusCode.FailedPrecondition, SocialErrorCodes.NameBadWord, () => ann.FoundAsync("Shite"));
+            // What is ordinary in a sentence passes there.
+            Assert.Equal("Scunthorpe", (await ann.FoundAsync("Scunthorpe", about: "issho ni shite kudasai")).Name);
             await Refusal.IsAsync(StatusCode.FailedPrecondition, SocialErrorCodes.NameBadWord, () => ann.EditAsync(name: "Hurensohn"));
         }
         finally
@@ -207,7 +291,7 @@ public sealed class WordListTests(PostgresFixture postgres)
         {
             var list = WordList.Read([(language, text)]);
             Assert.InRange(list.Count, 40, 2_000);
-            foreach (var word in AllOf(list)) Texts.Check(word.Letters).Refused(NameRefusal.BadWord);
+            foreach (var word in AllOf(list)) Filter(Shipped.Names with { MinLetters = 1, MaxLetters = 40 }).Check(word.Letters).Refused(NameRefusal.BadWord);
         }
         var all = files.Sum(file => WordList.Read([(file.Key, file.Value)]).Count);
         Assert.Equal(all, WordList.Shipped.Count);
@@ -237,7 +321,7 @@ public sealed class WordListTests(PostgresFixture postgres)
     [InlineData("bigwozz", true)]
     [InlineData("wozzking", true)]
     [InlineData("wo zz", false)] // that is all there is
-    [InlineData("we wo zz", true)]
+    [InlineData("we wo zz", true)] // a name does not get by with it, see below
     [InlineData("we w o z z", false)]
     [InlineData("we blo rp", false)] // stands free
     [InlineData("the ablo rp", true)] // does not
@@ -252,6 +336,7 @@ public sealed class WordListTests(PostgresFixture postgres)
     [InlineData("xblorpy", true)]
     [InlineData("xblorpys", false)] // only alone
     [InlineData("blo rpa", true)]
+    [InlineData("we konig", true)] // only no name
     [InlineData("bl!rp", false)]
     [InlineData("s+ork!", false)]
     [InlineData("b!l!o!r!p", false)]
@@ -262,13 +347,24 @@ public sealed class WordListTests(PostgresFixture postgres)
     [InlineData("a55", false)]
     public void HowAFileIsRead(string text, bool passes)
     {
-        var list = WordList.Read([("test", "# a remark\n[inside]\nblorp blirp stork\n[whole]\nwozz 4711 ass\n[accents]\nk\u00F6nk\n[harmless]\nxblorpy, blo rpa")]);
-        Assert.Equal(passes ? null : NameRefusal.BadWord, new NameFilter(new(1, 40, 80, "!+", [], []), list).Check(text).Refused);
+        var list = WordList.Read([("test", "# a remark\n[inside]\nblorp blirp stork\n[whole]\nwozz 4711 ass\n[names]\nkonig\n[accents]\nk\u00F6nk\n[harmless]\nxblorpy, blo rpa")]);
+        Assert.Equal(passes ? null : NameRefusal.BadWord, new NameFilter(new(1, 40, 80, "!+", [], []), list, isText: true).Check(text).Refused);
+        if (text is "we wo zz" or "we konig") new NameFilter(new(1, 40, 80, "!+", [], []), list).Check(text).Refused(NameRefusal.BadWord);
     }
 
-    private static IEnumerable<WordList.Bad> AllOf(WordList list) => list.ByStart.Where(words => words.Key.Second == WordList.Any).SelectMany(words => words.Value);
+    private static IEnumerable<WordList.Bad> AllOf(WordList list) => list.ByStart.Values.SelectMany(words => words);
 
-    private static NameFilter Filter(TextLimits limits) => new(new(limits.MinLetters, limits.MaxLetters, limits.MaxBytes, limits.Marks, [], []), WordList.Shipped);
+    private static NameFilter Filter(TextLimits limits, bool isText = false) =>
+        new(new(limits.MinLetters, limits.MaxLetters, limits.MaxBytes, limits.Marks, [], []), WordList.Shipped, isText);
+
+    private static long Steps(TextLimits limits, string text)
+    {
+        var filter = Filter(limits, isText: limits == Shipped.Texts);
+        filter.Check(text);
+        return filter.Steps;
+    }
+
+    private static string Big(string word) => char.ToUpperInvariant(word[0]) + word[1..];
 
     private static Dictionary<string, string[]> Lines(string file, char between) =>
         File.ReadAllLines(Path.Combine(Here(), file)).Where(line => line.Length > 0 && line[0] != '#').Select(line => line.Split(':', 2))

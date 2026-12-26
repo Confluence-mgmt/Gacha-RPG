@@ -1,6 +1,6 @@
 # The game writes names with Latin letters only, so these are the ways people write the words with them.
 [inside]
-blyat blyad bliad bljad bljat
+ebimat yebimat
 pizda pizdec pizdets pizdetz pizdyuk pizdoy
 nahuy nakhuy naxuy pohuy pokhuy pohuj
 dolboeb dolbaeb dolboyob dolboyeb dolbayob
@@ -8,13 +8,15 @@ yobtvoyumat yebtvoyumat ebtvoyumat ebtvoumat
 pidoras pidaras mudozvon mandavoshk
 shlyuha shlyukha shluha
 chernozhop chernomaz
+sosihuy otsosihuy sukinsyn zhidomas zhidomor uzkoglaz pizdabol pizdobol zaebis zayebis ebanut ebanul yebanut yobanut
+poshelnah poshelvzhopu
 [whole]
 blya blyaha
 suka sukablyat suchka cyka syka
 pizdu pizde pizdi pizdy
 khuy khui khuj xuy xuj xui huynya huinya huynia khuynya khuinya nahui nakhui nahuj pohui pokhui
 huilo huylo khuylo khuilo huyesos khuyesos huiesos ohuel ohuet ohuenno ahuel ahuet ohuitelno
-yebat yebal ebat ebal ebalo yobany yobaniy yebany yebaniy ebaniy ebany ebanat ebanaty yeblan eblan zaebal zaebali zaebis zayebis otebis otyebis vyebat
+yebat yebal ebat ebal ebalo yobany yobaniy yebany yebaniy ebaniy ebany ebanat ebanaty yeblan eblan zaebal zaebali otebis otyebis vyebat
 mudak mudaki mudila gondon gondony
 pidor pidory pidar pidary pidr pedik gomik gomosek
 shalava shalavy kurva kurwa zalupa zhopa zhopu zhopy
@@ -23,5 +25,14 @@ churka churki zhid zhidy zhidovka hohol khokhol
 drochit drochi drochila trahat trakhat
 ublyudok ublyudki ubludok svoloch
 iznasilovat iznasilovanie
+blyat blyad bliad bljad bljat blyatt blyadi blyadina blyadstvo cykablyat blyt
+yebu ebut yebut yebi ebet yebet yebis vyebu vyebal vyebi zaebu doebal naebal naebat nayebal poebat poyebat doyebal otyebal ebuchiy yebuchiy ebuchii eblo yeblo
+sosi sosat otsosi otsos soset otsosite chmo khach khachi churek moskal moskali katsap katsapy pederast pederasty prostitutka prostitutki shlyushka sperma
+huesosy khuesos huyeta khuyeta huynyu mudilo gavnyuk nahooy pohooy khuyovo pizdit suchara natsist natsisty
+[names]
+gandon gandony
+pindos pindosy
+urod urody gnida padla
 [harmless]
+xvi, xxvi, xxxvi, xvii, xxvii, xxxvii, xviii, xxviii, xxxviii, xvı, xxvı, xxxvı, xvıı, xxvıı, xxxvıı, xvııı, xxvııı, xxxvııı
 vlado

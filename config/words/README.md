@@ -17,11 +17,13 @@ words is in it. Names of players come through the same filter as soon as players
 |---|---|
 | `[inside]` | The word, also as a part of a longer one. Only for words that no harmless word has in it |
 | `[whole]` | The word alone. A space, a mark, a digit or a big letter in the middle ends a word: "Word7", "BigWord" |
+| `[names]` | As `[whole]`, but only in names: in a sentence of some language it is ordinary |
 | `[accents]` | As `[whole]`, but only with its accents, because the word without them is harmless |
 | `[harmless]` | Nothing: these pass although a bad word is found in them. With commas between, and they may have spaces |
 
 Write small letters without accents (except in `[accents]`), and leave spaces out: "two words" is found as `twowords`. The filter finds by itself:
-capitals, accents, digits for letters, repeated letters, spaces and marks between letters, wide and other fancy letters.
+capitals, accents, digits for letters, `v` for `u`, `q` for `g`, repeated letters, spaces and marks between letters, an x around a name ("xXWordXx"),
+wide and other fancy letters. In a name a word in two pieces counts too. In a text only one from `[inside]` does, or when it is the whole text.
 What it does and why: `server/Game.Server/Social/NameFilter.cs`.
 
 **Russian, Japanese, Korean and Chinese** stand here in Latin letters, in the ways players write them. The game has only Latin letters in names, so
@@ -34,6 +36,10 @@ Chinese have no spaces, so `[whole]` finds nothing there: their words belong int
 - Words that are bad in one language and ordinary in another, when the ordinary use is common: the names of birds, vegetables and towns,
   the French word for "late", the Spanish word for "black". Reports of players are for these.
 - `kkk`: one letter only, and Brazilians laugh so.
+
+## What is refused on purpose
+
+A sentence against bad things is refused like one for them: "No nazis allowed", "No porn please". The filter knows words, not what somebody means.
 
 ## Changing a list
 

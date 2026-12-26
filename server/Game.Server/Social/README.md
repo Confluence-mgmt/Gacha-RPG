@@ -1,7 +1,7 @@
 # Friends and guilds
 
 - `FriendBook`, `FirstBattles`, `GuildHall`, `NameFilter`, `SocialGates`: the pure rules, no clock and no database.
-- `WordList`: the bad words of `/config/words` for all of `NameFilter`. A filter without it knows only those of its rules, so give it `WordList.Shipped`, also for names of players.
+- `WordList`: the bad words of `/config/words` for all of `NameFilter`. A filter without it knows only those of its rules, so give it `WordList.Shipped`, also for names of players. For sentences also `isText: true`: it is less strict.
 - `FriendTerms`: the stage that opens friends is the one of the unlocks in `stages.json`, the ages are those of `regions.json`. The numbers stand in `social.json`, and `From` is the one place that reads them. Those of guilds are in `GuildTerms`.
 - `FriendService`, `FriendStore`, `FriendPair`: the calls, the only SQL that writes the tables of `0010_friends.sql`, and the way between rows and rules.
 - `GuildService`, `GuildStore`, `GuildNow`, `GuildReplies`: the same for guilds, tables in `0018_guilds.sql`. `GuildKeeper` counts wins, and at night replaces leaders, takes out whoever can be in no guild and tidies up. `GuildMail` sends the rewards.

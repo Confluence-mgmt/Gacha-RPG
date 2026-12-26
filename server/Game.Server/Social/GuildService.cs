@@ -363,7 +363,7 @@ public sealed class GuildService(
                 _ => SocialErrorCodes.NameSign,
             });
         }
-        var about = new NameFilter(terms.Texts, WordList.Shipped).Check(sentAbout);
+        var about = new NameFilter(terms.Texts, WordList.Shipped, isText: true).Check(sentAbout);
         return about.Refused switch
         {
             null => (name, about.Name!),
