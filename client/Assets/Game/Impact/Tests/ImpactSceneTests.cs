@@ -145,6 +145,26 @@ namespace Game.Impact.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator LastHitPicture() => Captures.Of("impact-arts-hit", () => At(show => show.Strike(StrikeKind.Arts, 0, _it.GetComponent<BattleScreen>().Fight!.Figures.First(f => f.IsEnemy).Unit.Index, Element.Fire), .06f));
 
+        /// <summary>The effects of the elements run with the fight and not on the real clock: here the fight goes on for a few ticks.</summary>
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator EffectsPicture() => Captures.Of("effects-arts-hit", () => At(show =>
+        {
+            var fight = _it.GetComponent<BattleScreen>().Fight!;
+            var enemies = fight.Figures.Where(f => f.IsEnemy).ToArray();
+            for (var i = 0; i < 2; i++)
+            {
+                show.Strike(StrikeKind.Arts, i, enemies[i].Unit.Index, fight.Figures[i].Unit.Config.Element);
+                show.Effects!.Hit(i, enemies[i].Unit.Index, ActionSlot.Arts, 0, true, true, false, fight.Clock.Time);
+            }
+            var end = fight.Clock.Time + 5;
+            for (var i = 0; i < 120 && fight.Clock.Time < end; i++)
+            {
+                fight.Pass(1f / 60);
+                show.Draw(1f / 60);
+            }
+            Assert.Greater(show.Effects!.Over.Count, 4, "the effects burn");
+        }, .02f));
+
         /// <summary>Opens a fight, lets one thing happen and stops it there.</summary>
         private IEnumerator At(Action<ImpactShow> what, float seconds)
         {

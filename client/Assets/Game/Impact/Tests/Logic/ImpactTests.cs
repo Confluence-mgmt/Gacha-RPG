@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Game.BattleView;
 using Game.Config;
+using Game.Effects;
 using Game.Sim;
 using NUnit.Framework;
 using ActionSlot = Game.Sim.ActionSlot;
@@ -112,30 +113,27 @@ namespace Game.Impact.Tests
 
         /// <summary>On each glass, and also when the glass gets its size only after the hit, as in the pictures that Unity makes of it.</summary>
         [Test]
-        public void AHitStandsOnItsTarget([Values(0, 1, 2)] int glass, [Values] bool isResized)
+        public void AHitStandsOnItsTarget([Values(0, 1, 2)] int glass, [Values] bool isResized, [Values] bool isOnEnemy)
         {
             var fight = Fights.Start(1);
             var layout = new Desk(fight, glass).Field;
+            var rules = fight.Rules.Movement;
             var effects = Attacks.Of(fight);
             var show = new ImpactShow(fight, Rules, Lengths, new SeenCutIns(null, _ => { }), effects: effects);
-            show.Fit(isResized ? new FieldLayout(2637, 1841, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli) : layout);
-            foreach (var target in fight.Figures.Where(f => f.Unit.Present))
-            {
-                show.Strike(StrikeKind.Arts, target.IsEnemy ? 0 : 4, target.Unit.Index, Element.Fire);
-                effects.Hit(target.IsEnemy ? 0 : 4, target.Unit.Index, ActionSlot.Arts, 0, true, true, false, 1);
-                show.Fit(layout);
-                show.Draw(Stage.Picture);
-                var place = fight.Place(layout, target);
-                bool IsOn(float x, float y) => Math.Abs(x - place.X) < 2 && y < place.FeetY && y > place.HeadY;
-                Assert.IsTrue(show.Field.Any(p => p.Picture == ImpactPicture.Burst && p.Alpha > 0 && IsOn(p.X, p.Y)), target.Id + ": the star");
-                Assert.IsTrue(show.Field.Any(p => p.Picture == ImpactPicture.Glow && p.Alpha > 0 && Math.Abs(p.X - place.X) < 2 && Math.Abs(p.Y - place.FeetY) < 2), target.Id + ": the light on the floor");
-                Assert.IsTrue(Enumerable.Range(0, effects.Over.Count).Any(i => effects.Over.Quads[i].Cell == EffectCell.Swirl && IsOn(effects.Over.Quads[i].X, effects.Over.Quads[i].Y)) || fight.Figures[target.IsEnemy ? 0 : 4].Unit.Config.Element != Element.Fire, target.Id + ": the effect");
-                show.Stop();
-                fight.Flashes.Allow(3, 2);
-                if (isResized) return; // the first one is enough
-                for (var i = 0; i < 90; i++) fight.Clock.Set(Hold.Player, true);
-                break;
-            }
+            show.Fit(isResized ? new FieldLayout(2637, 1841, 0, rules.FieldWidthMilli, rules.FieldDepthMilli) : layout);
+            var target = fight.Figures.First(f => f.Unit.Present && f.IsEnemy == isOnEnemy);
+            var from = fight.Figures.First(f => f.Unit.Present && f.IsEnemy != isOnEnemy).Unit.Index;
+            show.Strike(StrikeKind.Arts, from, target.Unit.Index, Element.Fire);
+            effects.Hit(from, target.Unit.Index, ActionSlot.Arts, 0, true, true, false, fight.Clock.Time);
+            show.Fit(layout);
+            show.Draw(Stage.Picture);
+            var place = fight.Place(layout, target);
+            bool IsOn(float x, float y) => Math.Abs(x - place.X) < 2 && y < place.FeetY && y > place.HeadY;
+            Assert.IsTrue(show.Field.Any(p => p.Picture == ImpactPicture.Burst && p.Alpha > 0 && IsOn(p.X, p.Y)), "the star");
+            Assert.IsFalse(show.Field.Any(p => p.Picture == ImpactPicture.Burst && p.Alpha > 0 && !IsOn(p.X, p.Y)), "a star elsewhere");
+            Assert.IsTrue(show.Field.Any(p => p.Picture == ImpactPicture.Glow && p.Alpha > 0 && Math.Abs(p.X - place.X) < 2 && Math.Abs(p.Y - place.FeetY) < 2), "the light on the floor");
+            var sheet = effects.Over;
+            Assert.IsTrue(Enumerable.Range(0, sheet.Count).Any(i => sheet.Quads[i].Layer == EffectLayer.Impact && IsOn(sheet.Quads[i].X, sheet.Quads[i].Y)), "the effect of the element");
         }
 
         [Test]

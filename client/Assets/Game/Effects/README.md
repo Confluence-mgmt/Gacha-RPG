@@ -21,7 +21,7 @@ Six layers for each Arts, in the shapes of five elements (spec 15.5). A shape sa
 
 ## Who asks for one
 
-`effects` in `animation.json` of the unit (docs/ANIMATION_SPEC.md): `{ "frame": 14, "id": "fx_fire_impact_m", "at": "pivot" }`. The id is
+`effects` in `animation.json` of the unit (docs/DESIGN_ADDON.md): `{ "frame": 14, "id": "fx_fire_impact_m", "at": "pivot" }`. The id is
 `fx_{element}_{layer}_{size}`, sizes `s`, `m`, `l`, `xl`. What belongs to a hit waits for that hit of the fight: a miss has none. A unit without art gets
 the list in `client/Assets/Art/Effects/Resources/StandInEffects/{element}/`. An id that nobody can draw is said once and left out. Hits without an effect (the
 basic attack) keep the plain sparks of `Impact`.
