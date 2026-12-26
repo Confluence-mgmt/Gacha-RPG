@@ -96,11 +96,41 @@ namespace Game.Strings.Tests
         public void DatesStayText() => Assert.Equal("2026-01-02T03:04:05Z", Table(@"{ ""a"": ""2026-01-02T03:04:05Z"" }").Text("a"));
 
         [Fact]
+        public void ManyFilesAreOneTable()
+        {
+            var table = StringTable.Load(new[] { ("names", @"{ ""gem"": ""Shiny"" }"), ("names/a", @"{ ""ore"": ""Dull"" }") },
+                new[] { ("text", @"{ ""a"": ""{name:gem}"" }"), ("text/a", @"{ ""b"": ""{name:ore}, {name:gem}"" }") }, _problems.Add);
+            Assert.Equal("Shiny", table.Text("a"));
+            Assert.Equal("Dull, Shiny", table.Text("b"));
+            Assert.True(table.HasName("ore") && table.HasText("b") && !table.HasName("b") && !table.HasText("ore"));
+            Assert.Empty(_problems);
+        }
+
+        [Theory]
+        [InlineData(@"{ ""a"": ""1"" }", @"{ ""a"": ""2"" }")]
+        [InlineData(@"{ ""a"": ""1"" }", @"{ ""b"": ""1"", ""a"": ""1"" }")]
+        public void AWordInTwoFilesIsRefused(string one, string other)
+        {
+            var files = new[] { ("text/one", one), ("text/other", other) };
+            foreach (var load in new Action[] { () => StringTable.Load(new[] { ("n", "{}") }, files), () => StringTable.Load(files, new[] { ("t", "{}") }) })
+            {
+                var error = Assert.Throws<FormatException>(load);
+                Assert.Contains("'a'", error.Message);
+                Assert.Contains("text/one", error.Message);
+                Assert.Contains("text/other", error.Message);
+            }
+        }
+
+        private static (string File, string Json)[] Real(string kind) =>
+            Repo.TextFiles(kind).Select(f => (f, Repo.Read(f))).ToArray();
+
+        [Fact]
         public void RealFilesAreWhole()
         {
-            var names = Repo.Read("strings/names.en.json");
-            var text = Repo.Read("strings/text.en.json");
-            foreach (var json in new[] { names, text })
+            var names = Real("names");
+            var text = Real("text");
+            Assert.Contains(text, f => f.File == "strings/text.en.json");
+            foreach (var json in names.Concat(text).Select(f => f.Json))
             {
                 using var strict = JsonDocument.Parse(json);
                 Assert.All(strict.RootElement.EnumerateObject(), p => Assert.False(string.IsNullOrWhiteSpace(p.Value.GetString()), p.Name));
@@ -116,7 +146,7 @@ namespace Game.Strings.Tests
         // The rename in Phase 9 replaces names.en.json only, so sentences must point at names.
         [Fact]
         public void SentencesPointAtNames() =>
-            Assert.Empty(new TermScan(Banned().Words).Find(Repo.Read("strings/text.en.json")));
+            Assert.All(Real("text"), f => Assert.Empty(new TermScan(Banned().Words).Find(f.Json)));
 
         [Fact]
         public void BannedListLoads()
