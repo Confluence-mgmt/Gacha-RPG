@@ -21,8 +21,6 @@ namespace Game.Impact
         private const float TickMs = 1000f / SimInfo.TicksPerSecond, PushTicks = 7, ShardSeconds = .5f, Spill = 90;
         private const string Light = "sign";
 
-        private static readonly string[] Tints = { Light, "element_fire", "element_water", "element_earth", "element_light", "element_dark" };
-
         private readonly Fight _fight;
         private readonly ImpactRules _rules;
         private readonly float[] _stop, _speed, _push;
@@ -51,8 +49,6 @@ namespace Game.Impact
         public float Zoom { get; private set; } = 1;
         public float FocusX { get; private set; }
         public float FocusY { get; private set; }
-
-        public static string TintOf(Element element) => Tints[(int)element];
 
         /// <param name="flashes">The guard allows it.</param>
         /// <param name="shines">It also allows light over the whole field.</param>

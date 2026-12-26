@@ -754,7 +754,7 @@ namespace Game.Impact.Tests
             Assert.Greater(seen.Count, 7);
             CollectionAssert.IsSubsetOf(seen, ImpactRows.Tints);
             foreach (var tint in ImpactRows.Tints) Assert.IsTrue(Desk.Look.HasColor(tint), tint);
-            foreach (Element element in Enum.GetValues(typeof(Element))) CollectionAssert.Contains(ImpactRows.Tints, HitShow.TintOf(element));
+            foreach (Element element in Enum.GetValues(typeof(Element))) CollectionAssert.Contains(ImpactRows.Tints, ImpactRows.TintOf(element));
         }
 
         /// <summary>The screen makes everything of Impact through this, while the fight starts.</summary>

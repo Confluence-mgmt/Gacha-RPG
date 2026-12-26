@@ -284,7 +284,7 @@ namespace Game.Impact
             var isShort = Seen.Mode == CutInMode.Short;
             if (_now.IsWhole && Seen.Count(figure.Id, _now.Level) > _rules.CutIns.HalfAfter) isShort |= Seen.HalfAfterTen;
             var share = isShort ? _rules.CutIns.ShortBp / 10_000f : 1;
-            _now.Tint = HitShow.TintOf(figure.Unit.Config.Element);
+            _now.Tint = TintOf(figure.Unit.Config.Element);
             (_isOn, _ms, _goodbye, _length, _still) = (true, 0, 0, _lengths.Of(_now.Level) * share, steps.StillMs * share);
             // One that follows another begins with its figure, else the field would blink between the two.
             if (follows) (_ms, _from, _length) = (steps.StrikeMs, steps.StrikeMs, _length + steps.StrikeMs);

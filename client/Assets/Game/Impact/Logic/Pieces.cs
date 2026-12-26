@@ -1,6 +1,7 @@
 using System;
 using Game.Config;
 using ActionSlot = Game.Sim.ActionSlot;
+using Element = Game.Sim.Element;
 
 namespace Game.Impact
 {
@@ -47,6 +48,9 @@ namespace Game.Impact
     {
         /// <summary>Every color of the look that a <see cref="Piece"/> can have, so that all are read before the fight.</summary>
         public static readonly string[] Tints = { "sign", "element_fire", "element_water", "element_earth", "element_light", "element_dark", "night", "gold", "lost", "skill" };
+
+        /// <summary>The first ones of <see cref="Tints"/>, in the order of the elements.</summary>
+        public static string TintOf(Element element) => Tints[(int)element];
 
         public static StrikeRules Of(this StrikeTable table, StrikeKind kind) => kind switch
         {
