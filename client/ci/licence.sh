@@ -13,6 +13,19 @@ private=$(mktemp -d)
 trap 'rm -rf "$private"' EXIT
 mkdir -p "$HOME/.local/share/unity3d/Unity"
 [ "${1:-}" = take ] || [ "${1:-}" = return ] || { echo "usage: client/ci/licence.sh take | return"; exit 2; }
+# Whoever stops a run while it signs in ends only the shell of that step: Unity goes on behind it and would take the licence after it was given
+# back. So the sign-in may come to its end first, a normal one needs 16 s: then the licence is surely on this machine. GitHub gives 5 minutes
+# for all that comes after a stop. Whatever Unity runs even then is ended. pgrep shows numbers only, never the words of the call: the serial is one.
+unity="$UNITY_ROOT/Editor/Unity "
+wait_for() { for _ in $(seq $(($2 * 5))); do pgrep -f "$1" > /dev/null || return 0; sleep 0.2; done; }
+if [ "$1" = return ]; then
+  if pgrep -f "$unity.*-serial " > /dev/null; then echo "licence: the sign-in still runs, so its end comes first"; wait_for "$unity.*-serial " "${SIGN_IN_LIMIT:-60}"; fi
+  if pgrep -f "$unity" > /dev/null; then
+    echo "licence: a Unity still runs and is ended"
+    pkill -f "$unity" || true; wait_for "$unity" 10
+    pkill -9 -f "$unity" || true; wait_for "$unity" 10
+  fi
+fi
 if [ "$1" = return ] && [ "${TAKEN:-}" = failure ] && [ ! -e "$HOME/.local/share/unity3d/Unity/Unity_lic.ulf" ]; then
   echo "licence: Unity refused the sign-in, so there is nothing to give back" # and no second sign-in: too many could lock the account
   exit 0
