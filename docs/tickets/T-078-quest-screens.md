@@ -30,4 +30,4 @@
 
 **Must-hold:** none
 
-**Notes:** The map is a plain painted-looking stand-in until T-076. Everything of value is decided by the server; the screen asks and shows (law 1). Words only from `/strings`. A feature that is switched off or not unlocked says so in the words of the server. A thing of the recording that we do not have gets no button, its place stays free.
+**Notes:** Texts in a file of its own, see T-077. The map is a plain painted-looking stand-in until T-076. Everything of value is decided by the server; the screen asks and shows (law 1). Words only from `/strings`. A feature that is switched off or not unlocked says so in the words of the server. A thing of the recording that we do not have gets no button, its place stays free.

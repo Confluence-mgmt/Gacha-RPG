@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T02:11Z | T-007: Unity tests green, the scan of the report gets repaired
+Heartbeat: 2026-12-26T04:09Z | T-050 back to the builder
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- Next up, one per free place: T-061 second part, T-051, T-059 (all free now), T-077 as soon as T-040 is on main, T-069 after T-055 and T-050
+- Next up, one per free place: T-051 (free now), T-077 and T-083 as soon as T-040 is on main, T-069 after T-055 and T-050
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,16 +21,17 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-007 follow-up: Unity tests green, but the scan for secrets stops at the play mode report (run 51881147697) | worker | - | claude/T-007-handover | ../Gacha-RPG-T-007 |
-| T-010 build info | worker | - | claude/T-010-build-info | ../Gacha-RPG-T-010 |
-| T-011 comfort settings | worker | - | claude/T-011-comfort | ../Gacha-RPG-T-011 |
-| T-040 one plain working look with parts, exchangeable later (R58; T-039 parked) | worker | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
-| T-020 battle on screen (built on the approved T-007) | worker | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
-| T-028 frame player and ArtLab (built on the approved T-007) | worker | - | claude/T-028-frame-player | ../Gacha-RPG-T-028 |
-| T-068 (PR 57, 5802dea green, second round by the orchestrator running) | orchestrator | - | claude/T-068-limits | ../Gacha-RPG-T-068 |
-| T-050: rooms are on main. Second part (events and rank XP in rooms, four small findings) in work | worker | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
-| T-055 part 2: story, unlocks, first session (PR 75, e58a418 green, fresh strict review running). Then part 3 | reviewer | review-T-055b | claude/T-055-story | ../Gacha-RPG-T-055-story |
-| T-075: part 1 is on main. Part 2, the battle (PR 77, 2c848b2 green), fresh review running | reviewer | - | claude/T-075-battle | ../Gacha-RPG-T-075 |
+| T-040 plain look and parts (PR 83, e720769 green): eleven points fixed, second round running | reviewer | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
+| T-020 (PR 84): approved at a79b326, but with the story on main two tests are red (which fight is the test fight, two heroes over each other): builder | worker | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
+| T-059 public matchmaking part 2 (PR 87, 4af6624), check running, then strict review | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
+| T-084 selling items (migration 0022) | worker | - | claude/T-084-selling | ../Gacha-RPG-T-084 |
+| T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
+| T-061 weekly raid part 2 (PR 85): strict review refused c458ce1, five points, one can lose a reward during a deploy: builder | worker | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
+| T-050 earnings in rooms, part 2 (PR 82): fresh attack refused 057f797, money right, but a server can cancel its own fights after a database outage: builder | worker | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
+| T-055 parts 1 and 2 on main. Part 3 (giant drops, banners, Luck, shops, events) being built | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
+| Unity hangs with T-028 (run 51890174084). PR 86 (time limit, names the test) approved, merging. Likely cause: `Resources.UnloadUnusedAssets` started in OnDestroy during a scene change; repair being built | worker | - | claude/T-028-unload | ../Gacha-RPG-T-028 |
+| Shaky test ReadLimitTests.Bystander: wait_event drops for a moment at deadlock_timeout. Counted by pg_locks now, tests running | - | - | claude/T-068-waits | scratchpad |
+| T-075 parts 1 and 2 on main. Its last half (rank XP from rooms) is in PR 82 of T-050. Also: server/README lock row "A battle is won" gets rank_xp, players, energy, progress_features | - | - | - | - |
 
 ## Order into main
 
@@ -42,8 +43,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-083 |
-| Ruling | R60 |
+| Ticket | T-086 |
+| Ruling | R63 |
 
 ## Waiting
 

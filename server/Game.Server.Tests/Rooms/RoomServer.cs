@@ -145,7 +145,7 @@ internal sealed class RoomServer : IAsyncDisposable
             """),
         ("stages", $$"""
             { "stages": [
-              { "id": "st_rats", "energy": {{Energy}}, "drops": ["d_raid"], "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }, { "enemy": "e_rat", "xMilli": 11000, "depthMilli": 1000 }] }] },
+              { "id": "st_rats", "energy": {{Energy}}, "drops": ["d_raid"], "luckTable": "d_luck", "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }, { "enemy": "e_rat", "xMilli": 11000, "depthMilli": 1000 }] }] },
               { "id": "st_tough", "energy": 11, "waves": [{ "enemies": [{ "enemy": "e_tough", "xMilli": 9000, "depthMilli": 2000 }] }] },
               { "id": "st_giant", "energy": 13, "waves": [{ "enemies": [{ "enemy": "e_giant", "xMilli": 9000, "depthMilli": 2000 }] }] }] }
             """),

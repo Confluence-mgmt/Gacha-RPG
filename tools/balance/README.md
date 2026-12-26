@@ -30,6 +30,23 @@ Arts only, two passives. From 90 on it is ascended. That it wears three 5-star i
 | 10 levels lower | The first one with a weaker party. It may win at most `limits.lowerWinBp`, or the stage is too easy |
 | everything On * | Auto with every slot On. Only to look at |
 
+Nobody has such items in the first levels. `newTeams` in `party.json` play there: at level 1 with nothing on, up to level 15 with one worn item each.
+
+## The story and the daily stages
+
+They have wider limits, and the tool plays each fight only once (20 times, on auto and by hand), also when several stages are the same fight.
+
+- **Wins:** the same as for a Giant Boss, 70% on auto and 95% by hand. That a team ten levels lower wins is no problem.
+- **Time:** from a third of the target to two and a half times as much. `contentBp` is one number for a level, and its stages have one, two or three
+  waves, so no number meets all of them. Who plays well ends a wave with one Arts. Gauge and the share of one hit: no limit for the gauge, the same for a hit.
+- `contentBp` weakens both sides. The power of an enemy is worked out against it, so a hit still takes its share. **An enemy row stands only in stages with
+  one `contentBp`**, or the tool says so.
+
+These limits were chosen after the first numbers were there: with the 20% of the Giant Boss every one of the 50 fights would need kits of its own.
+`StoryBalanceTests` also holds that every starter with any three of the free draw wins 1-1, 1-2 and 1-3 with nothing on. Whoever drew fewer
+kinds and has only three different units often loses 1-3 at level 1 on auto. That is no dead end: 1-1 and 1-2 are won always and can be
+played again, six wins of them bring all three to level 5, and there every such team wins 1-3 at least 7 times in 10, most of them always (`ThreeUnitsWinAfterALevelUp`).
+
 ## When it says no
 
 The fights are drawn by chance, so the average is never quite the truth. **"Surely between"** is the interval of Wilson: with 95% certainty

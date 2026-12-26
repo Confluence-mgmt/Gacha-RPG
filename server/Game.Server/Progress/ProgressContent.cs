@@ -112,7 +112,7 @@ public sealed class ProgressContent
     private bool IsOfRaid(string id) => config.Tables.RaidTable.All.Any(raid => raid.Stage == id);
 
     /// <summary>As SummonBook has it for the other banners: an awakened one is pulled with 5 stars.</summary>
-    private static PullTier PulledAs(Tier tier) => tier == Tier.Awakened ? PullTier.Star5 : Enum.Parse<PullTier>(tier.ToString());
+    internal static PullTier PulledAs(Tier tier) => tier == Tier.Awakened ? PullTier.Star5 : Enum.Parse<PullTier>(tier.ToString());
 }
 
 /// <summary>One for each config. A broken one that goes live under players closes the story and stops nothing else.</summary>

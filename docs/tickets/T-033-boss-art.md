@@ -24,7 +24,7 @@
 
 **Must-hold:** 2
 
-**Notes:** The design rules 9.1, the retiming 9.2 and the five checks of 9.3 below are part of "every check". Actions: idle, move, two attacks, big attack with warning, Broken, hit, ko. Ruling R21: A boss in parts is 2 or 3 normal sets, each packed by itself (`boss_fire_body`, `boss_fire_arm`), and one small `parts.json` in the boss folder that lists them with offset and depth. All parts run on one clock. The packer needs no change. Splitting is optional (15.6).
+**Notes:** `parts.json` has the form `{"parts":[{"set","offset","depth"}]}`, every part with the same actions and frame counts (T-028, `client/Assets/Game/FramePlayer/README.md`). The design rules 9.1, the retiming 9.2 and the five checks of 9.3 below are part of "every check". Actions: idle, move, two attacks, big attack with warning, Broken, hit, ko. Ruling R21: A boss in parts is 2 or 3 normal sets, each packed by itself (`boss_fire_body`, `boss_fire_arm`), and one small `parts.json` in the boss folder that lists them with offset and depth. All parts run on one clock. The packer needs no change. Splitting is optional (15.6).
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
