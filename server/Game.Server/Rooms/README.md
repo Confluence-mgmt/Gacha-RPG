@@ -55,7 +55,7 @@ whichever question of the server, however late.
 
 | Silent for | What happens |
 |---|---|
-| 3 s (`AutoAfterMs`, but never less than two `HeartbeatMs`) | In a fight auto takes over (13.4). The connection and the seat stay, "here" stays. In the line of `Matching/` it is put into no group and keeps its place |
+| 3 s (`AutoAfterMs`, but never less than two `HeartbeatMs`) | In a fight auto takes over (13.4), and all see that (`RoomSeat.Here`). The connection and the seat stay. In the line of `Matching/` it is put into no group and keeps its place |
 | Heard again | It gets all that it has missed over the same connection, and its units back before its next tap counts |
 | 10 s (`PhoneSilentMs`) | The connection is ended, and the seat is lost since the last sign of life: free 60 s after that sign in the lobby (`HoldSeatMs`), in the results 60 s after the end of the fight. `RoomPhone` goes at once. What is left of the network connection is Kestrel's, which asks after 30 s and closes it 20 s later (`ConnectionLimits`) |
 
@@ -197,7 +197,15 @@ One server has one config from start to end. If that changes one day, `RoomTerms
 Longer would cost the others little, since auto plays after 3 s anyway. But a phone that comes back over a new network (from Wi-Fi to mobile) needs a new connection in any case, and TCP waits longer and longer before it tries again: after
 a hole of 10 s the next try can be 6 s and more away (RFC 6298, 5.5), so a new connection is quicker by then.
 
-**What it brought** (bots of T-051, 26 December 2026): 60 rooms at once with 192 phones and four hours... 
+**What it brought.** The bots of T-051 on 26 December 2026, seed 51, every line with 4 to 5% loss (their plan has 0 to 5%, changed in a copy): 60 rooms at once with 192 phones, once each, about four minutes, on 4 cores that others
+used 3.1 to 3.7 of.
+
+| | Broken connections | In minutes of all phones | Auto because of a hole, connection kept |
+|---|---|---|---|
+| Before (2 s from the first question without an answer) | **13** | 296 | - |
+| Now | **0** | 309 | 11 |
+
+All rooms finished both times, with one truth in all. A connection that ends after 10 seconds came in neither run, so what that costs is not measured here.
 
 `FaultFilter` and the limit of calls per second of `Hosting/` see only the connecting, not each message of a hub. `RoomFaultFilter` and `RoomPhone.MayAsk` do that here.
 

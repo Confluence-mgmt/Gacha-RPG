@@ -20,7 +20,7 @@ public sealed class LiveRoomTests
     {
         _phone = new(Guid.NewGuid(), Guid.NewGuid(), _screen, () => _isCut = true, 20, 0);
         _room = new(RoomSamples.Spec, "ABCDEF", "raid", _phone.Player, _phone.Id, 0);
-        _live = new(_room, RoomKind.Code, 1_000, Stopwatch.GetTimestamp, NullLogger.Instance);
+        _live = new(_room, RoomKind.Code, 1_000, Stopwatch.GetTimestamp, NullLogger.Instance) { QuietAfterMs = 3_000 };
         _live.EnterFirst(_phone, 0);
         Assert.Null(_live.ChooseUnits(_phone, [100, 101, 102, 103], RoomChoice.None, 0));
         Assert.Null(_live.Do(_phone, 0, room => room.SetReady(_phone.Player, _phone.Id, true, room.Version, 0)));
@@ -61,6 +61,7 @@ public sealed class LiveRoomTests
     public void AutoTakesOverThreeSecondsAfterTheLastSign()
     {
         var fight = Begin(AutoMode.Off);
+        _phone.Heard(4_000);
         for (var now = 3_034L; now <= 6_000; now += 34) _live.Frame(now);
         _phone.Gone(4_000);
         _live.Lost(_phone, 6_000);
@@ -69,6 +70,47 @@ public sealed class LiveRoomTests
         Assert.Empty(fight.Log);
         for (var now = 6_970L; now <= 7_150; now += 34) _live.Frame(now);
         Assert.NotEmpty(fight.Log);
+    }
+
+    /// <summary>Its connection is there and nothing comes over it. The next word is a tap, before the loop has come round again: it counts, and auto is off before it.</summary>
+    [Fact]
+    public void ATapAfterSilenceCountsAtOnce()
+    {
+        _phone.Heard(3_000);
+        var fight = Begin(AutoMode.Off);
+        var now = 3_034L;
+        for (; now < 6_000; now += 34) _live.Frame(now);
+        Assert.Empty(fight.Log);
+        Assert.True(IsHere());
+        for (; now < 6_100; now += 34) _live.Frame(now);
+        Assert.NotEmpty(fight.Log);
+        Assert.All(fight.Log, input => Assert.True(input.TryReadAuto(out _, out var mode) && mode == AutoMode.On));
+        Assert.False(IsHere());
+
+        var (taken, tick) = (fight.Log.Count, fight.Tick);
+        _phone.Heard(now);
+        Assert.Null(_live.Do(_phone, now, room => room.Offer(_phone.Player, _phone.Id, new(Guid.NewGuid(), tick, 0, InputAction.Skill))));
+        Assert.True(IsHere());
+        for (var i = 0; i < 3; i++) _live.Frame(now += 34);
+        var after = fight.Log.Skip(taken).ToArray();
+        Assert.Equal(taken + 1, after.Length); // each setting back, and the tap behind them
+        Assert.All(after[..^1], input => Assert.True(input.TryReadAuto(out _, out var mode) && mode == AutoMode.Off));
+        Assert.Equal(InputAction.Skill, after[^1].Action);
+
+        bool IsHere() => _screen.Told.OfType<RoomInfo>().Last().Seats[0].Here;
+    }
+
+    /// <summary>Silence belongs to one fight. The results show everybody who is connected.</summary>
+    [Fact]
+    public void AfterTheFightNobodyIsAwayWhoIsConnected()
+    {
+        _phone.Heard(3_000);
+        var fight = Begin();
+        var end = Assert.IsType<RoomWork.End>(ToTheEnd(fight));
+        Assert.True(_room.Seats[0].IsQuiet);
+        _live.Settled(end.Report.Fight, RoomOutcome.Won, 60_000);
+        Assert.False(_room.Seats[0].IsQuiet);
+        Assert.True(_screen.Told.OfType<RoomInfo>().Last().Seats[0].Here);
     }
 
     private RaidFight Begin(AutoMode mode = AutoMode.On)

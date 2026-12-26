@@ -312,7 +312,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         {
             Number = seat.Number,
             Tag = FriendReplies.Tag(seat.Player),
-            Here = seat is { LostAt: null, Left: false },
+            Here = seat is { LostAt: null, Left: false, IsQuiet: false },
             Ready = seat.Ready,
             Brings = Room.UnitsOf(seat),
             Units = [.. (_choices.GetValueOrDefault(seat.Player) ?? RoomChoice.None).Shown],

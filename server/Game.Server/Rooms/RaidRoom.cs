@@ -26,6 +26,9 @@ public sealed class Seat
     /// <summary>When the connection was lost. Null: it is there.</summary>
     public long? LostAt { get; internal set; }
 
+    /// <summary>It is connected and says nothing, so auto plays in this fight.</summary>
+    public bool IsQuiet { get; internal set; }
+
     /// <summary>Left the fight on purpose. The seat goes when the fight is over.</summary>
     public bool Left { get; internal set; }
 
@@ -112,7 +115,7 @@ public sealed partial class RaidRoom
         if (SeatOf(player) is { } own)
         {
             if (own.Left) return RoomsErrorCodes.Left;
-            (own.Connection, own.LostAt) = (connection, null);
+            (own.Connection, own.LostAt, own.IsQuiet) = (connection, null, false);
             Fight?.Back(own.Number);
             Version++;
             return null;
@@ -144,13 +147,15 @@ public sealed partial class RaidRoom
         Version++;
     }
 
-    /// <summary>The connection is still there, but nothing comes from it, or something comes again. Only the fight cares: the seat and the "ready" stay.</summary>
+    /// <summary>The connection is still there, but nothing comes from it, or something comes again. For the fight that is a loss like any other. The seat stays.</summary>
     /// <param name="silentMs">For how long already. Null: it is heard again.</param>
     public void Hear(Guid player, Guid connection, long? silentMs)
     {
-        if (SeatOf(player) is not { LostAt: null, Left: false } seat || seat.Connection != connection) return;
-        if (silentMs is { } ms) Fight?.Lost(seat.Number, ms);
-        else Fight?.Back(seat.Number);
+        if (Fight is null || SeatOf(player) is not { LostAt: null, Left: false } seat || seat.Connection != connection) return;
+        seat.IsQuiet = silentMs is not null;
+        if (silentMs is { } ms) Fight.Lost(seat.Number, ms);
+        else Fight.Back(seat.Number);
+        Version++;
     }
 
     /// <summary>
@@ -345,6 +350,7 @@ public sealed partial class RaidRoom
     private void EndOrder()
     {
         (Order, Fight) = (null, null);
+        foreach (var seat in _seats) seat.IsQuiet = false;
         foreach (var seat in _seats.FindAll(seat => seat.Left)) Remove(seat);
     }
 
