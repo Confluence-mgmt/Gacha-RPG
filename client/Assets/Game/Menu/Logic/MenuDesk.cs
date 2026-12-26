@@ -41,6 +41,7 @@ namespace Game.Menu
         private long _dayAsked, _leftIsNew = long.MaxValue;
         private MenuPage? _shown;
         private float? _busy;
+        private MenuPopUp? _gone;
         private bool _over;
 
         /// <param name="config">The shipped one, for what never changes about a unit or a thing. What counts, the server says.</param>
@@ -82,6 +83,9 @@ namespace Game.Menu
             _flight = new RewardFlight(new Layer(glass, RewardLayer), glass.Look, _top.Arrived);
             player.Changed += PlayerChanged;
         }
+
+        /// <summary>The id of the place that says that the account is deleted. No button leads there; the desk goes there by itself.</summary>
+        public const string GonePlace = "SignedOut";
 
         /// <summary>What the server said about the player. Give it every answer that brings or takes something.</summary>
         public PlayerStore Player { get; }
@@ -164,9 +168,22 @@ namespace Game.Menu
             _top.Tick();
             _flight.Tick(milliseconds);
             Clock(Now.ToUnixTimeMilliseconds());
+            Gone();
             if (_busy == null) return;
             _busy += milliseconds;
             if (_busy >= WaitsQuietly) Wait(_busy.Value - WaitsQuietly);
+        }
+
+        /// <summary>
+        /// The account was deleted, whoever found it out and wherever the player is: what the place GonePlace opens comes over
+        /// everything, once, and stands there until somebody is signed in.
+        /// </summary>
+        private void Gone()
+        {
+            if (!Server.IsSignedOut || _gone != null && _popUps.Any(p => p.PopUp == _gone)) return;
+            if (!(MenuPlaces.Find(GonePlace)?.Go is { } open)) return;
+            open(this);
+            _gone = PopUp;
         }
 
         /// <summary>A new day of the game brings new missions and refills, and what says how long something lasts goes on by itself.</summary>
@@ -412,7 +429,7 @@ namespace Game.Menu
         /// </summary>
         private void Tell(RpcException fault, Action again, bool changes)
         {
-            if (_over) return;
+            if (_over || Server.IsSignedOut) return; // the account is deleted, and what stands in front says so
             var kind = ServerFaults.Of(fault);
             var code = TextIds.Refused + ServerFaults.CodeOf(fault);
             var (title, text) = kind == ServerFault.NoAnswer ? (Words.Text(TextIds.OfflineTitle), Words.Text(TextIds.OfflineBody))

@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Game.Config;
+using Game.Contracts;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.Net.Tests;
+using Game.UiKit;
+using NUnit.Framework;
+
+namespace Game.Units.Tests
+{
+    public sealed class UnitPageTests
+    {
+        private static PaperMenu Open(int card, Action<FakePlayer>? with = null)
+        {
+            var menu = new PaperMenu(UnitPlaces.All().ToArray());
+            menu.Player.WithUnits().WithGear().WithItems();
+            with?.Invoke(menu.Player);
+            menu.Start();
+            menu.Desk.Go("Units_list");
+            menu.Pass(1000);
+            menu.Tap("Card/" + card);
+            menu.Pass(1000);
+            return menu;
+        }
+
+        /// <summary>T-079, done when 4: art, values and kit.</summary>
+        [Test]
+        public void Kit()
+        {
+            using var menu = Open(0, p => p.Wears(101, 0, 301));
+            Assert.AreEqual("figure", menu.Part("Picture/101").Art);
+            Assert.AreEqual("Kaeda Voss", menu.Part("Name").Text);
+            Assert.AreEqual("fire", menu.Part("Element").Icon);
+            Assert.AreEqual("Lv 88", menu.Part("Level").Text);
+            Assert.AreEqual("Luck 20", menu.Part("Luck").Text);
+            Assert.AreEqual("Ascended", menu.Part("Tier").Text);
+            Assert.AreEqual("7,400", menu.Part("Value/0").Text, "the number of the server");
+            Assert.AreEqual("+56", menu.Part("Value/1/Worn").Text, "what it wears comes on top: 75% of 75");
+            Assert.IsNull(menu.Part("Value/0/Worn").Text);
+            Assert.AreEqual("Clapper Spear", menu.Part("Worn/0/Name").Text);
+            StringAssert.StartsWith("Free, up to", menu.Part("Worn/1/Name").Text!);
+
+            // Out of the numbers of the config: 320,000 bp are 3,200%.
+            StringAssert.StartsWith("3,200% Fire damage (Physical), all in an area.", menu.Part("Skill/Words").Text!);
+            Assert.AreEqual("13s   Break 900", menu.Part("Skill/Head").Text);
+            Assert.AreEqual("Arts", menu.Part("Arts/Kind").Text);
+            StringAssert.StartsWith("15,000%", menu.Part("Arts/Words").Text!);
+            StringAssert.Contains("Physical damage of this unit +10%", menu.Part("Passive/0/Words").Text!);
+            menu.Tap("Turn");
+            menu.Pass(300);
+            Assert.AreEqual(PaperMenu.Words.Name("true_arts"), menu.Part("Arts/Kind").Text);
+            menu.Tap("Turn");
+            menu.Pass(300);
+            Assert.AreEqual(PaperMenu.Words.Name("super_arts"), menu.Part("Arts/Kind").Text);
+            StringAssert.StartsWith("120,000%", menu.Part("Arts/Words").Text!);
+            menu.Tap("Turn");
+            menu.Pass(300);
+            Assert.AreEqual("Arts", menu.Part("Arts/Kind").Text);
+
+            // A favourite: only after the server said so.
+            menu.Hold = true;
+            menu.Tap("Lock");
+            menu.Pass(100);
+            Assert.AreEqual("Favorite", menu.Part("Lock").Text);
+            menu.Hold = false;
+            menu.Pass(100);
+            Assert.AreEqual("Unlock", menu.Part("Lock").Text);
+            Assert.IsTrue(menu.Player.Units[0].Locked);
+
+            // The next one of the list.
+            menu.Swipe("Picture/101", 1);
+            menu.Pass(1000);
+            Assert.AreEqual("Maren Sol", menu.Part("Name").Text);
+            Assert.AreEqual("Lv 74", menu.Part("Level").Text);
+            menu.Tap("Before");
+            menu.Tap("Before");
+            menu.Pass(1000);
+            Assert.AreEqual("Lv 40", menu.Part("Level").Text, "round the end");
+            menu.Tap("Turn");
+            menu.Pass(300);
+            StringAssert.StartsWith("Opens with: Awakened.", menu.Part("Arts/Words").Text!, "it is not there yet");
+
+            menu.Tap("Back");
+            menu.Pass(1000);
+            Assert.IsTrue(menu.Part("Card/0").On, "and the list knows it");
+        }
+
+        /// <summary>Answers for a unit that is not on the screen any more do not come onto it.</summary>
+        [Test]
+        public void AnswersOutOfTurn()
+        {
+            using var menu = Open(0);
+            menu.Hold = true;
+            menu.Tap("Next");
+            menu.Tap("Before");
+            menu.Tap("Next");
+            menu.Pass(300);
+            Assert.AreEqual("Maren Sol", menu.Part("Name").Text);
+            Assert.IsNull(menu.Part("Value/0").Text, "nobody guesses");
+            menu.Hold = false;
+            menu.Pass(300);
+            Assert.AreEqual("6,700", menu.Part("Value/0").Text);
+        }
+
+        /// <summary>A unit that is gone, such as used up on another phone, and no answer from the server.</summary>
+        [Test]
+        public void NobodyThere()
+        {
+            using var menu = Open(0);
+            menu.Player.Units.Clear();
+            menu.Server.Offline = true;
+            menu.Tap("Next");
+            menu.Pass(500);
+            Assert.AreEqual("Maren Sol", menu.Part("Name").Text);
+            Assert.IsTrue(menu.Tap("Close"));
+            menu.Pass(300);
+            Assert.IsTrue(menu.Tap("Back"));
+            menu.Pass(1000);
+            Assert.AreEqual("Unit list", menu.Part("Title").Text);
+            menu.Server.Offline = false;
+        }
+
+        /// <summary>Every kind of effect that the config can name has its line, also those that no unit has yet, and every number stands in it.</summary>
+        [Test]
+        public void AWordForEveryEffect()
+        {
+            var words = PaperMenu.Words;
+            foreach (var skill in PaperMenu.Config.Tables.SkillTable.All)
+            {
+                var lines = KitWords.Lines(words, PaperMenu.Config, skill.Id);
+                Assert.AreEqual((skill.PowerBp > 0 && skill.Hits.Count > 0 ? 1 : 0) + skill.Effects.Count, lines.Count, skill.Id);
+                foreach (var line in lines)
+                {
+                    StringAssert.DoesNotContain("{", line);
+                    StringAssert.DoesNotContain("units.", line);
+                    Assert.That(line, Does.Not.Contain(" 0%").And.Not.Contain("+0"), skill.Id);
+                }
+            }
+            void All<T>(string prefix) where T : struct, Enum
+            {
+                foreach (T value in Enum.GetValues(typeof(T))) Assert.IsTrue(words.HasText(prefix + KitWords.Key(value)), prefix + KitWords.Key(value));
+            }
+            All<EffectKind>(TextIds.Effect);
+            All<EffectTarget>(TextIds.Who);
+            All<AreaType>(TextIds.Area);
+            All<DamageType>(TextIds.DamageKind);
+            All<Game.Config.Element>(TextIds.ElementName);
+            All<StatusKind>(TextIds.Status);
+            All<Race>(TextIds.Race);
+            All<ItemType>(TextIds.Slot);
+            All<TierCall>(TextIds.TierCall);
+            for (var tier = 0; tier <= (int)Tier.Ascended; tier++) Assert.IsTrue(words.HasText(TextIds.Tier + tier));
+        }
+
+        /// <summary>Every text there is, and a sentence for every refusal of the server.</summary>
+        [Test]
+        public void EveryWordIsThere()
+        {
+            var words = PaperMenu.Words;
+            foreach (var id in typeof(TextIds).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (string)f.GetRawConstantValue()!).Where(id => !id.EndsWith(".", StringComparison.Ordinal)))
+                Assert.IsTrue(words.HasText(id), id);
+            foreach (var code in typeof(GrowthErrorCodes).GetFields().Select(f => (string)f.GetRawConstantValue()!).Concat(new[] { BoxErrorCodes.UnitLocked, BoxErrorCodes.UnitEquipped, BoxErrorCodes.UnitInTeam, BoxErrorCodes.TeamSameUnit, WalletErrorCodes.NotEnough }))
+            {
+                Assert.IsTrue(words.HasText("refused." + code), code);
+                if (code != BoxErrorCodes.TeamSameUnit) Assert.IsTrue(words.HasText(TextIds.Short + code), code);
+            }
+        }
+    }
+}

@@ -109,9 +109,12 @@ namespace Game.Boot
         public Task StartAnewAsync(CancellationToken stop = default) =>
             Step == StartStep.SecretLost ? InTurnAsync(() => SignInAsync(_account.StartAnew(_gaveUp), stop), stop) : Task.CompletedTask;
 
-        /// <summary>When the app comes back to the front: the clock may have stood still. Home stays where it is meanwhile.</summary>
+        /// <summary>
+        /// When the app comes back to the front: the clock may have stood still. Home stays where it is meanwhile. Not when the
+        /// account was deleted: the menus say so and have the button for a new game, and nothing may stand before them.
+        /// </summary>
         public Task RefreshAsync(CancellationToken stop = default) =>
-            Step == StartStep.Ready ? InTurnAsync(() => LoadStateAsync(stop), stop) : Task.CompletedTask;
+            Step == StartStep.Ready && !_server.IsSignedOut ? InTurnAsync(() => LoadStateAsync(stop), stop) : Task.CompletedTask;
 
         private async Task<StartStep> SignInAsync(SecretRead device, CancellationToken stop)
         {
@@ -159,7 +162,7 @@ namespace Game.Boot
                 await OpenIfDueAsync(default);
                 Changed?.Invoke();
             }
-            catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.NoAnswer) { }
+            catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.NoAnswer || _server.IsSignedOut) { }
             catch (Exception e) { _report(e); }
         }
 
@@ -174,6 +177,7 @@ namespace Game.Boot
                 end = await steps();
             }
             catch (Exception) when (stop.IsCancellationRequested) { return; } // the app ends
+            catch (RpcException) when (_server.IsSignedOut && State != null) { end = StartStep.Ready; } // found out by this very call
             catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.NoAnswer) { end = StartStep.Offline; }
             catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.UpdateNeeded) { end = StartStep.UpdateNeeded; }
             catch (Exception e)
