@@ -13,11 +13,15 @@ public sealed record BotRaid(string Id, string Stage, int Ticks, int Level);
 
 /// <summary>
 /// The config of the game as it is, and two raids in it: there are none yet. "boss" is the Giant Boss that the game has, with its waves and its fight of about a minute and a half. "short" is
-/// two waves of its smaller enemies, for the check.
+/// against two of its smallest enemies, who hold out for some seconds, for the check.
 /// </summary>
 public static class Content
 {
     public static readonly BotRaid Boss = new("bots_boss", "fire_giant_advanced", 2_400, 70), Short = new("bots_short", "bots_short", 240, 70);
+
+    private const string Tough = "bots_tough_hound";
+
+    private const int MoreHealth = 2;
 
     /// <summary>Four units with three items each, the reference party of tools/balance.</summary>
     public static IReadOnlyList<(string Unit, string[] Items)> Party { get; } = ReadParty();
@@ -31,9 +35,17 @@ public static class Content
         var stages = Read(Path.Combine(folder, "stages.json"));
         var boss = stages["stages"]!.AsArray().Single(stage => (string?)stage!["id"] == Boss.Stage)!;
         var small = boss.DeepClone();
-        (small["id"], small["waves"]) = (Short.Stage, new JsonArray(boss["waves"]![0]!.DeepClone()));
+        var spawns = new JsonArray([.. boss["waves"]![0]!["enemies"]!.AsArray().Take(2).Select(spawn => spawn!.DeepClone())]);
+        foreach (var spawn in spawns) spawn!["enemy"] = Tough;
+        (small["id"], small["waves"]) = (Short.Stage, new JsonArray(new JsonObject { ["enemies"] = spawns }));
         stages["stages"]!.AsArray().Add(small);
         File.WriteAllText(Path.Combine(folder, "stages.json"), stages.ToJsonString());
+
+        var enemies = Read(Path.Combine(folder, "enemies.json"));
+        var tough = enemies["enemies"]!.AsArray().Single(enemy => (string?)enemy!["id"] == "en_ember_hound")!.DeepClone();
+        (tough["id"], tough["stats"]!["hp"]) = (Tough, (long)tough["stats"]!["hp"]! * MoreHealth);
+        enemies["enemies"]!.AsArray().Add(tough);
+        File.WriteAllText(Path.Combine(folder, "enemies.json"), enemies.ToJsonString());
 
         var raids = Read(Path.Combine(folder, "raids.json"));
         foreach (var raid in new[] { Boss, Short }) raids["raids"]!.AsArray().Add(new JsonObject { ["id"] = raid.Id, ["stage"] = raid.Stage });

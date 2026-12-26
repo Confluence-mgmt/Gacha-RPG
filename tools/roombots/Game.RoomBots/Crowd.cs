@@ -100,8 +100,8 @@ public static class Crowd
 
         var me = (await people.TakeAsync(1))[0];
         await using var witness = new Child<Spread>([Witness.Argument, hello.Address], null, [(Witness.TokenVariable, me.Token)]);
-        await Task.Delay(500);
-        await witness.AskAsync("clear");
+        do await Task.Delay(500); // until it is connected and warm. The last answer has cleared what it had
+        while ((await witness.AskAsync("clear")).Count < 5);
         await server.AskAsync("mark");
         var (from, began) = (Used(), Stopwatch.GetTimestamp());
         using var watching = new CancellationTokenSource();
