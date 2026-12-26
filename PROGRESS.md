@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T23:51Z | T-061 part 1 merged, T-075 started
+Heartbeat: 2026-12-26T00:01Z | T-067: attacker running
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-050 raid rooms (PR 58, review of 0717de0: 1 critical, 1 high, 3 medium. Being fixed, joins main, closes the hole for all jobs at once: R45) | worker | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
 | T-075 players go up a rank (rules, table, config first; battle and rooms when T-067 and T-050 are on main) | worker | - | claude/T-075-player-rank | ../Gacha-RPG-T-075 |
-| T-067 a battle uses everything (PR 69, first review approved d0b7772, small gaps + R57 + event switches being built, then second fresh review) | worker | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
+| T-067 a battle uses everything (PR 69, 53720d4 green, first review approved, attacker running) | reviewer | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
 
 ## Order into main
 
