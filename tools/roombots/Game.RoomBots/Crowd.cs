@@ -26,7 +26,7 @@ public sealed record Order
     /// <summary>In place of the minute of the server. Null: the minute.</summary>
     public int? HoldMs { get; init; }
 
-    /// <summary>Rooms before the first measurement: they fill the pools and compile the code.</summary>
+    /// <summary>Rooms before the first measurement: they fill the pools and compile the code. As many as are open at one time later: the buffers of a connection stay for the next one.</summary>
     public int WarmUp { get; init; } = 4;
 
     /// <summary>Collects in the middle, when all rooms are open, to see what a room weighs. That stops the server for a moment, so not where lateness counts.</summary>
@@ -35,7 +35,7 @@ public sealed record Order
     /// <summary>Settings of the server, such as Rooms__RoomsPerLoop.</summary>
     public (string Name, string Value)[] Settings { get; init; } = [];
 
-    /// <summary>So long the server stays at the end when something is still in its memory, so that one can look what holds it.</summary>
+    /// <summary>So long the server stays at the end, so that one can look into its memory.</summary>
     public int HoldS { get; init; }
 
     public string Folder { get; init; } = "";
@@ -120,9 +120,9 @@ public static class Crowd
         await witness.DisposeAsync();
         await EmptyAsync(server, order);
         var after = await CollectAsync(server);
-        if (order.HoldS > 0 && after.StillInMemory.Length > 0)
+        if (order.HoldS > 0)
         {
-            order.Say($"{after.StillInMemory.Length} things are still in memory. Process {server.Pid} waits {order.HoldS} s for whoever wants to look: dotnet-dump, gcroot");
+            order.Say($"{after.StillInMemory.Length} things are still in memory, and {after.Heap / 1e6:F1} MB. Process {server.Pid} waits {order.HoldS} s for whoever wants to look: dotnet-dump, gcroot");
             await Task.Delay(TimeSpan.FromSeconds(order.HoldS));
         }
         var fought = await ReadEndsAsync(postgres.Database, rooms);
@@ -180,7 +180,7 @@ public static class Crowd
                 return facts; // nobody knows where these players are now
             }
             foreach (var (account, phone) in team.Zip(facts.Phones))
-                if (phone.State != PhoneEnd.Away || phone.Heard is not null) people.GiveBack(account); // the others still have their seat
+                if (!phone.MaySit && (phone.State != PhoneEnd.Away || phone.Heard is not null)) people.GiveBack(account); // the others still have their seat
             return facts;
         }
     }

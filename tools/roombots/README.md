@@ -28,7 +28,8 @@ that saw it are those in the database.
 
 **Nothing left over**, when the last room is over and the last seat has run out: no room, no phone, no fight on the server; no fight without an end and no fighter still "fighting" in the
 database; after a full collection not one of the rooms, fights and phones is still in the memory of the server, and the heap has grown by less than 2 MB and 10 KB for each room.
-That is for a server that has played some rooms before the first measurement. The 20 rooms of the check have no time for that, so there it is 5 MB and 10 KB for each room: the pools and caches that a
+That is for a server that has played as many rooms at once before the first measurement as it will play later: the buffers of a connection stay for the next one, so memory goes up once with the
+number of phones. The 20 rooms of the check have no time for that, so there it is 5 MB and 10 KB for each room: the pools and caches that a
 server fills once were 1.5 to 2 MB. A room that is still held is found there by the first half of the sentence, and slow growth by the thousand.
 
 One exception came after the first runs, with its reason: **one room for each loop** may still be in memory. A memory dump (`--hold`, then `gcroot` of `dotnet-dump`) shows what holds it: the thread of

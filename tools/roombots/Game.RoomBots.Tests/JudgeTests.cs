@@ -58,6 +58,16 @@ public sealed class JudgeTests
         Assert.True(Judge.Of(rooms, Clean).Truth.IsGood);
     }
 
+    [Fact]
+    public void WhoCameBackForTheLastMomentIsJudgedByTheEnd()
+    {
+        var rooms = Rooms(1);
+        (rooms[0].Phones[2].Hashes, rooms[0].Phones[2].HashesDue) = (0, 0);
+        Assert.True(Judge.Of(rooms, Clean).Truth.IsGood);
+        rooms[0].Phones[2].End = (900, 8);
+        Assert.False(Judge.Of(rooms, Clean).Truth.IsGood);
+    }
+
     /// <summary>Also a room that is left out of the 95%, and also only one of a thousand.</summary>
     [Fact]
     public void OneOtherHashIsEnough()
@@ -126,7 +136,7 @@ public sealed class JudgeTests
     private static RoomFacts Good(RoomPlan plan)
     {
         var room = new RoomFacts(plan) { Fight = Guid.NewGuid() };
-        foreach (var phone in room.Phones) (phone.State, phone.Heard, phone.End, phone.Hashes) = (PhoneEnd.There, RoomOutcome.Won, (900, 7), 30);
+        foreach (var phone in room.Phones) (phone.State, phone.Heard, phone.End, phone.Hashes, phone.HashesDue) = (PhoneEnd.There, RoomOutcome.Won, (900, 7), 30, 30);
         room.Saved = Saved(room, "won");
         return room;
     }

@@ -199,7 +199,8 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
                 }
                 catch (Exception e) when (IsNetwork(e))
                 {
-                    await BrokenAsync(phone, bot, e, Stopwatch.GetTimestamp()); // the player has seen it all. The seat goes by itself
+                    await BrokenAsync(phone, bot, e, Stopwatch.GetTimestamp());
+                    facts.MaySit = true; // the player has seen it all, and does not come back for that. The seat goes by itself
                 }
                 return;
             }

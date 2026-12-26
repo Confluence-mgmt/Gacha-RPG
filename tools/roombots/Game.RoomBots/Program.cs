@@ -16,7 +16,7 @@ const string Help = """
       --pace MS        from one opening to the next (100)
       --weigh          collect once when all rooms are open, to see what a room weighs. It stops the server for a moment
       --set NAME=VALUE a setting of the server, such as Rooms__RoomsPerLoop=1000
-      --hold S         keep the server so many seconds at the end when something is still in its memory
+      --hold S         keep the server so many seconds at the end, for whoever wants to look into its memory
       --folder PATH    for the log of the server (a new one in /tmp)
     """;
 
@@ -42,6 +42,7 @@ for (var i = 0; i < args.Length; i++)
     }
 }
 if (order.AtOnce == 0) order = order with { AtOnce = order.Rooms };
+if (order.Only is null) order = order with { WarmUp = Math.Min(order.AtOnce, order.Rooms) };
 if (order.Folder == "") order = order with { Folder = Directory.CreateTempSubdirectory("T-051-roombots-").FullName };
 if (order.Only is { } only) Console.WriteLine(Plan.Of(order.Seed, only, order.Raid.Ticks));
 

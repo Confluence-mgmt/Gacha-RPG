@@ -171,8 +171,14 @@ public sealed class Phone : IRoomHubReceiver, IAsyncDisposable
             _facts.Wrong.Enqueue($"steps to {steps.Tick} at tick {Tick}");
             return;
         }
+        var isDue = steps.Tick / SimInfo.TicksPerSecond > Tick / SimInfo.TicksPerSecond;
         Step(steps.Tick, steps.Inputs);
-        if (steps.Hash is not { } hash) return;
+        if (isDue) _facts.HashesDue++;
+        if (steps.Hash is not { } hash)
+        {
+            if (isDue) _facts.Wrong.Enqueue($"no hash with the steps to {steps.Tick}");
+            return;
+        }
         if (hash == _battle.StateHash()) _facts.Hashes++;
         else _facts.Wrong.Enqueue($"another state after tick {steps.Tick} of fight {Fight!.Fight}");
     });

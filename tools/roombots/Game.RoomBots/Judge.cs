@@ -33,6 +33,12 @@ public sealed class PhoneFacts(BotPlan plan)
     /// <summary>Hashes of the server that were the same here.</summary>
     public int Hashes;
 
+    /// <summary>How many had to come: one with each full second of the fight that this phone saw live. Who is back only for the last moment has none, and is judged by the end.</summary>
+    public int HashesDue;
+
+    /// <summary>The player closed the app in front of the results, so the server holds the seat for a while.</summary>
+    public bool MaySit { get; set; }
+
     /// <summary>Not one is allowed.</summary>
     public ConcurrentQueue<string> Wrong { get; } = [];
 
@@ -173,7 +179,7 @@ public static class Judge
             foreach (var what in phone.Wrong) yield return $"{name}: {what}";
             if (room.Saved is not { Result: "won" or "lost" } saved) continue;
             if (phone.State == PhoneEnd.There && phone.Heard is not null && phone.End is null) yield return $"{name} heard the result and has no end of its own";
-            if (phone.State == PhoneEnd.There && phone.Hashes == 0) yield return $"{name} compared nothing";
+            if (phone is { State: PhoneEnd.There, Hashes: 0, HashesDue: > 0 }) yield return $"{name} compared nothing";
             if (phone.End is { } end && (end.Tick != saved.Ticks || end.Hash != saved.Hash)) yield return $"{name} ended at tick {end.Tick} with {end.Hash:x16}, the server at {saved.Ticks} with {saved.Hash:x16}";
         }
     }
