@@ -84,9 +84,9 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | in flight |
-| T-079 | Units, equipment and growing | parallel | T-077 | in flight |
+| T-079 | Units, equipment and growing | parallel | T-077 | approved fb5e32f06a1680ce11d1dc22574e88af5fb32d4c |
 | T-080 | Summon | parallel | T-028, T-077 | merged |
-| T-081 | Shop, menu, friends and town | parallel | T-077 | in flight |
+| T-081 | Shop, menu, friends and town | parallel | T-077 | merged |
 | T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | todo |
 | T-083 | Real pictures out of Unity | serial | T-040 | merged |
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
@@ -94,6 +94,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-086 | One database connection at a time | parallel | none | merged |
 | T-087 | Several breaks in one tap | parallel | T-055, T-086 | approved 6923826451440cd09bf82d8d7d330d981032c6e3 |
 | T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | todo |
-| T-089 | The first start, and the start after a deletion | serial | T-081 | todo |
+| T-089 | The first start, and the start after a deletion | serial | T-081 | in flight |
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | todo |
 | T-091 | A real list of words for names | parallel | T-055 | in flight |
+| T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | todo |

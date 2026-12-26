@@ -74,6 +74,8 @@ A button is there when somebody brings its place. Nobody does, and its room stay
 
 Now there: Home, Gifts, Items, Missions, and Quests, World, Exploring (`Quests/README.md`). News has no source on the server.
 
+`SignedOut` has no button: the desk opens it by itself when the account was deleted (`MenuDesk.GonePlace`, brought by MenuPages).
+
 ## Test it
 
 ```csharp
