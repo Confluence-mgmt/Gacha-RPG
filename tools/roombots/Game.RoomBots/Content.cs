@@ -26,7 +26,7 @@ public static class Content
     /// <summary>Four units with three items each, the reference party of tools/balance.</summary>
     public static IReadOnlyList<(string Unit, string[] Items)> Party { get; } = ReadParty();
 
-    /// <summary>Writes the config of the bots into a new folder. The time limit is the same for all stages of a config, so it goes by the raid that is played.</summary>
+    /// <summary>Writes the config of the bots into a new folder. The time limit is the same for all stages of a config, so it goes by the raid that is played. Where that is the boss, the short raid only warms up, and ends as soon as its two enemies are down.</summary>
     public static void Write(string folder, BotRaid played)
     {
         Directory.CreateDirectory(folder);
@@ -43,7 +43,7 @@ public static class Content
 
         var enemies = Read(Path.Combine(folder, "enemies.json"));
         var tough = enemies["enemies"]!.AsArray().Single(enemy => (string?)enemy!["id"] == "en_ember_hound")!.DeepClone();
-        (tough["id"], tough["stats"]!["hp"]) = (Tough, (long)tough["stats"]!["hp"]! * MoreHealth);
+        (tough["id"], tough["stats"]!["hp"]) = (Tough, (long)tough["stats"]!["hp"]! * (played == Short ? MoreHealth : 1));
         enemies["enemies"]!.AsArray().Add(tough);
         File.WriteAllText(Path.Combine(folder, "enemies.json"), enemies.ToJsonString());
 
