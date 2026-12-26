@@ -8,7 +8,14 @@
     { "id": "dupe_token", "kind": "dupe_token", "limit": 999999 },
     { "id": "arena_medal", "kind": "arena_medal", "limit": 999999 },
     { "id": "guild_mark", "kind": "guild_mark", "limit": 999999 },
-    { "id": "market_bell", "kind": "event" }
+    { "id": "rope_strand", "kind": "event" },
+    { "id": "choir_sheet", "kind": "event" },
+    { "id": "forge_nail", "kind": "event" },
+    { "id": "root_acorn", "kind": "event" },
+    { "id": "market_bell", "kind": "event" },
+    { "id": "reed_lantern", "kind": "event" },
+    { "id": "tinker_button", "kind": "event" },
+    { "id": "kite_ribbon", "kind": "event" }
   ],
   "shops": [
     {
@@ -57,6 +64,86 @@
       ]
     },
     {
+      "id": "sh_rope",
+      "lines": [
+        { "id": "rope_crystals", "gives": [{ "kind": "currency", "id": "crystals", "count": 10 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 300 }], "stock": { "count": 3, "per": "event" } },
+        { "id": "rope_break_stone", "gives": [{ "kind": "material", "id": "break_stone", "count": 1 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 800 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "rope_soul", "gives": [{ "kind": "currency", "id": "soul", "count": 5 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 200 }], "stock": { "count": 6, "per": "event" } },
+        { "id": "rope_stone_physical", "gives": [{ "kind": "material", "id": "stone_physical", "count": 1 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "rope_stone_magic", "gives": [{ "kind": "material", "id": "stone_magic", "count": 1 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "rope_stone_defense", "gives": [{ "kind": "material", "id": "stone_defense", "count": 1 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "rope_stone_heal", "gives": [{ "kind": "material", "id": "stone_heal", "count": 1 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "rope_stone_support", "gives": [{ "kind": "material", "id": "stone_support", "count": 1 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "rope_boost_hp", "gives": [{ "kind": "material", "id": "boost_hp", "count": 5 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "rope_boost_atk", "gives": [{ "kind": "material", "id": "boost_atk", "count": 5 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "rope_boost_def", "gives": [{ "kind": "material", "id": "boost_def", "count": 5 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "rope_boost_hp_king", "gives": [{ "kind": "material", "id": "boost_hp_king", "count": 1 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "rope_boost_atk_king", "gives": [{ "kind": "material", "id": "boost_atk_king", "count": 1 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "rope_boost_def_king", "gives": [{ "kind": "material", "id": "boost_def_king", "count": 1 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "rope_gold", "gives": [{ "kind": "currency", "id": "gold", "count": 1000 }], "price": [{ "kind": "currency", "id": "rope_strand", "count": 10 }] }
+      ]
+    },
+    {
+      "id": "sh_choir",
+      "lines": [
+        { "id": "choir_crystals", "gives": [{ "kind": "currency", "id": "crystals", "count": 10 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 300 }], "stock": { "count": 3, "per": "event" } },
+        { "id": "choir_break_stone", "gives": [{ "kind": "material", "id": "break_stone", "count": 1 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 800 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "choir_soul", "gives": [{ "kind": "currency", "id": "soul", "count": 5 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 200 }], "stock": { "count": 6, "per": "event" } },
+        { "id": "choir_stone_physical", "gives": [{ "kind": "material", "id": "stone_physical", "count": 1 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "choir_stone_magic", "gives": [{ "kind": "material", "id": "stone_magic", "count": 1 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "choir_stone_defense", "gives": [{ "kind": "material", "id": "stone_defense", "count": 1 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "choir_stone_heal", "gives": [{ "kind": "material", "id": "stone_heal", "count": 1 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "choir_stone_support", "gives": [{ "kind": "material", "id": "stone_support", "count": 1 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "choir_boost_hp", "gives": [{ "kind": "material", "id": "boost_hp", "count": 5 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "choir_boost_atk", "gives": [{ "kind": "material", "id": "boost_atk", "count": 5 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "choir_boost_def", "gives": [{ "kind": "material", "id": "boost_def", "count": 5 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "choir_boost_hp_king", "gives": [{ "kind": "material", "id": "boost_hp_king", "count": 1 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "choir_boost_atk_king", "gives": [{ "kind": "material", "id": "boost_atk_king", "count": 1 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "choir_boost_def_king", "gives": [{ "kind": "material", "id": "boost_def_king", "count": 1 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "choir_gold", "gives": [{ "kind": "currency", "id": "gold", "count": 1000 }], "price": [{ "kind": "currency", "id": "choir_sheet", "count": 10 }] }
+      ]
+    },
+    {
+      "id": "sh_forge",
+      "lines": [
+        { "id": "forge_crystals", "gives": [{ "kind": "currency", "id": "crystals", "count": 10 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 300 }], "stock": { "count": 3, "per": "event" } },
+        { "id": "forge_break_stone", "gives": [{ "kind": "material", "id": "break_stone", "count": 1 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 800 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "forge_soul", "gives": [{ "kind": "currency", "id": "soul", "count": 5 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 200 }], "stock": { "count": 6, "per": "event" } },
+        { "id": "forge_stone_physical", "gives": [{ "kind": "material", "id": "stone_physical", "count": 1 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "forge_stone_magic", "gives": [{ "kind": "material", "id": "stone_magic", "count": 1 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "forge_stone_defense", "gives": [{ "kind": "material", "id": "stone_defense", "count": 1 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "forge_stone_heal", "gives": [{ "kind": "material", "id": "stone_heal", "count": 1 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "forge_stone_support", "gives": [{ "kind": "material", "id": "stone_support", "count": 1 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "forge_boost_hp", "gives": [{ "kind": "material", "id": "boost_hp", "count": 5 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "forge_boost_atk", "gives": [{ "kind": "material", "id": "boost_atk", "count": 5 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "forge_boost_def", "gives": [{ "kind": "material", "id": "boost_def", "count": 5 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "forge_boost_hp_king", "gives": [{ "kind": "material", "id": "boost_hp_king", "count": 1 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "forge_boost_atk_king", "gives": [{ "kind": "material", "id": "boost_atk_king", "count": 1 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "forge_boost_def_king", "gives": [{ "kind": "material", "id": "boost_def_king", "count": 1 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "forge_gold", "gives": [{ "kind": "currency", "id": "gold", "count": 1000 }], "price": [{ "kind": "currency", "id": "forge_nail", "count": 10 }] }
+      ]
+    },
+    {
+      "id": "sh_root",
+      "lines": [
+        { "id": "root_crystals", "gives": [{ "kind": "currency", "id": "crystals", "count": 10 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 300 }], "stock": { "count": 3, "per": "event" } },
+        { "id": "root_break_stone", "gives": [{ "kind": "material", "id": "break_stone", "count": 1 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 800 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "root_soul", "gives": [{ "kind": "currency", "id": "soul", "count": 5 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 200 }], "stock": { "count": 6, "per": "event" } },
+        { "id": "root_stone_physical", "gives": [{ "kind": "material", "id": "stone_physical", "count": 1 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "root_stone_magic", "gives": [{ "kind": "material", "id": "stone_magic", "count": 1 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "root_stone_defense", "gives": [{ "kind": "material", "id": "stone_defense", "count": 1 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "root_stone_heal", "gives": [{ "kind": "material", "id": "stone_heal", "count": 1 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "root_stone_support", "gives": [{ "kind": "material", "id": "stone_support", "count": 1 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "root_boost_hp", "gives": [{ "kind": "material", "id": "boost_hp", "count": 5 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "root_boost_atk", "gives": [{ "kind": "material", "id": "boost_atk", "count": 5 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "root_boost_def", "gives": [{ "kind": "material", "id": "boost_def", "count": 5 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "root_boost_hp_king", "gives": [{ "kind": "material", "id": "boost_hp_king", "count": 1 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "root_boost_atk_king", "gives": [{ "kind": "material", "id": "boost_atk_king", "count": 1 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "root_boost_def_king", "gives": [{ "kind": "material", "id": "boost_def_king", "count": 1 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "root_gold", "gives": [{ "kind": "currency", "id": "gold", "count": 1000 }], "price": [{ "kind": "currency", "id": "root_acorn", "count": 10 }] }
+      ]
+    },
+    {
       "id": "sh_market",
       "lines": [
         { "id": "market_crystals", "gives": [{ "kind": "currency", "id": "crystals", "count": 10 }], "price": [{ "kind": "currency", "id": "market_bell", "count": 300 }], "stock": { "count": 3, "per": "event" } },
@@ -74,6 +161,66 @@
         { "id": "market_boost_atk_king", "gives": [{ "kind": "material", "id": "boost_atk_king", "count": 1 }], "price": [{ "kind": "currency", "id": "market_bell", "count": 100 }], "stock": { "count": 2, "per": "event" } },
         { "id": "market_boost_def_king", "gives": [{ "kind": "material", "id": "boost_def_king", "count": 1 }], "price": [{ "kind": "currency", "id": "market_bell", "count": 100 }], "stock": { "count": 2, "per": "event" } },
         { "id": "market_gold", "gives": [{ "kind": "currency", "id": "gold", "count": 1000 }], "price": [{ "kind": "currency", "id": "market_bell", "count": 10 }] }
+      ]
+    },
+    {
+      "id": "sh_ferry",
+      "lines": [
+        { "id": "ferry_crystals", "gives": [{ "kind": "currency", "id": "crystals", "count": 10 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 300 }], "stock": { "count": 3, "per": "event" } },
+        { "id": "ferry_break_stone", "gives": [{ "kind": "material", "id": "break_stone", "count": 1 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 800 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "ferry_soul", "gives": [{ "kind": "currency", "id": "soul", "count": 5 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 200 }], "stock": { "count": 6, "per": "event" } },
+        { "id": "ferry_stone_physical", "gives": [{ "kind": "material", "id": "stone_physical", "count": 1 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "ferry_stone_magic", "gives": [{ "kind": "material", "id": "stone_magic", "count": 1 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "ferry_stone_defense", "gives": [{ "kind": "material", "id": "stone_defense", "count": 1 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "ferry_stone_heal", "gives": [{ "kind": "material", "id": "stone_heal", "count": 1 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "ferry_stone_support", "gives": [{ "kind": "material", "id": "stone_support", "count": 1 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "ferry_boost_hp", "gives": [{ "kind": "material", "id": "boost_hp", "count": 5 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "ferry_boost_atk", "gives": [{ "kind": "material", "id": "boost_atk", "count": 5 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "ferry_boost_def", "gives": [{ "kind": "material", "id": "boost_def", "count": 5 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "ferry_boost_hp_king", "gives": [{ "kind": "material", "id": "boost_hp_king", "count": 1 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "ferry_boost_atk_king", "gives": [{ "kind": "material", "id": "boost_atk_king", "count": 1 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "ferry_boost_def_king", "gives": [{ "kind": "material", "id": "boost_def_king", "count": 1 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "ferry_gold", "gives": [{ "kind": "currency", "id": "gold", "count": 1000 }], "price": [{ "kind": "currency", "id": "reed_lantern", "count": 10 }] }
+      ]
+    },
+    {
+      "id": "sh_tinker",
+      "lines": [
+        { "id": "tinker_crystals", "gives": [{ "kind": "currency", "id": "crystals", "count": 10 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 300 }], "stock": { "count": 3, "per": "event" } },
+        { "id": "tinker_break_stone", "gives": [{ "kind": "material", "id": "break_stone", "count": 1 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 800 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "tinker_soul", "gives": [{ "kind": "currency", "id": "soul", "count": 5 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 200 }], "stock": { "count": 6, "per": "event" } },
+        { "id": "tinker_stone_physical", "gives": [{ "kind": "material", "id": "stone_physical", "count": 1 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "tinker_stone_magic", "gives": [{ "kind": "material", "id": "stone_magic", "count": 1 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "tinker_stone_defense", "gives": [{ "kind": "material", "id": "stone_defense", "count": 1 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "tinker_stone_heal", "gives": [{ "kind": "material", "id": "stone_heal", "count": 1 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "tinker_stone_support", "gives": [{ "kind": "material", "id": "stone_support", "count": 1 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "tinker_boost_hp", "gives": [{ "kind": "material", "id": "boost_hp", "count": 5 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "tinker_boost_atk", "gives": [{ "kind": "material", "id": "boost_atk", "count": 5 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "tinker_boost_def", "gives": [{ "kind": "material", "id": "boost_def", "count": 5 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "tinker_boost_hp_king", "gives": [{ "kind": "material", "id": "boost_hp_king", "count": 1 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "tinker_boost_atk_king", "gives": [{ "kind": "material", "id": "boost_atk_king", "count": 1 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "tinker_boost_def_king", "gives": [{ "kind": "material", "id": "boost_def_king", "count": 1 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "tinker_gold", "gives": [{ "kind": "currency", "id": "gold", "count": 1000 }], "price": [{ "kind": "currency", "id": "tinker_button", "count": 10 }] }
+      ]
+    },
+    {
+      "id": "sh_kite",
+      "lines": [
+        { "id": "kite_crystals", "gives": [{ "kind": "currency", "id": "crystals", "count": 10 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 300 }], "stock": { "count": 3, "per": "event" } },
+        { "id": "kite_break_stone", "gives": [{ "kind": "material", "id": "break_stone", "count": 1 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 800 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "kite_soul", "gives": [{ "kind": "currency", "id": "soul", "count": 5 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 200 }], "stock": { "count": 6, "per": "event" } },
+        { "id": "kite_stone_physical", "gives": [{ "kind": "material", "id": "stone_physical", "count": 1 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "kite_stone_magic", "gives": [{ "kind": "material", "id": "stone_magic", "count": 1 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "kite_stone_defense", "gives": [{ "kind": "material", "id": "stone_defense", "count": 1 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "kite_stone_heal", "gives": [{ "kind": "material", "id": "stone_heal", "count": 1 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "kite_stone_support", "gives": [{ "kind": "material", "id": "stone_support", "count": 1 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 200 }], "stock": { "count": 1, "per": "event" } },
+        { "id": "kite_boost_hp", "gives": [{ "kind": "material", "id": "boost_hp", "count": 5 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "kite_boost_atk", "gives": [{ "kind": "material", "id": "boost_atk", "count": 5 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "kite_boost_def", "gives": [{ "kind": "material", "id": "boost_def", "count": 5 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 100 }], "stock": { "count": 5, "per": "event" } },
+        { "id": "kite_boost_hp_king", "gives": [{ "kind": "material", "id": "boost_hp_king", "count": 1 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "kite_boost_atk_king", "gives": [{ "kind": "material", "id": "boost_atk_king", "count": 1 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "kite_boost_def_king", "gives": [{ "kind": "material", "id": "boost_def_king", "count": 1 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 100 }], "stock": { "count": 2, "per": "event" } },
+        { "id": "kite_gold", "gives": [{ "kind": "currency", "id": "gold", "count": 1000 }], "price": [{ "kind": "currency", "id": "kite_ribbon", "count": 10 }] }
       ]
     }
   ]
