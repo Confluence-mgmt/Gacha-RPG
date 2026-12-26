@@ -83,5 +83,5 @@ public sealed class AutoSeller(GameConfig live, SellingTerms terms, DropBook boo
 
     private int StarsOf(string item) => live.Tables.EquipmentTable.FindById(item).Stars;
 
-    private static bool IsOfAnEvent(GameConfig config, string stage) => config.Tables.GameEventTable.All.Any(one => one.Stages.Contains(stage, StringComparer.Ordinal));
+    private static bool IsOfAnEvent(GameConfig config, string stage) => config.Tables.GameEventTable.All.Any(one => one.Has(stage));
 }

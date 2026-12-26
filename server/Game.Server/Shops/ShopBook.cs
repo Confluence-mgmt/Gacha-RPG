@@ -20,8 +20,9 @@ public sealed class ShopBook
     private readonly FrozenDictionary<string, ItemAmount> copies;
 
     /// <param name="copies">For each unit what one more of it becomes when a copy has every break it can have (spec 7.5).</param>
+    /// <param name="sales">For each item of the box that can be sold what one piece brings (ruling R61).</param>
     /// <exception cref="ArgumentException">The rules, shops and events do not fit together.</exception>
-    public ShopBook(ShopRules rules, IEnumerable<Shop> shops, EventBook events, IReadOnlyDictionary<string, ItemAmount>? copies = null)
+    public ShopBook(ShopRules rules, IEnumerable<Shop> shops, EventBook events, IReadOnlyDictionary<string, ItemAmount>? copies = null, IReadOnlyDictionary<string, ItemAmount>? sales = null)
     {
         this.copies = (copies ?? new Dictionary<string, ItemAmount>()).ToFrozenDictionary(StringComparer.Ordinal);
         this.rules = rules with { MostHeld = rules.MostHeld.ToFrozenDictionary(StringComparer.Ordinal) };
@@ -64,13 +65,15 @@ public sealed class ShopBook
             if (shop != null && now < plan.End) CheckTemplate(plan, shop);
         }
 
-        // Left-over currency is a trade too: gold for currency, wait, and more gold. So is a unit of which a copy has every break.
+        // Left-over currency is a trade too: gold for currency, wait, and more gold. So is a unit of which a copy has every break, and an item that is sold.
         Trade[] trades =
         [
             .. open.SelectMany(shop => shop.Lines).Select(line => new Trade(line.Id, line.Price, line.Gives)),
             .. events.Plans.Where(plan => now < events.ShopCloses(plan)).Select(plan => new Trade($"left-over {plan.Currency}", [new(plan.Currency, 1)], [new(gold, plan.LeftoverGold)])),
             .. open.SelectMany(shop => shop.Lines).SelectMany(line => line.Gives).Select(gain => gain.Item).Distinct(StringComparer.Ordinal)
                 .Where(this.copies.ContainsKey).Select(unit => new Trade($"one more {unit}", [new(unit, 1)], [this.copies[unit]])),
+            .. open.SelectMany(shop => shop.Lines).SelectMany(line => line.Gives).Select(gain => gain.Item).Distinct(StringComparer.Ordinal)
+                .Where(item => sales?.ContainsKey(item) == true).Select(item => new Trade($"selling {item}", [new(item, 1)], [sales![item]])),
         ];
         var loop = ShopLoops.Find(trades);
         Need(loop == null, $"buying in a loop makes more out of nothing: {string.Join(" + ", loop ?? [])}");

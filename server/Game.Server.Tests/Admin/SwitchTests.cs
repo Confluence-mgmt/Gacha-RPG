@@ -184,9 +184,9 @@ public sealed partial class AdminTests
         Assert.DoesNotContain("The banner &quot;lim_b&quot;", (await browser.GetAsync("/Switches")).Text);
 
         // Moved far enough, then over, and then gone from the config: there is nothing left to ask for.
-        server.Knobs().Terms["lim_a"] = new(SummonContent.Hours(-1), SummonContent.Hours(48), true, null);
+        server.Knobs().Terms["lim_a"] = new(SummonContent.Hours(-1), SummonContent.Hours(48), null);
         Assert.Contains("Done: the live", (await browser.GetAsync("/Switches")).Text);
-        server.Knobs().Terms["lim_a"] = new(SummonContent.Hours(-48), SummonContent.Hours(-1), true, null);
+        server.Knobs().Terms["lim_a"] = new(SummonContent.Hours(-48), SummonContent.Hours(-1), null);
         SummonContent.GoLive(server, SummonContent.Changed("lim_a", null));
         Assert.DoesNotContain("lim_a", (await browser.GetAsync("/Switches")).Text);
 
@@ -240,8 +240,8 @@ public sealed partial class AdminTests
         var database = await postgres.NewDatabaseAsync();
         await using var server = await TestServer.StartAsync(database, [SummonContent.Setting(SummonContent.AsItIs), .. AdminOn]);
         SummonContent.OpenAll(server);
-        server.Knobs().Terms["lim_b"] = new(SummonContent.Hours(1), SummonContent.Hours(30), true, null);
-        server.Knobs().Terms["gear"] = new(SummonContent.Hours(-9), SummonContent.Hours(-6), true, null);
+        server.Knobs().Terms["lim_b"] = new(SummonContent.Hours(1), SummonContent.Hours(30), null);
+        server.Knobs().Terms["gear"] = new(SummonContent.Hours(-9), SummonContent.Hours(-6), null);
         using var browser = await server.LoggedInAsync();
         await browser.SwitchOffAsync("all:", "Maintenance");
         await browser.SwitchOffAsync("feature:Summon", "No summoning"); // at the same time: that takes nothing more away
@@ -252,7 +252,7 @@ public sealed partial class AdminTests
         Assert.DoesNotContain("Move it to", page);
 
         await LongerOffAsync(database, "5 hours", "true");
-        server.Knobs().Terms["lim_b"] = new(SummonContent.Hours(-2), SummonContent.Hours(30), true, null); // it opened while all was off
+        server.Knobs().Terms["lim_b"] = new(SummonContent.Hours(-2), SummonContent.Hours(30), null); // it opened while all was off
         Assert.Matches("The banner &quot;lim_a&quot; was off for [^&]*It is still off, so this time still grows", (await browser.GetAsync("/Switches")).Text.ReplaceLineEndings(" "));
         await OnAsync(browser, 1);
         await OnAsync(browser, 2);

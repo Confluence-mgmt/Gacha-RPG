@@ -81,7 +81,7 @@ internal sealed class EventRelease(ShopShelf shelf) : IStageRelease
         return entry.Refused switch
         {
             EventRefusal.NotStarted => entry.Starts,
-            null or EventRefusal.UnknownStage when !config.Tables.GameEventTable.All.Any(one => one.Stages.Contains(stage.Id, StringComparer.Ordinal)) => DateTimeOffset.MinValue,
+            null or EventRefusal.UnknownStage when !config.Tables.GameEventTable.All.Any(one => one.Has(stage.Id)) => DateTimeOffset.MinValue,
             _ => null, // of an event that nobody can run yet
         };
     }

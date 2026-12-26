@@ -38,7 +38,7 @@ public sealed class WalletTests(PostgresFixture postgres)
     {
         await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), TestConfig.With(
             ("growth", """{ "materials": [{ "id": "ma_01", "unearnable": "test" }], "steps": [] }"""),
-            ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "arena_medals" }], "items": [] }""")));
+            ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "arena_medals" }], "shops": [] }""")));
         using var phone = server.Connect((await server.NewPlayerAsync()).Token);
         Assert.Equal("paid 0, free 0, arena_medals 2, ma_01 3", Show(await Trade(phone, give: [("ma_01", 3), ("arena_medals", 2)])));
         Assert.Equal("paid 0, free 0, ma_01 1", Show(await Trade(phone, take: [("ma_01", 2)])));
