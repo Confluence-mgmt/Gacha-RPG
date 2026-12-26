@@ -1,0 +1,150 @@
+using System;
+using System.Collections;
+using System.Linq;
+using Game.App;
+using Game.Sim;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Game.BattleView.Tests
+{
+    /// <summary>Needs Unity: play mode. The real Battle scene with the shipped config.</summary>
+    public sealed class BattleSceneTests
+    {
+        [TearDown]
+        public void NoArt() => BattleLooks.Art = null;
+
+        [UnityTest]
+        public IEnumerator SameFightOnTheScreen()
+        {
+            var screen = new Found();
+            yield return Ready(screen);
+            var fight = screen.It.Fight!;
+            var layout = screen.It.Layout!;
+            var canvas = Frame().Background.rect;
+            Assert.AreEqual(canvas.height, layout.Height, 0.01f);
+            Assert.AreEqual(canvas.height / 200, Frame().Camera.orthographicSize, 0.001f, "a pixel of the canvas is a hundredth of a unit");
+
+            fight.SkipMoment();
+            yield return Until(() => fight.State.Tick > 30);
+            var drawn = Frame().GetComponentsInChildren<SpriteRenderer>().Where(s => s.enabled && s.name == "Plain").ToArray();
+            Assert.AreEqual(fight.Figures.Count(f => f.OpacityAt(fight.Clock.Time) > 0), drawn.Length);
+
+            screen.It.Pause();
+            Assert.AreEqual(WithoutAScreen(fight), fight.Hash);
+        }
+
+        [UnityTest]
+        public IEnumerator PausesWithThePhone()
+        {
+            var screen = new Found();
+            yield return Ready(screen);
+            var fight = screen.It.Fight!;
+            fight.SkipMoment();
+            screen.It.SendMessage("OnApplicationPause", true);
+            var tick = fight.State.Tick;
+            yield return null;
+            yield return null;
+            Assert.AreEqual(tick, fight.State.Tick);
+            Assert.AreEqual(DisplayStyle.Flex, Frame().Menu.Q("box").style.display.value, "says that it is paused");
+
+            screen.It.SendMessage("OnApplicationPause", false);
+            yield return null;
+            Assert.IsTrue(fight.Clock.IsHeld, "only the player goes on");
+            screen.It.GoOn();
+            yield return Until(() => fight.State.Tick > tick);
+
+            screen.It.HidePlainControls();
+            Assert.AreEqual(DisplayStyle.None, Frame().Menu.Q("battle").style.display.value);
+        }
+
+        [UnityTest]
+        public IEnumerator ArtTakesThePlaceOfTheShapes()
+        {
+            var art = new ArtForTheFirst();
+            BattleLooks.Art = art;
+            var screen = new Found();
+            yield return Ready(screen);
+            yield return Until(() => art.Shots > 2);
+            var first = screen.It.Fight!.Figures[0];
+            var holder = Frame().GetComponentsInChildren<Transform>().Single(t => t.name == first.Id);
+            Assert.IsNull(holder.Find("Plain"));
+            Assert.Greater(holder.localScale.x, 0, "the art looks to the left, as our party does");
+            var enemy = screen.It.Fight.Figures.First(f => f.IsEnemy).Id;
+            Assert.IsTrue(Frame().GetComponentsInChildren<Transform>(true).Where(t => t.name == enemy).All(t => t.Find("Plain") != null), "no art: a plain shape");
+        }
+
+        [UnityTest]
+        public IEnumerator HomeLeadsToTheFight()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
+            yield return Until(() => Frame().Menu.Q<Button>("test-fight") != null);
+            BattleScreen.OpenTest();
+            yield return Until(() => SceneManager.GetActiveScene().name == SceneNames.Battle);
+        }
+
+        private static ulong WithoutAScreen(Fight fight)
+        {
+            var battle = Battle.Create(fight.Rules, fight.Setup, fight.Seed);
+            while (battle.State.Tick < fight.State.Tick) battle.Step(ReadOnlySpan<BattleInput>.Empty);
+            return battle.StateHash();
+        }
+
+        /// <summary>Another feature waits for the fight in the same way.</summary>
+        private static IEnumerator Ready(Found found)
+        {
+            var before = InBattle();
+            Assert.IsTrue(BattleScreen.OpenTest());
+            Assert.IsFalse(BattleScreen.OpenTest(), "one is loading already");
+            // Features get their turn in the Start of the frame: a moment after the scene is there.
+            yield return Until(() => InBattle() != null && InBattle() != before);
+            found.It = InBattle()!;
+            var ready = false;
+            found.It.WhenReady(() => ready = true);
+            yield return Until(() => ready);
+        }
+
+        [UnityTest]
+        public IEnumerator NobodyChoseAFight()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneNames.Battle, LoadSceneMode.Single);
+            yield return Until(() => InBattle() != null && Frame().Menu.Q<Label>("title") != null);
+            var title = Frame().Menu.Q<Label>("title");
+            var loading = title.text;
+            yield return Until(() => title.text != loading);
+            Assert.IsNull(InBattle()!.Fight);
+        }
+
+        /// <summary>Null as long as the old scene, or none, is there.</summary>
+        private static BattleScreen? InBattle() => UnityEngine.Object.FindObjectsByType<BattleScreen>(FindObjectsSortMode.None).FirstOrDefault();
+
+        private static SceneFrame Frame() => UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single();
+
+        private static IEnumerator Until(Func<bool> done)
+        {
+            var end = Time.realtimeSinceStartup + 30;
+            while (!done())
+            {
+                if (Time.realtimeSinceStartup > end) Assert.Fail("waited 30 seconds");
+                yield return null;
+            }
+        }
+
+        private sealed class Found
+        {
+            public BattleScreen It = null!;
+        }
+
+        private sealed class ArtForTheFirst : IFigureLooks, IFigureLook
+        {
+            public int Shots { get; private set; }
+
+            public IFigureLook? Make(Figure figure, Transform holder) => figure.Unit.Index == 0 ? this : null;
+
+            public void Show(in FigureShot shot) => Shots++;
+        }
+    }
+}

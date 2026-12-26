@@ -35,7 +35,7 @@ public async UnaryResult<PullReply> Pull(PullRequest request) => await ChangeAsy
 
 | What | Value |
 |---|---|
-| Bands begin at | 13, 16, 18. Above 120 is a typing mistake. The config may only be higher |
+| Bands begin at | 13, 16, 18. Above 120 is a typing mistake. The config may only be higher. **It has them**: `ages` in `regions.json` |
 | Purchase | from 16 (R46). This one row opens it at 13 |
 | Paid pull | from 16, never lower |
 | All others | from 13, never lower |
@@ -44,7 +44,7 @@ public async UnaryResult<PullReply> Pull(PullRequest request) => await ChangeAsy
 | Deletion | after 14 days, or at once |
 | Extra time for an open payment | 3 days. Both together at most 28 days (GDPR 12(3): one month) |
 
-Until T-055 has added them, everything that needs one is closed, and the server names each at its start (`PrivacyTerms.Missing`). Also missing: how often an export can be made, and how long a device remembers the band of a deleted account.
+Until T-055 has added the others, everything that needs one is closed, and the server names each at its start (`PrivacyTerms.Missing`). Also missing: how often an export can be made, and how long a device remembers the band of a deleted account.
 
 ## A new table or column
 
@@ -81,7 +81,7 @@ A text that somebody here wrote about a player is the player's to see, and goes 
 
 ## How it works
 
-`FriendTerms` has an `AccessTable` of its own with a row that opens friends at 13. Until T-055 nobody can have an age, so they are closed all the same. With the config both must take the table from the services.
+`FriendTerms` has an `AccessTable` of its own with a row that opens friends at 13. It draws the line at the ages of the config, like this folder. When the config has the rows (part 4 of T-055), both must take the table from the services.
 
 - **Age.** Only the band is saved. The request store keeps a check sum of each request, and the few months of a life could be tried out against that. So the app sends 32 random bytes with the answer (`Salt`), and nobody keeps them.
 - **No way up.** An older answer than the last one is refused. The band of a deleted account is kept for its device, or deleting and starting again would be the way. The app keeps its secret after a deletion, so the next account on it is known: its first answer is made younger without a word. A new install that lost its secret is a new player to us, like a new phone.
