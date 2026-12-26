@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T01:27Z | T-007 second round
+Heartbeat: 2026-12-26T01:33Z | T-007 and T-075 part 1 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,12 +21,12 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-007 the app starts and logs in (PR 70, 7e00f8e: second round by orchestrator, own breaks running) | orchestrator | - | claude/T-007-boot | ../Gacha-RPG-T-007 |
+| T-007 the app starts and logs in (PR 70, approved, merging) | orchestrator | - | claude/T-007-boot | ../Gacha-RPG-T-007 |
 | T-040 one plain working look with parts, exchangeable later (R58; T-039 parked) | worker | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 raid rooms (PR 58, cabfb60, fresh attacker running. Then a small part: EventEarnings and rank XP in rooms) | reviewer | review-T-050-attack | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
-| T-075 players go up a rank, part 1 (PR 73, 0be9c0f, fresh review running). Part 2 (battle, rooms, FreeAgain) when T-067 and T-050 are on main; may touch Shops/ and Progress/ | reviewer | review-T-075 | claude/T-075-player-rank | ../Gacha-RPG-T-075 |
+| T-075 part 1 approved (PR 73, merges after PR 70). Part 2, the battle, on claude/T-075-battle; rooms with T-050 | worker | - | claude/T-075-battle | ../Gacha-RPG-T-075 |
 
 ## Order into main
 
