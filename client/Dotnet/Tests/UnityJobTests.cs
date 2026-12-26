@@ -403,6 +403,96 @@ namespace Game.Client.Tests
             StringAssert.IsMatch("export UNITY_EDITOR_MD5=[A-Za-z0-9+/]{22}==\n", ClientFolder.Read("ci/versions.sh"));
         }
 
+        /// <summary>
+        /// Somebody stops the run while it signs in. That ends only the shell of the step, and Unity goes on signing in behind it: it would take the
+        /// licence after it was given back. deaf: it stands still, has the licence already and does not listen.
+        /// </summary>
+        [TestCase("")]
+        [TestCase("deaf")]
+        public void ACancelledSignInIsGivenBack(string how)
+        {
+            var run = Cancelled(how).Value;
+            StringAssert.Contains("licence: return ok\n", run.Shown);
+            Assert.AreEqual(how == "deaf" ? "sign-in began, return began, return ended" : "sign-in began, sign-in ended, return began, return ended", run.Order, run.Shown);
+            Assert.IsFalse(run.Taken, run.Shown);
+        }
+
+        /// <summary>What a step prints is public, also what it still prints after it was cut off. LicenceTests has the runs that nobody stops.</summary>
+        [TestCase("")]
+        [TestCase("deaf")]
+        public void TheSerialIsNeverPrinted(string how)
+        {
+            var shown = Cancelled(how).Value.Shown;
+            StringAssert.Contains("the sign-in still runs", shown);
+            foreach (var hidden in new[] { Serial, Serial.Replace("-", ""), Serial[..12], "somebody@example.com", "word-of-nobody" }) StringAssert.DoesNotContain(hidden, shown);
+        }
+
+        /// <summary>Put together here, so that no text in the repo looks like a serial (R34).</summary>
+        private static readonly string Serial = "F4-" + string.Join("-", "AB12", "CD34", "EF56", "GH78", "JK90");
+
+        private static readonly Lazy<(string Shown, string Order, bool Taken)> Slow = new(() => Cancel("")), Deaf = new(() => Cancel("deaf"));
+
+        private static Lazy<(string Shown, string Order, bool Taken)> Cancelled(string how) => how == "deaf" ? Deaf : Slow;
+
+        /// <summary>
+        /// The two steps of the job as GitHub runs them, with a pretend Unity that needs 16 s to sign in and 2 s to give back. Stopped after a second:
+        /// INT to the shell of the step, TERM 7.5 s later, and 2.5 s later the end of all that hangs on it.
+        /// https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-cancellation
+        /// Shown: all that was printed, without the orders to hide something.
+        /// </summary>
+        private static (string Shown, string Order, bool Taken) Cancel(string how)
+        {
+            var temp = Directory.CreateTempSubdirectory("client-cancel-").FullName;
+            try
+            {
+                foreach (var folder in new[] { "/client/ci", "/unity/Editor", "/home", "/tmp" }) Directory.CreateDirectory(temp + folder);
+                foreach (var file in new[] { "licence.sh", "serial.py", "redact.py" }) File.Copy(Path.Combine(ClientFolder.Path, "ci", file), $"{temp}/client/ci/{file}");
+                File.WriteAllText(temp + "/client/ci/versions.sh", $"UNITY_ROOT={temp}/unity\n");
+                foreach (var what in new[] { "take", "return" })
+                    File.WriteAllText($"{temp}/{what}.sh", Lines.Single(l => l.EndsWith("/licence.sh " + what, StringComparison.Ordinal)).Trim()["run: ".Length..] + "\n");
+                File.WriteAllText(temp + "/unity/Editor/Unity", $@"#!/usr/bin/env bash
+echo ""printed license $*""
+what=sign-in all=$*
+while [ $# -gt 0 ]; do case $1 in -logFile) log=$2;; -returnlicense) what=return;; esac; shift; done
+echo ""$what began"" >> {temp}/order
+echo ""license $all"" > ""$log""
+if [ $what = return ]; then ! pgrep -f '{temp}/unity/Editor/Unity .*-serial' > /dev/null || echo 'a sign-in goes on beside it' >> {temp}/order; sleep 2; rm -f {temp}/taken; echo Successfully returned license >> ""$log""
+elif [ '{how}' = deaf ]; then trap '' TERM; touch {temp}/taken; while :; do sleep 0.2; done
+else sleep 16; touch {temp}/taken; echo Successfully activated license >> ""$log""; fi
+echo ""$what ended"" >> {temp}/order
+");
+                // set -m: else the step would be deaf to INT, which it is not at GitHub.
+                File.WriteAllText(temp + "/github.sh", $@"set -m
+cd {temp}
+signs_in() {{ pgrep -f '{temp}/unity/Editor/Unity .*-serial' > /dev/null; }}
+tree() {{ local one; for one in $(pgrep -P $1); do tree $one; done; kill -9 $1 2> /dev/null; }}
+until_gone() {{ for _ in $(seq $2); do kill -0 $1 2> /dev/null || return 0; sleep 0.1; done; return 1; }}
+: > shown; bash -e take.sh >> shown 2>&1 & step=$!
+until [ -s order ]; do sleep 0.1; done; sleep 1
+kill -INT $step; until_gone $step 75 || kill -TERM $step; until_gone $step 25 || tree $step
+TAKEN=cancelled bash -e return.sh >> shown 2>&1
+# A sign-in that goes on behind it takes the licence only now.
+for _ in $(seq 200); do signs_in || break; sleep 0.1; done
+sleep 0.5; pkill -9 -f {temp}/unity/Editor/Unity
+true
+");
+                ClientFolder.Run("chmod", "", null, "+x", temp + "/unity/Editor/Unity");
+                ClientFolder.Run("bash", "", new()
+                {
+                    ["UNITY_LICENSE"] = "",
+                    ["UNITY_SERIAL"] = Serial,
+                    ["UNITY_EMAIL"] = "somebody@example.com",
+                    ["UNITY_PASSWORD"] = "word-of-nobody",
+                    ["SIGN_IN_LIMIT"] = how == "deaf" ? "2" : "60",
+                    ["HOME"] = temp + "/home",
+                    ["TMPDIR"] = temp + "/tmp",
+                }, temp + "/github.sh");
+                var shown = File.ReadAllLines(temp + "/shown").Where(l => !l.StartsWith("::add-mask::", StringComparison.Ordinal));
+                return (string.Join("\n", shown) + "\n", string.Join(", ", File.ReadAllLines(temp + "/order")), File.Exists(temp + "/taken"));
+            }
+            finally { Directory.Delete(temp, true); }
+        }
+
         [Test]
         public void EveryUnityLogGoesThroughTheFilter()
         {

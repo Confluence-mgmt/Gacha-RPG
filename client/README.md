@@ -173,6 +173,9 @@ wrote only `URPProjectSettings.asset`, which is committed now.
 
 `scripts/unity-state.sh <merge commit>` says how it ended: not started, running, green, red or refused.
 
+A run that somebody stops gives the licence back too. GitHub ends only the shell of a step, so `ci/licence.sh return` first waits up to a minute
+for a sign-in that still runs, and ends whatever Unity is left. The next run then waits for step 2 below.
+
 It uses the serial from the founder's own Personal licence file (`ci/serial.py`, ruling R32), for the whole development (R53).
 
 **After a refusal nothing signs in again.** Each run first asks GitHub how the last sign-in ended (`ci/sign_in.py`). Only "taken and

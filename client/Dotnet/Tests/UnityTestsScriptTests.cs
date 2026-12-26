@@ -293,6 +293,17 @@ namespace Game.Client.Tests
             StringAssert.Contains("pictures: RED", run.Text);
         }
 
+        /// <summary>The time can also be over without anything that hangs: all that ran was good, and still pictures are missing.</summary>
+        [Test]
+        public void LeftOutPicturesAreRed()
+        {
+            var run = Run("none", Good, 0, screen: "", latest: 0);
+            Assert.AreEqual(1, run.Code, run.Text);
+            Assert.IsEmpty(run.Calls);
+            StringAssert.Contains("pictures: after 0s nothing new starts. Left out: Game.A.Tests\n", run.Text);
+            StringAssert.Contains("pictures: RED. The other tests ended before", run.Text);
+        }
+
         /// <summary>
         /// The times fit into each other. The last call of the pictures begins just before 15 minutes, takes 7, writes its stacks and ends: that
         /// fits into the 30 of its step. A longer call or a shorter job wants new numbers, and the licence must still go back within the job.
@@ -420,10 +431,12 @@ exit {unity}
                 }
                 var seconds = limit > 0 ? limit : hangs.Length > 0 && (signal == null || how == "stacks") ? 2 : 60;
                 // As a step of GitHub does it: "exec", so that the script itself gets the signal. $$ is its number, also in here.
-                var cut = signal == null ? "" : $"( until [ -s {temp}/hangs ]; do sleep 0.1; done; sleep {(how == "stacks" ? 4 : 1)}; kill -{signal} $$ ) & ";
+                // GitHub gives it 10 s after the signal, this busy machine 30. What it prints goes to a file: a leftover would hold a pipe open, and
+                // whoever reads that would wait for the leftover.
+                var cut = signal == null ? "" : $"( until [ -s {temp}/hangs ]; do sleep 0.1; done; sleep {(how == "stacks" ? 4 : 1)}; kill -{signal} $$; for _ in $(seq 300); do kill -0 $$ || exit; sleep 0.1; done; kill -9 $$ ) > {temp}/cut 2>&1 & ";
                 var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret, ["UNITY_LIMIT"] = seconds.ToString(), ["UNITY_LATEST"] = latest.ToString(), ["PATH"] = path, ["DISPLAY"] = "" },
-                    "-c", $"{cut}exec bash {temp}/client/ci/unity-tests.sh{(screen == null ? "" : " pictures")}");
-                if (signal != null) text += ClientFolder.Run("bash", "", null, "-c", $"kill -0 $(cat {temp}/hangs) 2> /dev/null && {{ echo Unity lives on; kill -9 $(cat {temp}/hangs); }} || echo Unity is gone").Text;
+                    "-c", $"{cut}exec bash {temp}/client/ci/unity-tests.sh{(screen == null ? "" : " pictures")}{(signal == null ? "" : $" > {temp}/shown 2>&1")}");
+                if (signal != null) text = File.ReadAllText(temp + "/shown") + ClientFolder.Run("bash", "", null, "-c", $"kill -0 $(cat {temp}/hangs) 2> /dev/null && {{ echo Unity lives on; kill -9 $(cat {temp}/hangs); }} || echo Unity is gone").Text;
                 string[] Told(string file) => File.Exists(temp + "/" + file) ? File.ReadAllLines(temp + "/" + file) : Array.Empty<string>();
                 if (File.Exists(temp + "/gone")) text += File.ReadAllText(temp + "/gone");
                 return (code, text, Directory.GetFiles(temp + "/client/Build", "*", SearchOption.AllDirectories).ToDictionary(f => Path.GetFileName(f), File.ReadAllText), Told("calls"), Told("ways"));
