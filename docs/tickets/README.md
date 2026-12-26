@@ -66,7 +66,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | merged |
 | T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | in flight |
 | T-060 | Shops and events | parallel | T-043, T-048 | merged |
-| T-061 | Weekly Raid | parallel | T-050, T-056 | in flight |
+| T-061 | Weekly Raid | parallel | T-050, T-056 | approved 6704d5b94133635d49fd2ed1e99459d2ceebfa2f |
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | merged |
 | T-063 | Admin page | parallel | T-043 | merged |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
@@ -82,7 +82,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | in flight |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
-| T-077 | Menu frame and Home | serial | T-007, T-040 | todo |
+| T-077 | Menu frame and Home | serial | T-007, T-040 | in flight |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | todo |
 | T-079 | Units, equipment and growing | parallel | T-077 | todo |
 | T-080 | Summon | parallel | T-028, T-077 | todo |
