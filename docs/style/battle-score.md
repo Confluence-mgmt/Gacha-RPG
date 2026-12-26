@@ -5,9 +5,11 @@ in the places and with the timing of `docs/REFERENCE_TOUR.md`.
 
 ## The captures
 
-Pictures of screens are not in the repo (ruling R31). Twelve moments on three kinds of glass, drawn by the real overlay of a real fight:
+Pictures of screens are not in the repo (ruling R31). Twelve moments on three kinds of glass, drawn by the real overlay of a real fight.
+The pictures and letters of the look are in Git LFS. Fetch them first, or the preview has only small text files that say where they are:
 
 ```
+git lfs pull --include "client/Assets/Art/UiKit/**"
 dotnet test client/Dotnet/Tests --filter FullyQualifiedName~BattleOverlay
 node client/Assets/Game/UiKit/Preview~/preview.mjs shots <new folder outside the project>
 tools/ui/run.sh check <that folder>/fight-won

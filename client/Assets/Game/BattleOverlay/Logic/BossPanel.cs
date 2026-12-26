@@ -96,7 +96,8 @@ namespace Game.BattleOverlay
         public bool AreRulesShown => _lines.On && _lines.Alpha > 0;
 
         /// <param name="sees">The boss can be seen: the strip comes when it is light again.</param>
-        internal void Draw(float seconds, float now, float tick, double time, bool sees)
+        /// <param name="isFree">Nothing stands where the ring belongs.</param>
+        internal void Draw(float seconds, float now, float tick, double time, bool sees, bool isFree)
         {
             var unit = _figure.Unit;
             var isHere = unit.Present && sees;
@@ -107,7 +108,7 @@ namespace Game.BattleOverlay
             var age = (float)(time - _here);
             _lines.On = _strip.On && unit.Alive && (Facts.Stay || age < RulesTicks);
             _lines.Alpha = Facts.Stay ? shown : Math.Min(shown, Math.Max(0, (RulesTicks - age) / FadeTicks));
-            _ring.On = _strip.On && unit.Alive && _rules.Break.OrbsToCast > 0;
+            _ring.On = _strip.On && isFree && unit.Alive && _rules.Break.OrbsToCast > 0;
             _ring.Alpha = shown;
             if (!_strip.On) return;
 
@@ -167,10 +168,10 @@ namespace Game.BattleOverlay
         }
     }
 
-    /// <summary>Small name and bar over the head of every enemy that has no strip.</summary>
+    /// <summary>Element, name and bar over the head of every enemy but a giant, which has only its strip.</summary>
     public sealed class EnemyTag
     {
-        private const float Wide = 220, High = 62, Over = 10;
+        private const float Wide = 270, High = 62, Over = 10, Sign = 44, BarWide = 140;
 
         private readonly Mark _fill;
 
@@ -178,10 +179,13 @@ namespace Game.BattleOverlay
         {
             Figure = figure;
             Group = sheet.Add("Enemy " + figure.Unit.Index, new Box(0, 0, Wide, High));
-            Group.Word("/Name", new Box(0, 0, Wide, 40), "small", "center", words.NameOf(figure.Id));
-            var bar = new Box((Wide - 140) / 2, 42, 140, 18);
+            Group.Word("/Name", new Box(Sign + 6, 0, Wide - Sign - 6, 40), "small", "left", words.NameOf(figure.Id));
+            var bar = new Box(Sign - 2, 42, BarWide, 18);
             Group.Picture("/Bar", bar, "bar", "edge", "box");
             _fill = Group.Picture("/Bar/Fill", bar.Grown(-3), "bar_fill", "danger");
+            var kind = figure.Unit.Config.Element;
+            var element = "element_" + kind.ToString().ToLowerInvariant();
+            if (kind != Sim.Element.Neutral) Group.Picture("/Element", new Box(0, High - Sign, Sign, Sign), element, element, "box");
         }
 
         public Figure Figure { get; }
@@ -194,7 +198,7 @@ namespace Game.BattleOverlay
             if (!Group.On) return;
             _fill.Fill(Figure.HealthShare);
             var place = fight.Place(layout, Figure);
-            Group.X = Math.Min(layout.Width - Wide, Math.Max(0, place.X - Wide / 2));
+            Group.X = Math.Min(layout.Width - Wide, Math.Max(0, place.X - (Sign + BarWide) / 2)); // the bar over the head, the name as long as it is
             Group.Y = place.HeadY - High - Over;
         }
     }

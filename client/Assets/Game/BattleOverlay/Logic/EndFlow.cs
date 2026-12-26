@@ -26,6 +26,9 @@ namespace Game.BattleOverlay
     {
         public const float StandsAfterVictory = 2.2f, StandsAfterDefeat = 1.4f, WordStays = 1.2f, StandsAgain = 1.8f, DarkSeconds = 0.5f, DeafSeconds = 0.6f;
 
+        /// <summary>So long the server has time to answer. Then the buttons work again, and its yes still counts when it comes.</summary>
+        public const float AnswerSeconds = 10f;
+
         public EndPhase Phase { get; private set; }
         public BattleOutcome Outcome { get; private set; }
 
@@ -37,6 +40,18 @@ namespace Game.BattleOverlay
 
         /// <summary>The last try to go on did not work.</summary>
         public bool Failed { get; private set; }
+
+        /// <summary>The last try got no answer in time. Nobody knows whether it was paid.</summary>
+        public bool IsLate { get; private set; }
+
+        /// <summary>
+        /// The name of this defeat for the server, the same one at every try. So an answer that was lost costs nothing: the server sees that
+        /// it has taken the crystals already, and says yes. Another defeat has another one.
+        /// </summary>
+        public string RequestId { get; private set; } = "";
+
+        /// <summary>Which try it is, from 1.</summary>
+        public int Try { get; private set; }
 
         public event Action<EndPhase>? Changed;
 
@@ -60,14 +75,18 @@ namespace Game.BattleOverlay
             switch (Phase)
             {
                 case EndPhase.Fighting:
-                    Failed = false;
+                    Failed = IsLate = false;
+                    if (!isWon) (RequestId, Try) = (Guid.NewGuid().ToString("N"), 0);
                     Go(EndPhase.Standing);
                     break;
                 case EndPhase.Standing when Since >= (isWon ? StandsAfterVictory : StandsAfterDefeat):
                     Go(EndPhase.Word);
                     break;
-                case EndPhase.Word when Since >= BigWord.Length(WordStays):
+                case EndPhase.Word when Since >= BigWord.Length(WordStays, isWon ? WordWay.Spin : WordWay.Sink):
                     AfterTheWord();
+                    break;
+                case EndPhase.Asking when Since >= AnswerSeconds:
+                    NoAnswer();
                     break;
                 case EndPhase.Darkening when Since >= (isWon ? StandsAgain : 0) + DarkSeconds:
                     Go(EndPhase.Results);
@@ -88,7 +107,8 @@ namespace Game.BattleOverlay
         public bool Ask()
         {
             if (Phase != EndPhase.Offer) return false;
-            Failed = false;
+            Failed = IsLate = false;
+            Try++;
             Go(EndPhase.Asking);
             return true;
         }
@@ -101,9 +121,28 @@ namespace Game.BattleOverlay
             Go(EndPhase.Offer);
         }
 
+        /// <summary>
+        /// The answer to the try with this name and number, however late. True: it is paid, and the fight has to go on. A yes for this defeat
+        /// always counts, also when the player has given up waiting. A no counts for the newest try only, and nothing for a defeat that is over.
+        /// </summary>
+        /// <param name="isYes">Null: the server could not be reached, or its answer was lost. Nobody knows whether it was paid.</param>
+        public bool Answered(string requestId, int number, bool? isYes)
+        {
+            if (Phase == EndPhase.Fighting || Outcome != BattleOutcome.Defeat || requestId != RequestId) return false;
+            if (isYes == false && number == Try) Refused();
+            if (isYes == null && number == Try && Phase == EndPhase.Asking) NoAnswer();
+            return isYes == true;
+        }
+
         public void GiveUp()
         {
             if (Phase == EndPhase.Offer) Go(EndPhase.Results);
+        }
+
+        private void NoAnswer()
+        {
+            IsLate = true;
+            Go(EndPhase.Offer);
         }
 
         private void AfterTheWord() => Go(Outcome == BattleOutcome.Defeat && MayContinue ? EndPhase.Offer : EndPhase.Darkening);

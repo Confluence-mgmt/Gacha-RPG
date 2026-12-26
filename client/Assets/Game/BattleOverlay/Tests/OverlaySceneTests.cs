@@ -123,7 +123,7 @@ namespace Game.BattleOverlay.Tests
         /// <summary>Opens a fight and holds it at one moment. pose: what the fingers do. menu: the pause page over it.</summary>
         private IEnumerator At(Func<Overlay, bool> there, Action<Overlay>? pose = null, bool menu = false, bool loses = false)
         {
-            BattleOverlayFeature.AskToContinue = _ => Task.FromResult(false); // so that a defeat has its offer
+            BattleOverlayFeature.AskToContinue = (_, _) => Task.FromResult(false); // so that a defeat has its offer
             var config = GameConfigText.LoadAsync();
             yield return Until(() => config.IsCompleted);
             var before = Find();

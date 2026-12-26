@@ -15,6 +15,8 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
 | Eight numbers, 0.3 seconds, three rows at a target | `Numbers` |
 | Rules and marks of a boss | `BossFacts`, from the config: its Break rules, its element, and `OwnHealthUnder` in its Auto rules |
 | From the last blow to the results | `EndFlow` |
+| The speed from fight to fight, also after the app was closed | `SavedSpeed`: `battle-speed.txt` in the app's own folder on the phone. Alone only |
+| What Auto turns on again | `Overlay.SendAuto`: each unit as the player set it up, or all of it when he has all five off |
 
 ## Rules
 
@@ -24,6 +26,9 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
 
 ## For others
 
-- **Continue for crystals** (whoever starts fights at the server): set `BattleOverlayFeature.AskToContinue`. It asks the server and says true when it is paid. Until then only the test fight offers it, for nothing.
+- **Continue for crystals** (whoever starts fights at the server): set `BattleOverlayFeature.AskToContinue`. It gets the fight and the id of the request, and says true when it is paid.
+  Each defeat has one id, the same at every try: the server must take the crystals once for it and answer every later try with the same yes. False means "refused, nothing paid".
+  An exception means that nobody knows. After 10 seconds without an answer the player may try again, and a yes that comes later still counts.
+  Until somebody sets it only the test fight offers to go on, for nothing.
 - **Cut-ins** (T-023): `fight.Clock.Set(Hold.CutIn, true)`. The overlay stands still with the clock.
 - **Rewards** (T-078): the results page has the sums of the fight. What it gives comes from the server.

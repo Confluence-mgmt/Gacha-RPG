@@ -25,10 +25,34 @@ namespace Game.BattleOverlay
         /// <param name="price">Crystals to go on after a defeat. Null: it costs nothing, in the test fight.</param>
         public Pages(Overlay overlay, string stage, int? price) => (_overlay, _stage, _price) = (overlay, stage, price);
 
+        /// <summary>So long the sums run up, fast at first and slower to the end.</summary>
+        public const float RunSeconds = 0.9f;
+
+        /// <summary>Once for each picture while a page with sums is open. change is KitScreen.Change.</summary>
+        public void Pass(float seconds, Action<string, Action<Element>> change)
+        {
+            if (_run >= RunSeconds) return;
+            _run += seconds;
+            for (var i = 0; i < _order.Count; i++)
+            {
+                var row = i;
+                change("Row " + (row + 1) + Bar, e => Fill(e, row));
+            }
+        }
+
+        /// <summary>For a picture: the sums stand there at once.</summary>
+        public bool IsStill { get; set; }
+
+        private float _run;
+
         /// <summary>Which of the four sums stands on the page.</summary>
         public Count Shown { get; private set; }
 
-        public ScreenLayout Paused(ScreenLayout page) => WithRows(page);
+        /// <summary>The page behind Menu. Together the fight goes on behind it, so there it is not called a pause.</summary>
+        public ScreenLayout Paused(ScreenLayout page) => WithRows(page, e =>
+        {
+            if (e.Id == "Title" && !_overlay.Hands.IsSolo) e.Text = _overlay.Words[TextIds.Menu];
+        });
 
         public ScreenLayout Results(ScreenLayout page) => WithRows(page, e =>
         {
@@ -64,6 +88,7 @@ namespace Game.BattleOverlay
             Shown = what;
             change(Tab + before, e => e.State = State.Normal);
             change(id, e => e.State = State.Selected);
+            _run = 0;
             Sort();
             for (var i = 0; i < _order.Count; i++)
             {
@@ -74,8 +99,8 @@ namespace Game.BattleOverlay
             return true;
         }
 
-        private const string Best = "/Best";
-        private static readonly string[] RowParts = { "/Face", "/Element", "/Bar", Best };
+        private const string Best = "/Best", Bar = "/Bar";
+        private static readonly string[] RowParts = { "/Face", "/Element", Bar, Best };
 
         /// <summary>The best first. Two that did the same stand as they stand in the party.</summary>
         private void Sort()
@@ -88,12 +113,13 @@ namespace Game.BattleOverlay
         {
             var words = _overlay.Words;
             var ask = _price is { } price ? words.Table.Text(TextIds.Continue, ("count", price)) + "\n" + words[TextIds.ContinueGoals] : words[TextIds.ContinueFree];
-            return (_overlay.End.Failed ? words[TextIds.ContinueFailed] : words[TextIds.FallenLine]) + "\n\n" + ask;
+            return (_overlay.End.Failed ? words[TextIds.ContinueFailed] : _overlay.End.IsLate ? words[TextIds.ContinueLate] : words[TextIds.FallenLine]) + "\n\n" + ask;
         }
 
         private ScreenLayout WithRows(ScreenLayout page, Action<Element>? change = null)
         {
             Shown = Count.Dealt;
+            _run = IsStill ? RunSeconds : 0;
             Sort();
             return Copy(page, e =>
             {
@@ -122,8 +148,10 @@ namespace Game.BattleOverlay
                     break;
                 case "Bar":
                     e.Text = _overlay.Words.NameOf(figure.Id);
-                    e.Text2 = sum.ToString("#,0", CultureInfo.InvariantCulture);
-                    e.Value = most == 0 ? 0 : (float)((double)sum / most);
+                    var left = 1 - Math.Min(1, _run / RunSeconds);
+                    var part = 1 - left * left * left;
+                    e.Text2 = (left > 0 ? (long)(sum * (double)part) : sum).ToString("#,0", CultureInfo.InvariantCulture);
+                    e.Value = most == 0 ? 0 : (float)((double)sum / most) * part;
                     break;
             }
         }

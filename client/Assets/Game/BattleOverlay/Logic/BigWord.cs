@@ -16,7 +16,7 @@ namespace Game.BattleOverlay
     /// <summary>One of the few very large words of a fight, letter by letter.</summary>
     public sealed class BigWord
     {
-        private const float LetterSeconds = 0.32f, AllSeconds = 0.6f, LeaveSeconds = 0.35f, FlashSeconds = 0.3f;
+        private const float LetterSeconds = 0.32f, LetterLeaves = 0.2f, RowHigh = 160, AllSeconds = 0.6f, FlashSeconds = 0.3f;
 
         private readonly Group[] _letters;
         private readonly Group _band, _light;
@@ -35,22 +35,46 @@ namespace Game.BattleOverlay
             _light.Picture("", new Box(0, box.Y - 30, sheet.Glass.Width, box.Height + 60), "line", "sign");
             _light.On = false;
             _letters = new Group[text.Length];
-            var all = width(text, role);
-            // A long word in another language stays on the glass.
-            var fits = Math.Min(1, (sheet.Glass.Width - 60) / all);
-            var x = box.MiddleX - all * fits / 2;
-            for (var i = 0; i < text.Length; i++)
+            // The struck one stands in two lines, over and under the middle of its band.
+            var cut = way == WordWay.Strike ? NearestSpace(text) : -1;
+            Line(0, cut < 0 ? text.Length : cut, cut < 0 ? 0 : -RowHigh / 2);
+            if (cut < 0) return;
+            _letters[cut] = sheet.Add(id + "/" + (cut + 1), box);
+            _letters[cut].Word("", box, role, "center", " ");
+            _letters[cut].On = false;
+            Line(cut + 1, text.Length, RowHigh / 2);
+
+            void Line(int from, int to, float down)
             {
-                var wide = width(text.Substring(i, 1), role) * fits;
-                _letters[i] = sheet.Add(id + "/" + (i + 1), new Box(x, box.Y, wide, box.Height));
-                _letters[i].Word("", new Box(x, box.Y, wide, box.Height), role, "center", text.Substring(i, 1));
-                _letters[i].On = false;
-                x += wide;
+                var all = width(text.Substring(from, to - from), role);
+                // A long word in another language stays on the glass.
+                var fits = Math.Min(1, (sheet.Glass.Width - 60) / all);
+                var x = box.MiddleX - all * fits / 2;
+                for (var i = from; i < to; i++)
+                {
+                    var wide = width(text.Substring(i, 1), role) * fits;
+                    var at = new Box(x, box.Y + down, wide, box.Height);
+                    _letters[i] = sheet.Add(id + "/" + (i + 1), at);
+                    _letters[i].Word("", at, role, "center", text.Substring(i, 1));
+                    _letters[i].On = false;
+                    x += wide;
+                }
             }
         }
 
+        private static int NearestSpace(string text)
+        {
+            var best = -1;
+            for (var i = 0; i < text.Length; i++)
+                if (text[i] == ' ' && (best < 0 || Math.Abs(2 * i - text.Length) < Math.Abs(2 * best - text.Length))) best = i;
+            return best;
+        }
+
         /// <summary>How long it takes when it stands still for so long.</summary>
-        public static float Length(float stays) => AllSeconds + stays + LeaveSeconds;
+        public static float Length(float stays, WordWay way) => AllSeconds + stays + Leaves(way);
+
+        /// <summary>Letter by letter takes longer than all at once.</summary>
+        private static float Leaves(WordWay way) => way == WordWay.Spin ? 0.65f : 0.35f;
 
         public bool IsOn => _letters.Length > 0 && Array.Exists(_letters, l => l.On);
 
@@ -58,17 +82,19 @@ namespace Game.BattleOverlay
         /// <param name="calm">1, or less when the player wants no flashes.</param>
         internal void Draw(float since, float stays, float calm)
         {
-            var length = Length(stays);
+            var length = Length(stays, _way);
+            var leaveSeconds = Leaves(_way);
             var isOn = since >= 0 && since < length;
             var step = _letters.Length > 1 ? (AllSeconds - LetterSeconds) / (_letters.Length - 1) : 0;
             var leaves = since - AllSeconds - stays;
+            var leaveStep = _letters.Length > 1 ? (leaveSeconds - LetterLeaves) / (_letters.Length - 1) : 0;
             for (var i = 0; i < _letters.Length; i++)
             {
                 var g = _letters[i];
                 g.On = isOn && _text[i] != ' ';
                 if (!g.On) continue;
                 var comes = _way == WordWay.Strike ? Part(since / .18f) : Part((since - i * step) / LetterSeconds);
-                var goes = _way == WordWay.Spin ? Part((leaves - i * step * .5f) / (LeaveSeconds * .6f)) : Part(leaves / LeaveSeconds);
+                var goes = _way == WordWay.Spin ? Part((leaves - i * leaveStep) / LetterLeaves) : Part(leaves / leaveSeconds);
                 var far = 1 - Soft(comes);
                 switch (_way)
                 {
@@ -87,7 +113,7 @@ namespace Game.BattleOverlay
                 g.Alpha = Math.Min(Part(comes * 2.5f), 1 - goes);
             }
             _band.On = isOn;
-            _band.Alpha = .72f * Math.Min(Part(since / .2f), 1 - Part(leaves / LeaveSeconds));
+            _band.Alpha = .72f * Math.Min(Part(since / .2f), 1 - Part(leaves / leaveSeconds));
             // Light when all letters stand, and once more when the struck word goes.
             var flash = Math.Max(Peak(since - AllSeconds), _way == WordWay.Strike ? Math.Max(Peak(since), Peak(leaves)) : 0);
             _light.On = isOn && flash > 0 && _way != WordWay.Sink;

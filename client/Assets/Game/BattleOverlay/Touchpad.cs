@@ -1,6 +1,8 @@
 using Game.UiKit;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 
 namespace Game.BattleOverlay
 {
@@ -22,7 +24,20 @@ namespace Game.BattleOverlay
         public void OnPointerUp(PointerEventData data)
         {
             var at = At(data);
-            Overlay.Gestures.Up(data.pointerId, at.x, at.y);
+            if (IsTakenAway(data)) Overlay.Gestures.Cancel(data.pointerId);
+            else Overlay.Gestures.Up(data.pointerId, at.x, at.y);
+        }
+
+        /// <summary>
+        /// A call, or a gesture of the phone itself, cancels a touch. The input system tells that as a finger that went up, with a click even
+        /// (TouchPressControl reads Canceled as not pressed, InputSystemUIInputModule.ProcessPointerButton): the touch itself still knows.
+        /// </summary>
+        private static bool IsTakenAway(PointerEventData data)
+        {
+            if (!(data is ExtendedPointerEventData { pointerType: UIPointerType.Touch } finger) || !(finger.device is Touchscreen screen)) return false;
+            foreach (var touch in screen.touches)
+                if (touch.touchId.ReadValue() == finger.touchId) return touch.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled;
+            return false;
         }
 
         /// <summary>From the first unit on: the gestures know themselves how far a finger may slip.</summary>

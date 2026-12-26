@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Game.App;
 using Game.BattleView;
 using Game.Boot;
@@ -15,6 +16,8 @@ namespace Game.BattleOverlay
     [DefaultExecutionOrder(100)] // after BattleScreen has let the fight pass its time
     public sealed class OverlayScreen : MonoBehaviour
     {
+        internal const string SpeedFile = "battle-speed.txt";
+
         private SceneFrame _frame = null!;
         private BattleScreen _screen = null!;
         private KitArt? _art;
@@ -54,6 +57,7 @@ namespace Game.BattleOverlay
                     var stage = words.NameOfStage(_order?.Stage ?? FightOrder.TestStage);
                     var overlay = new Overlay(_screen.Fight!, words, Read("fight", words), _art.Look, (text, role) => _art.Width(text, _art.Look.Role(role)), stage);
                     (_paused, _offer, _results) = (Read("paused", words), Read("offer", words), Read("results", words));
+                    overlay.Keep(new SavedSpeed(Path.Combine(Application.persistentDataPath, SpeedFile), text => Debug.LogWarning("BattleOverlay: " + text)));
                     var isTest = _order == null;
                     _pages = new Pages(overlay, stage, isTest ? (int?)null : config.Combat.Battle.ContinueCostCrystals);
                     overlay.End.MayContinue = overlay.Hands.IsSolo && (isTest || BattleOverlayFeature.AskToContinue != null);
@@ -74,6 +78,7 @@ namespace Game.BattleOverlay
             if (!ReferenceEquals(field, _fitted)) Fit(field);
             Overlay.Draw(Frozen ? 0 : Time.unscaledDeltaTime);
             _canvas!.Paint();
+            if (_page != null && Overlay.End.Phase is EndPhase.Fighting or EndPhase.Results) _pages.Pass(Frozen ? Pages.RunSeconds : Time.unscaledDeltaTime, _page.Change);
             // Stopped by a call or by the button: the page says so either way.
             if (_page == null && Overlay.End.Phase == EndPhase.Fighting && (_wantsMenu || (Overlay.Fight.Clock.Holds & Hold.Player) != 0)) OpenPaused();
         }
@@ -165,15 +170,14 @@ namespace Game.BattleOverlay
             }
         }
 
-        /// <summary>The fight goes on only after a yes (law 1). Without a net it is a no, and the player may try again.</summary>
+        /// <summary>The fight goes on only after a yes (law 1). Without a net there is no answer, and the player may try again with the same id.</summary>
         private async void AskToGoOn()
         {
-            var may = false;
-            try { may = _order == null || (BattleOverlayFeature.AskToContinue is { } ask && await ask(_order)); }
+            var (id, number, may) = (Overlay!.End.RequestId, Overlay.End.Try, (bool?)null);
+            try { may = _order == null || (BattleOverlayFeature.AskToContinue is { } ask && await ask(_order, id)); }
             catch (Exception e) { Debug.LogException(e, this); }
             if (this == null) return;
-            if (may) Overlay!.Fight.Press(BattleInput.Continue(0, Overlay.Mine[0].Unit.Setup.PlayerSlot));
-            else Overlay!.End.Refused();
+            if (Overlay.End.Answered(id, number, may)) Overlay.Fight.Press(BattleInput.Continue(0, Overlay.Mine[0].Unit.Setup.PlayerSlot));
         }
 
         private KitScreen Open(ScreenLayout page, Way way = Way.Page) => _page = KitScreen.Open(_frame, page, KitSystem.Battle, way);

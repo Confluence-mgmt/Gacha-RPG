@@ -27,6 +27,8 @@ namespace Game.BattleOverlay
         public const string ContinueFree = "battle.continue_free";
         public const string ContinueGoals = "battle.continue_goals";
         public const string ContinueFailed = "battle.continue_failed";
+        public const string ContinueLate = "battle.continue_late";
+        public const string Menu = "battle.menu";
         public const string NoEffects = "battle.no_effects";
         public const string ItemWait = "battle.item.wait";
         public const string HitsOne = "battle.item.hits_one";

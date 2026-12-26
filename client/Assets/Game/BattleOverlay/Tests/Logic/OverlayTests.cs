@@ -383,7 +383,7 @@ namespace Game.BattleOverlay.Tests
             }
             CollectionAssert.AreEqual(new[] { EndPhase.Standing, EndPhase.Word, EndPhase.Darkening, EndPhase.Results }, phases.Select(p => p.Item1));
             Assert.AreEqual(2.2f, phases[1].Item2 - phases[0].Item2, .1f);
-            Assert.AreEqual(2.15f, phases[2].Item2 - phases[1].Item2, .1f);
+            Assert.AreEqual(2.45f, phases[2].Item2 - phases[1].Item2, .1f); // 0.6 to come, 1.2 there, 0.65 to go letter by letter, as in the recording
             Assert.AreEqual(2.3f, phases[3].Item2 - phases[2].Item2, .1f);
             Assert.IsTrue(sawWord);
             Assert.AreEqual(hash, desk.Fight.Hash, "the field is frozen");
@@ -396,6 +396,7 @@ namespace Game.BattleOverlay.Tests
                 foreach (Count what in Enum.GetValues(typeof(Count)))
                 {
                     Assert.IsTrue(pages.Tapped(Pages.Tab + what, (id, change) => change(parts[id])));
+                    pages.Pass(Pages.RunSeconds, (id, change) => change(parts[id])); // the sums have run up
                     Assert.AreEqual(Pages.Tab + what, parts.Values.Single(e => e.State == State.Selected).Id);
                     for (var i = 0; i < 4; i++) Assert.AreEqual(sums[i, (int)what], desk.Overlay.Tally.Of(i, what));
                     // The best first, with a star, and each row belongs to one unit altogether.
@@ -475,6 +476,90 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(EndPhase.Word, desk.Overlay.End.Phase);
         }
 
+        /// <summary>One id for one defeat: whatever is lost on the way, the server can tell a new try from a new wish.</summary>
+        [Test]
+        public void NobodyPaysTwiceForOneDefeat()
+        {
+            var desk = Lost();
+            var end = desk.Overlay.End;
+            end.MayContinue = true;
+            desk.Until(() => end.Phase == EndPhase.Offer);
+            var id = end.RequestId;
+            Assert.IsNotEmpty(id);
+
+            // No answer: after a while the buttons work again, the text does not claim to know, and the next try has the same id.
+            Assert.IsTrue(end.Ask());
+            Assert.AreEqual((id, 1), (end.RequestId, end.Try));
+            desk.Rest(EndFlow.AnswerSeconds - .5f);
+            Assert.AreEqual(EndPhase.Asking, end.Phase);
+            desk.Rest(1);
+            Assert.AreEqual((EndPhase.Offer, true, false), (end.Phase, end.IsLate, end.Failed));
+            var parts = new Pages(desk.Overlay, "x", 5).Offer(desk.Page("offer")).Elements.ToDictionary(e => e.Id);
+            StringAssert.Contains("never pay twice", parts["Box"].Text2);
+            StringAssert.DoesNotContain("Nothing was paid", parts["Box"].Text2);
+            Assert.IsTrue(end.Ask());
+            Assert.AreEqual((id, 2), (end.RequestId, end.Try));
+
+            // The old no does not end the new try. A net that broke says nothing about the crystals. A plain no does.
+            Assert.IsFalse(end.Answered(id, 1, false));
+            Assert.AreEqual(EndPhase.Asking, end.Phase);
+            Assert.IsFalse(end.Answered(id, 2, null));
+            Assert.AreEqual((EndPhase.Offer, true, false), (end.Phase, end.IsLate, end.Failed));
+            end.Ask();
+            Assert.IsFalse(end.Answered(id, 3, false));
+            Assert.AreEqual((EndPhase.Offer, false, true), (end.Phase, end.IsLate, end.Failed));
+
+            // A yes that comes after the player gave up waiting was paid, so it counts.
+            end.GiveUp();
+            Assert.IsTrue(end.Answered(id, 1, true));
+            desk.Fight.Press(BattleInput.Continue(0, 0));
+            desk.Rest(.2f);
+            Assert.AreEqual(EndPhase.Fighting, end.Phase);
+            Assert.IsFalse(end.Answered(id, 2, true), "it runs already");
+
+            // The next defeat is another one, and the old yes is not for it.
+            desk.Until(() => end.Phase == EndPhase.Offer);
+            Assert.AreNotEqual(id, end.RequestId);
+            Assert.AreEqual((0, false, false), (end.Try, end.IsLate, end.Failed));
+            Assert.IsFalse(end.Answered(id, 2, true));
+            Assert.AreEqual(EndPhase.Offer, end.Phase);
+        }
+
+        /// <summary>From 0, fast at first and slower to the end, in 0.8 to 1 s, and again for each tab.</summary>
+        [Test]
+        public void TheSumsRunUp()
+        {
+            var desk = new Desk(Fights.Start(1));
+            desk.Rest(12);
+            var pages = new Pages(desk.Overlay, "x", 5);
+            var parts = pages.Paused(desk.Page("paused")).Elements.ToDictionary(e => e.Id);
+            void Change(string id, Action<Element> change) => change(parts[id]);
+            long Number() => long.Parse(parts["Row 1/Bar"].Text2!.Replace(",", ""));
+            foreach (var what in new[] { Count.Dealt, Count.Taken })
+            {
+                if (what != Count.Dealt) pages.Tapped(Pages.Tab + what, Change);
+                var all = desk.Overlay.Tally.MostOf(desk.Overlay.Mine, what);
+                Assert.Greater(all, 500);
+                Assert.AreEqual((0L, 0f), (Number(), parts["Row 1/Bar"].Value));
+                var (seconds, before, step) = (0f, 0L, long.MaxValue);
+                while (Number() < all)
+                {
+                    pages.Pass(.1f, Change);
+                    seconds += .1f;
+                    Assert.LessOrEqual(Number() - before, step, "it gets slower");
+                    (step, before) = (Number() - before, Number());
+                    Assert.Less(seconds, 3);
+                }
+                Assert.AreEqual(.9f, seconds, .11f);
+                Assert.AreEqual(1f, parts["Row 1/Bar"].Value);
+                Assert.AreEqual(all, Number());
+                var calls = 0;
+                pages.Pass(1, (_, _) => calls++);
+                Assert.AreEqual(0, calls, "then nothing moves");
+            }
+            Assert.Greater(parts["Row 1/Best"].Rect.X, parts["Row 1/Bar"].Rect.Right, "the mark of the best one stands at the right end of its row");
+        }
+
         [Test]
         public void AutoAndSpeed()
         {
@@ -520,7 +605,7 @@ namespace Game.BattleOverlay.Tests
                     darkest = Math.Max(darkest, desk.Group("Dark").Alpha);
                     if (desk.Group("Last/1").On) sawLast += Fights.Picture;
                     if (!desk.Group("Way").On) continue;
-                    Assert.AreEqual("Battle " + (wave + 1) + " of 3", desk.Group("Way")["/Count"].Text);
+                    Assert.AreEqual("Battle " + (wave + 1) + "/3", desk.Group("Way")["/Count"].Text);
                     var x = desk.Group("Way")["/Mark"].Box.X;
                     Assert.LessOrEqual(x, from, "from the right to the left, as the party walks");
                     from = x;

@@ -43,7 +43,7 @@ namespace Game.BattleOverlay.Tests
         {
             var at = overlay.Sheet.Groups.Single(g => g.Id == "Item 5").Box;
             overlay.Gestures.Down(1, at.MiddleX, at.MiddleY);
-            overlay.Draw(1);
+            for (var i = 0; i < 30; i++) overlay.Draw(1f / 30); // a single long picture is no finger that rests
         }
 
         /// <summary>A finger carries an item for one ally over the third card. The first item that anybody may be given, or else the first.</summary>

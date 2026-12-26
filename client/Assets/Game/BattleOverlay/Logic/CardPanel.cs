@@ -15,7 +15,7 @@ namespace Game.BattleOverlay
         /// <summary>Under this share of its health a unit is in danger.</summary>
         public const float Low = 0.25f;
 
-        private const float Lift = 8, Drop = 8, Shake = 9, ShakeSeconds = 0.3f, TrailWaits = 0.3f, TrailShare = 0.6f, Shaded = 0.45f, FallenShade = 0.7f, BurnFades = 0.35f;
+        private const float Lift = 8, Drop = 8, Shake = 9, ShakeSeconds = 0.3f, TrailWaits = 0.3f, TrailShare = 0.6f, Shaded = 0.45f, FallenShade = 0.7f, BurnSeconds = 7.2f, BurnFades = 0.35f, FlareSeconds = 0.6f;
         private static readonly string[] LevelTints = { "ready", "main", "crystal" };
         private static readonly string[] BurnTints = { "danger", "magic", "crystal" };
 
@@ -23,7 +23,7 @@ namespace Game.BattleOverlay
         private readonly FightWords _words;
         private readonly string _fallen;
         private readonly SignRow _signs;
-        private readonly Mark _plate, _face, _element, _band, _word, _health, _healthFill, _lost, _skillFill, _below, _gauge, _burn, _alarm;
+        private readonly Mark _plate, _face, _element, _band, _word, _health, _healthFill, _lost, _skillFill, _below, _gauge, _burn, _flare, _alarm;
         private readonly Mark[] _rings = new Mark[3];
         private readonly Box[] _ringAt = new Box[3];
         private float _trail, _trailWaits, _shook = float.PositiveInfinity, _burnt = float.PositiveInfinity;
@@ -42,8 +42,11 @@ namespace Game.BattleOverlay
             _plate = Group[""];
             _face = Group["/Face"];
             var face = _face.Drawn;
-            _burn = Group.Picture("/Burn", box.Grown(-4), "card_ready", "danger");
-            Group.PutOver(_burn, _face); // the health can be read all the while
+            // A flare over the whole card, and then its edge glows. The face and the health can be read all the while.
+            _burn = Group.Picture("/Burn", box.Grown(-3), "edge_chosen", "danger");
+            _flare = Group.Picture("/Flare", box.Grown(-4), "card_ready", "danger");
+            Group.PutOver(_burn, _face);
+            Group.PutOver(_flare, _face);
             var line = new Box(face.X, box.Y + 42, face.Width, 12);
             Group.Picture("/Gauge", line, "bar", "well");
             _below = Group.Picture("/Gauge/Below", line.Grown(-2), "bar_fill", "ready");
@@ -80,8 +83,9 @@ namespace Game.BattleOverlay
         public void Refuse() => _shook = 0;
 
         /// <param name="hands">What the fingers have chosen so far. Null: nobody plays this card here.</param>
+        /// <param name="burns">The seconds that count for a burning card.</param>
         /// <param name="now">On a real clock: what pulses does not stop with the fight.</param>
-        internal void Draw(float seconds, float now, Hands? hands, Gestures? gestures, int column, float tick, float calm)
+        internal void Draw(float seconds, float burns, float now, Hands? hands, Gestures? gestures, int column, float tick, float calm)
         {
             var unit = _figure.Unit;
             var share = _figure.HealthShare;
@@ -134,7 +138,7 @@ namespace Game.BattleOverlay
                 _rings[i].Box = on && i == Level - 1 ? _ringAt[i].Grown((float)Math.Round(5 * Beat(now))) : _ringAt[i];
             }
 
-            Burn(unit, seconds, calm);
+            Burn(unit, burns, calm);
             _face.Tint = IsDead ? "off" : IsReady ? "" : "faded";
             var down = gestures != null && gestures.IsDown(new TouchPlace(PlaceKind.Card, column));
             _shook += seconds;
@@ -187,18 +191,20 @@ namespace Game.BattleOverlay
             _lost.Fill(_trail > share ? _trail : 0);
         }
 
-        /// <summary>The card burns as long as the Arts of the unit works.</summary>
+        /// <summary>The card burns while its Arts works and for some seconds after it, red, and violet at the higher levels.</summary>
         private void Burn(UnitState unit, float seconds, float calm)
         {
             var slot = unit.Action.Slot;
             if (unit.Action.Phase == ActionPhase.Performing && slot >= ActionSlot.Arts && slot <= ActionSlot.SuperArts)
             {
                 _burnt = 0;
-                _burn.Tint = BurnTints[slot - ActionSlot.Arts];
+                _burn.Tint = _flare.Tint = BurnTints[slot - ActionSlot.Arts];
             }
             else _burnt += seconds;
-            _burn.On = _burnt < BurnFades;
-            _burn.Alpha = .75f * calm * (1 - Math.Min(1, _burnt / BurnFades));
+            _burn.On = _burnt < BurnSeconds && !IsDead;
+            _burn.Alpha = calm * Math.Min(1, (BurnSeconds - _burnt) / BurnFades);
+            _flare.On = _burnt < FlareSeconds && !IsDead;
+            _flare.Alpha = .75f * calm * (1 - Math.Min(1, _burnt / FlareSeconds));
         }
 
         /// <summary>Up and down again within so many seconds, 0 to 1.</summary>

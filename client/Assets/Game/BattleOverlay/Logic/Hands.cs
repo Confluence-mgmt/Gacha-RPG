@@ -174,7 +174,9 @@ namespace Game.BattleOverlay
         {
             if (_fight.IsOver || _columns[place.Column].Unit.Config.ActionIn(slot) == null) return;
             var c = _columns[place.Column];
+            var (hadOne, old) = (c.HasWish, c.WishPlace);
             (c.HasWish, c.WishPlace, c.WishSlot, c.WishTarget, c.WishAge) = (true, place, slot, target, 0);
+            if (hadOne && !old.Equals(place)) Refused?.Invoke(old, ActionRefusal.Busy); // it will not come any more, and says so
             TryWish(place.Column);
         }
 

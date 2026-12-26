@@ -28,6 +28,7 @@ namespace Game.BattleOverlay.Tests
                 var (name, size) = Desk.Glasses[glass];
                 var desk = new Desk(Fights.Start(1), glass);
                 desk.Until(() => desk.Overlay.Bosses[0].AreRulesShown);
+                desk.Rest(1.5f); // the line of the way is gone, which stands where the ring belongs
                 var side = (size.Width - 1080) / 2;
                 // What hangs at the top keeps its distance from the top, what stands at the bottom from the bottom.
                 void Stands(string what, Box box, float x1, float x2, float y1, float y2, bool atTop = false)
@@ -104,8 +105,9 @@ namespace Game.BattleOverlay.Tests
                 StringAssert.EndsWith(name, full);
                 if (Desk.Width(full, "small") <= 222) Assert.AreEqual(full, name);
             }
-            foreach (var enemy in Fights.Config.Tables.EnemyTable.All) Assert.LessOrEqual(Desk.Width(words.NameOf(enemy.Id), "label"), 385, enemy.Id);
+            foreach (var enemy in Fights.Config.Tables.EnemyTable.All) Assert.LessOrEqual(Desk.Width(words.NameOf(enemy.Id), "label"), 355, enemy.Id); // up to its signs, which begin at 497
             foreach (var enemy in Fights.Config.Tables.EnemyTable.All) Assert.LessOrEqual(Desk.Width(words.NameOf(enemy.Id), "small"), 220, enemy.Id);
+            foreach (var stage in Fights.Config.Tables.StageTable.All) Assert.LessOrEqual(Desk.Width(words.NameOfStage(stage.Id), "label"), 903, stage.Id);
             foreach (var stage in Fights.Config.Tables.StageTable.All) Assert.LessOrEqual(Desk.Width(words.NameOfStage(stage.Id), "title"), 920, stage.Id);
         }
 
@@ -174,8 +176,8 @@ namespace Game.BattleOverlay.Tests
                     d.Rest(1);
                 });
                 Write("fight-won", i, d => { d.Until(() => d.Overlay.End.Phase == EndPhase.Word); d.Rest(1.1f); });
-                Write("fight-results", i, d => d.Until(() => d.Overlay.End.Phase == EndPhase.Results), true, d => new Pages(d.Overlay, "The Fire Giant", 5).Results(d.Page("results")));
-                Write("fight-paused", i, d => d.Rest(20), true, d => new Pages(d.Overlay, "The Fire Giant", 5).Paused(d.Page("paused")));
+                Write("fight-results", i, d => d.Until(() => d.Overlay.End.Phase == EndPhase.Results), true, d => new Pages(d.Overlay, "The Fire Giant", 5) { IsStill = true }.Results(d.Page("results")));
+                Write("fight-paused", i, d => d.Rest(20), true, d => new Pages(d.Overlay, "The Fire Giant", 5) { IsStill = true }.Paused(d.Page("paused")));
                 Write("fight-offer", i, d => { d.Overlay.End.MayContinue = true; d.Until(() => d.Overlay.End.Phase == EndPhase.Offer); }, true, d => new Pages(d.Overlay, "The Fire Giant", 5).Offer(d.Page("offer")), true);
             }
         }

@@ -15,7 +15,10 @@ namespace Game.BattleOverlay
     public sealed class Overlay
     {
         private const int Rings = 4;
-        private const float RingSeconds = 0.35f, GlowSeconds = 0.35f, PlateSeconds = 1f, LastSeconds = 1.55f, LastFrom = 62, OpeningFade = 10;
+        private const float RingSeconds = 0.35f, GlowSeconds = 0.35f, PlateSeconds = 0.87f, LastSeconds = 1.55f, OpeningFade = 10;
+
+        /// <summary>Ticks after the last wave has fallen: the strip and the rules of the boss come with the light, the large word strikes while the line still stands.</summary>
+        private const float BossFrom = 62, LastFrom = 78;
 
         /// <summary>A joined heal or buff for everybody shines over all cards.</summary>
         private const int AllFrom = 3;
@@ -47,6 +50,8 @@ namespace Game.BattleOverlay
         private float _now, _glowSince = float.PositiveInfinity;
         private double _lastSince = double.NegativeInfinity;
         private int _nextRing;
+        private bool? _autoWanted, _autoSent;
+        private SavedSpeed? _speeds;
 
         /// <param name="layout">fight.layout.json.</param>
         /// <param name="width">How wide words are in a role of the look.</param>
@@ -68,6 +73,10 @@ namespace Game.BattleOverlay
             Hands.Button += Press;
             Hands.Refused += Refuse;
             Hands.Touched += (_, x, y) => Ring(x, y);
+            End.Changed += phase =>
+            {
+                if (phase != EndPhase.Fighting) Gestures.CancelAll(); // whoever still rests there wants to read nothing now
+            };
             fight.Ticked += Read;
         }
 
@@ -93,8 +102,10 @@ namespace Game.BattleOverlay
         /// <summary>1, or less when the player wants no flashes (spec 14.4).</summary>
         public float Calm { get; set; } = 1;
 
-        /// <summary>Somebody plays by himself.</summary>
-        public bool IsAuto
+        /// <summary>Somebody plays by himself, or will with the next tick: a tap counts at once, also while the fight stands still.</summary>
+        public bool IsAuto => _autoWanted ?? IsAutoInTheSim;
+
+        private bool IsAutoInTheSim
         {
             get
             {
@@ -126,7 +137,7 @@ namespace Game.BattleOverlay
             // From the back to the front: the light of the field, what lies over figures, the controls, the words, fingers.
             _dark = sheet.Add("Dark", new Box(0, 0, glass.Width, field.FieldHeight + 40));
             _dark.Picture("", _dark.Box, "ground", "shade");
-            _tags = Fight.Figures.Where(f => f.IsEnemy && !f.IsGiant).Select(f => new EnemyTag(sheet, f, Words)).ToArray();
+            _tags = Fight.Figures.Where(f => f.IsEnemy && !(f.IsGiant && Words.IsGiant(f.Id))).Select(f => new EnemyTag(sheet, f, Words)).ToArray();
             _plates = _mine.SelectMany((f, column) => Enumerable.Range(0, Hands.Items).Select(row => Plate(sheet, f, column, row))).ToArray();
             _plateSince = Enumerable.Repeat(float.PositiveInfinity, _plates.Length).ToArray();
             Numbers = new Numbers(sheet, Fight, Words, _width);
@@ -186,9 +197,12 @@ namespace Game.BattleOverlay
         public void Draw(float seconds)
         {
             _now += seconds;
-            Gestures.Pass(seconds);
-            Hands.Pass(seconds, _isPulled ??= column => Gestures.PullOf(column) > 0);
+            // A picture that took long is no finger that rested: as the clock of the fight does it.
+            var felt = Math.Min(seconds, FightClock.LongestFrame);
+            Gestures.Pass(felt);
+            Hands.Pass(felt, _isPulled ??= column => Gestures.PullOf(column) > 0);
             End.Pass(seconds, Fight.State.Outcome);
+            SendAuto();
             var time = Fight.Clock.Time;
             var tick = Fight.State.Tick + (Fight.Clock.IsHeld || Fight.Moment.Kind != MomentKind.None ? 0 : Fight.Clock.Blend);
             var dark = Fight.Moment.DarkAtTime(time);
@@ -199,8 +213,10 @@ namespace Game.BattleOverlay
             var clear = 1 - Math.Max(dark, _opening.On ? _opening.Alpha : 0); // the names of the enemies come after the name of the stage
             foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear);
             Numbers.Draw(_field, time);
-            foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > LastFrom);
-            for (var i = 0; i < _cards.Length; i++) _cards[i].Draw(seconds, _now, Hands, Gestures, i, tick, Calm);
+            foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
+            // The recording counts through cut-ins. Only what the player stops himself stops it.
+            var burns = (Fight.Clock.Holds & (Hold.Player | Hold.Reading)) != 0 ? 0 : seconds;
+            for (var i = 0; i < _cards.Length; i++) _cards[i].Draw(seconds, burns, _now, Hands, Gestures, i, tick, Calm);
             for (var i = 0; i < _items.Length; i++) _items[i]?.Draw(seconds, Hands, Gestures, new TouchPlace(PlaceKind.Item, i % _mine.Length, i / _mine.Length), tick);
             Buttons();
             DrawEnd();
@@ -254,6 +270,8 @@ namespace Game.BattleOverlay
         private void Read()
         {
             var now = Fight.Clock.Time;
+            if (_autoWanted == _autoSent) _autoWanted = null; // it is in the state now
+            _autoSent = null;
             Numbers.Read(now);
             var events = Fight.Events;
             Array.Clear(_gifted, 0, _gifted.Length);
@@ -274,20 +292,59 @@ namespace Game.BattleOverlay
 
         private void Press(FightButton button)
         {
-            if (button == FightButton.Speed) Fight.Clock.NextSpeed();
+            if (button == FightButton.Speed)
+            {
+                Fight.Clock.NextSpeed();
+                if (Hands.IsSolo && _speeds != null) _speeds.Speed = Fight.Clock.Speed;
+            }
             else if (button == FightButton.Menu) MenuAsked?.Invoke();
             else
             {
-                var on = !IsAuto;
-                foreach (var figure in _mine)
-                    for (var slot = AutoSlot.Skill; slot <= AutoSlot.Equip3; slot++)
-                    {
-                        // On: as the player set this unit up. Whoever has everything off there means all of it.
-                        var modes = figure.Unit.Setup.Auto.Modes;
-                        var own = (int)slot < modes.Length ? modes[(int)slot] : Fight.Rules.Auto.NewUnitMode;
-                        var mode = !on ? AutoMode.Off : own == AutoMode.Off ? AutoMode.On : own;
-                        if (figure.Unit.Auto[slot] != mode) Fight.Press(BattleInput.SetAuto(0, figure.Unit.Setup.PlayerSlot, figure.Unit.Setup.UnitSlot, slot, mode));
-                    }
+                _autoWanted = !IsAuto;
+                SendAuto();
+            }
+        }
+
+        /// <summary>
+        /// Only right before a tick: whoever taps twice while the fight stands still has said nothing. And one at a time, because what the sim
+        /// has not played yet is not in its state.
+        /// </summary>
+        private void SendAuto()
+        {
+            if (_autoWanted is not { } on || _autoSent != null || Fight.Clock.IsHeld || Fight.Moment.Kind != MomentKind.None || Fight.IsOver) return;
+            foreach (var figure in _mine)
+            {
+                // On: as the player set this unit up. Whoever has everything off there means all of it.
+                var hasOwn = false;
+                for (var slot = AutoSlot.Skill; slot <= AutoSlot.Equip3; slot++) hasOwn |= OwnMode(figure, slot) != AutoMode.Off;
+                for (var slot = AutoSlot.Skill; slot <= AutoSlot.Equip3; slot++)
+                {
+                    var mode = !on ? AutoMode.Off : hasOwn ? OwnMode(figure, slot) : AutoMode.On;
+                    if (figure.Unit.Auto[slot] == mode) continue;
+                    Fight.Press(BattleInput.SetAuto(0, figure.Unit.Setup.PlayerSlot, figure.Unit.Setup.UnitSlot, slot, mode));
+                    _autoSent = on;
+                }
+            }
+            if (_autoSent == null) _autoWanted = null; // the sim has it so already
+        }
+
+        private AutoMode OwnMode(Figure figure, AutoSlot slot)
+        {
+            var modes = figure.Unit.Setup.Auto.Modes;
+            return (int)slot < modes.Length ? modes[(int)slot] : Fight.Rules.Auto.NewUnitMode;
+        }
+
+        /// <summary>From now on the speed is the one of the last fight, and a new one is kept. Together nobody turns the time.</summary>
+        public void Keep(SavedSpeed saved)
+        {
+            if (!Hands.IsSolo) return;
+            _speeds = saved;
+            // One that the config no longer has: the first one.
+            var first = Fight.Clock.Speed;
+            while (Fight.Clock.Speed != saved.Speed)
+            {
+                Fight.Clock.NextSpeed();
+                if (Fight.Clock.Speed == first) return;
             }
         }
 
@@ -328,6 +385,7 @@ namespace Game.BattleOverlay
             var group = sheet.Add("Used " + (column + 1) + "." + (row + 1), box);
             var kind = figure.Unit.Config.Element;
             group.Picture("", box, "pill", kind == Sim.Element.Neutral ? "title" : "element_" + kind.ToString().ToLowerInvariant(), "box");
+            group.Picture("/Dark", box.Grown(-5), "pill", "well");
             group.Word("/Name", box.Grown(-4), "small", "center", name);
             group.On = false;
             return group;
@@ -353,17 +411,22 @@ namespace Game.BattleOverlay
         private void Moments(Sheet sheet)
         {
             var (element, box) = At("Way");
+            // It hangs at the top: the name of the stage, the line, which battle. The band behind it is dark before the field is.
             _way = sheet.Add("Way", box);
-            _wayLine = new Box(box.X, box.Y + 86, box.Width, 6);
-            _way.Word("/Stage", new Box(box.X - 100, box.Y - 60, box.Width + 200, 70), "section", "center", _stage);
-            _wayCount = _way.Word("/Count", new Box(box.X, box.Y + 130, box.Width, 50), element.Role ?? "label", "center", "-");
+            _wayLine = new Box(box.X, box.MiddleY + 174, box.Width, 6);
+            var ends = new Box(box.X - 74, _wayLine.Y - 66, box.Width + 145, 50);
+            var count = new Box(box.X, box.MiddleY + 209, box.Width, 50);
+            _way.Picture("/Band", new Box(0, 0, sheet.Glass.Width, count.Bottom + 24), "ground", "scrim");
+            _way.Word("/Stage", box, "label", "center", _stage);
+            _wayCount = _way.Word("/Count", count, element.Role ?? "label", "center", "-");
             _way.Picture("/Line", _wayLine, "line", "edge");
             // The party walks to the left, so the first battle stands at the right.
             var waves = Fight.State.WaveCount;
             for (var i = 0; i < waves; i++) _way.Picture("/Stop " + (i + 1), Stop(i, waves), "orb", "edge");
-            _way.Word("/Start", new Box(box.Right - 160, box.Y + 20, 220, 46), "label", "center", Words[TextIds.Start]);
-            _way.Word("/Last", new Box(box.X - 60, box.Y + 20, 220, 46), "label", "center", Words[TextIds.Last]);
+            _way.Word("/Start", new Box(ends.MiddleX, ends.Y, ends.Width / 2, ends.Height), "label", "right", Words[TextIds.Start]);
+            _way.Word("/Last", new Box(ends.X, ends.Y, ends.Width / 2, ends.Height), "label", "left", Words[TextIds.Last]);
             _wayMark = _way.Picture("/Mark", Stop(0, waves).Grown(8), "orb_on", "ready");
+            (element, box) = At("Opening");
             _opening = sheet.Add("Opening", box);
             _opening.Word("/Stage", new Box(box.X - 100, box.Y - 40, box.Width + 200, 80), "title", "center", _stage);
             _opening.Word("/Count", new Box(box.X, box.Y + 46, box.Width, 50), element.Role ?? "label", "center", Words.Table.Text(TextIds.Opening, ("wave", 1), ("waves", waves)));
@@ -390,10 +453,9 @@ namespace Game.BattleOverlay
                     _saidWave = moment.Wave;
                     _wayCount.Say(Words.Table.Text(TextIds.Opening, ("wave", moment.Wave + 1), ("waves", moment.Waves)));
                 }
-                if (moment.LeadsToTheLast && age > LastFrom) _way.Alpha = 0; // the large word takes its place
             }
             var since = (float)(time - _lastSince) / SimInfo.TicksPerSecond;
-            _last.Draw(End.Phase == EndPhase.Fighting ? since : -1, LastSeconds - BigWord.Length(0), Calm);
+            _last.Draw(End.Phase == EndPhase.Fighting ? since : -1, LastSeconds - BigWord.Length(0, WordWay.Strike), Calm);
         }
 
         private void DrawEnd()
