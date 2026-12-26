@@ -29,6 +29,8 @@ screen.WhenReady(() => Build(screen));   // at once, or when the fight is loaded
 | Where may I put things? | `screen.Layout`: the field ends at `FieldHeight`, everything below is free. Ask in each picture, a tablet can be turned into a window of another size. `frame.Menu` begins at the top of the safe area, the canvas at the top of the screen |
 | What happened? | `fight.Ticked`: after each tick, with `fight.Events` and `fight.State` of just this tick. At 2x there are two in one picture, so do not look in Update |
 | Which hits are shown now? | `fight.Strikes`, with the time since when |
+| Draw the hits myself | `screen.HidePlainHits()`, and `screen.Field`: shake it, put sprites under it. `figure.Late`, `AsideX`, `AsideY` hold back or move the picture of one figure, never the unit |
+| Once for each picture, before it is drawn | `fight.Passed`. What was pressed while the clock is held: `fight.Waiting` |
 | A tap | `fight.Press(new BattleInput(...))`. It counts in the next tick. Never change `State` |
 | The taps for the server | `fight.Inputs`. A Continue is not in there: it costs crystals, so the server writes it itself and refuses a list with one. Press it (`InputAction.Continue`) only when the server has said yes. It counts after a defeat and nowhere else |
 | Speed | `fight.Clock.NextSpeed()`, `Speed`. The steps come from the config |

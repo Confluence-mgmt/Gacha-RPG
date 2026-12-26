@@ -30,5 +30,5 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
   Each defeat has one id, the same at every try: the server must take the crystals once for it and answer every later try with the same yes. False means "refused, nothing paid".
   An exception means that nobody knows. After 10 seconds without an answer the player may try again, and a yes that comes later still counts.
   Until somebody sets it only the test fight offers to go on, for nothing.
-- **Cut-ins** (T-023): `fight.Clock.Set(Hold.CutIn, true)`. The overlay stands still with the clock.
+- **Cut-ins** (`Impact`): `fight.Clock.Set(Hold.CutIn, true)`. The overlay stands still with the clock. What covers the field goes under `OverlayScreen.OverTheField`.
 - **Rewards** (T-078): the results page has the sums of the fight. What it gives comes from the server.

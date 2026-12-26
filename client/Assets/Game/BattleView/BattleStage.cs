@@ -10,6 +10,8 @@ namespace Game.BattleView
     {
         private const float StrikeTicks = 7, FarMilli = 4_000;
         private const float BarWidth = 140, GiantBarWidth = 260, BarHeight = 14, BarGap = 22, WalkIn = 150;
+        /// <summary>The place goes on beyond the glass, so that a shake never shows its end.</summary>
+        private const float Spill = 90;
         // The way to the next battle, docs/REFERENCE_TOUR.md: START on the right, the last battle on the left.
         private const float LineAt = 0.56f, LineFrom = 990, LineTo = 90;
         // sortingOrder is a short: 32,767 is the end. A figure has FigurePlace.Order, up to 10,009.
@@ -43,7 +45,7 @@ namespace Game.BattleView
             _start = pictures.Put("Start", _root, pictures.Dot, Way + 1);
             _last = pictures.Put("Last battle", _root, pictures.Dot, Way + 1);
             _mark = pictures.Put("Mark", _root, pictures.Dot, Way + 2);
-            _below = pictures.Put("Below", _root, pictures.Bar, Under);
+            _below = pictures.Put("Below", frame.transform, pictures.Bar, Under); // it stands still when the field shakes
             _far.color = Far;
             _ground.color = Ground;
             _below.color = Below;
@@ -55,14 +57,20 @@ namespace Game.BattleView
         /// <summary>The small bars over the figures, and the line between two battles.</summary>
         public bool WithPlainSigns { get; set; } = true;
 
+        /// <summary>The lights and lines of the hits.</summary>
+        public bool WithPlainHits { get; set; } = true;
+
+        /// <summary>Everything in the field. Its zero is the middle of the screen.</summary>
+        public Transform Root => _root;
+
         /// <summary>For a new size of the screen.</summary>
         public void Fit(FieldLayout layout)
         {
             _layout = layout;
             _camera.orthographicSize = layout.Height / 2 / PlainPictures.PixelsPerUnit;
             Fill(_far, layout.BandTop * 0.55f, layout.BandTop);
-            Fill(_ground, layout.BandTop - 10, layout.FieldHeight);
-            Fill(_dark, 0, layout.FieldHeight);
+            Fill(_ground, layout.BandTop - 10, layout.FieldHeight + Spill);
+            Fill(_dark, -Spill, layout.FieldHeight + Spill);
             Fill(_below, layout.FieldHeight, layout.Height);
         }
 
@@ -73,7 +81,7 @@ namespace Game.BattleView
             var strikes = _fight.Strikes;
             for (var i = 0; i < _hits.Length; i++)
             {
-                var age = i < strikes.Count ? (float)(time - strikes[i].Since) / StrikeTicks : 1;
+                var age = WithPlainHits && i < strikes.Count ? (float)(time - strikes[i].Since) / StrikeTicks : 1;
                 _hits[i].Dot.enabled = age < 1;
                 _hits[i].Line.enabled = false;
                 if (age < 1) Draw(strikes[i], age, _hits[i].Dot, _hits[i].Line);
@@ -86,7 +94,8 @@ namespace Game.BattleView
         private void Draw(Shown one, double time)
         {
             var figure = one.Figure;
-            var opacity = figure.OpacityAt(time);
+            var late = time - figure.Late;
+            var opacity = figure.OpacityAt(late);
             var visible = opacity > 0;
             if (one.Holder.gameObject.activeSelf != visible) one.Holder.gameObject.SetActive(visible);
             var arrival = figure.ArrivalAt(time);
@@ -99,10 +108,10 @@ namespace Game.BattleView
 
             // The party walks in from its own side. Only here: whoever asks Fight.Place gets where it really stands.
             var place = _fight.Place(_layout, figure);
-            var feet = At(place.X + (withLight ? WalkIn * (1 - arrival) * (1 - arrival) : 0), place.FeetY);
+            var feet = At(place.X + figure.AsideX + (withLight ? WalkIn * (1 - arrival) * (1 - arrival) : 0), place.FeetY + figure.AsideY);
             one.Holder.localPosition = feet;
             one.Holder.localScale = new Vector3(place.Flipped ? -place.Scale : place.Scale, place.Scale, 1);
-            one.Look.Show(new FigureShot(withLight ? Pose.Move : figure.Pose, (float)(time - figure.PoseSince), figure.IsHelpless, opacity, Figures + place.Order));
+            one.Look.Show(new FigureShot(withLight ? Pose.Move : figure.Pose, (float)Math.Max(0, late - figure.PoseSince), figure.IsHelpless, opacity, Figures + place.Order));
 
             one.Shadow.transform.localPosition = feet;
             one.Shadow.transform.localScale = Size(place.Width * 1.1f, place.Width * 0.3f);
@@ -185,8 +194,8 @@ namespace Game.BattleView
 
         private void Fill(SpriteRenderer area, float top, float bottom)
         {
-            area.transform.localPosition = At(0, (top + bottom) / 2);
-            area.transform.localScale = Size(_layout.Width, bottom - top);
+            area.transform.localPosition = At(-Spill, (top + bottom) / 2);
+            area.transform.localScale = Size(_layout.Width + (2 * Spill), bottom - top);
         }
 
         private sealed class Shown

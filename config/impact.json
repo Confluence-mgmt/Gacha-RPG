@@ -1,0 +1,29 @@
+{
+  "$schema": "schemas/impact.schema.json",
+  "rules": {
+    "strikes": {
+      "basic": { "freezeMs": 40, "slowBp": 0, "shakeMs": 0, "shakeSize": 0, "flashMs": 60, "flashSize": 130, "screenBp": 0, "edgeBp": 0, "sparksMin": 6, "sparksMax": 10, "pushSize": 0, "zoomBp": 0, "darkMs": 0, "floorMs": 0, "quietMs": 0 },
+      "skill": { "freezeMs": 80, "slowBp": 0, "shakeMs": 150, "shakeSize": 14, "flashMs": 60, "flashSize": 200, "screenBp": 0, "edgeBp": 0, "sparksMin": 15, "sparksMax": 20, "pushSize": 16, "zoomBp": 0, "darkMs": 0, "floorMs": 0, "quietMs": 0 },
+      "critical": { "freezeMs": 100, "slowBp": 0, "shakeMs": 200, "shakeSize": 26, "flashMs": 80, "flashSize": 260, "screenBp": 0, "edgeBp": 0, "sparksMin": 15, "sparksMax": 20, "pushSize": 0, "zoomBp": 300, "darkMs": 0, "floorMs": 0, "quietMs": 0 },
+      "arts": { "freezeMs": 150, "slowBp": 0, "shakeMs": 280, "shakeSize": 50, "flashMs": 100, "flashSize": 420, "screenBp": 4500, "edgeBp": 0, "sparksMin": 20, "sparksMax": 24, "pushSize": 24, "zoomBp": 0, "darkMs": 300, "floorMs": 300, "quietMs": 0 },
+      "break": { "freezeMs": 200, "slowBp": 0, "shakeMs": 300, "shakeSize": 50, "flashMs": 120, "flashSize": 420, "screenBp": 5500, "edgeBp": 0, "sparksMin": 20, "sparksMax": 24, "pushSize": 0, "zoomBp": 0, "darkMs": 0, "floorMs": 0, "quietMs": 120 },
+      "last": { "freezeMs": 600, "slowBp": 3000, "shakeMs": 200, "shakeSize": 26, "flashMs": 600, "flashSize": 0, "screenBp": 0, "edgeBp": 8000, "sparksMin": 20, "sparksMax": 24, "pushSize": 0, "zoomBp": 0, "darkMs": 0, "floorMs": 0, "quietMs": 0 }
+    },
+    "latestMs": 200,
+    "shakeStepMs": 67,
+    "sparksStayMs": 260,
+    "dark": { "artsBp": 5000, "strikeBp": 10000, "inMs": 67, "outMs": 300 },
+    "flashes": { "perSecond": 3, "screenLayers": 2, "basicMost": 1, "skillMost": 2 },
+    "comfort": { "flashBp": 2500, "shakeBp": 0 },
+    "sound": { "pitchBp": 800, "loudBp": 6000 },
+    "cutIns": {
+      "waitingStopMs": 450,
+      "halfAfter": 10,
+      "shortBp": 5000,
+      "handOverMs": 100,
+      "arts": { "strikeMs": 80, "entryMs": 160, "nameMs": 300, "colorMs": 240, "flashAtMs": 240, "flashMs": 230, "exitMs": 120, "stillMs": 200, "comesAtBp": 10000, "growsBp": 300 },
+      "trueArts": { "strikeMs": 80, "entryMs": 170, "nameMs": 300, "colorMs": 450, "flashAtMs": 0, "flashMs": 0, "exitMs": 200, "stillMs": 300, "comesAtBp": 16000, "growsBp": 400 },
+      "superArts": { "strikeMs": 70, "entryMs": 350, "nameMs": 470, "colorMs": 530, "flashAtMs": 0, "flashMs": 70, "exitMs": 170, "stillMs": 400, "comesAtBp": 12500, "growsBp": 600 }
+    }
+  }
+}
