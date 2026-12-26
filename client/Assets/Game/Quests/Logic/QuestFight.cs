@@ -1,0 +1,138 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.App;
+using Game.BattleView;
+using Game.Config;
+using Game.Contracts;
+using Game.Menu;
+using Game.Sim;
+using Game.Sim.FromConfig;
+using GameConfig = Game.Config.GameConfig;
+
+namespace Game.Quests
+{
+    /// <summary>
+    /// From Battle to the fight. The server fixes the team, the dice and the config, the app only builds what he says and looks whether
+    /// it comes to the same. If not, it gives the fight back at once: nothing is lost then.
+    /// </summary>
+    public static class QuestFight
+    {
+        /// <summary>Opens the Battle scene. False: one is loading already. QuestsFeature sets it, a test its own.</summary>
+        public static Func<FightOrder, bool> Open { get; set; } = _ => false;
+
+        private static BattleInfo? _now;
+        private static Guid _whose;
+
+        /// <summary>The fight that was opened last, as the server gave it. Whoever sends the end needs its Token. Another player on this phone has none.</summary>
+        public static BattleInfo? Now
+        {
+            get => _whose == SignIn.Player ? _now : null;
+            private set => (_now, _whose) = (value, SignIn.Player);
+        }
+
+        /// <param name="auto">False: nothing happens by itself. True: each unit as a new one is. The server keeps no settings of the player yet.</param>
+        /// <param name="otherConfig">The server plays with another config by now than the one that was named.</param>
+        public static void Start(MenuDesk desk, string stage, long[] units, bool auto, string configHash, Action otherConfig)
+        {
+            var request = new StartBattleRequest
+            {
+                RequestId = Guid.NewGuid(),
+                Stage = stage,
+                Units = units,
+                Auto = auto ? Array.Empty<BattleAuto?>() : units.Select(_ => (BattleAuto?)Off()).ToArray(),
+                ConfigHash = configHash,
+            };
+            _ = desk.ChangeAsync(request, (s, r) => s.Service<IBattleService>().StartBattle(r), battle =>
+            {
+                TakeEnergy(desk, battle.Energy);
+                if (battle.Closed == null) Enter(desk, battle);
+                else desk.Open(new MessagePopUp(desk.Words.Text(TextIds.ClosedTitle), desk.Words.Text(battle.Closed.CostBack > 0 ? TextIds.ClosedOldBack : TextIds.ClosedOld, ("stage", Stages.Name(desk, battle.Closed.Stage)), ("energy", battle.Closed.CostBack)),
+                    null, desk.Words.Text(TextIds.Ok), () => Enter(desk, battle)));
+            }, refusal =>
+            {
+                switch (Game.Net.ServerFaults.CodeOf(refusal))
+                {
+                    case BattleErrorCodes.StillOpen:
+                        desk.Open(new OpenBattlePopUp());
+                        return true;
+                    case DailyErrorCodes.NotEnoughEnergy:
+                        desk.Open(new EnergyPopUp(stage, desk.Player.Daily.Energy));
+                        desk.Refresh(); // the server counts another number than was shown
+                        return true;
+                    case BattleErrorCodes.OtherConfig:
+                        otherConfig();
+                        return false;
+                    default:
+                        return false;
+                }
+            });
+        }
+
+        /// <summary>Also a fight that was begun before and is still open.</summary>
+        public static void Enter(MenuDesk desk, BattleInfo battle)
+        {
+            if (Now?.Token != battle.Token) Now = null; // only one can be open, so that one is over
+            var order = new FightOrder(battle.Stage, battle.Units.Select(ToSim).ToArray(), battle.Seed);
+            if (!IsTheSame(desk.Config, order, battle.StartHash))
+            {
+                GiveUp(desk, battle, true);
+                return;
+            }
+            // First the sheet that takes the taps. Where none can come up the menus are gone, or another fight is loading.
+            var leaving = new LeavingPopUp();
+            if (!desk.Open(leaving)) return;
+            if (Open(order)) Now = battle;
+            else desk.Close(leaving);
+        }
+
+        /// <param name="otherVersion">Not the player wants it: this app would play it in another way.</param>
+        public static void GiveUp(MenuDesk desk, BattleInfo battle, bool otherVersion = false) => _ = desk.ChangeAsync(new GiveUpBattleRequest { RequestId = Guid.NewGuid(), Token = battle.Token }, (s, r) => s.Service<IBattleService>().GiveUpBattle(r), reply =>
+        {
+            if (Now?.Token == battle.Token) Now = null;
+            TakeEnergy(desk, reply.Energy);
+            var back = reply.CostBack > 0;
+            var says = otherVersion ? back ? TextIds.OtherVersionBack : TextIds.OtherVersion : back ? TextIds.GaveUpBack : TextIds.GaveUp;
+            desk.Open(new MessagePopUp(desk.Words.Text(otherVersion ? TextIds.OtherVersionTitle : TextIds.GaveUpTitle), desk.Words.Text(says, ("energy", reply.CostBack)), desk.Words.Text(TextIds.Ok)));
+        }, null, () =>
+        {
+            if (Now?.Token == battle.Token) Now = null; // perhaps it is over. If not, Battle finds it and goes on with it
+        });
+
+        /// <summary>The same few lines as in Game.Server/Battles/Fighters.cs. Nothing is worked out here.</summary>
+        public static PlayerUnit ToSim(BattleUnit unit) => new PlayerUnit
+        {
+            UnitId = unit.Unit,
+            Tier = (Tier)unit.Tier,
+            MaxHealth = unit.MaxHealth,
+            Attack = unit.Attack,
+            Defense = unit.Defense,
+            Equipment = unit.Items,
+            Worn = unit.Worn.Select(i => i == null ? (ItemPower?)null : new ItemPower(i.StrengthBp, i.PowerBp, i.CooldownMs)).ToArray(),
+            PlayerSlot = unit.PlayerSlot,
+            UnitSlot = unit.UnitSlot,
+            Auto = unit.Auto == null ? new AutoSetup() : new AutoSetup
+            {
+                Modes = unit.Auto.Modes.Select(m => (AutoMode)m).ToArray(),
+                Arts = (Game.Sim.AutoArts?)unit.Auto.Arts,
+                Rules = unit.Auto.Rules.Select(r => new AutoRule { Condition = (Game.Sim.AutoCondition)r.Condition, Value = r.Value, Action = (ActionSlot)r.Action }).ToArray(),
+            },
+        };
+
+        internal static BattleAuto Off() => new BattleAuto { Modes = Enum.GetValues(typeof(AutoSlot)).Cast<AutoSlot>().Select(_ => (int)AutoMode.Off).ToArray() };
+
+        private static bool IsTheSame(GameConfig config, FightOrder order, ulong hash)
+        {
+            try { return BattleFingerprint.Of(RulesFromConfig.Make(config), SetupFromConfig.Make(config, order.Stage, order.Party), order.Seed) == hash; }
+            catch (ConfigToSimException) { return false; } // the server knows a stage, a unit or an item that this app does not
+        }
+
+        private static void TakeEnergy(MenuDesk desk, EnergyInfo? energy)
+        {
+            if (energy == null) return;
+            var daily = desk.Player.Daily;
+            daily.Energy = energy;
+            desk.Player.Take(daily);
+        }
+    }
+}
