@@ -133,11 +133,15 @@ public class EconomyConfigTests
     [Fact]
     public void EverythingHasAName()
     {
-        var names = JObject.Parse(File.ReadAllText(Path.Combine(Sample.Root, "strings", "names.en.json")));
+        // The common file and those of the features: the same that the app reads. A name in two files is refused by StringTable.
+        var folder = Path.Combine(Sample.Root, "strings");
+        var names = new JObject(Directory.GetFiles(Path.Combine(folder, "names"), "*.en.json").Append(Path.Combine(folder, "names.en.json")).SelectMany(file => JObject.Parse(File.ReadAllText(file)).Properties()));
         var ids = Shipped.Tables.CurrencyTable.All.Select(c => c.Id).Concat(Shipped.Tables.MaterialTable.All.Select(m => m.Id)).Concat(Shipped.Tables.EquipmentTable.All.Select(e => e.Id)).ToList();
         Assert.Equal([], ids.Where(id => string.IsNullOrWhiteSpace((string?)names["item." + id])));
         Assert.Equal([], names.Properties().Select(p => p.Name).Where(name => name.StartsWith("item.", StringComparison.Ordinal) && !ids.Contains(name["item.".Length..])));
         Assert.Equal(ids.Count, ids.Select(id => (string)names["item." + id]!).Distinct().Count());
+        // Else the app shows the id of an event, and no name over its shop.
+        Assert.All(Shipped.Tables.GameEventTable.All.Select(it => "event." + it.Id).Concat(Shipped.Tables.ShopRowTable.All.Select(shop => "shop." + shop.Id)), id => Assert.False(string.IsNullOrWhiteSpace((string?)names[id]), id));
     }
 
     /// <summary>A battle can be older than these keys, and its config must still load.</summary>

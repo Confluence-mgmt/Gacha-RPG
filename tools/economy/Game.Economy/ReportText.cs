@@ -91,6 +91,8 @@ public static class ReportText
         }
         var units = outcome.Rules.Config.Tables.BannerTable.All.Where(banner => banner.Kind != BannerKind.Equipment).ToList();
         if (units.Count > 0 && units.All(banner => banner.Closed != null)) Line("- No banner with units is open yet, the config says so itself. All crystals go into equipment, nobody pulls a unit, and nobody gets a dupe token.");
+        var few = Checks.FewAndUnused(outcome).Select(Text.Name).ToList();
+        if (few.Count > 0) Line($"- Only good to know, no fault: fewer than {Checks.LeastPile} of each of these came to a player in the last month, and nobody used one: {string.Join(", ", few)}.");
         var never = outcome.Rules.Goods.Where(good => outcome.Lives.All(life => Enumerable.Range(0, outcome.Months).All(month => life.Purse.Came(good.Id, month) == 0))).ToList();
         if (never.Count > 0) Line($"- Nobody ever got any of these: {string.Join(", ", never.Select(good => Text.Name(good.Id)))}.");
         var marked = outcome.Rules.Goods.Where(good => good.Unspendable != null).ToList();

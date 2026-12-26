@@ -1,0 +1,23 @@
+{
+  "event.ev_rope_01": "The Great Rope",
+  "shop.sh_rope": "The Ropemakers",
+  "item.rope_strand": "Rope Strand",
+  "event.ev_choir_01": "The Choir Comes Ashore",
+  "shop.sh_choir": "The Choir Loft",
+  "item.choir_sheet": "Wet Hymn Sheet",
+  "event.ev_forge_01": "Every Hammer at Once",
+  "shop.sh_forge": "The Nail Barrel",
+  "item.forge_nail": "Forge Nail",
+  "event.ev_root_01": "The Root Turns Over",
+  "shop.sh_root": "The Acorn Cart",
+  "item.root_acorn": "Restless Acorn",
+  "event.ev_ferry_01": "The Empty Ferry",
+  "shop.sh_ferry": "The Lantern Boat",
+  "item.reed_lantern": "Reed Lantern",
+  "event.ev_tinker_01": "The Tinkers' Fair",
+  "shop.sh_tinker": "The Button Tray",
+  "item.tinker_button": "Brass Button",
+  "event.ev_kite_01": "Kites over the Isles",
+  "shop.sh_kite": "The Kite Stall",
+  "item.kite_ribbon": "Kite Ribbon"
+}

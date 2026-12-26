@@ -32,7 +32,7 @@ public class GoodsConfigTests
 
     private static Case Line(string shop, string line, string reason, Action<JToken> change) => Shop(shop, line, reason, s => change(Of(s["lines"]!, line)));
 
-    private static Case Event(string reason, Action<JToken> change) => new("events", "ev_market_01", reason, ("events", r => change(r["events"]![0]!)));
+    private static Case Event(string reason, Action<JToken> change) => new("events", "ev_market_01", reason, ("events", r => change(Of(r["events"]!, "ev_market_01"))));
 
     /// <summary>The shipped event as one of the other form, with stages that are there.</summary>
     private static Case UnitEvent(string reason, Action<JToken> change) => Event(reason, e =>
@@ -150,7 +150,7 @@ public class GoodsConfigTests
 
     private static Case Second(string reason) => new("events", "ev_z", reason, ("events", r =>
     {
-        var other = r["events"]![0]!.DeepClone();
+        var other = Of(r["events"]!, "ev_market_01").DeepClone();
         other["id"] = "ev_z";
         ((JArray)r["events"]!).Add(other);
     }
@@ -181,12 +181,12 @@ public class GoodsConfigTests
     {
         string[] Unearned(ConfigFiles files) => [.. Check(files).Where(p => p.Reason.StartsWith("nobody can earn it", StringComparison.Ordinal)).Select(p => p.Id)];
         Assert.Contains("eq_storm_glass", Unearned(Sample.Change(Sample.Shipped, "banners", r => Of(r["banners"]!, "ba_equipment_01")["closed"] = "a test")));
-        var waits = Sample.Change(Sample.Shipped, "events", r => r["events"]![0]!["closed"] = "a test");
+        var waits = Sample.Change(Sample.Shipped, "events", r => Of(r["events"]!, "ev_market_01")["closed"] = "a test");
         Assert.Contains("market_bell", Unearned(waits));
         // Its shop is closed with it, so nobody can spend them either.
         Assert.Contains(Check(waits), p => p.Id == "market_bell" && p.Reason.StartsWith("nobody can use it", StringComparison.Ordinal));
         // When nobody has medals, what costs medals does not count.
-        var onlyThere = Sample.Change(Sample.Change(Sample.Shipped, "drops", r => Swap(r["drops"]!, "boost_hp_king")), "shop", r => Of(Of(r["shops"]!, "sh_market")["lines"]!, "market_boost_hp_king").Remove())
+        var onlyThere = Sample.Change(Sample.Change(Sample.Shipped, "drops", r => Swap(r["drops"]!, "boost_hp_king")), "shop", r => r["shops"]!.SelectMany(shop => shop["lines"]!).Where(line => ((string)line["id"]!).EndsWith("_boost_hp_king", StringComparison.Ordinal) && (string?)line["id"] != "arena_boost_hp_king").ToList().ForEach(line => line.Remove()))
             .With("arena", Sample.Shipped.Text("arena")!.Replace("arena_medal", "gold", StringComparison.Ordinal));
         Assert.Contains("boost_hp_king", Unearned(onlyThere));
         Assert.DoesNotContain("boost_hp_king", Unearned(onlyThere
@@ -246,29 +246,38 @@ public class GoodsConfigTests
         Assert.DoesNotContain("eq_yoke_hammer", equipment.Pool);
     }
 
-    /// <summary>12.1: Bond Stones for 700 medals. 11.3: 30 crystals from an event. 12.2: 14 days, and the shop is open 7 days longer.</summary>
+    /// <summary>12.1: Bond Stones for 700 medals. 11.3: 30 crystals from each event. 12.2: 14 days, and the shop is open 7 days longer.</summary>
     [Fact]
     public void TheShopsAndTheEventAreThoseOfTheSpec()
     {
         ShopRowLine Line(string shop, string id) => Shipped.Tables.ShopRowTable.FindById(shop).Lines.Single(line => line.Id == id);
         Assert.Equal((700, null), (Line("sh_arena", "arena_break_stone").Price[0].Count, Line("sh_arena", "arena_break_stone").Stock));
         Assert.Equal(50, Line("sh_tokens", "tokens_break_stone").Price[0].Count);
-        var crystals = Line("sh_market", "market_crystals");
-        Assert.Equal(30, crystals.Gives[0].Count * crystals.Stock!.Count);
-
-        var market = Shipped.Tables.GameEventTable.FindById("ev_market_01");
-        Assert.Equal(TimeSpan.FromDays(14), Moment.Read(market.EndsAt!) - Moment.Read(market.StartsAt!));
+        Assert.All(Shipped.Tables.GameEventTable.All, it =>
+        {
+            Assert.Equal(TimeSpan.FromDays(14), Moment.Read(it.EndsAt!) - Moment.Read(it.StartsAt!));
+            Assert.Equal(30, Shipped.Tables.ShopRowTable.FindById(it.Shop!).Lines.Sum(line => line.Gives.Where(gain => gain.Id == "crystals").Sum(gain => (long)gain.Count * line.Stock!.Count)));
+        });
         var rules = Shipped.Events!;
         Assert.Equal((7, 4, 1, 6), (rules.ShopDays, rules.UnitLevels, rules.UnitBosses, rules.UnitCopies));
         Assert.Equal((1, 1000, 1000), (Shipped.Shops!.UnitLuck, Shipped.Shops.MostUnitPlaces, Shipped.Shops.MostItemPlaces));
     }
 
-    /// <summary>What we chose: the shop costs 6,000, so about 430 energy a day for the 14 days empty it. At least 250 a day, and no more than a day gives.</summary>
+    /// <summary>What we chose: a shop costs 5,200, and that of the market 6,000, so 370 to 430 energy a day for the 14 days empty it. At least 250 a day, and no more than a day gives.</summary>
     [Fact]
-    public void AnEventIsAsLargeAsItsTime()
+    public void AnEventIsAsLargeAsItsTime() => Assert.All(Shipped.Tables.GameEventTable.All, it =>
+        Assert.InRange(Shipped.Tables.ShopRowTable.FindById(it.Shop!).Lines.Where(line => line.Stock != null).Sum(line => (long)line.Price[0].Count * line.Stock!.Count), 14 * 250, 14 * 480));
+
+    /// <summary>There is always an event: the next one begins in the moment in which the last one ends. That is two a month, over the first 90 days and longer (T-095).</summary>
+    [Fact]
+    public void OneEventFollowsTheOther()
     {
-        var lines = Shipped.Tables.ShopRowTable.FindById("sh_market").Lines.Where(line => line.Stock != null);
-        Assert.InRange(lines.Sum(line => (long)line.Price[0].Count * line.Stock!.Count), 14 * 250, 14 * 480);
+        var times = Shipped.Tables.GameEventTable.All.Select(it => (Start: Moment.Read(it.StartsAt!), End: Moment.Read(it.EndsAt!))).OrderBy(it => it.Start).ToList();
+        Assert.True(times.Count >= 6);
+        Assert.Equal(times.Skip(1).Select(it => it.Start), times.SkipLast(1).Select(it => it.End));
+        Assert.True(times[^1].End - times[0].Start >= TimeSpan.FromDays(90));
+        // With the day of the game, and on a Monday, with which its week begins.
+        Assert.All(times, it => Assert.Equal((DayOfWeek.Monday, Shipped.Daily!.Rules.DayStartsAtUtcHour), (it.Start.DayOfWeek, it.Start.Hour)));
     }
 
     /// <summary>9.4: a clear of the Giant Boss gives souls for sure, a fragment about half the time, and the strong item rarely.</summary>

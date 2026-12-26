@@ -51,11 +51,14 @@ public sealed class ShopStartTests(PostgresFixture postgres)
         var content = ShopContent.From(config);
         var start = At("2027-03-01T04:00Z");
         var shops = new ShopsOfConfig(content, config, start);
-        var plan = Assert.Single(content.Events);
+        var plan = content.Events.Single(plan => plan.Id == "ev_market_01");
         Assert.Equal((start, start.AddDays(14), 1, 50), (plan.Start, plan.End, plan.CurrencyPerEnergy, plan.LeftoverGold));
-        Assert.Empty(shops.Events.Enter("s1_1", start.AddTicks(-1)).Earns);
-        Assert.Equal(new ItemAmount("market_bell", 5), Assert.Single(shops.Events.Enter("s1_1", start).Earns).Gives);
-        Assert.Empty(shops.Events.Enter("s1_1", start.AddDays(14)).Earns);
+        // The one before it ends in the same moment, and the next one begins when it is over: each win counts for one of them.
+        string Earns(DateTimeOffset at) => Assert.Single(shops.Events.Enter("s1_1", at).Earns).Gives.ToString();
+        Assert.Equal(new[] { "root_acorn", "market_bell", "market_bell", "reed_lantern" }.Select(item => new ItemAmount(item, 5).ToString()),
+            new[] { start.AddTicks(-1), start, start.AddDays(14).AddTicks(-1), start.AddDays(14) }.Select(Earns));
+        Assert.Empty(shops.Events.Enter("s1_1", content.Events.Min(one => one.Start).AddTicks(-1)).Earns);
+        Assert.Empty(shops.Events.Enter("s1_1", content.Events.Max(one => one.End)).Earns);
         Assert.Equal(7, content.EventRules.ShopStaysOpen.TotalDays);
         Assert.All(content.Stages, stage => Assert.Equal((stage.Energy * 100, false), (stage.GoldWorth, stage.EventOnly)));
         Assert.Null(content.Shops.Single(shop => shop.Id == "sh_market").Lines[^1].Stock);
@@ -94,8 +97,12 @@ public sealed class ShopStartTests(PostgresFixture postgres)
             copy["id"] = id;
             return copy;
         }
+        // It takes the place of the market. The other events stay, because their shops are there too.
+        var events = JsonNode.Parse(TestConfig.Quiet.Text("events")!)!;
+        var market = events["events"]!.AsArray().Single(it => (string?)it!["id"] == "ev_market_01")!;
+        market.ReplaceWith(JsonNode.Parse("""{ "id": "ev_one", "closed": "its unit is not drawn", "shop": "sh_market", "currency": "market_bell", "stages": [{ "stage": "st_event" }] }"""));
         var config = TestConfig.With(
-            ("events", """{ "events": [{ "id": "ev_one", "closed": "its unit is not drawn", "shop": "sh_market", "currency": "market_bell", "stages": [{ "stage": "st_event" }] }] }"""),
+            ("events", events.ToJsonString()),
             ("stages", new JsonObject { ["stages"] = new JsonArray(Named("st_event"), Named("st_story")) }.ToJsonString()));
         await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, config);
         Assert.Contains(log.Lines, line => line.Contains("ev_one (its unit is not drawn)", StringComparison.Ordinal) && line.Contains("stay closed", StringComparison.Ordinal));
@@ -133,8 +140,9 @@ public sealed class ShopStartTests(PostgresFixture postgres)
     {
         var events = JsonNode.Parse(TestConfig.Shipped.Text("events")!)!;
         Assert.Contains("sh_market", Shops());
-        events["events"]![0]!["closed"] = "a test";
-        Assert.Equal(["sh_arena", "sh_guild", "sh_supplies", "sh_tokens"], Shops());
+        var open = Shops();
+        events["events"]!.AsArray().Single(it => (string?)it!["id"] == "ev_market_01")!["closed"] = "a test";
+        Assert.Equal(open.Except(["sh_market"]), Shops());
 
         string[] Shops() => [.. ShopContent.From(ConfigLoader.Load(TestConfig.Shipped.With("events", events.ToJsonString()))).Shops.Select(shop => shop.Id).Order(StringComparer.Ordinal)];
     }
