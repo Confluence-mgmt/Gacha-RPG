@@ -39,7 +39,7 @@ namespace Game.Boot
         {
             var folder = Folder ?? Application.persistentDataPath;
             // What other features keep there of the account, and what goes with it: StartFlowTests.EveryPlaceOnThePhoneIsKnown.
-            var notes = new PhoneNotes(Path.Combine(folder, "start"), problem => Debug.LogWarning("Boot: " + problem), Path.Combine(folder, "pulls"), Path.Combine(folder, "export"));
+            var notes = new PhoneNotes(Path.Combine(folder, "start"), problem => Debug.LogWarning("Boot: " + problem), Path.Combine(folder, "pulls"), Path.Combine(folder, "result"), Path.Combine(folder, "export"));
             var flow = new StartFlow(GameNet.Account, GameNet.Server, Debug.LogException, notes);
             flow.TellSignIn(() => flow == _flow);
             return flow;

@@ -55,7 +55,7 @@ namespace Game.MenuPages.Tests
             {
                 using var menu = Open(glass, out _, out _);
                 var seen = "";
-                foreach (var place in MenuPagesPlaces.All().Select(p => p.Id).Where(id => id != MenuDesk.GonePlace))
+                foreach (var place in MenuPagesPlaces.All().Select(p => p.Id))
                 {
                     menu.Desk.Go(place);
                     menu.Pass(1000);

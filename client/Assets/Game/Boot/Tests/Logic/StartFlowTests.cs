@@ -189,6 +189,7 @@ namespace Game.Boot.Tests
             Assert.AreEqual(player.ToString(), Text("account.txt"));
             Assert.AreEqual("Adult", Text("start/age-band.txt"));
             Put("pulls/1.pull");
+            Put("result/1.result");
             Put("export/my-data.json");
             Put("comfort.json");
             _server.Offline = true;
@@ -248,11 +249,13 @@ namespace Game.Boot.Tests
                 "GameNet.cs: waiting", // the account, also the month of birth until it is answered: WaitingRequests.Drop
                 "ImpactFeature.cs: cut-ins.json", // the phone: which cut-ins were seen, and how they are shown
                 "OverlayScreen.cs: BattleOverlay: ", // the phone: how fast a fight runs
+                "ResultsFeature.cs: result", // the account: the end of a fight that nobody has seen yet, in BootFeature
                 "SummonFeature.cs: ", // the account: pulls, in BootFeature
             }, found);
             var boot = File.ReadAllText(Path.Combine(game, "Boot/BootFeature.cs"));
             StringAssert.Contains("\"pulls\"", boot);
             StringAssert.Contains("\"pulls\"", File.ReadAllText(Path.Combine(game, "SummonScreens/Logic/SummonPlaces.cs")));
+            StringAssert.Contains("\"result\"", boot);
             StringAssert.Contains("\"export\"", boot);
             StringAssert.Contains("\"export\"", File.ReadAllText(Path.Combine(game, "MenuPages/Logic/PersonalDataPage.cs")));
         }
@@ -1173,7 +1176,7 @@ namespace Game.Boot.Tests
         {
             SignIn.Leave();
             _connection = _server.Connect(new WaitingRequests(Path.Combine(_folder, "waiting"), version, () => _server.TimeMs + _phoneMs, _reported.Add), () => _server.TimeMs + _phoneMs);
-            var notes = new PhoneNotes(Path.Combine(_folder, "start"), problem => _notesReport(problem), Path.Combine(_folder, "pulls"), Path.Combine(_folder, "export"));
+            var notes = new PhoneNotes(Path.Combine(_folder, "start"), problem => _notesReport(problem), Path.Combine(_folder, "pulls"), Path.Combine(_folder, "result"), Path.Combine(_folder, "export"));
             var flow = _now = new StartFlow(new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { }), _connection, _ => { }, notes, () => _server.TimeMs + _phoneMs);
             flow.Changed += () => _steps.Add(flow.Step);
             flow.TellSignIn(() => flow == _now);

@@ -29,7 +29,7 @@ When the account is gone, whoever finds it out, the first page comes in front in
 - Only a login can show whether the account is there, and a login makes a new one when it is not. So it needs the tap.
 - `GameConnection.DeletionMoved` comes before the deletion leaves the phone. `PhoneNotes` writes it down then, so also an app that ends right there knows it.
 - A deletion at once is never kept for the next start: nothing is deleted a second time, or long after the yes. While the app runs, Retry sends the same request.
-- **Gone from the phone:** the session, `account.txt`, waiting requests (also an answer about the age), the age band, kept pulls, the folder `export`. A new place on the phone that
+- **Gone from the phone:** the session, `account.txt`, waiting requests (also an answer about the age), the age band, kept pulls, the end of a fight that waits (`result`), the folder `export`. A new place on the phone that
   belongs to the account goes into `BootFeature.Make`; `EveryPlaceOnThePhoneIsKnown` finds whoever forgets it.
 - What the phone keeps for itself: `comfort.json`, the speed of a fight, `cut-ins.json` (which cut-ins it has shown how often, and how they are wanted).
 - **The secret of the device stays** (R46, `IPrivacyService`): it opens nothing of the old account, and by it the server remembers the age band of this
