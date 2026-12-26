@@ -217,6 +217,25 @@ namespace Game.Equip.Tests
             Assert.IsEmpty(menu.Faults);
         }
 
+        /// <summary>The server is away while Auto equip asks: the button comes back, and the player is told why.</summary>
+        [Test]
+        public void NoAnswerForAutoEquip()
+        {
+            using var menu = Open();
+            for (var i = 0; i < 40; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
+            menu.Tap("Auto");
+            menu.Pass(1000);
+            Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp);
+            Assert.AreEqual(State.Normal, menu.Part("Auto").State);
+            Assert.AreEqual("", Worn(menu));
+            menu.Server.Accidents.Clear();
+            menu.Tap("Yes");
+            menu.Pass(500);
+            menu.Tap("Auto");
+            menu.Pass(500);
+            Assert.AreEqual(7, Worn(menu).Split(' ').Length);
+        }
+
         /// <summary>The answer to one of the steps is lost. Retry sends the same one again, and no slot is filled twice.</summary>
         [Test]
         public void ALostAnswer()

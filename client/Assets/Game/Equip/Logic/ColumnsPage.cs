@@ -157,6 +157,10 @@ namespace Game.Equip
             _works = true;
             Show();
             try { await work(); }
+            catch (Grpc.Core.RpcException)
+            {
+                // A question got no answer. The load below asks again, and says why if there is still none.
+            }
             finally
             {
                 _works = false;
