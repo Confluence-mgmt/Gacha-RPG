@@ -74,7 +74,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
 | T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | merged |
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | merged |
-| T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087 | todo |
+| T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088 | todo |
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069 | todo |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
 | T-072 | The check runs in parts | serial | none | merged |
@@ -93,3 +93,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | todo |
 | T-086 | One database connection at a time | parallel | none | in flight |
 | T-087 | Several breaks in one tap | parallel | T-055, T-086 | todo |
+| T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | todo |
