@@ -78,6 +78,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069 | todo |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
 | T-072 | The check runs in parts | serial | none | merged |
-| T-073 | Unity runs after every change to the app | serial | T-006 | review |
+| T-073 | Unity runs after every change to the app | serial | T-006 | in flight |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | in flight |
