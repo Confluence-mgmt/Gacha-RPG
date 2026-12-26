@@ -85,7 +85,7 @@ internal sealed partial class LinkCheck
         {
             if (!tables.EquipmentTable.TryFindById(item!.Id, out var kind)) Need("arena", team, false, $"equipment \"{item.Id}\"");
             else if (kind.Type != slot.Type || kind.Stars > slot.Max) Bad("arena", team, $"{unit.Id} cannot wear \"{kind.Id}\" there");
-            else if (config.Equipment is { } rules && (item.Level > rules.Stars.First(line => line.Stars == kind.Stars).Levels.Count || item.Breaks > rules.MaxBreaks)) Bad("arena", team, $"\"{kind.Id}\" cannot have level {item.Level} and {item.Breaks} breaks");
+            else if (config.Equipment is { } rules && (item.Level > rules.Stars.FirstOrDefault(line => line.Stars == kind.Stars)?.Levels.Count || item.Breaks > rules.MaxBreaks)) Bad("arena", team, $"\"{kind.Id}\" cannot have level {item.Level} and {item.Breaks} breaks");
         }
     }
 }

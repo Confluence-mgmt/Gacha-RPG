@@ -90,15 +90,20 @@ namespace Game.Quests
         public static int Cost(MenuDesk desk, Stage stage) =>
             stage.Story != null && IsFree(desk) ? 0 : stage.Energy;
 
-        /// <summary>A Hard one has the name of its Normal one.</summary>
+        /// <summary>A Hard one has the name of its Normal one, a level of the Weekly Raid that of its boss.</summary>
         public static string Name(MenuDesk desk, string id)
         {
             var words = desk.Words;
             if (words.HasName("stage." + id)) return words.Name("stage." + id);
+            if (WeeklyBossOf(desk, id) is { } boss) return words.Name("raid." + boss.Id);
             return Row(desk, id)?.Story?.HardOf is { } normal ? words.Text(TextIds.Hard, ("stage", Name(desk, normal))) : id;
         }
 
         public static string? About(MenuDesk desk, Stage stage) => Things.Words(desk.Words, TextIds.About, stage.Story?.HardOf ?? stage.Id);
+
+        /// <summary>raids.json has every raid that a room can be opened for, the giants too. Only a level of one of its bosses is of the Weekly Raid.</summary>
+        private static WeeklyRaidBoss? WeeklyBossOf(MenuDesk desk, string stage) => desk.Config.Tables.RaidTable.All.FirstOrDefault(r => r.Stage == stage) is { } raid
+            ? desk.Config.WeeklyRaid?.Bosses.FirstOrDefault(b => b.Levels.Contains(raid.Id)) : null;
 
         /// <summary>Those with a boss that are in no other list: the config has no list of them.</summary>
         public static Stage[] Giants(MenuDesk desk) => desk.Config.Tables.StageTable.All.Where(s => IsGiant(desk, s)).ToArray();
@@ -106,7 +111,7 @@ namespace Game.Quests
         /// <summary>A giant can be fought together. So can the boss of an event, but only the server's answer about the event says which one that is.</summary>
         public static bool IsGiant(MenuDesk desk, Stage stage) => stage.Story == null && stage.Daily == null
             && stage.Waves.Any(w => w.Enemies.Any(e => e.Boss != null))
-            && desk.Config.Tables.RaidTable.All.All(r => r.Stage != stage.Id)
+            && WeeklyBossOf(desk, stage.Id) == null
             && desk.Config.Tables.GameEventTable.All.All(e => !e.Has(stage.Id));
 
         /// <summary>Why no fight can begin there now, in the words of the server. Null: nothing is in the way.</summary>
