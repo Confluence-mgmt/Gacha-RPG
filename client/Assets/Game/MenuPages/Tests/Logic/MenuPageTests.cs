@@ -559,6 +559,7 @@ namespace Game.MenuPages.Tests
                 {
                     Assert.IsTrue(menu.Desk.Go(place), place);
                     menu.Pass(1000);
+                    Assert.IsNull(menu.Desk.PopUp, place + " is a page, and SignedOut says nothing while somebody is signed in");
                     Touch.Apart(menu, name + " " + place);
                 }
                 menu.Desk.Go(new DeletionPage());
@@ -592,7 +593,6 @@ namespace Game.MenuPages.Tests
                 foreach (var code in codes.GetFields(BindingFlags.Public | BindingFlags.Static)) Assert.IsTrue(words.HasText("refused." + code.GetValue(null)), code.Name);
         }
 
-        /// <summary>The page about age says nothing that teaches what to type the next time.</summary>
         /// <summary>Every page shows them, so they speak of no summon and of no price.</summary>
         [Test]
         public void WhatIsClosedIsSaidForEveryPage()
@@ -602,6 +602,7 @@ namespace Game.MenuPages.Tests
                 StringAssert.DoesNotContain("taken", PaperMenu.Words.Text("refused." + code));
         }
 
+        /// <summary>The page about age says nothing that teaches what to type the next time.</summary>
         [Test]
         public void ARefusalForAgeNamesNoAge()
         {

@@ -66,7 +66,7 @@ namespace Game.MenuPages.Tests
                     while (menu.Tap("Close")) menu.Pass(500);
                 }
                 social.Found[0].About = string.Concat(Enumerable.Repeat("We play in the evening together ", 7)).Substring(0, 200);
-                foreach (var place in MenuPagesPlaces.All().Select(p => p.Id)) Show(place);
+                foreach (var place in MenuPagesPlaces.All().Select(p => p.Id).Where(id => id != MenuDesk.GonePlace)) Show(place);
                 Show("Guild", "GuildAsk", "Guild/0");
                 Show("Friends", "Friend", "Person/0");
                 Show("Friends", "AddFriend", "Main");

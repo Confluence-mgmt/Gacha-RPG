@@ -298,8 +298,10 @@ namespace Game.Boot.Tests
             _steps.Clear();
             await flow.RefreshAsync();
             Assert.IsTrue(_connection.IsSignedOut);
-            await flow.RefreshAsync();
             CollectionAssert.DoesNotContain(_steps, StartStep.Trouble);
+            _steps.Clear();
+            await flow.RefreshAsync();
+            Assert.IsEmpty(_steps, "nothing is asked and nothing is shown anew");
             Assert.AreEqual(StartStep.Ready, flow.Step);
             Assert.AreEqual(0, _server.Players);
 
