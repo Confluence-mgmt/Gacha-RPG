@@ -39,7 +39,7 @@ public sealed partial class FeatureTests(PostgresFixture postgres)
     public async Task RegistersItself()
     {
         using var phone = postgres.Server.Connect((await postgres.Server.NewPlayerAsync()).Token);
-        Assert.Equal("hello from " + TestConfig.Shipped.Version, await phone.Service<IGreetingService>().GetGreeting());
+        Assert.Equal("hello from " + TestConfig.Quiet.Version, await phone.Service<IGreetingService>().GetGreeting());
     }
 
     /// <summary>It would keep the config of the start for ever, whatever is live.</summary>

@@ -59,6 +59,10 @@ public sealed class ShopStartTests(PostgresFixture postgres)
         Assert.Equal(7, content.EventRules.ShopStaysOpen.TotalDays);
         Assert.All(content.Stages, stage => Assert.Equal((stage.Energy * 100, false), (stage.GoldWorth, stage.EventOnly)));
         Assert.Null(content.Shops.Single(shop => shop.Id == "sh_market").Lines[^1].Stock);
+        Stock? StockOf(string line) => content.Shops.SelectMany(shop => shop.Lines).Single(one => one.Id == line).Stock;
+        Assert.Equal([new(3, StockPer.Event), new(2, StockPer.Week), new(10, StockPer.Month), null], new[] { "market_crystals", "guild_soul", "arena_soul", "arena_break_stone" }.Select(StockOf));
+        // The two lists are written down twice, so every word of one must be in the other.
+        Assert.Equal(Enum.GetNames<StockPeriod>(), Enum.GetNames<StockPer>());
     }
 
     /// <summary>A unit event, from the file to the plan: every key of it goes where it belongs.</summary>

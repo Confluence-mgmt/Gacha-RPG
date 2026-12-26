@@ -33,10 +33,7 @@ namespace Game.FramePlayer
         public static UnitArt From(UnitFolder folder, Func<string, string, Texture2D?> texture)
         {
             var figure = folder.Read();
-            var art = CreateInstance<UnitArt>();
-            art.name = folder.Name;
-            art.PartsJson = folder.PartsJson() ?? "";
-            art.Parts = figure.Parts.Select(part =>
+            var parts = figure.Parts.Select(part =>
             {
                 var place = folder.FolderOf(part.Set.Name);
                 return new PartArt
@@ -51,6 +48,10 @@ namespace Game.FramePlayer
                     }).ToArray(),
                 };
             }).ToArray();
+            var art = CreateInstance<UnitArt>();
+            art.name = folder.Name;
+            art.PartsJson = folder.PartsJson() ?? "";
+            art.Parts = parts;
             return art;
         }
     }

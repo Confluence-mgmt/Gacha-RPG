@@ -48,7 +48,7 @@ public sealed class ServerConfigTests(PostgresFixture postgres)
         var first = await StartAndAsk(database);
         Assert.Equal(1, first.Version);
         // So a published version can be found from the version a battle carries.
-        Assert.StartsWith(TestConfig.Shipped.Version, first.ContentHash);
+        Assert.StartsWith(TestConfig.Quiet.Version, first.ContentHash);
         Assert.Equal(64, first.ContentHash.Length);
 
         Assert.Equal(first, await StartAndAsk(database)); // a restart is no new version
@@ -62,7 +62,7 @@ public sealed class ServerConfigTests(PostgresFixture postgres)
     [Fact]
     public async Task StartsWithTheShippedFight()
     {
-        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync());
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), ("Game:ConfigFolder", TestConfig.Folder));
         var live = server.Services.GetRequiredService<ServerConfig>().Live;
         Assert.Equal(TestConfig.Shipped.Version, live.Version);
         Assert.Equal(3, live.Tables.StageTable.FindById("fire_giant_advanced").Waves.Count);

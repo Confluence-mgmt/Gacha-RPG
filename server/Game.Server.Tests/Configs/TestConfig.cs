@@ -99,8 +99,9 @@ public static class TestConfig
         if (files.Version != Shipped.Version)
             foreach (var row in currencies.Concat(materials).OfType<JObject>()) row["unspendable"] ??= "not in this test";
         // And without its story, or its shops and banners, some have no source any more.
-        if (files.Version != Shipped.Version && (!files.Text("stages")!.Contains("\"unlocks\"", StringComparison.Ordinal) || shop["shops"] is not JArray { Count: > 0 }))
-            foreach (var row in currencies.Concat(materials).Concat(equipment["equipment"]!).Concat(units["units"]!).OfType<JObject>().Where(row => IsOurs(IdOf(row)))) row["unearnable"] ??= "not in this test";
+        var hasStory = files.Text("stages")!.Contains("\"unlocks\"", StringComparison.Ordinal);
+        if (files.Version != Shipped.Version && (!hasStory || shop["shops"] is not JArray { Count: > 0 }))
+            foreach (var row in currencies.Concat(materials).Concat(equipment["equipment"]!).Concat(hasStory ? [] : units["units"]!).OfType<JObject>().Where(row => IsOurs(IdOf(row)))) row["unearnable"] ??= "not in this test";
         bool IsOurs(string id) => ourCurrencies.ContainsKey(id) || ourMaterials.ContainsKey(id) || OurOwn.Contains(id);
         return new[] { "shop", "growth", "equipment", "units" }.Select((name, i) => (name, Text: roots[i].ToString(), Before: before[i]))
             .Where(file => file.Text != file.Before).Aggregate(files, (all, file) => all.With(file.name, file.Text));

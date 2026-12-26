@@ -499,6 +499,8 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         Assert.Equal(new(null, null, 17), terms.Of(config.Tables.BannerTable.FindById("std_a")));
         var (start, end) = (new DateTimeOffset(2027, 3, 1, 4, 0, 0, TimeSpan.Zero), new DateTimeOffset(2027, 3, 15, 4, 0, 0, TimeSpan.Zero));
         Assert.Equal(new(start, end, null), terms.Of(config.Tables.BannerTable.FindById("lim_a")));
+        // Closed means "not begun". Else what is closed today would count as an end that players have seen.
+        Assert.Equal(DateTimeOffset.MaxValue, terms.Of(config.Tables.BannerTable.FindById("std_b")).StartsAt);
 
         var book = new SummonBook(config, terms, NullLogger<SummonBook>.Instance);
         book.Check();

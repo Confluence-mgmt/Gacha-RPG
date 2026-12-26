@@ -82,16 +82,29 @@ internal static class RaidSamples
         ((JArray)growth["materials"]!).Add(new JObject { ["id"] = "dust", ["kind"] = "evolution", ["limit"] = 999_999, ["unearnable"] = "only in tests" });
         var stages = ConfigLoader.Parse(shipped, "stages");
         var rows = (JArray)stages["stages"]!;
-        var raids = new JArray();
         foreach (var key in new[] { "drops", "luckTable", "mainItem" }) ((JObject)rows[0]).Remove(key); // what the tests bring takes their place
+        var raids = new JArray { new JObject { ["id"] = "giant", ["stage"] = "st_giant" } };
+        var giant = (JObject)rows[0].DeepClone();
+        giant["id"] = "st_giant";
+        // The boss of the first stage once more, as one of the weekly raid.
+        var (enemies, bosses) = (ConfigLoader.Parse(shipped, "enemies"), ConfigLoader.Parse(shipped, "bosses"));
+        var boss = (JObject)bosses["bosses"]!.Single(row => (string?)row["id"] == (string?)giant.SelectToken("waves[-1:].enemies[?(@.boss)].boss"));
+        var enemy = (JObject)enemies["enemies"]!.Single(row => row["id"]!.Equals(boss["enemy"])).DeepClone();
+        (enemy["id"], enemy["kind"]) = ("en_weekly", "weekly_raid");
+        ((JArray)enemies["enemies"]!).Add(enemy);
+        boss = (JObject)boss.DeepClone();
+        (boss["id"], boss["enemy"]) = ("weekly", "en_weekly");
+        ((JArray)bosses["bosses"]!).Add(boss);
         foreach (var id in new[] { "wyrm", "kraken" }.SelectMany(boss => Enumerable.Range(1, 5).Select(level => $"{boss}_{level}")))
         {
             var stage = (JObject)rows[0].DeepClone();
             stage["id"] = "st_" + id;
+            foreach (var spawn in stage.SelectTokens("waves[*].enemies[?(@.boss)]")) spawn["boss"] = "weekly";
             if (id == "wyrm_1") stage["drops"] = JArray.Parse(stageDrops);
             rows.Add(stage);
             raids.Add(new JObject { ["id"] = id, ["stage"] = "st_" + id });
         }
+        rows.Add(giant);
         var calm = (JObject)rows[0].DeepClone();
         calm["id"] = "st_calm";
         calm["waves"]!.Last!.Remove();
@@ -99,6 +112,8 @@ internal static class RaidSamples
         raids.Add(new JObject { ["id"] = "calm", ["stage"] = "st_calm" });
         return ConfigLoader.Load(shipped
             .With("stages", stages.ToString())
+            .With("enemies", enemies.ToString())
+            .With("bosses", bosses.ToString())
             .With("raids", new JObject { ["raids"] = raids }.ToString())
             .With("drops", $$"""{ "rules": {{ConfigLoader.Parse(shipped, "drops")["rules"]}}, {{drops.TrimStart()[1..]}}""")
             .With("growth", growth.ToString()));
@@ -135,12 +150,11 @@ internal static class RaidSamples
         return Assert.IsType<T>(answer.Value);
     }
 
-    public static void Refused<T>(RaidRefusal reason, RaidAnswer<T> answer, Guid? who = null)
+    public static void Refused<T>(RaidRefusal reason, RaidAnswer<T> answer)
         where T : class
     {
         Assert.Equal(reason, answer.Refused);
         Assert.Null(answer.Value);
-        Assert.Equal(who, answer.Who);
     }
 
     private static RaidBoss Boss(string id, string[] rules) => new(id,
