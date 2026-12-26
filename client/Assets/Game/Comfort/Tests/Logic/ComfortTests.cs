@@ -144,6 +144,7 @@ namespace Game.Comfort.Tests
             // It is tried again when there is room.
             Directory.Delete(_file, true);
             settings.Save();
+            Assert.IsTrue(File.Exists(_file));
             Assert.IsTrue(Start().ReducedShake);
         }
 
