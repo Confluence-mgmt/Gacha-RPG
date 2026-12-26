@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Game.Menu;
+using Game.UiKit;
+
+namespace Game.SummonScreens
+{
+    /// <summary>
+    /// All banners that are open, one below the other, the first one twice as high, each with its end above it. Measures:
+    /// docs/REFERENCE_TOUR.md, "Summon"; README.md has where they were read.
+    /// </summary>
+    public sealed class SummonPage : MenuPage
+    {
+        private const string Card = "Banner/";
+        private readonly PullMemory _memory;
+        private BannerInfo[]? _banners;
+
+        /// <summary>The ends that the server was asked about when they came.</summary>
+        private readonly HashSet<(string, long)> _asked = new HashSet<(string, long)>();
+        private float _second;
+
+        public SummonPage(PullMemory memory) => _memory = memory;
+
+        public override string? Title => Desk.Words.Text(TextIds.Title);
+
+        public override IEnumerable<Element> Parts()
+        {
+            var words = Desk.Words;
+            if (_banners is { Length: 0 })
+            {
+                yield return Make.Part("None", "empty-state", "list", 60, 640, 960, 460, e => (e.Icon, e.Text, e.Text2) = ("summon", words.Text(TextIds.NoneTitle), words.Text(TextIds.None)));
+                yield break;
+            }
+            for (var i = 0; i < (_banners?.Length ?? 3); i++)
+            {
+                var first = i == 0;
+                float x = first ? 60 : 32, y = first ? 595 : 1110 + 325 * (i - 1);
+                var info = _banners?[i];
+                // The end stands over the right corner of its picture, as in the reference.
+                yield return Make.Text("Ends/" + (info?.Id ?? "Coming " + i), "list", 440, y - 46, first ? 588 : 608, 44, info == null ? null : Say.Ends(Desk, info), "label", "right");
+                yield return Make.Part(info == null ? "Coming " + i : Card + info.Id, "banner-card", "list", x, y, first ? 968 : 1016, first ? 440 : 255, e =>
+                {
+                    if (info == null)
+                    {
+                        (e.Text, e.State) = ("", State.Loading);
+                        return;
+                    }
+                    (e.Text, e.Tag, e.Art) = (Say.Banner(Desk, info), Say.Kind(Desk, info.Kind), "stage_poster");
+                    if (Say.IsOver(Desk, info)) e.State = State.Disabled;
+                    if (info.Choice.Ready) e.Flag = words.Text(TextIds.Choose);
+                });
+                if (info?.Featured is { } id && Things.IsUnit(id))
+                {
+                    var high = first ? 400f : 216f;
+                    yield return Make.Part("Figure/" + info.Id, "art", "list", x + (first ? 600 : 690), y + 12, high * 200 / 240, high - 60, e => e.Art = Things.Face(id));
+                }
+            }
+        }
+
+        public override async Task LoadAsync()
+        {
+            var reply = await Desk.Server.Service<ISummonService>().GetBanners();
+            _banners = reply.Banners;
+            Show();
+            await PullsBefore.ShowAsync(Desk, _memory);
+        }
+
+        public override void Tapped(string id)
+        {
+            if (id.StartsWith(Card, StringComparison.Ordinal) && _banners?.FirstOrDefault(b => b.Id == id.Substring(Card.Length)) is { } info) Desk.Go(new BannerView(_memory, info));
+        }
+
+        /// <summary>Once a second: a banner may end while the player looks at it. Then the server is asked once what there is now.</summary>
+        public override void Tick(float milliseconds)
+        {
+            _second += milliseconds;
+            if (_second < 1000 || _banners == null) return;
+            _second = 0;
+            Show();
+            if (_banners.Count(b => Say.IsOver(Desk, b) && _asked.Add((b.Id, b.EndsAtMs))) > 0) Desk.Load(this);
+        }
+    }
+}

@@ -150,6 +150,16 @@ namespace Game.Menu.Tests
             hand.Up(true);
         }
 
+        /// <summary>A finger pulls a part down (Element.Pull), step by step, and stays there. letGo: and then it goes.</summary>
+        public void Pull(string id, float down, bool letGo = false)
+        {
+            var hand = Over(id)!.Paint.Hands[id];
+            hand.Down(540, 800);
+            for (var y = 0f; y < down; y += 40) hand.Move(540, 800 + y);
+            hand.Move(540, 800 + down);
+            if (letGo) hand.Up(true);
+        }
+
         public bool Has(string id) => Find(id) != null;
 
         /// <summary>What a part says now, as the player sees it.</summary>

@@ -1,0 +1,506 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Game.Contracts;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.Net.Tests;
+using Game.UiKit;
+using MessagePack;
+using NUnit.Framework;
+
+namespace Game.SummonScreens.Tests
+{
+    /// <summary>The summon tab without Unity: the real pages, frame and net code, a stand-in server that decides everything.</summary>
+    public sealed class SummonScreenTests
+    {
+        private string _folder = "";
+
+        [SetUp]
+        public void NewPhone() => _folder = Path.Combine(Path.GetTempPath(), "pulls-" + Guid.NewGuid().ToString("N"));
+
+        [TearDown]
+        public void ThrowAway()
+        {
+            if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+        }
+
+        internal static (PaperMenu Menu, FakeSummon Summon) Open(string folder, Glass? glass = null, params MenuPlace[] more)
+        {
+            var places = SummonPlaces.All(new PullMemory(folder, p => throw new AssertionException(p))).Concat(more).ToArray();
+            var menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, places);
+            var summon = new FakeSummon(menu.Player);
+            summon.Clock = () => menu.Desk.Now.ToUnixTimeMilliseconds();
+            return (menu, summon);
+        }
+
+        internal static void ToBanner(PaperMenu menu, string banner)
+        {
+            Assert.IsTrue(menu.Tap("Tabs/Summon"), "the tab");
+            menu.Pass(700);
+            Assert.IsTrue(menu.Tap("Banner/" + banner), banner);
+            menu.Pass(700);
+        }
+
+        [Test]
+        public void List()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            menu.Hold = true;
+            menu.Tap("Tabs/Summon");
+            menu.Pass(700);
+            Assert.AreEqual(State.Loading, menu.Part("Coming 0").State);
+            menu.Hold = false;
+            menu.Pass(700);
+            Assert.AreEqual("Summon", menu.Part("Title").Text);
+            CollectionAssert.AreEqual(new[] { "Banner/ba_lim", "Banner/ba_std", "Banner/ba_gear" }, menu.Ids.Where(i => i.StartsWith("Banner/", StringComparison.Ordinal)), "in the order of the server");
+            Assert.AreEqual("Kaeda Voss", menu.Part("Banner/ba_lim").Text);
+            Assert.AreEqual("Limited", menu.Part("Banner/ba_lim").Tag);
+            Assert.AreEqual("Ends in 9 d", menu.Part("Ends/ba_lim").Text);
+            Assert.AreEqual("No end", menu.Part("Ends/ba_std").Text);
+            Assert.AreEqual(menu.Place("Banner/ba_std").Height * 1.7f, menu.Place("Banner/ba_lim").Height, 20, "the first one is the large one");
+            Assert.That(menu.Place("Ends/ba_std").Y, Is.GreaterThan(menu.Place("Banner/ba_lim").Bottom), "its end stands over it");
+
+            // One ends while the player looks: the server is asked once, and it goes.
+            summon.Banners[0].Info.EndsAtMs = menu.Desk.Now.ToUnixTimeMilliseconds() + 3000;
+            menu.Tap("Tabs/Home");
+            menu.Pass(700);
+            menu.Tap("Tabs/Summon");
+            menu.Pass(700);
+            var asked = menu.Server.Calls.Count(c => c == "GetBanners");
+            menu.Pass(6000);
+            Assert.AreEqual(asked + 1, menu.Server.Calls.Count(c => c == "GetBanners"));
+            Assert.IsFalse(menu.Has("Banner/ba_lim"));
+
+            summon.Banners.Clear();
+            menu.Desk.Load(menu.Desk.Page!);
+            menu.Pass(100);
+            Assert.AreEqual("No summons now", menu.Part("None").Text);
+        }
+
+        /// <summary>The stage shows by itself what is new: the poster, then the moves live, then the values, and round again.</summary>
+        [Test]
+        public void Banner()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            Assert.AreEqual(3, menu.Part("Dots").Max, "poster, moves and values of the one it is about");
+            StringAssert.StartsWith("Kaeda Voss", menu.Part("Stage/Title").Text);
+            Assert.AreEqual("Your next summon: Ascended 1.63 %", menu.Part("Stage/Line/0").Text);
+            Assert.AreEqual("Ascended for sure by summon 73 since the last one", menu.Part("Stage/Line/1").Text);
+            Assert.AreEqual("Kaeda Voss for sure within 146 summons", menu.Part("Stage/Line/2").Text, "the worst case, on the banner itself");
+            Assert.AreEqual("Units 4/1,000", menu.Part("Room").Text);
+            Assert.AreEqual("Crystals 1,460", menu.Part("Held").Text);
+            Assert.AreEqual("12/73", menu.Part("Counter").Text);
+            Assert.AreEqual("Ends in 9 d", menu.Part("End/Words").Text);
+
+            // The poster goes by itself, the moves stay until the player turns.
+            menu.Pass(BannerView.PosterStays + 500);
+            Assert.AreEqual("Skill", menu.Part("Stage/Move").Text);
+            Assert.AreEqual("Kaeda Voss", menu.Part("Stage/Name").Text);
+            var places = new HashSet<string>();
+            for (var i = 0; i < 25; i++)
+            {
+                menu.Pass(40);
+                places.Add(menu.Place("Stage/Figure").X + " " + menu.Place("Stage/Light").Width);
+            }
+            Assert.That(places.Count, Is.GreaterThan(8), "it moves");
+            var kinds = new List<string>();
+            for (var i = 0; i < 113; i++)
+            {
+                menu.Pass(100);
+                if (kinds.LastOrDefault() != menu.Part("Stage/Move").Text) kinds.Add(menu.Part("Stage/Move").Text!);
+            }
+            CollectionAssert.AreEqual(new[] { "Skill", PaperMenu.Words.Name("arts"), PaperMenu.Words.Name("true_arts"), PaperMenu.Words.Name("super_arts"), "Skill" }, kinds);
+
+            Assert.IsTrue(menu.Tap("Next"));
+            menu.Pass(100);
+            Assert.That(menu.Place("Stage/Ground").X, Is.GreaterThan(-100), "it slides in from the right");
+            Assert.That(menu.Place("Before/Ground").X, Is.LessThan(-200), "and the old one goes to the left");
+            menu.Pass(300);
+            Assert.AreEqual("At level 90", menu.Part("Stage/Level").Text);
+            Assert.AreEqual("6,000", menu.Part("Stage/Value/0/Number").Text);
+            menu.Pass(8000);
+            Assert.AreEqual("At level 90", menu.Part("Stage/Level").Text, "the values stay too");
+            menu.Swipe("Stage/Ground", -1);
+            menu.Pass(400);
+            Assert.AreEqual("Kaeda Voss", menu.Part("Stage/Name").Text);
+            Assert.IsNotNull(menu.Part("Stage/Move").Text);
+            menu.Tap("Previous");
+            menu.Pass(400);
+            Assert.IsNotNull(menu.Part("Stage/Title").Text);
+            menu.Tap("Previous");
+            menu.Pass(400);
+            Assert.AreEqual("At level 90", menu.Part("Stage/Level").Text, "round again");
+        }
+
+        /// <summary>Equipment has no moves. A banner about nobody shows the best it has, and counts to its free choice.</summary>
+        [Test]
+        public void OtherBanners()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            ToBanner(menu, "ba_gear");
+            StringAssert.StartsWith("Items ", menu.Part("Room").Text);
+            Assert.AreEqual(2, menu.Part("Dots").Max);
+            menu.Tap("Next");
+            menu.Pass(400);
+            Assert.AreEqual(5, menu.Part("Stage/Stars").Count);
+            Assert.IsNull(menu.Part("Stage/Move").Text);
+            menu.Tap("Back");
+            menu.Pass(700);
+            menu.Tap("Banner/ba_std");
+            menu.Pass(700);
+            Assert.AreEqual(5, menu.Part("Dots").Max, "poster and two units");
+            Assert.AreEqual("31/60", menu.Part("Counter").Text);
+            Assert.AreEqual("Free choice", menu.Part("Counter").Text2);
+            Assert.AreEqual("No end", menu.Part("End/Words").Text);
+
+            // Not earned yet: one can look, and a tap says why not.
+            menu.Tap("Counter");
+            menu.Pass(300);
+            menu.Tap("Pick/u04");
+            menu.Tap("Choose");
+            menu.Pass(300);
+            Assert.AreEqual("You need a few more summons for the free choice.", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            menu.Tap("Close");
+            menu.Pass(300);
+            menu.Tap("Close");
+            summon.Banners[1].Info.Choice = new ChoiceInfo { After = 60, Ready = true };
+            menu.Desk.Load(menu.Desk.Page!);
+            menu.Pass(300);
+            Assert.AreEqual("!", menu.Part("Counter").Mark);
+            menu.Tap("Counter");
+            menu.Pass(300);
+            menu.Tap("Pick/u04");
+            Assert.AreEqual(State.Selected, menu.Part("Pick/u04").State);
+            menu.Tap("Choose");
+            menu.Pass(300);
+            Assert.AreEqual(4, menu.Player.Units.Count, "it asks first");
+            menu.Tap("Yes");
+            menu.Pass(400);
+            Assert.AreEqual(5, menu.Player.Units.Count);
+            Assert.AreEqual("u04", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id, "the bell rings for it too");
+            menu.Tap("Close");
+            menu.Pass(300);
+            menu.Tap("Close");
+            menu.Pass(400);
+            Assert.IsFalse(menu.Has("Counter"), "an account has one, and this banner counts to nothing else");
+        }
+
+        /// <summary>
+        /// One tap away, and every text exactly the one the server sent. All numbers in the stand-in are odd ones, so whatever is worked
+        /// out or rounded in the app is seen here.
+        /// </summary>
+        [Test]
+        public void Chances()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            Assert.IsTrue(menu.Tap("Details"));
+            menu.Pass(300);
+            var lines = Lines(menu);
+            var info = summon.Banners[0].Info;
+            foreach (var tier in info.Next.Tiers.Concat(info.Next.LastOfMulti).Concat(summon.Banners[0].Rows.SelectMany(r => r.Each.Concat(r.LastOfMulti))))
+            {
+                CollectionAssert.Contains(lines, (tier.Tier == SummonTier.Ascended ? "Ascended" : "4 stars", tier.Percent + " %"));
+                foreach (var item in tier.Items) CollectionAssert.Contains(lines, ("     " + Things.Name(PaperMenu.Words, item.Id), item.Percent + " %"));
+            }
+            // Nothing that the server did not send.
+            var sent = new HashSet<string>(summon.Banners[0].Rows.SelectMany(r => r.Each.Concat(r.LastOfMulti)).SelectMany(t => t.Items.Select(i => i.Percent).Append(t.Percent)).Select(p => p + " %"));
+            Assert.IsEmpty(lines.Where(l => l.Number != "" && !sent.Contains(l.Number)));
+            var words = lines.Select(l => l.Words).ToArray();
+            CollectionAssert.Contains(words, "Your next summon, number 13");
+            CollectionAssert.Contains(words, "Ascended for sure by summon 73 since the last one");
+            CollectionAssert.Contains(words, "Kaeda Voss for sure within 146 summons");
+            CollectionAssert.Contains(words, "Of all Ascended, 51.30 % are Kaeda Voss");
+            CollectionAssert.Contains(words, "Everybody, from summon 61 on");
+            CollectionAssert.DoesNotContain(words, "These hold again after your promised Kaeda Voss:");
+            menu.Tap("Close");
+            menu.Pass(300);
+
+            // The promise of the featured one, and one sure inside of the many: then nothing is said about the last of them.
+            info.Counters = new PullCounters { SinceBest = 70, Pulls = 31, FeaturedSure = true };
+            info.Next = new NextPull { Pull = 71, FeaturedSure = true, Tiers = new[] { new TierChance { Tier = SummonTier.Ascended, Percent = "61.60", Items = new[] { new ItemChance { Id = "u01", Featured = true, Percent = "61.6000" } } } } };
+            menu.Desk.Load(menu.Desk.Page!);
+            menu.Pass(100);
+            Assert.AreEqual("Your next summon: Ascended 61.60 %", menu.Part("Stage/Line/0").Text);
+            Assert.AreEqual("Your next Ascended is Kaeda Voss for sure", menu.Part("Stage/Line/2").Text);
+            menu.Tap("Counter");
+            menu.Pass(300);
+            words = Lines(menu).Select(l => l.Words).ToArray();
+            CollectionAssert.Contains(words, "One of the 11 is Ascended for sure");
+            CollectionAssert.Contains(words, "These hold again after your promised Kaeda Voss:");
+            CollectionAssert.DoesNotContain(words, "Number 11 of 11, if none before it was Ascended");
+            info.Next.Sure = true;
+            menu.Tap("Close");
+            menu.Desk.Load(menu.Desk.Page!);
+            menu.Pass(300);
+            Assert.AreEqual("Your next summon is Ascended for sure", menu.Part("Stage/Line/0").Text);
+        }
+
+        [Test]
+        public void OwnPullsAPageAtATime()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            summon.Pulled(120);
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            menu.Tap("Details");
+            menu.Hold = true;
+            menu.Tap("Pulls");
+            menu.Pass(300);
+            Assert.AreEqual(State.Loading, menu.Part("Coming").State);
+            Assert.IsTrue(menu.Has("Close"), "one can always go");
+            menu.Hold = false;
+            menu.Pass(300);
+            Assert.AreEqual("Maren Sol, 4 stars", menu.Part("Line/0").Text);
+            Assert.AreEqual("1 h ago", menu.Part("Number/0").Text);
+            Assert.IsFalse(menu.Has("Newer"));
+            menu.Tap("Older");
+            menu.Pass(300);
+            Assert.AreEqual("51 h ago".Replace("51 h", "2 d"), menu.Part("Number/0").Text);
+            menu.Tap("Older");
+            menu.Pass(300);
+            Assert.IsFalse(menu.Has("Older"));
+            menu.Tap("Newer");
+            menu.Tap("Newer");
+            menu.Pass(300);
+            Assert.AreEqual("1 h ago", menu.Part("Number/0").Text);
+            menu.Tap("Chances");
+            menu.Pass(300);
+            Assert.AreEqual("Your next summon, number 13", menu.Part("Line/0").Text);
+        }
+
+        [Test]
+        public void Price()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Player.Wallet["crystals"] = 1050; // 1,000 free ones and 50 bought ones
+            menu.Start();
+            menu.Hold = true;
+            ToBannerWhileHeld(menu);
+            Assert.AreEqual(State.Loading, menu.Part("Single").State, "no pull before the page is there");
+            menu.Hold = false;
+            menu.Pass(300);
+            Assert.AreEqual(("1 summon", "7", "crystal"), (menu.Part("Single").Text, menu.Part("Single").Text2, menu.Part("Single").Icon));
+            Assert.AreEqual(("11 summons", "64"), (menu.Part("Multi").Text, menu.Part("Multi").Text2));
+            Assert.AreEqual("Free 1,000", menu.Part("Free").Text);
+            Assert.AreEqual("Bought 50", menu.Part("Paid").Text);
+
+            Assert.IsTrue(menu.Tap("Multi"));
+            menu.Pass(300);
+            Assert.AreEqual(("1,000", "50", "64"), (menu.Part("Free").Text, menu.Part("Paid").Text, menu.Part("Price").Text));
+            Assert.AreEqual("Free crystals are used first.", menu.Part("How").Text);
+            Assert.AreEqual(0, summon.Done.Count);
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.AreEqual(0, summon.Done.Count, "nothing went");
+            menu.Tap("Multi");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(300);
+            var sent = summon.Done.Single();
+            Assert.AreEqual(("ba_lim", "ba_lim-v3", true, 31), (sent.BannerId, sent.Version, sent.Multi, sent.SeenPulls));
+            Assert.AreEqual(986, menu.Desk.Player.Crystals);
+            menu.Tap("Close");
+            menu.Tap("Close");
+            menu.Tap("Close");
+            menu.Pass(300);
+
+            // More than the free ones: it says how many bought ones go.
+            summon.Banners[0].Info.PriceSingle = 1003;
+            menu.Player.Wallet["crystals"] = 1009;
+            menu.Desk.Refresh();
+            menu.Pass(300);
+            menu.Tap("Single");
+            menu.Pass(300);
+            Assert.AreEqual("Free crystals are used first. 3 bought ones are used too.", menu.Part("How").Text);
+            menu.Tap("Close");
+            menu.Pass(300);
+
+            // Not enough: the button is dull, and nothing is asked of the server.
+            menu.Player.Wallet["crystals"] = 1002;
+            menu.Desk.Refresh();
+            menu.Pass(300);
+            Assert.AreEqual("off", menu.Part("Single").Tint);
+            menu.Tap("Single");
+            menu.Pass(300);
+            Assert.AreEqual("This costs 1,003. You have 1,002.", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            Assert.AreEqual(1, summon.Done.Count);
+        }
+
+        /// <summary>The server refuses: nothing is lost, the words are ours, and the page shows how it is now.</summary>
+        [Test]
+        public void WhatChangedMeanwhile()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            summon.Banners[0].Info.Counters = new PullCounters { SinceBest = 14, Pulls = 33 };
+            menu.Tap("Single");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(300);
+            StringAssert.Contains("somewhere else", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            Assert.AreEqual("14/73", menu.Part("Counter").Text);
+            Assert.IsEmpty(Directory.Exists(_folder) ? Directory.GetFiles(_folder) : Array.Empty<string>(), "it never happened, so nothing is remembered");
+            menu.Tap("Close");
+            menu.Pass(300);
+            menu.Tap("Single");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(300);
+            Assert.AreEqual(1, summon.Done.Count);
+        }
+
+        /// <summary>Its end comes while the page stands: the buttons are dull at once, the server is asked once, and Back works.</summary>
+        [Test]
+        public void ItEndsWhileThePlayerLooks()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            summon.Banners[0].Info.EndsAtMs = menu.Desk.Now.ToUnixTimeMilliseconds() + 5000;
+            ToBanner(menu, "ba_lim");
+            var asked = menu.Server.Calls.Count(c => c == "GetBanner");
+            menu.Pass(5500);
+            Assert.AreEqual("This summon has ended", menu.Part("End/Words").Text);
+            Assert.AreEqual("off", menu.Part("Single").Tint);
+            menu.Tap("Close");
+            menu.Pass(10_000);
+            Assert.AreEqual(asked + 1, menu.Server.Calls.Count(c => c == "GetBanner"), "it is asked once and no more");
+            Assert.IsNull(menu.Desk.PopUp);
+            menu.Tap("Single");
+            menu.Pass(300);
+            StringAssert.Contains("not open any more", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.IsTrue(menu.Tap("Back"));
+            menu.Pass(700);
+            Assert.IsFalse(menu.Has("Banner/ba_lim"));
+            Assert.AreEqual(0, summon.Done.Count);
+        }
+
+        /// <summary>Where the law or an age forbids it, bought crystals buy no pull, and free ones still do.</summary>
+        [Test]
+        public void Closed()
+        {
+            foreach (var why in new[] { DoorReason.Closed, DoorReason.Age, DoorReason.Country, DoorReason.AccountLeaves, (DoorReason)99 })
+            {
+                var (menu, summon) = Open(Path.Combine(_folder, why.ToString()), null, new MenuPlace("Shop", _ => { }));
+                using var _1 = menu;
+                summon.Door = new DoorInfo { Door = PrivacyDoor.PaidPull, Why = why };
+                summon.Banners[0].Info.PriceMulti = 1001;
+                menu.Start();
+                ToBanner(menu, "ba_lim");
+                Assert.AreEqual("off", menu.Part("Multi").Tint, why.ToString());
+                Assert.IsNull(menu.Part("Single").Tint, why.ToString());
+                menu.Tap("Multi");
+                menu.Pass(300);
+                var says = ((MessagePopUp)menu.Desk.PopUp!).Says;
+                StringAssert.Contains("Free crystals work as always.", says);
+                if (why == DoorReason.Age)
+                    foreach (var word in new[] { "age", "old", "young", "yet", "birth", "adult", "change" }) Assert.IsFalse(says.ToLowerInvariant().Split(' ', '.', ',').Contains(word), word);
+                menu.Tap("Close");
+                menu.Pass(300);
+                Assert.AreEqual(0, summon.Done.Count);
+                menu.Tap("Single");
+                menu.Pass(300);
+                menu.Tap("Yes");
+                menu.Pass(300);
+                Assert.AreEqual(1, summon.Done.Count, "seven free crystals");
+            }
+
+            // Too few crystals and no way to buy a pull with bought ones: nobody is sent to the shop for them.
+            var (poor, two) = Open(_folder, null, new MenuPlace("Shop", _ => { }));
+            using var _2 = poor;
+            two.Door = new DoorInfo { Door = PrivacyDoor.PaidPull, Why = DoorReason.Country };
+            poor.Player.Wallet["crystals"] = 3;
+            poor.Start();
+            ToBanner(poor, "ba_lim");
+            poor.Tap("Single");
+            poor.Pass(300);
+            Assert.IsFalse(poor.Has("Yes"));
+        }
+
+        /// <summary>A page that only stands there builds nothing, and nothing of a pop-up lies under its buttons.</summary>
+        [Test]
+        public void NothingIsBuiltWhileItStands()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            menu.Pass(BannerView.PosterStays + 500);
+            var screens = menu.Opened.Count;
+            menu.Built();
+            menu.Pass(12_000); // three moves, live
+            Assert.AreEqual(screens, menu.Opened.Count);
+            Assert.That(menu.Built(), Is.LessThan(30), "only its words are built, once for a move");
+            menu.Tap("Next");
+            menu.Pass(500);
+            menu.Tap("Next");
+            menu.Pass(1000);
+            Assert.AreEqual(screens, menu.Opened.Count, "the stage slides without another screen");
+
+            menu.Tap("Details");
+            menu.Pass(300);
+            var foot = menu.Place("Close").Y;
+            menu.Built();
+            for (var y = 0; y <= 4000; y += 40)
+            {
+                menu.Scroll(y);
+                menu.Pass(17);
+            }
+            Assert.That(menu.Pieces.Where(p => p.Window != null).Max(p => p.Window!.Value.Bottom), Is.LessThanOrEqualTo(foot));
+        }
+
+        [Test]
+        public void EveryTextIsThere()
+        {
+            var ids = typeof(TextIds).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (string)f.GetValue(null)!).Where(id => !id.EndsWith(".", StringComparison.Ordinal)).ToArray();
+            Assert.IsNotEmpty(ids);
+            Assert.IsEmpty(ids.Where(id => !PaperMenu.Words.HasText(id)));
+            var codes = typeof(SummonErrorCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (string)f.GetValue(null)!)
+                .Concat(new[] { PrivacyErrorCodes.Closed, PrivacyErrorCodes.NotForThisAccount, PrivacyErrorCodes.CountryClosed, PrivacyErrorCodes.AccountLeaves, ErrorCodes.NotFound });
+            Assert.IsEmpty(codes.Where(c => !PaperMenu.Words.HasText("refused." + c)));
+        }
+
+        /// <summary>Each line as the player reads it, over the whole table: the list has only so many rows as fit.</summary>
+        internal static (string Words, string Number)[] Lines(PaperMenu menu)
+        {
+            var all = new Dictionary<int, (string, string)>();
+            for (var y = 0f; ; y += 200)
+            {
+                menu.Scroll(y);
+                menu.Pass(20);
+                foreach (var id in menu.Ids.Where(i => i.StartsWith("Line/", StringComparison.Ordinal) && i != "Line/End").ToArray())
+                    all[(int)menu.Part(id).Rect.Y] = (menu.Part(id).Text ?? "", menu.Part("Number/" + id.Substring(5)).Text ?? "");
+                if (menu.ListAt < y - 1) return all.OrderBy(l => l.Key).Select(l => l.Value).ToArray();
+            }
+        }
+
+        private static void ToBannerWhileHeld(PaperMenu menu)
+        {
+            menu.Hold = false;
+            menu.Tap("Tabs/Summon");
+            menu.Pass(700);
+            menu.Hold = true;
+            menu.Tap("Banner/ba_lim");
+            menu.Pass(700);
+        }
+    }
+}

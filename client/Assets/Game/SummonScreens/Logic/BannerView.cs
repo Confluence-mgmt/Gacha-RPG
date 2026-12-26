@@ -1,0 +1,327 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Game.Menu;
+using Game.UiKit;
+using Grpc.Core;
+
+namespace Game.SummonScreens
+{
+    /// <summary>
+    /// One banner: a stage that shows by itself what is new, and below it the crystals, the counter and the prices. Measures:
+    /// docs/REFERENCE_TOUR.md, "Summon"; README.md has the seconds of the recording. The try-out, the pull for bought crystals only and
+    /// the tickets of the reference do not exist here: their places are free.
+    /// </summary>
+    public sealed class BannerView : MenuPage
+    {
+        // Milliseconds, measured (README.md). A page of the stage slides in the time in which any page opens.
+        public const float PosterStays = 4400, ArrowBlinks = 600;
+
+        /// <summary>The stage: wider than a phone, so that a tablet has no edge either.</summary>
+        private const float Wide = 1440, Top = 523, Bottom = 1506;
+
+        private const string New = "Stage/", Old = "Before/", Swipe = "Stage";
+
+        private readonly PullMemory _memory;
+        private readonly SummonMoves _moves = new SummonMoves();
+        private BannerInfo _info;
+        private BannerPage? _page;
+        private DoorInfo? _paid;
+        private List<StagePage> _pages = new List<StagePage> { new PosterPage() };
+        private int _at, _before, _way = 1;
+        private float _stands, _second, _arrows;
+        private float? _walks;
+        private bool _gone, _bright;
+
+        /// <summary>The end that the server was asked about when it came.</summary>
+        private long _asked;
+
+        /// <param name="info">From the list: the page says what it knows at once, and asks for the rest.</param>
+        public BannerView(PullMemory memory, BannerInfo info) => (_memory, _info) = (memory, info);
+
+        public override string? Title => Desk.Words.Text(TextIds.Title);
+
+        /// <summary>Everything that has to be known before crystals go.</summary>
+        private bool Ready => _page != null && _paid != null && !Over;
+
+        private bool Over => _gone || Say.IsOver(Desk, _info);
+
+        public override IEnumerable<Element> Parts()
+        {
+            var words = Desk.Words;
+            foreach (var e in Stage()) yield return e;
+            if (_pages.Count > 1)
+            {
+                yield return Arrow("Previous", "arrow_before", 4);
+                yield return Arrow("Next", "arrow_next", 1002);
+                yield return Make.Part("Dots", "star-row", "bottom", 540 - 17 * _pages.Count, 1526, 34 * _pages.Count, 30, e => (e.Form, e.Count, e.Max) = ("orbs", 0, _pages.Count));
+                yield return Dot();
+            }
+
+            var player = Desk.Player;
+            var things = _info.Kind == SummonKind.Equipment;
+            yield return Make.Text("Room", "bottom", 30, 1514, 390, 54, words.Text(things ? TextIds.Items : TextIds.Units,
+                ("count", Written.Number(things ? player.Items.Count : player.Units.Count)), ("places", Written.Number(things ? player.Box.ItemPlaces : player.Box.UnitPlaces))), "label");
+            yield return Make.Text("Held", "bottom", 650, 1514, 400, 54, words.Text(TextIds.Held, ("count", Written.Number(player.Crystals))), "label", "right");
+
+            // The counter to the sure one, at the place of the counter for the exchange. With a free choice it is that one.
+            var choice = _info.Choice;
+            var (now, end, sign) = choice.After > 0 && !choice.Taken ? (choice.Ready ? choice.After : Math.Min(choice.After, _info.Counters.Pulls), (long)choice.After, "gift") : (_info.Counters.SinceBest, _info.SureAt, "summon");
+            if (end > 0)
+                yield return Make.Part("Counter", "second-button", "bottom", 545, 1600, 240, 124, e =>
+                {
+                    (e.Icon, e.Text, e.Text2, e.Role) = (sign, now + "/" + end, words.Text(sign == "gift" ? TextIds.Choose : TextIds.Counter, ("count", end)), "number");
+                    if (choice.Ready) (e.Tint, e.Mark) = ("heal", "!");
+                });
+            yield return Make.Text("Paid", "bottom", 800, 1606, 250, 50, words.Text(TextIds.Paid, ("count", Written.Number(player.CrystalsPaid))), "label", "right");
+            yield return Make.Text("Free", "bottom", 800, 1662, 250, 50, words.Text(TextIds.Free, ("count", Written.Number(player.CrystalsFree))), "label", "right");
+
+            yield return Buy("Single", 30, words.Text(TextIds.PullOne), _info.PriceSingle);
+            yield return Buy("Multi", 575, words.Text(TextIds.PullMany, ("count", _info.MultiCount)), _info.PriceMulti);
+
+            yield return Make.Part("End", "name-plate", "bottom", 250, 1928, 790, 74);
+            yield return Make.Text("End/Words", "bottom", 280, 1934, 560, 62, Over ? words.Text(TextIds.OverTitle) : Say.Ends(Desk, _info), "label");
+            yield return Make.Part("Details", "second-button", "bottom", 850, 1903, 200, 124, e =>
+            {
+                e.Text = words.Text(TextIds.Details);
+                if (_page == null) e.State = State.Loading;
+            });
+        }
+
+        public override async Task LoadAsync()
+        {
+            var server = Desk.Server;
+            var page = server.Service<ISummonService>().GetBanner(new GetBannerRequest { BannerId = _info.Id }).ResponseAsync;
+            var privacy = server.Service<IPrivacyService>().GetPrivacy().ResponseAsync;
+            try { await Task.WhenAll(page, privacy); }
+            catch (RpcException e) when (page.IsFaulted && PullsBefore.NeverHappened(e))
+            {
+                _gone = true; // it stands there and says so, and asks no more
+                Show();
+                throw;
+            }
+            _page = page.Result;
+            _info = _page.Info;
+            _paid = privacy.Result.Doors.FirstOrDefault(d => d.Door == PrivacyDoor.PaidPull) ?? new DoorInfo { Door = PrivacyDoor.PaidPull, Why = DoorReason.Closed };
+            var pages = StagePage.Of(Desk.Config, _page);
+            // After a pull it is the same banner: the stage goes on where it was.
+            if (pages.Count != _pages.Count) (_at, _walks, _stands) = (0, null, 0);
+            _pages = pages;
+            Show();
+            await PullsBefore.ShowAsync(Desk, _memory);
+        }
+
+        public override void Tapped(string id)
+        {
+            switch (id)
+            {
+                case "Previous":
+                    Turn(-1);
+                    break;
+                case "Next":
+                    Turn(1);
+                    break;
+                case "Details" when _page != null:
+                    Desk.Open(new DetailsPopUp(_page));
+                    break;
+                case "Counter" when _page != null:
+                    if (_info.Choice.After > 0 && !_info.Choice.Taken) Desk.Open(new ChoosePopUp(_page, () => Desk.Load(this)));
+                    else Desk.Open(new DetailsPopUp(_page));
+                    break;
+                case "Single":
+                    Ask(false);
+                    break;
+                case "Multi":
+                    Ask(true);
+                    break;
+            }
+        }
+
+        public override void Swiped(string name, int way) => Turn(way);
+
+        public override void Tick(float milliseconds)
+        {
+            Clock(milliseconds);
+            if (Desk.PopUp != null) return; // nobody sees it
+            if (_pages.Count < 2) return;
+            _arrows += milliseconds;
+            if (_arrows >= ArrowBlinks)
+            {
+                (_arrows, _bright) = (0, !_bright);
+                Change(Arrow("Previous", "arrow_before", 4));
+                Change(Arrow("Next", "arrow_next", 1002));
+            }
+            if (_walks != null)
+            {
+                _walks += milliseconds;
+                if (_walks >= Desk.Look.Time("open")) _walks = null;
+                foreach (var e in Stage()) Change(e);
+                return;
+            }
+            if (_pages[_at] is PosterPage)
+            {
+                _stands += milliseconds;
+                if (_stands >= PosterStays) Turn(1);
+            }
+            else if (_pages[_at] is MovesPage moves && _moves.Tick(moves, milliseconds))
+                foreach (var e in Slot(New, moves, 0)) Change(e);
+        }
+
+        public override void Left()
+        {
+            _moves.Drop();
+            StageFigures.Free();
+        }
+
+        private void Clock(float milliseconds)
+        {
+            _second += milliseconds;
+            if (_second < 1000) return;
+            _second = 0;
+            if (_info.EndsAtMs == 0 || _gone) return;
+            Show(); // the time that is left, and the buttons when none is
+            if (_asked == _info.EndsAtMs || !Over) return;
+            _asked = _info.EndsAtMs; // the server has the last word, once: its end can have moved
+            Desk.Load(this);
+        }
+
+        /// <summary>price in crystals, right on the button. Dull while something is missing, and a tap says what.</summary>
+        private Element Buy(string id, float x, string words, int price) => Make.Part(id, "main-button", "bottom", x, 1760, 485, 129, e =>
+        {
+            (e.Text, e.Text2, e.Icon) = (words, Written.Number(price), "crystal");
+            if (_page == null && !Over) e.State = State.Loading;
+            else if (!Ready || price > Desk.Player.Crystals || Shut(price)) e.Tint = "off";
+        });
+
+        /// <summary>It would need bought crystals, and those buy no pull here.</summary>
+        private bool Shut(int price) => _paid is { IsOpen: false } && price > Desk.Player.CrystalsFree;
+
+        private void Ask(bool multi)
+        {
+            var words = Desk.Words;
+            var close = words.Text(Menu.TextIds.Close);
+            if (Over)
+            {
+                Desk.Open(new MessagePopUp(words.Text(TextIds.OverTitle), words.Text(TextIds.Over), close));
+                return;
+            }
+            if (!Ready) return;
+            var price = multi ? _info.PriceMulti : _info.PriceSingle;
+            if (price > Desk.Player.Crystals)
+            {
+                var text = words.Text(TextIds.NotEnough, ("price", Written.Number(price)), ("count", Written.Number(Desk.Player.Crystals)));
+                var shop = MenuPlaces.Find("Shop") != null && _paid!.IsOpen;
+                Desk.Open(shop ? new MessagePopUp(words.Text(TextIds.NotEnoughTitle), text, close, words.Text(TextIds.Shop), () => Desk.Go("Shop")) : new MessagePopUp(words.Text(TextIds.NotEnoughTitle), text, close));
+                return;
+            }
+            if (Shut(price))
+            {
+                Desk.Open(new MessagePopUp(words.Text(TextIds.ClosedTitle), Say.Closed(Desk, _paid!.Why), close));
+                return;
+            }
+            Desk.Open(new AskPopUp(multi ? words.Text(TextIds.PullMany, ("count", _info.MultiCount)) : words.Text(TextIds.PullOne), price, () => Pull(multi)));
+        }
+
+        private void Pull(bool multi)
+        {
+            if (Desk.Busy || !Ready) return;
+            var info = _info; // what the player saw. The server refuses anything else.
+            var kept = new KeptPull(PullsBefore.Player, Desk.Now.ToUnixTimeMilliseconds(), new PullRequest { RequestId = Guid.NewGuid(), BannerId = info.Id, Version = info.Version, Multi = multi, SeenPulls = info.Counters.Pulls });
+            _memory.Keep(kept);
+            _ = Desk.ChangeAsync(kept.Request, (s, r) => s.Service<ISummonService>().Pull(r), reply =>
+            {
+                PullsBefore.Open(Desk, _memory, kept, reply, info, () => Ask(multi));
+                Desk.Player.Take(reply.Received);
+                Desk.Load(this); // the counts are others now
+            }, refused =>
+            {
+                if (PullsBefore.NeverHappened(refused)) _memory.Forget(kept.Request.RequestId);
+                Desk.Load(this);
+                return false;
+            });
+        }
+
+        private void Turn(int way)
+        {
+            if (_walks != null || _pages.Count < 2) return;
+            (_before, _way, _walks, _stands) = (_at, way, 0, 0);
+            _at = (_at + way + _pages.Count) % _pages.Count;
+            _moves.Drop();
+            // No Show here: moved words would count as another page and be built anew in the middle of the slide.
+            foreach (var e in Stage()) Change(e);
+            Change(Dot());
+        }
+
+        private Element Dot() => Make.Part("Dots/Now", "art", "bottom", 540 - 17 * _pages.Count + 34 * _at + 2, 1526, 30, 30, e => (e.Art, e.Tint) = ("orb_on", "ready"));
+
+        private Element Arrow(string id, string art, float x) => Make.Part(id, "art", "middle", x, 935, 74, 96, e =>
+            (e.Art, e.Tint, e.HitNumbers) = (art, _bright ? "gold" : "sign", new[] { x - 26, 900f, 126, 166 }));
+
+        // ---- the stage
+
+        private IEnumerable<Element> Stage()
+        {
+            var way = _walks is { } since ? Desk.Look.Ease("arrive").At(since / Desk.Look.Time("open")) : 1;
+            foreach (var e in Slot(Old, _pages[_before % _pages.Count], _walks == null ? 2 * Wide : -Wide * _way * way)) yield return e;
+            foreach (var e in Slot(New, _pages[_at % _pages.Count], Wide * _way * (1 - way))) yield return e;
+        }
+
+        /// <summary>Every page of the stage has the same parts, so that it slides and moves without being built anew. aside: how far it is to the right.</summary>
+        private IEnumerable<Element> Slot(string slot, StagePage page, float aside)
+        {
+            var words = Desk.Words;
+            var (moves, values) = (page as MovesPage, page as ValuesPage);
+            var about = moves?.Unit.Id ?? values?.Id ?? _info.Featured;
+            var unit = moves?.Unit ?? values?.Unit;
+            var move = moves == null ? null : _moves.Now(moves);
+
+            yield return Make.Part(slot + "Ground", "art", "tall", aside - (Wide - 1080) / 2, Top, Wide, Bottom - Top, e =>
+            {
+                e.Art = moves == null ? "stage_poster" : "stage_floor";
+                if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { 130f, Top, 820, Bottom - Top });
+            });
+
+            // Poster and values: the whole figure. Moves: the small one of a fight.
+            var large = moves == null && about != null;
+            var known = about != null && Things.IsUnit(about);
+            float wide = known ? 520 : 420, high = known ? 780 : 420, left = values != null ? 540 : known ? 280 : 330;
+            yield return Make.Part(slot + "Whole", "art", "between", (large ? left : 3000) + aside, known ? 560 : 700, wide, high, e => e.Art = about == null ? "icon_summon" : known ? Things.Figure(about) : "icon_" + Things.Icon(about));
+            foreach (var e in _moves.Parts(slot, moves, aside, slot == New && _walks == null, about)) yield return e;
+
+            var head = moves != null || values != null;
+            yield return Make.Part(slot + "Element", "art", "top", (unit != null ? 30 : 3000) + aside, 540, 64, 64, e =>
+            {
+                var element = unit == null ? "neutral" : Things.ElementOf(Desk.Config, unit.Id);
+                (e.Art, e.Tint) = element == "neutral" ? ("icon_units", "sign") : ("element_" + element, "element_" + element);
+            });
+            yield return Make.Text(slot + "Name", "top", (unit != null ? 108 : 40) + aside, 538, 900, 68, head ? Things.Name(words, about!) : null, "section");
+            yield return Make.Part(slot + "Move/Plate", "art", "top", (move != null ? 0 : 3000) + aside, 612, 640, 64, e => (e.Art, e.Tint) = ("title", "title"));
+            var kind = move == null ? null : move.Words == TextIds.Skill ? words.Text(move.Words) : words.Name(move.Words);
+            var called = move != null && words.HasName("skill." + move.Skill) ? words.Name("skill." + move.Skill) : null;
+            yield return Make.Text(slot + "Move", "top", 40 + aside, 614, 540, 60, called == null ? kind : kind + "  " + called, "body");
+
+            var stats = values?.Unit?.Stats90 ?? values?.Item?.Stats;
+            var stars = values?.Unit?.Stars ?? values?.Item?.Stars ?? 0;
+            yield return Make.Part(slot + "Stars", "star-row", "top", (stars > 0 ? 36 : 3000) + aside, 620, 270, 54, e => e.Count = e.Max = Math.Max(1, stars));
+            yield return Make.Text(slot + "Level", "top", 40 + aside, 700, 440, 56, values?.Unit != null ? words.Text(TextIds.Level90) : null, "body");
+            var rows = new[] { (TextIds.Hp, "heal", stats?.Hp), (TextIds.Atk, "physical", stats?.Atk), (TextIds.Def, "defense", stats?.Def) };
+            for (var i = 0; i < rows.Length; i++)
+            {
+                var (word, tint, value) = rows[i];
+                yield return Make.Part(slot + "Value/" + i, "name-plate", "top", (stats != null ? 40 : 3000) + aside, 768 + 72 * i, 110, 60, e => (e.Text, e.Role, e.Tint) = (words.Text(word), "label", tint));
+                yield return Make.Text(slot + "Value/" + i + "/Number", "top", 172 + aside, 768 + 72 * i, 240, 60, value == null ? null : Written.Number((long)value), "number");
+            }
+
+            // The words at the foot of the poster, as the reference has them: what is sure, and when.
+            var poster = page is PosterPage;
+            var lines = poster ? Say.Promises(Desk, _info).ToArray() : Array.Empty<string>();
+            yield return Make.Part(slot + "Band", "art", "bottom", (poster ? -(Wide - 1080) / 2 : 3000) + aside, 1218, Wide, Bottom - 1218, e => (e.Art, e.Tint) = ("ground", "scrim"));
+            yield return Make.Text(slot + "Title", "bottom", 40 + aside, 1226, 1000, 72, poster ? Say.Banner(Desk, _info) + "  " + (_info.Featured == null && !words.HasName("banner." + _info.Id) ? "" : Say.Kind(Desk, _info.Kind)) : null, "title", "center");
+            for (var i = 0; i < 4; i++)
+                yield return Make.Text(slot + "Line/" + i, "bottom", 40 + aside, 1300 + 48 * i, 1000, 46, i < lines.Length ? lines[i] : null, i == 0 ? "label" : "quiet", "center");
+            yield return Make.Text(slot + "Note", "bottom", 40 + aside, 1456, 1000, 44, moves != null ? words.Text(TextIds.Note) : null, "small");
+        }
+    }
+}
