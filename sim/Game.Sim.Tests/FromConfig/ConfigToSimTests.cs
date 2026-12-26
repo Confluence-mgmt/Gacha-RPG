@@ -29,7 +29,7 @@ namespace Game.Sim.Tests
             ["equipment"] = new[] { "stars", "type", "stats", "smallerOf", "ownPower", "unearnable" }, // already in the numbers of PlayerUnit
             ["units"] = new[] { "stars", "damageType", "role", "stats90", "slots", "gauge", "starter", "fragment", "unearnable" },
             ["enemies"] = new[] { "kind", "level" }, // which targets it is measured with
-            ["stages"] = new[] { "energy", "drops", "level" },
+            ["stages"] = new[] { "energy", "drops", "level", "luckTable", "mainItem", "story", "daily" }, // what it costs and gives, and when it is open
         };
 
         /// <summary>Changes one value after the other and looks whether the fight notices. A value that nobody reads would be a lie in the config.</summary>

@@ -92,20 +92,26 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
 
 | Step | One change of | What is in it |
 |---|---|---|
-| `Rooms.Start.<fight>` | The host | Stage gate, the raid's own `BeginAsync`, energy, `room_fights` with team, seed and config, all `room_fighters` as "fighting", who is in which guild |
+| `Rooms.Start.<fight>` | The host | Stage gate, the raid's own `BeginAsync`, energy, `EventEarnings.BeginAsync` for everybody in the room, `room_fights` with team, seed and config, all `room_fighters` as "fighting", who is in which guild |
 | The end | Nobody: `RoomJob.EndAsync` | How it ended, and who is owed something |
 | `Rooms.Back.<fight>` | The host | The energy back if it was not won, and how much that really was |
-| `Rooms.Win.<fight>` | Each player, for themselves | Drops, missions, the guild's goal, the raid's own `WonAsync`, the first battle with somebody, "paid". From the saved row only, never from the memory of the room |
+| `Rooms.Win.<fight>` | Each player, for themselves | Drops, currency of events, missions, rank XP (`IPlayerRanks`, for all the energy of the stage, half for a halved win), the guild's goal, the raid's own `WonAsync`, the first battle with somebody, "paid". From the saved row only, never from the memory of the room |
 
 - **Nobody waits for somebody else's change.** The end is about everybody, so it is in no player's change: the host could make that one fail, or delete the account.
   The energy and each reward are steps of their own, side by side.
 - Whoever deletes the account in the middle of it is owed nothing any more, and holds up nobody. `room_fights` stays for the others until it is old, without a name.
-- Energy that cannot come back (the payment is not there any more, or it would be more than anybody can hold) is one critical line, and `EnergyBack` is 0.
+- **Currency of events** (R57): promised to everybody when the energy is taken, for all the energy of the stage, also to guests. It comes in one list with the drops, and a halved win halves it, rounded
+  down (R50). If the event or the game goes off after `RoomSwitch` has looked, `EventEarnings` refuses, and the room does what it does for any switch.
+- A raid whose drops nobody could roll or show does not start (`rooms_raid_closed`, and a critical line).
+- An account that is deleted while a room starts: the start holds the logins of the guests (`FOR KEY SHARE`), so either it finds nobody and does not begin, or the deletion waits and takes the new rows too.
+- Energy that cannot come back (the payment is too old or not there any more, or it would be more than anybody can hold) is one critical line, and `EnergyBack` is 0.
 - What fails is tried again after a minute and then ever more rarely. `RoomJob` goes through all that is due, bite by bite, so failures never stand before the others.
 - A win moves the guild's goal on (13.6) for each member who did something in the fight. The table of the guild counts a fight once, whoever reports it.
 
-- The server says every `JobSeconds` that its fights are alive. After `SilentSeconds` without that any other server cancels the fight, and the energy goes
-  back. What is owed for `SilentSeconds` is paid by any server too. Each step works once, whoever does it.
+- The server says every `JobSeconds` that its fights are alive, in a round of its own, so that much work after an outage does not hold it up. After `SilentSeconds` without that any other server cancels the fight, and the energy goes
+  back. A server never judges a fight that it plays itself, and it judges
+  those of others only after its own signs of life got through for `SilentSeconds` without a gap: after an outage of the database all rows look old, and the first server that is back must not cancel the fights of the rest.
+  A server that has just started waits as long. What is owed for `SilentSeconds` is paid by any server too. Each step works once, whoever does it.
 - The end is told to the players after it is saved. If the database is away the room waits, and a win stays a win.
 - The energy comes back after every fight that was not won: "Failure costs nothing" (13.1). A cancelled one gives nobody a reward.
 - "Nobody is in two fights" is an index in the database, because two servers know nothing of each other's rooms: `rooms_somebody_busy`.

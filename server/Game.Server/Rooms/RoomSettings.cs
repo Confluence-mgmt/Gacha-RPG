@@ -50,7 +50,7 @@ public sealed class RoomSettings
     /// <summary>How often the server says that its fights are alive, and looks for what others have left behind.</summary>
     [Range(1, 60)] public int JobSeconds { get; set; } = 10;
 
-    /// <summary>A fight whose server has been silent for so long is ended by another one. Several times JobSeconds.</summary>
+    /// <summary>A fight whose server has been silent for so long is ended by another one. Four times JobSeconds at least: after an outage every server needs a few tries until it can speak again.</summary>
     [Range(5, 3_600)] public int SilentSeconds { get; set; } = 60;
 
     /// <summary>How long a server that stops waits for what is still being saved. Less than the time limit of the host, which is 30.</summary>

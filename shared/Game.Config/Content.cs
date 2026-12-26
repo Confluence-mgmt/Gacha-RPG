@@ -215,6 +215,14 @@ namespace Game.Config
         public int? ContentBp { get; init; }
         public IReadOnlyList<Wave> Waves { get; init; } = new Wave[0];
         public IReadOnlyList<string> Drops { get; init; } = new string[0];
+        /// <summary>The table that each Luck slot rolls. A stage with drops needs one.</summary>
+        public string? LuckTable { get; init; }
+        /// <summary>The reward in its drops that comes for sure after enough clears. Null: none does.</summary>
+        public string? MainItem { get; init; }
+        /// <summary>Null: it is not of the story.</summary>
+        public StoryPlace? Story { get; init; }
+        /// <summary>Null: it is no daily stage.</summary>
+        public DailyPlace? Daily { get; init; }
     }
 
     [MessagePackObject(true)]

@@ -182,6 +182,7 @@ namespace Game.Server.Tests.Battles
                 (SELECT string_agg(u::text, ',' ORDER BY id) FROM units u WHERE player_id = @me), (SELECT string_agg(i::text, ',' ORDER BY id) FROM equipment i WHERE player_id = @me),
                 (SELECT string_agg(c::text, ',' ORDER BY c::text) FROM drop_counters c WHERE player_id = @me), (SELECT count(*) FROM drop_clears WHERE player_id = @me),
                 (SELECT string_agg(s::text, ',' ORDER BY stage) FROM progress_stages s WHERE player_id = @me), (SELECT string_agg(g::text, ',' ORDER BY g::text) FROM progress_goals g WHERE player_id = @me),
+                (SELECT rank FROM players WHERE id = @me), (SELECT xp FROM rank_xp WHERE player_id = @me), (SELECT string_agg(feature, ',' ORDER BY feature) FROM progress_features WHERE player_id = @me),
                 (SELECT count(*) FROM mail WHERE player_id = @me), (SELECT count(*) FROM battles WHERE player_id = @me), (SELECT count(*) FROM requests WHERE player_id = @me AND call NOT LIKE '%Battles.Replay.%'))
             """, ("me", fighter.Id));
 
@@ -199,7 +200,11 @@ namespace Game.Server.Tests.Battles
                 """)));
             Change("stages", root =>
             {
-                foreach (var id in new[] { "t_b", "x_giant" }) Row(root["stages"]!, id)["drops"] = new JArray("d_side", "d_boss");
+                foreach (var id in new[] { "t_b", "x_giant" })
+                {
+                    var stage = Row(root["stages"]!, id);
+                    (stage["drops"], stage["luckTable"]) = (new JArray("d_side", "d_boss"), "d_luck");
+                }
                 foreach (var id in new[] { "v_lost", "v_wild" })
                 {
                     var stage = Row(root["stages"]!, "v_fair").DeepClone();

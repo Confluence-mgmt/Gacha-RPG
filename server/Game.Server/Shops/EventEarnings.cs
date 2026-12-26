@@ -3,6 +3,7 @@ using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Progress;
 using Game.Server.Switches;
 using Grpc.Core;
 using MessagePack;
@@ -65,23 +66,19 @@ public sealed class EventEarnings(ShopsOfConfig live, TimeProvider clock, IOptio
     {
         var now = clock.GetUtcNow();
         EventEarning[]? earns;
-        bool wonBefore;
-        // Whether it is the first win is asked now, under the lock of the player, and not when the fight began: of two fights that began
-        // before the first win only one is it. The clock of this change says which win Progress/ may have written down in this very change.
-        await using (var pay = change.Command(
-            """
-            UPDATE event_fights f SET paid_at = @now WHERE player_id = @me AND fight_id = @fight AND paid_at IS NULL
-            RETURNING earns::text, EXISTS (SELECT FROM progress_stages s WHERE s.player_id = @me AND s.stage = f.stage AND s.won_at <> now())
-            """))
+        var stage = "";
+        await using (var pay = change.Command("UPDATE event_fights SET paid_at = @now WHERE player_id = @me AND fight_id = @fight AND paid_at IS NULL RETURNING earns::text, stage"))
         {
             pay.Parameters.AddWithValue("fight", fight);
             pay.Parameters.AddWithValue("now", now.ToUniversalTime());
             await using var row = await pay.ExecuteReaderAsync(change.Cancel);
             earns = await row.ReadAsync(change.Cancel) ? JsonSerializer.Deserialize<EventEarning[]>(row.GetString(0))! : null;
-            wonBefore = earns is not null && row.GetBoolean(1);
+            if (earns is not null) stage = row.GetString(1);
         }
         if (earns is null) return await NothingAsync(change, fight);
         await DropOldAsync(change, now);
+        // Asked now and not when the fight began, and of Progress/, whom the battle asks too for the rank.
+        var wonBefore = earns.Any(earning => earning.OnlyFirstWin) && await WonBefore.AskAsync(change, stage);
         return [.. earns.Where(earning => !(earning.OnlyFirstWin && wonBefore)).Select(earning => Gift.Goods(earning.Gives.Item, earning.Gives.Count))];
     });
 
@@ -110,11 +107,15 @@ public sealed class EventEarnings(ShopsOfConfig live, TimeProvider clock, IOptio
 
     /// <summary>
     /// Older than any repeat, and than any fight: Daily/README.md. A paid one stays as long after it was paid, to know it again.
-    /// Only those of this player, the lock of the others is not held.
+    /// What a room still owes stays however long it takes. Only those of this player, the lock of the others is not held.
     /// </summary>
     private async Task DropOldAsync(Change change, DateTimeOffset now)
     {
-        await using var drop = change.Command("DELETE FROM event_fights WHERE player_id = @me AND coalesce(paid_at, began_at) < @old");
+        await using var drop = change.Command(
+            """
+            DELETE FROM event_fights e WHERE player_id = @me AND coalesce(paid_at, began_at) < @old
+                AND NOT EXISTS (SELECT FROM room_fighters r WHERE r.fight_id = e.fight_id AND r.player_id = @me AND r.state IN ('fighting', 'owed'))
+            """);
         drop.Parameters.AddWithValue("old", now.ToUniversalTime().AddDays(-server.Value.RequestDays));
         await drop.ExecuteNonQueryAsync(change.Cancel);
     }

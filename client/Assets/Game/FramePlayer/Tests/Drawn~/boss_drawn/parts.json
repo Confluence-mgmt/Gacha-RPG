@@ -1,0 +1,6 @@
+{
+  "parts": [
+    { "set": "boss_drawn_arm", "offset": [-60, -20], "depth": 1 },
+    { "set": "boss_drawn_body", "offset": [0, 0], "depth": 0 }
+  ]
+}

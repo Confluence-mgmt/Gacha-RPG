@@ -60,6 +60,21 @@ namespace Game.Client.Tests
                     .DescendantNodes().OfType<InvocationExpressionSyntax>().Select(c => c.ToString()), Does.Contain(call));
         }
 
+        /// <summary>
+        /// It looks through everything and goes on while a scene changes, where Unity can stand still. Whoever loads something frees exactly
+        /// that: Game/FramePlayer/README.md. An asset of the project is never unloaded in the editor, its import tests go on with it.
+        /// </summary>
+        [Test]
+        public void NobodySweepsAllAssets()
+        {
+            string[] Users(string method) => Trees().Where(t => t.GetRoot().DescendantTokens().Any(n => n.ValueText.Contains(method)))
+                .Select(t => Path.GetFileName(t.FilePath) + " " + string.Join(" ", t.Options.PreprocessorSymbolNames.Intersect(Places))).ToArray();
+            Assert.IsEmpty(Users("UnloadUnused"));
+            var unload = Users("UnloadAsset");
+            Assert.IsNotEmpty(unload, "in a player nobody frees the atlases");
+            Assert.IsEmpty(unload.Where(u => u.EndsWith(" UNITY_EDITOR", StringComparison.Ordinal)));
+        }
+
         private static (string, string)[] Assignments(params string[] names) => Trees()
             .SelectMany(t => t.GetRoot().DescendantNodes().OfType<AssignmentExpressionSyntax>())
             .Select(a => (Name: a.Left is MemberAccessExpressionSyntax m ? m.Name.Identifier.ValueText : a.Left.ToString(), Value: a.Right.ToString()))
