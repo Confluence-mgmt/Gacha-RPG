@@ -151,6 +151,12 @@ public sealed class RoomStore(NpgsqlDataSource database)
     /// <returns>False: it had an end already.</returns>
     public static async Task<bool> EndAsync(Func<string, NpgsqlCommand> command, FightReport report, TimeSpan? silent, CancellationToken cancel)
     {
+        // First of all, as everywhere (server/README.md, lock order): whoever is being deleted at this moment is gone when the rest begins.
+        await using (var hold = command("SELECT FROM logins WHERE player_id = ANY(@players) ORDER BY id FOR KEY SHARE"))
+        {
+            hold.Parameters.AddWithValue("players", report.Players.Select(one => one.Player).ToArray());
+            await hold.ExecuteNonQueryAsync(cancel);
+        }
         await using (var end = command(
             """
             UPDATE room_fights SET ended_at = clock_timestamp(), result = @result, ticks = @ticks, end_hash = @hash
@@ -167,12 +173,15 @@ public sealed class RoomStore(NpgsqlDataSource database)
         await using var settle = command(
             """
             UPDATE room_fighters p SET acted = coalesce(player_id = ANY(@acted), false),
+                damage = (SELECT did FROM unnest(@players, @damage) AS told (player, did) WHERE player = p.player_id),
                 state = CASE WHEN @cancelled OR player_id = ANY(@left) OR NOT EXISTS (SELECT FROM logins WHERE player_id = p.player_id) THEN 'none' ELSE 'owed' END
             WHERE fight_id = @fight
             """);
         settle.Parameters.AddWithValue("fight", report.Fight);
         settle.Parameters.AddWithValue("cancelled", report.Result == RoomEnds.Cancelled);
         settle.Parameters.AddWithValue("acted", report.Players.Where(one => one.Acted).Select(one => one.Player).ToArray());
+        settle.Parameters.AddWithValue("players", report.Players.Select(one => one.Player).ToArray());
+        settle.Parameters.AddWithValue("damage", report.Players.Select(one => one.Damage).ToArray());
         settle.Parameters.AddWithValue("left", report.Players.Where(one => one.Left).Select(one => one.Player).ToArray());
         await settle.ExecuteNonQueryAsync(cancel);
         return true;

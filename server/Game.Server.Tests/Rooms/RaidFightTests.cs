@@ -104,6 +104,49 @@ public sealed class RaidFightTests
         Assert.Equal((tick, hash), (fight.Tick, fight.Hash));
     }
 
+    /// <summary>
+    /// Each second the boss is healed and then burns, at the same moment. So the last flame can take more than there was before the tick.
+    /// Of every fight the seats together have its health and all that was healed: blows, flames, and no more than was there.
+    /// </summary>
+    [Fact]
+    public void TheSeatsTogetherHaveAllThatTheBossLost()
+    {
+        var (order, flames, lastFlame) = (RoomSamples.Order(2), 0L, 0);
+        var plain = RoomSamples.Setup(order, health: 900_000);
+        var heal = new EffectConfig { Id = 9_001, Kind = EffectKind.Heal, Target = EffectTarget.AllEnemies, Amount = 200, DurationTicks = SimInfo.Forever };
+        var burn = new EffectConfig { Id = 9_002, Kind = EffectKind.Ailment, StatusKind = StatusKind.Burn, Target = EffectTarget.AllEnemies, ChanceBp = 1_000_000, DurationTicks = 600 * SimInfo.TicksPerSecond };
+        for (var health = 20_000; health < 24_000; health += 10)
+        {
+            var setup = plain with
+            {
+                Players = [.. plain.Players.Select((unit, i) => i > 0 ? unit : unit with { Unit = unit.Unit with { Passives = [heal, burn] } })],
+                Waves = [.. plain.Waves.Select(wave => wave with { Enemies = [.. wave.Enemies.Select(enemy => enemy with { Unit = enemy.Unit with { MaxHealth = health } })] })],
+            };
+            var fight = new RaidFight(Rules, RoomSamples.Rules, setup, Seed);
+            var phone = Battle.Create(RoomSamples.Rules, setup, Seed);
+            var (healed, before) = (0L, 0L);
+            while (!fight.IsOver)
+            {
+                before = phone.State.Units[phone.State.PlayerCount].Health;
+                phone.Step(fight.Step());
+                for (var i = 0; i < phone.Events.Count; i++)
+                {
+                    var one = phone.Events[i];
+                    if (one.Target != phone.State.PlayerCount) continue;
+                    if (one.Type == BattleEventType.Healed) healed += one.Amount;
+                    if (one.Type != BattleEventType.DamageOverTime) continue;
+                    flames += one.Amount;
+                    if (one.Amount > before) lastFlame++;
+                }
+            }
+            Assert.True(fight.IsWon);
+            Assert.True(healed > 0);
+            Assert.Equal(health + healed, fight.DamageOf(0) + fight.DamageOf(1));
+        }
+        Assert.True(flames > 0);
+        Assert.True(lastFlame > 0); // else the order of heal and flame would not matter in any of them
+    }
+
     [Fact]
     public void AFloodOfTapsIsCutOff()
     {

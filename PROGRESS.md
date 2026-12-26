@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T19:44Z | T-089 approved, T-098
+Heartbeat: 2026-12-26T23:11Z | T-092 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place, T-092 first (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of the pictures: overlaps in town, login rewards): T-093 after T-085, T-087 and T-091, T-088 after T-085, T-095 after T-049 and T-085, T-082 after T-085 and T-078, then T-069 and T-090
+- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of T-093: `[Check]` found by reflection in every file, conflicts.sh goes on after a branch it cannot try, `--prune`, `core.quotePath=false`): T-098 after T-029, T-096 free, then T-069 after T-088. Whichever of T-029 and T-092 merges second adds "Game.Effects" to Game.Resume.Tests.asmdef (guard, red together) Before 26 April 2027 new events are needed (ticket with the launch dates); economy README says 84% for 438 crystals, it is 83%. T-100 after T-090 and T-092.
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,14 +21,14 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| Small repairs of units, equipment and the Unity job (PR 123): approved 79d8e45, merges after PR 125; what is left is T-097 | orchestrator | - | claude/T-079-small | ../Gacha-RPG-T-079-small |
-| T-089 first start and deletion (PR 122): approved 4c78a06, merges after PR 123; what is left is T-098 | orchestrator | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
-| T-029 effects for the five elements, and the leftovers of the impact | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
-| T-094 art tools (PR 126): money faults repaired at bf5f113 and cleared for the first eight stills; findings 3 to 6 in one further push, then the last round | worker | claude/T-094-key-poses | `/home/user/Gacha-RPG-T-094` | R66 |
+| T-029 effects for five elements (PR 130): 4c08bee, green; second blind judge passed (all five named; marks 7, 6, 6, 5, 5: into T-076; docs/style/judge.md), strict review covers up to 4c08bee | reviewer | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
-| T-085 raid ranking (PR 118): 5eadb3c, findings repaired, green, last round of review; merges after PR 127 (merging) | reviewer | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
-| Guard: each .asmdef compiled by itself, so that Unity never finds a fault of names after a merge (PR 128 repaired the one of T-078) | worker | - | claude/asmdef-guard | ../Gacha-RPG-asmdef-guard |
-| T-049 economy simulator (PR 125): approved e49e380, merges after PR 127. From then on: whoever changes a number in config/ writes tools/economy REPORT.md again | orchestrator | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
+| T-092 a closed app goes on with the same fight (PR 137): 74ba8d2, green, strict review runs; has the repair of the unsteady arena test (fbf99a5) | reviewer | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
+| T-082 part 1 co-op rooms (PR 136): fb86efb, green, strict review runs. Then part 2 raid with a view that shows a fight run by the server (list in the report: steps fed by the server, joining in the middle, only own units, hash, end into the room), part 3 arena, then strangers and changing the boss in a room | reviewer | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
+| T-088 raids hold on a bad line (PR 135): a9c1c72, green, 13 broken connections before, 0 now; two strict reviews running (server; bots and judge) | reviewers | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
+| T-099 the full test of the app is green | worker | - | claude/T-099-green-pictures | ../Gacha-RPG-T-099 |
+| T-096 word lists, the last gaps | worker | - | claude/T-096-words | ../Gacha-RPG-T-096 |
+| T-090 the file with the own data reaches the player (PR 138): 36dffd2, green, strict review runs; merges after T-092 | reviewer | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
 
 ## Order into main
 
@@ -40,8 +40,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-094 |
-| Ruling | R66 |
+| Ticket | T-101 |
+| Ruling | R68 |
 
 ## Waiting
 

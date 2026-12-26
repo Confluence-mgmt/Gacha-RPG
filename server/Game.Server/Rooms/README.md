@@ -20,7 +20,7 @@ for which fight, how it ended, and who still gets something for it.
 | `RoomSeams.cs` | What other features can bring: the door of the stages, raids of their own |
 | `RoomSwitch.cs` | Whether the admin page has switched it off |
 | `RoomStarter`, `RoomEnder` | The changes: pay and begin, end, give the rewards |
-| `RoomStore` | All SQL for `room_fights` and `room_fighters` (0008) |
+| `RoomStore` | All SQL for `room_fights` and `room_fighters` (0008, 0023) |
 | `RoomJob` | Says that the fights are alive, saves their ends, closes phones whose session is over, finishes what a dead server left behind |
 | `RoomTerms`, `RoomSettings` | Numbers of the game (for `/config`), and what this server can bear (section `Rooms` of the settings) |
 
@@ -93,7 +93,7 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
 | Step | One change of | What is in it |
 |---|---|---|
 | `Rooms.Start.<fight>` | The host | Stage gate, the raid's own `BeginAsync`, energy, `EventEarnings.BeginAsync` for everybody in the room, `room_fights` with team, seed and config, all `room_fighters` as "fighting", who is in which guild |
-| The end | Nobody: `RoomJob.EndAsync` | How it ended, and who is owed something |
+| The end | Nobody: `RoomJob.EndAsync` | How it ended, who is owed something, and the damage of each seat (`RaidFight.DamageOf`). Then each `IRoomEnds`, such as the best damage of a week: if one fails, only its own part is undone and logged |
 | `Rooms.Back.<fight>` | The host | The energy back if it was not won, and how much that really was |
 | `Rooms.Win.<fight>` | Each player, for themselves | Drops, placed by `AutoSeller` of `Selling/` with the choice of this player, currency of events, missions, the XP of their own units (`stages.unitXp`, half and rounded down for a halved win, R50), rank XP (`IPlayerRanks`, for all the energy of the stage, half for a halved win), the guild's goal, the raid's own `WonAsync`, the first battle with somebody, "paid". From the saved row only, never from the memory of the room |
 
@@ -139,7 +139,7 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
 - **A raid with rules or rewards of its own** (T-061): register an `IRoomRaids` with `AddScoped`. It says which raids are its own, who may play them, which rules go into the
   `BattleSetup` before the fingerprint is taken, and it writes in the change of the start and in that of each winner. What it gives stands in `RoomReward.Raid`, and the
   names of its rules in `RoomFightInfo.Rules`. A raid with an enemy of the kind `weekly_raid` that nobody claims is closed.
-- **Switches** of the admin page: `RoomSwitch` asks for maintenance, "Rooms" and the event of the stage, when a room is opened, when it gets another raid, and in the change
+- **Switches** of the admin page: `RoomSwitch` asks for maintenance, "Rooms", "WeeklyRaid" for a raid of that kind, and the event of the stage, when a room is opened, when it gets another raid, and in the change
   that takes the energy, because neither a hub nor a job goes through `SwitchGate`. Switched off in between: nobody pays, the room stays, and all read the text. Everything
   else stays open: whoever lost the connection comes back, and what has begun is played to its end and paid. Each hub method says so with `[Switch]`.
 

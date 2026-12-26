@@ -60,13 +60,13 @@ jobs:
         run: bash client/ci/licence.sh take
       - name: Settings, then every test in edit and play mode
         id: tests
-        run: bash client/ci/unity-tests.sh
+        run: exec bash client/ci/unity-tests.sh # exec: so it hears itself when GitHub cuts it off, and ends Unity
       # A step of its own, after all others: whatever goes wrong with drawing, their results stand in the step above. Red turns the run red.
       - name: Pictures of every screen
         id: pictures
         if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
         timeout-minutes: 30
-        run: bash client/ci/unity-tests.sh pictures
+        run: exec bash client/ci/unity-tests.sh pictures
       - name: Give the licence back
         if: always() && steps.licence.outcome != 'skipped'
         env:
