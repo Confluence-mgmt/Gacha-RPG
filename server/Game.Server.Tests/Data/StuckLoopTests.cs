@@ -93,6 +93,42 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
         }
     }
 
+    /// <summary>
+    /// Code that does not let go often keeps the threads of the pool busy too. Whoever ends its session must not wait for one of them:
+    /// that took seconds, and then the session was not ended at the first try.
+    /// </summary>
+    [Fact]
+    public async Task EndingASessionNeedsNoThreadOfThePool()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var source = NpgsqlDataSource.Create(database);
+        await using var caller = await source.OpenConnectionAsync();
+        await using var before = new NpgsqlCommand("SELECT clock_timestamp()", caller);
+        var seen = (DateTime)(await before.ExecuteScalarAsync())!;
+
+        using var letGo = new ManualResetEventSlim();
+        using var end = new ManualResetEventSlim();
+        Exception? error = null;
+        try
+        {
+            // Far more than the pool makes threads for in the meantime: about one or two a second.
+            for (var i = 0; i < 1_000; i++) ThreadPool.UnsafeQueueUserWorkItem(_ => letGo.Wait(), null);
+            var ended = caller.EndSessionAsync(caller.ProcessID, seen);
+            _ = ended.ContinueWith(done =>
+            {
+                error = done.Exception;
+                end.Set();
+            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            Assert.True(end.Wait(TimeSpan.FromSeconds(10)), "it waits for the pool");
+        }
+        finally
+        {
+            letGo.Set();
+        }
+        Assert.Null(error);
+        await Assert.ThrowsAnyAsync<NpgsqlException>(() => before.ExecuteScalarAsync());
+    }
+
     private static async Task LoopAsync(NpgsqlCommand again, Task letGo)
     {
         while (!letGo.IsCompleted)

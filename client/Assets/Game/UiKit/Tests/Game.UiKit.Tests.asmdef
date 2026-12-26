@@ -2,6 +2,7 @@
     "name": "Game.UiKit.Tests",
     "rootNamespace": "Game.UiKit.Tests",
     "references": [
+        "Game.Strings",
         "Game.App",
         "Game.UiKit",
         "Game.UiKit.ArtLab",

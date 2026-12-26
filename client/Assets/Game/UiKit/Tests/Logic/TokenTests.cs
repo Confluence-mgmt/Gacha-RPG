@@ -74,7 +74,6 @@ namespace Game.UiKit.Tests
             Assert.Throws<FormatException>(() => Look.Parse("t", "{\"color\":{\"a\":{\"$value\":\"{color.a}\"}}}").Color("a"));
         }
 
-        /// <summary>An outline of so many units has to be that wide on the screen, whatever the size of the letters.</summary>
         /// <summary>Every field that a player reads can point at /strings: no word of the game is written into a layout (law 7).</summary>
         [Test]
         public void EveryWordCanComeFromStrings()
@@ -83,6 +82,7 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(new[] { "text a", "text b", "text c", "name d", "text e", "text f" }, new[] { e.Text, e.Text2, e.Text3, e.Flag, e.Tag, e.Mark });
         }
 
+        /// <summary>An outline of so many units has to be that wide on the screen, whatever the size of the letters.</summary>
         [Test]
         public void OutlinesAreAsThickAsTheTokensSay()
         {
@@ -95,6 +95,39 @@ namespace Game.UiKit.Tests
                 Assert.AreEqual(role.OutlineWidth, wide * Lettering.Padding / (Lettering.Padding + 1f) * field, .01f, "TextMeshPro has no room for it: " + role.SizeName);
                 Assert.That(wide, Is.LessThan(.5f), role.SizeName);
             }
+        }
+
+        /// <summary>
+        /// The same in a menu, where half of an outline grows into the letter. The bare letters have to be in front, or small words are as
+        /// good as black: run 51919935511. And the back has to have room for it.
+        /// </summary>
+        [Test]
+        public void InAMenuTheOutlineLeavesTheLettersAlone()
+        {
+            var look = KitFiles.Plain();
+            foreach (var role in look.Roles.Select(look.Role))
+            {
+                var layers = MenuLettering.For(role);
+                Assert.AreEqual((0f, 0f), (layers[layers.Count - 1].Outline, layers[layers.Count - 1].Down), role.SizeName + ": the letters lie in front, in their place and bare");
+                Assert.AreEqual(role.Outline == "" ? 1 : 3, layers.Count, role.SizeName);
+                foreach (var layer in layers.Take(layers.Count - 1))
+                {
+                    Assert.AreEqual(role.OutlineWidth, layer.Outline / 2, .001f, role.SizeName + ": what grows outwards");
+                    Assert.That(layer.ShareFor(role), Is.LessThan(1f), role.SizeName + ": UI Toolkit cuts it off");
+                }
+                if (role.Outline != "") Assert.AreEqual(new[] { role.ShadowDown, 0f, 0f }, layers.Select(l => l.Down).ToArray(), role.SizeName);
+            }
+        }
+
+        /// <summary>No other place gives a word of a menu an outline, and nothing gives it to the letters in front.</summary>
+        [Test]
+        public void OnlyTheLayersBehindHaveAnOutline()
+        {
+            static string Code(string file) => File.ReadAllText(Path.Combine(KitFiles.Assets, "Game/UiKit", file));
+            var menu = Code("ToolkitSurface.cs");
+            Assert.AreEqual(1, menu.Split("unityTextOutlineWidth").Length - 1);
+            StringAssert.Contains("if (outline > 0)\n            {\n                s.unityTextOutlineWidth = outline;", menu);
+            StringAssert.Contains("MenuLettering.Padding", Code("KitArt.cs"));
         }
     }
 }
