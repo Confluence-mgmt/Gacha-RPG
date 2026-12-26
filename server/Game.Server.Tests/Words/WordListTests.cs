@@ -184,7 +184,7 @@ public sealed class WordListTests(PostgresFixture postgres)
         Assert.Contains("Kaeda Voss", texts);
         Assert.Contains("Waking Ember", texts);
         // Also the ids: names of units that are not there yet are made of them.
-        var ids = ConfigFiles.Names.SelectMany(name => ConfigLoader.Parse(TestConfig.Shipped, name).Descendants().OfType<JProperty>())
+        var ids = TestConfig.Shipped.Present.SelectMany(name => ConfigLoader.Parse(TestConfig.Shipped, name).Descendants().OfType<JProperty>())
             .Where(property => property.Name == "id" && property.Value.Type == JTokenType.String).Select(property => ((string)property.Value!).Replace('_', ' ')).ToArray();
         Assert.DoesNotContain(texts.Concat(ids), HasBadWord);
 
