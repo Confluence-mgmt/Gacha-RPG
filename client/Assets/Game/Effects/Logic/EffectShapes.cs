@@ -201,13 +201,13 @@ namespace Game.Effects
             {
                 var x1 = x0 + .2f + (.13f * Noise(seed, i));
                 var y1 = (i % 2 == 0 ? 1 : -1) * (.05f + (.2f * Noise(seed + 7, i)));
-                var wide = .085f * (1 - (i / 7.5f));
+                var wide = .13f * (1 - (i / 8.5f));
                 lines[count++] = new[] { x0, y0, x1, y1, wide, wide * .8f };
                 if (i > 0 && i < 6)
                 {
                     var side = y1 > y0 ? 1 : -1;
                     var bent = .32f * Noise(seed + 3, i);
-                    lines[count++] = new[] { x1, y1, x1 + .16f + bent, y1 + (side * (.26f + (.3f * Noise(seed + 9, i)))), wide * .6f, .006f };
+                    lines[count++] = new[] { x1, y1, x1 + .16f + bent, y1 + (side * (.26f + (.3f * Noise(seed + 9, i)))), wide * .7f, .02f };
                 }
                 (x0, y0) = (x1, y1);
             }

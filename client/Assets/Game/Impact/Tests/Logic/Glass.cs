@@ -1,0 +1,205 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Game.BattleView;
+using Game.Effects;
+using Game.Sim;
+using Desk = Game.BattleOverlay.Tests.Desk;
+
+namespace Game.Impact.Tests
+{
+    /// <summary>
+    /// The field as Unity draws it, without Unity: the same pieces, corners and shapes, added up in linear light, in the order of the layers of
+    /// BattleStage, FieldPainter and EffectPainter. The figures are the stand-ins of BattleView.
+    /// </summary>
+    internal sealed class Glass
+    {
+        private static readonly Dictionary<PlainShape, (byte[] Bytes, int Size)> Shapes = new[] { PlainShape.Person, PlainShape.Beast, PlainShape.Giant }.ToDictionary(s => s, s => (PlainLooks.Paint(s, 384), 384));
+        private static readonly Dictionary<ImpactPicture, byte[]> Pictures = new Dictionary<ImpactPicture, byte[]>();
+        private static readonly byte[] Dot = PlainLooks.PaintDot(64), White = Enumerable.Repeat((byte)255, 4).ToArray();
+        private static readonly float[] Linears = Enumerable.Range(0, 256).Select(v => Linear(v / 255f)).ToArray();
+
+        private readonly Fight _fight;
+        private readonly FieldLayout _layout;
+        private readonly float _scale;
+        private readonly EffectCorner[] _corners = new EffectCorner[EffectShow.MostOver * 4];
+
+        /// <param name="scale">Pixels for one unit of the canvas.</param>
+        public Glass(Fight fight, FieldLayout layout, float scale)
+        {
+            (_fight, _layout, _scale) = (fight, layout, scale);
+            (Width, Height) = ((int)(layout.Width * scale), (int)(layout.FieldHeight * scale));
+            Light = new float[Width * Height * 3];
+        }
+
+        public int Width { get; }
+        public int Height { get; }
+
+        /// <summary>Red, green and blue of each pixel, linear, the highest row first.</summary>
+        public float[] Light { get; }
+
+        /// <summary>The colors of the elements as EffectPainter hands them over.</summary>
+        public static float[] Colors { get; } = ((Element[])Enum.GetValues(typeof(Element))).SelectMany(e => Rgb(ImpactRows.TintOf(e))).ToArray();
+
+        /// <param name="without">Leaves out the effects, or all that is not one: for whoever compares two pictures.</param>
+        public void Draw(ImpactShow show, EffectShow? effects, bool without = false)
+        {
+            // The colors of BattleStage.
+            Fill(-90, _layout.BandTop * .55f, .17f, .21f, .31f);
+            Fill(_layout.BandTop * .55f, _layout.BandTop - 10, .23f, .27f, .36f);
+            Fill(_layout.BandTop - 10, _layout.FieldHeight + 90, .29f, .31f, .34f);
+            for (var i = 0; i < ImpactShow.BehindTheFigures; i++) Put(show.Field[i]);
+            var time = _fight.Clock.Time;
+            var figures = _fight.Figures.Where(f => f.OpacityAt(time - f.Late) > 0).OrderBy(f => _fight.Place(_layout, f).Order).ToArray();
+            foreach (var figure in figures)
+            {
+                var place = _fight.Place(_layout, figure);
+                Put(Dot, 64, 64, place.X + figure.AsideX, place.FeetY, place.Width * 1.1f, place.Width * .3f, 0, false, 0, 0, 0, .35f * figure.OpacityAt(time - figure.Late));
+            }
+            for (var i = ImpactShow.BehindTheFigures; i < ImpactShow.UnderTheFigures; i++) Put(show.Field[i]);
+            if (effects != null && !without) Put(effects.Under);
+            foreach (var figure in figures) Put(figure, time);
+            if (without) return;
+            if (effects != null) Put(effects.Over);
+            for (var i = ImpactShow.UnderTheFigures; i < show.Field.Length; i++) Put(show.Field[i]);
+        }
+
+        /// <summary>Only the shapes, on nothing.</summary>
+        public void DrawAlone(EffectShow effects)
+        {
+            Array.Clear(Light, 0, Light.Length);
+            Put(effects.Under);
+            Put(effects.Over);
+        }
+
+        /// <summary>A picture file that every tool can read.</summary>
+        public void Save(string file, bool isGray)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            using var to = File.Create(file);
+            var head = Encoding.ASCII.GetBytes($"P6\n{Width} {Height}\n255\n");
+            to.Write(head, 0, head.Length);
+            var row = new byte[Light.Length];
+            for (var i = 0; i < Light.Length; i += 3)
+            {
+                var gray = (Light[i] * .2126f) + (Light[i + 1] * .7152f) + (Light[i + 2] * .0722f);
+                for (var c = 0; c < 3; c++) row[i + c] = (byte)(Curve(isGray ? gray : Light[i + c]) * 255);
+            }
+            to.Write(row, 0, row.Length);
+        }
+
+        public float Gray(int x, int y)
+        {
+            var at = ((y * Width) + x) * 3;
+            return (Math.Min(1, Light[at]) * .2126f) + (Math.Min(1, Light[at + 1]) * .7152f) + (Math.Min(1, Light[at + 2]) * .0722f);
+        }
+
+        private void Fill(float top, float bottom, float red, float green, float blue) =>
+            Put(White, 1, 1, _layout.Width / 2, (top + bottom) / 2, _layout.Width + 180, bottom - top, 0, false, Linear(red), Linear(green), Linear(blue), 1);
+
+        private void Put(Figure figure, double time)
+        {
+            var place = _fight.Place(_layout, figure);
+            var late = time - figure.Late;
+            var shape = PlainLooks.ShapeOf(figure);
+            var motion = PlainLooks.MotionOf(figure.Pose, (float)Math.Max(0, late - figure.PoseSince), figure.IsHelpless);
+            var tint = PlainLooks.Flashed(PlainLooks.Of(figure.Unit.Config.Element), motion.Flash);
+            var frame = (figure.IsGiant ? FieldLayout.BossFrame : FieldLayout.Frame) * place.Scale;
+            var way = place.Flipped ? 1 : -1;
+            // It leans round its feet, which stand at 344 of 384.
+            float lean = -motion.Lean * way, turn = lean * (float)Math.PI / 180, up = frame * ((344f / 384) - .5f);
+            float x = place.X + figure.AsideX + (way * motion.Forward * place.Scale) - ((float)Math.Sin(turn) * up), y = place.FeetY + figure.AsideY - (motion.Up * place.Scale) - ((float)Math.Cos(turn) * up);
+            var (bytes, size) = Shapes[shape];
+            Put(bytes, size, size, x, y, frame, frame, lean, place.Flipped, Linear(tint.R), Linear(tint.G), Linear(tint.B), figure.OpacityAt(late));
+        }
+
+        private void Put(in Piece piece)
+        {
+            if (piece.Alpha <= 0) return;
+            if (!Pictures.TryGetValue(piece.Picture, out var bytes)) Pictures.Add(piece.Picture, bytes = Painter.Paint(piece.Picture));
+            var (width, height) = Painter.SizeOf(piece.Picture);
+            var rgb = Rgb(piece.Tint);
+            Put(bytes, width, height, piece.X, piece.Y, piece.Width, piece.Height, piece.Turn, false, rgb[0], rgb[1], rgb[2], piece.Alpha * Desk.Look.Color(piece.Tint).A);
+        }
+
+        private void Put(byte[] picture, int width, int height, float x, float y, float wide, float high, float turn, bool isMirrored, float red, float green, float blue, float alpha)
+        {
+            float cos = (float)Math.Cos(turn * Math.PI / 180), sin = (float)Math.Sin(turn * Math.PI / 180);
+            float acrossX = (Math.Abs(cos) * wide) + (Math.Abs(sin) * high), acrossY = (Math.Abs(sin) * wide) + (Math.Abs(cos) * high);
+            for (var row = Math.Max(0, (int)((y - (acrossY / 2)) * _scale)); row < Math.Min(Height, (y + (acrossY / 2)) * _scale); row++)
+                for (var column = Math.Max(0, (int)((x - (acrossX / 2)) * _scale)); column < Math.Min(Width, (x + (acrossX / 2)) * _scale); column++)
+                {
+                    float right = ((column + .5f) / _scale) - x, up = y - ((row + .5f) / _scale);
+                    float u = (((right * cos) + (up * sin)) / wide) + .5f, v = (((up * cos) - (right * sin)) / high) + .5f;
+                    if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
+                    if (isMirrored) u = 1 - u;
+                    var from = (((int)(v * height) * width) + Math.Min(width - 1, (int)(u * width))) * 4;
+                    var there = picture[from + 3] / 255f * alpha;
+                    if (there <= 0) continue;
+                    var gray = Linears[picture[from]];
+                    var at = ((row * Width) + column) * 3;
+                    Light[at] += ((gray * red) - Light[at]) * there;
+                    Light[at + 1] += ((gray * green) - Light[at + 1]) * there;
+                    Light[at + 2] += ((gray * blue) - Light[at + 2]) * there;
+                }
+        }
+
+        /// <summary>From the very corners that the graphics card gets, with what the shader does.</summary>
+        private void Put(EffectSheet sheet)
+        {
+            sheet.Write(_corners, Colors, _layout);
+            for (var i = 0; i < sheet.Count * 4; i += 4)
+            {
+                EffectCorner a = _corners[i], b = _corners[i + 1], d = _corners[i + 3];
+                float ax = X(a), ay = Y(a), upX = X(b) - ax, upY = Y(b) - ay, wayX = X(d) - ax, wayY = Y(d) - ay;
+                var size = (wayX * upY) - (wayY * upX);
+                if (Math.Abs(size) < 1e-3f) continue;
+                float left = ax + Math.Min(0, upX) + Math.Min(0, wayX), top = ay + Math.Min(0, upY) + Math.Min(0, wayY);
+                float right = ax + Math.Max(0, upX) + Math.Max(0, wayX), bottom = ay + Math.Max(0, upY) + Math.Max(0, wayY);
+                for (var row = Math.Max(0, (int)top); row < Math.Min(Height, bottom); row++)
+                    for (var column = Math.Max(0, (int)left); column < Math.Min(Width, right); column++)
+                    {
+                        float x = column + .5f - ax, y = row + .5f - ay;
+                        float along = ((x * upY) - (y * upX)) / size, up = ((wayX * y) - (wayY * x)) / size;
+                        if (along < 0 || along >= 1 || up < 0 || up >= 1) continue;
+                        var (there, hot) = Read(a.U + ((d.U - a.U) * along), a.V + ((b.V - a.V) * up));
+                        if (there <= 0 && hot <= 0) continue;
+                        var at = ((row * Width) + column) * 3;
+                        var stays = 1 - Math.Min(1, there * a.Cover);
+                        Light[at] = (Light[at] * stays) + (a.Red * a.Light * there) + ((a.Red + ((1 - a.Red) * .65f)) * a.Core * hot);
+                        Light[at + 1] = (Light[at + 1] * stays) + (a.Green * a.Light * there) + ((a.Green + ((1 - a.Green) * .65f)) * a.Core * hot);
+                        Light[at + 2] = (Light[at + 2] * stays) + (a.Blue * a.Light * there) + ((a.Blue + ((1 - a.Blue) * .65f)) * a.Core * hot);
+                    }
+            }
+
+            float X(in EffectCorner corner) => ((corner.X * EffectSheet.UnitsForOne) + (_layout.Width / 2)) * _scale;
+            float Y(in EffectCorner corner) => ((_layout.Height / 2) - (corner.Y * EffectSheet.UnitsForOne)) * _scale;
+        }
+
+        /// <summary>Between the pixels of the atlas, as the graphics card reads it.</summary>
+        private static (float There, float Hot) Read(float u, float v)
+        {
+            float x = (u * EffectAtlas.Width) - .5f, y = (v * EffectAtlas.Height) - .5f;
+            int column = (int)x, row = (int)y;
+            float right = x - column, up = y - row, there = 0, hot = 0;
+            for (var i = 0; i < 4; i++)
+            {
+                var share = (i % 2 == 0 ? 1 - right : right) * (i < 2 ? 1 - up : up);
+                var at = ((Math.Min(EffectAtlas.Height - 1, row + (i / 2)) * EffectAtlas.Width) + Math.Min(EffectAtlas.Width - 1, column + (i % 2))) * 2;
+                (there, hot) = (there + (share * Attacks.Atlas[at]), hot + (share * Attacks.Atlas[at + 1]));
+            }
+            return (there / 255, hot / 255);
+        }
+
+        private static float[] Rgb(string tint)
+        {
+            var color = Desk.Look.Color(tint);
+            return new[] { Linear(color.R), Linear(color.G), Linear(color.B) };
+        }
+
+        private static float Linear(float value) => value <= .04045f ? value / 12.92f : (float)Math.Pow((value + .055f) / 1.055f, 2.4);
+        private static float Curve(float value) => value <= 0 ? 0 : value >= 1 ? 1 : value <= .0031308f ? value * 12.92f : (1.055f * (float)Math.Pow(value, 1 / 2.4)) - .055f;
+    }
+}

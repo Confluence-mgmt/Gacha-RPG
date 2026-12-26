@@ -52,7 +52,9 @@ namespace Game.Impact
 
         /// <param name="flashes">The guard allows it.</param>
         /// <param name="shines">It also allows light over the whole field.</param>
-        public void Strike(StrikeKind kind, StrikeRules row, int source, int target, Element element, bool flashes, bool shines, double now, FieldLayout layout)
+        /// <param name="sparks">Not when an effect brings its own.</param>
+        /// <param name="floor">The same for the light on the floor.</param>
+        public void Strike(StrikeKind kind, StrikeRules row, int source, int target, Element element, bool flashes, bool shines, bool sparks, bool floor, double now, FieldLayout layout)
         {
             var time = _fight.Clock.Time;
             if (kind == StrikeKind.Last)
@@ -73,8 +75,8 @@ namespace Game.Impact
             (FocusX, FocusY) = (place.X, middle);
             if (row.PushSize > 0) (_push[target], _pushedAt[target]) = (figure.IsEnemy ? -row.PushSize : row.PushSize, time + (row.FreezeMs / TickMs));
             if (flashes && row.FlashSize > 0) Next(_bursts, ref _nextBurst) = new Lit { X = place.X, Y = middle, Size = row.FlashSize, At = now, Lasts = row.FlashMs / 1000f, Turn = _dice.Between(0, 40), Tint = Light };
-            if (row.FloorMs > 0) Next(_floors, ref _nextFloor) = new Lit { X = place.X, Y = place.FeetY, Size = place.Width * 2.2f, At = time, Lasts = row.FloorMs / TickMs, Tint = TintOf(element) };
-            var count = row.SparksMin + (int)(_dice.Next() * (row.SparksMax - row.SparksMin + 1));
+            if (floor && row.FloorMs > 0) Next(_floors, ref _nextFloor) = new Lit { X = place.X, Y = place.FeetY, Size = place.Width * 2.2f, At = time, Lasts = row.FloorMs / TickMs, Tint = TintOf(element) };
+            var count = sparks ? row.SparksMin + (int)(_dice.Next() * (row.SparksMax - row.SparksMin + 1)) : 0;
             for (var i = 0; i < count; i++)
             {
                 var way = _dice.Between(0, 2 * (float)Math.PI);

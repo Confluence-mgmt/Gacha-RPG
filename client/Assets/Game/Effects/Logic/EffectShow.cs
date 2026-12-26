@@ -18,7 +18,7 @@ namespace Game.Effects
         public const int MostUnder = 96, MostOver = 320;
 
         private const int MostRuns = 32;
-        private const float ImpactTicks = 15, GlowTicks = 26, FloorTicks = 24, LeavesIn = 4;
+        private const float ImpactTicks = 12, GlowTicks = 26, FloorTicks = 24, LeavesIn = 4;
 
         private readonly Fight _fight;
         private readonly EffectBook _book;
@@ -28,6 +28,7 @@ namespace Game.Effects
         private readonly int[] _next;
         private readonly EffectPen _pen;
         private int _nextRun;
+        private double _litAt = double.NaN;
         private uint _dice = 1;
         private Run _screen;
         private double _screenAt = double.NegativeInfinity;
@@ -50,6 +51,9 @@ namespace Game.Effects
 
         /// <summary>Light over the whole field was there in the last picture.</summary>
         public bool HasScreen { get; private set; }
+
+        /// <summary>How many hits came with a light that the guard gave, all of one tick as one.</summary>
+        public int Shone { get; private set; }
 
         /// <summary>What a hit brings along, so that the plain sparks and lights of a hit can stay away.</summary>
         public (bool OnTarget, bool Floor, bool Screen) Of(int source, ActionSlot slot, int hit)
@@ -75,6 +79,7 @@ namespace Game.Effects
         {
             if (source < 0 || target < 0 || !IsShown(slot)) return;
             var cues = _book.Of(source, Poses.Of(slot, 0));
+            if (isLit && _litAt != now) (_litAt, Shone) = (now, Shone + 1);
             foreach (var cue in cues)
             {
                 if (cue.Hit < 0 || cue.Hit != HitOf(cues, hit)) continue;
@@ -112,7 +117,7 @@ namespace Game.Effects
             HasScreen = age >= 0 && age < 1 && !isCalm;
             if (HasScreen)
             {
-                _pen.Begin(_screen.Id.Element, _screen.Seed, 1, 1, true);
+                _pen.Begin(_screen.Id, _screen.Seed, 1, 1);
                 EffectMoves.Draw(_pen, _screen.Id.Layer, age, PlaceOf(_screen, layout), layout);
             }
             for (var i = 0; i < _runs.Length; i++)
@@ -121,9 +126,12 @@ namespace Game.Effects
                 var part = (float)(time - run.At) / run.Lasts;
                 if (run.Lasts <= 0 || part >= 1 || part < 0) continue;
                 var isLit = run.IsLit && !isCalm;
+                // Many on one target are not brighter than one: else he would be gone in white.
+                var share = run.Id.ComesWithTheHit ? 1 / (float)Math.Sqrt(Together(run, time)) : 1;
+                if (run.Id.Layer == EffectLayer.Impact) share *= share;
                 // Without the light it grows for an eighth of a second, and that is no flash.
                 var comes = isLit || !run.Id.ComesWithTheHit ? 1 : Math.Min(1, (float)(time - run.At) / LeavesIn);
-                _pen.Begin(run.Id.Element, run.Seed, (isLit ? 1 : .55f) * comes, isLit ? 1 : .12f, false);
+                _pen.Begin(run.Id, run.Seed, (isLit ? 1 : .55f) * comes * share, isLit ? 1 : .12f);
                 EffectMoves.Draw(_pen, run.Id.Layer, part, PlaceOf(run, layout), layout);
             }
         }
@@ -171,6 +179,18 @@ namespace Game.Effects
                 if (cue.Id.Layer != EffectLayer.Charge && action.Target < 0) continue;
                 Start(cue, index, action.Target, _since[index] + cue.Ticks, Math.Max(1, cue.Until), true);
             }
+        }
+
+        /// <summary>How many of this layer burn on the same one now.</summary>
+        private float Together(in Run run, double time)
+        {
+            var count = 0f;
+            for (var i = 0; i < _runs.Length; i++)
+            {
+                ref var other = ref _runs[i];
+                if (other.Lasts > 0 && other.Target == run.Target && other.Id.Layer == run.Id.Layer && other.At <= time) count += 1 - Math.Min(1, (float)(time - other.At) / other.Lasts);
+            }
+            return Math.Max(1, count);
         }
 
         private void Start(EffectCue cue, int source, int target, double at, float lasts, bool isLit)

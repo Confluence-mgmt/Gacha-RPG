@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.BattleView;
 using Game.Config;
+using Game.Effects;
 using Game.Sim;
 using static Game.Impact.ImpactRows;
 using ActionSlot = Game.Sim.ActionSlot;
@@ -42,6 +43,8 @@ namespace Game.Impact
         private const int DarkOfTheWay = 2;
         /// <summary>For the guard: something large that comes and goes is two changes.</summary>
         private const int ComesAndGoes = 2;
+        /// <summary>A light over the field falls so long at least, in seconds.</summary>
+        private const double MostAlong = .1;
         private const string Night = "night";
 
         private readonly Fight _fight;
@@ -49,6 +52,7 @@ namespace Game.Impact
         private readonly CutInRules _lengths;
         private readonly HitShow _hits;
         private readonly FlashGuard _guard; // the one of the fight, for the words of the overlay ask it too
+        private readonly EffectShow? _effects;
         private readonly bool _holds;
         private readonly int _player;
         private readonly bool[] _struck; // this one's Arts has hit already
@@ -63,18 +67,22 @@ namespace Game.Impact
         private bool _isOn, _isLit, _isStill, _isAsked, _hasRushed, _hasTorn;
         private int _waits, _passes, _asked;
         private double _time, _blackUntil = double.NegativeInfinity;
-        private float _dark;
+        private double _shoneAt = double.NegativeInfinity;
+        private float _dark, _aim;
+        private bool _isDeeper;
         private string? _covered;
         private string _panel = Night;
 
         /// <param name="player">Whose phone this is, by BattleInput.PlayerSlot.</param>
-        public ImpactShow(Fight fight, ImpactRules rules, CutInRules lengths, SeenCutIns seen, int player = 0)
+        /// <param name="effects">Null: every hit has the plain sparks.</param>
+        public ImpactShow(Fight fight, ImpactRules rules, CutInRules lengths, SeenCutIns seen, int player = 0, EffectShow? effects = null)
         {
             _fight = fight;
             _rules = rules;
             _lengths = lengths;
             Seen = seen;
             _player = player;
+            _effects = effects;
             _hits = new HitShow(fight, rules);
             _guard = fight.Flashes;
             _guard.Allow(rules.Flashes.PerSecond, rules.Flashes.WholePerSecond);
@@ -120,7 +128,7 @@ namespace Game.Impact
         public void Fit(FieldLayout layout) => _layout = layout;
 
         /// <summary>One hit. Fights do it by themselves; this is for looking at one.</summary>
-        public void Strike(StrikeKind kind, int source, int target, Element element) => Strike(kind, source, target, element, AskFor(kind), true);
+        public void Strike(StrikeKind kind, int source, int target, Element element) => Strike(kind, source, target, element, AskFor(kind, 0), default, true);
 
         /// <summary>One Arts begins. Fights do it by themselves; this is for looking at one.</summary>
         public void Call(int unit, ActionSlot level)
@@ -161,6 +169,7 @@ namespace Game.Impact
             // The pause button and an open text stop a cut-in too.
             if ((_fight.Clock.Holds & (Hold.Player | Hold.Reading)) == 0) Run(Math.Min(seconds, FightClock.LongestFrame) * Ms);
             _hits.Draw(_field, _over, CutInShow.FirstShard, _time, ReducedFlashes ? _rules.Comfort.FlashBp / 10_000f : 1, ReducedShake ? _rules.Comfort.ShakeBp / 10_000f : 1, _layout);
+            _effects?.Draw(_time, ReducedFlashes, _layout);
             if (_isOn) CutInShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _now.Tint, _panel, _isLit, _isStill, _now.IsWhole, _layout);
             else CutInShow.Clear(_over, ref _name, ref _levelWord);
             Darken(seconds);
@@ -201,16 +210,21 @@ namespace Game.Impact
             if (_passes > 1 || _layout == null) return;
             var events = _fight.Events;
             int strongest = -1, blow = -1;
+            var screen = 0f;
             for (var i = 0; i < events.Count; i++)
             {
                 if (!(KindOf(events[i]) is { } kind)) continue;
                 strongest = Math.Max(strongest, (int)kind);
                 if (kind != StrikeKind.Last) blow = Math.Max(blow, (int)kind);
+                if (Brings(events[i]).Screen) screen = EffectShow.ScreenSeconds;
             }
-            // All hits of one tick are one flash and one sound, those of the strongest.
-            var light = strongest >= 0 ? AskFor((StrikeKind)strongest) : default;
-            // The end of a fight shines round the field. No room for that: then the blow that ended it shines as any other.
-            if (strongest == (int)StrikeKind.Last && blow >= 0 && !light.Everywhere) light = AskFor((StrikeKind)blow);
+            // All hits of one tick are one flash and one sound, those of the strongest. The end of a fight shines round the field, and there alone.
+            if (strongest == (int)StrikeKind.Last) screen = 0;
+            var light = strongest >= 0 ? AskFor((StrikeKind)strongest, screen) : default;
+            // No room for that: then the blow that ended it shines as any other.
+            if (strongest == (int)StrikeKind.Last && blow >= 0 && !light.Everywhere) light = AskFor((StrikeKind)blow, 0);
+            var isWhole = light.Everywhere && screen > 0; // the light of an element over the field, instead of the white one
+            if (isWhole) light.Everywhere = false;
             var fallen = -1;
             for (var i = 0; i < events.Count; i++)
             {
@@ -219,9 +233,24 @@ namespace Game.Impact
                 if (what.Type == BattleEventType.ActionStarted && what.Source >= 0 && IsArts((ActionSlot)what.Kind) && !_fight.Figures[what.Source].IsEnemy) Call(what.Source, (ActionSlot)what.Kind);
                 if (!(KindOf(what) is { } kind)) continue;
                 var isAll = kind == StrikeKind.Last;
-                Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (int)kind == strongest);
+                var brings = Brings(what);
+                Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor), (int)kind == strongest);
                 if ((int)kind == strongest) strongest = -1;
+                if (!brings.OnTarget && !brings.Floor && !brings.Screen) continue;
+                if (isWhole && brings.Screen) _shoneAt = _time;
+                _effects!.Hit(what.Source, what.Target, SlotOf(what).Slot, what.HitIndex, light.OnTarget, isWhole && brings.Screen, _time);
+                isWhole &= !brings.Screen;
             }
+        }
+
+        private (bool OnTarget, bool Floor, bool Screen) Brings(in BattleEvent what) =>
+            _effects == null || _layout == null || what.Type != BattleEventType.Hit ? default : _effects.Of(what.Source, SlotOf(what).Slot, what.HitIndex);
+
+        private (ActionSlot Slot, bool IsLast) SlotOf(in BattleEvent hit)
+        {
+            foreach (var action in _fight.Figures[hit.Source].Unit.Config.Actions)
+                if (action.Id == hit.ActionId) return (action.Slot, hit.HitIndex == action.Hits.Length - 1);
+            return (ActionSlot.Basic, false);
         }
 
         private StrikeKind? KindOf(in BattleEvent what)
@@ -229,34 +258,29 @@ namespace Game.Impact
             if (what.Type == BattleEventType.Broken) return StrikeKind.Break;
             if (what.Type == BattleEventType.BattleEnded) return (BattleOutcome)what.Kind == BattleOutcome.Victory ? StrikeKind.Last : (StrikeKind?)null;
             if (what.Type != BattleEventType.Hit || what.Source < 0 || what.Target < 0 || (what.Flags & (HitFlags.Missed | HitFlags.Immune)) != 0) return null;
-            var slot = ActionSlot.Basic;
-            var isLast = false;
-            foreach (var action in _fight.Figures[what.Source].Unit.Config.Actions)
-            {
-                if (action.Id != what.ActionId) continue;
-                slot = action.Slot;
-                isLast = what.HitIndex == action.Hits.Length - 1;
-            }
+            var (slot, isLast) = SlotOf(what);
             if (isLast && (IsArts(slot) || slot == ActionSlot.BossAttack)) return StrikeKind.Arts;
             return (what.Flags & HitFlags.Critical) != 0 ? StrikeKind.Critical : slot == ActionSlot.Basic ? StrikeKind.Basic : StrikeKind.Skill;
         }
 
         /// <summary>What the guard allows for a hit: light on the target, and light over the whole field. The second one leaves room for a cut-in that comes.</summary>
-        private (bool OnTarget, bool Everywhere) AskFor(StrikeKind kind)
+        /// <param name="longer">Its light over the field lasts at least so many seconds.</param>
+        private (bool OnTarget, bool Everywhere) AskFor(StrikeKind kind, float longer)
         {
             var row = _rules.Strikes.Of(kind);
             if (row.FlashMs == 0) return default;
-            if (!ReducedFlashes && row.ScreenBp + row.EdgeBp > 0 && _guard.AskWhole(row.FlashMs / Ms, 1)) return (true, true);
+            if (!ReducedFlashes && row.ScreenBp + row.EdgeBp > 0 && _guard.AskWhole(Math.Max(row.FlashMs / Ms, longer), 1)) return (true, true);
             return (row.FlashSize > 0 && _guard.Ask(kind == StrikeKind.Basic ? _rules.Flashes.BasicMost : kind == StrikeKind.Skill || kind == StrikeKind.Critical ? _rules.Flashes.SkillMost : _rules.Flashes.PerSecond), false);
         }
 
-        private void Strike(StrikeKind kind, int source, int target, Element element, (bool OnTarget, bool Everywhere) light, bool sounds)
+        private void Strike(StrikeKind kind, int source, int target, Element element, (bool OnTarget, bool Everywhere) light, (bool OnTarget, bool Floor) has, bool sounds)
         {
             var row = _rules.Strikes.Of(kind);
             Struck?.Invoke(kind, source, target);
             if (_layout == null) return;
-            _hits.Strike(kind, row, source, target, element, light.OnTarget, light.Everywhere, _time, _layout);
+            _hits.Strike(kind, row, source, target, element, light.OnTarget && !has.OnTarget, light.Everywhere, !has.OnTarget, !has.Floor, _time, _layout);
             if (source >= 0 && !_fight.Figures[source].IsEnemy && IsArts(_fight.Figures[source].Unit.Action.Slot)) _struck[source] = true;
+            if (light.Everywhere && kind != StrikeKind.Last) _shoneAt = _time;
             if (row.DarkMs > 0) _blackUntil = _fight.Clock.Time + (row.DarkMs / Ms * SimInfo.TicksPerSecond);
             if (!sounds) return;
             if (IsQuiet && kind < StrikeKind.Break) return; // the Break has the ear for itself
@@ -405,20 +429,45 @@ namespace Game.Impact
             }
             if (_fight.Clock.Time < _blackUntil) wanted = Math.Max(wanted, rules.StrikeBp);
             if (ReducedFlashes) wanted = Math.Min(wanted, rules.ArtsBp); // no jump to black and back
-            // A cut-in that brings its own light needs the place of this layer.
-            var steps = _rules.CutIns.Of(_now.Level);
-            if (_isOn && _now.IsWhole && steps.FlashMs > 0 && _ms < steps.FlashAtMs + steps.FlashMs) wanted = 0;
-            wanted /= 10_000;
-            var isFaster = wanted > _dark || _isOn;
+            Aim(wanted / 10_000);
+            var isFaster = _aim > _dark || _isOn;
             var step = seconds * Ms / Math.Max(1, isFaster ? rules.InMs : rules.OutMs);
-            _dark = wanted > _dark ? Math.Min(wanted, _dark + step) : Math.Max(wanted, _dark - step);
+            _dark = _aim > _dark ? Math.Min(_aim, _dark + step) : Math.Max(_aim, _dark - step);
+            if (_dark > 0 && IsOnTheWay)
+            {
+                // That dark takes the place of this one.
+                _guard.Change();
+                _dark = _aim = 0;
+            }
             var layout = _layout!;
             HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, layout.FieldHeight / 2, layout.Width + 180, layout.FieldHeight + 180, 0, _dark, Night);
 
             // The limit itself, whatever stands above: the cut-in first, then the dark, then light.
             var room = _rules.Flashes.ScreenLayers - (IsOnTheWay ? DarkOfTheWay : 0) - CutInShow.Covering(_over);
             if (_dark > 0 && room-- <= 0) _field[0].Alpha = 0;
-            if (HitShow.HasLight(_field) && room <= 0) _hits.NoLight(_field);
+            if (room > 0) return;
+            if (HitShow.HasLight(_field)) _hits.NoLight(_field);
+            if (_effects is { HasScreen: true }) _effects.NoScreen();
+        }
+
+        /// <summary>
+        /// The dark changes the whole field, so it asks the guard like everything else. It waits until there is room, or until it changes nothing
+        /// that anybody could see: together with a light or a cut-in that goes away in this moment and is counted already.
+        /// </summary>
+        private void Aim(float wanted)
+        {
+            if (wanted == _aim) return;
+            var isDeeper = wanted > _aim;
+            var isWhole = _isOn && _now.IsWhole;
+            var goesAlong = _time - _shoneAt < MostAlong || (isWhole && (_now.Level != ActionSlot.Arts ? CutInShow.Covering(_over) > 0 : (CutInShow.Covering(_over) > 0 && CutInShow.IsPanelLeaving(_over)) || CutInShow.IsLightLeaving(_over)));
+            // Half dark and then black is one change, and so is a black that was only on its way back to half.
+            if (!goesAlong && !(isDeeper && _isDeeper && _aim > 0))
+            {
+                // A cut-in that is there changes nearly everything twice. It keeps the field as it is until it goes.
+                if (isWhole || !_guard.HasRoom(isDeeper ? ComesAndGoes : 1)) return;
+                _guard.Change();
+            }
+            (_aim, _isDeeper) = (wanted, isDeeper);
         }
 
         /// <summary>A panel or a band that comes, goes or gets another color changes a large part of the glass. The guard counts it.</summary>
@@ -436,8 +485,10 @@ namespace Game.Impact
         private void Clear()
         {
             _hits.Clear();
+            _effects?.Clear();
             if (_isOn || _waits > 0) LetGo();
-            (_isOn, _waits, _goodbye, _asked, _dark, _blackUntil) = (false, 0, 0, 0, 0, double.NegativeInfinity);
+            (_isOn, _waits, _goodbye, _asked, _dark, _aim) = (false, 0, 0, 0, 0, 0);
+            _blackUntil = _shoneAt = double.NegativeInfinity;
             for (var i = 0; i < _field.Length; i++) _field[i].Alpha = 0;
             for (var i = 0; i < _over.Length; i++) _over[i].Alpha = 0;
             CountCutIn();

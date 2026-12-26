@@ -95,6 +95,34 @@ namespace Game.Impact.Tests
         }
 
         [UnityTest]
+        public IEnumerator WhenItFailsInTheMiddleThePlainHitsReturn()
+        {
+            yield return Ready();
+            var screen = _it.GetComponent<BattleScreen>();
+            screen.Fight!.SkipMoment();
+            _it.Show!.Call(0, ActionSlot.Arts);
+            _it.Show!.Strike(StrikeKind.Break, 0, screen.Fight.Figures.First(f => f.IsEnemy).Unit.Index, Element.Fire);
+            var times = 0;
+            LogAssert.Expect(LogType.Exception, "InvalidOperationException: Impact fails");
+            _it.Stepping = () =>
+            {
+                // The field is moved already in this picture.
+                times++;
+                throw new InvalidOperationException("Impact fails");
+            };
+            yield return Until(() => _it.Show == null);
+            Assert.AreEqual(Vector3.zero, screen.Field!.localPosition);
+            Assert.AreEqual(Vector3.one, screen.Field.localScale);
+            Assert.IsFalse(screen.Fight.Clock.IsHeld, "the fight goes on");
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1, times, "once, and never again");
+            Assert.IsFalse(_it.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Impact sounds" || t.name == "Impact"));
+            Assert.IsTrue(screen.HasPlainHits);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
         public IEnumerator TheLettersOfAllNamesAreThereBeforeTheFirstCutIn()
         {
             yield return Ready();

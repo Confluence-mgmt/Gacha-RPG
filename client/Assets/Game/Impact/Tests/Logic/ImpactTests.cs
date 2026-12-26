@@ -443,7 +443,7 @@ namespace Game.Impact.Tests
                 if (how == "alone at 2x") fight.Clock.NextSpeed();
                 Assert.AreEqual(how == "alone at 2x" ? 2 : 1, fight.Clock.Speed);
                 var seen = new SeenCutIns(null, _ => { }) { Mode = seed == 3 || seed == 15 ? CutInMode.Short : CutInMode.Full };
-                var screen = new WholeScreen(fight, isCalm, isBright, seen);
+                var screen = new WholeScreen(fight, isCalm, isBright ? .45f : (float?)null, seen);
                 for (var after = 0f; after < 6; after += fight.IsOver ? Stage.Picture : 0) screen.Next();
                 var (area, at) = screen.LargestThrice();
                 var what = $"seed {seed}, {screen.Show.Seen.Mode}: {screen.MostBegan} [{screen.WhichBegan}], {area / 1000:0}k at {at:0.00}, words {screen.WordsShone}, hits {screen.HitsShone}";

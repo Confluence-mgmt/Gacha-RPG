@@ -10,7 +10,7 @@ namespace Game.Effects
         private Element _element;
         private uint _seed;
         private float _power, _hot;
-        private bool _isScreen;
+        private EffectLayer _layer;
 
         public EffectPen(EffectSheet under, EffectSheet over) => (_under, _over) = (under, over);
 
@@ -24,8 +24,8 @@ namespace Game.Effects
 
         /// <param name="power">How strong all of it is.</param>
         /// <param name="hot">How much of the white there is.</param>
-        public void Begin(Element element, uint seed, float power, float hot, bool isScreen) =>
-            (_element, _seed, _power, _hot, _isScreen, IsUnder, Flat) = (element, seed, power, hot, isScreen, false, 1);
+        public void Begin(in EffectId id, uint seed, float power, float hot) =>
+            (_element, _layer, _seed, _power, _hot, IsUnder, Flat) = (id.Element, id.Layer, seed, power, hot, false, 1);
 
         /// <summary>0 to 1, the same for this effect in each picture.</summary>
         public float Dice(int at) => EffectShapes.Noise(_seed, (uint)at);
@@ -39,8 +39,19 @@ namespace Game.Effects
             if (light <= .004f || wide < 1 || high < 1) return;
             (IsUnder ? _under : _over).Add(new EffectQuad
             {
-                Cell = cell, Element = _element, X = x, Y = y, Width = wide, Height = high, Turn = turn, Flat = Flat,
-                Light = light * _power, Core = light * core * _power * _hot, Cover = Math.Min(1, light) * cover * _power, IsMirrored = isMirrored, IsScreen = _isScreen,
+                Cell = cell,
+                Element = _element,
+                X = x,
+                Y = y,
+                Width = wide,
+                Height = high,
+                Turn = turn,
+                Flat = Flat,
+                Light = light * _power,
+                Core = light * core * _power * _hot,
+                Cover = Math.Min(1, light) * cover * _power,
+                IsMirrored = isMirrored,
+                Layer = _layer,
             });
         }
 
@@ -52,10 +63,10 @@ namespace Game.Effects
         }
 
         /// <summary>One that stands on its lower end, here, and points in this direction. 90 is up.</summary>
-        public void Up(EffectCell cell, float x, float y, float way, float high, float wide, float light, float core = .8f, bool isMirrored = false)
+        public void Up(EffectCell cell, float x, float y, float way, float high, float wide, float light, float core = .8f, bool isMirrored = false, float cover = 0)
         {
             var turn = way * (float)Math.PI / 180;
-            Put(cell, x + ((float)Math.Cos(turn) * high / 2), y - ((float)Math.Sin(turn) * high / 2 * Flat), wide, high, way - 90, light, core, 0, isMirrored);
+            Put(cell, x + ((float)Math.Cos(turn) * high / 2), y - ((float)Math.Sin(turn) * high / 2 * Flat), wide, high, way - 90, light, core, cover, isMirrored);
         }
     }
 }

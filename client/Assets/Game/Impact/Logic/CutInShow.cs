@@ -89,6 +89,9 @@ namespace Game.Impact
         /// <summary>It fades already, so to have it whole again would be new light.</summary>
         public static bool IsPanelLeaving(Piece[] over) => over[PanelAt].Alpha < Solid;
 
+        /// <summary>The white light in its middle covers nearly everything and gets weaker.</summary>
+        public static bool IsLightLeaving(Piece[] over) => over[WhiteAt].Alpha > 0 && over[WhiteAt].Alpha < Solid;
+
         private static void Figure(Piece[] over, float ms, float comes, float stays, float leaves, CutInSteps steps, bool isWide, bool isSuper, bool isStill, string tint, FieldLayout layout)
         {
             var colored = isStill ? 1 : Part((ms - steps.StrikeMs) / Math.Max(1, steps.ColorMs - steps.StrikeMs));

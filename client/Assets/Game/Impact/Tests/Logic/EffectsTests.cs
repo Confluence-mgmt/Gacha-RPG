@@ -1,0 +1,297 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.BattleView;
+using Game.Config;
+using Game.Effects;
+using Game.Sim;
+using NUnit.Framework;
+using ActionSlot = Game.Sim.ActionSlot;
+using Element = Game.Sim.Element;
+
+namespace Game.Impact.Tests
+{
+    /// <summary>Spec 15.5: the effects of the five elements, and the one guard for everything that is bright or dark.</summary>
+    public sealed class EffectsTests
+    {
+        /// <summary>
+        /// The player taps one Arts after the other, as fast as he can, and they are always ready. Neither the effects nor the dark behind an
+        /// Arts may make a large part of the glass flash more than three times in one second, whatever the ground is like.
+        /// </summary>
+        [Test, Combinatorial]
+        public void OneGuardForAllLight([Values("alone", "alone at 2x", "together")] string how, [Values] bool isCalm, [Values(0, .2f, .45f, .8f)] float ground)
+        {
+            if (Environment.GetEnvironmentVariable("ONLY") is { } only && !$"{how},{isCalm},{ground}".Contains(only)) return; // DBG
+            var isTogether = how == "together";
+            var arts = 0;
+            foreach (var mode in new[] { CutInMode.Full, CutInMode.Short, CutInMode.Off })
+                foreach (var elements in new[] { new[] { Element.Fire, Element.Water, Element.Earth, Element.Light }, new[] { Element.Dark, Element.Light } })
+                {
+                    var fight = Fights.Start(2, setup => Attacks.Endless(Attacks.With(elements)(isTogether ? Fights.OfTwoPlayers(setup) : setup)));
+                    if (how == "alone at 2x") fight.Clock.NextSpeed();
+                    var screen = new WholeScreen(fight, isCalm, ground == 0 ? (float?)null : ground, new SeenCutIns(null, _ => { }) { Mode = mode });
+                    var mine = Attacks.Tapping(fight);
+                    var others = Attacks.Tapping(fight, 1);
+                    fight.Ticked += () =>
+                    {
+                        for (var i = 0; i < fight.Events.Count; i++)
+                            if (fight.Events[i].Type == BattleEventType.ActionStarted && ImpactRows.IsArts((ActionSlot)fight.Events[i].Kind) && fight.Events[i].Source < 4) arts++;
+                    };
+                    while (screen.Now < 20)
+                    {
+                        mine();
+                        if (isTogether) others();
+                        screen.Next();
+                    }
+                    var (area, at) = screen.LargestThrice();
+                    var what = $"{mode}, {elements[0]}: {screen.MostBegan} [{screen.WhichBegan}], {area / 1000:0}k at {at:0.00}, hits {screen.HitsShone}, arts {arts}";
+                    TestContext.Out.WriteLine(what);
+                    Assert.LessOrEqual(screen.MostBegan, 3, "lights in one second, " + what);
+                    if (area >= WholeScreen.LargeArea) foreach (var line in screen.DBG) if (double.Parse(line.Split(' ')[1]) is var t && t > at - 1.3 && t < at + .1) TestContext.Out.WriteLine(line);
+                    Assert.Less(area, WholeScreen.LargeArea, "a large place flashed three times in one second, " + what);
+                }
+            Assert.Greater(arts, 60, "the finger was fast enough");
+        }
+
+        /// <summary>One Arts in a real fight, for each element: every layer comes, at its time, and from the list in animation.json.</summary>
+        [TestCaseSource(typeof(Attacks), nameof(Attacks.Elements))]
+        public void SixLayers(Element element)
+        {
+            var whole = Watch(element, Attacks.StandIn(element));
+            CollectionAssert.AreEquivalent(new[] { EffectLayer.Charge, EffectLayer.Travel, EffectLayer.Impact, EffectLayer.Glow, EffectLayer.Floor, EffectLayer.Screen }, whole.Keys);
+            // Pictures 2, 9, 14 and 18 of 24 in a second; the ticks of the fight are 30.
+            Assert.AreEqual(whole[EffectLayer.Charge] + (7 / 24f), whole[EffectLayer.Travel], .06f, "it leaves after it was gathered");
+            Assert.Less(whole[EffectLayer.Travel], 0, "and before it hits");
+            foreach (var layer in new[] { EffectLayer.Impact, EffectLayer.Floor, EffectLayer.Screen }) Assert.AreEqual(0, whole[layer], .04f, layer + " in the same moment as the hit of the fight");
+            Assert.AreEqual(4 / 24f, whole[EffectLayer.Glow], .05f, "what glows on comes after it");
+
+            // Whoever changes the list changes the picture.
+            var name = element.ToString().ToLowerInvariant();
+            var without = Watch(element, Attacks.StandIn(element).Replace($"fx_{name}_floor_m", $"fx_{name}_glow_m"));
+            Assert.IsFalse(without.ContainsKey(EffectLayer.Floor));
+            var later = Watch(element, Attacks.StandIn(element).Replace($"\"frame\": 9, \"id\": \"fx_{name}_travel_m\"", $"\"frame\": 12, \"id\": \"fx_{name}_travel_m\""));
+            Assert.AreEqual(whole[EffectLayer.Travel] + (3 / 24f), later[EffectLayer.Travel], .04f);
+        }
+
+        /// <returns>When each layer was seen first, in seconds since the hit.</returns>
+        private static Dictionary<EffectLayer, float> Watch(Element element, string json)
+        {
+            var fight = Fights.Start(2, setup => Attacks.OnlyOneArts(Attacks.Endless(Attacks.All(setup, element))));
+            var effects = new EffectShow(fight, new EffectBook(fight, _ => null, _ => json, text => Assert.Fail(text)));
+            var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
+            show.Fit(new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
+            var setup = fight.Figures[0].Unit.Setup;
+            var (hitAt, isMine) = (-1, false);
+            fight.Ticked += () =>
+            {
+                for (var i = 0; i < fight.Events.Count; i++)
+                {
+                    var what = fight.Events[i];
+                    if (what.Type == BattleEventType.ActionStarted && what.Source == 0) isMine = (ActionSlot)what.Kind == ActionSlot.Arts;
+                    if (what.Type == BattleEventType.Hit && what.Source == 0 && isMine && hitAt < 0) hitAt = -2;
+                }
+            };
+            var seen = new Dictionary<EffectLayer, int>();
+            for (var picture = 0; picture < 600 && (hitAt < 0 || picture < hitAt + 40); picture++)
+            {
+                if (picture >= 60 && !isMine) fight.Press(new BattleInput(0, setup.PlayerSlot, setup.UnitSlot, InputAction.Arts));
+                fight.Pass(Stage.Picture);
+                show.Draw(Stage.Picture);
+                if (hitAt == -2) hitAt = picture;
+                if (!isMine) continue;
+                foreach (var sheet in new[] { effects.Under, effects.Over })
+                    for (var i = 0; i < sheet.Count; i++)
+                    {
+                        if (seen.ContainsKey(sheet.Quads[i].Layer)) continue;
+                        Assert.AreEqual(element, sheet.Quads[i].Element);
+                        seen.Add(sheet.Quads[i].Layer, picture);
+                    }
+            }
+            Assert.Greater(hitAt, 0, "it hit");
+            return seen.ToDictionary(s => s.Key, s => (s.Value - hitAt) * Stage.Picture);
+        }
+
+        /// <summary>No two elements share a shape, so nobody needs the color to tell them apart.</summary>
+        [Test]
+        public void NoShapeBelongsToTwoElements()
+        {
+            var cells = Attacks.Elements.Select(element =>
+            {
+                var used = new HashSet<EffectCell>();
+                var fight = Fights.Start(3, setup => Attacks.Endless(Attacks.All(setup, element)));
+                var stage = new WholeScreen(fight, false, null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+                var tap = Attacks.Tapping(fight);
+                while (stage.Now < 8)
+                {
+                    tap();
+                    stage.Next();
+                    foreach (var sheet in new[] { stage.Effects.Under, stage.Effects.Over })
+                        for (var i = 0; i < sheet.Count; i++) used.Add(sheet.Quads[i].Cell);
+                }
+                used.Remove(EffectCell.Shine); // plain light
+                return used;
+            }).ToArray();
+            for (var i = 0; i < cells.Length; i++)
+                for (var k = i + 1; k < cells.Length; k++) CollectionAssert.IsEmpty(cells[i].Intersect(cells[k]), $"{Attacks.Elements[i]} and {Attacks.Elements[k]}");
+            CollectionAssert.AreEquivalent(((EffectCell[])Enum.GetValues(typeof(EffectCell))).Where(c => c != EffectCell.Shine), cells.SelectMany(c => c), "and none is painted for nothing");
+        }
+
+        /// <summary>
+        /// What the phone has to do for each picture, in the worst fight there can be. The limits are half of what a cheap phone fills in a
+        /// picture of a 60th of a second beside the rest of the game: the glass eight times over.
+        /// </summary>
+        [Test]
+        public void ItStaysCheapAndMakesNoGarbage()
+        {
+            var fight = Fights.Start(2, setup => Attacks.Endless(Attacks.With(Attacks.Elements)(setup)));
+            fight.Clock.NextSpeed();
+            var effects = Attacks.Of(fight);
+            var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
+            var layout = new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
+            show.Fit(layout);
+            var tap = Attacks.Tapping(fight);
+            var corners = new EffectCorner[Math.Max(EffectShow.MostOver, EffectShow.MostUnder) * 4];
+            var watch = new System.Diagnostics.Stopwatch();
+            var (made, pictures, under, over, most, total) = (0L, 0, 0, 0, 0f, 0f);
+            for (var picture = 0; picture < 60 * 30; picture++)
+            {
+                tap();
+                fight.Pass(Stage.Picture);
+                while (show.TakeSound(out _)) { }
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                if (picture > 300) watch.Start();
+                show.Draw(Stage.Picture);
+                effects.Under.Write(corners, Glass.Colors, layout);
+                effects.Over.Write(corners, Glass.Colors, layout);
+                watch.Stop();
+                if (picture <= 300) continue; // the first ones are compiled while they run
+                made += GC.GetAllocatedBytesForCurrentThread() - before;
+                pictures++;
+                (under, over) = (Math.Max(under, effects.Under.Count), Math.Max(over, effects.Over.Count));
+                var area = Area(effects.Under, layout) + Area(effects.Over, layout);
+                (most, total) = (Math.Max(most, area), total + area);
+            }
+            TestContext.Out.WriteLine($"{watch.Elapsed.TotalMilliseconds * 1000 / pictures:0} us a picture, {under} quads under and {over} over the figures at most, filling the field {most:0.0} times at most and {total / pictures:0.0} times on average, {made / (float)pictures:0.0} bytes");
+            Assert.Less(made / pictures, 8, "bytes for each picture");
+            Assert.Less(under, EffectShow.MostUnder, "all of them have a place");
+            Assert.Less(over, EffectShow.MostOver, "all of them have a place");
+            Assert.Less(most, 8, "times the whole field");
+            Assert.Less(total / pictures, 3, "times the whole field, on average");
+        }
+
+        /// <summary>How many times the pieces would fill the field, only what is inside it, as if none were turned.</summary>
+        private static float Area(EffectSheet sheet, FieldLayout layout)
+        {
+            var area = 0f;
+            for (var i = 0; i < sheet.Count; i++)
+            {
+                ref var quad = ref sheet.Quads[i];
+                area += Math.Min(quad.Width * quad.Height * quad.Flat, layout.Width * layout.FieldHeight);
+            }
+            return area / (layout.Width * layout.FieldHeight);
+        }
+
+        [Test]
+        public void EveryShapeHasAnEmptyRim()
+        {
+            var atlas = Attacks.Atlas;
+            Assert.AreEqual(EffectAtlas.Bytes, atlas.Length);
+            foreach (EffectCell cell in Enum.GetValues(typeof(EffectCell)))
+            {
+                var (x, y, size) = EffectAtlas.PlaceOf(cell);
+                Assert.That(x >= 0 && y >= 0 && x + size <= EffectAtlas.Width && y + size <= EffectAtlas.Height, cell.ToString());
+                float all = 0, rim = 0;
+                for (var row = 0; row < size; row++)
+                    for (var column = 0; column < size; column++)
+                    {
+                        var at = (((y + row) * EffectAtlas.Width) + x + column) * 2;
+                        all += atlas[at];
+                        if (row == 0 || column == 0 || row == size - 1 || column == size - 1) rim = Math.Max(rim, atlas[at]);
+                    }
+                Assert.Less(rim, 40, $"{cell}: its neighbour would shine in");
+                Assert.That(all / 255 / size / size, Is.InRange(.01f, .7f), $"{cell}: there is something, and not a full square");
+            }
+        }
+
+        [Test]
+        public void TheListOfAUnitIsReadAndWhatNobodyCanDrawIsSaid()
+        {
+            Assert.IsTrue(EffectId.TryRead("fx_fire_slash_m", out var id));
+            Assert.AreEqual((Element.Fire, EffectLayer.Slash, 1f), (id.Element, id.Layer, id.Scale));
+            foreach (var wrong in new[] { "", "fx", "fx_fire_slash", "fx_neutral_slash_m", "fx_fire_slash_m_2", "fx_fire_song_m", "fx_fire_slash_xxl", "FX_fire_slash_m", "fx_1_2_m" }) Assert.IsFalse(EffectId.TryRead(wrong, out _), wrong);
+
+            var said = new List<string>();
+            var fight = Fights.Start(1);
+            _ = new EffectBook(fight, _ => null, e => Attacks.StandIn(e).Replace("_travel_m", "_wave_m"), said.Add);
+            Assert.IsNotEmpty(said);
+            Assert.IsTrue(said.All(text => text.Contains("_wave_m")));
+            _ = new EffectBook(fight, _ => null, _ => null, text => Assert.Fail(text)); // nobody has any: the plain sparks stay
+        }
+
+        /// <summary>A hit that shows its own effect has no plain sparks and no plain star as well, and every other hit has them.</summary>
+        [Test]
+        public void AnEffectTakesThePlaceOfThePlainSparks()
+        {
+            var fight = Fights.Start(2, setup => Attacks.Endless(setup));
+            var effects = Attacks.Of(fight);
+            var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
+            show.Fit(new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
+            var (own, plain) = (0, 0);
+            var tap = Attacks.Tapping(fight);
+            for (var picture = 0; picture < 1200; picture++)
+            {
+                tap();
+                var sparks = show.Field.Count(p => p.Picture == ImpactPicture.Spark && p.Alpha > 0);
+                bool isOwn = false, isPlain = false;
+                void Read()
+                {
+                    for (var i = 0; i < fight.Events.Count; i++)
+                    {
+                        var what = fight.Events[i];
+                        if (what.Type == BattleEventType.Broken) isPlain = true;
+                        if (what.Type != BattleEventType.Hit || (what.Flags & (HitFlags.Missed | HitFlags.Immune)) != 0) continue;
+                        if (fight.Figures[what.Source].Unit.Config.Actions.First(a => a.Id == what.ActionId).Slot is ActionSlot.Basic or ActionSlot.Equip1 or ActionSlot.Equip2 or ActionSlot.Equip3) isPlain = true;
+                        else isOwn = true;
+                    }
+                }
+                fight.Ticked += Read;
+                fight.Pass(Stage.Picture);
+                fight.Ticked -= Read;
+                show.Draw(Stage.Picture);
+                var now = show.Field.Count(p => p.Picture == ImpactPicture.Spark && p.Alpha > 0);
+                if (isOwn && !isPlain)
+                {
+                    own++;
+                    Assert.LessOrEqual(now, sparks);
+                }
+                if (isPlain && !isOwn) plain++;
+            }
+            Assert.Greater(own, 5);
+            Assert.Greater(plain, 5);
+            Assert.Less(show.Field.Count(p => p.Alpha > 0), show.Field.Length);
+        }
+
+        /// <summary>The player wants no flashes: no light over the field, and nothing white.</summary>
+        [Test]
+        public void CalmEffectsHaveNoWhite()
+        {
+            float most = 0, calm = 0;
+            foreach (var isCalm in new[] { false, true })
+            {
+                var fight = Fights.Start(2, setup => Attacks.Endless(setup));
+                var screen = new WholeScreen(fight, isCalm, null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+                var tap = Attacks.Tapping(fight);
+                while (screen.Now < 8)
+                {
+                    tap();
+                    screen.Next();
+                    if (isCalm) Assert.IsFalse(screen.Effects.HasScreen);
+                    for (var i = 0; i < screen.Effects.Over.Count; i++)
+                        if (screen.Effects.Over.Quads[i].Layer == EffectLayer.Impact) (most, calm) = isCalm ? (most, Math.Max(calm, screen.Effects.Over.Quads[i].Core)) : (Math.Max(most, screen.Effects.Over.Quads[i].Core), calm);
+                }
+            }
+            Assert.Greater(most, .8f);
+            Assert.Less(calm, .15f);
+        }
+    }
+}

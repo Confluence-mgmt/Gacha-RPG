@@ -19,7 +19,7 @@ namespace Game.Impact.Tests
         {
             var end = Fights.Start(1);
             Fights.PlayUntil(end, () => end.IsOver);
-            var screen = new WholeScreen(Fights.Start(1), false, false, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+            var screen = new WholeScreen(Fights.Start(1), false, null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
             var fight = screen.Fight;
             while (fight.State.Tick < end.State.Tick - 1) screen.Next();
             var card = Enumerable.Range(0, 4).First(i => !screen.Desk.Group("Card " + (i + 1))["/Flare"].On && fight.Figures[i].Unit.Action.Phase != ActionPhase.Performing);

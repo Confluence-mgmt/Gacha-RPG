@@ -62,6 +62,9 @@ namespace Game.Impact.Tests
             for (var i = 0; i < 1200 * 60 && !isSo(); i++) fight.Pass(Stage.Picture);
         }
 
+        /// <summary>The folder of the whole project.</summary>
+        public static string Project => Path.GetDirectoryName(Config_())!;
+
         private static string Config_()
         {
             var folder = new DirectoryInfo(Directory.GetCurrentDirectory());

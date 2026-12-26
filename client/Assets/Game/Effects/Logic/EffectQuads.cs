@@ -22,8 +22,8 @@ namespace Game.Effects
         public float Cover;
         public bool IsMirrored;
 
-        /// <summary>Over the whole field, after a hit.</summary>
-        public bool IsScreen;
+        /// <summary>Which part of the attack it belongs to.</summary>
+        public EffectLayer Layer;
     }
 
     /// <summary>One corner, as the graphics card gets it.</summary>
@@ -67,7 +67,7 @@ namespace Game.Effects
         internal void DropScreen()
         {
             var from = 0;
-            while (from < Count && _quads[from].IsScreen) from++;
+            while (from < Count && _quads[from].Layer == EffectLayer.Screen) from++;
             Array.Copy(_quads, from, _quads, 0, Count - from);
             Count -= from;
         }

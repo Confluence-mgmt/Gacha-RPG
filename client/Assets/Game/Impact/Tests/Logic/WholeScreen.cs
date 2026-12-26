@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.BattleView;
+using Game.Effects;
 using PieceKind = Game.UiKit.PieceKind;
 using Desk = Game.BattleOverlay.Tests.Desk;
 
@@ -24,24 +25,26 @@ namespace Game.Impact.Tests
         private static readonly Dictionary<string, float> Tints = new Dictionary<string, float>();
         private static readonly float[] Gray = Enumerable.Range(0, 256).Select(v => Linear(v / 255f)).ToArray();
 
-        private readonly bool _isBright;
+        private readonly float? _ground;
         private readonly FieldLayout _layout;
         private readonly List<Place> _places = new List<Place>();
         private readonly List<(double At, string Who)> _began = new List<(double, string)>();
-        private readonly List<Piece> _field = new List<Piece>(), _over = new List<Piece>();
+        private readonly List<Piece> _over = new List<Piece>();
         private readonly List<(Piece Mark, float Alpha, bool IsOver)> _laid = new List<(Piece, float, bool)>();
         private readonly List<(int Place, int Way, double At)> _turns = new List<(int, int, double)>();
         private float _wasHit, _wasWord;
         private bool _shone;
+        public List<string> DBG = new List<string>();
+        private int _wereEffects;
 
-        /// <param name="isBright">On a bright ground, where the dark is the flash. The placeholder one is dark.</param>
-        public WholeScreen(Fight fight, bool isCalm, bool isBright, SeenCutIns? seen = null)
+        /// <param name="ground">How bright the place is, linear: on a bright one the dark is the flash. Null: the placeholder one, which is dark.</param>
+        public WholeScreen(Fight fight, bool isCalm, float? ground, SeenCutIns? seen = null)
         {
             Fight = fight;
-            _isBright = isBright;
+            _ground = ground;
             Desk = new Desk(fight);
             _layout = Desk.Field;
-            Show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, seen ?? new SeenCutIns(null, _ => { }));
+            Show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, seen ?? new SeenCutIns(null, _ => { }), effects: Effects = Attacks.Of(fight));
             Show.Fit(_layout);
             (Show.ReducedFlashes, Show.ReducedShake) = (isCalm, isCalm);
             if (isCalm) Desk.Overlay.Calm = .25f;
@@ -52,6 +55,7 @@ namespace Game.Impact.Tests
         public Fight Fight { get; }
         public Desk Desk { get; }
         public ImpactShow Show { get; }
+        public EffectShow Effects { get; }
         public double Now { get; private set; }
 
         /// <summary>Lights that began within one second, the most there ever were, and which.</summary>
@@ -113,23 +117,25 @@ namespace Game.Impact.Tests
                     if (mark.On && mark.Kind == PieceKind.Picture && (group.Id != "Way" || mark.Id == "Way/Band"))
                         _laid.Add((new Piece { X = mark.Box.X, Y = mark.Box.Y, Width = mark.Box.Width, Height = mark.Box.Height, Tint = mark.Tint }, group.Alpha * mark.Alpha * Desk.Look.Color(mark.Tint).A, !isUnder));
             }
-            _field.Clear();
-            _field.AddRange(Show.Field.Where(p => p.Alpha > 0));
             _over.Clear();
             _over.AddRange(Show.Over.Where(p => p.Alpha > 0));
             for (var i = 0; i < _places.Count; i++)
                 if (_places[i].Turn(BrightnessAt(_places[i].X, _places[i].Y)) is var way && way != 0) _turns.Add((i, way, Now));
 
+            DBG.Add($"DBG {Now:0.00} dark {Show.Field[0].Alpha:0.00} panel {Show.Over[0].Alpha:0.00} {Show.Over[0].Tint} white {Show.Over.Where(p => p.Picture == ImpactPicture.Disc).Sum(p => p.Alpha):0.00} band {Show.Over.Where(p => p.Picture == ImpactPicture.Square && p.Tint == "night" && p.Height < 200).Sum(p => p.Alpha):0.00} square {Show.Field[Show.Field.Length - 2].Alpha:0.00} fx {(Effects.HasScreen ? 1 : 0)} {Effects.Shone} quads {Effects.Over.Count} laid {string.Join(",", _laid.Select(l => l.Mark.Tint + l.Alpha.ToString("0.0")))} at {string.Join(" ", new[] { 200, 540, 900 }.SelectMany(x => new[] { 300, 800, 1200 }.Select(y => BrightnessAt(x, y).ToString("0.00"))))} ups {_turns.Count(t => t.At == Now && t.Way > 0)} downs {_turns.Count(t => t.At == Now && t.Way < 0)}");
             var hit = Show.Field.Concat(Show.Over).Where(p => p.Alpha > 0 && p.Tint != "night" && !p.IsGhost && (p.Picture is ImpactPicture.Burst or ImpactPicture.Edge or ImpactPicture.Disc
                 || (p.Width * p.Height > _layout.Width * _layout.FieldHeight / 2 && p.Picture is ImpactPicture.Square or ImpactPicture.Panel))).Select(p => p.Alpha).DefaultIfEmpty(0).Max();
             var word = Desk.Overlay.Sheet.Groups.Where(g => g.On && (g.Id.EndsWith("/Light", StringComparison.Ordinal) || (g.Id == "Glow" && g.Alpha > .3f))).Select(g => g.Alpha).DefaultIfEmpty(0).Max();
+            // The light of an element is new when the guard gave it one more.
+            if (Effects.Shone != _wereEffects) hit = Math.Max(hit, 1);
+            _wereEffects = Effects.Shone;
             if (hit > _wasHit + .05f) _began.Add((Now, "hit"));
             if (word > _wasWord + .05f)
             {
                 _began.Add((Now, "word"));
                 WordsShone++;
             }
-            var screen = Show.Field.Where(p => p.Tint != "night" && p.Picture == ImpactPicture.Square).Sum(p => p.Alpha);
+            var screen = Show.Field.Where(p => p.Tint != "night" && p.Picture == ImpactPicture.Square).Sum(p => p.Alpha) + (Effects.HasScreen ? 1 : 0);
             if (screen > 0 && !_shone) HitsShone++;
             _shone = screen > 0;
             (_wasHit, _wasWord) = (hit, word);
@@ -139,8 +145,12 @@ namespace Game.Impact.Tests
 
         private float BrightnessAt(float x, float y)
         {
-            var light = _isBright ? .45f : y > _layout.BandTop - 10 ? .078f : y > _layout.BandTop * .55f ? .058f : .035f;
-            foreach (var piece in _field) light = Over(light, piece, x, y);
+            var light = _ground ?? (y > _layout.BandTop - 10 ? .078f : y > _layout.BandTop * .55f ? .058f : .035f);
+            for (var i = 0; i < Show.Field.Length; i++)
+            {
+                if (i == ImpactShow.UnderTheFigures) light = Over(Over(light, Effects.Under, x, y), Effects.Over, x, y);
+                if (Show.Field[i].Alpha > 0) light = Over(light, Show.Field[i], x, y);
+            }
             light *= 1 - Fight.Moment.DarkAtTime(Fight.Clock.Time);
             foreach (var (mark, alpha, isOver) in _laid) if (!isOver && Holds(mark, x, y)) light += (Of(mark.Tint) - light) * alpha;
             foreach (var piece in _over) light = Over(light, piece, x, y);
@@ -166,6 +176,21 @@ namespace Game.Impact.Tests
             var at = (((int)(v * height) * width) + (int)(u * width)) * 4;
             var alpha = picture[at + 3] / 255f * piece.Alpha;
             return light + (((Gray[picture[at]] * Of(piece.Tint)) - light) * alpha);
+        }
+
+        /// <summary>As the shader does it: light is added, and only the dark takes some away.</summary>
+        private static float Over(float light, EffectSheet sheet, float x, float y)
+        {
+            for (var i = 0; i < sheet.Count; i++)
+            {
+                ref var quad = ref sheet.Quads[i];
+                float right = x - quad.X, up = (quad.Y - y) / quad.Flat;
+                if (Math.Abs(right) + Math.Abs(up) > quad.Width + quad.Height) continue;
+                var (there, hot) = Attacks.At(quad, right, up);
+                var tint = Of(ImpactRows.TintOf(quad.Element));
+                light = (light * (1 - Math.Min(1, there * quad.Cover))) + (tint * quad.Light * there) + ((tint + ((1 - tint) * .65f)) * quad.Core * hot);
+            }
+            return light;
         }
 
         private static float Of(string tint)
