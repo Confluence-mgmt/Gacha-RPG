@@ -24,6 +24,14 @@ public class PeopleConfigTests
         ["a word that is bad and allowed"] = ("social", "allowedWords", "is bad and allowed", r => r["allowedWords"] = new JArray("Blorp")),
         ["a number too few"] = ("rooms", "-", "countdownMs: is missing", r => ((JObject)r["rules"]!).Remove("countdownMs")),
         ["more than all of the reward"] = ("rooms", "-", "idleShareBp: number too big", r => r["rules"]!["idleShareBp"] = 10_001),
+        ["a late first step"] = ("matching", "steps", "the first step does not begin at 0", r => r["steps"]![0]!["afterMs"] = 1),
+        ["a step at the same time"] = ("matching", "steps", "the step after 5000 is not later than the one before it", r => r["steps"]![2]!["afterMs"] = 5_000),
+        ["a step that looks less far"] = ("matching", "steps", "the step after 10000 looks less far than the one before it", r => r["steps"]![2]!["delayMs"] = 99),
+        ["a step for weaker friends only"] = ("matching", "steps", "the step after 10000 looks less far than the one before it", r => r["steps"]![2]!["powerBp"] = 1_499),
+        ["a region twice"] = ("matching", "regions", "names \"eu\" 2 times", r => ((JArray)r["regions"]!).Add("eu")),
+        ["bad networks that cost more"] = ("matching", "freeLosses", "4 lost connections are free but 5 times leaving", r => r["freeLosses"] = 4),
+        ["a group that waits as long as a seat"] = ("matching", "gatherMs", "60000 is not less than the 60000 for which a room holds a seat", r => r["gatherMs"] = 60_000),
+        ["no region"] = ("matching", "-", "regions", r => r["regions"] = new JArray()),
         ["a feature twice"] = ("regions", "privacy.access", "names \"Friends\" 2 times", r => r["privacy"]!["access"]![0]!["feature"] = "friends"),
         ["a feature for children"] = ("regions", "-", "is not one of the allowed values", r => r["privacy"]!["access"]![0]!["from"] = "child"),
         ["paid pulls too young"] = ("regions", "privacy.access", "PaidPull is open from YoungTeen, spec 18.4 allows it from OldTeen", r => Row(r, "paid_pull")["from"] = "young_teen"),
@@ -59,6 +67,17 @@ public class PeopleConfigTests
         var rooms = Shipped.Rooms!;
         Assert.Equal((3_000, 3_000, 18, 3, 5_000), (rooms.CountdownMs, rooms.AutoAfterMs, rooms.Phrases, rooms.IdleWinsInFull, rooms.IdleShareBp));
         Assert.Equal((3_000, 1_000, 3_000), (rooms.ArtsChainMs, rooms.ArtsChainStepBp, rooms.ArtsChainMostBp));
+    }
+
+    /// <summary>13.1 says 25% and the offer after 20 seconds. The way there and the rest are ours.</summary>
+    [Fact]
+    public void MatchingNumbers()
+    {
+        var matching = Shipped.Matching!;
+        Assert.Equal([(0, 1_000, 50), (5_000, 1_500, 100), (10_000, 2_500, 150)], matching.Steps.Select(step => (step.AfterMs, step.PowerBp, step.DelayMs)));
+        Assert.Equal((20_000, 2_500, 7 * 86_400_000, 10_000), (matching.OfferAfterMs, matching.BorrowPowerBp, matching.RecentMs, matching.GatherMs));
+        Assert.Equal((5, 8, 300_000, 30_000), (matching.FreeLeaves, matching.FreeLosses, matching.LeaveWindowMs, matching.PauseMs));
+        Assert.Null(ConfigLoader.Load(Sample.Shipped.With("matching", null)).Matching); // a version from before it
     }
 
     /// <summary>18.4 and ruling R46. Nothing with real money is open, and no country is until a lawyer has looked at it.</summary>

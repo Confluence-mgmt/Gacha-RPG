@@ -140,6 +140,17 @@
     },
     {
       "id": "eq_polished_tune", "kind": "gauge_gift", "stacks": false, "gauge": 8
-    }
+    },
+    { "id": "en_dawn_herald_veil", "kind": "mitigation", "stacks": false, "durationMs": 11000, "amountBp": 6300 },
+    { "id": "en_hollow_mountain_crust", "kind": "mitigation", "stacks": false, "durationMs": 11000, "amountBp": 7000 },
+    { "id": "wr_mirror_skin", "kind": "resistance_up", "stacks": true, "amountBp": 2000, "element": "light" },
+    { "id": "wr_clear_sight_boss", "kind": "critical_resistance_up", "stacks": true, "amountBp": 1000 },
+    { "id": "wr_clear_sight_team", "kind": "critical_damage_up", "stacks": true, "amountBp": 2000 },
+    { "id": "wr_bright_plate", "kind": "def_up", "stacks": true, "amountBp": 1500 },
+    { "id": "wr_bright_plate_glow", "kind": "magic_damage_up", "stacks": true, "amountBp": 200 },
+    { "id": "wr_stone_hide", "kind": "def_up", "stacks": true, "amountBp": 3000 },
+    { "id": "wr_cracks", "kind": "element_damage_up", "stacks": true, "amountBp": 1000, "element": "fire" },
+    { "id": "wr_heavy_steps_boss", "kind": "critical_resistance_up", "stacks": true, "amountBp": 1000 },
+    { "id": "wr_heavy_steps_team", "kind": "arts_damage_up", "stacks": true, "amountBp": 1000 }
   ]
 }

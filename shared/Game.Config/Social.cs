@@ -142,6 +142,44 @@ namespace Game.Config
         public int ArtsChainMostBp { get; init; }
     }
 
+    /// <summary>
+    /// The whole of matching.json, one row: raids with strangers, section 13.1. How many play: combat.battle.unitsPerParty. What a stat
+    /// adds to the power: arena.json, the same. How many can be blocked: social.json.
+    /// </summary>
+    [MemoryTable("match_numbers"), MessagePackObject(true)]
+    public sealed record MatchNumbers
+    {
+        public const string OnlyId = "matching";
+        [PrimaryKey] public string Id { get; init; } = OnlyId;
+        /// <summary>The longer a player waits, the further the others may be. The first is from the start on.</summary>
+        public IReadOnlyList<MatchWait> Steps { get; init; } = new MatchWait[0];
+        /// <summary>Where a server stands. The phones measure how far each is.</summary>
+        public IReadOnlyList<string> Regions { get; init; } = new string[0];
+        /// <summary>So long after the first look comes the offer to fill the seats with borrowed units, and again each time so much later.</summary>
+        public int OfferAfterMs { get; init; }
+        /// <summary>A borrowed unit is at most so much stronger or weaker than a player of the group.</summary>
+        public int BorrowPowerBp { get; init; }
+        /// <summary>Units are borrowed from players whose last fight with others is at most so old.</summary>
+        public int RecentMs { get; init; }
+        /// <summary>So often within leaveWindowMs a player may leave, or be lost after the group was shown. Each time more costs a pause.</summary>
+        public int FreeLeaves { get; init; }
+        public int FreeLosses { get; init; }
+        public int LeaveWindowMs { get; init; }
+        public int PauseMs { get; init; }
+        /// <summary>So long a group waits for each of its players to come into the room.</summary>
+        public int GatherMs { get; init; }
+    }
+
+    [MessagePackObject(true)]
+    public sealed record MatchWait
+    {
+        public int AfterMs { get; init; }
+        /// <summary>The stronger may have so much more power than the weaker.</summary>
+        public int PowerBp { get; init; }
+        /// <summary>Regions with at most this delay are good enough. The closest one always is.</summary>
+        public int DelayMs { get; init; }
+    }
+
     /// <summary>What a gate asks for. A new one is a name in the server too, and closed without a row.</summary>
     public enum GatedFeature { Linking, Friends, Guild, CoopWithStrangers, Purchase, PaidPull, ChatSigns, NameChoice }
 

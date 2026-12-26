@@ -6,7 +6,7 @@ with the wait (docs.aws.amazon.com/gamelift/latest/flexmatchguide, "expansions")
 | File | What it does |
 |---|---|
 | `Matchmaker`, `MatchSearch`, `MatchQueue`, `MatchRules`, `Borrowing` | The rules. No clock, no database, no connection |
-| `MatchTerms` | What /config will say. **Until T-055 brings it, the line is closed for everybody** (`matching_closed`), and the log names what is missing |
+| `MatchTerms` | What /config says. With a version from before `matching.json` the line is closed for everybody (`matching_closed`), and the log names what is missing |
 | `MatchKeeper` | The line of this server: one lock, the phones, the groups under way |
 | `MatchDoor` | What the database knows about whoever joins, and once a round about everybody who waits |
 | `MatchGroups`, `MatchStore` | Units to borrow: saved, looked up, put into a fight |
@@ -50,19 +50,8 @@ players stand in an ordinary lobby and see why.
 - Others see the unit and the tag of the owner (`RoomFightInfo.Borrowed`), and the app has to label it. In the fight it has a seat that nobody has. The server leaves that seat at the first tick, so
   auto plays it by the settings of its owner. It gets no reward, and the owner neither gives nor gets anything.
 
-## Numbers for /config (T-055)
+## Numbers
 
-Proposed, where the spec has none. Tests: `MatchKnobsFeature`.
-
-| Name | Proposed | From |
-|---|---|---|
-| seats | 4 | 13.1, `combat.battle.unitsPerParty` |
-| steps (after ms, power, delay ms) | 0: 10%, 50. 5000: 15%, 100. 10000: 25%, 150 | 25% is 13.1, the way there is ours |
-| offerAfterMs | 20000 | 13.1 |
-| borrowPowerBp | 2500 | "similar power", as for players |
-| recentMs | 604800000 (7 days) | ours |
-| freeLeaves, freeLosses, leaveWindowMs, pauseMs | 5, 8, 300000, 30000 | ours |
-| mostBlocked | 200 | the limit of the block list of T-056 |
-| gatherMs | 10000 | ours |
-| power of a stat | the same weights as for the Arena | ours |
-| regions | one name for each region with a server | the launch has one |
+All stand in `config/matching.json` (what each says: `shared/Game.Config/Social.cs`, where it comes from: `config/README.md`). Not there, because
+they have a place already: the seats (`combat.battle.unitsPerParty`), what a stat adds to the power (`arena.rules.power`) and the longest list of
+blocks (`social.friends.mostBlocked`). Each level of a boss is a raid of its own in `raids.json`, so players for two levels never meet.

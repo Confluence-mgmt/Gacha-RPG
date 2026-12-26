@@ -32,6 +32,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         PlayerRanks();
         Daily();
         People();
+        Matching();
         Arena();
         Raids();
         Economy();

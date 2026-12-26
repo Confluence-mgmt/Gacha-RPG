@@ -1,20 +1,16 @@
 # Arena
 
 - `ArenaBook` with `ArenaRules`, `RatingBook`, `TryBook`, `OpponentList`, `SeasonCalendar`: all rules, no clock and no database.
-- `ArenaTerms`: the numbers that the config cannot say yet. The one place to change with T-055.
+- `ArenaTerms`: what `arena.json` says. `From` is the one place that reads it. The rank stands in the unlocks of `stages.json`, the hour of a new season in `missions.json`.
 - `ArenaService`: the calls. `ArenaKeeper`: what ends, a fight or a season, for the calls and for the job alike. `ArenaStore`: the SQL of `0011_arena.sql`.
 - `ArenaRivals`, `ArenaTeams`: who could be fought, and with what. `ArenaFight`: a fight for the sim. `ArenaJudge`: the replay, with what Battles/ has.
 - `ArenaSeasonJob`: every five minutes, on every server.
 
-## What the Arena waits for
+## Without its numbers
 
-Until all is there it is closed for everybody, and the log says at the start what is missing.
+With a version from before `arena.json` had rules it is closed for everybody, and the log says at the start what is missing.
 
-| What | Who brings it |
-|---|---|
-| `arena.json`: every value of `ArenaRules` and `ArenaTerms` | T-055 |
-
-For the config: `fightMs` at least the time limit of a battle and three minutes (the start checks it). `weakWinReward` empty. House teams from weak ones up to the strongest players, at least as many as fit on a list, or the strongest player lives off prey. Damage 6000 and healing 8000 are the values of the spec; 40 to 90 seconds for a fight must be measured with real units.
+What must hold is checked by the validator (`tools/validator/ArenaCheck.cs`) and by `ArenaTerms.Check`: `fightMs` is at least the time limit of a battle and three minutes, and the house teams fill a list. They go from weak ones up to the strongest players, or the strongest player lives off prey. `wins.weak` is empty on purpose. Damage 6000 and healing 8000 are the values of the spec; 40 to 90 seconds for a fight must be measured with real units.
 
 ## A fight on the phone
 

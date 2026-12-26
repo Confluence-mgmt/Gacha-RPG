@@ -6,6 +6,21 @@ internal sealed partial class LinkCheck
     /// <summary>GDPR 12(3): one month, and February has 28 days.</summary>
     private const int LongestDeletionDays = 28;
 
+    /// <summary>matching.json. The server would not start with what stands here.</summary>
+    private void Matching()
+    {
+        var matching = config.Matching!;
+        if (matching.Steps[0].AfterMs != 0) Bad("matching", "steps", "the first step does not begin at 0");
+        foreach (var (before, after) in matching.Steps.Zip(matching.Steps.Skip(1)))
+        {
+            if (after.AfterMs <= before.AfterMs) Bad("matching", "steps", $"the step after {after.AfterMs} is not later than the one before it");
+            if (after.PowerBp < before.PowerBp || after.DelayMs < before.DelayMs) Bad("matching", "steps", $"the step after {after.AfterMs} looks less far than the one before it");
+        }
+        Once("matching", "regions", matching.Regions);
+        if (matching.FreeLosses < matching.FreeLeaves) Bad("matching", "freeLosses", $"{matching.FreeLosses} lost connections are free but {matching.FreeLeaves} times leaving: most losses are bad networks");
+        if (matching.GatherMs >= config.Rooms!.HoldSeatMs) Bad("matching", "gatherMs", $"{matching.GatherMs} is not less than the {config.Rooms.HoldSeatMs} for which a room holds a seat");
+    }
+
     private void People()
     {
         var social = config.Social!;

@@ -1,6 +1,6 @@
 # Config: every number in the game
 
-21 files, one schema each in `schemas/`. Code never holds a balance number: it reads one from here.
+24 files, one schema each in `schemas/`. Code never holds a balance number: it reads one from here.
 
 **Check it:** `dotnet run --project tools/validator` (also part of `scripts/check.sh`). It names the file, the row and the
 reason. Add `-- config --final-art` to refuse placeholder art too (Phase 8).
@@ -219,6 +219,48 @@ Abilities of items take 30 to 40 s, the healing one gives 25%.
 
 **Closed for now:** `ba_limited_01` and `ba_standard_01`, because units with 4 and 5 stars do not exist yet. There is no unit event for the same reason. The Water
 and Dark Giants do not exist, so their fragments have no source.
+
+## Every day, friends, rooms, Arena and raids
+
+- `missions.rules`: when a day and a week begin. The Arena season, the goal of guilds and the Weekly Raid use the same hour, nothing says it twice.
+- `missions.missions`: `counts` is what the server reports, `rewards` go to whoever takes them. **The id of a mission is never used again for something else.**
+- `energy.rules`: one point each `regenMs`, the cap by rank, and what a refill costs.
+- `social.json`: limits of friends and guilds, the steps of the weekly goal, letters of names and texts, bad words. `rooms.json`: a room and what it does with idle players.
+- `regions.privacy.access`: which feature opens in which band, `closed` says why not at all. A feature without a row is closed. `regions.regions`: countries in which
+  something random may be bought. Empty is none, until a lawyer has filled it (ruling R46).
+- `arena.json`: `ranks` from the lowest one up with their badges and rewards, `places` for the season (the first line that fits), `expected` is the table of FIDE for the
+  distance of two ratings, `house` our own teams.
+- `raids.json`: `raids` is all that a room can be opened for. With `always`, `full` and `crystals` it is a level of the Weekly Raid. `bosses` has the levels of each and its
+  rules, `bossRules` what a rule does (rows of `effects.json`), `weeks` whose turn it is. **A raid never leaves the file**, only `weeks`: somebody may still be owed something.
+- `matching.json`: raids with strangers. The longer a player waits, the wider the `steps`. How many play stands in `combat.battle.unitsPerParty`, what a stat adds to the
+  power in `arena.rules.power`, and how many somebody can block in `social.friends.mostBlocked`. `regions` are places with a server, and the app measures how far each is.
+
+**From the spec** (5.2, 11.1, 11.3, 12.1, 13.1 to 13.6, 18.4, 23, rulings R43 to R46, R50, R55): 60 to 160 energy, one in 3 minutes, 3 refills a day for 3 crystals,
+the login track, the crystals of the missions and of the friends, 100 friends, 30 members, the steps of 20, 50 and 100 wins, 3 s countdown, 3 idle wins in full and then half,
+the Arts Chain, 13, 16 and 18 years, 14 and 3 days before a deletion, 5 tries with one back in 30 minutes, 10 wins, H to SS, 60% damage and 80% healing,
+five levels and three rules of a raid, 3 full wins and 7 crystals a week, 25% difference in power and an offer after 20 s.
+
+**Ours, start values:**
+
+| Where | What |
+|---|---|
+| `missions` | how often each one counts (3 stages a day, 20 a week, 5 logins), 500 gold where the spec names no reward |
+| `social.friends` | 30 requests sent and 50 waiting at once, 14 days each, 200 blocked, 5 minutes "online", 20 people met in the last 24 h |
+| `social.guilds` | invites 30 sent and 20 waiting, requests 50 for a guild and 5 for a player, 24 h wait after leaving, 5 removed a day, one own win to take part in the goal, 50, 100 and 150 marks |
+| `rooms` | a seat is held for 60 s, an idle room closes after 15 minutes, 2 times leaving, 1 s delay, 5 taps a second and 10 at once |
+| `regions.privacy` | an export every 24 h, a device remembers a deleted account for 365 days |
+| `arena.rules` | a list of 5, new after 5 minutes, the same opponent once a day, fair is 80 to 125% of the power or 200 points of rating, 5 lost defenses a day, 5 wins for a reward, half of the distance to 1,500 stays after a season |
+| `arena.rules.power` | health and defense once, attack twice |
+| Medals of the Arena | 4, 5 and 6 for a win as Beginner, Fighter and Master, none for a win that is too easy. 50 to 275 once for a new rank, 100 to 280 for a season by rank, 300 to 700 by place, 500 once for the first time as a Master |
+| Crystals of the Arena | 10 to 30 for a season, 20 in the middle (spec 11.3) |
+| `arena.house` | 21 teams of the units and items there are, from level 5 up to the end of growth |
+| Weekly Raid | levels 50, 55, 60, 65 and 70, 20 energy, 2,000 to 5,000 gold and 1 to 3 `enhance_large` with each win, 1 to 3 cores with a full one, a Bond Stone from the fourth level on, 3 crystals with each full win until the 7 of the week |
+| Its bosses | the Dawn Herald (light: takes less damage of light, fewer criticals that hit harder, plates that shine) and the Hollow Mountain (earth: a hard hide, weak to fire, heavy steps). Orbs, breaks and cooldowns are found with the balance tool |
+| `mostRiseBp`, `mostCutBp` | one change of a rule adds at most 100%, the rules of a week together take at most half off a hit |
+| `weeks` | the two bosses in turn, from 21 December 2026 on |
+| `matching` | 10, 15 and 25% power with 50, 100 and 150 ms after 0, 5 and 10 s. A borrowed unit is within 25% and from the last 7 days. 5 times leaving and 8 lost connections in 5 minutes are free, then 30 s pause. 10 s to come into the room. One region |
+
+**Closed for now:** buying with real money and paid pulls (R46), and every country.
 
 ## Player ranks
 

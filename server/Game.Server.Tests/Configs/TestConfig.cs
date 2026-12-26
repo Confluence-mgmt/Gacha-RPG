@@ -162,10 +162,12 @@ public static class TestConfig
     {
         var stages = ConfigLoader.Parse(files, "stages");
         stages.Remove("rules");
-        stages["stages"] = new JArray(stages["stages"]!.Where(stage => stage["story"] is null && stage["daily"] is null));
+        // The Weekly Raid needs an unlock, and that is a part of the story.
+        var weekly = ConfigLoader.Parse(files, "raids")["raids"]!.Where(raid => raid["always"] is not null).Select(raid => (string?)raid["stage"]).ToHashSet(StringComparer.Ordinal);
+        stages["stages"] = new JArray(stages["stages"]!.Where(stage => stage["story"] is null && stage["daily"] is null && !weekly.Contains((string?)stage["id"])));
         foreach (var stage in stages["stages"]!.OfType<JObject>())
             foreach (var key in new[] { "drops", "luckTable", "mainItem" }) stage.Remove(key);
-        return files.With("stages", stages.ToString()).With("drops", """{ "drops": [] }""");
+        return files.With("stages", stages.ToString()).With("drops", """{ "drops": [] }""").With("raids", """{ "raids": [] }""");
     }
 
     private static ConfigFiles WithoutGoods(ConfigFiles files)

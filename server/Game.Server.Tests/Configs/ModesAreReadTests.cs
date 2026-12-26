@@ -1,10 +1,14 @@
 using System.Text.Json;
 using Game.Config;
+using Game.Server.Arena;
 using Game.Server.Daily;
+using Game.Server.Matching;
 using Game.Server.Privacy;
 using Game.Server.Rooms;
 using Game.Server.Social;
+using Game.Server.Tests.Matching;
 using Newtonsoft.Json.Linq;
+using AgeBand = Game.Server.Privacy.AgeBand;
 using Feature = Game.Server.Privacy.Feature;
 using ItemAmount = Game.Server.Social.ItemAmount;
 
@@ -153,6 +157,34 @@ public sealed class ModesAreReadTests
         Assert.Contains("social.json", Assert.Throws<InvalidOperationException>(() => FriendTerms.From(old)).Message);
         Assert.Contains("social.json", Assert.Throws<InvalidOperationException>(() => GuildTerms.From(old)).Message);
         Assert.Contains("rooms.json", Assert.Throws<InvalidOperationException>(() => RoomTerms.From(old)).Message);
+        old = ConfigLoader.Load(TestConfig.Shipped.With("social", null).With("matching", null).With("arena", """{ "arena": [] }"""));
+        Assert.Equal(["matching.json: all of its numbers", "arena.json: what a stat adds to the power of a unit", "social.json: how many players somebody can block"], MatchTerms.From(old).Missing);
+        Assert.Null(MatchTerms.From(old).Terms);
+    }
+
+    /// <summary>Every number of matching.json goes where it belongs, and what stands in other files is taken from there.</summary>
+    [Fact]
+    public void TheLineForStrangers()
+    {
+        var plan = MatchTerms.From(ConfigLoader.Load(TestConfig.Shipped));
+        Assert.Empty(plan.Missing);
+        Same(MatchSamples.Rules, plan.Terms!.Rules);
+        Assert.Equal(["eu"], plan.Terms.Regions);
+        Assert.Equal((new PowerRules(10_000, 20_000, 10_000), 10_000), (plan.Terms.Power, plan.Terms.GatherMs));
+
+        var (combat, arena, social) = (ConfigLoader.Parse(TestConfig.Shipped, "combat"), ConfigLoader.Parse(TestConfig.Shipped, "arena"), ConfigLoader.Parse(TestConfig.Shipped, "social"));
+        combat["rules"]!["battle"]!["unitsPerParty"] = 3;
+        (arena["rules"]!["power"]!["hpBp"], arena["rules"]!["power"]!["atkBp"], arena["rules"]!["power"]!["defBp"]) = (1, 2, 3);
+        social["friends"]!["mostBlocked"] = 3;
+        plan = MatchTerms.From(ConfigLoader.Load(TestConfig.Shipped.With("combat", combat.ToString()).With("arena", arena.ToString()).With("social", social.ToString()).With("matching", """
+            {
+              "steps": [{ "afterMs": 0, "powerBp": 0, "delayMs": 0 }, { "afterMs": 700, "powerBp": 4000, "delayMs": 7 }], "regions": ["b", "a"], "offerAfterMs": 900, "borrowPowerBp": 400,
+              "recentMs": 60000, "freeLeaves": 1, "freeLosses": 2, "leaveWindowMs": 5000, "pauseMs": 2000, "gatherMs": 1234
+            }
+            """)));
+        Same(MatchSamples.OddRules, plan.Terms!.Rules);
+        Assert.Equal(["b", "a"], plan.Terms.Regions);
+        Assert.Equal((new PowerRules(1, 2, 3), 1_234), (plan.Terms.Power, plan.Terms.GatherMs));
     }
 
     private static void Same<T>(T wanted, T made) => Assert.Equal(JsonSerializer.Serialize(wanted), JsonSerializer.Serialize(made));

@@ -179,7 +179,7 @@ One server has one config from start to end. If that changes one day, `RoomTerms
 
 ## Numbers
 
-`RoomTerms.From` is the one place. `Units` is `combat.battle.unitsPerParty`; **the rest has no key in `/config` yet (T-055)**. The values of the spec, and ours where it is silent:
+`RoomTerms.From` is the one place that reads them, from `rooms.json`. `Units` is `combat.battle.unitsPerParty`. The values of the spec, and ours where it is silent:
 
 | Number | Value | From |
 |---|---|---|

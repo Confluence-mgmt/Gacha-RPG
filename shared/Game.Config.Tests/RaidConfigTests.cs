@@ -111,4 +111,17 @@ public class RaidConfigTests
             }
         }
     }
+
+    /// <summary>Every raid of the week, each rule and each frame has a name, and no name is for something that is gone.</summary>
+    [Fact]
+    public void Names()
+    {
+        var names = JObject.Parse(File.ReadAllText(Path.Combine(Sample.Root, "strings", "names.en.json")));
+        var raid = ConfigLoader.Load(Sample.Shipped);
+        Assert.Equal(
+            raid.WeeklyRaid!.Bosses.Select(boss => "raid." + boss.Id).Concat(raid.WeeklyRaid.BossRules.Select(rule => "rule." + rule.Id))
+                .Concat(raid.Tables.RaidTable.All.Where(row => row.Frame != null).Select(row => "frame." + row.Frame)).Order(StringComparer.Ordinal),
+            names.Properties().Select(name => name.Name).Where(name => name.StartsWith("raid.", StringComparison.Ordinal) || name.StartsWith("rule.", StringComparison.Ordinal) || name.StartsWith("frame.", StringComparison.Ordinal))
+                .Order(StringComparer.Ordinal));
+    }
 }
