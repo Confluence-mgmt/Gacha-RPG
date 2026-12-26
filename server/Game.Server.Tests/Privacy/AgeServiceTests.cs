@@ -381,7 +381,9 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
     public async Task WithoutTheConfigEverythingStaysClosed()
     {
         var log = new LogCatcher();
-        await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), log);
+        // A version from before the story. Today's has the ages, and nothing else of this.
+        var stages = TestConfig.WithoutStory(TestConfig.Shipped).Text("stages")!;
+        await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), log, TestConfig.With(("stages", stages), ("regions", """{ "regions": [] }""")));
         Assert.Equal(10, log.Lines.Count(line => line.StartsWith("Error The config does not have ", StringComparison.Ordinal) || line.StartsWith("Error Privacy:CountryHeader", StringComparison.Ordinal)));
         using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
         await RefusedAsync(PrivacyErrorCodes.Closed, () => player.AnswerAsync(1980, 6));
@@ -412,7 +414,7 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
         Assert.ThrowsAny<ArgumentException>(() => new PrivacyRules(terms with { DeviceRemembers = TimeSpan.Zero }));
         Assert.ThrowsAny<ArgumentException>(() => new PrivacyRules(terms with { DeletionWait = TimeSpan.FromDays(27) }));
         // The check runs when a real server starts. A region is a country, and that is read from the config today.
-        var region = TestConfig.With(("regions", """{ "regions": [{ "id": "europe", "paidRandomItems": true }] }"""));
+        var region = TestConfig.With(("regions", """{ "ages": { "youngTeenFrom": 13, "oldTeenFrom": 16, "adultFrom": 18, "oldest": 120 }, "regions": [{ "id": "europe", "paidRandomItems": true }] }"""));
         var e = await Assert.ThrowsAnyAsync<ArgumentException>(async () => await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), region));
         Assert.Contains("a region is not a country code", e.Message);
     }
@@ -420,10 +422,13 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
     [Fact]
     public async Task TheConfigSwitchesACountryOff()
     {
-        var on = TestConfig.With(("regions", """{ "regions": [{ "id": "de", "paidRandomItems": true }, { "id": "br", "paidRandomItems": false }] }"""));
+        var on = TestConfig.With(("regions", """{ "ages": { "youngTeenFrom": 14, "oldTeenFrom": 17, "adultFrom": 21, "oldest": 99 }, "regions": [{ "id": "de", "paidRandomItems": true }, { "id": "br", "paidRandomItems": false }] }"""));
         await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), on);
         await using var scope = server.Services.CreateAsyncScope();
         Assert.Equal([new("br", false), new("de", true)], scope.ServiceProvider.GetRequiredService<PrivacyTerms>().Countries.OrderBy(rule => rule.Country));
+        // And it says where the bands begin.
+        var ages = scope.ServiceProvider.GetRequiredService<PrivacyTerms>().Ages!;
+        Assert.Equal((14, 17, 21, 99), (ages.YoungTeenFrom, ages.OldTeenFrom, ages.AdultFrom, ages.Oldest));
     }
 
     /// <summary>One wrong hour would delete accounts and raise limits.</summary>
