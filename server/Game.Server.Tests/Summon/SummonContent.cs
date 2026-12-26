@@ -19,6 +19,9 @@ public sealed class SummonKnobs
 {
     public ConcurrentDictionary<string, BannerTerms> Terms { get; init; } = new();
 
+    /// <summary>Banners that end before they start, which no check of the config lets through.</summary>
+    public Func<Banner, bool> IsBroken { get; set; } = _ => false;
+
     /// <summary>For servers that are only being started: the setting SummonTest:Terms names one of these.</summary>
     public static ConcurrentDictionary<string, ConcurrentDictionary<string, BannerTerms>> Named { get; } = new();
 
@@ -42,7 +45,7 @@ internal sealed class SummonKnobsFeature : IFeature
         {
             var real = SummonTerms.From(s.GetRequiredService<GameConfig>());
             var knobs = s.GetRequiredService<SummonKnobs>();
-            return real with { Of = banner => knobs.Terms.TryGetValue(banner.Id, out var terms) ? terms : real.Of(banner) };
+            return real with { Of = banner => knobs.IsBroken(banner) ? new(DateTimeOffset.MaxValue, DateTimeOffset.MinValue, null) : knobs.Terms.TryGetValue(banner.Id, out var terms) ? terms : real.Of(banner) };
         });
         services.AddSingleton(s => new SummonDice(limit =>
             (s.GetRequiredService<SummonKnobs>().Dice ?? System.Security.Cryptography.RandomNumberGenerator.GetInt32)(limit)));

@@ -147,7 +147,7 @@ internal sealed class RoomServer : IAsyncDisposable
 {
     public const int Energy = 7;
 
-    /// <summary>For each unit after a win in r_rats. Odd, so that half of it must be rounded, and four wins do not reach the cap of the units here.</summary>
+    /// <summary>For each unit after a win in r_rats. Odd, so that half of it must be rounded.</summary>
     public const int UnitXp = 35;
 
     /// <summary>What the first look at a new player finds.</summary>

@@ -14,6 +14,8 @@ mkdir -p Build/tests
 # Every run prints these, and they mean nothing: no sound card, and packages with "Exceptions" in a file name. Whole lines only, so
 # a real error that Unity writes behind one of them is still shown.
 noise="ALSA lib [a-z]+\.c:[0-9]+:\([a-z_]+\) (function [a-z_]+ returned error|Evaluate error|error evaluating [a-z]+)(: No such file or directory)?|Start importing Packages/[A-Za-z0-9./_-]+Exceptions\.json using Guid\([0-9a-f]+\) \(TextScriptImporter\) -> \(artifact id: '[0-9a-f]+'\) in [0-9.e-]+ seconds"
+# With a screen it also lists what OpenGL can do, on lines of many thousand letters, and "error" is in some of the names.
+noise="$noise|(GLX Extensions: )?[A-Za-z0-9_ ]*GLX?_(ARB|EXT)_[A-Za-z0-9_ ]*( \(cut\))?"
 # How Unity draws, how long a call may take, and how often it starts again without a test that hung.
 draw=(-nographics) longest=240 most=3
 # Seconds. A normal call takes less than one minute. What hangs says where it stands and is ended, so that the licence goes back.
@@ -33,7 +35,7 @@ run() {
   wait "$pid" 2> /dev/null || code=$?
   [ -z "$hung" ] || code=124
   python3 -I ci/redact.py < "$log/$name" > "$log/$name.shown" || { echo "unity: no log of $name, or the filter failed"; code=1; }
-  grep -vxE "$noise" "$log/$name.shown" | grep -E 'error|Exception|warning CS|project setup' | sort -u | head -n 60 || true
+  grep -vxE "$noise" "$log/$name.shown" | grep -E 'error|Exception|warning CS|project setup|Could not create texture|[Ff]ailed to import|Import Error' | sort -u | head -n 60 || true
   if [ "$code" = 124 ] || [ "$code" = 137 ]; then
     [ "$hung" ] || echo "unity: $name was killed, and not by us: the machine does that when its memory is full"
     # Editor/Tests/SaysWhichTest.cs writes a line at the start of each test.
@@ -113,6 +115,9 @@ if [ "$what" = pictures ]; then
   [ "$red" = 0 ] || { echo "pictures: RED. The other tests ended before, in their own step"; exit 1; }
   exit 0
 fi
+# Unity takes in a pointer of Git LFS without a loud word, and then no screen has a picture.
+pointers=$(grep -rlaE --include='*.png' '^version https://git-lfs' Assets || true)
+[ -z "$pointers" ] || { head -n 5 <<< "$pointers"; echo "unity: RED, $(wc -l <<< "$pointers") pictures are only pointers. Git LFS did not bring them"; exit 1; }
 run settings 600 -quit -executeMethod Game.Editor.ProjectSetup.Apply || exit 1
 tests EditMode -testPlatform EditMode
 # One call for each test assembly that is not for the editor alone.
