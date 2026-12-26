@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T21:55Z | T-097 merged
+Heartbeat: 2026-12-26T22:01Z | T-095: review, decision on crystals of month 1
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-082 raid, arena and room screens: part 1 rooms (158ebe7, no PR yet), then raid, then arena | worker | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
 | T-088 raids hold on a bad line (PR 135): a9c1c72, green, 13 broken connections before, 0 now; two strict reviews running (server; bots and judge) | reviewers | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 | T-099 the full test of the app is green | worker | - | claude/T-099-green-pictures | ../Gacha-RPG-T-099 |
-| T-095 enough free crystals, eight events (PR 134): 3d19ea3, green, in review; merges after T-093 | reviewer | - | claude/T-095-crystal-income | ../Gacha-RPG-T-095 |
+| T-095 enough free crystals, eight events (PR 134): 3d19ea3 refused for one false sentence in the README, numbers right; repair of the text runs | worker | - | claude/T-095-crystal-income | ../Gacha-RPG-T-095 |
 | T-090 the file with my data reaches me | worker | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
 
 ## Order into main
