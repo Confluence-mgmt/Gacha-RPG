@@ -34,7 +34,10 @@ namespace Game.BattleView.Tests
             {
                 var worn = unit.Equipment.Select(id => Shipped.Value.Tables.EquipmentTable.FindById(id!).Stats).ToArray();
                 var own = Shipped.Value.Tables.UnitTable.FindById(unit.UnitId).Stats90;
-                Assert.AreEqual((own.Hp + worn.Sum(w => w.Hp), own.Atk + worn.Sum(w => w.Atk), own.Def + worn.Sum(w => w.Def)), (unit.MaxHealth, unit.Attack, unit.Defense), unit.UnitId);
+                // One by one: a tuple of int never equals a tuple of long. Only NUnit in dotnet looks into them, Unity's older one (3.5) does not.
+                Assert.AreEqual(own.Hp + worn.Sum(w => w.Hp), unit.MaxHealth, unit.UnitId);
+                Assert.AreEqual(own.Atk + worn.Sum(w => w.Atk), unit.Attack, unit.UnitId);
+                Assert.AreEqual(own.Def + worn.Sum(w => w.Def), unit.Defense, unit.UnitId);
             }
             PlayToTheEnd(fight);
             Assert.AreEqual(BattleOutcome.Victory, fight.State.Outcome, "somebody who looks for the first time should see it won");
@@ -444,7 +447,7 @@ namespace Game.BattleView.Tests
             {
                 if (fight.Moment.Kind == MomentKind.None) continue;
                 fight.SkipMoment();
-                foreach (var figure in fight.Figures.Where(f => f.Unit.Present)) Assert.AreEqual((1, 1), (figure.OpacityAt(fight.Clock.Time), figure.ArrivalAt(fight.Clock.Time)), "{0}, moment {1}", figure.Id, skipped);
+                foreach (var figure in fight.Figures.Where(f => f.Unit.Present)) Assert.AreEqual((1f, 1f), (figure.OpacityAt(fight.Clock.Time), figure.ArrivalAt(fight.Clock.Time)), "{0}, moment {1}", figure.Id, skipped);
                 skipped++;
             }
         }
