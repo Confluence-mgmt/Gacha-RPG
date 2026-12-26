@@ -147,7 +147,7 @@ namespace Game.BattleOverlay.Tests
             for (var glass = 0; glass < 3; glass++)
             {
                 var i = glass;
-                Write("fight-boss", i, d => { d.Until(() => d.Overlay.Bosses[0].AreRulesShown); d.Rest(4); });
+                Write("fight-boss", i, d => { d.Until(() => d.Overlay.Bosses[0].AreRulesShown); d.Rest(4); }, lasts: true);
                 Write("fight-first", i, d => d.Rest(1.4f));
                 Write("fight-opening", i, d => d.Rest(.7f), false);
                 Write("fight-way", i, d => { d.Until(() => d.Fight.Moment.Kind == MomentKind.Between); d.Rest(1.55f); });
@@ -160,7 +160,7 @@ namespace Game.BattleOverlay.Tests
                     for (var u = 0; u < 4; u++) units[u].Gauge.Milli = Math.Min(units[u].Gauge.MaxMilli, 130_000 + 85_000 * u);
                     units[2].Health = units[2].MaxHealth / 6;
                     d.Rest(.5f);
-                });
+                }, lasts: true);
                 Write("fight-drag", i, d =>
                 {
                     d.Rest(1);
@@ -183,9 +183,9 @@ namespace Game.BattleOverlay.Tests
         }
 
         /// <summary>Unity is not there: the field and the figures are the kit's own sample pictures, at the places that BattleView says.</summary>
-        private static void Write(string screen, int glass, Action<Desk> play, bool skipsOpening = true, Func<Desk, ScreenLayout>? page = null, bool loses = false, bool isAlone = false)
+        private static void Write(string screen, int glass, Action<Desk> play, bool skipsOpening = true, Func<Desk, ScreenLayout>? page = null, bool loses = false, bool isAlone = false, bool lasts = false)
         {
-            var fight = Fights.Start(1, s => !loses ? Fights.WithADraughtForOne(s) : s with { Players = s.Players.Select(p => p with { Unit = p.Unit with { MaxHealth = 60, Attack = 1 } }).ToArray() });
+            var fight = Fights.Start(1, s => !loses ? Fights.WithADraughtForOne(lasts ? Fights.WithALastingBoss(s) : s) : s with { Players = s.Players.Select(p => p with { Unit = p.Unit with { MaxHealth = 60, Attack = 1 } }).ToArray() });
             if (!skipsOpening) fight = FightOrder.Test(Fights.Config, 1).Start(Fights.Config);
             var desk = new Desk(fight, glass);
             play(desk);

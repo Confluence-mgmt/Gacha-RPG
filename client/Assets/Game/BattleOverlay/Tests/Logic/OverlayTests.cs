@@ -98,7 +98,7 @@ namespace Game.BattleOverlay.Tests
         public void BossRulesAndMarks()
         {
             // The shipped boss: what the config says about it, for some seconds, right above the strip.
-            var desk = new Desk(Fights.Start(1));
+            var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss));
             Assert.IsFalse(desk.Overlay.Bosses.Single().IsShown);
             CollectionAssert.AreEqual(new[] { "Weak to Water" }, desk.Overlay.Bosses[0].Facts.Lines);
             CollectionAssert.IsEmpty(desk.Overlay.Bosses[0].Facts.Marks);
@@ -156,7 +156,7 @@ namespace Game.BattleOverlay.Tests
         [Test]
         public void NextBlowGoesFromGreenToRed()
         {
-            var desk = new Desk(Fights.Start(1));
+            var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss));
             var panel = desk.Overlay.Bosses.Single();
             desk.Until(() => panel.IsShown);
             var unit = desk.Fight.Figures.Single(f => f.IsGiant).Unit;
@@ -660,7 +660,7 @@ namespace Game.BattleOverlay.Tests
         [Test]
         public void DrawingMakesNoGarbage()
         {
-            var desk = new Desk(Fights.Start(1));
+            var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss));
             desk.Until(() => desk.Overlay.Bosses[0].IsShown);
             desk.Rest(3);
             long made = 0, pictures = 0;

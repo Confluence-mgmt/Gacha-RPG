@@ -57,6 +57,9 @@ namespace Game.BattleOverlay.Tests
             Waves = setup.Waves.Select(w => w with { Enemies = w.Enemies.Select(e => e.Unit.IsBoss ? change(e) : e).ToArray() }).ToArray(),
         };
 
+        /// <summary>The boss lives long enough to be looked at, whatever the items of the config do to it.</summary>
+        public static BattleSetup WithALastingBoss(BattleSetup setup) => WithBoss(setup, b => b with { Unit = b.Unit with { MaxHealth = b.Unit.MaxHealth * 20 } });
+
         /// <summary>Until something is so, and never longer than a fight can last.</summary>
         public static void PlayUntil(this Fight fight, Func<bool> isSo, Action? eachPicture = null)
         {
