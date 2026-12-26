@@ -30,6 +30,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         foreach (var banner in tables.BannerTable.All) CheckBanner(banner);
         foreach (var drop in tables.DropTable.All) CheckDrop(drop);
         PlayerRanks();
+        Impact();
         Rewards();
         Economy();
         Goods();

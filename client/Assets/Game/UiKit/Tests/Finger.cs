@@ -26,7 +26,12 @@ namespace Game.UiKit.Tests
 
         private static KitScreen? Screen(string id) => All().LastOrDefault(s => s.Parts.Any(e => e.Id == id));
 
-        /// <summary>From the back to the front.</summary>
-        private static KitScreen[] All() => Object.FindObjectsByType<KitScreen>(FindObjectsSortMode.None).OrderBy(s => s.Layer).ToArray();
+        /// <summary>
+        /// From the back to the front, and of each layer only the screen that came last. The one before it stands there for a moment more, so
+        /// that nothing flickers, but it is deaf: whoever finds its parts takes the page he comes from for the one he waits for (run 51964819676).
+        /// </summary>
+        private static KitScreen[] All() => Object.FindObjectsByType<KitScreen>(FindObjectsSortMode.None)
+            .GroupBy(s => (s.transform.parent, s.DrawnBy, s.Layer)).Select(g => g.OrderBy(s => s.transform.GetSiblingIndex()).Last())
+            .OrderBy(s => s.Layer).ToArray();
     }
 }

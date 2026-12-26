@@ -28,13 +28,13 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | merged |
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | merged |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
-| T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | in flight |
+| T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | merged |
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
 | T-025 | Style guide with three directions | parallel | none | parked |
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
-| T-029 | Effects kit for five elements | parallel | T-028, T-023 | todo |
+| T-029 | Effects kit for five elements | parallel | T-028, T-023 | in flight |
 | T-030 | Master character: Kaeda, still | serial | T-036 | todo |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
@@ -60,7 +60,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
-| T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | in flight |
+| T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | approved e54a389fa21cae712391a6cb654b9739509046ab |
 | T-056 | Friends and guilds | parallel | T-043 | merged |
 | T-057 | Arena on the server | parallel | T-052 | merged |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | merged |
@@ -85,10 +85,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | in flight |
 | T-079 | Units, equipment and growing | parallel | T-077 | merged |
-| T-080 | Summon | parallel | T-028, T-077 | approved 7ddaf375bc9df70aefa04e6cf9ea148571e2d871 |
+| T-080 | Summon | parallel | T-028, T-077 | merged |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | merged |
 | T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | todo |
-| T-083 | Real pictures out of Unity | serial | T-040 | approved 3bcd2b570e960766e1049294c9bf0d355a256821 |
+| T-083 | Real pictures out of Unity | serial | T-040 | merged |
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | in flight |
 | T-086 | One database connection at a time | parallel | none | merged |
@@ -98,3 +98,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | todo |
 | T-091 | A real list of words for names | parallel | T-055 | in flight |
 | T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | todo |
+| T-093 | No file that every ticket has to change | serial | T-055, T-085, T-087, T-091 | todo |
