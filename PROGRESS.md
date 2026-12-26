@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T09:33Z | T-077 approved b299be1
+Heartbeat: 2026-12-26T09:33Z | Lesson: a stand-in that loses calls
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
