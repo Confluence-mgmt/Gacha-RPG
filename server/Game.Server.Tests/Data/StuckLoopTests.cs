@@ -65,7 +65,7 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
                 await UntilAsync(() => PassAsync(world, () => jobs.All(job => job.IsCompleted)), "the deadline ends them");
                 foreach (var job in jobs) Assert.Equal(ErrorCodes.TryAgain, (await Assert.ThrowsAsync<RefusedException>(() => job)).Message);
                 // Nobody could end a session until here. What is gone all the same, Npgsql broke itself (see above).
-                if (!canEndSessions) goneByItself += commands.Count(command => command.Connection!.FullState == ConnectionState.Broken);
+                if (!canEndSessions) goneByItself += commands.Count(command => command.Connection!.FullState is ConnectionState.Broken or ConnectionState.Closed);
                 await ExecuteAsync(database, $"ALTER ROLE {role} CONNECTION LIMIT -1");
                 await OpenAllAsync();
                 await UntilAsync(async () => await ScalarAsync<long>(database, "SELECT count(*) FROM pg_stat_activity WHERE usename = @role AND xact_start IS NOT NULL", ("role", role)) == 0, "none of their sessions is left");
