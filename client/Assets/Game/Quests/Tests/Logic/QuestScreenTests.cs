@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Game.BattleView;
 using Game.Contracts;
 using Game.Menu;
@@ -382,11 +383,12 @@ namespace Game.Quests.Tests
         public void ANewTabBeginsAtItsTop()
         {
             for (var i = 0; i < 8; i++) _calls.Events.Add(new Contracts.EventInfo { Id = "ev_more_" + i, Kind = EventKind.Unit, EndsAtMs = _menu.Server.TimeMs + 1, ShopClosesAtMs = _menu.Server.TimeMs + 86_400_000 });
+            _menu.Player.Progress.Daily = _menu.Player.Progress.Daily.Concat("abcdefgh".Select(c => new DailyStageInfo { Id = "more_" + c })).ToArray();
             _menu.Start();
             Go("Exploring");
             _menu.Scroll(600);
-            Tap("Pages/giants");
-            Tap("Pages/events");
+            Assert.AreEqual(600, _menu.ListAt);
+            Tap("Pages/material");
             Assert.AreEqual(0, _menu.ListAt);
         }
 
@@ -405,6 +407,25 @@ namespace Game.Quests.Tests
             Assert.IsEmpty(_fights);
             Tap("Close");
             Assert.IsTrue(_menu.Has("Cost"), "still on the same page");
+        }
+
+        /// <summary>The server counts less, and its number is still on the way: until then the sheet stays, although the phone believes in enough.</summary>
+        [Test]
+        public void TheSheetWaitsForTheRightNumber()
+        {
+            _menu.Start();
+            Go("Quests");
+            Tap("Stage/s2_4");
+            _menu.Player.Energy = new EnergyInfo { Points = 1, Cap = 119, RefillPoints = 119, RefillPrice = FakePlayer.Goods(("crystals", 50)), RefillsLeft = 3, Offer = "offer-2" };
+            var late = new TaskCompletionSource<bool>();
+            _menu.Server.Slow = () => _menu.Server.Calls.Last() == "GetDaily" ? late.Task : Task.CompletedTask;
+            Tap(MenuFrame.Main);
+            Assert.AreEqual(100, _menu.Desk.Player.Daily.Energy.Points);
+            Assert.IsTrue(_menu.Desk.PopUp is EnergyPopUp);
+            late.SetResult(true);
+            _menu.Pass(500);
+            Assert.AreEqual(1, _menu.Desk.Player.Daily.Energy.Points);
+            Assert.IsTrue(_menu.Desk.PopUp is EnergyPopUp);
         }
 
         [Test]
