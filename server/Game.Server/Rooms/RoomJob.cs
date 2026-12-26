@@ -177,7 +177,10 @@ public sealed class RoomJob(
             throw;
         }
         var now = clock.Now();
-        _well = new(before is not null && now - before.Until <= LongestGapMs ? before.Since : now, now);
+        var goesOn = before is not null && now - before.Until <= LongestGapMs;
+        if (before is not null && !goesOn)
+            log.LogWarning("The last sign of life of this server was {Gap} ms ago. It judges the fights of others only after {Silent} without such a gap", now - before.Until, Silent);
+        _well = new(goesOn ? before!.Since : now, now);
     }
 
     private async Task MarkOpenFightsAsync(CancellationToken stop)

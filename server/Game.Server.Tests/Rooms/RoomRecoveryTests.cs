@@ -299,10 +299,8 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         await server.AgeAsync(Later);
         await server.RoundsAsync(2);
         Assert.Equal("open fighting", await server.FightRowAsync(bob.Id));
-        // Two of these are enough when all goes well. One failed sign of life on the way rightly begins the time again, so there is room
-        // for that once. If this is not enough, the log says what happened.
+        Assert.Single(log.Lines, line => line.StartsWith("Warning", StringComparison.Ordinal) && line.Contains("sign of life", StringComparison.Ordinal));
         await server.RoundsAsync(4);
-        for (var more = 0; more < 6 && await server.FightRowAsync(bob.Id) == "open fighting"; more++) await server.RoundsAsync(1);
         var row = await server.FightRowAsync(bob.Id);
         Assert.True(row == "cancelled none f", $"{row}\n{string.Join('\n', log.Lines.Where(line => line.StartsWith("Warning", StringComparison.Ordinal) || line.StartsWith("Error", StringComparison.Ordinal)))}");
     }
