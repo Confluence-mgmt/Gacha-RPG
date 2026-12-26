@@ -11,7 +11,7 @@ namespace Game.BattleView
         private const float StrikeTicks = 7, FarMilli = 4_000;
         private const float BarWidth = 140, GiantBarWidth = 260, BarHeight = 14, BarGap = 22, WalkIn = 150;
         // The way to the next battle, docs/REFERENCE_TOUR.md: START on the right, the last battle on the left.
-        private const float LineY = 298, LineFrom = 990, LineTo = 90;
+        private const float LineAt = 0.56f, LineFrom = 990, LineTo = 90;
         // sortingOrder is a short: 32,767 is the end. A figure has FigurePlace.Order, up to 10,009.
         private const int BehindAll = -10, Shadows = 0, Figures = 10, Hits = 15_000, Bars = 16_000, Dark = 20_000, Way = 21_000, Under = 25_000;
 
@@ -158,18 +158,20 @@ namespace Game.BattleView
             _line.enabled = _start.enabled = _last.enabled = _mark.enabled = solid > 0;
             if (solid <= 0) return;
             // On a tablet it stays in the middle, as wide as on a phone.
+            // 298 under the top at 1871 high. A taller phone has more field, and a notch, over it.
+            var y = _layout.BandTop * LineAt;
             var left = (_layout.Width - SceneFrame.CanvasSize.x) / 2;
-            _line.transform.localPosition = At(left + LineTo, LineY);
+            _line.transform.localPosition = At(left + LineTo, y);
             _line.transform.localScale = Size(LineFrom - LineTo, 6);
             _line.color = Clear(new Color(0.6f, 0.7f, 0.85f), solid);
-            Dot(_start, left + LineFrom, 64, Clear(new Color(0.45f, 0.75f, 0.95f), solid));
-            Dot(_last, left + LineTo, 84, Clear(new Color(0.93f, 0.3f, 0.28f), solid));
-            Dot(_mark, left + LineFrom + ((LineTo - LineFrom) * moment.MarkAtTime(time)), 44, Clear(Color.white, solid));
+            Dot(_start, left + LineFrom, y, 64, Clear(new Color(0.45f, 0.75f, 0.95f), solid));
+            Dot(_last, left + LineTo, y, 84, Clear(new Color(0.93f, 0.3f, 0.28f), solid));
+            Dot(_mark, left + LineFrom + ((LineTo - LineFrom) * moment.MarkAtTime(time)), y, 44, Clear(Color.white, solid));
         }
 
-        private void Dot(SpriteRenderer dot, float x, float size, Color color)
+        private void Dot(SpriteRenderer dot, float x, float y, float size, Color color)
         {
-            dot.transform.localPosition = At(x, LineY);
+            dot.transform.localPosition = At(x, y);
             dot.transform.localScale = Size(size, size);
             dot.color = color;
         }
