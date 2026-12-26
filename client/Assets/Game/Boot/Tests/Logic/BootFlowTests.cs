@@ -197,6 +197,21 @@ namespace Game.Boot.Tests
             Assert.AreEqual(new[] { true }, _store.Saves);
         }
 
+        /// <summary>The player gave up, tried once more, and now the phone does say that the key is gone: the words follow.</summary>
+        [Test]
+        public async Task AfterGivingUpRetryStartsFromTheBeginning()
+        {
+            _store.Trouble = SecretState.Later;
+            var flow = App();
+            for (var tries = 0; tries < 3; tries++) await flow.RunAsync();
+            flow.GiveUp();
+            Assert.IsTrue(flow.GaveUp);
+            _store.Trouble = SecretState.Lost;
+            await flow.RunAsync();
+            Assert.IsFalse(flow.GaveUp);
+            StringAssert.Contains("is gone", Page(flow).Body);
+        }
+
         [Test]
         public async Task ADoorThatOpensStartsTheCountAnew()
         {
@@ -226,7 +241,7 @@ namespace Game.Boot.Tests
             flow.Changed += () => opened.TrySetResult(true);
 
             await _connection.Service<IPlayerService>().GetState();
-            await opened.Task;
+            Assert.AreSame(opened.Task, await Task.WhenAny(opened.Task, Task.Delay(10_000)), "nobody opened it");
 
             CollectionAssert.AreEquivalent(new[] { "Login", "Open", "GetState", "GetState", "Login", "GetState", "Open" }, _server.Calls);
             Assert.AreEqual(_server.TimeMs, flow.Daily!.ServerTimeMs);
