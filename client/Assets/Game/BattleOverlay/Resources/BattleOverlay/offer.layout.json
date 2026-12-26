@@ -1,0 +1,9 @@
+{
+ "about": "After a defeat: go on, or not. The price never rises.",
+ "screen": "offer",
+ "elements": [
+  {"id": "Box", "part": "pop-up", "rect": [60, 820, 960, 640], "at": "middle", "text": "{text:battle.defeat}", "text2": "-"},
+  {"id": "Give up", "part": "second-button", "rect": [108, 1290, 400, 130], "at": "middle", "text": "{text:battle.give_up}"},
+  {"id": "Stand up", "part": "main-button", "rect": [572, 1290, 400, 130], "at": "middle", "text": "{text:battle.stand_up}", "icon": "crystal"}
+ ]
+}

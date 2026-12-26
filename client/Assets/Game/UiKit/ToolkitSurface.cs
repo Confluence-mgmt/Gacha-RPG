@@ -61,7 +61,7 @@ namespace Game.UiKit
         public void List(Box window, float height)
         {
             _window = window;
-            _list = new ScrollView(ScrollViewMode.Vertical) { name = "List", verticalScrollerVisibility = ScrollerVisibility.Hidden };
+            _list = new ScrollView(ScrollViewMode.Vertical) { name = "List", verticalScrollerVisibility = ScrollerVisibility.Hidden, horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             Lay(_list, window, default);
             _list.contentContainer.style.height = height;
             _list.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Scroll());
