@@ -35,7 +35,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | in flight |
-| T-030 | Master character: Kaeda, still | serial | T-036 | todo |
+| T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | todo |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
@@ -77,7 +77,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088 | todo |
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069 | todo |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
-| T-072 | The check runs in parts | serial | none | approved be907b216f59c2481be895497ccee2d4860eac37 |
+| T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
@@ -99,3 +99,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-091 | A real list of words for names | parallel | T-055 | in flight |
 | T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | todo |
 | T-093 | No file that every ticket has to change | serial | T-055, T-085, T-087, T-091 | todo |
+| T-094 | Art tools for key poses in pixels | parallel | T-036, T-037 | in flight |
