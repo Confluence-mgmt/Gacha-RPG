@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T19:14Z | T-085 last round
+Heartbeat: 2026-12-26T19:17Z | T-049 last round
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits for the keys of fal.ai and PixelLab | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | T-085 raid ranking (PR 118): 5eadb3c, findings repaired, green, last round of review; merges after PR 127 (room test) | reviewer | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
 | Guard: each .asmdef compiled by itself, so that Unity never finds a fault of names after a merge (PR 128 repaired the one of T-078) | worker | - | claude/asmdef-guard | ../Gacha-RPG-asmdef-guard |
-| T-049 economy simulator (PR 125): review of 44885e0 refused for small things, repairs under way, last round with the same reviewer | worker | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
+| T-049 economy simulator (PR 125): e49e380, 9 points repaired, green, last round of review | reviewer | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
 
 ## Order into main
 
