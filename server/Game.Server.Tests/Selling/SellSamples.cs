@@ -1,7 +1,9 @@
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Tests.Battles;
+using Game.Server.Tests.Configs;
 using Game.Server.Tests.Equipment;
+using Game.Server.Tests.Rooms;
 using Newtonsoft.Json.Linq;
 
 namespace Game.Server.Tests.Selling;
@@ -57,16 +59,23 @@ internal static class SellSamples
     }
 
     /// <summary>The stages, units and items of the battle tests, with items to sell and an event that has a stage of its own.</summary>
-    public static (string Name, string Value) Fights { get; } = MakeFights();
+    public static (string Name, string Value) Fights { get; } = SellServers.WithPrices(WithItems(BattleSamples.Content), more: ("events", """{ "events": [{ "id": "fair", "stages": ["st_more"] }] }"""));
 
-    private static (string Name, string Value) MakeFights()
+    /// <summary>The raids of the room tests, with one that drops an item with 3 stars each time.</summary>
+    public static (string Name, string Value) Raids { get; } = SellServers.WithPrices(WithItems(RoomServer.Content), more: ("drops", """
+        { "drops": [
+          { "id": "d_raid", "entries": [{ "reward": { "kind": "equipment", "id": "eq_tin", "count": 1 }, "chanceBp": 10000 }] },
+          { "id": "d_luck", "entries": [{ "reward": { "kind": "currency", "id": "dupe_token", "count": 5 }, "chanceBp": 10000 }] }] }
+        """));
+
+    private static (string Name, string Value) WithItems((string Name, string Value) config)
     {
-        var files = ConfigFiles.FromFolder(BattleSamples.Content.Value);
+        var files = ConfigFiles.FromFolder(config.Value);
         var equipment = ConfigLoader.Parse(files, "equipment");
         foreach (var (id, stars) in new[] { ("eq_tin", 3), ("eq_bone", 3), ("eq_iron", 4), ("eq_star", 5) })
             ((JArray)equipment["equipment"]!).Add(JObject.Parse(
                 $$"""{ "id": "{{id}}", "stars": {{stars}}, "type": "heal", "stats": { "hp": 0, "atk": 10, "def": 0 }, "skill": "k_item", "unearnable": "test"{{(stars < 5 ? ", \"ownPower\": \"a test wrote it\"" : "")}} }"""));
-        var folder = TestConfig.With([.. files.With("equipment", equipment.ToString()).Present.Select(name => (name, name == "equipment" ? equipment.ToString() : files.Text(name)!))]);
-        return SellServers.WithPrices(folder, more: ("events", """{ "events": [{ "id": "fair", "stages": ["st_more"] }] }"""));
+        files = files.With("equipment", equipment.ToString());
+        return TestConfig.With([.. files.Present.Select(name => (name, files.Text(name)!))]);
     }
 }

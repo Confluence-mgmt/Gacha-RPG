@@ -12,6 +12,7 @@ using Game.Server.Tests.Configs;
 using Game.Server.Tests.Drops;
 using Game.Server.Tests.Equipment;
 using Game.Server.Tests.Privacy;
+using Game.Server.Tests.Rooms;
 using Game.Sim;
 using Game.Sim.FromConfig;
 using Grpc.Core;
@@ -371,6 +372,34 @@ public sealed class SellTests(SellServers servers, PostgresFixture postgres) : I
         }
 
         static string Names(IEnumerable<string> items) => string.Join(", ", items.CountBy(item => item).OrderBy(line => line.Key, StringComparer.Ordinal).Select(line => $"{line.Key} {line.Value}"));
+    }
+
+    /// <summary>
+    /// A won room places its drops through the same call as a battle. PR 82 changes that line of RoomEnder too, so it is written once PR 82 is on main:
+    /// from then on RoomReward has a Rank, and this test is red until RoomEnder has the line that stands in Selling/README.md. Then take the condition away.
+    /// </summary>
+    [Fact]
+    public async Task RoomsGoTheSameWay()
+    {
+        var wired = typeof(RoomReward).GetProperty("Rank") is not null;
+        await using var server = await RoomServer.StartAsync(postgres, Raids);
+        var players = await server.PlayersAsync(2);
+        foreach (var player in players)
+        {
+            using var phone = server.Server.Connect(player.Account.Token);
+            await phone.GiveAsync(Gift.Item("eq_tin"));
+            if (player == players[0]) await ShopOf(phone).ChooseAutoSell(new() { RequestId = Guid.NewGuid(), Auto = new() { ThreeStars = true } });
+        }
+        await server.RoomAsync("r_rats", players);
+        await server.FightAsync(players);
+        await server.ToTheEndAsync(players);
+        await server.UntilAsync(() => players.All(player => player.Result is not null));
+
+        Assert.Equal(wired ? (1L, 7L) : (2L, 0L), await HasAsync(players[0]));
+        Assert.Equal((2L, 0L), await HasAsync(players[1])); // chose nothing
+
+        async Task<(long Items, long Gold)> HasAsync(RoomPlayer player) =>
+            (await ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM equipment WHERE player_id = @me AND item = 'eq_tin'", ("me", player.Id)), await player.HasAsync("gold"));
     }
 
     /// <summary>
