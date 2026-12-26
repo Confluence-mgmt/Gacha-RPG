@@ -13,21 +13,21 @@ public sealed record BotRaid(string Id, string Stage, int Ticks, int Level);
 
 /// <summary>
 /// The config of the game as it is, and two raids in it: there are none yet. "boss" is the Giant Boss that the game has, with its waves and its fight of about a minute and a half. "short" is
-/// against two of its smallest enemies, who hold out for some seconds, for the check.
+/// against two of its smallest enemies, whom nobody can beat before the time is up, for the check: so each fight takes the same few seconds, and what is planned in it also happens.
 /// </summary>
 public static class Content
 {
-    public static readonly BotRaid Boss = new("bots_boss", "fire_giant_advanced", 2_400, 70), Short = new("bots_short", "bots_short", 240, 70);
+    public static readonly BotRaid Boss = new("bots_boss", "fire_giant_advanced", 2_400, 70), Short = new("bots_short", "bots_short", 150, 70);
 
     private const string Tough = "bots_tough_hound";
 
-    private const int MoreHealth = 2;
+    private const int MoreHealth = 100;
 
     /// <summary>Four units with three items each, the reference party of tools/balance.</summary>
     public static IReadOnlyList<(string Unit, string[] Items)> Party { get; } = ReadParty();
 
-    /// <summary>Writes the config of the bots into a new folder.</summary>
-    public static void Write(string folder)
+    /// <summary>Writes the config of the bots into a new folder. The time limit is the same for all stages of a config, so it goes by the raid that is played.</summary>
+    public static void Write(string folder, BotRaid played)
     {
         Directory.CreateDirectory(folder);
         foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "config"), "*.json")) File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
@@ -46,6 +46,13 @@ public static class Content
         (tough["id"], tough["stats"]!["hp"]) = (Tough, (long)tough["stats"]!["hp"]! * MoreHealth);
         enemies["enemies"]!.AsArray().Add(tough);
         File.WriteAllText(Path.Combine(folder, "enemies.json"), enemies.ToJsonString());
+
+        if (played == Short)
+        {
+            var combat = Read(Path.Combine(folder, "combat.json"));
+            combat["rules"]!["battle"]!["timeLimitMs"] = Short.Ticks * 1000 / 30;
+            File.WriteAllText(Path.Combine(folder, "combat.json"), combat.ToJsonString());
+        }
 
         var raids = Read(Path.Combine(folder, "raids.json"));
         foreach (var raid in new[] { Boss, Short }) raids["raids"]!.AsArray().Add(new JsonObject { ["id"] = raid.Id, ["stage"] = raid.Stage });

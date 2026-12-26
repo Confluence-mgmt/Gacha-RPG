@@ -14,7 +14,7 @@ public sealed record PlannedTap(int Tick, int Unit, InputAction Action, int Targ
 
 /// <summary>One player: the line, and what goes wrong in which tick of the fight.</summary>
 /// <param name="LeavesAt">On purpose, in this tick.</param>
-/// <param name="FirstUnit">Where the list of units begins, so that not every fight is the same four.</param>
+/// <param name="FirstUnit">Where the list of units begins.</param>
 public sealed record BotPlan(
     int Number, LinePlan Line, bool IsIdle, int? LeavesAt, Trouble[] Troubles, bool LeavesLobby, bool FallsOutInCountdown, int CountdownBackAfterMs, int FirstUnit, ulong Seed)
 {
@@ -83,6 +83,9 @@ public static class Mix
 
 public static class Plan
 {
+    /// <summary>Units in the box of each bot.</summary>
+    private const int Party = 4;
+
     /// <param name="length">About how many ticks a fight of this raid takes, so that most of what is planned also happens.</param>
     public static RoomPlan Of(ulong seed, int number, int length)
     {
@@ -92,7 +95,9 @@ public static class Plan
         for (var i = 0; i < size; i++) bots[i] = Bot(new(dice.Long(), 1), i, length);
         // One at a time in the lobby, and somebody has to stay.
         var quits = size > 1 && dice.Chance(Mix.LeavesLobby * size) ? dice.Below(size) : -1;
-        for (var i = 0; i < size; i++) bots[i] = bots[i] with { LeavesLobby = i == quits };
+        // Friends who play together bring different ones: four of the healer would fight for minutes against anything.
+        var first = dice.Below(Party);
+        for (var i = 0; i < size; i++) bots[i] = bots[i] with { LeavesLobby = i == quits, FirstUnit = (first + (i == 0 ? 0 : i + Party - size)) % Party }; // 13.1: a host of three brings two
         return new(seed, number, bots);
     }
 
@@ -110,7 +115,7 @@ public static class Plan
             if (troubles[0].BackAfterMs is not null && dice.Chance(Mix.Twice)) troubles.Add(new(dice.Between(first + 1, Math.Max(first + 1, last - 1)), How(), Back()));
         }
         var isOut = dice.Chance(Mix.OutInCountdown);
-        return new(number, line, dice.Chance(Mix.Idle), leaves, [.. troubles.Where(trouble => trouble.At < (leaves ?? int.MaxValue))], false, isOut, dice.Between(300, 8_000), dice.Below(4), dice.Long());
+        return new(number, line, dice.Chance(Mix.Idle), leaves, [.. troubles.Where(trouble => trouble.At < (leaves ?? int.MaxValue))], false, isOut, dice.Between(300, Math.Clamp(length * 25, 300, 8_000)), 0, dice.Long());
 
         Gone How() => dice.Chance(Mix.Silent) ? Gone.FallsSilent : Gone.HangsUp;
 

@@ -76,7 +76,7 @@ public static class Crowd
     {
         Directory.CreateDirectory(order.Folder);
         var config = Path.Combine(order.Folder, "config-" + Guid.NewGuid().ToString("N"));
-        Content.Write(config);
+        Content.Write(config, order.Raid);
         await using var postgres = await Postgres.StartAsync();
         await using var server = new Child<HostLook>([Host.Argument], order.Cores,
         [
@@ -123,7 +123,7 @@ public static class Crowd
         {
             Order = order,
             Rooms = rooms,
-            Verdict = Judge.Of(rooms, await LeftoverAsync(postgres.Database, after, before)),
+            Verdict = Judge.Of(rooms, await LeftoverAsync(postgres.Database, after, before) with { WasWarm = order.WarmUp > 0 }),
             Host = then,
             Seconds = seconds,
             Fought = fought,
