@@ -31,7 +31,7 @@ namespace Game.SummonScreens
         private DoorInfo? _paid;
         private List<StagePage> _pages = new List<StagePage> { new PosterPage() };
         private int _at, _before, _way = 1;
-        private float _stands, _second, _arrows;
+        private float _stands, _arrows;
         private float? _walks;
         private bool _gone, _bright;
 
@@ -143,7 +143,7 @@ namespace Game.SummonScreens
 
         public override void Tick(float milliseconds)
         {
-            Clock(milliseconds);
+            Clock();
             if (Desk.PopUp != null) return; // nobody sees it
             if (_pages.Count < 2) return;
             _arrows += milliseconds;
@@ -175,25 +175,27 @@ namespace Game.SummonScreens
             StageFigures.Free();
         }
 
-        private void Clock(float milliseconds)
+        /// <summary>Its end can come while the player looks at it. What is left till then the frame writes anew (Desk.Left).</summary>
+        private void Clock()
         {
-            _second += milliseconds;
-            if (_second < 1000) return;
-            _second = 0;
-            if (_info.EndsAtMs == 0 || _gone) return;
-            Show(); // the time that is left, and the buttons when none is
-            if (_asked == _info.EndsAtMs || !Over) return;
+            if (_gone || _asked == _info.EndsAtMs || !Over) return;
             _asked = _info.EndsAtMs; // the server has the last word, once: its end can have moved
+            Show(); // the buttons are dull at once
             Desk.Load(this);
         }
 
         /// <summary>price in crystals, right on the button. Dull while something is missing, and a tap says what.</summary>
-        private Element Buy(string id, float x, string words, int price) => Make.Part(id, "main-button", "bottom", x, 1760, 485, 129, e =>
+        private Element Buy(string id, float x, string words, int price)
         {
-            (e.Text, e.Text2, e.Icon) = (words, Written.Number(price), "crystal");
-            if (_page == null && !Over) e.State = State.Loading;
-            else if (!Ready || price > Desk.Player.Crystals || Shut(price)) e.Tint = "off";
-        });
+            var coming = _page == null && !Over;
+            var dull = !coming && (!Ready || price > Desk.Player.Crystals || Shut(price));
+            return Make.Part(id, dull ? "second-button" : "main-button", "bottom", x, 1760, 485, 129, e =>
+            {
+                (e.Text, e.Text2, e.Icon) = (words, Written.Number(price), "crystal");
+                if (coming) e.State = State.Loading;
+                if (dull) e.Tint = "off";
+            });
+        }
 
         /// <summary>It would need bought crystals, and those buy no pull here.</summary>
         private bool Shut(int price) => _paid is { IsOpen: false } && price > Desk.Player.CrystalsFree;
@@ -305,20 +307,20 @@ namespace Game.SummonScreens
             var stats = values?.Unit?.Stats90 ?? values?.Item?.Stats;
             var stars = values?.Unit?.Stars ?? values?.Item?.Stars ?? 0;
             yield return Make.Part(slot + "Stars", "star-row", "top", (stars > 0 ? 36 : 3000) + aside, 620, 270, 54, e => e.Count = e.Max = Math.Max(1, stars));
-            yield return Make.Text(slot + "Level", "top", 40 + aside, 700, 440, 56, values?.Unit != null ? words.Text(TextIds.Level90) : null, "body");
+            yield return Make.Text(slot + "Level", "top", 40 + aside, 676, 440, 54, values?.Unit != null ? words.Text(TextIds.Level90) : null, "body");
             var rows = new[] { (TextIds.Hp, "heal", stats?.Hp), (TextIds.Atk, "physical", stats?.Atk), (TextIds.Def, "defense", stats?.Def) };
             for (var i = 0; i < rows.Length; i++)
             {
                 var (word, tint, value) = rows[i];
-                yield return Make.Part(slot + "Value/" + i, "name-plate", "top", (stats != null ? 40 : 3000) + aside, 768 + 72 * i, 110, 60, e => (e.Text, e.Role, e.Tint) = (words.Text(word), "label", tint));
-                yield return Make.Text(slot + "Value/" + i + "/Number", "top", 172 + aside, 768 + 72 * i, 240, 60, value == null ? null : Written.Number((long)value), "number");
+                yield return Make.Part(slot + "Value/" + i, "name-plate", "top", (stats != null ? 92 : 3000) + aside, 734 + 60 * i, 110, 52, e => (e.Text, e.Role, e.Tint) = (words.Text(word), "label", tint));
+                yield return Make.Text(slot + "Value/" + i + "/Number", "top", 224 + aside, 734 + 60 * i, 240, 52, value == null ? null : Written.Number((long)value), "number");
             }
 
             // The words at the foot of the poster, as the reference has them: what is sure, and when.
             var poster = page is PosterPage;
             var lines = poster ? Say.Promises(Desk, _info).ToArray() : Array.Empty<string>();
             yield return Make.Part(slot + "Band", "art", "bottom", (poster ? -(Wide - 1080) / 2 : 3000) + aside, 1218, Wide, Bottom - 1218, e => (e.Art, e.Tint) = ("ground", "scrim"));
-            yield return Make.Text(slot + "Title", "bottom", 40 + aside, 1226, 1000, 72, poster ? Say.Banner(Desk, _info) + "  " + (_info.Featured == null && !words.HasName("banner." + _info.Id) ? "" : Say.Kind(Desk, _info.Kind)) : null, "title", "center");
+            yield return Make.Text(slot + "Title", "bottom", 40 + aside, 1226, 1000, 72, poster ? Say.Banner(Desk, _info) + "  " + Say.Kind(Desk, _info.Kind) : null, "title", "center");
             for (var i = 0; i < 4; i++)
                 yield return Make.Text(slot + "Line/" + i, "bottom", 40 + aside, 1300 + 48 * i, 1000, 46, i < lines.Length ? lines[i] : null, i == 0 ? "label" : "quiet", "center");
             yield return Make.Text(slot + "Note", "bottom", 40 + aside, 1456, 1000, 44, moves != null ? words.Text(TextIds.Note) : null, "small");

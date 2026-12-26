@@ -32,6 +32,19 @@ The recording is not in the repo, and neither is a frame of it. Seconds are thos
 run the tests (`--filter FullyQualifiedName~SummonScreens`), copy the pictures of this folder beside those of a copy of the look, then
 `preview.mjs shots [folder outside the repo]` (`UiKit/Preview~`).
 
-@@TABLE@@
+| Capture | Second | The same | Not the same, and why |
+|---|---|---|---|
+| `Summon` | 395 | first banner 966 x 440, the next 1016 x 255, one every 325, end over the right corner, no Back | no flag for trying a unit out and no tickets: we have neither. An end is told as the time that is left |
+| `Banner` | 396.5 | stage from edge to edge, 383 to 1137, words about what is sure at its foot, arrows that blink, dots, room and crystals, counter, bought and free, both pulls, end and Details | no try-out, no pull for bought crystals only: their places are free. The counter says how near the sure one is, or the free choice; there is no exchange. Title: Summon |
+| `Banner-draws`, `-moves`, `-arts` | 402 to 415 | name and kind at the top left, small figure on a floor that goes back, note at the foot, moves one after the other for as long as there, page stays until the player turns it | a plain figure until there is art. No name of the move: there are none in `strings/` yet, `skill.[id]` in the names shows one |
+| `Banner-slides` | 401 | a page goes out sideways, the next one comes after it | in the time of the look, 0.25 s, there about 0.3 |
+| `Banner-values` | 434 | element, stars, values left, figure right | what the moves do is not there: no such texts yet |
+| `Chances`, `Pulls` | not opened there | - | specification, 9.4 |
+| `Ask`, `Choice` | not opened there | - | specification, 9.3 and 9.4 |
+| `Bell...` | not shown there | - | add-on 8 |
+
+Measured there: the poster turns after 4.4 s, the arrows change every 0.6 s, Skill 2.7 s, then the three others 2.0, 2.3 and 4.9 s.
+No sound yet: the project has none.
+
 `ScreenshotTests.Places` holds the places on three kinds of glass without Unity. The pictures `summon`, `banner`, `chances`,
 `summon-price` and `bell` come from Unity after each merge.

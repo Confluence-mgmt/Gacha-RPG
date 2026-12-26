@@ -20,11 +20,13 @@ namespace Game.SummonScreens
 
         /// <summary>The ends that the server was asked about when they came.</summary>
         private readonly HashSet<(string, long)> _asked = new HashSet<(string, long)>();
-        private float _second;
 
         public SummonPage(PullMemory memory) => _memory = memory;
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
+
+        /// <summary>The tabs lead away from here, as in the recording.</summary>
+        public override bool HasBack => false;
 
         public override IEnumerable<Element> Parts()
         {
@@ -73,14 +75,15 @@ namespace Game.SummonScreens
             if (id.StartsWith(Card, StringComparison.Ordinal) && _banners?.FirstOrDefault(b => b.Id == id.Substring(Card.Length)) is { } info) Desk.Go(new BannerView(_memory, info));
         }
 
-        /// <summary>Once a second: a banner may end while the player looks at it. Then the server is asked once what there is now.</summary>
+        /// <summary>A banner may end while the player looks at it. Then the server is asked once what there is now.</summary>
         public override void Tick(float milliseconds)
         {
-            _second += milliseconds;
-            if (_second < 1000 || _banners == null) return;
-            _second = 0;
+            var ended = false;
+            foreach (var b in _banners ?? Array.Empty<BannerInfo>())
+                if (Say.IsOver(Desk, b) && _asked.Add((b.Id, b.EndsAtMs))) ended = true;
+            if (!ended) return;
             Show();
-            if (_banners.Count(b => Say.IsOver(Desk, b) && _asked.Add((b.Id, b.EndsAtMs))) > 0) Desk.Load(this);
+            Desk.Load(this);
         }
     }
 }

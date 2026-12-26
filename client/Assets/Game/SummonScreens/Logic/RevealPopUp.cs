@@ -141,15 +141,15 @@ namespace Game.SummonScreens
             var count = Reveal.RingsOf(card.Tier);
             for (var i = 0; i < 5; i++)
             {
-                var size = rings && i < count ? (320 + 230 * i) * To(150 * i, 420) : 0;
-                yield return Picture("Ring/" + (i + 1), i % 2 == 0 ? "ring" : "tap_ring", "top", 540, BellY + 240, size, size, tint);
+                var size = rings && i < count ? (500 + 185 * i) * To(150 * i, 420) : 0; // one outside of the other, so that they can be counted
+                yield return Picture("Ring/" + (i + 1), "tap_ring", "top", 540, BellY + 240, size, size, tint);
             }
 
             // Hit from the left it swings, less and less. While somebody lands it is up and out of the way.
             var struck = beat == Beat.Strike ? t : rings ? Reveal.StrikeTime + t : -1;
-            var swing = struck < 0 ? -_pulled * .05f : struck < 80 ? -20 + 90 * struck / 80 : 70 * (float)(Math.Cos((struck - 80) / 150) * Math.Exp(-(struck - 80) / 500));
-            var up = stands ? 1200 : 0;
-            var rope = struck < 0 ? _pulled : RopeWay * Math.Max(0, 1 - struck / 200);
+            var rope = beat == Beat.Rope ? _pulled : struck < 0 ? 0 : RopeWay * Math.Max(0, 1 - struck / 200);
+            var swing = struck < 0 ? -rope * .05f : struck < 80 ? -20 + 90 * struck / 80 : 70 * (float)(Math.Cos((struck - 80) / 150) * Math.Exp(-(struck - 80) / 500));
+            var up = stands ? 1700 : 0;
             yield return Make.Part("Rope/Line", "art", "top", 535 + swing * .4f, 700 - up, 10, 560 + rope, e => (e.Art, e.Tint) = ("line", "support"));
             yield return Picture("Bell", "bell", "top", 540 + swing, BellY + 230 - up, 414, 460);
             yield return Picture("Rope", "knob", "top", 540 + swing * .3f, 1290 + rope - up, 130, 130, "support", e =>
@@ -205,15 +205,15 @@ namespace Game.SummonScreens
                 var card = _cards[_cards.Length - 1 - i];
                 float x = 90 + 320 * (_cards.Length == 1 ? 1 : i % 3), y = 300 + 345 * (i / 3);
                 var element = Things.IsUnit(card.Id) ? Things.ElementOf(Desk.Config, card.Id) : "neutral";
-                yield return Make.Part("Card/" + (i + 1), element == "neutral" ? "item-card" : "unit-card", "field", x + 20, y, 220, 220, e =>
+                yield return Make.Part("Card/" + (i + 1), element == "neutral" ? "item-card" : "unit-card", "field", x + 25, y, 210, 210, e =>
                 {
                     e.Tint = Reveal.TintOf(card.Tier);
                     if (element == "neutral") e.Icon = Things.Icon(card.Id);
                     else (e.Icon, e.Art) = (element, Things.Face(card.Id));
                     if (card.IsNew) (e.State, e.Flag) = (State.New, words.Text(TextIds.New));
                 });
-                yield return Make.Part("Stars/" + (i + 1), "star-row", "field", x + 40, y + 178, 180, 40, e => e.Count = e.Max = Reveal.RingsOf(card.Tier));
-                yield return Make.Text("Name/" + (i + 1), "field", x - 26, y + 222, 312, 44, Things.Name(words, card.Id), "small", "center");
+                yield return Make.Part("Stars/" + (i + 1), "star-row", "field", x + 74, y + 170, 138, 32, e => e.Count = e.Max = Reveal.RingsOf(card.Tier));
+                yield return Make.Text("Name/" + (i + 1), "field", x - 26, y + 250, 312, 44, Things.Name(words, card.Id), "small", "center");
             }
             var mail = _cards.Count(c => c.As == ReceivedAs.UnitInMail || c.As == ReceivedAs.ItemInMail);
             var tokens = _cards.Count(c => c.As == ReceivedAs.UnitAsTokens);

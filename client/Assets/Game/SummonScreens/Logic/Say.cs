@@ -25,9 +25,9 @@ namespace Game.SummonScreens
             _ => TextIds.KindStandard,
         });
 
-        /// <summary>A name of its own (names, "banner." and the id), else whom it is about, else its kind.</summary>
+        /// <summary>A name of its own (names, "banner." and the id), else whom it is about, else the bell itself.</summary>
         public static string Banner(MenuDesk desk, BannerInfo info) =>
-            desk.Words.HasName("banner." + info.Id) ? desk.Words.Name("banner." + info.Id) : info.Featured is { } id ? Things.Name(desk.Words, id) : Kind(desk, info.Kind);
+            desk.Words.HasName("banner." + info.Id) ? desk.Words.Name("banner." + info.Id) : info.Featured is { } id ? Things.Name(desk.Words, id) : desk.Words.Text(TextIds.Bell);
 
         public static string Ends(MenuDesk desk, BannerInfo info) =>
             info.EndsAtMs == 0 ? desk.Words.Text(TextIds.NoEnd) : desk.Words.Text(TextIds.Ends, ("time", desk.Left(info.EndsAtMs)));

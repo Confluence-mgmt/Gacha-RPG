@@ -6,6 +6,7 @@ namespace Game.SummonScreens
         public const string Title = "summon.title";
         public const string NoneTitle = "summon.none_title";
         public const string None = "summon.none";
+        public const string Bell = "summon.bell";
         public const string KindLimited = "summon.kind.limited";
         public const string KindStandard = "summon.kind.standard";
         public const string KindEquipment = "summon.kind.equipment";

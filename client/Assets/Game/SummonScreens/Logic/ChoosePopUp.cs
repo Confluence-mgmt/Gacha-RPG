@@ -30,6 +30,7 @@ namespace Game.SummonScreens
         {
             var words = Desk.Words;
             var choice = _page.Info.Choice;
+            var dull = !choice.Ready || _chosen == null;
             yield return Make.Part("Panel", "panel", "tall", 28, 412, 1024, 1617);
             yield return Make.Text("Title", "top", 64, 432, 640, 64, words.Text(TextIds.ChooseTitle), "section");
             yield return Make.Text("Count", "top", 700, 432, 310, 64, Math.Min(choice.After, _page.Info.Counters.Pulls) + "/" + choice.After, "number", "right");
@@ -50,10 +51,10 @@ namespace Game.SummonScreens
             }
             yield return Make.Room("Foot", "bottom", 1870);
             yield return Make.Part("Close", "second-button", "bottom", 64, 1885, 330, 124, e => e.Text = words.Text(Menu.TextIds.Close));
-            yield return Make.Part("Choose", "main-button", "bottom", 536, 1881, 480, 132, e =>
+            yield return Make.Part("Choose", dull ? "second-button" : "main-button", "bottom", 536, 1881, 480, 132, e =>
             {
                 e.Text = words.Text(TextIds.Choose);
-                if (!choice.Ready || _chosen == null) e.Tint = "off";
+                if (dull) e.Tint = "off";
             });
         }
 
