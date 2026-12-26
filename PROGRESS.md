@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T13:22Z | T-080 merged
+Heartbeat: 2026-12-26T13:23Z | T-051 in second round
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-051 a thousand rooms of bots (PR 97): review refused 7e35d5c, builder repairs the points at the end of the ticket | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
+| T-051 a thousand rooms of bots (PR 97, 75c46dc): repairs handed in, second round running | reviewer | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-078 quests (PR 106): review refused 8646096, repairs running (list with the builder), then the second part, Results | worker | - | claude/T-078-quests | ../Gacha-RPG-T-078 |
 | T-079 units, equipment and growing (PR 102): review refused d30900f, repairs running (a stone paid without a question, Reset, team list) | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
 | T-081 shop, menu, friends and town (PR 103): review refused 1f7c2e0, repairs running. Export row hidden until T-090. No text chat for guilds (spec 13.1) | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
