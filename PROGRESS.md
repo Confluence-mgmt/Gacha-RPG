@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T10:06Z | T-077 references approved
+Heartbeat: 2026-12-26T10:07Z | T-086 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,6 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-086 one connection at a time (PR 100): approved at 76bd28c, merging | orchestrator | - | claude/T-086-connections | ../Gacha-RPG-T-086 |
 | T-051 a thousand rooms of bots (PR 97): review refused 7e35d5c, builder repairs the points at the end of the ticket | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-078 quests, stages and Prepare first (criteria 1 to 4), begun on top of T-077; results after T-021 | worker | - | claude/T-078-quests | ../Gacha-RPG-T-078 |
 | T-079 units, equipment and growing, begun on top of T-077 (b9736fe) | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
