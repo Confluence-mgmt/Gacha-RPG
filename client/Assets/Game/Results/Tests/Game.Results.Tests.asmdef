@@ -23,7 +23,8 @@
         "Game.Strings",
         "UnityEngine.UI",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "Game.Comfort"
     ],
     "overrideReferences": true,
     "autoReferenced": false,

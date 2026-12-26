@@ -12,7 +12,9 @@
         "Game.Quests",
         "Game.Sim",
         "Game.Strings",
-        "Game.UiKit"
+        "Game.UiKit",
+        "Game.Comfort",
+        "Game.Sim.FromConfig"
     ],
     "autoReferenced": true
 }

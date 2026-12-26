@@ -96,12 +96,11 @@ namespace Game.Results.Tests
             Assert.AreEqual(6030f / 8120, _menu.Part("Rank").Value, .001f);
             Assert.AreEqual("Next 2,090", _menu.Part("Rank").Text2);
             Assert.IsTrue(_menu.Desk.Page is ResultPage);
-            Tap(EndPage.Anywhere);
-            _menu.Pass(350);
+            Tap(EndPage.Anywhere, 350);
             Assert.IsTrue(_menu.Desk.Page is DropsPage);
 
             // Chests land one after the other, wait and open.
-            _menu.Pass(DropsPage.FirstMs + DropsPage.EachMs - 200);
+            for (var i = 0; i < 100 && !_menu.Has("Drop/Chest 0"); i++) _menu.Pass(PaperMenu.Picture);
             Assert.IsTrue(_menu.Has("Drop/Chest 0"));
             Assert.IsFalse(_menu.Has("Drop/Chest 2"));
             var high = _menu.Place("Drop/Chest 0").Y;
@@ -165,7 +164,7 @@ namespace Game.Results.Tests
             Assert.AreEqual(2, _quests.Started.Count);
             Assert.AreEqual(Easy, _quests.Started[1].Stage);
             CollectionAssert.AreEqual(_quests.Started[0].Units, _quests.Started[1].Units);
-            Assert.IsTrue(_quests.Started[1].Auto.All(a => a!.Modes.All(m => m == 0)));
+            Assert.IsTrue(_quests.Started[1].Auto.All(a => a!.Modes.All(m => m == (int)Game.Sim.AutoMode.Off)));
             Assert.AreNotEqual(_quests.Started[0].RequestId, _quests.Started[1].RequestId);
             _menu.ComeBack();
             Assert.IsTrue(_menu.Desk.Page is PreparePage);
@@ -316,7 +315,7 @@ namespace Game.Results.Tests
             _calls.Also = reply =>
             {
                 reply.Rank!.After = new RankProgress { Rank = 43, Xp = 100, Need = 9000 };
-                reply.Rank.Energy = new EnergyInfo { Points = 121, Cap = 121 };
+                reply.Rank.Energy = _menu.Player.Energy = new EnergyInfo { Points = 121, Cap = 121 };
                 reply.FreeAgain = reply.Loot!.Halved = true;
                 reply.Sold = new AutoSold { Items = new[] { new AutoSoldLine { Item = "eq_yoke_hammer", Stars = 3, Count = 2 } }, Gold = 1500 };
                 reply.Received.Lines = reply.Received.Lines.Append(new ReceivedLine { As = ReceivedAs.ItemInMail, Id = "eq_yoke_hammer", Count = 1, MailId = 12 }).ToArray();
