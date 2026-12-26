@@ -28,6 +28,14 @@ namespace Game.UiKit.Tests
             Assert.AreEqual("size.play", (string)word["tokens"]!["size"]!);
         }
 
+        /// <summary>Unity measured a height of 2340.00024, and tools/ui wants the size of the phone.</summary>
+        [Test]
+        public void TheGlassHasItsRoundSize()
+        {
+            var json = JObject.Parse(CaptureFile.Write(new Piece[0], KitFiles.Plain(), new Glass(1080, 2340.00024f, 140, 100), _ => new Box[0], null, null));
+            Assert.AreEqual("[1080.0,2340.0]", json["canvas"]!.ToString(Formatting.None));
+        }
+
         /// <summary>The advance is wider than the ink, and a space has no ink. Two lines are two boxes.</summary>
         [Test]
         public void InkIsWhatIsDrawn()
