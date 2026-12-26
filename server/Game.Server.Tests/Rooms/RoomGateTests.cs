@@ -325,9 +325,9 @@ public sealed class RoomGateTests(PostgresFixture postgres)
         var files = RoomServer.Files.Select(file => file.File != "enemies" ? file : (file.File, file.Text.Replace("\"id\": \"e_tough\",", "\"id\": \"e_tough\", \"kind\": \"weekly_raid\",", StringComparison.Ordinal))).ToArray();
         await using var server = await RoomServer.StartAsync(postgres, TestConfig.With(files));
         var ann = await server.PlayerAsync();
-        Assert.Equal(RoomsErrorCodes.RaidClosed, await ann.AskAsync(hub => hub.Create(ann.NewRoom("r_tough"))));
+        Assert.Equal(WeeklyRaidErrorCodes.Closed, await ann.AskAsync(hub => hub.Create(ann.NewRoom("r_tough"))));
         await ann.DoAsync(hub => hub.Create(ann.NewRoom("r_rats")));
-        Assert.Equal(RoomsErrorCodes.RaidClosed, await ann.AskAsync(hub => hub.ChooseRaid(new() { RequestId = Guid.NewGuid(), Raid = "r_tough" })));
+        Assert.Equal(WeeklyRaidErrorCodes.Closed, await ann.AskAsync(hub => hub.ChooseRaid(new() { RequestId = Guid.NewGuid(), Raid = "r_tough" })));
         server.Knobs.Raids = new TestRaids("r_tough");
         await ann.DoAsync(hub => hub.ChooseRaid(new() { RequestId = Guid.NewGuid(), Raid = "r_tough" }));
     }

@@ -44,9 +44,7 @@ namespace Game.FramePlayer
         public void Dispose()
         {
             _gone = true;
-            foreach (var sprite in _sprites.Values)
-                if (Application.isPlaying) UnityEngine.Object.Destroy(sprite);
-                else UnityEngine.Object.DestroyImmediate(sprite);
+            foreach (var sprite in _sprites.Values) UnitLibrary.Unmake(sprite);
             _sprites.Clear();
         }
     }

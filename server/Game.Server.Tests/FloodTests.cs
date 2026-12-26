@@ -148,8 +148,9 @@ public sealed class FloodTests(PostgresFixture postgres)
         await hold.DisposeAsync();
         Assert.All(await Task.WhenAll(calls), answer => Assert.Equal("16 not_logged_in", answer));
 
+        // By pg_locks: World.WaitingAsync says why.
         Task<long> Waiting() => ScalarAsync<long>(postgres.Shared,
-            "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = @name",
+            "SELECT count(DISTINCT pid) FROM pg_locks JOIN pg_stat_activity USING (pid) WHERE NOT granted AND datname = @name",
             ("name", new Npgsql.NpgsqlConnectionStringBuilder(server.Database).Database!));
     }
 

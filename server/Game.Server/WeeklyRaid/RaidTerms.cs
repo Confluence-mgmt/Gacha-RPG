@@ -169,6 +169,7 @@ public sealed record RaidTerms
             var stage = config.Tables.RaidTable.TryFindById(level.Raid, out var raid) && config.Tables.StageTable.TryFindById(raid.Stage, out var found) ? found : null;
             Need(stage != null, $"{level.Raid} is no raid with a stage");
             Need(stage.Waves.Any(wave => wave.Enemies.Any(spawn => spawn.Boss != null)), $"{level.Raid}: its stage has no boss");
+            Need(RoomDoor.IsWeekly(config, stage), $"{level.Raid}: its stage has no enemy of the kind weekly_raid, so while this feature is closed it would be open to everybody");
             Need(Good(level.Always) && Good(level.Full), $"{level.Raid}: a broken reward, or one that the config does not know");
             Need(level.Always.All(line => IsPlain(line.Item)), $"{level.Raid}: more than gold and materials with every win, or something that only full wins give");
             Need(level.Full.All(line => line.Item != WalletItems.Crystals), $"{level.Raid}: crystals that nobody counts for the week");
@@ -202,6 +203,9 @@ public sealed record RaidTerms
         }
     }
 }
+
+/// <summary>Asked for each config: the live one, and the one that a fight began with.</summary>
+public sealed record RaidTermsOf(Func<GameConfig, RaidPlan> Config);
 
 /// <summary>What the config gives: the terms, or why there are none.</summary>
 public sealed record RaidPlan(RaidTerms? Terms, IReadOnlyList<string> Missing);
