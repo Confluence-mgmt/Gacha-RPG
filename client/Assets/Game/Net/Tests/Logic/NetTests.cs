@@ -1,0 +1,528 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Grpc.Core;
+using NUnit.Framework;
+
+namespace Game.Net.Tests
+{
+    /// <summary>In dotnet and in Unity. The same net code against the real server: client/Dotnet/ServerTests.</summary>
+    public sealed class NetTests
+    {
+        private const long Hour = 3_600_000;
+
+        private static readonly byte[] Secret = Enumerable.Range(0, 32).Select(i => (byte)i).ToArray();
+
+        private FakeServer _server = null!;
+        private string _folder = "";
+        private long _now;
+
+        [SetUp]
+        public void NewPhone()
+        {
+            _server = new FakeServer();
+            _folder = Path.Combine(Path.GetTempPath(), "game-net-" + Guid.NewGuid().ToString("N"));
+            _now = _server.TimeMs;
+        }
+
+        [TearDown]
+        public void Clean()
+        {
+            if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+        }
+
+        [Test]
+        public async Task RetryKeepsRequestId()
+        {
+            var phone = await LoggedIn();
+            _server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            _server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
+            _server.Accidents.Enqueue(FakeServer.Accident.TryAgain);
+            var before = _server.Changes;
+
+            var reply = await phone.Service<IDailyService>().Open(new OpenDailyRequest { RequestId = Guid.NewGuid() });
+
+            Assert.AreEqual(_server.TimeMs, reply.Daily.ServerTimeMs);
+            Assert.AreEqual(new[] { "Login", "Open", "Open", "Open" }, _server.Calls);
+            Assert.AreEqual(1, _server.Arrived.Skip(1).Select(a => BitConverter.ToString(a.Bytes)).Distinct().Count(), "a repeat is the same bytes");
+            Assert.AreEqual(before + 1, _server.Changes, "it happened once");
+            Assert.IsEmpty(Files());
+        }
+
+        [Test]
+        public async Task ALostAnswerSurvivesTheEndOfTheApp()
+        {
+            var request = new OpenDailyRequest { RequestId = Guid.NewGuid() };
+            await LoseTheAnswer(await LoggedIn(), request);
+            Assert.AreEqual(1, Files().Length);
+            var sent = _server.Arrived.Last().Bytes;
+            var before = _server.Changes;
+
+            _server.Offline = false;
+            _now += 23 * Hour;
+            var phone = await LoggedIn();
+            await phone.ResendWaitingAsync();
+
+            Assert.AreEqual(sent, _server.Arrived.Last().Bytes);
+            Assert.AreEqual("Open", _server.Calls.Last());
+            Assert.AreEqual(before + 1, _server.Changes, "the login only");
+            Assert.IsEmpty(Files());
+        }
+
+        [Test]
+        public async Task AfterADayItIsDropped() => await IsDropped(() => _now += 24 * Hour + 1);
+
+        [Test]
+        public async Task AfterTheClockWasTurnedBackItIsDropped() => await IsDropped(() => _now -= 1);
+
+        [Test]
+        public async Task AfterAnUpdateOfTheAppItIsDropped() => await IsDropped(() => { }, version: "1.1");
+
+        [Test]
+        public async Task ForAnotherPlayerItIsDropped() => await IsDropped(() => { }, secret: new byte[32]);
+
+        [Test]
+        public async Task ABrokenFileIsDropped() => await IsDropped(() =>
+        {
+            var file = Files().Single();
+            File.WriteAllBytes(file, File.ReadAllBytes(file).Reverse().Skip(1).Reverse().ToArray());
+        });
+
+        [Test]
+        public async Task AFileThatWasNotFinishedIsDropped() => await IsDropped(() => File.Move(Files().Single(), Files().Single() + ".new"));
+
+        private async Task IsDropped(Action change, string version = "1.0", byte[]? secret = null)
+        {
+            await LoseTheAnswer(await LoggedIn(), new OpenDailyRequest { RequestId = Guid.NewGuid() });
+            Assert.AreEqual(1, Files().Length);
+            _server.Offline = false;
+            change();
+
+            var phone = await LoggedIn(version, secret);
+            var arrived = _server.Arrived.Count;
+            await phone.ResendWaitingAsync();
+
+            Assert.AreEqual(arrived, _server.Arrived.Count, "it was sent");
+            Assert.IsEmpty(Files());
+        }
+
+        [Test]
+        public async Task AnOldRequestIsNotSentAgainWhileTheAppRuns()
+        {
+            var phone = await LoggedIn();
+            var request = new OpenDailyRequest { RequestId = Guid.NewGuid() };
+            await LoseTheAnswer(phone, request);
+            _server.Offline = false;
+            _now += 24 * Hour + 1;
+            var arrived = _server.Arrived.Count;
+
+            var fault = await Fault(async () => await phone.Service<IDailyService>().Open(request));
+
+            Assert.AreEqual(ErrorCodes.RequestIdReused, ServerFaults.CodeOf(fault));
+            Assert.AreEqual(arrived, _server.Arrived.Count);
+        }
+
+        [Test]
+        public async Task TheSameIdForSomethingElseIsAMistakeOfOurs()
+        {
+            var phone = await LoggedIn();
+            var id = Guid.NewGuid();
+            await LoseTheAnswer(phone, new OpenDailyRequest { RequestId = id });
+            var caught = "";
+            try { await phone.Service<IDailyService>().BuyEnergy(new BuyEnergyRequest { RequestId = id, Offer = "x" }); }
+            catch (InvalidOperationException e) { caught = e.Message; }
+            StringAssert.Contains("new request id", caught);
+        }
+
+        [Test]
+        public async Task ARefusalIsAnAnswer()
+        {
+            var phone = await LoggedIn();
+            _server.Accidents.Enqueue(FakeServer.Accident.BadRequest);
+
+            var fault = await Fault(async () => await phone.Service<IDailyService>().Open(new OpenDailyRequest { RequestId = Guid.NewGuid() }));
+
+            Assert.AreEqual(ServerFault.Refused, ServerFaults.Of(fault));
+            Assert.AreEqual(ErrorCodes.BadRequest, ServerFaults.CodeOf(fault));
+            Assert.AreEqual(new[] { "Login", "Open" }, _server.Calls, "no repeat");
+            Assert.IsEmpty(Files());
+        }
+
+        [Test]
+        public async Task AWaitingRequestThatIsRefusedStopsNothing()
+        {
+            var phone = await LoggedIn();
+            await LoseTheAnswer(phone, new OpenDailyRequest { RequestId = Guid.NewGuid() });
+            _now++;
+            await LoseTheAnswer(phone, new OpenDailyRequest { RequestId = Guid.NewGuid() });
+            _server.Offline = false;
+            _server.Accidents.Enqueue(FakeServer.Accident.BadRequest);
+
+            await phone.ResendWaitingAsync();
+
+            Assert.AreEqual(new[] { "Login", "Open", "Open", "Open", "Open" }, _server.Calls);
+            Assert.IsEmpty(Files());
+        }
+
+        [Test]
+        public async Task ASessionThatIsOverIsRenewedOnce()
+        {
+            var phone = await LoggedIn();
+            _server.EndSession();
+
+            await phone.Service<IDailyService>().Open(new OpenDailyRequest { RequestId = Guid.NewGuid() });
+
+            Assert.AreEqual(new[] { "Login", "Open", "Login", "Open" }, _server.Calls);
+            Assert.AreEqual(_server.Arrived[1].Bytes, _server.Arrived[3].Bytes, "the call keeps its id");
+            Assert.AreNotEqual(_server.Arrived[0].Bytes, _server.Arrived[2].Bytes, "the login has a new one");
+            Assert.AreEqual(1, _server.Players);
+        }
+
+        [Test]
+        public async Task ManyCallsRenewTheSessionTogether()
+        {
+            var phone = await LoggedIn();
+            _server.EndSession();
+            var both = new[] { phone.Service<IPlayerService>().GetState().ResponseAsync, phone.Service<IPlayerService>().GetState().ResponseAsync };
+            await Task.WhenAll(both);
+            Assert.AreEqual(2, _server.Calls.Count(c => c == "Login"), "a second login would end the session of the first");
+        }
+
+        [Test]
+        public async Task ASessionThatEndsAtOnceIsNotRenewedForEver()
+        {
+            var phone = await LoggedIn();
+            _server.Accidents.Enqueue(FakeServer.Accident.SessionOver);
+            _server.Accidents.Enqueue(FakeServer.Accident.None);
+            _server.Accidents.Enqueue(FakeServer.Accident.SessionOver);
+            var fault = await Fault(async () => await phone.Service<IPlayerService>().GetState());
+            Assert.AreEqual(ServerFault.NotLoggedIn, ServerFaults.Of(fault));
+        }
+
+        /// <summary>An earlier try may have happened, and "log in first" does not say.</summary>
+        [Test]
+        public async Task ARequestWithoutASessionIsKept()
+        {
+            var phone = await LoggedIn();
+            _server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            _server.Accidents.Enqueue(FakeServer.Accident.SessionOver);
+            _server.Accidents.Enqueue(FakeServer.Accident.None);
+            _server.Accidents.Enqueue(FakeServer.Accident.SessionOver);
+            var fault = await Fault(async () => await phone.Service<IDailyService>().Open(new OpenDailyRequest { RequestId = Guid.NewGuid() }));
+            Assert.AreEqual(ServerFault.NotLoggedIn, ServerFaults.Of(fault));
+            Assert.AreEqual(1, Files().Length);
+            var sent = _server.Arrived[1].Bytes;
+
+            await phone.LoginAsync(Secret);
+            await phone.ResendWaitingAsync();
+            Assert.AreEqual(sent, _server.Arrived.Last().Bytes);
+            Assert.IsEmpty(Files());
+        }
+
+        [Test]
+        public async Task ARequestThatNeedsANewerAppIsAnswered()
+        {
+            var phone = await LoggedIn();
+            _server.Accidents.Enqueue(FakeServer.Accident.UpdateNeeded);
+            await Fault(async () => await phone.Service<IDailyService>().Open(new OpenDailyRequest { RequestId = Guid.NewGuid() }));
+            Assert.IsEmpty(Files());
+        }
+
+        /// <summary>A network that never says anything: the app stops each try, and soon it stops trying.</summary>
+        [Test]
+        public async Task SilenceEndsInTime()
+        {
+            var clock = TimeSpan.Zero;
+            _server.Silent = limit => clock += limit;
+            for (var i = 0; i < 9; i++) _server.Accidents.Enqueue(FakeServer.Accident.Silence);
+            var phone = _server.Connect(new WaitingRequests(_folder, "1.0", () => _now, _ => { }), () => _now, () => clock);
+
+            var fault = await Fault(() => phone.LoginAsync(Secret));
+
+            Assert.AreEqual(ServerFault.NoAnswer, ServerFaults.Of(fault));
+            // The first try ends before the patience does, the second after it.
+            Assert.AreEqual(2, _server.Limits.Count);
+            foreach (var limit in _server.Limits) Assert.That(limit.TotalSeconds, Is.InRange(5, 10));
+        }
+
+        /// <summary>A dead connection is found out within one try, with time left for a new one. Otherwise each Retry goes into it again.</summary>
+        [Test]
+        public void ADeadConnectionIsFoundWithinOneTry()
+        {
+            Assert.Less(NetTimes.Ping + NetTimes.PingAnswer, NetTimes.OneTry - TimeSpan.FromSeconds(2));
+            Assert.Less(NetTimes.Connect, NetTimes.OneTry);
+            Assert.Greater(NetTimes.Ping, TimeSpan.Zero);
+            // A slow phone network needs seconds, and must not be taken for a dead one.
+            Assert.GreaterOrEqual(NetTimes.PingAnswer, TimeSpan.FromSeconds(3));
+        }
+
+        [Test]
+        public async Task ALoginRepeatsItsBytesAndIsNeverWritten()
+        {
+            _server.Offline = true;
+            var phone = Phone();
+            for (var i = 0; i < 2; i++) await Fault(() => phone.LoginAsync(Secret));
+            Assert.IsEmpty(_server.Arrived);
+            _server.Offline = false;
+            // Four tries in all, then the next press of Retry.
+            for (var i = 0; i < 4; i++) _server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            await Fault(() => phone.LoginAsync(Secret));
+            Assert.IsEmpty(Files(), "the secret would lie in an open file");
+            await phone.LoginAsync(Secret);
+
+            Assert.AreEqual(5, _server.Arrived.Count);
+            Assert.AreEqual(1, _server.Arrived.Select(a => BitConverter.ToString(a.Bytes)).Distinct().Count());
+            Assert.AreEqual(1, _server.Changes);
+            Assert.IsNull(_server.Arrived[0].Token);
+        }
+
+        [Test]
+        public async Task OnlyLoginAsyncLogsIn()
+        {
+            var phone = await LoggedIn();
+            var caught = false;
+            try { await phone.Service<IAccountService>().Login(new LoginRequest { RequestId = Guid.NewGuid(), DeviceSecret = Secret }); }
+            catch (InvalidOperationException) { caught = true; }
+            Assert.IsTrue(caught);
+            Assert.IsEmpty(Files());
+        }
+
+        [Test]
+        public async Task GivingUpKeepsTheRequest()
+        {
+            var phone = await LoggedIn();
+            var stop = new CancellationTokenSource();
+            stop.Cancel();
+            var caught = false;
+            try { await phone.Service<IDailyService>().WithCancellationToken(stop.Token).Open(new OpenDailyRequest { RequestId = Guid.NewGuid() }); }
+            catch (OperationCanceledException) { caught = true; }
+            Assert.IsTrue(caught);
+            Assert.AreEqual(1, Files().Length, "nobody knows whether it happened");
+        }
+
+        [Test]
+        public async Task AFullPhoneStillPlays()
+        {
+            File.WriteAllText(_folder, "a file where the folder should be");
+            try
+            {
+                var phone = await LoggedIn();
+                _server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+                await phone.Service<IDailyService>().Open(new OpenDailyRequest { RequestId = Guid.NewGuid() });
+                Assert.AreEqual(new[] { "Login", "Open", "Open" }, _server.Calls);
+            }
+            finally { File.Delete(_folder); }
+        }
+
+        [TestCase(StatusCode.Unavailable, ErrorCodes.TryAgain, ServerFault.NoAnswer)]
+        [TestCase(StatusCode.ResourceExhausted, ErrorCodes.TooManyRequests, ServerFault.NoAnswer)]
+        [TestCase(StatusCode.Internal, "Error starting gRPC call. IOException: broken", ServerFault.NoAnswer)]
+        [TestCase(StatusCode.DeadlineExceeded, "", ServerFault.NoAnswer)]
+        [TestCase(StatusCode.Unimplemented, "Bad gRPC response. HTTP status code: 404", ServerFault.NoAnswer)]
+        [TestCase(StatusCode.Unimplemented, "", ServerFault.NoAnswer)]
+        [TestCase(StatusCode.Unimplemented, "Service is unimplemented.", ServerFault.UpdateNeeded)]
+        [TestCase(StatusCode.Unimplemented, "Method is unimplemented.", ServerFault.UpdateNeeded)]
+        [TestCase(StatusCode.Unavailable, "Service is unimplemented.", ServerFault.NoAnswer)]
+        [TestCase(StatusCode.FailedPrecondition, ServerFaults.UpdateNeededCode, ServerFault.UpdateNeeded)]
+        [TestCase(StatusCode.Unauthenticated, ErrorCodes.NotLoggedIn, ServerFault.NotLoggedIn)]
+        [TestCase(StatusCode.Internal, ErrorCodes.Internal, ServerFault.Refused)]
+        [TestCase(StatusCode.FailedPrecondition, "arena_no_tries_2", ServerFault.Refused)]
+        public void WhatAFaultMeans(StatusCode status, string detail, ServerFault expected) =>
+            Assert.AreEqual(expected, ServerFaults.Of(new RpcException(new Status(status, detail))));
+
+        [TestCase("https://play.example.com", "https://play.example.com")]
+        [TestCase("https://play.example.com:8443/", "https://play.example.com:8443")]
+        [TestCase("http://localhost:5000", "http://localhost:5000")]
+        [TestCase("http://127.0.0.1:5000", "http://127.0.0.1:5000")]
+        [TestCase("http://10.0.2.2:5000", "http://10.0.2.2:5000")]
+        [TestCase("http://192.168.1.20:5000", "http://192.168.1.20:5000")]
+        [TestCase("http://172.31.0.1:5000", "http://172.31.0.1:5000")]
+        [TestCase("http://172.32.0.1:5000", null)]
+        [TestCase("http://play.example.com", null)]
+        [TestCase("http://10.example.com", null)]
+        [TestCase("http://8.8.8.8", null)]
+        [TestCase("https://me@play.example.com", null)]
+        [TestCase("https://play.example.com/api", null)]
+        [TestCase("ftp://play.example.com", null)]
+        [TestCase("play.example.com", null)]
+        [TestCase("", null)]
+        public void OnlyTlsLeavesTheHouse(string address, string? expected)
+        {
+            string? server = null;
+            try { server = AppSettings.Read("{\"server\":\"" + address + "\",\"store\":\"\"}").Server; }
+            catch (FormatException) { }
+            Assert.AreEqual(expected, server);
+        }
+
+        [TestCase("https://play.example.com", false, true)]
+        [TestCase("https://play.example.com", true, true)]
+        [TestCase("http://localhost:5000", false, false)]
+        [TestCase("http://192.168.1.20:5000", false, false)]
+        [TestCase("http://localhost:5000", true, true)]
+        [TestCase("http://play.example.com", true, false)]
+        public void ABuildForPlayersNeedsTls(string address, bool development, bool allowed)
+        {
+            var went = true;
+            try { AppSettings.ReadForBuild("{\"server\":\"" + address + "\",\"store\":\"\"}", development); }
+            catch (FormatException) { went = false; }
+            Assert.AreEqual(allowed, went);
+        }
+
+        [TestCase("{\"server\":\"https://a.example\"}")]
+        [TestCase("{\"server\":1,\"store\":\"\"}")]
+        [TestCase("{\"server\":\"https://a.example\",\"store\":\"http://b.example\"}")]
+        [TestCase("nothing")]
+        public void BrokenSettingsAreRefused(string json) => Assert.Throws<FormatException>(() => AppSettings.Read(json));
+
+        [Test]
+        public void TheClockGoesOnFromTheServersTime()
+        {
+            var passed = TimeSpan.Zero;
+            var clock = new ServerClock(1_798_210_983_000, () => passed);
+            passed = TimeSpan.FromSeconds(61);
+            Assert.AreEqual(new DateTimeOffset(2026, 12, 25, 15, 4, 4, TimeSpan.Zero), clock.Now);
+        }
+
+        // ---- the device secret
+
+        /// <summary>That the phone parts use the Keychain and the Keystore, and never PlayerPrefs: PhoneStorageTests in client/Dotnet/Tests.</summary>
+        [Test]
+        public void SecretStorage()
+        {
+            var store = new FakeSecretStore();
+            var first = Account(store).Open();
+            Assert.AreEqual(SecretState.Found, first.State);
+            Assert.AreEqual(32, first.Secret!.Length);
+            Assert.AreEqual(first.Secret, store.Secret);
+            Assert.AreEqual(first.Secret, Account(store).Open().Secret, "the next start finds the same");
+            Assert.AreEqual(new[] { false }, store.Saves);
+            Assert.AreNotEqual(first.Secret, Account(new FakeSecretStore()).Open().Secret);
+        }
+
+        [Test]
+        public void ALockedPhoneMakesNoNewAccount()
+        {
+            var store = new FakeSecretStore { Trouble = SecretState.Later };
+            Assert.AreEqual(SecretState.Later, Account(store).Open().State);
+            Assert.AreEqual(SecretState.Later, Account(store).StartAnew().State);
+            Assert.IsEmpty(store.Saves);
+        }
+
+        [Test]
+        public void ALostKeyMakesNoNewAccountUntilThePlayerSaysSo()
+        {
+            var store = new FakeSecretStore { Trouble = SecretState.Lost };
+            Assert.AreEqual(SecretState.Lost, Account(store).Open().State);
+            Assert.IsEmpty(store.Saves);
+            Assert.AreEqual(SecretState.Found, Account(store).StartAnew().State);
+            Assert.AreEqual(new[] { true }, store.Saves);
+        }
+
+        [Test]
+        public void AClosedStorageIsReplacedOnlyWhenThePlayerGaveUp()
+        {
+            var store = new FakeSecretStore { Trouble = SecretState.Later };
+            Assert.AreEqual(SecretState.Found, Account(store).StartAnew(gaveUp: true).State);
+            Assert.AreEqual(new[] { true }, store.Saves);
+            var back = new FakeSecretStore { Secret = Secret };
+            Assert.AreEqual(Secret, Account(back).StartAnew(gaveUp: true).Secret, "it came back meanwhile");
+            Assert.IsEmpty(back.Saves);
+        }
+
+        [Test]
+        public void ANewPhoneWithTheOldFilesAsksFirst()
+        {
+            var player = Guid.NewGuid();
+            Account(new FakeSecretStore()).Remember(player);
+            var newPhone = new FakeSecretStore();
+            Assert.AreEqual(SecretState.Lost, Account(newPhone).Open().State);
+            Assert.AreEqual(player, Account(newPhone).KnownPlayer);
+            Assert.IsEmpty(newPhone.Saves);
+        }
+
+        [Test]
+        public void ANoteNobodyCanReadIsStillANote()
+        {
+            Directory.CreateDirectory(_folder);
+            File.WriteAllText(Path.Combine(_folder, "account.txt"), "?");
+            Assert.AreEqual(SecretState.Lost, Account(new FakeSecretStore()).Open().State);
+            Assert.IsNull(Account(new FakeSecretStore()).KnownPlayer);
+        }
+
+        [Test]
+        public void AnOldSecretThatCameBackIsNotReplaced()
+        {
+            var store = new FakeSecretStore { Secret = Secret };
+            Assert.AreEqual(Secret, Account(store).StartAnew().Secret);
+            Assert.IsEmpty(store.Saves);
+        }
+
+        [Test]
+        public void WithoutAPlaceForTheSecretThereIsNoAccount()
+        {
+            Assert.AreEqual(SecretState.Later, Account(new FakeSecretStore { SaveProblem = "full" }).Open().State);
+            Assert.AreEqual(SecretState.Later, Account(new FakeSecretStore { Forgets = true }).Open().State);
+        }
+
+        [Test]
+        public void ASecretOfAnotherLengthIsLost()
+        {
+            var store = new FakeSecretStore { Secret = new byte[31] };
+            Assert.AreEqual(SecretState.Lost, Account(store).Open().State);
+        }
+
+        [TestCase(0, SecretState.Found)]
+        [TestCase(-25300, SecretState.None, Description = "errSecItemNotFound")]
+        [TestCase(-25308, SecretState.Later, Description = "errSecInteractionNotAllowed: locked")]
+        [TestCase(-34018, SecretState.Later, Description = "errSecMissingEntitlement")]
+        [TestCase(1, SecretState.Later)]
+        public void WhatTheKeychainSays(int status, SecretState expected) =>
+            Assert.AreEqual(expected, NativeAnswers.FromKeychain(status, Secret).State);
+
+        [TestCase("found:AAEC", SecretState.Found)]
+        [TestCase("found:not base64", SecretState.Later)]
+        [TestCase("none", SecretState.None)]
+        [TestCase("lost:no key", SecretState.Lost)]
+        [TestCase("later:KeyStoreException", SecretState.Later)]
+        [TestCase("", SecretState.Later)]
+        [TestCase(null, SecretState.Later)]
+        public void WhatTheKeystoreSays(string? answer, SecretState expected) =>
+            Assert.AreEqual(expected, NativeAnswers.FromKeystore(answer).State);
+
+        private DeviceAccount Account(ISecretStore store) => new DeviceAccount(store, Path.Combine(_folder, "account.txt"), _ => { });
+
+        private GameConnection Phone(string version = "1.0") =>
+            _server.Connect(new WaitingRequests(Path.Combine(_folder, "waiting"), version, () => _now, _ => { }), () => _now);
+
+        private async Task<GameConnection> LoggedIn(string version = "1.0", byte[]? secret = null)
+        {
+            var phone = Phone(version);
+            await phone.LoginAsync(secret ?? Secret);
+            return phone;
+        }
+
+        /// <summary>The server does it, and then the network is gone for good.</summary>
+        private async Task LoseTheAnswer(GameConnection phone, OpenDailyRequest request)
+        {
+            _server.Offline = false;
+            _server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            for (var i = 0; i < 3; i++) _server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
+            var fault = await Fault(async () => await phone.Service<IDailyService>().Open(request));
+            Assert.AreEqual(ServerFault.NoAnswer, ServerFaults.Of(fault));
+            _server.Offline = true;
+        }
+
+        private string[] Files() => Directory.Exists(Path.Combine(_folder, "waiting")) ? Directory.GetFiles(Path.Combine(_folder, "waiting")) : Array.Empty<string>();
+
+        /// <summary>Not Assert.ThrowsAsync: that stops Unity's main thread, and the call waits for it.</summary>
+        private static async Task<RpcException> Fault(Func<Task> call)
+        {
+            try { await call(); }
+            catch (RpcException e) { return e; }
+            throw new AssertionException("it went well");
+        }
+    }
+}

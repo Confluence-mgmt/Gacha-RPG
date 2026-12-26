@@ -1,0 +1,24 @@
+{
+    "name": "Game.Boot.Tests",
+    "rootNamespace": "Game.Boot.Tests",
+    "references": [
+        "Game.App",
+        "Game.Boot",
+        "Game.Net",
+        "Game.Net.Tests",
+        "Game.Contracts",
+        "Game.Strings",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "MagicOnion.Abstractions.dll",
+        "Grpc.Core.Api.dll"
+    ]
+}
