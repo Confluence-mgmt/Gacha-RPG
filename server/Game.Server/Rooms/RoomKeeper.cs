@@ -29,11 +29,15 @@ public sealed class RoomKeeper(
     private readonly ConcurrentDictionary<Guid, Guid> _open = [];
     private readonly ConcurrentDictionary<Task, byte> _work = [];
     private readonly CancellationTokenSource _stopping = new();
+    private readonly ConcurrentDictionary<Guid, byte> _askingForRooms = [];
     private readonly PartitionedRateLimiter<Guid> _wrongCodes = PartitionedRateLimiter.Create<Guid, Guid>(player =>
         RateLimitPartition.GetFixedWindowLimiter(player, _ => new() { PermitLimit = options.Value.WrongCodes, Window = TimeSpan.FromSeconds(options.Value.WrongCodesSeconds) }));
     private volatile bool _stops;
 
     public IReadOnlyCollection<Guid> OpenFights => [.. _open.Keys];
+
+    /// <summary>Whether it is one of them.</summary>
+    public bool Plays(Guid fight) => _open.ContainsKey(fight);
 
     public int RoomCount => _live.Count;
 
@@ -132,6 +136,21 @@ public sealed class RoomKeeper(
         if (own is not null) return RoomsErrorCodes.InAnotherRoom;
         if (isEmpty) return RoomsErrorCodes.NoRoom;
 
+        // One question at a time, or many at once would all be asked before the first wrong one counts.
+        if (!_askingForRooms.TryAdd(me, 0)) return ErrorCodes.TooManyRequests;
+        try
+        {
+            return await AskForRoomAsync(phone, request, cancel);
+        }
+        finally
+        {
+            _askingForRooms.TryRemove(me, out _);
+        }
+    }
+
+    private async Task<string?> AskForRoomAsync(RoomPhone phone, JoinRoomRequest request, CancellationToken cancel)
+    {
+        var me = phone.Player;
         // A right code does not work any more either, or it would be a way to go on asking.
         using (var may = _wrongCodes.AttemptAcquire(me, 0))
             if (!may.IsAcquired) return ErrorCodes.TooManyRequests;
