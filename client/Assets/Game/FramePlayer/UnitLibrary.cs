@@ -73,13 +73,6 @@ namespace Game.FramePlayer
             }
         }
 
-        /// <summary>For what was made here, never for an asset. In play mode it is gone at the end of the frame.</summary>
-        internal static void Unmake(UnityEngine.Object made)
-        {
-            if (Application.isPlaying) UnityEngine.Object.Destroy(made);
-            else UnityEngine.Object.DestroyImmediate(made);
-        }
-
         /// <summary>For tests. Null: the real one again.</summary>
         public static void Use(IUnitSource? source)
         {
@@ -108,7 +101,7 @@ namespace Game.FramePlayer
                 return folder == null ? null : UnitArt.From(folder, (place, file) => UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(place + "/" + file));
             }
 
-            public void Free(UnitArt art) => Unmake(art);
+            public void Free(UnitArt art) => UnityEngine.Object.DestroyImmediate(art);
         }
 #else
         private static IUnitSource OwnSource() => new FromTheBuild();

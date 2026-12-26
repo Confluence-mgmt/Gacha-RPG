@@ -16,7 +16,7 @@
 
 **Stays out of:** `config/`, `client/`
 
-**Blocked by:** T-050, T-055, T-059, T-061
+**Blocked by:** T-050, T-055, T-059, T-061, T-086
 
 **Done when:**
 1. The room adds up the damage of each seat, keeps it with the fighter, and the week keeps the best one → `RaidRankingTests.BestDamage`
@@ -27,4 +27,4 @@
 
 **Must-hold:** 1, 3
 
-**Notes:** Strict review (R11): what players see of others, and the hash. Damage counts from the sim of the server only (law 1, 2). A left or idle seat counts what it did while it was there.
+**Notes:** From T-059: a test that a unit which could not be lent is said in the log (`MatchGroups.LendAsync` throws at the end; without the throw no test is red). From the review of T-084: add the missing tests for selling by itself when the config changes during a fight (`AutoSeller.KindsToSellAsync`: a stage that is of an event in only one of the two configs sells nothing; the main item is read from the config of the fight). Strict review (R11): what players see of others, and the hash. Damage counts from the sim of the server only (law 1, 2). A left or idle seat counts what it did while it was there.

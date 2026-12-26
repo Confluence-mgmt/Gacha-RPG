@@ -35,9 +35,10 @@ UnitLibrary.Clear();                                  // when the battle is over
 
 - **`UnitLibrary.Clear()` is right at any time**: in `OnDestroy`, while scenes change, twice, and with a `Load` in the same frame. Nobody waits for it. It frees
   every unit, so only the screen that owns the figures calls it. A figure that still lives is empty then and its clock goes on. A sprite of your own page is gone: ask for it again.
-- **Never call `Resources.UnloadUnusedAssets()`**, a test looks for it. Our first run in Unity stood still in one that `Clear` had started in the middle of play:
-  the log has its first line and never its second. Why is not known (Unity's tracker has a similar one, UUM-79718, seen in 2022.3). Free what you loaded: `Destroy`
-  for what you made, `Resources.UnloadAsset` in a player for what came from Resources.
+- **Never call `Resources.UnloadUnusedAssets()`**, a test looks for it. It looks through everything and goes on while a scene changes. Free what you loaded:
+  `Destroy` for what you made, `Resources.UnloadAsset` in a player for what came from Resources.
+- **Nobody holds a sprite that goes.** `Clear` empties every `FigureView` before it destroys the sprites, and the atlases go last. A page that shows a sprite itself
+  (`SpriteOf`) takes it off before `Clear`.
 - An `IUnitSource` of your own (tests) frees in `Free` what its `Load` made.
 - **It decides nothing.** Damage and its moment come from the sim. `Hit` only says that the picture of the strike is there.
 - Frames count from 1 (ruling R26). An action without a loop stays on its last frame: a `ko` lies there until the next `Play`.

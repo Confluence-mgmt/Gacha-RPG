@@ -1,0 +1,23 @@
+{
+ "about": "Banners and the bar of the quest places: docs/REFERENCE_TOUR.md",
+ "screen": "exploring",
+ "elements": [
+  {"id": "Place", "part": "art", "rect": [0, 0, 1080, 2340], "at": "fill", "art": "place", "form": "cover"},
+  {"id": "Name", "part": "name-plate", "rect": [225, 190, 630, 90], "at": "top", "text": "Exploring", "role": "title"},
+  {"id": "Pages/Events", "part": "tab", "rect": [4, 376, 264, 96], "at": "top", "text": "Events", "mark": "9", "state": "Selected"},
+  {"id": "Pages/Giants", "part": "tab", "rect": [273, 376, 264, 96], "at": "top", "text": "Giants", "mark": "4"},
+  {"id": "Pages/Material", "part": "tab", "rect": [542, 376, 264, 96], "at": "top", "text": "Material", "mark": "10"},
+  {"id": "Pages/Training", "part": "tab", "rect": [811, 376, 264, 96], "at": "top", "text": "Training", "mark": "4"},
+  {"id": "Banner 1", "part": "banner-card", "rect": [57, 512, 971, 234], "at": "list", "text": "The Reed Market", "tag": "Event", "text2": "13 days left", "art": "place", "flag": "Complete", "flagTint": "title"},
+  {"id": "Banner 2", "part": "banner-card", "rect": [57, 785, 971, 234], "at": "list", "text": "Lamps on the Water", "tag": "Event", "text2": "13 days left", "art": "place", "flag": "New", "flagTint": "danger"},
+  {"id": "Banner 3", "part": "banner-card", "rect": [57, 1058, 971, 234], "at": "list", "text": "Rooms of the Old Wall", "tag": "Trial", "text2": "6 days left", "art": "place", "flag": "New", "flagTint": "danger"},
+  {"id": "Banner 4", "part": "banner-card", "rect": [57, 1331, 971, 234], "at": "list", "text": "The Cook of Tarn", "tag": "Trial", "text2": "6 h left", "art": "place", "flag": "New", "flagTint": "danger"},
+  {"id": "Banner 5", "part": "banner-card", "rect": [57, 1604, 971, 234], "at": "list", "text": "The Hollow Giant", "tag": "Trial", "text2": "6 h left", "art": "place", "flag": "New", "flagTint": "danger"},
+  {"id": "Bottom", "part": "bottom-bar", "rect": [0, 2037, 1080, 303], "at": "floor", "wide": true},
+  {"id": "Places/Home", "part": "icon-button", "rect": [22, 2041, 188, 188], "at": "bottom", "form": "round", "icon": "home", "text": "Home"},
+  {"id": "Places/World", "part": "icon-button", "rect": [234, 2041, 188, 188], "at": "bottom", "form": "round", "icon": "map", "text": "World"},
+  {"id": "Places/Shrines", "part": "icon-button", "rect": [446, 2041, 188, 188], "at": "bottom", "form": "round", "icon": "lantern", "text": "Shrines"},
+  {"id": "Places/Side", "part": "icon-button", "rect": [658, 2041, 188, 188], "at": "bottom", "form": "round", "icon": "book", "text": "Side"},
+  {"id": "Places/Schedule", "part": "icon-button", "rect": [870, 2041, 188, 188], "at": "bottom", "form": "round", "icon": "clock", "text": "Schedule"}
+ ]
+}

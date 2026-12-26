@@ -13,7 +13,7 @@ gets only what the player tapped, plays the battle again with `Game.Sim`, and an
 | `ChecksUnderWay` | one check for each player, and one for the same finish however often it is sent |
 | `Fighters` | the one way in which a unit of a player becomes a unit of a fight |
 | `BattleCleanup` | deletes battles that ended more than `KeepDays` ago |
-| `BattleRewards` | what a win brings, through `PlayerBox`, in the change that ends the battle |
+| `BattleRewards` | what a win brings, through `AutoSeller` of `Selling/` (drops) and so `PlayerBox`, in the change that ends the battle |
 | `Seams.cs`, `Plugs.cs` | what a battle needs from other features, and who gives it |
 
 ## The same fight in the app
