@@ -9,11 +9,18 @@ mkdir -p Build/tests
 # Every run prints these, and they mean nothing: no sound card, and packages with "Exceptions" in a file name. Whole lines only, so
 # a real error that Unity writes behind one of them is still shown.
 noise="ALSA lib [a-z]+\.c:[0-9]+:\([a-z_]+\) (function [a-z_]+ returned error|Evaluate error|error evaluating [a-z]+)(: No such file or directory)?|Start importing Packages/[A-Za-z0-9./_-]+Exceptions\.json using Guid\([0-9a-f]+\) \(TextScriptImporter\) -> \(artifact id: '[0-9a-f]+'\) in [0-9.e-]+ seconds"
+# A whole mode takes about a minute. What hangs is ended, so that the licence goes back and the log says where it stood.
+limit=${UNITY_LIMIT:-10m}
 run() {
   local name=$1 code=0; shift
-  "$UNITY_ROOT/Editor/Unity" -batchmode -nographics -projectPath "$PWD" -logFile "$log/$name" "$@" > /dev/null 2>&1 || code=$?
+  timeout -k 20 "$limit" "$UNITY_ROOT/Editor/Unity" -batchmode -nographics -projectPath "$PWD" -logFile "$log/$name" "$@" > /dev/null 2>&1 || code=$?
   python3 -I ci/redact.py < "$log/$name" > "$log/$name.shown" || { echo "unity: no log of $name, or the filter failed"; code=1; }
   grep -vxE "$noise" "$log/$name.shown" | grep -E 'error|Exception|warning CS|project setup' | sort -u | head -n 60 || true
+  if [ "$code" = 124 ] || [ "$code" = 137 ]; then
+    # Editor/Tests/SaysWhichTest.cs writes a line at the start of each test.
+    echo "unity: $name did not end within $limit. The last test that began: $(grep -a '^test begins: ' "$log/$name.shown" | tail -n 1 || true)"
+    tail -n 60 "$log/$name.shown"
+  fi
   echo "unity: $name ended with $code"
   return $code
 }
