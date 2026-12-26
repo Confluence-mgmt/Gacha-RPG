@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T02:58Z | T-040: review found eleven points, being fixed
+Heartbeat: 2026-12-26T02:59Z | T-055 review, R60
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-059 public matchmaking, second part (migration 0021) | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-061 weekly raid, second part | worker | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
 | T-050: rooms are on main. Second part (events and rank XP in rooms, four fixes; PR 82, 057f797 green), fresh attack running | reviewer | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
-| T-055 part 2: story, unlocks, first session (PR 75, 847128e green), fresh strict review running. Part 3 (drops of giants, banners, Luck, shops, events) started on top of it | reviewer, worker | - | claude/T-055-story, claude/T-055-goods | ../Gacha-RPG-T-055-story |
+| T-055 part 2: story, unlocks, first session (PR 75): review of e58a418 refused, six points being fixed, then second round. Part 3 (giant drops, banners, Luck, shops, events) begun on claude/T-055-goods, goes on after | worker | - | claude/T-055-story, claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | T-075 part 2 approved (PR 77, 2c848b2), in the merge queue | - | - | claude/T-075-battle | ../Gacha-RPG-T-075 |
 
 ## Order into main
@@ -41,7 +41,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-084 |
-| Ruling | R60 |
+| Ruling | R61 |
 
 ## Waiting
 
