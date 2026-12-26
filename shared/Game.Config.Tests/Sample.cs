@@ -95,7 +95,7 @@ internal static class Sample
                   "resist": [{ "status": "poison", "bp": 2500 }] }] }
                 """)
             .With("stages", """
-                { "stages": [{ "id": "st_01", "energy": 1, "drops": ["dr_01"], "waves": [
+                { "stages": [{ "id": "st_01", "energy": 1, "drops": ["dr_01"], "luckTable": "dr_01", "waves": [
                   { "enemies": [{ "enemy": "en_01", "xMilli": 15000, "depthMilli": 2000 }] },
                   { "enemies": [{ "boss": "bo_01", "xMilli": 15000, "depthMilli": 2000 }] }
                 ] }] }
