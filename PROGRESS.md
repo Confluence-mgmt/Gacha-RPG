@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T15:33Z | PR 103 merged, PR 107 back to its builder
+Heartbeat: 2026-12-26T15:44Z | T-023 second review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | T-078 quests: first part (PR 106) is on main; second part, Results, as PR 116, with the repairs from Unity run 51960538375 (scene tests, title over stars, map buttons) on claude/T-078-results ; PR 116 at d476549 in review | reviewer | - | claude/T-078-results | ../Gacha-RPG-T-078 |
 | T-079 units, equipment and growing (PR 102) is on main; leftovers in PR 117 at fb5e32f0, in review | reviewer | - | claude/T-079-units | ../Gacha-RPG-T-079 |
 | T-089 first start and the start after a deletion | worker | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
-| T-023 battle impact (PR 108): refused at 38d7155, repairs running (too many flashes together with the big words) | worker | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
+| T-023 impact and cut-ins (PR 108): at 8a9eeb6, green, second review. Follow-up decided: the last hit of a fight gets its light before others in the same second; the small flare on a burning card asks the guard too | reviewer | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
 | T-055 part 4 (PR 107): approved at 67aaa77, but red after joining main: its config meets the quest screens (the giants' list is empty). Being repaired; then a short look at the change, then PR 112, 118 and T-091 | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-080 follow-up: the summon test lends a unit under its right name; the pictures of the screens get one Unity call per test assembly (PR 119), in review | reviewer | - | claude/T-080-lent | ../Gacha-RPG-T-080 |
 | T-085 raid ranking and what the raid screens need (PR 118): at 57ee476, green, in review. Joins main after PR 107 | reviewer | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
