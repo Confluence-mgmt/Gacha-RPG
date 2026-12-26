@@ -1,0 +1,102 @@
+using System;
+using System.IO;
+using System.Linq;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.UiKit;
+using NUnit.Framework;
+
+namespace Game.Quests.Tests
+{
+    /// <summary>Where things stand on the glass, against the measures of the recording: README.md.</summary>
+    public sealed class ScreenshotTests
+    {
+        /// <summary>Page, part, then left, right, top and bottom on a glass 1871 high without a rim, as in docs/REFERENCE_TOUR.md.</summary>
+        private static readonly (string Page, string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] Table =
+        {
+            ("list", "Stage/s2_4", 20, 1060, 395, 641, false),
+            ("list", "Look/s2_4", 916, 1046, 415, 545, false),
+            ("chapter", "Title", 225, 855, 50, 140, false),
+            ("chapter", "Place/1", 57, 1028, 255, 489, false),
+            ("chapter", "Place/2", 57, 1028, 528, 762, false),
+            ("map", "Larger", 26, 122, 1410, 1506, true),
+            ("map", "Smaller", 26, 122, 1512, 1608, true),
+            ("exploring", "Pages/events", 4, 268, 236, 332, false),
+            ("exploring", "Event/ev_market_01", 57, 1028, 372, 606, false),
+            ("mode", "Alone", 57, 500, 540, 1010, false),
+            ("mode", "Together", 588, 1031, 540, 1010, false),
+            ("prepare", "Look", 700, 824, 230, 354, false),
+            ("prepare", "Equipment", 390, 687, 836, 1126, false),
+            ("prepare", "Band", 10, 1070, 1176, 1396, true),
+            ("prepare", MenuFrame.Main, 300, 780, 1523, 1655, true),
+            ("prepare", "Auto", 826, 958, 1523, 1655, true),
+            ("energy", "Row/refill", 70, 1025, 290, 526, false),
+            ("energy", "Close", 405, 675, 1610, 1722, true),
+        };
+
+        /// <summary>Holds the places and writes the pieces for the preview, on a tall phone, a small one and a tablet.</summary>
+        [Test]
+        public void Places()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, Everything());
+                var calls = new QuestCalls(menu.Player, PaperMenu.Config);
+                menu.Player.Energy.Points = 100;
+                menu.Start();
+                void Look(string page, string? step = null)
+                {
+                    if (step != null) Assert.IsTrue(menu.Tap(step), step + " on " + name);
+                    menu.Pass(1000);
+                    menu.WritePieces("Quests-" + page, name);
+                    var side = (glass.Width - 1080) / 2;
+                    foreach (var (_, id, left, right, top, bottom, foot) in Table.Where(t => t.Page == page))
+                    {
+                        var box = menu.Place(id);
+                        var down = foot ? glass.Height - glass.Below - 1871 : glass.Above;
+                        Assert.IsTrue(Math.Abs(left + side - box.X) < 8 && Math.Abs(right + side - box.Right) < 8 && Math.Abs(top + down - box.Y) < 8 && Math.Abs(bottom + down - box.Bottom) < 8,
+                            page + " " + id + " on " + name + ": " + (box.X - side) + " " + (box.Right - side) + " " + (box.Y - down) + " " + (box.Bottom - down));
+                    }
+                }
+                void Go(string place)
+                {
+                    menu.Pass(1000);
+                    Assert.IsTrue(menu.Desk.Go(place), place);
+                }
+                Go("Quests");
+                Look("list");
+                Look("details", "Look/s2_4");
+                menu.Tap("Close");
+                menu.Pass(1000);
+                Look("prepare", "Stage/s2_4");
+                menu.Player.Energy.Points = 1;
+                menu.Desk.Refresh();
+                Look("energy", MenuFrame.Main);
+                menu.Tap("Close");
+                menu.Pass(1000);
+                menu.Player.Energy.Points = 100;
+                menu.Desk.Refresh();
+                calls.Battle = QuestCalls.Make(PaperMenu.Config, new Contracts.StartBattleRequest { Stage = "s1_5", Units = new long[] { 102 } }, menu.Player.Units, 6);
+                Look("open", MenuFrame.Main);
+                menu.Tap("Close");
+                menu.Pass(1000);
+                menu.Tap("Back");
+                Look("list2");
+                Look("chapter", "Back");
+                Look("map", "Places/World");
+                Look("map-large", "Larger");
+                Look("chapter1", "Chapter/1");
+                Look("list-hard", "Place/1");
+                Go("Exploring");
+                Look("exploring");
+                Look("event", "Event/ev_test");
+                Look("mode", "Stage/" + QuestCalls.Giant);
+            }
+            Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Quests-map")));
+        }
+
+        /// <summary>As it will be when the others have brought their places.</summary>
+        internal static MenuPlace[] Everything() => QuestPlaces.All()
+            .Concat(MenuFrame.Tabs.Concat(MenuFrame.QuestPlaces).Append(QuestPlaces.Columns).Append(QuestPlaces.Room).Distinct().Where(id => id != MenuFrame.Home && QuestPlaces.All().All(p => p.Id != id)).Select(id => new MenuPlace(id, _ => { }))).ToArray();
+    }
+}

@@ -1,0 +1,6 @@
+{
+    "name": "Game.Quests",
+    "rootNamespace": "Game.Quests",
+    "references": ["Game.App", "Game.Menu", "Game.Net", "Game.UiKit", "Game.BattleView", "Game.Config", "Game.Contracts", "Game.Sim", "Game.Sim.FromConfig", "Game.Strings"],
+    "autoReferenced": true
+}
