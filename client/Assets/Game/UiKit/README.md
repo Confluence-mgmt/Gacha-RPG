@@ -31,7 +31,7 @@ screen.Change("Quests", e => e.State = State.Loading);
 - **Five beside each other**: `unit-card` with form `list`, 168 x 168: element, level, orbs, `"on"` for the lock. `item-card` takes `"on"` too.
   In a list these cards always have room for all their signs, so that a card that walks is never built again.
 - **Chosen out of many**: a card in the state `Selected` with a `"text3"` says that word across its middle. The role `full` is for MAX beside a value.
-  `icon_prev` and `icon_next` are a pair; `icon_back` is the sign for going back.
+  `icon_before` and `icon_next` are a pair; `icon_back` is the sign for going back.
 - **A button that cannot be used now** has `"tint": "off"`: it looks dull, and a tap still says why. `Disabled` takes no taps.
 - **Another look**: a folder `Resources/Looks/[name]` with `look.json` and `Pictures`. What it leaves out comes from Plain. The tests
   wear one, `Tests/Resources/Looks/Tiny`. Drop a better picture with the same name into `Art/UiKit` and every screen has it.

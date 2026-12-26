@@ -30,6 +30,9 @@ namespace Game.Menu
         /// <summary>About a question that got no good answer.</summary>
         internal bool OfAQuestion { get; set; }
 
+        /// <summary>It only says something, or asks again. False: its button does what the player wants, perhaps for a price that is old by now.</summary>
+        internal bool Stays => _yes == null || OfAChange || OfAQuestion;
+
         /// <summary>
         /// True: this one says it already, so the other one need not come. Two questions that failed in the same way are one
         /// message, and its Retry asks both again.

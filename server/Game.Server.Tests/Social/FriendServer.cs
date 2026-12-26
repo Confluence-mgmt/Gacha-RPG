@@ -64,12 +64,15 @@ internal sealed class FriendKnobsFeature : IFeature
     public void AddServices(IServiceCollection services)
     {
         services.AddSingleton<FriendKnobs>();
-        services.AddScoped(s => s.GetRequiredService<FriendKnobs>().Terms ?? FriendTerms.From(s.GetRequiredService<GameConfig>()));
-        services.AddScoped(s => s.GetRequiredService<FriendKnobs>().Guilds ?? GuildTerms.From(s.GetRequiredService<GameConfig>()));
+        // Both ask for the config in any case, as the real ones do: with it a scope begins a part of its own (OneConnection.BeginPart).
+        services.AddScoped(s => Own(s, (knobs, config) => knobs.Terms ?? FriendTerms.From(config)));
+        services.AddScoped(s => Own(s, (knobs, config) => knobs.Guilds ?? GuildTerms.From(config)));
         services.AddScoped(s => s.GetRequiredService<FriendKnobs>().Rooms ?? new NoGuildRooms());
         services.AddSingleton(s => new CodeDice(() => s.GetRequiredService<FriendKnobs>().Codes.TryDequeue(out var code) ? code : FriendCode.New()));
         services.AddScoped<IPlayersWho>(s => HasStandIns(s) ? new NobodyKnown() : new TestPeople(s.GetRequiredService<FriendKnobs>()));
         services.AddScoped<IStageWinners>(s => HasStandIns(s) ? new NobodyWon() : new TestPeople());
+
+        static T Own<T>(IServiceProvider s, Func<FriendKnobs, GameConfig, T> make) => make(s.GetRequiredService<FriendKnobs>(), s.GetRequiredService<GameConfig>());
 
         static bool HasStandIns(IServiceProvider s) => s.GetRequiredService<IConfiguration>()[TestPeople.StandIns] != null;
     }

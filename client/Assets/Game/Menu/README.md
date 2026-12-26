@@ -52,7 +52,7 @@ public sealed class ShopPage : MenuPage
 - **ChangeAsync** for everything that changes something: one at a time, waits, sends the very same request again on Retry, and tells a
   refusal in the words `refused.[code of the server]`. Put yours into your own file of words. When nobody can find out any more whether
   it happened (no answer, and the request got too old), all pop-ups close, the player reads that, and everything is asked for anew. That
-  is no refusal: `refused` is not called then, `lost` is.
+  is no refusal: `refused` is not called then, `lost` is. Open nothing there, it would lie over that message.
 - **Value**: only what the server says. Give each answer to `Desk.Player.Take`, and the top bar and the red marks follow.
 - **Off or not open yet**: `Feature` (name of the part of the server) and `Needs` on the place. The button turns dull and says why.
 - **Offers on Home**: `MenuPlaces.AddBanners("Shop", desk => ...)`. **Missions**: `Missions = new[] { "summoned" }` on the place, then
@@ -72,7 +72,7 @@ A button is there when somebody brings its place. Nobody does, and its room stay
 | Quest bar (`Foot => MenuFoot.Quests`, `Way => Way.Fade`) | `Home`, `World`, `Shrines`, `Side`, `Exploring` |
 | Home | `Gifts`, `News`, `Items`, `Starter`, `Event_missions`, `Expedition`, `Pass`, `Missions`, `Event`, `Raid`, `Quests`, `Arena`, `Exploring`, `Town`, `Join` |
 
-Now there: Home, Gifts, Items, Missions, and Quests as a stand-in that opens the test fight. News has no source on the server.
+Now there: Home, Gifts, Items, Missions, and Quests, World, Exploring (`Quests/README.md`). News has no source on the server.
 
 ## Test it
 

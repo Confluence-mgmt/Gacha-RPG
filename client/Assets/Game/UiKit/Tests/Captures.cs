@@ -60,6 +60,9 @@ namespace Game.UiKit.Tests
                 screen.Frozen = true;
                 screen.Now += 5000; // everything has arrived
             }
+            // With those five seconds a box that was just closing is gone.
+            for (var i = 0; i < 2; i++) yield return null;
+            screens = screens.Where(s => s != null).ToArray();
             var waiting = Others();
             foreach (var other in waiting) other.enabled = false;
             yield return null;

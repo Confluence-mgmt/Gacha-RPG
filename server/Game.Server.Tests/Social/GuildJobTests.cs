@@ -139,6 +139,30 @@ public sealed class GuildJobTests(FriendServer server, PostgresFixture postgres)
         Assert.Equal([waits, now], await ScalarAsync<Guid[]>(server.Database, "SELECT array_agg(fight_id ORDER BY begun_at) FROM guild_wins WHERE player_id = @me", ("me", bob.Id)));
     }
 
+    /// <summary>
+    /// The two loops of the job at the same moment: each has its connection, and neither counts as held by the other. When a server
+    /// test moved the clock into the night, the watch took them for one now and then.
+    /// </summary>
+    [Fact]
+    public async Task WinsAreCountedWhileTheNightHoldsAConnection()
+    {
+        await server.Server.Keeper().RunOnceAsync(false, default); // a win that another test left would wait for the lock too
+        await using var other = new NpgsqlConnection(server.Database + ";Pooling=false");
+        await other.OpenAsync();
+        await using var hold = new NpgsqlCommand("BEGIN; LOCK TABLE guild_wins IN SHARE MODE", other); // may be read, not tidied
+        await hold.ExecuteNonQueryAsync();
+        using var logs = LoggerFactory.Create(_ => { });
+        var keeper = Keeper(logs);
+        OneConnection.BeginWork(); // as the host does for a job
+        var night = keeper.RunOnceAsync(true, default);
+        await Waits.UntilAsync(async () => await ScalarAsync<bool>(server.Database, "SELECT EXISTS (SELECT FROM pg_locks l JOIN pg_database d ON d.oid = l.database WHERE NOT l.granted AND d.datname = current_database())"), "the night holds one and waits");
+        await keeper.RunOnceAsync(false, default);
+        Assert.False(night.IsCompleted);
+        await using var end = new NpgsqlCommand("ROLLBACK", other);
+        await end.ExecuteNonQueryAsync();
+        await night;
+    }
+
     /// <summary>The request id of the job is used up, whoever did it. One line a day and no trace, not one at every look.</summary>
     [Fact]
     public async Task AUsedRequestIdIsLoggedOnce()
