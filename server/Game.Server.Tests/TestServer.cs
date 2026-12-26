@@ -19,6 +19,8 @@ namespace Game.Server.Tests;
 /// <summary>The real server on a free port, with the calls of TestService added.</summary>
 public sealed class TestServer : IAsyncDisposable
 {
+    private static readonly object Written = new();
+
     private readonly WebApplication _app;
     private readonly string _address;
     private readonly OneConnection _watch;
@@ -100,6 +102,9 @@ public sealed class TestServer : IAsyncDisposable
         await _app.StopAsync();
         await _app.DisposeAsync();
         var found = _watch.TakeFound();
+        // When a fixture ends its server, xunit tells only the kind of the error. scripts/check.d/40-server.sh shows this file.
+        if (found.Length > 0)
+            lock (Written) File.AppendAllLines(Path.Combine(AppContext.BaseDirectory, "one-connection.txt"), found.Select(one => $"one connection: {one}"));
         Assert.Empty(found); // also what a job wrote into its log and forgot
     }
 }

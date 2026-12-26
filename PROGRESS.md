@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T12:08Z | PR 110 on main
+Heartbeat: 2026-12-26T12:36Z | PR 113 on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -30,7 +30,7 @@ Enough to pick each one up again after a crash.
 | T-075 and T-086 follow-ups (PR 111): a request without an answer is never told as refused (shared by all pages, R51), and the check prints what the one-connection watch found (once after `Privacy.DeleteTests`, run 51940886220; 5 local runs clean) | orchestrator | - | claude/T-075-lost | ../Gacha-RPG-T-075 |
 | T-055 part 4 (PR 107, d1ea3a2 green): fresh review running. After it T-055 is closed and T-085, T-087, T-049 are free | reviewer | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-087 several breaks in one tap, begun on top of T-055 part 4 (d1ea3a2) | worker | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
-| T-083 and T-021 in Unity: run 51943005999 showed the place, SheetCanvas wrote words into pictures. Repair in PR 110. Closed when a run is green with all pictures | orchestrator | - | claude/T-077-words | ../Gacha-RPG-T-077 |
+| T-083 and T-021 in Unity: run 51945488029 made all 132 pictures without a fault, the fight is shown. Two scene tests left, repaired in PR 113. A green run closes T-083 | orchestrator | - | claude/T-077-two | ../Gacha-RPG-T-077 |
 
 ## Order into main
 
