@@ -1,4 +1,20 @@
-{ "$schema": "schemas/drops.schema.json", "drops": [
+{
+  "$schema": "schemas/drops.schema.json",
+  "rules": {
+    "luck": {
+      "chancePerLuckBp": 100,
+      "steps": [
+        { "luck": 100, "slots": 2 }, { "luck": 120, "slots": 3 }, { "luck": 140, "slots": 4 }, { "luck": 160, "slots": 5 },
+        { "luck": 180, "slots": 6 }, { "luck": 200, "slots": 7 }, { "luck": 250, "slots": 8 }, { "luck": 300, "slots": 9 }
+      ],
+      "hostCounts": 300, "guestCounts": 100, "mostGuests": 3, "roomSlots": 15,
+      "caps": [{ "stars": 3, "summoned": 60, "farmed": 60 }, { "stars": 4, "summoned": 80, "farmed": 80 }, { "stars": 5, "summoned": 300, "farmed": 120 }],
+      "startLowest": 1, "startHighest": 5, "perGem": 1
+    },
+    "mainAfterClears": 20,
+    "halvedKeepsBp": 5000
+  },
+  "drops": [
     { "id": "dr_worn_clapper_spear", "entries": [{ "reward": { "kind": "equipment", "id": "eq_worn_clapper_spear", "count": 1 }, "chanceBp": 1000 }, { "reward": { "kind": "material", "id": "enhance_small", "count": 2 }, "chanceBp": 4000 }, { "reward": { "kind": "nothing", "count": 0 }, "chanceBp": 5000 }] },
     { "id": "dr_worn_storm_glass", "entries": [{ "reward": { "kind": "equipment", "id": "eq_worn_storm_glass", "count": 1 }, "chanceBp": 1000 }, { "reward": { "kind": "material", "id": "enhance_small", "count": 2 }, "chanceBp": 4000 }, { "reward": { "kind": "nothing", "count": 0 }, "chanceBp": 5000 }] },
     { "id": "dr_worn_warding_bell", "entries": [{ "reward": { "kind": "equipment", "id": "eq_worn_warding_bell", "count": 1 }, "chanceBp": 1000 }, { "reward": { "kind": "material", "id": "enhance_small", "count": 2 }, "chanceBp": 4000 }, { "reward": { "kind": "nothing", "count": 0 }, "chanceBp": 5000 }] },
@@ -103,5 +119,9 @@
     { "id": "dr_d_manual_light_3", "entries": [{ "reward": { "kind": "material", "id": "xp_light", "count": 40 }, "chanceBp": 10000 }] },
     { "id": "dr_d_medium_dark_3", "entries": [{ "reward": { "kind": "material", "id": "medium_dark", "count": 4 }, "chanceBp": 7000 }, { "reward": { "kind": "material", "id": "medium_dark", "count": 5 }, "chanceBp": 3000 }] },
     { "id": "dr_d_large_dark_3", "entries": [{ "reward": { "kind": "material", "id": "large_dark", "count": 1 }, "chanceBp": 7000 }, { "reward": { "kind": "material", "id": "large_dark", "count": 2 }, "chanceBp": 3000 }] },
-    { "id": "dr_d_manual_dark_3", "entries": [{ "reward": { "kind": "material", "id": "xp_dark", "count": 40 }, "chanceBp": 10000 }] }
+    { "id": "dr_d_manual_dark_3", "entries": [{ "reward": { "kind": "material", "id": "xp_dark", "count": 40 }, "chanceBp": 10000 }] },
+    { "id": "dr_giant_fire_soul", "entries": [{ "reward": { "kind": "currency", "id": "soul", "count": 2 }, "chanceBp": 7000 }, { "reward": { "kind": "currency", "id": "soul", "count": 4 }, "chanceBp": 3000 }] },
+    { "id": "dr_giant_fire_fragment", "entries": [{ "reward": { "kind": "material", "id": "giant_fire_fragment", "count": 1 }, "chanceBp": 4500 }, { "reward": { "kind": "material", "id": "giant_fire_fragment", "count": 2 }, "chanceBp": 500 }, { "reward": { "kind": "nothing", "count": 0 }, "chanceBp": 5000 }] },
+    { "id": "dr_giant_fire_item", "entries": [{ "reward": { "kind": "equipment", "id": "eq_yoke_hammer", "count": 1 }, "chanceBp": 300 }, { "reward": { "kind": "material", "id": "enhance_large", "count": 3 }, "chanceBp": 4700 }, { "reward": { "kind": "material", "id": "enhance_small", "count": 12 }, "chanceBp": 5000 }] },
+    { "id": "dr_giant_fire_luck", "entries": [{ "reward": { "kind": "currency", "id": "gold", "count": 3750 }, "chanceBp": 3000 }, { "reward": { "kind": "currency", "id": "soul", "count": 1 }, "chanceBp": 2500 }, { "reward": { "kind": "material", "id": "boost_hp", "count": 2 }, "chanceBp": 1200 }, { "reward": { "kind": "material", "id": "boost_atk", "count": 2 }, "chanceBp": 1200 }, { "reward": { "kind": "material", "id": "boost_def", "count": 2 }, "chanceBp": 1200 }, { "reward": { "kind": "material", "id": "boost_hp_king", "count": 1 }, "chanceBp": 300 }, { "reward": { "kind": "material", "id": "boost_atk_king", "count": 1 }, "chanceBp": 300 }, { "reward": { "kind": "material", "id": "boost_def_king", "count": 1 }, "chanceBp": 300 }] }
   ] }

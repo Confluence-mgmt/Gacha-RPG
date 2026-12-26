@@ -133,6 +133,7 @@ namespace Game.Boot
             State = state;
             Clock = new ServerClock(state.ServerTimeMs);
             await OpenIfDueAsync(stop); // when that very call had to log in again
+            await OpenIfDueAsync(stop); // when another call had to while that one was on its way
             return StartStep.Ready;
         }
 
@@ -140,8 +141,14 @@ namespace Game.Boot
         private async Task OpenIfDueAsync(CancellationToken stop)
         {
             if (!_openDue) return;
-            Daily = (await _server.Service<IDailyService>().WithCancellationToken(stop).Open(new OpenDailyRequest { RequestId = Guid.NewGuid() })).Daily;
+            // Before the call and not after it: a login while its answer is on the way makes the next one due.
             _openDue = false;
+            try { Daily = (await _server.Service<IDailyService>().WithCancellationToken(stop).Open(new OpenDailyRequest { RequestId = Guid.NewGuid() })).Daily; }
+            catch
+            {
+                _openDue = true;
+                throw;
+            }
         }
 
         /// <summary>After a login in the middle of the game. No screen changes: when it does not work, it stays due for the next refresh.</summary>

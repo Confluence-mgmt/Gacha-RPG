@@ -43,7 +43,7 @@ public sealed class DropBook(DropTermsOf terms, IStageRelease release, ILogger<D
             read.UnionWith(stage.Drops);
             var term = its.Of(stage);
             if (term.LuckTable is { } lucky) read.Add(lucky);
-            if (stage.Drops.Count > 0 && release.OutFrom(config, stage) is null)
+            if (stage.Drops.Count > 0 && release.OutFrom(config, stage) is null && !IsOfClosedEvents(config, stage))
                 problems.Add($"{stage.Id}: has drops, but nothing says from when on players may know it, so nobody could see their chances");
             try
             {
@@ -60,6 +60,13 @@ public sealed class DropBook(DropTermsOf terms, IStageRelease release, ILogger<D
         }
         problems.AddRange(config.Tables.DropTable.All.Where(drop => !read.Contains(drop.Id)).Select(drop => $"{drop.Id}: a drop table that no stage rolls"));
         if (problems.Count > 0) throw new InvalidOperationException($"The drops of the config do not fit together:\n  {string.Join("\n  ", problems)}");
+    }
+
+    /// <summary>Nobody can see or enter it, and the config says why. What it drops is checked like all the rest, for the day it opens.</summary>
+    private static bool IsOfClosedEvents(GameConfig config, Stage stage)
+    {
+        var owners = config.Tables.GameEventTable.All.Where(e => e.Has(stage.Id)).ToArray();
+        return owners.Length > 0 && Array.TrueForAll(owners, e => e.Closed != null);
     }
 
     private static long MostThings(ShownStage<Reward> shown)

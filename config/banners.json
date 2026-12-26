@@ -1,1 +1,28 @@
-{ "$schema": "schemas/banners.schema.json", "banners": [] }
+{
+  "$schema": "schemas/banners.schema.json",
+  "banners": [
+    {
+      "id": "ba_limited_01", "kind": "limited", "featured": "u01",
+      "pool": ["u04", "u05", "u06"],
+      "ratesBp": { "ascended": 160, "star5": 540, "star4": 9300 },
+      "softFrom": 60, "softStepBp": 600, "hardAt": 70, "featuredShareBp": 5000, "carryGroup": "limited_units",
+      "crystalsSingle": 5, "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star5",
+      "closed": "the 5-star and 4-star units of its pool do not exist yet, and its end is not known"
+    },
+    {
+      "id": "ba_standard_01", "kind": "standard",
+      "pool": [],
+      "ratesBp": { "star5": 700, "star4": 9300 },
+      "softFrom": 0, "softStepBp": 0, "featuredShareBp": 0, "carryGroup": "standard_units", "crystalsSingle": 5,
+      "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star5", "choiceAfter": 60,
+      "closed": "the 5-star and 4-star units of its pool do not exist yet"
+    },
+    {
+      "id": "ba_equipment_01", "kind": "equipment", "featured": "eq_clapper_spear",
+      "pool": ["eq_storm_glass", "eq_mending_chime", "eq_warding_bell", "eq_tuning_fork", "eq_cracked_mirror", "eq_polished_clapper_spear", "eq_polished_storm_glass", "eq_polished_warding_bell", "eq_polished_mending_chime", "eq_polished_tuning_fork", "eq_worn_clapper_spear", "eq_worn_storm_glass", "eq_worn_warding_bell", "eq_worn_mending_chime", "eq_worn_tuning_fork"],
+      "ratesBp": { "star5": 300, "star4": 2000, "star3": 7700 },
+      "softFrom": 33, "softStepBp": 800, "hardAt": 40, "featuredShareBp": 5000, "carryGroup": "equipment",
+      "crystalsSingle": 5, "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star4"
+    }
+  ]
+}

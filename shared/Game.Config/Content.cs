@@ -56,6 +56,8 @@ namespace Game.Config
         public IReadOnlyList<StatusResist> Resist { get; init; } = new StatusResist[0];
         /// <summary>A new account may pick it, so no banner has to hold it.</summary>
         public bool Starter { get; init; }
+        /// <summary>Players win it in stages and no banner has it. It has another Luck cap.</summary>
+        public bool Farmed { get; init; }
         /// <summary>The material that a step with "ofUnit" costs: what its own Giant Boss drops. Null: no step of this unit has one.</summary>
         public string? Fragment { get; init; }
         /// <summary>Why nobody can get it now, for example "left the banners". Owned copies keep working.</summary>
@@ -213,6 +215,8 @@ namespace Game.Config
         public int? Level { get; init; }
         /// <summary>Null: the content multiplier in the combat rules.</summary>
         public int? ContentBp { get; init; }
+        /// <summary>What each unit of the team gets for a win. Null: nothing.</summary>
+        public int? UnitXp { get; init; }
         public IReadOnlyList<Wave> Waves { get; init; } = new Wave[0];
         public IReadOnlyList<string> Drops { get; init; } = new string[0];
         /// <summary>The table that each Luck slot rolls. A stage with drops needs one.</summary>
@@ -244,20 +248,29 @@ namespace Game.Config
         public TierRates RatesBp { get; init; } = new TierRates();
         public int SoftFrom { get; init; }
         public int SoftStepBp { get; init; }
-        public int HardAt { get; init; }
+        /// <summary>This pull is the best one for sure. Null: there is no guarantee (spec 9.2).</summary>
+        public int? HardAt { get; init; }
         public int FeaturedShareBp { get; init; }
         public string CarryGroup { get; init; } = "";
         public int CrystalsSingle { get; init; }
         public int CrystalsMulti { get; init; }
         public int MultiCount { get; init; }
         public Tier MultiFloor { get; init; }
+        /// <summary>After so many pulls the player picks one from the pool. Null: no choice.</summary>
+        public int? ChoiceAfter { get; init; }
+        /// <summary>UTC. The first moment. Null: it always was open.</summary>
+        public string? StartsAt { get; init; }
+        /// <summary>UTC. The first moment after it. Null: no end.</summary>
+        public string? EndsAt { get; init; }
+        /// <summary>Why nobody can pull on it now.</summary>
+        public string? Closed { get; init; }
     }
 
     [MessagePackObject(true)]
     public sealed record Reward
     {
         public RewardKind Kind { get; init; }
-        /// <summary>Null only for Nothing.</summary>
+        /// <summary>Null only for Nothing and for places.</summary>
         public string? Id { get; init; }
         public int Count { get; init; }
     }
@@ -286,26 +299,10 @@ namespace Game.Config
         public int? RegenMs { get; init; }
     }
 
-    [MemoryTable("shop_item"), MessagePackObject(true)]
-    public sealed record ShopItem
-    {
-        [PrimaryKey] public string Id { get; init; } = "";
-        public Reward Reward { get; init; } = new Reward();
-        public Cost Price { get; init; } = new Cost();
-    }
-
     [MemoryTable("mission"), MessagePackObject(true)]
     public sealed record Mission
     {
         [PrimaryKey] public string Id { get; init; } = "";
-        public IReadOnlyList<Reward> Rewards { get; init; } = new Reward[0];
-    }
-
-    [MemoryTable("game_event"), MessagePackObject(true)]
-    public sealed record GameEvent
-    {
-        [PrimaryKey] public string Id { get; init; } = "";
-        public IReadOnlyList<string> Stages { get; init; } = new string[0];
         public IReadOnlyList<Reward> Rewards { get; init; } = new Reward[0];
     }
 
