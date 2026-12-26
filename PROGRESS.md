@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T13:29Z | T-085 begins
+Heartbeat: 2026-12-26T13:38Z | PR 115: summon scene tests
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,6 +29,7 @@ Enough to pick each one up again after a crash.
 | T-075 and T-086 follow-ups (PR 114): what else may be open when nobody knows; the alarm in `Privacy.DeleteTests` was the two loops of the guild job, repaired; a test that ended the whole run | orchestrator | - | claude/T-075-lost2 | ../Gacha-RPG-T-075 |
 | T-055 part 4 (PR 107): refused at d1ea3a2, repairs running (arena measured with a weak attacker, server does not start with files the validator passes, rewards out of reach). After it T-055 is closed and T-085, T-091, T-049 are free | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-085 raid ranking and what the raid screens need, on top of T-055 part 4, migration 0023 | worker | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
+| T-080 follow-up (PR 115): two scene tests red in Unity run 51953735686, repaired | orchestrator | - | claude/T-080-scene | ../Gacha-RPG-T-080 |
 | T-087 several breaks in one tap (PR 112, 6923826 green): built, waits for a fresh reviewer; merges after PR 107 | reviewer | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
 
 ## Order into main
