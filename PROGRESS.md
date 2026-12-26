@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T07:50Z | T-020 repaired, T-080 begun
+Heartbeat: 2026-12-26T07:58Z | T-083 second part approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-021 battle controls and overlay, begun on top of T-040 and T-020 | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
 | T-055 part 3 (PR 91): strict review refused ab0622d, two medium (a closed event with drops stops the server; rooms give no unit XP) and seven low: builder fixes them before part 4 | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | T-055 part 4 (missions, arena, rooms, raid, privacy, unit XP, matchmaking last), cut from ab0622d | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
-| T-083 on main (PR 94). First real run 51916382626: Unity draws the fight, but cannot load the pictures of the look (8 red kit tests); builder repairs | worker | - | claude/T-083-looks | ../Gacha-RPG-T-083 |
+| T-083 pictures of the look (PR 98) approved at fd4f6fd, merging, then watch Unity for the 102 pictures | orchestrator | - | claude/T-083-looks | ../Gacha-RPG-T-083 |
 
 ## Order into main
 
