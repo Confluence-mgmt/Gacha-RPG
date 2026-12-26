@@ -17,7 +17,7 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 | 2x | Pause, shake, sparks and floor light twice as fast. Light, dark and cut-ins on a real clock: eyes do not care about 2x |
 | At most 3 flashes in a second | Everything asks `Fight.Flashes`, the words LAST BATTLE and Victory too. A basic hit flashes only if there was none, a skill or critical if there was at most one, so that a Break still can. Without light the rest stays. A cut-in counts too |
 | At most 2 of them over a large part of the glass | Counted as WCAG 2.3.1 does it: a flash is brighter and darker again, whatever the reason. So a panel or a band that comes and goes is one too, and so is the dark between two battles. Light over the field leaves room for a cut-in that comes. `ImpactTests.OneLimitForTheWholeScreen` measures how bright each place of the glass is, through whole fights with the overlay |
-| Cut-ins that follow each other too fast | The next one stands there at once in its own colors, on the panel of the one before. Coming in pale each time would be two flashes a second by itself |
+| Cut-ins that follow each other too fast | The next one stands there at once in its own colors, on the panel of the one before, or on a dark one. Coming in pale each time would be two flashes a second by itself |
 | At most 2 layers over the whole field | The cut-in first, then the dark, then light. Light that had to give way does not come back: that would be one more flash |
 | Reduced flashes | No light over the field, no white in a cut-in and a dark band, a quarter of the light on a target, half dark instead of black |
 | Reduced shake | No shake, no camera move |

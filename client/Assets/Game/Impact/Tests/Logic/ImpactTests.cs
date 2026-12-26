@@ -437,12 +437,12 @@ namespace Game.Impact.Tests
         {
             var isTogether = how == "together";
             var words = 0;
-            for (ulong seed = 1; seed <= 4; seed++)
+            foreach (var seed in new ulong[] { 1, 2, 3, 4, 15 }) // 15: many short cut-ins, one after the other
             {
-                var fight = Fights.Start(seed, isTogether ? Fights.OfTwoPlayers : seed == 4 ? Fights.WithAWeakBoss : null, false);
+                var fight = Fights.Start(seed, isTogether ? Fights.OfTwoPlayers : seed >= 4 ? Fights.WithAWeakBoss : null, false);
                 if (how == "alone at 2x") fight.Clock.NextSpeed();
                 Assert.AreEqual(how == "alone at 2x" ? 2 : 1, fight.Clock.Speed);
-                var seen = new SeenCutIns(null, _ => { }) { Mode = seed == 3 ? CutInMode.Short : CutInMode.Full };
+                var seen = new SeenCutIns(null, _ => { }) { Mode = seed == 3 || seed == 15 ? CutInMode.Short : CutInMode.Full };
                 var screen = new WholeScreen(fight, isCalm, isBright, seen);
                 for (var after = 0f; after < 6; after += fight.IsOver ? Stage.Picture : 0) screen.Next();
                 var (area, at) = screen.LargestThrice();

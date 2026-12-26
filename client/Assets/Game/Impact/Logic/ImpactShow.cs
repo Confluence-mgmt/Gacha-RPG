@@ -343,12 +343,17 @@ namespace Game.Impact
             if (_hasRushed || _ms < steps.StrikeMs) return;
             _hasRushed = true;
             Ask(Sound.Rush, 0, .7f);
-            // One that follows another changes the whole picture twice: the figure goes pale and gets its colors. When there was too much of that
-            // already, it only takes the place of the one before, on the panel that is there.
+            // It comes and goes. One that follows another at once changes the whole picture once more: the figure goes pale and gets its colors.
+            // When there was too much of that already, the figure only stands there, on the panel of the one before or on a dark one.
             var follows = !string.IsNullOrEmpty(_covered);
-            _isStill = follows && !_guard.HasRoom(ComesAndGoes + 1);
-            if (_isStill && !CutInShow.IsPanelLeaving(_over)) return;
+            _isStill = !_guard.HasRoom(follows ? ComesAndGoes + 1 : ComesAndGoes);
+            if (_isStill && follows && !CutInShow.IsPanelLeaving(_over)) return;
             if (follows && !_isStill) _guard.Change();
+            if (_isStill && !follows)
+            {
+                _panel = Night;
+                return;
+            }
             _panel = !ReducedFlashes && _guard.Ask() ? _now.Tint : Night;
         }
 
