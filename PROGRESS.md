@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T14:24Z | T-055 part 4 in second review
+Heartbeat: 2026-12-26T14:28Z | T-081 last repairs
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | T-051 a thousand rooms of bots (PR 97): approved at 75c46dc, merging after PR 115 | orchestrator | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-078 quests: first part (PR 106) is on main; second part, Results, being built as PR 116 on claude/T-078-results | worker | - | claude/T-078-results | ../Gacha-RPG-T-078 |
 | T-079 units, equipment and growing (PR 102): approved at a6daa92, merging after PR 97; leftovers (double tap buys a level, Reset stops silently, LEVEL UP height) being built on claude/T-079-after | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
-| T-081 shop, menu, friends and town (PR 103): repaired at 1533351, second review running. Export row hidden until T-090 | reviewer | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
+| T-081 shop, menu, friends and town (PR 103): second round refused 1533351 for three small faults around deleting the account; repairs running, the orchestrator checks exactly these. Joins main after PR 102 | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
 | T-023 battle impact (PR 108): refused at 38d7155, repairs running (too many flashes together with the big words) | worker | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
 | T-055 part 4 (PR 107): repaired at 67aaa77, green, second review running. After it T-055 is closed; T-085, T-087 and T-091 stand on it, T-049 is free | reviewer | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-085 raid ranking and what the raid screens need, on top of T-055 part 4, migration 0023 | worker | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
