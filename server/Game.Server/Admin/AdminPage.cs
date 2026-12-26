@@ -82,6 +82,8 @@ internal static class AdminWords
         ["Equipment.Craft"] = "Crafted equipment",
         ["Equipment.Enhance"] = "Enhanced equipment",
         ["Equipment.LimitBreakItem"] = "Limit break of equipment",
+        ["Selling.Auto"] = "Sold equipment by itself after a win",
+        ["Selling.Sell"] = "Sold equipment",
         ["Social.FirstBattle"] = "First battle with a new friend",
         ["Summon.Pull"] = "Summoned",
         ["Summon.Choose"] = "Free choice of a unit",

@@ -86,7 +86,9 @@ namespace Game.FramePlayer
             {
                 if (_told < _events.Length)
                 {
-                    Happened?.Invoke(_events[_told++]);
+                    // Counted outside of the call: ?. leaves out all of it when nobody listens, and then this loop had no end.
+                    var next = _events[_told++];
+                    Happened?.Invoke(next);
                     continue;
                 }
                 var rate = Speed * _action.Fps;

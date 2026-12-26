@@ -1,0 +1,198 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace Game.UiKit
+{
+    /// <summary>
+    /// All that a screen does while it stands there, without Unity: what its parts show now, fingers, time, and when what is drawn
+    /// again. KitScreen gives it a surface, a look and the size of the glass, and tells it the time.
+    /// </summary>
+    public sealed class LiveScreen : IDisposable
+    {
+        private readonly ScreenLayout _layout;
+        private readonly Way _way;
+        private readonly Dictionary<string, Element> _elements = new Dictionary<string, Element>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Piece[]> _drawn = new Dictionary<string, Piece[]>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Pose> _shown = new Dictionary<string, Pose>(StringComparer.Ordinal);
+        private readonly Dictionary<string, (long From, long To, float Since)> _rolling = new Dictionary<string, (long, long, float)>(StringComparer.Ordinal);
+        private IKitSurface? _surface;
+        private Look _look = null!;
+        private Placing _placing = null!;
+        private Motion _motion = null!;
+        private Stage _stage = null!;
+        private float _now;
+        private float? _closedAt;
+        private bool _told;
+
+        public LiveScreen(ScreenLayout layout, Way way)
+        {
+            _layout = layout;
+            _way = way;
+            foreach (var e in layout.Elements) _elements.Add(e.Id, e.Copy());
+        }
+
+        public event Action<string>? Tapped;
+        public event Action<string, float>? Slid;
+        public event Action<string, int>? Swiped;
+        public event Action? Closed;
+
+        public bool Built => _surface != null;
+
+        /// <summary>Milliseconds on the clock of this screen.</summary>
+        public float Now
+        {
+            get => _now;
+            set
+            {
+                _now = value;
+                Show();
+            }
+        }
+
+        /// <summary>Everything that is drawn now.</summary>
+        public IEnumerable<Piece> Pieces => Composer.Order(_layout.Elements).SelectMany(e => _drawn[e.Id]);
+
+        public Element Part(string id) => _elements.TryGetValue(id, out var e) ? e.Copy() : throw new KeyNotFoundException(_layout.Name + " has no part " + id);
+
+        public void Change(string id, Action<Element> change)
+        {
+            var e = Part(id);
+            change(e);
+            _elements[id] = e;
+            if (_surface == null) return;
+            _stage.Change(e);
+            Put(e);
+        }
+
+        public void Roll(string id, long from, long to) => _rolling[id] = (from, to, _now);
+
+        public void Close()
+        {
+            if (_closedAt != null) return;
+            _closedAt = _now;
+            if (_surface != null) _stage.Close(_now);
+        }
+
+        /// <summary>
+        /// To be asked once for every picture. When the screen has left it says so through Closed, and stands for one more picture, so
+        /// that the next screen can be built. Then this is true, and it can be taken away.
+        /// </summary>
+        public bool Over()
+        {
+            if (_told) return true;
+            if (_closedAt == null || _surface != null && !_stage.Gone(_now)) return false;
+            _told = true;
+            Closed?.Invoke();
+            return false;
+        }
+
+        /// <summary>Puts all of it up: the first time, on another glass, in another look. What it was doing goes on, also when it was leaving.</summary>
+        public void Build(IKitSurface surface, Look look, Glass glass)
+        {
+            var again = _surface != null;
+            _surface?.Dispose();
+            _surface = surface;
+            _look = look;
+            _drawn.Clear();
+            _shown.Clear();
+            _placing = new Placing(glass, _layout);
+            _motion = new Motion(look);
+            _stage = new Stage(_motion, _layout.Elements.Select(e => _elements[e.Id]).ToArray(), _now, _way, glass.Width);
+            if (again) _stage.Settle(); // it opened once already
+            if (_closedAt != null) _stage.Close(_closedAt.Value);
+            var list = false;
+            foreach (var id in Composer.Order(_layout.Elements).Select(e => e.Id))
+            {
+                var e = _elements[id];
+                if (e.At == Placing.List && !list)
+                {
+                    list = true;
+                    surface.List(_placing.Window, _placing.Window.Height + _placing.ListWay);
+                }
+                Put(e);
+                if (Parts.CanBeTouched(e) || e.Swipe != null) surface.Touch(id, _drawn[id][0].Hit ?? _placing.Rect(e), HandFor(e));
+            }
+            Show();
+        }
+
+        public bool Press(string id) => _stage.Press(id, _now);
+
+        public void LetGo(string id, bool inside)
+        {
+            if (_stage.Release(id, _now, inside)) Tapped?.Invoke(id);
+        }
+
+        public void Dispose() => _surface?.Dispose();
+
+        private Hand HandFor(Element e)
+        {
+            var id = e.Id;
+            var swipe = e.Swipe;
+            return new Hand(
+                e.At == Placing.List,
+                (x, y) =>
+                {
+                    if (Press(id)) _surface!.Light(id, Ring(_placing.Rect(_elements[id]), x, y));
+                },
+                inside => LetGo(id, inside),
+                e.Part == "slider" ? x => Slide(id, x) : (Action<float>?)null,
+                swipe == null ? null : (Action<int>)(way =>
+                {
+                    if (_closedAt == null) Swiped?.Invoke(swipe, way);
+                }));
+        }
+
+        /// <summary>The light of a tap is at the finger, and goes only a little over the edge of a small part.</summary>
+        private static Box Ring(Box part, float x, float y)
+        {
+            var size = Math.Min(260, Math.Min(part.Width, part.Height) * 1.25f + 40);
+            return new Box(x - size / 2, y - size / 2, size, size);
+        }
+
+        private void Slide(string id, float x)
+        {
+            var e = _elements[id];
+            if (!Parts.Answers(e) || _closedAt != null) return;
+            var value = Parts.SliderValue(_placing.Rect(e), x);
+            Change(id, c => c.Value = value);
+            Slid?.Invoke(id, value);
+        }
+
+        /// <summary>Only what is new is touched: a number that counts and a knob under a finger come here with every picture.</summary>
+        private void Put(Element e)
+        {
+            var pieces = Parts.Build(e, _placing.Rect(e), _look, e.At == Placing.List ? _placing.Window : (Box?)null).ToArray();
+            var known = _drawn.TryGetValue(e.Id, out var old) && old.Length == pieces.Length && old.Zip(pieces, (a, b) => a.SameBuild(b)).All(same => same);
+            _drawn[e.Id] = pieces;
+            if (!known)
+            {
+                _surface!.Put(e.Id, _placing.Rect(e), pieces, e.At == Placing.List);
+                _shown.Remove(e.Id);
+                return;
+            }
+            for (var i = 0; i < pieces.Length; i++)
+                if (!pieces[i].SameContent(old![i])) _surface!.Alter(e.Id, pieces[i]);
+        }
+
+        private void Show()
+        {
+            if (_surface == null) return;
+            foreach (var roll in _rolling.ToArray())
+            {
+                var (from, to, since) = roll.Value;
+                var text = _motion.Rolled(from, to, _now - since).ToString("N0", CultureInfo.InvariantCulture);
+                if (_elements[roll.Key].Text != text) Change(roll.Key, e => e.Text = text);
+                if (_now - since >= _motion.RollTime(from, to)) _rolling.Remove(roll.Key);
+            }
+            foreach (var id in _elements.Keys)
+            {
+                var pose = _stage.PoseOf(id, _now);
+                if (_shown.TryGetValue(id, out var before) && before.Equals(pose)) continue;
+                _shown[id] = pose;
+                _surface.Pose(id, pose);
+            }
+        }
+    }
+}
