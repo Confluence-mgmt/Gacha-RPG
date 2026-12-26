@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T02:51Z | T-011 merged
+Heartbeat: 2026-12-26T02:51Z | T-083: note from T-011
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress

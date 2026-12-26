@@ -27,4 +27,4 @@
 
 **Must-hold:** none
 
-**Notes:** The tests of today use `-nographics`, so `ScreenshotTests.Gallery` gives only `layout.json`. Known way: `xvfb-run`, `-force-glcore`, `LIBGL_ALWAYS_SOFTWARE=true` (research first whether 6000.3 has something better, R19). Pictures of a screen are text too: the scan looks at names and texts of the layout file, and no test shows an account. Keep the whole run under 12 minutes.
+**Notes:** Also small (from T-011): in a fresh work folder `meta.py check` is red ("Assets/Plugins.meta belongs to nothing") until `client/ci/prepare.sh` ran; let it say so, and `client/README.md` too. The tests of today use `-nographics`, so `ScreenshotTests.Gallery` gives only `layout.json`. Known way: `xvfb-run`, `-force-glcore`, `LIBGL_ALWAYS_SOFTWARE=true` (research first whether 6000.3 has something better, R19). Pictures of a screen are text too: the scan looks at names and texts of the layout file, and no test shows an account. Keep the whole run under 12 minutes.
