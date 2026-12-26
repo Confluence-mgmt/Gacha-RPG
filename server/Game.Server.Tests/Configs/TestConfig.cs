@@ -58,8 +58,9 @@ public static class TestConfig
         JObject Of(string name) => ConfigLoader.Parse(files, name);
         try
         {
-            // A test that brings its own house teams means them.
-            if (!JToken.DeepEquals(Of("arena")["house"], ConfigLoader.Parse(Shipped, "arena")["house"])) return files;
+            // A test that brings its own house teams means them. Those from here are made anew when the units change once more.
+            if (Of("arena")["house"] is var house && !JToken.DeepEquals(house, ConfigLoader.Parse(Shipped, "arena")["house"])
+                && (house is not JArray { Count: > 0 } || !house.All(team => ((string?)team["id"])?.StartsWith("made_house_", StringComparison.Ordinal) == true))) return files;
             var (arena, units, shop) = (Of("arena"), Of("units")["units"], Of("shop")["currencies"]);
             if (units is not JArray || shop is not JArray || Of("stages")["stages"] is not JArray stages) return files;
             var known = shop.Concat(Of("growth")["materials"] as JArray ?? []).OfType<JObject>().Select(row => (string?)row["id"]).ToHashSet();
@@ -68,7 +69,7 @@ public static class TestConfig
             if (!JToken.DeepEquals(units, ConfigLoader.Parse(Shipped, "units")["units"]) || !JToken.DeepEquals(Of("equipment")["equipment"], ConfigLoader.Parse(Shipped, "equipment")["equipment"]) || stages.Count == 0)
                 arena["house"] = units.FirstOrDefault() is not JObject { } unit || stages.Count == 0 ? new JArray() : new JArray(Enumerable.Range(1, 5).Select(i => new JObject
                 {
-                    ["id"] = $"house_{i}",
+                    ["id"] = $"made_house_{i}",
                     ["units"] = new JArray(new JObject { ["unit"] = unit["id"], ["tier"] = unit["tier"], ["level"] = 1, ["breaks"] = 0, ["items"] = new JArray((unit["slots"] as JArray ?? []).Select(_ => JValue.CreateNull())) }),
                 }));
             var text = arena.ToString();

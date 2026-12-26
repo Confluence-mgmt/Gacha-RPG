@@ -237,7 +237,7 @@ and Dark Giants do not exist, so their fragments have no source.
 
 **From the spec** (5.2, 11.1, 11.3, 12.1, 13.1 to 13.6, 18.4, 23, rulings R43 to R46, R50, R55): 60 to 160 energy, one in 3 minutes, 3 refills a day for 3 crystals,
 the login track, the crystals of the missions and of the friends, 100 friends, 30 members, the steps of 20, 50 and 100 wins, 3 s countdown, 3 idle wins in full and then half,
-the Arts Chain, 13, 16 and 18 years, 14 and 3 days before a deletion, 5 tries with one back in 30 minutes, 10 wins, H to SS, 60% damage and 80% healing,
+the Arts Chain, 13, 16 and 18 years, 14 and 3 days before a deletion, 5 tries with one back in 30 minutes, 10 wins, H to SS, 80% healing,
 five levels and three rules of a raid, 3 full wins and 7 crystals a week, 25% difference in power and an offer after 20 s.
 
 **Ours, start values:**
@@ -250,6 +250,7 @@ five levels and three rules of a raid, 3 full wins and 7 crystals a week, 25% di
 | `rooms` | a seat is held for 60 s, an idle room closes after 15 minutes, 2 times leaving, 1 s delay, 5 taps a second and 10 at once |
 | `regions.privacy` | an export every 24 h, a device remembers a deleted account for 365 days |
 | `arena.rules` | a list of 5, new after 5 minutes, the same opponent once a day, fair is 80 to 125% of the power or 200 points of rating, 5 lost defenses a day, 5 wins for a reward, half of the distance to 1,500 stays after a season |
+| `arena.rules.damageBp` | 8% and not the 60% of the spec, so that a fight lasts 40 to 90 s (ruling R63). Measured, see `server/Game.Server/Arena/README.md` |
 | `arena.rules.power` | health and defense once, attack twice |
 | Medals of the Arena | 4, 5 and 6 for a win as Beginner, Fighter and Master, none for a win that is too easy. 50 to 275 once for a new rank, 100 to 280 for a season by rank, 300 to 700 by place, 500 once for the first time as a Master |
 | Crystals of the Arena | 10 to 30 for a season, 20 in the middle (spec 11.3) |

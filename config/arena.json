@@ -6,7 +6,7 @@
     "tryRegenMs": 1800000,
     "fightMs": 780000,
     "beginnerWins": 10,
-    "damageBp": 6000,
+    "damageBp": 800,
     "healingBp": 8000,
     "startRating": 1500,
     "lowestRating": 1000,
@@ -176,16 +176,16 @@
       { "unit": "u06", "tier": "ascended", "level": 90, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 3 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 3 }, { "id": "eq_warding_bell", "level": 10, "breaks": 3 }] }
     ] },
     { "id": "house_19", "units": [
-      { "unit": "u01", "tier": "ascended", "level": 100, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 5 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 5 }, { "id": "eq_warding_bell", "level": 10, "breaks": 5 }] },
-      { "unit": "u02", "tier": "ascended", "level": 100, "breaks": 5, "items": [{ "id": "eq_storm_glass", "level": 10, "breaks": 5 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 5 }, { "id": "eq_warding_bell", "level": 10, "breaks": 5 }] },
-      { "unit": "u05", "tier": "ascended", "level": 100, "breaks": 5, "items": [{ "id": "eq_mending_chime", "level": 10, "breaks": 5 }, { "id": "eq_storm_glass", "level": 10, "breaks": 5 }, { "id": "eq_warding_bell", "level": 10, "breaks": 5 }] },
-      { "unit": "u06", "tier": "ascended", "level": 100, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 5 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 5 }, { "id": "eq_warding_bell", "level": 10, "breaks": 5 }] }
-    ] },
-    { "id": "house_20", "units": [
       { "unit": "u01", "tier": "ascended", "level": 110, "breaks": 6, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 8 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 8 }, { "id": "eq_warding_bell", "level": 10, "breaks": 8 }] },
       { "unit": "u02", "tier": "ascended", "level": 110, "breaks": 6, "items": [{ "id": "eq_storm_glass", "level": 10, "breaks": 8 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 8 }, { "id": "eq_warding_bell", "level": 10, "breaks": 8 }] },
-      { "unit": "u04", "tier": "ascended", "level": 110, "breaks": 6, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 8 }, { "id": "eq_warding_bell", "level": 10, "breaks": 8 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 8 }] },
+      { "unit": "u05", "tier": "ascended", "level": 110, "breaks": 6, "items": [{ "id": "eq_mending_chime", "level": 10, "breaks": 8 }, { "id": "eq_storm_glass", "level": 10, "breaks": 8 }, { "id": "eq_warding_bell", "level": 10, "breaks": 8 }] },
       { "unit": "u06", "tier": "ascended", "level": 110, "breaks": 6, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 8 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 8 }, { "id": "eq_warding_bell", "level": 10, "breaks": 8 }] }
+    ] },
+    { "id": "house_20", "units": [
+      { "unit": "u01", "tier": "ascended", "level": 115, "breaks": 7, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 9 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 9 }, { "id": "eq_warding_bell", "level": 10, "breaks": 9 }] },
+      { "unit": "u04", "tier": "ascended", "level": 115, "breaks": 7, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 9 }, { "id": "eq_warding_bell", "level": 10, "breaks": 9 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 9 }] },
+      { "unit": "u05", "tier": "ascended", "level": 115, "breaks": 7, "items": [{ "id": "eq_mending_chime", "level": 10, "breaks": 9 }, { "id": "eq_storm_glass", "level": 10, "breaks": 9 }, { "id": "eq_warding_bell", "level": 10, "breaks": 9 }] },
+      { "unit": "u06", "tier": "ascended", "level": 115, "breaks": 7, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 9 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 9 }, { "id": "eq_warding_bell", "level": 10, "breaks": 9 }] }
     ] },
     { "id": "house_21", "units": [
       { "unit": "u01", "tier": "ascended", "level": 120, "breaks": 7, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 10 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 10 }, { "id": "eq_warding_bell", "level": 10, "breaks": 10 }] },

@@ -10,7 +10,16 @@
 
 With a version from before `arena.json` had rules it is closed for everybody, and the log says at the start what is missing.
 
-What must hold is checked by the validator (`tools/validator/ArenaCheck.cs`) and by `ArenaTerms.Check`: `fightMs` is at least the time limit of a battle and three minutes, and the house teams fill a list. They go from weak ones up to the strongest players, or the strongest player lives off prey. `wins.weak` is empty on purpose. Damage 6000 and healing 8000 are the values of the spec; 40 to 90 seconds for a fight must be measured with real units.
+What must hold is checked by the validator (`tools/validator/ArenaCheck.cs`) and by `ArenaTerms.Check`: `fightMs` is at least the time limit of a battle and three minutes, and the house teams fill a list. They go from weak ones up to the strongest players, or the strongest player lives off prey. `wins.weak` is empty on purpose. Healing 8000 is the value of the spec. Damage is 800 and not the 6000 of the spec: with 6000 most fights end in one second, and the 40 to 90 s of the spec are what counts (ruling R63).
+
+**When the numbers of units, skills or items change, measure again** and set `damageBp` so that the median of all house teams lies in 40 to 90 s:
+
+    dotnet test server/Game.Server.Tests --filter "FullyQualifiedName~ShippedArenaTests" --logger "console;verbosity=detailed"
+
+It prints the seconds of each house team against itself and how often each team wins. Today: 52 s, a single team 28 to 139 s, 1 of about 450 fair fights ends by the time limit, and the defender wins two of three (the attackers here play on auto).
+
+- **Below 20%:** `house_01`, because there is nobody weaker to meet, and **a strong team without a healer** (18% in the middle, 10% at the end of growth, against the same strength). `u05` is the only healer there is. Another one, or skills that weaken healing, is the way out, not another number here.
+- **Above 80%:** `house_21`, because there is nobody stronger.
 
 ## A fight on the phone
 
