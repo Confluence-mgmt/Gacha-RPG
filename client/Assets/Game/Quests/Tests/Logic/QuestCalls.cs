@@ -114,14 +114,29 @@ namespace Game.Quests.Tests
                 var unit = box.Single(u => u.Id == id);
                 return new BattleUnit
                 {
-                    Id = id, Unit = unit.Unit, Tier = unit.Tier, MaxHealth = 20_000 + place, Attack = 4000, Defense = 2000, UnitSlot = place, Luck = unit.Luck,
-                    Items = new string?[3], Worn = new BattleItem?[3], Auto = place < request.Auto.Length ? request.Auto[place] : null,
+                    Id = id,
+                    Unit = unit.Unit,
+                    Tier = unit.Tier,
+                    MaxHealth = 20_000 + place,
+                    Attack = 4000,
+                    Defense = 2000,
+                    UnitSlot = place,
+                    Luck = unit.Luck,
+                    Items = new string?[3],
+                    Worn = new BattleItem?[3],
+                    Auto = place < request.Auto.Length ? request.Auto[place] : null,
                 };
             }).ToArray();
             const ulong seed = 77;
             return new BattleInfo
             {
-                Token = Guid.NewGuid(), Stage = request.Stage, Seed = seed, ConfigHash = request.ConfigHash, Units = units, FinishWithinMs = 3_600_000, CostBack = cost,
+                Token = Guid.NewGuid(),
+                Stage = request.Stage,
+                Seed = seed,
+                ConfigHash = request.ConfigHash,
+                Units = units,
+                FinishWithinMs = 3_600_000,
+                CostBack = cost,
                 StartHash = BattleFingerprint.Of(RulesFromConfig.Make(config), SetupFromConfig.Make(config, request.Stage, units.Select(QuestFight.ToSim).ToArray()), seed),
             };
         }

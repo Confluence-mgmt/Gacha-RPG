@@ -77,9 +77,9 @@ namespace Game.Home.Tests
             yield return Until(() => Finger.Part(part) != null);
         }
 
-        /// <summary>From the start of the app to a page, back, into the fight, and out of it again.</summary>
+        /// <summary>From the start of the app to a page and back. Into the fight and out of it: QuestSceneTests.FromHomeIntoTheFightAndBack.</summary>
         [UnityTest]
-        public IEnumerator OnePageAndTheFightAndBack()
+        public IEnumerator OnePageAndBack()
         {
             yield return SceneManager.LoadSceneAsync(SceneNames.Boot, LoadSceneMode.Single);
             yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("title") == null);
@@ -90,11 +90,6 @@ namespace Game.Home.Tests
             yield return Until(() => Finger.Tap("Back"));
             yield return Until(() => Finger.Part("Figure") != null);
             Assert.AreEqual(DisplayStyle.None, Frame().Menu.Q("test-fight")?.style.display.value ?? DisplayStyle.None, "it would lie over the tabs");
-
-            yield return Until(() => Finger.Tap("Quests"));
-            yield return Until(() => SceneManager.GetActiveScene().name == SceneNames.Battle);
-            yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
-            yield return Until(() => Finger.Part("Figure") != null && Finger.Part("Top/Gold")?.Text == "184,250");
         }
 
         private static SceneFrame Frame() => UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single();

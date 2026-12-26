@@ -199,7 +199,15 @@ namespace Game.Quests.Tests
         {
             var unit = QuestFight.ToSim(new BattleUnit
             {
-                Unit = "u02", Tier = 3, MaxHealth = 10, Attack = 20, Defense = 30, Items = new[] { "eq_yoke_hammer", null, null }, Worn = new[] { new BattleItem { StrengthBp = 1, PowerBp = 2, CooldownMs = 3 }, null, null }, PlayerSlot = 1, UnitSlot = 2,
+                Unit = "u02",
+                Tier = 3,
+                MaxHealth = 10,
+                Attack = 20,
+                Defense = 30,
+                Items = new[] { "eq_yoke_hammer", null, null },
+                Worn = new[] { new BattleItem { StrengthBp = 1, PowerBp = 2, CooldownMs = 3 }, null, null },
+                PlayerSlot = 1,
+                UnitSlot = 2,
                 Auto = new BattleAuto { Modes = new[] { 1, 2 }, Arts = 2, Rules = new[] { new BattleAutoRule { Condition = 1, Value = 5, Action = 4 } } },
             });
             Assert.AreEqual("u02", unit.UnitId);
