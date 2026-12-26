@@ -35,7 +35,7 @@ namespace Game.Boot.Tests
         {
             _missing.Clear();
             _steps.Clear();
-            _texts = StringTable.Load(Words("names.en.json"), Words("text.en.json"), _missing.Add);
+            _texts = WordFiles.LoadAsync(WordFiles.In(Repo()), f => Task.FromResult(File.ReadAllText(Path.Combine(Repo(), f))), _missing.Add).Result;
             _server = new FakeServer();
             _store = new FakeSecretStore();
             _folder = Path.Combine(Path.GetTempPath(), "game-boot-" + Guid.NewGuid().ToString("N"));
@@ -55,7 +55,7 @@ namespace Game.Boot.Tests
             await flow.RunAsync();
 
             Assert.AreEqual(new[] { StartStep.Connecting, StartStep.LoggingIn, StartStep.Ready }, _steps);
-            Assert.AreEqual(new[] { "Login", "Open", "GetState" }, _server.Calls, "Open comes after each login");
+            Assert.AreEqual(new[] { "Login", "GetPrivacy", "Open", "GetState" }, _server.Calls, "Open comes after each login");
             Assert.AreEqual(12, flow.State!.PlayerRank);
             StringAssert.StartsWith("2026-12-25 15:03:0", Time(flow));
             Assert.AreEqual(_server.TimeMs, flow.Daily!.ServerTimeMs);
@@ -99,6 +99,7 @@ namespace Game.Boot.Tests
         public async Task ALostAnswerOfOpenIsSentAgainAfterRetry()
         {
             _server.Accidents.Enqueue(FakeServer.Accident.None);
+            _server.Accidents.Enqueue(FakeServer.Accident.None);
             _server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
             for (var i = 0; i < 3; i++) _server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
             var flow = App();
@@ -108,9 +109,9 @@ namespace Game.Boot.Tests
             await flow.RunAsync();
 
             Assert.AreEqual(StartStep.Ready, flow.Step);
-            Assert.AreEqual(new[] { "Login", "Open", "Login", "Open", "Open", "GetState" }, _server.Calls);
-            Assert.AreEqual(_server.Arrived[1].Bytes, _server.Arrived[3].Bytes);
-            Assert.AreNotEqual(_server.Arrived[1].Bytes, _server.Arrived[4].Bytes, "a new login needs an Open of its own");
+            Assert.AreEqual(new[] { "Login", "GetPrivacy", "Open", "Login", "Open", "GetPrivacy", "Open", "GetState" }, _server.Calls);
+            Assert.AreEqual(_server.Arrived[2].Bytes, _server.Arrived[4].Bytes);
+            Assert.AreNotEqual(_server.Arrived[2].Bytes, _server.Arrived[6].Bytes, "a new login needs an Open of its own");
         }
 
         [Test]
@@ -247,7 +248,7 @@ namespace Game.Boot.Tests
             await _connection.Service<IPlayerService>().GetState();
             Assert.AreSame(opened.Task, await Task.WhenAny(opened.Task, Task.Delay(10_000)), "nobody opened it");
 
-            CollectionAssert.AreEquivalent(new[] { "Login", "Open", "GetState", "GetState", "Login", "GetState", "Open" }, _server.Calls);
+            CollectionAssert.AreEquivalent(new[] { "Login", "GetPrivacy", "Open", "GetState", "GetState", "Login", "GetState", "Open" }, _server.Calls);
             Assert.AreEqual(_server.TimeMs, flow.Daily!.ServerTimeMs);
             Assert.AreEqual(StartStep.Ready, flow.Step);
         }
@@ -279,41 +280,49 @@ namespace Game.Boot.Tests
             await flow.RunAsync();
             _server.EndSession();
             await flow.RefreshAsync();
-            Assert.AreEqual(new[] { "Login", "Open", "GetState", "GetState", "Login", "GetState", "Open" }, _server.Calls);
+            Assert.AreEqual(new[] { "Login", "GetPrivacy", "Open", "GetState", "GetState", "Login", "GetState", "Open" }, _server.Calls);
             await flow.RefreshAsync();
             Assert.AreEqual("GetState", _server.Calls.Last());
         }
 
-        /// <summary>The account was deleted, and the pop-up with "new game" stands in the menus. The start screen must not come before it.</summary>
+        /// <summary>The account was deleted. The first page stands in front of whatever is there, and only Start leads on from it.</summary>
         [Test]
-        public async Task ADeletedAccountStaysAtHome([Values(false, true)] bool answerLost)
+        public async Task ADeletedAccountComesToTheFirstPage([Values(false, true)] bool answerLost)
         {
             Deletes();
             var flow = App();
             await flow.RunAsync();
             if (answerLost)
                 for (var i = 0; i < 4; i++) _server.Accidents.Enqueue(i == 0 ? FakeServer.Accident.LostAnswer : FakeServer.Accident.LostOnTheWay);
+            _steps.Clear();
             await DeleteAsync();
             Assert.AreEqual(!answerLost, _connection.IsSignedOut);
-            _steps.Clear();
             await flow.RefreshAsync();
             Assert.IsTrue(_connection.IsSignedOut);
             CollectionAssert.DoesNotContain(_steps, StartStep.Trouble);
+            var page = answerLost ? StartStep.AccountUnsure : StartStep.AccountGone;
+            Assert.AreEqual(page, flow.Step);
             _steps.Clear();
             await flow.RefreshAsync();
             Assert.IsEmpty(_steps, "nothing is asked and nothing is shown anew");
-            Assert.AreEqual(StartStep.Ready, flow.Step);
+            Assert.AreEqual(page, flow.Step);
             Assert.AreEqual(0, _server.Players);
 
-            await _connection.SignInAnewAsync(_store.Secret!);
+            await flow.StartAsync();
+            if (answerLost)
+            {
+                Assert.AreEqual(StartStep.NewGame, flow.Step);
+                await flow.GoOn();
+            }
+            Assert.AreEqual(StartStep.Ready, flow.Step);
             await flow.RefreshAsync();
             Assert.AreEqual(StartStep.Ready, flow.Step);
             Assert.AreEqual(1, _server.Players);
         }
 
-        /// <summary>Without a network the start screen came in front meanwhile. Retry finds out that the account is gone, and leads back to the menus.</summary>
+        /// <summary>Without a network the start screen came in front meanwhile. Retry finds out that the account is gone, and leads to the first page.</summary>
         [Test]
-        public async Task RetryAfterADeletionLeadsHome()
+        public async Task RetryAfterADeletionLeadsToTheFirstPage()
         {
             Deletes();
             var flow = App();
@@ -326,7 +335,7 @@ namespace Game.Boot.Tests
             Assert.AreEqual(StartStep.Offline, flow.Step);
             _server.Offline = false;
             await flow.RunAsync();
-            Assert.AreEqual((StartStep.Ready, 0), (flow.Step, _server.Players));
+            Assert.AreEqual((StartStep.AccountUnsure, 0), (flow.Step, _server.Players));
             Assert.IsTrue(_connection.IsSignedOut);
         }
 
@@ -441,7 +450,7 @@ namespace Game.Boot.Tests
         {
             var flow = App();
             await Task.WhenAll(flow.RunAsync(), flow.RunAsync());
-            Assert.AreEqual(new[] { "Login", "Open", "GetState" }, _server.Calls);
+            Assert.AreEqual(new[] { "Login", "GetPrivacy", "Open", "GetState" }, _server.Calls);
         }
 
         /// <summary>One screen with the name of the game: a quiet line, or a box with its buttons below each other and inside of it.</summary>
@@ -450,13 +459,14 @@ namespace Game.Boot.Tests
         {
             foreach (StartStep step in Enum.GetValues(typeof(StartStep)))
             {
-                var page = StartPage.For(step, _texts, Guid.NewGuid(), true, true);
+                var page = StartPage.For(step, _texts, Guid.NewGuid(), true, true, false, step == StartStep.AccountUnsure ? 1_798_210_983_000 : (long?)null, step == StartStep.AccountGone || step == StartStep.AccountUnsure ? TextIds.OfflineBody : null, new DeletionInfo { IsRunning = true, CanTakeBack = true });
                 var layout = StartLayout.For(_texts.Text(TextIds.Title), page);
                 var parts = layout.Elements.ToDictionary(e => e.Id);
                 Assert.AreEqual("Gacha RPG", parts["title"].Text);
                 Assert.AreEqual(page.Title == null, parts.ContainsKey("status"), step.ToString());
                 Assert.AreEqual(page.Title != null, parts.ContainsKey("box"), step.ToString());
-                var buttons = new[] { ("update", page.Update), ("retry", page.Retry), ("start-new", page.StartNew), ("give-up", page.GiveUp) };
+                if (step == StartStep.AgeQuestion) continue; // its pages: StartFlowTests.EveryPageOfTheQuestionStandsOnThreeGlasses
+                var buttons = new[] { ("start", page.Start), ("keep", page.Keep), ("go-on", page.GoOn), ("update", page.Update), ("retry", page.Retry), ("start-new", page.StartNew), ("give-up", page.GiveUp) };
                 foreach (var (id, words) in buttons) Assert.AreEqual(words, parts.TryGetValue(id, out var b) ? b.Text : null, step + " " + id);
                 var places = buttons.Where(b => b.Item2 != null).Select(b => parts[b.Item1].Rect).ToArray();
                 for (var i = 0; i < places.Length; i++)
@@ -477,10 +487,12 @@ namespace Game.Boot.Tests
         {
             var ids = typeof(TextIds).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (string)f.GetRawConstantValue()!).ToArray();
             Assert.IsNotEmpty(ids);
-            Assert.That(ids, Is.SubsetOf(_texts.TextIds.ToArray()));
+            Assert.That(ids.Where(id => !id.EndsWith(".", StringComparison.Ordinal)), Is.SubsetOf(_texts.TextIds.ToArray()));
+            for (var month = 1; month <= 12; month++) Assert.IsTrue(_texts.HasText(TextIds.Months + month));
+            foreach (var code in new[] { PrivacyErrorCodes.NoSuchMonth, PrivacyErrorCodes.NotBornYet, PrivacyErrorCodes.TooLongAgo }) Assert.IsTrue(_texts.HasText(TextIds.Refused + code), code);
 
             foreach (StartStep step in Enum.GetValues(typeof(StartStep)))
-                foreach (var yes in new[] { true, false }) StartPage.For(step, _texts, Guid.NewGuid(), yes, yes, yes);
+                foreach (var yes in new[] { true, false }) StartPage.For(step, _texts, Guid.NewGuid(), yes, yes, yes, yes ? 1 : (long?)null, yes ? TextIds.GoneTrouble : null, new DeletionInfo { CanTakeBack = yes });
             _texts.Text(TextIds.Title);
             Assert.IsEmpty(_missing);
         }
@@ -492,11 +504,12 @@ namespace Game.Boot.Tests
             foreach (StartStep step in Enum.GetValues(typeof(StartStep)))
             {
                 var page = StartPage.For(step, _texts, null, false);
-                Assert.AreEqual(step <= StartStep.Ready, page.Status != null, step.ToString());
+                Assert.AreEqual(step <= StartStep.Ready || step == StartStep.AgeQuestion, page.Status != null, step.ToString());
                 if (page.Status != null) continue;
                 Assert.IsNotEmpty(page.Title, step.ToString());
                 Assert.IsNotEmpty(page.Body, step.ToString());
-                Assert.IsNotNull(page.Retry, step.ToString());
+                // After a deletion and before a message is read, Retry would lead round what the player has to say or to read.
+                Assert.IsNotNull(step == StartStep.AccountGone || step == StartStep.AccountUnsure ? page.Start : step > StartStep.SecretLost ? page.GoOn : page.Retry, step.ToString());
                 Assert.AreEqual(step == StartStep.SecretLost, page.StartNew != null, step.ToString());
             }
         }
@@ -513,11 +526,11 @@ namespace Game.Boot.Tests
             return flow;
         }
 
-        private static string Words(string file)
+        private static string Repo()
         {
             var folder = new DirectoryInfo(Directory.GetCurrentDirectory());
-            while (folder != null && !File.Exists(Path.Combine(folder.FullName, "strings", file))) folder = folder.Parent;
-            return File.ReadAllText(Path.Combine(folder!.FullName, "strings", file));
+            while (folder != null && !File.Exists(Path.Combine(folder.FullName, "strings", "text.en.json"))) folder = folder.Parent;
+            return folder!.FullName;
         }
     }
 }
