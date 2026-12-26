@@ -16,8 +16,9 @@ namespace Game.Quests
         private const float Large = 1.5f, Step = 620, Top = 430;
 
         /// <summary>Where the emblems stand from left to right, one chapter after the other.</summary>
-        private static readonly float[] Across = { 330, 720, 400, 640 };
-        private static readonly string[] Icons = { "burn", "horn", "heal", "lantern", "guard", "summon" };
+        private static readonly float[] Across = { 400, 690, 420, 650 };
+        private static readonly string[] Icons = { "burn", "lantern", "staff", "guard", "arena", "summon" };
+        private static readonly string[] Lands = { "land", "land2", "land3" };
 
         private bool _large;
         private int _aside;
@@ -32,25 +33,20 @@ namespace Game.Quests
             var chapters = Stages.Chapters(Desk);
             var scale = _large ? Large : 1;
             var height = Math.Max(2340, Top + Step * chapters.Length) * scale;
-            yield return Make.Part("Sea", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Tint) = ("ground", "element_water"));
+            yield return Make.Part("Sea", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = ("sea", "cover"));
             yield return Make.Room("Head", "top", 0);
             // Something for the finger everywhere, also where there is only water.
-            yield return Make.Part("Water", "art", "list", 0, 0, 1080, height, e => (e.Art, e.Tint, e.HitNumbers, e.Swipe) = ("ground", "element_water", new[] { 0f, 0, 1080, height }, Moved));
+            yield return Make.Part("Water", "art", "list", 0, 0, 1080, height, e => (e.Art, e.Form, e.HitNumbers, e.Swipe) = ("sea", "cover", new[] { 0f, 0, 1080, height }, Moved));
             Box At(int i, float x, float y, float width, float high)
             {
                 var middle = (Across[i % Across.Length] + x) * scale - (scale - 1) * 540 + (_large ? -270 * _aside : 0);
                 var down = (Top + Step * (chapters.Length - 1 - i) + y) * scale;
                 return new Box(middle - width * scale / 2, down - high * scale / 2, width * scale, high * scale);
             }
-            Element Land(string id, string tint, Box box, string art = "disc_flat") => Make.Part(id, "art", "list", box.X, box.Y, box.Width, box.Height, e => (e.Art, e.Tint) = (art, tint));
+            Element Picture(string id, string art, Box box) => Make.Part(id, "art", "list", box.X, box.Y, box.Width, box.Height, e => e.Art = art);
             for (var i = chapters.Length - 1; i >= 0; i--)
             {
-                var name = "Land/" + chapters[i] + "/";
-                yield return Land(name + "shore", "bone", At(i, 0, 30, 640, 420));
-                yield return Land(name + "coast", "bone", At(i, 170, 130, 420, 300));
-                yield return Land(name + "green", "element_earth", At(i, 0, 26, 600, 384));
-                yield return Land(name + "south", "element_earth", At(i, 168, 128, 384, 268));
-                yield return Land(name + "hill", "heal", At(i, -90, -40, 300, 170));
+                yield return Picture("Land/" + chapters[i], Lands[i % Lands.Length], At(i, 0, 30, 760, 546));
             }
             for (var i = chapters.Length - 1; i >= 0; i--)
             {
@@ -60,10 +56,10 @@ namespace Game.Quests
                 if (Desk.Player.Loaded && standing == Standing.Closed)
                 {
                     var cloud = "Cloud/" + chapter + "/";
-                    yield return Land(cloud + "1", "paper", At(i, -180, 10, 330, 190));
-                    yield return Land(cloud + "2", "paper", At(i, 180, 40, 380, 210));
-                    yield return Land(cloud + "3", "paper", At(i, 20, -70, 420, 230));
-                    yield return Land(cloud + "4", "paper", At(i, 60, 110, 460, 190));
+                    yield return Picture(cloud + "1", "cloud", At(i, -170, 60, 480, 260));
+                    yield return Picture(cloud + "2", "cloud", At(i, 190, 90, 520, 282));
+                    yield return Picture(cloud + "3", "cloud", At(i, 30, -80, 560, 303));
+                    yield return Picture(cloud + "4", "cloud", At(i, 40, 190, 440, 238));
                 }
                 yield return Make.Part(Emblem + chapter, "icon-button", "list", middle.X - 95, middle.Y - 95, 190, 190, e =>
                 {

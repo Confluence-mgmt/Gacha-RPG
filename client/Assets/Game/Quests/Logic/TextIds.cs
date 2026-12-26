@@ -14,6 +14,7 @@ namespace Game.Quests
         public const string Together = "quests.together";
         public const string Cost = "quests.cost";
         public const string None = "quests.none";
+        public const string Closed = "quests.closed";
         public const string Left = "quests.left";
         public const string Exchange = "quests.exchange";
         public const string ShopOnly = "quests.shop_only";

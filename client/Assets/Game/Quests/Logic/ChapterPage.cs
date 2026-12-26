@@ -28,7 +28,7 @@ namespace Game.Quests
         public override IEnumerable<Element> Parts()
         {
             var chapter = _spot.Chapter(Desk);
-            yield return Make.Room("Head", "top", 380);
+            yield return Make.Room("Head", "top", 340);
             if (chapter == 0)
             {
                 for (var i = 0; i < Stages.Places; i++) yield return Make.Part("Coming " + i, "banner-card", "list", 57, 395 + 273 * i, 971, 234, e => (e.Text, e.State) = ("", State.Loading));
@@ -43,7 +43,7 @@ namespace Game.Quests
                     (e.Text, e.Art) = (Desk.Words.HasText(name) ? Desk.Words.Text(name) : Stages.Name(Desk, stages[0].Id), "place_field");
                     var standing = Stages.StandingOf(Desk, stages);
                     if (Stages.Flag(standing) is { } flag) (e.Flag, e.FlagTint) = (Desk.Words.Text(flag.Text), flag.Tint);
-                    if (standing == Standing.Closed) e.Tint = "off"; // a tap says why
+                    if (standing == Standing.Closed) (e.Tint, e.Tag) = ("off", Desk.Words.Text(TextIds.Closed)); // a tap says why
                 });
             }
         }

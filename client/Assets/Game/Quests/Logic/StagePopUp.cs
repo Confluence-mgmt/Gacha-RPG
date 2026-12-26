@@ -39,7 +39,7 @@ namespace Game.Quests
             var stage = Stages.Row(Desk, _stage);
             if (stage == null) return all;
             var y = 512f;
-            all.Add(Make.Part("Stars", "star-row", "list", Side, y + 6, 400, 40, e => e.Count = e.Max = Stages.Stars(stage)));
+            all.Add(Make.Part("Stars", "star-row", "list", Side + 10, y + 6, 40 * Stages.Stars(stage), 40, e => e.Count = e.Max = Stages.Stars(stage)));
             all.Add(Make.Text("Level", "list", 480, y, 540, 50, words.Text(TextIds.Level, ("level", stage.Level ?? 1)), "label", "right"));
             y += 70;
             if (stage.Story?.Goals.Count > 0) Goals(all, stage.Story, ref y);
@@ -112,9 +112,9 @@ namespace Game.Quests
             }
             if (_drops.MainAfterClears > 0)
             {
-                all.Add(Make.Text("Sure", "list", Side + 10, y, Width - 20, 100,
+                all.Add(Make.Text("Sure", "list", Side + 10, y, Width - 20, 56,
                     _drops.NextIsSure ? words.Text(TextIds.DropsSure) : words.Text(TextIds.DropsMain, ("after", _drops.MainAfterClears), ("wins", _drops.ClearsWithoutMain)), "quiet", "left", true));
-                y += 110;
+                y += 72;
             }
             for (var i = 0; i < _drops.Tables.Length; i++) Table(all, "Drop/" + i + "/", _drops.Tables[i], ref y);
             if (_drops.Luck.Lines.Length == 0) return;

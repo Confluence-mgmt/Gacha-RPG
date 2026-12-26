@@ -64,7 +64,7 @@ namespace Game.Quests
                 {
                     (e.Text, e.Tag, e.Art) = (b.Name, words.Text(b.Kind), "place_field");
                     if (b.UntilMs > 0) e.Text2 = words.Text(TextIds.Left, ("time", Desk.Left(b.UntilMs)));
-                    if (b.IsShut) e.Tint = "off"; // a tap says why
+                    if (b.IsShut) (e.Tint, e.Tag) = ("off", words.Text(TextIds.Closed)); // a tap says why
                 });
             }
         }

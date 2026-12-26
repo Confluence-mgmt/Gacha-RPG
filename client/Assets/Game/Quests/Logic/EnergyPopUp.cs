@@ -19,6 +19,7 @@ namespace Game.Quests
         {
             var words = Desk.Words;
             var energy = Desk.Player.Daily.Energy;
+            yield return Make.Part("Dark", "scrim", "fill", 0, 0, 1080, 2340); // darker than other pop-ups: its words stand where the top bar is
             yield return Make.Text("Why", "top", 60, 292, 960, 56, words.Text(TextIds.NoEnergy), "section", "center");
             yield return Make.Text("How", "top", 60, 348, 960, 56, words.Text(TextIds.NoEnergyHow), "section", "center");
             if (energy.RefillPrice.Length > 0)

@@ -51,11 +51,11 @@ namespace Game.Quests
             var words = Desk.Words;
             var stage = Stages.Row(Desk, _stage);
             var number = Number;
-            if (stage != null) yield return Make.Part("Stars", "star-row", "top", 16, 474, 300, 30, e => e.Count = e.Max = Stages.Stars(stage));
+            if (stage != null) yield return Make.Part("Stars", "star-row", "top", 26, 474, 30 * Stages.Stars(stage), 30, e => e.Count = e.Max = Stages.Stars(stage));
             yield return Make.Part("Look", "icon-button", "top", 700, 370, 124, 124, e => (e.Form, e.Icon) = ("round", "search"));
             var places = Places(number);
             for (var i = 0; i < Size; i++) yield return Member(number, i, places[i]);
-            yield return Make.Text("Team", "top", 25, 510, 600, 44, words.Text(TextIds.Team, ("number", number)), "label");
+            yield return Make.Text("Team", "top", 340, 502, 400, 48, words.Text(TextIds.Team, ("number", number)), "body", "center");
             if (Most > 1)
             {
                 yield return Arrow("Before", "icon_back", 27, 0);
