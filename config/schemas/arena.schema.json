@@ -3,46 +3,431 @@
   "title": "arena.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["ranks"],
+  "required": [
+    "rules",
+    "wins",
+    "firstMaster",
+    "beginnerSeason",
+    "ranks",
+    "places",
+    "expected",
+    "house"
+  ],
   "properties": {
-    "$schema": { "type": "string" },
+    "$schema": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "teamSize",
+        "storedTries",
+        "tryRegenMs",
+        "fightMs",
+        "beginnerWins",
+        "damageBp",
+        "healingBp",
+        "startRating",
+        "lowestRating",
+        "ratingStep",
+        "listSize",
+        "listRestMs",
+        "sameOpponentRestMs",
+        "mostIdleDays",
+        "mostLostDefenses",
+        "lostDefenseRestMs",
+        "lowestPowerBp",
+        "highestPowerBp",
+        "ratingRange",
+        "seasonMinWins",
+        "ranksLostPerSeason",
+        "ratingKeptBp",
+        "power"
+      ],
+      "properties": {
+        "teamSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "storedTries": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "tryRegenMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400000
+        },
+        "fightMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400000,
+          "description": "At least the time limit of a battle and three minutes"
+        },
+        "beginnerWins": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "damageBp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "description": "What is left of all damage in a fight"
+        },
+        "healingBp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "startRating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "lowestRating": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "ratingStep": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "The K of Elo"
+        },
+        "listSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "listRestMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400000
+        },
+        "sameOpponentRestMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2592000000
+        },
+        "mostIdleDays": {
+          "type": "integer",
+          "minimum": 31,
+          "maximum": 3653,
+          "description": "At least a season"
+        },
+        "mostLostDefenses": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "lostDefenseRestMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "lowestPowerBp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "highestPowerBp": {
+          "type": "integer",
+          "minimum": 10000,
+          "maximum": 100000
+        },
+        "ratingRange": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "seasonMinWins": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "ranksLostPerSeason": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "ratingKeptBp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999
+        },
+        "power": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "hpBp",
+            "atkBp",
+            "defBp"
+          ],
+          "properties": {
+            "hpBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "atkBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "defBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            }
+          }
+        }
+      }
+    },
+    "wins": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "beginner",
+        "fighter",
+        "master",
+        "house",
+        "weak"
+      ],
+      "properties": {
+        "beginner": {
+          "$ref": "#/definitions/gives"
+        },
+        "fighter": {
+          "$ref": "#/definitions/gives"
+        },
+        "master": {
+          "$ref": "#/definitions/gives"
+        },
+        "house": {
+          "$ref": "#/definitions/gives"
+        },
+        "weak": {
+          "$ref": "#/definitions/gives"
+        }
+      }
+    },
+    "firstMaster": {
+      "$ref": "#/definitions/gives"
+    },
+    "beginnerSeason": {
+      "$ref": "#/definitions/gives"
+    },
     "ranks": {
       "type": "array",
       "minItems": 0,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "rewards"],
+        "required": [
+          "id",
+          "badges",
+          "first",
+          "season"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "rewards": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "badges": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "first": {
+            "$ref": "#/definitions/gives"
+          },
+          "season": {
+            "$ref": "#/definitions/gives"
+          }
+        }
+      }
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "minRating",
+          "gives"
+        ],
+        "properties": {
+          "upTo": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000,
+            "description": "Missing: everybody"
+          },
+          "minRating": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "gives": {
+            "$ref": "#/definitions/gives"
+          }
+        }
+      }
+    },
+    "expected": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "winsBp"
+        ],
+        "properties": {
+          "from": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "winsBp": {
+            "type": "integer",
+            "minimum": 5000,
+            "maximum": 10000
+          }
+        }
+      }
+    },
+    "house": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "units"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "units": {
             "type": "array",
-            "minItems": 0,
+            "minItems": 1,
+            "maxItems": 8,
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["kind", "count"],
+              "required": [
+                "unit",
+                "tier",
+                "level",
+                "breaks",
+                "items"
+              ],
               "properties": {
-                "kind": {
-                  "type": "string",
-                  "enum": [
-                    "nothing",
-                    "unit",
-                    "equipment",
-                    "material",
-                    "currency"
-                  ]
-                },
-                "count": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "id": {
+                "unit": {
                   "type": "string",
                   "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                "tier": {
+                  "type": "string",
+                  "enum": [
+                    "star3",
+                    "star4",
+                    "star5",
+                    "awakened",
+                    "ascended"
+                  ]
+                },
+                "level": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "breaks": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "id",
+                          "level",
+                          "breaks"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]*$"
+                          },
+                          "level": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          },
+                          "breaks": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        }
+                      }
+                    ]
+                  }
                 }
               }
             }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "gives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "id",
+          "count"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "equipment",
+              "material",
+              "currency"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
           }
         }
       }

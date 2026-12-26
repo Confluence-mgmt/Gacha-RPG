@@ -3,19 +3,254 @@
   "title": "raids.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["raids"],
+  "required": [
+    "raids"
+  ],
   "properties": {
-    "$schema": { "type": "string" },
+    "$schema": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fullWinsPerWeek",
+        "crystalsPerWeek",
+        "levelsPerBoss",
+        "rulesPerBoss",
+        "mostRiseBp",
+        "mostCutBp"
+      ],
+      "properties": {
+        "fullWinsPerWeek": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "crystalsPerWeek": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "levelsPerBoss": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "rulesPerBoss": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "mostRiseBp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "description": "One change of a rule adds at most so much"
+        },
+        "mostCutBp": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9999,
+          "description": "All rules of a week together take at most so much away"
+        }
+      }
+    },
     "raids": {
       "type": "array",
       "minItems": 0,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "stage"],
+        "required": [
+          "id",
+          "stage"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "stage": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "stage": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "always": {
+            "$ref": "#/definitions/gives"
+          },
+          "full": {
+            "$ref": "#/definitions/gives"
+          },
+          "crystals": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "frame": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        }
+      }
+    },
+    "bosses": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "levels",
+          "rules"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "levels": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "From the easiest on"
+          },
+          "rules": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            }
+          }
+        }
+      }
+    },
+    "bossRules": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "boss": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            "description": "Rows of effects.json"
+          },
+          "team": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            }
+          }
+        }
+      }
+    },
+    "weeks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "turns"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "turns": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "boss"
+              ],
+              "properties": {
+                "boss": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                "rules": {
+                  "type": "array",
+                  "minItems": 0,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "rules": [
+      "bosses",
+      "bossRules",
+      "weeks"
+    ],
+    "bosses": [
+      "rules"
+    ],
+    "bossRules": [
+      "rules"
+    ],
+    "weeks": [
+      "rules"
+    ]
+  },
+  "definitions": {
+    "gives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "id",
+          "count"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "material",
+              "currency"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          }
         }
       }
     }

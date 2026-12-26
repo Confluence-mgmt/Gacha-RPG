@@ -151,10 +151,11 @@ public class GoodsConfigTests
         string[] Unearned(ConfigFiles files) => [.. Check(files).Where(p => p.Reason.StartsWith("nobody can earn it", StringComparison.Ordinal)).Select(p => p.Id)];
         Assert.Contains("eq_storm_glass", Unearned(Sample.Change(Sample.Shipped, "banners", r => Of(r["banners"]!, "ba_equipment_01")["closed"] = "a test")));
         Assert.Contains("market_bell", Unearned(Sample.Change(Sample.Shipped, "events", r => r["events"]![0]!["closed"] = "a test")));
-        // Nobody has medals, so what costs medals does not count.
-        var onlyThere = Sample.Change(Sample.Change(Sample.Shipped, "drops", r => Swap(r["drops"]!, "boost_hp_king")), "shop", r => Of(Of(r["shops"]!, "sh_market")["lines"]!, "market_boost_hp_king").Remove());
+        // When nobody has medals, what costs medals does not count.
+        var onlyThere = Sample.Change(Sample.Change(Sample.Shipped, "drops", r => Swap(r["drops"]!, "boost_hp_king")), "shop", r => Of(Of(r["shops"]!, "sh_market")["lines"]!, "market_boost_hp_king").Remove())
+            .With("arena", Sample.Shipped.Text("arena")!.Replace("arena_medal", "gold", StringComparison.Ordinal));
         Assert.Contains("boost_hp_king", Unearned(onlyThere));
-        Assert.DoesNotContain("boost_hp_king", Unearned(Sample.Change(onlyThere, "shop", r => Drop(Of(r["currencies"]!, "arena_medal"), "unearnable"))
+        Assert.DoesNotContain("boost_hp_king", Unearned(onlyThere
             .With("drops", Sample.Change(onlyThere, "drops", r => Of(r["drops"]!, "dr_l01_gold")["entries"]![0]!["reward"]!["id"] = "arena_medal").Text("drops"))));
     }
 

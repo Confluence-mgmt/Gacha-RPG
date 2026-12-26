@@ -2,21 +2,22 @@ using System.Globalization;
 using Game.Balance;
 using Game.Config;
 
-// dotnet run -c Release --project tools/balance/Game.Balance -- [folder] [--write] [--settings] [--fights <number>]
+// dotnet run -c Release --project tools/balance/Game.Balance -- [folder] [--write] [--settings] [--fights <number>] [--only <beginning of the ids>]
 // Exit: 0 good, 1 out of balance, 2 wrong use.
 var write = false;
 var settings = false;
 var fights = 1_000;
-string? folder = null;
+string? folder = null, only = null;
 for (var i = 0; i < args.Length; i++)
 {
     if (args[i] == "--write") write = true;
     else if (args[i] == "--settings") settings = true;
     else if (args[i] == "--fights" && i + 1 < args.Length && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out fights) && fights > 0) i++;
+    else if (args[i] == "--only" && i + 1 < args.Length) only = args[++i];
     else if (folder == null && !args[i].StartsWith('-')) folder = args[i];
     else
     {
-        Console.Error.WriteLine("usage: balance [config folder] [--write] [--settings] [--fights <number>]");
+        Console.Error.WriteLine("usage: balance [config folder] [--write] [--settings] [--fights <number>] [--only <beginning of the ids>]");
         return 2;
     }
 }
@@ -50,14 +51,14 @@ try
         $"{w.File}.json, {w.Id}: {w.Key} is {w.Is}, and the tables of combat.difficulty make it {w.ShouldBe}. Nobody types this number: run the tool with --write."));
     if (problems.Count == 0)
     {
-        var report = Report.Play(config, party, fights);
+        var report = Report.Play(config, party, fights, which: stage => only == null || stage.Id.StartsWith(only, StringComparison.Ordinal));
         Console.Write(report.Tables());
         problems.AddRange(report.Problems());
         if (settings) Console.Write("\n" + Settings.Table(config, party, fights));
     }
 
     foreach (var problem in problems) Console.WriteLine("  problem: " + problem);
-    Console.WriteLine(problems.Count == 0 ? $"balance: ok, {fights} fights for each line, {Math.Min(fights, Report.EasyFights)} for the story and daily stages" : $"balance: FAILED, {problems.Count} problems");
+    Console.WriteLine(problems.Count == 0 ? $"balance: ok{(only == null ? "" : $", but only {only}...")}, {fights} fights for each line, {Math.Min(fights, Report.EasyFights)} for the story and daily stages" : $"balance: FAILED, {problems.Count} problems");
     return problems.Count == 0 ? 0 : 1;
 }
 catch (Exception e) when (e is ConfigFormatException or Game.Sim.FromConfig.ConfigToSimException or InvalidOperationException)

@@ -290,7 +290,7 @@ public class ConfigValidatorTests
         ["shop price"] = () => Case("shop", "li_01", "currency \"silver\"", r => r["shops"]![0]!["lines"]![0]!["price"]![0]!["id"] = "silver"),
         ["shop reward"] = () => Case("shop", "li_01", "material \"ma_gone\"", r => r["shops"]![0]!["lines"]![0]!["gives"]![0]!["id"] = "ma_gone"),
         ["mission reward"] = () => Row("missions", "mi_01", "currency \"silver\"", r => r["rewards"]![0]!["id"] = "silver"),
-        ["arena reward"] = () => Row("arena", "ar_01", "currency \"silver\"", r => r["rewards"]![0]!["id"] = "silver"),
+        ["arena reward"] = () => Case("arena", "firstMaster", "currency \"silver\"", r => r["firstMaster"]![0]!["id"] = "silver"),
         ["event stage"] = () => Row("events", "ev_01", "stage \"st_gone\"", r => r["stages"]![0]!["stage"] = "st_gone"),
         ["raid stage"] = () => Row("raids", "ra_01", "stage \"st_gone\"", r => r["stage"] = "st_gone"),
 

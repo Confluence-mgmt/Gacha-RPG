@@ -1,4 +1,5 @@
 using Game.Server.Wallet;
+using Game.Sim.FromConfig;
 
 namespace Game.Server.WeeklyRaid;
 

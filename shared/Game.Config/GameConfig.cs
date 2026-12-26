@@ -22,6 +22,8 @@ namespace Game.Config
             Daily = tables.DailyContentTable.TryFindById(DailyContent.OnlyId, out var daily) ? daily : null;
             Social = tables.SocialNumbersTable.TryFindById(SocialNumbers.OnlyId, out var social) ? social : null;
             Rooms = tables.RoomNumbersTable.TryFindById(RoomNumbers.OnlyId, out var rooms) ? rooms : null;
+            Arena = tables.ArenaContentTable.TryFindById(ArenaContent.OnlyId, out var arena) ? arena : null;
+            WeeklyRaid = tables.WeeklyRaidContentTable.TryFindById(WeeklyRaidContent.OnlyId, out var raid) ? raid : null;
             Privacy = tables.PrivacyNumbersTable.TryFindById(PrivacyNumbers.OnlyId, out var privacy) ? privacy : null;
             Ages = tables.AgeRulesTable.TryFindById(AgeRules.OnlyId, out var ages) ? ages : null;
         }
@@ -43,6 +45,8 @@ namespace Game.Config
         public DailyContent? Daily { get; }
         public SocialNumbers? Social { get; }
         public RoomNumbers? Rooms { get; }
+        public ArenaContent? Arena { get; }
+        public WeeklyRaidContent? WeeklyRaid { get; }
         public PrivacyNumbers? Privacy { get; }
         public AgeRules? Ages { get; }
         public DropRules? Drops { get; }

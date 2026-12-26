@@ -7,6 +7,7 @@ using Game.Server.Hosting;
 using Game.Server.Progress;
 using Game.Server.Rooms;
 using Game.Server.Wallet;
+using Game.Sim.FromConfig;
 using Grpc.Core;
 using Npgsql;
 

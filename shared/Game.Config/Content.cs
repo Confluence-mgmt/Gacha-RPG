@@ -290,20 +290,6 @@ namespace Game.Config
         public IReadOnlyList<DropEntry> Entries { get; init; } = new DropEntry[0];
     }
 
-    [MemoryTable("arena_rank"), MessagePackObject(true)]
-    public sealed record ArenaRank
-    {
-        [PrimaryKey] public string Id { get; init; } = "";
-        public IReadOnlyList<Reward> Rewards { get; init; } = new Reward[0];
-    }
-
-    [MemoryTable("raid"), MessagePackObject(true)]
-    public sealed record Raid
-    {
-        [PrimaryKey] public string Id { get; init; } = "";
-        public string Stage { get; init; } = "";
-    }
-
     [MemoryTable("region"), MessagePackObject(true)]
     public sealed record Region
     {

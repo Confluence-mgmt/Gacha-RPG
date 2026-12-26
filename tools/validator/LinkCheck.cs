@@ -29,9 +29,10 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
         foreach (var banner in tables.BannerTable.All) CheckBanner(banner);
         foreach (var drop in tables.DropTable.All) CheckDrop(drop);
         PlayerRanks();
-        Rewards();
         Daily();
         People();
+        Arena();
+        Raids();
         Economy();
         Goods();
         Progress();
@@ -347,13 +348,6 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
         foreach (var entry in d.Entries) CheckReward("drops", d.Id, entry.Reward);
     }
 
-    private void Rewards()
-    {
-        foreach (var rank in tables.ArenaRankTable.All)
-            foreach (var reward in rank.Rewards) CheckReward("arena", rank.Id, reward);
-        foreach (var raid in tables.RaidTable.All) Need("raids", raid.Id, tables.StageTable.TryFindById(raid.Stage, out _), $"stage \"{raid.Stage}\"");
-    }
-
     private void CheckReward(string file, string id, Reward r)
     {
         if (r.Kind == RewardKind.Nothing)
@@ -400,7 +394,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
         Give(social.Guilds.GoalSteps.SelectMany(step => step.Gives).Append(social.Friends.FirstBattle).Select(cost => new Reward { Kind = cost.Kind, Id = cost.Id, Count = cost.Count }));
         // While it runs, every win gives it.
         foreach (var e in OpenEvents.Where(e => e.Currency != null)) sources.Add((RewardKind.Currency, e.Currency!));
-        foreach (var rank in tables.ArenaRankTable.All) Give(rank.Rewards);
+        Give(ArenaGives.SelectMany(line => line.Gives).Concat(RaidGives).Select(cost => new Reward { Kind = cost.Kind, Id = cost.Id, Count = cost.Count }));
         if (config.Growth is { } growth && tables.UnitTable.All.Any(u => u.Starter || sources.Contains((RewardKind.Unit, u.Id)))) sources.Add((RewardKind.Currency, growth.DupeToken));
         // A recipe or a line of a shop gives nothing as long as nobody can pay it. One recipe may need what another one makes.
         bool more;
@@ -417,7 +411,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
         void Check(string file, RewardKind kind, string id, string? unearnable)
         {
             if (unearnable == null && !sources.Contains((kind, id)))
-                Bad(file, id, "nobody can earn it: no banner, stage drop, bonus goal, shop, login, mission, goal of guilds, first battle with somebody, event, arena rank or recipe gives it. If that is meant, say why in \"unearnable\"");
+                Bad(file, id, "nobody can earn it: no banner, stage drop, bonus goal, shop, login, mission, goal of guilds, first battle with somebody, event, the arena, the Weekly Raid or recipe gives it. If that is meant, say why in \"unearnable\"");
         }
         foreach (var u in tables.UnitTable.All.Where(u => !u.Starter)) Check("units", RewardKind.Unit, u.Id, u.Unearnable);
         foreach (var e in tables.EquipmentTable.All) Check("equipment", RewardKind.Equipment, e.Id, e.Unearnable);
