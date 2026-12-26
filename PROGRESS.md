@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T17:11Z | T-089 in review
+Heartbeat: 2026-12-26T17:11Z | What the stores need, noted
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
