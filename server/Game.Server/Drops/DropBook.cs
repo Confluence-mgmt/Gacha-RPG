@@ -50,7 +50,8 @@ public sealed class DropBook(DropTermsOf terms, IStageRelease release, ILogger<D
                 if (RulesOf(config, stage) is not { } rules) continue;
                 if (MostThings(rules.Show()) is > PlayerBox.MostThings and var things)
                     problems.Add($"{stage.Id}: a win can give {things} units and pieces of equipment, more than the {PlayerBox.MostThings} that the box takes at once");
-                if (!rules.HasMain && stage.Waves.Any(wave => wave.Enemies.Any(spawn => spawn.Boss is not null)))
+                // A level of the Weekly Raid gives its goods with every full win, so nobody waits for one.
+                if (!rules.HasMain && !config.Tables.RaidTable.All.Any(raid => raid.Stage == stage.Id && raid.Full is not null) && stage.Waves.Any(wave => wave.Enemies.Any(spawn => spawn.Boss is not null)))
                     log.LogWarning("{Stage} has a boss, but the config names no main item: no number of clears makes one sure", stage.Id);
             }
             catch (ArgumentException e)

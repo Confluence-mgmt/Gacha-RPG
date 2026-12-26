@@ -59,7 +59,8 @@ public sealed class ShippedRaidTests
         var plain = SetupFromConfig.Make(config, "raid_dawn_herald_1", [new() { UnitId = "u01", MaxHealth = 1_000, Attack = 100, Defense = 100 }]);
         var with = RaidSetup.With(plain, book.WeekOf(new(2026, 12, 22, 4, 0, 0, TimeSpan.Zero)).Value!.Rules);
         var own = plain.Waves[^1].Enemies[0].Unit.Passives.Length;
-        Assert.Equal(3, with.Waves[^1].Enemies[0].Unit.Passives.Length - own);
+        // Mirror Skin 1, Clear Sight 1, Bright Plate 2 (its defense and its magic). Clear Sight has one for the party too.
+        Assert.Equal(4, with.Waves[^1].Enemies[0].Unit.Passives.Length - own);
         Assert.Equal(1, with.Players[0].Unit.Passives.Length - plain.Players[0].Unit.Passives.Length);
     }
 }

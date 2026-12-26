@@ -141,7 +141,8 @@ public sealed class ArenaCareTests(PostgresFixture postgres)
     public async Task ABusyServerCostsNothing(int times, string result)
     {
         // A fight that can last for hours, against somebody who does not fall: no server plays that before the limit ends it.
-        var content = TestConfig.With([.. BattleSamples.Files.Select(file => file.File == "combat" ? (file.File, file.Text.Replace("\"timeLimitMs\": 600000", "\"timeLimitMs\": 33000000", StringComparison.Ordinal)) : file)]);
+        var content = TestConfig.With([.. BattleSamples.Files.Select(file => file.File == "combat" ? (file.File, file.Text.Replace("\"timeLimitMs\": 600000", "\"timeLimitMs\": 33000000", StringComparison.Ordinal)) : file),
+            ("arena", TestConfig.Shipped.Text("arena")!.Replace("\"fightMs\": 780000", "\"fightMs\": 34000000", StringComparison.Ordinal))]);
         await using var arena = await ArenaServer.StartAsync(postgres, ArenaServer.Terms with { Rules = ArenaServer.Rules with { FightMs = 34_000_000 } }, content, ("Battles:MostTicks", "1000000"));
         using var me = await arena.NewMasterAsync(1_300);
         using var other = await arena.NewMasterAsync(1_300, ["u_three"]);

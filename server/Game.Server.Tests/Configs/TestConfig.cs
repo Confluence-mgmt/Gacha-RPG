@@ -54,10 +54,12 @@ public static class TestConfig
     /// <summary>The house teams of /config have units and items of /config, and it gives goods of /config. Units of the test take their places, and what is not there is not given.</summary>
     private static ConfigFiles WithArena(ConfigFiles files)
     {
-        if (files.Version == Shipped.Version || files.Text("arena") != Shipped.Text("arena")) return files;
+        if (files.Version == Shipped.Version) return files;
         JObject Of(string name) => ConfigLoader.Parse(files, name);
         try
         {
+            // A test that brings its own house teams means them.
+            if (!JToken.DeepEquals(Of("arena")["house"], ConfigLoader.Parse(Shipped, "arena")["house"])) return files;
             var (arena, units, shop) = (Of("arena"), Of("units")["units"], Of("shop")["currencies"]);
             if (units is not JArray || shop is not JArray || Of("stages")["stages"] is not JArray stages) return files;
             var known = shop.Concat(Of("growth")["materials"] as JArray ?? []).OfType<JObject>().Select(row => (string?)row["id"]).ToHashSet();

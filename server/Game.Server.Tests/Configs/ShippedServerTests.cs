@@ -9,7 +9,7 @@ namespace Game.Server.Tests.Configs;
 [Collection(ServerTests.Name)]
 public sealed class ShippedServerTests(PostgresFixture postgres)
 {
-    /// <summary>It starts, and every feature that is built is open. What the log names is all that stays closed, and each has its reason in the config.</summary>
+    /// <summary>It starts, and every feature that is built is open. What the log names is all that stays closed, and each has its reason in the config. (Purchases and paid pulls: regions.json.)</summary>
     [Fact]
     public async Task EverythingThatIsBuiltIsOpen()
     {
@@ -24,6 +24,9 @@ public sealed class ShippedServerTests(PostgresFixture postgres)
         ServerApp.Migrate(app);
         await app.StartAsync();
         var said = log.Lines.Where(line => new[] { "Warning", "Error", "Critical" }.Any(level => line.StartsWith(level, StringComparison.Ordinal))).ToArray();
-        Assert.Equal("", string.Join("\n", said));
+        Assert.Equal("""
+            Warning The banner ba_limited_01 stays closed: the 5-star and 4-star units of its pool do not exist yet, and its end is not known
+            Warning The banner ba_standard_01 stays closed: the 5-star and 4-star units of its pool do not exist yet
+            """, string.Join("\n", said.Select(line => line.TrimEnd())));
     }
 }
