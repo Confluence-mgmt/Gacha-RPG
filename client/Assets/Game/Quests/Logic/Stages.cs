@@ -98,6 +98,18 @@ namespace Game.Quests
             return Row(desk, id)?.Story?.HardOf is { } normal ? words.Text(TextIds.Hard, ("stage", Name(desk, normal))) : id;
         }
 
+        /// <summary>What a goal asks for.</summary>
+        public static string Asks(MenuDesk desk, BonusGoal goal) => goal.Count switch
+        {
+            BonusCount.Falls when goal.Most == 0 => desk.Words.Text(TextIds.GoalNoFalls),
+            BonusCount.Falls => desk.Words.Text(TextIds.GoalFalls, ("count", goal.Most)),
+            BonusCount.TimeMs => desk.Words.Text(TextIds.GoalTime, ("seconds", goal.Most / 1000)),
+            _ => desk.Words.Text(TextIds.GoalUnits, ("count", goal.Most)),
+        };
+
+        /// <summary>A thing and how many of it.</summary>
+        public static string Thing(MenuDesk desk, string id, long count) => desk.Words.Text(TextIds.Thing, ("name", Things.Name(desk.Words, id)), ("count", Written.Number(count)));
+
         public static string? About(MenuDesk desk, Stage stage) => Things.Words(desk.Words, TextIds.About, stage.Story?.HardOf ?? stage.Id);
 
         /// <summary>Those with a boss that are in no other list: the config has no list of them.</summary>

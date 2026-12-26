@@ -86,18 +86,21 @@ namespace Game.Quests
             else desk.Close(leaving);
         }
 
+        /// <summary>The server has heard how this one ended, or will not hear of it any more.</summary>
+        public static void Ended(Guid token)
+        {
+            if (Now?.Token == token) Now = null;
+        }
+
         /// <param name="otherVersion">Not the player wants it: this app would play it in another way.</param>
         public static void GiveUp(MenuDesk desk, BattleInfo battle, bool otherVersion = false) => _ = desk.ChangeAsync(new GiveUpBattleRequest { RequestId = Guid.NewGuid(), Token = battle.Token }, (s, r) => s.Service<IBattleService>().GiveUpBattle(r), reply =>
         {
-            if (Now?.Token == battle.Token) Now = null;
+            Ended(battle.Token);
             TakeEnergy(desk, reply.Energy);
             var back = reply.CostBack > 0;
             var says = otherVersion ? back ? TextIds.OtherVersionBack : TextIds.OtherVersion : back ? TextIds.GaveUpBack : TextIds.GaveUp;
             desk.Open(new MessagePopUp(desk.Words.Text(otherVersion ? TextIds.OtherVersionTitle : TextIds.GaveUpTitle), desk.Words.Text(says, ("energy", reply.CostBack)), desk.Words.Text(TextIds.Ok)));
-        }, null, () =>
-        {
-            if (Now?.Token == battle.Token) Now = null; // perhaps it is over. If not, Battle finds it and goes on with it
-        });
+        }, null, () => Ended(battle.Token)); // perhaps it is over. If not, Battle finds it and goes on with it
 
         /// <summary>The same few lines as in Game.Server/Battles/Fighters.cs. Nothing is worked out here.</summary>
         public static PlayerUnit ToSim(BattleUnit unit) => new PlayerUnit

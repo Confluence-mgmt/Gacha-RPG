@@ -65,9 +65,9 @@ namespace Game.Quests
                 var done = his?.Done == true;
                 all.Add(Make.Part("Goal/" + goal.Id, "list-row", "list", Side, y, Width, 116, e =>
                 {
-                    (e.Form, e.Icon, e.Text) = ("button", done ? "done" : "open", Asks(goal));
+                    (e.Form, e.Icon, e.Text) = ("button", done ? "done" : "open", Stages.Asks(Desk, goal));
                     var gets = his?.Rewards ?? goal.Gets.Select(g => new ItemCount { Item = g.Id ?? "", Count = g.Count });
-                    e.Text2 = done ? Desk.Words.Text(TextIds.GoalDone) : string.Join(", ", gets.Select(g => Thing(g.Item, g.Count)));
+                    e.Text2 = done ? Desk.Words.Text(TextIds.GoalDone) : string.Join(", ", gets.Select(g => Stages.Thing(Desk, g.Item, g.Count)));
                 }));
                 y += 128;
             }
@@ -131,7 +131,7 @@ namespace Game.Quests
                 all.Add(Make.Part(id + i, "list-row", "list", Side, y, Width, 96, e =>
                 {
                     (e.Form, e.Icon) = ("button", nothing ? "minus" : Things.Icon(line.Thing.Id));
-                    (e.Text, e.Text3) = (nothing ? Desk.Words.Text(TextIds.DropsNothing) : Thing(line.Thing.Id, line.Thing.Count), Desk.Words.Text(TextIds.Percent, ("percent", line.Percent)));
+                    (e.Text, e.Text3) = (nothing ? Desk.Words.Text(TextIds.DropsNothing) : Stages.Thing(Desk, line.Thing.Id, line.Thing.Count), Desk.Words.Text(TextIds.Percent, ("percent", line.Percent)));
                     if (line.Main) e.Tint = "title";
                 }));
             }
@@ -143,15 +143,5 @@ namespace Game.Quests
             all.Add(Make.Text("Section/" + id, "list", Side, y + 12, Width, 52, Desk.Words.Text(text), "section"));
             y += 76;
         }
-
-        private string Thing(string id, long count) => Desk.Words.Text(TextIds.Thing, ("name", Things.Name(Desk.Words, id)), ("count", Written.Number(count)));
-
-        private string Asks(BonusGoal goal) => goal.Count switch
-        {
-            BonusCount.Falls when goal.Most == 0 => Desk.Words.Text(TextIds.GoalNoFalls),
-            BonusCount.Falls => Desk.Words.Text(TextIds.GoalFalls, ("count", goal.Most)),
-            BonusCount.TimeMs => Desk.Words.Text(TextIds.GoalTime, ("seconds", goal.Most / 1000)),
-            _ => Desk.Words.Text(TextIds.GoalUnits, ("count", goal.Most)),
-        };
     }
 }

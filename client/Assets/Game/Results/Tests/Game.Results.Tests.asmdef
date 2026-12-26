@@ -1,0 +1,42 @@
+{
+    "name": "Game.Results.Tests",
+    "rootNamespace": "Game.Results.Tests",
+    "references": [
+        "Game.Results",
+        "Game.Quests.Tests",
+        "Game.BattleOverlay",
+        "Game.UiKit.ArtLab",
+        "Game.Sim.FromConfig",
+        "Game.Sim",
+        "Game.Config",
+        "Game.BattleView",
+        "Game.App",
+        "Game.Boot.Tests",
+        "Game.Quests",
+        "Game.Menu.Tests",
+        "Game.Menu",
+        "Game.Net",
+        "Game.Net.Tests",
+        "Game.UiKit",
+        "Game.UiKit.Tests",
+        "Game.Contracts",
+        "Game.Strings",
+        "UnityEngine.UI",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "MasterMemory.dll",
+        "nunit.framework.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "MagicOnion.Abstractions.dll",
+        "MagicOnion.Client.dll",
+        "Grpc.Core.Api.dll"
+    ]
+}

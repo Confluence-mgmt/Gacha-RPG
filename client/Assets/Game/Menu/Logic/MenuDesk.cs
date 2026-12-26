@@ -116,6 +116,7 @@ namespace Game.Menu
         public void Start()
         {
             if (Way.Now == null) Way.Start(MenuFrame.Home, MakePage(MenuPlaces.Find(MenuFrame.Home) ?? throw new InvalidOperationException("nobody brought Home"), null));
+            if (MenuPlaces.First?.Invoke(this) is { } first) Way.Push(Way.Place, first);
             Enter();
             _ = LoadPlayerAsync();
         }

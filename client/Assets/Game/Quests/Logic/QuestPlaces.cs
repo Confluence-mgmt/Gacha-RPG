@@ -22,7 +22,7 @@ namespace Game.Quests
         }
 
         /// <summary>The team and the tick that were chosen last, as long as the app runs.</summary>
-        internal static Choice ChoiceOf(MenuDesk desk) => Choices.GetOrCreateValue(desk.Way);
+        public static Choice ChoiceOf(MenuDesk desk) => Choices.GetOrCreateValue(desk.Way);
 
         /// <summary>A stage was tapped. Alone or together is only asked where both are possible.</summary>
         internal static void Choose(MenuDesk desk, string id, bool together)
@@ -40,7 +40,7 @@ namespace Game.Quests
         }
 
         /// <summary>True: no fight can begin there, and the player was told why.</summary>
-        internal static bool IsShut(MenuDesk desk, string id)
+        public static bool IsShut(MenuDesk desk, string id)
         {
             if (!(Stages.Row(desk, id) is { } stage)) return true;
             if (!(Stages.WhyNot(desk, stage) is { } why)) return false;
@@ -49,7 +49,7 @@ namespace Game.Quests
         }
 
         /// <summary>True: there is not enough energy, and the player sees what helps.</summary>
-        internal static bool IsShort(MenuDesk desk, string id)
+        public static bool IsShort(MenuDesk desk, string id)
         {
             if (!(Stages.Row(desk, id) is { } stage) || desk.Player.EnergyAt(desk.Now).Points >= Stages.Cost(desk, stage)) return false;
             desk.Open(new EnergyPopUp(id));
@@ -65,7 +65,7 @@ namespace Game.Quests
             desk.Go(new StoryListPage(spot));
         }
 
-        internal sealed class Choice
+        public sealed class Choice
         {
             /// <summary>0: none yet.</summary>
             public int Team { get; set; }

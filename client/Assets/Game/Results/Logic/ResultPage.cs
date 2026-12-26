@@ -1,0 +1,248 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Game.Menu;
+using Game.Net;
+using Game.Quests;
+using Game.UiKit;
+using Grpc.Core;
+
+namespace Game.Results
+{
+    /// <summary>
+    /// The first page after a fight: stage, time, goals, gold, XP, rank. It tells the server how the fight ended and shows what he
+    /// answers. As long as there is no answer the fight stays kept, and the player may leave: it is asked again at the next start.
+    /// </summary>
+    public sealed class ResultPage : EndPage
+    {
+        /// <summary>So long the numbers run up.</summary>
+        public const float RunMs = 2200;
+
+        /// <summary>A quick answer needs no words about waiting.</summary>
+        private const float Quiet = 700;
+
+        private FinishBattleReply? _reply;
+        private (string Title, string Text)? _over;
+        private bool _known, _idle;
+        private float _ran, _waited;
+
+        public ResultPage(FightResult fight) : base(fight) { }
+
+        private bool IsWaiting => _reply == null && _over == null;
+        private bool Won => _reply?.Result == BattleResult.Won;
+        private bool Runs => Won && _ran < RunMs;
+
+        /// <summary>Asks for the result, and after it for everything that is new about the player: his goals, his energy.</summary>
+        public override async Task LoadAsync()
+        {
+            if (IsWaiting)
+            {
+                if (!(Desk.PopUp is MessagePopUp)) Send(); // its Retry sends the same one
+                return;
+            }
+            await Task.WhenAll(LoadConfigAsync(), Won && !_known ? Desk.Player.LoadAsync() : Task.CompletedTask);
+            _known = true;
+            Show();
+        }
+
+        public override IEnumerable<Element> Parts()
+        {
+            var words = Desk.Words;
+            yield return Place(Won);
+            var title = _over?.Title ?? _reply?.Result switch { null => TextIds.Title, BattleResult.Won => TextIds.Title, BattleResult.Lost => TextIds.Lost, _ => TextIds.NotCounted };
+            yield return Make.Part("Head", "name-plate", "top", 284, 400, 512, 84, e => (e.Text, e.Role, e.Tint) = (words.Text(title), "title", "title"));
+            foreach (var e in Strip("Stage", 536, 60, Stages.Name(Desk, Fight.Stage))) yield return e;
+            yield return Make.Text("Time/Word", "top", 250, 626, 330, 64, words.Text(TextIds.Time), "section");
+            yield return Make.Text("Time", "top", 580, 626, 250, 64, Clock(Fight.End.Ticks), "section", "right");
+            foreach (var e in Won ? Gains(_reply!) : IsWaiting ? Waits() : Says()) yield return e;
+        }
+
+        public override void Tick(float milliseconds)
+        {
+            if (Runs)
+            {
+                _ran += milliseconds;
+                Show();
+            }
+            if (!IsWaiting) return;
+            _waited += milliseconds;
+            var idle = _waited >= Quiet && !Desk.Busy;
+            if (idle == _idle) return;
+            _idle = idle;
+            Show();
+        }
+
+        public override void Tapped(string id)
+        {
+            if (id == "Send") Send();
+            else if (id == "Later")
+            {
+                if (!Desk.Busy) Leave();
+            }
+            else if (id != Anywhere) base.Tapped(id);
+            else if (Runs)
+            {
+                _ran = RunMs;
+                Show();
+            }
+            else if (Won)
+            {
+                Desk.Way.Pop(); // nothing leads back here: Back on the next page goes to where the fight was chosen
+                Desk.Go(new DropsPage(Fight, _reply!));
+            }
+        }
+
+        private void Send() => _ = Desk.ChangeAsync(Fight.End, (s, r) => s.Service<IBattleService>().FinishBattle(r), Take, Refused, () => Finish(TextIds.Over, TextIds.OverBody));
+
+        private void Take(FinishBattleReply reply)
+        {
+            if (!IsWaiting) return; // it was asked twice, and has the same answer twice
+            _reply = reply;
+            var player = Desk.Player;
+            if (Won)
+            {
+                player.Take(reply.Received);
+                foreach (var unit in reply.Units) player.Take(unit);
+                if (reply.Rank != null) player.Take(reply.Rank);
+            }
+            if (reply.Energy != null)
+            {
+                var daily = player.Daily;
+                daily.Energy = reply.Energy;
+                player.Take(daily);
+            }
+            Done();
+        }
+
+        private bool Refused(RpcException fault)
+        {
+            switch (ServerFaults.CodeOf(fault))
+            {
+                case BattleErrorCodes.Over:
+                    Finish(TextIds.Over, TextIds.OverBody);
+                    return true;
+                case BattleErrorCodes.TooLate:
+                    Finish(TextIds.NotCounted, TextIds.TooLateBody);
+                    return true;
+                case BattleErrorCodes.BadLog:
+                    Finish(TextIds.NotCounted, TextIds.BadBody);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>No try will ever bring more.</summary>
+        private void Finish(string title, string text)
+        {
+            if (!IsWaiting) return;
+            _over = (title, text);
+            Done();
+        }
+
+        private void Done()
+        {
+            AfterTheFight.Keeper.Forget(Fight);
+            QuestFight.Ended(Fight.End.Token);
+            Show();
+            Desk.Load(this);
+        }
+
+        private IEnumerable<Element> Waits()
+        {
+            if (!_idle) yield break;
+            yield return Make.Text("Words", "top", 130, 760, 820, 220, Desk.Words.Text(TextIds.Waiting), "body", "center", true);
+            yield return Make.Part("Later", "second-button", "bottom", 44, 2103, 286, 104, e => e.Text = Desk.Words.Text(TextIds.Later));
+            yield return Make.Part("Send", "main-button", "bottom", 400, 2103, 286, 104, e => e.Text = Desk.Words.Text(TextIds.Send));
+        }
+
+        private IEnumerable<Element> Says()
+        {
+            var text = _over != null ? Desk.Words.Text(_over.Value.Text)
+                : _reply!.Result == BattleResult.Lost ? Desk.Words.Text(TextIds.LostBody)
+                : Desk.Words.Text(_reply.CostBack > 0 ? TextIds.NotCountedBack : TextIds.NotCountedBody, ("energy", _reply.CostBack));
+            yield return Make.Text("Words", "top", 130, 760, 820, 260, text, "body", "center", true);
+            foreach (var e in Buttons()) yield return e;
+        }
+
+        private IEnumerable<Element> Gains(FinishBattleReply reply)
+        {
+            var words = Desk.Words;
+            var share = Math.Min(1, _ran / RunMs);
+            foreach (var e in Goals()) yield return e;
+            var gold = reply.Received.Lines.Where(l => l.As == ReceivedAs.Goods && l.Id == PlayerStore.Gold).Sum(l => l.Count);
+            foreach (var e in Sum("Gold", 1310, TextIds.Gold, gold, share)) yield return e;
+            if (reply.Rank is { } rank)
+            {
+                foreach (var e in Sum("Xp", 1410, TextIds.Xp, rank.Gained, share)) yield return e;
+                yield return Rank(rank, share);
+            }
+            var notes = Notes(reply).ToArray();
+            if (notes.Length > 0) yield return Make.Text("Notes", "top", 90, 1606, 900, 290, string.Join("\n", notes), "label", "center", true);
+            yield return Make.Text("Next", "bottom", 700, 2130, 250, 72, words.Text(TextIds.Next), "title", "right");
+            yield return Make.Part("Next/Sign", "art", "bottom", 960, 2136, 60, 60, e => (e.Art, e.Tint) = ("icon_next", "ready"));
+        }
+
+        /// <summary>Whether a goal is reached only the server says, so until his answer they show the shapes of what will come.</summary>
+        private IEnumerable<Element> Goals()
+        {
+            var goals = Stages.Row(Desk, Fight.Stage)?.Story?.Goals;
+            if (goals == null) yield break;
+            var his = Stages.Known(Desk, Fight.Stage);
+            var y = 722f;
+            var all = _known;
+            foreach (var goal in goals)
+            {
+                var info = _known ? his?.Goals.FirstOrDefault(g => g.Id == goal.Id) : null;
+                var done = info?.Done == true;
+                all &= done;
+                yield return Make.Part("Goal/" + goal.Id + "/Sign", "art", "top", 160, y + 8, 112, 112, e => (e.Art, e.Tint) = (done ? "icon_done" : "icon_open", done ? "star" : "faded"));
+                yield return Make.Part("Goal/" + goal.Id, "list-row", "top", 290, y, 660, 128, e =>
+                {
+                    e.Form = "button";
+                    e.State = _known ? State.Normal : State.Loading;
+                    (e.Text, e.Text2) = (Stages.Asks(Desk, goal), string.Join(", ", (info?.Rewards ?? goal.Gets.Select(g => new ItemCount { Item = g.Id ?? "", Count = g.Count })).Select(g => Stages.Thing(Desk, g.Item, g.Count))));
+                });
+                y += 142;
+            }
+            if (!all) yield break;
+            yield return Make.Part("All/Sign", "art", "top", 160, y + 4, 112, 112, e => (e.Art, e.Tint) = ("icon_star", "star"));
+            yield return Make.Part("All", "list-row", "top", 290, y + 8, 660, 104, e => (e.Form, e.Text, e.Tint) = ("button", Desk.Words.Text(TextIds.AllGoals), "title"));
+        }
+
+        private IEnumerable<Element> Sum(string id, float y, string text, long number, float share)
+        {
+            yield return Make.Part(id + "/Strip", "art", "top", 150, y, 780, 72, e => (e.Art, e.Tint) = ("band", "shade"));
+            yield return Make.Text(id + "/Word", "top", 240, y, 330, 72, Desk.Words.Text(text));
+            yield return Make.Text(id, "top", 580, y, 250, 72, Written.Number(share < 1 ? (long)(number * (double)share) : number), "number", "right");
+        }
+
+        /// <summary>From where the rank was to where it is now. With a new rank the bar fills first and then begins again.</summary>
+        private Element Rank(RankEarned rank, float share)
+        {
+            var isNew = rank.After.Rank > rank.Before.Rank;
+            var (now, from, to) = !isNew ? (rank.After, Part(rank.Before), Part(rank.After)) : share < .5f ? (rank.Before, Part(rank.Before), 1) : (rank.After, 0f, Part(rank.After));
+            var way = !isNew ? share : share < .5f ? share * 2 : share * 2 - 1;
+            return Make.Part("Rank", "progress-bar", "top", 216, 1510, 648, 78, e =>
+            {
+                e.Text = Desk.Words.Text(TextIds.Rank, ("rank", now.Rank));
+                e.Text2 = now.Need > 0 ? Desk.Words.Text(TextIds.RankNext, ("xp", Written.Number(Math.Max(0, now.Need - now.Xp)))) : null;
+                e.Value = from + (to - from) * way;
+            });
+        }
+
+        private static float Part(RankProgress rank) => rank.Need > 0 ? Math.Min(1, (float)((double)rank.Xp / rank.Need)) : 1;
+
+        private IEnumerable<string> Notes(FinishBattleReply reply)
+        {
+            var words = Desk.Words;
+            if (reply.Rank is { } rank && rank.After.Rank > rank.Before.Rank && !Runs) yield return words.Text(rank.Energy != null ? TextIds.RankUpEnergy : TextIds.RankUp);
+            if (reply.FreeAgain) yield return words.Text(TextIds.FreeAgain);
+            if (reply.Loot?.Halved == true) yield return words.Text(TextIds.Halved);
+            if (reply.Sold != null) yield return words.Text(TextIds.Sold, ("count", reply.Sold.Items.Sum(i => i.Count)), ("gold", Written.Number(reply.Sold.Gold)));
+            if (reply.Received.Lines.Any(l => l.MailId != 0)) yield return words.Text(TextIds.InMail);
+        }
+    }
+}

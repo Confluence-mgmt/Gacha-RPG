@@ -1,0 +1,54 @@
+using System;
+using System.Linq;
+using Game.App;
+using Game.BattleOverlay;
+using Game.BattleView;
+using Game.Contracts;
+using Game.Menu;
+using Game.Quests;
+using Game.Sim;
+
+namespace Game.Results
+{
+    /// <summary>From the last blow to the pages: takes the end of a fight that the server gave, and puts its result before everything else.</summary>
+    public static class AfterTheFight
+    {
+        /// <summary>ResultsFeature sets one that lasts, a test its own.</summary>
+        public static ResultKeeper Keeper { get; set; } = new ResultKeeper(null, _ => { });
+
+        public static string AppVersion { get; set; } = "";
+
+        /// <summary>
+        /// For BattleOverlayFeature.Ended, in every phase after the last blow. A victory is kept at once, so that it is safe when somebody
+        /// closes the app now. A defeat only when the results are due: until then the fight could still go on.
+        /// </summary>
+        /// <returns>False: this fight is not the server's, so there is nothing to show here.</returns>
+        public static bool Ended(FightOrder order, Fight fight, Tally tally, EndPhase phase)
+        {
+            if (!(QuestFight.Now is { } battle) || battle.Stage != order.Stage || battle.Seed != order.Seed || !fight.IsOver) return false;
+            var won = fight.State.Outcome == BattleOutcome.Victory;
+            if (phase == (won ? EndPhase.Standing : EndPhase.Results)) Keeper.Keep(Of(battle, fight, tally, won));
+            return true;
+        }
+
+        /// <summary>For MenuPlaces.First. The page asks the server; a result that nobody saw comes back here after every start.</summary>
+        public static MenuPage? First(MenuDesk desk)
+        {
+            var kept = Keeper.Of(SignIn.Player);
+            while (desk.Way.Now is EndPage page && (kept != null || page.Over)) desk.Way.Pop();
+            return kept == null ? null : new ResultPage(kept);
+        }
+
+        private static FightResult Of(BattleInfo battle, Fight fight, Tally tally, bool won) => new FightResult(SignIn.Player, battle.Stage, battle.Units.Select(u => u.Id).ToArray(), new FinishBattleRequest
+        {
+            RequestId = Guid.NewGuid(),
+            Token = battle.Token,
+            Taps = fight.Inputs.Select(i => new BattleTap { Tick = i.Tick, UnitSlot = i.UnitSlot, Action = (int)i.Action, Target = i.TargetSlot }).ToArray(),
+            Won = won,
+            Ticks = fight.State.Tick,
+            EndHash = fight.Hash,
+            // For the log of the server, and he takes no more than this.
+            AppVersion = new string(AppVersion.Where(c => c < 128 && char.IsLetterOrDigit(c) || c == '.' || c == '+' || c == '-').Take(32).ToArray()),
+        }, battle.Units.Select((u, place) => new UnitSums(u.Unit, Enumerable.Range(0, Tally.Counts).Select(c => tally.Of(place, (Count)c)).ToArray())).ToArray());
+    }
+}
