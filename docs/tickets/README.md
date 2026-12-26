@@ -56,7 +56,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | merged |
-| T-051 | A thousand rooms of bots | parallel | T-050 | in flight |
+| T-051 | A thousand rooms of bots | parallel | T-050 | approved 75c46dc2a2ae129b5c0308fc7b8156ed724eb445 |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
@@ -96,4 +96,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | todo |
 | T-089 | The first start, and the start after a deletion | serial | T-081 | todo |
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | todo |
-| T-091 | A real list of words for names | parallel | T-055 | todo |
+| T-091 | A real list of words for names | parallel | T-055 | in flight |
