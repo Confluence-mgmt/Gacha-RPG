@@ -48,6 +48,7 @@ namespace Game.UiKit
         /// <summary>way: how it comes and goes. To go to the next screen, Close this one and Open the other in Closed: this one stands for one more picture, so nothing flickers.</summary>
         public static KitScreen Open(SceneFrame frame, ScreenLayout layout, KitSystem system, Way way = Way.Page, string look = Look.Plain)
         {
+            if (system == KitSystem.Menu) ToolkitSurface.WithoutGraphics(frame.Menu);
             var holder = new GameObject("KitScreen " + layout.Name);
             holder.transform.SetParent(frame.transform, false);
             var screen = holder.AddComponent<KitScreen>();

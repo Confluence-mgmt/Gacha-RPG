@@ -15,8 +15,10 @@ namespace Game.UiKit.Tests
     /// <summary>
     /// Needs Unity: play mode. Puts up every page of the gallery and the sample screens on three kinds of glass and writes them down
     /// for tools/ui, into client/Build/captures. A machine that cannot draw (-nographics) still proves that they are built and
-    /// where everything is, and writes no pictures. How another screen gets its pictures: Captures.
+    /// where everything is, and writes no pictures. So all of them run twice on GitHub, once in each way. How another screen gets its
+    /// pictures: Captures.
     /// </summary>
+    [Category(Captures.Category)]
     public sealed class ScreenshotTests
     {
         private static (string Name, int Width, int Height, int Below, int Above)[] Glasses => TestGlass.All;
@@ -25,7 +27,7 @@ namespace Game.UiKit.Tests
         public void RealPhoneAgain() => SafeArea.Phone = null;
 
         /// <summary>One test for each glass: Unity gives a test three minutes.</summary>
-        [UnityTest, Category(Captures.Category)]
+        [UnityTest]
         public IEnumerator Gallery([Values(0, 1, 2)] int which)
         {
             Captures.MustDrawWhereAsked();

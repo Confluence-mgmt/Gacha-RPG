@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 
 namespace Game.BattleView.Tests
@@ -12,7 +13,7 @@ namespace Game.BattleView.Tests
         public static bool Opening(Fight fight) => fight.Clock.Time >= 24;
 
         /// <summary>In the middle of the first battle, when somebody is hit.</summary>
-        public static bool Middle(Fight fight) => fight.State.Tick >= 150 && fight.Strikes.Count > 0;
+        public static bool Middle(Fight fight) => fight.State.Tick >= 60 && fight.Strikes.Any(s => fight.Clock.Time - s.Since < 4);
 
         /// <summary>Lets it run without waiting for a clock, and holds it there.</summary>
         public static void Stop(Fight fight, Func<Fight, bool> there)

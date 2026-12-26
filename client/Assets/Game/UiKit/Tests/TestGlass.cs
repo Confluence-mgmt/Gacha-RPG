@@ -26,8 +26,8 @@ namespace Game.UiKit.Tests
 
         private readonly (string Name, int Width, int Height, int Below, int Above) _glass;
         private readonly SceneFrame _frame;
-        private readonly RenderTexture _target;
-        private readonly RenderTexture _menu;
+        private readonly RenderTexture? _target;
+        private readonly RenderTexture? _menu;
 
         public TestGlass(SceneFrame frame, (string Name, int Width, int Height, int Below, int Above) glass)
         {
@@ -37,13 +37,23 @@ namespace Game.UiKit.Tests
 #endif
             _frame = frame;
             _glass = glass;
+            var canvas = frame.Safe.GetComponentInParent<Canvas>().rootCanvas;
+            if (!CanDraw)
+            {
+                // No picture of any kind can be made then, and Unity says so as an error. A canvas in the world has the size it is given, so
+                // everything is laid out as on that phone. The menus get their size from there too: KitScreen.Measure.
+                var scale = Mathf.Min(glass.Width / SceneFrame.CanvasSize.x, glass.Height / SceneFrame.CanvasSize.y);
+                canvas.renderMode = RenderMode.WorldSpace;
+                ((RectTransform)canvas.transform).sizeDelta = new Vector2(glass.Width, glass.Height) / scale;
+                _ = frame.Menu;
+                return;
+            }
             // One sample for each pixel, as in Assets/Settings/Pipeline.asset: Mesa refuses a mix.
             _target = new RenderTexture(glass.Width, glass.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 };
             _target.Create();
             // An overlay canvas draws only to the window. In front of the camera it draws where the camera draws, and over all sprites,
             // whose sorting orders count there too.
             frame.Camera.targetTexture = _target;
-            var canvas = frame.Safe.GetComponentInParent<Canvas>().rootCanvas;
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = frame.Camera;
             canvas.planeDistance = 5;
@@ -67,9 +77,10 @@ namespace Game.UiKit.Tests
         /// <summary>The whole screen: figures, uGUI and the menus over them, so the system does not matter.</summary>
         public IEnumerator Picture(KitSystem system, Action<byte[]> done) => Picture(done);
 
-        /// <summary>As a PNG file.</summary>
+        /// <summary>As a PNG file. Only when CanDraw.</summary>
         public IEnumerator Picture(Action<byte[]> done)
         {
+            if (_target == null || _menu == null) throw new InvalidOperationException("nothing can draw here: ask CanDraw first");
             // Frames that lay out and draw what was laid out. Not WaitForEndOfFrame: it never comes with -batchmode.
             for (var i = 0; i < 3; i++) yield return null;
             _frame.Camera.Render();
@@ -95,6 +106,7 @@ namespace Game.UiKit.Tests
 
         public void End()
         {
+            if (_target == null || _menu == null) return;
             _frame.Camera.targetTexture = null;
             foreach (var document in UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)) document.panelSettings.targetTexture = null;
             _menu.Release();

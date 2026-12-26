@@ -238,7 +238,7 @@ namespace Game.Client.Tests
             StringAssert.Contains("export GAME_PICTURES=1\n", script);
             StringAssert.Contains("GetEnvironmentVariable(\"GAME_PICTURES\") == \"1\"", captures);
             foreach (var test in new[] { "UiKit/Tests/ScreenshotTests.cs", "BattleView/Tests/BattleSceneTests.cs" })
-                StringAssert.Contains("[UnityTest, Category(Captures.Category)]", ClientFolder.Read("Assets/Game/" + test));
+                StringAssert.Contains("Category(Captures.Category)]", ClientFolder.Read("Assets/Game/" + test));
         }
 
         /// <summary>
