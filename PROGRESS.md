@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T16:57Z | T-055 part 4 approved with T-023 joined
+Heartbeat: 2026-12-26T17:05Z | T-023 merged, T-029 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- Next up, one per free place: T-088 after T-085, T-029 after T-023, T-092 after T-078 and T-023, T-049 after T-055, T-082 after T-085 and T-078, then T-069 and T-090
+- Next up, one per free place: T-088 after T-085, T-092 after T-078, T-049 after T-055, T-082 after T-085 and T-078, then T-069 and T-090
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | T-078 part 2, from the map to the result (PR 116): repaired at f9b22d7, green, last round of review; a small conflict with T-023 in BattleOverlay/README.md at the join | reviewer | - | claude/T-078-results | ../Gacha-RPG-T-078 |
 | Small repairs from the reviews of PR 117, 119, 120: Reset in ColumnsPage, UnitPicture waits for Top/Gold on a page without it, no new Unity call after 15 minutes of pictures and a trap that stops Unity, one spelling of the picture category | worker | - | claude/T-079-small | ../Gacha-RPG-T-079-small |
 | T-089 first start and the start after a deletion | worker | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
-| T-023 impact (PR 108): approved, merging; then T-029 starts | orchestrator | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
+| T-029 effects for the five elements, and the leftovers of the impact | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-055 part 4 (PR 107): approved at e54a389 (T-023 joined by hand), merges after PR 108; then PR 112, then 118 and 121 join it | orchestrator | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-085 raid ranking and what the raid screens need (PR 118): at 57ee476, green, in review. Joins main after PR 107 | reviewer | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
 | T-091 word list for names (PR 121): refused at 1b1794b (gamer spellings pass, slow 200-letter texts, words missing, ordinary sentences refused), being repaired; merges after PR 107. No native speaker has read the lists yet | worker | - | claude/T-091-words | ../Gacha-RPG-T-091 |
