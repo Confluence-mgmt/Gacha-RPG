@@ -92,7 +92,7 @@ namespace Game.HandOver.Tests
 
         /// <summary>Also when the native part leaves the file where it is.</summary>
         [Test]
-        public async Task NothingStays([Values(false, true)] bool forgets)
+        public void NothingStays([Values(false, true)] bool forgets)
         {
             _phone.Forgets = forgets;
             foreach (var end in Ends)
@@ -102,7 +102,7 @@ namespace Game.HandOver.Tests
                 _phone.Files.Tick();
                 Assert.AreEqual((1, false), (_phone.There.Length, given.IsCompleted), "as long as the window is open");
                 _phone.Ends(end);
-                Assert.AreEqual(end, await given);
+                Assert.AreEqual(end, Said(given));
                 NothingIsThere(end.ToString());
             }
 
@@ -114,20 +114,20 @@ namespace Game.HandOver.Tests
                 var closed = _phone.Closed;
                 _phone.Player = next;
                 _phone.Files.Tick();
-                Assert.AreEqual(WindowSays.Cancelled, await given);
+                Assert.AreEqual(WindowSays.Cancelled, Said(given));
                 Assert.AreEqual(closed + 1, _phone.Closed);
                 NothingIsThere("for another player");
 
                 // Or while it was loaded: it is not even written.
                 var asked = _phone.Asked.Count;
-                Assert.AreEqual(WindowSays.Cancelled, await _phone.Files.GiveAsync("a.json", new byte[1], Guid.NewGuid()));
+                Assert.AreEqual(WindowSays.Cancelled, Said(_phone.Files.GiveAsync("a.json", new byte[1], Guid.NewGuid())));
                 Assert.AreEqual(asked, _phone.Asked.Count);
                 NothingIsThere("for another player");
             }
 
             // The phone has no such window.
             _phone.Trouble = new InvalidOperationException("none");
-            Assert.AreEqual(WindowSays.Failed, await Give());
+            Assert.AreEqual(WindowSays.Failed, Said(Give()));
             NothingIsThere("without a window");
             Assert.IsTrue(_phone.Reported.All(r => !r.Contains("mine")), "nothing of the file is in the log");
         }
@@ -194,7 +194,7 @@ namespace Game.HandOver.Tests
         // Criterion 4
 
         [Test]
-        public async Task EndedInBetween()
+        public void EndedInBetween()
         {
             // iOS, and Android when the player swept the game away: the window went with it.
             using var menu = Page(out _);
@@ -216,7 +216,7 @@ namespace Game.HandOver.Tests
             Assert.IsTrue(_phone.Files.IsOpen);
             _phone.Files.Tick();
             Assert.AreEqual(1, _phone.There.Length, "whose it was is forgotten, so it is nobody else's fault");
-            Assert.AreEqual(WindowSays.Cancelled, await Give(), "one at a time");
+            Assert.AreEqual(WindowSays.Cancelled, Said(Give()), "one at a time");
             Assert.AreEqual(1, _phone.There.Length);
             _phone.Ends(WindowSays.Kept);
             Assert.IsFalse(_phone.Files.IsOpen);
@@ -225,7 +225,7 @@ namespace Game.HandOver.Tests
             // And the other way round: the game lives, the window does not say how it ended.
             var given = Give();
             _phone.Ends(WindowSays.Nothing);
-            Assert.AreEqual(WindowSays.Cancelled, await given);
+            Assert.AreEqual(WindowSays.Cancelled, Said(given));
         }
 
         // Criterion 5
@@ -302,6 +302,13 @@ namespace Game.HandOver.Tests
         }
 
         private Task<WindowSays> Give() => _phone.Files.GiveAsync("my-data.json", System.Text.Encoding.UTF8.GetBytes("all that is mine"), _phone.Player);
+
+        /// <summary>It is over now. A test that waited for it would hang when it is not.</summary>
+        private static WindowSays Said(Task<WindowSays> given)
+        {
+            Assert.IsTrue(given.IsCompleted, "it is not over");
+            return given.Result;
+        }
 
         private void NothingIsThere(string when) => Assert.IsFalse(Directory.Exists(_phone.Folder), when);
 
