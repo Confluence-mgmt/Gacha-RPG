@@ -11,13 +11,13 @@ By itself, after a won battle or room: `AutoSeller.PlaceAsync`. Units and materi
 3. Yes: put the `Seen` of that preview into the same request and send it to `Sell`. `selling_changed`: something is different by now, also a price.
    Nothing was sold. Show the preview again and let the player decide anew. `SellingRefused.Of(refusal)` has the items as they are.
 4. No answer came? Send the same object again.
-5. `FinishBattleReply.Sold`: what was sold by itself, and for how much. It is not in `Received`, only its gold is in `Received.Balances`.
+5. `FinishBattleReply.Sold`, and `RoomReward.Sold` for each player of a room by their own choice: what was sold by itself, and for how much. It is not in `Received`, only its gold is in `Received.Balances`.
 
 A sale is for good, nothing buys an item back. An item of somebody else and one that is gone are the same answer.
 
 ## For whoever gives something
 
-- **A won battle or room calls `AutoSeller.PlaceAsync`**, once and in its own change: `drops` are `StageRoll.Gifts`, `rewards` is all that comes with the
+- **A won battle (`BattleRewards`) and a won room (`RoomEnder.PayAsync`, for each player) call `AutoSeller.PlaceAsync`**, once and in its own change: `drops` are `StageRoll.Gifts`, `rewards` is all that comes with the
   same win for another reason (events, goals). Only `drops` can be sold.
 - **Everything else calls `PlayerBox`:** mail, shops, crafting, goals, missions, raids. So nothing of theirs is ever sold by itself.
 
@@ -27,16 +27,6 @@ whole game is switched off: the fight still ends, and the items come. Copies tha
 
 In the ledger: `Selling.Sell` and `Selling.Auto`. The items sold by hand are in `box_history`. Those sold by itself were never in the box: the drop
 history of the fight has them.
-
-**Rooms wait for PR 82**, which rewrites the same line. Then `RoomEnder.PayAsync` takes an `AutoSeller seller` instead of the `PlayerBox`, `RoomReward` gets
-`[Key(7)] public AutoSold? Sold`, and the line is:
-
-```csharp
-(reward.Received, reward.Sold) = await seller.PlaceAsync(change, request, Win, config!, saved.Stage, roll.Gifts, [.. earned]);
-reward.Loot = roll.Loot;
-```
-
-`SellTests.RoomsGoTheSameWay` is red from PR 82 on until that is there.
 
 ## Where the guards come from
 

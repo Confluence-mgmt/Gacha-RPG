@@ -5,6 +5,7 @@ using Game.Server.Box;
 using Game.Server.Drops;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
+using Game.Server.Rooms;
 using Game.Server.Selling;
 using Game.Server.Tests.Battles;
 using Game.Server.Tests.Box;
@@ -375,32 +376,152 @@ public sealed class SellTests(SellServers servers, PostgresFixture postgres) : I
     }
 
     /// <summary>
-    /// A won room places its drops through the same call as a battle. PR 82 changes that line of RoomEnder too, so it is written once PR 82 is on main:
-    /// from then on RoomReward has a Rank, and this test is red until RoomEnder has the line that stands in Selling/README.md. Then take the condition away.
+    /// One won room, four players: host and guest sell by their own choice and by what they have themselves, and each gets the answer about themselves.
     /// </summary>
     [Fact]
-    public async Task RoomsGoTheSameWay()
+    public async Task EachPlayerOfARoom()
     {
-        var wired = typeof(RoomReward).GetProperty("Rank") is not null;
         await using var server = await RoomServer.StartAsync(postgres, Raids);
-        var players = await server.PlayersAsync(2);
-        foreach (var player in players)
-        {
-            using var phone = server.Server.Connect(player.Account.Token);
-            await phone.GiveAsync(Gift.Item("eq_tin"));
-            if (player == players[0]) await ShopOf(phone).ChooseAutoSell(new() { RequestId = Guid.NewGuid(), Auto = new() { ThreeStars = true } });
-        }
+        var players = await server.PlayersAsync(4);
+        var (host, off, isNew, other) = (players[0], players[1], players[2], players[3]);
+        foreach (var player in new[] { host, off, other }) await HasTinAsync(server, player);
+        await ChooseAsync(server, host, three: true);
+        await ChooseAsync(server, isNew, three: true); // sells too, but has none yet
+        await ChooseAsync(server, other, four: true); // the wrong stars
         await server.RoomAsync("r_rats", players);
         await server.FightAsync(players);
         await server.ToTheEndAsync(players);
-        await server.UntilAsync(() => players.All(player => player.Result is not null));
 
-        Assert.Equal(wired ? (1L, 7L) : (2L, 0L), await HasAsync(players[0]));
-        Assert.Equal((2L, 0L), await HasAsync(players[1])); // chose nothing
+        Assert.Equal((1L, 7L, "eq_tin 1 for 7", ""), await SeenAsync(host));
+        Assert.Equal((2L, 0L, null, "eq_tin"), await SeenAsync(off));
+        Assert.Equal((1L, 0L, null, "eq_tin"), await SeenAsync(isNew));
+        Assert.Equal((2L, 0L, null, "eq_tin"), await SeenAsync(other));
+        Assert.Equal(7, host.Reward!.Received.Balances.Items.Single(line => line.Item == "gold").Count);
 
-        async Task<(long Items, long Gold)> HasAsync(RoomPlayer player) =>
-            (await ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM equipment WHERE player_id = @me AND item = 'eq_tin'", ("me", player.Id)), await player.HasAsync("gold"));
+        // The next win of the same room: now the guest has one, and the host has changed their mind.
+        await ChooseAsync(server, host);
+        await host.DoAsync(hub => hub.PlayAgain(RoomPlayer.Plain));
+        await server.UntilAsync(() => players.All(player => player.Room!.Stage == RoomStage.Lobby));
+        await server.FightAsync(players);
+        await server.ToTheEndAsync(players);
+        Assert.Equal((2L, 7L, null, "eq_tin"), await SeenAsync(host));
+        Assert.Equal((1L, 7L, "eq_tin 1 for 7", ""), await SeenAsync(isNew));
+
+        async Task<(long Items, long Gold, string? Sold, string Came)> SeenAsync(RoomPlayer player)
+        {
+            var reward = player.Reward!;
+            Assert.Equal("eq_tin", Assert.Single(reward.Loot.Own).Id); // what dropped, sold or not
+            Assert.Equal(Text(reward), Text((await player.LastAsync())!.Reward)); // and later too
+            var sold = reward.Sold is null ? null : string.Join(", ", reward.Sold.Items.Select(line => $"{line.Item} {line.Count} for {line.Gold}"));
+            return (await TinsAsync(server, player), await player.HasAsync("gold"), sold, string.Join(",", reward.Received.Lines.Where(line => line.As == ReceivedAs.Item).Select(line => line.Id)));
+        }
     }
+
+    /// <summary>
+    /// The database refuses in the middle, after the copy was sold. Nothing of it stays, the win stays owed, and when two servers go for it at once it is sold
+    /// once. What counts is the choice of the moment in which it is paid. A win that is paid is never worked out again, whatever is chosen later.
+    /// </summary>
+    [Fact]
+    public async Task ARoomAfterAnOutage()
+    {
+        await using var server = await RoomServer.StartAsync(postgres, Raids);
+        await using var other = await RoomServer.OnAsync(server.Server.Database, null, Raids);
+        var players = await server.PlayersAsync(3);
+        var (host, guest, late) = (players[0], players[1], players[2]);
+        foreach (var player in players) await HasTinAsync(server, player);
+        await ChooseAsync(server, host, three: true);
+        await ChooseAsync(server, guest, three: true);
+        await server.RoomAsync("r_rats", players);
+        await server.FightAsync(players);
+        await ExecuteAsync(server.Server.Database,
+            $"""
+            CREATE FUNCTION on_purpose() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.state = 'paid' AND NEW.player_id <> '{host.Id}' THEN RAISE EXCEPTION 'on purpose'; END IF; RETURN NEW; END $$;
+            CREATE TRIGGER on_purpose BEFORE UPDATE ON room_fighters FOR EACH ROW EXECUTE FUNCTION on_purpose()
+            """);
+        await server.ToTheEndAsync(host);
+        await server.UntilAsync(() => guest.Result is not null && late.Result is not null);
+        Assert.Equal(("won paid f", "won owed f", "won owed f"), (await server.FightRowAsync(host.Id), await server.FightRowAsync(guest.Id), await server.FightRowAsync(late.Id)));
+        Assert.Equal((1L, 7L), await HasAsync(host));
+        Assert.Equal((1L, 0L), await HasAsync(guest));
+        Assert.Equal((1L, 0L), await HasAsync(late));
+
+        await ChooseAsync(server, late, three: true); // while it is still owed
+        await ExecuteAsync(server.Server.Database, "DROP TRIGGER on_purpose ON room_fighters; DROP FUNCTION on_purpose()");
+        await server.AgeAsync(TimeSpan.FromMinutes(5));
+        await Task.WhenAll(Enumerable.Range(0, 6).Select(i => (i % 2 == 0 ? server : other).RunJobAsync()));
+        await server.UntilAsync(() => guest.Reward is not null && late.Reward is not null, what: "the phones hear of it");
+        foreach (var player in players) Assert.Equal((1L, 7L), await HasAsync(player));
+
+        // Again, also on another day when the names of the changes are new, and with another choice.
+        var before = await Task.WhenAll(players.Select(async player => Text((await player.LastAsync())!.Reward!)));
+        await ExecuteAsync(server.Server.Database, "DELETE FROM requests WHERE player_id = ANY(@all)", ("all", players.Select(player => player.Id).ToArray()));
+        foreach (var player in players) await ChooseAsync(server, player);
+        await Task.WhenAll(players.SelectMany((player, i) => Enumerable.Range(0, 4).Select(async turn =>
+        {
+            await using var scope = (turn % 2 == 0 ? server : other).Server.Services.CreateAsyncScope();
+            var again = await scope.ServiceProvider.GetRequiredService<RoomEnder>().PayAsync(host.Reward!.Fight, player.Id, default);
+            Assert.Equal(before[i], Text(again!));
+        })));
+        foreach (var player in players)
+        {
+            Assert.Equal((1L, 7L), await HasAsync(player));
+            Assert.Equal(1L, await ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM wallet_ledger WHERE player_id = @me AND reason = 'Selling.Auto'", ("me", player.Id)));
+        }
+
+        async Task<(long Items, long Gold)> HasAsync(RoomPlayer player) => (await TinsAsync(server, player), await player.HasAsync("gold"));
+    }
+
+    /// <summary>
+    /// The order of server/README.md: the row in drop_fights that the players of one fight share comes first, and the gold for a copy only after it, with the
+    /// other gifts. So two payments never wait for each other in a circle.
+    /// </summary>
+    [Fact]
+    public async Task ARoomKeepsTheOrderOfLocks()
+    {
+        await using var server = await RoomServer.StartAsync(postgres, Raids);
+        var players = await server.PlayersAsync(4);
+        foreach (var player in players)
+        {
+            await HasTinAsync(server, player);
+            await ChooseAsync(server, player, three: true);
+        }
+        await server.RoomAsync("r_rats", players);
+        await server.FightAsync(players);
+        // Every write of a payment says its table, in the order in which it comes.
+        await ExecuteAsync(server.Server.Database,
+            """
+            CREATE TABLE written (nr bigserial, player uuid, tx xid8 DEFAULT pg_current_xact_id(), name text);
+            CREATE FUNCTION note_it() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+                INSERT INTO written (player, name) VALUES ((to_jsonb(NEW) ->> 'player_id')::uuid, TG_TABLE_NAME); RETURN NEW; END $$;
+            CREATE TRIGGER note_it BEFORE INSERT ON drop_fights FOR EACH ROW EXECUTE FUNCTION note_it();
+            CREATE TRIGGER note_it BEFORE INSERT ON drop_clears FOR EACH ROW EXECUTE FUNCTION note_it();
+            CREATE TRIGGER note_it BEFORE INSERT OR UPDATE ON wallet FOR EACH ROW EXECUTE FUNCTION note_it();
+            CREATE TRIGGER note_it BEFORE UPDATE ON room_fighters FOR EACH ROW EXECUTE FUNCTION note_it()
+            """);
+        await server.ToTheEndAsync(players);
+        foreach (var player in players)
+        {
+            var order = await ScalarAsync<string[]>(server.Server.Database,
+                "SELECT array_agg(name ORDER BY nr) FROM written WHERE tx = (SELECT max(tx::text::bigint)::text::xid8 FROM written WHERE player = @me AND name = 'room_fighters')", ("me", player.Id));
+            Assert.Equal(["drop_fights", "drop_clears", "wallet", "room_fighters"], order.Distinct());
+            Assert.Equal((1L, 7L), (await TinsAsync(server, player), await player.HasAsync("gold")));
+        }
+    }
+
+    private static async Task HasTinAsync(RoomServer server, RoomPlayer player)
+    {
+        using var phone = server.Server.Connect(player.Account.Token);
+        await phone.GiveAsync(Gift.Item("eq_tin"));
+    }
+
+    private static async Task ChooseAsync(RoomServer server, RoomPlayer player, bool three = false, bool four = false)
+    {
+        using var phone = server.Server.Connect(player.Account.Token);
+        await ShopOf(phone).ChooseAutoSell(new() { RequestId = Guid.NewGuid(), Auto = new() { ThreeStars = three, FourStars = four } });
+    }
+
+    private static Task<long> TinsAsync(RoomServer server, RoomPlayer player) =>
+        ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM equipment WHERE player_id = @me AND item = 'eq_tin'", ("me", player.Id));
 
     /// <summary>
     /// /config as it is. In the first week a story stage costs nothing, so it can be played all day. For teams of many levels, at full auto: whatever

@@ -407,6 +407,12 @@ namespace Game.Contracts
 
         /// <summary>What the win did for the player's rank. Null after a defeat, and for a win from before there were ranks.</summary>
         [Key(6)] public RankEarned? Rank { get; set; }
+
+        /// <summary>
+        /// Copies that this player lets go by itself (ISellingService), and for how much. They are in Loot and not in Received, only their gold is in
+        /// Received.Balances. Null: none.
+        /// </summary>
+        [Key(7)] public AutoSold? Sold { get; set; }
     }
 
     [MessagePackObject]
