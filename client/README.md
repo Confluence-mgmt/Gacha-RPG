@@ -64,6 +64,7 @@ public sealed class ComfortFeature : IFeature
 - In a fresh work folder first `bash client/ci/prepare.sh`: it makes `Assets/Plugins`, and `meta.py check` is red without it.
 - `python3 -I client/ci/meta.py fix` makes the `.meta` files. Commit them, `Comfort.meta` beside the folder too.
 - `scripts/turn.sh dotnet test client/Dotnet/Tests` after `bash client/ci/prepare.sh`.
+- Both sides of `Assert.AreEqual` with tuples need the same kinds of numbers: Unity's NUnit never finds `(1, 2)` and `(1L, 2)` the same. `Dotnet/Tests/Assert.cs` says so.
 
 ## Talk to the server
 
