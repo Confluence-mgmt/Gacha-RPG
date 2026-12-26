@@ -136,7 +136,8 @@ namespace Game.Client.Tests
             using (var github = new PretendGitHub().Run(1, "completed", "success", ("success", "success")).Run(9, "in_progress", null, (null, null)))
                 Expect(false, github, "no answer about the runs by hand", change: () => File.Delete(github.Folder + "/answers/runs-workflow_dispatch"));
             using var fine = new PretendGitHub().Run(1, "completed", "success", ("success", "success")).Run(9, "in_progress", null, (null, null));
-            Expect(false, fine, "a list without this run", own: 8);
+            // All that it shows is good. But it is not whole, so a refusal can be missing too.
+            using (var old = new PretendGitHub().Run(1, "completed", "success", ("success", "success"))) Expect(false, old, "a list without this run", bad: "lacks this run");
             foreach (var name in new[] { "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_REPOSITORY" }) Expect(false, fine, name, without: name);
             Expect(true, fine, "with an answer");
         }
