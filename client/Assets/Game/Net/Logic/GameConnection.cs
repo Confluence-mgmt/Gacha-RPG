@@ -43,8 +43,16 @@ namespace Game.Net
         /// <summary>Another number after each SignOut: what was under way before it belongs to an account that is gone.</summary>
         private int _round;
 
-        /// <summary>The account was to be deleted at once, and nobody heard whether it was. A session that is over then is no reason for a new login.</summary>
-        private bool _deletionOpen;
+        /// <summary>
+        /// The account was to be deleted at once, and nobody has heard yet whether it was: from before the first try goes out. A
+        /// session that is over then is no reason for a new login. 0: no such deletion. Else another number for each try, so that an
+        /// answer to a question from before it says nothing about it.
+        /// </summary>
+        private int _deletionOpen;
+        private int _deletionTries;
+
+        /// <summary>It is under way now. Until it is back, no other call can prove that the account is still there.</summary>
+        private bool _deletionTravels;
 
         /// <param name="wire">The real one is a GrpcChannel's. Tests put a stand-in here, and everything above stays the real code.</param>
         /// <param name="pause">Task.Delay, or in a test something quicker.</param>
@@ -69,6 +77,9 @@ namespace Game.Net
         /// </summary>
         public bool IsSignedOut { get; private set; }
 
+        /// <summary>While IsSignedOut: whose account it was.</summary>
+        public Guid DeletedPlayer { get; private set; }
+
         /// <summary>The calls of one service. To give up waiting: WithCancellationToken. Other options are not used.</summary>
         public T Service<T>() where T : IService<T> =>
             MagicOnionClient.Create<T>(this, MagicOnionSerializerProvider.Default, Array.Empty<IClientFilter>(), MagicOnionClients.ClientFactoryProvider);
@@ -79,6 +90,8 @@ namespace Game.Net
         /// </summary>
         public async Task<LoginReply> LoginAsync(byte[] secret, CancellationToken stop = default)
         {
+            // If the account is deleted, the login would make a new one. A question finds that out and makes nothing.
+            if (_deletionOpen != 0) await Service<IPlayerService>().WithCancellationToken(stop).GetState();
             await _oneLogin.WaitAsync(stop);
             try
             {
@@ -173,7 +186,8 @@ namespace Game.Net
 
         private void SignOut()
         {
-            (IsSignedOut, _deletionOpen, _token, _secret, _login, _player) = (true, false, null, null, null, Guid.Empty);
+            DeletedPlayer = _player;
+            (IsSignedOut, _deletionOpen, _token, _secret, _login, _player) = (true, 0, null, null, null, Guid.Empty);
             _round++;
             _waiting.Drop();
         }
@@ -196,20 +210,29 @@ namespace Game.Net
         /// <summary>Until there is an answer, or the patience is over. Then a kept request goes on waiting.</summary>
         private async Task<byte[]> SendAsync(string call, byte[] bytes, WaitingRequest? kept, CancellationToken stop)
         {
+            if (call != DeleteCall || MessagePackSerializer.Deserialize<DeleteAccountRequest>(bytes).Choice != DeletionChoice.Now) return await RepeatAsync(call, bytes, kept, false, stop);
+            _deletionTravels = true;
+            try { return await RepeatAsync(call, bytes, kept, true, stop); }
+            finally { _deletionTravels = false; }
+        }
+
+        /// <param name="deletes">It is the deletion of the account, at once.</param>
+        private async Task<byte[]> RepeatAsync(string call, byte[] bytes, WaitingRequest? kept, bool deletes, CancellationToken stop)
+        {
             var since = _clock();
             var renewed = false;
             var round = _round;
-            var deletes = call == DeleteCall && MessagePackSerializer.Deserialize<DeleteAccountRequest>(bytes).Choice == DeletionChoice.Now;
             for (var tries = 0; ;)
             {
                 if (round != _round) throw SignedOut();
                 var (token, open) = (_token, _deletionOpen);
+                if (deletes) _deletionOpen = ++_deletionTries;
                 try
                 {
                     var answer = await TryAsync(call, bytes, call == LoginCall ? null : token, stop);
                     if (kept != null) _waiting.Done(kept);
-                    // An answer to anybody after the deletion went out: the account is still there.
-                    if (round == _round && (deletes || open)) _deletionOpen = false;
+                    // An answer to a question that went out after the deletion was given up: the account is still there.
+                    if (round == _round && (deletes || call != LoginCall && !_deletionTravels && open == _deletionOpen)) _deletionOpen = 0;
                     if (round == _round && deletes && MessagePackSerializer.Deserialize<DeletionInfo>(answer).IsDone) SignOut();
                     return answer;
                 }
@@ -217,12 +240,12 @@ namespace Game.Net
                 {
                     if (round != _round) throw SignedOut();
                     var fault = ServerFaults.Of(e);
-                    if (fault == ServerFault.NotLoggedIn && (_deletionOpen || deletes && tries > 0) && call != LoginCall)
+                    if (fault == ServerFault.NotLoggedIn && (deletes ? open != 0 : _deletionOpen != 0) && call != LoginCall)
                     {
                         SignOut();
                         throw SignedOut();
                     }
-                    if (deletes) _deletionOpen = fault == ServerFault.NoAnswer;
+                    if (deletes && fault != ServerFault.NoAnswer) _deletionOpen = 0;
                     if (fault == ServerFault.NotLoggedIn && !renewed && call != LoginCall)
                     {
                         renewed = true;

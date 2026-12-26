@@ -477,6 +477,30 @@ namespace Game.MenuPages.Tests
             NothingLogsIn(menu, new Here(), Guid.NewGuid());
         }
 
+        /// <summary>Nobody heard whether it happened, and the player went somewhere else. Whoever finds it out there, it is said there.</summary>
+        [Test]
+        public void DeletedNowAndFoundOutElsewhere()
+        {
+            using var menu = BeforeTheEnd(out _);
+            menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            for (var i = 0; i < 3; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
+            menu.Tap("Sure");
+            menu.Pass(1000);
+            menu.Server.TimeMs += 25 * 3_600_000L; // too old to be sent again
+            menu.Server.Offline = true;
+            menu.Tap("Yes");
+            menu.Pass(1000);
+            while (menu.Tap("Close")) menu.Pass(500);
+            menu.Tap("Tabs/Home");
+            menu.Pass(1000);
+            while (menu.Tap("Close")) menu.Pass(500);
+            Assert.AreEqual(MenuFrame.Home, menu.Desk.Way.Place);
+            menu.Server.Offline = false;
+            menu.Desk.Refresh();
+            menu.Pass(1000);
+            NothingLogsIn(menu, new Here(), Guid.NewGuid());
+        }
+
         /// <summary>The session was over for another reason: then the new game is the old one, and that is said.</summary>
         [Test]
         public void ADeletionThatNeverArrived()
@@ -540,7 +564,7 @@ namespace Game.MenuPages.Tests
                 menu.Desk.Go(new DeletionPage());
                 menu.Pass(1000);
                 Touch.Apart(menu, name + " deletion");
-                foreach (var popUp in new MenuPopUp[] { new AgePopUp(_ => { }), new SurePopUp("a", "b", "c", () => { }), new GonePopUp(Guid.Empty) })
+                foreach (var popUp in new MenuPopUp[] { new AgePopUp(_ => { }), new SurePopUp("a", "b", "c", () => { }), new GonePopUp() })
                 {
                     menu.Desk.Open(popUp);
                     menu.Pass(300);
@@ -569,12 +593,20 @@ namespace Game.MenuPages.Tests
         }
 
         /// <summary>The page about age says nothing that teaches what to type the next time.</summary>
+        /// <summary>Every page shows them, so they speak of no summon and of no price.</summary>
+        [Test]
+        public void WhatIsClosedIsSaidForEveryPage()
+        {
+            Assert.AreEqual("This is not open now.", PaperMenu.Words.Text("refused.privacy_closed"));
+            foreach (var code in new[] { PrivacyErrorCodes.Closed, PrivacyErrorCodes.NotForThisAccount, PrivacyErrorCodes.CountryClosed, PrivacyErrorCodes.AccountLeaves })
+                StringAssert.DoesNotContain("taken", PaperMenu.Words.Text("refused." + code));
+        }
+
         [Test]
         public void ARefusalForAgeNamesNoAge()
         {
-            // The words of the code are those of the summon, which add that nothing was paid. That is all they may add.
             foreach (var id in new[] { TextIds.Door + "age", "refused.privacy_not_for_this_account", "refused.social_too_young" })
-                Assert.AreEqual("This is not available for this account.", PaperMenu.Words.Text(id).Replace(" Nothing was taken.", ""));
+                Assert.AreEqual("This is not available for this account.", PaperMenu.Words.Text(id));
         }
     }
 }

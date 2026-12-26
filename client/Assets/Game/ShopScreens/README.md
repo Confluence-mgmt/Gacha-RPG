@@ -36,7 +36,9 @@ come from the three `...SceneTests` after each merge.
 - **Here** tells the server that the player is there, as often as the server wants, from the Home scene.
 - **After the account is deleted** `GameConnection.IsSignedOut` is true: token and secret are forgotten, nothing is sent and nothing logs
   in, whoever asks (Here, coming back to the front, the page below). The connection finds it out from the answer, or when that one was
-  lost and the session is gone, before any login. Only the button "New game" ends it (`GonePopUp`). When that login gives the same
+  lost and the session is gone, before any login; also a call beside a deletion that is still under way logs nobody in. `MenuDesk`
+  then opens the place `SignedOut` (`GonePopUp`) by itself, wherever the player is, and the start screen stays away (`StartFlow`).
+  Only its button "New game" ends it. When that login gives the same
   player, the deletion had never arrived, and the player is told. After the app was closed Boot still logs in by itself: T-089.
 - **The month and year of birth** are nowhere on the phone but in memory: until the server has answered, so that a repeat has the same
   bytes, and at the longest as long as the app runs. When the app ends before, the question is simply open again. The age band that the

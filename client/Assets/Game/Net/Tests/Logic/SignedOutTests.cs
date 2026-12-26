@@ -68,6 +68,62 @@ namespace Game.Net.Tests
             await NothingIsSent(phone);
         }
 
+        /// <summary>
+        /// The server has done it and its answer is still on the way. Whoever asks meanwhile finds no session, and that must not make
+        /// a new player, whether the answer comes late or never.
+        /// </summary>
+        [Test]
+        public async Task ACallBesideADeletionLogsNobodyIn([Values(false, true)] bool answerLost, [Values(false, true)] bool login)
+        {
+            var phone = await LoggedIn();
+            if (answerLost) _server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            var deletion = HeldBack(phone, out var comes);
+            Func<Task> beside = login ? () => phone.LoginAsync(Secret) : async () => await phone.Service<IPlayerService>().GetState();
+            Assert.AreEqual(GameConnection.SignedOutCode, ServerFaults.CodeOf(await Fault(beside)));
+            comes.SetResult(true);
+            try { Assert.IsTrue((await deletion).IsDone); }
+            catch (RpcException e) when (answerLost) { Assert.AreEqual(GameConnection.SignedOutCode, ServerFaults.CodeOf(e)); }
+            CollectionAssert.DoesNotContain(_server.Calls.Skip(1), "Login");
+            await NothingIsSent(phone);
+        }
+
+        /// <summary>A call that is answered while the deletion is under way says nothing about it: it can have been there first.</summary>
+        [Test]
+        public async Task AnAnswerBesideADeletionProvesNothing()
+        {
+            var phone = await LoggedIn();
+            var first = new TaskCompletionSource<bool>();
+            _server.Slow = () => _server.Calls.Last() == "GetState" ? first.Task : Task.CompletedTask;
+            for (var i = 0; i < 4; i++) _server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
+            await Fault(async () => await Delete(phone));
+            var before = phone.Service<IPlayerService>().GetState().ResponseAsync;
+            var deletion = HeldBack(phone, out var comes);
+            first.SetResult(true);
+            await before;
+            Assert.AreEqual(GameConnection.SignedOutCode, ServerFaults.CodeOf(await Fault(async () => await phone.Service<IPlayerService>().GetState())));
+            comes.SetResult(true);
+            Assert.IsTrue((await deletion).IsDone);
+            await NothingIsSent(phone);
+        }
+
+        /// <summary>Retry on the start screen is a login. Before it, the connection asks whether the account is still there.</summary>
+        [Test]
+        public async Task ALoginAfterAnOpenDeletionAsksFirst([Values(false, true)] bool happened)
+        {
+            var phone = await LoggedIn();
+            for (var i = 0; i < 4; i++) _server.Accidents.Enqueue(i == 0 && happened ? FakeServer.Accident.LostAnswer : FakeServer.Accident.LostOnTheWay);
+            await Fault(async () => await Delete(phone));
+            if (happened)
+            {
+                Assert.AreEqual(GameConnection.SignedOutCode, ServerFaults.CodeOf(await Fault(() => phone.LoginAsync(Secret))));
+                await NothingIsSent(phone);
+                return;
+            }
+            await phone.LoginAsync(Secret);
+            Assert.IsFalse(phone.IsSignedOut);
+            Assert.AreEqual(1, _server.Players);
+        }
+
         /// <summary>A session that ends in the ordinary way is no deletion, neither before it nor after one that never happened.</summary>
         [Test]
         public async Task AnOrdinaryEndOfTheSessionStillLogsIn()
@@ -139,6 +195,19 @@ namespace Game.Net.Tests
 
         private static async Task<DeletionInfo> Delete(GameConnection phone) =>
             await phone.Service<IPrivacyService>().DeleteAccount(new DeleteAccountRequest { RequestId = Guid.NewGuid(), Choice = DeletionChoice.Now, Seen = new DeletionWarningInfo() });
+
+        /// <summary>The server does it at once, and its first answer waits.</summary>
+        private Task<DeletionInfo> HeldBack(GameConnection phone, out TaskCompletionSource<bool> comes)
+        {
+            var (hold, slow, first) = (comes = new TaskCompletionSource<bool>(), _server.Slow, true);
+            _server.Slow = () =>
+            {
+                if (!first) return slow?.Invoke() ?? Task.CompletedTask;
+                first = false;
+                return hold.Task;
+            };
+            return Delete(phone);
+        }
 
         private async Task<GameConnection> LoggedIn()
         {

@@ -18,7 +18,6 @@ namespace Game.MenuPages
     public sealed class DeletionPage : MenuPage
     {
         private DeletionWarningInfo? _wait, _now;
-        private Guid _player;
 
         public override string? Title => Desk.Words.Text(TextIds.Delete);
 
@@ -64,13 +63,6 @@ namespace Game.MenuPages
         public override async Task LoadAsync()
         {
             var server = Desk.Server.Service<IPrivacyService>();
-            try { _player = (await Desk.Server.Service<IPlayerService>().GetState()).PlayerId; }
-            catch (RpcException) when (Desk.Server.IsSignedOut)
-            {
-                // The answer to the deletion was lost, and this call found no session any more: see GameConnection.
-                Desk.Open(new GonePopUp(_player));
-                return;
-            }
             var wait = await server.GetDeletionWarning(new GetDeletionWarningRequest { Choice = DeletionChoice.AfterWait });
             (_now, _wait) = (await server.GetDeletionWarning(new GetDeletionWarningRequest { Choice = DeletionChoice.Now }), wait);
             Show();
@@ -88,8 +80,7 @@ namespace Game.MenuPages
         private void Delete(DeletionWarningInfo seen) =>
             _ = Desk.ChangeAsync(new DeleteAccountRequest { RequestId = Guid.NewGuid(), Choice = seen.Choice, Seen = seen }, (s, r) => s.Service<IPrivacyService>().DeleteAccount(r), deletion =>
             {
-                if (deletion.IsDone) Desk.Open(new GonePopUp(_player));
-                else Desk.Back(); // the page before says how long there is still a way back
+                if (!deletion.IsDone) Desk.Back(); // the page before says how long there is still a way back. Done: the desk opens GonePopUp
             }, Refused);
 
         /// <summary>
@@ -98,11 +89,6 @@ namespace Game.MenuPages
         /// </summary>
         private bool Refused(RpcException refusal)
         {
-            if (Desk.Server.IsSignedOut)
-            {
-                Desk.Open(new GonePopUp(_player));
-                return true;
-            }
             if (PrivacyRefused.Of(refusal)?.Warning is { } warning)
             {
                 if (warning.Choice == DeletionChoice.Now) _now = warning;
@@ -116,7 +102,7 @@ namespace Game.MenuPages
     }
 
     /// <summary>
-    /// Everything is gone. While this stands GameConnection is signed out: whoever asks the server for something, the page below, the
+    /// Everything is gone. The desk opens it by itself, wherever the player is (MenuDesk.GonePlace). While this stands GameConnection is signed out: whoever asks the server for something, the page below, the
     /// app coming back to the front or Here, sends nothing and logs nobody in. Only the button begins a new game, on the same phone.
     /// </summary>
     public sealed class GonePopUp : MenuPopUp
@@ -124,11 +110,7 @@ namespace Game.MenuPages
         /// <summary>Holds the secret of this phone. Set in MenuPagesFeature, by a test in the test.</summary>
         public static Func<DeviceAccount>? Phone { get; set; }
 
-        private readonly Guid _old;
         private bool _begins;
-
-        /// <param name="old">Whose account it was.</param>
-        public GonePopUp(Guid old) => _old = old;
 
         public override bool HasClose => false;
 
@@ -155,6 +137,7 @@ namespace Game.MenuPages
         {
             var words = Desk.Words;
             string? why = null;
+            var old = Desk.Server.DeletedPlayer;
             try
             {
                 var phone = (Phone ?? throw new InvalidOperationException("nobody said where the secret is"))();
@@ -167,7 +150,7 @@ namespace Game.MenuPages
                     var state = await Desk.Server.Service<IPlayerService>().GetState();
                     var clock = new ServerClock(state.ServerTimeMs);
                     Desk.Close(this);
-                    if (state.PlayerId == _old)
+                    if (state.PlayerId == old)
                     {
                         Desk.Open(new MessagePopUp(words.Text(TextIds.StillThere), words.Text(TextIds.StillThereAbout), words.Text(Menu.TextIds.Close)));
                         Desk.Refresh();
