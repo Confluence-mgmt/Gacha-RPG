@@ -33,7 +33,7 @@ namespace Game.ShopScreens
         {
             var words = Desk.Words;
             yield return Make.Part("Head", "top-bar", "roof", 0, 0, 1080, 321, e => e.Wide = true);
-            if (Rooms.Any()) yield return Make.Part(MoreRoom, "second-button", "top", 30, 206, 191, 102, e => e.Text = words.Text(TextIds.MoreRoom));
+            if (Rooms.Any()) yield return Make.Part(MoreRoom, "second-button", "top", 30, 206, 191, 102, e => (e.Text, e.Role) = (words.Text(TextIds.MoreRoom), "label"));
             var player = Desk.Player;
             foreach (var (id, word, count, y) in new[] { ("Paid", TextIds.Paid, player.CrystalsPaid, 198), ("Free", TextIds.Free, player.CrystalsFree, 253) })
             {

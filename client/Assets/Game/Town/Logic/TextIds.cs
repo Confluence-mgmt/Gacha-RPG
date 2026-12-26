@@ -4,6 +4,7 @@ namespace Game.Town
     public static class TextIds
     {
         public const string None = "town.none";
+        public const string AndMore = "town.and_more";
         public const string Forge = "town.forge";
         public const string Alchemist = "town.alchemist";
         public const string Shrine = "town.shrine";

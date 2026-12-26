@@ -53,7 +53,7 @@ namespace Game.Town.Tests
             Assert.AreEqual("You can make 2", menu.Part("Recipe/0").Text3);
             Assert.AreEqual("After chapter 6 of the story", menu.Part("Recipe/1").Text3);
             Tap(menu, "Recipe/0", "MorePieces");
-            Assert.AreEqual("Gold: " + Written.Number(menu.Desk.Player.Count("gold")) + " of 10,000", menu.Part("Need/1/Words").Text);
+            Assert.AreEqual("Gold: 10,000, you have " + Written.Number(menu.Desk.Player.Count("gold")), menu.Part("Need/1/Words").Text);
             var (gold, items) = (menu.Desk.Player.Count("gold"), menu.Desk.Player.Box.Items.Length);
             Tap(menu, "Craft");
             Assert.AreEqual(gold - 10_000, menu.Desk.Player.Count("gold"));
@@ -64,7 +64,7 @@ namespace Game.Town.Tests
             // What is always there, at the alchemist.
             Tap(menu, "Back", "House/Alchemist");
             Assert.AreEqual(2, Rows(menu, "Line/").Length, string.Join(" ", menu.Ids));
-            StringAssert.Contains(" x2", menu.Part("Line/0").Text3);
+            StringAssert.Contains(" x2", menu.Part("Line/0").Text2);
             Assert.IsFalse(menu.Has("Shops/sh_supplies"), "what costs crystals is in the shop");
             Tap(menu, "Line/0");
             Assert.IsTrue(menu.Has("Buy"));
@@ -124,7 +124,7 @@ namespace Game.Town.Tests
             Assert.AreEqual(PaperMenu.Words.Text("refused.equipment_changed"), menu.Part("Box").Text2);
             Assert.AreEqual(25, menu.Player.Wallet["enhance_small"]);
             Tap(menu, "Close");
-            StringAssert.Contains("of 20", menu.Part("Need/0/Words").Text);
+            StringAssert.Contains(": 20,", menu.Part("Need/0/Words").Text);
             Tap(menu, "Craft");
             Assert.AreEqual(5, menu.Player.Wallet["enhance_small"]);
         }

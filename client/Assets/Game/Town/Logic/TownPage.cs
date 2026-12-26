@@ -72,7 +72,7 @@ namespace Game.Town
                 var middle = At(house.Y + house.Height / 2);
                 yield return Make.Part("House/" + house.Place, "icon-button", "field", house.X + aside, middle - house.Height / 2, house.Width, house.Height, e =>
                 {
-                    (e.Icon, e.Tint, e.Swipe, e.Still) = (house.Icon, house.Tint, Side, walks);
+                    (e.Icon, e.Tint, e.Swipe, e.Still) = (house.Icon, house.Tint == "" ? null : house.Tint, Side, walks);
                     Desk.Sign(e, place);
                 });
                 yield return Make.Part("Name/" + house.Place, "name-plate", "field", house.NameX - 130 + aside, At(house.NameY) - 28, 260, 56, e => (e.Text, e.Role, e.Still) = (Desk.Words.Text(house.Words), "label", walks));

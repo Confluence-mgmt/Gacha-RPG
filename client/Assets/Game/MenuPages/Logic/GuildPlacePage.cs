@@ -93,7 +93,8 @@ namespace Game.MenuPages
             if (Helps) tabs.AddRange(new[] { ("asking", Many(mine.Asking.Length)), ("invited", (string?)null) });
             foreach (var e in Tabs(tabs.ToArray(), Open)) yield return e;
             yield return Make.Part("Name", "name-plate", "top", 60, 704, 960, 76, e => (e.Text, e.Role) = (mine.Info.Name, "section"));
-            yield return Make.Text("About", "top", 80, 790, 920, 104, mine.Info.About, "quiet", "center", true);
+            if (Open == "goal") yield return Make.Text("Goal/State", "top", 80, 790, 920, 104, words.Text(TextIds.GoalState, ("wins", Written.Number(mine.Goal.Wins)), ("own", Written.Number(mine.Members.FirstOrDefault(m => m.IsMe)?.Wins ?? 0)), ("needed", mine.Goal.OwnWinsNeeded), ("time", Desk.Left(mine.Goal.EndsAtMs))), "body", "center", true);
+            else yield return Make.Text("About", "top", 80, 790, 920, 104, mine.Info.About, "quiet", "center", true);
             yield return Make.Part("Leave", "second-button", "top", 60, 910, 300, 126, e => e.Text = words.Text(TextIds.Leave));
             if (Leads) yield return Make.Part("Edit", "second-button", "top", 390, 910, 300, 126, e =>
             {
@@ -101,7 +102,6 @@ namespace Game.MenuPages
                 if (mine.EditFromMs > Desk.Now.ToUnixTimeMilliseconds()) e.Tint = "off";
             });
             else yield return Make.Part("Report", "second-button", "top", 390, 910, 300, 126, e => e.Text = words.Text(TextIds.Report));
-            if (Open == "goal") yield return Make.Text("Goal/State", "top", 700, 910, 320, 126, words.Text(TextIds.GoalState, ("wins", Written.Number(mine.Goal.Wins)), ("own", Written.Number(mine.Members.FirstOrDefault(m => m.IsMe)?.Wins ?? 0)), ("needed", mine.Goal.OwnWinsNeeded), ("time", Desk.Left(mine.Goal.EndsAtMs))), "small", "right", true);
             if (Count == 0) yield return Nobody(InsideFirst, TextIds.None + Open);
             foreach (var e in _inside.Parts(Count, InsideRow, Pushed)) yield return e;
         }
@@ -128,6 +128,7 @@ namespace Game.MenuPages
                 default:
                     var member = mine.Members[index];
                     (e.Text, e.Text2) = (member.IsMe ? words.Text(TextIds.Me) : Said.Player(words, member.Tag), words.Text(TextIds.MemberLine, ("role", words.Text(TextIds.Role + member.Role.ToString().ToLowerInvariant())), ("rank", member.Rank), ("wins", Written.Number(member.Wins))));
+                    if (member.IsMe) e.Form = "button"; // nothing to do with oneself but to leave
                     e.Icon = member.Role == GuildPlace.Leader ? "star" : member.Role == GuildPlace.Officer ? "shield" : "friend";
                     break;
             }

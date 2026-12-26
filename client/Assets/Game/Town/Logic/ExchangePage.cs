@@ -70,7 +70,9 @@ namespace Game.Town
             var words = Desk.Words;
             var line = Open!.Lines[index];
             var first = line.Gives.Length > 0 ? line.Gives[0].Item : "";
-            var e = new Element { Part = "list-row", Text = ShopWords.All(words, line.Gives), Text2 = ShopWords.SoldOut(line) ? words.Text(Game.ShopScreens.TextIds.SoldOut) : ShopWords.Stock(words, line), Text3 = ShopWords.All(words, line.Price) };
+            var e = new Element { Part = "list-row", Text2 = ShopWords.All(words, line.Price), Text3 = ShopWords.SoldOut(line) ? words.Text(Game.ShopScreens.TextIds.SoldOut) : ShopWords.Stock(words, line) };
+            if (line.Gives.Length > 0) e.Text = ShopWords.Amount(words, line.Gives[0]);
+            if (line.Gives.Length > 1) e.Text = words.Text(TextIds.AndMore, ("things", e.Text), ("count", line.Gives.Length - 1));
             if (Things.IsUnit(first)) e.Art = Things.Face(first);
             else e.Icon = ShopWords.Icon(first);
             if (line.Refused != null) e.Tint = "off"; // it still answers: a tap says why
