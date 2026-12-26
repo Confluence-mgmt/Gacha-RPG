@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T13:00Z | next free numbers
+Heartbeat: 2026-12-26T13:03Z | T-087 built
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-023 battle impact (PR 108): refused at 38d7155, repairs running (too many flashes together with the big words) | worker | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
 | T-075 and T-086 follow-ups (PR 114): what else may be open when nobody knows; the alarm in `Privacy.DeleteTests` was the two loops of the guild job, repaired; a test that ended the whole run | orchestrator | - | claude/T-075-lost2 | ../Gacha-RPG-T-075 |
 | T-055 part 4 (PR 107): refused at d1ea3a2, repairs running (arena measured with a weak attacker, server does not start with files the validator passes, rewards out of reach). After it T-055 is closed and T-085, T-091, T-049 are free | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
-| T-087 several breaks in one tap, begun on top of T-055 part 4 (d1ea3a2) | worker | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
+| T-087 several breaks in one tap (PR 112, 6923826 green): built, waits for a fresh reviewer; merges after PR 107 | reviewer | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
 
 ## Order into main
 
