@@ -308,6 +308,29 @@ namespace Game.Impact.Tests
                 }
         }
 
+        /// <summary>With the words of the overlay, at both speeds, with and without less light, on a dark and on a bright ground.</summary>
+        [Test, Combinatorial]
+        public void OneLimitForTheWholeScreen([Values("alone", "alone at 2x", "together")] string how, [Values] bool isCalm, [Values] bool isBright)
+        {
+            var isTogether = how == "together";
+            var words = 0;
+            for (ulong seed = 1; seed <= 4; seed++)
+            {
+                var fight = Fights.Start(seed, isTogether ? Fights.OfTwoPlayers : seed == 4 ? Fights.WithAWeakBoss : null, false);
+                if (how == "alone at 2x") fight.Clock.NextSpeed();
+                Assert.AreEqual(how == "alone at 2x" ? 2 : 1, fight.Clock.Speed);
+                var seen = new SeenCutIns(null, _ => { }) { Mode = seed == 3 ? CutInMode.Short : CutInMode.Full };
+                var screen = new WholeScreen(fight, isCalm, isBright, seen);
+                for (var after = 0f; after < 6; after += fight.IsOver ? Stage.Picture : 0) screen.Next();
+                var what = $"seed {seed}, {screen.Show.Seen.Mode}: {screen.MostBegan} [{screen.WhichBegan}], {screen.LargestThrice / 1000:0}k at {screen.ThriceAt:0.00}, words {screen.WordsShone}, hits {screen.HitsShone}";
+                TestContext.Out.WriteLine(what);
+                Assert.LessOrEqual(screen.MostBegan, 3, "lights in one second, " + what);
+                Assert.Less(screen.LargestThrice, WholeScreen.LargeArea, "a large place flashed three times in one second, " + what);
+                words += screen.WordsShone;
+            }
+            Assert.Greater(words, 0, "the words may still shine when there is room");
+        }
+
         [Test]
         public void ComfortSettings()
         {

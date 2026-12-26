@@ -4,6 +4,7 @@
     "references": [
         "Game.App",
         "Game.BattleOverlay",
+        "Game.BattleOverlay.Tests",
         "Game.BattleView",
         "Game.Boot",
         "Game.Comfort",
