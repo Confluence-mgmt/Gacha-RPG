@@ -122,10 +122,11 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
     {
         var house = Terms.House.Select(team => (team.Id, team.Units, Power: Terms.Power.Of(team.Units))).ToArray();
         var fights = Measure(house, (one, other) => IsFair(one.Power, other.Power), 3);
-        // The first and the last team only meet stronger and weaker ones.
-        Assert.Equal(["house_01", "house_21"], Odd(fights));
-        // 1 of about 450 when this was written.
-        Assert.InRange(fights.Count(fight => fight.Seconds >= Shipped.Combat.Battle.TimeLimitMs / 1_000), 0, fights.Length / 100);
+        // The first team only meets stronger ones.
+        Assert.Equal(["house_01"], Odd(fights));
+        var late = fights.Count(fight => fight.Seconds >= Shipped.Combat.Battle.TimeLimitMs / 1_000);
+        output.WriteLine($"{late} of {fights.Length} fights end by the time limit, the attacker wins {fights.Average(fight => fight.Won ? 100.0 : 0):0}%");
+        Assert.InRange(late, 0, fights.Length / 100);
 
         // At one strength, every four of the five units there are.
         List<string> odd = [];
@@ -193,8 +194,8 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
         Assert.Equal(5, list.Length);
         Assert.All(list, one => Assert.True(one is { House: not null, TooWeak: false }));
         var weakest = list.MinBy(one => one.Power)!;
-        // The dice of a fair fight can fall either way. This is about what a win does, so it is made sure.
-        await PostgresFixture.ExecuteAsync(server.Database, "UPDATE units SET level = 90 WHERE player_id = @me", ("me", player.Id));
+        // The dice of a fair fight can fall either way. This is about what a win does, so the player is far stronger by now.
+        await PostgresFixture.ExecuteAsync(server.Database, "UPDATE units SET tier = 4, level = 120, breaks = 7 WHERE player_id = @me", ("me", player.Id));
         var fight = await arena.StartArena(new() { RequestId = Guid.NewGuid(), OpponentId = weakest.Id, Units = [.. units.Values], ConfigHash = server.Services.GetRequiredService<Game.Server.Configs.ServerConfig>().LiveHash.ToString() });
         var done = await arena.FinishArena(ArenaPlay.ToTheEnd(fight, ("", TestConfig.QuietFolder)));
         Assert.Equal(ArenaResult.Won, done.Result);

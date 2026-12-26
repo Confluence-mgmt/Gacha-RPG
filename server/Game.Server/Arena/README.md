@@ -16,10 +16,10 @@ What must hold is checked by the validator (`tools/validator/ArenaCheck.cs`) and
 
     dotnet test server/Game.Server.Tests --filter "FullyQualifiedName~ShippedArenaTests" --logger "console;verbosity=detailed"
 
-It prints the seconds of each house team against itself and how often each team wins. Today: 52 s, a single team 28 to 139 s, 1 of about 450 fair fights ends by the time limit, and the defender wins two of three (the attackers here play on auto).
+It prints the seconds of each house team against itself and how often each team wins. Today: 52 s, a single team 28 to 139 s, none of 162 fair fights ends by the time limit, and the defender wins two of three (the attackers here play on auto).
 
-- **Below 20%:** `house_01`, because there is nobody weaker to meet, and **a strong team without a healer** (18% in the middle, 10% at the end of growth, against the same strength). `u05` is the only healer there is. Another one, or skills that weaken healing, is the way out, not another number here.
-- **Above 80%:** `house_21`, because there is nobody stronger.
+- **Below 20%:** `house_01`, because there is nobody weaker to meet, and **a strong team without a healer** (19% in the middle, 10% at the end of growth, against the same strength). `u05` is the only healer there is. Another one, or skills that weaken healing, is the way out, not another number here.
+- **Above 80%:** none.
 
 ## A fight on the phone
 
