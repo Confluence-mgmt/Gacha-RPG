@@ -28,18 +28,6 @@
     {
       "id": "only_grows:enhance_large",
       "repair": "The same as enhance small. The guild shop also sells them, to players who have too many already."
-    },
-    {
-      "id": "free_crystals_month_2",
-      "repair": "Two events of 14 days in every month, as the spec plans, instead of one in three months, and in missions.json day 7 of the login week from 2 to 7 crystals. A trial with both gives 223 in month 2 and 218 in month 3. The events alone give 204 and 198. Each event needs its own shop and currency."
-    },
-    {
-      "id": "free_crystals_month_3",
-      "repair": "The same change as for month 2."
-    },
-    {
-      "id": "free_crystals_month_1",
-      "repair": "Mostly the same change as for month 2: with it the first month has 538, two too few. Ten crystals more in it once, for example on day 7 of the first login days (missions.json, track start, from 30 to 40), would be enough."
     }
   ]
 }

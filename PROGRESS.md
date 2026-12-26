@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T22:09Z | T-099: the red tests of the first start
+Heartbeat: 2026-12-26T23:32Z | T-088: review of the bots
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of T-093: `[Check]` found by reflection in every file, conflicts.sh goes on after a branch it cannot try, `--prune`, `core.quotePath=false`): T-098 after T-029, T-096 free, then T-069 after T-088. Whichever of T-029 and T-092 merges second adds "Game.Effects" to Game.Resume.Tests.asmdef (guard, red together)
+- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of T-093: `[Check]` found by reflection in every file, conflicts.sh goes on after a branch it cannot try, `--prune`, `core.quotePath=false`): T-098 after T-029, T-096 free, then T-069 after T-088. Whichever of T-029 and T-092 merges second adds "Game.Effects" to Game.Resume.Tests.asmdef (guard, red together) Before 26 April 2027 new events are needed (ticket with the launch dates); economy README says 84% for 438 crystals, it is 83%. T-100 after T-090 and T-092.
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,14 +21,14 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-029 effects for five elements (PR 130): 4c08bee, green; second blind judge passed (all five named; marks 7, 6, 6, 5, 5: into T-076; docs/style/judge.md), strict review covers up to 4c08bee | reviewer | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
+| T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
-| T-092 a closed app goes on with the same fight | worker | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
-| T-082 raid, arena and room screens: part 1 rooms (158ebe7, no PR yet), then raid, then arena | worker | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
-| T-088 raids hold on a bad line (PR 135): a9c1c72, green, 13 broken connections before, 0 now; two strict reviews running (server; bots and judge) | reviewers | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
+| T-092 a closed app goes on with the same fight (PR 137): 74ba8d2, green, strict review runs; has the repair of the unsteady arena test (fbf99a5) | reviewer | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
+| T-082 part 1 co-op rooms (PR 136): fb86efb, green, strict review runs. Then part 2 raid with a view that shows a fight run by the server (list in the report: steps fed by the server, joining in the middle, only own units, hash, end into the room), part 3 arena, then strangers and changing the boss in a room | reviewer | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
+| T-088 raids hold on a bad line (PR 135): a9c1c72, green; review of the bots refused (judge blames a right server: own tap in a hole, silence measured in bytes), numbers confirmed: 0 breaks in 316 min; builder repairs tools/roombots, pushes only after the server review (a67d0c0b7c3308067) | worker, reviewer | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 | T-099 the full test of the app is green | worker | - | claude/T-099-green-pictures | ../Gacha-RPG-T-099 |
-| T-095 enough free crystals, eight events (PR 134): 3d19ea3 refused for one false sentence in the README, numbers right; repair of the text runs | worker | - | claude/T-095-crystal-income | ../Gacha-RPG-T-095 |
-| T-090 the file with my data reaches me | worker | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
+| T-096 word lists, the last gaps | worker | - | claude/T-096-words | ../Gacha-RPG-T-096 |
+| T-090 the file with the own data reaches the player (PR 138): 36dffd2 refused (saving over an old file breaks it, window over another page, wiring untested); repair runs; second look by ae05aa31b17d6c40f, whose breaks were stopped by the permission check, so the wiring and the Java rest on reading; merges after T-092 | worker | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
 
 ## Order into main
 
@@ -40,8 +40,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-094 |
-| Ruling | R66 |
+| Ticket | T-101 |
+| Ruling | R68 |
 
 ## Waiting
 
