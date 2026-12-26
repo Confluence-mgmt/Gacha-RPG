@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T19:57Z | PR 129 in review
+Heartbeat: 2026-12-26T20:00Z | T-094 last round
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | Small repairs of units, equipment and the Unity job (PR 123): approved 79d8e45, merges after PR 125; what is left is T-097 | orchestrator | - | claude/T-079-small | ../Gacha-RPG-T-079-small |
 | T-089 first start and deletion (PR 122): approved 4c78a06, merges after PR 123; what is left is T-098 | orchestrator | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
 | T-029 effects for the five elements, and the leftovers of the impact | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
-| T-094 art tools (PR 126): money faults repaired at bf5f113 and cleared for the first eight stills; findings 3 to 6 in one further push, then the last round | worker | claude/T-094-key-poses | `/home/user/Gacha-RPG-T-094` | R66 |
+| T-094 art tools (PR 126): 9d24e68, all findings repaired, green, last round of review | reviewer | claude/T-094-key-poses | `/home/user/Gacha-RPG-T-094` | R66 |
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | T-092 a closed app goes on with the same fight | worker | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
 | T-085 raid ranking (PR 118): approved 5eadb3c, merges after PR 125, then 123, 122 | orchestrator | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
