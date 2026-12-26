@@ -7,16 +7,19 @@ using Game.Server.Box;
 using Game.Server.Configs;
 using Game.Server.Daily;
 using Game.Server.Data;
+using Game.Server.Drops;
 using Game.Server.Hosting;
+using Game.Server.Shops;
 using Game.Server.Social;
 using Grpc.Core;
+using MessagePack;
 
 namespace Game.Server.Rooms;
 
 /// <summary>Makes a fight out of an order: who may fight together, the units as they are now, and the energy of the host.</summary>
 public sealed class RoomStarter(
     ChangeHandler changes, GameConfig config, ServerConfig server, RoomTerms terms, RoomDoor door, RoomStore store, Fighters fighters, IRoomGate gate, RoomSwitch isOn, PlayerGuild guild,
-    IPlayerEnergy energy, TimeProvider clock)
+    IPlayerEnergy energy, EventEarnings events, DropBook drops, TimeProvider clock, ILogger<RoomStarter> log)
 {
     /// <summary>The name of the change, and the reason that others see for it. Stored: never rename it.</summary>
     private const string Name = "Rooms.Start";
@@ -42,6 +45,7 @@ public sealed class RoomStarter(
         if (door.StageOf(order.Raid) is not { } stage) throw Refused(RoomsErrorCodes.RaidClosed);
         if (await door.ApartAsync(order, cancel) is { } putOut) return (null, putOut);
         if (await door.WhyLockedAsync(order.Payer, order.Fighters.Select(fighter => fighter.Player), order.Raid, cancel) is { } locked) throw Refused(locked);
+        CheckDrops(stage);
         var owner = door.OwnerOf(order.Raid);
         var rules = owner is null ? null : await owner.RulesAsync(order, cancel);
 
@@ -76,11 +80,40 @@ public sealed class RoomStarter(
             await gate.EnterAsync(change, stage);
             if (owner is not null) await owner.BeginAsync(change, order, rules!);
             var paid = await energy.SpendAsync(change, order.FightId, EnergyUse.Battle, stage.Energy);
+            Guid[] guests = [.. order.Fighters.Select(fighter => fighter.Player).Where(player => player != order.Payer)];
+            await BeginEventsAsync(change, order.FightId, stage, guests);
             await RoomStore.BeginAsync(change, order, stage.Id, server.LiveHash, beginning.Seed, team, beginning.Fingerprint, paid.Points);
             // Who is in which guild now: a win counts for that one (13.6).
-            await guild.BeginAsync(change, order.FightId, [.. order.Fighters.Select(fighter => fighter.Player).Where(player => player != order.Payer)]);
+            await guild.BeginAsync(change, order.FightId, guests);
             return true;
         }, cancel);
+    }
+
+    /// <summary>Before anybody pays for what could not be rolled at the end: they would wait for it for ever.</summary>
+    private void CheckDrops(Stage stage)
+    {
+        try
+        {
+            _ = drops.RulesOf(config, stage);
+        }
+        catch (ArgumentException e)
+        {
+            log.LogCritical(e, "No room can play {Stage}: its drops cannot be rolled", stage.Id);
+            throw Refused(RoomsErrorCodes.RaidClosed);
+        }
+    }
+
+    /// <summary>What a win will give to each of them from the events of now. All the energy of the stage counts for everybody (R57).</summary>
+    private async Task BeginEventsAsync(Change change, Guid fight, Stage stage, Guid[] guests)
+    {
+        try
+        {
+            await events.BeginAsync(change, fight, stage.Id, guests);
+        }
+        catch (RefusedException e) when (e.Data[SwitchedOff.Trailer] is byte[] off) // it went off after RoomSwitch had looked
+        {
+            throw new RoomIsOffException(MessagePackSerializer.Deserialize<SwitchedOff>(off, Wire.Options, CancellationToken.None));
+        }
     }
 
     /// <summary>The same unit twice is not allowed in the team of one player. Two players may each bring theirs.</summary>

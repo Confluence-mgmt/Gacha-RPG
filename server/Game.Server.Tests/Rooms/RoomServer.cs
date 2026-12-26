@@ -64,6 +64,9 @@ internal sealed class RoomKnobs
     /// <summary>Null: the feature that has the raid is not there.</summary>
     public IRoomRaids? Raids { get; set; }
 
+    /// <summary>Comes in the change of the start, after the switches were asked and before anybody pays.</summary>
+    public Func<Task>? InTheStart { get; set; }
+
     public RoomClock Clock => new(() => Now) { Stamp = Stamp, Wait = WaitAsync };
 
     public void Move(long ms) => Interlocked.Add(ref _now, ms);
@@ -89,15 +92,15 @@ internal sealed class RoomKnobsFeature : IFeature
         services.AddSingleton(s => new RoomLoad(() => s.GetRequiredService<RoomKnobs>().LoopMs));
         services.AddSingleton<ILogicLooperPool>(s => Is(s, RoomKnobs.RealLoop) ? new LogicLooperPool(SimInfo.TicksPerSecond, 2, RoundRobinLogicLooperPoolBalancer.Instance) : s.GetRequiredService<RoomKnobs>().Loop);
         // The door of Progress/, where a test has a story. Else everything is open but what the test closes.
-        services.AddScoped<IRoomGate>(s => s.GetRequiredService<ProgressKnobs>().Terms is null ? new TestRoomGate() : s.GetRequiredService<StageEntry>());
+        services.AddScoped<IRoomGate>(s => s.GetRequiredService<ProgressKnobs>().Terms is null ? new TestRoomGate(s.GetRequiredService<RoomKnobs>()) : s.GetRequiredService<StageEntry>());
         services.AddScoped<IRoomRaids>(s => s.GetRequiredService<RoomKnobs>().Raids ?? new NoRaids());
         services.AddSingleton(s => new RoomTermsOf(config => Is(s, RoomKnobs.OddTerms) ? Odd : RoomTerms.From(config)));
     }
 
-    private sealed class TestRoomGate : IRoomGate
+    private sealed class TestRoomGate(RoomKnobs knobs) : IRoomGate
     {
         public Task EnterAsync(Change change, Stage stage) =>
-            Knobs.Of(change.PlayerId).Closed == stage.Id ? throw new RefusedException(StatusCode.FailedPrecondition, "test_closed") : Task.CompletedTask;
+            Knobs.Of(change.PlayerId).Closed == stage.Id ? throw new RefusedException(StatusCode.FailedPrecondition, "test_closed") : knobs.InTheStart?.Invoke() ?? Task.CompletedTask;
 
         public Task<string?> WhyClosedAsync(Func<string, NpgsqlCommand> command, Stage stage, CancellationToken cancel)
         {

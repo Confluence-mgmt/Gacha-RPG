@@ -1,9 +1,11 @@
 using Game.Contracts;
+using Game.Server.Box;
 using Game.Server.Configs;
 using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Drops;
 using Game.Server.Hosting;
+using Game.Server.Shops;
 using Game.Server.Social;
 using Microsoft.Extensions.Options;
 
@@ -14,7 +16,7 @@ namespace Game.Server.Rooms;
 /// the one that made the fight does it, and when that one is gone, any other. No step waits for a player that it is not about.
 /// </summary>
 public sealed class RoomEnder(
-    RoomJob job, ChangeHandler changes, RoomStore store, RoomDoor door, RoomTerms terms, DailyRules daily, ConfigArchive archive, StageLooter looter, IPlayerEnergy energy,
+    RoomJob job, ChangeHandler changes, RoomStore store, RoomDoor door, RoomTerms terms, DailyRules daily, ConfigArchive archive, StageLooter looter, EventEarnings events, PlayerBox box, IPlayerEnergy energy,
     IMissionReports missions, PlayerFriends friends, PlayerGuild guild, IOptions<ServerSettings> settings, TimeProvider clock, ILogger<RoomEnder> log)
 {
     /// <summary>Also the reason in the ledger, the box and the mail. Stored: never rename them.</summary>
@@ -81,10 +83,12 @@ public sealed class RoomEnder(
                 var day = calendar.DayOf(endedAt);
                 var idle = me.Acted ? 0 : await RoomStore.IdleWinsAsync(change, calendar.StartOf(day), calendar.StartOf(day.AddDays(1)));
                 var share = terms.Rules.RewardShareBp(won, left: false, me.Acted, idle);
-                (reward.Received, reward.Loot) = await looter.GiveAsync(change, request, Win, new(
+                var roll = await looter.RollAsync(change, new(
                     fight, saved.Stage, config!, saved.Payer,
                     [.. saved.Players.Select(one => new WonSeat(
                         one.Player, [.. saved.Team.Where(unit => unit.PlayerSlot == one.Seat).Select(unit => unit.Luck)], one.Player == player && share < RoomRules.FullBp))]));
+                var earned = Share(await events.WonAsync(change, fight), share);
+                (reward.Received, reward.Loot) = (await box.GiveAsync(change, request, Win, [.. roll.Gifts, .. earned]), roll.Loot); // one list, and nothing comes twice
                 await missions.ReportAsync(change, MissionKinds.CoopWon, at: endedAt);
                 await missions.ReportAsync(change, MissionKinds.BossWon, at: endedAt);
                 if (me.Acted) await guild.WonAsync(change, fight);
@@ -96,6 +100,10 @@ public sealed class RoomEnder(
             return reward;
         }, cancel);
     }
+
+    /// <summary>The currency of events, which is always counted, cut like all the rest of a win of somebody who did nothing (R50): rounded down.</summary>
+    private static IEnumerable<Gift> Share(IEnumerable<Gift> gifts, int shareBp) =>
+        gifts.Select(gift => Gift.Goods(gift.Id, gift.Count * shareBp / RoomRules.FullBp));
 
     private DateOnly Today => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
 }
