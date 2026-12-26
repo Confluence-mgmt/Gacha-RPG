@@ -107,6 +107,8 @@ Tilted things get the upright rectangle around them.
 | `cut-off` | Words shortened, masked (also wholly, where no `scroll` brings them back), larger than their box or sticking out of their button | Spec 14.4 |
 | `token` | A color, size or font without a token, with a wrong one, or letters or a box in another color than the file says, or a `painted` box that is one flat color | Design add-on 4.4 |
 
+**A button over a list:** what scrolls (`scroll` with `y`) may go on under something that does not scroll and is drawn later, in the lowest fifth of its `clip`: Back and the main button of our menus. The screen must leave room after the last row, so that it can be pushed out from under them.
+
 Contrast is what the picture shows. A hair-thin font at a small size never reaches its full color, so it can be red although its two colors are far enough apart. A text that sticks out of its button or lies on something is told once, its contrast is measured when that is repaired.
 
 **The color of a box** is looked for in `bare.png`, where nothing else lies on the box: the ground at round corners or inside a border is fine, and so is a box that is half see-through over one flat ground. Name its full color then. A see-through box over a painting has no single color: `painted`. A box that lies wholly under other boxes or its own art is not looked at. A flat plate with a flat border names the color of the plate. So does a very gentle gradient of fewer than 6 steps, if it is told to be flat: name its middle color.
