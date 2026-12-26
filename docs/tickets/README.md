@@ -26,7 +26,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | merged |
 | T-019 | First fight content and balance bot | serial | T-018, T-053 | merged |
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | approved c651b03ff216ccc238609c335a2b230d9dfad849 |
-| T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | todo |
+| T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | in flight |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
 | T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | todo |
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
@@ -55,7 +55,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-047 | Drops and Luck | parallel | T-043 | merged |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
-| T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | in flight |
+| T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | merged |
 | T-051 | A thousand rooms of bots | parallel | T-050 | in flight |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
@@ -80,7 +80,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
-| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | in flight |
+| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | in flight |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | todo |

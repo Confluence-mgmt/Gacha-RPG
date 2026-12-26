@@ -19,7 +19,7 @@ public sealed class RoomsFeature : IFeature
     public void AddServices(IServiceCollection services)
     {
         services.AddOptions<RoomSettings>().BindConfiguration("Rooms").ValidateDataAnnotations()
-            .Validate(s => s.SilentSeconds >= 3 * s.JobSeconds, "Rooms:SilentSeconds must be three times Rooms:JobSeconds at least").ValidateOnStart();
+            .Validate(s => s.SilentSeconds >= 4 * s.JobSeconds, "Rooms:SilentSeconds must be four times Rooms:JobSeconds at least").ValidateOnStart();
         services.AddOptions<MagicOnionOptions>().Configure<IOptions<RoomSettings>>((all, mine) => // only hubs that say [Heartbeat]
             (all.StreamingHubHeartbeatInterval, all.StreamingHubHeartbeatTimeout) = (TimeSpan.FromMilliseconds(mine.Value.HeartbeatMs), TimeSpan.FromMilliseconds(2.0 * mine.Value.HeartbeatMs)));
         services.AddSingleton(new RoomTermsOf(RoomTerms.From));

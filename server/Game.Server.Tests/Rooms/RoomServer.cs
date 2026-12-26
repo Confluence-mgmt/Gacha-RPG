@@ -29,6 +29,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
@@ -50,6 +51,7 @@ internal sealed class RoomKnobs
 
     private long _now = 10_000_000;
     private long _stamp;
+    private int _waits;
 
     public long Now => Interlocked.Read(ref _now);
 
@@ -67,6 +69,9 @@ internal sealed class RoomKnobs
     /// <summary>Null: the feature that has the raid is not there.</summary>
     public IRoomRaids? Raids { get; set; }
 
+    /// <summary>Comes in the change of the start, after the switches were asked and before anybody pays.</summary>
+    public Func<Task>? InTheStart { get; set; }
+
     public RoomClock Clock => new(() => Now) { Stamp = Stamp, Wait = WaitAsync };
 
     public void Move(long ms) => Interlocked.Add(ref _now, ms);
@@ -74,8 +79,12 @@ internal sealed class RoomKnobs
     /// <summary>It is asked before and after a tick.</summary>
     private long Stamp() => Interlocked.Add(ref _stamp, (long)(TickMs * Stopwatch.Frequency / 1000));
 
+    /// <summary>How often something of the server has begun to wait for its next turn.</summary>
+    public int Waits => Volatile.Read(ref _waits);
+
     private async Task WaitAsync(TimeSpan time, CancellationToken stop)
     {
+        Interlocked.Increment(ref _waits);
         if (time >= Never) await Task.Delay(Timeout.Infinite, stop);
         for (var until = Now + (long)time.TotalMilliseconds; Now < until;) await Task.Delay(1, stop);
     }
@@ -99,15 +108,15 @@ internal sealed class RoomKnobsFeature : IFeature
         }));
         services.AddSingleton<ILogicLooperPool>(s => Is(s, RoomKnobs.RealLoop) ? new LogicLooperPool(SimInfo.TicksPerSecond, 2, RoundRobinLogicLooperPoolBalancer.Instance) : s.GetRequiredService<RoomKnobs>().Loop);
         // The door of Progress/, where a test has a story. Else everything is open but what the test closes.
-        services.AddScoped<IRoomGate>(s => s.GetRequiredService<ProgressKnobs>().Terms is null ? new TestRoomGate() : s.GetRequiredService<StageEntry>());
+        services.AddScoped<IRoomGate>(s => s.GetRequiredService<ProgressKnobs>().Terms is null ? new TestRoomGate(s.GetRequiredService<RoomKnobs>()) : s.GetRequiredService<StageEntry>());
         services.AddScoped<IRoomRaids>(s => s.GetRequiredService<RoomKnobs>().Raids ?? new NoRaids());
         services.AddSingleton(s => new RoomTermsOf(config => Is(s, RoomKnobs.OddTerms) ? Odd : RoomTerms.From(config)));
     }
 
-    private sealed class TestRoomGate : IRoomGate
+    private sealed class TestRoomGate(RoomKnobs knobs) : IRoomGate
     {
         public Task EnterAsync(Change change, Stage stage) =>
-            Knobs.Of(change.PlayerId).Closed == stage.Id ? throw new RefusedException(StatusCode.FailedPrecondition, "test_closed") : Task.CompletedTask;
+            Knobs.Of(change.PlayerId).Closed == stage.Id ? throw new RefusedException(StatusCode.FailedPrecondition, "test_closed") : knobs.InTheStart?.Invoke() ?? Task.CompletedTask;
 
         public Task<string?> WhyClosedAsync(Func<string, NpgsqlCommand> command, Stage stage, CancellationToken cancel)
         {
@@ -168,6 +177,9 @@ internal sealed class RoomServer : IAsyncDisposable
 
     public static readonly GameConfig Config = BattleSamples.Load(Content);
 
+    /// <summary>For a win in r_rats.</summary>
+    public static long RankXp => Energy * Config.Ranks!.XpPerEnergy;
+
     private RoomServer(TestServer server, (string Name, string Value) content) => (Server, Played) = (server, content);
 
     /// <summary>The config that the phones have too.</summary>
@@ -198,7 +210,7 @@ internal sealed class RoomServer : IAsyncDisposable
     public static async Task<RoomServer> OnAsync(string database, ILoggerProvider? log, params (string Name, string Value)[] settings)
     {
         var server = await TestServer.StartAsync(database, log,
-            [Content, (DropContent.Test, "yes"), DailyServer.AnyTime, ("Rooms:JobSeconds", "60"), ("Rooms:SilentSeconds", "180"), ("Rooms:HeartbeatMs", "600000"), ("Rooms:WrongCodesSeconds", "80000"), .. settings]);
+            [Content, (DropContent.Test, "yes"), DailyServer.AnyTime, ("Rooms:JobSeconds", "60"), ("Rooms:SilentSeconds", "240"), ("Rooms:HeartbeatMs", "600000"), ("Rooms:WrongCodesSeconds", "80000"), .. settings]);
         var social = server.Services.GetRequiredService<FriendKnobs>();
         (social.Terms, social.Guilds) = (FriendServer.Odd with { FirstBattle = new(new("ma_tooth", 100), 1_000) },
             GuildSamples.Odd with { Guild = GuildSamples.Odd.Guild with { GoalSteps = [new(99, [new("dupe_token", 1)])] } });
@@ -362,6 +374,18 @@ internal sealed class RoomServer : IAsyncDisposable
 
     public Task RunJobAsync() => Server.Services.GetRequiredService<RoomJob>().RunOnceAsync(default);
 
+    /// <summary>So many rounds of both loops of the job, as they really run. For a server with a small Rooms:JobSeconds.</summary>
+    public async Task RoundsAsync(int count)
+    {
+        await UntilAsync(() => Knobs.Waits >= 2, what: "the job waits");
+        for (; count > 0; count--)
+        {
+            var before = Knobs.Waits;
+            Knobs.Move(1_000 * Server.Services.GetRequiredService<IOptions<RoomSettings>>().Value.JobSeconds);
+            await UntilAsync(() => Knobs.Waits >= before + 2, what: "a round of the job");
+        }
+    }
+
     /// <summary>As if all fights had begun, been alive and ended that much earlier.</summary>
     public Task AgeAsync(TimeSpan by) => ExecuteAsync(Server.Database,
         """
@@ -504,6 +528,8 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
         await server.UntilAsync(() => LastAsync().Result is { EnergyComes: false }, what: "the energy");
         return await EnergyAsync();
     }
+
+    public Task<long> RankXpAsync() => ScalarAsync<long>(server.Server.Database, "SELECT coalesce((SELECT xp FROM rank_xp WHERE player_id = @me), 0)::bigint", ("me", Id));
 
     public Task<long> HasAsync(string item) => ScalarAsync<long>(server.Server.Database, "SELECT coalesce((SELECT amount FROM wallet WHERE player_id = @me AND item = @item), 0)", ("me", Id), ("item", item));
 

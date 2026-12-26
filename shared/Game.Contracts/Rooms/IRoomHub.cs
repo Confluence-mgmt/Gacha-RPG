@@ -420,6 +420,9 @@ namespace Game.Contracts
 
         /// <summary>What a raid with rewards of its own gave, such as the weekly raid. Null for all others.</summary>
         [Key(5)] public RoomRaidReward? Raid { get; set; }
+
+        /// <summary>What the win did for the player's rank. Null after a defeat, and for a win from before there were ranks.</summary>
+        [Key(6)] public RankEarned? Rank { get; set; }
     }
 
     [MessagePackObject]
