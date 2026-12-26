@@ -9,6 +9,7 @@
         "Game.Sim",
         "Game.Sim.FromConfig",
         "Game.Strings",
+        "Game.UiKit.Tests",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

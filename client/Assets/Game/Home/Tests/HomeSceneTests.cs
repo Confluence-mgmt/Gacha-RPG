@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.IO;
 using System.Linq;
 using Game.App;
 using Game.Boot.Tests;
@@ -9,7 +8,6 @@ using Game.UiKit;
 using Game.UiKit.Tests;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -33,7 +31,7 @@ namespace Game.Home.Tests
             _phone.Dispose();
         }
 
-        /// <summary>The same table as without Unity (ScreenshotTests), and a picture for tools/ui when this machine can draw.</summary>
+        /// <summary>The same table as without Unity (ScreenshotTests).</summary>
         [UnityTest]
         public IEnumerator HomeStandsAsInTheTable()
         {
@@ -48,16 +46,35 @@ namespace Game.Home.Tests
                 var paper = new TestGlass(frame, glass);
                 var fault = "nothing was looked at";
                 yield return Until(() => (fault = Wrong(frame.Menu, glass)) == "", () => glass.Name + ": " + fault);
-                if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
-                {
-                    byte[]? picture = null;
-                    yield return paper.Picture(KitSystem.Menu, p => picture = p);
-                    var folder = Path.Combine("Build", "captures-menus", "Home");
-                    Directory.CreateDirectory(folder);
-                    File.WriteAllBytes(Path.Combine(folder, glass.Name + ".png"), picture!);
-                }
                 paper.End();
             }
+        }
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator HomePicture() => Captures.Of("home", OpenHome);
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator GiftsPicture() => Captures.Of("gifts", () => Open("Gifts", "Claim/9"));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator ItemsPicture() => Captures.Of("items", () => Open("Items", "Use/refill"));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator MissionsPicture() => Captures.Of("missions", () => Open("Missions", "Main"));
+
+        /// <summary>Signed in, and what the server says has arrived.</summary>
+        private static IEnumerator OpenHome()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
+            yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("Figure") != null && Finger.Part("title") == null && Finger.Part("Missions") != null);
+        }
+
+        /// <summary>part: something that is only there when the page has its answer.</summary>
+        private static IEnumerator Open(string place, string part)
+        {
+            yield return OpenHome();
+            yield return Until(() => Finger.Tap(place));
+            yield return Until(() => Finger.Part(part) != null);
         }
 
         /// <summary>From the start of the app to a page, back, into the fight, and out of it again.</summary>

@@ -36,6 +36,9 @@ namespace Game.UiKit
         /// <summary>While this is on, no time passes here: picture.png and bare.png of a capture show the very same moment.</summary>
         internal bool Frozen { get; set; }
 
+        /// <summary>For captures: the menus lie over the battle.</summary>
+        internal KitSystem DrawnBy => _system;
+
         /// <summary>Milliseconds on the clock of this screen.</summary>
         internal float Now
         {
@@ -46,6 +49,7 @@ namespace Game.UiKit
         /// <summary>layer: of the menus, a later one lies over an earlier one whenever it was opened. way: how it comes and goes. To go to the next screen, Close this one and Open the other in Closed: this one stands for one more picture, so nothing flickers.</summary>
         public static KitScreen Open(SceneFrame frame, ScreenLayout layout, KitSystem system, Way way = Way.Page, string look = Look.Plain, int layer = 0)
         {
+            if (system == KitSystem.Menu) ToolkitSurface.WithoutGraphics(frame.Menu);
             var holder = new GameObject("KitScreen " + layout.Name);
             holder.transform.SetParent(frame.transform, false);
             var screen = holder.AddComponent<KitScreen>();

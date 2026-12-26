@@ -81,4 +81,4 @@ Assert.AreEqual("5", menu.Part("Row/1").Text2);
 - `PaperMenu.Glasses`: small phone, tall phone, tablet. `menu.Place(id)` is where it stands now, with every movement.
 - See it: `menu.WritePieces("Shop", "tall")`, then `node client/Assets/Game/UiKit/Preview~/preview.mjs shots [folder]`.
 - In Unity: `using Game.Boot.Tests` for `TestPhone` (a signed-in player and no network), `Game.UiKit.Tests` for `Finger.Tap(id)`,
-  `Finger.Part(id)` and `TestGlass`. Example: `Home/Tests/HomeSceneTests.cs`.
+  `Finger.Part(id)` and `TestGlass`, and one line `Captures.Of(...)` for the picture of your screen. Example: `Home/Tests/HomeSceneTests.cs`.

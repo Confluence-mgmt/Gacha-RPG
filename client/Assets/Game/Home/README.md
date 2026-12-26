@@ -18,7 +18,8 @@ run the tests (`--filter FullyQualifiedName~Home`), then `node client/Assets/Gam
 
 Measured there: the figure changes after 5.5 s, the offer after 4.5 s, the band with the values stays 2.5 s.
 
-`ScreenshotTests.Home` holds the places on three kinds of glass without Unity, `HomeSceneTests` the same in Unity.
+`ScreenshotTests.Home` holds the places on three kinds of glass without Unity, `HomeSceneTests` the same in Unity. The four pictures
+`home`, `gifts`, `items` and `missions` come from Unity after each merge: `client/README.md`, "Pictures of every screen".
 
 ## Words
 

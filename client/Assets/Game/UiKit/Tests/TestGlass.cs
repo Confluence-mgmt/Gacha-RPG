@@ -1,15 +1,19 @@
 using System;
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using Game.App;
+using TMPro;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UIElements;
 
 namespace Game.UiKit.Tests
 {
     /// <summary>
     /// Needs Unity: play mode. A scene on the glass of a certain phone, drawn into a picture and not into a window. First Phone, then
-    /// load the scene, then this, and wait three pictures. In the end End, and SafeArea.Phone = null.
+    /// load the scene, then this, and wait three pictures. In the end End, and SafeArea.Phone = null. For the picture of a screen all
+    /// this is done by Captures.Of.
     /// </summary>
     public sealed class TestGlass
     {
@@ -22,56 +26,121 @@ namespace Game.UiKit.Tests
 
         private readonly (string Name, int Width, int Height, int Below, int Above) _glass;
         private readonly SceneFrame _frame;
-        private readonly RenderTexture _target;
-        private readonly RenderTexture _menu;
+        private readonly RenderTexture? _target;
+        private readonly RenderTexture? _menu;
 
         public TestGlass(SceneFrame frame, (string Name, int Width, int Height, int Below, int Above) glass)
         {
+#if UNITY_EDITOR
+            // Else the editor shows plain cyan for as long as a shader is being made.
+            UnityEditor.ShaderUtil.allowAsyncCompilation = false;
+#endif
             _frame = frame;
             _glass = glass;
-            _target = new RenderTexture(glass.Width, glass.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            _target.Create();
-            // An overlay canvas draws only to the window. In front of the camera it draws where the camera draws.
-            frame.Camera.targetTexture = _target;
             var canvas = frame.Safe.GetComponentInParent<Canvas>().rootCanvas;
+            if (!CanDraw)
+            {
+                // No picture of any kind can be made then, and Unity says so as an error. A canvas in the world has the size it is given, so
+                // everything is laid out as on that phone. The menus get their size from there too: KitScreen.Measure.
+                var scale = Mathf.Min(glass.Width / SceneFrame.CanvasSize.x, glass.Height / SceneFrame.CanvasSize.y);
+                canvas.renderMode = RenderMode.WorldSpace;
+                ((RectTransform)canvas.transform).sizeDelta = new Vector2(glass.Width, glass.Height) / scale;
+                _ = frame.Menu;
+                return;
+            }
+            // One sample for each pixel, as in Assets/Settings/Pipeline.asset: Mesa refuses a mix.
+            _target = new RenderTexture(glass.Width, glass.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 1 };
+            _target.Create();
+            // An overlay canvas draws only to the window. In front of the camera it draws where the camera draws, and over all sprites,
+            // whose sorting orders count there too.
+            frame.Camera.targetTexture = _target;
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = frame.Camera;
             canvas.planeDistance = 5;
+            canvas.sortingOrder = short.MaxValue;
             _ = frame.Menu;
             var panel = UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None).Single().panelSettings;
-            // Its own picture: Unity draws such a panel before the camera, which would wipe it away again.
+            // Its own picture: Unity draws such a panel before the camera, which would wipe it away again. Picture lays it over.
             _menu = new RenderTexture(_target.descriptor);
             _menu.Create();
             panel.clearColor = true;
-            panel.colorClearValue = Color.black;
+            panel.colorClearValue = Color.clear;
             panel.targetTexture = _menu;
         }
+
+        /// <summary>False with -nographics.</summary>
+        public static bool CanDraw => SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
 
         public static void Phone((string Name, int Width, int Height, int Below, int Above) glass) =>
             SafeArea.Phone = () => (new Rect(0, glass.Below, glass.Width, glass.Height - glass.Below - glass.Above), new Vector2Int(glass.Width, glass.Height));
 
-        public IEnumerator Picture(KitSystem system, Action<byte[]> done)
+        /// <summary>The whole screen: figures, uGUI and the menus over them, so the system does not matter.</summary>
+        public IEnumerator Picture(KitSystem system, Action<byte[]> done) => Picture(done);
+
+        /// <summary>As a PNG file. Only when CanDraw.</summary>
+        public IEnumerator Picture(Action<byte[]> done)
         {
-            // One frame that lays out, one that draws what was laid out. Not WaitForEndOfFrame: it never comes with -batchmode.
+            if (_target == null || _menu == null) throw new InvalidOperationException("nothing can draw here: ask CanDraw first");
+            // Frames that lay out and draw what was laid out. Not WaitForEndOfFrame: it never comes with -batchmode.
             for (var i = 0; i < 3; i++) yield return null;
-            if (system == KitSystem.Battle) _frame.Camera.Render();
-            var before = RenderTexture.active;
-            RenderTexture.active = system == KitSystem.Menu ? _menu : _target;
-            var copy = new Texture2D(_glass.Width, _glass.Height, TextureFormat.RGB24, false);
-            copy.ReadPixels(new Rect(0, 0, _glass.Width, _glass.Height), 0, 0);
-            copy.Apply();
-            RenderTexture.active = before;
-            done(copy.EncodeToPNG());
+            _frame.Camera.Render();
+            DrawMenus();
+            var copy = new Texture2D(_glass.Width, _glass.Height, TextureFormat.RGBA32, false);
+            var below = Pixels(_target, copy);
+            CapturePixels.Over(below, Pixels(_menu, copy));
             UnityEngine.Object.Destroy(copy);
+            var whole = new Texture2D(_glass.Width, _glass.Height, TextureFormat.RGB24, false);
+            whole.LoadRawTextureData(CapturePixels.WithoutAlpha(below));
+            done(whole.EncodeToPNG());
+            UnityEngine.Object.Destroy(whole);
+        }
+
+        /// <summary>Every word that stands in the scene, one in a line, whatever drew it: what a picture says can be looked through.</summary>
+        public string Words()
+        {
+            var menus = _frame.Menu.Query<TextElement>().ToList().Select(t => t.text);
+            var canvas = UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.InstanceID).Select(t => t.text)
+                .Concat(UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.InstanceID).Select(t => t.text));
+            return string.Concat(canvas.Concat(menus).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Replace('\n', ' ') + "\n"));
         }
 
         public void End()
         {
+            if (_target == null || _menu == null) return;
             _frame.Camera.targetTexture = null;
             foreach (var document in UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)) document.panelSettings.targetTexture = null;
+            _menu.Release();
             UnityEngine.Object.Destroy(_menu);
             _target.Release();
             UnityEngine.Object.Destroy(_target);
+        }
+
+        private static byte[] Pixels(RenderTexture from, Texture2D copy)
+        {
+            var before = RenderTexture.active;
+            RenderTexture.active = from;
+            copy.ReadPixels(new Rect(0, 0, from.width, from.height), 0, 0);
+            RenderTexture.active = before;
+            return copy.GetRawTextureData();
+        }
+
+        /// <summary>
+        /// In batch mode there is no game view, and what makes Unity draw a panel into a picture is only told to work with one. These two are
+        /// what the engine itself calls for that. They have no public name: UIElementsRuntimeUtility.cs in Unity's C# reference of 6000.3.
+        /// </summary>
+        private static void DrawMenus()
+        {
+            const BindingFlags Any = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            var engine = typeof(UIDocument).Assembly.GetType("UnityEngine.UIElements.UIElementsRuntimeUtility");
+            var repaint = engine?.GetMethod("RepaintPanels", Any, null, new[] { typeof(bool) }, null);
+            var render = engine?.GetMethod("RenderOffscreenPanels", Any, null, Type.EmptyTypes, null);
+            if (repaint == null || render == null)
+            {
+                Debug.LogWarning("captures: this Unity has no RepaintPanels or RenderOffscreenPanels any more. The menus may be missing in the pictures: TestGlass.DrawMenus");
+                return;
+            }
+            repaint.Invoke(null, new object[] { true });
+            render.Invoke(null, null);
         }
     }
 }

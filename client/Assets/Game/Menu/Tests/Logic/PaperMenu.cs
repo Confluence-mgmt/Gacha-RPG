@@ -184,7 +184,7 @@ namespace Game.Menu.Tests
                     var pose = screen.Paint.Poses[e.Id];
                     if (pose.Alpha <= 0) continue;
                     var up = e.At == Placing.List ? screen.Live.ListAt : 0;
-                    foreach (var p in screen.Live.Pieces.Where(p => p.Id == e.Id || p.Id.StartsWith(e.Id + "/", StringComparison.Ordinal)))
+                    foreach (var p in screen.Live.Pieces.Where(p => Owner(screen.Layout, p) == e.Id))
                         yield return new Piece(p.Id, p.Kind, new Box(p.Box.X + pose.Side, p.Box.Y + pose.Move - up, p.Box.Width, p.Box.Height))
                         {
                             Picture = p.Picture,
@@ -203,6 +203,10 @@ namespace Game.Menu.Tests
                         };
                 }
         }
+
+        /// <summary>Top/Gold/Icon belongs to Top/Gold and not to Top, which is a part of its own.</summary>
+        private static string Owner(ScreenLayout layout, Piece piece) =>
+            layout.Elements.Select(e => e.Id).Where(id => piece.Id == id || piece.Id.StartsWith(id + "/", StringComparison.Ordinal)).OrderByDescending(id => id.Length).First();
 
         public void Scroll(float to) => _screens.Last(s => s.Layout.Elements.Any(e => e.At == Placing.List)).Live.ListAt = to;
         public float ListAt => _screens.Last(s => s.Layout.Elements.Any(e => e.At == Placing.List)).Live.ListAt;
