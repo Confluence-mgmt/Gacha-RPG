@@ -7,6 +7,7 @@
 **Read:** This file is enough. The spec sections 15.2, 15.3, 15.4, 15.6, 15.7, 4.2 and the laws are copied below. Rulings that apply:
 
 - R2: Real units use the ids of section 21 (`u01` ... `e01`). `u_fire_attacker_01` in 15.6 and 17.1 is a format example. Section 21 says "Ids are final"
+- R66: Pixel figures 96 to 110 high, about 40 to 60 key poses edited from one still, held; the way is the one chosen in T-030. It wins over 15.3 and 15.6 below
 - R10: Prepaid fal.ai credits with automatic top-up off are the budget cap, because per-key limits there are an enterprise feature. Every job logs its cost in its `asset.json`
 
 **Borrows:** T-036, T-037
@@ -18,7 +19,7 @@
 **Blocked by:** T-030, T-028
 
 **Done when:**
-1. All 252 frames, retimed as in 9.2, every script check green → `post_timing_table`
+1. All 252 frames, filled from about 40 to 60 poses that are held as in 9.2, every script check green → `post_timing_table`
 2. A reviewer who did not make it gives 8 of 10 or better in every row of 15.4 → `art-src/u01/review.md`
 3. The five checks of 9.3, with the held hit pose judged as a still → `art-src/u01/review.md`
 4. Portrait, icon and three cut-ins, each cut-in in three layers → `asset_records_complete`
