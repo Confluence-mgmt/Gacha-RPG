@@ -1,4 +1,4 @@
-// All effects of all elements (client/Assets/Game/Effects/README.md). Light is added to the picture, and only the dark takes some of it away
+// All effects of all elements (client/Assets/Game/Effects/README.md). Light is added to the picture, and only the dark and the stone of the earth take some of it away
 // first: one blend for both, so all of them are one draw call.
 Shader "Game/Effects"
 {

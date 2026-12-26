@@ -125,6 +125,9 @@ namespace Game.Impact
         /// <summary>From whom, on whom. When the last enemy falls: from nobody (-1), on him.</summary>
         public event Action<StrikeKind, int, int>? Struck;
 
+        /// <summary>The six layers of the elements, or null.</summary>
+        internal EffectShow? Effects => _effects;
+
         /// <summary>Also in the middle of a hit: a phone that is unfolded, a split screen. What lies in the field stays where it belongs.</summary>
         public void Fit(FieldLayout layout)
         {

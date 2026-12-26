@@ -34,22 +34,6 @@ namespace Game.Impact.Tests
         private readonly List<(int Place, int Way, double At)> _turns = new List<(int, int, double)>();
         private float _wasHit, _wasWord;
         private bool _shone;
-        public Dictionary<int, string> WHO = new Dictionary<int, string>(); // DBG
-        public List<(double At, string Who, int Way)> TURNS = new List<(double, string, int)>(); // DBG
-        private string Best(float x, float y) // DBG
-        {
-            var best = (0f, "none");
-            foreach (var sheet in new[] { Effects.Under, Effects.Over })
-                for (var i = 0; i < sheet.Count; i++)
-                {
-                    ref var quad = ref sheet.Quads[i];
-                    var (there, hot) = Attacks.At(quad, x - quad.X, (quad.Y - y) / quad.Flat);
-                    var light = (there * quad.Light * Of(ImpactRows.TintOf(quad.Element))) + (hot * quad.Core);
-                    if (light > best.Item1) best = (light, $"{quad.Element} {quad.Layer} {quad.Cell}");
-                }
-            return best.Item2;
-        }
-        public List<string> DBG = new List<string>();
         private int _wereEffects;
 
         /// <param name="ground">How bright the place is, linear: on a bright one the dark is the flash. Null: the placeholder one, which is dark.</param>
@@ -135,13 +119,8 @@ namespace Game.Impact.Tests
             _over.Clear();
             _over.AddRange(Show.Over.Where(p => p.Alpha > 0));
             for (var i = 0; i < _places.Count; i++)
-                if (_places[i].Turn(BrightnessAt(_places[i].X, _places[i].Y)) is var way && way != 0)
-                {
-                    _turns.Add((i, way, Now));
-                    TURNS.Add((Now, WHO[i] = way > 0 ? Best(_places[i].X, _places[i].Y) : WHO.TryGetValue(i, out var w) ? w : "?", way)); // DBG
-                }
+                if (_places[i].Turn(BrightnessAt(_places[i].X, _places[i].Y)) is var way && way != 0) _turns.Add((i, way, Now));
 
-            DBG.Add($"DBG {Now:0.00} dark {Show.Field[0].Alpha:0.00} panel {Show.Over[0].Alpha:0.00} {Show.Over[0].Tint} white {Show.Over.Where(p => p.Picture == ImpactPicture.Disc).Sum(p => p.Alpha):0.00} band {Show.Over.Where(p => p.Picture == ImpactPicture.Square && p.Tint == "night" && p.Height < 200).Sum(p => p.Alpha):0.00} square {Show.Field[Show.Field.Length - 2].Alpha:0.00} fx {(Effects.HasScreen ? 1 : 0)} {Effects.Shone} quads {Effects.Over.Count} laid {string.Join(",", _laid.Select(l => l.Mark.Tint + l.Alpha.ToString("0.0")))} at {string.Join(" ", new[] { 200, 540, 900 }.SelectMany(x => new[] { 300, 800, 1200 }.Select(y => BrightnessAt(x, y).ToString("0.00"))))} ups {_turns.Count(t => t.At == Now && t.Way > 0)} downs {_turns.Count(t => t.At == Now && t.Way < 0)}");
             var hit = Show.Field.Concat(Show.Over).Where(p => p.Alpha > 0 && p.Tint != "night" && !p.IsGhost && (p.Picture is ImpactPicture.Burst or ImpactPicture.Edge or ImpactPicture.Disc
                 || (p.Width * p.Height > _layout.Width * _layout.FieldHeight / 2 && p.Picture is ImpactPicture.Square or ImpactPicture.Panel))).Select(p => p.Alpha).DefaultIfEmpty(0).Max();
             var word = Desk.Overlay.Sheet.Groups.Where(g => g.On && (g.Id.EndsWith("/Light", StringComparison.Ordinal) || (g.Id == "Glow" && g.Alpha > .3f))).Select(g => g.Alpha).DefaultIfEmpty(0).Max();
@@ -197,7 +176,7 @@ namespace Game.Impact.Tests
             return light + (((Gray[picture[at]] * Of(piece.Tint)) - light) * alpha);
         }
 
-        /// <summary>As the shader does it: light is added, and only the dark takes some away.</summary>
+        /// <summary>As the shader does it: light is added, and the dark and the stone of the earth take some away.</summary>
         private static float Over(float light, EffectSheet sheet, float x, float y)
         {
             for (var i = 0; i < sheet.Count; i++)

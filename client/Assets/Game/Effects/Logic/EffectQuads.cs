@@ -18,7 +18,7 @@ namespace Game.Effects
         /// <summary>In the color of the element, and nearly white. Both are added to what is behind.</summary>
         public float Light, Core;
 
-        /// <summary>How much of what is behind it takes away. Only the dark has any.</summary>
+        /// <summary>How much of what is behind it takes away. Only the dark and the stone of the earth have any.</summary>
         public float Cover;
         public bool IsMirrored;
 

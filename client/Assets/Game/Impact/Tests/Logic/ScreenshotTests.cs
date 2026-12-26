@@ -34,7 +34,6 @@ namespace Game.Impact.Tests
             var tap = Attacks.Tapping(fight);
             var hidden = new int[fight.Figures.Count];
             var longest = 0;
-            var log = ""; // DBG
             var (most, at) = (0, 0);
             for (var picture = 0; picture < 60 * 12; picture++)
             {
@@ -55,10 +54,8 @@ namespace Game.Impact.Tests
                     var i = figure.Unit.Index;
                     hidden[i] = Seen(with, without, fight.Place(layout, figure), scale) < .35f ? hidden[i] + 1 : 0;
                     longest = Math.Max(longest, hidden[i]);
-                    if (hidden[i] > 3) log += $"LOG {picture / 60f:0.0} {i} {hidden[i]}\n"; // DBG
                 }
             }
-            TestContext.Out.WriteLine(log); // DBG
             TestContext.Out.WriteLine($"most quads {most} at {at / 60f:0.00} s, longest out of sight {longest / 10f:0.0} s");
             Assert.IsTrue(fight.Figures.Any(f => f.IsGiant && f.Unit.Present), "a boss is there");
             Assert.Greater(most, 60, "it is crowded");
