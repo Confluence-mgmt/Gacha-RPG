@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T14:09Z | T-078 part 1 approved, T-081 in second review
+Heartbeat: 2026-12-26T14:10Z | PR 115 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-023 battle impact (PR 108): refused at 38d7155, repairs running (too many flashes together with the big words) | worker | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
 | T-055 part 4 (PR 107): refused at d1ea3a2, repairs running (arena measured with a weak attacker, server does not start with files the validator passes, rewards out of reach). After it T-055 is closed and T-085, T-091, T-049 are free | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-085 raid ranking and what the raid screens need, on top of T-055 part 4, migration 0023 | worker | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
-| T-080 follow-up (PR 115): two scene tests red in Unity run 51953735686, repaired at 434b00f, review running | orchestrator | - | claude/T-080-scene | ../Gacha-RPG-T-080 |
+| T-080 follow-up (PR 115): two scene tests red in Unity run 51953735686, repaired approved at 434b00f, merging after PR 106. Follow-up for UiKit: Captures.Save reads the screens again after its wait | orchestrator | - | claude/T-080-scene | ../Gacha-RPG-T-080 |
 | T-087 several breaks in one tap (PR 112, 6923826 green): built, waits for a fresh reviewer; merges after PR 107 | reviewer | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
 
 ## Order into main
