@@ -450,6 +450,21 @@ namespace Game.Equip.Tests
             }
         }
 
+        /// <summary>The step is done, and what the page does with it goes wrong: that is told, and whoever waits for the step hears that it is over.</summary>
+        [Test]
+        public void AFaultAfterTheStepLetsGo()
+        {
+            using var menu = Open();
+            var request = Wearing.Request(101, 0, 302, false);
+            var preview = menu.Desk.Server.Service<IEquipmentService>().GetEquipPreview(request).ResponseAsync.Result;
+            var worn = Wearing.SendAsync(menu.Desk, request, preview.Seen, _ => throw new InvalidOperationException("a fault of the page"));
+            menu.Pass(300);
+            Assert.IsTrue(worn.IsCompleted, "nobody waits for ever");
+            Assert.IsFalse(worn.Result);
+            Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp);
+            menu.Faults.Clear();
+        }
+
         /// <summary>Another scene comes in the middle of it, and the same page after that: the old Reset is over, also when its answer comes only then.</summary>
         [Test]
         public void TheEndOfTheSceneEndsReset()
