@@ -209,7 +209,7 @@ public sealed partial class RaidRewardTests
         foreach (var bad in new[]
         {
             "DELETE FROM weekly_raid_weeks", "DELETE FROM weekly_raid_fights WHERE raid = 'wyrm_3'", "DELETE FROM weekly_raid_fights WHERE raid = 'wyrm_4'", "TRUNCATE weekly_raid_weeks", "TRUNCATE weekly_raid_fights", "TRUNCATE weekly_raid_frames",
-            "UPDATE weekly_raid_weeks SET wins = wins - 1", "UPDATE weekly_raid_weeks SET crystals = 0", "UPDATE weekly_raid_weeks SET week = week + 7",
+            "UPDATE weekly_raid_weeks SET wins = 5; UPDATE weekly_raid_weeks SET wins = 4", "UPDATE weekly_raid_weeks SET crystals = 0", "UPDATE weekly_raid_weeks SET week = week + 7",
             "UPDATE weekly_raid_fights SET week = week + 7, paid_at = now()", "UPDATE weekly_raid_fights SET paid_at = NULL",
             "INSERT INTO weekly_raid_frames (player_id, frame) SELECT player_id, 'x' FROM weekly_raid_weeks; DELETE FROM weekly_raid_frames",
         })
