@@ -5,6 +5,7 @@ using Game.Server.Growth;
 using Game.Server.Box;
 using Game.Server.Tests.Battles;
 using Game.Sim;
+using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json.Linq;
 using ItemAmount = Game.Server.Arena.ItemAmount;
 
@@ -78,7 +79,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres)
         var unit = Assert.Single(Assert.Single(made.House, team => team.Id == "us").Units);
         // Level 90 without a break is what units.json says, and an item on its last level what equipment.json says.
         Assert.Equal(("u01", (int)Tier.Awakened, 6_000L, 3_145L, 2_200L, 0, 0), (unit.Unit, unit.Tier, unit.MaxHealth, unit.Attack, unit.Defense, unit.PlayerSlot, unit.UnitSlot));
-        Assert.Equal([null, "eq_worn_tuning_fork", null], unit.Items);
+        Assert.Equal((null, "eq_worn_tuning_fork", null), (unit.Items[0], unit.Items[1], unit.Items[2]));
         Assert.NotNull(unit.Worn[1]);
     }
 
@@ -126,7 +127,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres)
         Assert.DoesNotContain(log.Lines, line => line.Contains("Arena is closed", StringComparison.Ordinal));
         var player = await server.NewPlayerAsync();
         await PostgresFixture.ExecuteAsync(server.Database, "UPDATE players SET rank = 10 WHERE id = @me", ("me", player.Id));
-        await Box.BoxSamples.ChangeAsync(server, player.Id, (box, change, request) => box.GiveAsync(change, request, "Test.New", [Gift.Unit("u01"), Gift.Unit("u04"), Gift.Unit("u05")]));
+        await Box.BoxSamples.ChangeAsync(server, player.Id, (box, change, request) => box.GiveAsync(change, request, "Test.New", [Gift.Unit("u01", 1), Gift.Unit("u04", 1), Gift.Unit("u05", 1)]));
         await PostgresFixture.ExecuteAsync(server.Database, "UPDATE units SET level = 40 WHERE player_id = @me", ("me", player.Id));
         var units = await BattleSamples.IdsAsync(server, player.Id, "units", "unit");
         using var phone = server.Connect(player.Token);
