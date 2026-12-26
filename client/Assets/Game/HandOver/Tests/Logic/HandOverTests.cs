@@ -70,22 +70,33 @@ namespace Game.HandOver.Tests
             Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "ExportData"), "it is made once");
         }
 
-        /// <summary>The window belongs to this page. It must not come up in a fight or over another page.</summary>
+        /// <summary>The window and the box about trouble belong to this page. They must not come up in a fight or over another page, whichever way it came.</summary>
         [Test]
-        public void NoWindowOverAnotherPage([Values(false, true)] bool anotherScene)
+        public void NoWindowOverAnotherPage([Values("back", "scene", "forward")] string way, [Values(false, true)] bool offline)
         {
             using var menu = Page(out _);
             menu.Hold = true;
             menu.Tap("Export");
             menu.LetOneCome();
+            menu.Server.Offline = offline; // the second part is lost, and nobody knows it yet
             menu.LetOneCome();
-            if (anotherScene) menu.Desk.End();
-            else menu.Desk.Back();
+            menu.Server.Offline = false;
+            if (way == "scene") menu.Desk.End();
+            else if (way == "back") menu.Desk.Back();
+            else Assert.IsTrue(menu.Tap("Delete"));
             menu.Hold = false;
             menu.Pass(1000);
             Assert.IsEmpty(_phone.Asked);
             Assert.IsFalse(Directory.Exists(_phone.Folder));
             Assert.Less(menu.Server.Calls.Count(c => c == "GetExportPart"), 3);
+            Assert.IsNull(menu.Desk.PopUp, "nor a box");
+            if (way != "forward") return;
+            Assert.IsTrue(menu.Has("Now"), "the page about the deletion");
+            menu.Desk.Back();
+            menu.Pass(1000);
+            menu.Tap("Export");
+            menu.Pass(500);
+            Assert.AreEqual(MenuCalls.Whole, _phone.Asked.Single().Content, "and on the way back it works");
         }
 
         // Criterion 2
@@ -151,6 +162,26 @@ namespace Game.HandOver.Tests
             NothingIsThere("after a deletion");
         }
 
+        /// <summary>The player before chose a slow place, and it is still written there: that end must not take away the file of the next one, nor speak for it.</summary>
+        [Test]
+        public void ASlowPlaceOfThePlayerBefore()
+        {
+            var before = Give();
+            _phone.Writes = true;
+            _phone.Player = Guid.NewGuid();
+            _phone.Files.Tick();
+            Assert.AreEqual(WindowSays.Cancelled, Said(before));
+            NothingIsThere("of the one before");
+            Assert.AreEqual(WindowSays.Cancelled, Said(Give()), "not beside it");
+            Assert.AreEqual(1, _phone.Asked.Count);
+            NothingIsThere("of the next one");
+            _phone.Ends(WindowSays.Kept);
+            var mine = Give();
+            Assert.AreEqual((2, 1, false), (_phone.Asked.Count, _phone.There.Length, mine.IsCompleted));
+            _phone.Ends(WindowSays.Failed);
+            Assert.AreEqual(WindowSays.Failed, Said(mine));
+        }
+
         // Criterion 3
 
         /// <summary>Over the manifest, the settings, and what the native parts are allowed to say.</summary>
@@ -171,6 +202,11 @@ namespace Game.HandOver.Tests
             var ofAndroid = Code(java);
             StringAssert.Contains("new File(context.getNoBackupFilesDir(), \"export\")", ofAndroid);
             StringAssert.Contains("Intent.ACTION_CREATE_DOCUMENT", ofAndroid);
+
+            // Only "wt" empties a document that the player writes over, and only a document is taken for an answer.
+            StringAssert.Contains("openFileDescriptor(to, \"wt\")", ofAndroid);
+            Assert.AreEqual(1, Regex.Matches(ofAndroid, @"\.open\w*(Stream|Descriptor)\(").Count, "one way to write");
+            StringAssert.Contains("if (!ContentResolver.SCHEME_CONTENT.equals(to.getScheme()))", ofAndroid);
 
             // iOS: Library/Caches, and the window for a place, not the share sheet, which has "Copy".
             var ofApple = Code(Path.Combine(plugins, "HandOver.mm"));
@@ -281,7 +317,7 @@ namespace Game.HandOver.Tests
             Assert.AreEqual(4, called.Length);
             foreach (var name in called) StringAssert.IsMatch(@"\n[\w ]+[ *]" + name + @"\(", apple.Substring(apple.IndexOf("extern \"C\"", StringComparison.Ordinal)));
             foreach (Match call in Regex.Matches(Code(Path.Combine(PaperMenu.Repo, "client/Assets/Game/HandOver/Phone/AndroidWindow.cs")), "CallStatic(?:<string>)?\\(\"(\\w+)\""))
-                StringAssert.IsMatch(@"public static \w+ " + call.Groups[1].Value + @"\(", java);
+                StringAssert.IsMatch(@"public static (?:synchronized )?\w+ " + call.Groups[1].Value + @"\(", java);
         }
 
         private void Says(PaperMenu menu, WindowSays end, string words)

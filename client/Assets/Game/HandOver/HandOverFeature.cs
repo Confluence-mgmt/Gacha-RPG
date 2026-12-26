@@ -27,6 +27,9 @@ namespace Game.HandOver
         /// <summary>Where the file lies while it is handed over. Boot takes it away with the account (AccountPlaces). Empty: nowhere.</summary>
         public static string Folder => Phone?.Folder ?? "";
 
+        /// <summary>For tests: another phone, as after a new start of the app. Null: the real one again.</summary>
+        public static void Use(IPhoneWindow? phone) => (_files, _phone, _asked) = (null, phone, phone != null);
+
         private static IPhoneWindow? Phone
         {
             get
@@ -56,7 +59,7 @@ namespace Game.HandOver
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Register()
         {
-            (_files, _phone, _asked) = (null, null, false);
+            Use(null);
             AccountPlaces.Add("HandOver", () => Folder);
             Features.Add(new HandOverFeature());
         }

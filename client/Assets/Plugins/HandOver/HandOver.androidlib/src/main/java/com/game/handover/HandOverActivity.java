@@ -5,17 +5,21 @@ import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import android.system.ErrnoException;
+import android.system.Os;
 import android.system.OsConstants;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 
 /**
  * Android's own window that asks where to put a file, and the writing into the place that the player chose. Called from
@@ -39,20 +43,23 @@ public final class HandOverActivity extends Activity {
     private static final String FULL = "full";
     private static final String FAILED = "failed";
 
-    private static volatile String state = "";
-    private static volatile long openedAt;
-    private static volatile HandOverActivity live;
-    private static volatile Thread writer;
+    // Asked by the thread of the game, changed by that of the window and by the writing one: only under the lock of this class.
+    private static String state = "";
+    private static long openedAt;
+    private static HandOverActivity live;
+    private static boolean writing;
 
     private String target;
+    /** It said how it ended. What still comes to this window is of no matter: the next file may lie there already, under the same name. */
+    private boolean told;
 
     /** Only this app can read it, and Android puts nothing of it into a backup. Not Unity's persistentDataPath: that is a public folder. */
     public static String folder(Context context) {
         return new File(context.getNoBackupFilesDir(), "export").getPath();
     }
 
-    /** The file lies in the folder already. The player sees its name and can change it. */
-    public static void open(Activity from, String name) {
+    /** The file lies in the folder already. The player sees its name and can change it. Only when state() is not "open". */
+    public static synchronized void open(Activity from, String name) {
         openedAt = SystemClock.elapsedRealtime();
         state = OPEN;
         try {
@@ -63,32 +70,36 @@ public final class HandOverActivity extends Activity {
     }
 
     /** "open" until it is over, then what came of it. Empty: there was none since the app was started. */
-    public static String state() {
+    public static synchronized String state() {
         // Android may refuse to start a window without a word. The game would wait for ever.
-        if (state.equals(OPEN) && live == null && writer == null && SystemClock.elapsedRealtime() - openedAt > STARTS_WITHIN_MS) state = FAILED;
+        if (state.equals(OPEN) && live == null && !writing && SystemClock.elapsedRealtime() - openedAt > STARTS_WITHIN_MS) state = FAILED;
         return state;
     }
 
-    /** The file belongs to somebody else now: away with the window. What the player has already said yes to is written to its end. */
-    public static void close() {
+    /**
+     * The file belongs to somebody else now: away with the window. What the player has already said yes to is written to its end, and
+     * so long state() stays "open": nothing new is handed over beside it.
+     */
+    public static synchronized void close() {
         HandOverActivity now = live;
-        if (now != null) now.runOnUiThread(() -> { if (writer == null) now.end(CANCELLED); });
+        if (now != null) now.runOnUiThread(() -> now.end(CANCELLED));
     }
 
     @Override
     protected void onCreate(Bundle before) {
         super.onCreate(before);
-        live = this;
+        synchronized (HandOverActivity.class) {
+            live = this;
+            if (before != null && !writing && before.getString(TARGET) == null) state = OPEN;
+        }
         if (before == null) {
-            ask();
+            if (file().exists()) ask();
+            else end(CANCELLED); // the game wanted it away before the window was there
             return;
         }
         // Android made this window anew. The answer of the other one comes to onActivityResult, or it came already and the app ended while it wrote.
         target = before.getString(TARGET);
-        if (writer != null) return;
-        if (target == null) state = OPEN;
-        else if (file().exists()) write(Uri.parse(target), true);
-        else finish();
+        if (target != null) write(Uri.parse(target));
     }
 
     private void ask() {
@@ -105,9 +116,9 @@ public final class HandOverActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request != ASK || writer != null) return;
+        if (request != ASK) return;
         if (result != RESULT_OK || data == null || data.getData() == null) end(CANCELLED);
-        else write(data.getData(), false);
+        else write(data.getData());
     }
 
     @Override
@@ -119,47 +130,106 @@ public final class HandOverActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (live != this) return;
         // Swept away, as by a tap on the icon of the game. Without isFinishing Android only takes the memory and brings the window back.
-        if (isFinishing() && writer == null && state.equals(OPEN)) over(file(), CANCELLED);
-        live = null;
+        if (isFinishing()) end(CANCELLED);
+        synchronized (HandOverActivity.class) {
+            if (live == this) live = null;
+        }
     }
 
     /** Not on the thread of the window: the place may be a disk in the network. */
-    private void write(Uri to, boolean again) {
-        state = OPEN;
-        target = to.toString();
+    private void write(Uri to) {
+        // An answer that names a file and no document could lead anywhere, also into our own folders.
+        if (!ContentResolver.SCHEME_CONTENT.equals(to.getScheme())) {
+            end(FAILED);
+            return;
+        }
         File from = file();
+        synchronized (HandOverActivity.class) {
+            if (told || writing) return; // made anew while it writes: that one ends this window too
+            if (!from.exists() && target != null) {
+                told = true; // it was written already, or the game cleared up
+                finish();
+                return;
+            }
+            writing = true;
+            state = OPEN;
+        }
+        target = to.toString();
         ContentResolver resolver = getApplicationContext().getContentResolver();
-        Thread thread = new Thread(() -> {
-            String said = copy(resolver, from, to, again);
-            over(from, said);
-            writer = null;
-            HandOverActivity now = live;
-            if (now != null) now.runOnUiThread(now::finish);
-        }, "hand-over");
-        writer = thread;
-        thread.start();
+        new Thread(() -> {
+            String said = copy(resolver, from, to);
+            synchronized (HandOverActivity.class) {
+                // All at once, and the state too: nobody can begin with the next file before this one is through.
+                from.delete();
+                writing = false;
+                state = said;
+                HandOverActivity now = live;
+                if (now == null) return;
+                now.runOnUiThread(() -> {
+                    now.told = true;
+                    now.finish();
+                });
+            }
+        }, "hand-over").start();
     }
 
-    private static String copy(ContentResolver resolver, File from, Uri to, boolean again) {
-        // A second try begins at the front: "wt" empties the document first.
+    /**
+     * KEPT only when the place has all of it and nothing else. "wt" empties a document that the player chose to write over: "w" leaves the
+     * end of a longer one. A place that does not know "wt" has to refuse it (DocumentsProvider.openDocument), and then it did not work.
+     */
+    private static String copy(ContentResolver resolver, File from, Uri to) {
+        boolean opened = false;
         try (InputStream in = new FileInputStream(from);
-             OutputStream out = again ? resolver.openOutputStream(to, "wt") : resolver.openOutputStream(to)) {
-            if (out == null) throw new IOException("nothing to write into");
-            byte[] part = new byte[1 << 16];
-            for (int n; (n = in.read(part)) > 0; ) out.write(part, 0, n);
-            out.flush();
-        } catch (IOException | RuntimeException e) {
-            // Half a file looks like a whole one. The place is empty again, if it lets us.
+             ParcelFileDescriptor place = resolver.openFileDescriptor(to, "wt")) {
+            if (place == null) throw new IOException("nothing to write into");
+            opened = true;
             try {
-                DocumentsContract.deleteDocument(resolver, to);
-            } catch (Exception cannot) {
-                // It stays with the player, who is told that it did not work.
+                fill(place, in);
+            } catch (IOException | RuntimeException e) {
+                place.closeWithError("not whole"); // so that a cloud drive does not take the half for the whole
+                throw e;
+            }
+            return KEPT;
+        } catch (IOException | RuntimeException e) {
+            // Half a file looks like a whole one. An older one of the player that was not touched stays.
+            if (opened || isEmpty(resolver, to)) {
+                try {
+                    DocumentsContract.deleteDocument(resolver, to);
+                } catch (Exception cannot) {
+                    // It stays with the player, who is told that it did not work.
+                }
             }
             return isFull(e) ? FULL : FAILED;
         }
-        return KEPT;
+    }
+
+    private static void fill(ParcelFileDescriptor place, InputStream in) throws IOException {
+        FileOutputStream out = new FileOutputStream(place.getFileDescriptor());
+        byte[] part = new byte[1 << 16];
+        long all = 0;
+        for (int n; (n = in.read(part)) > 0; all += n) out.write(part, 0, n);
+        // Of a file on a disk we can see how long it is now, and a full one may say so only here. Of a pipe to a cloud drive we cannot:
+        // there we hear only when the other side has broken off.
+        if (place.getStatSize() < 0) {
+            place.checkError();
+            return;
+        }
+        try {
+            Os.fsync(place.getFileDescriptor());
+        } catch (ErrnoException e) {
+            if (e.errno != OsConstants.EINVAL) throw new IOException(e); // EINVAL: this place has no such thing
+        }
+        if (place.getStatSize() != all) throw new IOException("not whole");
+    }
+
+    /** True only when the place says so. */
+    private static boolean isEmpty(ContentResolver resolver, Uri document) {
+        try (Cursor row = resolver.query(document, new String[] {OpenableColumns.SIZE}, null, null, null)) {
+            return row != null && row.moveToFirst() && !row.isNull(0) && row.getLong(0) == 0;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     private static boolean isFull(Throwable problem) {
@@ -168,16 +238,18 @@ public final class HandOverActivity extends Activity {
         return false;
     }
 
+    /** Without a file in any place. First the file goes, then it is said. While it writes, the writing one says it. */
     private void end(String said) {
-        over(file(), said);
+        synchronized (HandOverActivity.class) {
+            if (told || writing) return;
+            told = true;
+            if (live == this) {
+                file().delete();
+                state = said;
+            }
+        }
         finishActivity(ASK);
         finish();
-    }
-
-    /** First the file goes, then it is said. */
-    private static void over(File file, String said) {
-        file.delete();
-        state = said;
     }
 
     private File file() {

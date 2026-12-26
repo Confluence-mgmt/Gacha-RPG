@@ -33,7 +33,7 @@ namespace Game.HandOver
         /// <summary>Asked with every picture while it is open.</summary>
         WindowSays Says { get; }
 
-        /// <summary>Away with it. What the player has said yes to already may still be written.</summary>
+        /// <summary>Away with it. What the player has said yes to already may still be written, and so long Says stays Open.</summary>
         void Close();
     }
 }

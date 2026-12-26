@@ -34,13 +34,14 @@ namespace Game.HandOver
         public bool IsOpen => _open;
 
         /// <summary>
-        /// Never throws. Kept: the player has it. Cancelled also when somebody else is signed in by now, or when a window is open already.
+        /// Never throws. Kept: the player has it. Cancelled also when somebody else is signed in by now, or when a window is open or a file is written already.
         /// </summary>
         /// <param name="name">What the player sees, without a folder.</param>
         /// <param name="whose">Whose data it is.</param>
         public Task<WindowSays> GiveAsync(string name, byte[] content, Guid? whose)
         {
-            if (_open || _player() != whose) return Task.FromResult(WindowSays.Cancelled);
+            // The phone may still write the file of the player before into a slow place. It would take ours away with it.
+            if (_open || _phone.Says == WindowSays.Open || _player() != whose) return Task.FromResult(WindowSays.Cancelled);
             try
             {
                 Sweep();

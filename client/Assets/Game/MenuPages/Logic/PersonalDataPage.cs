@@ -83,8 +83,13 @@ namespace Game.MenuPages
             Desk.Load(this);
         }
 
-        /// <summary>The window must not come up over a fight or another page: the file is not loaded to its end then, and lies nowhere.</summary>
         public override void Left() => _here = false;
+
+        /// <summary>
+        /// The window must not come up over a fight or another page: the file is not loaded to its end then, and lies nowhere. Left comes
+        /// only when the page is gone for good or the scene ends, not when another page lies before it.
+        /// </summary>
+        private bool Stands => _here && Desk.Page == this;
 
         public override void Tapped(string id)
         {
@@ -125,14 +130,14 @@ namespace Game.MenuPages
             {
                 var server = Desk.Server.Service<IPrivacyService>();
                 var all = new List<byte>((int)Math.Min(export.Bytes, 1 << 24));
-                for (var part = 0; part < export.Parts && _here; part++)
+                for (var part = 0; part < export.Parts && Stands; part++)
                 {
                     _loading = part;
                     Show();
                     all.AddRange((await server.GetExportPart(new GetExportPartRequest { Id = export.Id, Part = part })).Content);
                 }
                 _loading = null;
-                if (!_here) return;
+                if (!Stands) return;
                 var end = files.GiveAsync("my-data-" + Said.Day(export.MadeAtMs) + ".json", all.ToArray(), whose);
                 Show();
                 _end = await end;
@@ -146,14 +151,14 @@ namespace Game.MenuPages
                 var no = e is Grpc.Core.RpcException fault ? ServerFaults.Of(fault) : ServerFault.Refused;
                 Trouble(no == ServerFault.NoAnswer ? Menu.TextIds.OfflineBody
                     : e is Grpc.Core.RpcException gone && ServerFaults.CodeOf(gone) == ErrorCodes.NotFound ? TextIds.ExportGone : Menu.TextIds.TroubleBody);
-                if (no != ServerFault.NoAnswer) Desk.Load(this);
+                if (no != ServerFault.NoAnswer && Stands) Desk.Load(this);
             }
             Show();
         }
 
         private void Trouble(string text)
         {
-            if (_here && !Desk.Server.IsSignedOut) Desk.Open(new MessagePopUp(Desk.Words.Text(Menu.TextIds.TroubleTitle), Desk.Words.Text(text), Desk.Words.Text(Menu.TextIds.Close)));
+            if (Stands && !Desk.Server.IsSignedOut) Desk.Open(new MessagePopUp(Desk.Words.Text(Menu.TextIds.TroubleTitle), Desk.Words.Text(text), Desk.Words.Text(Menu.TextIds.Close)));
         }
     }
 }

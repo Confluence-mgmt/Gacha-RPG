@@ -32,7 +32,16 @@ nobody is signed in, at every start of the app, and with a deleted account (`Gam
 - **iOS**, or the player sweeps the game away: the window goes too, and nothing was put anywhere. The next start clears up. The server keeps the file, "Load it again".
 - **Android takes the memory** of a game that lies behind another window, which is common. That window belongs to `HandOverActivity`, not to Unity. Android makes
   it anew by itself and brings it the answer, so the file still arrives, and it then deletes the private one. If the end comes in the middle of writing, it begins again from the front.
-- What could not be written whole is taken away again from the place of the player, if the place lets us.
+
+## "Saved" only when it is whole (Android)
+
+- **Always the mode "wt".** Android's window offers to write over an older `my-data-….json`, and "w" may leave the end of a longer one there. A place that does
+  not know "wt" has to refuse it, and "rwt", which some want instead, is not tried: the player reads that the file could not be put there and chooses another place.
+  Which modes Google Drive takes stands nowhere in Google's pages: to try on a phone.
+- A file on a disk is flushed, and its length must be ours. **A cloud drive gives only a pipe:** there we hear when it breaks off, but not what becomes of the
+  upload later. That is between the player and that app.
+- What is not whole is deleted again, if the place lets us. An older file that was never touched stays.
+- **One at a time.** While a slow place is still being written nothing new is handed over, also after a change of the account: the player reads "Not saved" and tries again.
 
 ## The makers' pages
 
@@ -41,6 +50,8 @@ Looked up on 2026-12-26.
 | What | Where |
 |---|---|
 | Android's window, and that the right to write lasts until the phone is restarted | https://developer.android.com/training/data-storage/shared/documents-files |
+| "w" may or may not empty a file, "wt" does | https://developer.android.com/reference/android/content/ContentResolver#openOutputStream(android.net.Uri,%20java.lang.String) |
+| A place throws when it does not know the mode, and gives back a pipe or a file | https://developer.android.com/reference/android/provider/DocumentsProvider#openDocument(java.lang.String,%20java.lang.String,%20android.os.CancellationSignal) |
 | `getNoBackupFilesDir` is in no backup | https://developer.android.com/identity/data/autobackup |
 | `exported`, themes, an activity that is made anew | https://developer.android.com/guide/topics/manifest/activity-element, https://developer.android.com/guide/components/activities/activity-lifecycle |
 | Apple's window. It moves, and "Don't copy the document if you can avoid it" | https://developer.apple.com/documentation/uikit/uidocumentpickerviewcontroller |
@@ -52,5 +63,5 @@ Looked up on 2026-12-26.
 
 ## To try on real phones
 
-`dotnet` proves the rules, not the windows. On an Android and an iOS phone, each once: keep, cancel, swipe the window away, Drive or iCloud as the place, a full
+`dotnet` proves the rules, not the windows. On an Android and an iOS phone, each once: keep, keep over an older file, cancel, swipe the window away, Drive or iCloud as the place, a full
 phone, the game ended while the window is open (Android: developer options, "Don't keep activities", and `adb shell am kill` after going to the home screen), and that the folder is gone afterwards.

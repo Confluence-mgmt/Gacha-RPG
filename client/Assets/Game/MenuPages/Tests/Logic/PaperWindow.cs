@@ -46,17 +46,21 @@ namespace Game.MenuPages.Tests
             Says = WindowSays.Open;
         }
 
+        /// <summary>The player has chosen a slow place already: Close comes too late, and it writes on until Ends.</summary>
+        public bool Writes { get; set; }
+
         public void Close()
         {
             Closed++;
-            Says = WindowSays.Cancelled;
+            if (!Writes) Says = WindowSays.Cancelled;
         }
 
         /// <summary>The player chose, or not, and Unity goes on.</summary>
         public void Ends(WindowSays with)
         {
             if (Says != WindowSays.Open) throw new InvalidOperationException("no window is open");
-            if (!Forgets) Directory.Delete(Folder, true);
+            Writes = false;
+            if (!Forgets && Directory.Exists(Folder)) Directory.Delete(Folder, true);
             Says = with;
             Files.Tick();
         }
