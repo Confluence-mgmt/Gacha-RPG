@@ -64,7 +64,7 @@ namespace Game.Town.Tests
             // What is always there, at the alchemist.
             Tap(menu, "Back", "House/Alchemist");
             Assert.AreEqual(2, Rows(menu, "Line/").Length, string.Join(" ", menu.Ids));
-            StringAssert.Contains("Copy", menu.Part("Line/0").Text3);
+            StringAssert.Contains(" x2", menu.Part("Line/0").Text3);
             Assert.IsFalse(menu.Has("Shops/sh_supplies"), "what costs crystals is in the shop");
             Tap(menu, "Line/0");
             Assert.IsTrue(menu.Has("Buy"));
