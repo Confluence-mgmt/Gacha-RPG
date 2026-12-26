@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace Game.UiKit.Tests
 {
     /// <summary>The files of the kit, read without Unity.</summary>
-    internal static class KitFiles
+    public static class KitFiles
     {
         public static readonly string[] Screens = { "home", "battle", "stages", "exploring", "prepare", "units", "leave" };
 

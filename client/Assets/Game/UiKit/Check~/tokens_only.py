@@ -12,7 +12,11 @@ from pathlib import Path
 
 # Code that is older than the kit, and the ticket that moves it to the parts. Whoever moves it takes the line out: a line that no longer
 # finds anything is red too, so none is forgotten.
-NOT_YET = {}
+NOT_YET = {
+    "BattleView/PlainControls.cs": "T-021",
+    "BattleView/BattleStage.cs": "T-034",
+    "BattleView/PlainPictures.cs": "T-034",
+}
 
 # What is there before any look is loaded, value by value.
 BEFORE_ANY_LOOK = {("App/SceneFrame.cs", "Color.black")}  # the camera behind everything clears to black

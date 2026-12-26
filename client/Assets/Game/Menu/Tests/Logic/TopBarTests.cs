@@ -37,6 +37,20 @@ namespace Game.Menu.Tests
             Assert.AreEqual(1, menu.Part("Top/Energy").Value);
         }
 
+        /// <summary>The app was away for long: the bar and the page that stands there ask again.</summary>
+        [Test]
+        public void ComingBackAsksAgain()
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            menu.Player.Wallet["gold"] = 7;
+            menu.Player.Rank = new RankProgress { Rank = 44, Xp = 1, Need = 8300 };
+            menu.Desk.Refresh();
+            menu.Pass(3000);
+            Assert.AreEqual("7", menu.Part("Top/Gold").Text);
+            Assert.AreEqual("Rank 44", menu.Part("Top/Rank").Text);
+        }
+
         [Test]
         public void EnergyComesWithTheClockOfTheServer()
         {

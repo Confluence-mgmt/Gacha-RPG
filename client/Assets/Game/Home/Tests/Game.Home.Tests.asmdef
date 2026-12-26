@@ -3,7 +3,7 @@
     "rootNamespace": "Game.Home.Tests",
     "references": [
         "Game.App",
-        "Game.Boot",
+        "Game.Boot.Tests",
         "Game.Home",
         "Game.Menu.Tests",
         "Game.Menu",

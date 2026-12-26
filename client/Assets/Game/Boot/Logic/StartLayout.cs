@@ -24,7 +24,7 @@ namespace Game.Boot
             var buttons = new List<(string Id, string? Words, string Part)>
             {
                 ("update", page.Update, "main-button"),
-                ("retry", page.Retry, "main-button"),
+                ("retry", page.Retry, page.Update == null ? "main-button" : "second-button"),
                 ("start-new", page.StartNew, "second-button"),
                 ("give-up", page.GiveUp, "second-button"),
             }.FindAll(b => b.Words != null);

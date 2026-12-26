@@ -4,10 +4,13 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Game.App;
 using Game.Contracts;
 using Game.Net;
 using Game.Net.Tests;
 using Game.Strings;
+using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 
 namespace Game.Boot.Tests
@@ -314,6 +317,38 @@ namespace Game.Boot.Tests
             Assert.AreEqual(StartStep.Offline, flow.Step);
         }
 
+        /// <summary>Every feature asks Game.App.SignIn. It hears of the login and of every return, and nothing of a flow that was put away.</summary>
+        [Test]
+        public async Task SaysWhoIsSignedIn()
+        {
+            SignIn.Leave();
+            var heard = 0;
+            void Hear() => heard++;
+            SignIn.Changed += Hear;
+            try
+            {
+                var flow = App();
+                var counts = true;
+                flow.TellSignIn(() => counts);
+                Assert.IsFalse(SignIn.IsIn);
+                await flow.RunAsync();
+                Assert.AreEqual((true, flow.State!.PlayerId, 1), (SignIn.IsIn, SignIn.Player, heard));
+                _server.TimeMs += 3_600_000;
+                await flow.RefreshAsync();
+                Assert.AreEqual(2, heard, "back in front: ask again");
+                Assert.AreEqual(16, SignIn.Now.Hour);
+                counts = false;
+                _server.TimeMs += 3_600_000;
+                await flow.RefreshAsync();
+                Assert.AreEqual((2, 16), (heard, SignIn.Now.Hour));
+            }
+            finally
+            {
+                SignIn.Changed -= Hear;
+                SignIn.Leave();
+            }
+        }
+
         [Test]
         public async Task ASecondPressDoesNothing()
         {
@@ -342,6 +377,8 @@ namespace Game.Boot.Tests
                     Assert.That(places[i].Y, Is.GreaterThan(i == 0 ? parts["box"].Rect.Y + 500 : places[i - 1].Bottom), "one below the other, under the words");
                     Assert.That(places[i].Bottom, Is.LessThan(parts["box"].Rect.Bottom));
                 }
+                foreach (var (name, glass) in KitFiles.Glasses)
+                    PreviewFile.Write(Path.Combine(KitFiles.Assets, "../Build"), "Start-" + step, name, Composer.Pieces(layout, new Placing(glass, layout), KitFiles.Plain()).ToArray(), KitFiles.Plain(), glass);
             }
         }
 

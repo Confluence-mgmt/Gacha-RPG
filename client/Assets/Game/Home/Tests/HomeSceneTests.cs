@@ -3,10 +3,8 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using Game.App;
-using Game.Boot;
+using Game.Boot.Tests;
 using Game.Menu;
-using Game.Net;
-using Game.Net.Tests;
 using Game.UiKit;
 using Game.UiKit.Tests;
 using NUnit.Framework;
@@ -21,30 +19,18 @@ namespace Game.Home.Tests
     /// <summary>Needs Unity: play mode. The real scenes, from the start of the app, with a stand-in for the network and the secure storage.</summary>
     public sealed class HomeSceneTests
     {
-        private FakeServer _server = null!;
-        private string _folder = "";
+        private TestPhone _phone = null!;
         private IDisposable? _places;
 
         [SetUp]
-        public void NewPhone()
-        {
-            _server = new FakeServer();
-            _ = new FakePlayer(_server);
-            _folder = Path.Combine(Application.temporaryCachePath, "home-" + Guid.NewGuid().ToString("N"));
-            var waiting = new WaitingRequests(Path.Combine(_folder, "waiting"), "1.0", () => _server.TimeMs, _ => { });
-            GameNet.Use(_server.Connect(waiting), new DeviceAccount(new FakeSecretStore(), Path.Combine(_folder, "account.txt"), _ => { }));
-            BootFeature.Forget();
-        }
+        public void NewPhone() => _phone = new TestPhone();
 
         [TearDown]
         public void RealPhoneAgain()
         {
-            SafeArea.Phone = null;
             _places?.Dispose();
             _places = null;
-            GameNet.Use(null, null);
-            BootFeature.Forget();
-            if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+            _phone.Dispose();
         }
 
         /// <summary>The same table as without Unity (ScreenshotTests), and a picture for tools/ui when this machine can draw.</summary>

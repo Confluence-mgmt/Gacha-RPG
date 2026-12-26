@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json.Linq;
+using Newtonsoft.Json;
 using NUnit.Framework;
 
 namespace Game.UiKit.Tests

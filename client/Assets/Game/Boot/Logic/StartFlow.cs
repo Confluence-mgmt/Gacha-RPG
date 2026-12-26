@@ -85,7 +85,8 @@ namespace Game.Boot
             {
                 if (Step != StartStep.Ready || State == null || State == told || !counts()) return;
                 told = State;
-                SignIn.Enter(State.PlayerId, () => Clock!.Now);
+                var clock = Clock!; // a flow that was put away sets nobody's clock any more
+                SignIn.Enter(State.PlayerId, () => clock.Now);
             };
         }
 
