@@ -147,14 +147,20 @@ namespace Game.BattleView.Tests
                 var fight = Start(seed);
                 var dice = new Random((int)seed);
                 // A bad phone and a restless player: uneven pictures, speed, holds, and taps at any moment, good and bad.
+                var pressed = new List<(int, int, InputAction, int)>();
+                void Press(BattleInput input)
+                {
+                    fight.Press(input);
+                    if (input.Action != InputAction.Continue) pressed.Add(Tap(input));
+                }
                 var pictures = 0;
                 while (!fight.IsOver && pictures++ < LongestTicks * 4)
                 {
                     if (dice.Next(40) == 0) fight.Clock.NextSpeed();
                     if (dice.Next(60) == 0) fight.Clock.Set((Hold)(1 << dice.Next(3)), true);
                     if (dice.Next(8) == 0) foreach (var why in new[] { Hold.Player, Hold.Reading, Hold.CutIn }) fight.Clock.Set(why, false);
-                    if (dice.Next(6) == 0) fight.Press(new BattleInput(dice.Next(9999), 0, dice.Next(4), (InputAction)dice.Next(7), dice.Next(-1, 4)));
-                    if (dice.Next(200) == 0) fight.Press(BattleInput.SetAuto(0, 0, dice.Next(4), AutoSlot.Arts, AutoMode.On));
+                    if (dice.Next(6) == 0) Press(new BattleInput(dice.Next(9999), 0, dice.Next(4), (InputAction)dice.Next(7), dice.Next(-1, 4)));
+                    if (dice.Next(200) == 0) Press(BattleInput.SetAuto(0, 0, dice.Next(4), AutoSlot.Arts, AutoMode.On));
                     fight.Pass((float)dice.NextDouble() * 0.06f);
                 }
                 Assert.IsTrue(fight.IsOver);
@@ -172,6 +178,7 @@ namespace Game.BattleView.Tests
                 }
                 Assert.Greater(next, 50);
                 Assert.AreEqual(fight.Inputs.Count, next, "every tap that was sent to the server was also played");
+                Assert.AreEqual(pressed.GetRange(0, next), fight.Inputs.Select(Tap), "unit, action and target as they were pressed");
                 Assert.AreEqual(headless.State.Tick, fight.State.Tick);
                 Assert.AreEqual(headless.StateHash(), fight.Hash, "seed {0}", seed);
             }
@@ -375,6 +382,146 @@ namespace Game.BattleView.Tests
             Assert.AreEqual(new[] { 1, 2 }, waves);
         }
 
+        /// <summary>A slow picture at 2x brings six ticks at once. The first one that stops the fight is the last one until it goes on (R6).</summary>
+        [Test]
+        public void NothingRunsBehindAStop()
+        {
+            var fight = Start(1);
+            fight.Clock.NextSpeed();
+            var (stops, moments) = (0, 0);
+            var mayRun = true;
+            fight.Ticked += () =>
+            {
+                Assert.IsTrue(mayRun, "a tick behind the stop");
+                if (fight.Moment.Kind != MomentKind.None) { mayRun = false; moments++; }
+                else if (fight.State.Tick % 7 == 0) { mayRun = false; stops++; fight.Clock.Set(Hold.CutIn, true); }
+            };
+            for (var i = 0; i < LongestTicks && !fight.IsOver; i++)
+            {
+                fight.Pass(0.1f);
+                if (mayRun) continue;
+                var (tick, blend) = (fight.State.Tick, fight.Clock.Blend);
+                Assert.Less(blend, 1);
+                fight.Pass(0.1f);
+                Assert.AreEqual((tick, blend), (fight.State.Tick, fight.Clock.Blend));
+                mayRun = true;
+                fight.SkipMoment();
+                fight.Clock.Set(Hold.CutIn, false);
+                fight.Pass(0.001f);
+                Assert.LessOrEqual(fight.State.Tick, tick + 1, "what was left over is gone");
+            }
+            Assert.AreEqual(2, moments);
+            Assert.Greater(stops, 5);
+            // A stop after the end moves nobody.
+            fight.Pass(0.1f);
+            fight.Clock.Set(Hold.Reading, true);
+            Assert.AreEqual(1, fight.Clock.Blend);
+        }
+
+        [Test]
+        public void ASkippedWayBringsEverybodyAtOnce()
+        {
+            var fight = FightOrder.Test(Shipped.Value, 1).Start(Shipped.Value);
+            for (var skipped = 0; !fight.IsOver; fight.Pass(Picture))
+            {
+                if (fight.Moment.Kind == MomentKind.None) continue;
+                fight.SkipMoment();
+                foreach (var figure in fight.Figures.Where(f => f.Unit.Present)) Assert.AreEqual((1, 1), (figure.OpacityAt(fight.Clock.Time), figure.ArrivalAt(fight.Clock.Time)), "{0}, moment {1}", figure.Id, skipped);
+                skipped++;
+            }
+        }
+
+        [Test]
+        public void AStrikeGoesFromTheOneWhoHits()
+        {
+            var fight = Start(1);
+            var seen = 0;
+            fight.Ticked += () =>
+            {
+                var hits = new List<(int, int)>();
+                for (var i = 0; i < fight.Events.Count; i++)
+                    if (fight.Events[i].Type == BattleEventType.Hit && fight.Events[i].Source >= 0) hits.Add((fight.Events[i].Source, fight.Events[i].Target));
+                Assert.AreEqual(hits, fight.Strikes.Where(s => s.Since == fight.Clock.Time).Select(s => (s.Source, s.Target)));
+                seen += hits.Count(h => h.Item1 != h.Item2);
+            };
+            PlayToTheEnd(fight);
+            Assert.Greater(seen, 20);
+        }
+
+        /// <summary>Two of the party stand on nearly one spot in the sim, before the same enemy. On the screen nobody hides another one's head.</summary>
+        [Test]
+        public void TheWholePartyCanBeSeen()
+        {
+            var fight = Start(1);
+            var layout = Layout(1080, 1920, 0);
+            var party = fight.Figures.Take(4).ToArray();
+            foreach (var one in party) Assert.AreEqual(one.Unit.Movement.Y, one.RowAt(1), "at the start they stand where the sim says");
+            var sameSpot = 0;
+            while (!fight.IsOver)
+            {
+                fight.Pass(Picture);
+                foreach (var a in party)
+                    foreach (var b in party)
+                    {
+                        if (a == b || !a.Unit.Alive || !b.Unit.Alive) continue;
+                        if (Math.Abs(a.XAt(1) - b.XAt(1)) < 1_000 && Math.Abs(a.DepthAt(1) - b.DepthAt(1)) < 200) sameSpot++; // about 45 and 20 px
+                        FigurePlace here = fight.Place(layout, a), there = fight.Place(layout, b);
+                        Assert.IsTrue(Math.Abs(here.X - there.X) > 50 || Math.Abs(here.FeetY - there.FeetY) > 50, "{0} and {1} in tick {2}", a.Id, b.Id, fight.State.Tick);
+                    }
+            }
+            Assert.Greater(sameSpot, 0, "otherwise this test sees nothing");
+        }
+
+        /// <summary>GameComfort sets it for the whole app: the battery saver and fast screens.</summary>
+        [Test]
+        public void TheFrameRateIsNotOurs()
+        {
+            foreach (var file in Directory.GetFiles(Path.GetFullPath(Path.Combine(Here(), "../..")), "*.cs"))
+                StringAssert.DoesNotContain("targetFrameRate", File.ReadAllText(file), file);
+        }
+
+        [Test]
+        public void OneFightAtATime()
+        {
+            var door = new FightDoor();
+            Assert.IsFalse(door.TryTake(out _), "nobody asked, so there is none, not even the test fight");
+            var order = FightOrder.Test(Shipped.Value, 1);
+            Assert.IsTrue(door.TryOpen(order));
+            Assert.IsFalse(door.TryOpen(FightOrder.Test(Shipped.Value, 2)), "a second tap");
+            Assert.IsFalse(door.TryOpen(null));
+            Assert.IsTrue(door.TryTake(out var taken));
+            Assert.AreSame(order, taken);
+            Assert.IsFalse(door.TryTake(out taken));
+            Assert.IsNull(taken);
+            Assert.IsTrue(door.TryOpen(null), "the next one");
+            Assert.IsTrue(door.TryTake(out taken));
+            Assert.IsNull(taken, "the test fight");
+        }
+
+        [Test]
+        public void ACallWhileItLoads()
+        {
+            var session = new FightSession();
+            session.Pause();
+            var fight = Start(1);
+            session.Bring(fight);
+            Assert.AreEqual(Hold.Player, fight.Clock.Holds);
+            fight.Pass(0.1f);
+            Assert.AreEqual(0, fight.State.Tick);
+            session.GoOn();
+            fight.Pass(0.1f);
+            Assert.AreEqual(3, fight.State.Tick);
+
+            session = new FightSession();
+            session.Pause();
+            session.GoOn();
+            session.Bring(Start(1));
+            Assert.IsFalse(session.Fight!.Clock.IsHeld);
+            PlayToTheEnd(session.Fight);
+            session.Pause();
+            Assert.IsFalse(session.Fight.Clock.IsHeld, "nothing runs any more");
+        }
+
         /// <summary>A defeat, and on: the screen lies still at the last tick and goes on in the next one.</summary>
         [Test]
         public void ContinueAfterADefeat()
@@ -382,15 +529,28 @@ namespace Game.BattleView.Tests
             var order = FightOrder.Test(Shipped.Value, 4);
             var weak = order.Party.Select(unit => unit with { MaxHealth = 300, Attack = 1 }).ToArray();
             var fight = new FightOrder(order.Stage, weak, 4).Start(Shipped.Value);
+            fight.Press(BattleInput.Continue(0, 0)); // nothing to continue yet
+            fight.Ticked += () =>
+            {
+                if (fight.State.Outcome == BattleOutcome.Defeat) fight.Press(new BattleInput(0, 0, 1, InputAction.Skill, 2)); // a finger that comes too late
+            };
             PlayToTheEnd(fight);
             Assert.AreEqual(BattleOutcome.Defeat, fight.State.Outcome);
+            Assert.AreEqual(0, fight.State.Continues);
+            fight.Press(new BattleInput(0, 0, 1, InputAction.Skill, 2));
             var tick = fight.State.Tick;
             for (var i = 0; i < 60; i++) fight.Pass(Picture);
             Assert.AreEqual((tick, 1f), (fight.State.Tick, fight.Clock.Blend));
             fight.Press(BattleInput.Continue(0, 0));
+            fight.Press(BattleInput.Continue(0, 0));
+            fight.Clock.Set(Hold.CutIn, true);
+            fight.Pass(Picture);
+            Assert.AreEqual((tick, 1f), (fight.State.Tick, fight.Clock.Blend), "not behind a stop");
+            fight.Clock.Set(Hold.CutIn, false);
             fight.Pass(Picture);
             Assert.AreEqual((tick + 1, BattleOutcome.Running), (fight.State.Tick, fight.State.Outcome));
             Assert.AreEqual(1, fight.State.Continues);
+            Assert.IsEmpty(fight.Inputs, "late taps are gone, and the server writes a Continue itself");
             Assert.IsTrue(fight.Figures.Take(4).All(f => f.Pose != Pose.Ko));
         }
 
@@ -481,6 +641,8 @@ namespace Game.BattleView.Tests
         private static Battle Alone(Fight fight) => Battle.Create(fight.Rules, fight.Setup, fight.Seed);
 
         private static FieldLayout Layout(int width, int height, int safeBottom) => new FieldLayout(width, height, safeBottom, 20_000, 4_000);
+
+        private static (int, int, InputAction, int) Tap(BattleInput input) => (input.PlayerSlot, input.UnitSlot, input.Action, input.TargetSlot);
 
         /// <summary>The time of the sim alone, without the ways between the battles.</summary>
         private static void Tick(Fight fight, float seconds)

@@ -16,6 +16,7 @@ namespace Game.BattleView
 
         public void OnScene(SceneFrame frame)
         {
+            if (frame.SceneName != SceneNames.Battle) BattleScreen.AnotherScene();
             if (frame.SceneName == SceneNames.Battle) frame.gameObject.AddComponent<BattleScreen>().Begin(frame);
             // The test fight needs no server. So a development build shows it on the start screen too, where a phone without one stays.
             else if (frame.SceneName == SceneNames.Home || (frame.SceneName == SceneNames.Boot && Debug.isDebugBuild))
@@ -36,7 +37,7 @@ namespace Game.BattleView
             {
                 var texts = await GameTexts.LoadAsync();
                 if (this == null) return;
-                _button = PlainControls.Press("test-fight", () => BattleScreen.Open(), false);
+                _button = PlainControls.Press("test-fight", () => BattleScreen.OpenTest(), false);
                 _button.text = texts.Text(TextIds.TestFight);
                 _button.style.position = Position.Absolute;
                 _button.style.left = _button.style.right = 48;

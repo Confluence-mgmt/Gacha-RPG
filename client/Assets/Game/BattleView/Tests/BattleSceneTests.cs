@@ -82,7 +82,7 @@ namespace Game.BattleView.Tests
         {
             yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
             yield return Until(() => Frame().Menu.Q<Button>("test-fight") != null);
-            BattleScreen.Open();
+            BattleScreen.OpenTest();
             yield return Until(() => SceneManager.GetActiveScene().name == SceneNames.Battle);
         }
 
@@ -96,12 +96,30 @@ namespace Game.BattleView.Tests
         /// <summary>Another feature waits for the fight in the same way.</summary>
         private static IEnumerator Ready(Found found)
         {
-            yield return SceneManager.LoadSceneAsync(SceneNames.Battle, LoadSceneMode.Single);
-            found.It = Frame().GetComponent<BattleScreen>();
+            var before = InBattle();
+            Assert.IsTrue(BattleScreen.OpenTest());
+            Assert.IsFalse(BattleScreen.OpenTest(), "one is loading already");
+            // Features get their turn in the Start of the frame: a moment after the scene is there.
+            yield return Until(() => InBattle() != null && InBattle() != before);
+            found.It = InBattle()!;
             var ready = false;
             found.It.WhenReady(() => ready = true);
             yield return Until(() => ready);
         }
+
+        [UnityTest]
+        public IEnumerator NobodyChoseAFight()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneNames.Battle, LoadSceneMode.Single);
+            yield return Until(() => InBattle() != null && Frame().Menu.Q<Label>("title") != null);
+            var title = Frame().Menu.Q<Label>("title");
+            var loading = title.text;
+            yield return Until(() => title.text != loading);
+            Assert.IsNull(InBattle()!.Fight);
+        }
+
+        /// <summary>Null as long as the old scene, or none, is there.</summary>
+        private static BattleScreen? InBattle() => UnityEngine.Object.FindObjectsByType<BattleScreen>(FindObjectsSortMode.None).FirstOrDefault();
 
         private static SceneFrame Frame() => UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single();
 

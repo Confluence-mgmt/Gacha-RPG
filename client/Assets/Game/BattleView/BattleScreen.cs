@@ -15,9 +15,10 @@ namespace Game.BattleView
     [DisallowMultipleComponent]
     public sealed class BattleScreen : MonoBehaviour
     {
-        private const int PicturesPerSecond = 60;
+        private static readonly FightDoor Door = new FightDoor();
+        private static AsyncOperation? _loading;
 
-        private static FightOrder? _next;
+        private readonly FightSession _session = new FightSession();
 
         private SceneFrame? _frame;
         private FightOrder? _order;
@@ -25,21 +26,19 @@ namespace Game.BattleView
         private PlainControls? _controls;
         private Action? _whenReady;
         private bool _plain = true, _leaving;
-        private int _rateBefore;
         private (float Width, float Height, float Bottom, float Top) _size;
 
         /// <summary>Null until it is loaded: <see cref="WhenReady"/>.</summary>
-        public Fight? Fight { get; private set; }
+        public Fight? Fight => _session.Fight;
 
         /// <summary>Where the field is, in units of the canvas. A new one whenever the size of the screen changes.</summary>
         public FieldLayout? Layout { get; private set; }
 
-        /// <summary>Goes to the Battle scene. Null: a fight to look at.</summary>
-        public static void Open(FightOrder? order = null)
-        {
-            _next = order;
-            SceneManager.LoadSceneAsync(SceneNames.Battle, LoadSceneMode.Single);
-        }
+        /// <summary>Goes to the Battle scene. False: a fight is loading already, and this one is ignored.</summary>
+        public static bool Open(FightOrder order) => Load(order ?? throw new ArgumentNullException(nameof(order)));
+
+        /// <summary>The same with a fight to look at: FightOrder.Test.</summary>
+        public static bool OpenTest() => Load(null);
 
         /// <summary>At once, if it is loaded already. Never, if the fight cannot start.</summary>
         public void WhenReady(Action then)
@@ -55,12 +54,10 @@ namespace Game.BattleView
             Apply();
         }
 
-        public void Pause()
-        {
-            if (Fight != null && !Fight.IsOver) Fight.Clock.Set(Hold.Player, true);
-        }
+        /// <summary>Also while it loads.</summary>
+        public void Pause() => _session.Pause();
 
-        public void GoOn() => Fight?.Clock.Set(Hold.Player, false);
+        public void GoOn() => _session.GoOn();
 
         public void Leave()
         {
@@ -70,7 +67,7 @@ namespace Game.BattleView
         /// <summary>The same fight again. The test fight gets new dice.</summary>
         public void Again()
         {
-            if (Go()) Open(_order);
+            if (Go()) Load(_order);
         }
 
         internal async void Begin(SceneFrame frame)
@@ -78,16 +75,15 @@ namespace Game.BattleView
             try
             {
                 _frame = frame;
-                (_order, _next) = (_next, null);
-                _rateBefore = Application.targetFrameRate;
-                Application.targetFrameRate = PicturesPerSecond; // phones do 30 when nobody asks
+                var asked = Door.TryTake(out _order);
                 var texts = await GameTexts.LoadAsync();
                 if (this == null) return; // the scene is gone already
-                _controls = new PlainControls(texts, () => Fight?.Clock.NextSpeed(), Pause, Leave);
+                _controls = new PlainControls(texts, () => Fight?.Clock.NextSpeed(), Pause, GoOn, Again, Leave);
                 frame.Menu.Add(_controls.Root);
                 Apply();
                 Fit(true);
-                await LoadAsync(frame);
+                if (asked) await LoadAsync(frame);
+                else _controls.CannotStart(); // never a fight that nobody chose
             }
             catch (Exception e)
             {
@@ -106,7 +102,7 @@ namespace Game.BattleView
             var painted = await painting;
             if (this == null) return;
             _stage = new BattleStage(frame, fight, new PlainPictures(painted));
-            Fight = fight;
+            _session.Bring(fight);
             Fit(true);
             Apply();
             _whenReady?.Invoke();
@@ -119,7 +115,7 @@ namespace Game.BattleView
             if (Fight == null || _stage == null || Layout == null) return;
             Fight.Pass(Time.unscaledDeltaTime);
             _stage.Draw();
-            _controls?.Show(Fight, Again, GoOn);
+            _controls?.Show(Fight);
         }
 
         /// <summary>A call, the home button, the app switcher. It stays paused, so nobody comes back into a fight that runs.</summary>
@@ -134,10 +130,26 @@ namespace Game.BattleView
             if (!focused && Application.isMobilePlatform) Pause();
         }
 
-        private void OnDestroy()
+        private void OnDestroy() => _stage?.Dispose();
+
+        private static bool Load(FightOrder? order)
         {
-            _stage?.Dispose();
-            Application.targetFrameRate = _rateBefore;
+            if (!Door.TryOpen(order)) return false;
+            _loading = SceneManager.LoadSceneAsync(SceneNames.Battle, LoadSceneMode.Single);
+            return true;
+        }
+
+        /// <summary>Another scene started. If the Battle scene came and went before its start, nobody took the fight.</summary>
+        internal static void AnotherScene()
+        {
+            if (_loading == null || _loading.isDone) Door.Close();
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Forget()
+        {
+            Door.Close();
+            _loading = null;
         }
 
         /// <summary>Asks the canvas and its SafeArea, never the screen: they are the ones that measure it.</summary>

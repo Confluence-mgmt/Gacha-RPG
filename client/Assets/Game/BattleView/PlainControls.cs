@@ -20,11 +20,14 @@ namespace Game.BattleView
         private readonly Button _speed, _pause, _main;
         private readonly VisualElement _top, _box;
         private (int Wave, int Speed, bool Held, BattleOutcome Outcome) _shown = (-1, 0, false, BattleOutcome.Running);
+        private readonly Action _goOn, _again;
         private Action? _press;
 
-        public PlainControls(StringTable texts, Action nextSpeed, Action pause, Action leave)
+        public PlainControls(StringTable texts, Action nextSpeed, Action pause, Action goOn, Action again, Action leave)
         {
             _texts = texts;
+            _goOn = goOn;
+            _again = again;
             Root = new VisualElement { name = "battle", pickingMode = PickingMode.Ignore };
             Root.style.position = Position.Absolute;
             Root.style.left = Root.style.right = Root.style.top = Root.style.bottom = 0;
@@ -70,7 +73,7 @@ namespace Game.BattleView
             Say(TextIds.CannotStart, null, null);
         }
 
-        public void Show(Fight fight, Action again, Action goOn)
+        public void Show(Fight fight)
         {
             var now = (fight.State.Wave, fight.Clock.Speed, (fight.Clock.Holds & Hold.Player) != 0, fight.State.Outcome);
             if (now == _shown) return;
@@ -80,8 +83,8 @@ namespace Game.BattleView
             Visible(_pause, !fight.IsOver);
             _wave.text = _texts.Text(TextIds.Wave, ("wave", fight.State.Wave + 1), ("waves", fight.State.WaveCount));
             _speed.text = _texts.Text(TextIds.Speed, ("speed", fight.Clock.Speed));
-            if (fight.IsOver) Say(fight.State.Outcome == BattleOutcome.Victory ? TextIds.Victory : TextIds.Defeat, TextIds.Again, again);
-            else if (now.Item3) Say(TextIds.Paused, TextIds.GoOn, goOn);
+            if (fight.IsOver) Say(fight.State.Outcome == BattleOutcome.Victory ? TextIds.Victory : TextIds.Defeat, TextIds.Again, _again);
+            else if (now.Item3) Say(TextIds.Paused, TextIds.GoOn, _goOn);
             else Visible(_box, false);
         }
 

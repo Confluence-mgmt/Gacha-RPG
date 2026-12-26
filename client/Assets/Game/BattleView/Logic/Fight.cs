@@ -72,7 +72,8 @@ namespace Game.BattleView
         /// <summary>The last hits, the oldest first. Whoever draws one says how long.</summary>
         public IReadOnlyList<Strike> Strikes => _strikes;
 
-        /// <summary>What was played so far. With the seed and the setup this is the whole fight, for the server and for a replay.</summary>
+        /// <summary>The taps that were played, for the server: with the seed and the setup they are the whole fight. A Continue is not among
+        /// them. It costs crystals, so the server writes it itself, at its own tick, and refuses a list that has one.</summary>
         public IReadOnlyList<BattleInput> Inputs => _inputs;
 
         public ulong Hash => _battle.StateHash();
@@ -84,10 +85,14 @@ namespace Game.BattleView
         /// <summary>After each tick, when Events and Figures are those of this tick. At 2x often twice in one picture.</summary>
         public event Action? Ticked;
 
-        /// <summary>For the next tick. The Tick in it does not matter, it is put in here. After the end only a Continue counts.</summary>
+        /// <summary>For the next tick. The Tick in it does not matter, it is put in here. A Continue counts after a defeat and nowhere else, everything
+        /// else only while the fight runs.</summary>
         public void Press(BattleInput input)
         {
-            if (!IsOver || input.Action == InputAction.Continue) _pressed.Add(input);
+            var counts = input.Action == InputAction.Continue
+                ? State.Outcome == BattleOutcome.Defeat && !_pressed.Exists(i => i.Action == InputAction.Continue)
+                : !IsOver;
+            if (counts) _pressed.Add(input);
         }
 
         /// <summary>Call it once for each picture.</summary>
@@ -100,15 +105,16 @@ namespace Game.BattleView
             if (!GoesOn) Clock.StayAtTheLastTick();
         }
 
-        /// <summary>The fight goes on at once.</summary>
+        /// <summary>The fight goes on at once, and whoever was still to come is there.</summary>
         public void SkipMoment()
         {
+            foreach (var figure in _figures) figure.ArriveBy(Clock.Time);
             Moment = default;
             Clock.TicksWait = false;
         }
 
         public FigurePlace Place(FieldLayout layout, Figure figure) => layout.Place(
-            figure.XAt(Clock.Blend), figure.DepthAt(Clock.Blend), figure.IsEnemy, figure.IsGiant, figure.Unit.Index);
+            figure.XAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.IsGiant, figure.Unit.Index);
 
         private bool GoesOn => !IsOver || (State.Outcome == BattleOutcome.Defeat && _pressed.Exists(i => i.Action == InputAction.Continue));
 
@@ -121,13 +127,12 @@ namespace Game.BattleView
             {
                 var input = _pressed[i];
                 _now[i] = new BattleInput(tick, input.PlayerSlot, input.UnitSlot, input.Action, input.TargetSlot);
-                _inputs.Add(_now[i]);
+                if (input.Action != InputAction.Continue) _inputs.Add(_now[i]);
             }
             _pressed.Clear();
             _battle.Step(new ReadOnlySpan<BattleInput>(_now, 0, count));
             Read(false);
             Ticked?.Invoke();
-            if (IsOver) _pressed.Clear(); // whatever came too late
         }
 
         private void Read(bool isStart)

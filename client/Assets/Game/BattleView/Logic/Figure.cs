@@ -9,6 +9,7 @@ namespace Game.BattleView
         /// <summary>A new enemy fades in, a fallen one fades out. A fallen unit of the player stays: it can be called back.</summary>
         public const float FadeTicks = 8, LieTicks = 14, ArriveTicks = 14;
 
+        private readonly float _homeRow;
         private float _fromX, _fromDepth, _x, _depth;
         private Pose? _action;
         private int _basics;
@@ -20,6 +21,7 @@ namespace Game.BattleView
             Unit = unit;
             Id = id;
             (_x, _depth) = (_fromX, _fromDepth) = (unit.Movement.X, unit.Movement.Y);
+            _homeRow = _depth;
         }
 
         /// <summary>To read: health, gauge, status, cooldowns. Nobody outside the sim changes it.</summary>
@@ -44,6 +46,12 @@ namespace Game.BattleView
         /// <summary>1/1000 of a field unit, as the sim counts.</summary>
         public float XAt(float blend) => _fromX + ((_x - _fromX) * blend);
         public float DepthAt(float blend) => _fromDepth + ((_depth - _fromDepth) * blend);
+
+        /// <summary>
+        /// The depth to draw. In the sim two of the party can stand on nearly one spot, before the same enemy. So here everyone of the party
+        /// keeps to the row where the team stood at the start, half of the way: all of them can be seen and tapped.
+        /// </summary>
+        public float RowAt(float blend) => IsEnemy ? DepthAt(blend) : (DepthAt(blend) + _homeRow) / 2;
 
         /// <summary>0: not to be seen.</summary>
         public float OpacityAt(double time)
@@ -98,6 +106,9 @@ namespace Game.BattleView
             if (!Unit.Alive) return Pose.Ko;
             return outcome == BattleOutcome.Victory && !IsEnemy ? Pose.Victory : Pose.Idle;
         }
+
+        /// <summary>Whoever is still on the way is there.</summary>
+        internal void ArriveBy(double now) => _cameAt = Math.Min(_cameAt, now - ArriveTicks);
 
         private static float Part(double share) => (float)Math.Min(1, Math.Max(0, share));
     }

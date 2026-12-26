@@ -27,6 +27,7 @@ namespace Game.BattleView
 
         private readonly IReadOnlyList<int> _speeds;
         private double _waiting;
+        private bool _over, _ticksWait;
         private int _speed;
 
         /// <param name="speeds">combat.auto.soloSpeeds, or coopSpeeds. The first one is on.</param>
@@ -47,11 +48,23 @@ namespace Game.BattleView
         public double Time { get; private set; }
 
         /// <summary>The display goes on and the fight waits: the party comes in, or the way to the next battle is shown.</summary>
-        internal bool TicksWait { get; set; }
+        internal bool TicksWait
+        {
+            get => _ticksWait;
+            set
+            {
+                _ticksWait = value;
+                if (value) DropLeftOver();
+            }
+        }
 
         public void NextSpeed() => _speed = (_speed + 1) % _speeds.Count;
 
-        public void Set(Hold why, bool on) => Holds = on ? Holds | why : Holds & ~why;
+        public void Set(Hold why, bool on)
+        {
+            Holds = on ? Holds | why : Holds & ~why;
+            if (on) DropLeftOver();
+        }
 
         internal void Add(float seconds, int ticksPerSecond)
         {
@@ -64,12 +77,26 @@ namespace Game.BattleView
 
         internal bool TakeTick()
         {
-            if (_waiting < 1) return false;
+            if (IsHeld || TicksWait || _waiting < 1) return false;
+            _over = false;
             _waiting--;
             return true;
         }
 
         /// <summary>No tick comes any more: stay at the last one.</summary>
-        internal void StayAtTheLastTick() => _waiting = Math.Min(1, _waiting);
+        internal void StayAtTheLastTick()
+        {
+            _over = true;
+            _waiting = Math.Min(1, _waiting);
+        }
+
+        /// <summary>
+        /// A slow picture brings time for several ticks. When one of them stops the fight, the rest must not run behind the stop (ruling R6)
+        /// nor after it. What is less than a tick stays: it is where the figures are drawn.
+        /// </summary>
+        private void DropLeftOver()
+        {
+            if (!_over) _waiting -= Math.Floor(_waiting);
+        }
     }
 }

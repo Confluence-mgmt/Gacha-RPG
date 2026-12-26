@@ -9,7 +9,8 @@ The looks are stand-ins (ruling R58): plain shapes in the frames of the later ar
 ## Open a fight
 
 `BattleScreen.Open(new FightOrder(stage, party, seed))` goes to the Battle scene. The setup is made by `Game.Sim.FromConfig`, as on the server.
-`BattleScreen.Open()` takes `FightOrder.Test`: the last stage with a boss and the first units of the config. The button `test-fight` on Home does
+A second call while one is loading is ignored and returns false. Without a call the scene says that the fight cannot start.
+`BattleScreen.OpenTest()` takes `FightOrder.Test`: the last stage with a boss and the first units of the config. The button `test-fight` on Home does
 that. A development build has it on the start screen as well, because the test fight needs no server.
 
 ## For the controls and the overlay (T-021)
@@ -24,20 +25,21 @@ screen.WhenReady(() => Build(screen));   // at once, or when the fight is loaded
 
 | Question | Answer |
 |---|---|
-| Where does a unit stand on the screen? | `fight.Place(screen.Layout, fight.Figures[i])`: feet, head, width, height, in units of the canvas from its top left. `i` is the place in `BattleState.Units`, so `Figures[event.Target]` was hit. `figure.OpacityAt(fight.Clock.Time)` is 0 when it is not there |
+| Where does a unit stand on the screen? | `fight.Place(screen.Layout, fight.Figures[i])`: feet, head, width, height, in units of the canvas from its top left. `i` is the place in `BattleState.Units`, so `Figures[event.Target]` was hit. `figure.OpacityAt(fight.Clock.Time)` is 0 when it is not there. The party keeps half of the way to the rows of the start, so two of them never hide each other: only in the picture, `State` has the real place |
 | Where may I put things? | `screen.Layout`: the field ends at `FieldHeight`, everything below is free. Ask in each picture, a tablet can be turned into a window of another size. `frame.Menu` begins at the top of the safe area, the canvas at the top of the screen |
 | What happened? | `fight.Ticked`: after each tick, with `fight.Events` and `fight.State` of just this tick. At 2x there are two in one picture, so do not look in Update |
 | Which hits are shown now? | `fight.Strikes`, with the time since when |
 | A tap | `fight.Press(new BattleInput(...))`. It counts in the next tick. Never change `State` |
+| The taps for the server | `fight.Inputs`. A Continue is not in there: it costs crystals, so the server writes it itself and refuses a list with one. Press it (`InputAction.Continue`) only when the server has said yes. It counts after a defeat and nowhere else |
 | Speed | `fight.Clock.NextSpeed()`, `Speed`. The steps come from the config |
-| Pause | `screen.Pause()`, `screen.GoOn()`. The phone pauses by itself in a call |
-| Stop for a cut-in or for something to read | `fight.Clock.Set(Hold.CutIn, true)`, `Hold.Reading`. Holds add up: it goes on when nobody holds |
+| Pause | `screen.Pause()`, `screen.GoOn()`. The phone pauses by itself in a call, also while the fight loads |
+| Stop for a cut-in or for something to read | `fight.Clock.Set(Hold.CutIn, true)`, `Hold.Reading`. Holds add up: it goes on when nobody holds. What a slow picture had left over is dropped |
 | Time for own animations | `fight.Clock.Time`, in ticks. It stands still in a pause and runs twice as fast at 2x |
 | Leave, again | `screen.Leave()`, `screen.Again()` |
 
 **Moments** (`fight.Moment`): the sim waits while the party comes in (`Opening`) and on the way to the next battle (`Between`). Order and times
 follow docs/REFERENCE_TOUR.md. This folder draws the circles of light, the dark and a plain line with a mark. The words START, LAST BATTLE and
-the name of the stage belong to T-021: `LeadsToTheLast`, `DarkAtTime`, `LineAtTime`, `MarkAtTime` say when. `fight.SkipMoment()` ends one.
+the name of the stage belong to T-021: `LeadsToTheLast`, `DarkAtTime`, `LineAtTime`, `MarkAtTime` say when. `fight.SkipMoment()` ends one, and everybody is there.
 A tap during a moment is kept and counts in the first tick after it.
 
 Layers: `frame.Background` and `frame.Menu` lie over the figures. The sorting orders of the sprites are the constants at the top of `BattleStage.cs`.
