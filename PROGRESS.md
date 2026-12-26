@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T02:56Z | T-075 part 2 approved, T-055 part 3 started
+Heartbeat: 2026-12-26T02:58Z | T-040: review found eleven points, being fixed
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-040 plain look and parts (PR 83, de480a7 green), fresh review running | reviewer | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
+| T-040 plain look and parts (PR 83): review of de480a7 found eleven points, being fixed. Then second round | worker | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
 | T-020 battle on screen (PR 84, 94c7d8e), fresh review running. Follow-up: units of the party that stand on one spot get a small offset in the picture by their place in the team | reviewer | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
 | T-028 frame player and ArtLab (PR 79): review of dd36fca found six points, being fixed | worker | - | claude/T-028-frame-player | ../Gacha-RPG-T-028 |
 | T-059 public matchmaking, second part (migration 0021) | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
