@@ -12,11 +12,11 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
 | T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | merged |
-| T-007 | Boot: log in and show a server value | serial | T-005, T-006 | approved 7e00f8e704ca68cbab1dd2d3ad4835ea1ad52be9 |
+| T-007 | Boot: log in and show a server value | serial | T-005, T-006 | merged |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
-| T-010 | Agent test A: build info panel | parallel | T-007 | todo |
-| T-011 | Agent test B: comfort settings | parallel | T-007 | todo |
+| T-010 | Agent test A: build info panel | parallel | T-007 | in flight |
+| T-011 | Agent test B: comfort settings | parallel | T-007 | in flight |
 | T-012 | Movement and reach | parallel | T-002, T-003 | merged |
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | merged |
@@ -25,7 +25,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-017 | Auto play rules | parallel | T-002, T-003 | merged |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | merged |
 | T-019 | First fight content and balance bot | serial | T-018, T-053 | merged |
-| T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | todo |
+| T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | in flight |
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | todo |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
 | T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | todo |
@@ -33,7 +33,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-025 | Style guide with three directions | parallel | none | parked |
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
-| T-028 | Frame player and ArtLab | parallel | T-007, T-037 | todo |
+| T-028 | Frame player and ArtLab | parallel | T-007, T-037 | in flight |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | todo |
 | T-030 | Master character: Kaeda, still | serial | T-036 | todo |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
@@ -55,7 +55,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-047 | Drops and Luck | parallel | T-043 | merged |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
-| T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | in flight |
+| T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | approved 48be028b57d516c17b7b409f05c6c4d0de40f4a6 |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
@@ -80,5 +80,11 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
-| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | approved 0be9c0f461c567b974fba7a9033ba6c287d610f9 |
+| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | in flight |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
+| T-077 | Menu frame and Home | serial | T-007, T-040 | todo |
+| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | todo |
+| T-079 | Units, equipment and growing | parallel | T-077 | todo |
+| T-080 | Summon | parallel | T-028, T-077 | todo |
+| T-081 | Shop, menu, friends and town | parallel | T-077 | todo |
+| T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-077, T-078 | todo |
