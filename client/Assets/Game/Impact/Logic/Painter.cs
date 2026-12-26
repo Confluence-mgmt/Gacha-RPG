@@ -1,0 +1,143 @@
+using System;
+using static Game.Impact.ImpactRows;
+
+namespace Game.Impact
+{
+    /// <summary>
+    /// The pictures, worked out pixel by pixel, so that no picture file is needed. White and gray: the look gives the color. The figure is a
+    /// stand-in, a person with a bell staff, until the art of T-029 and T-036 comes.
+    /// </summary>
+    public static class Painter
+    {
+        /// <summary>Red, green, blue and alpha of each pixel, the lowest row first, as Unity wants it.</summary>
+        public static byte[] Paint(ImpactPicture picture)
+        {
+            var (width, height) = SizeOf(picture);
+            var bytes = new byte[width * height * 4];
+            for (var row = 0; row < height; row++)
+                for (var column = 0; column < width; column++)
+                {
+                    // From -1 to 1, y upward.
+                    float x = ((column + .5f) / width * 2) - 1, y = ((row + .5f) / height * 2) - 1;
+                    var (gray, alpha) = At(picture, x, y);
+                    var at = ((row * width) + column) * 4;
+                    bytes[at] = bytes[at + 1] = bytes[at + 2] = (byte)(255 * Part(gray));
+                    bytes[at + 3] = (byte)(255 * Part(alpha));
+                }
+            return bytes;
+        }
+
+        public static (int Width, int Height) SizeOf(ImpactPicture picture) => picture switch
+        {
+            ImpactPicture.Square => (4, 4),
+            ImpactPicture.Spark => (128, 32),
+            ImpactPicture.Shard => (32, 32),
+            ImpactPicture.Glow => (64, 64),
+            ImpactPicture.Edge => (128, 128),
+            ImpactPicture.Burst => (256, 256),
+            ImpactPicture.Disc => (256, 256),
+            ImpactPicture.Panel => (256, 128),
+            _ => (384, 384),
+        };
+
+        private static (float Gray, float Alpha) At(ImpactPicture picture, float x, float y)
+        {
+            var far = (float)Math.Sqrt((x * x) + (y * y));
+            switch (picture)
+            {
+                case ImpactPicture.Square: return (1, 1);
+                case ImpactPicture.Glow: return (1, Smooth(1 - far));
+                case ImpactPicture.Disc: return (1, Soft(.94f - far, .05f));
+                case ImpactPicture.Spark:
+                    // A thin drop, its head on the right.
+                    var thick = .9f * (float)Math.Sqrt(Part((x + 1) / 1.7f)) * (x > .7f ? (float)Math.Sqrt(Part((.95f - x) / .25f)) : 1);
+                    return (1, Part((x + 1) / 1.2f) * Soft(thick - Math.Abs(y) - .06f, .25f));
+                case ImpactPicture.Shard: return (.75f + (.25f * y), Soft(Math.Min(Math.Min(.8f - x - (.5f * y), .85f + x - (.2f * y)), Math.Min(.8f - y + (.2f * x), .8f + y)), .08f));
+                case ImpactPicture.Burst:
+                    // Nine points of three lengths round a full middle.
+                    var turn = Math.Atan2(y, x) / (2 * Math.PI) * 9;
+                    var point = Math.Abs(turn - Math.Round(turn)) * 2;
+                    var length = .62f + (.33f * (((int)Math.Round(turn) + 9) * 4 % 9 / 8f));
+                    var reach = .2f + ((length - .2f) * (float)Math.Pow(1 - point, 2.2));
+                    return (1, Soft(reach - far, .08f));
+                case ImpactPicture.Edge: return (1, Smooth((Math.Max(Math.Abs(x), Math.Abs(y)) - .62f) / .38f));
+                case ImpactPicture.Panel:
+                    // Measured: at the left it begins at 296, at the right at 414, and ends at 783. So the slope is 118 of 487.
+                    var top = 1 - (118f / 487 * (x + 1));
+                    var light = 1 - (.45f * Math.Abs(y + .1f));
+                    return (light, Soft(top - y, .012f) * Soft(y + 1, .012f));
+                case ImpactPicture.FigureBack: return Back(x, y);
+                case ImpactPicture.FigureBody: return Body(x, y);
+                default: return Front(x, y);
+            }
+        }
+
+        /// <summary>A cloak in the wind, and long hair: both blow to the right, away from the enemy.</summary>
+        private static (float, float) Back(float x, float y)
+        {
+            var wave = .06f * (float)Math.Sin((x * 7) + (y * 3));
+            var cloak = Math.Min(Math.Min(.42f - (.55f * x) - y + wave, y + .9f - (.45f * Part(x)) + wave), Math.Min(x + .3f, .9f - x));
+            var hair = Capsule(x, y + wave, -.02f, .6f, .62f, .5f, .15f, .03f);
+            var second = Capsule(x, y - wave, 0, .52f, .5f, .28f, .11f, .02f);
+            var isHair = Math.Max(hair, second) > cloak;
+            var fold = .5f + (.5f * (float)Math.Sin((x * 16) - (y * 5)));
+            return (isHair ? .92f : .3f + (.16f * fold), Soft(Math.Max(cloak, Math.Max(hair, second)), .012f));
+        }
+
+        private static (float, float) Body(float x, float y)
+        {
+            var head = Ellipse(x, y, -.1f, .56f, .17f, .2f);
+            var hair = Math.Min(Ellipse(x, y, -.07f, .61f, .21f, .21f), (.62f * (x + .1f)) + (y - .52f));
+            var neck = Capsule(x, y, -.06f, .42f, -.03f, .28f, .07f, .09f);
+            var chest = Math.Max(Capsule(x, y, -.2f, .2f, .2f, .22f, .13f, .13f), Capsule(x, y, 0, .15f, .04f, -.3f, .24f, .17f));
+            var coat = Math.Min(Math.Min(-.18f - y + .1f, y + .92f), .23f + (.32f * (-.2f - y)) - Math.Abs(x - .05f));
+            var all = Math.Max(Math.Max(head, hair), Math.Max(neck, Math.Max(chest, coat)));
+            var gray = hair > 0 ? .95f : head > 0 || (neck > 0 && chest < .02f) ? 1f : coat > chest ? .42f : .58f;
+            // Light from the left, where the enemy is.
+            gray *= 1 - (.3f * Part((x + .2f) * 1.6f));
+            if (Math.Abs(x - .02f - (.1f * (y - .1f))) < .012f && y < .26f && y > -.85f) gray = .9f; // the seam of the coat
+            if (Math.Abs(y + .2f) < .03f && chest > 0) gray = .95f; // the belt
+            var eye = Ellipse(x, y, -.19f, .55f, .035f, .018f);
+            if (eye > 0) gray = .1f;
+            return (gray, Soft(all, .012f));
+        }
+
+        /// <summary>An arm that points the staff at the enemy, and the bell at its head.</summary>
+        private static (float, float) Front(float x, float y)
+        {
+            var arm = Math.Max(Capsule(x, y, .2f, .2f, .02f, -.08f, .1f, .075f), Capsule(x, y, .02f, -.08f, -.3f, .02f, .075f, .055f));
+            var hand = Ellipse(x, y, -.34f, .035f, .07f, .06f);
+            var staff = Capsule(x, y, .62f, -.36f, -.66f, .18f, .022f, .022f);
+            // The bell hangs at the end: narrow above, wide below, with a lip.
+            float bx = x + .72f, by = y - .03f;
+            var bell = Math.Min(Math.Min(.18f - by, by + .16f), .075f + (.42f * Part((.16f - by) / .32f) * .3f) - Math.Abs(bx));
+            var lip = Capsule(x, y, -.88f, -.13f, -.56f, -.13f, .025f, .025f);
+            var all = Math.Max(Math.Max(arm, hand), Math.Max(staff, Math.Max(bell, lip)));
+            var gray = hand > 0 ? 1f : Math.Max(bell, lip) > 0 ? .95f - (.35f * Part((bx + .1f) * 3)) : staff > Math.Max(arm, 0) ? .8f : .5f + (.15f * Part(-x + .1f));
+            return (gray, Soft(all, .012f));
+        }
+
+        // Each says how far inside a point is: above 0 it is in.
+        private static float Ellipse(float x, float y, float atX, float atY, float wide, float high)
+        {
+            float dx = (x - atX) / wide, dy = (y - atY) / high;
+            return (1 - (float)Math.Sqrt((dx * dx) + (dy * dy))) * Math.Min(wide, high);
+        }
+
+        private static float Capsule(float x, float y, float fromX, float fromY, float toX, float toY, float fromWide, float toWide)
+        {
+            float wayX = toX - fromX, wayY = toY - fromY;
+            var along = Part((((x - fromX) * wayX) + ((y - fromY) * wayY)) / ((wayX * wayX) + (wayY * wayY)));
+            float dx = x - fromX - (wayX * along), dy = y - fromY - (wayY * along);
+            return Mix(fromWide, toWide, along) - (float)Math.Sqrt((dx * dx) + (dy * dy));
+        }
+
+        private static float Soft(float inside, float rim) => Part(.5f + (inside / rim));
+
+        private static float Smooth(float share)
+        {
+            share = Part(share);
+            return share * share * (3 - (2 * share));
+        }
+    }
+}

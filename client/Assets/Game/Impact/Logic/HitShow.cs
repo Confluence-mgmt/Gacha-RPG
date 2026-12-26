@@ -1,0 +1,250 @@
+using System;
+using Game.BattleView;
+using Game.Config;
+using Game.Sim;
+using Element = Game.Sim.Element;
+using static Game.Impact.ImpactRows;
+
+namespace Game.Impact
+{
+    /// <summary>
+    /// What a hit does to the picture: the two stand still for a moment, the field shakes, light and sparks at the one who was hit. The times
+    /// of the config pass with the clock of the fight, so at 2x all is twice as fast; only light runs on a real clock.
+    /// </summary>
+    internal sealed class HitShow
+    {
+        public const int Pieces = FirstSpark + MostSparks + 2;
+        internal const int Shards = 12;
+
+        private const int FirstFloor = 1, MostFloors = 4, FirstBurst = FirstFloor + MostFloors, MostBursts = 6, FirstSpark = FirstBurst + MostBursts, MostSparks = 96;
+        private const int ScreenAt = FirstSpark + MostSparks, EdgeAt = ScreenAt + 1;
+        private const float TickMs = 1000f / SimInfo.TicksPerSecond, PushTicks = 7, ShardSeconds = .5f, Spill = 90;
+        private const string Light = "sign";
+
+        private static readonly string[] Tints = { Light, "element_fire", "element_water", "element_earth", "element_light", "element_dark" };
+
+        private readonly Fight _fight;
+        private readonly ImpactRules _rules;
+        private readonly float[] _stop, _speed, _push;
+        private readonly double[] _pushedAt;
+        private readonly Spark[] _sparks = new Spark[MostSparks];
+        private readonly Lit[] _bursts = new Lit[MostBursts], _floors = new Lit[MostFloors];
+        private readonly Shard[] _shards = new Shard[Shards];
+        private int _nextSpark, _nextBurst, _nextFloor;
+        private double _time, _shakeAt = double.NegativeInfinity, _screenAt = double.NegativeInfinity, _shardsAt = double.NegativeInfinity;
+        private StrikeRules _shake = new StrikeRules(), _screen = new StrikeRules();
+        private Dice _dice = new Dice(0x2545F491);
+        private float _turnX = 1, _turnY = -.6f;
+        private int _shakeStep;
+
+        public HitShow(Fight fight, ImpactRules rules)
+        {
+            _fight = fight;
+            _rules = rules;
+            var count = fight.Figures.Count;
+            (_stop, _speed, _push, _pushedAt) = (new float[count], new float[count], new float[count], new double[count]);
+            _time = fight.Clock.Time;
+        }
+
+        public float ShakeX { get; private set; }
+        public float ShakeY { get; private set; }
+        public float Zoom { get; private set; } = 1;
+        public float FocusX { get; private set; }
+        public float FocusY { get; private set; }
+
+        public static string TintOf(Element element) => Tints[(int)element];
+
+        /// <param name="flashes">The guard allows it.</param>
+        public void Strike(StrikeKind kind, StrikeRules row, int source, int target, Element element, bool flashes, double now, FieldLayout layout)
+        {
+            var time = _fight.Clock.Time;
+            if (kind == StrikeKind.Last)
+                for (var i = 0; i < _stop.Length; i++) Stop(i, row);
+            else
+            {
+                Stop(source, row);
+                Stop(target, row);
+            }
+            if (row.ShakeMs > 0 && row.ShakeSize * Left(_time) >= _shake.ShakeSize * Left(_shakeAt)) (_shake, _shakeAt, _shakeStep) = (row, time, -1);
+            if (flashes && (row.ScreenBp > 0 || row.EdgeBp > 0)) (_screen, _screenAt) = (row, now);
+            if (kind == StrikeKind.Break) Shatter(now, layout);
+            if (target < 0) return;
+
+            var figure = _fight.Figures[target];
+            var place = _fight.Place(layout, figure);
+            var middle = place.FeetY - (place.Height / 2);
+            (FocusX, FocusY) = (place.X, middle);
+            if (row.PushSize > 0) (_push[target], _pushedAt[target]) = (figure.IsEnemy ? -row.PushSize : row.PushSize, time);
+            if (flashes && row.FlashSize > 0) Next(_bursts, ref _nextBurst) = new Lit { X = place.X, Y = middle, Size = row.FlashSize, At = now, Lasts = row.FlashMs / 1000f, Turn = _dice.Between(0, 40), Tint = Light };
+            if (row.FloorMs > 0) Next(_floors, ref _nextFloor) = new Lit { X = place.X, Y = place.FeetY, Size = place.Width * 2.2f, At = time, Lasts = row.FloorMs / TickMs, Tint = TintOf(element) };
+            var count = row.SparksMin + (int)(_dice.Next() * (row.SparksMax - row.SparksMin + 1));
+            for (var i = 0; i < count; i++)
+            {
+                var way = _dice.Between(0, 2 * (float)Math.PI);
+                Next(_sparks, ref _nextSpark) = new Spark
+                {
+                    X = place.X, Y = middle, At = time, Way = way, Tint = i % 3 == 0 ? Light : TintOf(element),
+                    Far = place.Width * _dice.Between(.5f, 1.3f), Long = _dice.Between(60, 130), Lasts = _rules.SparksStayMs / TickMs * _dice.Between(.75f, 1),
+                };
+            }
+
+            float Left(double since) => row.ShakeMs == 0 ? 0 : 1 - Part((float)(time - since) * TickMs / Math.Max(1, _shake.ShakeMs));
+        }
+
+        /// <summary>The time of the clock has passed: who lags, catches up. Before the figures are drawn.</summary>
+        public void Pass()
+        {
+            var time = _fight.Clock.Time;
+            var passed = (float)(time - _time);
+            _time = time;
+            var figures = _fight.Figures;
+            for (var i = 0; i < _stop.Length; i++)
+            {
+                var stands = Math.Min(passed, _stop[i]);
+                _stop[i] -= stands;
+                var late = figures[i].Late + (stands * (1 - _speed[i]));
+                if (_speed[i] == 0) late = Math.Min(late, Math.Max(figures[i].Late, _rules.LatestMs / TickMs));
+                figures[i].Late = Math.Max(0, late - (passed - stands)); // it runs twice as fast until it is there
+                if (_push[i] == 0) continue;
+                var back = 1 - Part((float)(time - _pushedAt[i]) / PushTicks);
+                figures[i].AsideX = _push[i] * back * back;
+                if (back == 0) _push[i] = 0;
+            }
+        }
+
+        /// <param name="calmFlash">1, or less when the player wants no flashes.</param>
+        public void Draw(Piece[] field, Piece[] over, int shards, double now, float calmFlash, float calmShake, FieldLayout layout)
+        {
+            var time = _fight.Clock.Time;
+            Shake(time, calmShake);
+            for (var i = 0; i < MostFloors; i++)
+            {
+                ref var lit = ref _floors[i];
+                ref var piece = ref field[FirstFloor + i];
+                piece.Alpha = 0;
+                if (lit.Lasts == 0 || Age(time, lit.At, lit.Lasts) is var age && age >= 1) continue;
+                Put(ref piece, ImpactPicture.Glow, lit.X, lit.Y, lit.Size, lit.Size * .3f, 0, .8f * (1 - age) * Math.Max(.5f, calmFlash), lit.Tint);
+            }
+            for (var i = 0; i < MostBursts; i++)
+            {
+                ref var lit = ref _bursts[i];
+                ref var piece = ref field[FirstBurst + i];
+                piece.Alpha = 0;
+                if (lit.Lasts == 0 || Age(now, lit.At, lit.Lasts) is var age && age >= 1) continue;
+                var size = lit.Size * (.75f + (.25f * age));
+                Put(ref piece, ImpactPicture.Burst, lit.X, lit.Y, size, size, lit.Turn, (1 - (.6f * age)) * calmFlash, lit.Tint);
+            }
+            for (var i = 0; i < MostSparks; i++)
+            {
+                ref var spark = ref _sparks[i];
+                ref var piece = ref field[FirstSpark + i];
+                piece.Alpha = 0;
+                if (spark.Lasts == 0 || Age(time, spark.At, spark.Lasts) is var age && age >= 1) continue;
+                var gone = spark.Far * (.25f + (.75f * Settle(age)));
+                Put(ref piece, ImpactPicture.Spark, spark.X + ((float)Math.Cos(spark.Way) * gone), spark.Y - ((float)Math.Sin(spark.Way) * gone),
+                    spark.Long * (1 - (.6f * age)), 14 * (1 - (.5f * age)), spark.Way * 180 / (float)Math.PI, 1 - (age * age), spark.Tint);
+            }
+            var left = calmFlash < 1 ? 0 : 1 - Age(now, _screenAt, Math.Max(1, _screen.FlashMs) / 1000f);
+            float wide = layout.Width + (2 * Spill), high = layout.FieldHeight + Spill;
+            Put(ref field[ScreenAt], ImpactPicture.Square, layout.Width / 2, (layout.FieldHeight - Spill) / 2, wide, high, 0, _screen.ScreenBp / 10_000f * left, Light);
+            Put(ref field[EdgeAt], ImpactPicture.Edge, layout.Width / 2, layout.FieldHeight / 2, layout.Width, layout.FieldHeight, 0, _screen.EdgeBp / 10_000f * left, Light);
+            for (var i = 0; i < Shards; i++)
+            {
+                ref var piece = ref over[shards + i];
+                var t = (float)(now - _shardsAt);
+                piece.Alpha = 0;
+                if (!(t < ShardSeconds)) continue;
+                var shard = _shards[i];
+                Put(ref piece, ImpactPicture.Shard, shard.X + (shard.Right * t), shard.Y - (shard.Up * t) + (1500 * t * t), shard.Size, shard.Size, shard.Turn + (shard.Spin * t), 1 - Part((t / ShardSeconds * 2) - 1), "skill");
+            }
+        }
+
+        /// <summary>What covers the whole field. It gives way when there would be too much of it.</summary>
+        public static bool HasLight(Piece[] field) => field[ScreenAt].Alpha > 0 || field[EdgeAt].Alpha > 0;
+        public static void NoLight(Piece[] field) => field[ScreenAt].Alpha = field[EdgeAt].Alpha = 0;
+
+        public void Clear()
+        {
+            Array.Clear(_stop, 0, _stop.Length);
+            Array.Clear(_push, 0, _push.Length);
+            Array.Clear(_sparks, 0, _sparks.Length);
+            Array.Clear(_bursts, 0, _bursts.Length);
+            Array.Clear(_floors, 0, _floors.Length);
+            _shakeAt = _screenAt = _shardsAt = double.NegativeInfinity;
+            _time = _fight.Clock.Time;
+            (ShakeX, ShakeY, Zoom) = (0, 0, 1);
+            foreach (var figure in _fight.Figures) (figure.Late, figure.AsideX, figure.AsideY) = (0, 0, 0);
+        }
+
+        internal static void Put(ref Piece piece, ImpactPicture picture, float x, float y, float width, float height, float turn, float alpha, string tint)
+        {
+            (piece.Picture, piece.X, piece.Y, piece.Width, piece.Height) = (picture, x, y, width, height);
+            (piece.Turn, piece.Alpha, piece.Tint, piece.IsGhost) = (turn, alpha, tint, false);
+        }
+
+        private void Stop(int figure, StrikeRules row)
+        {
+            if (figure < 0) return;
+            _stop[figure] = Math.Max(_stop[figure], row.FreezeMs / TickMs);
+            _speed[figure] = row.SlowBp / 10_000f;
+        }
+
+        /// <summary>Measured: a new point about every fifteenth of a second, right and up, then left and down, smaller and smaller.</summary>
+        private void Shake(double time, float calm)
+        {
+            var ms = (float)(time - _shakeAt) * TickMs;
+            (ShakeX, ShakeY, Zoom) = (0, 0, 1);
+            if (!(ms < _shake.ShakeMs) || calm == 0 || _fight.Clock.IsHeld) return;
+            var step = (int)(ms / _rules.ShakeStepMs);
+            if (step != _shakeStep)
+            {
+                _shakeStep = step;
+                var way = (step % 2 == 0 ? 1 : -1) * _dice.Between(.45f, .9f);
+                (_turnX, _turnY) = ((float)Math.Cos(way) * (step % 2 == 0 ? 1 : -1), -(float)Math.Sin(Math.Abs(way)) * (step % 2 == 0 ? 1 : -1));
+            }
+            var size = _shake.ShakeSize * calm * (1 - Part(step * _rules.ShakeStepMs / (float)_shake.ShakeMs));
+            (ShakeX, ShakeY) = (_turnX * size, _turnY * size);
+            Zoom = 1 + (_shake.ZoomBp / 10_000f * calm * (1 - Part((2 * ms / _shake.ShakeMs) - 1)));
+        }
+
+        /// <summary>The Break bar is the strip under the field. Its pieces fly up from there.</summary>
+        private void Shatter(double now, FieldLayout layout)
+        {
+            _shardsAt = now;
+            for (var i = 0; i < Shards; i++)
+                _shards[i] = new Shard
+                {
+                    X = layout.Width * (.08f + (.84f * (i + _dice.Next()) / Shards)), Y = layout.FieldHeight - FieldLayout.BossStripHeight, Size = _dice.Between(26, 58),
+                    Right = _dice.Between(-160, 160), Up = _dice.Between(380, 760), Turn = _dice.Between(0, 360), Spin = _dice.Between(-500, 500),
+                };
+        }
+
+        private static float Age(double now, double since, float lasts) => Part((float)((now - since) / lasts));
+
+        private static ref T Next<T>(T[] ring, ref int next) where T : struct
+        {
+            ref var one = ref ring[next];
+            next = (next + 1) % ring.Length;
+            return ref one;
+        }
+
+        private struct Spark
+        {
+            public float X, Y, Way, Far, Long, Lasts;
+            public double At;
+            public string Tint;
+        }
+
+        private struct Lit
+        {
+            public float X, Y, Size, Lasts, Turn;
+            public double At;
+            public string Tint;
+        }
+
+        private struct Shard
+        {
+            public float X, Y, Size, Right, Up, Turn, Spin;
+        }
+    }
+}

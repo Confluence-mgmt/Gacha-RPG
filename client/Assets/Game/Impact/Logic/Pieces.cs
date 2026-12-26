@@ -1,0 +1,96 @@
+using System;
+using Game.Config;
+using ActionSlot = Game.Sim.ActionSlot;
+
+namespace Game.Impact
+{
+    /// <summary>The rows of design add-on 7.2, the weakest first: of several in one tick the strongest one shakes and flashes.</summary>
+    public enum StrikeKind { Basic, Skill, Critical, Arts, Break, Last }
+
+    /// <summary>What can be drawn. <see cref="Painter"/> makes all of it.</summary>
+    public enum ImpactPicture
+    {
+        Square, Glow, Burst, Spark, Shard,
+        /// <summary>A light round the rim of the field, clear in the middle.</summary>
+        Edge,
+        Disc,
+        /// <summary>The bright band behind a figure. Its upper edge falls to the right.</summary>
+        Panel,
+        // The stand-in of a cut-in, in three layers.
+        FigureBack, FigureBody, FigureFront,
+    }
+
+    /// <summary>One picture on the screen. The middle, in units of the canvas, y from the top. A turn is in degrees, against the clock.</summary>
+    public struct Piece
+    {
+        public ImpactPicture Picture;
+        public float X, Y, Width, Height, Turn;
+
+        /// <summary>0: not to be seen.</summary>
+        public float Alpha;
+
+        /// <summary>A color of the look.</summary>
+        public string Tint;
+
+        /// <summary>A shadow of a figure in one color, beside it.</summary>
+        public bool IsGhost;
+    }
+
+    /// <summary>A word of a cut-in. The middle, as for a piece.</summary>
+    public struct WordPlace
+    {
+        public float X, Y, Scale, Alpha;
+    }
+
+    /// <summary>What to look for in the config.</summary>
+    public static class ImpactRows
+    {
+        public static StrikeRules Of(this StrikeTable table, StrikeKind kind) => kind switch
+        {
+            StrikeKind.Basic => table.Basic,
+            StrikeKind.Skill => table.Skill,
+            StrikeKind.Critical => table.Critical,
+            StrikeKind.Arts => table.Arts,
+            StrikeKind.Break => table.Break,
+            _ => table.Last,
+        };
+
+        public static CutInSteps Of(this CutInTable table, ActionSlot level) =>
+            level == ActionSlot.SuperArts ? table.SuperArts : level == ActionSlot.TrueArts ? table.TrueArts : table.Arts;
+
+        public static int Of(this CutInRules lengths, ActionSlot level) =>
+            level == ActionSlot.SuperArts ? lengths.SuperArtsMs : level == ActionSlot.TrueArts ? lengths.TrueArtsMs : lengths.ArtsMs;
+
+        public static bool IsArts(ActionSlot slot) => slot == ActionSlot.Arts || slot == ActionSlot.TrueArts || slot == ActionSlot.SuperArts;
+
+        internal static float Part(float share) => share > 0 ? Math.Min(1, share) : 0;
+        internal static float Mix(float from, float to, float share) => from + ((to - from) * share);
+
+        /// <summary>Fast at first, and it settles.</summary>
+        internal static float Settle(float share)
+        {
+            var left = 1 - Part(share);
+            return 1 - (left * left * left);
+        }
+    }
+
+    /// <summary>Only for looks. The dice of the fight are never touched (law 2).</summary>
+    internal struct Dice
+    {
+        private uint _state;
+
+        public Dice(uint seed) => _state = seed;
+
+        /// <summary>From 0, below 1.</summary>
+        public float Next()
+        {
+            // xorshift32, G. Marsaglia, "Xorshift RNGs", 2003
+            _state ^= _state << 13;
+            _state ^= _state >> 17;
+            _state ^= _state << 5;
+            return (_state >> 8) / 16777216f;
+        }
+
+        public float Between(float least, float most) => least + ((most - least) * Next());
+    }
+}

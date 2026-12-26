@@ -1,0 +1,127 @@
+using System;
+using Game.BattleView;
+using Game.Config;
+using ActionSlot = Game.Sim.ActionSlot;
+using static Game.Impact.ImpactRows;
+
+namespace Game.Impact
+{
+    /// <summary>How a cut-in looks at each moment of it. What was measured, and what is ours: README.md.</summary>
+    internal static class CutInShow
+    {
+        public const int Pieces = FirstShard + HitShow.Shards, FirstShard = LineAt + 2;
+
+        private const int PanelAt = 0, BorderAt = 1, FirstStreak = 3, Streaks = 14, FirstGhost = FirstStreak + Streaks, Ghosts = 3, FirstLayer = FirstGhost + Ghosts, Layers = 3;
+        private const int WhiteAt = FirstLayer + Layers, BandAt = WhiteAt + 1, LineAt = BandAt + 1;
+        // From the foot of the field, as the recording has them at 1085.
+        private const float PanelTop = 789, PanelFoot = 302, BandMiddle = 227, BandHeight = 116, ArtsMiddle = 631, ArtsHeight = 658, WideMiddle = 560, DiscMiddle = 538, DiscSize = 628;
+        private const string Dark = "night", Bright = "sign";
+
+        private static readonly string[] GhostTints = { "element_fire", "element_earth", "element_water" };
+        private static readonly ImpactPicture[] Figures = { ImpactPicture.FigureBack, ImpactPicture.FigureBody, ImpactPicture.FigureFront };
+        // Each layer has its own way: what is nearer goes farther in the same time.
+        private static readonly float[] Ways = { .6f, 1, 1.6f };
+
+        /// <param name="ms">Since it began.</param>
+        /// <param name="length">How long this one is, short or not.</param>
+        /// <param name="isBright">The guard let the panel shine. Else it is dark.</param>
+        /// <param name="isLit">The same for the white light in the middle.</param>
+        /// <param name="isWhole">Else only the name, for an Arts of somebody else.</param>
+        public static void Draw(Piece[] over, ref WordPlace name, ref WordPlace levelWord, float ms, float length, ActionSlot level, CutInSteps steps, string tint, bool isBright, bool isLit, bool isWhole, FieldLayout layout)
+        {
+            Clear(over, ref name, ref levelWord);
+            if (ms >= length) return;
+            float foot = layout.FieldHeight, middle = layout.Width / 2, stands = steps.StrikeMs + steps.EntryMs, leavesAt = length - steps.ExitMs;
+            var leaves = Part((ms - leavesAt) / Math.Max(1, steps.ExitMs));
+            Name(over, ref name, ref levelWord, ms, steps, level, tint, 1 - leaves, layout);
+            if (!isWhole) return;
+
+            var isWide = level != ActionSlot.Arts;
+            var isSuper = level == ActionSlot.SuperArts;
+            var comes = Settle((ms - steps.StrikeMs) / steps.EntryMs);
+            var stays = Part((ms - stands) / Math.Max(1, leavesAt - stands));
+            float top = isWide ? 0 : foot - PanelTop, bottom = isWide ? foot : foot - PanelFoot;
+            var width = isSuper ? Mix(720, 980, comes) + (60 * stays) + (200 * leaves) : layout.Width;
+            if (ms >= steps.StrikeMs)
+            {
+                HitShow.Put(ref over[PanelAt], isWide ? ImpactPicture.Square : ImpactPicture.Panel, middle, (top + bottom) / 2, width, bottom - top, 0, .9f * (1 - leaves), isBright ? tint : Dark);
+                for (var i = 0; i < 2 && isSuper; i++)
+                    HitShow.Put(ref over[BorderAt + i], ImpactPicture.Glow, middle + ((i * 2 - 1) * width / 2), foot / 2, 70, foot * 1.4f, 0, 1 - leaves, "gold");
+            }
+            for (var i = 0; i < Streaks; i++)
+            {
+                // Lines that rush by toward the enemy, from the first moment on. Fewer while it stands.
+                float share = Fraction(i * .618f), run = Fraction((i * .37f) + (ms / 1000 * (1.6f + share)));
+                var isThere = ms < stands || ms > leavesAt || i % 2 == 0;
+                if (!isThere) continue;
+                var long_ = 320 + (420 * Fraction(i * .29f));
+                // In the panel of an Arts they keep under its slope.
+                var from = top + (isWide ? 40 : 130);
+                HitShow.Put(ref over[FirstStreak + i], ImpactPicture.Spark, layout.Width + long_ - (run * (layout.Width + (2 * long_))), Mix(from, bottom - 20, share), long_, 8 + (10 * share), 180,
+                    (ms < stands ? .9f : .45f) * Part(ms / 30) * (1 - leaves), Bright);
+            }
+            if (ms >= steps.StrikeMs) Figure(over, ms, comes, stays, leaves, steps, isWide, isSuper, tint, layout);
+
+            var lit = (ms - steps.FlashAtMs) / Math.Max(1, steps.FlashMs);
+            if (!isLit || !(lit >= 0 && lit < 1)) return;
+            if (steps.FlashAtMs == 0) HitShow.Put(ref over[WhiteAt], ImpactPicture.Square, middle, foot / 2, layout.Width, foot, 0, .95f, Bright);
+            else
+            {
+                var size = DiscSize * (1 + (3 * lit * lit));
+                HitShow.Put(ref over[WhiteAt], ImpactPicture.Disc, middle, foot - DiscMiddle, size, size, 0, .95f * (1 - Part((lit * 2) - 1)) * (1 - leaves), Bright);
+            }
+        }
+
+        public static void Clear(Piece[] over, ref WordPlace name, ref WordPlace levelWord)
+        {
+            for (var i = 0; i < FirstShard; i++) over[i].Alpha = 0;
+            name.Alpha = levelWord.Alpha = 0;
+        }
+
+        /// <summary>How many of its pictures cover the field.</summary>
+        public static int Covering(Piece[] over) => (over[PanelAt].Alpha > 0 ? 1 : 0) + (over[WhiteAt].Alpha > 0 ? 1 : 0);
+
+        private static void Figure(Piece[] over, float ms, float comes, float stays, float leaves, CutInSteps steps, bool isWide, bool isSuper, string tint, FieldLayout layout)
+        {
+            var colored = Part((ms - steps.StrikeMs) / Math.Max(1, steps.ColorMs - steps.StrikeMs));
+            var tall = isSuper ? 900 : isWide ? 1000 : ArtsHeight;
+            var y = layout.FieldHeight - (isWide ? WideMiddle : ArtsMiddle);
+            var scale = Mix(steps.ComesAtBp / 10_000f, 1, comes) * (1 + (steps.GrowsBp / 10_000f * stays)) * (isSuper ? 1 + (.3f * leaves) : 1);
+            // From the side of the party, on the right, and away to the enemy.
+            var far = isSuper ? 200 : isWide ? 300 : 620;
+            for (var i = 0; i < Layers; i++)
+            {
+                var x = (layout.Width / 2) + (far * Ways[i] * (1 - comes)) - (24 * Ways[i] * stays) - (isSuper ? 0 : 560 * Ways[i] * leaves * leaves);
+                var size = tall * scale * (1 + (.012f * i * stays));
+                HitShow.Put(ref over[FirstLayer + i], Figures[i], x, y, size, size, 0, (.35f + (.65f * colored)) * (1 - leaves), i == 1 ? Bright : i == 0 ? tint : "lost");
+            }
+            var apart = Math.Max(1 - colored, isSuper ? 0 : leaves);
+            if (apart <= 0) return;
+            for (var i = 0; i < Ghosts; i++)
+            {
+                ref var ghost = ref over[FirstGhost + i];
+                ref var body = ref over[FirstLayer + 1];
+                HitShow.Put(ref ghost, ImpactPicture.FigureBody, body.X + ((i + 1) * 60 * apart), body.Y, body.Width, body.Height, 0, .6f * apart * (1 - leaves), GhostTints[i]);
+                ghost.IsGhost = true;
+            }
+        }
+
+        /// <summary>Large at first, and in its place when nameMs is over. In an Arts it slides in from the left.</summary>
+        private static void Name(Piece[] over, ref WordPlace name, ref WordPlace levelWord, float ms, CutInSteps steps, ActionSlot level, string tint, float solid, FieldLayout layout)
+        {
+            var y = layout.FieldHeight - BandMiddle;
+            var middle = layout.Width / 2;
+            var comes = Settle((ms - steps.StrikeMs) / Math.Max(1, steps.NameMs - steps.StrikeMs));
+            var alpha = Part((ms - (steps.StrikeMs / 2f)) / 60) * solid;
+            if (alpha <= 0) return;
+            HitShow.Put(ref over[BandAt], ImpactPicture.Square, middle, y, layout.Width, BandHeight, 0, .85f * alpha, Dark);
+            for (var i = 0; i < 2; i++) HitShow.Put(ref over[LineAt + i], ImpactPicture.Square, middle, y + ((i - .5f) * BandHeight), layout.Width * comes, 4, 0, alpha, tint);
+            var large = level == ActionSlot.Arts ? .4f : 1.2f;
+            var slides = level == ActionSlot.Arts ? 420 : 0;
+            (name.X, name.Y, name.Scale, name.Alpha) = (middle - (slides * (1 - comes)), y, 1 + (large * (1 - comes)), alpha);
+            (levelWord.X, levelWord.Y, levelWord.Scale, levelWord.Alpha) = (middle, y - (BandHeight / 2) - 24, 1, alpha * comes);
+        }
+
+        private static float Fraction(float value) => value - (float)Math.Floor(value);
+    }
+}

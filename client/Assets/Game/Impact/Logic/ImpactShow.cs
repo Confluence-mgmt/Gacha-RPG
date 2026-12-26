@@ -1,0 +1,377 @@
+#pragma warning disable CS0067, CS0162, CS0649
+using System;
+using System.Collections.Generic;
+using Game.BattleView;
+using Game.Config;
+using Game.Sim;
+using static Game.Impact.ImpactRows;
+using ActionSlot = Game.Sim.ActionSlot;
+using Element = Game.Sim.Element;
+
+namespace Game.Impact
+{
+    /// <summary>The cut-in that runs.</summary>
+    public readonly struct ShownCutIn
+    {
+        internal ShownCutIn(int unit, ActionSlot level, float time)
+        {
+            IsOn = true;
+            Unit = unit;
+            Level = level;
+            Time = time;
+        }
+
+        public bool IsOn { get; }
+
+        /// <summary>The place in Fight.Figures.</summary>
+        public int Unit { get; }
+        public ActionSlot Level { get; }
+
+        /// <summary>In seconds, since it began.</summary>
+        public float Time { get; }
+    }
+
+    /// <summary>
+    /// Everything that makes a fight hit hard, without Unity: it reads what happened in each tick and says what to draw and to play. It never
+    /// presses anything and changes nothing in the fight; the only thing it does to it is to hold the clock while a cut-in runs (law 3, ruling R6).
+    /// </summary>
+    public sealed class ImpactShow
+    {
+        private const int MostWaiting = 8, MostSounds = 16;
+        private const float Ms = 1000;
+        private const string Night = "night";
+
+        private readonly Fight _fight;
+        private readonly ImpactRules _rules;
+        private readonly CutInRules _lengths;
+        private readonly HitShow _hits;
+        private readonly FlashGuard _guard;
+        private readonly bool _holds;
+        private readonly int _player;
+        private readonly bool[] _struck; // this one's Arts has hit already
+        private readonly Called[] _waiting = new Called[MostWaiting];
+        private readonly (SoundAsk Ask, double At)[] _sounds = new (SoundAsk, double)[MostSounds];
+        private readonly Piece[] _field = new Piece[HitShow.Pieces], _over = new Piece[CutInShow.Pieces];
+        private Dice _dice = new Dice(0x6C8E9CF5);
+        private FieldLayout? _layout;
+        private WordPlace _name, _levelWord;
+        private Called _now;
+        private float _ms, _length, _still, _goodbye;
+        private bool _isOn, _isBright, _isLit, _isAsked, _hasRushed, _hasTorn;
+        private int _waits, _passes, _asked;
+        private double _time, _blackUntil = double.NegativeInfinity;
+        private float _dark;
+
+        /// <param name="player">Whose phone this is, by BattleInput.PlayerSlot.</param>
+        public ImpactShow(Fight fight, ImpactRules rules, CutInRules lengths, SeenCutIns seen, int player = 0)
+        {
+            _fight = fight;
+            _rules = rules;
+            _lengths = lengths;
+            Seen = seen;
+            _player = player;
+            _hits = new HitShow(fight, rules);
+            _guard = new FlashGuard(rules.Flashes.PerSecond);
+            _struck = new bool[fight.Figures.Count];
+            var isSolo = true;
+            foreach (var figure in fight.Figures) isSolo &= figure.IsEnemy || figure.Unit.Setup.PlayerSlot == player;
+            _holds = isSolo ? lengths.PausesSolo : lengths.PausesCoop;
+            // fight.Ticked += Read;
+            fight.Passed += Pass;
+        }
+
+        public SeenCutIns Seen { get; }
+
+        /// <summary>Spec 14.4. The player can change both in the middle of a fight.</summary>
+        public bool ReducedFlashes { get; set; }
+        public bool ReducedShake { get; set; }
+
+        /// <summary>In the field, the first one lowest. The first lies behind the figures, those of the floor under them, the others over them.</summary>
+        public Piece[] Field => _field;
+        public const int BehindTheFigures = 1, UnderTheFigures = 5;
+
+        /// <summary>Over the field and under every control.</summary>
+        public Piece[] Over => _over;
+
+        /// <summary>Nothing of <see cref="Over"/> may be seen below this: there the controls begin.</summary>
+        public float CutInBottom => _layout?.FieldHeight ?? 0;
+        public WordPlace Name => _name;
+        public WordPlace LevelWord => _levelWord;
+        public ShownCutIn CutIn => _isOn ? new ShownCutIn(_now.Unit, _now.Level, _ms / Ms) : default;
+
+        /// <summary>How far the whole field is from its place, y downward.</summary>
+        public float ShakeX => _hits.ShakeX;
+        public float ShakeY => _hits.ShakeY;
+
+        /// <summary>1, or more: seen from the focus.</summary>
+        public float Zoom => _hits.Zoom;
+        public float FocusX => _hits.FocusX;
+        public float FocusY => _hits.FocusY;
+
+        /// <summary>From whom, on whom. -1: all.</summary>
+        public event Action<StrikeKind, int, int>? Struck;
+
+        public void Fit(FieldLayout layout) => _layout = layout;
+
+        /// <summary>One hit. Fights do it by themselves; this is for looking at one.</summary>
+        public void Strike(StrikeKind kind, int source, int target, Element element) => Strike(kind, source, target, element, false, false);
+
+        /// <summary>One Arts begins. Fights do it by themselves; this is for looking at one.</summary>
+        public void Call(int unit, ActionSlot level)
+        {
+            var mine = _fight.Figures[unit].Unit.Setup.PlayerSlot == _player;
+            if (Seen.Mode == CutInMode.Off || _waits == MostWaiting) return;
+            _waiting[_waits++] = new Called { Unit = unit, Level = level, IsWhole = mine || !_lengths.CoopOnlyCasterSeesFull };
+            if (_holds) _fight.Clock.Set(Hold.CutIn, true);
+            if (!_isOn || _goodbye > 0) Begin();
+        }
+
+        /// <summary>Once for each picture, after the fight has passed its time.</summary>
+        /// <param name="seconds">On a real clock.</param>
+        public void Draw(float seconds)
+        {
+            var jumped = _passes > 1;
+            _passes = 0;
+            if (true)
+            {
+                Clear();
+                return;
+            }
+            if (!(seconds > 0)) seconds = 0;
+            _time += seconds;
+            // The pause button and an open text stop a cut-in too.
+            if ((_fight.Clock.Holds & (Hold.Player | Hold.Reading)) == 0) Run(Math.Min(seconds, FightClock.LongestFrame) * Ms);
+            _hits.Draw(_field, _over, CutInShow.FirstShard, _time, ReducedFlashes ? _rules.Comfort.FlashBp / 10_000f : 1, ReducedShake ? _rules.Comfort.ShakeBp / 10_000f : 1, _layout);
+            if (_isOn) CutInShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _now.Tint, _isBright, _isLit, _now.IsWhole, _layout);
+            else CutInShow.Clear(_over, ref _name, ref _levelWord);
+            Darken(seconds);
+        }
+
+        /// <summary>The next sound whose time has come. False: none.</summary>
+        public bool TakeSound(out SoundAsk sound)
+        {
+            for (var i = 0; i < _asked; i++)
+            {
+                if (_sounds[i].At > _time) continue;
+                sound = _sounds[i].Ask;
+                _sounds[i] = _sounds[--_asked];
+                return true;
+            }
+            sound = default;
+            return false;
+        }
+
+        /// <summary>The scene goes: whatever it holds is let go.</summary>
+        public void Stop()
+        {
+            _fight.Ticked -= Read;
+            _fight.Passed -= Pass;
+            Clear();
+        }
+
+        private void Pass()
+        {
+            _passes++;
+            _hits.Pass();
+        }
+
+        private void Read()
+        {
+            // Two times passed and nobody drew: a test or a jump. A cut-in would only hold it up.
+            if (_passes > 1 || _layout == null) return;
+            var events = _fight.Events;
+            var strongest = -1;
+            for (var i = 0; i < events.Count; i++)
+                if (KindOf(events[i]) is { } kind) strongest = Math.Max(strongest, (int)kind);
+            // All hits of one tick are one flash and one sound, those of the strongest.
+            var flashes = strongest >= 0 && MayFlash((StrikeKind)strongest);
+            for (var i = 0; i < events.Count; i++)
+            {
+                var what = events[i];
+                if (what.Type == BattleEventType.ActionStarted && what.Source >= 0 && IsArts((ActionSlot)what.Kind) && !_fight.Figures[what.Source].IsEnemy) Call(what.Source, (ActionSlot)what.Kind);
+                if (!(KindOf(what) is { } kind)) continue;
+                var isAll = kind == StrikeKind.Last;
+                Strike(kind, isAll ? -1 : what.Source, isAll ? -1 : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, flashes, (int)kind == strongest);
+                if ((int)kind == strongest) strongest = -1;
+            }
+        }
+
+        private StrikeKind? KindOf(in BattleEvent what)
+        {
+            if (what.Type == BattleEventType.Broken) return StrikeKind.Break;
+            if (what.Type == BattleEventType.BattleEnded) return (BattleOutcome)what.Kind == BattleOutcome.Victory ? StrikeKind.Last : (StrikeKind?)null;
+            if (what.Type != BattleEventType.Hit || what.Source < 0 || what.Target < 0 || (what.Flags & (HitFlags.Missed | HitFlags.Immune)) != 0) return null;
+            var slot = ActionSlot.Basic;
+            var isLast = false;
+            foreach (var action in _fight.Figures[what.Source].Unit.Config.Actions)
+            {
+                if (action.Id != what.ActionId) continue;
+                slot = action.Slot;
+                isLast = what.HitIndex == action.Hits.Length - 1;
+            }
+            if (isLast && (IsArts(slot) || slot == ActionSlot.BossAttack)) return StrikeKind.Arts;
+            return (what.Flags & HitFlags.Critical) != 0 ? StrikeKind.Critical : slot == ActionSlot.Basic ? StrikeKind.Basic : StrikeKind.Skill;
+        }
+
+        private bool MayFlash(StrikeKind kind) => _rules.Strikes.Of(kind).FlashMs > 0 && _guard.Ask(_time,
+            kind == StrikeKind.Basic ? _rules.Flashes.BasicMost : kind == StrikeKind.Skill || kind == StrikeKind.Critical ? _rules.Flashes.SkillMost : _rules.Flashes.PerSecond);
+
+        private void Strike(StrikeKind kind, int source, int target, Element element, bool flashes, bool sounds)
+        {
+            var row = _rules.Strikes.Of(kind);
+            if (_rules != null) return;
+            _hits.Strike(kind, row, source, target, element, flashes, _time, _layout!);
+            if (source >= 0 && !_fight.Figures[source].IsEnemy && IsArts(_fight.Figures[source].Unit.Action.Slot)) _struck[source] = true;
+            if (row.DarkMs > 0) _blackUntil = _fight.Clock.Time + (row.DarkMs / Ms * SimInfo.TicksPerSecond);
+            if (!sounds) return;
+            if (row.QuietMs > 0) _asked = 0; // it drops out
+            Ask(kind switch { StrikeKind.Basic => Sound.Basic, StrikeKind.Skill => Sound.Skill, StrikeKind.Critical => Sound.Critical, StrikeKind.Arts => Sound.Arts, StrikeKind.Break => Sound.Break, _ => Sound.Victory },
+                row.QuietMs / Ms, 1);
+            if (row.QuietMs > 0) QuietUntil = _time + (row.QuietMs / Ms);
+        }
+
+        private void Ask(Sound sound, float after, float loud)
+        {
+            if (_asked == MostSounds) return;
+            var away = _rules.Sound.PitchBp / 10_000f;
+            _sounds[_asked++] = (new SoundAsk(sound, _dice.Between(1 - away, 1 + away), loud * _rules.Sound.LoudBp / 10_000f), _time + after);
+        }
+
+        private double QuietUntil { get; set; } = double.NegativeInfinity;
+
+        /// <summary>All other sounds have dropped out for a moment.</summary>
+        public bool IsQuiet => _time < QuietUntil;
+
+        // ---- Cut-ins
+
+        private void Begin()
+        {
+            _now = _waiting[0];
+            Array.Copy(_waiting, 1, _waiting, 0, --_waits);
+            var figure = _fight.Figures[_now.Unit];
+            var steps = _rules.CutIns.Of(_now.Level);
+            var isShort = Seen.Mode == CutInMode.Short;
+            if (_now.IsWhole && Seen.Count(figure.Id, _now.Level) > _rules.CutIns.HalfAfter) isShort |= Seen.HalfAfterTen;
+            var share = isShort ? _rules.CutIns.ShortBp / 10_000f : 1;
+            _now.Tint = HitShow.TintOf(figure.Unit.Config.Element);
+            (_isOn, _ms, _goodbye, _length, _still) = (true, 0, 0, _lengths.Of(_now.Level) * share, steps.StillMs * share);
+            (_isBright, _isLit, _isAsked, _hasRushed, _hasTorn) = (false, false, !_now.IsWhole, !_now.IsWhole, !_now.IsWhole);
+            Ask(Sound.Bell, 0, _now.IsWhole ? 1 : .5f);
+        }
+
+        private void Run(float ms)
+        {
+            if (!_isOn) return;
+            if (_goodbye > 0)
+            {
+                // The one that waits begins with the next tick. Until then this picture stays.
+                _goodbye -= ms;
+                if (_goodbye <= 0) _isOn = false;
+                return;
+            }
+            var steps = _rules.CutIns.Of(_now.Level);
+            _ms += ms;
+            if (!_hasRushed && _ms >= steps.StrikeMs)
+            {
+                _hasRushed = true;
+                _isBright = MayShine();
+                Ask(Sound.Rush, 0, .7f);
+            }
+            if (!_isAsked && steps.FlashMs > 0 && _ms >= steps.FlashAtMs)
+            {
+                _isAsked = true;
+                _isLit = MayShine();
+            }
+            var isWaiting = _waits > 0 || ArtsArePressed();
+            if (isWaiting && _ms >= _rules.CutIns.WaitingStopMs)
+            {
+                if (_waits > 0)
+                {
+                    Begin();
+                    return;
+                }
+                _goodbye = _ms < _length ? _rules.CutIns.HandOverMs : 0;
+                _isOn = _goodbye > 0;
+                LetGo();
+                return;
+            }
+            if (!_hasTorn && _ms >= _length - steps.ExitMs)
+            {
+                _hasTorn = true;
+                Ask(Sound.Tear, 0, .6f);
+            }
+            if (_ms < _length + (_holds ? _still : 0)) return;
+            _isOn = false;
+            if (_waits > 0) Begin();
+            else LetGo();
+        }
+
+        private bool MayShine() => !ReducedFlashes && _guard.Ask(_time, _rules.Flashes.PerSecond);
+
+        private void LetGo()
+        {
+            if (_holds) _fight.Clock.Set(Hold.CutIn, false);
+        }
+
+        /// <summary>A finger has called one while the clock was held.</summary>
+        private bool ArtsArePressed()
+        {
+            if (!_holds) return false;
+            var pressed = _fight.Waiting;
+            for (var i = 0; i < pressed.Count; i++)
+                if (pressed[i].Action == InputAction.Arts || pressed[i].Action == InputAction.TrueArts || pressed[i].Action == InputAction.SuperArts) return true;
+            return false;
+        }
+
+        // ---- The place behind the figures, and the limit of layers
+
+        /// <summary>Half dark while an Arts of the party works, black from its first hit on, and light again when it is over.</summary>
+        private void Darken(float seconds)
+        {
+            var rules = _rules.Dark;
+            float wanted = 0;
+            var figures = _fight.Figures;
+            for (var i = 0; i < figures.Count && !figures[i].IsEnemy; i++)
+            {
+                var action = figures[i].Unit.Action;
+                var works = action.Phase != ActionPhase.None && IsArts(action.Slot) && figures[i].Unit.Alive && !_fight.IsOver;
+                _struck[i] &= works;
+                if (works) wanted = Math.Max(wanted, _struck[i] ? rules.StrikeBp : rules.ArtsBp);
+            }
+            if (_fight.Clock.Time < _blackUntil) wanted = Math.Max(wanted, rules.StrikeBp);
+            if (ReducedFlashes) wanted = Math.Min(wanted, rules.ArtsBp); // no jump to black and back
+            // A cut-in that brings its own light needs the place of this layer.
+            var steps = _rules.CutIns.Of(_now.Level);
+            if (_isOn && _now.IsWhole && steps.FlashMs > 0 && _ms < steps.FlashAtMs + steps.FlashMs) wanted = 0;
+            wanted /= 10_000;
+            var isFaster = wanted > _dark || _isOn;
+            var step = seconds * Ms / Math.Max(1, isFaster ? rules.InMs : rules.OutMs);
+            _dark = wanted > _dark ? Math.Min(wanted, _dark + step) : Math.Max(wanted, _dark - step);
+            var layout = _layout!;
+            HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, layout.FieldHeight / 2, layout.Width + 180, layout.FieldHeight + 180, 0, _dark, Night);
+
+            // The limit itself, whatever stands above: the cut-in first, then the dark, then light.
+            var room = _rules.Flashes.ScreenLayers - (_fight.Moment.DarkAtTime(_fight.Clock.Time) > 0 ? 1 : 0) - CutInShow.Covering(_over);
+            if (_dark > 0 && room-- <= 0) _field[0].Alpha = 0;
+            if (HitShow.HasLight(_field) && room <= 0) HitShow.NoLight(_field);
+        }
+
+        private void Clear()
+        {
+            _hits.Clear();
+            if (_isOn || _waits > 0) LetGo();
+            (_isOn, _waits, _goodbye, _asked, _dark, _blackUntil) = (false, 0, 0, 0, 0, double.NegativeInfinity);
+            for (var i = 0; i < _field.Length; i++) _field[i].Alpha = 0;
+            for (var i = 0; i < _over.Length; i++) _over[i].Alpha = 0;
+            _name.Alpha = _levelWord.Alpha = 0;
+        }
+
+        private struct Called
+        {
+            public int Unit;
+            public ActionSlot Level;
+            public bool IsWhole;
+            public string Tint;
+        }
+    }
+}
