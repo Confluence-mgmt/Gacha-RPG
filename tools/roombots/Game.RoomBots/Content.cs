@@ -1,0 +1,65 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Game.Config;
+using Game.Sim;
+using Game.Sim.FromConfig;
+
+namespace Game.RoomBots;
+
+/// <param name="Id">In raids.json of the bots.</param>
+/// <param name="Ticks">About how long a fight takes. The plans are drawn for it.</param>
+/// <param name="Level">Of the units.</param>
+public sealed record BotRaid(string Id, string Stage, int Ticks, int Level);
+
+/// <summary>
+/// The config of the game as it is, and two raids in it: there are none yet. "boss" is the Giant Boss that the game has, with its waves and its fight of about a minute and a half. "short" is
+/// two waves of its smaller enemies, for the check.
+/// </summary>
+public static class Content
+{
+    public static readonly BotRaid Boss = new("bots_boss", "fire_giant_advanced", 2_400, 70), Short = new("bots_short", "bots_short", 240, 70);
+
+    /// <summary>Four units with three items each, the reference party of tools/balance.</summary>
+    public static IReadOnlyList<(string Unit, string[] Items)> Party { get; } = ReadParty();
+
+    /// <summary>Writes the config of the bots into a new folder.</summary>
+    public static void Write(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "config"), "*.json")) File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+
+        var stages = Read(Path.Combine(folder, "stages.json"));
+        var boss = stages["stages"]!.AsArray().Single(stage => (string?)stage!["id"] == Boss.Stage)!;
+        var small = boss.DeepClone();
+        (small["id"], small["waves"]) = (Short.Stage, new JsonArray(boss["waves"]![0]!.DeepClone()));
+        stages["stages"]!.AsArray().Add(small);
+        File.WriteAllText(Path.Combine(folder, "stages.json"), stages.ToJsonString());
+
+        var raids = Read(Path.Combine(folder, "raids.json"));
+        foreach (var raid in new[] { Boss, Short }) raids["raids"]!.AsArray().Add(new JsonObject { ["id"] = raid.Id, ["stage"] = raid.Stage });
+        File.WriteAllText(Path.Combine(folder, "raids.json"), raids.ToJsonString());
+    }
+
+    private static JsonNode Read(string file) => JsonNode.Parse(File.ReadAllText(file))!;
+
+    private static (string, string[])[] ReadParty() =>
+        [.. Read(Path.Combine(AppContext.BaseDirectory, "party.json"))["units"]!.AsArray().Select(unit => ((string)unit!["unit"]!, unit["equipment"].Deserialize<string[]>()!))];
+}
+
+/// <summary>What every app has: the config, and the same sim. Nobody changes it, so all bots share it.</summary>
+public sealed class Rulebook(string folder, string hash)
+{
+    private readonly GameConfig _config = ConfigLoader.Load(ConfigFiles.FromFolder(folder));
+
+    public string Hash => hash;
+
+    /// <summary>As the README.md of Battles/ and RoomFightInfo tell the app to do it.</summary>
+    /// <returns>Null: this app would fight another fight.</returns>
+    public Battle? Begin(Contracts.RoomFightInfo fight)
+    {
+        var rules = RulesFromConfig.Make(_config);
+        rules = rules with { Flow = rules.Flow with { ArtsChainTicks = fight.ArtsChain.Ticks, ArtsChainStepBp = fight.ArtsChain.StepBp, ArtsChainMaxBp = fight.ArtsChain.MostBp } };
+        var setup = SetupFromConfig.Make(_config, fight.Stage, [.. fight.Units.Select(Server.Battles.Fighters.ToSim)]);
+        return fight.ConfigHash == hash && fight.Rules.Length == 0 && BattleFingerprint.Of(rules, setup, fight.Seed) == fight.StartHash ? Battle.Create(rules, setup, fight.Seed) : null;
+    }
+}

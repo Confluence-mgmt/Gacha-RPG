@@ -1,0 +1,135 @@
+using System.Text;
+using Game.Sim;
+
+namespace Game.RoomBots;
+
+/// <summary>How a connection is lost: the phone closes it, or nothing comes from it any more and nobody is told.</summary>
+public enum Gone { HangsUp, FallsSilent }
+
+/// <param name="At">The tick on the screen of this phone.</param>
+/// <param name="BackAfterMs">Null: never.</param>
+public sealed record Trouble(int At, Gone How, int? BackAfterMs);
+
+public sealed record PlannedTap(int Tick, int Unit, InputAction Action, int Target);
+
+/// <summary>One player: the line, and what goes wrong in which tick of the fight.</summary>
+/// <param name="LeavesAt">On purpose, in this tick.</param>
+/// <param name="FirstUnit">Where the list of units begins, so that not every fight is the same four.</param>
+public sealed record BotPlan(
+    int Number, LinePlan Line, bool IsIdle, int? LeavesAt, Trouble[] Troubles, bool LeavesLobby, bool FallsOutInCountdown, int CountdownBackAfterMs, int FirstUnit, ulong Seed)
+{
+    /// <summary>One about every second, as long as anybody asks. Slower or faster is another player.</summary>
+    /// <remarks>Unit is a number from 0 on, for whoever brings more than one.</remarks>
+    public IEnumerable<PlannedTap> Taps()
+    {
+        if (IsIdle) yield break;
+        var dice = new Dice(Seed, 2);
+        var most = dice.Between(SimInfo.TicksPerSecond, 3 * SimInfo.TicksPerSecond);
+        for (var tick = 0; ;)
+        {
+            tick += dice.Between(1, most);
+            var action = dice.Below(100) switch
+            {
+                < 40 => InputAction.Skill,
+                < 55 => InputAction.Arts,
+                < 62 => InputAction.TrueArts,
+                < 65 => InputAction.SuperArts,
+                < 73 => InputAction.Equip1,
+                < 81 => InputAction.Equip2,
+                < 89 => InputAction.Equip3,
+                < 97 => InputAction.SetAuto,
+                _ => InputAction.SetAutoArts,
+            };
+            var target = action switch
+            {
+                InputAction.SetAuto => BattleInput.SetAuto(0, 0, 0, (AutoSlot)dice.Below(AutoState.Slots), (AutoMode)dice.Below(3)).TargetSlot,
+                InputAction.SetAutoArts => BattleInput.SetAutoArts(0, 0, 0, (AutoArts)dice.Below(3)).TargetSlot,
+                _ => dice.Below(4) == 0 ? dice.Below(3) : BattleInput.AnyTarget,
+            };
+            yield return new(tick, dice.Below(4), action, target);
+        }
+    }
+}
+
+/// <param name="Number">With the seed of the run this is all that is needed to have the same room again.</param>
+public sealed record RoomPlan(ulong Seed, int Number, BotPlan[] Bots)
+{
+    /// <summary>Everybody who begins the fight leaves it on purpose. Only this keeps a room out of the 95%, and it is known before it opens.</summary>
+    public bool IsLeftOut => Bots.All(bot => bot.LeavesLobby || bot.LeavesAt is not null);
+
+    public override string ToString()
+    {
+        var text = new StringBuilder($"seed {Seed} room {Number}{(IsLeftOut ? ", everybody leaves" : "")}");
+        foreach (var bot in Bots)
+        {
+            text.Append($"\n  {(bot.Number == 0 ? "host " : "guest")} {bot.Number}: {bot.Line.DelayMs}+{bot.Line.JitterMs} ms, loss {bot.Line.LossBp / 100.0:F1}%, from unit {bot.FirstUnit}");
+            if (bot.IsIdle) text.Append(", never taps");
+            if (bot.LeavesLobby) text.Append(", leaves the lobby");
+            if (bot.FallsOutInCountdown) text.Append($", out in the countdown for {bot.CountdownBackAfterMs} ms");
+            foreach (var trouble in bot.Troubles) text.Append($", {trouble.How} at {trouble.At} {(trouble.BackAfterMs is { } ms ? $"for {ms} ms" : "for good")}");
+            if (bot.LeavesAt is { } at) text.Append($", leaves at {at}");
+            if (!bot.IsIdle) text.Append($", taps {string.Join(' ', bot.Taps().Take(5).Select(tap => $"{tap.Tick}:{tap.Action}"))}");
+        }
+        return text.ToString();
+    }
+}
+
+/// <summary>How often what happens, in percent. README.md has the same in words: change both.</summary>
+public static class Mix
+{
+    public const int Four = 55, Three = 20, Two = 20;
+    public const int Idle = 10, Leaves = 10, LosesConnection = 30, Twice = 25, Silent = 50, BackAtOnce = 40, BackLater = 45, LeavesLobby = 5, OutInCountdown = 5;
+}
+
+public static class Plan
+{
+    /// <param name="length">About how many ticks a fight of this raid takes, so that most of what is planned also happens.</param>
+    public static RoomPlan Of(ulong seed, int number, int length)
+    {
+        var dice = new Dice(seed, (ulong)number + 1);
+        var size = dice.Below(100) switch { < Mix.Four => 4, < Mix.Four + Mix.Three => 3, < Mix.Four + Mix.Three + Mix.Two => 2, _ => 1 };
+        var bots = new BotPlan[size];
+        for (var i = 0; i < size; i++) bots[i] = Bot(new(dice.Long(), 1), i, length);
+        // One at a time in the lobby, and somebody has to stay.
+        var quits = size > 1 && dice.Chance(Mix.LeavesLobby * size) ? dice.Below(size) : -1;
+        for (var i = 0; i < size; i++) bots[i] = bots[i] with { LeavesLobby = i == quits };
+        return new(seed, number, bots);
+    }
+
+    private static BotPlan Bot(Dice dice, int number, int length)
+    {
+        var line = new LinePlan(dice.Between(10, 150), dice.Between(0, 40), dice.Between(0, 500), dice.Long());
+        int? leaves = dice.Chance(Mix.Leaves) ? dice.Between(length / 10, length * 8 / 10) : null;
+        var troubles = new List<Trouble>();
+        if (dice.Chance(Mix.LosesConnection))
+        {
+            // Before the leaving, if there is one: whoever has left is not there to fall out.
+            var last = leaves ?? length * 9 / 10;
+            var first = dice.Between(1, Math.Max(1, last / 2));
+            troubles.Add(new(first, How(), Back()));
+            if (troubles[0].BackAfterMs is not null && dice.Chance(Mix.Twice)) troubles.Add(new(dice.Between(first + 1, Math.Max(first + 1, last - 1)), How(), Back()));
+        }
+        var isOut = dice.Chance(Mix.OutInCountdown);
+        return new(number, line, dice.Chance(Mix.Idle), leaves, [.. troubles.Where(trouble => trouble.At < (leaves ?? int.MaxValue))], false, isOut, dice.Between(300, 8_000), dice.Below(4), dice.Long());
+
+        Gone How() => dice.Chance(Mix.Silent) ? Gone.FallsSilent : Gone.HangsUp;
+
+        // The auto rules take over after three seconds.
+        int? Back() => dice.Below(100) switch { < Mix.BackAtOnce => dice.Between(200, 2_500), < Mix.BackAtOnce + Mix.BackLater => dice.Between(3_500, 15_000), _ => null };
+    }
+}
+
+/// <summary>The dice of the sim: the same on every machine and in every version of .NET, which System.Random does not promise.</summary>
+public sealed class Dice(ulong seed, ulong stream)
+{
+    private Pcg32 _dice = new(seed, stream);
+
+    public int Below(int bound) => _dice.NextBelow(bound);
+
+    /// <summary>Both can come.</summary>
+    public int Between(int least, int most) => least + _dice.NextBelow(most - least + 1);
+
+    public bool Chance(int percent) => _dice.NextBelow(100) < percent;
+
+    public ulong Long() => ((ulong)_dice.NextUInt() << 32) | _dice.NextUInt();
+}

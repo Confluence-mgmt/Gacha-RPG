@@ -1,0 +1,48 @@
+using System.Globalization;
+using Game.RoomBots;
+
+if (args is [Host.Argument, .. var rest]) return await Host.RunAsync(rest);
+if (args is [Witness.Argument, var address]) return await Witness.RunAsync(address);
+
+const string Help = """
+    Bots play raid rooms over the real hub. README.md says what is counted.
+
+      --rooms N        how many rooms (20)
+      --at-once N      how many of them at one time (as many as --rooms)
+      --seed N         another crowd (51)
+      --room N         only this room of the crowd, as it was, and its plan
+      --raid ID        bots_boss, the fight of the game (without this), or bots_short
+      --cores N        cores for the server (all)
+      --pace MS        from one opening to the next (100)
+      --weigh          collect once when all rooms are open, to see what a room weighs. It stops the server for a moment
+      --set NAME=VALUE a setting of the server, such as Rooms__RoomsPerLoop=1000
+      --folder PATH    for the log of the server (a new one in /tmp)
+    """;
+
+var order = new Order { Raid = Content.Boss, Rooms = 20, AtOnce = 0, Say = text => Console.WriteLine($"{DateTime.UtcNow:HH:mm:ss} {text}") };
+for (var i = 0; i < args.Length; i++)
+{
+    string Value() => ++i < args.Length ? args[i] : throw new ArgumentException($"{args[i - 1]} needs a value");
+    int Number() => int.Parse(Value(), CultureInfo.InvariantCulture);
+    switch (args[i])
+    {
+        case "--rooms": order = order with { Rooms = Number() }; break;
+        case "--at-once": order = order with { AtOnce = Number() }; break;
+        case "--seed": order = order with { Seed = ulong.Parse(Value(), CultureInfo.InvariantCulture) }; break;
+        case "--room": order = order with { Only = Number() }; break;
+        case "--raid": order = order with { Raid = Value() is var id && id == Content.Short.Id ? Content.Short : id == Content.Boss.Id ? Content.Boss : throw new ArgumentException($"no raid {id}") }; break;
+        case "--cores": order = order with { Cores = Number() }; break;
+        case "--pace": order = order with { PaceMs = Number() }; break;
+        case "--weigh": order = order with { Weigh = true }; break;
+        case "--set": order = order with { Settings = [.. order.Settings, Value().Split('=', 2) is [var name, var value] ? (name, value) : throw new ArgumentException("--set NAME=VALUE")] }; break;
+        case "--folder": order = order with { Folder = Value() }; break;
+        default: Console.WriteLine(Help); return args[i] == "--help" ? 0 : 2;
+    }
+}
+if (order.AtOnce == 0) order = order with { AtOnce = order.Rooms };
+if (order.Folder == "") order = order with { Folder = Directory.CreateTempSubdirectory("T-051-roombots-").FullName };
+if (order.Only is { } only) Console.WriteLine(Plan.Of(order.Seed, only, order.Raid.Ticks));
+
+var outcome = await Crowd.RunAsync(order);
+Console.WriteLine(Table.Of(outcome));
+return outcome.Verdict.IsGood ? 0 : 1;
