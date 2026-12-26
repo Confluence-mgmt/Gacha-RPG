@@ -15,7 +15,7 @@ namespace Game.Server.Rooms;
 
 /// <summary>Makes a fight out of an order: who may fight together, the units as they are now, and the energy of the host.</summary>
 public sealed class RoomStarter(
-    ChangeHandler changes, GameConfig config, ServerConfig server, RoomTerms terms, RoomDoor door, RoomStore store, Fighters fighters, IRoomGate gate, PlayerGuild guild,
+    ChangeHandler changes, GameConfig config, ServerConfig server, RoomTerms terms, RoomDoor door, RoomStore store, Fighters fighters, IRoomGate gate, RoomSwitch isOn, PlayerGuild guild,
     IPlayerEnergy energy, TimeProvider clock)
 {
     /// <summary>The name of the change, and the reason that others see for it. Stored: never rename it.</summary>
@@ -34,13 +34,12 @@ public sealed class RoomStarter(
     }
 
     /// <returns>The fight, paid and written down. Or whoever has to leave the room before there can be one.</returns>
+    /// <exception cref="RoomIsOffException">Switched off since the room was opened. Nobody paid anything.</exception>
     /// <exception cref="RefusedException">Nobody paid anything, and the code says why.</exception>
     public async Task<(PaidFight? Fight, Guid? PutOut)> StartAsync(RoomWork.Start start, CancellationToken cancel)
     {
         var (order, auto) = (start.Order, start.Auto);
         if (door.StageOf(order.Raid) is not { } stage) throw Refused(RoomsErrorCodes.RaidClosed);
-        // The one place for a switch (T-063). Everything after the start goes on when somebody turns it.
-        if (await door.WhyOffAsync(order.Raid, cancel) is { } off) throw Refused(off);
         if (await door.ApartAsync(order, cancel) is { } putOut) return (null, putOut);
         if (await door.WhyLockedAsync(order.Payer, order.Fighters.Select(fighter => fighter.Player), order.Raid, cancel) is { } locked) throw Refused(locked);
         var owner = door.OwnerOf(order.Raid);
@@ -73,6 +72,7 @@ public sealed class RoomStarter(
 
         Task<bool> PayAsync() => changes.RunForJobAsync($"{Name}.{order.FightId}", day, order.Payer, async (change, _) =>
         {
+            await isOn.CheckAsync(change.Command, stage, change.Cancel);
             await gate.EnterAsync(change, stage);
             if (owner is not null) await owner.BeginAsync(change, order, rules!);
             var paid = await energy.SpendAsync(change, order.FightId, EnergyUse.Battle, stage.Energy);

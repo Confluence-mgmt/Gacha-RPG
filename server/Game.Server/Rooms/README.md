@@ -17,7 +17,8 @@ for which fight, how it ended, and who still gets something for it.
 | `LiveRoom` | One room with its phones: plays the ticks, tells everybody. Holds only its own gate, waits for nothing |
 | `RoomDoor` | Who may be together: age, blocks, friends, guild. Which raids are open, and for whom |
 | `RoomsOfGuild` | The list of open rooms on the page of a guild |
-| `RoomSeams.cs` | What other features can bring: the door of the stages, raids of their own, a switch |
+| `RoomSeams.cs` | What other features can bring: the door of the stages, raids of their own |
+| `RoomSwitch.cs` | Whether the admin page has switched it off |
 | `RoomStarter`, `RoomEnder` | The changes: pay and begin, end, give the rewards |
 | `RoomStore` | All SQL for `room_fights` and `room_fighters` (0008) |
 | `RoomJob` | Says that the fights are alive, saves their ends, closes phones whose session is over, finishes what a dead server left behind |
@@ -131,8 +132,9 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
 - **A raid with rules or rewards of its own** (T-061): register an `IRoomRaids` with `AddScoped`. It says which raids are its own, who may play them, which rules go into the
   `BattleSetup` before the fingerprint is taken, and it writes in the change of the start and in that of each winner. What it gives stands in `RoomReward.Raid`, and the
   names of its rules in `RoomFightInfo.Rules`. A raid with an enemy of the kind `weekly_raid` that nobody claims is closed.
-- **Switches** (T-063, part 2): `RoomStarter.StartAsync` asks `IRoomSwitch` right at its beginning, because `RunForJobAsync` does not go through the switches of `ChangeAsync`.
-  Opening a room asks it too. Whoever registers one with `AddScoped` wins, today `AlwaysOn` answers. The end never asks: what is running is finished and paid.
+- **Switches** of the admin page: `RoomSwitch` asks for maintenance, "Rooms" and the event of the stage, when a room is opened, when it gets another raid, and in the change
+  that takes the energy, because neither a hub nor a job goes through `SwitchGate`. Switched off in between: nobody pays, the room stays, and all read the text. Everything
+  else stays open: whoever lost the connection comes back, and what has begun is played to its end and paid. Each hub method says so with `[Switch]`.
 
 ## Several servers, and updates
 

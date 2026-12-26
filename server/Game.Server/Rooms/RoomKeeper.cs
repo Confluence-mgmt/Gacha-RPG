@@ -104,7 +104,7 @@ public sealed class RoomKeeper(
             if (request.Kind is not (RoomKind.Code or RoomKind.Friends or RoomKind.Guild)) return RoomsErrorCodes.KindClosed; // Public: T-051
             if (request.Kind == RoomKind.Guild && (guild = await door.GuildOfAsync(phone.Player, cancel)) is null) return RoomsErrorCodes.KindClosed;
             if (await door.WhyLockedAsync(phone.Player, request.Raid, cancel) is { } locked) return locked;
-            if (await door.WhyOffAsync(request.Raid, cancel) is { } off) return off;
+            await door.CheckSwitchAsync(request.Raid, cancel);
         }
         cancel.ThrowIfCancellationRequested();
         if (phone.ClosedFor is { } closed) return closed;
@@ -167,7 +167,9 @@ public sealed class RoomKeeper(
         var (host, people) = PeopleIn(here.Room);
         if (host != phone.Player) return RoomsErrorCodes.OnlyHost;
         await using var scope = scopes.CreateAsyncScope();
-        if (await scope.ServiceProvider.GetRequiredService<RoomDoor>().WhyLockedAsync(phone.Player, people, raid, cancel) is { } locked) return locked;
+        var door = scope.ServiceProvider.GetRequiredService<RoomDoor>();
+        if (await door.WhyLockedAsync(phone.Player, people, raid, cancel) is { } locked) return locked;
+        await door.CheckSwitchAsync(raid, cancel);
         // Somebody can sit down meanwhile who has not unlocked it. The start asks once more.
         return phone.Room is { } room ? Tidied(room, room.Do(phone, clock.Now(), rules => rules.ChooseRaid(phone.Player, phone.Id, raid!, clock.Now()))) : NotIn(phone);
     }
@@ -288,6 +290,7 @@ public sealed class RoomKeeper(
         PaidFight? paid = null;
         Guid? putOut = null;
         var why = RoomsErrorCodes.Changed;
+        SwitchedOff? off = null;
         _open[order.FightId] = order.Payer; // before it is written down, so that it is never without a server
         try
         {
@@ -298,6 +301,10 @@ public sealed class RoomKeeper(
         {
             why = e.Message;
         }
+        catch (RoomIsOffException e)
+        {
+            (why, off) = (e.Message, e.Off);
+        }
         catch (Exception e)
         {
             log.LogError(e, "Fight {Fight} of raid {Raid} did not begin", order.FightId, order.Raid);
@@ -307,7 +314,7 @@ public sealed class RoomKeeper(
         {
             // If it was written down after all, nobody says any more that it is alive, and RoomJob gives the energy back.
             _open.TryRemove(order.FightId, out _);
-            live.DidNotBegin(order, why, putOut, clock.Now());
+            live.DidNotBegin(order, why, putOut, clock.Now(), off);
             Tidy(live);
         }
         else if (!Begin(live, paid)) await EndAsync(live, FightReport.Cancelled(order.FightId));

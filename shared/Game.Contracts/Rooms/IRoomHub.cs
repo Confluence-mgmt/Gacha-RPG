@@ -122,6 +122,9 @@ namespace Game.Contracts
     {
         /// <summary>Null: done. Else a code of RoomsErrorCodes, or of the feature that said no.</summary>
         [Key(0)] public string? Refused { get; set; }
+
+        /// <summary>With the text for the player, when the code is one of SwitchesErrorCodes.</summary>
+        [Key(1)] public SwitchedOff? Off { get; set; }
     }
 
     /// <summary>For what needs no more to be said.</summary>
@@ -264,6 +267,9 @@ namespace Game.Contracts
 
         /// <summary>Why the last start did not come about, such as too little energy of the host. A code, or null.</summary>
         [Key(9)] public string? Problem { get; set; }
+
+        /// <summary>With the text for the player, when Problem is one of SwitchesErrorCodes.</summary>
+        [Key(10)] public SwitchedOff? Off { get; set; }
     }
 
     [MessagePackObject]

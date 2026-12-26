@@ -60,18 +60,3 @@ public sealed record RoomRaidRules(IReadOnlyList<string> Names, Func<BattleSetup
 /// <param name="IdleWinsBefore">Wins of that game day before this one in which this player did nothing, in any room. 0 for one who acted.</param>
 /// <param name="Halved">The room halves the drops of the stage for it (13.4, ruling R50).</param>
 public sealed record RoomRaidWin(Guid Fight, string Raid, GameConfig Config, DateTimeOffset EndedAt, bool Acted, int IdleWinsBefore, bool Halved);
-
-/// <summary>
-/// Whether somebody has switched rooms off (T-063). ChangeAsync asks that for ordinary calls, but a fight begins in a job's change.
-/// Asked when a room is opened and before each start, and never at an end: what is running is finished and paid.
-/// </summary>
-public interface IRoomSwitch
-{
-    /// <returns>The code for the players, or null: it is on.</returns>
-    Task<string?> WhyOffAsync(string raid, CancellationToken cancel);
-}
-
-internal sealed class AlwaysOn : IRoomSwitch
-{
-    public Task<string?> WhyOffAsync(string raid, CancellationToken cancel) => Task.FromResult<string?>(null);
-}

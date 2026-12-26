@@ -146,6 +146,7 @@ public sealed class RoomDoorTests(PostgresFixture postgres)
         Assert.Equal(PrivacyErrorCodes.NotForThisAccount, await teen.AskAsync(hub => hub.Say(new() { RequestId = Guid.NewGuid(), Phrase = 3 })));
         await SayAsync(bob, 4);
         await server.UntilAsync(() => cid.Phrases.Count == 1);
+        await teen.DoAsync(hub => hub.SetReady(new() { RequestId = Guid.NewGuid() })); // the answer comes after everything that was said before
         Assert.Equal((4, 0), (cid.Phrases.Single().Phrase, teen.Phrases.Count));
 
         Task SayAsync(RoomPlayer player, int phrase) => player.DoAsync(hub => hub.Say(new() { RequestId = Guid.NewGuid(), Phrase = phrase }));

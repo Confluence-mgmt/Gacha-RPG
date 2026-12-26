@@ -30,6 +30,7 @@ public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Fu
     private Guid _asked; // the fight whose start is under way
     private Playing? _playing;
     private bool _isBroken;
+    private SwitchedOff? _off; // belongs to the Problem of the room
 
     public RaidRoom Room { get; } = room;
 
@@ -142,10 +143,12 @@ public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Fu
     }
 
     /// <param name="putOut">Somebody who may not be together with the others.</param>
-    public void DidNotBegin(FightOrder order, string why, Guid? putOut, long now)
+    /// <param name="off">With the text for the players, when it was switched off.</param>
+    public void DidNotBegin(FightOrder order, string why, Guid? putOut, long now, SwitchedOff? off = null)
     {
         lock (Room.Gate)
         {
+            _off = off;
             Room.DidNotBegin(order.FightId, why, now);
             if (putOut is { } player) Room.PutOut(player, now);
             Show(now);
@@ -318,6 +321,7 @@ public sealed class LiveRoom(RaidRoom room, RoomKind kind, double mostTickMs, Fu
                 Seats = seats,
                 StartsInMs = Room.Phase == RoomPhase.Countdown ? (int)Math.Max(0, Room.StartsAt - now) : 0,
                 Problem = Room.Problem,
+                Off = Room.Problem == null ? null : _off,
             };
             phone.Show(screen => screen.OnRoom(info));
         }

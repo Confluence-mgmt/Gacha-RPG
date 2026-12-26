@@ -21,6 +21,8 @@ namespace Game.Server.Rooms;
     nameof(Create), nameof(Leave), nameof(ChooseRaid), nameof(ChooseUnits), nameof(SetReady), nameof(Remove), nameof(Tap), nameof(PlayAgain))]
 public sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoomHubReceiver>, IRoomHub
 {
+    private const string AsksAtTheStart = "it saves nothing and costs nothing. The start of the fight asks";
+
     private RoomPhone? _phone;
     private IMagicOnionHeartbeatFeature? _beat;
 
@@ -28,26 +30,36 @@ public sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoo
 
     private CancellationToken Cancel => Context.CallContext.CancellationToken;
 
+    [Switch(Feature = RoomSwitch.Feature)]
     public Task<RoomAnswer> Create(CreateRoomRequest request) => AnswerAsync(keeper.CreateAsync(Phone, request, Cancel));
 
     [Asks(Feature.CoopWithStrangers)]
+    [Switch(StaysOpen = "whoever lost the connection comes back into the fight by it. A new fight asks at its start")]
     public Task<RoomAnswer> Join(JoinRoomRequest request) => AnswerAsync(keeper.JoinAsync(Phone, request, Cancel));
 
+    [Switch(StaysOpen = "nobody is kept in a room")]
     public Task<RoomAnswer> Leave(RoomRequest request) => Answer(keeper.Leave(Phone));
 
+    [Switch(Feature = RoomSwitch.Feature)]
     public Task<RoomAnswer> ChooseRaid(ChooseRaidRequest request) => AnswerAsync(keeper.ChooseRaidAsync(Phone, request.Raid, Cancel));
 
+    [Switch(StaysOpen = AsksAtTheStart)]
     public Task<RoomAnswer> ChooseUnits(ChooseRoomUnitsRequest request) => AnswerAsync(keeper.ChooseUnitsAsync(Phone, request, Cancel));
 
+    [Switch(StaysOpen = AsksAtTheStart)]
     public Task<RoomAnswer> SetReady(SetReadyRequest request) => Answer(keeper.SetReady(Phone, request));
 
+    [Switch(StaysOpen = AsksAtTheStart)]
     public Task<RoomAnswer> Remove(RemoveFromRoomRequest request) => Answer(keeper.Remove(Phone, request.Seat));
 
+    [Switch(StaysOpen = "the fight has begun, and its energy is paid")]
     public Task<RoomAnswer> Tap(RoomTapRequest request) => Answer(keeper.Tap(Phone, request));
 
     [Asks(Feature.ChatSigns)]
+    [Switch(StaysOpen = AsksAtTheStart)]
     public Task<RoomAnswer> Say(SayInRoomRequest request) => AnswerAsync(keeper.SayAsync(Phone, request.Phrase, Cancel));
 
+    [Switch(StaysOpen = AsksAtTheStart)]
     public Task<RoomAnswer> PlayAgain(RoomRequest request) => Answer(keeper.PlayAgain(Phone));
 
     /// <summary>A message that nobody can read counts like any other, so that a flood of them is cut off too.</summary>
@@ -84,6 +96,10 @@ public sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoo
         catch (RefusedException e)
         {
             return new() { Refused = e.Message };
+        }
+        catch (RoomIsOffException e)
+        {
+            return new() { Refused = e.Message, Off = e.Off };
         }
     }
 }

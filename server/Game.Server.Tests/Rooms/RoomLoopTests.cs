@@ -48,6 +48,8 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         await server.PassAsync(33);
         server.Knobs.TickMs = 4;
         await server.PassAsync(3_000);
+        var tick = players[1].Tick;
+        await server.UntilAsync(() => players[1].Tick > tick, 33); // a fight that was ended has no more steps
         Assert.Null(players[1].Result);
         server.Knobs.TickMs = 7;
         await server.UntilAsync(() => players.All(player => player.Result is not null), 33);
@@ -97,7 +99,7 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         var players = await server.PlayersAsync(2);
         await server.RoomAsync("r_tough", players);
         await server.FightAsync(players);
-        while (players[1].Battle!.State.Tick < 300)
+        while (players[1].Tick < 300)
         {
             server.Knobs.Move(33);
             await Task.Delay(1);
@@ -128,7 +130,9 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         await server.RoomAsync("r_tough", players);
         await server.FightAsync(players);
         await server.RunJobAsync();
+        var tick = ann.Tick;
         await server.PassAsync(300);
+        await server.UntilAsync(() => ann.Tick > tick, 33); // it still plays
         Assert.Null(ann.Closed);
 
         if (byLogin)
@@ -138,11 +142,11 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         }
         else await PostgresFixture.ExecuteAsync(server.Server.Database, "UPDATE logins SET session_expires_at = now() WHERE player_id = @me", ("me", ann.Id));
         await server.RunJobAsync();
-        await server.UntilAsync(() => ann.Closed is not null && server.Keeper.PhoneCount == 1);
+        await server.UntilAsync(() => ann.Closed is not null && !bob.Room!.Seats[0].Here);
         Assert.Equal((ErrorCodes.NotLoggedIn, true, null), (ann.Closed!.Code, ann.Closed.Ends, bob.Closed));
         await server.PassAsync(3_100);
         Assert.Equal(RoomPhase.Fighting, server.Room(bob)!.Phase);
-        Assert.Contains(bob.Inputs, input => input.PlayerSlot == 0); // auto plays for her
+        await server.UntilAsync(() => bob.Inputs.Any(input => input.PlayerSlot == 0), 33, "auto plays for her");
     }
 
     /// <summary>A phone that says nothing any more, without hanging up: real time, but only as long as the server needs to be sure.</summary>
@@ -188,10 +192,10 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         server.Knobs.Move(299_000);
         server.Keeper.LookForIdlePhones();
         server.Knobs.Move(1_000);
-        Assert.Null(bob.Closed);
+        Assert.All(server.Keeper.Phones, phone => Assert.Null(phone.ClosedFor));
         server.Keeper.LookForIdlePhones();
         await server.UntilAsync(() => bob.Closed is not null && server.Keeper.PhoneCount == 1);
-        Assert.Equal((true, null), (bob.Closed!.Ends, ann.Closed));
+        Assert.Equal((true, ann.Id, null), (bob.Closed!.Ends, server.Keeper.Phones.Single().Player, server.Keeper.Phones.Single().ClosedFor));
     }
 
     /// <summary>13.4: everybody leaves during the countdown.</summary>

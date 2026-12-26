@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Cysharp.Threading;
@@ -63,9 +64,6 @@ internal sealed class RoomKnobs
     /// <summary>Null: the feature that has the raid is not there.</summary>
     public IRoomRaids? Raids { get; set; }
 
-    /// <summary>The code with which rooms are switched off. Null: they are on.</summary>
-    public string? Off { get; set; }
-
     public RoomClock Clock => new(() => Now) { Stamp = Stamp, Wait = WaitAsync };
 
     public void Move(long ms) => Interlocked.Add(ref _now, ms);
@@ -93,13 +91,7 @@ internal sealed class RoomKnobsFeature : IFeature
         // The door of Progress/, where a test has a story. Else everything is open but what the test closes.
         services.AddScoped<IRoomGate>(s => s.GetRequiredService<ProgressKnobs>().Terms is null ? new TestRoomGate() : s.GetRequiredService<StageEntry>());
         services.AddScoped<IRoomRaids>(s => s.GetRequiredService<RoomKnobs>().Raids ?? new NoRaids());
-        services.AddScoped<IRoomSwitch, TestSwitch>();
         services.AddSingleton(s => new RoomTermsOf(config => Is(s, RoomKnobs.OddTerms) ? Odd : RoomTerms.From(config)));
-    }
-
-    private sealed class TestSwitch(RoomKnobs knobs) : IRoomSwitch
-    {
-        public Task<string?> WhyOffAsync(string raid, CancellationToken cancel) => Task.FromResult(knobs.Off);
     }
 
     private sealed class TestRoomGate : IRoomGate
@@ -317,7 +309,7 @@ internal sealed class RoomServer : IAsyncDisposable
         }
 
         static bool Shows(RoomPlayer[] phones, Guid fight, int tick) =>
-            phones.Length == 0 || phones.Any(phone => phone.Closed is not null || (phone.Fight?.Fight == fight && phone.Battle!.State.Tick >= tick));
+            phones.Length == 0 || phones.Any(phone => phone.Closed is not null || (phone.Fight?.Fight == fight && phone.Tick >= tick));
     });
 
     /// <summary>These players sit in one room, each with units, and nobody is ready.</summary>
@@ -386,6 +378,8 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
 
     public long[] Units => units;
 
+    private int _tick = -1;
+
     public RoomInfo? Room { get; private set; }
 
     public RoomFightInfo? Fight { get; private set; }
@@ -394,7 +388,10 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
     public Battle? Battle { get; private set; }
 
     /// <summary>All inputs that this phone has played.</summary>
-    public List<RoomInput> Inputs { get; } = [];
+    public ImmutableList<RoomInput> Inputs { get; private set; } = [];
+
+    /// <summary>Up to here Battle, Inputs and Events are complete. Messages come on another thread, so a test waits for this, not for the state of the battle.</summary>
+    public int Tick => Volatile.Read(ref _tick);
 
     public List<BattleEvent> Events { get; } = [];
 
@@ -521,9 +518,10 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
         foreach (var rule in fight.Rules) setup = RaidRules[rule](setup);
         if (BattleFingerprint.Of(rules, setup, fight.Seed) != fight.StartHash) Wrong ??= "another beginning";
         var battle = Battle.Create(rules, setup, fight.Seed);
-        Inputs.Clear();
+        Inputs = [];
         Events.Clear();
         Play(battle, fight.Tick, fight.Inputs);
+        Volatile.Write(ref _tick, fight.Tick);
         (Battle, Result, Reward, Fight) = (battle, null, null, fight); // the fight last: tests wait for it
     }
 
@@ -531,9 +529,12 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
     {
         if (steps.Tick <= Battle!.State.Tick) Wrong ??= $"steps to {steps.Tick} at tick {Battle.State.Tick}";
         Play(Battle, steps.Tick, steps.Inputs);
-        if (steps.Hash is not { } hash) return;
-        if (hash == Battle.StateHash()) Hashes++;
-        else Wrong ??= $"another state after tick {steps.Tick}";
+        if (steps.Hash is { } hash)
+        {
+            if (hash == Battle.StateHash()) Hashes++;
+            else Wrong ??= $"another state after tick {steps.Tick}";
+        }
+        Volatile.Write(ref _tick, steps.Tick); // last
     }
 
     void IRoomHubReceiver.OnResult(RoomResult result) => Result = result;
@@ -552,6 +553,6 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
             battle.Step([.. inputs.Where(input => input.Tick == battle.State.Tick + 1).Select(input => new BattleInput(input.Tick, input.PlayerSlot, input.UnitSlot, (InputAction)input.Action, input.Target))]);
             for (var i = 0; i < battle.Events.Count; i++) Events.Add(battle.Events[i]);
         }
-        Inputs.AddRange(inputs);
+        Inputs = Inputs.AddRange(inputs);
     }
 }

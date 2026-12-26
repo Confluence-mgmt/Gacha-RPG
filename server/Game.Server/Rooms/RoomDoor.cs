@@ -11,7 +11,7 @@ namespace Game.Server.Rooms;
 /// <summary>Who may be together in a room, and which raids there are for whom. Reads only.</summary>
 public sealed class RoomDoor(
     NpgsqlDataSource database, GameConfig config, RoomRules rules, PlayerFriends friends, PlayerGuild guilds, AccessTable access, PlayersWho players,
-    IRoomGate gate, IEnumerable<IRoomRaids> raids, IStageRelease release, IRoomSwitch isOn, TimeProvider clock)
+    IRoomGate gate, IEnumerable<IRoomRaids> raids, IStageRelease release, RoomSwitch isOn, TimeProvider clock)
 {
     /// <summary>The feature whose raid it is. Null: one of the room itself.</summary>
     public IRoomRaids? OwnerOf(string raid) => raids.FirstOrDefault(one => one.Has(raid));
@@ -26,8 +26,12 @@ public sealed class RoomDoor(
         config.Tables.RaidTable.TryFindById(raid ?? "", out var found) && config.Tables.StageTable.TryFindById(found.Stage, out var stage)
         && release.OutFrom(config, stage) <= clock.GetUtcNow() && !(IsWeekly(config, stage) && OwnerOf(found.Id) is null) ? stage : null;
 
-    /// <summary>Whether somebody has switched it off.</summary>
-    public Task<string?> WhyOffAsync(string raid, CancellationToken cancel) => isOn.WhyOffAsync(raid, cancel);
+    /// <summary>For a new room and another raid. The start asks once more, in its own change.</summary>
+    /// <exception cref="RoomIsOffException">It is switched off.</exception>
+    public async Task CheckSwitchAsync(string? raid, CancellationToken cancel)
+    {
+        if (StageOf(raid) is { } stage) await isOn.CheckAsync(database.CreateCommand, stage, cancel);
+    }
 
     /// <summary>Whether this player has unlocked it.</summary>
     /// <returns>Null: yes. Else the code, which only this player may hear.</returns>

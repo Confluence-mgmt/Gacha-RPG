@@ -276,6 +276,7 @@ public sealed partial class AdminTests
         var events = Ends(new(SwitchKinds.Feature, "Battles"));
         Assert.NotEmpty(events);
         Assert.All(events, end => Assert.StartsWith("event ", end));
+        Assert.Equal(events, Ends(new(SwitchKinds.Feature, "Rooms"))); // raids of an event are played there
         var shops = Ends(new(SwitchKinds.Feature, "Shops"));
         Assert.All(shops, end => Assert.StartsWith("shop ", end));
         Assert.Contains("shop kaeda_shop", shops);

@@ -38,7 +38,7 @@ public sealed class RoomsFeature : IFeature
 
         services.AddPlayerTables(RoomTables.All);
         services.AddScoped<IRoomGate>(s => s.GetRequiredService<StageEntry>());
-        services.TryAddScoped<IRoomSwitch, AlwaysOn>();
+        services.AddScoped<RoomSwitch>();
         services.AddScoped<IGuildRooms, RoomsOfGuild>();
         services.AddSingleton<RoomStore>();
         services.AddScoped<RoomDoor>();

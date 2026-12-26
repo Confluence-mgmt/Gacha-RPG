@@ -61,7 +61,8 @@ public sealed partial class SwitchCallTests
     [Fact]
     public void WhatHasBegunCanAlwaysBeEnded() => Assert.Equal(
         ["ArenaService.FinishArena", "ArenaService.GiveUpArena", "BattleService.FinishBattle", "BattleService.GiveUpBattle", "FriendService.Block", "FriendService.Unblock", "GuildService.LeaveGuild",
-            "PrivacyService.AnswerAge", "PrivacyService.DeleteAccount", "PrivacyService.ExportData", "PrivacyService.KeepAccount", "PrivacyService.SayCountry", "PrivacyService.SetSpendingLimit"],
+            "PrivacyService.AnswerAge", "PrivacyService.DeleteAccount", "PrivacyService.ExportData", "PrivacyService.KeepAccount", "PrivacyService.SayCountry", "PrivacyService.SetSpendingLimit",
+            "RoomHub.ChooseUnits", "RoomHub.Join", "RoomHub.Leave", "RoomHub.PlayAgain", "RoomHub.Remove", "RoomHub.Say", "RoomHub.SetReady", "RoomHub.Tap"],
         Changes(typeof(ServerApp).Assembly).Where(call => call.GetCustomAttribute<SwitchAttribute>()?.StaysOpen is not null).Select(Name).Order(StringComparer.Ordinal));
 
     /// <summary>A feature that the page cannot switch off is found here: the first word of its call names is missing in SwitchBoard.Features. Nothing closes a call of Privacy (the test above).</summary>
@@ -85,14 +86,17 @@ public sealed partial class SwitchCallTests
     public void AForgottenCallIsFound() =>
         Assert.Contains("TestService.AddRank", Changes(typeof(SwitchCallTests).Assembly).Where(call => call.GetCustomAttribute<SwitchAttribute>() is null).Select(Name));
 
-    /// <summary>Calls that only look have a name with Get, also when they take the request of the real one (R51).</summary>
+    /// <summary>
+    /// Calls that only look have a name with Get, also when they take the request of the real one (R51). A hub has no ChangeAsync:
+    /// it asks by itself, as RoomSwitch does, and says at each method what closes it.
+    /// </summary>
     private static IEnumerable<MethodInfo> Changes(Assembly assembly) =>
         from service in assembly.GetTypes()
         where service is { IsClass: true, IsAbstract: false }
         from face in service.GetInterfaces()
-        where !face.IsGenericType && face.IsAssignableTo(typeof(IServiceMarker)) && face != typeof(IServiceMarker)
+        where !face.IsGenericType && (face.IsAssignableTo(typeof(IServiceMarker)) || face.IsAssignableTo(typeof(IStreamingHubMarker))) && face != typeof(IServiceMarker) && face != typeof(IStreamingHubMarker)
         from call in service.GetInterfaceMap(face).TargetMethods
-        where Request(call) is not null && !call.Name.StartsWith("Get", StringComparison.Ordinal) && service.BaseType?.Name.StartsWith("PlayerServiceBase", StringComparison.Ordinal) == true
+        where Request(call) is not null && !call.Name.StartsWith("Get", StringComparison.Ordinal) && (service.BaseType?.Name.StartsWith("PlayerServiceBase", StringComparison.Ordinal) == true || service.BaseType?.Name.StartsWith("StreamingHubBase", StringComparison.Ordinal) == true)
         select call;
 
     private static Type? Request(MethodInfo call) => call.GetParameters().Select(p => p.ParameterType).SingleOrDefault(type => type.IsAssignableTo(typeof(IChangeRequest)));

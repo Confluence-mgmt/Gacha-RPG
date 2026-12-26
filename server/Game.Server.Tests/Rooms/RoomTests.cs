@@ -120,11 +120,11 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
         var (ann, bob) = (players[0], players[1]);
         await server.RoomAsync("r_tough", ann, bob);
         await server.FightAsync(ann, bob);
-        await server.UntilAsync(() => ann.Battle!.State.Tick > 60, 33);
+        await server.UntilAsync(() => ann.Tick > 60, 33);
         await bob.HangUpAsync();
-        var lost = ann.Battle!.State.Tick;
+        var lost = ann.Tick;
         await server.PassAsync(2_900);
-        await server.UntilAsync(() => ann.Battle.State.Tick >= lost + 84);
+        await server.UntilAsync(() => ann.Tick >= lost + 84);
         Assert.Empty(ann.Inputs);
         Assert.False(ann.Room!.Seats[1].Here);
         await server.UntilAsync(() => ann.Inputs.Count > 0, 33);
@@ -136,11 +136,11 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
 
         await bob.ComeBackAsync();
         await server.UntilAsync(() => bob.Battle is not null && ann.Room!.Seats[1].Here && bob.Inputs.Count > 0);
-        Assert.True(bob.Battle!.State.Tick > lost + 600);
+        Assert.True(bob.Tick > lost + 600);
         var takeover = ann.Inputs.Count;
         await server.PassAsync(500);
-        await server.UntilAsync(() => bob.Battle.State.Tick == ann.Battle.State.Tick && ann.Inputs.Count > takeover);
-        Assert.Equal(ann.Battle.StateHash(), bob.Battle.StateHash());
+        await server.UntilAsync(() => bob.Tick == ann.Tick && ann.Inputs.Count > takeover);
+        Assert.Equal(ann.Battle!.StateHash(), bob.Battle!.StateHash());
         Assert.Equal(ann.Inputs.Select(Text), bob.Inputs.Select(Text));
         // The settings are his own again, and he can play.
         Assert.All(bob.Battle.State.Units.Where(unit => unit.Side == Side.Players), unit => Assert.Equal(AutoMode.BossOnly, unit.Auto[AutoSlot.Skill]));
@@ -153,7 +153,7 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
             await bob.ComeBackAsync();
             await server.PassAsync(1_000);
         }
-        await server.UntilAsync(() => bob.Battle!.State.Tick == ann.Battle.State.Tick);
+        await server.UntilAsync(() => bob.Tick == ann.Tick);
         Assert.Equal((null, null, ann.Battle.StateHash()), (ann.Wrong, bob.Wrong, bob.Battle!.StateHash()));
 
         static string Text(RoomInput input) => $"{input.Tick} {input.PlayerSlot} {input.UnitSlot} {input.Action} {input.Target}";
@@ -220,7 +220,7 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
                     var sorry = await ann.OtherPhone(next).LastAsync();
                     Assert.Equal((RoomOutcome.Cancelled, RoomServer.Energy, false), (sorry!.Outcome, sorry.EnergyBack, sorry.RewardComes));
                     Assert.Equal((RoomOutcome.Cancelled, 0), ((await bob.OtherPhone(next).LastAsync())!.Outcome, (await bob.OtherPhone(next).LastAsync())!.EnergyBack));
-                    Assert.Equal(RoomServer.FullEnergy, await ann.EnergyAfterAsync());
+                    Assert.Equal(RoomServer.FullEnergy, await ann.EnergyAsync());
                     // And at once into the next one.
                     var phone = await ann.OtherPhone(next).ConnectAsync();
                     await next.RoomAsync("r_rats", phone);
@@ -298,7 +298,7 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
         await server.UntilAsync(() => bob.Closed is not null);
         Assert.Equal((RoomsErrorCodes.OtherPhone, true), (bob.Closed!.Code, bob.Closed.Ends));
         // Neither a tap nor a try to get the seat back.
-        await server.UntilAsync(() => bob.Battle!.State.Tick > 0);
+        await server.UntilAsync(() => bob.Tick > 0);
         var played = ann.Inputs.Count;
         Assert.Equal(RoomsErrorCodes.OtherPhone, await Try(() => bob.AskAsync(hub => hub.Tap(bob.NewTap()))));
         Assert.Equal(RoomsErrorCodes.OtherPhone, await Try(() => bob.AskAsync(hub => hub.Join(bob.Code("")))));
@@ -306,13 +306,13 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
         await server.UntilAsync(() => tablet.Battle is not null);
         await tablet.TapAsync();
         await server.PassAsync(200);
-        await server.UntilAsync(() => ann.Inputs.Count > played && tablet.Battle!.State.Tick == ann.Battle!.State.Tick);
+        await server.UntilAsync(() => ann.Inputs.Count > played && tablet.Tick == ann.Tick);
         Assert.Equal((1, (int)InputAction.Skill), (ann.Inputs[^1].PlayerSlot, ann.Inputs[^1].Action));
 
         // The old one hangs up by itself or is cut off, and that takes nothing away from the new one.
         await bob.Hub.WaitForDisconnect().WaitAsync(TimeSpan.FromSeconds(30));
         await server.PassAsync(5_000);
-        await server.UntilAsync(() => ann.Battle!.State.Tick > 150);
+        await server.UntilAsync(() => ann.Tick > 150);
         Assert.True(ann.Room!.Seats[1].Here);
         Assert.DoesNotContain(ann.Inputs, input => input.Action == (int)InputAction.SetAuto);
 
@@ -396,8 +396,8 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
         await server.RoomAsync("r_tough", ann, bob);
         await RefusedAsync(bob, RoomsErrorCodes.NoFight, new() { RequestId = Guid.NewGuid() });
         await server.FightAsync(ann, bob);
-        await server.UntilAsync(() => bob.Battle!.State.Tick > 90, 66);
-        var tick = bob.Battle!.State.Tick;
+        await server.UntilAsync(() => bob.Tick > 90, 66);
+        var tick = bob.Tick;
         await server.PassAsync(66);
 
         await RefusedAsync(bob, RoomsErrorCodes.NotYourUnit, bob.NewTap(unit: 0)); // of the host
@@ -418,14 +418,14 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
         await eve.DoAsync(hub => hub.Create(eve.NewRoom("r_rats")));
         await RefusedAsync(eve, RoomsErrorCodes.NoFight, bob.NewTap());
         await server.PassAsync(1_000);
-        await server.UntilAsync(() => ann.Battle!.State.Tick == bob.Battle.State.Tick && bob.Battle.State.Tick > tick);
+        await server.UntilAsync(() => ann.Tick == bob.Tick && bob.Tick > tick);
         Assert.Empty(ann.Inputs);
 
         // The same tap three times is one. Then a flood: a few get in, all others are refused, and everybody sees the same fight.
         var one = bob.NewTap();
         for (var i = 0; i < 3; i++) await bob.DoAsync(hub => hub.Tap(one));
         await server.PassAsync(1_000);
-        await server.UntilAsync(() => ann.Inputs.Count > 0 && ann.Battle!.State.Tick == bob.Battle.State.Tick);
+        await server.UntilAsync(() => ann.Inputs.Count > 0 && ann.Tick == bob.Tick);
         Assert.Single(ann.Inputs);
         var answers = await Task.WhenAll(Enumerable.Range(0, 60).Select(_ => bob.AskAsync(hub => hub.Tap(bob.NewTap()))));
         Assert.InRange(answers.Count(answer => answer is null), 1, 10);
@@ -468,13 +468,13 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
         await server.PassAsync(1_000);
         foreach (var pause in new[] { 900, 4_000, 600_000 })
         {
-            var tick = ann.Battle!.State.Tick;
+            var tick = ann.Tick;
             var before = ann.NewTap();
             server.Knobs.Move(pause); // and no round of the loop
             await server.PassAsync(33);
             await ann.DoAsync(hub => hub.Tap(before));
             await server.PassAsync(330);
-            Assert.InRange(ann.Battle.State.Tick - tick, 5, 45); // no race for what was missed
+            Assert.InRange(ann.Tick - tick, 5, 45); // no race for what was missed
             Assert.Contains(ann.Inputs, input => input.Tick > tick);
             await server.PassAsync(1_000);
         }
@@ -483,7 +483,7 @@ public sealed class RoomTests(PostgresFixture postgres, ITestOutputHelper output
         await server.PassAsync(1_200);
         var count = ann.Inputs.Count;
         Assert.Equal(RoomsErrorCodes.InputLate, await ann.AskAsync(hub => hub.Tap(late)));
-        late.SeenTick = ann.Battle!.State.Tick;
+        late.SeenTick = ann.Tick;
         await ann.DoAsync(hub => hub.Tap(late));
         await server.PassAsync(200);
         Assert.Equal((count + 1, null), (ann.Inputs.Count, ann.Wrong));
