@@ -25,7 +25,15 @@ public sealed record BotPlan(
         if (IsIdle) yield break;
         var dice = new Dice(Seed, 2);
         var most = dice.Between(SimInfo.TicksPerSecond, 3 * SimInfo.TicksPerSecond);
-        for (var tick = 0; ;)
+        // Half of them play by hand. On auto a skill is used as soon as it is ready, and a tap would change nothing.
+        var start = 0;
+        if (dice.Chance(Mix.ByHand))
+        {
+            for (var unit = 0; unit < 4; unit++) yield return new(1 + unit, unit, InputAction.SetAuto, Auto(AutoSlot.Skill, AutoMode.Off));
+            for (var unit = 0; unit < 4; unit++) yield return new(5 + unit, unit, InputAction.SetAuto, Auto(AutoSlot.Arts, AutoMode.Off));
+            start = 8;
+        }
+        for (var tick = start; ;)
         {
             tick += dice.Between(1, most);
             var action = dice.Below(100) switch
@@ -42,12 +50,14 @@ public sealed record BotPlan(
             };
             var target = action switch
             {
-                InputAction.SetAuto => BattleInput.SetAuto(0, 0, 0, (AutoSlot)dice.Below(AutoState.Slots), (AutoMode)dice.Below(3)).TargetSlot,
+                InputAction.SetAuto => Auto((AutoSlot)dice.Below(AutoState.Slots), (AutoMode)dice.Below(3)),
                 InputAction.SetAutoArts => BattleInput.SetAutoArts(0, 0, 0, (AutoArts)dice.Below(3)).TargetSlot,
                 _ => dice.Below(4) == 0 ? dice.Below(3) : BattleInput.AnyTarget,
             };
             yield return new(tick, dice.Below(4), action, target);
         }
+
+        static int Auto(AutoSlot slot, AutoMode mode) => BattleInput.SetAuto(0, 0, 0, slot, mode).TargetSlot;
     }
 }
 
@@ -78,7 +88,7 @@ public sealed record RoomPlan(ulong Seed, int Number, BotPlan[] Bots)
 public static class Mix
 {
     public const int Four = 55, Three = 20, Two = 20;
-    public const int Idle = 10, Leaves = 10, LosesConnection = 30, Twice = 25, Silent = 50, BackAtOnce = 40, BackLater = 45, LeavesLobby = 5, OutInCountdown = 5;
+    public const int Idle = 10, ByHand = 50, Leaves = 10, LosesConnection = 30, Twice = 25, Silent = 50, BackAtOnce = 40, BackLater = 45, LeavesLobby = 5, OutInCountdown = 5;
 }
 
 public static class Plan

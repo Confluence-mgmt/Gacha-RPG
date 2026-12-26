@@ -41,23 +41,7 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
         var facts = _facts.Phones[bot.Number];
         try
         {
-            var phone = await ConnectAsync(bot);
-            if (bot.Number == 0) _code.SetResult(await OpenAsync(phone));
-            else
-            {
-                var code = await _code.Task.WaitAsync(_broken.Token);
-                Must("join", await phone.AskAsync(hub => hub.Join(Join(code))));
-            }
-            var units = people[bot.Number].Units;
-            Must("choose units", await phone.AskAsync(hub => hub.ChooseUnits(new() { RequestId = Guid.NewGuid(), Units = [.. units[bot.FirstUnit..], .. units[..bot.FirstUnit]] })));
-            _seated[bot.Number].SetResult();
-            await Task.WhenAll(_seated.Select(one => one.Task)).WaitAsync(_broken.Token);
-            if (bot.LeavesLobby)
-            {
-                Must("leave the lobby", await phone.AskAsync(hub => hub.Leave(Plain)));
-                _quit.SetResult();
-                return;
-            }
+            if (await SitDownAsync(bot) is not { } phone) return;
             await _quit.Task.WaitAsync(_broken.Token);
             if (await StartAsync(phone, bot) is { } inIt) await FightAsync(inIt, bot);
         }
@@ -65,7 +49,7 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
         {
             // Somebody else has said why.
         }
-        catch (Exception e) when (e is GaveUpException or RpcException or IOException or TimeoutException or OperationCanceledException or ObjectDisposedException or HttpRequestException)
+        catch (Exception e) when (e is GaveUpException || IsNetwork(e))
         {
             facts.GaveUp = e is GaveUpException ? e.Message : $"{e.GetType().Name}: {e.Message}";
             if (_facts.Fight is null)
@@ -80,18 +64,69 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
         }
     }
 
-    private async Task<string> OpenAsync(Phone phone)
+    /// <summary>From nothing to a seat with units. A line that breaks on the way costs a new connection, and then the player goes on where the server says that they are.</summary>
+    /// <returns>Null: out of the room again, as planned.</returns>
+    private async Task<Phone?> SitDownAsync(BotPlan bot)
+    {
+        var units = people[bot.Number].Units;
+        for (var (began, isNew, isLeaving) = (Stopwatch.GetTimestamp(), true, false); ; isNew = false)
+        {
+            var phone = await ConnectAsync(bot);
+            try
+            {
+                var no = isNew ? RoomsErrorCodes.NoRoom : await phone.AskAsync(hub => hub.Join(Join("")));
+                if (no == RoomsErrorCodes.NoRoom && isLeaving) return Quit();
+                if (no == RoomsErrorCodes.NoRoom && bot.Number > 0) no = await JoinAsync(phone, await _code.Task.WaitAsync(_broken.Token));
+                else if (no == RoomsErrorCodes.NoRoom) no = await OpenAsync(phone);
+                Must("into the room", no);
+                if (!await phone.UntilAsync(() => phone.Room is not null || phone.Dropped is not null, Patience)) throw new GaveUpException("the room was never shown");
+                if (bot.Number == 0 && phone.Room is not null) _code.TrySetResult(phone.Room.Code);
+                Must("choose units", await phone.AskAsync(hub => hub.ChooseUnits(new() { RequestId = Guid.NewGuid(), Units = [.. units[bot.FirstUnit..], .. units[..bot.FirstUnit]] })));
+                _seated[bot.Number].TrySetResult();
+                await Task.WhenAll(_seated.Select(one => one.Task)).WaitAsync(_broken.Token);
+                if (!bot.LeavesLobby) return phone;
+                isLeaving = true;
+                Must("leave the lobby", await phone.AskAsync(hub => hub.Leave(Plain)));
+                return Quit();
+            }
+            catch (Exception e) when (IsNetwork(e) && !_broken.IsCancellationRequested)
+            {
+                await BrokenAsync(phone, bot, e, began);
+            }
+        }
+
+        Phone? Quit()
+        {
+            _quit.SetResult();
+            return null;
+        }
+    }
+
+    /// <summary>A request without an answer. When the connection has gone, the app takes a new one. Else it is a fault of the server, and that is no reason to try again.</summary>
+    private async Task BrokenAsync(Phone phone, BotPlan bot, Exception e, long began)
+    {
+        if (!await phone.UntilAsync(() => phone.Dropped is not null || phone.Closed is not null, TimeSpan.FromSeconds(5))) throw new GaveUpException($"no answer, and the connection is there: {e.Message}");
+        if (phone.Closed is { } closed) throw new GaveUpException($"closed: {closed.Code}");
+        if (Stopwatch.GetElapsedTime(began) > Patience) throw new GaveUpException($"the connection breaks again and again: {e.Message}");
+        _facts.Phones[bot.Number].Dropped.Enqueue($"at tick {phone.Tick}: {phone.Dropped}");
+        await phone.DisposeAsync();
+        await Task.Delay(500);
+    }
+
+    private static bool IsNetwork(Exception e) => e is RpcException or IOException or TimeoutException or OperationCanceledException or ObjectDisposedException or HttpRequestException;
+
+    private Task<string?> JoinAsync(Phone phone, string code) => phone.AskAsync(hub => hub.Join(Join(code)));
+
+    /// <returns>Null: there is a room.</returns>
+    private async Task<string?> OpenAsync(Phone phone)
     {
         for (var began = Stopwatch.GetTimestamp(); ;)
         {
             var no = await phone.AskAsync(hub => hub.Create(new() { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = world.Rules.Hash, Raid = raid.Id, Kind = RoomKind.Code }));
-            if (no is null) break;
-            if (no != RoomsErrorCodes.ServerFull || Stopwatch.GetElapsedTime(began) > FullPatience) throw new GaveUpException($"create: {no}");
+            if (no != RoomsErrorCodes.ServerFull || Stopwatch.GetElapsedTime(began) > FullPatience) return no;
             _facts.Full++;
             await Task.Delay(FullPause);
         }
-        if (!await phone.UntilAsync(() => phone.Room is not null, Patience)) throw new GaveUpException("the new room was never shown");
-        return phone.Room!.Code;
     }
 
     /// <summary>Everybody says yes until the fight is there.</summary>
@@ -120,7 +155,16 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
             if (phone.Room.Stage == RoomStage.Lobby && phone.Me is { Ready: false })
             {
                 if (phone.Room.Problem is { } problem && ++problems >= MostStarts) throw new GaveUpException($"the fight does not begin: {problem}");
-                var no = await phone.AskAsync(hub => hub.SetReady(new() { RequestId = Guid.NewGuid(), Ready = true, Seen = seen }));
+                string? no;
+                try
+                {
+                    no = await phone.AskAsync(hub => hub.SetReady(new() { RequestId = Guid.NewGuid(), Ready = true, Seen = seen }));
+                }
+                catch (Exception e) when (IsNetwork(e))
+                {
+                    await BrokenAsync(phone, bot, e, until);
+                    continue;
+                }
                 if (no is not (null or RoomsErrorCodes.Changed or RoomsErrorCodes.Started)) throw new GaveUpException($"ready: {no}");
             }
             await phone.UntilAsync(() => phone.Fight is not null || phone.Dropped is not null || phone.Closed is not null || phone.Room!.Version > seen, TimeSpan.FromSeconds(5));
@@ -149,7 +193,14 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
             if (phone.Result is { } result)
             {
                 facts.Heard = result.Outcome;
-                Must("leave the results", await phone.AskAsync(hub => hub.Leave(Plain)));
+                try
+                {
+                    Must("leave the results", await phone.AskAsync(hub => hub.Leave(Plain)));
+                }
+                catch (Exception e) when (IsNetwork(e))
+                {
+                    await BrokenAsync(phone, bot, e, Stopwatch.GetTimestamp()); // the player has seen it all. The seat goes by itself
+                }
                 return;
             }
             Phone? back;
@@ -168,7 +219,7 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
             }
             else
             {
-                await LeaveForGoodAsync(phone, facts);
+                await LeaveForGoodAsync(phone, bot, facts);
                 return;
             }
             if (back is null) return;
@@ -177,13 +228,35 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
     }
 
     /// <summary>13.4: no reward, and no way back while the fight goes on.</summary>
-    private async Task LeaveForGoodAsync(Phone phone, PhoneFacts facts)
+    private async Task LeaveForGoodAsync(Phone phone, BotPlan bot, PhoneFacts facts)
     {
-        Must("leave the fight", await phone.AskAsync(hub => hub.Leave(Plain)));
-        facts.State = PhoneEnd.Left;
-        await Task.Delay(1_000);
-        var no = await phone.AskAsync(hub => hub.Join(Join("")));
-        if (no is not (RoomsErrorCodes.Left or RoomsErrorCodes.NoRoom)) throw new GaveUpException($"back after leaving on purpose: {no ?? "let in"}");
+        for (var (began, isOut) = (Stopwatch.GetTimestamp(), false); ;)
+        {
+            try
+            {
+                if (!isOut) Must("leave the fight", await phone.AskAsync(hub => hub.Leave(Plain)));
+                (isOut, facts.State) = (true, PhoneEnd.Left);
+                await Task.Delay(1_000);
+                var no = await phone.AskAsync(hub => hub.Join(Join("")));
+                if (no is not (RoomsErrorCodes.Left or RoomsErrorCodes.NoRoom)) throw new GaveUpException($"back after leaving on purpose: {no ?? "let in"}");
+                return;
+            }
+            catch (Exception e) when (IsNetwork(e))
+            {
+                await BrokenAsync(phone, bot, e, began);
+                phone = await ConnectAsync(bot);
+                if (isOut) continue;
+                // Whether the server heard it is not known. If it did not, the player is in the fight again, and says it again.
+                try
+                {
+                    isOut = await phone.AskAsync(hub => hub.Join(Join(""))) is RoomsErrorCodes.Left or RoomsErrorCodes.NoRoom;
+                }
+                catch (Exception again) when (IsNetwork(again))
+                {
+                    // The next Leave says so too.
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -196,7 +269,22 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
         facts.State = PhoneEnd.Away;
         await Task.Delay(afterMs);
         await old.DisposeAsync();
-        var phone = await ConnectAsync(bot);
+        for (var began = Stopwatch.GetTimestamp(); ;)
+        {
+            var phone = await ConnectAsync(bot);
+            try
+            {
+                return await ReturnAsync(phone, facts);
+            }
+            catch (Exception e) when (IsNetwork(e))
+            {
+                await BrokenAsync(phone, bot, e, began);
+            }
+        }
+    }
+
+    private async Task<Phone?> ReturnAsync(Phone phone, PhoneFacts facts)
+    {
         var no = await phone.AskAsync(hub => hub.Join(Join("")));
         if (no is null)
         {

@@ -39,7 +39,7 @@ server fills once were 1.5 to 2 MB. A room that is still held is found there by 
 |---|---|
 | The room | 4 players in 55% of the rooms, 3 in 20%, 2 in 20%, 1 in 5% |
 | Everybody | A line with 10 to 150 ms each way, up to 40 ms of jitter, up to 5% loss |
-| 10% | Never touch the screen |
+| 10% | Never touch the screen. Half of the others switch the auto of skills and Arts off and play by hand: on auto a tap would often change nothing |
 | 10% | Leave on purpose in the middle, and try to come back, which must fail |
 | 30% | Lose the connection, some twice. Half hang up, half just fall silent. 40% are back within the 3 seconds, 45% later (15 seconds at the most), 15% never |
 | 5% each | Leave in the lobby; lose the connection in the countdown |

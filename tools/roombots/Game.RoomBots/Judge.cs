@@ -144,6 +144,7 @@ public static class Judge
     public static string? WhyNotFinished(RoomFacts room)
     {
         if (room.Why is { } why) return why;
+        if (room.Fight is not null && room.Saved is null && Array.Find(room.Phones, phone => phone.GaveUp is not null) is { } broken) return $"phone {broken.Plan.Number} gave up: {broken.GaveUp}";
         if (room.Fight is null || room.Saved is not { } saved) return "there was no fight";
         if (saved.Result is not ("won" or "lost")) return $"the fight is {saved.Result ?? "still open"}";
         var end = saved.Result == "won" ? RoomOutcome.Won : RoomOutcome.Lost;
