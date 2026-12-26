@@ -85,6 +85,12 @@ namespace Game.UiKit
         /// </summary>
         [JsonProperty("swipe")] public string? Swipe;
 
+        /// <summary>
+        /// A finger pulls it down, as a rope: KitScreen.Slid says how far below the place where it went down it is now, in units, and 0
+        /// when it lets go. Not in a list, which would move instead.
+        /// </summary>
+        [JsonProperty("pull")] public bool Pull;
+
         public Box Rect => new Box(Numbers[0], Numbers[1], Numbers[2], Numbers[3]);
 
         public Element Copy() => (Element)MemberwiseClone();

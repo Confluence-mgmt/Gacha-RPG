@@ -1,0 +1,72 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Contracts;
+using Game.Menu;
+
+namespace Game.SummonScreens
+{
+    /// <summary>What the server says about a banner, in words. Every number in them comes from the server: nothing is worked out here.</summary>
+    internal static class Say
+    {
+        public static string Tier(MenuDesk desk, SummonTier tier) => desk.Words.Text(tier switch
+        {
+            SummonTier.Star3 => TextIds.Star3,
+            SummonTier.Star4 => TextIds.Star4,
+            SummonTier.Star5 => TextIds.Star5,
+            SummonTier.Ascended => TextIds.Ascended,
+            _ => TextIds.TierOther,
+        });
+
+        public static string Kind(MenuDesk desk, SummonKind kind) => desk.Words.Text(kind switch
+        {
+            SummonKind.Limited => TextIds.KindLimited,
+            SummonKind.Equipment => TextIds.KindEquipment,
+            _ => TextIds.KindStandard,
+        });
+
+        /// <summary>A name of its own (names, "banner." and the id), else whom it is about, else the bell itself.</summary>
+        public static string Banner(MenuDesk desk, BannerInfo info) =>
+            desk.Words.HasName("banner." + info.Id) ? desk.Words.Name("banner." + info.Id) : info.Featured is { } id ? Things.Name(desk.Words, id) : desk.Words.Text(TextIds.Bell);
+
+        public static string Ends(MenuDesk desk, BannerInfo info) =>
+            info.EndsAtMs == 0 ? desk.Words.Text(TextIds.NoEnd) : desk.Words.Text(TextIds.Ends, ("time", desk.Left(info.EndsAtMs)));
+
+        public static bool IsOver(MenuDesk desk, BannerInfo info) => info.EndsAtMs != 0 && desk.Now.ToUnixTimeMilliseconds() >= info.EndsAtMs;
+
+        public static string Percent(MenuDesk desk, string percent) => desk.Words.Text(TextIds.Percent, ("percent", percent));
+
+        /// <summary>The best tier that a pull here can bring. Null: the server sent no chances.</summary>
+        public static TierChance? Best(BannerInfo info) => info.Next.Tiers.OrderByDescending(t => t.Tier).FirstOrDefault();
+
+        /// <summary>What holds for this player now, and the worst case (docs/GACHA_RPG_SPEC.md, 9.4). For the poster and for the details.</summary>
+        public static IEnumerable<string> Promises(MenuDesk desk, BannerInfo info)
+        {
+            var words = desk.Words;
+            if (!(Best(info) is { } best)) yield break;
+            var tier = Tier(desk, best.Tier);
+            var name = info.Featured == null ? "" : Things.Name(words, info.Featured);
+            yield return info.Next.Sure ? words.Text(TextIds.SureNow, ("tier", tier)) : words.Text(TextIds.ChanceNow, ("tier", tier), ("percent", best.Percent));
+            if (info.SureAt > 0) yield return words.Text(TextIds.SureAt, ("tier", tier), ("count", info.SureAt));
+            if (info.Featured == null) yield break;
+            if (info.Next.FeaturedSure) yield return words.Text(TextIds.FeaturedNext, ("tier", tier), ("name", name));
+            else if (info.FeaturedWithin > 0) yield return words.Text(TextIds.FeaturedWithin, ("name", name), ("count", info.FeaturedWithin));
+        }
+
+        /// <summary>Why bought crystals buy no pull. For an age it is kind and says nothing about ages.</summary>
+        public static string Closed(MenuDesk desk, DoorReason why) => desk.Words.Text(why switch
+        {
+            DoorReason.Age => TextIds.ClosedAge,
+            DoorReason.Country => TextIds.ClosedCountry,
+            DoorReason.AccountLeaves => TextIds.ClosedLeaves,
+            _ => TextIds.Closed,
+        });
+
+        /// <summary>The time that has gone by, in the words of the frame for one that is left.</summary>
+        public static string Ago(MenuDesk desk, long atMs)
+        {
+            var now = desk.Now.ToUnixTimeMilliseconds();
+            return desk.Words.Text(TextIds.PulledAt, ("time", desk.Left(now + Math.Max(0, now - atMs))));
+        }
+    }
+}
