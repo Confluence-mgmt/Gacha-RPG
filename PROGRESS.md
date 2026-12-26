@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T14:46Z | T-049 begun
+Heartbeat: 2026-12-26T14:47Z | T-051 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,6 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-051 a thousand rooms of bots (PR 97): approved at 75c46dc, merging after PR 115 | orchestrator | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-078 quests: first part (PR 106) is on main; second part, Results, being built as PR 116 on claude/T-078-results | worker | - | claude/T-078-results | ../Gacha-RPG-T-078 |
 | T-079 units, equipment and growing (PR 102): approved at a6daa92, main joined at 70fe906 and approved, merging after PR 97; leftovers (double tap buys a level, Reset stops silently, LEVEL UP height) being built on claude/T-079-after | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
 | T-081 shop, menu, friends and town (PR 103): second round refused 1533351 for three small faults around deleting the account; repairs running, the orchestrator checks exactly these. Joins main after PR 102 | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
