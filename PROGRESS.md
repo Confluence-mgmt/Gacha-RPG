@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T17:25Z | Check in four parts merged
+Heartbeat: 2026-12-26T17:34Z | R66: how figures are made, T-094, trial in T-030
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,6 +25,7 @@ Enough to pick each one up again after a crash.
 | Small repairs from the reviews of PR 117, 119, 120: Reset in ColumnsPage, UnitPicture waits for Top/Gold on a page without it, no new Unity call after 15 minutes of pictures and a trap that stops Unity, one spelling of the picture category | worker | - | claude/T-079-small | ../Gacha-RPG-T-079-small |
 | T-089 first start and the start after a deletion (PR 122): d316690 is green and in strict review; the builder closes one gap meanwhile (unsent age answer stays on the phone until the server has it), then T-090 | worker, reviewer | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
 | T-029 effects for the five elements, and the leftovers of the impact | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
+| T-094 Art tools for key poses | worker | claude/T-094-key-poses | `/home/user/Gacha-RPG-T-094` | R66 decided. Started beside eight open PRs on purpose: the person asked for the art first and it touches only `tools/art/`. T-030 waits for it and for the keys of fal.ai and PixelLab |
 | T-055 part 4 (PR 107): approved at e54a389 (T-023 joined by hand), merges after PR 108; then PR 112, then 118 and 121 join it | orchestrator | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-085 raid ranking (PR 118): refused at 57ee476 (two slow queries, five rules without a test; it counts right), being repaired, then the last round with the same reviewer. T-088 waits for it | worker | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
 | T-091 word list for names (PR 121): refused at 1b1794b (gamer spellings pass, slow 200-letter texts, words missing, ordinary sentences refused), being repaired; merges after PR 107. No native speaker has read the lists yet | worker | - | claude/T-091-words | ../Gacha-RPG-T-091 |
