@@ -23,6 +23,8 @@ screen.Change("Quests", e => e.State = State.Loading);
 - **Frame of the menus**: mark top bar, bottom bar and tabs with `"still": true`, then they stand while pages change.
 - **Swipe**: `"swipe": "Team"` on every part that a finger may go over to turn the page. They still take taps, also in a list that
   moves up and down. A picture (`art`) takes a tap or a swipe where its `hit` says so: nothing else may lie there.
+- **A rope**: `"pull": true` on a part that a finger pulls down. `Slid` says how far below its start the finger is, and 0 when it
+  lets go; the tap comes after that. Not in a list, which would walk too.
 - **A list with a button in each row**: `list-row` with form `button`, or `stage-row`, and the button as an element of its own on top.
 - **Rows that walk**: `Change` with another rect moves a row of a list, and another picture or tint is only painted over: nothing is
   built. `Game.Menu.LongList` makes a list of a thousand out of a few rows with it. Another state or a sign more builds that row again.

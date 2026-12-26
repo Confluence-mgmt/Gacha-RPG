@@ -166,7 +166,12 @@ namespace Game.UiKit
                 swipe == null ? null : (Action<int>)(way =>
                 {
                     if (_closedAt == null) Swiped?.Invoke(swipe, way);
-                }));
+                }),
+                e.Pull ? down =>
+                {
+                    if (_closedAt == null) Slid?.Invoke(id, down);
+                }
+            : (Action<float>?)null);
         }
 
         /// <summary>The light of a tap is at the finger, and goes only a little over the edge of a small part.</summary>
