@@ -522,7 +522,7 @@ namespace Game.Boot.Tests
 
         /// <summary>Deleting and starting again is no way to an older band: the server knows the phone by its key, and says nothing about it.</summary>
         [Test]
-        public async Task ANewGameOnTheSamePhoneIsNoWayToAnotherAge()
+        public async Task ANewGameIsNoWayToAnotherAge()
         {
             _band = null;
             await App().RunAsync();

@@ -67,15 +67,16 @@ namespace Game.Boot
                 case StartStep.AccountGone:
                     return new StartPage(null, T(TextIds.GoneTitle), T(TextIds.GoneBody) + Why(), start: T(TextIds.Start));
                 case StartStep.AccountUnsure:
-                    return new StartPage(null, T(TextIds.UnsureTitle), (promisedMs is { } day ? texts.Text(TextIds.UnsureDay, ("day", Day(day))) : T(TextIds.UnsureBody)) + Why(), start: T(TextIds.Start));
+                    var unsure = promisedMs is { } day ? texts.Text(TextIds.UnsureDay, ("day", Day(day))) : T(TextIds.UnsureBody);
+                    return new StartPage(null, T(TextIds.UnsureTitle), unsure + Why(), start: T(TextIds.Start));
                 case StartStep.StillThere:
-                    return new StartPage(null, T(TextIds.StillThereTitle), T(promisedMs == null ? TextIds.StillThereBody : TextIds.StillThereDay) + "\n\n"
-                        + texts.Text(TextIds.StillThereDelete, ("menu", T(TextIds.Menu)), ("data", T(TextIds.PersonalData)), ("delete", T(TextIds.Delete))), goOn: T(TextIds.GoOn));
+                    var way = texts.Text(TextIds.StillThereDelete, ("menu", T(TextIds.Menu)), ("data", T(TextIds.PersonalData)), ("delete", T(TextIds.Delete)));
+                    return new StartPage(null, T(TextIds.StillThereTitle), T(promisedMs == null ? TextIds.StillThereBody : TextIds.StillThereDay) + "\n\n" + way, goOn: T(TextIds.GoOn));
                 case StartStep.NewGame: return new StartPage(null, T(TextIds.NewGameTitle), T(TextIds.NewGameBody), goOn: T(TextIds.GoOn));
                 case StartStep.Leaving:
                     var it = deletion ?? new DeletionInfo();
-                    return new StartPage(null, T(TextIds.LeavingTitle), texts.Text(it.CanTakeBack ? TextIds.LeavingBody : TextIds.LeavingNoWay, ("day", Day(it.EndsAtMs)), ("latest", Day(it.LatestAtMs))),
-                        keep: it.CanTakeBack ? T(TextIds.Keep) : null, goOn: T(TextIds.GoOn));
+                    var when = texts.Text(it.CanTakeBack ? TextIds.LeavingBody : TextIds.LeavingNoWay, ("day", Day(it.EndsAtMs)), ("latest", Day(it.LatestAtMs)));
+                    return new StartPage(null, T(TextIds.LeavingTitle), when, keep: it.CanTakeBack ? T(TextIds.Keep) : null, goOn: T(TextIds.GoOn));
                 case StartStep.AgeQuestion: return new StartPage(""); // AgeQuestion.Parts
                 default: return new StartPage(null, T(TextIds.TroubleTitle), T(TextIds.TroubleBody), T(TextIds.Retry));
             }

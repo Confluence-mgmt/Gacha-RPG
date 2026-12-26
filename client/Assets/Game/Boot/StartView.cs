@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Game.App;
 using Game.UiKit;
+using UnityEngine.UIElements;
 
 namespace Game.Boot
 {
@@ -39,6 +40,7 @@ namespace Game.Boot
                 foreach (var e in layout.Elements) e.Held = true;
             _screen = KitScreen.Open(_frame, layout, KitSystem.Menu, Way.Fade, layer: Layer);
             _screen.Tapped += _tapped;
+            Over(1);
         }
 
         public void Hide()
@@ -46,6 +48,16 @@ namespace Game.Boot
             Drop(_old);
             if (_screen != null) _screen.Close(); // it takes itself away
             _old = _screen = null;
+            Over(0);
+        }
+
+        /// <summary>
+        /// The buttons of a fight are drawn on the canvas, which has 0. With the same number Unity promises neither what is seen in
+        /// front nor what gets the finger: https://discussions.unity.com/t/how-to-make-ui-toolkit-overlay-ugui-raycast/905048
+        /// </summary>
+        private void Over(int order)
+        {
+            if (_frame.Menu.panel is IRuntimePanel panel) panel.panelSettings.sortingOrder = order;
         }
 
         /// <summary>With every picture: the one before stands until the new one is drawn.</summary>

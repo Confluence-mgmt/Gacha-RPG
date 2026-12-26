@@ -126,6 +126,8 @@ namespace Game.Boot.Tests
             Assert.IsNull(Shown("title"), "a fight is not disturbed");
             Delete();
             yield return Until(() => Shown("start") == "Start", "the first page over the fight");
+            var frame = UnityEngine.Object.FindFirstObjectByType<SceneFrame>();
+            Assert.Greater(((UnityEngine.UIElements.IRuntimePanel)frame.Menu.panel).panelSettings.sortingOrder, frame.GetComponentInChildren<Canvas>().sortingOrder, "and over its buttons");
             _phone.Player.Rank.Rank = 1;
             yield return Go("start", () => Shown("Top/Rank") == "Rank 1", "Home of the new player");
             Assert.AreEqual(SceneNames.Home, SceneManager.GetActiveScene().name);
