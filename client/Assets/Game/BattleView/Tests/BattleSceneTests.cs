@@ -2,7 +2,9 @@ using System;
 using System.Collections;
 using System.Linq;
 using Game.App;
+using Game.Boot;
 using Game.Sim;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -86,6 +88,23 @@ namespace Game.BattleView.Tests
             yield return Until(() => SceneManager.GetActiveScene().name == SceneNames.Battle);
         }
 
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator OpeningPicture() => Captures.Of("battle-opening", () => At(FightPictures.Opening));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator FightPicture() => Captures.Of("battle-fight", () => At(FightPictures.Middle));
+
+        /// <summary>Opens the test fight and holds it at one moment.</summary>
+        private static IEnumerator At(Func<Fight, bool> there)
+        {
+            var config = GameConfigText.LoadAsync();
+            yield return Until(() => config.IsCompleted);
+            var before = InBattle();
+            Assert.IsTrue(BattleScreen.Open(FightOrder.Test(config.Result, FightPictures.Seed)));
+            yield return Until(() => InBattle() != null && InBattle() != before && InBattle()!.Fight != null);
+            FightPictures.Stop(InBattle()!.Fight!, there);
+        }
+
         private static ulong WithoutAScreen(Fight fight)
         {
             var battle = Battle.Create(fight.Rules, fight.Setup, fight.Seed);
@@ -111,10 +130,12 @@ namespace Game.BattleView.Tests
         public IEnumerator NobodyChoseAFight()
         {
             yield return SceneManager.LoadSceneAsync(SceneNames.Battle, LoadSceneMode.Single);
-            yield return Until(() => InBattle() != null && Frame().Menu.Q<Label>("title") != null);
-            var title = Frame().Menu.Q<Label>("title");
-            var loading = title.text;
-            yield return Until(() => title.text != loading);
+            // Not "until the text changes": the texts are there since the first scene, so the words for loading are gone before anybody looks.
+            var words = GameTexts.LoadAsync();
+            yield return Until(() => words.IsCompleted && Frame().Menu.Q<Label>("title")?.text == words.Result.Text(TextIds.CannotStart));
+            Assert.AreEqual(DisplayStyle.Flex, Frame().Menu.Q("box").style.display.value);
+            Assert.AreEqual(DisplayStyle.None, Frame().Menu.Q("main").style.display.value, "there is nothing to go on with");
+            Assert.AreNotEqual(DisplayStyle.None, Frame().Menu.Q("leave").style.display.value, "the way back");
             Assert.IsNull(InBattle()!.Fight);
         }
 

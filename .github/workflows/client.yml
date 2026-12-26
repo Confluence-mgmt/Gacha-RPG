@@ -61,6 +61,12 @@ jobs:
       - name: Settings, then every test in edit and play mode
         id: tests
         run: bash client/ci/unity-tests.sh
+      # A step of its own, after all others: whatever goes wrong with drawing, their results stand in the step above. Red turns the run red.
+      - name: Pictures of every screen
+        id: pictures
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        timeout-minutes: 20
+        run: bash client/ci/unity-tests.sh pictures
       - name: Give the licence back
         if: always() && steps.licence.outcome != 'skipped'
         env:
@@ -70,7 +76,13 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: bash client/ci/licence.sh return
-      # From here on the licence is back already. Also after a red test: what Unity wrote is worth a whole run.
+      # From here on the licence is back already. tools/ui measures the pictures, and a fault turns the run red. A change in tools/ui alone
+      # starts no run: its own tests run in every check.
+      - name: Measure the pictures
+        if: ${{ !cancelled() && steps.pictures.outcome != 'skipped' }}
+        timeout-minutes: 10
+        run: python3 -I client/ci/pictures.py
+      # Also after a red test: what Unity wrote is worth a whole run.
       # Everybody can download it. handover.py takes named files only and looks through each of them for the login first.
       - name: Look through what Unity wrote
         id: handover
@@ -81,7 +93,7 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        run: python3 -I client/ci/handover.py "$RUNNER_TEMP/from-unity"
+        run: python3 -I client/ci/handover.py "$RUNNER_TEMP/from-unity" "$RUNNER_TEMP/pictures"
       - name: Hand it over
         if: always() && steps.handover.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -90,3 +102,12 @@ jobs:
           path: ${{ runner.temp }}/from-unity
           if-no-files-found: error
           retention-days: 3
+      # Never in the repo (R31). Open index.html in it: every screen in three sizes, and what tools/ui says about it.
+      - name: Hand the pictures over
+        if: always() && steps.handover.outcome == 'success' && steps.pictures.outcome != 'skipped'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pictures
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: warn # why there are none was said above, and the run is red for it already
+          retention-days: 14

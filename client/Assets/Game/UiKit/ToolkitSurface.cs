@@ -25,6 +25,16 @@ namespace Game.UiKit
             menu.Add(_root);
         }
 
+        /// <summary>
+        /// UI Toolkit copies small pictures into one large one that it draws itself. With -nographics, as in the tests, that fails and Unity
+        /// says so as an error. There nothing is drawn, so it keeps none. Before the first picture is there.
+        /// </summary>
+        public static void WithoutGraphics(VisualElement menu)
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null && menu.panel is IRuntimePanel panel)
+                panel.panelSettings.dynamicAtlasSettings.customFilter = (Texture2D picture, ref DynamicAtlasFilters filters) => false;
+        }
+
         public void List(Box window, float height)
         {
             _window = window;
@@ -302,7 +312,7 @@ namespace Game.UiKit
                 {
                     position = new Vector3(contentRect.width * (.5f + x), contentRect.height * (.5f + y), Vertex.nearZ),
                     tint = _color,
-                    uv = new Vector2(mesh.uvRegion.x + (.5f + x) * mesh.uvRegion.width, mesh.uvRegion.y + (.5f - y) * mesh.uvRegion.height),
+                    uv = new Vector2(.5f + x, .5f - y),
                 };
                 mesh.SetNextVertex(Corner(0, 0));
                 for (var i = 0; i <= steps; i++)

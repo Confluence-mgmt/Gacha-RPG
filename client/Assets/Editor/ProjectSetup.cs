@@ -40,6 +40,7 @@ namespace Game.Editor
             EditorBuildSettings.scenes = SceneNames.All.Select(n => new EditorBuildSettingsScene($"Assets/Scenes/{n}.unity", true)).ToArray();
             UsePipeline();
             AssetDatabase.SaveAssets();
+            foreach (var line in PicturesThere.ImportAgain()) Debug.Log("project setup: pictures: " + line);
             Debug.Log("project setup: ok");
         }
 
