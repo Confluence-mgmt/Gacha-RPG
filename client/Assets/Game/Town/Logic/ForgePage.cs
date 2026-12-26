@@ -73,7 +73,10 @@ namespace Game.Town
         private int _count = 1, _asked;
         private CraftPreview? _preview;
 
-        public CraftPopUp(RecipeLook recipe) => _recipe = recipe;
+        /// <summary>The price that the player could read last for this count, and what came for it. Null: nothing yet for it.</summary>
+        private (string Makes, NeedInfo[] Price)? _read;
+
+        public CraftPopUp(RecipeLook recipe) => (_recipe, _read) = (recipe, (recipe.Makes, recipe.Price));
 
         public override IEnumerable<Element> Parts()
         {
@@ -122,11 +125,19 @@ namespace Game.Town
             var preview = await Desk.Server.Service<IEquipmentService>().GetCraftPreview(new CraftRequest { RequestId = Guid.NewGuid(), Recipe = _recipe.Recipe, Count = _count });
             if (mine != _asked) return;
             _preview = preview;
+            if (preview.Step is { } step)
+            {
+                // The app can ask again while the player looks at it. He never pays another price than the one that he has read.
+                var changed = _read is { } read && !(read.Makes == step.Makes && read.Price.Length == step.Price.Length && read.Price.Zip(step.Price, (a, b) => a.Item == b.Item && a.Count == b.Count).All(same => same));
+                _read = (step.Makes, step.Price);
+                if (changed) Desk.Say(EquipmentErrorCodes.Changed);
+            }
             Show();
         }
 
         public override void Tapped(string id)
         {
+            if (Desk.Busy) return; // it is being made: what comes of it is said here
             if (id == "Close") Desk.Close(this);
             else if (id == "Fewer") Choose(_count - 1);
             else if (id == "MorePieces") Choose(_count + 1);
@@ -148,7 +159,7 @@ namespace Game.Town
         /// <summary>Until the answer is there nothing can be made: what stands there is of before.</summary>
         private void Ask()
         {
-            _preview = null;
+            (_preview, _read) = (null, null);
             Show();
             Desk.Load(this);
         }

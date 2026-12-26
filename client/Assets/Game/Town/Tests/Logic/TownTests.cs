@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
 using Game.Menu.Tests;
@@ -159,6 +161,90 @@ namespace Game.Town.Tests
             menu.Hold = false;
             menu.Pass(1000);
             CollectionAssert.DoesNotContain(menu.Server.Calls, "Craft");
+        }
+
+        /// <summary>The app asks again by itself while the player reads. Another price is laid over the box; the same one is no news.</summary>
+        [Test]
+        public void AnotherPriceUnderTheBoxIsSaid()
+        {
+            using var menu = Open(out var forge, out _);
+            Tap(menu, "House/Forge", "Recipe/0");
+            menu.Desk.Refresh();
+            menu.Pass(300);
+            Assert.IsTrue(menu.Has("Craft"));
+            Assert.AreNotEqual(PaperMenu.Words.Text("refused.equipment_changed"), menu.Part("Box").Text2);
+            Tap(menu, "MorePieces");
+            Assert.AreNotEqual(PaperMenu.Words.Text("refused.equipment_changed"), menu.Part("Box").Text2, "two cost more than one, the player chose that");
+            Tap(menu, "Fewer");
+            forge.Changed();
+            forge.Recipes[0].Price[0].Count = 20;
+            menu.Desk.Refresh();
+            menu.Pass(PaperMenu.Picture);
+            Assert.IsFalse(menu.Tap("Craft"), "it lies over the box in the same picture");
+            Assert.AreEqual(PaperMenu.Words.Text("refused.equipment_changed"), menu.Part("Box").Text2);
+            menu.Pass(500);
+            Assert.AreEqual(25, menu.Player.Wallet["enhance_small"]);
+            CollectionAssert.DoesNotContain(menu.Server.Calls, "Craft");
+            Tap(menu, "Close");
+            StringAssert.Contains(": 20,", menu.Part("Need/0/Words").Text);
+            Tap(menu, "Craft");
+            Assert.AreEqual(5, menu.Player.Wallet["enhance_small"]);
+        }
+
+        /// <summary>Two questions are on their way, and the answer to the first one comes last.</summary>
+        [Test]
+        public void AnOlderAnswerDoesNotWin()
+        {
+            using var menu = Open(out _, out _);
+            Tap(menu, "House/Forge", "Recipe/0");
+            var before = menu.Server.Slow;
+            var answers = new List<TaskCompletionSource<bool>>();
+            menu.Server.Slow = () =>
+            {
+                answers.Add(new TaskCompletionSource<bool>());
+                return answers[^1].Task;
+            };
+            menu.Tap("MorePieces");
+            menu.Pass(50);
+            menu.Tap("Fewer");
+            menu.Pass(50);
+            Assert.AreEqual(2, answers.Count);
+            answers[1].SetResult(true);
+            menu.Pass(50);
+            answers[0].SetResult(true);
+            menu.Pass(50);
+            menu.Server.Slow = before;
+            Assert.AreEqual("1", menu.Part("Count").Text);
+            StringAssert.Contains(": 10,", menu.Part("Need/0/Words").Text);
+            Tap(menu, "Craft");
+            Assert.AreEqual(15, menu.Player.Wallet["enhance_small"], "one is made, as it stands there");
+        }
+
+        [Test]
+        public void ItStaysUntilItIsMade()
+        {
+            using var menu = Open(out _, out _);
+            Tap(menu, "House/Forge", "Recipe/0");
+            menu.Hold = true;
+            menu.Tap("Craft");
+            menu.Pass(500);
+            menu.Tap("Close");
+            menu.Pass(500);
+            Assert.IsTrue(menu.Has("Craft"), "it is being made");
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.IsFalse(menu.Has("Craft"));
+        }
+
+        /// <summary>Also things that are no room for the box: whatever asks for crystals is in the shop alone.</summary>
+        [Test]
+        public void WhatCostsCrystalsIsNoExchange()
+        {
+            using var menu = Open(out _, out var shops);
+            shops.Change("places_unit", l => l.Gives = FakePlayer.Goods(("gold", 5000)));
+            Tap(menu, "House/Alchemist");
+            Assert.IsFalse(menu.Has("Shops/sh_supplies"));
+            Assert.AreEqual(2, Rows(menu, "Line/").Length);
         }
 
         [Test]

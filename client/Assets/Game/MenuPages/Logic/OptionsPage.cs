@@ -6,10 +6,14 @@ using Game.UiKit;
 
 namespace Game.MenuPages
 {
-    /// <summary>Sound, letters, flashes and battery. They belong to this phone, so nothing goes to the server, and each counts at once.</summary>
+    /// <summary>
+    /// Sound, flashes, shaking and battery. They belong to this phone, so nothing goes to the server, and each counts at once. The size
+    /// of the letters and the shapes of the elements are in ComfortSettings too, but no screen reads them yet: a switch that does
+    /// nothing is not shown.
+    /// </summary>
     public sealed class OptionsPage : MenuPage
     {
-        private const string Volume = "Volume/", Letters = "Letters/", Switch = "Switch/";
+        private const string Volume = "Volume/", Switch = "Switch/";
 
         /// <summary>Those of this phone. Set in MenuPagesFeature, by a test in the test.</summary>
         public static Func<ComfortSettings>? Settings { get; set; }
@@ -25,7 +29,6 @@ namespace Game.MenuPages
         {
             ("flashes", s => s.ReducedFlashes, (s, v) => s.ReducedFlashes = v),
             ("shake", s => s.ReducedShake, (s, v) => s.ReducedShake = v),
-            ("shapes", s => s.ElementShapes, (s, v) => s.ElementShapes = v),
             ("battery", s => s.BatterySaver, (s, v) => s.BatterySaver = v),
         };
 
@@ -46,21 +49,10 @@ namespace Game.MenuPages
                 yield return Make.Part(Volume + id, "slider", "list", 330, y + 5, 520, 100, e => e.Value = get(now) / (float)ComfortSettings.LoudestVolume);
                 yield return Make.Text("Now/" + id, "list", 868, y + 25, 120, 60, Written.Number(get(now)), "number", "right");
             }
-            yield return Make.Part("Size", "panel", "list", 60, 1113, 960, 260, e => e.Text = words.Text(TextIds.LetterSize));
-            var sizes = (TextSize[])Enum.GetValues(typeof(TextSize));
-            for (var i = 0; i < sizes.Length; i++)
-            {
-                var size = sizes[i];
-                yield return Make.Part(Letters + size, "tab", "list", 92 + 302 * i, 1226, 290, 124, e =>
-                {
-                    e.Text = words.Text(TextIds.LetterSize + "." + size.ToString().ToLowerInvariant());
-                    if (size == now.TextSize) e.State = State.Selected;
-                });
-            }
             for (var i = 0; i < Switches.Length; i++)
             {
                 var (id, get, _) = Switches[i];
-                var y = 1393 + 156 * i;
+                var y = 1113 + 156 * i;
                 yield return Make.Part("Row/" + id, "panel", "list", 60, y, 960, 140);
                 yield return Make.Text("Word/" + id, "list", 92, y + 20, 660, 100, words.Text(TextIds.Options + "." + id), "body", "left", true);
                 yield return Make.Part(Switch + id, "switch", "list", 800, y + 30, 180, 80, e => e.On = get(now));
@@ -78,7 +70,6 @@ namespace Game.MenuPages
         {
             foreach (var (name, get, set) in Switches)
                 if (id == Switch + name) set(Now, !get(Now));
-            if (id.StartsWith(Letters, StringComparison.Ordinal)) Now.TextSize = (TextSize)Enum.Parse(typeof(TextSize), id.Substring(Letters.Length));
             Show();
         }
     }

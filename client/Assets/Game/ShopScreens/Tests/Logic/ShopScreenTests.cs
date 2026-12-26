@@ -179,6 +179,140 @@ namespace Game.ShopScreens.Tests
             StringAssert.Contains("Still missing: Echo Token x895", menu.Part("Notes").Text);
         }
 
+        /// <summary>The app asks again by itself while the player reads: what is another one now is laid over the box, and that tap pays nothing.</summary>
+        [Test]
+        public void WhatChangesUnderTheBoxIsSaid()
+        {
+            foreach (var change in new Action<ShopLineInfo>[]
+            {
+                l => l.Price[0].Count = 60,
+                l => l.Gives[0].Count = 4,
+                l => l.Becomes = new[] { new BecomesInfo { Unit = "u06", Gives = new ItemCount { Item = "dupe_token", Count = 30 } } },
+            })
+            {
+                using var menu = Open(out var shops);
+                menu.Tap(Pack);
+                menu.Pass(300);
+                menu.Desk.Refresh();
+                menu.Pass(300);
+                Assert.IsTrue(menu.Has("Buy"));
+                Assert.AreNotEqual(PaperMenu.Words.Text("refused.shops_changed"), menu.Part("Box").Text2, "the same is no news");
+                shops.Change("market_pack", change);
+                menu.Desk.Refresh();
+                menu.Pass(PaperMenu.Picture);
+                Assert.IsFalse(menu.Tap("Buy"), "it lies over the box in the same picture");
+                Assert.AreEqual(PaperMenu.Words.Text("refused.shops_changed"), menu.Part("Box").Text2);
+                menu.Pass(1000);
+                CollectionAssert.DoesNotContain(menu.Server.Calls, "Buy");
+                Assert.AreEqual(130, menu.Player.Wallet["market_bell"]);
+                menu.Tap("Close");
+                menu.Pass(300);
+                Assert.IsTrue(menu.Tap("Buy"));
+            }
+        }
+
+        /// <summary>How much is missing for the chosen number, before the tap, and what the server says about it after one.</summary>
+        [Test]
+        public void HowMuchIsMissing()
+        {
+            using var menu = Open(out var shops);
+            menu.Tap(Pack);
+            menu.Pass(300);
+            menu.Tap("Most");
+            menu.Pass(50);
+            Assert.AreEqual("3", menu.Part("Count").Text, "130 bells pay three of five");
+            Assert.IsNull(menu.Part("Buy").Tint);
+            StringAssert.DoesNotContain("Still missing", menu.Part("Notes").Text);
+            menu.Tap("MorePieces");
+            menu.Pass(50);
+            StringAssert.Contains("Still missing: Market Bell x30", menu.Part("Notes").Text);
+            Assert.AreEqual("off", menu.Part("Buy").Tint);
+            menu.Tap("Fewer");
+            menu.Pass(50);
+            StringAssert.DoesNotContain("Still missing", menu.Part("Notes").Text);
+
+            // Some were spent elsewhere: the server knows it, the app does not yet.
+            menu.Player.Wallet["market_bell"] = 100;
+            menu.Hold = true;
+            menu.Tap("Buy");
+            menu.Pass(50);
+            menu.Hold = false;
+            menu.Pass(500);
+            Assert.AreEqual(PaperMenu.Words.Text("refused.wallet_not_enough"), menu.Part("Box").Text2);
+            menu.Tap("Close");
+            menu.Pass(300);
+            StringAssert.Contains("Still missing: Market Bell x20", menu.Part("Notes").Text);
+            Assert.AreEqual(5, shops.Line("market_pack").Left);
+        }
+
+        /// <summary>Never more than there are, however much the player has.</summary>
+        [Test]
+        public void MostStopsAtWhatIsLeft()
+        {
+            using var menu = Open(out _, s => s.Change("market_pack", l => (l.Left, l.Price[0].Count) = (4, 1)));
+            menu.Tap(Pack);
+            menu.Pass(300);
+            menu.Tap("Most");
+            menu.Pass(50);
+            Assert.AreEqual("4", menu.Part("Count").Text);
+            menu.Tap("MorePieces");
+            menu.Pass(50);
+            Assert.AreEqual("4", menu.Part("Count").Text);
+        }
+
+        [Test]
+        public void ItStaysUntilItIsPaid()
+        {
+            using var menu = Open(out _);
+            menu.Tap(Pack);
+            menu.Pass(300);
+            menu.Hold = true;
+            menu.Tap("Buy");
+            menu.Pass(500);
+            menu.Tap("Close");
+            menu.Pass(500);
+            Assert.IsTrue(menu.Has("Buy"), "it is being paid");
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.IsFalse(menu.Has("Buy"));
+            Assert.AreEqual(90, menu.Desk.Player.Count("market_bell"));
+        }
+
+        /// <summary>The box is full: the unit is in the mail, and the player hears it.</summary>
+        [Test]
+        public void WhatGoesToTheMailIsSaid()
+        {
+            using var menu = Open(out var shops, s => s.Change("tokens_unit", l => l.Price[0].Count = 1));
+            shops.BoxIsFull = true;
+            menu.Tap("After/sh_tokens");
+            menu.Pass(400);
+            menu.Tap("Offer/sh_tokens/tokens_unit");
+            menu.Pass(300);
+            menu.Tap("Buy");
+            menu.Pass(1000);
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.Mail), menu.Part("Box").Text);
+            StringAssert.Contains(PaperMenu.Words.Name("unit.u06") + " x1", menu.Part("Box").Text2);
+            Assert.IsFalse(menu.Has("Buy"));
+        }
+
+        /// <summary>Many phones see the same end. Each has its own moment for the question, within half a minute.</summary>
+        [Test]
+        public void NotAllPhonesAskAtTheSameMoment()
+        {
+            using var menu = Open(out var shops);
+            var ends = shops.Shops.Single(s => s.Shop.Id == "sh_market").Shop.ClosesAtMs;
+            var moments = Enumerable.Range(0, 20).Select(_ =>
+            {
+                var phone = new OpenShops();
+                Assert.IsTrue(phone.LoadAsync(menu.Desk).IsCompleted);
+                shops.Line("market_daily").NewStockAtMs = 0;
+                phone.LoadAsync(menu.Desk).GetAwaiter().GetResult();
+                return Enumerable.Range(0, OpenShops.Spread / 100 + 1).First(i => phone.Due(DateTimeOffset.FromUnixTimeMilliseconds(ends + 100 * i)));
+            }).ToArray();
+            Assert.That(moments.Distinct().Count(), Is.GreaterThan(10));
+            Assert.That(moments.Max() - moments.Min(), Is.GreaterThan(50), "over many seconds");
+        }
+
         /// <summary>A unit that would come as something else is said before it is paid.</summary>
         [Test]
         public void WhatComesInsteadIsSaidFirst()

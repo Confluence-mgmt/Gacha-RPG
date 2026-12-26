@@ -17,14 +17,16 @@ namespace Game.MenuPages
 
         public override IEnumerable<Element> Parts()
         {
-            var high = 470 + 150 * _choices.Length;
+            // Up to 200 signs of a guild. So few in a line that capitals fit too, or the last line would run into the buttons.
+            var words = Math.Max(160, 48 * (_text.Length / 36 + 1));
+            var high = 310 + words + 150 * _choices.Length;
             var top = 1140 - high / 2;
             yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = _title);
-            yield return Make.Text("Words", "middle", 110, top + 140, 860, 160, _text, "body", "center", true);
+            yield return Make.Text("Words", "middle", 110, top + 140, 860, words, _text, "body", "center", true);
             for (var i = 0; i < _choices.Length; i++)
             {
                 var choice = _choices[i];
-                yield return Make.Part(choice.Id, choice.Part, "middle", 190, top + 310 + 150 * i, 700, 130, e => e.Text = choice.Word);
+                yield return Make.Part(choice.Id, choice.Part, "middle", 190, top + 150 + words + 150 * i, 700, 130, e => e.Text = choice.Word);
             }
             yield return Make.Part("Close", "second-button", "middle", 330, top + high - 150, 420, 126, e => e.Text = Desk.Words.Text(Menu.TextIds.Close));
         }

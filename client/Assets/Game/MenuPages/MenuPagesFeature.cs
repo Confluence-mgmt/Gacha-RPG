@@ -1,4 +1,3 @@
-using System.IO;
 using Game.App;
 using Game.Comfort;
 using Game.Menu;
@@ -24,19 +23,12 @@ namespace Game.MenuPages
             foreach (var place in MenuPagesPlaces.All()) MenuPlaces.Add(place);
             OptionsPage.Settings = () => GameComfort.Settings;
             SupportPage.Copy = words => GUIUtility.systemCopyBuffer = words;
-            PersonalDataPage.Save = Save;
+            GonePopUp.Phone = () => GameNet.Account;
             Typing.Start = PhoneKeyboard.Open;
             HereKeeper.Forget();
             Features.Add(new MenuPagesFeature());
         }
 
-        private static string Save(string name, byte[] content)
-        {
-            var folder = Path.Combine(Application.persistentDataPath, "export");
-            Directory.CreateDirectory(folder);
-            File.WriteAllBytes(Path.Combine(folder, name), content);
-            return name;
-        }
     }
 
     /// <summary>Lives with the Home scene. What it knows outlives the scene, so a fight does not make it speak too often.</summary>

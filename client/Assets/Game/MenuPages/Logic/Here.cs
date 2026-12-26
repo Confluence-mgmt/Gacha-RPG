@@ -28,6 +28,7 @@ namespace Game.MenuPages
         /// <summary>With every picture while somebody is signed in.</summary>
         public void Tick(float milliseconds, Guid player, GameConnection server)
         {
+            if (server.IsSignedOut) return;
             if (_player != player || _seen != _again) (_player, _seen, _wait) = (player, _again, 0);
             _wait -= milliseconds;
             if (_wait > 0 || _asks) return;

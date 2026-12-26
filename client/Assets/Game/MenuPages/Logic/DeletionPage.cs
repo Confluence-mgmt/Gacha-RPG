@@ -64,7 +64,13 @@ namespace Game.MenuPages
         public override async Task LoadAsync()
         {
             var server = Desk.Server.Service<IPrivacyService>();
-            _player = (await Desk.Server.Service<IPlayerService>().GetState()).PlayerId;
+            try { _player = (await Desk.Server.Service<IPlayerService>().GetState()).PlayerId; }
+            catch (RpcException) when (Desk.Server.IsSignedOut)
+            {
+                // The answer to the deletion was lost, and this call found no session any more: see GameConnection.
+                Desk.Open(new GonePopUp(_player));
+                return;
+            }
             var wait = await server.GetDeletionWarning(new GetDeletionWarningRequest { Choice = DeletionChoice.AfterWait });
             (_now, _wait) = (await server.GetDeletionWarning(new GetDeletionWarningRequest { Choice = DeletionChoice.Now }), wait);
             Show();
@@ -82,75 +88,100 @@ namespace Game.MenuPages
         private void Delete(DeletionWarningInfo seen) =>
             _ = Desk.ChangeAsync(new DeleteAccountRequest { RequestId = Guid.NewGuid(), Choice = seen.Choice, Seen = seen }, (s, r) => s.Service<IPrivacyService>().DeleteAccount(r), deletion =>
             {
-                if (deletion.IsDone) Desk.Open(new GonePopUp());
+                if (deletion.IsDone) Desk.Open(new GonePopUp(_player));
                 else Desk.Back(); // the page before says how long there is still a way back
             }, Refused);
 
         /// <summary>
-        /// Without an answer the same request is sent again. When the first one had done it, the connection is by then in a new game on
-        /// this phone, and the answer is about that one: ask who this is before anything is shown.
+        /// Without an answer the same request is sent again. When the first one had done it, there is no session any more; the
+        /// connection knows by that, and logs nobody in. Else the server says what is no longer true, and it is shown anew.
         /// </summary>
         private bool Refused(RpcException refusal)
         {
+            if (Desk.Server.IsSignedOut)
+            {
+                Desk.Open(new GonePopUp(_player));
+                return true;
+            }
             if (PrivacyRefused.Of(refusal)?.Warning is { } warning)
             {
                 if (warning.Choice == DeletionChoice.Now) _now = warning;
                 else _wait = warning;
                 Show();
             }
-            WhoIsThis(ServerFaults.CodeOf(refusal) ?? "");
-            return true;
-        }
-
-        private async void WhoIsThis(string code)
-        {
-            try
-            {
-                if ((await Desk.Server.Service<IPlayerService>().GetState()).PlayerId != _player)
-                {
-                    Desk.Open(new GonePopUp());
-                    return;
-                }
-            }
-            catch (RpcException) { } // then what was refused is all that can be told
-            Desk.Say(code);
+            return false;
         }
 
         private static int Days(DeletionWarningInfo wait) => (int)Math.Max(1, Math.Round(wait.WaitMs / 86_400_000.0));
     }
 
-    /// <summary>Everything is gone. Nothing begins by itself: only the button begins a new game, on the same phone.</summary>
+    /// <summary>
+    /// Everything is gone. While this stands GameConnection is signed out: whoever asks the server for something, the page below, the
+    /// app coming back to the front or Here, sends nothing and logs nobody in. Only the button begins a new game, on the same phone.
+    /// </summary>
     public sealed class GonePopUp : MenuPopUp
     {
+        /// <summary>Holds the secret of this phone. Set in MenuPagesFeature, by a test in the test.</summary>
+        public static Func<DeviceAccount>? Phone { get; set; }
+
+        private readonly Guid _old;
+        private bool _begins;
+
+        /// <param name="old">Whose account it was.</param>
+        public GonePopUp(Guid old) => _old = old;
+
         public override bool HasClose => false;
 
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
             yield return Make.Part("Box", "pop-up", "middle", 60, 740, 960, 780, e => (e.Text, e.Text2) = (words.Text(TextIds.Gone), words.Text(TextIds.GoneAbout)));
-            yield return Make.Part("NewGame", "main-button", "middle", 330, 1350, 420, 130, e => e.Text = words.Text(TextIds.NewGame));
+            yield return Make.Part("NewGame", "main-button", "middle", 330, 1350, 420, 130, e => (e.Text, e.State) = (words.Text(TextIds.NewGame), _begins ? State.Loading : State.Normal));
         }
-
-        private bool _begins;
 
         public override void Tapped(string id)
         {
-            if (id != "NewGame") return;
+            if (id != "NewGame" || _begins) return;
             _begins = true;
-            Desk.Load(this);
+            Show();
+            BeginAsync();
         }
 
         /// <summary>
-        /// This call logs in anew, with the secret that this phone has kept. Whoever that is now, the menus begin again from Home, with
-        /// nothing of the old player: that is what another name in SignIn does.
+        /// The menus begin again from Home, with nothing of the old player: that is what another name in SignIn does. The same name
+        /// can come back too: then the deletion had never arrived, and that has to be said.
         /// </summary>
-        public override async Task LoadAsync()
+        private async void BeginAsync()
         {
-            if (!_begins) return;
-            var state = await Desk.Server.Service<IPlayerService>().GetState();
-            var clock = new ServerClock(state.ServerTimeMs);
-            Desk.Close(this);
-            SignIn.Enter(state.PlayerId, () => clock.Now);
+            var words = Desk.Words;
+            string? why = null;
+            try
+            {
+                var phone = (Phone ?? throw new InvalidOperationException("nobody said where the secret is"))();
+                // The old account is gone, and the player has just asked for a new one: a lost secret stops nobody here.
+                var secret = phone.StartAnew();
+                if (secret.State == SecretState.Found)
+                {
+                    // Not a second time when only what follows had no answer.
+                    if (Desk.Server.IsSignedOut) phone.Remember((await Desk.Server.SignInAnewAsync(secret.Secret!)).PlayerId);
+                    var state = await Desk.Server.Service<IPlayerService>().GetState();
+                    var clock = new ServerClock(state.ServerTimeMs);
+                    Desk.Close(this);
+                    if (state.PlayerId == _old)
+                    {
+                        Desk.Open(new MessagePopUp(words.Text(TextIds.StillThere), words.Text(TextIds.StillThereAbout), words.Text(Menu.TextIds.Close)));
+                        Desk.Refresh();
+                    }
+                    SignIn.Enter(state.PlayerId, () => clock.Now);
+                    return;
+                }
+                why = words.Text(TextIds.PhoneLocked);
+            }
+            catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.NoAnswer) { why = words.Text(Menu.TextIds.OfflineBody); }
+            catch (RpcException) { why = words.Text(Menu.TextIds.TroubleBody); }
+            _begins = false;
+            Show();
+            Desk.Open(new MessagePopUp(words.Text(TextIds.NewGame), why, words.Text(Menu.TextIds.Close)));
         }
     }
 }

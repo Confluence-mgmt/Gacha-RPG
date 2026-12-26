@@ -83,6 +83,9 @@ namespace Game.MenuPages
         public const string Gone = "menu_pages.gone";
         public const string GoneAbout = "menu_pages.gone_about";
         public const string NewGame = "menu_pages.new_game";
+        public const string StillThere = "menu_pages.still_there";
+        public const string StillThereAbout = "menu_pages.still_there_about";
+        public const string PhoneLocked = "menu_pages.phone_locked";
         public const string PlayerTag = "menu_pages.player_tag";
         public const string NotNow = "menu_pages.not_now";
         public const string AskFriend = "menu_pages.ask_friend";

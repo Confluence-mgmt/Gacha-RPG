@@ -21,6 +21,8 @@ namespace Game.ShopScreens
         public const string Most = "shop.most";
         public const string Becomes = "shop.becomes";
         public const string Missing = "shop.missing";
+        public const string Mail = "shop.mail";
+        public const string MailAbout = "shop.mail_about";
         public const string Room = "shop.room";
         public const string UnitPlaces = "shop.unit_places";
         public const string ItemPlaces = "shop.item_places";

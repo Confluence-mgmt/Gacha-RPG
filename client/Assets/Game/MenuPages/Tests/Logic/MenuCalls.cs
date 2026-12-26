@@ -46,11 +46,13 @@ namespace Game.MenuPages.Tests
         public bool AgeAnswered { get; set; } = true;
         public DoorReason Friends { get; set; }
         public DoorReason Guild { get; set; }
-        public DeletionInfo Deletion { get; private set; } = new DeletionInfo();
+        public DeletionInfo Deletion { get; set; } = new DeletionInfo();
         public ExportInfo? Export { get; set; }
         public AutoSell Auto { get; private set; } = new AutoSell();
         public LoginInfo Login => _player.Login;
         public long PaidCrystals { get; set; } = 460;
+        public int CardDays { get; set; }
+        public int OpenPayments { get; set; }
         public string? HereRefused { get; set; }
         public AnswerAgeRequest? Answered { get; private set; }
 
@@ -83,6 +85,8 @@ namespace Game.MenuPages.Tests
             PaidCrystals = PaidCrystals,
             FreeCrystals = 1000,
             LeadsGuild = true,
+            CardDays = CardDays,
+            OpenPayments = OpenPayments,
             WaitMs = choice == DeletionChoice.AfterWait ? 7 * Day : 0,
             Running = Deletion,
             Refused = Deletion.IsRunning ? PrivacyErrorCodes.DeletionRuns : null,
@@ -93,7 +97,11 @@ namespace Game.MenuPages.Tests
             Exception No(string code) => FakeServer.Refused(code, PrivacyRefused.Trailer, new PrivacyRefused { Now = Privacy(), Warning = Warning(r.Choice) });
             if (r.Seen == null) throw No(PrivacyErrorCodes.NotWarned);
             if (r.Seen.PaidCrystals != PaidCrystals || r.Seen.Choice != r.Choice) throw No(PrivacyErrorCodes.WarningChanged);
-            if (r.Choice == DeletionChoice.Now) return new DeletionInfo { IsDone = true };
+            if (r.Choice == DeletionChoice.Now)
+            {
+                _player.Server.Erase();
+                return new DeletionInfo { IsDone = true };
+            }
             var ends = _player.Server.TimeMs + 7 * Day;
             return Deletion = new DeletionInfo { IsRunning = true, CanTakeBack = true, EndsAtMs = ends, LatestAtMs = ends + 3 * Day };
         }

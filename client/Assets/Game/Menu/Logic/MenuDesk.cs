@@ -386,7 +386,7 @@ namespace Game.Menu
         /// </summary>
         private void Tell(RpcException fault, Action again, bool changes)
         {
-            if (_over) return;
+            if (_over || Server.IsSignedOut) return; // the account is deleted, and what stands in front says so
             var kind = ServerFaults.Of(fault);
             var code = TextIds.Refused + ServerFaults.CodeOf(fault);
             var (title, text) = kind == ServerFault.NoAnswer ? (Words.Text(TextIds.OfflineTitle), Words.Text(TextIds.OfflineBody))

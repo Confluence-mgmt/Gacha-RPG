@@ -7,9 +7,11 @@ using Game.Comfort;
 using Game.Contracts;
 using Game.Menu;
 using Game.Menu.Tests;
+using Game.Net;
 using Game.Net.Tests;
 using Game.ShopScreens.Tests;
 using Game.UiKit;
+using MessagePack;
 using NUnit.Framework;
 
 namespace Game.MenuPages.Tests
@@ -19,20 +21,24 @@ namespace Game.MenuPages.Tests
         private string _folder = "";
         private ComfortSettings _settings = null!;
         private Func<ComfortSettings>? _before;
+        private FakeSecretStore _store = null!;
 
         [SetUp]
         public void OwnSettings()
         {
+            _store = new FakeSecretStore { Secret = new byte[32] };
             _folder = Path.Combine(Path.GetTempPath(), "options-" + Guid.NewGuid().ToString("N"));
             _settings = new ComfortSettings(Path.Combine(_folder, "comfort.json"), _ => { });
             _before = OptionsPage.Settings;
             OptionsPage.Settings = () => _settings;
+            GonePopUp.Phone = () => new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { });
         }
 
         [TearDown]
         public void RealSettings()
         {
             OptionsPage.Settings = _before;
+            GonePopUp.Phone = null;
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
         }
 
@@ -87,11 +93,19 @@ namespace Game.MenuPages.Tests
             Assert.AreEqual("40", menu.Part("Now/music").Text);
             Assert.IsTrue(_settings.ReducedShake);
             Assert.IsTrue(menu.Part("Switch/shake").On);
-            menu.Tap("Letters/Large");
+            // The finger on the slider, and the number beside it.
+            menu.Swipe("Volume/voices", 1);
             menu.Pass(50);
-            Assert.AreEqual(TextSize.Large, _settings.TextSize);
-            Assert.AreEqual(State.Selected, menu.Part("Letters/Large").State);
-            Assert.AreEqual(State.Normal, menu.Part("Letters/Normal").State);
+            Assert.AreEqual(0, _settings.VoiceVolume);
+            Assert.AreEqual("0", menu.Part("Now/voices").Text);
+            menu.Swipe("Volume/voices", -1);
+            menu.Pass(50);
+            Assert.That(_settings.VoiceVolume, Is.InRange(50, 90));
+            Assert.AreEqual(100, _settings.EffectsVolume, "only the one under the finger");
+
+            // Nobody reads these two yet, and a switch that does nothing is not shown.
+            Assert.IsFalse(menu.Ids.Any(i => i.StartsWith("Letters/", StringComparison.Ordinal)));
+            Assert.IsFalse(menu.Has("Switch/shapes"));
         }
 
         /// <summary>Turning it on is asked, because nothing brings a sold piece back. The switch says only what the server says.</summary>
@@ -209,10 +223,23 @@ namespace Game.MenuPages.Tests
             menu.Tap("Send");
             menu.Pass(500);
             Assert.AreEqual((5, 1998), (calls.Answered!.Month, calls.Answered.Year));
-            Assert.IsTrue(calls.Answered.Salt.Any(b => b != 0));
+            var salts = menu.Server.Arrived.Where(a => a.Call.EndsWith("/AnswerAge", StringComparison.Ordinal)).Select(a => MessagePackSerializer.Deserialize<AnswerAgeRequest>(a.Bytes).Salt).ToArray();
+            Assert.AreEqual(2, salts.Length);
+            Assert.AreNotEqual(BitConverter.ToString(salts[0]), BitConverter.ToString(salts[1]), "a new one for each answer");
+            Assert.IsTrue(salts.All(salt => salt.Distinct().Count() > 8), "and none that anybody can guess");
             Assert.IsNull(calls.Answered.PhoneSays);
             Assert.IsFalse(menu.Has("Send"));
             Assert.IsFalse(menu.Has("Age"), "it is asked once");
+        }
+
+        /// <summary>Until the phone lets the player choose a place for it (T-090) no file is made, written or copied, and nothing offers it.</summary>
+        [Test]
+        public void WithoutAPlaceForTheFileThereIsNoRowForIt()
+        {
+            Assert.IsNull(PersonalDataPage.Save);
+            using var menu = Open(out _, out _, "PersonalData");
+            Assert.IsFalse(menu.Ids.Any(i => i.StartsWith("Export", StringComparison.Ordinal) || i == "Copy"), string.Join(" ", menu.Ids));
+            Assert.IsTrue(menu.Has("Delete"));
         }
 
         private static void Export()
@@ -226,7 +253,7 @@ namespace Game.MenuPages.Tests
             };
             try
             {
-                using var menu = Open(out _, out _, "PersonalData");
+                using var menu = Open(out var calls, out _, "PersonalData");
                 Assert.AreEqual("Make the file", menu.Part("Export").Text);
                 menu.Tap("Export");
                 menu.Pass(500);
@@ -238,6 +265,16 @@ namespace Game.MenuPages.Tests
                 Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "ExportData"));
                 Assert.AreEqual(6, menu.Server.Calls.Count(c => c == "GetExportPart"));
 
+                // A second tap while it loads does not load it a second time.
+                menu.Hold = true;
+                Assert.IsTrue(menu.Tap("Export"));
+                menu.Pass(50);
+                menu.Tap("Export");
+                menu.Pass(50);
+                menu.Hold = false;
+                menu.Pass(500);
+                Assert.AreEqual(9, menu.Server.Calls.Count(c => c == "GetExportPart"));
+
                 // No room on the phone: said, and the button still loads it.
                 PersonalDataPage.Save = (_, _) => throw new IOException("full");
                 menu.Tap("Export");
@@ -246,18 +283,27 @@ namespace Game.MenuPages.Tests
                 menu.Tap("Close");
                 menu.Pass(300);
                 Assert.IsNull(menu.Part("Export").Tint);
+
+                // It is not on the server any more: the page asks what there is, and another one can be made.
+                calls.Export = null;
+                menu.Tap("Export");
+                menu.Pass(500);
+                Assert.AreEqual(PaperMenu.Words.Text(Menu.TextIds.TroubleBody), menu.Part("Box").Text2);
+                menu.Tap("Close");
+                menu.Pass(300);
+                Assert.AreEqual("Make the file", menu.Part("Export").Text);
             }
             finally { PersonalDataPage.Save = before; }
         }
 
         private static void DeletionLater()
         {
-            using var menu = Open(out var calls, out _, "PersonalData");
+            using var menu = Open(out var calls, out _, "PersonalData", c => (c.CardDays, c.OpenPayments) = (12, 2));
             menu.Tap("Delete");
             menu.Pass(1000);
             // Everything that IPrivacyService.DeleteAccount wants said.
             var said = string.Join("\n", menu.Ids.Where(i => i.StartsWith("Lost/", StringComparison.Ordinal) || i.StartsWith("Stays/", StringComparison.Ordinal)).Select(i => menu.Part(i).Text));
-            foreach (var word in new[] { "460 bought", "do not pay back", "do not come back", "lead a guild", "number of the account", "age group", "checksum of this device" }) StringAssert.Contains(word, said);
+            foreach (var word in new[] { "460 bought", "do not pay back", "do not come back", "lead a guild", "12 days of your card", "Payments under way: 2", "number of the account", "age group", "checksum of this device" }) StringAssert.Contains(word, said);
             menu.Tap("Wait");
             menu.Pass(1000);
             menu.Tap("Close");
@@ -286,6 +332,13 @@ namespace Game.MenuPages.Tests
             menu.Pass(500);
             Assert.IsFalse(calls.Deletion.IsRunning);
             Assert.IsTrue(menu.Has("Delete"));
+
+            // Without a way back there is no button for it.
+            calls.Deletion = new DeletionInfo { IsRunning = true, EndsAtMs = menu.Server.TimeMs, LatestAtMs = menu.Server.TimeMs + 86_400_000 };
+            menu.Desk.Refresh();
+            menu.Pass(500);
+            StringAssert.Contains("no way back", menu.Part("Running").Text2);
+            Assert.IsFalse(menu.Has("Keep"));
         }
 
         /// <summary>As fast as a finger can: the button, and again at every place where a yes could come up.</summary>
@@ -310,33 +363,118 @@ namespace Game.MenuPages.Tests
             }
         }
 
-        /// <summary>Everything is gone. Nothing logs in by itself; the button begins a new game.</summary>
-        [Test]
-        public void DeletedNow()
+        /// <summary>To the end of the question before "delete now". What follows is the tap on Sure.</summary>
+        private static PaperMenu BeforeTheEnd(out MenuCalls calls)
         {
-            using var menu = Open(out _, out _, "PersonalData");
+            var menu = Open(out calls, out _, "PersonalData");
             menu.Tap("Delete");
             menu.Pass(1000);
             menu.Tap("Now");
             menu.Pass(1000);
-            menu.Tap("Sure");
-            menu.Pass(1000);
+            menu.Server.Arrived.Clear();
+            return menu;
+        }
+
+        /// <summary>Everything that asks the server by itself does so, and nothing goes out and nobody is made anew.</summary>
+        private static void NothingLogsIn(PaperMenu menu, Here here, Guid me)
+        {
             Assert.AreEqual("Your account is deleted", menu.Part("Box").Text);
             Assert.IsFalse(menu.Has("Close"));
-            menu.Desk.BackPressed();
-            menu.Pass(5000);
-            Assert.IsTrue(menu.Has("NewGame"));
-            menu.Server.EndSession();
             menu.Server.Arrived.Clear();
+            menu.Desk.BackPressed();
+            menu.Desk.Refresh();
+            for (var t = 0; t < 300; t++) here.Tick(1000, me, menu.Desk.Server);
+            Here.Again();
+            here.Tick(1000, me, menu.Desk.Server);
+            menu.Player.DayEndsAtMs = menu.Server.TimeMs;
             menu.Pass(5000);
             Assert.IsEmpty(menu.Server.Calls);
+            Assert.AreEqual(0, menu.Server.Players);
+            Assert.AreEqual("Your account is deleted", menu.Part("Box").Text, "and nothing lies over it");
+            Assert.IsTrue(menu.Has("NewGame"));
+        }
+
+        /// <summary>Everything is gone. Nothing logs in by itself; the button begins a new game.</summary>
+        [Test]
+        public void DeletedNow()
+        {
+            using var menu = BeforeTheEnd(out _);
+            var (here, me) = (new Here(), Guid.NewGuid());
+            here.Tick(16, me, menu.Desk.Server);
+            menu.Tap("Sure");
+            menu.Pass(1000);
+            NothingLogsIn(menu, here, me);
+            try
+            {
+                // Without an answer it stays as it is, and is said.
+                menu.Server.Offline = true;
+                menu.Tap("NewGame");
+                menu.Pass(1000);
+                Assert.IsFalse(SignIn.IsIn);
+                Assert.AreEqual(PaperMenu.Words.Text(Menu.TextIds.OfflineBody), menu.Part("Box").Text2);
+                menu.Server.Offline = false;
+                menu.Tap("Close");
+                menu.Pass(500);
+                _store.Trouble = SecretState.Later;
+                menu.Tap("NewGame");
+                menu.Pass(1000);
+                Assert.AreEqual(PaperMenu.Words.Text(TextIds.PhoneLocked), menu.Part("Box").Text2);
+                Assert.IsEmpty(menu.Server.Calls);
+                _store.Trouble = null;
+                menu.Tap("Close");
+                menu.Pass(500);
+                menu.Tap("NewGame");
+                menu.Tap("NewGame");
+                menu.Pass(1000);
+                Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "Login"));
+                Assert.IsTrue(SignIn.IsIn);
+                Assert.AreNotEqual(Guid.Empty, SignIn.Player);
+                Assert.AreEqual(SignIn.Player.ToString(), File.ReadAllText(Path.Combine(_folder, "account.txt")), "the phone knows whose it is now");
+                Assert.IsFalse(menu.Has("NewGame"));
+            }
+            finally { SignIn.Leave(); }
+        }
+
+        /// <summary>The server did it and nobody heard, at the first try or at all of them: found out before any login, and said.</summary>
+        [Test]
+        public void DeletedNowAndTheAnswerIsLost()
+        {
+            foreach (var lost in new[] { 1, 4 })
+            {
+                using var menu = BeforeTheEnd(out _);
+                var (here, me) = (new Here(), Guid.NewGuid());
+                here.Tick(16, me, menu.Desk.Server);
+                menu.Server.Arrived.Clear();
+                for (var i = 0; i < lost; i++) menu.Server.Accidents.Enqueue(i == 0 ? FakeServer.Accident.LostAnswer : FakeServer.Accident.LostOnTheWay);
+                menu.Tap("Sure");
+                menu.Pass(1000);
+                if (lost > 1)
+                {
+                    menu.Desk.Refresh(); // the app was away meanwhile
+                    menu.Pass(1000);
+                    Assert.IsTrue(menu.Tap("Yes") || menu.Has("NewGame"));
+                    menu.Pass(1000);
+                }
+                CollectionAssert.DoesNotContain(menu.Server.Calls, "Login");
+                NothingLogsIn(menu, here, me);
+            }
+        }
+
+        /// <summary>The session was over for another reason: then the new game is the old one, and that is said.</summary>
+        [Test]
+        public void ADeletionThatNeverArrived()
+        {
+            using var menu = BeforeTheEnd(out _);
+            menu.Server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
+            menu.Server.EndSession();
+            menu.Tap("Sure");
+            menu.Pass(1000);
             try
             {
                 menu.Tap("NewGame");
                 menu.Pass(1000);
-                CollectionAssert.Contains(menu.Server.Calls, "Login");
-                Assert.IsTrue(SignIn.IsIn);
-                Assert.AreNotEqual(Guid.Empty, SignIn.Player);
+                Assert.AreEqual(PaperMenu.Words.Text(TextIds.StillThere), menu.Part("Box").Text);
+                Assert.AreEqual(1, menu.Server.Players);
             }
             finally { SignIn.Leave(); }
         }
@@ -385,7 +523,7 @@ namespace Game.MenuPages.Tests
                 menu.Desk.Go(new DeletionPage());
                 menu.Pass(1000);
                 Touch.Apart(menu, name + " deletion");
-                foreach (var popUp in new MenuPopUp[] { new AgePopUp(_ => { }), new SurePopUp("a", "b", "c", () => { }), new GonePopUp() })
+                foreach (var popUp in new MenuPopUp[] { new AgePopUp(_ => { }), new SurePopUp("a", "b", "c", () => { }), new GonePopUp(Guid.Empty) })
                 {
                     menu.Desk.Open(popUp);
                     menu.Pass(300);

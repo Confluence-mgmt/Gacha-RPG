@@ -14,7 +14,7 @@ namespace Game.MenuPages
     /// </summary>
     public sealed class GuildPlacePage : SocialPage
     {
-        private const float WithoutFirst = 860, InsideFirst = 1080;
+        private const float WithoutFirst = 860, InsideFirst = 1174;
         private readonly LongList _without = new LongList("Guild", 1, new Box(60, WithoutFirst, 960, 150), 0, 166);
         private readonly LongList _inside = new LongList("Person", 1, new Box(60, InsideFirst, 960, 150), 0, 166);
         private readonly Field _search = new Field(24, TypingKind.Words);
@@ -93,15 +93,15 @@ namespace Game.MenuPages
             if (Helps) tabs.AddRange(new[] { ("asking", Many(mine.Asking.Length)), ("invited", (string?)null) });
             foreach (var e in Tabs(tabs.ToArray(), Open)) yield return e;
             yield return Make.Part("Name", "name-plate", "top", 60, 704, 960, 76, e => (e.Text, e.Role) = (mine.Info.Name, "section"));
-            if (Open == "goal") yield return Make.Text("Goal/State", "top", 80, 790, 920, 104, words.Text(TextIds.GoalState, ("wins", Written.Number(mine.Goal.Wins)), ("own", Written.Number(mine.Members.FirstOrDefault(m => m.IsMe)?.Wins ?? 0)), ("needed", mine.Goal.OwnWinsNeeded), ("time", Desk.Left(mine.Goal.EndsAtMs))), "body", "center", true);
-            else yield return Make.Text("About", "top", 80, 790, 920, 104, mine.Info.About, "quiet", "center", true);
-            yield return Make.Part("Leave", "second-button", "top", 60, 910, 300, 126, e => e.Text = words.Text(TextIds.Leave));
-            if (Leads) yield return Make.Part("Edit", "second-button", "top", 390, 910, 300, 126, e =>
+            if (Open == "goal") yield return Make.Text("Goal/State", "top", 80, 790, 920, 205, words.Text(TextIds.GoalState, ("wins", Written.Number(mine.Goal.Wins)), ("own", Written.Number(mine.Members.FirstOrDefault(m => m.IsMe)?.Wins ?? 0)), ("needed", mine.Goal.OwnWinsNeeded), ("time", Desk.Left(mine.Goal.EndsAtMs))), "body", "center", true);
+            else yield return Make.Text("About", "top", 80, 790, 920, 205, mine.Info.About, "quiet", "center", true);
+            yield return Make.Part("Leave", "second-button", "top", 60, 1005, 300, 126, e => e.Text = words.Text(TextIds.Leave));
+            if (Leads) yield return Make.Part("Edit", "second-button", "top", 390, 1005, 300, 126, e =>
             {
                 e.Text = words.Text(TextIds.Edit);
                 if (mine.EditFromMs > Desk.Now.ToUnixTimeMilliseconds()) e.Tint = "off";
             });
-            else yield return Make.Part("Report", "second-button", "top", 390, 910, 300, 126, e => e.Text = words.Text(TextIds.Report));
+            else yield return Make.Part("Report", "second-button", "top", 390, 1005, 300, 126, e => e.Text = words.Text(TextIds.Report));
             if (Count == 0) yield return Nobody(InsideFirst, TextIds.None + Open);
             foreach (var e in _inside.Parts(Count, InsideRow, Pushed)) yield return e;
         }
@@ -296,13 +296,16 @@ namespace Game.MenuPages
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            yield return Make.Part("Box", "pop-up", "middle", 60, 640, 960, 1000, e => e.Text = words.Text(_new ? TextIds.Found : TextIds.Edit));
-            yield return Make.Part("GuildName", "list-row", "middle", 104, 800, 872, 150, e => (e.Icon, e.Text, e.Text2) = ("guild", _name.Text == "" ? words.Text(TextIds.Write) : _name.Text, words.Text(TextIds.GuildName)));
-            yield return Make.Part("GuildAbout", "list-row", "middle", 104, 966, 872, 150, e => (e.Icon, e.Text, e.Text2) = ("chat", _about.Text == "" ? words.Text(TextIds.Write) : _about.Text, words.Text(TextIds.GuildAbout)));
-            yield return Make.Text("Open/Words", "middle", 130, 1160, 620, 110, words.Text(TextIds.GuildLetsIn), "body", "left", true);
-            yield return Make.Part("Open", "switch", "middle", 790, 1175, 180, 80, e => e.On = _open);
-            yield return Make.Part("Close", "second-button", "middle", 110, 1470, 410, 130, e => e.Text = words.Text(Menu.TextIds.Close));
-            yield return Make.Part("Send", "main-button", "middle", 560, 1470, 410, 130, e =>
+            yield return Make.Part("Box", "pop-up", "middle", 60, 600, 960, 1080, e => e.Text = words.Text(_new ? TextIds.Found : TextIds.Edit));
+            yield return Make.Part("GuildName", "list-row", "middle", 104, 750, 872, 150, e => (e.Icon, e.Text, e.Text2) = ("guild", _name.Text == "" ? words.Text(TextIds.Write) : _name.Text, words.Text(TextIds.GuildName)));
+            // All of it can be read while it is typed, so its words stand in lines.
+            yield return Make.Part("GuildAbout", "list-row", "middle", 104, 916, 872, 344, e => e.Icon = "chat");
+            yield return Make.Text("GuildAbout/Words", "middle", 256, 932, 640, 262, _about.Text == "" ? words.Text(TextIds.Write) : _about.Text, "label", "left", true);
+            yield return Make.Text("GuildAbout/Name", "middle", 256, 1198, 640, 50, words.Text(TextIds.GuildAbout), "quiet");
+            yield return Make.Text("Open/Words", "middle", 130, 1300, 620, 110, words.Text(TextIds.GuildLetsIn), "body", "left", true);
+            yield return Make.Part("Open", "switch", "middle", 790, 1315, 180, 80, e => e.On = _open);
+            yield return Make.Part("Close", "second-button", "middle", 110, 1510, 410, 130, e => e.Text = words.Text(Menu.TextIds.Close));
+            yield return Make.Part("Send", "main-button", "middle", 560, 1510, 410, 130, e =>
             {
                 e.Text = words.Text(_new ? TextIds.FoundYes : TextIds.Send);
                 if (_name.Text.Trim() == "") e.Tint = "off";

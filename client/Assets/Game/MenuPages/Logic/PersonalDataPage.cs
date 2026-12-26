@@ -12,14 +12,16 @@ namespace Game.MenuPages
     /// <summary>What the server holds about the player, as a file to take along, and the way to delete all of it. Open to everybody.</summary>
     public sealed class PersonalDataPage : MenuPage
     {
-        /// <summary>Puts the file on this phone and says where. Set in MenuPagesFeature, by a test in the test.</summary>
-        public static Func<string, byte[], string> Save { get; set; } = (_, _) => throw new InvalidOperationException("nobody can save");
+        /// <summary>
+        /// Gives the file to the player and says where it is. Null: nobody can yet, and then the page has no row for it. It needs the
+        /// window of the phone where the player chooses the place (T-090). A folder of the app is no such place: the player does not
+        /// get there, and the file would lie there for ever. Only tests set it now.
+        /// </summary>
+        public static Func<string, byte[], string>? Save { get; set; }
 
         private PrivacyInfo? _privacy;
         private string? _file;
-        private byte[]? _content;
         private int? _loading;
-        private bool _copied;
         private long _asked;
 
         public override string? Title => Desk.Words.Text(TextIds.PersonalData);
@@ -41,6 +43,19 @@ namespace Game.MenuPages
                 if (now.Deletion.CanTakeBack) yield return Make.Part("Keep", "main-button", "list", 188, y + 290, 704, 130, e => e.Text = words.Text(TextIds.Keep));
                 y += 460;
             }
+            if (Save != null)
+            {
+                foreach (var e in Export(now, y)) yield return e;
+                y += 540;
+            }
+            if (now.Deletion.IsRunning) yield break;
+            yield return Make.Part("Delete/About", "panel", "list", 60, y, 960, 400, e => (e.Text, e.Text2) = (words.Text(TextIds.Delete), words.Text(TextIds.DeleteAbout)));
+            yield return Make.Part("Delete", "danger-button", "list", 188, y + 250, 704, 130, e => e.Text = words.Text(TextIds.DeleteOpen));
+        }
+
+        private IEnumerable<Element> Export(PrivacyInfo now, float y)
+        {
+            var words = Desk.Words;
             yield return Make.Part("Export/About", "panel", "list", 60, y, 960, 520, e => (e.Text, e.Text2) = (words.Text(TextIds.Export), words.Text(TextIds.ExportAbout)));
             var line = _loading is { } part ? words.Text(TextIds.ExportLoads, ("part", part + 1), ("parts", now.Export?.Parts ?? 1))
                 : _file != null ? words.Text(TextIds.ExportSaved, ("file", _file))
@@ -51,11 +66,6 @@ namespace Game.MenuPages
                 e.Text = words.Text(now.ExportRefused == null ? TextIds.ExportMake : TextIds.ExportLoad);
                 if (_loading != null || now.ExportRefused != null && now.Export == null) e.Tint = "off";
             });
-            if (_content != null) yield return Make.Part("Copy", "second-button", "list", 558, y + 372, 430, 126, e => e.Text = words.Text(_copied ? TextIds.Copied : TextIds.Copy));
-            y += 540;
-            if (now.Deletion.IsRunning) yield break;
-            yield return Make.Part("Delete/About", "panel", "list", 60, y, 960, 400, e => (e.Text, e.Text2) = (words.Text(TextIds.Delete), words.Text(TextIds.DeleteAbout)));
-            yield return Make.Part("Delete", "danger-button", "list", 188, y + 250, 704, 130, e => e.Text = words.Text(TextIds.DeleteOpen));
         }
 
         public override async Task LoadAsync()
@@ -84,12 +94,6 @@ namespace Game.MenuPages
                     Here.Again();
                     Desk.Load(this);
                 }, Refused);
-            else if (id == "Copy" && _content != null)
-            {
-                SupportPage.Copy(System.Text.Encoding.UTF8.GetString(_content));
-                _copied = true;
-                Show();
-            }
             else if (id != "Export" || _loading != null) return;
             else if (now.ExportRefused == null)
                 _ = Desk.ChangeAsync(new ExportDataRequest { RequestId = Guid.NewGuid() }, (s, r) => s.Service<IPrivacyService>().ExportData(r), export =>
@@ -120,15 +124,15 @@ namespace Game.MenuPages
                     Show();
                     all.AddRange((await server.GetExportPart(new GetExportPartRequest { Id = export.Id, Part = part })).Content);
                 }
-                _content = all.ToArray();
-                _file = Save("my-data-" + Said.Day(export.MadeAtMs) + ".json", _content);
-                _copied = false;
+                _file = Save!("my-data-" + Said.Day(export.MadeAtMs) + ".json", all.ToArray());
             }
             catch (Exception e)
             {
-                // The file is still on the server: the button loads it again.
+                // No answer and no room: the file is still on the server, the button loads it again. A no: it is not there any more.
+                var no = e is Grpc.Core.RpcException fault ? ServerFaults.Of(fault) : (ServerFault?)null;
                 Desk.Open(new MessagePopUp(Desk.Words.Text(Menu.TextIds.TroubleTitle),
-                    Desk.Words.Text(e is Grpc.Core.RpcException fault && ServerFaults.Of(fault) == ServerFault.NoAnswer ? Menu.TextIds.OfflineBody : TextIds.ExportFailed), Desk.Words.Text(Menu.TextIds.Close)));
+                    Desk.Words.Text(no == null ? TextIds.ExportFailed : no == ServerFault.NoAnswer ? Menu.TextIds.OfflineBody : Menu.TextIds.TroubleBody), Desk.Words.Text(Menu.TextIds.Close)));
+                if (no != null && no != ServerFault.NoAnswer) Desk.Load(this);
             }
             _loading = null;
             Show();

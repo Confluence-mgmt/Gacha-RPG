@@ -20,6 +20,7 @@ namespace Game.ShopScreens
         private readonly long _closes;
         private ShopLineInfo _line;
         private long _count = 1;
+        private ItemCount[]? _missing;
         private int _version;
         private bool _over;
 
@@ -28,6 +29,12 @@ namespace Game.ShopScreens
 
         /// <summary>The server has the last word. This only keeps the finger from asking for what it would refuse anyway.</summary>
         private long Most => Math.Max(1, _line.Stock == 0 ? _mostAtOnce : Math.Min(_mostAtOnce, _line.Left));
+
+        /// <summary>As many as the player can pay by what the app knows. More can be chosen: then it says how much is missing.</summary>
+        private long Payable => _line.Price.Where(p => p.Count > 0).Select(p => Desk.Player.Count(p.Item) / p.Count).DefaultIfEmpty(Most).Min();
+
+        /// <summary>For all pieces that are chosen. What the server said last counts, until another number is chosen.</summary>
+        private ItemCount[] Missing => _missing ?? _line.Price.Select(p => new ItemCount { Item = p.Item, Count = p.Count * _count - Desk.Player.Count(p.Item) }).Where(m => m.Count > 0).ToArray();
 
         public override IEnumerable<Element> Parts()
         {
@@ -50,7 +57,9 @@ namespace Game.ShopScreens
             if (_line.Stock > 0 && _line.NewStockAtMs > 0) notes.Add(words.Text(TextIds.NewIn, ("time", Desk.Left(_line.NewStockAtMs))));
             if (_closes > 0) notes.Add(words.Text(TextIds.Ends, ("time", Desk.Left(_closes))));
             notes.AddRange(_line.Becomes.Select(b => words.Text(TextIds.Becomes, ("unit", ShopWords.Name(words, b.Unit)), ("things", ShopWords.Amount(words, b.Gives)))));
-            if (_line.Refused != null) notes.Add(ShopWords.Why(words, _line.Refused) + (_line.Missing.Length > 0 ? "\n" + words.Text(TextIds.Missing, ("things", ShopWords.All(words, _line.Missing))) : ""));
+            if (_line.Refused != null) notes.Add(ShopWords.Why(words, _line.Refused));
+            var missing = Missing;
+            if (missing.Length > 0) notes.Add(words.Text(TextIds.Missing, ("things", ShopWords.All(words, missing))));
             yield return Make.Text("Notes", "middle", 110, 984, 860, 220, string.Join("\n", notes), "quiet", "center", true);
 
             var most = Most;
@@ -67,7 +76,7 @@ namespace Game.ShopScreens
             yield return Make.Part("Buy", "main-button", "middle", 560, 1510, 410, 130, e =>
             {
                 e.Text = words.Text(TextIds.Buy);
-                if (_line.Refused != null) e.Tint = "off"; // it still answers: a tap says why
+                if (_line.Refused != null || missing.Length > 0) e.Tint = "off"; // it still answers: a tap says why
             });
         }
 
@@ -79,10 +88,11 @@ namespace Game.ShopScreens
 
         public override void Tapped(string id)
         {
+            if (Desk.Busy) return; // it is being paid: what comes of it is said here
             if (id == "Close") Desk.Close(this);
             else if (id == "Fewer") Choose(_count - 1);
             else if (id == "MorePieces") Choose(_count + 1);
-            else if (id == "Most") Choose(Most);
+            else if (id == "Most") Choose(Math.Min(Most, Payable));
             else if (id == "Buy" && _line.Refused != null) Desk.Say(_line.Refused);
             else if (id == "Buy") Buy();
         }
@@ -97,8 +107,8 @@ namespace Game.ShopScreens
             if (now == null) (_line.Refused, _line.Missing) = (_over ? ShopsErrorCodes.Closed : ShopsErrorCodes.LineGone, Array.Empty<ItemCount>());
             else
             {
-                var same = Same(now.Price, _line.Price) && Same(now.Gives, _line.Gives);
-                _line = now;
+                var same = Same(now.Price, _line.Price) && Same(now.Gives, _line.Gives) && Same(now.Becomes, _line.Becomes);
+                (_line, _missing) = (now, null);
                 if (!same) Desk.Say(ShopsErrorCodes.Changed);
             }
             Choose(_count);
@@ -106,9 +116,13 @@ namespace Game.ShopScreens
 
         private static bool Same(ItemCount[] a, ItemCount[] b) => a.Length == b.Length && a.Zip(b, (x, y) => x.Item == y.Item && x.Count == y.Count).All(same => same);
 
+        private static bool Same(BecomesInfo[] a, BecomesInfo[] b) => a.Length == b.Length && a.Zip(b, (x, y) => x.Unit == y.Unit && x.Gives.Item == y.Gives.Item && x.Gives.Count == y.Gives.Count).All(same => same);
+
         private void Choose(long count)
         {
-            _count = Math.Min(Most, Math.Max(1, count));
+            count = Math.Min(Most, Math.Max(1, count));
+            if (count != _count) _missing = null;
+            _count = count;
             Show();
         }
 
@@ -122,6 +136,8 @@ namespace Game.ShopScreens
                 Desk.Close(this);
                 (Desk.Player.Box.UnitPlaces, Desk.Player.Box.ItemPlaces) = (reply.UnitPlaces, reply.ItemPlaces);
                 Desk.Player.Take(reply.Received); // draws the page below again too
+                var mail = reply.Received.Lines.Where(l => l.As == ReceivedAs.UnitInMail || l.As == ReceivedAs.ItemInMail || l.As == ReceivedAs.GoodsInMail).Select(l => new ItemCount { Item = l.Id, Count = l.Count }).ToArray();
+                if (mail.Length > 0) Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Mail), Desk.Words.Text(TextIds.MailAbout, ("things", ShopWords.All(Desk.Words, mail))), Desk.Words.Text(Menu.TextIds.Close)));
             }, refusal => Refused(refusal, line));
         }
 
@@ -135,7 +151,7 @@ namespace Game.ShopScreens
             if (now.Line == null) Desk.Close(this);
             else
             {
-                _line = now.Line;
+                (_line, _missing) = (now.Line, now.Missing.Length > 0 ? now.Missing : null);
                 Choose(_count);
             }
             if (Desk.Page is { } page) Desk.Load(page);

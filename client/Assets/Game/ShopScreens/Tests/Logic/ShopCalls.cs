@@ -38,6 +38,7 @@ namespace Game.ShopScreens.Tests
         public List<ShopPageInfo> Shops { get; }
         public int UnitPlaces { get; set; } = 1000;
         public int ItemPlaces { get; set; } = 1000;
+        public bool BoxIsFull { get; set; }
 
         public ShopLineInfo Line(string id) => Shops.SelectMany(s => s.Lines).Single(l => l.Id == id);
 
@@ -96,6 +97,7 @@ namespace Game.ShopScreens.Tests
             }
             var got = _player.Got(line.Gives.Where(g => !g.Item.EndsWith("_places", StringComparison.Ordinal)).Select(g => new ItemCount { Item = g.Item, Count = g.Count * r.Count }).ToArray());
             got.Balances = _player.Now(line.Gives.Concat(price).Select(g => g.Item));
+            foreach (var l in got.Lines.Where(l => BoxIsFull && l.As == ReceivedAs.Unit)) (l.As, l.Unit, l.MailId) = (ReceivedAs.UnitInMail, null, 5);
             return new BuyReply { Received = got, Shop = Fresh(shop), UnitPlaces = UnitPlaces, ItemPlaces = ItemPlaces };
         }
 
