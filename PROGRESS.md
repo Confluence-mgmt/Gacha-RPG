@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T22:35Z | T-082 part 1 and T-095 second round in review
+Heartbeat: 2026-12-26T22:35Z | Next free numbers
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -40,8 +40,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-094 |
-| Ruling | R66 |
+| Ticket | T-100 |
+| Ruling | R68 |
 
 ## Waiting
 
