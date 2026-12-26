@@ -100,7 +100,9 @@ public sealed class RaidRoom
     /// Takes a seat, or comes back to one's own, in every phase. The newest connection counts: the caller closes the one that
     /// was there before.
     /// </summary>
-    public string? Join(Guid player, Guid connection, long now)
+    /// <param name="met">Those of whom the caller knows that this player may meet them. With anybody else in the room the answer is
+    /// "try_again", for the caller: ask about that one too. Null: it does not matter.</param>
+    public string? Join(Guid player, Guid connection, long now, IReadOnlySet<Guid>? met = null)
     {
         if (Phase == RoomPhase.Closed) return RoomsErrorCodes.NoRoom;
         if (SeatOf(player) is { } own)
@@ -114,6 +116,7 @@ public sealed class RaidRoom
         if (_barred.Contains(player)) return RoomsErrorCodes.Barred;
         if (IsUnderWay) return RoomsErrorCodes.Started;
         if (_seats.Count == _rules.Units) return RoomsErrorCodes.Full;
+        if (met is not null && _seats.Exists(seat => !met.Contains(seat.Player))) return ErrorCodes.TryAgain;
         var number = 0;
         while (_seats.Exists(seat => seat.Number == number)) number++;
         _seats.Add(new Seat(number, player, connection));
@@ -121,15 +124,19 @@ public sealed class RaidRoom
         return Done(now);
     }
 
+    /// <summary>Whether this player could take a new seat now, as far as the room itself knows.</summary>
+    public bool HasSeatFor(Guid player) => Phase != RoomPhase.Closed && !IsUnderWay && _seats.Count < _rules.Units && SeatOf(player) is null && !_barred.Contains(player);
+
     /// <summary>The connection is gone, and nobody knows why. The seat stays for a while, in a fight until its end.</summary>
-    public void Lost(Guid player, Guid connection, long now)
+    /// <param name="at">When it was there for the last time, if that was before now.</param>
+    public void Lost(Guid player, Guid connection, long now, long? at = null)
     {
         // An old phone that closes after the new one has come takes nothing away.
         if (SeatOf(player) is not { LostAt: null, Left: false } seat || seat.Connection != connection) return;
-        seat.LostAt = now;
+        seat.LostAt = Math.Min(now, at ?? now);
         // The countdown goes on: else pulling the plug would be a way to spoil it.
         if (Phase == RoomPhase.Lobby) seat.Ready = false;
-        Fight?.Lost(seat.Number);
+        Fight?.Lost(seat.Number, now - seat.LostAt.Value);
         Version++;
     }
 
@@ -167,6 +174,15 @@ public sealed class RaidRoom
         _barred.Add(other.Player);
         Remove(other);
         return Done(now);
+    }
+
+    /// <summary>The server itself shows somebody the door, in the lobby. For the others it looks as if the host had done it.</summary>
+    public void PutOut(Guid player, long now)
+    {
+        if (Phase != RoomPhase.Lobby || SeatOf(player) is not { } seat) return;
+        _barred.Add(player);
+        Remove(seat);
+        Done(now);
     }
 
     /// <param name="raid">The caller has looked whether there is one, and whether this host may play it.</param>

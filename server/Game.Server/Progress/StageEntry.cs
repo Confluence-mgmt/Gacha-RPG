@@ -5,15 +5,30 @@ using Game.Server.Box;
 using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Drops;
+using Game.Server.Rooms;
 using Game.Server.Shops;
 using Game.Sim;
+using Npgsql;
 
 namespace Game.Server.Progress;
 
 /// <summary>Whether this player may enter this stage now. The one answer for battles and rooms.</summary>
-internal sealed class StageEntry(PlayerProgress progress, GameConfig config, IStageRelease release, ShopsOfConfig shops, TimeProvider clock) : IStageGate
+internal sealed class StageEntry(PlayerProgress progress, GameConfig config, IStageRelease release, ShopsOfConfig shops, TimeProvider clock) : IStageGate, IRoomGate
 {
-    public Task EnterAsync(Change change, Stage stage) => progress.ChangeAsync(change, (book, state) =>
+    /// <summary>For one player alone. A raid is not there then.</summary>
+    public Task EnterAsync(Change change, Stage stage) => EnterAsync(change, stage, inARoom: false);
+
+    /// <summary>For a room, which can only have the stages of raids.</summary>
+    Task IRoomGate.EnterAsync(Change change, Stage stage) => EnterAsync(change, stage, inARoom: true);
+
+    public async Task<string?> WhyClosedAsync(Func<string, NpgsqlCommand> command, Stage stage, CancellationToken cancel)
+    {
+        foreach (var feature in InARoom(stage))
+            if (await progress.WhyClosedAsync(command, feature, cancel) is { } why) return why;
+        return null;
+    }
+
+    private Task EnterAsync(Change change, Stage stage, bool inARoom) => progress.ChangeAsync(change, (book, state) =>
     {
         var now = clock.GetUtcNow();
         var use = progress.Content.UseOf(stage);
@@ -25,12 +40,29 @@ internal sealed class StageEntry(PlayerProgress progress, GameConfig config, ISt
         if (entry.Refused is not null && (use == StageUse.Event || entry.Refused != EventRefusal.UnknownStage)) return Unknown;
         return use switch
         {
+            _ when inARoom && use != StageUse.Raid => Unknown,
             StageUse.Story or StageUse.Daily => book.Enter(state.State, state.Facts, stage.Id, now),
             StageUse.GiantBoss => book.EnterOther(state.State, state.Facts, stage.Id, Feature.GiantBosses),
+            StageUse.Raid when inARoom => EnterRaid(book, state, stage),
             StageUse.Event => book.EnterOther(state.State, state.Facts, stage.Id, null),
             _ => Unknown,
         };
     });
+
+    private ProgressAnswer<ProgressChange> EnterRaid(ProgressBook book, LoadedProgress state, Stage stage)
+    {
+        var answer = book.EnterOther(state.State, state.Facts, stage.Id, null);
+        foreach (var feature in InARoom(stage))
+            if (answer.Change is { } so) answer = book.Use(so.After, state.Facts, feature);
+        return answer;
+    }
+
+    /// <summary>What everybody in a room needs for this stage. The feature that has the weekly raid asks for its own unlock (IRoomRaids).</summary>
+    private IEnumerable<Feature> InARoom(Stage stage)
+    {
+        yield return Feature.Coop;
+        if (stage.Waves.Any(wave => wave.Enemies.Any(spawn => spawn.Boss is not null)) && !RoomDoor.IsWeekly(config, stage)) yield return Feature.GiantBosses;
+    }
 
     private static ProgressAnswer<ProgressChange> Unknown => ProgressAnswer<ProgressChange>.No(ProgressRefusal.UnknownStage);
 }
