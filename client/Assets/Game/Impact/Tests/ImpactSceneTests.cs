@@ -1,0 +1,124 @@
+using System;
+using System.Collections;
+using System.Linq;
+using Game.App;
+using Game.BattleOverlay;
+using Game.BattleView;
+using Game.UiKit.Tests;
+using NUnit.Framework;
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using ActionSlot = Game.Sim.ActionSlot;
+using Element = Game.Sim.Element;
+
+namespace Game.Impact.Tests
+{
+    /// <summary>Needs Unity: play mode, the real Battle scene.</summary>
+    public sealed class ImpactSceneTests
+    {
+        private ImpactScreen _it = null!;
+
+        [UnityTest]
+        public IEnumerator ACutInLiesOverTheFieldAndUnderTheControls()
+        {
+            yield return Ready();
+            var fight = _it.GetComponent<BattleScreen>().Fight!;
+            fight.SkipMoment();
+            _it.Show!.Call(0, ActionSlot.TrueArts);
+            Assert.IsTrue(fight.Clock.IsHeld);
+            yield return Until(() => _it.Show.CutIn.Time > .35f);
+            var over = _it.GetComponent<OverlayScreen>().OverTheField!;
+            var drawn = over.GetComponentsInChildren<Image>().Where(i => i.enabled).ToArray();
+            Assert.Greater(drawn.Length, 5);
+            Assert.IsTrue(drawn.All(i => i.sprite != null && !i.raycastTarget));
+            Assert.IsTrue(over.GetComponentsInChildren<TextMeshProUGUI>().Any(t => t.enabled && t.text.Length > 0));
+
+            // Unity paints children in their order: the numbers first, then this, then every control.
+            var parent = over.parent;
+            Assert.Greater(over.GetSiblingIndex(), 0);
+            for (var i = 0; i < parent.childCount; i++)
+                if (parent.GetChild(i).name.StartsWith("Layer ", StringComparison.Ordinal))
+                    Assert.AreEqual(parent.GetChild(i).name != "Layer 0", i > over.GetSiblingIndex(), parent.GetChild(i).name);
+            var corners = new Vector3[4];
+            over.GetComponentInChildren<RectMask2D>().rectTransform.GetLocalCorners(corners);
+            Assert.AreEqual(_it.GetComponent<BattleScreen>().Layout!.FieldHeight, corners[1].y - corners[0].y, .5f);
+
+            yield return Until(() => !fight.Clock.IsHeld);
+            Assert.IsFalse(over.GetComponentsInChildren<Image>().Any(i => i.enabled));
+        }
+
+        [UnityTest]
+        public IEnumerator AHitShakesTheFieldAndTheControlsStandStill()
+        {
+            yield return Ready();
+            var screen = _it.GetComponent<BattleScreen>();
+            var fight = screen.Fight!;
+            var controls = _it.GetComponent<OverlayScreen>().OverTheField!.parent.position;
+            _it.Show!.Strike(StrikeKind.Break, 0, fight.Figures.First(f => f.IsEnemy).Unit.Index, Element.Fire);
+            yield return Until(() => screen.Field!.localPosition != Vector3.zero);
+            Assert.IsTrue(screen.Field!.GetComponentsInChildren<SpriteRenderer>().Any(s => s.enabled && s.name.StartsWith("Impact", StringComparison.Ordinal)));
+            Assert.AreEqual(controls, _it.GetComponent<OverlayScreen>().OverTheField!.parent.position);
+            yield return Until(() => _it.Show.ShakeX == 0 && _it.Show.ShakeY == 0);
+            Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Length);
+
+            // Leaving in the middle of a cut-in takes everything along.
+            _it.Show.Call(0, ActionSlot.Arts);
+            yield return null;
+            yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(_it == null);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator ArtsPicture() => Captures.Of("impact-arts", () => At(show => show.Call(0, ActionSlot.Arts), .6f));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator TrueArtsPicture() => Captures.Of("impact-true-arts", () => At(show => show.Call(1, ActionSlot.TrueArts), .7f));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator SuperArtsPicture() => Captures.Of("impact-super-arts", () => At(show => show.Call(2, ActionSlot.SuperArts), .9f));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator LastHitPicture() => Captures.Of("impact-arts-hit", () => At(show => show.Strike(StrikeKind.Arts, 0, _it.GetComponent<BattleScreen>().Fight!.Figures.First(f => f.IsEnemy).Unit.Index, Element.Fire), .06f));
+
+        /// <summary>Opens a fight, lets one thing happen and stops it there.</summary>
+        private IEnumerator At(Action<ImpactShow> what, float seconds)
+        {
+            yield return Ready();
+            var fight = _it.GetComponent<BattleScreen>().Fight!;
+            fight.SkipMoment();
+            _it.Frozen = true;
+            what(_it.Show!);
+            // Not in steps of the real clock, so that every run has the same moment.
+            for (var t = 0f; t < seconds; t += 1f / 60) _it.Show!.Draw(1f / 60);
+            fight.Clock.Set(Hold.CutIn, true);
+            yield return null;
+        }
+
+        private IEnumerator Ready()
+        {
+            var before = Find();
+            Assert.IsTrue(BattleScreen.OpenTest());
+            yield return Until(() => Find() != null && Find() != before && Find()!.Show != null && Find()!.Show!.CutInBottom > 0 && Find()!.GetComponent<OverlayScreen>().OverTheField != null);
+            yield return null;
+            _it = Find()!;
+        }
+
+        private static ImpactScreen? Find() => UnityEngine.Object.FindObjectsByType<ImpactScreen>(FindObjectsSortMode.None).FirstOrDefault();
+
+        private static IEnumerator Until(Func<bool> done)
+        {
+            var end = Time.realtimeSinceStartup + 30;
+            while (!done())
+            {
+                if (Time.realtimeSinceStartup > end) Assert.Fail("waited 30 seconds");
+                yield return null;
+            }
+        }
+    }
+}

@@ -76,9 +76,9 @@ namespace Game.Impact
         private static (float, float) Back(float x, float y)
         {
             var wave = .06f * (float)Math.Sin((x * 7) + (y * 3));
-            var cloak = Math.Min(Math.Min(.42f - (.55f * x) - y + wave, y + .9f - (.45f * Part(x)) + wave), Math.Min(x + .3f, .9f - x));
-            var hair = Capsule(x, y + wave, -.02f, .6f, .62f, .5f, .15f, .03f);
-            var second = Capsule(x, y - wave, 0, .52f, .5f, .28f, .11f, .02f);
+            var cloak = Math.Min(Math.Min(.42f - (.55f * x) - y + wave, y + .9f - (.45f * Part(x)) + wave), Math.Min(x + .12f - (.18f * Part(.25f - y)), .9f - x));
+            var hair = Capsule(x, y + wave, .02f, .6f, .62f, .46f, .17f, .02f);
+            var second = Capsule(x, y - wave, .02f, .5f, .5f, .24f, .13f, .02f);
             var isHair = Math.Max(hair, second) > cloak;
             var fold = .5f + (.5f * (float)Math.Sin((x * 16) - (y * 5)));
             return (isHair ? .92f : .3f + (.16f * fold), Soft(Math.Max(cloak, Math.Max(hair, second)), .012f));
@@ -86,13 +86,14 @@ namespace Game.Impact
 
         private static (float, float) Body(float x, float y)
         {
-            var head = Ellipse(x, y, -.1f, .56f, .17f, .2f);
-            var hair = Math.Min(Ellipse(x, y, -.07f, .61f, .21f, .21f), (.62f * (x + .1f)) + (y - .52f));
+            var head = Ellipse(x, y, -.1f, .55f, .145f, .185f);
+            // A cap of hair with a fringe that falls over the brow.
+            var hair = Math.Min(Ellipse(x, y, -.06f, .6f, .2f, .215f), (1.5f * (x + .16f)) + (y - .6f) + (.02f * (float)Math.Sin(x * 60)));
             var neck = Capsule(x, y, -.06f, .42f, -.03f, .28f, .07f, .09f);
             var chest = Math.Max(Capsule(x, y, -.2f, .2f, .2f, .22f, .13f, .13f), Capsule(x, y, 0, .15f, .04f, -.3f, .24f, .17f));
             var coat = Math.Min(Math.Min(-.18f - y + .1f, y + .92f), .23f + (.32f * (-.2f - y)) - Math.Abs(x - .05f));
             var all = Math.Max(Math.Max(head, hair), Math.Max(neck, Math.Max(chest, coat)));
-            var gray = hair > 0 ? .95f : head > 0 || (neck > 0 && chest < .02f) ? 1f : coat > chest ? .42f : .58f;
+            var gray = hair > 0 ? .26f + (.1f * Part((float)Math.Sin((x * 45) + (y * 18)))) : head > 0 || (neck > 0 && chest < .02f) ? 1f : coat > chest ? .42f : .58f;
             // Light from the left, where the enemy is.
             gray *= 1 - (.3f * Part((x + .2f) * 1.6f));
             if (Math.Abs(x - .02f - (.1f * (y - .1f))) < .012f && y < .26f && y > -.85f) gray = .9f; // the seam of the coat

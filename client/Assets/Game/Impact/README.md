@@ -1,0 +1,62 @@
+# Impact: what makes a hit heavy
+
+Pause, shake, light, sparks, cut-ins and sounds of a fight. It listens to `fight.Ticked` and draws. It changes nothing in the fight: `ImpactTests.NoEffectOnResult`
+plays whole fights with everything on, off, short and calm, and with taps in the middle of cut-ins, and compares the hash (law 3).
+
+- `config/impact.json` has every number (add-on 7.2 and 7.3), `combat.cutIn` the lengths of the cut-ins.
+- `Logic/`: plain C#. `ImpactShow` says for each picture what is where. `HitShow` has the hits, `CutInShow` the steps of a cut-in, `FlashGuard` the
+  limit of flashes, `SeenCutIns` how often the player saw which, `Painter` the pictures, `Sounds` the sounds.
+- `ImpactScreen`, `FieldPainter`, `CutInPainter`, `Speaker`, `ImpactPictures`: the thin part that needs Unity.
+
+## How it behaves
+
+| What | How |
+|---|---|
+| Pause | Only the picture of the two lags (`Figure.Late`), at most 200 ms, and catches up at double speed. The fight, everybody else and the clock go on, together too |
+| Which row | Last enemy falls, Break, last hit of an Arts or of a boss attack, critical, skill or item, basic. The strongest one of a tick gives the light, the shake and the sound |
+| 2x | Pause, shake, sparks and floor light twice as fast. Light, dark and cut-ins on a real clock: eyes do not care about 2x |
+| At most 3 flashes in a second | Everything asks `FlashGuard`. A basic hit flashes only if there was none, a skill or critical if there was at most one, so that a Break still can. Without light the rest stays. A cut-in counts too |
+| At most 2 layers over the whole field | The cut-in first, then the dark, then light. Light that had to give way does not come back: that would be one more flash |
+| Reduced flashes | No light over the field, no white in a cut-in and a dark band, a quarter of the light on a target, half dark instead of black |
+| Reduced shake | No shake, no camera move |
+| Cut-in | Alone it holds the clock (`Hold.CutIn`), together nothing waits: the own one is whole, of somebody else's only the name. The pause button and an open text stop it |
+| Another one waits | One that began in the same tick, or an Arts that a finger called meanwhile. The first stops at 0.45 s without its exit and still beat, and its picture stays until the next one stands |
+| Seen ten times | Half as long from then on. `ImpactFeature.CutIns` has `Mode` (`Full`, `Short`, `Off`) and `HalfAfterTen` for the page with the settings, and is kept in `cut-ins.json` on the phone |
+| Nobody looks | If the fight passes twice without a picture (tests, jumps), nothing begins and nothing waits |
+
+## Measured in the recording, and what we do
+
+30 pictures a second, 1080 units wide, field 1085 high. Seconds from the first streak. Ruling R59: places and times are those of the recording, the
+lengths 0.8, 1.2 and 2.0 s those of the spec.
+
+| | Recording | Ours |
+|---|---|---|
+| Arts: streaks, then the band | 0 to 0.13, then full | 0 to 0.08 (add-on 7.3), then full |
+| Arts: the band | y 296 at the left, 414 at the right, down to 783 | the same, from the foot of the field, so that taller phones have more above |
+| Arts: figure | from the right as red, green and blue shadows, together after 0.13 to 0.16; y 125 to 783 | 0.16, the same way, shadows and place |
+| Name band | y 800 to 916, letters about 56 high | 800 to 916, role `title` (60) |
+| Name | slides in from the left, 0.07 | the same way, settled at 0.30 (add-on 7.3) |
+| White disc | from 0.37, radius 314, covers at 0.47, gone 0.57 to 0.63 | from 0.24, radius 314, gone after 0.23. Earlier because ours is half as long |
+| Leaves | a band of streaks, 0.27 | to the left, toward the enemy, 0.12 (add-on 7.3) |
+| Still beat after Arts, True, Super | 0.13 to 0.17, 0.63, 0.2 | 0.2, 0.3, 0.4 (add-on 7.3) |
+| True Arts | whole field, comes 1.6x large, name 2.2x; own colors at 0.45; leaves in 0.2 as shadows | the same |
+| Super Arts | panel 180 to 900, at rest 50 to 1030, bright borders; own colors at 0.53; name at 0.47; leaves in 0.17, larger and fainter; white 0.07 before it | the same |
+| Next one waits | cut at 0.37 to 0.47, the next picture follows directly | 0.45, the same |
+| Dark while an Arts works | half (mean 71 to 34) until the card stops burning; black within 0.07 from its hit on, back in 0.3 | the same. The figures stay lit |
+| Shake | only the field, the bars and cards stand still; a new point each 1/15 s, right-up and left-down; 6 to 10, stronger up to 25, strong 32 to 51 units | 1/15 s, the same way; 14 for a skill, 26 critical, 50 Arts and Break, none for a basic hit (add-on 7.2) |
+| Normal hits | no light over the field, a star of sparks for 0.1 to 0.15 | light only on the target, sparks for up to 0.26 |
+
+Left as T-021 has them: win letters, burning cards, words at a Break. The recording has up to five flashes in one second. We stop at three.
+
+## Sounds
+
+All are **stand-ins**, made by `Sounds.cs` when a fight starts: struck metal, wood, rope. No file, record in `client/Assets/Art/Placeholder/asset.json`. Each is
+played up to 8% higher or lower. A bell is hum, prime, minor third, fifth and nominal at 0.5, 1, 1.2, 1.5 and 2 of its note
+([strike tone](https://en.wikipedia.org/wiki/Strike_tone)). At a Break everything drops out for 120 ms, then the deep bell. There is no music yet, so at a victory
+only the notes come; whoever brings music stops it when `ImpactShow.Struck` says `Last`.
+
+## For others
+
+- **Art of a cut-in**: `ImpactPicture.FigureBack`, `FigureBody`, `FigureFront` are the three layers, drawn by `CutInPainter`. Now a person with a bell staff in the color of the element.
+- **Effects of an Arts** (T-029): `ImpactShow.Struck` says each hit with its row. `BattleScreen.Field` is the place to draw in: it shakes along.
+- To look at one: `ImpactShow.Strike` and `Call` let a hit or a cut-in happen without a fight.
