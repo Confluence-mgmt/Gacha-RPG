@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T03:16Z | T-020: review found nine points
+Heartbeat: 2026-12-26T03:25Z | T-028 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,6 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-040 plain look and parts (PR 83): review of de480a7 found eleven points, being fixed. Then second round | worker | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
 | T-020 battle on screen (PR 84): review of 94c7d8e found nine points, being fixed. Then second round | worker | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
-| T-028 approved (PR 79, d17e02f), merging | - | - | claude/T-028-frame-player | ../Gacha-RPG-T-028 |
 | T-059 public matchmaking, second part (migration 0021) | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-061 weekly raid part 2 (PR 85, b2de21e green): strict fresh review as soon as a place is free | worker | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
