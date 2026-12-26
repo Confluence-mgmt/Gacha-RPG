@@ -1,0 +1,11 @@
+{
+  "kind": "pose",
+  "unit": "u01",
+  "action": "skill",
+  "pose": "wind_up",
+  "trial": "a",
+  "still": "art-src/units/u01/still/pixels/pixels.png",
+  "change": "the sword arm is drawn back behind the head, the body leans away to the right, the weight is on the back foot",
+  "model": "google/nano-banana-3/edit",
+  "resolution": "2K"
+}

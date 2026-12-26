@@ -67,7 +67,7 @@ public sealed class ComfortFeature : IFeature
 - Both sides of `Assert.AreEqual` with tuples need the same kinds of numbers: Unity's NUnit never finds `(1, 2)` and `(1L, 2)` the same. `Dotnet/Tests/Assert.cs` says so.
 - dotnet builds all features as one assembly, Unity one per `.asmdef`. `Dotnet/Tests/AssemblyWallsTests.cs` therefore compiles every
   `.asmdef` of `Assets` by itself: an `internal` of another one, or a type of one that is not under `references`, is red with file, line and
-  what to do. In the `Logic` folders it reports every error of the compiler. In the files that need Unity it reports only what is surely ours,
+  what to do. In the `Logic` folders it reports every error of the compiler, against .NET Standard 2.1 as in Unity. In the files that need Unity it reports only what is surely ours,
   and these stay unseen until Unity runs: wrong names of Unity or of its packages, a missing `UnityEngine.UI` or `Unity.*` under
   `references`, a line where the type of ours comes out of a call of Unity (`GetComponent<X>().Hidden`), and code under `#if` for a phone
   or a player, because it looks through the editor's eyes.
@@ -172,6 +172,9 @@ A run that wrote something new, or changed a committed file, says so in its log 
 wrote only `URPProjectSettings.asset`, which is committed now.
 
 `scripts/unity-state.sh <merge commit>` says how it ended: not started, running, green, red or refused.
+
+A run that somebody stops gives the licence back too. GitHub ends only the shell of a step, so `ci/licence.sh return` first waits up to a minute
+for a sign-in that still runs, and ends whatever Unity is left. The next run then waits for step 2 below.
 
 It uses the serial from the founder's own Personal licence file (`ci/serial.py`, ruling R32), for the whole development (R53).
 

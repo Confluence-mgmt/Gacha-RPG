@@ -1,24 +1,33 @@
-"""The two keys: checked before use, and never in a text that leaves this program."""
+"""The keys: checked before use, and never in a text that leaves this program."""
 import os
 import re
 from urllib.parse import quote
 
 from . import Refused
 
+NAMES = ("FAL_KEY", "FAL_BILLING_KEY", "PIXELLAB_KEY")
+
 
 def use(name):
-    """The key, or None. Keys come from the environment only, never from a file in the project."""
+    """The key, or None. Keys come from the environment only, never from a file in the project.
+
+    It may be a stand-in: where a proxy adds the real key on the way out, the variable holds any word. So no form is asked for."""
     key = (os.environ.get(name) or "").strip()
     if key and not re.fullmatch(r"[!-~]+", key): raise Refused(f"{name} holds a space, a line break or an odd sign. Set it again. Nothing was sent")
     return key or None
 
 
+def _stand_in(key):
+    """A plain short word such as "dummy" or "set-by-proxy" is no secret. Taking it out would tear holes into our records."""
+    return re.fullmatch(r"[A-Za-z]+([ ._-][A-Za-z]+)*", key.strip()) is not None and len(key.strip()) <= 24
+
+
 def clean(text):
-    """Takes out both keys, whole or in parts, as they are, as Python prints them or as an address holds them, in any case.
+    """Takes out all keys, whole or in parts, as they are, as Python prints them or as an address holds them, in any case.
 
     Clean first and cut afterwards: half a key is not found any more."""
-    whole = [os.environ.get("FAL_KEY"), os.environ.get("FAL_BILLING_KEY")]
-    parts = {p for w in whole if w for v in (w, w.strip()) for p in (v, quote(v, safe=""), repr(v)[1:-1], repr(v.encode())[2:-1], *re.split(r"[\s:]+", v)) if len(p) >= 6}
+    whole = [w for w in map(os.environ.get, NAMES) if w and not _stand_in(w)]
+    parts = {p for w in whole for v in (w, w.strip()) for p in (v, quote(v, safe=""), repr(v)[1:-1], repr(v.encode())[2:-1], *re.split(r"[\s:]+", v)) if len(p) >= 6}
     for part in sorted(parts, key=len, reverse=True): text = re.sub(re.escape(part), "[key]", text, flags=re.IGNORECASE)
     return text
 

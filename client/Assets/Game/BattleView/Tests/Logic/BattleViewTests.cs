@@ -564,7 +564,7 @@ namespace Game.BattleView.Tests
         [Test]
         public void ATestFightThatIsGoneIsRefused()
         {
-            var files = ConfigFiles.Names.ToDictionary(n => n, n => File.ReadAllText(Path.Combine(InRepo("config"), n + ".json")));
+            var files = ConfigFiles.NamesIn(InRepo("config")).ToDictionary(n => n, n => File.ReadAllText(Path.Combine(InRepo("config"), n + ".json")));
             files["stages"] = files["stages"].Replace("\"" + FightOrder.TestStage + "\"", "\"another_stage\"");
             var without = ConfigLoader.Load(new ConfigFiles(files));
             StringAssert.Contains(FightOrder.TestStage, Assert.Throws<InvalidOperationException>(() => FightOrder.Test(without, 1))!.Message);

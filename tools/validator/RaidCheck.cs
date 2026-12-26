@@ -13,6 +13,7 @@ internal sealed partial class LinkCheck
 
     private IEnumerable<Cost> RaidGives => RaidLevels.SelectMany(raid => (raid.Always ?? []).Concat(raid.Full ?? []));
 
+    [Check]
     private void Raids()
     {
         foreach (var raid in tables.RaidTable.All) Need("raids", raid.Id, tables.StageTable.TryFindById(raid.Stage, out _), $"stage \"{raid.Stage}\"");

@@ -1,0 +1,10 @@
+{
+  "kind": "pose",
+  "unit": "u01",
+  "action": "skill",
+  "pose": "wind_up",
+  "trial": "b",
+  "still": "art-src/units/u01/still/pixels/pixels.png",
+  "change": "the sword arm is drawn back behind the head",
+  "model": "pixellab/edit-image-pro-flash"
+}
