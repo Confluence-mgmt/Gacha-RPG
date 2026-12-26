@@ -107,11 +107,15 @@ public sealed class EventEarnings(ShopsOfConfig live, TimeProvider clock, IOptio
 
     /// <summary>
     /// Older than any repeat, and than any fight: Daily/README.md. A paid one stays as long after it was paid, to know it again.
-    /// Only those of this player, the lock of the others is not held.
+    /// What a room still owes stays however long it takes. Only those of this player, the lock of the others is not held.
     /// </summary>
     private async Task DropOldAsync(Change change, DateTimeOffset now)
     {
-        await using var drop = change.Command("DELETE FROM event_fights WHERE player_id = @me AND coalesce(paid_at, began_at) < @old");
+        await using var drop = change.Command(
+            """
+            DELETE FROM event_fights e WHERE player_id = @me AND coalesce(paid_at, began_at) < @old
+                AND NOT EXISTS (SELECT FROM room_fighters r WHERE r.fight_id = e.fight_id AND r.player_id = @me AND r.state IN ('fighting', 'owed'))
+            """);
         drop.Parameters.AddWithValue("old", now.ToUniversalTime().AddDays(-server.Value.RequestDays));
         await drop.ExecuteNonQueryAsync(change.Cancel);
     }
