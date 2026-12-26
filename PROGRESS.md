@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T16:07Z | PR 119 and 120 approved
+Heartbeat: 2026-12-26T16:15Z | PR 117 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,7 +22,6 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-078 quests: first part (PR 106) is on main; second part, Results (PR 116): refused at d476549, three ways to lose a win, being repaired. Then second and last round, and join of main | worker | - | claude/T-078-results | ../Gacha-RPG-T-078 |
-| T-079 leftovers (PR 117): approved at fb5e32f, being merged. Then one small PR for ColumnsPage: `_resets` goes back for every exception, an old Reset ends in Left(), a test for a Reset that ends by a refusal ("update needed"); MenuDesk.Say is silent while signed out | orchestrator | - | claude/T-079-units | ../Gacha-RPG-T-079 |
 | Small repairs from the reviews of PR 117, 119, 120: Reset in ColumnsPage, UnitPicture waits for Top/Gold on a page without it, no new Unity call after 15 minutes of pictures and a trap that stops Unity, one spelling of the picture category | worker | - | claude/T-079-small | ../Gacha-RPG-T-079-small |
 | T-089 first start and the start after a deletion | worker | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
 | T-023 impact and cut-ins (PR 108): at 8a9eeb6, green, second review. Follow-up decided: the last hit of a fight gets its light before others in the same second; the small flare on a burning card asks the guard too | reviewer | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
