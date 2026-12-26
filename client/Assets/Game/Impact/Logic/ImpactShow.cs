@@ -1,4 +1,3 @@
-#pragma warning disable CS0067, CS0162, CS0649
 using System;
 using System.Collections.Generic;
 using Game.BattleView;
@@ -56,7 +55,7 @@ namespace Game.Impact
         private FieldLayout? _layout;
         private WordPlace _name, _levelWord;
         private Called _now;
-        private float _ms, _length, _still, _goodbye;
+        private float _ms, _from, _length, _still, _goodbye;
         private bool _isOn, _isBright, _isLit, _isAsked, _hasRushed, _hasTorn;
         private int _waits, _passes, _asked;
         private double _time, _blackUntil = double.NegativeInfinity;
@@ -76,7 +75,7 @@ namespace Game.Impact
             var isSolo = true;
             foreach (var figure in fight.Figures) isSolo &= figure.IsEnemy || figure.Unit.Setup.PlayerSlot == player;
             _holds = isSolo ? lengths.PausesSolo : lengths.PausesCoop;
-            // fight.Ticked += Read;
+            fight.Ticked += Read;
             fight.Passed += Pass;
         }
 
@@ -97,7 +96,7 @@ namespace Game.Impact
         public float CutInBottom => _layout?.FieldHeight ?? 0;
         public WordPlace Name => _name;
         public WordPlace LevelWord => _levelWord;
-        public ShownCutIn CutIn => _isOn ? new ShownCutIn(_now.Unit, _now.Level, _ms / Ms) : default;
+        public ShownCutIn CutIn => _isOn ? new ShownCutIn(_now.Unit, _now.Level, (_ms - _from) / Ms) : default;
 
         /// <summary>How far the whole field is from its place, y downward.</summary>
         public float ShakeX => _hits.ShakeX;
@@ -108,13 +107,13 @@ namespace Game.Impact
         public float FocusX => _hits.FocusX;
         public float FocusY => _hits.FocusY;
 
-        /// <summary>From whom, on whom. -1: all.</summary>
+        /// <summary>From whom, on whom. When the last enemy falls: from nobody (-1), on him.</summary>
         public event Action<StrikeKind, int, int>? Struck;
 
         public void Fit(FieldLayout layout) => _layout = layout;
 
         /// <summary>One hit. Fights do it by themselves; this is for looking at one.</summary>
-        public void Strike(StrikeKind kind, int source, int target, Element element) => Strike(kind, source, target, element, false, false);
+        public void Strike(StrikeKind kind, int source, int target, Element element) => Strike(kind, source, target, element, MayFlash(kind), true);
 
         /// <summary>One Arts begins. Fights do it by themselves; this is for looking at one.</summary>
         public void Call(int unit, ActionSlot level)
@@ -132,7 +131,7 @@ namespace Game.Impact
         {
             var jumped = _passes > 1;
             _passes = 0;
-            if (true)
+            if (_layout == null || jumped)
             {
                 Clear();
                 return;
@@ -185,13 +184,15 @@ namespace Game.Impact
                 if (KindOf(events[i]) is { } kind) strongest = Math.Max(strongest, (int)kind);
             // All hits of one tick are one flash and one sound, those of the strongest.
             var flashes = strongest >= 0 && MayFlash((StrikeKind)strongest);
+            var fallen = -1;
             for (var i = 0; i < events.Count; i++)
             {
                 var what = events[i];
+                if (what.Type == BattleEventType.UnitDied) fallen = what.Target;
                 if (what.Type == BattleEventType.ActionStarted && what.Source >= 0 && IsArts((ActionSlot)what.Kind) && !_fight.Figures[what.Source].IsEnemy) Call(what.Source, (ActionSlot)what.Kind);
                 if (!(KindOf(what) is { } kind)) continue;
                 var isAll = kind == StrikeKind.Last;
-                Strike(kind, isAll ? -1 : what.Source, isAll ? -1 : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, flashes, (int)kind == strongest);
+                Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, flashes, (int)kind == strongest);
                 if ((int)kind == strongest) strongest = -1;
             }
         }
@@ -219,8 +220,9 @@ namespace Game.Impact
         private void Strike(StrikeKind kind, int source, int target, Element element, bool flashes, bool sounds)
         {
             var row = _rules.Strikes.Of(kind);
-            if (_rules != null) return;
-            _hits.Strike(kind, row, source, target, element, flashes, _time, _layout!);
+            Struck?.Invoke(kind, source, target);
+            if (_layout == null) return;
+            _hits.Strike(kind, row, source, target, element, flashes, _time, _layout);
             if (source >= 0 && !_fight.Figures[source].IsEnemy && IsArts(_fight.Figures[source].Unit.Action.Slot)) _struck[source] = true;
             if (row.DarkMs > 0) _blackUntil = _fight.Clock.Time + (row.DarkMs / Ms * SimInfo.TicksPerSecond);
             if (!sounds) return;
@@ -246,6 +248,7 @@ namespace Game.Impact
 
         private void Begin()
         {
+            var follows = _isOn;
             _now = _waiting[0];
             Array.Copy(_waiting, 1, _waiting, 0, --_waits);
             var figure = _fight.Figures[_now.Unit];
@@ -255,8 +258,12 @@ namespace Game.Impact
             var share = isShort ? _rules.CutIns.ShortBp / 10_000f : 1;
             _now.Tint = HitShow.TintOf(figure.Unit.Config.Element);
             (_isOn, _ms, _goodbye, _length, _still) = (true, 0, 0, _lengths.Of(_now.Level) * share, steps.StillMs * share);
+            // One that follows another begins with its figure, else the field would blink between the two.
+            if (follows) (_ms, _from, _length) = (steps.StrikeMs, steps.StrikeMs, _length + steps.StrikeMs);
+            else _from = 0;
             (_isBright, _isLit, _isAsked, _hasRushed, _hasTorn) = (false, false, !_now.IsWhole, !_now.IsWhole, !_now.IsWhole);
             Ask(Sound.Bell, 0, _now.IsWhole ? 1 : .5f);
+            if (follows) Arrive(steps);
         }
 
         private void Run(float ms)
@@ -271,19 +278,14 @@ namespace Game.Impact
             }
             var steps = _rules.CutIns.Of(_now.Level);
             _ms += ms;
-            if (!_hasRushed && _ms >= steps.StrikeMs)
-            {
-                _hasRushed = true;
-                _isBright = MayShine();
-                Ask(Sound.Rush, 0, .7f);
-            }
+            Arrive(steps);
             if (!_isAsked && steps.FlashMs > 0 && _ms >= steps.FlashAtMs)
             {
                 _isAsked = true;
-                _isLit = MayShine();
+                _isLit = _ms < steps.FlashAtMs + steps.FlashMs && MayShine();
             }
             var isWaiting = _waits > 0 || ArtsArePressed();
-            if (isWaiting && _ms >= _rules.CutIns.WaitingStopMs)
+            if (isWaiting && _ms - _from >= _rules.CutIns.WaitingStopMs)
             {
                 if (_waits > 0)
                 {
@@ -304,6 +306,14 @@ namespace Game.Impact
             _isOn = false;
             if (_waits > 0) Begin();
             else LetGo();
+        }
+
+        private void Arrive(CutInSteps steps)
+        {
+            if (_hasRushed || _ms < steps.StrikeMs) return;
+            _hasRushed = true;
+            _isBright = MayShine();
+            Ask(Sound.Rush, 0, .7f);
         }
 
         private bool MayShine() => !ReducedFlashes && _guard.Ask(_time, _rules.Flashes.PerSecond);
@@ -353,7 +363,7 @@ namespace Game.Impact
             // The limit itself, whatever stands above: the cut-in first, then the dark, then light.
             var room = _rules.Flashes.ScreenLayers - (_fight.Moment.DarkAtTime(_fight.Clock.Time) > 0 ? 1 : 0) - CutInShow.Covering(_over);
             if (_dark > 0 && room-- <= 0) _field[0].Alpha = 0;
-            if (HitShow.HasLight(_field) && room <= 0) HitShow.NoLight(_field);
+            if (HitShow.HasLight(_field) && room <= 0) _hits.NoLight(_field);
         }
 
         private void Clear()

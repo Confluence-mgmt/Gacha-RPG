@@ -74,7 +74,7 @@ namespace Game.Impact
             var place = _fight.Place(layout, figure);
             var middle = place.FeetY - (place.Height / 2);
             (FocusX, FocusY) = (place.X, middle);
-            if (row.PushSize > 0) (_push[target], _pushedAt[target]) = (figure.IsEnemy ? -row.PushSize : row.PushSize, time);
+            if (row.PushSize > 0) (_push[target], _pushedAt[target]) = (figure.IsEnemy ? -row.PushSize : row.PushSize, time + (row.FreezeMs / TickMs));
             if (flashes && row.FlashSize > 0) Next(_bursts, ref _nextBurst) = new Lit { X = place.X, Y = middle, Size = row.FlashSize, At = now, Lasts = row.FlashMs / 1000f, Turn = _dice.Between(0, 40), Tint = Light };
             if (row.FloorMs > 0) Next(_floors, ref _nextFloor) = new Lit { X = place.X, Y = place.FeetY, Size = place.Width * 2.2f, At = time, Lasts = row.FloorMs / TickMs, Tint = TintOf(element) };
             var count = row.SparksMin + (int)(_dice.Next() * (row.SparksMax - row.SparksMin + 1));
@@ -161,7 +161,13 @@ namespace Game.Impact
 
         /// <summary>What covers the whole field. It gives way when there would be too much of it.</summary>
         public static bool HasLight(Piece[] field) => field[ScreenAt].Alpha > 0 || field[EdgeAt].Alpha > 0;
-        public static void NoLight(Piece[] field) => field[ScreenAt].Alpha = field[EdgeAt].Alpha = 0;
+
+        /// <summary>For good: light that came back later would be one more flash.</summary>
+        public void NoLight(Piece[] field)
+        {
+            field[ScreenAt].Alpha = field[EdgeAt].Alpha = 0;
+            _screenAt = double.NegativeInfinity;
+        }
 
         public void Clear()
         {

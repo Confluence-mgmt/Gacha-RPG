@@ -23,10 +23,16 @@ namespace Game.Impact.Tests
             return fight;
         }
 
-        /// <summary>The last two of the party belong to somebody else.</summary>
+        /// <summary>The last one of the party belongs to somebody else.</summary>
         public static BattleSetup OfTwoPlayers(BattleSetup setup) => setup with
         {
-            Players = setup.Players.Select((p, i) => i < 3 ? p : p with { PlayerSlot = 1, UnitSlot = i - 3 }).ToArray(),
+            Players = setup.Players.Select((p, i) => i < 3 ? p : p with { PlayerSlot = 1, UnitSlot = 0 }).ToArray(),
+        };
+
+        /// <summary>One whose Break bar is empty soon.</summary>
+        public static BattleSetup WithAWeakBoss(BattleSetup setup) => setup with
+        {
+            Waves = setup.Waves.Select(w => w with { Enemies = w.Enemies.Select(e => !e.Unit.IsBoss ? e : e with { Unit = e.Unit with { MaxHealth = e.Unit.MaxHealth * 4, Break = e.Unit.Break with { BarMax = 50 } } }).ToArray() }).ToArray(),
         };
 
         public static void PlayUntil(Fight fight, Func<bool> isSo)

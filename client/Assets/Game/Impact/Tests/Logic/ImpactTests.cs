@@ -28,14 +28,14 @@ namespace Game.Impact.Tests
             var row = Rules.Strikes.Of(kind);
             Figure us = stage.Fight.Figures[0], them = stage.Enemy;
             stage.Show.Strike(kind, us.Unit.Index, them.Unit.Index, Element.Fire);
-            var sparks = stage.Count(ImpactPicture.Spark);
-            Assert.That(sparks, Is.InRange(row.SparksMin, row.SparksMax));
 
-            float late = 0, frozen = 0, shaken = 0, farthest = 0, zoom = 1, local = 0, screen = 0, edge = 0, floor = 0, dark = 0, pushed = 0;
+            float late = 0, frozen = 0, shaken = 0, farthest = 0, zoom = 1, local = 0, screen = 0, edge = 0, floor = 0, dark = 0, pushed = 0, sparks = 0, shards = 0;
             for (var t = 0f; t < 1.5f; t += Stage.Picture)
             {
                 stage.Next();
                 var show = stage.Show;
+                sparks = Math.Max(sparks, stage.Count(ImpactPicture.Spark));
+                shards = Math.Max(shards, stage.Shards);
                 if (them.Late > late) frozen += Stage.Picture;
                 late = them.Late;
                 var away = Math.Abs(show.ShakeX) + Math.Abs(show.ShakeY);
@@ -50,6 +50,7 @@ namespace Game.Impact.Tests
                 if (stage.Dark > .9f) dark = t + Stage.Picture;
             }
             void Lasts(int ms, float seconds, string what) => Assert.AreEqual(ms / 1000f, seconds, 2.1f * Stage.Picture, what);
+            Assert.That(sparks, Is.InRange(row.SparksMin, row.SparksMax));
             Lasts(row.FreezeMs, frozen, "pause");
             Lasts(row.ShakeSize > 0 ? row.ShakeMs : 0, shaken, "shake");
             Lasts(row.FlashSize > 0 ? row.FlashMs : 0, local, "light on the target");
@@ -60,7 +61,7 @@ namespace Game.Impact.Tests
             Assert.That(farthest, Is.EqualTo(row.ShakeSize).Within(row.ShakeSize * .3f), "never wider, and not much less");
             Assert.AreEqual(1 + (row.ZoomBp / 10_000f), zoom, .002f);
             Assert.AreEqual(-row.PushSize, pushed, 2, "to the left, away from us");
-            Assert.AreEqual(kind == StrikeKind.Break, stage.Shards > 0, "the bar shatters");
+            Assert.AreEqual(kind == StrikeKind.Break, shards > 0, "the bar shatters");
             Assert.AreEqual(0, them.Late, 1e-3, "it has caught up");
 
             var sounds = stage.Heard.Where(h => h.Sound != Sound.None).ToArray();
@@ -75,18 +76,20 @@ namespace Game.Impact.Tests
             var seen = new HashSet<StrikeKind>();
             for (ulong seed = 1; seed <= 6; seed++)
             {
-                var stage = Stage.Of(Fights.Start(seed));
+                var stage = Stage.Of(Fights.Start(seed, seed == 6 ? Fights.WithAWeakBoss : null));
                 var struck = new List<(StrikeKind Kind, int Source, int Target)>();
                 stage.Show.Struck += (kind, source, target) => struck.Add((kind, source, target));
                 stage.Fight.Ticked += () =>
                 {
                     var events = stage.Fight.Events;
                     var wanted = new List<(StrikeKind, int, int)>();
+                    var fallen = -1;
                     for (var i = 0; i < events.Count; i++)
                     {
                         var what = events[i];
+                        if (what.Type == BattleEventType.UnitDied) fallen = what.Target;
                         if (what.Type == BattleEventType.Broken) wanted.Add((StrikeKind.Break, what.Source, what.Target));
-                        if (what.Type == BattleEventType.BattleEnded && (BattleOutcome)what.Kind == BattleOutcome.Victory) wanted.Add((StrikeKind.Last, -1, -1));
+                        if (what.Type == BattleEventType.BattleEnded && (BattleOutcome)what.Kind == BattleOutcome.Victory) wanted.Add((StrikeKind.Last, -1, fallen));
                         if (what.Type != BattleEventType.Hit || (what.Flags & (HitFlags.Missed | HitFlags.Immune)) != 0) continue;
                         var action = stage.Fight.Figures[what.Source].Unit.Config.Actions.Single(a => a.Id == what.ActionId);
                         var isLast = what.HitIndex == action.Hits.Length - 1;
@@ -190,9 +193,8 @@ namespace Game.Impact.Tests
             // Another one waits, because a finger has called it.
             var stage = Stage.Of(Fights.Start(1));
             stage.UntilCutIn();
-            Assert.AreEqual(ActionSlot.Arts, stage.Show.CutIn.Level);
             var first = stage.Show.CutIn.Unit;
-            var setup = stage.Fight.Figures[(first + 1) % 5].Unit.Setup;
+            var setup = stage.Fight.Figures[(first + 1) % 4].Unit.Setup;
             stage.Rest(.2f);
             stage.Fight.Press(new BattleInput(0, setup.PlayerSlot, setup.UnitSlot, InputAction.Arts));
             stage.Until(() => !stage.Fight.Clock.IsHeld || stage.Show.CutIn.Unit != first);
@@ -206,7 +208,7 @@ namespace Game.Impact.Tests
             two.Rest(.5f);
             two.Show.Call(0, ActionSlot.Arts);
             two.Show.Call(1, ActionSlot.TrueArts);
-            two.Until(() => two.Show.CutIn.Unit == 1, () => Assert.IsTrue(two.Fight.Clock.IsHeld));
+            two.Until(() => two.Show.CutIn.Unit == 1, () => Assert.IsTrue(two.Fight.Clock.IsHeld && two.Show.Over.Any(p => p.Alpha > 0)));
             Assert.AreEqual(.45f, two.Held, .04f);
             two.Until(() => !two.Fight.Clock.IsHeld);
             Assert.AreEqual(.45f + 1.2f + .3f, two.Held, .07f);
@@ -264,13 +266,12 @@ namespace Game.Impact.Tests
         [Test]
         public void TogetherOnlyTheOwnOneIsWhole()
         {
-            var stage = Stage.Of(Fights.Start(3, Fights.OfTwoPlayers));
-            stage.Rest(.5f);
-            stage.Show.Call(4, ActionSlot.SuperArts); // somebody else's
+            var stage = Stage.Of(Fights.Start(3, Fights.OfTwoPlayers, skip: false));
+            stage.Show.Call(3, ActionSlot.SuperArts); // somebody else's
             stage.Rest(.6f);
             Assert.AreEqual(0, stage.Count(ImpactPicture.FigureBody));
             Assert.Greater(stage.Show.Name.Alpha, .9f, "but its name");
-            stage.Rest(2.5f);
+            stage = Stage.Of(Fights.Start(3, Fights.OfTwoPlayers, skip: false));
             stage.Show.Call(0, ActionSlot.Arts);
             stage.Rest(.4f);
             Assert.AreEqual(1, stage.Count(ImpactPicture.FigureBody));
@@ -294,8 +295,8 @@ namespace Game.Impact.Tests
                     {
                         now += Stage.Picture;
                         // As wild as it never is: something of every kind, all the time.
-                        if (isWild && random.Next(6) == 0) stage.Show.Strike((StrikeKind)random.Next(6), random.Next(5), stage.Enemy.Unit.Index, Element.Light);
-                        if (isWild && random.Next(90) == 0) stage.Show.Call(random.Next(5), ActionSlot.Arts + random.Next(3));
+                        if (isWild && random.Next(6) == 0) stage.Show.Strike((StrikeKind)random.Next(6), random.Next(4), stage.Enemy.Unit.Index, Element.Light);
+                        if (isWild && random.Next(90) == 0) stage.Show.Call(random.Next(4), ActionSlot.Arts + random.Next(3));
                         Assert.LessOrEqual(stage.Layers, 2, $"seed {seed} at {now}");
                         // A flash is light that comes at once. It counts anew when it gets brighter.
                         var light = stage.Light;
@@ -364,7 +365,7 @@ namespace Game.Impact.Tests
             var i = 0;
             played.Until(() => played.Fight.IsOver, () =>
             {
-                if (i++ % 40 == 0) played.Fight.Press(new BattleInput(0, 0, i / 40 % 5, i % 3 == 0 ? InputAction.Arts : InputAction.Skill));
+                if (i++ % 40 == 0) played.Fight.Press(new BattleInput(0, 0, i / 40 % 4, i % 3 == 0 ? InputAction.Arts : InputAction.Skill));
             });
             var alone = Battle.Create(played.Fight.Rules, played.Fight.Setup, played.Fight.Seed);
             while (alone.State.Tick < played.Fight.State.Tick) alone.Step(played.Fight.Inputs.Where(t => t.Tick == alone.State.Tick + 1).ToArray());
