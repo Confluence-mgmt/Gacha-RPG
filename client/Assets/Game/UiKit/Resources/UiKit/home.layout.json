@@ -1,0 +1,29 @@
+{
+ "about": "Order and sizes follow our reference for Home (docs/REFERENCE_SCREENS.md): one large figure, one big round button, four wide ones around it, six tabs",
+ "screen": "home",
+ "elements": [
+  {"id": "Place", "part": "art", "rect": [0, 0, 1080, 2340], "at": "fill", "art": "place", "form": "cover"},
+  {"id": "Top", "part": "top-bar", "rect": [0, 0, 1080, 352], "at": "roof", "wide": true},
+  {"id": "Top/Name", "part": "text", "rect": [24, 150, 400, 56], "at": "top", "text": "Marlow", "role": "section"},
+  {"id": "Top/Rank", "part": "progress-bar", "rect": [24, 232, 400, 84], "at": "top", "text": "Rank 42", "text2": "8,120 to go", "value": 0.62, "tint": "progress"},
+  {"id": "Top/Crest", "part": "art", "rect": [472, 164, 136, 136], "at": "top", "art": "icon_arena", "tint": "skill"},
+  {"id": "Top/Gold", "part": "currency-chip", "rect": [640, 150, 204, 66], "at": "top", "text": "184,250", "icon": "gold"},
+  {"id": "Top/Crystals", "part": "currency-chip", "rect": [856, 150, 208, 66], "at": "top", "text": "1,460", "icon": "crystal"},
+  {"id": "Top/Energy", "part": "progress-bar", "rect": [656, 232, 408, 84], "at": "top", "text": "Energy", "text2": "86/120", "value": 0.72, "tint": "skill"},
+  {"id": "Figure", "part": "art", "rect": [165, 440, 750, 1072], "at": "field", "art": "figure"},
+  {"id": "Mail", "part": "icon-button", "rect": [924, 392, 132, 132], "at": "top", "icon": "mail", "mark": "3"},
+  {"id": "Missions", "part": "icon-button", "rect": [924, 556, 132, 132], "at": "top", "icon": "mission"},
+  {"id": "Arena", "part": "second-button", "rect": [16, 1590, 330, 184], "at": "bottom", "text": "Arena", "text2": "Place 318", "icon": "arena", "tint": "danger"},
+  {"id": "Explore", "part": "second-button", "rect": [734, 1590, 330, 184], "at": "bottom", "text": "Explore", "text2": "Back in 2 h", "icon": "boots"},
+  {"id": "Guild", "part": "second-button", "rect": [16, 1796, 330, 184], "at": "bottom", "text": "Guild", "text2": "4 online", "icon": "guild", "tint": "heal"},
+  {"id": "Co-op", "part": "second-button", "rect": [734, 1796, 330, 184], "at": "bottom", "text": "Co-op", "text2": "3 rooms", "icon": "friend", "tint": "support"},
+  {"id": "Quests", "part": "main-button", "rect": [354, 1592, 372, 372], "at": "bottom", "form": "round", "text": "Quests", "text2": "10", "icon": "map"},
+  {"id": "Bottom", "part": "bottom-bar", "rect": [0, 2004, 1080, 336], "at": "floor", "wide": true},
+  {"id": "Tabs/Home", "part": "tab", "rect": [10, 2020, 170, 214], "at": "bottom", "text": "Home", "icon": "home", "state": "Selected"},
+  {"id": "Tabs/Units", "part": "tab", "rect": [188, 2020, 170, 214], "at": "bottom", "text": "Units", "icon": "units"},
+  {"id": "Tabs/Equip", "part": "tab", "rect": [366, 2020, 170, 214], "at": "bottom", "text": "Equip", "icon": "equip"},
+  {"id": "Tabs/Shop", "part": "tab", "rect": [544, 2020, 170, 214], "at": "bottom", "text": "Shop", "icon": "shop"},
+  {"id": "Tabs/Summon", "part": "tab", "rect": [722, 2020, 170, 214], "at": "bottom", "text": "Summon", "icon": "summon", "mark": "!"},
+  {"id": "Tabs/Menu", "part": "tab", "rect": [900, 2020, 170, 214], "at": "bottom", "text": "Menu", "icon": "book"}
+ ]
+}

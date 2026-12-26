@@ -1,0 +1,30 @@
+{
+ "about": "Rows as in our reference for the quests: title plate cut at an angle, name, goals, back at the bottom left, tabs",
+ "screen": "quests",
+ "elements": [
+  {"id": "Place", "part": "art", "rect": [0, 0, 1080, 2340], "at": "fill", "art": "place", "form": "cover"},
+  {"id": "Top", "part": "top-bar", "rect": [0, 0, 1080, 352], "at": "roof", "wide": true},
+  {"id": "Top/Name", "part": "text", "rect": [24, 150, 400, 56], "at": "top", "text": "Marlow", "role": "section"},
+  {"id": "Top/Rank", "part": "progress-bar", "rect": [24, 232, 400, 84], "at": "top", "text": "Rank 42", "text2": "8,120 to go", "value": 0.62, "tint": "progress"},
+  {"id": "Top/Crest", "part": "art", "rect": [472, 164, 136, 136], "at": "top", "art": "icon_arena", "tint": "skill"},
+  {"id": "Top/Gold", "part": "currency-chip", "rect": [640, 150, 204, 66], "at": "top", "text": "184,250", "icon": "gold"},
+  {"id": "Top/Crystals", "part": "currency-chip", "rect": [856, 150, 208, 66], "at": "top", "text": "1,460", "icon": "crystal"},
+  {"id": "Top/Energy", "part": "progress-bar", "rect": [656, 232, 408, 84], "at": "top", "text": "Energy", "text2": "86/120", "value": 0.72, "tint": "skill"},
+  {"id": "Title", "part": "title-plate", "rect": [0, 372, 760, 92], "at": "top", "text": "Quests", "text2": "3 of 7"},
+  {"id": "Row 1", "part": "list-row", "rect": [24, 486, 1032, 178], "at": "list", "text": "The Sunken Mill", "text2": "1 battles, energy 10", "icon": "map", "count": 3, "max": 3},
+  {"id": "Row 2", "part": "list-row", "rect": [24, 678, 1032, 178], "at": "list", "text": "A Light in the Reeds", "text2": "2 battles, energy 10", "icon": "map", "count": 2, "max": 3},
+  {"id": "Row 3", "part": "list-row", "rect": [24, 870, 1032, 178], "at": "list", "text": "Smoke over Tarn", "text2": "3 battles, energy 12", "icon": "map", "count": 3, "max": 3},
+  {"id": "Row 4", "part": "list-row", "rect": [24, 1062, 1032, 178], "at": "list", "text": "The Long Ford", "text2": "1 battles, energy 12", "icon": "map", "count": 0, "max": 3, "state": "New"},
+  {"id": "Row 5", "part": "list-row", "rect": [24, 1254, 1032, 178], "at": "list", "text": "Under the Old Wall", "text2": "2 battles, energy 14", "icon": "map", "count": 0, "max": 3},
+  {"id": "Row 6", "part": "list-row", "rect": [24, 1446, 1032, 178], "at": "list", "text": "What the Miller Hid", "text2": "3 battles, energy 14", "icon": "lock", "count": 0, "max": 3, "state": "Disabled"},
+  {"id": "Row 7", "part": "list-row", "rect": [24, 1638, 1032, 178], "at": "list", "text": "The Last Bell Tower", "text2": "1 battles, energy 16", "icon": "lock", "count": 0, "max": 3, "state": "Disabled"},
+  {"id": "Back", "part": "second-button", "rect": [16, 1858, 300, 130], "at": "bottom", "form": "back", "text": "Back"},
+  {"id": "Bottom", "part": "bottom-bar", "rect": [0, 2004, 1080, 336], "at": "floor", "wide": true},
+  {"id": "Tabs/Home", "part": "tab", "rect": [10, 2020, 170, 214], "at": "bottom", "text": "Home", "icon": "home", "state": "Selected"},
+  {"id": "Tabs/Units", "part": "tab", "rect": [188, 2020, 170, 214], "at": "bottom", "text": "Units", "icon": "units"},
+  {"id": "Tabs/Equip", "part": "tab", "rect": [366, 2020, 170, 214], "at": "bottom", "text": "Equip", "icon": "equip"},
+  {"id": "Tabs/Shop", "part": "tab", "rect": [544, 2020, 170, 214], "at": "bottom", "text": "Shop", "icon": "shop"},
+  {"id": "Tabs/Summon", "part": "tab", "rect": [722, 2020, 170, 214], "at": "bottom", "text": "Summon", "icon": "summon", "mark": "!"},
+  {"id": "Tabs/Menu", "part": "tab", "rect": [900, 2020, 170, 214], "at": "bottom", "text": "Menu", "icon": "book"}
+ ]
+}

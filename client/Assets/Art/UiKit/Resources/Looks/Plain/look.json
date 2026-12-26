@@ -1,0 +1,540 @@
+{
+ "$description": "The plain look: calm, dark, clear (ruling R58). Another look is another folder like this one: this file, pictures and fonts. No screen changes.",
+ "color": {
+  "$type": "color",
+  "night": {"$value": {"colorSpace": "srgb", "components": [0.0627, 0.1059, 0.149], "hex": "#101B26"}},
+  "panel": {"$value": {"colorSpace": "srgb", "components": [0.1333, 0.2196, 0.2902], "hex": "#22384A"}},
+  "raised": {"$value": {"colorSpace": "srgb", "components": [0.1686, 0.2745, 0.3608], "hex": "#2B465C"}},
+  "well": {"$value": {"colorSpace": "srgb", "components": [0.0471, 0.0824, 0.1176], "hex": "#0C151E"}},
+  "edge": {"$value": {"colorSpace": "srgb", "components": [0.3686, 0.498, 0.5882], "hex": "#5E7F96"}},
+  "title": {"$value": {"colorSpace": "srgb", "components": [0.1843, 0.3725, 0.5255], "hex": "#2F5F86"}},
+  "bar": {"$value": {"colorSpace": "srgb", "components": [0.1098, 0.1882, 0.251], "hex": "#1C3040"}},
+  "tab": {"$value": {"colorSpace": "srgb", "components": [0.1608, 0.2667, 0.349], "hex": "#294459"}},
+  "text": {"$value": {"colorSpace": "srgb", "components": [0.9333, 0.949, 0.9255], "hex": "#EEF2EC"}},
+  "quiet": {"$value": {"colorSpace": "srgb", "components": [0.7059, 0.7686, 0.7922], "hex": "#B4C4CA"}},
+  "outline": {"$value": {"colorSpace": "srgb", "components": [0.0392, 0.0667, 0.0941], "hex": "#0A1118"}},
+  "shade": {"$value": {"colorSpace": "srgb", "components": [0.0392, 0.0667, 0.0941], "hex": "#0A1118"}},
+  "paper": {"$value": {"colorSpace": "srgb", "components": [0.9333, 0.949, 0.9255], "hex": "#EEF2EC"}},
+  "main": {"$value": {"colorSpace": "srgb", "components": [0.949, 0.4784, 0.2706], "hex": "#F27A45"}},
+  "onMain": {"$value": {"colorSpace": "srgb", "components": [0.0627, 0.1059, 0.149], "hex": "#101B26"}},
+  "button": {"$value": {"colorSpace": "srgb", "components": [0.2275, 0.4157, 0.5569], "hex": "#3A6A8E"}},
+  "danger": {"$value": {"colorSpace": "srgb", "components": [0.7255, 0.2275, 0.1922], "hex": "#B93A31"}},
+  "alarm": {"$value": {"colorSpace": "srgb", "components": [1.0, 0.5412, 0.4941], "hex": "#FF8A7E"}},
+  "chosen": {"$value": {"colorSpace": "srgb", "components": [0.3647, 0.7098, 0.6431], "hex": "#5DB5A4"}},
+  "onChosen": {"$value": {"colorSpace": "srgb", "components": [0.0392, 0.0667, 0.0941], "hex": "#0A1118"}},
+  "progress": {"$value": {"colorSpace": "srgb", "components": [0.3647, 0.7098, 0.6431], "hex": "#5DB5A4"}},
+  "health": {"$value": {"colorSpace": "srgb", "components": [0.3098, 0.6902, 0.4941], "hex": "#4FB07E"}},
+  "skill": {"$value": {"colorSpace": "srgb", "components": [0.8863, 0.6353, 0.3569], "hex": "#E2A25B"}},
+  "skillText": {"$value": {"colorSpace": "srgb", "components": [1.0, 0.851, 0.5412], "hex": "#FFD98A"}},
+  "ready": {"$value": {"colorSpace": "srgb", "components": [0.9412, 0.698, 0.3059], "hex": "#F0B24E"}},
+  "lost": {"$value": {"colorSpace": "srgb", "components": [1.0, 0.9137, 0.7686], "hex": "#FFE9C4"}},
+  "new": {"$value": {"colorSpace": "srgb", "components": [1.0, 0.8235, 0.302], "hex": "#FFD24D"}},
+  "star": {"$value": {"colorSpace": "srgb", "components": [1.0, 0.8235, 0.302], "hex": "#FFD24D"}},
+  "gain": {"$value": {"colorSpace": "srgb", "components": [0.5608, 0.8902, 0.7686], "hex": "#8FE3C4"}},
+  "off": {"$value": {"colorSpace": "srgb", "components": [0.2745, 0.3216, 0.3608], "hex": "#46525C"}},
+  "offText": {"$value": {"colorSpace": "srgb", "components": [0.7765, 0.8118, 0.8275], "hex": "#C6CFD3"}},
+  "faded": {"$value": {"colorSpace": "srgb", "components": [0.5608, 0.6353, 0.6745], "hex": "#8FA2AC"}},
+  "bone": {"$value": {"colorSpace": "srgb", "components": [0.3294, 0.4118, 0.4784], "hex": "#54697A"}},
+  "knob": {"$value": {"colorSpace": "srgb", "components": [0.9333, 0.949, 0.9255], "hex": "#EEF2EC"}},
+  "waiting": {"$value": {"colorSpace": "srgb", "components": [0.1647, 0.2039, 0.2392], "hex": "#2A343D"}},
+  "gold": {"$value": {"colorSpace": "srgb", "components": [0.949, 0.7569, 0.3059], "hex": "#F2C14E"}},
+  "crystal": {"$value": {"colorSpace": "srgb", "components": [0.4353, 0.8157, 0.9412], "hex": "#6FD0F0"}},
+  "energy": {"$value": {"colorSpace": "srgb", "components": [1.0, 0.8235, 0.302], "hex": "#FFD24D"}},
+  "element_fire": {"$value": {"colorSpace": "srgb", "components": [0.8471, 0.2627, 0.1843], "hex": "#D8432F"}},
+  "element_water": {"$value": {"colorSpace": "srgb", "components": [0.1843, 0.498, 0.8157], "hex": "#2F7FD0"}},
+  "element_earth": {"$value": {"colorSpace": "srgb", "components": [0.2471, 0.6078, 0.3098], "hex": "#3F9B4F"}},
+  "element_light": {"$value": {"colorSpace": "srgb", "components": [0.851, 0.6275, 0.1804], "hex": "#D9A02E"}},
+  "element_dark": {"$value": {"colorSpace": "srgb", "components": [0.5412, 0.3098, 0.7529], "hex": "#8A4FC0"}},
+  "physical": {"$value": {"colorSpace": "srgb", "components": [0.7216, 0.2667, 0.2275], "hex": "#B8443A"}},
+  "magic": {"$value": {"colorSpace": "srgb", "components": [0.4196, 0.302, 0.7216], "hex": "#6B4DB8"}},
+  "defense": {"$value": {"colorSpace": "srgb", "components": [0.1843, 0.4196, 0.6902], "hex": "#2F6BB0"}},
+  "heal": {"$value": {"colorSpace": "srgb", "components": [0.1725, 0.5412, 0.4], "hex": "#2C8A66"}},
+  "support": {"$value": {"colorSpace": "srgb", "components": [0.6902, 0.498, 0.1647], "hex": "#B07F2A"}},
+  "sign": {"$value": {"colorSpace": "srgb", "components": [0.9333, 0.949, 0.9255], "hex": "#EEF2EC"}},
+  "sign_up": {"$value": {"colorSpace": "srgb", "components": [0.949, 0.6039, 0.3569], "hex": "#F29A5B"}},
+  "sign_down": {"$value": {"colorSpace": "srgb", "components": [0.498, 0.6431, 0.9098], "hex": "#7FA4E8"}},
+  "sign_burn": {"$value": {"colorSpace": "srgb", "components": [1.0, 0.5412, 0.3686], "hex": "#FF8A5E"}},
+  "sign_guard": {"$value": {"colorSpace": "srgb", "components": [0.498, 0.7686, 0.9412], "hex": "#7FC4F0"}},
+  "sign_heal": {"$value": {"colorSpace": "srgb", "components": [0.5608, 0.8902, 0.6431], "hex": "#8FE3A4"}},
+  "sign_stun": {"$value": {"colorSpace": "srgb", "components": [1.0, 0.8235, 0.302], "hex": "#FFD24D"}},
+  "mainIcon": {"$value": "{color.onMain}"},
+  "buttonIcon": {"$value": "{color.text}"},
+  "low": {"$value": "{color.alarm}"}
+ },
+ "size": {
+  "$type": "dimension",
+  "smallest": {"$value": {"value": 30, "unit": "px"}},
+  "label": {"$value": {"value": 34, "unit": "px"}},
+  "body": {"$value": {"value": 40, "unit": "px"}},
+  "button": {"$value": {"value": 46, "unit": "px"}},
+  "section": {"$value": {"value": 50, "unit": "px"}},
+  "number": {"$value": {"value": 40, "unit": "px"}},
+  "title": {"$value": {"value": 60, "unit": "px"}},
+  "play": {"$value": {"value": 80, "unit": "px"}},
+  "big": {"$value": {"value": 54, "unit": "px"}},
+  "battle": {"$value": {"value": 150, "unit": "px"}},
+  "tap": {"$value": {"value": 124, "unit": "px"}}
+ },
+ "space": {
+  "$type": "dimension",
+  "8": {"$value": {"value": 8, "unit": "px"}},
+  "16": {"$value": {"value": 16, "unit": "px"}},
+  "24": {"$value": {"value": 24, "unit": "px"}},
+  "40": {"$value": {"value": 40, "unit": "px"}},
+  "64": {"$value": {"value": 64, "unit": "px"}}
+ },
+ "outline": {
+  "$type": "dimension",
+  "text": {"$value": {"value": 4, "unit": "px"}},
+  "word": {"$value": {"value": 6, "unit": "px"}},
+  "shadow": {"$value": {"value": 3, "unit": "px"}}
+ },
+ "slice": {
+  "$type": "dimension",
+  "$description": "How many pixels at each side of a picture keep their shape when it stretches. No entry: it has one shape",
+  "panel": {"$value": {"value": 24, "unit": "px"}},
+  "popup": {"$value": {"value": 28, "unit": "px"}},
+  "row": {"$value": {"value": 24, "unit": "px"}},
+  "card": {"$value": {"value": 22, "unit": "px"}},
+  "card_ready": {"$value": {"value": 22, "unit": "px"}},
+  "item": {"$value": {"value": 24, "unit": "px"}},
+  "button": {"$value": {"value": 24, "unit": "px"}},
+  "button_down": {"$value": {"value": 24, "unit": "px"}},
+  "button_flat": {"$value": {"value": 24, "unit": "px"}},
+  "back": {"$value": {"value": 52, "unit": "px"}},
+  "back_down": {"$value": {"value": 52, "unit": "px"}},
+  "back_flat": {"$value": {"value": 52, "unit": "px"}},
+  "tab": {"$value": {"value": 24, "unit": "px"}},
+  "tab_on": {"$value": {"value": 24, "unit": "px"}},
+  "bar_bottom": {"$value": {"value": 24, "unit": "px"}},
+  "bar_top": {"$value": {"value": 24, "unit": "px"}},
+  "title": {"$value": {"value": 60, "unit": "px"}},
+  "flag": {"$value": {"value": 36, "unit": "px"}},
+  "well": {"$value": {"value": 20, "unit": "px"}},
+  "pill": {"$value": {"value": 30, "unit": "px"}},
+  "bar": {"$value": {"value": 12, "unit": "px"}},
+  "bar_fill": {"$value": {"value": 7, "unit": "px"}},
+  "band": {"$value": {"value": 20, "unit": "px"}},
+  "band_points": {"$value": {"value": 30, "unit": "px"}},
+  "speech": {"$value": {"value": 30, "unit": "px"}},
+  "edge_down": {"$value": {"value": 20, "unit": "px"}},
+  "edge_chosen": {"$value": {"value": 26, "unit": "px"}},
+  "line": {"$value": {"value": 2, "unit": "px"}},
+  "sticker": {"$value": {"value": 30, "unit": "px"}},
+  "bone": {"$value": {"value": 8, "unit": "px"}}
+ },
+ "sliceDown": {
+  "$type": "dimension",
+  "back": {"$value": {"value": 0, "unit": "px"}},
+  "back_down": {"$value": {"value": 0, "unit": "px"}},
+  "back_flat": {"$value": {"value": 0, "unit": "px"}},
+  "title": {"$value": {"value": 0, "unit": "px"}},
+  "flag": {"$value": {"value": 0, "unit": "px"}},
+  "pill": {"$value": {"value": 0, "unit": "px"}},
+  "bar": {"$value": {"value": 0, "unit": "px"}},
+  "bar_fill": {"$value": {"value": 0, "unit": "px"}},
+  "band": {"$value": {"value": 0, "unit": "px"}},
+  "band_points": {"$value": {"value": 0, "unit": "px"}},
+  "line": {"$value": {"value": 0, "unit": "px"}}
+ },
+ "font": {
+  "$type": "fontFamily",
+  "heading": {"$value": ["Barlow Semi Condensed", "sans-serif"]},
+  "text": {"$value": ["Barlow Semi Condensed", "sans-serif"]}
+ },
+ "role": {
+  "$type": "typography",
+  "title": {
+   "$value": {
+    "fontFamily": "{font.heading}",
+    "fontSize": "{size.title}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "text",
+     "outline": "outline"
+    }
+   }
+  },
+  "section": {
+   "$value": {
+    "fontFamily": "{font.heading}",
+    "fontSize": "{size.section}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "text",
+     "outline": "outline"
+    }
+   }
+  },
+  "body": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.body}",
+    "fontWeight": 600,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "text"
+    }
+   }
+  },
+  "label": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.label}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "text",
+     "outline": "outline"
+    }
+   }
+  },
+  "quiet": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.label}",
+    "fontWeight": 600,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "quiet"
+    }
+   }
+  },
+  "small": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.smallest}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "text",
+     "outline": "outline"
+    }
+   }
+  },
+  "smallQuiet": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.smallest}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "quiet",
+     "outline": "outline"
+    }
+   }
+  },
+  "main": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.button}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "onMain"
+    }
+   }
+  },
+  "mainSmall": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.label}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "onMain"
+    }
+   }
+  },
+  "mainBig": {
+   "$value": {
+    "fontFamily": "{font.heading}",
+    "fontSize": "{size.play}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "text",
+     "outline": "outline",
+     "width": "word"
+    }
+   }
+  },
+  "button": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.button}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "text",
+     "outline": "outline"
+    }
+   }
+  },
+  "buttonSmall": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.smallest}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "text",
+     "outline": "outline"
+    }
+   }
+  },
+  "tab": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.label}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "text",
+     "outline": "outline"
+    }
+   }
+  },
+  "tabOn": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.label}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "onChosen"
+    }
+   }
+  },
+  "number": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.number}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "text",
+     "outline": "outline"
+    }
+   }
+  },
+  "numberBig": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.big}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "text",
+     "outline": "outline"
+    }
+   }
+  },
+  "low": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.number}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "low",
+     "outline": "outline"
+    }
+   }
+  },
+  "gain": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.number}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "gain",
+     "outline": "outline"
+    }
+   }
+  },
+  "ready": {
+   "$value": {
+    "fontFamily": "{font.heading}",
+    "fontSize": "{size.button}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "onMain"
+    }
+   }
+  },
+  "onStar": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.smallest}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "onMain"
+    }
+   }
+  },
+  "rule": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.label}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "skillText",
+     "outline": "outline"
+    }
+   }
+  },
+  "hit": {
+   "$value": {
+    "fontFamily": "{font.heading}",
+    "fontSize": "{size.play}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "lost",
+     "outline": "outline",
+     "width": "word"
+    }
+   }
+  },
+  "hitSmall": {
+   "$value": {
+    "fontFamily": "{font.heading}",
+    "fontSize": "{size.big}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "text",
+     "outline": "outline",
+     "width": "word"
+    }
+   }
+  },
+  "healed": {
+   "$value": {
+    "fontFamily": "{font.heading}",
+    "fontSize": "{size.big}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "gain",
+     "outline": "outline",
+     "width": "word"
+    }
+   }
+  },
+  "battle": {
+   "$value": {
+    "fontFamily": "{font.heading}",
+    "fontSize": "{size.battle}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "ready",
+     "outline": "outline",
+     "width": "word"
+    }
+   }
+  }
+ },
+ "time": {
+  "$type": "duration",
+  "press": {"$value": {"value": 80, "unit": "ms"}},
+  "release": {"$value": {"value": 120, "unit": "ms"}},
+  "ring": {"$value": {"value": 420, "unit": "ms"}},
+  "open": {"$value": {"value": 250, "unit": "ms"}},
+  "step": {"$value": {"value": 30, "unit": "ms"}},
+  "close": {"$value": {"value": 160, "unit": "ms"}},
+  "popup": {"$value": {"value": 200, "unit": "ms"}},
+  "rollLeast": {"$value": {"value": 400, "unit": "ms"}},
+  "rollMost": {"$value": {"value": 900, "unit": "ms"}},
+  "reward": {"$value": {"value": 600, "unit": "ms"}},
+  "lost": {"$value": {"value": 800, "unit": "ms"}}
+ },
+ "ease": {
+  "$type": "cubicBezier",
+  "arrive": {"$value": [0.16, 1, 0.3, 1]},
+  "leave": {"$value": [0.5, 0, 0.9, 0.6]}
+ }
+}

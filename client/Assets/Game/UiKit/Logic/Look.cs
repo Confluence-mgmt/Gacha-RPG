@@ -1,0 +1,232 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+
+namespace Game.UiKit
+{
+    /// <summary>One color, 0 to 1. Plain C#, so that dotnet can test it.</summary>
+    public readonly struct Paint
+    {
+        public Paint(float r, float g, float b, float a = 1)
+        {
+            R = r;
+            G = g;
+            B = b;
+            A = a;
+        }
+
+        public float R { get; }
+        public float G { get; }
+        public float B { get; }
+        public float A { get; }
+
+        public string Hex => string.Format(CultureInfo.InvariantCulture, "#{0:X2}{1:X2}{2:X2}", Byte(R), Byte(G), Byte(B));
+
+        private static int Byte(float value) => (int)Math.Round(Math.Min(1f, Math.Max(0f, value)) * 255);
+    }
+
+    /// <summary>How the words of one kind look. Color and Outline are names of tokens, "" is no outline.</summary>
+    public sealed class Role
+    {
+        public Role(string size, float points, string family, int weight, string color, string outline, float width, float shadow)
+        {
+            SizeName = size;
+            Size = points;
+            Family = family;
+            Weight = weight;
+            Color = color;
+            Outline = outline;
+            OutlineWidth = width;
+            ShadowDown = shadow;
+        }
+
+        /// <summary>The token of the size, such as "size.body", and its value.</summary>
+        public string SizeName { get; }
+        public float Size { get; }
+        public string Family { get; }
+        public int Weight { get; }
+        public string Color { get; }
+        public string Outline { get; }
+        public float OutlineWidth { get; }
+        public float ShadowDown { get; }
+
+        /// <summary>The file beside the token file, without its ending: "Barlow Semi Condensed", 700 is BarlowSemiCondensed-700.</summary>
+        public string FontFile => Family.Replace(" ", "") + "-" + Weight.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// One look of the whole game: the token file (W3C design tokens) and the names of its pictures. Screens know only names, so
+    /// another look is another folder and nothing else. A look may bring just a few values: the rest comes from the one below it.
+    /// </summary>
+    public sealed class Look
+    {
+        /// <summary>The first look, and the ground of every other one.</summary>
+        public const string Plain = "Plain";
+
+        private const string Own = "game.uikit";
+        private readonly Dictionary<string, JObject> _tokens = new Dictionary<string, JObject>();
+        private readonly Dictionary<string, Role> _roles = new Dictionary<string, Role>();
+
+        private Look(string name) => Name = name;
+
+        public string Name { get; }
+        public IReadOnlyCollection<string> Names => _tokens.Keys;
+
+        public static Look Parse(string name, string json, Look? below = null)
+        {
+            var look = new Look(name);
+            if (below != null)
+                foreach (var token in below._tokens) look._tokens[token.Key] = token.Value;
+            look.Collect(JObject.Parse(json), "");
+            return look;
+        }
+
+        public Paint Color(string name)
+        {
+            var value = Value("color." + name);
+            var parts = value["components"] as JArray ?? throw new FormatException("color." + name + " has no components");
+            return new Paint((float)parts[0], (float)parts[1], (float)parts[2], (float?)value["alpha"] ?? 1f);
+        }
+
+        public bool HasColor(string name) => _tokens.ContainsKey("color." + name);
+
+        /// <summary>In units of the 1080 wide canvas.</summary>
+        public float Size(string name) => Number("size." + name);
+        public float Space(string name) => Number("space." + name);
+
+        /// <summary>How many pixels at the left and the right of a picture keep their shape when it stretches. 0: it has one shape.</summary>
+        public int Slice(string picture) => _tokens.ContainsKey("slice." + picture) ? (int)Number("slice." + picture) : 0;
+
+        /// <summary>The same at its top and bottom. As much as at the sides, if the token file does not say otherwise.</summary>
+        public int SliceDown(string picture) => _tokens.ContainsKey("sliceDown." + picture) ? (int)Number("sliceDown." + picture) : Slice(picture);
+
+        public string Font(string name) => Family(Value("font." + name));
+
+        /// <summary>In milliseconds.</summary>
+        public float Time(string name)
+        {
+            var value = Value("time." + name);
+            var number = Number("time." + name);
+            return value is JObject o && (string?)o["unit"] == "s" ? number * 1000 : number;
+        }
+
+        public Curve Ease(string name)
+        {
+            var p = (JArray)Value("ease." + name);
+            return new Curve((float)p[0], (float)p[1], (float)p[2], (float)p[3]);
+        }
+
+        public Role Role(string name)
+        {
+            if (_roles.TryGetValue(name, out var known)) return known;
+            var path = "role." + name;
+            var value = (JObject)Value(path);
+            var own = (_tokens[path]["$extensions"] as JObject)?[Own] as JObject ?? throw new FormatException(path + " says no color");
+            var size = Target((string)value["fontSize"]!);
+            var outline = (string?)own["outline"] ?? "";
+            var role = new Role(size, Number(size), Family(Value(Target((string)value["fontFamily"]!))), (int)value["fontWeight"]!, (string)own["color"]!,
+                outline, outline == "" ? 0 : Number("outline." + ((string?)own["width"] ?? "text")), outline == "" ? 0 : Number("outline.shadow"));
+            _ = Color(role.Color);
+            if (outline != "") _ = Color(outline);
+            return _roles[name] = role;
+        }
+
+        public IEnumerable<string> Roles => _tokens.Keys.Where(k => k.StartsWith("role.", StringComparison.Ordinal)).Select(k => k.Substring(5));
+
+        private static string Target(string pointer) => pointer.Trim('{', '}');
+        private static string Family(JToken value) => value is JArray many ? (string)many[0]! : (string)value!;
+
+        private float Number(string name)
+        {
+            var value = Value(name);
+            return value is JObject o ? (float)o["value"]! : (float)value;
+        }
+
+        private JToken Value(string name)
+        {
+            for (var step = 0; step < 8; step++)
+            {
+                if (!_tokens.TryGetValue(name, out var token)) throw new KeyNotFoundException("the look '" + Name + "' has no token " + name);
+                var value = token["$value"]!;
+                if (value.Type != JTokenType.String) return value;
+                var text = (string)value!;
+                if (text.Length < 3 || text[0] != '{') return value;
+                name = Target(text);
+            }
+            throw new FormatException("tokens point at each other in a circle: " + name);
+        }
+
+        private void Collect(JObject group, string path)
+        {
+            foreach (var pair in group)
+            {
+                if (pair.Key.StartsWith("$", StringComparison.Ordinal) || !(pair.Value is JObject child)) continue;
+                var name = path + pair.Key;
+                if (child.ContainsKey("$value")) _tokens[name] = child;
+                else Collect(child, name + ".");
+            }
+        }
+    }
+
+    /// <summary>The curve of a movement: the four numbers of a cubic Bezier, as in the token file.</summary>
+    public readonly struct Curve
+    {
+        private readonly float _x1, _y1, _x2, _y2;
+
+        public Curve(float x1, float y1, float x2, float y2)
+        {
+            _x1 = x1;
+            _y1 = y1;
+            _x2 = x2;
+            _y2 = y2;
+        }
+
+        /// <summary>Which share of the way is done after this share of the time.</summary>
+        public float At(float time)
+        {
+            if (time <= 0) return 0;
+            if (time >= 1) return 1;
+            float low = 0, high = 1, t = time;
+            for (var i = 0; i < 20; i++)
+            {
+                t = (low + high) / 2;
+                if (Along(_x1, _x2, t) < time) low = t;
+                else high = t;
+            }
+            return Along(_y1, _y2, t);
+        }
+
+        private static float Along(float a, float b, float t) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
+    }
+
+    /// <summary>
+    /// What TextMeshPro's shader wants for an outline of so many units. It counts in shares of the space around a letter in its
+    /// texture, not in pixels: half the range of the distance field is "padding + 1" pixels of a letter drawn "sampled" pixels high.
+    /// </summary>
+    public readonly struct Lettering
+    {
+        /// <summary>How the letters are drawn into the texture. The space is wide, because small letters have strong outlines too.</summary>
+        public const int Sampled = 90, Padding = 16;
+
+        private Lettering(float width, float shadow)
+        {
+            OutlineWidth = width;
+            ShadowDown = shadow;
+        }
+
+        /// <summary>_OutlineWidth and _FaceDilate, 0 to 1. Both the same: then the letter keeps its shape and the outline grows only outwards.</summary>
+        public float OutlineWidth { get; }
+
+        /// <summary>_UnderlayOffsetY, -1 to 0.</summary>
+        public float ShadowDown { get; }
+
+        public static Lettering For(Role role)
+        {
+            var half = (Padding + 1) * role.Size / Sampled; // units on screen from the edge of a letter to the end of the field
+            var share = Padding / (Padding + 1f); // the shader holds this much back (its "scale ratio")
+            return new Lettering(Math.Min(.5f, role.OutlineWidth / (2 * half * share)), -Math.Min(1f, role.ShadowDown / (half * share)));
+        }
+    }
+}

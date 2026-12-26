@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Game.UiKit.Tests
+{
+    /// <summary>One token file for everything, and another look without another screen.</summary>
+    public sealed class TokenTests
+    {
+        private static IEnumerable<ScreenLayout> All() => KitFiles.Screens.Select(KitFiles.Layout).Concat(KitFiles.GalleryPages());
+
+        private static IEnumerable<Piece> Pieces(ScreenLayout layout, Look look, Glass glass) => Composer.Pieces(layout, new Placing(glass, layout), look);
+
+        /// <summary>The colors of the design add-on 4.3 that carry a meaning, its sizes, and a value for everything that any part asks for.</summary>
+        [Test]
+        public void OneSource()
+        {
+            var look = KitFiles.Plain();
+            Assert.AreEqual("#101B26", look.Color("night").Hex);
+            Assert.AreEqual("#F27A45", look.Color("main").Hex);
+            Assert.AreEqual("#5DB5A4", look.Color("chosen").Hex);
+            Assert.AreEqual("#EEF2EC", look.Color("text").Hex);
+            Assert.AreEqual(124f, look.Size("tap"));
+            CollectionAssert.AreEqual(new[] { 8f, 16f, 24f, 40f, 64f }, new[] { "8", "16", "24", "40", "64" }.Select(look.Space));
+            foreach (var name in look.Roles) Assert.That(look.Role(name).Size, Is.GreaterThanOrEqualTo(30f), name);
+
+            var files = Directory.GetFiles(Path.Combine(KitFiles.Assets, "Art/UiKit"), "*.json", SearchOption.AllDirectories).Where(f => File.ReadAllText(f).Contains("\"$value\"")).ToArray();
+            Assert.AreEqual(1, files.Length, "a second token file: " + string.Join(", ", files));
+
+            foreach (var layout in All())
+                foreach (var p in Pieces(layout, look, KitFiles.Glasses[0].Glass))
+                    if (p.Kind == PieceKind.Word)
+                    {
+                        Assert.DoesNotThrow(() => look.Role(p.Role), p.Id);
+                        if (p.WordColor != "") Assert.IsTrue(look.HasColor(p.WordColor), p.Id + ": " + p.WordColor);
+                        Assert.IsTrue(File.Exists(Path.Combine(KitFiles.LookFile(Look.Plain), look.Role(p.Role).FontFile + ".ttf")), look.Role(p.Role).FontFile);
+                    }
+                    else if (p.Tint != "") Assert.IsTrue(look.HasColor(p.Tint), p.Id + ": " + p.Tint);
+        }
+
+        /// <summary>
+        /// A second look is a token file and pictures. The very same screens come out in it: the same parts in the same order, places
+        /// and tap areas. Only what the tokens say is different.
+        /// </summary>
+        [Test]
+        public void AnotherLook()
+        {
+            Look plain = KitFiles.Plain(), tiny = KitFiles.Tiny();
+            Assert.AreEqual("#2E5CB8", tiny.Color("main").Hex);
+            Assert.AreEqual("#EEF2EC", tiny.Color("text").Hex, "what it leaves out comes from the plain look");
+            Assert.AreEqual(52f, tiny.Role("main").Size, "a role follows the size it points at");
+            Assert.AreEqual(46f, plain.Role("main").Size, "the plain look must not change with it");
+            Assert.AreEqual(40, tiny.Slice("button"));
+            Assert.AreEqual(200f, tiny.Time("open"));
+            foreach (var layout in All())
+                foreach (var (_, glass) in KitFiles.Glasses)
+                {
+                    string[] Told(Look look) => Pieces(layout, look, glass).Select(p => p.Id + p.Kind + p.Box + p.Hit + p.Picture + p.Text).ToArray();
+                    CollectionAssert.AreEqual(Told(plain), Told(tiny), layout.Name);
+                }
+            var own = Directory.GetFiles(KitFiles.LookFile("Tiny"), "*", SearchOption.AllDirectories).Where(f => !f.EndsWith(".meta", StringComparison.Ordinal)).Select(Path.GetExtension).Distinct().OrderBy(e => e);
+            CollectionAssert.AreEqual(new[] { ".json", ".png" }, own, "it is more than tokens and pictures");
+        }
+
+        [Test]
+        public void NamesInCurlyBracketsPointAtAnotherToken()
+        {
+            var t = Look.Parse("t", "{\"color\":{\"red\":{\"$value\":{\"components\":[1,0,0.5]}},\"alarm\":{\"$value\":\"{color.red}\"}},\"time\":{\"open\":{\"$value\":{\"value\":0.25,\"unit\":\"s\"}}}}");
+            Assert.AreEqual("#FF0080", t.Color("alarm").Hex);
+            Assert.AreEqual(250f, t.Time("open"));
+            Assert.Throws<KeyNotFoundException>(() => t.Color("blue"));
+            Assert.Throws<FormatException>(() => Look.Parse("t", "{\"color\":{\"a\":{\"$value\":\"{color.a}\"}}}").Color("a"));
+        }
+
+        /// <summary>An outline of so many units has to be that wide on the screen, whatever the size of the letters.</summary>
+        [Test]
+        public void OutlinesAreAsThickAsTheTokensSay()
+        {
+            var look = KitFiles.Plain();
+            foreach (var role in look.Roles.Select(look.Role).Where(r => r.Outline != ""))
+            {
+                // What the shader does: the edge moves out by (dilate + width) / 2 of the field, held back by its scale ratio.
+                var field = 2 * (Lettering.Padding + 1f) * role.Size / Lettering.Sampled;
+                var wide = Lettering.For(role).OutlineWidth;
+                Assert.AreEqual(role.OutlineWidth, wide * Lettering.Padding / (Lettering.Padding + 1f) * field, .01f, "TextMeshPro has no room for it: " + role.SizeName);
+                Assert.That(wide, Is.LessThan(.5f), role.SizeName);
+            }
+        }
+    }
+}
