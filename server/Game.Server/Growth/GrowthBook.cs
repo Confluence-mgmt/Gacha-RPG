@@ -76,6 +76,7 @@ public sealed class GrowthBook
             Stone = Price(Rules.LimitBreakWithStone(unit, held), held),
             // Asked with a free duplicate that there is not.
             TokensForDuplicate = (int)(Rules.TradeDuplicate(unit, new(unit.Id - 1, unit.Kind, state)).Change?.Gives[0].Count ?? 0),
+            MostAtOnce = Rules.MostAtOnce(unit),
             XpItems = [.. terms.Rules.XpItems.Select(item => new XpItemInfo { Item = item.Id, Xp = Rules.XpOf(item, unit.Kind), Have = held(item.Id) })],
             BoostItems = [.. terms.Rules.BoostItems.Select(item => new BoostItemInfo { Item = item.Id, Adds = Show(item.Adds), Have = held(item.Id) })],
         };
