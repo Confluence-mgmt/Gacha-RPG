@@ -13,7 +13,8 @@ public sealed record SellingTerms(IReadOnlyDictionary<int, int> GoldByStars)
     {
         var lines = config.Equipment?.Stars ?? throw new InvalidOperationException("equipment.json has no \"rules\", so no item has a price");
         if (lines.FirstOrDefault(line => line.SellGold < 1) is { } free) throw new InvalidOperationException($"equipment.json has no sellGold for {free.Stars} stars");
-        return new(lines.ToDictionary(line => line.Stars, line => line.SellGold));
+        // A number of stars that stands there twice is refused by ItemWorkshop at the start, and by the validator.
+        return new(lines.DistinctBy(line => line.Stars).ToDictionary(line => line.Stars, line => line.SellGold));
     });
 
     public int GoldFor(int stars) =>
