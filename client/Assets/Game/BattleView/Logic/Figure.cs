@@ -42,6 +42,11 @@ namespace Game.BattleView
         /// <summary>Stunned or Broken: it does nothing by itself.</summary>
         public bool IsHelpless { get; private set; }
 
+        /// <summary>Only for the picture (T-023): it is drawn so many ticks late and so far from its place, in units of the canvas.</summary>
+        public float Late { get; set; }
+        public float AsideX { get; set; }
+        public float AsideY { get; set; }
+
         /// <summary>For a bar. What is left of the health, 0 to 1.</summary>
         public float HealthShare => Unit.MaxHealth <= 0 ? 0 : (float)((double)Unit.Health / Unit.MaxHealth);
 

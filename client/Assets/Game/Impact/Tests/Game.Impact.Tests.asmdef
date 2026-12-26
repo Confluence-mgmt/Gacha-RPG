@@ -1,0 +1,41 @@
+{
+    "name": "Game.Impact.Tests",
+    "rootNamespace": "Game.Impact.Tests",
+    "references": [
+        "Game.App",
+        "Game.BattleOverlay",
+        "Game.BattleOverlay.Tests",
+        "Game.BattleView",
+        "Game.Boot",
+        "Game.Comfort",
+        "Game.Config",
+        "Game.Contracts",
+        "Game.Impact",
+        "Game.Net",
+        "Game.Sim",
+        "Game.Sim.FromConfig",
+        "Game.Strings",
+        "Game.UiKit",
+        "Game.UiKit.ArtLab",
+        "Game.UiKit.Tests",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "MasterMemory.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "Newtonsoft.Json.dll",
+        "MagicOnion.Abstractions.dll",
+        "MagicOnion.Client.dll",
+        "Grpc.Core.Api.dll"
+    ]
+}
