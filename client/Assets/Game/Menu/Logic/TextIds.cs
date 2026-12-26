@@ -20,6 +20,8 @@ namespace Game.Menu
         public const string LockedAscended = "menu.locked_ascended";
         public const string Locked = "menu.locked";
         public const string RefusedTitle = "menu.refused_title";
+        public const string LostTitle = "menu.lost_title";
+        public const string LostBody = "menu.lost";
         public const string Days = "menu.days";
         public const string Hours = "menu.hours";
         public const string Minutes = "menu.minutes";
