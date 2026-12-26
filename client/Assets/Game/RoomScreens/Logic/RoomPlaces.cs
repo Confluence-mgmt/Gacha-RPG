@@ -1,0 +1,91 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Game.Config;
+using Game.Contracts;
+using Game.Menu;
+using Game.Quests;
+using Game.Units;
+
+namespace Game.RoomScreens
+{
+    /// <summary>What this feature brings, and what its pages say in the same way.</summary>
+    public static class RoomPlaces
+    {
+        /// <summary>From the button "Together" of a stage, whose id comes along, and from Home.</summary>
+        public const string Room = QuestPlaces.Room, Join = "Join";
+
+        /// <summary>The colors of 1P to 4P, wherever somebody is meant.</summary>
+        public static readonly string[] Colors = { "danger", "element_water", "heal", "main" };
+
+        /// <summary>The first ones are stickers, the rest words. The numbers are those of the server (docs/GACHA_RPG_SPEC.md 13.1).</summary>
+        public const int Stickers = 12, Phrases = 18;
+
+        private static readonly (string Icon, string Tint)[] Pictures =
+        {
+            ("heart", "danger"), ("star", "star"), ("check", "heal"), ("close", "danger"), ("blade", "physical"), ("shield", "defense"),
+            ("heal", "heal"), ("burn", "element_fire"), ("speed", "energy"), ("clock", "support"), ("horn", "alarm"), ("gift", "crystal"),
+        };
+
+        /// <summary>
+        /// Shows the fight that the session carries, and comes back to the menus when it is over. True: it opened. Null, as today: no
+        /// view can play a fight that the server runs, and the room itself says how it goes (README.md).
+        /// </summary>
+        public static Func<MenuDesk, RoomSession, bool>? ShowFight { get; set; }
+
+        /// <summary>The clipboard of the phone. A test has its own.</summary>
+        public static Action<string> Copy { get; set; } = _ => { };
+        public static Func<string> Paste { get; set; } = () => "";
+
+        public static IEnumerable<MenuPlace> All()
+        {
+            yield return new MenuPlace(Room, () => new OpenPage()) { Feature = "Rooms", Needs = Contracts.Unlock.Coop };
+            yield return new MenuPlace(Join, () => new JoinPage()) { Feature = "Rooms", Needs = Contracts.Unlock.Coop };
+        }
+
+        public static (string Icon, string Tint) Sticker(int phrase) => Pictures[phrase];
+
+        /// <summary>1P</summary>
+        public static string Seat(MenuDesk desk, int number) => desk.Words.Text(TextIds.Seat, ("seat", number + 1));
+
+        /// <summary>Six digits that tell people apart, until players have names.</summary>
+        public static string Tag(int tag) => tag.ToString("000000", CultureInfo.InvariantCulture);
+
+        public static Raid? RaidOf(MenuDesk desk, string? stage) => desk.Config.Tables.RaidTable.All.FirstOrDefault(r => r.Stage == stage);
+
+        public static string StageOf(MenuDesk desk, string raid) => desk.Config.Tables.RaidTable.TryFindById(raid, out var row) ? row.Stage : raid;
+
+        /// <summary>Why the server said no: with its own words when something is switched off.</summary>
+        public static void Refuse(MenuDesk desk, string code, SwitchedOff? off)
+        {
+            if (off != null) desk.Open(new MessagePopUp(desk.Words.Text(Menu.TextIds.OffTitle), off.Text, desk.Words.Text(Menu.TextIds.Close)));
+            else desk.Say(code);
+        }
+
+        /// <summary>
+        /// Six letters and numbers out of what was typed or copied, also out of the middle of a sentence. Null: there is no code. Which
+        /// signs a code has the server knows; this only finds what looks like one.
+        /// </summary>
+        public static string? CodeIn(string text)
+        {
+            const int length = 6;
+            foreach (var word in new string(text.Select(c => c < 128 && char.IsLetterOrDigit(c) ? char.ToUpperInvariant(c) : ' ').ToArray()).Split(' '))
+                if (word.Length == length && (text.Trim().Length == length || word.Any(char.IsDigit))) return word;
+            return null;
+        }
+
+        /// <summary>
+        /// The team that was chosen last. The first ones come along. Who sits there alone needs a full one, so the strongest of the others
+        /// fill it up; no unit twice.
+        /// </summary>
+        public static long[] Team(MenuDesk desk, int most)
+        {
+            var teams = desk.Player.Box.Teams;
+            var chosen = QuestPlaces.ChoiceOf(desk).Team;
+            var team = teams.FirstOrDefault(t => t.Number == chosen && t.Units.Any(u => u != 0)) ?? teams.OrderBy(t => t.Number).FirstOrDefault(t => t.Units.Any(u => u != 0));
+            var units = (team?.Units ?? Array.Empty<long>()).Select(desk.Player.Unit).Where(u => u != null).Select(u => u!);
+            return units.Concat(UnitCards.Strongest(desk.Player.Units)).GroupBy(u => u.Unit).Select(g => g.First().Id).Take(most).ToArray();
+        }
+    }
+}

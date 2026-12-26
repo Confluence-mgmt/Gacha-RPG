@@ -1,0 +1,455 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Game.Net;
+using Game.Net.Tests;
+using Grpc.Core;
+using MessagePack;
+using GameConfig = Game.Config.GameConfig;
+
+namespace Game.RoomScreens.Tests
+{
+    /// <summary>
+    /// The rooms of the server, as far as screens see them: the rules of server/Game.Server/Rooms/README.md, one phone that is real and
+    /// others that a test moves. That the real server says the same is held in client/Dotnet/ServerTests/RealRoomTests.cs.
+    /// </summary>
+    public sealed class FakeRooms : IDisposable
+    {
+        private readonly Func<GameConnection, IRoomHubReceiver, Task<IRoomHub>> _before = RoomSession.Connect;
+        private readonly Action<string> _copy = RoomPlaces.Copy;
+        private readonly Func<string> _paste = RoomPlaces.Paste;
+        private Line? _line;
+
+        public FakeRooms(FakePlayer player, GameConfig config)
+        {
+            (Player, Config) = (player, config);
+            RoomSession.Connect = (_, receiver) =>
+            {
+                Connects++;
+                if (Offline) throw new RpcException(new Status(StatusCode.Unavailable, "Error connecting to subchannel."));
+                return Task.FromResult<IRoomHub>(_line = new Line(this, receiver));
+            };
+            RoomPlaces.Copy = text => Clipboard = text;
+            RoomPlaces.Paste = () => Clipboard;
+            player.Server
+                .Read("IFriendService/GetFriends", () => Friends)
+                .Read("IGuildService/GetGuild", () => new GetGuildReply { Guild = InGuild ? new GuildPage { Rooms = Rooms.Where(r => r.Kind == RoomKind.Guild && r != Mine).Select(r => new GuildRoomInfo { Code = r.Code, Stage = StageOf(r.Raid), Players = r.Seats.Count, MostPlayers = 4 }).ToArray() } : null })
+                .Read("IRoomService/GetLastRoomFight", () => new GetLastRoomFightReply { Last = Last })
+                .Change<AskFriendRequest, AskFriendReply>("IFriendService/AskFriend", r =>
+                {
+                    AskedFriends.Add(r.MetId);
+                    return new AskFriendReply { Sent = new SentInfo { Id = Guid.NewGuid() } };
+                });
+        }
+
+        public FakePlayer Player { get; }
+        public GameConfig Config { get; }
+        public List<FakeRoom> Rooms { get; } = new List<FakeRoom>();
+
+        /// <summary>The one that the player sits in, or is held for him.</summary>
+        public FakeRoom? Mine => Rooms.FirstOrDefault(r => r.Seats.Any(s => s.IsPlayer));
+
+        public string Clipboard { get; set; } = "";
+        public bool Offline { get; set; }
+        public int Connects { get; private set; }
+        public bool InGuild { get; set; }
+        public GetFriendsReply Friends { get; } = new GetFriendsReply();
+        public LastRoomFight? Last { get; set; }
+        public List<Guid> AskedFriends { get; } = new List<Guid>();
+
+        /// <summary>Every request that came, by its name.</summary>
+        public List<string> Calls { get; } = new List<string>();
+
+        /// <summary>The next request gets this for an answer and does nothing.</summary>
+        public RoomAnswer? No { get; set; }
+
+        /// <summary>The next request is done, and then the line breaks before its answer.</summary>
+        public bool LoseAnswer { get; set; }
+
+        public bool IsConnected => _line != null;
+
+        public string StageOf(string raid) => Config.Tables.RaidTable.FindById(raid).Stage;
+
+        /// <summary>A room of other people. The first one is the host.</summary>
+        public FakeRoom Open(string raid, RoomKind kind, params int[] tags)
+        {
+            var room = new FakeRoom(this, raid, kind);
+            foreach (var tag in tags) room.Sit(tag);
+            Rooms.Add(room);
+            return room;
+        }
+
+        public FriendInfo Friend(int tag, bool online = true, FakeRoom? hosts = null)
+        {
+            var friend = new FriendInfo { Id = Guid.NewGuid(), Tag = tag, Rank = 30, Online = online };
+            Friends.Friends = Friends.Friends.Append(friend).ToArray();
+            if (hosts != null) _hosts[friend.Id] = hosts;
+            return friend;
+        }
+
+        private readonly Dictionary<Guid, FakeRoom> _hosts = new Dictionary<Guid, FakeRoom>();
+
+        /// <summary>The line breaks without a word, as in a tunnel. The seat is held.</summary>
+        public void Cut()
+        {
+            var line = _line;
+            _line = null;
+            if (Mine is { } room) room.Lost();
+            line?.End();
+        }
+
+        /// <summary>The server ends it for this player and says why.</summary>
+        public void Close(string code, bool ends = false, bool takesSeat = true)
+        {
+            var line = _line;
+            if (takesSeat && Mine is { } room) room.Forget();
+            line?.Say(r => r.OnClosed(new RoomClosed { Code = code, Ends = ends }));
+            if (!ends) return;
+            _line = null;
+            line?.End();
+        }
+
+        public void Pass(float milliseconds)
+        {
+            foreach (var room in Rooms.ToArray()) room.Pass(milliseconds);
+        }
+
+        internal void Tell(Action<IRoomHubReceiver> what) => _line?.Say(what);
+
+        private RoomAnswer Do(Line line, string name, Func<string?> deed)
+        {
+            Calls.Add(name);
+            if (line != _line) throw new RpcException(new Status(StatusCode.Unavailable, "The line is gone."));
+            if (No is { } no)
+            {
+                No = null;
+                return no;
+            }
+            var refused = deed();
+            if (!LoseAnswer) return new RoomAnswer { Refused = refused };
+            LoseAnswer = false;
+            Cut();
+            throw new RpcException(new Status(StatusCode.Unavailable, "The answer got lost on the way."));
+        }
+
+        private string? Create(CreateRoomRequest request)
+        {
+            if (request.Version != RoomsVersion.Current) return RoomsErrorCodes.WrongVersion;
+            if (request.ConfigHash != new string('a', 64)) return RoomsErrorCodes.WrongConfig;
+            if (Mine != null) return RoomsErrorCodes.InAnotherRoom;
+            if (request.Kind == RoomKind.Public || request.Kind == RoomKind.Guild && !InGuild) return RoomsErrorCodes.KindClosed;
+            if (!Config.Tables.RaidTable.TryFindById(request.Raid, out _)) return RoomsErrorCodes.RaidClosed;
+            var room = new FakeRoom(this, request.Raid, request.Kind);
+            Rooms.Add(room);
+            room.SitPlayer();
+            return null;
+        }
+
+        private string? Join(JoinRoomRequest request)
+        {
+            var empty = request.Code == "" && request.Friend == null;
+            if (Mine is { } mine) return empty || mine.Code == request.Code ? mine.ComeBack() : RoomsErrorCodes.InAnotherRoom;
+            if (empty) return RoomsErrorCodes.NoRoom;
+            var room = request.Friend is { } friend ? _hosts.TryGetValue(friend, out var his) && Rooms.Contains(his) ? his : null : Rooms.FirstOrDefault(r => r.Code == request.Code.Trim().ToUpperInvariant());
+            if (room == null) return RoomsErrorCodes.NoRoom;
+            if (room.IsBarred) return RoomsErrorCodes.Barred;
+            if (room.Stage != RoomStage.Lobby) return RoomsErrorCodes.Started;
+            if (room.Seats.Count == 4) return RoomsErrorCodes.Full;
+            room.SitPlayer();
+            return null;
+        }
+
+        private string? In(Func<FakeRoom, string?> deed) => Mine is { } room ? deed(room) : RoomsErrorCodes.NotInRoom;
+
+        public void Dispose()
+        {
+            RoomSession.Connect = _before;
+            (RoomPlaces.Copy, RoomPlaces.Paste) = (_copy, _paste);
+        }
+
+        /// <summary>One connection of the phone.</summary>
+        private sealed class Line : IRoomHub
+        {
+            private readonly FakeRooms _all;
+            private readonly IRoomHubReceiver _phone;
+            private readonly TaskCompletionSource<bool> _gone = new TaskCompletionSource<bool>();
+
+            public Line(FakeRooms all, IRoomHubReceiver phone) => (_all, _phone) = (all, phone);
+
+            public void Say(Action<IRoomHubReceiver> what) => what(_phone);
+            public void End() => _gone.TrySetResult(true);
+
+            public Task<RoomAnswer> Create(CreateRoomRequest r) => Do("Create", r, x => _all.Create(x));
+            public Task<RoomAnswer> Join(JoinRoomRequest r) => Do(r.Code == "" && r.Friend == null ? "Back" : "Join", r, x => _all.Join(x));
+            public Task<RoomAnswer> Leave(RoomRequest r) => Do("Leave", r, _ => _all.In(room => room.Leave()));
+            public Task<RoomAnswer> ChooseRaid(ChooseRaidRequest r) => throw new NotSupportedException();
+            public Task<RoomAnswer> ChooseUnits(ChooseRoomUnitsRequest r) => Do("ChooseUnits", r, x => _all.In(room => room.Choose(x.Units)));
+            public Task<RoomAnswer> SetReady(SetReadyRequest r) => Do("SetReady", r, x => _all.In(room => room.Ready(x.Ready, x.Seen)));
+            public Task<RoomAnswer> Remove(RemoveFromRoomRequest r) => Do("Remove", r, x => _all.In(room => room.Remove(x.Seat)));
+            public Task<RoomAnswer> Tap(RoomTapRequest r) => throw new NotSupportedException();
+            public Task<RoomAnswer> Say(SayInRoomRequest r) => Do("Say", r, x => _all.In(room => room.SayMine(x.Phrase)));
+            public Task<RoomAnswer> PlayAgain(RoomRequest r) => Do("PlayAgain", r, _ => _all.In(room => room.Again()));
+
+            public IRoomHub FireAndForget() => throw new NotSupportedException();
+
+            public Task DisposeAsync()
+            {
+                if (_all._line == this)
+                {
+                    _all._line = null;
+                    _all.Mine?.Lost();
+                }
+                End();
+                return Task.CompletedTask;
+            }
+
+            public Task WaitForDisconnect() => _gone.Task;
+
+            /// <summary>What goes over the wire is what the messages carry, and no more.</summary>
+            private Task<RoomAnswer> Do<T>(string name, T request, Func<T, string?> deed) where T : IChangeRequest
+            {
+                if (request.RequestId == Guid.Empty) throw new InvalidOperationException("a request without an id");
+                try { return Task.FromResult(_all.Do(this, name, () => deed(MessagePackSerializer.Deserialize<T>(MessagePackSerializer.Serialize(request))))); }
+                catch (RpcException e) { return Task.FromException<RoomAnswer>(e); }
+            }
+        }
+    }
+
+    public sealed class FakeSeat
+    {
+        public int Number, Tag;
+        public bool IsPlayer, Here = true, Ready;
+        public long LostMs;
+        public RoomUnit[] Units = Array.Empty<RoomUnit>();
+    }
+
+    public sealed class FakeRoom
+    {
+        public const int CountdownMs = 3000, HoldMs = 60_000;
+
+        private readonly FakeRooms _all;
+        private int _version, _terms;
+        private float _left;
+
+        public FakeRoom(FakeRooms all, string raid, RoomKind kind)
+        {
+            (_all, Raid, Kind) = (all, raid, kind);
+            Code = "ABCD" + (22 + all.Rooms.Count);
+        }
+
+        public string Code { get; }
+        public string Raid { get; }
+        public RoomKind Kind { get; }
+        public RoomStage Stage { get; private set; }
+        public int Host { get; private set; }
+        public bool IsBarred { get; private set; }
+        public string? Problem { get; set; }
+        public SwitchedOff? Off { get; set; }
+        public Guid Fight { get; private set; }
+        public List<FakeSeat> Seats { get; } = new List<FakeSeat>();
+        public FakeSeat? You => Seats.FirstOrDefault(s => s.IsPlayer);
+        public int Cost => _all.Config.Tables.StageTable.FindById(_all.StageOf(Raid)).Energy;
+
+        /// <summary>The box ids that the player sent last.</summary>
+        public long[] Brought { get; private set; } = Array.Empty<long>();
+
+        // ---- The others
+
+        public FakeSeat Sit(int tag, bool ready = false)
+        {
+            var seat = Take(tag);
+            seat.Units = new[] { "u06", "u05", "u04", "u02" }.Select((u, i) => new RoomUnit { Unit = u, Tier = 4, Level = 80 - i }).ToArray();
+            Changed(true);
+            if (ready) Ready(seat, true);
+            return seat;
+        }
+
+        public void Ready(FakeSeat seat, bool ready)
+        {
+            seat.Ready = ready;
+            if (Seats.All(s => s.Ready)) (Stage, _left, Problem) = (RoomStage.Countdown, CountdownMs, null);
+            Changed(false);
+        }
+
+        public void Go(FakeSeat seat)
+        {
+            Seats.Remove(seat);
+            if (Seats.Count == 0)
+            {
+                _all.Rooms.Remove(this);
+                return;
+            }
+            if (Host == seat.Number) Host = Seats[0].Number;
+            if (Stage == RoomStage.Countdown) Stage = RoomStage.Lobby;
+            Changed(true);
+        }
+
+        public void Say(FakeSeat seat, int phrase) => _all.Tell(r => r.OnPhrase(new RoomPhrase { Seat = seat.Number, Phrase = phrase }));
+
+        // ---- The fight
+
+        public void Steps(int tick, params RoomInput[] inputs) => _all.Tell(r => r.OnSteps(new RoomSteps { Tick = tick, Inputs = inputs }));
+
+        public void End(RoomOutcome outcome, RoomReward? reward = null)
+        {
+            Stage = RoomStage.Results;
+            foreach (var seat in Seats) seat.Ready = false;
+            Changed(false);
+            _all.Tell(r => r.OnResult(new RoomResult { Fight = Fight, Outcome = outcome }));
+            if (reward != null) Reward(reward);
+        }
+
+        public void Reward(RoomReward reward)
+        {
+            reward.Fight = Fight;
+            _all.Tell(r => r.OnReward(reward));
+        }
+
+        // ---- The real phone
+
+        public void SitPlayer()
+        {
+            Take(100_001).IsPlayer = true;
+            if (Seats.Count == 1) Host = You!.Number;
+            Changed(true);
+        }
+
+        public string? ComeBack()
+        {
+            (You!.Here, You.LostMs) = (true, 0);
+            Changed(false);
+            if (Stage == RoomStage.Fighting) TellFight();
+            return null;
+        }
+
+        public void Lost()
+        {
+            You!.Here = false;
+            if (Stage == RoomStage.Lobby) You.Ready = false;
+            _version++;
+        }
+
+        public void Forget()
+        {
+            if (You is { } seat) Go(seat);
+        }
+
+        public string? Leave()
+        {
+            if (Stage == RoomStage.Countdown) IsBarred = true;
+            Go(You!);
+            return null;
+        }
+
+        public string? Choose(long[] units)
+        {
+            if (Stage != RoomStage.Lobby) return RoomsErrorCodes.Started;
+            if (units.Length == 0 || units.Length > 4) return ErrorCodes.BadRequest;
+            var mine = units.Select(id => _all.Player.Units.SingleOrDefault(u => u.Id == id)).ToArray();
+            if (mine.Any(u => u == null)) return RoomsErrorCodes.NotYourUnit;
+            if (mine.Select(u => u!.Unit).Distinct().Count() < mine.Length) return BoxErrorCodes.TeamSameUnit;
+            Brought = units;
+            (You!.Units, You.Ready) = (mine.Select(u => new RoomUnit { Unit = u!.Unit, Tier = u.Tier, Level = u.Level }).ToArray(), false);
+            Changed(false);
+            return null;
+        }
+
+        public string? Ready(bool ready, int seen)
+        {
+            if (Stage == RoomStage.Countdown)
+            {
+                if (ready) return null;
+                if (You!.Number != Host) return RoomsErrorCodes.Started;
+                Stage = RoomStage.Lobby;
+                foreach (var seat in Seats) seat.Ready = false;
+                Changed(true);
+                return null;
+            }
+            if (Stage != RoomStage.Lobby) return RoomsErrorCodes.Started;
+            if (ready && seen < _terms) return RoomsErrorCodes.Changed;
+            if (ready && You!.Units.Length < Brings(You)) return RoomsErrorCodes.ChooseUnits;
+            Ready(You!, ready);
+            return null;
+        }
+
+        public string? Remove(int number)
+        {
+            if (You!.Number != Host) return RoomsErrorCodes.OnlyHost;
+            if (!(Seats.FirstOrDefault(s => s.Number == number) is { } seat)) return RoomsErrorCodes.NotInRoom;
+            Go(seat);
+            return null;
+        }
+
+        public string? SayMine(int phrase)
+        {
+            if (phrase < 0 || phrase >= 18) return ErrorCodes.BadRequest;
+            Say(You!, phrase);
+            return null;
+        }
+
+        public string? Again()
+        {
+            if (Stage == RoomStage.Lobby) return null;
+            if (Stage != RoomStage.Results) return RoomsErrorCodes.Started;
+            Stage = RoomStage.Lobby;
+            Changed(true);
+            return null;
+        }
+
+        public void Pass(float milliseconds)
+        {
+            if (You is { Here: false } you && (you.LostMs += (long)milliseconds) >= HoldMs && Stage == RoomStage.Lobby) Go(you);
+            if (Stage != RoomStage.Countdown || (_left -= milliseconds) > 0) return;
+            Stage = RoomStage.Starting;
+            Changed(false);
+            if (Problem == null && You?.Number == Host)
+            {
+                if (_all.Player.Energy.Points < Cost) Problem = DailyErrorCodes.NotEnoughEnergy;
+                else _all.Player.Energy.Points -= Cost;
+            }
+            if (Problem != null)
+            {
+                Stage = RoomStage.Lobby;
+                foreach (var seat in Seats) seat.Ready = false;
+                Changed(true);
+                return;
+            }
+            (Stage, Fight) = (RoomStage.Fighting, Guid.NewGuid());
+            Changed(false);
+            TellFight();
+        }
+
+        private void TellFight() => _all.Tell(r => r.OnFight(new RoomFightInfo { Fight = Fight, Stage = _all.StageOf(Raid), Seed = 7, ConfigHash = new string('a', 64) }));
+
+        private FakeSeat Take(int tag)
+        {
+            var number = Enumerable.Range(0, 4).First(n => Seats.All(s => s.Number != n));
+            var seat = new FakeSeat { Number = number, Tag = tag };
+            Seats.Add(seat);
+            return seat;
+        }
+
+        /// <summary>4 in all: 4 bring 1 each, of 3 the host brings 2, 2 bring 2 each, alone 4.</summary>
+        private int Brings(FakeSeat seat) => Seats.Count switch { 1 => 4, 2 => 2, 3 => seat.Number == Host ? 2 : 1, _ => 1 };
+
+        private void Changed(bool terms)
+        {
+            _version++;
+            if (terms)
+            {
+                _terms = _version;
+                if (Stage == RoomStage.Lobby)
+                    foreach (var seat in Seats) seat.Ready = false;
+            }
+            if (!(You is { Here: true } you)) return;
+            var info = new RoomInfo
+            {
+                Version = _version, Code = Code, Kind = Kind, Stage = Stage, Raid = Raid, Host = Host, You = you.Number, StartsInMs = Stage == RoomStage.Countdown ? (int)_left : 0, Problem = Problem, Off = Off,
+                Seats = Seats.Select(s => new RoomSeat { Number = s.Number, Tag = s.Tag, Here = s.Here, Ready = s.Ready, Brings = Brings(s), Units = s.Units }).ToArray(),
+            };
+            _all.Tell(r => r.OnRoom(MessagePackSerializer.Deserialize<RoomInfo>(MessagePackSerializer.Serialize(info))));
+        }
+    }
+}

@@ -1,0 +1,436 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Game.Menu;
+using Game.MenuPages;
+using Game.Net;
+using Game.Quests;
+using Game.UiKit;
+using Grpc.Core;
+using Written = Game.Menu.Written;
+
+namespace Game.RoomScreens
+{
+    /// <summary>
+    /// The room, from the first seat to the results and again: four columns, one for each player, stickers and quick words below. It
+    /// shows what the server says and asks for the rest. Measures: README.md.
+    /// </summary>
+    public sealed class RoomPage : MenuPage
+    {
+        /// <summary>So long a piece of news stands in the line below the columns.</summary>
+        public const float NewsMs = 4000;
+
+        private const float First = 5, Step = 271, Wide = 257;
+
+        private readonly RoomSession _session;
+        private bool _back, _free, _asks, _sends, _sent;
+        private string? _drawer;
+        private RoomInfo? _was;
+        private long[]? _mine;
+        private string? _news;
+        private float _newsLeft;
+        private int _shown = -1;
+        private Guid _ended;
+
+        /// <param name="back">He sat in it before, and comes back.</param>
+        public RoomPage(RoomSession session, bool back) => (_session, _back) = (session, back);
+
+        public override MenuFoot Foot => MenuFoot.Nothing;
+        public override bool HasTopBar => false;
+
+        /// <summary>The drawer lies over Back and the main button, as in the recording.</summary>
+        public override bool HasBack => _drawer == null;
+
+        public override string? Main
+        {
+            get
+            {
+                if (_session.Line == RoomLine.Closed) return Desk.Words.Text(CanGoOn ? TextIds.GoOnHere : TextIds.Back);
+                if (_session.Line == RoomLine.Lost) return Desk.Words.Text(TextIds.TryNow);
+                if (_drawer != null || !(_session.Room is { } room)) return null;
+                switch (room.Stage)
+                {
+                    case RoomStage.Lobby: return Desk.Words.Text(_session.You?.Ready == true ? TextIds.NotReady : _session.IsHost && Waited(room).All(s => s.Number == room.You) ? TextIds.Start : TextIds.Ready);
+                    case RoomStage.Countdown: return _session.IsHost ? Desk.Words.Text(TextIds.Stop) : null;
+                    case RoomStage.Results: return Desk.Words.Text(TextIds.Again);
+                    default: return null;
+                }
+            }
+        }
+
+        public override bool MainReady => !_asks && (_session.Line != RoomLine.Open || _session.Room?.Stage != RoomStage.Lobby || HasUnits);
+
+        /// <summary>As many as come along as the room is now. That changes when somebody goes.</summary>
+        private bool HasUnits => _session.You is { } you && you.Units.Length > 0 && you.Units.Length >= you.Brings;
+
+        /// <summary>The seat is only on another phone, or this one was signed out: it can take the seat back.</summary>
+        private bool CanGoOn => _session.Closed == RoomsErrorCodes.OtherPhone || _session.Closed == ErrorCodes.NotLoggedIn;
+
+        private string Stage => RoomPlaces.StageOf(Desk, _session.Room?.Raid ?? "");
+        private int Most => Desk.Config.Combat.Battle.UnitsPerParty;
+
+        private static IEnumerable<RoomSeat> Waited(RoomInfo room) => room.Seats.Where(s => !s.Ready).OrderBy(s => s.Number);
+
+        // ---- What stands there
+
+        public override IEnumerable<Element> Parts()
+        {
+            if (_session.Line == RoomLine.Closed)
+            {
+                yield return Ends();
+                yield break;
+            }
+            if (!(_session.Room is { } room)) yield break;
+            var words = Desk.Words;
+            var energy = Stages.Row(Desk, Stage) is { } stage ? Stages.Cost(Desk, stage) : 0;
+            yield return Make.Part("Stage", "panel", "top", 20, 166, 607, 182, e =>
+                (e.Text, e.Text2) = (Stages.Name(Desk, Stage), words.Text(_session.IsHost ? TextIds.YouPay : TextIds.HostPays, ("energy", energy))));
+            if (room.Stage == RoomStage.Lobby) yield return Make.Part("Invite", "second-button", "top", 667, 162, 395, 94, e => (e.Icon, e.Text) = ("friend", words.Text(TextIds.Invite)));
+            yield return Make.Part("Code", "name-plate", "top", 667, 269, 395, 63, e => (e.Text, e.Role) = (room.Code, "section"));
+            for (var number = 0; number < Most; number++)
+                foreach (var e in Column(room, number)) yield return e;
+            yield return Make.Text("News", "top", 40, 1176, 1000, 52, _news ?? Waits(room), "section", "center");
+            foreach (var e in Below(room)) yield return e;
+        }
+
+        private IEnumerable<Element> Column(RoomInfo room, int number)
+        {
+            var words = Desk.Words;
+            var x = First + Step * number;
+            if (!(room.Seats.FirstOrDefault(s => s.Number == number) is { } seat))
+            {
+                if (room.Stage == RoomStage.Lobby)
+                    yield return Make.Part("Free/" + number, "icon-button", "top", x, 386, Wide, 339, e => (e.Icon, e.Text, e.Tint) = ("plus", words.Text(TextIds.Invite), "tab"));
+                yield break;
+            }
+            var you = number == room.You;
+            var units = seat.Units.Take(Math.Max(1, seat.Brings)).ToArray();
+            yield return Make.Part("Unit/" + number, units.Length > 0 ? "unit-card" : "icon-button", "top", x, 386, Wide, 339, e =>
+            {
+                if (units.Length > 0) (e.Form, e.Art, e.Icon, e.Text) = ("team", Things.Figure(units[0].Unit), Things.ElementOf(Desk.Config, units[0].Unit), words.Text(TextIds.Level, ("level", units[0].Level)));
+                else (e.Icon, e.Text, e.Tint) = ("units", words.Text(TextIds.Chooses), "tab");
+                if (number == room.Host) (e.Flag, e.FlagTint) = (words.Text(TextIds.Host), "support");
+            });
+            var sign = !seat.Here ? TextIds.Away : seat.Ready && room.Stage != RoomStage.Results ? TextIds.IsReady : null;
+            if (sign != null)
+                yield return Make.Part("Sign/" + number, "name-plate", "top", x, 566, Wide, 60, e => (e.Text, e.Role, e.Tint) = (words.Text(sign), "section", seat.Here ? "element_earth" : "off"));
+            yield return Make.Part("Player/" + number, "name-plate", "top", x, 729, Wide, 49, e =>
+                (e.Text, e.Role, e.Tint) = (you ? words.Text(TextIds.SeatYou, ("seat", number + 1)) : words.Text(TextIds.SeatOther, ("seat", number + 1), ("tag", RoomPlaces.Tag(seat.Tag))), "label", RoomPlaces.Colors[number % RoomPlaces.Colors.Length]));
+            // What somebody says stands below his name: never over a figure.
+            if (_session.Phrases.LastOrDefault(p => p.Seat == number && p.Age < Said.ShownMs) is { } said)
+                yield return said.Phrase < RoomPlaces.Stickers
+                    ? Make.Part("Says/" + number, "sticker", "top", x + Wide / 2 - 62, 826, 124, 124, e => (e.Icon, e.Tint) = RoomPlaces.Sticker(said.Phrase))
+                    : Make.Part("Says/" + number, "name-plate", "top", x, 850, Wide, 76, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.Phrase + said.Phrase), "section", "raised"));
+            for (var i = 1; i < units.Length; i++)
+            {
+                var (unit, at) = (units[i], i - 1);
+                yield return Make.Part("More/" + number + "/" + i, "unit-card", "top", x + 22 + 112 * (at % 2), 959 + 106 * (at / 2), 100, 100, e =>
+                    (e.Art, e.Icon) = (Things.Face(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit)));
+            }
+            if (_session.IsHost && !you && (room.Stage == RoomStage.Lobby || room.Stage == RoomStage.Countdown))
+                yield return Make.Part("Remove/" + number, "icon-button", "top", x + Wide - 70, 392, 64, 64, e =>
+                {
+                    (e.Form, e.Icon, e.Tint) = ("round", "close", "danger");
+                    e.HitNumbers = new[] { x + Wide - 100, 372, 110, 110 };
+                });
+        }
+
+        private IEnumerable<Element> Below(RoomInfo room)
+        {
+            var words = Desk.Words;
+            foreach (var (id, x, icon, text) in new[] { ("Say/log", 14, "chat", TextIds.Log), ("Say/stickers", 134, "heart", TextIds.Stickers), ("Say/words", 254, "horn", TextIds.Words) })
+                yield return Make.Part(id, "icon-button", "bottom", x, 1506, 108, 108, e =>
+                {
+                    (e.Form, e.Icon, e.Text) = ("round", icon, words.Text(text));
+                    if (_drawer == id) e.State = State.Selected;
+                });
+            if (_session.Line == RoomLine.Lost)
+                yield return Make.Part("Line", "panel", "bottom", 60, 1640, 960, 232, e => (e.Text, e.Text2) = (words.Text(TextIds.Lost), words.Text(IsFight(room) ? TextIds.LostFight : TextIds.LostAbout)));
+            else if (_drawer != null)
+                foreach (var e in Drawer()) yield return e;
+            else if (room.Stage == RoomStage.Fighting)
+                yield return Make.Part("Fight", "panel", "bottom", 60, 1640, 960, 232, e => (e.Text, e.Text2) = (words.Text(TextIds.Fight), words.Text(TextIds.FightAbout, ("time", Clock()))));
+            else if (room.Stage == RoomStage.Lobby)
+                yield return Make.Part("Units", "second-button", "over", 800, 1892, 262, 132, e => (e.Icon, e.Text) = ("units", words.Text(TextIds.Units)));
+            if (room.Stage == RoomStage.Countdown)
+            {
+                yield return Make.Part("Count/Strip", "art", "middle", 0, 1010, 1080, 320, e => (e.Art, e.Tint) = ("band", "shade"));
+                yield return Make.Text("Count/Words", "middle", 90, 1030, 900, 70, words.Text(TextIds.StartsIn), "section", "center");
+                yield return Make.Text("Count", "middle", 340, 1100, 400, 200, Seconds().ToString(), "battle", "center");
+            }
+            else if (room.Stage == RoomStage.Starting) yield return Make.Text("Count/Words", "middle", 90, 1090, 900, 100, words.Text(TextIds.Starting), "title", "center");
+        }
+
+        private IEnumerable<Element> Drawer()
+        {
+            var words = Desk.Words;
+            yield return Make.Part("Drawer", "panel", "bottom", 20, 1644, 1039, 556, e => e.Tint = "well");
+            if (_drawer == "Say/stickers")
+                for (var i = 0; i < RoomPlaces.Stickers; i++)
+                {
+                    var phrase = i;
+                    yield return Make.Part("Phrase/" + i, "sticker", "bottom", 56 + 200 * (i % 5), 1674 + 178 * (i / 5), 164, 161, e => (e.Icon, e.Tint) = RoomPlaces.Sticker(phrase));
+                }
+            else if (_drawer == "Say/words")
+                for (var i = RoomPlaces.Stickers; i < RoomPlaces.Phrases; i++)
+                {
+                    var (phrase, at) = (i, i - RoomPlaces.Stickers);
+                    yield return Make.Part("Phrase/" + i, "second-button", "bottom", 56 + 490 * (at % 2), 1688 + 164 * (at / 2), 474, 132, e => e.Text = words.Text(TextIds.Phrase + phrase));
+                }
+            else
+            {
+                var last = _session.Phrases.Reverse().Take(9).Reverse().ToArray();
+                if (last.Length == 0) yield return Make.Text("Log/None", "bottom", 60, 1880, 960, 70, words.Text(TextIds.LogNone), "quiet", "center");
+                for (var i = 0; i < last.Length; i++)
+                {
+                    var (said, y) = (last[i], 1668f + 56 * i);
+                    var text = words.Text(TextIds.Phrase + said.Phrase);
+                    yield return Make.Part("Log/" + i + "/Who", "name-plate", "bottom", 48, y, 90, 48, e => (e.Text, e.Role, e.Tint) = (RoomPlaces.Seat(Desk, said.Seat), "small", RoomPlaces.Colors[said.Seat % RoomPlaces.Colors.Length]));
+                    yield return Make.Text("Log/" + i, "bottom", 160, y, 860, 48, said.Phrase < RoomPlaces.Stickers ? words.Text(TextIds.LogSticker, ("words", text)) : text);
+                }
+            }
+        }
+
+        /// <summary>The room is over for this player: what happened, and the way on is the main button.</summary>
+        private Element Ends()
+        {
+            var words = Desk.Words;
+            var code = _session.Closed!;
+            var about = words.HasText(TextIds.ClosedAbout + code) ? words.Text(TextIds.ClosedAbout + code) : words.HasText(Menu.TextIds.Refused + code) ? words.Text(Menu.TextIds.Refused + code) : words.Text(Menu.TextIds.TroubleBody);
+            return Make.Part("Closed", "pop-up", "middle", 60, 800, 960, 560, e => (e.Text, e.Text2) = (words.Text(words.HasText(TextIds.Closed + code) ? TextIds.Closed + code : TextIds.Over), about));
+        }
+
+        private string? Waits(RoomInfo room)
+        {
+            if (room.Stage != RoomStage.Lobby || room.Seats.Length < 2) return null;
+            var waits = Waited(room).ToArray();
+            return waits.Length == 0 ? null
+                : waits.Length == 1 && waits[0].Number == room.You ? Desk.Words.Text(TextIds.WaitsHost)
+                : Desk.Words.Text(TextIds.WaitsFor, ("seats", string.Join(", ", waits.Where(s => s.Number != room.You).Select(s => RoomPlaces.Seat(Desk, s.Number)))));
+        }
+
+        private static bool IsFight(RoomInfo room) => room.Stage == RoomStage.Fighting || room.Stage == RoomStage.Starting;
+        private int Seconds() => Math.Max(1, (int)Math.Ceiling(_session.StartsInMs / 1000));
+        private string Clock() => Written.Clock(TimeSpan.FromSeconds((_session.Fight?.Tick ?? 0) / Game.Sim.SimInfo.TicksPerSecond));
+
+        // ---- What happens by itself
+
+        public override void Tick(float milliseconds)
+        {
+            if (_free)
+            {
+                if (Desk.Page == this) Desk.Back();
+                return;
+            }
+            var fresh = _session.Tick(milliseconds);
+            if (_news != null && (_newsLeft -= milliseconds) <= 0) (_news, fresh) = (null, true);
+            if (_session.Line == RoomLine.Closed) fresh |= IsOver();
+            else if (_session.Room is { } room && room != _was)
+            {
+                Compare(_was, room);
+                _was = room;
+                fresh = true;
+            }
+            if (_session.Room is { } now)
+            {
+                if (_session.Line == RoomLine.Open && now.Stage == RoomStage.Lobby && !_sent && !_asks && _session.You?.Units.Length == 0 && Desk.Player.Loaded) Bring();
+                var number = now.Stage == RoomStage.Countdown ? Seconds() : now.Stage == RoomStage.Fighting ? (_session.Fight?.Tick ?? 0) / Game.Sim.SimInfo.TicksPerSecond : -1;
+                if (number != _shown) (_shown, fresh) = (number, true);
+            }
+            if (_session.Result is { } result && result.Fight != _ended && !(Desk.PopUp is ResultPopUp))
+            {
+                _ended = result.Fight;
+                Desk.Open(new ResultPopUp(_session, result, Stage, _session.IsHost, Again));
+            }
+            if (fresh) Show();
+        }
+
+        /// <summary>What is new since the room said the last time how it is.</summary>
+        private void Compare(RoomInfo? was, RoomInfo room)
+        {
+            var words = Desk.Words;
+            if (_back) Tell(words.Text(TextIds.StillHere));
+            _back = false;
+            if (room.Stage != RoomStage.Lobby)
+            {
+                if (was?.Stage != room.Stage && room.Stage == RoomStage.Countdown) _drawer = null; // everybody shall see it, and the host may stop it
+                if (Desk.PopUp is UnitsPopUp || Desk.PopUp is InvitePopUp || Desk.PopUp is SurePopUp) Desk.Close(Desk.PopUp);
+            }
+            if (was == null) return;
+            foreach (var seat in room.Seats)
+                if (was.Seats.All(s => s.Number != seat.Number || s.Tag != seat.Tag)) Tell(words.Text(TextIds.Came, ("seat", seat.Number + 1)));
+            foreach (var seat in was.Seats)
+                if (room.Seats.All(s => s.Number != seat.Number || s.Tag != seat.Tag)) Tell(words.Text(TextIds.Went, ("seat", seat.Number + 1)));
+            if (was.Host != room.Host)
+            {
+                if (room.Host != room.You) Tell(words.Text(TextIds.NewHost, ("seat", room.Host + 1)));
+                else
+                    Desk.Open(new MessagePopUp(words.Text(TextIds.NewHostYou), words.Text(TextIds.NewHostYouAbout, ("energy", Stages.Row(Desk, Stage) is { } stage ? Stages.Cost(Desk, stage) : 0)), words.Text(Menu.TextIds.Close)));
+            }
+            if (room.Problem is { } problem && room.Stage == RoomStage.Lobby && was.Stage != RoomStage.Lobby) Failed(problem, room);
+        }
+
+        /// <summary>The countdown ended, and no fight came of it. Nobody has paid.</summary>
+        private void Failed(string problem, RoomInfo room)
+        {
+            var words = Desk.Words;
+            if (problem == DailyErrorCodes.NotEnoughEnergy)
+            {
+                if (_session.IsHost && QuestPlaces.IsShort(Desk, Stage)) return;
+                Desk.Open(new MessagePopUp(words.Text(TextIds.Problem), words.Text(_session.IsHost ? Menu.TextIds.Refused + problem : TextIds.ProblemEnergy), words.Text(Menu.TextIds.Close)));
+                return;
+            }
+            Desk.Open(new MessagePopUp(words.Text(TextIds.Problem), room.Off?.Text ?? words.Text(words.HasText(Menu.TextIds.Refused + problem) ? Menu.TextIds.Refused + problem : Menu.TextIds.TroubleBody), words.Text(Menu.TextIds.Close)));
+        }
+
+        private bool _overSeen;
+
+        /// <summary>Once, when the room ended for this player. How a fight that ran meanwhile went, the server knows without a room.</summary>
+        private bool IsOver()
+        {
+            if (_overSeen) return false;
+            _overSeen = true;
+            _drawer = null;
+            if (Desk.PopUp is UnitsPopUp || Desk.PopUp is InvitePopUp || Desk.PopUp is SurePopUp) Desk.Close(Desk.PopUp);
+            if (!CanGoOn && _session.Fight is { } fight && fight.Info.Fight != _ended && _session.Closed != RoomsErrorCodes.Left)
+            {
+                _ended = fight.Info.Fight;
+                Desk.Open(new ResultPopUp(_session, new RoomResult { Fight = _ended, Outcome = RoomOutcome.Running }, Stage, _session.IsHost, null));
+            }
+            return true;
+        }
+
+        private void Tell(string news) => (_news, _newsLeft) = (news, NewsMs);
+
+        // ---- What the player does
+
+        public override void Tapped(string id)
+        {
+            if (id == MenuFrame.Main) Go();
+            else if (id == "Code" || id == "Invite" || id.StartsWith("Free/", StringComparison.Ordinal))
+            {
+                if (_session.Room is { } room) Desk.Open(new InvitePopUp(room.Code, room.Kind));
+            }
+            else if (id == "Units" || id == "Unit/" + _session.Room?.You) Choose();
+            else if (id.StartsWith("Say/", StringComparison.Ordinal))
+            {
+                _drawer = _drawer == id ? null : id;
+                Show();
+            }
+            else if (id.StartsWith("Phrase/", StringComparison.Ordinal)) SayIt(int.Parse(id.Substring(7)));
+            else if (id.StartsWith("Remove/", StringComparison.Ordinal))
+            {
+                var seat = int.Parse(id.Substring(7));
+                var who = _session.Room?.Seats.FirstOrDefault(s => s.Number == seat)?.Tag;
+                Desk.Open(new SurePopUp(Desk.Words.Text(TextIds.Remove, ("seat", seat + 1)), Desk.Words.Text(TextIds.RemoveAsk), Desk.Words.Text(TextIds.LeaveYes), () =>
+                {
+                    // Somebody else may sit there by now.
+                    if (_session.Room?.Seats.FirstOrDefault(s => s.Number == seat)?.Tag == who) Ask(session => session.RemoveAsync(seat));
+                }));
+            }
+        }
+
+        private void Go()
+        {
+            if (_session.Line == RoomLine.Closed && !CanGoOn) _free = true; // the next Tick goes back
+            else if (_session.Line != RoomLine.Open)
+            {
+                _overSeen = false;
+                _session.TryNow();
+                Show();
+            }
+            if (_session.Line != RoomLine.Open || !(_session.Room is { } room)) return;
+            if (room.Stage == RoomStage.Results) Again();
+            else if (room.Stage == RoomStage.Countdown && _session.IsHost) Ask(session => session.ReadyAsync(false));
+            else if (room.Stage != RoomStage.Lobby || !(_session.You is { } you)) return;
+            else if (!HasUnits) Choose();
+            else if (you.Ready || !_session.IsHost || !QuestPlaces.IsShort(Desk, Stage)) Ask(session => session.ReadyAsync(!you.Ready));
+        }
+
+        private void Again()
+        {
+            if (_session.Room?.Stage == RoomStage.Results) Ask(session => session.AgainAsync());
+        }
+
+        /// <summary>The units of the last team come along by themselves. So a guest has nothing to do but to say that he is ready.</summary>
+        private void Bring()
+        {
+            _sent = true;
+            _mine ??= RoomPlaces.Team(Desk, Most);
+            if (_mine.Length > 0) Bring(_mine);
+        }
+
+        private void Bring(long[] units)
+        {
+            _mine = units;
+            Ask(session => session.ChooseAsync(units));
+        }
+
+        private void Choose()
+        {
+            if (_session.Room?.Stage != RoomStage.Lobby || _session.Line != RoomLine.Open) return;
+            Desk.Open(new UnitsPopUp(_mine ?? RoomPlaces.Team(Desk, Most), Math.Max(1, _session.You?.Brings ?? 1), Most, Bring));
+        }
+
+        private async void Ask(Func<RoomSession, Task<RoomAnswer?>> ask)
+        {
+            if (_asks) return;
+            _asks = true;
+            Show();
+            var answer = await ask(_session);
+            _asks = false;
+            if (answer?.Refused is { } no && !_free) RoomPlaces.Refuse(Desk, no, answer.Off);
+            Show();
+        }
+
+        /// <summary>Beside everything else. Too fast, or not for this player: a line says so, and no sheet comes over the room.</summary>
+        private async void SayIt(int phrase)
+        {
+            if (_sends || _session.Line != RoomLine.Open) return;
+            _sends = true;
+            var answer = await _session.SayAsync(phrase);
+            _sends = false;
+            if (!(answer?.Refused is { } no) || _free) return;
+            Tell(Desk.Words.Text(Desk.Words.HasText(Menu.TextIds.Refused + no) ? Menu.TextIds.Refused + no : Menu.TextIds.TroubleBody));
+            Show();
+        }
+
+        // ---- The way out
+
+        /// <summary>Nobody goes by accident: the others wait for him, and in a fight it costs the reward.</summary>
+        public override bool MayLeave()
+        {
+            if (_free) return true;
+            if (_drawer != null)
+            {
+                _drawer = null;
+                Show();
+                return false;
+            }
+            var room = _session.Room;
+            if (_session.Line == RoomLine.Closed || room == null || room.Stage == RoomStage.Results || room.Stage == RoomStage.Lobby && room.Seats.Length < 2)
+            {
+                GoAway();
+                return true;
+            }
+            var words = Desk.Words;
+            var about = IsFight(room) ? TextIds.LeaveFight : room.Stage == RoomStage.Countdown ? TextIds.LeaveCountdown : TextIds.LeaveLobby;
+            Desk.Open(new SurePopUp(words.Text(TextIds.Leave), words.Text(about), words.Text(TextIds.LeaveYes), GoAway));
+            return false;
+        }
+
+        private void GoAway()
+        {
+            _free = true; // the next Tick goes back, if nobody else does
+            _ = _session.LeaveAsync();
+        }
+
+        /// <summary>Another scene comes: the seat is held for a while, and whoever comes back in time is in it again.</summary>
+        public override void Left()
+        {
+            if (!_free) _session.HangUp();
+        }
+    }
+}

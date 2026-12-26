@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Game.Menu;
+using Game.MenuPages;
+using Game.Net;
+using Game.Quests;
+using Game.UiKit;
+using Grpc.Core;
+
+namespace Game.RoomScreens
+{
+    /// <summary>Into the room of somebody else, with one tap: an open room of the guild, a friend who is online, or a code that was copied. A code can be typed too.</summary>
+    public sealed class JoinPage : DoorPage
+    {
+        /// <summary>Rooms open and close: so often the lists are asked for while the page stands there.</summary>
+        public const float EveryMs = 15_000;
+
+        private readonly LongList _list = new LongList("Row", 1, new Box(57, 850, 966, 128), 0, 142);
+        private GuildRoomInfo[] _rooms = Array.Empty<GuildRoomInfo>();
+        private FriendInfo[] _friends = Array.Empty<FriendInfo>();
+        private ITyping? _typing;
+        private string _code = "";
+        private bool _loaded, _asksLists;
+        private float _since;
+
+        public override string? Title => Desk.Words.Text(TextIds.Join);
+
+        private int Rows => _rooms.Length + _friends.Length;
+
+        public override IEnumerable<Element> Parts()
+        {
+            var words = Desk.Words;
+            yield return Make.Part("Typed/Plate", "panel", "top", 30, 520, 1020, 290, e => e.Text = words.Text(TextIds.Code));
+            yield return Make.Part("Typed", "second-button", "top", 58, 646, 470, 120, e => e.Text = _code == "" ? words.Text(TextIds.TypeCode) : _code);
+            yield return Make.Part("Paste", "second-button", "top", 546, 646, 220, 120, e => e.Text = words.Text(TextIds.Paste));
+            yield return Make.Part("JoinCode", "main-button", "top", 784, 646, 238, 120, e =>
+            {
+                e.Text = words.Text(TextIds.JoinButton);
+                if (Asks) e.State = State.Loading;
+                else if (RoomPlaces.CodeIn(_code) == null) e.Tint = "off";
+            });
+            if (_loaded && Rows == 0)
+                yield return Make.Part("None", "empty-state", "top", 57, 850, 966, 500, e => (e.Icon, e.Text, e.Text2) = ("friend", words.Text(TextIds.NoOpen), words.Text(TextIds.NoOpenAbout)));
+            foreach (var e in _list.Parts(Rows, Row, Pushed)) yield return e;
+        }
+
+        private Element Row(int index)
+        {
+            var words = Desk.Words;
+            var e = new Element { Part = "list-row" };
+            if (!IsReady) e.State = State.Loading;
+            if (index < _rooms.Length)
+            {
+                var room = _rooms[index];
+                (e.Icon, e.Text, e.Text2) = ("guild", Stages.Name(Desk, room.Stage), words.Text(TextIds.GuildRoom, ("players", room.Players), ("most", room.MostPlayers)));
+            }
+            else if (index - _rooms.Length < _friends.Length)
+            {
+                var friend = _friends[index - _rooms.Length];
+                (e.Icon, e.Text, e.Text2) = ("friend", words.Text(TextIds.Player, ("tag", RoomPlaces.Tag(friend.Tag))), words.Text(TextIds.FriendOnline, ("rank", friend.Rank)));
+            }
+            return e;
+        }
+
+        protected override async Task LoadListsAsync()
+        {
+            if (_asksLists) return;
+            _asksLists = true;
+            try
+            {
+                // Whoever may have no friends or is in no guild has an empty list, and the code still works.
+                try { _friends = (await Desk.Server.Service<IFriendService>().GetFriends()).Friends.Where(f => f.Online).ToArray(); }
+                catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.Refused) { _friends = Array.Empty<FriendInfo>(); }
+                try { _rooms = (await Desk.Server.Service<IGuildService>().GetGuild()).Guild?.Rooms.Where(r => r.Players < r.MostPlayers).ToArray() ?? Array.Empty<GuildRoomInfo>(); }
+                catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.Refused) { _rooms = Array.Empty<GuildRoomInfo>(); }
+                _loaded = true;
+            }
+            finally { (_asksLists, _since) = (false, 0); }
+            Show();
+        }
+
+        public override void Tick(float milliseconds)
+        {
+            base.Tick(milliseconds);
+            foreach (var e in _list.Walked(Pushed)) Change(e);
+            if (_typing != null)
+            {
+                var text = _typing.Text;
+                if (!_typing.Open) _typing = null;
+                if (text != _code)
+                {
+                    _code = text;
+                    Show();
+                }
+            }
+            _since += milliseconds;
+            if (_since >= EveryMs && _loaded) _ = LookAgainAsync();
+        }
+
+        /// <summary>Nobody asked for it, so nobody is told when it does not work.</summary>
+        private async Task LookAgainAsync()
+        {
+            _since = 0;
+            try { await LoadListsAsync(); }
+            catch (RpcException) { }
+        }
+
+        public override void Tapped(string id)
+        {
+            if (id == "Typed") _typing ??= Typing.Start(_code, Desk.Words.Text(TextIds.Code), 24, TypingKind.Code);
+            else if (id == "Paste")
+            {
+                if (RoomPlaces.CodeIn(RoomPlaces.Paste()) is { } copied) Join(copied);
+                else Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Code), Desk.Words.Text(TextIds.PasteNone), Desk.Words.Text(Menu.TextIds.Close)));
+            }
+            else if (id == "JoinCode")
+            {
+                if (RoomPlaces.CodeIn(_code) is { } typed) Join(typed);
+                else Tapped("Typed");
+            }
+            else if (_list.IndexOf(id) is { } index)
+            {
+                if (index < _rooms.Length) Join(_rooms[index].Code);
+                else
+                {
+                    var friend = _friends[index - _rooms.Length].Id;
+                    Enter(session => session.JoinAsync(friend));
+                }
+            }
+        }
+
+        private void Join(string code)
+        {
+            _typing?.Close();
+            (_typing, _code) = (null, code);
+            Enter(session => session.JoinAsync(code));
+        }
+
+        public override void Left()
+        {
+            _typing?.Close();
+            _typing = null;
+            base.Left();
+        }
+    }
+}

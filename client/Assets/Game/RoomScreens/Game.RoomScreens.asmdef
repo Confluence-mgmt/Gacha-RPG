@@ -1,0 +1,6 @@
+{
+    "name": "Game.RoomScreens",
+    "rootNamespace": "Game.RoomScreens",
+    "references": ["Game.App", "Game.Menu", "Game.MenuPages", "Game.Net", "Game.Quests", "Game.Units", "Game.UiKit", "Game.Config", "Game.Contracts", "Game.Sim", "Game.Strings"],
+    "autoReferenced": true
+}
