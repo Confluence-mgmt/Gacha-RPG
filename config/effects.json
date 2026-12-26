@@ -122,6 +122,15 @@
     },
     {
       "id": "en_crust", "kind": "mitigation", "stacks": false, "durationMs": 11000, "amountBp": 6000
+    },
+    {
+      "id": "eq_worn_mend", "kind": "heal", "stacks": false, "amountBp": 1200
+    },
+    {
+      "id": "eq_worn_ward", "kind": "mitigation", "stacks": false, "durationMs": 10000, "amountBp": 1800
+    },
+    {
+      "id": "eq_worn_tune", "kind": "gauge_gift", "stacks": false, "gauge": 6
     }
   ]
 }

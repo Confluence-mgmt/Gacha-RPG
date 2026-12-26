@@ -17,8 +17,13 @@ public abstract class PlayerServiceBase<TService>(ChangeHandler changes) : Servi
 
     protected CancellationToken Cancel => Context.CallContext.CancellationToken;
 
-    /// <summary>Changes something for this player. See ChangeHandler.</summary>
+    /// <summary>Changes something for this player, unless it is switched off. See ChangeHandler and <see cref="SwitchAttribute"/>.</summary>
     protected Task<TAnswer> ChangeAsync<TRequest, TAnswer>(string call, TRequest request, Func<Change, Task<TAnswer>> change)
         where TRequest : IChangeRequest =>
-        changes.RunAsync(PlayerId, call, request, change, Cancel);
+        changes.RunAsync(PlayerId, call, request, async context =>
+        {
+            var says = Context.AttributeLookup[typeof(SwitchAttribute)].OfType<SwitchAttribute>().SingleOrDefault();
+            await Context.ServiceProvider.GetRequiredService<ICallGate>().CheckAsync(new(call, says, request, Context.CallContext.ResponseTrailers), context);
+            return await change(context);
+        }, Cancel);
 }

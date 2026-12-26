@@ -27,7 +27,7 @@
   {
     <form method="post" action="/Gift" class="box stop">
       <p><strong>This is a large gift. Nothing has been sent yet.</strong> Look at the lines above. Whoever has it keeps it.</p>
-      <p>Given before this one in the last 24 hours, @(gift.Player == null ? "to all" : "to this player"): @Model.Recent. That counts towards the limit.</p>
+      <p>Given before this one in the last 24 hours, @(gift.Player == null ? "to all" : "to this player"): @Model.Recent.@(Model.RecentToSingles == null ? "" : $" To single players, all together: {Model.RecentToSingles}.") That counts towards the limits.</p>
       <input type="hidden" name="id" value="@gift.Id">
       <button>Yes, send this to @AdminWords.Number(gift.Players) @(gift.Players == 1 ? "player" : "players")</button>
       @Html.AntiForgeryToken()

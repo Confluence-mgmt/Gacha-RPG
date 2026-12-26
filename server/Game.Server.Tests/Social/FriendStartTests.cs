@@ -23,12 +23,13 @@ public sealed class FriendStartTests(PostgresFixture postgres)
                 "Friends are closed for everybody: nothing saves which stages were won yet",
                 "Friends are closed for everybody: the config has no stage 1-10, which opens them",
             ], log.All.Where(line => line.StartsWith("Friends", StringComparison.Ordinal)));
-        // Two reasons, and either is enough. T-055 brings the item.
-        Assert.Equal(
-            [
-                "Guilds are closed for everybody: nothing saves the age of a player yet",
-                "Guilds are closed for everybody: the config does not know guild_mark, which the goal gives",
-            ], log.All.Where(line => line.StartsWith("Guilds", StringComparison.Ordinal)));
+        // The config has the item that the goal gives. One without it says that as well.
+        Assert.Equal(["Guilds are closed for everybody: nothing saves the age of a player yet"], log.All.Where(line => line.StartsWith("Guilds", StringComparison.Ordinal)));
+        var shipped = ConfigLoader.Load(TestConfig.Shipped);
+        var (guilds, friends) = (GuildTerms.From(shipped), FriendTerms.From(shipped));
+        Assert.Empty(guilds.ClosedBecause(shipped, friends, new TestPeople()));
+        var without = ConfigLoader.Load(TestConfig.Shipped.With("shop", """{ "currencies": [{ "id": "gold" }], "items": [] }"""));
+        Assert.Equal(["the config does not know guild_mark, which the goal gives"], guilds.ClosedBecause(without, friends, new TestPeople()));
         using var phone = server.Connect((await server.NewPlayerAsync()).Token);
         await Refusal.IsAsync(StatusCode.FailedPrecondition, SocialErrorCodes.TooYoung, async () => await phone.Service<IFriendService>().GetFriends());
     }

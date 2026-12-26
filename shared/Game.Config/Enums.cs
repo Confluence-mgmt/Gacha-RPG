@@ -26,6 +26,9 @@ namespace Game.Config
     public enum DamageBucket { Atk, DamageDealt, DamageTaken }
     public enum BannerKind { Limited, Standard, Equipment }
     public enum RewardKind { Nothing, Unit, Equipment, Material, Currency }
+    /// <summary>What a currency is for. All but Event stand for one row at most.</summary>
+    public enum CurrencyKind { Crystals, Gold, Soul, DupeToken, ArenaMedal, GuildMark, Event }
+    public enum MaterialKind { Evolution, Enhance, Xp, Boost, BreakStone, EquipmentBreakStone, Fragment, RaidCore }
     public enum EffectKind
     {
         Status, Cleanse, Heal, Barrier, Cover, GaugePerSecond, GaugeGift,

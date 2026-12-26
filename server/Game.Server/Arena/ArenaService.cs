@@ -22,6 +22,7 @@ public sealed class ArenaService(
     BattleStore battles, ReplayRoom room, IMissionReports missions, TimeProvider clock)
     : PlayerServiceBase<IArenaService>(changes), IArenaService
 {
+    [Switch]
     public async UnaryResult<ArenaReply> OpenArena(OpenArenaRequest request) =>
         await ChangeAsync("Arena.Open", request, async change =>
         {
@@ -40,6 +41,7 @@ public sealed class ArenaService(
             return new() { Now = await InfoAsync(change, new(opened.Change.After, [], 0), now) };
         });
 
+    [Switch]
     public async UnaryResult<ArenaReply> SetDefense(SetDefenseRequest request) =>
         await InArenaAsync("Arena.SetDefense", request, async (change, held) =>
         {
@@ -52,6 +54,7 @@ public sealed class ArenaService(
             return new ArenaReply { Now = await InfoAsync(change, mine, held.Now) };
         });
 
+    [Switch]
     public async UnaryResult<ArenaReply> FindOpponents(FindOpponentsRequest request) =>
         await InArenaAsync("Arena.FindOpponents", request, async (change, held) =>
         {
@@ -68,6 +71,7 @@ public sealed class ArenaService(
             return new ArenaReply { Now = await InfoAsync(change, mine, held.Now) };
         });
 
+    [Switch]
     public async UnaryResult<ArenaFightInfo> StartArena(StartArenaRequest request) =>
         await InArenaAsync("Arena.Start", request, async (change, held) =>
         {
@@ -112,6 +116,7 @@ public sealed class ArenaService(
         return new() { Fight = await store.FindFightAsync(PlayerId, null, Cancel) is { } open ? ArenaReplies.Fight(open, clock.GetUtcNow()) : null };
     }
 
+    [Switch(StaysOpen = "a fight that has begun counts, with its rating and its reward")]
     public async UnaryResult<ArenaFightReply> FinishArena(FinishArenaRequest request)
     {
         judge.CheckShape(request);
@@ -126,6 +131,7 @@ public sealed class ArenaService(
         return await InArenaAsync("Arena.Finish", request, async (change, held) => await EndAsync(change, request, held, request.Token, verdict));
     }
 
+    [Switch(StaysOpen = "whoever has begun a fight can always end it")]
     public async UnaryResult<ArenaFightReply> GiveUpArena(GiveUpArenaRequest request) =>
         await InArenaAsync("Arena.GiveUp", request, async (change, held) => await EndAsync(change, request, held, request.Token, FightEnds.GivenUp));
 

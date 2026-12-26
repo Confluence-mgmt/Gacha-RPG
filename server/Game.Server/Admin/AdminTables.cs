@@ -3,7 +3,7 @@ using static Game.Server.Privacy.PlayerField;
 
 namespace Game.Server.Admin;
 
-/// <summary>What the export shows of the tables of 0016_admin.sql, and what becomes of them when an account is deleted.</summary>
+/// <summary>What the export shows of the tables of 0016_admin.sql and 0019_switches_and_numbers.sql, and what becomes of them when an account is deleted.</summary>
 internal static class AdminTables
 {
     private const string History = "It can only be added to, so that nobody who works here can hide what they did. It stays without your logins, under the number of the account.";
@@ -32,7 +32,18 @@ internal static class AdminTables
             Show("action", "What was done, as a fixed word.").NoName(),
             Show("done", "Whether it was done. No: it was refused."),
             Show("why", "Why not, or why not all of it, as a fixed word.").NoName(),
-            Show("gift_id", "The random number of the gift, if it was about one.")),
+            Show("gift_id", "The random number of the gift, if it was about one."),
+            Hide("switch_id", "Which part of the game was switched off. That is about no player."),
+            Hide("about", "What else it was done to, such as a guild or a report. That can be other people's.")),
+        PlayerTable.Removed("name_notices", "A name of yours, or of what you lead, that support took away.", ["player_id"],
+            Hide("id", "A count over all players: it would say how many names were taken away."),
+            Show("at", "When it was taken away."),
+            Show("told_at", "When the mail about it was sent."),
+            Show("given_up_at", "When we stopped trying to send it.")),
         PlayerTable.NotAboutPlayers("admin_log_addresses", "From which address the person who works here did it. Never that of a player."),
+        PlayerTable.NotAboutPlayers("switches", "Which parts of the game were off, and when."),
+        PlayerTable.NotAboutPlayers("switch_ends", "The ends of events, shops and banners that everybody saw."),
+        PlayerTable.NotAboutPlayers("banner_books", "When the banners of a config open and end."),
+        PlayerTable.NotAboutPlayers("daily_numbers", "Sums of a day over all players."),
     ];
 }

@@ -274,11 +274,11 @@ public sealed class StageServiceTests : IClassFixture<ProgressServer>
         var content = ShopContent.From(config) with
         {
             EventRules = new(TimeSpan.FromHours(1), "gold", UnitLevels: 1, UnitBosses: 0, UnitCopies: 1),
-            Events = [Plan("fair", start), Plan("again", start.AddHours(4)) with { Shop = "again_shop", Currency = "ma_tooth", Unit = "w_twig" }],
+            Events = [Plan("fair", start), Plan("again", start.AddHours(4)) with { Shop = "again_shop", Currency = "again_coin", Unit = "w_twig" }],
             Shops =
             [
                 new("fair_shop", [new("copy", [new("w_leaf", 1)], [new("fair_coin", 1)], new(1, StockPer.Event))]),
-                new("again_shop", [new("copy_again", [new("w_twig", 1)], [new("ma_tooth", 1)], new(1, StockPer.Event))]),
+                new("again_shop", [new("copy_again", [new("w_twig", 1)], [new("again_coin", 1)], new(1, StockPer.Event))]),
             ],
             Closed = [],
         };

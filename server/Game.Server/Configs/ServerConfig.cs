@@ -3,6 +3,10 @@ using System.Security.Cryptography;
 using System.Text;
 using Game.Config;
 using Game.Config.Validator;
+using Game.Server.Box;
+using Game.Server.Equipment;
+using Game.Server.Growth;
+using Game.Server.Shops;
 using Game.Server.Wallet;
 using Npgsql;
 
@@ -112,9 +116,39 @@ public sealed class ServerConfig
         public IReadOnlyList<ConfigProblem> Check(ConfigFiles files)
         {
             var problems = new ConfigValidator().Check(files);
-            return problems.Count > 0 ? problems :
-                [.. WalletItems.Clashes(ConfigLoader.Load(files)).Select(id =>
-                    new ConfigProblem("shop", id, "the wallet has one row for each currency or material, and this name is already used"))];
+            if (problems.Count > 0) return problems;
+            var config = ConfigLoader.Load(files);
+            problems = [.. WalletItems.Clashes(config).Select(id =>
+                new ConfigProblem("shop", id, "the wallet has one row for each currency or material, and this name is already used"))];
+            return problems.Count > 0 ? problems : [.. Usable(config)];
+        }
+
+        /// <summary>Builds what the features build from it, so that a config they would refuse never goes live.</summary>
+        private static IEnumerable<ConfigProblem> Usable(GameConfig config)
+        {
+            foreach (var (file, build) in new (string, Action)[]
+            {
+                ("growth", () => BoxRules.From(config).Check(config)),
+                ("growth", () => _ = GrowthBook.Of(config)),
+                ("equipment", () => _ = EquipmentBook.Of(config)),
+                ("shop", () => _ = new ShopsOfConfig(ShopContent.From(config), config, DateTimeOffset.UtcNow)),
+            })
+            {
+                if (Refusal(build) is { } why) yield return new(file, "-", "the server cannot use it: " + why);
+            }
+
+            static string? Refusal(Action build)
+            {
+                try
+                {
+                    build();
+                    return null;
+                }
+                catch (Exception e) when (e is ArgumentException or InvalidOperationException or OverflowException)
+                {
+                    return e.Message;
+                }
+            }
         }
     }
 }

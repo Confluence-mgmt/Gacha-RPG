@@ -12,8 +12,25 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id"],
-        "properties": { "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"} }
+        "required": ["id", "kind", "limit"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "kind": {
+            "type": "string",
+            "enum": ["crystals", "gold", "soul", "dupe_token", "arena_medal", "guild_mark", "event"]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "A shop sells nobody more than this. What is won may go above it."
+          },
+          "unearnable": {
+            "type": "string",
+            "minLength": 3,
+            "description": "Why nobody can get it now. Owned copies keep working."
+          },
+          "unspendable": { "type": "string", "minLength": 3, "description": "Why nobody can use it now." }
+        }
       }
     },
     "items": {
@@ -30,21 +47,9 @@
             "additionalProperties": false,
             "required": ["kind", "count"],
             "properties": {
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "nothing",
-                  "unit",
-                  "equipment",
-                  "material",
-                  "currency"
-                ]
-              },
+              "kind": { "type": "string", "enum": ["nothing", "unit", "equipment", "material", "currency"] },
               "count": { "type": "integer", "minimum": 0 },
-              "id": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9_]*$"
-              }
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
             }
           },
           "price": {
@@ -52,19 +57,8 @@
             "additionalProperties": false,
             "required": ["kind", "id", "count"],
             "properties": {
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "unit",
-                  "equipment",
-                  "material",
-                  "currency"
-                ]
-              },
-              "id": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9_]*$"
-              },
+              "kind": { "type": "string", "enum": ["unit", "equipment", "material", "currency"] },
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
               "count": { "type": "integer", "minimum": 1 }
             }
           }
