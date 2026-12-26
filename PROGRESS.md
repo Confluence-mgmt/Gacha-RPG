@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T07:47Z | T-051 in review
+Heartbeat: 2026-12-26T07:50Z | T-020 repaired, T-080 begun
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,10 +25,10 @@ Enough to pick each one up again after a crash.
 | T-051 a thousand rooms of bots (PR 97, 7e35d5c green): 994 of 996 finished, 239,938 hashes equal; fresh review running | reviewer | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-077 menu frame and Home (PR 93): review refused b9736fe, two high (endless reload after a refused read, gifts box locks the player in), four medium; builder fixes | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
 | T-079 units, equipment and growing, begun on top of T-077 (b9736fe) | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
+| T-080 summon screens, begun on top of T-079 (fcf42d9: long lists) | worker | - | claude/T-080-summon | ../Gacha-RPG-T-080 |
 | T-021 battle controls and overlay, begun on top of T-040 and T-020 | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
 | T-055 part 3 (PR 91): strict review refused ab0622d, two medium (a closed event with drops stops the server; rooms give no unit XP) and seven low: builder fixes them before part 4 | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | T-055 part 4 (missions, arena, rooms, raid, privacy, unit XP, matchmaking last), cut from ab0622d | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
-| T-020 after the merge: three tests red in real Unity (run 51913912775): NobodyChoseAFight waits 30 s, two compare floats too exactly | worker | - | claude/T-020-unity | ../Gacha-RPG-T-020 |
 | T-083 on main (PR 94). First real run 51916382626: Unity draws the fight, but cannot load the pictures of the look (8 red kit tests); builder repairs | worker | - | claude/T-083-looks | ../Gacha-RPG-T-083 |
 
 ## Order into main
