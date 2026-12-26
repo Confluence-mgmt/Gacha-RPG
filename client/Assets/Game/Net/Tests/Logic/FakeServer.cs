@@ -82,6 +82,13 @@ namespace Game.Net.Tests
 
         public void EndSession() => Session = "";
 
+        /// <summary>The account is deleted: no session any more, and the next login with the same secret makes a new player.</summary>
+        public void Erase()
+        {
+            Session = "";
+            _players.Clear();
+        }
+
         /// <summary>A call that only asks, by its name in Game.Contracts: Read("IWalletService/GetWallet", () => ...). A call is added once.</summary>
         public FakeServer Read<TReply>(string call, Func<TReply> answer) =>
             Add(call, null, typeof(TReply), _ => MessagePackSerializer.Serialize(answer()));

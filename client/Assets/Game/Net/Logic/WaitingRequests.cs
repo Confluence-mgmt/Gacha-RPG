@@ -75,7 +75,8 @@ namespace Game.Net
         }
 
         /// <summary>Call it before the first try. With an id that waits already it gives back that one: only its bytes may be sent.</summary>
-        public WaitingRequest Keep(Guid id, Guid player, string call, byte[] bytes)
+        /// <param name="onPhone">False: only as long as the app runs, for what may not lie on the phone.</param>
+        public WaitingRequest Keep(Guid id, Guid player, string call, byte[] bytes, bool onPhone = true)
         {
             if (id == Guid.Empty) throw new ArgumentException(call + " has no request id");
             if (_waiting.TryGetValue(id, out var known))
@@ -91,7 +92,7 @@ namespace Game.Net
             var request = new WaitingRequest(id, player, call, bytes, _nowMs());
             _waiting.Add(id, request);
             // A full phone must not stop the game: then it waits only as long as the app runs.
-            Try("keep", () => Write(request));
+            if (onPhone) Try("keep", () => Write(request));
             return request;
         }
 
@@ -100,6 +101,12 @@ namespace Game.Net
         {
             _waiting.Remove(request.Id);
             Try("remove", () => File.Delete(PathOf(request.Id)));
+        }
+
+        /// <summary>Everything, whoever's it is: the account is gone.</summary>
+        public void Drop()
+        {
+            foreach (var request in _waiting.Values.ToArray()) Done(request);
         }
 
         /// <summary>What to send again for this player, the oldest first. What may not be sent any more is dropped here.</summary>
