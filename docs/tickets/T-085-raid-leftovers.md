@@ -1,0 +1,30 @@
+## T-085 What the raid screens still need from the server
+
+**User:** Sees his damage in the raid ranking, and the phone can show the raid fight
+
+**Lane:** serial
+
+**Read:** This file is enough, with `server/README.md` and the README of `WeeklyRaid/` and `Rooms/`. Rulings that apply:
+
+- R59: The raid page of the recording has ranking tabs
+- R55, R56: The guild's part, the ranks
+- R51: One form for refusals
+
+**Borrows:** What is there: `Rooms/`, `WeeklyRaid/`, `Game.Sim.FromConfig`, the leaderboard of T-062
+
+**Owns:** `server/Game.Server/WeeklyRaid/` `server/Game.Server/Rooms/` `shared/Game.Sim.FromConfig/`, their tests, one migration, `strings/`
+
+**Stays out of:** `config/`, `client/`
+
+**Blocked by:** T-050, T-059, T-061
+
+**Done when:**
+1. The room adds up the damage of each seat, keeps it with the fighter, and the week keeps the best one → `RaidRankingTests.BestDamage`
+2. Ranking of a week by damage and by wins: the first hundred, the own place, friends; no global ids, blocked players and names as everywhere → `RaidRankingTests.Page`
+3. `RaidSetup` lives in `Game.Sim.FromConfig`: phone and server build the same fight → `RaidSetupTests.SameHash`
+4. A switch for the Weekly Raid alone → `SwitchTests`
+5. Texts for the mail reason `WeeklyRaid.Win` and the three refusals → `scripts/check.d` of the strings
+
+**Must-hold:** 1, 3
+
+**Notes:** Strict review (R11): what players see of others, and the hash. Damage counts from the sim of the server only (law 1, 2). A left or idle seat counts what it did while it was there.

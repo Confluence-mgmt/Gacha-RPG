@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T03:41Z | T-084 started
+Heartbeat: 2026-12-26T03:42Z | T-085 planned: ranking and switch of the raid
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -41,7 +41,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-085 |
+| Ticket | T-086 |
 | Ruling | R62 |
 
 ## Waiting
