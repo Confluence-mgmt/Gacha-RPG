@@ -1,0 +1,17 @@
+# The game writes names with Latin letters only, so these are the ways people write the words with them.
+[inside]
+ssibal sshibal ssival ssipal
+gaesaekki gaesaeki gaeseki gaesekki gaesseki kaesaekki kaesekki
+byeongsin byungsin byungshin byeongshin byongsin pyeongsin pyungshin
+michinnom michinnyeon michinnyun michinsaekki
+ssangnom ssangnyeon ssangnyun
+jjokbari jjangkkae jjangkae kkamdungi ggamdungi
+[whole]
+sibal sibalnom sibalnyeon shibal shibalnom shival shipal
+gesekki geseki kesekki saekki saekkiya
+jiral jiralhane jotgat jotgatne jotkat jotkkat jotmani jotbap
+changnyeo changnyo changnyeon hwanyangnyeon
+boji jaji bojinyeon ttalttari sekseu
+jokbari jjangke jjanggae
+eomchang eumchang niaemi neoaemi neeomi niemichang
+horojasik hurejasik

@@ -1,0 +1,17 @@
+# The game writes names with Latin letters only, so these are the ways people write the words with them.
+[inside]
+caonima caonidaye caonidema caonimei
+wangbadan nimasile
+ganniniang ganlinniang ganlinlaobu kanlinniang kanninniang
+diuleiloumou diuleilomo diuneiloumou diuneilomo hamgaachan hamkaachan
+ribenguizi xiaoriben gaolibangzi zhinazhu
+[whole]
+cnm cnmb wcnm nmsl mlgb nmb tmd rnm
+tamade tamadebi nimade nimabi nimab qunimade
+shabi dashabi shabbi shabee shabiren
+jiba dajiba jibai jibaikia cibai chibai cheebye lanjiao
+jianren jianhuo biaozi choubiaozi hundan gouride gouzazhong zazhong
+qusi qusiba
+qiangjian lunjian zuoai koujiao yingdang
+zhinaren heigui heigou bangzi
+pokgai pukgai

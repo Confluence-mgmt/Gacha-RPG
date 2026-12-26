@@ -1,0 +1,27 @@
+# The game writes names with Latin letters only, so these are the ways people write the words with them.
+[inside]
+blyat blyad bliad bljad bljat
+pizda pizdec pizdets pizdetz pizdyuk pizdoy
+nahuy nakhuy naxuy pohuy pokhuy pohuj
+dolboeb dolbaeb dolboyob dolboyeb dolbayob
+yobtvoyumat yebtvoyumat ebtvoyumat ebtvoumat
+pidoras pidaras mudozvon mandavoshk
+shlyuha shlyukha shluha
+chernozhop chernomaz
+[whole]
+blya blyaha
+suka sukablyat suchka cyka syka
+pizdu pizde pizdi pizdy
+khuy khui khuj xuy xuj xui huynya huinya huynia khuynya khuinya nahui nakhui nahuj pohui pokhui
+huilo huylo khuylo khuilo huyesos khuyesos huiesos ohuel ohuet ohuenno ahuel ahuet ohuitelno
+yebat yebal ebat ebal ebalo yobany yobaniy yebany yebaniy ebaniy ebany ebanat ebanaty yeblan eblan zaebal zaebali zaebis zayebis otebis otyebis vyebat
+mudak mudaki mudila gondon gondony
+pidor pidory pidar pidary pidr pedik gomik gomosek
+shalava shalavy kurva kurwa zalupa zhopa zhopu zhopy
+govno gavno govnyuk govnoed
+churka churki zhid zhidy zhidovka hohol khokhol
+drochit drochi drochila trahat trakhat
+ublyudok ublyudki ubludok svoloch
+iznasilovat iznasilovanie
+[harmless]
+vlado

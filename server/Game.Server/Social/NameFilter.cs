@@ -55,17 +55,17 @@ public sealed class NameFilter
 
     private readonly NameRules rules;
     private readonly Func<string, string> compose;
-    private readonly (string Letters, bool WholeOnly)[] badWords;
-    private readonly string[] allowedWords;
+    private readonly WordList[] lists;
 
+    /// <param name="words">The real words beside those of the rules: <see cref="WordList.Shipped"/>. Null: only those of the rules.</param>
     /// <exception cref="ArgumentException">The rules are nonsense, or this machine cannot do Unicode.</exception>
-    public NameFilter(NameRules rules)
-        : this(rules, text => text.Normalize(NormalizationForm.FormKC))
+    public NameFilter(NameRules rules, WordList? words = null)
+        : this(rules, text => text.Normalize(NormalizationForm.FormKC), words)
     {
     }
 
     /// <param name="compose">NFKC, or in a test what a machine without ICU does.</param>
-    internal NameFilter(NameRules rules, Func<string, string> compose)
+    internal NameFilter(NameRules rules, Func<string, string> compose, WordList? words = null)
     {
         // Without ICU, as in some small container images, .NET would leave wide letters as they are or throw.
         Need(compose("\uFF21e\u0301") == "A\u00E9", "this machine has no ICU, names cannot be checked");
@@ -74,14 +74,11 @@ public sealed class NameFilter
         this.rules = rules;
         this.compose = compose;
         Need(rules.BadWords.All(word => word.Word.All(IsLetter)) && rules.AllowedWords.All(word => word.Length > 0 && word.All(IsLetter)), "a bad or allowed word has other signs than letters");
-        badWords = [.. rules.BadWords.Select(word => (Plain(word.Word), word.WholeOnly))];
-        allowedWords = [.. rules.AllowedWords.Select(Plain)];
-        // One letter alone, also a repeated one, would be found nearly everywhere.
-        Need(Array.TrueForAll(badWords, word => word.Letters.Distinct().Count() >= 2), "a bad word has only one letter");
-        Need(!badWords.Select(word => word.Letters).Intersect(allowedWords).Any(), "a word is bad and allowed");
-
-        static string Plain(string word) => string.Concat(Cells(word).Select(cell => cell.Letter));
+        WordList own = new(rules.BadWords.Select(word => new WordList.Bad(Plain(word.Word), word.WholeOnly)), rules.AllowedWords.Select(word => WordList.Harmless.Of(word, alone: false)));
+        lists = words == null ? [own] : [own, words];
     }
+
+    internal static string Plain(string word) => string.Concat(Cells(word).Select(cell => cell.Letter));
 
     public NameAnswer Check(string? sent)
     {
@@ -107,7 +104,9 @@ public sealed class NameFilter
         if (name.Count(sign => !Accents.Contains(sign)) > rules.MaxLetters || Encoding.UTF8.GetByteCount(name) > rules.MaxBytes) return Refuse(NameRefusal.TooLong);
         if (name.Count(char.IsLetterOrDigit) < rules.MinLetters) return Refuse(NameRefusal.TooShort);
         var cells = Cells(name);
-        return HasBadWord(cells) ? Refuse(NameRefusal.BadWord) : new(null, name, Key(cells));
+        // In a text these two can stand between words, or for a letter that looks like them.
+        var bad = HasBadWord(cells) || (name.AsSpan().ContainsAny('!', '+') && HasBadWord(Cells(name.Replace('!', '1').Replace('+', '7'))));
+        return bad ? Refuse(NameRefusal.BadWord) : new(null, name, Key(cells));
     }
 
     /// <summary>For a name that the server made up.</summary>
@@ -131,17 +130,17 @@ public sealed class NameFilter
     private static char Base(char sign) => char.IsSurrogate(sign) ? sign : sign.ToString().Normalize(NormalizationForm.FormD)[0];
 
     /// <summary>Small letters and digits without accents, spaces and marks, and what each can be read as.</summary>
-    private static List<Cell> Cells(string text)
+    internal static List<Cell> Cells(string text)
     {
         var cells = new List<Cell>();
-        var start = true;
+        var (start, wasSmall) = (true, false);
         foreach (var sign in text)
         {
             if (Accents.Contains(sign)) continue;
             if (!char.IsLetterOrDigit(sign))
             {
                 start = true;
-                if (cells.Count > 0) cells[^1] = cells[^1] with { End = true };
+                if (cells.Count > 0) cells[^1] = cells[^1] with { End = true, Closes = true };
                 continue;
             }
             var plain = Base(sign);
@@ -149,11 +148,16 @@ public sealed class NameFilter
             foreach (var letter in Latin.GetValueOrDefault(small) ?? small.ToString())
             {
                 // A big i, a small L and an i without its dot are one line each.
-                cells.Add(new(letter, char.IsAsciiDigit(letter) ? DigitReads[letter - '0'] : plain is 'I' or 'l' or 'ı' ? "il" : letter.ToString(), start, End: false));
-                start = false;
+                var digit = char.IsAsciiDigit(letter);
+                // "Wolf7" and "BigWolf" have a whole word in them, though no space says so.
+                var opens = start || digit != char.IsAsciiDigit(cells[^1].Letter) || (wasSmall && char.IsUpper(sign));
+                if (opens && !start) cells[^1] = cells[^1] with { Closes = true };
+                cells.Add(new(letter, digit ? DigitReads[letter - '0'] : plain is 'I' or 'l' or 'ı' ? "il" : letter.ToString(), char.ToLowerInvariant(sign), start, End: false, opens, Closes: false));
+                start = wasSmall = false;
             }
+            wasSmall = char.IsLower(sign);
         }
-        if (cells.Count > 0) cells[^1] = cells[^1] with { End = true };
+        if (cells.Count > 0) cells[^1] = cells[^1] with { End = true, Closes = true };
         return cells;
     }
 
@@ -165,62 +169,131 @@ public sealed class NameFilter
     private bool HasBadWord(List<Cell> cells)
     {
         List<(int From, int To)>? allowed = null;
-        foreach (var (letters, wholeOnly) in badWords)
+        foreach (var list in lists)
         {
             for (var from = 0; from < cells.Count; from++)
             {
-                if (EndOf(cells, from, letters, wholeOnly) is not { } to) continue;
-                allowed ??= [.. allowedWords.SelectMany(word => Enumerable.Range(0, cells.Count).Where(at => Stands(cells, at, word)).Select(at => (at, at + word.Length)))];
-                if (!allowed.Exists(good => good.From <= from && good.To >= to)) return true;
+                var one = cells[from];
+                // Often it is plain which letter comes second. It is not when the first is there more often, or in a pair that is read as one.
+                var two = from + 1 < cells.Count && one.Letter is not ('r' or 'v') && cells[from + 1] is { Letter: not ('r' or 'v') } next && !one.Reads.AsSpan().ContainsAny(next.Reads) ? next : default(Cell?);
+                foreach (var first in one.Reads)
+                    if (IsBad(first)) return true;
+                if (char.IsAsciiDigit(one.Letter) && IsBad(one.Letter)) return true;
+                if (one.Sign != one.Letter && IsBad(one.Sign)) return true;
+                if ((one.Letter == 'r' && IsBad('m')) || (one.Letter == 'v' && IsBad('w'))) return true;
+
+                bool IsBad(char first)
+                {
+                    if (two is not { } known) return HasOne(first, WordList.Any);
+                    foreach (var second in known.Reads)
+                        if (HasOne(first, second)) return true;
+                    return (char.IsAsciiDigit(known.Letter) && HasOne(first, known.Letter)) || (known.Sign != known.Letter && HasOne(first, known.Sign));
+                }
+
+                bool HasOne(char first, char second)
+                {
+                    if (!list.ByStart.TryGetValue((first, second), out var words)) return false;
+                    foreach (var word in words)
+                    {
+                        if (EndOf(cells, from, word) is not { } to) continue;
+                        allowed ??= Allowed(cells);
+                        if (!allowed.Exists(good => good.From <= from && good.To >= to)) return true;
+                    }
+                    return false;
+                }
             }
         }
         return false;
     }
 
-    /// <summary>An allowed word has to stand there as it is written, in one piece: else spaces could show the bad word in it.</summary>
-    private static bool Stands(List<Cell> cells, int at, string word) =>
-        at + word.Length <= cells.Count && Enumerable.Range(0, word.Length).All(i => cells[at + i].Letter == word[i] && (i == 0 || !cells[at + i].Start));
+    private List<(int From, int To)> Allowed(List<Cell> cells)
+    {
+        List<(int From, int To)> found = [];
+        foreach (var list in lists)
+        {
+            foreach (var word in list.HarmlessWords)
+            {
+                for (var at = 0; at + word.Letters.Length <= cells.Count; at++)
+                    if (Stands(cells, at, word)) found.Add((at, at + word.Letters.Length));
+            }
+        }
+        return found;
+    }
+
+    /// <summary>An allowed word has to stand there as it is written, with no other spaces: else they could show the bad word in it.</summary>
+    private static bool Stands(List<Cell> cells, int at, WordList.Harmless word)
+    {
+        for (var i = 0; i < word.Letters.Length; i++)
+        {
+            if ((cells[at + i].Letter != word.Letters[i] && cells[at + i].Sign != word.Letters[i]) || (i > 0 && cells[at + i].Start != word.Starts[i])) return false;
+        }
+        return !word.Alone || (cells[at].Start && cells[at + word.Letters.Length - 1].End);
+    }
 
     /// <summary>
     /// The bad word itself is taken as it is written, only the name is read in more than one way. Else a word with "rn" would be
     /// found in every name with an "m". A letter may stand there more often than in the bad word, but not less often.
     /// </summary>
     /// <returns>The first place after it. Null: it does not begin here.</returns>
-    private static int? EndOf(List<Cell> cells, int from, string word, bool wholeOnly)
+    private static int? EndOf(List<Cell> cells, int from, WordList.Bad word)
     {
-        if (wholeOnly && !cells[from].Start) return null;
-        SortedSet<int> ends = [from];
-        for (var i = 0; i < word.Length; i++)
+        if (word.WholeOnly && !cells[from].Opens) return null;
+        // "ss" in "sssss" begins only once: the second letter takes the others.
+        if (word.Letters[0] == word.Letters[1] && from > 0 && !cells[from].Opens && Same(cells[from - 1], cells[from])) return null;
+        return Rest(from, 0);
+
+        int? Rest(int at, int i)
         {
-            var next = new SortedSet<int>();
-            foreach (var end in ends)
+            var size = Size(cells, at, word.Letters[i]);
+            if (size == 0) return null;
+            for (at += size; ; at += size)
             {
-                var size = Size(cells, end, word[i]);
-                if (size == 0) continue;
-                var at = end + size;
-                next.Add(at);
+                if (i + 1 < word.Letters.Length)
+                {
+                    if (Rest(at, i + 1) is { } end) return end;
+                }
+                else if (Counts(cells, from, at, word)) return at;
                 // If the first letter is there more often, the word begins at the last of them, except for a whole one.
-                while ((i > 0 || wholeOnly) && Size(cells, at, word[i]) == size && Same(cells[at - size], cells[at])) next.Add(at += size);
+                if ((i == 0 && !word.WholeOnly) || Size(cells, at, word.Letters[i]) != size || !Same(cells[at - size], cells[at])) return null;
             }
-            ends = next;
         }
-        foreach (var end in ends)
-        {
-            if (!wholeOnly || cells[end - 1].End) return end;
-        }
-        return null;
 
         // "il" is not one letter twice: "Kilts" has no "kits" in it.
         static bool Same(Cell one, Cell two) => one.Letter == two.Letter || one.Reads == two.Reads;
+    }
+
+    /// <summary>
+    /// Whether the letters that were found are the word, or only stand beside each other: "push it" and "the pen is" are harmless.
+    /// With spaces between, every letter has to stand alone, or the word has to stand free on both sides. A whole one in only two
+    /// pieces must be all there is.
+    /// </summary>
+    private static bool Counts(List<Cell> cells, int from, int to, WordList.Bad word)
+    {
+        var (opens, closes, spaces) = (cells[from].Opens, cells[to - 1].Closes, 0);
+        if (word.WholeOnly && !closes) return false;
+        var letters = char.IsAsciiDigit(word.Letters[0]); // "455" is a number, except for a word that is one
+        for (var at = from; at < to; at++)
+        {
+            letters |= !char.IsAsciiDigit(cells[at].Letter);
+            if (at > from && cells[at].Start) spaces++;
+        }
+        if (!letters) return false;
+        if (spaces == 0 || spaces == to - from - 1) return true;
+        return opens && closes && (!word.WholeOnly || spaces > 1 || (from == 0 && to == cells.Count));
     }
 
     /// <summary>How many letters of the name are read as this one here. 0: it does not stand here.</summary>
     private static int Size(List<Cell> cells, int at, char letter)
     {
         if (at >= cells.Count) return 0;
-        if (cells[at].Reads.Contains(letter)) return 1;
-        return at + 1 < cells.Count && (cells[at].Letter, cells[at + 1].Letter, letter) is ('r', 'n', 'm') or ('v', 'v', 'w') ? 2 : 0;
+        var cell = cells[at];
+        if (cell.Letter == letter || cell.Sign == letter || cell.Reads.Contains(letter)) return 1;
+        return at + 1 < cells.Count && (cell.Letter, cells[at + 1].Letter, letter) is ('r', 'n', 'm') or ('v', 'v', 'w') ? 2 : 0;
     }
 
-    private readonly record struct Cell(char Letter, string Reads, bool Start, bool End);
+    /// <param name="Reads">What it can stand for.</param>
+    /// <param name="Sign">As it was written, with its accent, but small.</param>
+    /// <param name="Start">After a space or a mark, or the first.</param>
+    /// <param name="Opens">A whole word can begin here, <paramref name="Closes"/> end here: also at a digit or a big letter.</param>
+    internal readonly record struct Cell(char Letter, string Reads, char Sign, bool Start, bool End, bool Opens, bool Closes);
 }

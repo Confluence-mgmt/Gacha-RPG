@@ -226,7 +226,7 @@ no 5-star units to choose from, so the four missions of the first days (`first_.
 - `missions.rules`: when a day and a week begin. The Arena season, the goal of guilds and the Weekly Raid use the same hour, nothing says it twice.
 - `missions.missions`: `counts` is what the server reports, `rewards` go to whoever takes them. **The id of a mission is never used again for something else.**
 - `energy.rules`: one point each `regenMs`, the cap by rank, and what a refill costs.
-- `social.json`: limits of friends and guilds, the steps of the weekly goal, letters of names and texts, bad words. `rooms.json`: a room and what it does with idle players.
+- `social.json`: limits of friends and guilds, the steps of the weekly goal, letters of names and texts. The bad words are in `words/`. `rooms.json`: a room and what it does with idle players.
 - `regions.privacy.access`: which feature opens in which band, `closed` says why not at all. A feature without a row is closed. `regions.regions`: countries in which
   something random may be bought. Empty is none, until a lawyer has filled it (ruling R46).
 - `arena.json`: `ranks` from the lowest one up with their badges and rewards, `places` for the season (the first line that fits), `expected` is the table of FIDE for the
@@ -264,8 +264,9 @@ five levels and three rules of a raid, 3 full wins and 7 crystals a week, 25% di
 
 **Closed for now:** buying with real money and paid pulls (R46), and every country.
 
-**Known gap: the bad words are made up.** `social.badWords` has three words that mean nothing, so that the filter can be tried. Nearly every rude name passes today.
-`badWordsMissing` says so, and the server says it at each start. The real list is T-091, before the first real player. It takes the key away.
+**Bad words** are not in `social.json` but in `words/`, for the server only: `words/README.md`. `social.badWords` and `social.allowedWords` are used
+beside them and stay empty, because this file goes to every phone. While `social.badWordsMissing` gives a reason why the words are only a sample, the
+server says it at each start.
 
 ## Player ranks
 

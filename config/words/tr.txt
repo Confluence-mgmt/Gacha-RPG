@@ -1,0 +1,20 @@
+[inside]
+orospu
+siktirgit sikerim sikeyim sikiyim sikecem siktigim
+aminakoy aminakoyim aminakoyayim aminakoyarim aminakodum aminakodugum
+yarrak yarragi gotveren dalyarak
+pezevenk
+[whole]
+amk amq
+amcik amcigi amciklar
+siktir siktirin hassiktir sik sikik sikis sikisme sikme sikici sikimi
+yarak yaragi tasak tasaklar tassak
+gotlek gotune gotunu gavat gavatlar
+ibne ibneler kahpe kahpeler kaltak kaltaklar surtuk surtukler fahise fahiseler
+pickurusu
+yavsak yavsaklar serefsiz serefsizler gerizekali boktan
+tecavuz tecavuzcu seks sapik
+[accents]
+göt götü götün götler piç piçi piçler piçlik
+[harmless]
+sık, şık, sıkıcı, sıklık, nazlı
