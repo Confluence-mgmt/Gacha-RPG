@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T05:37Z | T-050 and T-075 merged
+Heartbeat: 2026-12-26T06:19Z | Lesson of the hang
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,12 +24,13 @@ Enough to pick each one up again after a crash.
 | T-040 plain look and parts (PR 83) approved at e720769. Merge only after the Unity repair of T-028 (its scene tests load the same scene) | - | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
 | T-020 battle on screen (PR 84) approved at c651b03. Order of the client merges: Unity repair of T-028, T-040, T-020 | - | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
 | T-059 public matchmaking part 2 (PR 87): strict review refused 4af6624, a rush of joins stops the server for 15 s and four more: builder | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
-| T-084 selling items (PR 90): strict fresh review of e808fd5 running; the builder joins main and wires the rooms at the same time | worker, reviewer | - | claude/T-084-selling | ../Gacha-RPG-T-084 |
+| T-084 selling items (PR 90, 853d744 green, rooms wired): strict fresh review running | reviewer | - | claude/T-084-selling | ../Gacha-RPG-T-084 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-077 menu frame and Home, begun on top of T-040 and T-020 (both approved) | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
 | T-021 battle controls and overlay, begun on top of T-040 and T-020 | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
-| T-055 parts 1 and 2 on main. Part 3 (giant drops, banners, Luck, shops, events) being built | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
-| Unity still hangs in ArtLabSceneTests.ClearWhileFiguresLive (run 51900046065), behind Clear, inside of the next frame. The next PR takes the stacks of the hung Unity, one call for each test assembly, the case in small tests, no renderer keeps a destroyed sprite. T-040 and T-020 wait for it | worker | - | claude/T-028-hang | ../Gacha-RPG-T-028 |
+| T-055 part 3 (PR 91, ab0622d green): strict fresh review running. Fixes go here | reviewer | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
+| T-055 part 4 (missions, arena, rooms, raid, privacy, unit XP, matchmaking last), cut from ab0622d | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
+| Unity hang found: ActionPlayer never got past an event when nobody listened. PR 92 (1352866) approved, merging; then its Unity run must be green, then T-040, T-020 | orchestrator | - | claude/T-028-hang | ../Gacha-RPG-T-028 |
 
 ## Order into main
 
