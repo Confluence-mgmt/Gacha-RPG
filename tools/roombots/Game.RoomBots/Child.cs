@@ -6,6 +6,9 @@ namespace Game.RoomBots;
 /// <summary>This program once more, in another part: <see cref="Host"/> or <see cref="Witness"/>. One word in, one line of JSON out. It ends when its input ends, so also when this one is killed.</summary>
 public sealed class Child<T> : IAsyncDisposable
 {
+    /// <summary>For one answer, and for the end. Collecting a full memory on a busy machine takes seconds, not minutes.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromMinutes(2);
+
     private readonly Process _process;
     private readonly SemaphoreSlim _turn = new(1);
     private bool _isOver;
@@ -28,7 +31,7 @@ public sealed class Child<T> : IAsyncDisposable
         try
         {
             await _process.StandardInput.WriteLineAsync(word);
-            return JsonSerializer.Deserialize<T>(await _process.StandardOutput.ReadLineAsync() ?? throw new InvalidOperationException("The other process has ended. The log of the server says why"))!;
+            return JsonSerializer.Deserialize<T>(await _process.StandardOutput.ReadLineAsync().WaitAsync(Patience) ?? throw new InvalidOperationException("The other process has ended. The log of the server says why"))!;
         }
         finally
         {
@@ -41,7 +44,14 @@ public sealed class Child<T> : IAsyncDisposable
         if (_isOver) return;
         _isOver = true;
         _process.StandardInput.Close();
-        await _process.WaitForExitAsync();
+        try
+        {
+            await _process.WaitForExitAsync().WaitAsync(Patience);
+        }
+        catch (TimeoutException)
+        {
+            _process.Kill(entireProcessTree: true); // it hangs, and nobody else would ever end it
+        }
         _process.Dispose();
         _turn.Dispose();
     }

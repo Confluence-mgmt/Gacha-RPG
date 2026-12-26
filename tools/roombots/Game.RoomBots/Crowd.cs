@@ -5,6 +5,12 @@ namespace Game.RoomBots;
 
 public sealed record Order
 {
+    /// <summary>
+    /// The 20 rooms of the check, fast instead of thorough: no rooms before the first look, a seat is held for 2 seconds. One loop: each may remember one room (README.md), and with two of them 20 rooms could hide one that
+    /// is held for ever.
+    /// </summary>
+    public static Order Check { get; } = new() { HoldMs = 2_000, WarmUp = 0, PaceMs = 25, Settings = [("Rooms__Loops", "1")] };
+
     public ulong Seed { get; init; } = 51;
 
     public int Rooms { get; init; } = 20;
@@ -15,7 +21,8 @@ public sealed record Order
     /// <summary>Only this one, as it was in the big run.</summary>
     public int? Only { get; init; }
 
-    public BotRaid Raid { get; init; } = Content.Short;
+    /// <summary>The rooms play them in turn.</summary>
+    public BotRaid[] Raids { get; init; } = [Content.Short, Content.Easy];
 
     /// <summary>Cores for the server. Null: all.</summary>
     public int? Cores { get; init; }
@@ -39,6 +46,11 @@ public sealed record Order
     public int HoldS { get; init; }
 
     public string Folder { get; init; } = "";
+
+    public BotRaid RaidOf(int room) => Raids[room % Raids.Length];
+
+    /// <summary>As Program.cs reads them.</summary>
+    public string RaidWords => string.Concat(Raids.Select(raid => $" --raid {raid.Id}"));
 
     public Action<string> Say { get; init; } = _ => { };
 }
@@ -80,7 +92,7 @@ public static class Crowd
     {
         Directory.CreateDirectory(order.Folder);
         var config = Path.Combine(order.Folder, "config-" + Guid.NewGuid().ToString("N"));
-        Content.Write(config, order.Raid);
+        Content.Write(config, order.Raids.Contains(Content.Short));
         await using var postgres = await Postgres.StartAsync();
         await using var server = new Child<HostLook>([Host.Argument], order.Cores,
         [
@@ -91,12 +103,12 @@ public static class Crowd
         ]);
         var hello = await server.AskAsync("look");
         order.Say($"server on {hello.Address}, {hello.Cores} cores, {hello.Loops} loops, {(hello.IsServerGc ? "server" : "workstation")} collector");
-        await using var people = new People(hello.Address, postgres.Database, order.Raid.Level);
+        await using var people = new People(hello.Address, postgres.Database, order.Raids[0].Level);
         var world = new World(hello.Address, new(config, hello.ConfigHash));
 
         if (order.WarmUp > 0)
         {
-            await PlayAsync(order with { Raid = Content.Short, Seed = order.Seed + 1_000_003, Rooms = order.WarmUp, AtOnce = order.WarmUp, Only = null }, people, world, null);
+            await PlayAsync(order with { Raids = [Content.Easy], Seed = order.Seed + 1_000_003, Rooms = order.WarmUp, AtOnce = order.WarmUp, Only = null }, people, world, null);
             await EmptyAsync(server, order);
         }
         await people.MakeAsync(Math.Max(0, (Math.Min(order.AtOnce, order.Only is null ? order.Rooms : 1) * 4) + 1 - people.Count));
@@ -126,16 +138,20 @@ public static class Crowd
             order.Say($"{after.StillInMemory.Length} things are still in memory, and {after.Heap / 1e6:F1} MB. Process {server.Pid} waits {order.HoldS} s for whoever wants to look: dotnet-dump, gcroot");
             await Task.Delay(TimeSpan.FromSeconds(order.HoldS));
         }
-        var fought = await ReadEndsAsync(postgres.Database, rooms);
+        var ledger = await Pay.ReadAsync(postgres.Database);
+        var fights = ledger.Fights.ToDictionary(fight => fight.Fight);
+        foreach (var room in rooms) room.Saved = room.Fight is { } fight ? fights.GetValueOrDefault(fight) : null;
+        var verdict = Judge.Of(rooms, await LeftoverAsync(postgres.Database, after, before) with { IsWarm = order.WarmUp > 0 }, [.. Pay.WhatIsWrong(ledger, world.Rules.Prizes, order.Raids[0].Level)]);
+        await Evidence.WriteAsync(order, verdict.Suspects);
         var rounds = Spread.Of(then.Gaps);
         return new()
         {
             Order = order,
             Rooms = rooms,
-            Verdict = Judge.Of(rooms, await LeftoverAsync(postgres.Database, after, before)),
+            Verdict = verdict,
             Host = then,
             Seconds = seconds,
-            Fought = fought,
+            Fought = rooms.Sum(room => room.Saved?.Ticks ?? 0) / (double)Sim.SimInfo.TicksPerSecond,
             MostRooms = watch.Rooms,
             MostPhones = watch.Phones,
             Server = new(to.Server.Ran - from.Server.Ran, to.Server.Waited - from.Server.Waited, to.Server.Resident),
@@ -165,20 +181,21 @@ public static class Crowd
         foreach (var number in numbers)
         {
             await places.WaitAsync();
-            var plan = Plan.Of(order.Seed, number, order.Raid.Ticks);
-            all.Add(OneAsync(plan, await people.TakeAsync(plan.Bots.Length)));
+            var raid = order.RaidOf(number);
+            var plan = Plan.Of(order.Seed, number, raid.Ticks);
+            all.Add(OneAsync(plan, raid, await people.TakeAsync(plan.Bots.Length)));
             await Task.Delay(order.PaceMs);
             if (all.Count == Math.Min(order.AtOnce, numbers.Length)) weigh?.WeighSoon();
         }
         return await Task.WhenAll(all);
 
-        async Task<RoomFacts> OneAsync(RoomPlan plan, Account[] team)
+        async Task<RoomFacts> OneAsync(RoomPlan plan, BotRaid raid, Account[] team)
         {
-            var facts = await Task.Run(() => new RoomScript(plan, order.Raid, team, world).RunAsync());
+            var facts = await Task.Run(() => new RoomScript(plan, raid, team, world).RunAsync());
             places.Release();
             if (facts.Why is not null || facts.Phones.Any(phone => phone.GaveUp is not null))
             {
-                order.Say($"room {plan.Number} is not as it should be: {Judge.WhyNotFinished(facts) ?? "?"}. Again: --seed {plan.Seed} --room {plan.Number} --raid {order.Raid.Id}");
+                order.Say($"room {plan.Number} is not as it should be: {Judge.WhyNotFinished(facts) ?? "?"}. Again: --seed {plan.Seed} --room {plan.Number}{order.RaidWords}");
                 return facts; // nobody knows where these players are now
             }
             // Who left keeps a seat until the fight is over, and nobody may have seen its end. The others who are not given back still have theirs too.
@@ -207,19 +224,6 @@ public static class Crowd
             look = await server.AskAsync("collect");
         }
         return look;
-    }
-
-    /// <returns>Seconds of all fights.</returns>
-    private static async Task<double> ReadEndsAsync(string database, IReadOnlyList<RoomFacts> rooms)
-    {
-        await using var source = NpgsqlDataSource.Create(database);
-        await using var command = source.CreateCommand("SELECT id, result, ticks, end_hash FROM room_fights");
-        await using var reader = await command.ExecuteReaderAsync();
-        var ends = new Dictionary<Guid, SavedEnd>();
-        while (await reader.ReadAsync())
-            ends[reader.GetGuid(0)] = new(reader.GetGuid(0), reader.IsDBNull(1) ? null : reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetInt32(2), reader.IsDBNull(3) ? null : unchecked((ulong)reader.GetInt64(3)));
-        foreach (var room in rooms) room.Saved = room.Fight is { } fight ? ends.GetValueOrDefault(fight) : null;
-        return rooms.Sum(room => room.Saved?.Ticks ?? 0) / (double)Sim.SimInfo.TicksPerSecond;
     }
 
     private static async Task<Leftover> LeftoverAsync(string database, HostLook after, HostLook before)

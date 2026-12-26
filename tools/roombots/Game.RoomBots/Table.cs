@@ -13,7 +13,7 @@ public static class Table
         var (order, text) = (run.Order, new StringBuilder());
         var phones = run.Rooms.SelectMany(room => room.Phones).ToArray();
         var perRoom = run.Server.Ran / Math.Max(1, run.Fought);
-        Line("run", $"seed {order.Seed}, {run.Rooms.Count} rooms of {order.Raid.Id}, {order.AtOnce} at once, {run.Seconds:F0} s. At the most {run.MostRooms} rooms and {run.MostPhones} phones");
+        Line("run", $"seed {order.Seed}, {run.Rooms.Count} rooms of {string.Join(" and ", order.Raids.Select(raid => raid.Id))}, {order.AtOnce} at once, {run.Seconds:F0} s. At the most {run.MostRooms} rooms and {run.MostPhones} phones");
         Line("server", $"{run.Host.Cores} cores, {run.Host.Loops} loops, {run.Server.Ran:F1} s of a core for {run.Fought:F0} s of fights: {perRoom * 1000:F1} ms a second and room, so {Usable / perRoom:F0} rooms on half a core, {1 / perRoom:F0} on a full one");
         Line("memory", $"{run.HeapBefore / 1e6:F1} MB before and {run.HeapAfter / 1e6:F1} MB after all rooms, collected, and {run.FreeBuffers / 1e6:F1} MB of free network buffers; the process had {run.MostResident / 1e6:F0} MB at the most"
             + (run.Weighed is { Rooms: > 0 } weighed ? $"; with {weighed.Rooms} rooms and {weighed.Phones} phones open {weighed.Heap / 1e6:F1} MB more, {weighed.Heap / 1e3 / weighed.Rooms:F0} kB a room" : ""));
@@ -27,8 +27,7 @@ public static class Table
         var good = phones.Where(phone => phone.Plan.Line.LossBp < 250).Sum(phone => phone.Dropped.Count);
         Line("dropped", $"{dropped.Length} connections without a plan{(dropped.Length == 0 ? "" : $", {good} of them with less than 2.5% loss, such as {string.Join("; ", dropped.Take(5))}")}; the server was too full {run.Rooms.Sum(room => room.Full)} times");
         var refused = phones.SelectMany(phone => phone.Refused).GroupBy(one => one.Key).Select(kind => $"{kind.Sum(one => one.Value)} {kind.Key}").ToArray();
-        Line("taps", $"{phones.Sum(phone => phone.Taps)}, refused: {(refused.Length == 0 ? "none" : string.Join(", ", refused))}");
-        Line("pay", Pay.IsChecked ? "checked" : "not looked at");
+        Line("taps", $"{phones.Sum(phone => phone.Taps.Count)}, refused: {(refused.Length == 0 ? "none" : string.Join(", ", refused))}");
         text.Append(run.Verdict);
         return text.ToString();
 

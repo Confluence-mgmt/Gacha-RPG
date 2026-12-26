@@ -12,35 +12,40 @@ namespace Game.RoomBots;
 public sealed record BotRaid(string Id, string Stage, int Ticks, int Level);
 
 /// <summary>
-/// The config of the game as it is, and two raids in it: there are none yet. "boss" is the Giant Boss that the game has, with its waves and its fight of about a minute and a half. "short" is for the
-/// check: two enemies who fall at once, and then two whom nobody can beat before the time is up. So each fight takes the same few seconds, and what is planned in it also happens. The second wave makes
-/// the skills ready again, and only so a tap on one counts in such a short time.
+/// The config of the game as it is, and three raids in it: there are none yet. "boss" is the Giant Boss that the game has, with its waves and its fight of about a minute and a half. The two others are for the
+/// check. "short" is always lost: two enemies who fall at once, and then two whom nobody can beat before the time is up. So each fight takes the same few seconds, long enough for the 3 seconds of auto, and
+/// what is planned in it also happens. The second wave makes the skills ready again, and only so a tap on one counts in such a short time. "easy" is the same with a second wave that falls too, so it is won.
 /// </summary>
 public static class Content
 {
-    public static readonly BotRaid Boss = new("bots_boss", "fire_giant_advanced", 2_400, 70), Short = new("bots_short", "bots_short", 120, 70);
+    public static readonly BotRaid Boss = new("bots_boss", "fire_giant_advanced", 2_400, 69), Short = new("bots_short", "bots_short", 180, 69), Easy = new("bots_easy", "bots_easy", 100, 69);
 
-    private const string Weak = "bots_weak_hound", Tough = "bots_tough_hound";
+    public static readonly BotRaid[] All = [Boss, Short, Easy];
+
+    private const string Weak = "bots_weak_hound", Fair = "bots_fair_hound", Tough = "bots_tough_hound";
 
     /// <summary>Four units with three items each, the reference party of tools/balance.</summary>
     public static IReadOnlyList<(string Unit, string[] Items)> Party { get; } = ReadParty();
 
-    /// <summary>Writes the config of the bots into a new folder. The time limit is the same for all stages of a config, so it goes by the raid that is played. Where that is the boss, the short raid only warms up, and ends as soon as its enemies are down.</summary>
-    public static void Write(string folder, BotRaid played)
+    /// <summary>Writes the config of the bots into a new folder. The time limit is the same for all stages of a config, so the short raid cannot be played together with the boss.</summary>
+    public static void Write(string folder, bool isShort)
     {
         Directory.CreateDirectory(folder);
         foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "config"), "*.json")) File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
 
         var stages = Read(Path.Combine(folder, "stages.json"));
         var boss = stages["stages"]!.AsArray().Single(stage => (string?)stage!["id"] == Boss.Stage)!;
-        var small = boss.DeepClone();
-        (small["id"], small["waves"]) = (Short.Stage, new JsonArray(Wave(Weak), Wave(Tough)));
-        stages["stages"]!.AsArray().Add(small);
+        foreach (var (raid, second) in new[] { (Short, Tough), (Easy, Fair) })
+        {
+            var small = boss.DeepClone();
+            (small["id"], small["waves"]) = (raid.Stage, new JsonArray(Wave(Weak), Wave(second)));
+            stages["stages"]!.AsArray().Add(small);
+        }
         File.WriteAllText(Path.Combine(folder, "stages.json"), stages.ToJsonString());
 
         var enemies = Read(Path.Combine(folder, "enemies.json"));
         var hound = enemies["enemies"]!.AsArray().Single(enemy => (string?)enemy!["id"] == "en_ember_hound")!;
-        foreach (var (id, percent) in new[] { (Weak, 10), (Tough, played == Short ? 10_000 : 100) })
+        foreach (var (id, percent) in new[] { (Weak, 10), (Fair, 100), (Tough, 10_000) })
         {
             var enemy = hound.DeepClone();
             (enemy["id"], enemy["stats"]!["hp"]) = (id, (long)enemy["stats"]!["hp"]! * percent / 100);
@@ -48,7 +53,7 @@ public static class Content
         }
         File.WriteAllText(Path.Combine(folder, "enemies.json"), enemies.ToJsonString());
 
-        if (played == Short)
+        if (isShort)
         {
             var combat = Read(Path.Combine(folder, "combat.json"));
             combat["rules"]!["battle"]!["timeLimitMs"] = Short.Ticks * 1000 / 30;
@@ -56,7 +61,7 @@ public static class Content
         }
 
         var raids = Read(Path.Combine(folder, "raids.json"));
-        foreach (var raid in new[] { Boss, Short }) raids["raids"]!.AsArray().Add(new JsonObject { ["id"] = raid.Id, ["stage"] = raid.Stage });
+        foreach (var raid in All) raids["raids"]!.AsArray().Add(new JsonObject { ["id"] = raid.Id, ["stage"] = raid.Stage });
         File.WriteAllText(Path.Combine(folder, "raids.json"), raids.ToJsonString());
 
         JsonObject Wave(string enemy)
@@ -79,6 +84,12 @@ public sealed class Rulebook(string folder, string hash)
     private readonly GameConfig _config = ConfigLoader.Load(ConfigFiles.FromFolder(folder));
 
     public string Hash => hash;
+
+    /// <summary>What a win of each stage of the bots is worth.</summary>
+    public IReadOnlyDictionary<string, Prize> Prizes { get; } = ReadPrizes(ConfigLoader.Load(ConfigFiles.FromFolder(folder)));
+
+    private static Dictionary<string, Prize> ReadPrizes(GameConfig config) => Content.All.Select(raid => config.Tables.StageTable.FindById(raid.Stage))
+        .ToDictionary(stage => stage.Id, stage => new Prize(stage.Energy, stage.UnitXp ?? 0, stage.Energy * config.Ranks!.XpPerEnergy));
 
     /// <summary>As the README.md of Battles/ and RoomFightInfo tell the app to do it.</summary>
     /// <returns>Null: this app would fight another fight.</returns>

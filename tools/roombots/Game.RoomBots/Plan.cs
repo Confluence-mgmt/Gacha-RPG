@@ -10,7 +10,8 @@ public enum Gone { HangsUp, FallsSilent }
 /// <param name="BackAfterMs">Null: never.</param>
 public sealed record Trouble(int At, Gone How, int? BackAfterMs);
 
-public sealed record PlannedTap(int Tick, int Unit, InputAction Action, int Target);
+/// <param name="IsTwice">The app hears no answer for a moment and sends it again, with the same id.</param>
+public sealed record PlannedTap(int Tick, int Unit, InputAction Action, int Target, bool IsTwice = false);
 
 /// <summary>One player: the line, and what goes wrong in which tick of the fight.</summary>
 /// <param name="LeavesAt">On purpose, in this tick.</param>
@@ -23,7 +24,7 @@ public sealed record BotPlan(
     public IEnumerable<PlannedTap> Taps()
     {
         if (IsIdle) yield break;
-        var dice = new Dice(Seed, 2);
+        var (dice, again) = (new Dice(Seed, 2), new Dice(Seed, 3));
         var most = dice.Between(SimInfo.TicksPerSecond, 3 * SimInfo.TicksPerSecond);
         // Half of them play by hand. On auto a skill is used as soon as it is ready, and a tap would change nothing.
         var start = 0;
@@ -54,7 +55,7 @@ public sealed record BotPlan(
                 InputAction.SetAutoArts => BattleInput.SetAutoArts(0, 0, 0, (AutoArts)dice.Below(3)).TargetSlot,
                 _ => dice.Below(4) == 0 ? dice.Below(3) : BattleInput.AnyTarget,
             };
-            yield return new(tick, dice.Below(4), action, target);
+            yield return new(tick, dice.Below(4), action, target, again.Chance(Mix.TapTwice));
         }
 
         static int Auto(AutoSlot slot, AutoMode mode) => BattleInput.SetAuto(0, 0, 0, slot, mode).TargetSlot;
@@ -88,7 +89,7 @@ public sealed record RoomPlan(ulong Seed, int Number, BotPlan[] Bots)
 public static class Mix
 {
     public const int Four = 55, Three = 20, Two = 20;
-    public const int Idle = 10, ByHand = 50, Leaves = 10, LosesConnection = 30, Twice = 25, Silent = 50, BackAtOnce = 40, BackLater = 45, LeavesLobby = 5, OutInCountdown = 5;
+    public const int Idle = 10, ByHand = 50, Leaves = 10, LosesConnection = 30, Twice = 25, Silent = 50, BackAtOnce = 40, BackLater = 45, LeavesLobby = 5, OutInCountdown = 5, TapTwice = 20;
 }
 
 public static class Plan

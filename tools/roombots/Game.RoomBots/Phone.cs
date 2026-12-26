@@ -15,6 +15,9 @@ public sealed class Phone : IRoomHubReceiver, IAsyncDisposable
 {
     private static readonly TimeSpan AnswerWithin = TimeSpan.FromSeconds(30);
 
+    /// <summary>A few ticks, and still within the second for which the server knows the id.</summary>
+    private const int AgainAfterMs = 100;
+
     private readonly Lock _gate = new();
     private readonly PhoneFacts _facts;
     private readonly Rulebook _rules;
@@ -24,7 +27,12 @@ public sealed class Phone : IRoomHubReceiver, IAsyncDisposable
     private IRoomHub? _hub;
     private BadLine? _line;
     private Battle? _battle;
+    private readonly List<BattleInput> _inputs = [];
+    private (int Seat, int Unit, AutoMode[] Auto)[] _units = [];
     private (Func<bool> Done, TaskCompletionSource Is)? _waiting;
+
+    /// <summary>Without a server: for whoever says to it what a server would.</summary>
+    public Phone(Rulebook rules, PhoneFacts facts) : this("http://127.0.0.1:1", new(default, "", []), new(0, 0, 0, 0), rules, facts) { }
 
     private Phone(string address, Account account, LinePlan line, Rulebook rules, PhoneFacts facts)
     {
@@ -128,7 +136,11 @@ public sealed class Phone : IRoomHubReceiver, IAsyncDisposable
 
     public void Lose(Gone how)
     {
-        lock (_gate) (_taps, _waiting) = (null, null);
+        lock (_gate)
+        {
+            (_taps, _waiting) = (null, null);
+            _facts.Absences.Add(new(Tick, how));
+        }
         if (how == Gone.FallsSilent) _line?.FallSilent();
         else _line?.HangUp();
     }
@@ -161,6 +173,11 @@ public sealed class Phone : IRoomHubReceiver, IAsyncDisposable
             return;
         }
         (_battle, Fight) = (battle, fight);
+        _facts.Info ??= fight;
+        _facts.Seat = Room?.You ?? _facts.Seat;
+        _units = [.. battle.State.Units.Take(battle.State.PlayerCount).Select(unit => (unit.Setup.PlayerSlot, unit.Setup.UnitSlot, Enumerable.Range(0, AutoState.Slots).Select(slot => unit.Auto[(AutoSlot)slot]).ToArray()))];
+        if (_facts.Absences is [.., { Back: null } away]) away.Back = fight.Tick;
+        _inputs.Clear();
         Step(fight.Tick, fight.Inputs);
     });
 
@@ -185,12 +202,12 @@ public sealed class Phone : IRoomHubReceiver, IAsyncDisposable
 
     void IRoomHubReceiver.OnResult(RoomResult result) => Hear(() =>
     {
-        if (_battle is not null && Fight!.Fight == result.Fight) _facts.End = (Tick, _battle.StateHash());
+        if (_battle is not null && Fight!.Fight == result.Fight) (_facts.End, _facts.Played) = ((Tick, _battle.StateHash(), _battle.State.Outcome), new(Tick, true, _inputs, _units));
         else _facts.Wrong.Enqueue($"the result of fight {result.Fight}, which was never shown");
         (Result, _taps) = (result, null);
     });
 
-    void IRoomHubReceiver.OnReward(RoomReward reward) { } // Pay.cs
+    void IRoomHubReceiver.OnReward(RoomReward reward) { } // Pay.cs looks at what the database has: most phones have gone by now
 
     void IRoomHubReceiver.OnPhrase(RoomPhrase phrase) { }
 
@@ -222,11 +239,13 @@ public sealed class Phone : IRoomHubReceiver, IAsyncDisposable
         var now = new BattleInput[inputs.Length];
         while (Tick < to)
         {
-            var count = 0;
+            var first = next;
             for (; next < inputs.Length && inputs[next].Tick == Tick + 1; next++)
-                now[count++] = new(inputs[next].Tick, inputs[next].PlayerSlot, inputs[next].UnitSlot, (InputAction)inputs[next].Action, inputs[next].Target);
-            _battle!.Step(now.AsSpan(0, count));
+                now[next] = new(inputs[next].Tick, inputs[next].PlayerSlot, inputs[next].UnitSlot, (InputAction)inputs[next].Action, inputs[next].Target);
+            _battle!.Step(now.AsSpan(first, next - first));
         }
+        _inputs.AddRange(now.AsSpan(0, next));
+        _facts.Played = new(Tick, false, _inputs, _units);
         if (next < inputs.Length) _facts.Wrong.Enqueue($"an input for tick {inputs[next].Tick} came with the steps to {to}");
         while (_taps is { } taps && taps.Current.Tick <= Tick)
         {
@@ -240,14 +259,23 @@ public sealed class Phone : IRoomHubReceiver, IAsyncDisposable
     {
         var mine = Enumerable.Range(0, Fight!.Units.Length).Where(place => Fight.Units[place].PlayerSlot == Room!.You).ToArray();
         var request = new RoomTapRequest { RequestId = Guid.NewGuid(), SeenTick = Tick, Unit = mine[tap.Unit % mine.Length], Action = (int)tap.Action, Target = tap.Target };
-        Interlocked.Increment(ref _facts.Taps);
-        try
+        var fact = new TapFact(Tick, Fight.Units[request.Unit].UnitSlot, tap.Action, tap.Target);
+        _facts.Taps.Enqueue(fact);
+        await Task.WhenAll(SendAsync(0), tap.IsTwice ? SendAsync(AgainAfterMs) : Task.CompletedTask);
+
+        async Task SendAsync(int afterMs)
         {
-            if (await AskAsync(hub => hub.Tap(request)) is { } no) Count(no);
-        }
-        catch (Exception e) when (e is RpcException or OperationCanceledException or ObjectDisposedException or IOException or TimeoutException)
-        {
-            Count("no answer"); // the connection is gone, or it was the last word
+            try
+            {
+                if (afterMs > 0) await Task.Delay(afterMs);
+                var no = await AskAsync(hub => hub.Tap(request));
+                fact.Answer(no);
+                if (no is not null) Count(no);
+            }
+            catch (Exception e) when (e is RpcException or OperationCanceledException or ObjectDisposedException or IOException or TimeoutException)
+            {
+                Count("no answer"); // the connection is gone, or it was the last word
+            }
         }
 
         void Count(string code) => _facts.Refused.AddOrUpdate(code, 1, (_, was) => was + 1);

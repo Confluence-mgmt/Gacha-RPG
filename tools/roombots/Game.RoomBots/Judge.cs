@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text;
 using Game.Contracts;
 using Game.Server.Rooms;
+using Game.Sim;
 
 namespace Game.RoomBots;
 
@@ -27,8 +28,19 @@ public sealed class PhoneFacts(BotPlan plan)
     /// <summary>The result, live or from GetLastRoomFight.</summary>
     public RoomOutcome? Heard { get; set; }
 
-    /// <summary>The last tick and the state after it, as this phone worked them out itself.</summary>
-    public (int Tick, ulong Hash)? End { get; set; }
+    /// <summary>The last tick, the state after it and who has won, as this phone worked them out itself.</summary>
+    public (int Tick, ulong Hash, BattleOutcome Outcome)? End { get; set; }
+
+    public Guid Player { get; set; }
+
+    /// <summary>In the fight. -1: it never saw one.</summary>
+    public int Seat { get; set; } = -1;
+
+    /// <summary>With what the fight began, for whoever wants to play it again.</summary>
+    public RoomFightInfo? Info { get; set; }
+
+    /// <summary>Everything that this phone was told of the fight.</summary>
+    public Played? Played { get; set; }
 
     /// <summary>Hashes of the server that were the same here.</summary>
     public int Hashes;
@@ -45,7 +57,7 @@ public sealed class PhoneFacts(BotPlan plan)
     /// <summary>What an honest app could not get over.</summary>
     public string? GaveUp { get; set; }
 
-    public int Taps;
+    public ConcurrentQueue<TapFact> Taps { get; } = [];
 
     /// <summary>How often each code came as the answer to a tap.</summary>
     public ConcurrentDictionary<string, int> Refused { get; } = [];
@@ -53,11 +65,14 @@ public sealed class PhoneFacts(BotPlan plan)
     /// <summary>Connections that ended without being planned.</summary>
     public ConcurrentQueue<string> Dropped { get; } = [];
 
+    /// <summary>Those that the plan ended, one after the other.</summary>
+    public List<Absence> Absences { get; } = [];
+
+    /// <summary>On purpose: the ticks on the screen when the player said so, and when the server had heard it.</summary>
+    public (int Asked, int Answered)? Leaves { get; set; }
+
     public int CameBack;
 }
-
-/// <param name="Result">Null: open.</param>
-public sealed record SavedEnd(Guid Fight, string? Result, int? Ticks, ulong? Hash);
 
 public sealed class RoomFacts(RoomPlan plan)
 {
@@ -71,7 +86,7 @@ public sealed class RoomFacts(RoomPlan plan)
     public string? Why { get; set; }
 
     /// <summary>What the database says, after the run.</summary>
-    public SavedEnd? Saved { get; set; }
+    public SavedFight? Saved { get; set; }
 
     /// <summary>How often the server was too full to open it. It is tried again, like a player does.</summary>
     public int Full { get; set; }
@@ -103,12 +118,17 @@ public sealed record Leftover
     /// <summary>Bytes of the heap after a full collection, more than before the first room.</summary>
     public long Grown { get; init; }
 
+    /// <summary>
+    /// Whether rooms were played before the first look at the heap. Without them the growth is that of a server that just begins: compiled code, pools, connections. It says nothing about rooms, so then nobody judges it.
+    /// </summary>
+    public bool IsWarm { get; init; }
+
     /// <summary>Lines of the server's log that are errors, after its start: that names what the config does not have yet.</summary>
     public int Errors { get; init; }
 
     public override string ToString() => $"{Rooms} rooms, {Phones} phones, {Fights} fights on the server; {OpenInDatabase} open fights and {FightersInDatabase} fighters in the database; "
         + $"{StillInMemory.Length} of {Seen} watched things still in memory{(StillInMemory.Length == 0 ? "" : " (" + string.Join(", ", StillInMemory.CountBy(name => name).Select(kind => $"{kind.Value} {kind.Key}")) + ")")}; "
-        + $"heap {Grown / 1e6:+0.0;-0.0} MB; {Errors} errors in the log";
+        + $"heap {Grown / 1e6:+0.0;-0.0} MB{(IsWarm ? "" : ", not judged: the server was cold")}; {Errors} errors in the log";
 }
 
 public sealed record Finding(bool IsGood, string Text)
@@ -116,11 +136,15 @@ public sealed record Finding(bool IsGood, string Text)
     public override string ToString() => $"{(IsGood ? "good" : "BAD ")}  {Text}";
 }
 
-public sealed record Verdict(Finding Finish, Finding Truth, Finding Leftover, int Counted, int Finished)
+/// <param name="Suspects">The rooms with something wrong in what was played: <see cref="Crowd"/> writes down everything about them.</param>
+public sealed record Verdict(Finding Finish, Finding Truth, Finding Deeds, Finding Lines, Finding Pay, Finding Leftover, int Counted, int Finished, IReadOnlyList<RoomFacts> Suspects)
 {
-    public bool IsGood => Finish.IsGood && Truth.IsGood && Leftover.IsGood;
+    public bool IsGood => Finish.IsGood && Truth.IsGood && Deeds.IsGood && Lines.IsGood && Pay.IsGood && Leftover.IsGood;
 
-    public override string ToString() => $"finish    {Finish}\ntruth     {Truth}\nleftover  {Leftover}";
+    /// <summary>What there was to judge, over all rooms.</summary>
+    public required Deeds[] Seen { get; init; }
+
+    public override string ToString() => $"finish    {Finish}\ntruth     {Truth}\ndeeds     {Deeds}\nlines     {Lines}\npay       {Pay}\nleftover  {Leftover}";
 }
 
 /// <summary>The words of README.md as code. It was there before the first measurement.</summary>
@@ -135,19 +159,45 @@ public static class Judge
     /// <summary>A room with its fight and phones is many times that.</summary>
     private const long HeapPerRoom = 10_000;
 
+    /// <summary>
+    /// Of the taps that nothing kept from counting (<see cref="Deeds.InTheClear"/>). A tap is too late when the screen is more than a second behind: two or more losses in a row on a line with up to 5%, so
+    /// about one in a hundred. A busy machine makes it more. One in ten is what a player would feel.
+    /// </summary>
+    public const double MostRefused = 0.10;
+
+    /// <summary>
+    /// Connections that nobody planned, for each phone and minute of a fight. The line of the bots breaks one when three losses in a row make a hole of more than the 2 seconds after which the server gives a phone up. With
+    /// about 12 messages a second and between 0 and 5% loss that is 720 x 0.05^3 / 4 = 0.02 a minute. Five times that is still a bad line, more is a server that cuts phones off.
+    /// </summary>
+    public const double MostBreaks = 0.1;
+
+    /// <summary>So that a run of a few minutes is not red by one unlucky line.</summary>
+    private const int BreaksOnce = 2;
+
     private const int MostNamed = 10;
 
-    public static Verdict Of(IReadOnlyList<RoomFacts> rooms, Leftover left)
+    /// <param name="unpaid">What <see cref="Pay"/> has found.</param>
+    public static Verdict Of(IReadOnlyList<RoomFacts> rooms, Leftover left, IReadOnlyList<string> unpaid)
     {
         var counted = rooms.Where(room => !room.Plan.IsLeftOut).ToArray();
         var unfinished = counted.Select(room => (room.Plan.Number, Why: WhyNotFinished(room))).Where(room => room.Why is not null).ToArray();
         var finished = counted.Length - unfinished.Length;
         var wrong = rooms.SelectMany(room => WhatIsWrong(room).Select(what => (room.Plan.Number, Why: (string?)what))).ToArray();
+        var deeds = rooms.Select(room => new Deeds(room)).ToArray();
+        var undone = rooms.Zip(deeds).SelectMany(one => one.Second.Wrong.Select(what => (one.First.Plan.Number, Why: (string?)what))).ToArray();
+        var (clear, refused) = (deeds.Sum(one => one.InTheClear), deeds.Sum(one => one.Refused));
+        var breaks = rooms.Sum(room => room.Phones.Sum(phone => phone.Dropped.Count));
+        var minutes = rooms.Sum(room => (room.Saved?.Ticks ?? 0) * (double)room.Phones.Count(phone => phone.Seat >= 0)) / (60 * SimInfo.TicksPerSecond);
         return new(
             new(counted.Length > 0 && finished >= LeastFinished * counted.Length, $"{finished} of {counted.Length} rooms finished, {rooms.Count - counted.Length} left out by plan{Named(unfinished)}"),
             new(rooms.Count > 0 && wrong.Length == 0, $"{rooms.Sum(room => room.Phones.Sum(phone => (long)phone.Hashes))} hashes were the same on phone and server, {wrong.Length} things wrong{Named(wrong)}"),
-            new(left is { Rooms: 0, Phones: 0, Fights: 0, OpenInDatabase: 0, FightersInDatabase: 0, Held: 0, Seen: > 0, Errors: 0 } && left.Grown <= HeapOnce + (HeapPerRoom * rooms.Count), left.ToString()),
-            counted.Length, finished);
+            new(undone.Length == 0 && refused <= MostRefused * clear, $"{refused} of {clear} taps in the clear refused; {deeds.Sum(one => one.Repeated)} sent twice counted once; auto took over {deeds.Sum(one => one.TakenOver)} times after a loss"
+                + $" and {deeds.Sum(one => one.TakenOverFromLeaver)} times after leaving, and gave back {deeds.Sum(one => one.Restored)} times; {undone.Length} things wrong{Named(undone)}"),
+            new(breaks <= BreaksOnce + (MostBreaks * minutes), $"{breaks} connections broke without a plan in {minutes:F0} minutes of all phones, {BreaksOnce + (MostBreaks * minutes):F0} are allowed"),
+            new(unpaid.Count == 0, $"{unpaid.Count} things wrong{string.Concat(unpaid.Take(MostNamed).Select(what => $"\n            {what}"))}"),
+            new(left is { Rooms: 0, Phones: 0, Fights: 0, OpenInDatabase: 0, FightersInDatabase: 0, Held: 0, Seen: > 0, Errors: 0 } && (!left.IsWarm || left.Grown <= HeapOnce + (HeapPerRoom * rooms.Count)), left.ToString()),
+            counted.Length, finished, [.. rooms.Where(room => wrong.Concat(undone).Any(one => one.Number == room.Plan.Number))])
+        { Seen = deeds };
     }
 
     /// <returns>Null: it did.</returns>
@@ -176,9 +226,25 @@ public static class Judge
             foreach (var what in phone.Wrong) yield return $"{name}: {what}";
             if (room.Saved is not { Result: "won" or "lost" } saved) continue;
             if (phone.State == PhoneEnd.There && phone.Heard is not null && phone.End is null) yield return $"{name} heard the result and has no end of its own";
+            if (phone.End is { } own && (own.Outcome == BattleOutcome.Victory) != (saved.Result == "won")) yield return $"{name} saw {own.Outcome} on its own screen, and the server says {saved.Result}";
+            if (phone is { End.Outcome: BattleOutcome.Running, State: PhoneEnd.There }) yield return $"{name} heard the result in the middle of the fight, at tick {phone.End.Value.Tick}";
             if (phone is { State: PhoneEnd.There, Hashes: 0, HashesDue: > 0 }) yield return $"{name} compared nothing";
             if (phone.End is { } end && (end.Tick != saved.Ticks || end.Hash != saved.Hash)) yield return $"{name} ended at tick {end.Tick} with {end.Hash:x16}, the server at {saved.Ticks} with {saved.Hash:x16}";
+            foreach (var what in WhatIsStored(phone, saved)) yield return what;
         }
+    }
+
+    /// <summary>What the server wrote about each player, against what the phones know.</summary>
+    private static IEnumerable<string> WhatIsStored(PhoneFacts phone, SavedFight saved)
+    {
+        if (Array.Find(saved.Seats, seat => seat.Player == phone.Player) is not { } seat) yield break;
+        var name = $"phone {phone.Plan.Number}";
+        // After the last tick there is nothing to leave, and the last ones may not have been on the screen.
+        var hasLeft = phone is { State: PhoneEnd.Left, Leaves: { } leaves } && leaves.Answered + 5 < saved.Ticks;
+        if (hasLeft && seat.State != "none") yield return $"{name} left in tick {phone.Leaves!.Value.Answered}, and is {seat.State}";
+        if (phone.State != PhoneEnd.Left && seat.State != "paid") yield return $"{name} did not leave, and is {seat.State}";
+        if (phone.Taps.Any(tap => tap.IsAccepted) && seat.Acted != true) yield return $"{name} tapped, and the server says that it did nothing";
+        if (phone.Taps.All(tap => tap.IsRefused) && seat.Acted != false) yield return $"{name} did nothing, and the server says that it tapped";
     }
 
     private static string Named(IReadOnlyCollection<(int Room, string? Why)> all)

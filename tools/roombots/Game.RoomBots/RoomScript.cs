@@ -39,6 +39,7 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
     private async Task PlayAsync(BotPlan bot)
     {
         var facts = _facts.Phones[bot.Number];
+        facts.Player = people[bot.Number].Id;
         try
         {
             if (await SitDownAsync(bot) is not { } phone) return;
@@ -139,6 +140,7 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
             if (Stopwatch.GetElapsedTime(until) > Patience) throw new GaveUpException($"no fight, the room is in {phone.Room?.Stage}, {phone.Room?.Problem}");
             if (phone.Dropped is not null || phone.Closed is not null)
             {
+                _facts.Phones[bot.Number].Dropped.Enqueue($"before the fight: {phone.Closed?.Code ?? phone.Dropped}");
                 if (await AgainAsync(phone, bot, 500) is not { } next) return null;
                 phone = next;
                 continue;
@@ -180,6 +182,7 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
         {
             if (phone.Fight is null) // dropped again on the way in
             {
+                facts.Dropped.Enqueue($"on the way back: {phone.Closed?.Code ?? phone.Dropped}");
                 if (await AgainAsync(phone, bot, 500) is not { } retry) return;
                 phone = retry;
                 continue;
@@ -235,7 +238,12 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
         {
             try
             {
-                if (!isOut) Must("leave the fight", await phone.AskAsync(hub => hub.Leave(Plain)));
+                if (!isOut)
+                {
+                    var asked = phone.Tick;
+                    Must("leave the fight", await phone.AskAsync(hub => hub.Leave(Plain)));
+                    if (asked >= 0) facts.Leaves = (asked, phone.Tick);
+                }
                 (isOut, facts.State) = (true, PhoneEnd.Left);
                 await Task.Delay(1_000);
                 var no = await phone.AskAsync(hub => hub.Join(Join("")));
