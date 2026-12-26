@@ -6,5 +6,25 @@
     { "unit": "u02", "equipment": ["eq_storm_glass", "eq_tuning_fork", "eq_warding_bell"] },
     { "unit": "u04", "equipment": ["eq_yoke_hammer", "eq_warding_bell", "eq_tuning_fork"] },
     { "unit": "u05", "equipment": ["eq_mending_chime", "eq_storm_glass", "eq_warding_bell"] }
+  ],
+  "newTeams": [
+    {
+      "upToLevel": 1,
+      "units": [
+        { "unit": "u01", "equipment": [null, null, null] },
+        { "unit": "u04", "equipment": [null, null, null] },
+        { "unit": "u05", "equipment": [null, null, null] },
+        { "unit": "u06", "equipment": [null, null, null] }
+      ]
+    },
+    {
+      "upToLevel": 15,
+      "units": [
+        { "unit": "u01", "equipment": ["eq_worn_clapper_spear", null, null] },
+        { "unit": "u04", "equipment": ["eq_worn_clapper_spear", null, null] },
+        { "unit": "u05", "equipment": ["eq_worn_mending_chime", null, null] },
+        { "unit": "u06", "equipment": ["eq_worn_clapper_spear", null, null] }
+      ]
+    }
   ]
 }

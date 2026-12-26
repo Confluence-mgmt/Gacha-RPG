@@ -160,6 +160,18 @@ public sealed class EconomyIsReadTests
         }
     }
 
+    /// <summary>The validator refuses these too. Should it miss one like them, the server still says no before players are on it.</summary>
+    [Fact]
+    public void AStoryThatDoesNotFitTogetherIsRefusedToo()
+    {
+        Assert.Empty(Game.Server.Configs.ServerConfig.Usable(ConfigLoader.Load(TestConfig.Shipped)));
+        var root = ConfigLoader.Parse(TestConfig.Shipped, "stages");
+        root["stages"]!.Single(stage => (string?)stage["id"] == "s1_7")["story"]!["after"] = new JArray("s1_8");
+        var problem = Assert.Single(Game.Server.Configs.ServerConfig.Usable(ConfigLoader.Load(TestConfig.Shipped.With("stages", root.ToString()))));
+        Assert.Equal("stages", problem.File);
+        Assert.Contains("s1_8 does not come before it", problem.Reason);
+    }
+
     [Fact]
     public void AVersionFromBeforeTheRulesSaysSo()
     {

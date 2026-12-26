@@ -134,10 +134,19 @@
     "difficulty": {
       "points": [
         { "level": 1, "unitAtk": 435, "unitHp": 960, "partyDamagePerSecond": 460, "gauge": "new_team" },
+        { "level": 5, "unitAtk": 546, "unitHp": 1204, "partyDamagePerSecond": 860, "gauge": "new_team" },
+        { "level": 10, "unitAtk": 684, "unitHp": 1510, "partyDamagePerSecond": 1350, "gauge": "new_team" },
         { "level": 15, "unitAtk": 823, "unitHp": 1816, "partyDamagePerSecond": 1850, "gauge": "new_team" },
+        { "level": 20, "unitAtk": 961, "unitHp": 2121, "partyDamagePerSecond": 2420, "gauge": "new_team" },
+        { "level": 25, "unitAtk": 1100, "unitHp": 2427, "partyDamagePerSecond": 2980, "gauge": "new_team" },
         { "level": 30, "unitAtk": 1238, "unitHp": 2733, "partyDamagePerSecond": 3550, "gauge": "end_of_story" },
+        { "level": 35, "unitAtk": 1377, "unitHp": 3038, "partyDamagePerSecond": 4200, "gauge": "end_of_story" },
+        { "level": 40, "unitAtk": 1515, "unitHp": 3344, "partyDamagePerSecond": 4850, "gauge": "end_of_story" },
         { "level": 45, "unitAtk": 1654, "unitHp": 3649, "partyDamagePerSecond": 5500, "gauge": "end_of_story" },
+        { "level": 50, "unitAtk": 1792, "unitHp": 3955, "partyDamagePerSecond": 6190, "gauge": "end_of_story" },
+        { "level": 55, "unitAtk": 1931, "unitHp": 4261, "partyDamagePerSecond": 6880, "gauge": "end_of_story" },
         { "level": 60, "unitAtk": 2069, "unitHp": 4566, "partyDamagePerSecond": 7570, "gauge": "end_of_story" },
+        { "level": 65, "unitAtk": 2208, "unitHp": 4872, "partyDamagePerSecond": 8460, "gauge": "end_of_story" },
         { "level": 70, "unitAtk": 2346, "unitHp": 5178, "partyDamagePerSecond": 9360, "gauge": "end_of_story" },
         { "level": 80, "unitAtk": 2623, "unitHp": 5789, "partyDamagePerSecond": 11200, "gauge": "raid_ready" },
         { "level": 90, "unitAtk": 2900, "unitHp": 6400, "partyDamagePerSecond": 13700, "gauge": "raid_ready" }
