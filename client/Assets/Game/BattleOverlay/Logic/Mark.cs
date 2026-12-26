@@ -134,11 +134,15 @@ namespace Game.BattleOverlay
         private readonly Dictionary<string, Mark> _byName = new Dictionary<string, Mark>(StringComparer.Ordinal);
         private readonly List<Mark> _marks = new List<Mark>();
 
-        public Group(string id, Box box)
+        public Group(string id, Box box, int layer = 0)
         {
             Id = id;
             Box = box;
+            Layer = layer;
         }
+
+        /// <summary>Those of one layer are painted together. What moves all the time has another one than what stands still.</summary>
+        public int Layer { get; }
 
         public string Id { get; }
 
@@ -180,6 +184,13 @@ namespace Game.BattleOverlay
             return this;
         }
 
+        /// <summary>Paints one right over another, under all that came between.</summary>
+        internal void PutOver(Mark mark, Mark other)
+        {
+            _marks.Remove(mark);
+            _marks.Insert(_marks.IndexOf(other) + 1, mark);
+        }
+
         public Mark Picture(string name, Box box, string picture, string tint, string counts = "art") =>
             Add(new Piece(Id + name, PieceKind.Picture, box) { Picture = picture, Tint = tint, Counts = counts });
 
@@ -202,11 +213,25 @@ namespace Game.BattleOverlay
         public Glass Glass { get; }
         public IReadOnlyList<Group> Groups => _groups;
 
+        /// <summary>For the groups that are added from now on. It only grows, so that the order stays.</summary>
+        public int Layer { get; private set; }
+
+        public void NextLayer() => Layer++;
+
         public Group Add(string id, Box box)
         {
-            var group = new Group(id, box);
+            var group = new Group(id, box, Layer);
             _groups.Add(group);
+            Version++;
             return group;
+        }
+
+        /// <summary>One higher when a group came or went. That happens when a text opens, never from picture to picture.</summary>
+        public int Version { get; private set; }
+
+        public void Remove(Group group)
+        {
+            if (_groups.Remove(group)) Version++;
         }
 
         /// <summary>A part of the kit as one group.</summary>
@@ -215,17 +240,34 @@ namespace Game.BattleOverlay
         /// <summary>What can be seen now, as the kit writes it down: for captures and the checks of tools/ui. Not for the fight, it makes garbage.</summary>
         public IEnumerable<Piece> Pieces()
         {
+            foreach (var painted in Painted()) yield return painted.Piece;
+        }
+
+        /// <summary>The same with how solid, how dark and how large each one is.</summary>
+        public IEnumerable<(Piece Piece, float Alpha, float Dark, float Scale)> Painted()
+        {
             foreach (var group in _groups)
             {
                 if (!group.On || group.Alpha <= .02f) continue;
                 foreach (var m in group.Marks)
                 {
                     if (!m.On || m.Alpha <= .02f || (m.Kind == PieceKind.Word && m.Count == 0)) continue;
-                    yield return new Piece(m.Id, m.Kind, Placed(group, m.Box))
+                    var piece = new Piece(m.Id, m.Kind, Placed(group, m.Box))
                     {
-                        Picture = m.Picture, Tint = m.Tint, Share = m.Share, Text = m.Text, Role = m.Role, WordColor = m.WordColor, Align = m.Align,
-                        Lines = m.Lines, Cover = m.Cover, Counts = m.Counts, Part = m.Part, Hit = m.Hit is { } hit ? Placed(group, hit) : (Box?)null,
+                        Picture = m.Picture,
+                        Tint = m.Tint,
+                        Share = m.Share,
+                        Text = m.Text,
+                        Role = m.Role,
+                        WordColor = m.WordColor,
+                        Align = m.Align,
+                        Lines = m.Lines,
+                        Cover = m.Cover,
+                        Counts = m.Counts,
+                        Part = m.Part,
+                        Hit = m.Hit is { } hit ? Placed(group, hit) : (Box?)null,
                     };
+                    yield return (piece, group.Alpha * m.Alpha, group.Dark, group.Scale);
                 }
             }
         }

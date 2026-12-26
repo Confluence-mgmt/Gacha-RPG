@@ -1,0 +1,231 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Game.BattleView;
+using Game.Sim;
+using Game.UiKit;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+
+namespace Game.BattleOverlay.Tests
+{
+    /// <summary>
+    /// Where everything stands on the three kinds of glass, against docs/REFERENCE_TOUR.md, and the pieces for the pictures that are made
+    /// without Unity: client/Build/pieces, drawn by UiKit/Preview~/preview.mjs.
+    /// </summary>
+    public sealed class ScreenshotTests
+    {
+        /// <summary>"The fight" in docs/REFERENCE_TOUR.md: from, to, across, down. The recording is 1080 x 1871.</summary>
+        private const float TourHeight = 1871, Eye = 8;
+
+        [Test]
+        public void Battle()
+        {
+            for (var glass = 0; glass < 3; glass++)
+            {
+                var (name, size) = Desk.Glasses[glass];
+                var desk = new Desk(Fights.Start(1), glass);
+                desk.Until(() => desk.Overlay.Bosses[0].AreRulesShown);
+                var side = (size.Width - 1080) / 2;
+                // What hangs at the top keeps its distance from the top, what stands at the bottom from the bottom.
+                void Stands(string what, Box box, float x1, float x2, float y1, float y2, bool atTop = false)
+                {
+                    var down = atTop ? size.Above : size.Height - size.Below - TourHeight;
+                    Assert.AreEqual(x1 + side, box.X, Eye, "{0} {1}: left", name, what);
+                    Assert.AreEqual(x2 + side, box.Right, Eye, "{0} {1}: right", name, what);
+                    Assert.AreEqual(y1 + down, box.Y, Eye, "{0} {1}: top", name, what);
+                    Assert.AreEqual(y2 + down, box.Bottom, Eye, "{0} {1}: bottom", name, what);
+                }
+                Box All(params string[] ids) => ids.Select(desk.BoxOf).Aggregate(Around);
+                Stands("Menu", desk.BoxOf("Menu"), 883, 1077, 16, 116, true);
+                Stands("ring", desk.BoxOf("Next blow"), 485, 595, 170, 280, true);
+                Stands("cards", All("Card 1", "Card 4"), 3, 1077, 1104, 1372);
+                Stands("items", All("Item 1", "Item 12"), 10, 1070, 1382, 1821);
+                Stands("Auto", desk.BoxOf("Auto"), 902, 1068, 917, 989);
+                var boss = desk.Group("Boss");
+                Stands("life", boss["/Life"].Box, 135, 1035, 994, 1024);
+                Stands("element", boss["/Element"].Box, 28, 128, 962, 1062);
+                Assert.AreEqual(271, desk.BoxOf("Card 2").X - desk.BoxOf("Card 1").X, 1, "one card to the next");
+                Assert.AreEqual(238, desk.BoxOf("Item 5").Width);
+                Assert.AreEqual(132, desk.BoxOf("Item 5").Height);
+
+                // Nothing overlaps, nothing is cut off, also while the cards are lifted and every sign is lit.
+                foreach (var state in new[] { "boss", "full", "dead" })
+                {
+                    if (state == "full") foreach (var unit in desk.Fight.State.Units.Take(4)) unit.Gauge.Milli = unit.Gauge.MaxMilli;
+                    if (state == "dead") foreach (var unit in desk.Fight.State.Units.Take(4)) (unit.Health, unit.Alive) = (0, false);
+                    for (var i = 0; i < 60; i++) desk.Overlay.Draw(Fights.Picture);
+                    var pieces = desk.Overlay.Sheet.Pieces().ToArray();
+                    foreach (var p in pieces.Where(p => p.Counts != "art" && !p.Id.StartsWith("Hits/") && !p.Id.StartsWith("Used ")))
+                        Assert.IsTrue(size.Safe.Grown(1).Holds(p.Box.X, p.Box.Y) && size.Safe.Grown(1).Holds(p.Box.Right, p.Box.Bottom), "{0} {1}: {2} is cut off at {3}", name, state, p.Id, p.Box);
+                    var solid = desk.Overlay.Sheet.Groups.Where(g => g.On && (g.Id.StartsWith("Card") || g.Id.StartsWith("Item") || g.Id == "Boss" || g.Id == "Auto" || g.Id == "Menu" || g.Id == "Speed" || g.Id == "Rules" || g.Id == "Next blow"))
+                        .Select(g => (g.Id, Pieces: pieces.Where(p => p.Id.StartsWith(g.Id + "/") || p.Id == g.Id).ToArray())).ToArray(); // piece by piece: Auto stands in the corner over the end of the health bar
+                    Assert.AreEqual(4 + 12 + 6, solid.Length, name + " " + state);
+                    for (var i = 0; i < solid.Length; i++)
+                        for (var k = i + 1; k < solid.Length; k++)
+                            foreach (var a in solid[i].Pieces)
+                                foreach (var b in solid[k].Pieces)
+                                    Assert.IsNull(a.Box.Within(b.Box.Grown(-.5f)), "{0} {1}: {2} lies on {3}", name, state, a.Id, b.Id);
+                }
+                foreach (var word in desk.Overlay.Sheet.Pieces().Where(p => p.Kind == PieceKind.Word && !p.Lines))
+                    Assert.LessOrEqual(Desk.Width(word.Text, word.Role), word.Box.Width + 1, "{0}: '{1}' of {2} is too long for its place", name, word.Text, word.Id);
+
+                // A finger finds everything, and between the cards there is no gap.
+                desk = new Desk(Fights.Start(1), glass);
+                for (var column = 0; column < 4; column++)
+                {
+                    var card = desk.BoxOf("Card " + (column + 1));
+                    Assert.AreEqual(new TouchPlace(PlaceKind.Card, column), desk.Overlay.Under(card.X + 4, card.Bottom - 4));
+                    Assert.AreEqual(new TouchPlace(PlaceKind.Card, column), desk.Overlay.Under(card.Right - 4, card.Y + 4));
+                    for (var row = 0; row < 3; row++)
+                    {
+                        var item = desk.BoxOf("Item " + (row * 4 + column + 1));
+                        Assert.AreEqual(new TouchPlace(PlaceKind.Item, column, row), desk.Overlay.Under(item.X + 3, item.Y + 3));
+                        Assert.AreEqual(new TouchPlace(PlaceKind.Item, column, row), desk.Overlay.Under(item.Right - 3, item.Bottom - 3));
+                    }
+                }
+                foreach (var (id, button) in new[] { ("Auto", FightButton.Auto), ("Speed", FightButton.Speed), ("Menu", FightButton.Menu) })
+                    Assert.AreEqual(new TouchPlace(PlaceKind.Button, 0, (int)button), desk.Overlay.Under(desk.BoxOf(id).MiddleX, desk.BoxOf(id).MiddleY), id);
+                Assert.AreEqual(PlaceKind.None, desk.Overlay.Under(size.Width / 2, size.Height * .3f).Kind);
+            }
+        }
+
+        [Test]
+        public void EveryItemHasRoomForItsName()
+        {
+            var words = new FightWords(Fights.Texts(), Fights.Config);
+            foreach (var item in Fights.Config.Tables.EquipmentTable.All)
+            {
+                var full = words.Table.Name("item." + item.Id);
+                var name = ItemPanel.Short(full, t => Desk.Width(t, "small"), 222);
+                Assert.LessOrEqual(Desk.Width(name, "small"), 222, item.Id);
+                StringAssert.EndsWith(name, full);
+                if (Desk.Width(full, "small") <= 222) Assert.AreEqual(full, name);
+            }
+            foreach (var enemy in Fights.Config.Tables.EnemyTable.All) Assert.LessOrEqual(Desk.Width(words.NameOf(enemy.Id), "label"), 385, enemy.Id);
+            foreach (var enemy in Fights.Config.Tables.EnemyTable.All) Assert.LessOrEqual(Desk.Width(words.NameOf(enemy.Id), "small"), 220, enemy.Id);
+            foreach (var stage in Fights.Config.Tables.StageTable.All) Assert.LessOrEqual(Desk.Width(words.NameOfStage(stage.Id), "title"), 920, stage.Id);
+        }
+
+        /// <summary>The moments that tell the most, each on every glass, written down for the preview.</summary>
+        [Test]
+        public void PiecesForThePreview()
+        {
+            for (var glass = 0; glass < 3; glass++)
+            {
+                var i = glass;
+                Write("fight-boss", i, d => { d.Until(() => d.Overlay.Bosses[0].AreRulesShown); d.Rest(4); });
+                Write("fight-first", i, d => d.Rest(1.4f));
+                Write("fight-opening", i, d => d.Rest(.7f), false);
+                Write("fight-way", i, d => { d.Until(() => d.Fight.Moment.Kind == MomentKind.Between); d.Rest(1.55f); });
+                Write("fight-last", i, d => { d.Until(() => d.Group("Last/1").On); d.Rest(1); });
+                Write("fight-ready", i, d =>
+                {
+                    d.Until(() => d.Overlay.Bosses[0].IsShown);
+                    d.Rest(8);
+                    var units = d.Fight.State.Units;
+                    for (var u = 0; u < 4; u++) units[u].Gauge.Milli = Math.Min(units[u].Gauge.MaxMilli, 130_000 + 85_000 * u);
+                    units[2].Health = units[2].MaxHealth / 6;
+                    d.Rest(.5f);
+                });
+                Write("fight-drag", i, d =>
+                {
+                    d.Rest(1);
+                    var item = d.BoxOf("Item 1");
+                    d.Overlay.Gestures.Down(1, item.MiddleX, item.MiddleY);
+                    d.Overlay.Gestures.Move(1, d.BoxOf("Card 3").MiddleX, d.BoxOf("Card 3").MiddleY);
+                    d.Rest(.3f);
+                });
+                Write("fight-read", i, d =>
+                {
+                    d.Rest(1);
+                    d.Overlay.Gestures.Down(1, d.BoxOf("Item 5").MiddleX, d.BoxOf("Item 5").MiddleY);
+                    d.Rest(1);
+                });
+                Write("fight-won", i, d => { d.Until(() => d.Overlay.End.Phase == EndPhase.Word); d.Rest(1.1f); });
+                Write("fight-results", i, d => d.Until(() => d.Overlay.End.Phase == EndPhase.Results), true, d => new Pages(d.Overlay, "The Fire Giant", 5).Results(d.Page("results")));
+                Write("fight-paused", i, d => d.Rest(20), true, d => new Pages(d.Overlay, "The Fire Giant", 5).Paused(d.Page("paused")));
+                Write("fight-offer", i, d => { d.Overlay.End.MayContinue = true; d.Until(() => d.Overlay.End.Phase == EndPhase.Offer); }, true, d => new Pages(d.Overlay, "The Fire Giant", 5).Offer(d.Page("offer")), true);
+            }
+        }
+
+        /// <summary>Unity is not there: the field and the figures are the kit's own sample pictures, at the places that BattleView says.</summary>
+        private static void Write(string screen, int glass, Action<Desk> play, bool skipsOpening = true, Func<Desk, ScreenLayout>? page = null, bool loses = false)
+        {
+            var fight = Fights.Start(1, s => !loses ? Fights.WithADraughtForOne(s) : s with { Players = s.Players.Select(p => p with { Unit = p.Unit with { MaxHealth = 60, Attack = 1 } }).ToArray() });
+            if (!skipsOpening) fight = FightOrder.Test(Fights.Config, 1).Start(Fights.Config);
+            var desk = new Desk(fight, glass);
+            play(desk);
+            var size = desk.Glass;
+            var pieces = new JArray { Json(new Piece("Place", PieceKind.Picture, new Box(0, 0, size.Width, desk.Field.FieldHeight + 20)) { Picture = "place_field", Cover = true }, 1, 0) };
+            var kinds = 0;
+            foreach (var figure in fight.Figures.OrderBy(f => fight.Place(desk.Field, f).FeetY))
+            {
+                var seen = figure.OpacityAt(fight.Clock.Time);
+                if (seen <= 0) continue;
+                var place = fight.Place(desk.Field, figure);
+                var picture = figure.IsGiant ? "boss" : "fighter" + (figure.IsEnemy ? "" : new[] { "", "2", "3", "4" }[figure.Unit.Index % 4]);
+                var wide = figure.IsGiant ? place.Height : place.Height * 200 / 240;
+                pieces.Add(Json(new Piece("Figure " + ++kinds, PieceKind.Picture, new Box(place.X - wide / 2, place.HeadY, wide, place.Height)) { Picture = picture, Tint = figure.IsEnemy && !figure.IsGiant ? "faded" : "" }, seen, 0));
+            }
+            var drawn = desk.Overlay.Sheet.Pieces().ToList();
+            var k = 0;
+            foreach (var (piece, alpha, dark, scale) in desk.Overlay.Sheet.Painted())
+            {
+                pieces.Add(Json(piece, alpha, dark, scale));
+                k++;
+            }
+            Assert.AreEqual(drawn.Count, k);
+            if (page != null)
+            {
+                var layout = page(desk);
+                var more = Composer.Pieces(layout, new Placing(size, layout), Desk.Look).ToArray();
+                foreach (var p in more) pieces.Add(Json(p, 1, 0));
+                drawn = more.ToList(); // the checks look at the page that lies on top
+            }
+            var file = Path.Combine(Fights.InRepo("client"), "Build/pieces", Look.Plain, screen, Desk.Glasses[glass].Name + ".json");
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, new JObject { ["pieces"] = pieces, ["layout"] = JObject.Parse(CaptureFile.Write(drawn, Desk.Look, size, _ => new Box[0], null, null)) }.ToString(Formatting.None));
+        }
+
+        private static JObject Json(Piece p, float alpha, float dark, float scale = 1)
+        {
+            var look = Desk.Look;
+            JObject Role(Role r) => new JObject
+            {
+                ["file"] = r.FontFile,
+                ["size"] = r.Size * scale,
+                ["outline"] = r.Outline == "" ? "" : look.Color(r.Outline).Hex,
+                ["width"] = r.OutlineWidth,
+                ["shadow"] = r.ShadowDown,
+            };
+            return new JObject
+            {
+                ["id"] = p.Id,
+                ["kind"] = p.Kind.ToString(),
+                ["box"] = new JArray(p.Box.X, p.Box.Y, p.Box.Width, p.Box.Height),
+                ["picture"] = p.Picture,
+                ["tint"] = p.Tint == "" ? "" : look.Color(p.Tint).Hex,
+                ["alpha"] = (p.Tint == "" ? 1 : look.Color(p.Tint).A) * alpha,
+                ["dark"] = dark,
+                ["share"] = p.Share,
+                ["cover"] = p.Cover,
+                ["align"] = p.Align,
+                ["text"] = p.Text,
+                ["color"] = p.Kind == PieceKind.Word ? look.Color(p.WordColor == "" ? look.Role(p.Role).Color : p.WordColor).Hex : "",
+                ["wrap"] = p.Lines,
+                ["window"] = null,
+                ["slice"] = new JArray(look.SliceDown(p.Picture), look.Slice(p.Picture)),
+                ["role"] = p.Kind == PieceKind.Word ? Role(look.Role(p.Role)) : null,
+            };
+        }
+
+        private static Box Around(Box a, Box b)
+        {
+            float x = Math.Min(a.X, b.X), y = Math.Min(a.Y, b.Y);
+            return new Box(x, y, Math.Max(a.Right, b.Right) - x, Math.Max(a.Bottom, b.Bottom) - y);
+        }
+    }
+}

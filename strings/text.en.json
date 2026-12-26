@@ -101,7 +101,7 @@
   "battle.what.revive": "Back up with {percent}% health",
   "battle.what.spend": "Costs health",
   "battle.what.cooldown": "Skill ready {seconds} s sooner",
-  "battle.what.stat": "{stat} {percent}%",
+  "battle.what.stat": "{stat} ({percent}%)",
   "battle.basis.attack": "your attack",
   "battle.basis.target_health": "their health",
   "battle.basis.own_health": "your health",
