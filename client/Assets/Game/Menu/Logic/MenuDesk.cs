@@ -217,6 +217,7 @@ namespace Game.Menu
                 return false;
             }
             if (!anew && _page.Leaving) return false;
+            if (it.Go == null && Held()) return false;
             if (it.Go != null)
             {
                 it.Go(this);
@@ -235,16 +236,19 @@ namespace Game.Menu
         /// <summary>To another page of the same feature, such as one unit out of a list.</summary>
         public bool Go(MenuPage page)
         {
-            if (_page.Leaving || _over) return false;
+            if (_page.Leaving || _over || Held()) return false;
             Way.Push(Way.Place, page);
             Leave();
             return true;
         }
 
-        /// <summary>One step back. False: this is Home.</summary>
+        /// <summary>The page that stands there does not let the player go yet (MenuPage.MayLeave).</summary>
+        private bool Held() => _shown != null && !_page.Leaving && !_shown.MayLeave();
+
+        /// <summary>One step back. False: this is Home, or the page holds back.</summary>
         public bool Back()
         {
-            if (_page.Leaving || !Way.Pop()) return false;
+            if (_page.Leaving || Held() || !Way.Pop()) return false;
             Leave();
             return true;
         }
@@ -252,6 +256,7 @@ namespace Game.Menu
         /// <summary>The back gesture of the phone: the pop-up first, then the page. False: there is nothing to go back from.</summary>
         public bool BackPressed()
         {
+            if (PopUp == null && Held()) return true; // it is told also while Busy
             if (Busy) return true;
             if (PopUp is { } front)
             {

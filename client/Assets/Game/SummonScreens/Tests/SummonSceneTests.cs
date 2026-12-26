@@ -163,7 +163,16 @@ namespace Game.SummonScreens.Tests
             private readonly DrawnSource _drawn = new DrawnSource();
 
             public IReadOnlyList<string> Names => new[] { "u01" };
-            public UnitArt? Load(string unit) => unit == "u01" ? _drawn.Load(DrawnUnits.Unit) : null;
+
+            /// <summary>The drawn unit under the name of one that the banner is about: its only part has the name of its unit.</summary>
+            public UnitArt? Load(string unit)
+            {
+                if (unit != "u01") return null;
+                var art = _drawn.Load(DrawnUnits.Unit)!;
+                art.Parts.Single().Set = unit;
+                return art;
+            }
+
             public void Free(UnitArt art) => _drawn.Free(art);
         }
     }

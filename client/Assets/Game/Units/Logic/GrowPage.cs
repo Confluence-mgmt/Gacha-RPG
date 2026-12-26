@@ -22,12 +22,15 @@ namespace Game.Units
         /// reaches, UpFor long, two words come letter by letter.
         /// </summary>
         public const float Threads = 1000, Flash = 1500, WordFrom = 1400, WordTo = 3000, RunFrom = 2700, StepTime = 900, SaysFrom = 3000, SaysTo = 6000, UpFor = 800, UpComes = 350;
+
+        /// <summary>For so long after the show the main button does not hear: a tap that was meant for the show came too late, or was the second half of a double tap.</summary>
+        public const float Deaf = 500;
         private const float Share = .6f; // of a step in which the bar runs. The rest it stands.
         private const int MostSteps = 5;
 
         private GrowSheet? _before;
         private string _word = "", _says = "";
-        private float _since;
+        private float _since, _deaf;
         private int _steps, _phase, _asked;
         private float[][] _from = Array.Empty<float[]>();
 
@@ -89,7 +92,9 @@ namespace Game.Units
             if (_phase == 0)
                 foreach (var e in Lights()) yield return e;
             if (_phase == 1 || _phase == 2) yield return Make.Text("Word", "top", 185, 783, 700, 180, _word, "mainBig");
-            if (_phase == 3) yield return Make.Part("Says", "panel", "top", 60, 1030, 960, 120, e => (e.Text2, e.Tint) = (_says, "shade"));
+            if (_phase != 3) yield break;
+            yield return Make.Part("Says", "panel", "top", 60, 1030, 960, 76, e => e.Tint = "shade");
+            yield return Make.Text("Says/Words", "top", 88, 1034, 904, 68, _says, "body", "center");
         }
 
         public sealed override void Tapped(string id)
@@ -101,8 +106,13 @@ namespace Game.Units
                 // a price only now.
                 _before = null;
                 Show();
-                if (id == MenuFrame.Main) return;
+                if (id == MenuFrame.Main)
+                {
+                    _deaf = Deaf;
+                    return;
+                }
             }
+            if (id == MenuFrame.Main && _deaf > 0) return;
             var step = id.Split('/');
             switch (step[0])
             {
@@ -133,6 +143,7 @@ namespace Game.Units
 
         public override void Tick(float milliseconds)
         {
+            _deaf -= milliseconds;
             if (_before == null) return;
             _since += milliseconds;
             var end = Math.Max(SaysTo, RunFrom + StepTime * (_steps - 1 + Share) + UpFor);
@@ -141,6 +152,7 @@ namespace Game.Units
             if (_since >= end || sheet == null)
             {
                 _before = null;
+                _deaf = Deaf;
                 Show();
                 return;
             }
@@ -302,7 +314,7 @@ namespace Game.Units
             var more = _before == null ? Math.Max(0, s.FullThen - s.Full) : 0;
             yield return Make.Part("Bar", "progress-bar", "bottom", 256, 1472, 603, 35, e => (e.Value, e.Lost, e.Max) = (Math.Min(1, full), Math.Min(1, more), s.Steps));
             yield return Make.Text("Next", "bottom", 430, 1509, 430, 46, s.Next, "small", "right");
-            yield return Make.Text("Up", "bottom", 404, 1402, 560, 70, Up(), "title");
+            yield return Make.Text("Up", "bottom", 404, 1354, 560, 70, Up(), "title");
         }
 
         /// <summary>Over the middle of the bar. A letter stays where it came.</summary>
