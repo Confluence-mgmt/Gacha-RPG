@@ -1,0 +1,20 @@
+{
+  "about": "One record for the stand-ins of the effects (law 8). Nothing was fetched, traced or measured from another game's files, and no picture file exists: our own code makes all shapes before a fight starts.",
+  "pictures": {
+    "where": "client/Assets/Game/Effects/Logic/EffectShapes.cs",
+    "what": "28 shapes in one atlas: flames, bows of water, spikes, cracks and rocks, rays and a halo, brush strokes. How they move: EffectMoves.cs beside it",
+    "tool": "distances to simple shapes and noise, plain C#",
+    "model": "none for the pictures. The code was written by a coding agent (Claude) for ticket T-029",
+    "prompt": "none",
+    "date": "2026-12-26",
+    "licence": "ours",
+    "changed_by_a_person": "nothing",
+    "stand_ins": "all of them"
+  },
+  "lists": {
+    "where": "Resources/StandInEffects/{element}/animation.json",
+    "what": "for a unit without art: which effect begins on which picture of an attack, in the format of tools/art/post. The one sprite in them is empty",
+    "licence": "ours",
+    "stand_ins": "all of them, until each unit has its own animation.json"
+  }
+}

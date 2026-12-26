@@ -200,11 +200,17 @@ namespace Game.Impact
             // Two times passed and nobody drew: a test or a jump. A cut-in would only hold it up.
             if (_passes > 1 || _layout == null) return;
             var events = _fight.Events;
-            var strongest = -1;
+            int strongest = -1, blow = -1;
             for (var i = 0; i < events.Count; i++)
-                if (KindOf(events[i]) is { } kind) strongest = Math.Max(strongest, (int)kind);
+            {
+                if (!(KindOf(events[i]) is { } kind)) continue;
+                strongest = Math.Max(strongest, (int)kind);
+                if (kind != StrikeKind.Last) blow = Math.Max(blow, (int)kind);
+            }
             // All hits of one tick are one flash and one sound, those of the strongest.
             var light = strongest >= 0 ? AskFor((StrikeKind)strongest) : default;
+            // The end of a fight shines round the field. No room for that: then the blow that ended it shines as any other.
+            if (strongest == (int)StrikeKind.Last && blow >= 0 && !light.Everywhere) light = AskFor((StrikeKind)blow);
             var fallen = -1;
             for (var i = 0; i < events.Count; i++)
             {
@@ -254,7 +260,7 @@ namespace Game.Impact
             if (row.DarkMs > 0) _blackUntil = _fight.Clock.Time + (row.DarkMs / Ms * SimInfo.TicksPerSecond);
             if (!sounds) return;
             if (IsQuiet && kind < StrikeKind.Break) return; // the Break has the ear for itself
-            if (row.QuietMs > 0) _asked = 0; // it drops out
+            if (row.QuietMs > 0) DropOut(row.QuietMs / Ms);
             Ask(kind switch { StrikeKind.Basic => Sound.Basic, StrikeKind.Skill => Sound.Skill, StrikeKind.Critical => Sound.Critical, StrikeKind.Arts => Sound.Arts, StrikeKind.Break => Sound.Break, _ => Sound.Victory },
                 row.QuietMs / Ms, 1);
             if (row.QuietMs > 0) QuietUntil = _time + (row.QuietMs / Ms);
@@ -265,6 +271,15 @@ namespace Game.Impact
             if (_asked == MostSounds) return;
             var away = _rules.Sound.PitchBp / 10_000f;
             _sounds[_asked++] = (new SoundAsk(sound, _dice.Between(1 - away, 1 + away), loud * _rules.Sound.LoudBp / 10_000f), _time + after);
+        }
+
+        /// <summary>For a moment there is no sound at all. The bell of a cut-in is only late: it says who comes.</summary>
+        private void DropOut(float seconds)
+        {
+            var stays = 0;
+            for (var i = 0; i < _asked; i++)
+                if (_sounds[i].Ask.Sound == Sound.Bell) _sounds[stays++] = (_sounds[i].Ask, Math.Max(_sounds[i].At, _time + seconds));
+            _asked = stays;
         }
 
         private double QuietUntil { get; set; } = double.NegativeInfinity;

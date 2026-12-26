@@ -1,0 +1,6 @@
+{
+    "name": "Game.Effects",
+    "rootNamespace": "Game.Effects",
+    "references": ["Game.BattleView", "Game.FramePlayer", "Game.Sim"],
+    "autoReferenced": true
+}

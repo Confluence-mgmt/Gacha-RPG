@@ -1,0 +1,228 @@
+using System;
+using Game.BattleView;
+using Game.Sim;
+
+namespace Game.Effects
+{
+    /// <summary>
+    /// The effects of the attacks: which ones run, since when and where. It reads the fight and never touches it. What begins before a hit
+    /// comes from the pictures of the figure, what belongs to a hit comes in the tick in which the fight says so. All of it runs on the clock
+    /// of the fight, so twice as fast at 2x, but the light over the field: that runs on a real clock, for eyes do not care about 2x.
+    /// </summary>
+    public sealed class EffectShow
+    {
+        /// <summary>How long the light over the field lasts, in seconds.</summary>
+        public const float ScreenSeconds = .42f;
+
+        /// <summary>The most quads in one picture, for the buffers.</summary>
+        public const int MostUnder = 96, MostOver = 320;
+
+        private const int MostRuns = 32;
+        private const float ImpactTicks = 15, GlowTicks = 26, FloorTicks = 24, LeavesIn = 4;
+
+        private readonly Fight _fight;
+        private readonly EffectBook _book;
+        private readonly Run[] _runs = new Run[MostRuns];
+        private readonly double[] _since;
+        private readonly Pose[] _pose;
+        private readonly int[] _next;
+        private readonly EffectPen _pen;
+        private int _nextRun;
+        private uint _dice = 1;
+        private Run _screen;
+        private double _screenAt = double.NegativeInfinity;
+
+        public EffectShow(Fight fight, EffectBook book)
+        {
+            _fight = fight;
+            _book = book;
+            var count = fight.Figures.Count;
+            (_since, _pose, _next) = (new double[count], new Pose[count], new int[count]);
+            for (var i = 0; i < count; i++) _since[i] = double.NaN;
+            _pen = new EffectPen(Under, Over);
+        }
+
+        /// <summary>What lies on the floor and behind the figures.</summary>
+        public EffectSheet Under { get; } = new EffectSheet(MostUnder);
+
+        /// <summary>What lies over them.</summary>
+        public EffectSheet Over { get; } = new EffectSheet(MostOver);
+
+        /// <summary>Light over the whole field was there in the last picture.</summary>
+        public bool HasScreen { get; private set; }
+
+        /// <summary>What a hit brings along, so that the plain sparks and lights of a hit can stay away.</summary>
+        public (bool OnTarget, bool Floor, bool Screen) Of(int source, ActionSlot slot, int hit)
+        {
+            (bool OnTarget, bool Floor, bool Screen) has = default;
+            if (source < 0 || !IsShown(slot)) return has;
+            var cues = _book.Of(source, Poses.Of(slot, 0));
+            foreach (var cue in cues)
+            {
+                if (cue.Hit != HitOf(cues, hit)) continue;
+                has.OnTarget |= cue.Id.Layer == EffectLayer.Impact;
+                has.Floor |= cue.Id.Layer == EffectLayer.Floor;
+                has.Screen |= cue.Id.Layer == EffectLayer.Screen;
+            }
+            return has;
+        }
+
+        /// <summary>A hit of the fight.</summary>
+        /// <param name="isLit">The guard allows a small light. Without it the shapes come softly, and nothing in them is white.</param>
+        /// <param name="isWhole">It allows one over the whole field too.</param>
+        /// <param name="now">On a real clock, in seconds.</param>
+        public void Hit(int source, int target, ActionSlot slot, int hit, bool isLit, bool isWhole, double now)
+        {
+            if (source < 0 || target < 0 || !IsShown(slot)) return;
+            var cues = _book.Of(source, Poses.Of(slot, 0));
+            foreach (var cue in cues)
+            {
+                if (cue.Hit < 0 || cue.Hit != HitOf(cues, hit)) continue;
+                var layer = cue.Id.Layer;
+                if (layer == EffectLayer.Screen)
+                {
+                    if (!isWhole) continue;
+                    _screen = new Run { Id = cue.Id, Source = source, Target = target, Seed = ++_dice, IsLit = true, Lasts = ScreenSeconds };
+                    _screenAt = now;
+                    continue;
+                }
+                Start(cue, source, target, _fight.Clock.Time + cue.Ticks, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit);
+            }
+        }
+
+        /// <summary>For good: light that came back later would be one more flash.</summary>
+        public void NoScreen()
+        {
+            _screenAt = double.NegativeInfinity;
+            HasScreen = false;
+            Over.DropScreen();
+        }
+
+        /// <summary>Once for each picture.</summary>
+        /// <param name="now">On a real clock, in seconds.</param>
+        /// <param name="isCalm">The player wants no flashes: nothing white, and all of it fainter.</param>
+        public void Draw(double now, bool isCalm, FieldLayout layout)
+        {
+            Under.Clear();
+            Over.Clear();
+            var time = _fight.Clock.Time;
+            for (var i = 0; i < _since.Length; i++) Follow(i, time);
+            // Light over the field first: the shapes on the one who was hit lie over it.
+            var age = (float)(now - _screenAt) / ScreenSeconds;
+            HasScreen = age >= 0 && age < 1 && !isCalm;
+            if (HasScreen)
+            {
+                _pen.Begin(_screen.Id.Element, _screen.Seed, 1, 1, true);
+                EffectMoves.Draw(_pen, _screen.Id.Layer, age, PlaceOf(_screen, layout), layout);
+            }
+            for (var i = 0; i < _runs.Length; i++)
+            {
+                ref var run = ref _runs[i];
+                var part = (float)(time - run.At) / run.Lasts;
+                if (run.Lasts <= 0 || part >= 1 || part < 0) continue;
+                var isLit = run.IsLit && !isCalm;
+                // Without the light it grows for an eighth of a second, and that is no flash.
+                var comes = isLit || !run.Id.ComesWithTheHit ? 1 : Math.Min(1, (float)(time - run.At) / LeavesIn);
+                _pen.Begin(run.Id.Element, run.Seed, (isLit ? 1 : .55f) * comes, isLit ? 1 : .12f, false);
+                EffectMoves.Draw(_pen, run.Id.Layer, part, PlaceOf(run, layout), layout);
+            }
+        }
+
+        public void Clear()
+        {
+            Array.Clear(_runs, 0, _runs.Length);
+            for (var i = 0; i < _since.Length; i++) _since[i] = double.NaN;
+            _screenAt = double.NegativeInfinity;
+            HasScreen = false;
+            Under.Clear();
+            Over.Clear();
+        }
+
+        /// <summary>An item has no pictures of its own.</summary>
+        private static bool IsShown(ActionSlot slot) => slot != ActionSlot.Basic && (slot < ActionSlot.Equip1 || slot > ActionSlot.Equip3);
+
+        /// <summary>The fight can have more hits than the pictures: then the last of the pictures counts for all that follow.</summary>
+        private static int HitOf(EffectCue[] cues, int hit)
+        {
+            var last = 0;
+            foreach (var cue in cues) last = Math.Max(last, cue.Hit);
+            return Math.Min(hit, last);
+        }
+
+        /// <summary>Starts what begins with a picture of this figure.</summary>
+        private void Follow(int index, double time)
+        {
+            var figure = _fight.Figures[index];
+            if (figure.PoseSince != _since[index] || figure.Pose != _pose[index])
+            {
+                (_since[index], _pose[index], _next[index]) = (figure.PoseSince, figure.Pose, 0);
+                // Whoever was stopped in the middle of it does not go on gathering his strength.
+                for (var i = 0; i < _runs.Length; i++)
+                    if (_runs[i].Source == index && !_runs[i].Id.ComesWithTheHit && _runs[i].At + _runs[i].Lasts > time) _runs[i].Lasts = 0;
+            }
+            var action = figure.Unit.Action;
+            if (action.Phase != ActionPhase.Performing || !IsShown(action.Slot)) return;
+            var cues = _book.Of(index, figure.Pose);
+            for (; _next[index] < cues.Length; _next[index]++)
+            {
+                var cue = cues[_next[index]];
+                if (cue.Hit >= 0) continue;
+                if (time < _since[index] + cue.Ticks) return;
+                if (cue.Id.Layer != EffectLayer.Charge && action.Target < 0) continue;
+                Start(cue, index, action.Target, _since[index] + cue.Ticks, Math.Max(1, cue.Until), true);
+            }
+        }
+
+        private void Start(EffectCue cue, int source, int target, double at, float lasts, bool isLit)
+        {
+            _runs[_nextRun] = new Run { Id = cue.Id, Source = source, Target = target, At = at, Lasts = lasts, Right = cue.Right, Up = cue.Up, Seed = ++_dice, IsLit = isLit };
+            _nextRun = (_nextRun + 1) % _runs.Length;
+        }
+
+        private EffectPlace PlaceOf(in Run run, FieldLayout layout)
+        {
+            var source = _fight.Place(layout, _fight.Figures[run.Source]);
+            var target = run.Target < 0 ? source : _fight.Place(layout, _fight.Figures[run.Target]);
+            // The pictures look to the left. Whoever looks to the right is turned round.
+            return new EffectPlace(source.X, source.FeetY, source.Height, source.X + ((source.Flipped ? -run.Right : run.Right) * source.Scale), source.FeetY - (run.Up * source.Scale),
+                target.X, target.FeetY, target.Height, run.Id.Scale, source.Flipped ? 1 : -1);
+        }
+
+        private struct Run
+        {
+            public EffectId Id;
+            public int Source, Target;
+            public double At;
+            public float Lasts, Right, Up;
+            public uint Seed;
+            public bool IsLit;
+        }
+    }
+
+    /// <summary>Where an effect happens, in units of the canvas.</summary>
+    internal readonly struct EffectPlace
+    {
+        public EffectPlace(float x, float feet, float high, float handX, float handY, float toX, float toFeet, float toHigh, float scale, int way)
+        {
+            (X, Feet, High, HandX, HandY) = (x, feet, high, handX, handY);
+            (ToX, ToFeet, ToHigh, Scale, Way) = (toX, toFeet, toHigh, scale, way);
+        }
+
+        /// <summary>Who does it, and from where on him.</summary>
+        public float X { get; }
+        public float Feet { get; }
+        public float High { get; }
+        public float HandX { get; }
+        public float HandY { get; }
+
+        /// <summary>Whom it hits.</summary>
+        public float ToX { get; }
+        public float ToFeet { get; }
+        public float ToHigh { get; }
+        public float ToY => ToFeet - (ToHigh / 2);
+        public float Scale { get; }
+
+        /// <summary>1: to the right, -1: to the left.</summary>
+        public int Way { get; }
+    }
+}
