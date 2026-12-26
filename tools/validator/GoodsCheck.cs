@@ -8,7 +8,8 @@ internal sealed partial class LinkCheck
 
     private IEnumerable<GameEvent> OpenEvents => tables.GameEventTable.All.Where(e => e.Closed == null);
 
-    private IEnumerable<ShopRowLine> ShopLines => tables.ShopRowTable.All.SelectMany(shop => shop.Lines);
+    /// <summary>The shop of a closed event is closed too.</summary>
+    private IEnumerable<ShopRowLine> ShopLines => tables.ShopRowTable.All.Where(shop => !tables.GameEventTable.All.Any(e => e.Closed != null && e.Shop == shop.Id)).SelectMany(shop => shop.Lines);
 
     private void Goods()
     {
@@ -68,8 +69,8 @@ internal sealed partial class LinkCheck
     private void Shops()
     {
         var numbers = config.Shops!;
-        var owners = OpenEvents.Where(e => e.Shop != null).ToLookup(e => e.Shop!, StringComparer.Ordinal);
-        Once("shop", "shops", ShopLines.Select(line => line.Id));
+        var owners = tables.GameEventTable.All.Where(e => e.Shop != null).ToLookup(e => e.Shop!, StringComparer.Ordinal);
+        Once("shop", "shops", tables.ShopRowTable.All.SelectMany(shop => shop.Lines).Select(line => line.Id));
         foreach (var shop in tables.ShopRowTable.All)
         {
             CheckTimes("shop", shop.Id, "opensAt", shop.OpensAt, "closesAt", shop.ClosesAt);

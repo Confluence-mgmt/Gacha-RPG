@@ -105,9 +105,9 @@ internal static class SummonContent
     {
         var knobs = server.Knobs();
         knobs.Dice = null;
-        foreach (var id in new[] { "lim_a", "lim_b", "lim_far", "gear" }) knobs.Terms[id] = new(Hours(-1), Hours(24), true, null);
-        knobs.Terms["std_a"] = new(null, null, false, 13);
-        knobs.Terms["std_b"] = new(null, null, false, 4);
+        foreach (var id in new[] { "lim_a", "lim_b", "lim_far", "gear" }) knobs.Terms[id] = new(Hours(-1), Hours(24), null);
+        knobs.Terms["std_a"] = new(null, null, 13);
+        knobs.Terms["std_b"] = new(null, null, 4);
     }
 
     /// <summary>Another server on the same database, with the same config: also the times, or its versions would be others.</summary>

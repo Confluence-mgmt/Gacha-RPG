@@ -250,7 +250,7 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         }
         // Everything slow is done. A server waits 5 seconds for a lock, so the end must come before that.
         var end = DateTimeOffset.UtcNow.AddSeconds(3);
-        _server.Knobs().Terms["lim_a"] = new(Hours(-1), end, true, null);
+        _server.Knobs().Terms["lim_a"] = new(Hours(-1), end, null);
         var pull = phone.PullAsync(await phone.RequestAsync("lim_a"));
         while (!pull.IsCompleted && await ScalarAsync<long>(_server.Database, "SELECT count(*) FROM pg_locks WHERE NOT granted") == 0) await Task.Delay(20);
         Assert.True(!pull.IsCompleted && DateTimeOffset.UtcNow < end, "it did not wait before the end, so this test proves nothing");
@@ -269,7 +269,7 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         _server.Knobs().Dice = Unlucky;
         await phone.PullAsync("lim_far");
         await phone.PullAsync("lim_far");
-        _server.Knobs().Terms["lim_far"] = new(Hours(-2), Hours(-1), true, null); // over. Before that it could not go (ruling R52)
+        _server.Knobs().Terms["lim_far"] = new(Hours(-2), Hours(-1), null); // over. Before that it could not go (ruling R52)
         GoLive(_server, Changed("lim_far", null));
         Assert.DoesNotContain((await phone.Service<ISummonService>().GetBanners()).Banners, b => b.Id == "lim_far");
         Assert.Equal(["lim_far", "lim_far"], (await phone.PullsAsync()).Pulls.Select(p => p.BannerId));
@@ -379,17 +379,17 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
     public void OpenFromTheFirstMomentUpToTheEnd()
     {
         var (start, end, tick) = (Hours(3), Hours(5), TimeSpan.FromTicks(1));
-        var banner = Book(AsItIs, new(start, end, true, null)).Find("lim_a", start);
+        var banner = Book(AsItIs, new(start, end, null)).Find("lim_a", start);
         Assert.Equal(["not_found", null, null, "summon_banner_closed", "summon_banner_closed"],
             new[] { start - tick, start, end - tick, end, end.AddSeconds(1) }.Select(at => banner.RefusalAt(at)?.Message));
-        Assert.Null((banner with { Terms = new(null, null, true, null) }).RefusalAt(DateTimeOffset.MaxValue));
+        Assert.Null((banner with { Terms = new(null, null, null) }).RefusalAt(DateTimeOffset.MaxValue));
     }
 
     /// <summary>Each value that a player sees changes the version, and nothing else does.</summary>
     [Fact]
     public void TheVersionIsWhatIsShown()
     {
-        var terms = new BannerTerms(Hours(-1), Hours(1), true, null);
+        var terms = new BannerTerms(Hours(-1), Hours(1), null);
         var seen = new Dictionary<string, string> { [VersionOf(AsItIs, terms)] = "as it is" };
         var changes = new Dictionary<string, Action<JObject>>
         {
@@ -445,7 +445,7 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         (small["id"], small["stars"], small["tier"]) = ("ux3", 3, "star3");
         var files = Changed(banner, change).With("units", units.ToString());
         if (why == "can never come") files = files.With("banners", files.Text("banners")!.Replace("\"u4b\",", "", StringComparison.Ordinal));
-        var book = Book(files, new(null, null, true, null));
+        var book = Book(files, new(null, null, null));
         Assert.Contains(why, Assert.ThrowsAny<ArgumentException>(book.Check).Message);
         Assert.ThrowsAny<ArgumentException>(() => book.Find(banner, DateTimeOffset.UtcNow));
         var open = book.Open(DateTimeOffset.UtcNow).Select(b => b.Row.Id).ToArray();
@@ -459,7 +459,7 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
     public void ItCannotEndBeforeItStarts(int hours)
     {
         var start = Hours(-5);
-        Assert.Contains("ends before it starts", Assert.Throws<ArgumentException>(Book(AsItIs, new(start, start.AddHours(hours), true, null)).Check).Message);
+        Assert.Contains("ends before it starts", Assert.Throws<ArgumentException>(Book(AsItIs, new(start, start.AddHours(hours), null)).Check).Message);
     }
 
     /// <summary>A banner whose best tier is always the featured one says so to everybody, whatever the counters are.</summary>
@@ -467,7 +467,7 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
     public void AlwaysFeaturedIsSaid()
     {
         var files = Changed("lim_far", b => (b["featuredShareBp"], b["pool"]) = (10_000, new JArray("u4")));
-        var banner = Book(files, new(null, null, true, null)).Find("lim_far", DateTimeOffset.UtcNow);
+        var banner = Book(files, new(null, null, null)).Find("lim_far", DateTimeOffset.UtcNow);
         var info = SummonReplies.Info(banner, new(new Dictionary<(BannerKind, string), SummonCounters>(), false));
         Assert.Equal((false, true, "100.00"), (info.Counters.FeaturedSure, info.Next.FeaturedSure, info.FeaturedSharePercent));
     }
@@ -488,7 +488,7 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         var config = ConfigLoader.Load(AsItIs);
         var terms = SummonTerms.From(config);
         Assert.Equal((1, 5), (terms.StartLuckLowest, terms.StartLuckHighest));
-        Assert.Equal(new(null, null, false, 60), terms.Of(config.Tables.BannerTable.FindById("std_a")));
+        Assert.Equal(new(null, null, 60), terms.Of(config.Tables.BannerTable.FindById("std_a")));
         Assert.Equal(["std_a", "std_b"], new SummonBook(config, terms, NullLogger<SummonBook>.Instance).Open(DateTimeOffset.UtcNow).Select(b => b.Row.Id));
     }
 

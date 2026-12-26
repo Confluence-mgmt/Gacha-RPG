@@ -65,7 +65,7 @@ public sealed class ShopsOfConfig
     /// <param name="broken">What the newer config says. Null: that could not even be read.</param>
     internal ShopsOfConfig ButWithStagesOf(GameConfig newer, ShopContent? broken)
     {
-        var owned = newer.Tables.GameEventTable.All.SelectMany(e => e.Stages)
+        var owned = newer.Tables.GameEventTable.All.SelectMany(e => e.Stages).Select(own => own.Stage)
             .Concat(broken?.Events.SelectMany(plan => plan.Stages).Select(stage => stage.Stage) ?? [])
             .Concat(broken?.Stages.Where(stage => stage.EventOnly).Select(stage => stage.Id) ?? []).ToHashSet(StringComparer.Ordinal);
         return new(this, newer.Tables.StageTable.All.Select(stage => stage.Id).Concat(broken?.Stages.Select(stage => stage.Id) ?? []).Where(stage => !owned.Contains(stage)));

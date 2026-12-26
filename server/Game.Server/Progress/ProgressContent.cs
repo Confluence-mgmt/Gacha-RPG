@@ -107,7 +107,7 @@ public sealed class ProgressContent
 
     private static bool HasBoss(Stage stage) => stage.Waves.Any(wave => wave.Enemies.Any(spawn => spawn.Boss is not null));
 
-    private bool IsOfEvent(string id) => config.Tables.GameEventTable.All.Any(one => one.Stages.Contains(id, StringComparer.Ordinal));
+    private bool IsOfEvent(string id) => config.Tables.GameEventTable.All.Any(one => one.Has(id));
 
     private bool IsOfRaid(string id) => config.Tables.RaidTable.All.Any(raid => raid.Stage == id);
 

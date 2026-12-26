@@ -7,7 +7,7 @@ namespace Game.Server.Drops;
 /// <param name="MainItem">The id of the reward that comes for sure after enough clears. Null: the stage has none.</param>
 public sealed record StageTerms(string? LuckTable, string? MainItem);
 
-/// <summary>What /config does not say yet about drops.</summary>
+/// <summary>What /config says about drops besides the tables.</summary>
 public sealed record DropTerms
 {
     public required LuckRules Luck { get; init; }
@@ -19,28 +19,13 @@ public sealed record DropTerms
 
     public required Func<Stage, StageTerms> Of { get; init; }
 
-    /// <summary>
-    /// The Luck table and the main item stand at each stage. The rest comes with part 3 of T-055, the numbers are those of spec 10.
-    /// A stage with drops and without a Luck table keeps the server from starting.
-    /// </summary>
-    public static DropTerms From(GameConfig _) => new()
+    /// <summary>The Luck table and the main item stand at each stage. A stage with drops and without a Luck table keeps the server from starting.</summary>
+    /// <exception cref="InvalidOperationException">The config is from before drops.json had rules.</exception>
+    public static DropTerms From(GameConfig config) => new()
     {
-        Luck = new()
-        {
-            ChancePerLuckBp = 100,
-            SureFrom = null,
-            Steps = [new(100, 2), new(120, 3), new(140, 4), new(160, 5), new(180, 6), new(200, 7), new(250, 8), new(300, 9)],
-            HostCounts = 300,
-            GuestCounts = 100,
-            MostGuests = 3,
-            RoomSlots = 15,
-            Caps = [new(Stars: 3, Summoned: 60, Farmed: 60), new(4, 80, 80), new(5, 300, 120)],
-            StartLowest = 1,
-            StartHighest = 5,
-            PerGem = 1,
-        },
-        MainAfterClears = 20,
-        HalvedKeepsBp = 5_000,
+        Luck = LuckRules.From(config),
+        MainAfterClears = LuckRules.RulesOf(config).MainAfterClears,
+        HalvedKeepsBp = LuckRules.RulesOf(config).HalvedKeepsBp,
         Of = stage => new(stage.LuckTable, stage.MainItem),
     };
 }
@@ -60,7 +45,7 @@ public interface IStageRelease
 internal sealed class NoEventTimes : IStageRelease
 {
     public DateTimeOffset? OutFrom(GameConfig config, Stage stage) =>
-        config.Tables.GameEventTable.All.Any(e => e.Stages.Contains(stage.Id, StringComparer.Ordinal)) ? null : DateTimeOffset.MinValue;
+        config.Tables.GameEventTable.All.Any(e => e.Has(stage.Id)) ? null : DateTimeOffset.MinValue;
 }
 
 /// <summary>The terms of any config: a fight keeps the config that it began with, which may no longer be the live one.</summary>

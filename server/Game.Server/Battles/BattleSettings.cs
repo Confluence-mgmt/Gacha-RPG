@@ -68,11 +68,8 @@ public sealed record BattleTerms
         StartsWithoutResultAnHour = 60,
     };
 
-    /// <summary>
-    /// XP for each unit of the team. The one place to change when the config has it (T-055): until then a win gives none, as the
-    /// config says it nowhere.
-    /// </summary>
-    public static int UnitXpOf(GameConfig config, Stage stage) => 0;
+    /// <summary>XP for each unit of the team, "unitXp" in stages.json. A stage without it gives none.</summary>
+    public static int UnitXpOf(GameConfig config, Stage stage) => stage.UnitXp ?? 0;
 
     /// <summary>The last tick that an app can have played by now.</summary>
     /// <param name="sinceStart">By the clock of the database, like the start.</param>
