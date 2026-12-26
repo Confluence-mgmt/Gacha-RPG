@@ -8,6 +8,7 @@
 
 - R2: Real units use the ids of section 21 (`u01` ... `e01`). `u_fire_attacker_01` in 15.6 and 17.1 is a format example. Section 21 says "Ids are final"
 - R66: Pixel figures 96 to 110 high, key poses as pictures edited from one still, held; see `docs/ART_RESEARCH.md`. It wins over 15.1, 15.3 and 15.6 below
+- R67: Only figures are pixels, all else is smooth; the finish is picked by the person on the still, before the poses
 - R10: Prepaid fal.ai credits with automatic top-up off are the budget cap, because per-key limits there are an enterprise feature. Every job logs its cost in its `asset.json`
 
 **Borrows:** T-036. No skills or prompt packs from others
@@ -21,7 +22,7 @@
 **Done when:**
 1. 8 designs of Kaeda, one refined, the rejected ones and reasons kept → `art-src/u01/asset.json`
 2. The person picks and approves the key art → `QUESTIONS.md, answered`
-3. Battle still by R66: 96 to 110 pixels high, side view facing left, light from above and slightly in front, whole body, one clean grid → `art-src/u01/review.md`
+3. Battle still by R66: 96 to 110 pixels high, side view facing left, light from above and slightly in front, whole body, one clean grid. Shown to the person at phone size in our real fight in three finishes by R67 (coarse as the reference, ours, smooth without a grid), who picks before any pose is paid → `art-src/u01/review.md`
 4. The trial: the same 12 poses (4 idle, 8 of one attack) made in three ways from that still: (A) a general picture model edits each pose, our grid reader finishes it; (B) PixelLab, each pose from the still; (C) a cheap clip as guide, its key moments repainted with the better one of A. At most 4 tries a pose. Tries, minutes and dollars counted → `art-src/u01/trial.md`
 5. The pass mark, written into `trial.md` before the first picture is made: at least 10 of 12 poses usable; same face, costume and weapon; weapon length within 10%; height within 2 pixels where the pose allows; a blind judge gives 8 or more and names no existing character; at most 25 dollars for a whole unit when scaled up → `art-src/u01/trial.md`
 6. The three ways side by side, moving with their real holds and our effects at phone size, shown to the person, who chooses → `QUESTIONS.md, answered`
