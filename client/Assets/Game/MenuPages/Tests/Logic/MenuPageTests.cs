@@ -572,8 +572,9 @@ namespace Game.MenuPages.Tests
         [Test]
         public void ARefusalForAgeNamesNoAge()
         {
+            // The words of the code are those of the summon, which add that nothing was paid. That is all they may add.
             foreach (var id in new[] { TextIds.Door + "age", "refused.privacy_not_for_this_account", "refused.social_too_young" })
-                Assert.AreEqual("This is not available for this account.", PaperMenu.Words.Text(id));
+                Assert.AreEqual("This is not available for this account.", PaperMenu.Words.Text(id).Replace(" Nothing was taken.", ""));
         }
     }
 }
