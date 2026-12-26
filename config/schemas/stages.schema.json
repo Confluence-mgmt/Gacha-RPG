@@ -51,7 +51,7 @@
                   "star3": { "type": "integer", "minimum": 0, "maximum": 10000 }
                 }
               },
-                "multiCount": { "type": "integer", "minimum": 1, "maximum": 100 },
+                "multiCount": { "type": "integer", "minimum": 2, "maximum": 100 },
                 "multiFloor": { "type": "string", "enum": ["star5", "ascended"] },
                 "redraws": { "type": "integer", "minimum": 0, "maximum": 100 }
               }

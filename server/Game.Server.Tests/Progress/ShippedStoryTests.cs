@@ -161,7 +161,10 @@ public sealed class ShippedStoryTests(PostgresFixture postgres)
             {
                 var was = leaf.Value;
                 leaf.Value = leaf.Path.EndsWith(".number", StringComparison.Ordinal) ? 0L : Other(was); // it is the order: the last one has to move
-                Assert.True(Made(TestConfig.Shipped.With(file, root.ToString())) != before, $"{file}.json: nobody reads {leaf.Path}");
+                var now = Made(TestConfig.Shipped.With(file, root.ToString()));
+                Assert.True(now.All != before.All, $"{file}.json: nobody reads {leaf.Path}");
+                // Two places read the ages, each on its own. One that keeps a number of its own would hide behind the other.
+                if (file == "regions") Assert.True(now.Privacy != before.Privacy && now.Friends != before.Friends, $"regions.json: Privacy/ or Social/ does not read {leaf.Path}");
                 leaf.Value = was;
             }
         }
@@ -244,15 +247,10 @@ public sealed class ShippedStoryTests(PostgresFixture postgres)
         return TestConfig.Shipped.With(file, root.ToString());
     }
 
-    private static string Made(ConfigFiles files)
+    private static (string All, string Privacy, string Friends) Made(ConfigFiles files)
     {
         var config = ConfigLoader.Load(files);
-        return JsonSerializer.Serialize(new
-        {
-            Progress = ProgressTerms.From(config),
-            PrivacyTerms.From(config, DailyRules.From(config)).Ages,
-            Friends = FriendTerms.From(config).Ages,
-            Drops = config.Tables.StageTable.All.Select(DropTerms.From(config).Of),
-        });
+        var (privacy, friends) = (JsonSerializer.Serialize(PrivacyTerms.From(config, DailyRules.From(config)).Ages), JsonSerializer.Serialize(FriendTerms.From(config).Ages));
+        return (JsonSerializer.Serialize(new { Progress = ProgressTerms.From(config), privacy, friends, Drops = config.Tables.StageTable.All.Select(DropTerms.From(config).Of) }), privacy, friends);
     }
 }

@@ -61,6 +61,8 @@ internal sealed partial class LinkCheck
             {
                 if (!all.TryGetValue(id, out var before)) Need("stages", stage.Id, false, $"the stage of the story \"{id}\"");
                 else if (place.HardOf == null && before.HardOf != null) Bad("stages", stage.Id, $"is a Normal stage and waits for the Hard stage {id}");
+                // The server and the map take them in this order, so a later one can open nothing.
+                else if (Order(before).CompareTo(Order(place)) >= 0) Bad("stages", stage.Id, $"waits for {id}, which comes after it in the story");
             }
             if (place.HardOf is { } normal)
             {
@@ -81,6 +83,8 @@ internal sealed partial class LinkCheck
         var won = new HashSet<string>(StringComparer.Ordinal);
         while (story.Where(s => !won.Contains(s.Id) && s.Story!.After.All(won.Contains)).ToList() is { Count: > 0 } open) won.UnionWith(open.Select(s => s.Id));
         foreach (var stage in story.Where(s => !won.Contains(s.Id))) Bad("stages", stage.Id, "nobody can reach it: what it waits for is never won before it");
+
+        static (bool, int, int) Order(StoryPlace place) => (place.HardOf != null, place.Chapter, place.Number);
 
         HashSet<string> Before(string id)
         {
@@ -106,6 +110,9 @@ internal sealed partial class LinkCheck
             if (row is { Stage: null, Chapter: null, Rank: null, Unit: null }) Bad("stages", "rules.unlocks", $"{row.Feature} needs nothing");
             if (row.Stage is { } stage && story.All(s => s.Id != stage)) Need("stages", "rules.unlocks", false, $"{row.Feature}: the stage of the story \"{stage}\"");
             if (row.Chapter is { } chapter && !story.Any(s => s.Story is { HardOf: null } place && place.Chapter == chapter)) Bad("stages", "rules.unlocks", $"{row.Feature} never opens: the story has no chapter {chapter}");
+            // Social/ reads the stage and nothing else.
+            if (row is { Feature: UnlockFeature.Friends } and not { Stage: { }, Chapter: null, Rank: null, Unit: null }) Bad("stages", "rules.unlocks", "Friends has to name a stage and nothing else, the friends of the server read only that");
+            if (row is { Feature: UnlockFeature.Awakening, Unit: UnlockUnit.AwakenedUnit }) Bad("stages", "rules.unlocks", "Awakening never opens: it needs an awakened unit, and nobody can awaken one before it");
             if (row.Unit is { } unit && last < (unit == UnlockUnit.AwakenedUnit ? Tier.Awakened : Tier.Ascended)) Bad("stages", "rules.unlocks", $"{row.Feature} never opens: no unit of the config gets so far");
         }
     }

@@ -80,6 +80,93 @@ public class ProgressConfigTests
         });
     }
 
+    /// <summary>One stage opens the next, in the order of their numbers. A Hard one waits for its whole chapter and for the Hard one before it. Section 11.2: a daily stage costs 10.</summary>
+    [Fact]
+    public void OneAfterTheOther()
+    {
+        var normal = Story.Where(s => s.Story!.HardOf == null).OrderBy(s => s.Story!.Chapter).ThenBy(s => s.Story!.Number).ToList();
+        var hard = Story.Where(s => s.Story!.HardOf != null).OrderBy(s => s.Story!.Chapter).ThenBy(s => s.Story!.Number).ToList();
+        Assert.All(normal.Select((stage, i) => (stage, i)), at => Assert.Equal(at.i == 0 ? [] : [normal[at.i - 1].Id], at.stage.Story!.After));
+        Assert.All(hard.Select((stage, i) => (stage, i)), at =>
+        {
+            string[] waits = [$"s{at.stage.Story!.Chapter}_10", .. at.i == 0 ? Array.Empty<string>() : [hard[at.i - 1].Id]];
+            Assert.Equal(waits, at.stage.Story.After);
+        });
+        Assert.All(Shipped.Tables.StageTable.All.Where(s => s.Daily != null), stage => Assert.Equal(10, stage.Energy));
+    }
+
+    /// <summary>
+    /// Ours: a win of the story gives one unit half of what it needs to the next level of stages, and 500 gold and 100 for each level of the stage.
+    /// A Luck slot rolls half of that. Each tenth stage has the item that comes for sure.
+    /// </summary>
+    [Fact]
+    public void WhatTheStoryGivesFitsTheLevel()
+    {
+        int[] levels = [.. Story.Select(s => s.Level!.Value).Distinct().Order()];
+        Assert.All(Story, stage =>
+        {
+            var level = stage.Level!.Value;
+            var next = levels.FirstOrDefault(l => l > level, level + 5);
+            var need = (double)Enumerable.Range(level, next - level).Sum(XpAt);
+            var (xp, gold) = (Lines(stage.Drops, Xp), Lines(stage.Drops, Gold));
+            Assert.InRange(xp.MaxBy(line => line.ChanceBp).Worth, need / 2 * 0.9, need / 2 * 1.1);
+            Assert.InRange(Average(xp), need / 2, need / 2 * 1.3);
+            Assert.All(xp, line => Assert.InRange(line.Worth, need / 2 * 0.9, need * 1.1));
+            Assert.Equal([(500 + 100 * level, 8_000), (2 * (500 + 100 * level), 2_000)], gold);
+
+            var luck = Shipped.Tables.DropTable.FindById(stage.LuckTable!).Entries;
+            Assert.Equal((500 + 100 * level) / 2, Assert.Single(Lines([stage.LuckTable!], Gold)).Worth);
+            var usual = stage.Drops.SelectMany(id => Shipped.Tables.DropTable.FindById(id).Entries).Where(line => Xp(line.Reward) > 0).MaxBy(line => line.ChanceBp)!.Reward;
+            Assert.Equal((usual.Id, usual.Count / 2), Assert.Single(luck, line => Xp(line.Reward) > 0).Reward is var half ? (half.Id, half.Count) : default);
+            Assert.Equal(2 + level / 10, Assert.Single(luck, line => line.Reward.Id == "enhance_small").Reward.Count);
+            Assert.True(stage.Story!.Number != 10 || stage.MainItem != null, $"{stage.Id} has no main item");
+        });
+    }
+
+    /// <summary>Ours: with the same energy a daily stage gives between two and six times what it is for, compared with the story at its level, and the higher one always more. Its Luck slots roll a fifth of it.</summary>
+    [Fact]
+    public void WhatTheDailyStagesGiveFitsTheLevel()
+    {
+        string[] levels = ["1", "2", "3"];
+        foreach (var (kind, worth, most) in new (string, Func<Reward, int>, double)[] { ("xp", Xp, 3), ("gold", Gold, 6) })
+        {
+            var each = levels.Select(n =>
+            {
+                var stage = StageOf($"d_{kind}_{n}");
+                var story = Story.First(s => s.Level == stage.Level);
+                var (daily, usual) = (Average(Lines(stage.Drops, worth)), Average(Lines(story.Drops, worth)));
+                Assert.InRange(daily / usual, 2, most);
+                Assert.Equal(Lines(stage.Drops, worth).MaxBy(line => line.ChanceBp).Worth / 5, Assert.Single(Lines([stage.LuckTable!], worth)).Worth);
+                Assert.Equal([10_000], stage.Drops.Select(id => Shipped.Tables.DropTable.FindById(id).Entries.Sum(line => line.ChanceBp)).Distinct());
+                return daily;
+            }).ToList();
+            Assert.Equal(each.Order().Distinct(), each);
+        }
+        foreach (var element in Enum.GetValues<Element>().Where(one => one != Element.Neutral).Select(one => one.ToString().ToLowerInvariant()))
+        {
+            // As much XP of its element in one item as a fifth of the XP stage, and materials that get better.
+            Assert.All(levels, n => Assert.Equal(Lines(StageOf($"d_xp_{n}").Drops, Xp).Min(line => line.Worth) / 5, Assert.Single(Lines(StageOf($"d_evolve_{element}_{n}").Drops, Xp)).Worth));
+            Assert.All(levels, n => Assert.InRange(StageOf($"d_evolve_{element}_{n}").Drops.SelectMany(id => Shipped.Tables.DropTable.FindById(id).Entries)
+                .Where(line => MaterialOf(line.Reward) is { Kind: MaterialKind.Evolution }).Sum(line => line.Reward.Count * line.ChanceBp / 10_000.0), 3, 6));
+        }
+        Assert.All(levels, n => Assert.InRange(StageOf($"d_gear_{n}").Drops.SelectMany(id => Shipped.Tables.DropTable.FindById(id).Entries)
+            .Where(line => MaterialOf(line.Reward) is { Kind: MaterialKind.Enhance }).Sum(line => line.Reward.Count * line.ChanceBp / 10_000.0), 6, 18));
+    }
+
+    private static Material? MaterialOf(Reward reward) => reward is { Kind: RewardKind.Material, Id: { } id } ? Shipped.Tables.MaterialTable.FindById(id) : null;
+
+    private static int Xp(Reward reward) => MaterialOf(reward) is { Kind: MaterialKind.Xp } item ? Shipped.Growth!.Xp.Items.Single(one => one.Id == item.Id).Xp * reward.Count : 0;
+
+    private static int Gold(Reward reward) => reward is { Kind: RewardKind.Currency, Id: "gold" } ? reward.Count : 0;
+
+    private static List<(int Worth, int ChanceBp)> Lines(IEnumerable<string> tables, Func<Reward, int> worth) =>
+        [.. tables.SelectMany(id => Shipped.Tables.DropTable.FindById(id).Entries).Select(line => (worth(line.Reward), line.ChanceBp)).Where(line => line.Item1 > 0)];
+
+    private static double Average(List<(int Worth, int ChanceBp)> lines) => lines.Sum(line => line.Worth * (double)line.ChanceBp) / 10_000;
+
+    /// <summary>Section 7.2: from one level to the next.</summary>
+    private static int XpAt(int level) => (int)(40 * Math.Pow(level, 1.6) + 1e-9);
+
     /// <summary>Section 18.4: 13, 16 and 18. Nobody is older than 120, ours.</summary>
     [Fact]
     public void Ages() => Assert.Equal((13, 16, 18, 120), Shipped.Ages is { } ages ? (ages.YoungTeenFrom, ages.OldTeenFrom, ages.AdultFrom, ages.Oldest) : default);
@@ -136,6 +223,8 @@ public class ProgressConfigTests
     private static (string, string, string, Action<JObject>) Free(string reason, Action<JObject> change) =>
         Rule("rules.firstSession.freeSummon", reason, rules => change((JObject)rules["firstSession"]!["freeSummon"]!));
 
+    private static JToken Row(JObject rules, string feature) => rules["unlocks"]!.Single(row => (string?)row["feature"] == feature);
+
     private static void EndAt(JObject ranks, int last)
     {
         var stretches = (JArray)ranks["rules"]!["stretches"]!;
@@ -165,6 +254,8 @@ public class ProgressConfigTests
         ["a story without ages"] = ("regions", "ages", "Without it nobody can answer the age question", r => r.Remove("ages")),
         ["younger than the law"] = ("regions", "ages", "are below 13, 16 and 18", r => r["ages"]!["youngTeenFrom"] = 12),
         ["bands that do not rise"] = ("regions", "ages", "do not rise from band to band", r => r["ages"]!["oldTeenFrom"] = 18),
+        ["the youngest as old as the next"] = ("regions", "ages", "do not rise from band to band", r => r["ages"]!["youngTeenFrom"] = 16),
+        ["nobody is grown up"] = ("regions", "ages", "do not rise from band to band", r => r["ages"]!["oldest"] = 18),
         ["the same place twice"] = Of("s1_5", "is one more stage 1-4", s => s["story"]!["number"] = 4),
         ["a hole in a chapter"] = Of("s1_10", "is number 11 of chapter 1, but there is a hole before it", s => s["story"]!["number"] = 11),
         ["a hole between chapters"] = ("stages", "s3_1", "is in chapter 4, but the story has 3 chapters", r => { foreach (var stage in r["stages"]!.Where(s => (int?)s["story"]?["chapter"] == 3)) stage["story"]!["chapter"] = 4; }
@@ -174,11 +265,20 @@ public class ProgressConfigTests
         ["Hard of nothing"] = Of("h1_2", "hardOf", s => s["story"]!["hardOf"] = "s9_9"),
         ["Hard of a Hard one"] = Of("h1_2", "which is a Hard one itself", s => s["story"]!["hardOf"] = "h1_1"),
         ["Hard of another number"] = Of("h1_2", "has another chapter or number", s => s["story"]!["hardOf"] = "s1_3"),
+        ["Hard of another chapter"] = Of("h1_2", "has another chapter or number", s => s["story"]!["hardOf"] = "s2_2"),
         ["Hard before its Normal"] = Of("h1_2", "opens without its Normal stage s1_2", s => s["story"]!["after"] = new JArray("s1_1")),
         ["two goals with one id"] = Of("s1_1", "has 2 goals with the id standing", s => s["story"]!["goals"]![1]!["id"] = "standing"),
         ["a goal for nobody"] = Of("s1_1", "nobody can meet the goal three", s => s["story"]!["goals"]![2]!["most"] = 0),
         ["a goal for everybody"] = Of("s1_1", "everybody meets the goal three", s => s["story"]!["goals"]![2]!["most"] = 4),
         ["a goal that gives what is not there"] = Of("s1_1", "rubies", s => s["story"]!["goals"]![0]!["gets"]![0]!["id"] = "rubies"),
+        ["a time goal for nobody"] = Of("s1_1", "nobody can meet the goal fast", s => s["story"]!["goals"]![1]!["most"] = 0),
+        ["after itself twice"] = Of("s1_3", "names \"s1_2\" 2 times", s => s["story"]!["after"] = new JArray("s1_2", "s1_2")),
+        ["another order than the numbers"] = ("stages", "s1_7", "waits for s1_8, which comes after it in the story", r =>
+        {
+            foreach (var (stage, after) in new[] { ("s1_7", "s1_8"), ("s1_8", "s1_6"), ("s1_9", "s1_7") }) S(r, stage)["story"]!["after"] = new JArray(after);
+        }
+        ),
+        ["another order than the chapters"] = ("stages", "h1_1", "waits for h2_10, which comes after it in the story", r => (S(r, "h1_1")["story"]!["after"], S(r, "h2_1")["story"]!["after"]) = (new JArray("s1_10", "h2_10"), new JArray("s2_10"))),
         ["a circle"] = Of("s1_1", "nobody can reach it", s => s["story"]!["after"] = new JArray("s1_2")),
         ["a feature without a row"] = Rule("rules.unlocks", "has 0 rows for Shop", r => r["unlocks"]!.Single(row => (string?)row["feature"] == "shop").Remove()),
         ["a feature with two rows"] = Rule("rules.unlocks", "has 2 rows for Arena", r => ((JArray)r["unlocks"]!).Add(JObject.Parse("""{ "feature": "arena", "rank": 9 }"""))),
@@ -187,14 +287,20 @@ public class ProgressConfigTests
         ["a feature after no chapter"] = Rule("rules.unlocks", "the story has no chapter 4", r => r["unlocks"]!.Single(row => (string?)row["feature"] == "awakening")["chapter"] = 4),
         ["a feature after the last rank"] = ("player_ranks", "rules.unlocks", "WeeklyRaid never opens: it needs rank 20, and player_ranks.json ends at rank 19", r => EndAt(r, 19)),
         ["a feature for a unit that nobody can have"] = ("growth", "rules.unlocks", "Ascension never opens: no unit of the config gets so far", r => r["rules"]!["types"]!.Single(line => (string?)line["type"] == "ascended")["last"] = "awakened"),
+        ["a feature that waits for itself"] = Rule("rules.unlocks", "Awakening never opens: it needs an awakened unit, and nobody can awaken one before it", r => Row(r, "awakening").Replace(JObject.Parse("""{ "feature": "awakening", "unit": "awakened_unit" }"""))),
+        ["friends without a stage"] = Rule("rules.unlocks", "Friends has to name a stage and nothing else", r => Row(r, "friends").Replace(JObject.Parse("""{ "feature": "friends", "chapter": 1 }"""))),
+        ["friends with a stage and a rank"] = Rule("rules.unlocks", "Friends has to name a stage and nothing else", r => Row(r, "friends")["rank"] = 2),
         ["a first stage that is closed"] = Rule("rules.firstSession", "s1_3 is not open when it is its turn", r => r["firstSession"]!["laterStages"] = new JArray("s1_3")),
         ["a first stage of nowhere"] = Rule("rules.firstSession", "d_xp_1", r => r["firstSession"]!["laterStages"] = new JArray("d_xp_1")),
         ["a first stage twice"] = Rule("rules.firstSession", "names s1_1 twice", r => r["firstSession"]!["laterStages"] = new JArray("s1_1")),
         ["no choice"] = ("units", "rules.firstSession", "a choice needs two", r => { foreach (var unit in r["units"]!.Where(u => (string?)u["id"] != "u01")) ((JObject)unit).Remove("starter"); }
         ),
         ["nothing to grow with"] = Of("s1_1", "", s => ((JArray)s["drops"]!).RemoveAt(0)) with { Item2 = "rules.firstSession", Item3 = "gives an XP item for sure" },
+        ["perhaps nothing to grow with"] = ("drops", "rules.firstSession", "gives an XP item for sure", r => r["drops"]!.Single(d => (string?)d["id"] == "dr_l01_xp")["entries"]![2]!["reward"]!["id"] = "enhance_small"),
         ["nothing to wear"] = ("units", "rules.firstSession", "what the starter u02 can wear", r => r["units"]!.Single(u => (string?)u["id"] == "u02")["slots"]![0]!["start"] = 1),
         ["odds of the free draw"] = Free("rates add up to 9999", r => r["ratesBp"]!["ascended"] = 9_999),
+        ["more than all of the free draw"] = Free("rates add up to 10001", r => r["ratesBp"]!["star3"] = 1),
+        ["one draw that is called many"] = Free("rules.firstSession.freeSummon.multiCount", r => r["multiCount"] = 1) with { Item2 = "-" },
         ["a promise nobody can keep"] = Free("promises Ascended, which has no chance", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 0, "star4": 10000, "star3": 0 }""")),
         ["a free unit of nowhere"] = Free("u99", r => ((JArray)r["pool"]!).Add("u99")),
         ["a banner with the id of the free draw"] = ("banners", "rules.firstSession.freeSummon", "has the id of the banner free_first_summon", r => ((JArray)r["banners"]!).Add(Banner)),
@@ -215,6 +321,7 @@ public class ProgressConfigTests
         ["drops without a Luck table"] = Of("s1_1", "has drops, but no luckTable", s => ((JObject)s).Remove("luckTable")),
         ["a Luck table without drops"] = Of("s1_1", "but no drops", s => s["drops"] = new JArray()),
         ["a main item that never drops"] = Of("s1_10", "is on 0 lines of its drops", s => s["mainItem"] = "eq_yoke_hammer"),
+        ["a main item on two lines"] = Of("s1_10", "is on 2 lines of its drops", s => ((JArray)s["drops"]!).Add(s["drops"]!.Last!)),
     };
 
     [Theory]

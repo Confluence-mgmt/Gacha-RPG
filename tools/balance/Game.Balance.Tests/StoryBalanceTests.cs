@@ -78,6 +78,46 @@ public sealed class StoryBalanceTests
         }
     }
 
+    /// <summary>
+    /// Whoever drew only two others and stops there has three units. On auto they win 1-1 and 1-2 as they come. 1-3 they may lose, so nobody stands there for
+    /// ever only when both give enough to make them stronger: six wins, the first two among them, bring all three to level 5, and there every such team
+    /// wins 1-3 as often as the tool asks of auto play. Nothing worn, and nobody plays by hand.
+    /// </summary>
+    [Fact]
+    public void ThreeUnitsWinAfterALevelUp()
+    {
+        const int Level = 5, Wins = 6;
+        var toLevel = Enumerable.Range(1, Level - 1).Sum(level => (int)(40 * Math.Pow(level, 1.6)));
+        var each = Kit.Config.Growth!.Xp.Items.ToDictionary(item => item.Id, item => item.Xp);
+        int Least(string stage) => StageOf(stage).Drops.Select(id => Kit.Config.Tables.DropTable.FindById(id).Entries.Min(line => each.GetValueOrDefault(line.Reward.Id ?? "") * line.Reward.Count)).Sum();
+        Assert.InRange(3 * toLevel, 1, Wins * Math.Min(Least("s1_1"), Least("s1_2")));
+
+        var free = Kit.Config.Story!.FirstSession.FreeSummon.Pool;
+        foreach (var starter in Kit.Config.Tables.UnitTable.All.Where(unit => unit.Starter).Select(unit => unit.Id))
+        {
+            var others = free.Where(id => id != starter).ToList();
+            foreach (var (one, two) in others.SelectMany((one, i) => others.Skip(i + 1).Select(two => (one, two))))
+            {
+                var bench = new Bench(Kit.Config, new Party(80, 90, [.. new[] { starter, one, two }.Select(id => new Member(id, [null, null, null]))]));
+                foreach (var (stage, more, least) in new[] { ("s1_1", 0, 10_000), ("s1_2", 0, 10_000), ("s1_3", Level - 1, Kit.Config.Combat.Difficulty!.Limits.AutoWinBp) })
+                {
+                    var wins = bench.Play(StageOf(stage), Style.NewUnits, 50, levelsLower: -more).WinBp;
+                    Assert.True(wins >= least, $"{stage}, {starter} with {one} and {two}, {more} levels up: {wins / 100}%");
+                }
+            }
+        }
+    }
+
+    /// <summary>The goal "fast" is the target time of the tool: the seconds of section 6.10, one wave after the other.</summary>
+    [Fact]
+    public void TheGoalOfTimeIsTheTargetTime()
+    {
+        var bench = new Bench(Kit.Config, Party.Shipped);
+        var story = Kit.Config.Tables.StageTable.All.Where(stage => stage.Story != null).ToList();
+        Assert.Equal(60, story.Count);
+        Assert.All(story, stage => Assert.Equal(stage.Waves.Sum(bench.SecondsOf) * 1_000, Assert.Single(stage.Story!.Goals, goal => goal.Count == BonusCount.TimeMs).Most));
+    }
+
     /// <summary>One row has one power, so its stages must weaken it alike.</summary>
     [Fact]
     public void AnEnemyInStagesOfTwoStrengths()

@@ -161,7 +161,7 @@ one element each weekday and all on the weekend, gold, XP and items every day, 1
 | Health shares, breaks and bodies of the new enemies | those of the first fight, the story bosses with 24,000 break and a big attack of 35% (spec 6.10) |
 | `drops` | XP: half a level band for one unit each win. Gold 500 + 100 for each level, twice as much in one of five. One `eq_worn_...` in one of ten wins, on each tenth stage it is the `mainItem`. Luck slots give half of it |
 | 1-1 | surely XP, a Worn Clapper Spear and a Worn Storm Glass, so that each starter can grow and wear something |
-| Daily | about four times the gold, XP or items of a stage of that level, or 3 to 5 materials of the element and `xp_...` of it |
+| Daily | XP: 2.5 to 2.6 times that of a story stage of its level. Gold: 2.75 times at I, 3.4 at II, 5.6 at III. Items: 8 times the `enhance_small` at I, 16 at II and III, at III with `enhance_large` as well. A Luck slot gives a fifth. Or 3 to 5 materials of the element and `xp_...` of it |
 | Starters | `u01`, `u02`, `u04`. **For now:** the five units there are are all Ascended ones. The spec wants others |
 | `freeSummon` | the five units with the same chance, all Ascended. **For now**, for the same reason |
 | `ages.oldest` | 120. Above it is a typing mistake |
