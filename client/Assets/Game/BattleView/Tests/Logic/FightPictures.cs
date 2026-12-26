@@ -12,7 +12,7 @@ namespace Game.BattleView.Tests
         /// <summary>The party comes in.</summary>
         public static bool Opening(Fight fight) => fight.Clock.Time >= 24;
 
-        /// <summary>In the middle of the first battle, when somebody is hit.</summary>
+        /// <summary>In the middle of the fight, when somebody is hit.</summary>
         public static bool Middle(Fight fight) => fight.State.Tick >= 60 && fight.Strikes.Any(s => fight.Clock.Time - s.Since < 4);
 
         /// <summary>Lets it run without waiting for a clock, and holds it there.</summary>

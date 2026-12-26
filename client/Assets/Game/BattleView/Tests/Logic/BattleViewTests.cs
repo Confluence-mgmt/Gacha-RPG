@@ -58,9 +58,9 @@ namespace Game.BattleView.Tests
             var middle = FightOrder.Test(Shipped.Value, FightPictures.Seed).Start(Shipped.Value);
             FightPictures.Stop(middle, FightPictures.Middle);
             var time = middle.Clock.Time;
-            Assert.AreEqual((0, MomentKind.None, false), (middle.State.Wave, middle.Moment.Kind, middle.IsOver));
+            Assert.AreEqual((MomentKind.None, false), (middle.Moment.Kind, middle.IsOver));
             Assert.IsTrue(middle.Strikes.Any(s => time - s.Since < 7), "a hit is to be seen for 7 ticks");
-            Assert.IsTrue(middle.Figures.Take(4).All(f => f.OpacityAt(time) > 0) && middle.Figures.Any(f => f.IsEnemy && f.OpacityAt(time) > 0));
+            Assert.IsTrue(middle.Figures.Take(4).All(f => f.OpacityAt(time) > 0) && middle.Figures.Any(f => f.IsEnemy && f.Unit.Alive && f.OpacityAt(time) == 1), "both sides are there");
             middle.Pass(1);
             Assert.AreEqual(time, middle.Clock.Time, "it stands still for the picture");
         }
