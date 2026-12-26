@@ -13,7 +13,7 @@
 
 **Borrows:** Parts and tokens of T-040, the net code of T-007
 
-**Owns:** `client/Assets/Game/Menu/` `client/Assets/Game/Home/` `client/Assets/Game/App/` `client/Assets/Game/Boot/` `client/Assets/Game/Net/Tests/`. Outside of these, shared: `shared/Game.Strings/`, `shared/Game.Strings.Tests/`, `strings/`, `client/Assets/Game/UiKit/`, `client/Assets/Game/BuildInfo/`, `client/README.md`, `client/Dotnet/Tests/Boot/PhoneStorageTests.cs`
+**Owns:** `client/Assets/Game/Menu/` `client/Assets/Game/Home/` `client/Assets/Game/App/` `client/Assets/Game/Boot/` `client/Assets/Game/Net/Tests/`
 
 **Stays out of:** `client/Assets/Game/BattleView/`, `client/Assets/Game/BattleOverlay/`, `server/`
 
@@ -32,4 +32,4 @@
 
 **Must-hold:** none
 
-**Notes:** Later screens register here: one line each, no change to this folder. News need a source: until the server has one, no button. Everything of value is decided by the server; the screen asks and shows (law 1). Words only from `/strings`. A feature that is switched off or not unlocked says so in the words of the server. A thing of the recording that we do not have gets no button, its place stays free.
+**Notes:** Later screens register here: one line each, no change to this folder. News need a source: until the server has one, no button. Everything of value is decided by the server; the screen asks and shows (law 1). Words only from `/strings`. A feature that is switched off or not unlocked says so in the words of the server. A thing of the recording that we do not have gets no button, its place stays free. Also touched, with leave: `shared/Game.Strings/`, `shared/Game.Strings.Tests/`, `strings/`, `client/Assets/Game/UiKit/`, `client/Assets/Game/BuildInfo/`, `client/README.md`, `client/Dotnet/Tests/Boot/PhoneStorageTests.cs`.
