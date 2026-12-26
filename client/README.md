@@ -65,6 +65,12 @@ public sealed class ComfortFeature : IFeature
 - `python3 -I client/ci/meta.py fix` makes the `.meta` files. Commit them, `Comfort.meta` beside the folder too.
 - `scripts/turn.sh dotnet test client/Dotnet/Tests` after `bash client/ci/prepare.sh`.
 - Both sides of `Assert.AreEqual` with tuples need the same kinds of numbers: Unity's NUnit never finds `(1, 2)` and `(1L, 2)` the same. `Dotnet/Tests/Assert.cs` says so.
+- dotnet builds all features as one assembly, Unity one per `.asmdef`. `Dotnet/Tests/AssemblyWallsTests.cs` therefore compiles every
+  `.asmdef` of `Assets` by itself: an `internal` of another one, or a type of one that is not under `references`, is red with file, line and
+  what to do. In the `Logic` folders it reports every error of the compiler. In the files that need Unity it reports only what is surely ours,
+  and these stay unseen until Unity runs: wrong names of Unity or of its packages, a missing `UnityEngine.UI` or `Unity.*` under
+  `references`, a line where the type of ours comes out of a call of Unity (`GetComponent<X>().Hidden`), and code under `#if` for a phone
+  or a player, because it looks through the editor's eyes.
 
 ## Talk to the server
 
