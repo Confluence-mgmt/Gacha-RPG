@@ -17,7 +17,7 @@ public sealed record BotRaid(string Id, string Stage, int Ticks, int Level);
 /// </summary>
 public static class Content
 {
-    public static readonly BotRaid Boss = new("bots_boss", "fire_giant_advanced", 2_400, 70), Short = new("bots_short", "bots_short", 150, 70);
+    public static readonly BotRaid Boss = new("bots_boss", "fire_giant_advanced", 2_400, 70), Short = new("bots_short", "bots_short", 120, 70);
 
     private const string Tough = "bots_tough_hound";
 

@@ -10,7 +10,7 @@ public sealed class SmallRun : IAsyncLifetime
     public async Task InitializeAsync()
     {
         var folder = Directory.CreateTempSubdirectory("T-051-roombots-");
-        Outcome = await Crowd.RunAsync(new() { Folder = folder.FullName, HoldMs = 2_000, WarmUp = 0, PaceMs = 50 });
+        Outcome = await Crowd.RunAsync(new() { Folder = folder.FullName, HoldMs = 2_000, WarmUp = 0, PaceMs = 25 });
         if (Outcome.Verdict.IsGood) folder.Delete(recursive: true); // else the log of the server says more
     }
 
