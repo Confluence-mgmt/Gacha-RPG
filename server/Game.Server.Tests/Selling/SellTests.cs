@@ -5,11 +5,15 @@ using Game.Server.Box;
 using Game.Server.Drops;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
+using Game.Server.Selling;
 using Game.Server.Tests.Battles;
 using Game.Server.Tests.Box;
+using Game.Server.Tests.Configs;
 using Game.Server.Tests.Drops;
 using Game.Server.Tests.Equipment;
 using Game.Server.Tests.Privacy;
+using Game.Sim;
+using Game.Sim.FromConfig;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json.Linq;
@@ -367,6 +371,86 @@ public sealed class SellTests(SellServers servers, PostgresFixture postgres) : I
         }
 
         static string Names(IEnumerable<string> items) => string.Join(", ", items.CountBy(item => item).OrderBy(line => line.Key, StringComparer.Ordinal).Select(line => $"{line.Key} {line.Value}"));
+    }
+
+    /// <summary>
+    /// /config as it is. In the first week a story stage costs nothing, so it can be played all day. For teams of many levels, at full auto: whatever
+    /// story stage they play over and over, with every item sold, they get less gold a second than in the gold stage that they win. The time is only that of
+    /// the fight. What lies between two fights is the same for both and hurts the short one more, so real play is further below.
+    /// </summary>
+    [Fact]
+    public void NoGoldMine()
+    {
+        var config = BattleSamples.Load(("", TestConfig.Folder));
+        var terms = SellingTerms.From(config);
+        var drops = DropTerms.From(config);
+        var rules = RulesFromConfig.Make(config);
+        var free = config.Tables.StageTable.All.Where(stage => stage.Story != null).ToList();
+        var paid = config.Tables.StageTable.All.Where(stage => stage.Daily != null && GoldOf(stage, 0) > 5_000).ToList();
+        Assert.Equal((60, 3), (free.Count, paid.Count));
+        Assert.All(free, stage => Assert.True(stage.Drops.Sum(Sold) > 0, $"{stage.Id} has no item to sell, so this test says nothing about it"));
+
+        var compared = 0;
+        foreach (var level in new[] { 15, 25, 35, 45, 60, 75, 90 })
+        {
+            var gold = paid.Select(stage => (Stage: stage, Seconds: SecondsOf(stage, level))).Where(one => one.Seconds != null).ToList();
+            Assert.NotEmpty(gold);
+            foreach (var stage in free)
+            {
+                if (SecondsOf(stage, level) is not { } seconds) continue;
+                compared++;
+                foreach (var slots in new[] { 0, drops.Luck.Steps.Max(step => step.Slots) })
+                {
+                    var (mine, best) = (GoldOf(stage, slots) / seconds, gold.Max(one => GoldOf(one.Stage, slots) / one.Seconds!.Value));
+                    Assert.True(mine < best, $"level {level}, {slots} Luck slots: {stage.Id} gives {mine:0} gold a second, the best gold stage {best:0}");
+                }
+            }
+        }
+        Assert.True(compared > 200, $"only {compared} fights were won");
+
+        // The middle of what a win brings, and every item of it is sold, a main item that comes at the latest after so many wins too.
+        double GoldOf(Stage stage, int slots) => stage.Drops.Sum(Average) + slots * Average(stage.LuckTable!)
+            + (stage.MainItem is { } main ? Worth(new() { Kind = RewardKind.Equipment, Id = main, Count = 1 }) / drops.MainAfterClears : 0);
+        double Average(string table) => Sum(table, _ => true);
+        double Sold(string table) => Sum(table, reward => reward.Kind == RewardKind.Equipment);
+        double Sum(string table, Func<Reward, bool> counts) => config.Tables.DropTable.FindById(table).Entries.Where(line => counts(line.Reward)).Sum(line => Worth(line.Reward) * line.ChanceBp / 10_000);
+        double Worth(Reward reward) => reward.Kind switch
+        {
+            RewardKind.Currency when reward.Id == "gold" => reward.Count,
+            RewardKind.Equipment => reward.Count * terms.GoldByStars[config.Tables.EquipmentTable.FindById(reward.Id!).Stars],
+            _ => 0,
+        };
+
+        // The middle of five fights. Null: one of them is lost.
+        double? SecondsOf(Stage stage, int level)
+        {
+            var setup = SetupFromConfig.Make(config, stage.Id, Team(level));
+            var ticks = 0;
+            for (var seed = 1UL; seed <= 5; seed++)
+            {
+                var battle = Battle.Create(rules, setup, seed);
+                while (battle.State.Outcome == BattleOutcome.Running) battle.Step();
+                if (battle.State.Outcome != BattleOutcome.Victory) return null;
+                ticks += battle.State.Tick;
+            }
+            return ticks / 5 / 30.0;
+        }
+
+        // The team of tools/balance/party.json. Below level 90 it has the share that section 6.10 counts with.
+        PlayerUnit[] Team(int level) => [.. new[]
+        {
+            ("u01", new[] { "eq_clapper_spear", "eq_cracked_mirror", "eq_warding_bell" }), ("u02", ["eq_storm_glass", "eq_tuning_fork", "eq_warding_bell"]),
+            ("u04", ["eq_yoke_hammer", "eq_warding_bell", "eq_tuning_fork"]), ("u05", ["eq_mending_chime", "eq_storm_glass", "eq_warding_bell"]),
+        }.Select((one, slot) =>
+        {
+            var stats = one.Item2.Select(id => config.Tables.EquipmentTable.FindById(id).Stats).Append(config.Tables.UnitTable.FindById(one.Item1).Stats90).ToList();
+            int At(Func<Stats, int> of) => (int)(stats.Sum(of) * (0.15m + 0.85m * (level - 1) / 89));
+            return new PlayerUnit
+            {
+                UnitId = one.Item1, Equipment = one.Item2, UnitSlot = slot, MaxHealth = At(s => s.Hp), Attack = At(s => s.Atk), Defense = At(s => s.Def), Tier = Tier.Star5,
+                Auto = new() { Modes = [Sim.AutoMode.On, Sim.AutoMode.On, Sim.AutoMode.On, Sim.AutoMode.On, Sim.AutoMode.On] },
+            };
+        })];
     }
 
     /// <summary>The export shows the choice of this player alone, and it goes with the account.</summary>
