@@ -1,0 +1,53 @@
+using UnityEngine;
+
+namespace Game.BattleView
+{
+    /// <summary>What a figure is to show in this picture.</summary>
+    public readonly struct FigureShot
+    {
+        public FigureShot(Pose pose, float ticks, bool isHelpless, float opacity, int order)
+        {
+            Pose = pose;
+            Ticks = ticks;
+            IsHelpless = isHelpless;
+            Opacity = opacity;
+            Order = order;
+        }
+
+        /// <summary>Its name in animation.json: Poses.Name.</summary>
+        public Pose Pose { get; }
+
+        /// <summary>Since the pose began, 30 a second. It stands still in a pause and runs twice as fast at 2x.</summary>
+        public float Ticks { get; }
+
+        /// <summary>Stunned or Broken.</summary>
+        public bool IsHelpless { get; }
+        public float Opacity { get; }
+
+        /// <summary>For SpriteRenderer.sortingOrder. The next figure has another one.</summary>
+        public int Order { get; }
+    }
+
+    /// <summary>The picture of one figure.</summary>
+    public interface IFigureLook
+    {
+        void Show(in FigureShot shot);
+    }
+
+    /// <summary>
+    /// Where the art comes in (T-034). Make puts its sprites under the holder. The holder stands at the feet, is turned to the
+    /// right side and has the right size, when a sprite has 100 pixels per unit, its pivot at the feet (192, 344 from the top of
+    /// 384 x 384, twice that for a boss) and looks to the left.
+    /// </summary>
+    public interface IFigureLooks
+    {
+        /// <summary>Null: there are no pictures of this one. Then it gets a plain shape.</summary>
+        IFigureLook? Make(Figure figure, Transform holder);
+    }
+
+    public static class BattleLooks
+    {
+        /// <summary>Set it in the Register method of a feature.</summary>
+        public static IFigureLooks? Art { get; set; }
+    }
+}

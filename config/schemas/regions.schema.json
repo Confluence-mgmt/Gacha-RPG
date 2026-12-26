@@ -6,6 +6,17 @@
   "required": ["regions"],
   "properties": {
     "$schema": { "type": "string" },
+    "ages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["youngTeenFrom", "oldTeenFrom", "adultFrom", "oldest"],
+      "properties": {
+        "youngTeenFrom": { "type": "integer", "minimum": 1, "maximum": 120 },
+        "oldTeenFrom": { "type": "integer", "minimum": 1, "maximum": 120 },
+        "adultFrom": { "type": "integer", "minimum": 1, "maximum": 120 },
+        "oldest": { "type": "integer", "minimum": 1, "maximum": 150 }
+      }
+    },
     "regions": {
       "type": "array",
       "minItems": 0,

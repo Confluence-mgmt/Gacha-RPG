@@ -8,7 +8,7 @@ import hashlib, os, shutil, sys
 from pathlib import Path
 
 CLIENT = Path(__file__).resolve().parent.parent
-SOURCES = {"Game.Sim": "sim", "Game.Config": "shared", "Game.Contracts": "shared", "Game.Strings": "shared"}
+SOURCES = {"Game.Sim": "sim", "Game.Sim.FromConfig": "sim", "Game.Config": "shared", "Game.Contracts": "shared", "Game.Strings": "shared"}
 
 PLUGIN = """fileFormatVersion: 2
 guid: {guid}

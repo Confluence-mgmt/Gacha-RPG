@@ -6,6 +6,7 @@ using Game.Config.Validator;
 using Game.Server.Box;
 using Game.Server.Equipment;
 using Game.Server.Growth;
+using Game.Server.Progress;
 using Game.Server.Shops;
 using Game.Server.Wallet;
 using Npgsql;
@@ -122,32 +123,33 @@ public sealed class ServerConfig
                 new ConfigProblem("shop", id, "the wallet has one row for each currency or material, and this name is already used"))];
             return problems.Count > 0 ? problems : [.. Usable(config)];
         }
+    }
 
-        /// <summary>Builds what the features build from it, so that a config they would refuse never goes live.</summary>
-        private static IEnumerable<ConfigProblem> Usable(GameConfig config)
+    /// <summary>Builds what the features build from it, so that a config they would refuse never goes live.</summary>
+    internal static IEnumerable<ConfigProblem> Usable(GameConfig config)
+    {
+        foreach (var (file, build) in new (string, Action)[]
         {
-            foreach (var (file, build) in new (string, Action)[]
-            {
-                ("growth", () => BoxRules.From(config).Check(config)),
-                ("growth", () => _ = GrowthBook.Of(config)),
-                ("equipment", () => _ = EquipmentBook.Of(config)),
-                ("shop", () => _ = new ShopsOfConfig(ShopContent.From(config), config, DateTimeOffset.UtcNow)),
-            })
-            {
-                if (Refusal(build) is { } why) yield return new(file, "-", "the server cannot use it: " + why);
-            }
+            ("growth", () => BoxRules.From(config).Check(config)),
+            ("growth", () => _ = GrowthBook.Of(config)),
+            ("equipment", () => _ = EquipmentBook.Of(config)),
+            ("shop", () => _ = new ShopsOfConfig(ShopContent.From(config), config, DateTimeOffset.UtcNow)),
+            ("stages", () => _ = new ProgressContent(config, ProgressTerms.From(config))),
+        })
+        {
+            if (Refusal(build) is { } why) yield return new(file, "-", "the server cannot use it: " + why);
+        }
 
-            static string? Refusal(Action build)
+        static string? Refusal(Action build)
+        {
+            try
             {
-                try
-                {
-                    build();
-                    return null;
-                }
-                catch (Exception e) when (e is ArgumentException or InvalidOperationException or OverflowException)
-                {
-                    return e.Message;
-                }
+                build();
+                return null;
+            }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or OverflowException)
+            {
+                return e.Message;
             }
         }
     }

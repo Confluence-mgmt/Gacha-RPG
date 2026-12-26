@@ -21,7 +21,6 @@ public sealed class FriendStartTests(PostgresFixture postgres)
             [
                 "Friends are closed for everybody: nothing saves the age of a player yet",
                 "Friends are closed for everybody: nothing saves which stages were won yet",
-                "Friends are closed for everybody: the config has no stage 1-10, which opens them",
             ], log.All.Where(line => line.StartsWith("Friends", StringComparison.Ordinal)));
         // The config has the item that the goal gives. One without it says that as well.
         Assert.Equal(["Guilds are closed for everybody: nothing saves the age of a player yet"], log.All.Where(line => line.StartsWith("Guilds", StringComparison.Ordinal)));
@@ -30,6 +29,9 @@ public sealed class FriendStartTests(PostgresFixture postgres)
         Assert.Empty(guilds.ClosedBecause(shipped, friends, new TestPeople()));
         var without = ConfigLoader.Load(TestConfig.Shipped.With("shop", """{ "currencies": [{ "id": "gold" }], "items": [] }"""));
         Assert.Equal(["the config does not know guild_mark, which the goal gives"], guilds.ClosedBecause(without, friends, new TestPeople()));
+        // A version from before the story has no stage that opens them.
+        var old = ConfigLoader.Load(TestConfig.WithoutStory(TestConfig.Shipped));
+        Assert.Equal(["the config has no stage 1-10, which opens them"], FriendTerms.From(old).ClosedBecause(old, new TestPeople(), new TestPeople()));
         using var phone = server.Connect((await server.NewPlayerAsync()).Token);
         await Refusal.IsAsync(StatusCode.FailedPrecondition, SocialErrorCodes.TooYoung, async () => await phone.Service<IFriendService>().GetFriends());
     }
@@ -95,7 +97,7 @@ public sealed class FriendStartTests(PostgresFixture postgres)
     public void TheNumbersOfTheSpec()
     {
         var terms = FriendTerms.From(ConfigLoader.Load(TestConfig.Shipped));
-        Assert.Equal((13, "1-10", 100, 14, "crystals", 1L, 100L),
+        Assert.Equal((13, "s1_10", 100, 14, "crystals", 1L, 100L),
             (terms.Gates.MinAge, terms.Gates.FriendsStage, terms.Friends.MostFriends, terms.Friends.RequestDays, terms.FirstBattle.Each.Item, terms.FirstBattle.Each.Count, terms.FirstBattle.MostTotal));
         var now = DateTimeOffset.UnixEpoch;
         foreach (var (band, open) in new[] { (AgeBand.Child, false), (AgeBand.YoungTeen, true), (AgeBand.OldTeen, true), (AgeBand.Adult, true) })
