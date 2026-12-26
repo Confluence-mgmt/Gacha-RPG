@@ -59,7 +59,7 @@ internal static class Sample
                   "slots": [{ "type": "magic", "start": 5, "max": 5 }, { "type": "heal", "start": 3, "max": 5 }, { "type": "support", "start": 2, "max": 4 }] }] }
                 """)
             .With("banners", $$"""
-                { "banners": [{{SpecExamples.Banner}},
+                { "banners": [{{SpecExamples.Banner.TrimEnd()[..^1]}}, "endsAt": "2027-04-01T04:00:00Z" },
                 { "id": "ba_02", "kind": "standard", "pool": ["u_gen"], "ratesBp": { "star5": 1000, "star4": 9000 }, "softFrom": 60, "softStepBp": 600, "hardAt": 70,
                   "featuredShareBp": 0, "carryGroup": "standard", "crystalsSingle": 5, "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star4" }] }
                 """)
@@ -100,8 +100,8 @@ internal static class Sample
                   { "enemies": [{ "boss": "bo_01", "xMilli": 15000, "depthMilli": 2000 }] }
                 ] }] }
                 """)
-            .With("drops", """
-                { "drops": [{ "id": "dr_01", "entries": [
+            .With("drops", $$"""
+                { "rules": {{ConfigLoader.Parse(Shipped, "drops")["rules"]}}, "drops": [{ "id": "dr_01", "entries": [
                   { "reward": { "kind": "equipment", "id": "eq_01", "count": 1 }, "chanceBp": 1 },
                   { "reward": { "kind": "material", "id": "ma_01", "count": 2 }, "chanceBp": 2999 },
                   { "reward": { "kind": "nothing", "count": 0 }, "chanceBp": 7000 }
@@ -117,11 +117,11 @@ internal static class Sample
             {
                 foreach (var currency in s["currencies"]!) Resting(currency);
                 foreach (var key in new[] { "unearnable", "unspendable" }) ((JObject)s["currencies"]![0]!).Remove(key);
-                s["items"] = JArray.Parse(
-                    """[{ "id": "sh_01", "reward": { "kind": "material", "id": "ma_01", "count": 1 }, "price": { "kind": "currency", "id": "crystals", "count": 1 } }]""");
+                s["shops"] = JArray.Parse(
+                    """[{ "id": "sh_01", "lines": [{ "id": "li_01", "gives": [{ "kind": "material", "id": "ma_01", "count": 1 }], "price": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }]""");
             }).Text("shop"))
             .With("missions", """{ "missions": [{ "id": "mi_01", "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }""")
-            .With("events", """{ "events": [{ "id": "ev_01", "stages": ["st_01"] }] }""")
+            .With("events", Change(Shipped, "events", e => e["events"] = JArray.Parse("""[{ "id": "ev_01", "closed": "a sample", "stages": [{ "stage": "st_01" }] }]""")).Text("events"))
             .With("arena", """{ "ranks": [{ "id": "ar_01", "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }""")
             .With("raids", """{ "raids": [{ "id": "ra_01", "stage": "st_01" }] }""")
             .With("regions", """{ "regions": [{ "id": "re_01", "paidRandomItems": false }] }""")

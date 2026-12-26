@@ -291,7 +291,7 @@ public class ConfigValidatorTests
         ["shop reward"] = () => Row("shop", "sh_01", "material \"ma_gone\"", r => r["reward"]!["id"] = "ma_gone"),
         ["mission reward"] = () => Row("missions", "mi_01", "currency \"silver\"", r => r["rewards"]![0]!["id"] = "silver"),
         ["arena reward"] = () => Row("arena", "ar_01", "currency \"silver\"", r => r["rewards"]![0]!["id"] = "silver"),
-        ["event stage"] = () => Row("events", "ev_01", "stage \"st_gone\"", r => r["stages"]![0] = "st_gone"),
+        ["event stage"] = () => Row("events", "ev_01", "stage \"st_gone\"", r => r["stages"]![0]!["stage"] = "st_gone"),
         ["raid stage"] = () => Row("raids", "ra_01", "stage \"st_gone\"", r => r["stage"] = "st_gone"),
 
         // Rows that do not make sense.

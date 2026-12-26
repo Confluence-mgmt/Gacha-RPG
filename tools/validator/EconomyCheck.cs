@@ -49,7 +49,7 @@ internal sealed partial class LinkCheck
         {
             Need("equipment", recipe.Id, tables.EquipmentTable.TryFindById(recipe.Makes, out _), $"equipment \"{recipe.Makes}\"");
             CheckPrice("equipment", recipe.Id, "costs", recipe.Costs);
-            if (recipe.StartsAt is { } at && !DateTimeOffset.TryParse(at, System.Globalization.CultureInfo.InvariantCulture, out _)) Bad("equipment", recipe.Id, $"startsAt {at} is no date");
+            if (recipe.StartsAt is { } at && !Moment.TryRead(at, out _)) Bad("equipment", recipe.Id, $"startsAt {at} is no date");
         }
         Usable(growth, equipment);
     }
@@ -254,8 +254,8 @@ internal sealed partial class LinkCheck
         var fragments = tables.GrowthStepTable.All.SelectMany(Prices).Any(cost => cost.OfUnit) ? tables.UnitTable.All.Select(u => u.Fragment).OfType<string>() : [];
         foreach (var item in growth.Xp.Items.Where(i => i.Element is not { } its || elements.Contains(its)).Select(i => i.Id).Concat(growth.Boosts.Items.Select(i => i.Id)).Append(growth.BreakStone)
             .Concat(equipment.BreakStones.All().Values).Concat(fragments)) uses.Add((RewardKind.Material, item));
-        foreach (var item in tables.ShopItemTable.All) uses.Add((item.Price.Kind, item.Price.Id));
-        if (config.Combat.Battle.ContinueCostCrystals > 0 || tables.BannerTable.All.Any(b => b.CrystalsSingle > 0))
+        foreach (var cost in ShopLines.SelectMany(line => line.Price)) uses.Add((cost.Kind, cost.Id));
+        if (config.Combat.Battle.ContinueCostCrystals > 0 || OpenBanners.Any())
             foreach (var crystals in tables.CurrencyTable.All.Where(c => c.Kind == CurrencyKind.Crystals)) uses.Add((RewardKind.Currency, crystals.Id));
 
         void Check(string file, RewardKind kind, string id, string? unspendable)
