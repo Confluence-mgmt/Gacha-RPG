@@ -88,7 +88,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-080 | Summon | parallel | T-028, T-077 | todo |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | todo |
 | T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | todo |
-| T-083 | Real pictures out of Unity | serial | T-040 | approved 14fe1e6c12bbebb5a25ad265e8a65250a8e5229d |
+| T-083 | Real pictures out of Unity | serial | T-040 | in flight |
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | todo |
 | T-086 | One database connection at a time | parallel | none | in flight |
