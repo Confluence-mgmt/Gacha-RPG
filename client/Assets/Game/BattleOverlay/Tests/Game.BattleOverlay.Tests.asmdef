@@ -12,6 +12,7 @@
         "Game.Sim.FromConfig",
         "Game.Strings",
         "Game.UiKit",
+        "Game.UiKit.Tests",
         "UnityEngine.UI",
         "Unity.TextMeshPro",
         "UnityEngine.TestRunner",

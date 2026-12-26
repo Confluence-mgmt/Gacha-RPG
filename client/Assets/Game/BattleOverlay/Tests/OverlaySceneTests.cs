@@ -2,10 +2,12 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Game.App;
 using Game.BattleView;
 using Game.Sim;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
@@ -97,6 +99,65 @@ namespace Game.BattleOverlay.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator ReadyPicture() => Captures.Of("overlay-ready", () => At(OverlayPictures.Ready));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator ItemTextPicture() => Captures.Of("overlay-item-text", () => At(OverlayPictures.Begun, OverlayPictures.Read));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator DragPicture() => Captures.Of("overlay-drag", () => At(OverlayPictures.Begun, OverlayPictures.Drag));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator PausePicture() => Captures.Of("overlay-pause", () => At(OverlayPictures.Ready, menu: true));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator ResultsPicture() => Captures.Of("overlay-results", () => At(OverlayPictures.Ended));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator DefeatPicture() => Captures.Of("overlay-defeat", () => At(OverlayPictures.Ended, loses: true));
+
+        [TearDown]
+        public void NobodyAsks() => BattleOverlayFeature.AskToContinue = null;
+
+        /// <summary>Opens a fight and holds it at one moment. pose: what the fingers do. menu: the pause page over it.</summary>
+        private IEnumerator At(Func<Overlay, bool> there, Action<Overlay>? pose = null, bool menu = false, bool loses = false)
+        {
+            BattleOverlayFeature.AskToContinue = _ => Task.FromResult(false); // so that a defeat has its offer
+            var config = GameConfigText.LoadAsync();
+            yield return Until(() => config.IsCompleted);
+            var before = Find();
+            Assert.IsTrue(BattleScreen.Open(OverlayPictures.Order(config.Result, loses)));
+            yield return Standing(before);
+            _it.Frozen = true;
+            OverlayPictures.Play(_overlay, there);
+            if (menu)
+            {
+                _it.GetComponent<BattleScreen>().Pause();
+                yield return Until(() => _it.Page != null);
+            }
+            if (pose != null) _it.gameObject.AddComponent<Finger>().Begin(_overlay, pose);
+            yield return null;
+        }
+
+        /// <summary>The picture gets its size when the scene stands already, and then every finger is forgotten. So this one comes back.</summary>
+        [DefaultExecutionOrder(200)]
+        private sealed class Finger : MonoBehaviour
+        {
+            private Overlay _overlay = null!;
+            private Action<Overlay> _pose = null!;
+            private Sheet? _on;
+
+            public void Begin(Overlay overlay, Action<Overlay> pose) => (_overlay, _pose) = (overlay, pose);
+
+            private void LateUpdate()
+            {
+                if (ReferenceEquals(_on, _overlay.Sheet)) return;
+                _on = _overlay.Sheet;
+                _pose(_overlay);
+            }
+        }
+
         private Group Group(string id) => _overlay.Sheet.Groups.Single(g => g.Id == id);
 
         /// <summary>In pixels of the screen. The canvas is an overlay, so its places in the world are those pixels.</summary>
@@ -134,6 +195,11 @@ namespace Game.BattleOverlay.Tests
         {
             var before = Find();
             Assert.IsTrue(BattleScreen.OpenTest());
+            yield return Standing(before);
+        }
+
+        private IEnumerator Standing(OverlayScreen? before)
+        {
             yield return Until(() => Find() != null && Find() != before && Find()!.Overlay != null);
             _it = Find()!;
             _overlay = _it.Overlay!;

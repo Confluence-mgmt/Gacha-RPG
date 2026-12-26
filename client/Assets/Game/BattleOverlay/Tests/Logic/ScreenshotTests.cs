@@ -109,6 +109,35 @@ namespace Game.BattleOverlay.Tests
             foreach (var stage in Fights.Config.Tables.StageTable.All) Assert.LessOrEqual(Desk.Width(words.NameOfStage(stage.Id), "title"), 920, stage.Id);
         }
 
+        /// <summary>What Unity draws for people shows what its name says, also after the glass got its size when the scene stood already.</summary>
+        [Test]
+        public void ThePicturesShowSomething()
+        {
+            Desk Start(bool loses = false) => new Desk(OverlayPictures.Order(Fights.Config, loses).Start(Fights.Config));
+            var desk = Start();
+            OverlayPictures.Play(desk.Overlay, OverlayPictures.Ready);
+            var time = desk.Fight.Clock.Time;
+            desk.Rest(1);
+            Assert.AreEqual(time, desk.Fight.Clock.Time, "it stands still for the picture");
+            foreach (var pose in new Action<Overlay>[] { OverlayPictures.Read, OverlayPictures.Drag })
+            {
+                desk = Start();
+                OverlayPictures.Play(desk.Overlay, OverlayPictures.Begun);
+                pose(desk.Overlay);
+                desk.Overlay.Fit(desk.Glass, desk.Field);
+                pose(desk.Overlay);
+                Assert.AreEqual(pose == OverlayPictures.Read, desk.Overlay.Sheet.Groups.Any(g => g.Id == "Reading"));
+                Assert.AreEqual(pose == OverlayPictures.Drag, desk.Group("Hand").On && Enumerable.Range(1, 4).Any(i => desk.Group("Column " + i).On));
+            }
+            desk = Start();
+            OverlayPictures.Play(desk.Overlay, OverlayPictures.Ended);
+            Assert.AreEqual(BattleOutcome.Victory, desk.Overlay.End.Outcome);
+            desk = Start(true);
+            desk.Overlay.End.MayContinue = true;
+            OverlayPictures.Play(desk.Overlay, OverlayPictures.Ended);
+            Assert.AreEqual(EndPhase.Offer, desk.Overlay.End.Phase);
+        }
+
         /// <summary>The moments that tell the most, each on every glass, written down for the preview.</summary>
         [Test]
         public void PiecesForThePreview()

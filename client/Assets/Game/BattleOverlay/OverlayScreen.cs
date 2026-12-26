@@ -33,6 +33,9 @@ namespace Game.BattleOverlay
         /// <summary>The page over the fight: paused, the offer, the results. Null: none.</summary>
         public KitScreen? Page => _page;
 
+        /// <summary>For captures: what pulses stands still, so two pictures show the very same moment.</summary>
+        internal bool Frozen { get; set; }
+
         internal async void Begin(SceneFrame frame)
         {
             try
@@ -69,7 +72,7 @@ namespace Game.BattleOverlay
         {
             if (Overlay == null || _screen.Layout is not { } field) return;
             if (!ReferenceEquals(field, _fitted)) Fit(field);
-            Overlay.Draw(Time.unscaledDeltaTime);
+            Overlay.Draw(Frozen ? 0 : Time.unscaledDeltaTime);
             _canvas!.Paint();
             // Stopped by a call or by the button: the page says so either way.
             if (_page == null && Overlay.End.Phase == EndPhase.Fighting && (_wantsMenu || (Overlay.Fight.Clock.Holds & Hold.Player) != 0)) OpenPaused();
