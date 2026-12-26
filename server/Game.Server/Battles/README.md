@@ -159,11 +159,10 @@ back and the battle is still open. The XP comes before the reports, because a un
   in `End`.
 - A drop that the live config no longer knows is left out and logged, so that it does not keep back the rest.
 
-## Until the config has it (T-055)
+## From the config
 
-- XP of a stage for the units of the team: `BattleTerms.UnitXpOf` gives 0. That is the one place to change.
-- The numbers of Luck (`DropTerms`), the times and goods of events (`ShopContent`). The Luck table, the main item and the story are there.
-  In a version without the story no battle begins at all (`progress_closed`).
+- XP of a stage for the units of the team: `unitXp` of the stage, `BattleTerms.UnitXpOf`. Without it a win gives none.
+- In a version without the story no battle begins at all (`progress_closed`).
 
 ## Not here
 
