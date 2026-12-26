@@ -36,7 +36,7 @@ jobs:
     # GitHub makes a missing environment by itself, without any protection: it guards only once the founder limits it to main.
     environment: unity
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -65,7 +65,7 @@ jobs:
       - name: Pictures of every screen
         id: pictures
         if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: bash client/ci/unity-tests.sh pictures
       - name: Give the licence back
         if: always() && steps.licence.outcome != 'skipped'

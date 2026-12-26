@@ -1,0 +1,136 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Game.Menu;
+using Game.UiKit;
+
+namespace Game.ShopScreens
+{
+    /// <summary>
+    /// The shops below each other, each with one offer that a finger turns. Measures: README.md. Nothing here takes real money, so the
+    /// place of that banner and of two buttons at the top stays free.
+    /// </summary>
+    public sealed class ShopPage : MenuPage
+    {
+        private const string MoreRoom = "MoreRoom", Before = "Before/", After = "After/";
+
+        /// <summary>From one group to the next, and where the first one begins.</summary>
+        private const float Step = 544, First = 627;
+        private const int MostDots = 20;
+
+        private readonly OpenShops _shops = new OpenShops();
+        private readonly Dictionary<string, int> _stands = new Dictionary<string, int>(StringComparer.Ordinal);
+        private readonly SideWay _side = new SideWay();
+        private string _turned = "";
+        private string? _gone;
+
+        public override bool HasTopBar => false;
+        public override bool HasBack => false;
+
+        public override IEnumerable<Element> Parts()
+        {
+            var words = Desk.Words;
+            yield return Make.Part("Head", "panel", "roof", 0, 0, 1080, 321, e => (e.Wide, e.Tint) = (true, "bar"));
+            if (Rooms.Any()) yield return Make.Part(MoreRoom, "second-button", "top", 30, 206, 191, 102, e => (e.Text, e.Role) = (words.Text(TextIds.MoreRoom), "label"));
+            var player = Desk.Player;
+            foreach (var (id, word, count, y) in new[] { ("Paid", TextIds.Paid, player.CrystalsPaid, 198), ("Free", TextIds.Free, player.CrystalsFree, 253) })
+            {
+                yield return Make.Text(id, "top", 640, y, 96, 54, words.Text(word), "label");
+                yield return Make.Part(id + "/Sign", "art", "top", 740, y + 7, 40, 40, e => (e.Art, e.Tint) = ("icon_crystal", "crystal"));
+                yield return Make.Text(id + "/Count", "top", 784, y, 154, 54, player.Loaded ? Written.Number(count) : null, "number", "right");
+            }
+            if (!_shops.Loaded)
+            {
+                for (var i = 0; i < 3; i++) yield return Make.Part("Coming " + i, "banner-card", "list", 87, First + 83 + Step * i, 906, 357, e => (e.Text, e.State) = ("", State.Loading));
+                yield break;
+            }
+            var groups = Groups;
+            if (groups.Count == 0) yield return Make.Text("None", "list", 80, 860, 920, 60, words.Text(TextIds.None), "body", "center");
+            for (var i = 0; i < groups.Count; i++)
+                foreach (var e in Group(groups[i], First + Step * i)) yield return e;
+        }
+
+        private IEnumerable<Element> Group(ShopPageInfo shop, float y)
+        {
+            var id = shop.Shop.Id;
+            yield return Make.Part("Group/" + id, "name-plate", "list", 208, y, 664, 66, e => (e.Text, e.Role) = (ShopWords.Shop(Desk.Words, id), "section"));
+            var at = Standing(shop);
+            var turns = _side.Walks && _turned == id;
+            if (turns && shop.Lines.FirstOrDefault(l => l.Id == _gone) is { } gone)
+                foreach (var e in Offer.Parts(Desk, shop, gone, y + 83, _side.Goes)) yield return e;
+            foreach (var e in Offer.Parts(Desk, shop, shop.Lines[at], y + 83, turns ? _side.Comes : (float?)null)) yield return e;
+            var count = shop.Lines.Length;
+            if (count > 1)
+            {
+                yield return Arrow(Before + id, 8, 0, "icon_back", y + 199);
+                yield return Arrow(After + id, 1022, 956, "icon_next", y + 199);
+                var step = count <= MostDots ? 34 : 34f * MostDots / count;
+                for (var i = 0; i < count; i++)
+                {
+                    var on = i == at;
+                    yield return Make.Part("Dot/" + id + "/" + i, "art", "list", 540 + step * (i - (count - 1) / 2f) - 11, y + 457, 22, 22, e => (e.Art, e.Tint) = on ? ("orb_on", "ready") : ("orb", "edge"));
+                }
+            }
+            yield return Make.Part("Line/" + id, "art", "list", 20, y + 501, 1040, 4, e => (e.Art, e.Tint) = ("line", "edge"));
+        }
+
+        private static Element Arrow(string id, float x, float hit, string art, float y) =>
+            Make.Part(id, "art", "list", x, y + 32, 50, 60, e => (e.Art, e.Tint, e.HitNumbers) = (art, "ready", new[] { hit, y, 124f, 124f }));
+
+        public override async Task LoadAsync()
+        {
+            await _shops.LoadAsync(Desk);
+            Show();
+        }
+
+        public override void Tapped(string id)
+        {
+            if (id == MoreRoom) Desk.Open(new RoomPopUp(_shops));
+            else if (id.StartsWith(Before, StringComparison.Ordinal)) Turn(id.Substring(Before.Length), -1);
+            else if (id.StartsWith(After, StringComparison.Ordinal)) Turn(id.Substring(After.Length), 1);
+            else if (!_side.Walks && Groups.SelectMany(s => s.Lines.Select(l => (s, l))).FirstOrDefault(o => Offer.Id(o.s.Shop.Id, o.l.Id) == id) is { l: { } line } offer)
+                Desk.Open(new BuyPopUp(_shops, offer.s, line));
+        }
+
+        public override void Swiped(string name, int way)
+        {
+            if (name.StartsWith(Offer.Prefix, StringComparison.Ordinal)) Turn(name.Substring(Offer.Prefix.Length), way);
+        }
+
+        public override void Tick(float milliseconds)
+        {
+            if (_shops.Closed(Desk.Now)) Show();
+            if (_shops.Due(Desk.Now)) Desk.Load(this);
+            if (!_side.Walks) return;
+            var there = _side.Tick(milliseconds, Desk.Look);
+            if (there || !(Groups.FirstOrDefault(s => s.Shop.Id == _turned) is { } shop))
+            {
+                Show();
+                return;
+            }
+            var y = First + Step * Groups.ToList().IndexOf(shop) + 83;
+            if (shop.Lines.FirstOrDefault(l => l.Id == _gone) is { } gone)
+                foreach (var e in Offer.Parts(Desk, shop, gone, y, _side.Goes)) Change(e);
+            foreach (var e in Offer.Parts(Desk, shop, shop.Lines[Standing(shop)], y, _side.Comes)) Change(e);
+        }
+
+        private void Turn(string shop, int way)
+        {
+            if (_side.Walks || !(Groups.FirstOrDefault(s => s.Shop.Id == shop) is { } it) || it.Lines.Length < 2) return;
+            var at = Standing(it);
+            (_turned, _gone) = (shop, it.Lines[at].Id);
+            _stands[shop] = (at + way + it.Lines.Length) % it.Lines.Length;
+            _side.Start(way);
+            Show();
+        }
+
+        /// <summary>Which line of it stands there. There may be fewer than before.</summary>
+        private int Standing(ShopPageInfo shop) => _stands.TryGetValue(shop.Shop.Id, out var at) ? Math.Min(at, shop.Lines.Length - 1) : 0;
+
+        /// <summary>A shop that sells only room in the box is behind the button at the top instead.</summary>
+        private IReadOnlyList<ShopPageInfo> Groups => _shops.At(Desk.Now).Where(s => !s.Lines.All(ShopWords.OnlyPlaces)).ToArray();
+        private IEnumerable<ShopPageInfo> Rooms => _shops.At(Desk.Now).Where(s => s.Lines.All(ShopWords.OnlyPlaces));
+    }
+}

@@ -21,6 +21,11 @@ namespace Game.Net
     {
         public const string LoginCall = "/IAccountService/Login";
 
+        /// <summary>What every call gets while nobody is signed in any more. It is ours, no server says it. Nobody tells it to the player.</summary>
+        public const string SignedOutCode = "signed_out";
+
+        private const string DeleteCall = "/IPrivacyService/DeleteAccount";
+
         /// <summary>Between the tries, growing. After the last one the player decides.</summary>
         private static readonly TimeSpan[] Pauses = { TimeSpan.FromSeconds(0.5), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2) };
 
@@ -34,6 +39,20 @@ namespace Game.Net
         private WaitingRequest? _login;
         private string? _token;
         private Guid _player;
+
+        /// <summary>Another number after each SignOut: what was under way before it belongs to an account that is gone.</summary>
+        private int _round;
+
+        /// <summary>
+        /// The account was to be deleted at once, and nobody has heard yet whether it was: from before the first try goes out. A
+        /// session that is over then is no reason for a new login. 0: no such deletion. Else another number for each try, so that an
+        /// answer to a question from before it says nothing about it.
+        /// </summary>
+        private int _deletionOpen;
+        private int _deletionTries;
+
+        /// <summary>It is under way now. Until it is back, no other call can prove that the account is still there.</summary>
+        private bool _deletionTravels;
 
         /// <param name="wire">The real one is a GrpcChannel's. Tests put a stand-in here, and everything above stays the real code.</param>
         /// <param name="pause">Task.Delay, or in a test something quicker.</param>
@@ -51,6 +70,16 @@ namespace Game.Net
         /// <summary>After a login that the connection made by itself, in the middle of the game. StartFlow answers it with Open.</summary>
         public event Action? Renewed;
 
+        /// <summary>
+        /// The account was deleted: nothing is sent and nothing logs in, whoever asks, until SignInAnewAsync. A login makes a new
+        /// account on this phone, so only the player begins one. The connection finds it out by itself, from the answer to the
+        /// deletion, or when that one never came and the session is gone (IPrivacyService.DeleteAccount).
+        /// </summary>
+        public bool IsSignedOut { get; private set; }
+
+        /// <summary>While IsSignedOut: whose account it was.</summary>
+        public Guid DeletedPlayer { get; private set; }
+
         /// <summary>The calls of one service. To give up waiting: WithCancellationToken. Other options are not used.</summary>
         public T Service<T>() where T : IService<T> =>
             MagicOnionClient.Create<T>(this, MagicOnionSerializerProvider.Default, Array.Empty<IClientFilter>(), MagicOnionClients.ClientFactoryProvider);
@@ -61,9 +90,31 @@ namespace Game.Net
         /// </summary>
         public async Task<LoginReply> LoginAsync(byte[] secret, CancellationToken stop = default)
         {
+            // If the account is deleted, the login would make a new one. A question finds that out and makes nothing.
+            if (_deletionOpen != 0) await Service<IPlayerService>().WithCancellationToken(stop).GetState();
             await _oneLogin.WaitAsync(stop);
-            try { return await LoginInTurnAsync(secret, stop); }
+            try
+            {
+                if (IsSignedOut) throw SignedOut();
+                return await LoginInTurnAsync(secret, stop);
+            }
             finally { _oneLogin.Release(); }
+        }
+
+        /// <summary>The button "new game" after the account was deleted, and nothing else. Without an answer it stays signed out; call it again.</summary>
+        public async Task<LoginReply> SignInAnewAsync(byte[] secret, CancellationToken stop = default)
+        {
+            LoginReply reply;
+            await _oneLogin.WaitAsync(stop);
+            try
+            {
+                if (!IsSignedOut) throw new InvalidOperationException("Somebody is signed in.");
+                reply = await LoginInTurnAsync(secret, stop);
+                IsSignedOut = false;
+            }
+            finally { _oneLogin.Release(); }
+            Renewed?.Invoke();
+            return reply;
         }
 
         /// <summary>
@@ -83,12 +134,13 @@ namespace Game.Net
             Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request)
         {
             if (request is LoginRequest) throw new InvalidOperationException("Use LoginAsync: it keeps the secret out of the files.");
+            if (IsSignedOut) throw SignedOut();
             var bytes = MessageBytes.Write(method.RequestMarshaller, request);
             WaitingRequest? kept = null;
             if (request is IChangeRequest change)
             {
                 if (_token == null) throw new InvalidOperationException("Log in first.");
-                kept = _waiting.Keep(change.RequestId, _player, method.FullName, bytes);
+                kept = _waiting.Keep(change.RequestId, _player, method.FullName, bytes, !(request is AnswerAgeRequest));
             }
             var answer = ReadAsync(SendAsync(method.FullName, kept?.Bytes ?? bytes, kept, options.CancellationToken), method.ResponseMarshaller);
             return new AsyncUnaryCall<TResponse>(answer, Task.FromResult(new Metadata()), () => StatusOf(answer), () => new Metadata(), () => { });
@@ -110,6 +162,7 @@ namespace Game.Net
 
         private async Task<LoginReply> LoginInTurnAsync(byte[] secret, CancellationToken stop)
         {
+            var round = _round;
             if (_login == null || _secret == null || !_secret.AsSpan().SequenceEqual(secret) || WaitingRequests.IsTooOld(_login.FirstSentMs, _nowMs()))
             {
                 var request = new LoginRequest { RequestId = Guid.NewGuid(), DeviceSecret = secret };
@@ -123,12 +176,23 @@ namespace Game.Net
                 _login = null;
                 throw;
             }
+            if (round != _round) throw SignedOut();
             _login = null;
             var reply = MessagePackSerializer.Deserialize<LoginReply>(answer);
             _token = reply.SessionToken;
             _player = reply.PlayerId;
             return reply;
         }
+
+        private void SignOut()
+        {
+            DeletedPlayer = _player;
+            (IsSignedOut, _deletionOpen, _token, _secret, _login, _player) = (true, 0, null, null, null, Guid.Empty);
+            _round++;
+            _waiting.Drop();
+        }
+
+        private static RpcException SignedOut() => new RpcException(new Status(StatusCode.Unauthenticated, SignedOutCode));
 
         /// <summary>One login for all calls that find out at the same moment that the session is over.</summary>
         private async Task RenewSessionAsync(string? oldToken, CancellationToken stop)
@@ -146,20 +210,42 @@ namespace Game.Net
         /// <summary>Until there is an answer, or the patience is over. Then a kept request goes on waiting.</summary>
         private async Task<byte[]> SendAsync(string call, byte[] bytes, WaitingRequest? kept, CancellationToken stop)
         {
+            if (call != DeleteCall || MessagePackSerializer.Deserialize<DeleteAccountRequest>(bytes).Choice != DeletionChoice.Now) return await RepeatAsync(call, bytes, kept, false, stop);
+            _deletionTravels = true;
+            try { return await RepeatAsync(call, bytes, kept, true, stop); }
+            finally { _deletionTravels = false; }
+        }
+
+        /// <param name="deletes">It is the deletion of the account, at once.</param>
+        private async Task<byte[]> RepeatAsync(string call, byte[] bytes, WaitingRequest? kept, bool deletes, CancellationToken stop)
+        {
             var since = _clock();
             var renewed = false;
+            var round = _round;
             for (var tries = 0; ;)
             {
-                var token = _token;
+                if (round != _round) throw SignedOut();
+                var (token, open) = (_token, _deletionOpen);
+                if (deletes) _deletionOpen = ++_deletionTries;
                 try
                 {
                     var answer = await TryAsync(call, bytes, call == LoginCall ? null : token, stop);
                     if (kept != null) _waiting.Done(kept);
+                    // An answer to a question that went out after the deletion was given up: the account is still there.
+                    if (round == _round && (deletes || call != LoginCall && !_deletionTravels && open == _deletionOpen)) _deletionOpen = 0;
+                    if (round == _round && deletes && MessagePackSerializer.Deserialize<DeletionInfo>(answer).IsDone) SignOut();
                     return answer;
                 }
                 catch (RpcException e) when (!stop.IsCancellationRequested)
                 {
+                    if (round != _round) throw SignedOut();
                     var fault = ServerFaults.Of(e);
+                    if (fault == ServerFault.NotLoggedIn && (deletes ? open != 0 : _deletionOpen != 0) && call != LoginCall)
+                    {
+                        SignOut();
+                        throw SignedOut();
+                    }
+                    if (deletes && fault != ServerFault.NoAnswer) _deletionOpen = 0;
                     if (fault == ServerFault.NotLoggedIn && !renewed && call != LoginCall)
                     {
                         renewed = true;
@@ -199,6 +285,7 @@ namespace Game.Net
 
         private CallOptions WithSession(CallOptions options)
         {
+            if (IsSignedOut) throw SignedOut();
             var headers = Session(_token ?? throw new InvalidOperationException("Log in first."));
             foreach (var header in options.Headers ?? new Metadata()) headers.Add(header);
             return options.WithHeaders(headers);

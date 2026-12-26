@@ -1,0 +1,55 @@
+# From the map to the fight
+
+How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFERENCE_TOUR.md`. The result comes in `Results/` (T-078, second part).
+
+| Page | File | Asks the server for |
+|---|---|---|
+| Map, chapter, list of a place | `MapPage`, `ChapterPage`, `StageListPage` | nothing: progress and energy are on the desk |
+| Exploring, list of an event, of the giants, of the day | `ExploringPage`, `StageListPage` | `GetEvents` |
+| Details of a stage | `StagePopUp` | `GetStageDrops` |
+| Alone or together | `ModePage` | nothing |
+| Prepare, not enough energy, a fight that is still open | `PreparePage`, `EnergyPopUp`, `OpenBattlePopUp` | `GetConfigVersion`, `RefillEnergy`, `GetOpenBattle`, `GiveUpBattle` |
+| The fight | `QuestFight` | `StartBattle` |
+
+- The config has stages and chapters, no places. `Stages.cs` deals the Normal stages of a chapter to five places in their order, each with its Hard ones. The names stand in `strings/text/quests.en.json`.
+- `QuestFight` builds the fight from the answer and compares the fingerprint. Another one: it gives the fight back at once, with the energy.
+- Before the energy sheet offers anything it asks for an open fight: giving that one up brings its energy back. It closes by itself when there is enough.
+- While the Battle scene loads `LeavingPopUp` takes every tap.
+- `QuestFight.Now` is the open fight of this player. Whoever sends its end needs the `Token`. Until the result does, a fight stays open, and the next Battle asks: go on or give up.
+- Auto ticked: no settings go along, and each unit fights as a new one does (the server keeps none of the player yet). Not ticked: all modes are Off for this fight.
+
+## Places of others
+
+Prepare and the lists look for them in `MenuPlaces`. Without one there is no button.
+
+| Id | Gets | From |
+|---|---|---|
+| `Units` | number of the team | T-079 |
+| `Columns` | number of the team | T-079 |
+| `Room` | id of the stage | T-082. Without it nobody is asked "alone or together" |
+| `Shop` | id of the shop of an event | the shop |
+
+## Beside the recording
+
+The recording is not in the repo, and neither is a frame of it. Seconds are those of the full tour. The preview is made without Unity:
+run the tests (`--filter FullyQualifiedName~Quests`), then `node client/Assets/Game/UiKit/Preview~/preview.mjs shots [folder outside the repo]`.
+
+| Capture | Second | The same | Not the same, and why |
+|---|---|---|---|
+| `Quests-list`, `-list-hard` | 104, 131, 277 | title plate, rows with flag, name, goals, stars, words, battles and energy on the right, magnifier, Hard in red and first, Back | no helps, hints or story: we have none. Alone stands where the number of players does |
+| `Quests-details` | none | - | the recording does not open it. Drops with their chances (law 6), goals with their rewards, elements of the enemies. Enemies have no names in `/strings` yet |
+| `Quests-chapter`, `-chapter1` | 106 | name on a pill, wide banners with flag and a dark line with the name, own bar at the foot | a plain picture until there is art. Closed ones say so on a flag |
+| `Quests-map`, `-map-large` | 110 | no top bar, lands with an emblem, chapter, name and flag, clouds over what is closed, plus and minus on the left | drawn stand-in (T-076). It moves up and down, and sideways in steps when it is large: the kit has no free drag. World stays on the bar |
+| `Quests-exploring`, `-event` | 120 to 131 | tabs, banners with days left, list of an event with exchange and what was earned | tabs are ours: events, giants, material, training. No tower and no co-op list: we have none. The fifth button is Exploring, there it is the calendar |
+| `Quests-mode` | 133 to 135, 143 | two tall cards beside each other, words and energy below | two ways, not three: no room of strangers yet |
+| `Quests-energy` | 139 | dark sheet, two lines, rows with what is held and Use, Cancel, afterwards the same page | only the refill: we have no energy items. It costs crystals, so it asks first |
+| `Quests-prepare` | 146 to 150 | plate with stars, magnifier, four cards, arrows and dots, round Equipment, band with the cost, Back, Battle, Auto | no food, no items: that room in the band is free. "Teams" leads to T-079 |
+| `Quests-open` | none | - | ours: the server keeps a fight that was not finished |
+
+`ScreenshotTests.Places` holds the places on three kinds of glass without Unity. Eight pictures (`stages`, `stage-details`, `chapter`,
+`map`, `exploring`, `alone-or-together`, `prepare`, `prepare-energy`) come from Unity after each merge.
+
+## What the server does not say yet
+
+- Whether a stage of the day, of an event or a giant was won, and its goals. So those rows have no flag and no goals.
+- Which giants there are. The list is every boss stage of the config that is in no other list.

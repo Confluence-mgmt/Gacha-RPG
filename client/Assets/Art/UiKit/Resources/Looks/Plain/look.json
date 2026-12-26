@@ -436,6 +436,21 @@
     }
    }
   },
+  "full": {
+   "$value": {
+    "fontFamily": "{font.text}",
+    "fontSize": "{size.number}",
+    "fontWeight": 700,
+    "letterSpacing": {"value": 0, "unit": "px"},
+    "lineHeight": 1.2
+   },
+   "$extensions": {
+    "game.uikit": {
+     "color": "main",
+     "outline": "outline"
+    }
+   }
+  },
   "ready": {
    "$value": {
     "fontFamily": "{font.heading}",

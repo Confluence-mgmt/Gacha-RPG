@@ -95,19 +95,19 @@ namespace Game.UiKit.Tests
         [Test]
         public void ARowWalksAndBecomesAnotherOneWithoutBeingBuilt()
         {
-            Element Card(string id, float y) => new Element { Id = id, Part = "unit-card", Form = "list", At = "list", Numbers = new[] { 36, y, 168, 168 }, Art = "face", Icon = "fire", Text = "Lv 1", Max = 3 };
+            Element Card(string id, float y) => new Element { Id = id, Part = "unit-card", Form = "list", At = "list", Numbers = new[] { 36, y, 168, 168 }, Art = "face", Icon = "fire", Text = "Lv 1", Max = 2 };
             var layout = new ScreenLayout("x", new[] { Card("A", 552), Card("B", 736), new Element { Id = "End", Part = "text", At = "list", Numbers = new float[] { 0, 9000, 1080, 10 } } });
             var paper = new Paper();
             var live = Open(layout, paper);
             var built = paper.Order.Count;
             live.Now = 1000;
-            live.Change("A", e => (e.Numbers, e.Art, e.Icon, e.Text, e.Count) = (new float[] { 240, 920, 168, 168 }, "face2", "water", "Lv 70", 2));
+            live.Change("A", e => (e.Numbers, e.Art, e.Icon, e.Text, e.Count) = (new float[] { 240, 920, 168, 168 }, "face2", "water", "Lv 70", 1));
             Assert.AreEqual(built, paper.Order.Count, "it was built again");
             Assert.AreEqual(new Box(240, 920, 168, 168), paper.Moved["A"]);
             Assert.AreEqual("face2", paper.Now["A/Face"].Picture);
             Assert.AreEqual("element_water", paper.Now["A"].Tint);
-            Assert.AreEqual("orb_on", paper.Now["A/Orb 2"].Picture);
-            Assert.AreEqual("orb", paper.Now["A/Orb 3"].Picture);
+            Assert.AreEqual("orb_on", paper.Now["A/Orb 1"].Picture);
+            Assert.AreEqual("orb", paper.Now["A/Orb 2"].Picture);
             Assert.AreEqual(new Box(290, 946, 104, 40), live.Pieces.Single(p => p.Id == "A/Level").Box);
 
             // The light comes up where the row is now, and only what is new is touched when it walks on as it is.
@@ -118,8 +118,12 @@ namespace Game.UiKit.Tests
             live.Change("A", e => e.Numbers = new float[] { 36, 1104, 168, 168 });
             Assert.AreEqual(0, paper.Altered, "its pieces go with it");
             Assert.AreEqual(1104f, paper.Moved["A"].Y);
+            live.Change("A", e => (e.Flag, e.On, e.Max) = ("Team 1", true, 1));
+            Assert.AreEqual(built, paper.Order.Count, "it had room for all of them");
+            Assert.AreEqual("Team 1", live.Pieces.Single(p => p.Id == "A/Flag/Word").Text);
+            Assert.AreEqual(0f, live.Pieces.Single(p => p.Id == "A/Orb 2").Box.Width);
             live.Change("A", e => e.State = State.Selected);
-            Assert.AreEqual(built + 1, paper.Order.Count, "a sign more is another build");
+            Assert.AreEqual(built + 1, paper.Order.Count, "chosen is another build");
             Assert.AreEqual(1, paper.Order.Count(o => o == "B"), "the others are left alone");
         }
 

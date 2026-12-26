@@ -28,7 +28,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | merged |
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | merged |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
-| T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | in flight |
+| T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | approved 8a9eeb68411e82cf4c2fb156e8317cc4c801c5a2 |
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
 | T-025 | Style guide with three directions | parallel | none | parked |
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
@@ -54,9 +54,9 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | merged |
 | T-047 | Drops and Luck | parallel | T-043 | merged |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
-| T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
+| T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | in flight |
 | T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | merged |
-| T-051 | A thousand rooms of bots | parallel | T-050 | in flight |
+| T-051 | A thousand rooms of bots | parallel | T-050 | merged |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
@@ -83,17 +83,18 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
-| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | approved c66c148299cb4934c6a3af6dba17ec83b514311e |
-| T-079 | Units, equipment and growing | parallel | T-077 | in flight |
-| T-080 | Summon | parallel | T-028, T-077 | approved 434b00f84414edd1b354254e057ec3be7d97bddd |
-| T-081 | Shop, menu, friends and town | parallel | T-077 | in flight |
+| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | in flight |
+| T-079 | Units, equipment and growing | parallel | T-077 | merged |
+| T-080 | Summon | parallel | T-028, T-077 | merged |
+| T-081 | Shop, menu, friends and town | parallel | T-077 | merged |
 | T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | todo |
 | T-083 | Real pictures out of Unity | serial | T-040 | merged |
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | in flight |
 | T-086 | One database connection at a time | parallel | none | merged |
-| T-087 | Several breaks in one tap | parallel | T-055, T-086 | in flight |
+| T-087 | Several breaks in one tap | parallel | T-055, T-086 | approved 6923826451440cd09bf82d8d7d330d981032c6e3 |
 | T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | todo |
-| T-089 | The first start, and the start after a deletion | serial | T-081 | todo |
+| T-089 | The first start, and the start after a deletion | serial | T-081 | in flight |
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | todo |
-| T-091 | A real list of words for names | parallel | T-055 | todo |
+| T-091 | A real list of words for names | parallel | T-055 | in flight |
+| T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | todo |

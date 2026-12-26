@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Config;
+using Game.Contracts;
+using Game.Menu;
+using Game.UiKit;
+using Element = Game.UiKit.Element;
+
+namespace Game.Quests
+{
+    /// <summary>What there is beside the story, on four tabs of banners. The page keeps its tab and its place in the list while the player is away.</summary>
+    public sealed class ExploringPage : MenuPage
+    {
+        private const string TabPrefix = "Pages/", EventPrefix = "Event/", DailyPrefix = "Daily/", GiantPrefix = "Giant/";
+        private const string Events = "events", Giants = "giants", Material = "material", Training = "training";
+        private const float First = 512, Step = 273;
+
+        private static readonly string[] Tabs = { Events, Giants, Material, Training };
+
+        private string _tab = Events;
+        private EventInfo[]? _events;
+
+        public override MenuFoot Foot => MenuFoot.Quests;
+        public override Way Way => Way.Fade;
+        public override bool HasBack => false;
+        public override string? Title => Desk.Words.Text(TextIds.Exploring);
+
+        public override async Task LoadAsync()
+        {
+            var events = await Desk.Server.Service<IShopsService>().GetEvents();
+            _events = events.Events;
+            Show();
+        }
+
+        public static string NameOf(MenuDesk desk, EventInfo it) => desk.Words.HasName("event." + it.Id) ? desk.Words.Name("event." + it.Id) : it.Id;
+
+        public override IEnumerable<Element> Parts()
+        {
+            var words = Desk.Words;
+            for (var i = 0; i < Tabs.Length; i++)
+            {
+                var tab = Tabs[i];
+                yield return Make.Part(TabPrefix + tab, "tab", "top", 4 + 269 * i, 376, 264, 96, e =>
+                {
+                    e.Text = words.Text(TextIds.Tab + tab);
+                    if (tab == _tab) e.State = State.Selected;
+                    var many = Banners(tab)?.Count(b => !b.IsShut) ?? 0;
+                    if (many > 0) e.Mark = Written.Number(many);
+                });
+            }
+            var banners = Banners(_tab);
+            if (banners == null)
+            {
+                for (var i = 0; i < 5; i++) yield return Make.Part("Coming " + i, "banner-card", "list", 57, First + Step * i, 971, 234, e => (e.Text, e.State) = ("", State.Loading));
+                yield break;
+            }
+            if (banners.Count == 0) yield return Make.Text("None", "list", 80, 640, 920, 110, words.Text(TextIds.TabNone + _tab), "body", "center", true);
+            for (var i = 0; i < banners.Count; i++)
+            {
+                var b = banners[i];
+                yield return Make.Part(b.Id, "banner-card", "list", 57, First + Step * i, 971, 234, e =>
+                {
+                    (e.Text, e.Tag, e.Art) = (b.Name, words.Text(b.Kind), "place_field");
+                    if (b.UntilMs > 0) e.Text2 = words.Text(TextIds.Left, ("time", Desk.Left(b.UntilMs)));
+                    if (b.IsShut) (e.Tint, e.Tag) = ("off", words.Text(TextIds.Closed)); // a tap says why
+                });
+            }
+        }
+
+        public override void Tapped(string id)
+        {
+            if (id.StartsWith(TabPrefix, StringComparison.Ordinal))
+            {
+                var tab = id.Substring(TabPrefix.Length);
+                if (_tab == tab) return;
+                _tab = tab;
+                Desk.ToTop(this);
+                Show();
+            }
+            else if (id.StartsWith(EventPrefix, StringComparison.Ordinal))
+            {
+                var it = _events!.First(e => e.Id == id.Substring(EventPrefix.Length));
+                if (OffOf(it) is { } off) Desk.Open(new MessagePopUp(Desk.Words.Text(Menu.TextIds.OffTitle), off.Text, Desk.Words.Text(Menu.TextIds.Close)));
+                else Desk.Go(new EventListPage(it));
+            }
+            else if (id.StartsWith(DailyPrefix, StringComparison.Ordinal)) Desk.Go(new DailyListPage(id.Substring(DailyPrefix.Length)));
+            else if (id.StartsWith(GiantPrefix, StringComparison.Ordinal))
+            {
+                var stage = id.Substring(GiantPrefix.Length);
+                if (!QuestPlaces.IsShut(Desk, stage)) Desk.Go(new GiantListPage(stage));
+            }
+        }
+
+        /// <summary>Null: the answer about them is not there yet.</summary>
+        private List<Banner>? Banners(string tab)
+        {
+            if (!Desk.Player.Loaded) return null;
+            if (tab == Events) return _events?.Select(e => new Banner(EventPrefix + e.Id, NameOf(Desk, e), TextIds.KindEvent, e.Earning ? e.EndsAtMs : e.ShopClosesAtMs, OffOf(e) != null)).ToList();
+            if (tab == Giants) return Stages.Giants(Desk).Select(s => new Banner(GiantPrefix + s.Id, Stages.Name(Desk, s.Id), TextIds.KindGiant, 0, Stages.WhyNot(Desk, s) != null)).ToList();
+            var progress = Desk.Player.Progress;
+            return progress.Daily.Where(d => IsTraining(d) == (tab == Training)).GroupBy(d => Stages.KindOf(d.Id))
+                .Select(g => new Banner(DailyPrefix + g.Key, Stages.KindName(Desk, g.Key, g.First().Id), TextIds.KindDaily, g.First().Element == null ? 0 : progress.DailyEndsAtMs, false)).ToList();
+        }
+
+        /// <summary>What makes units stronger or fills the purse is training: XP and gold. The rest is material.</summary>
+        private bool IsTraining(DailyStageInfo stage)
+        {
+            var row = Stages.Row(Desk, stage.Id);
+            if (stage.Element != null || row == null) return false;
+            var gets = row.Drops.SelectMany(d => Desk.Config.Tables.DropTable.FindById(d).Entries).Select(e => e.Reward).ToArray();
+            return gets.All(r => r.Kind == RewardKind.Nothing || r.Kind == RewardKind.Currency || r.Id!.StartsWith("xp_", StringComparison.Ordinal));
+        }
+
+        private SwitchedOff? OffOf(EventInfo it) => Desk.Player.Switches.Off.FirstOrDefault(o => o.Kind == SwitchKinds.Event && o.Name == it.Id);
+
+        private readonly struct Banner
+        {
+            public Banner(string id, string name, string kind, long untilMs, bool isShut) => (Id, Name, Kind, UntilMs, IsShut) = (id, name, kind, untilMs, isShut);
+            public string Id { get; }
+            public string Name { get; }
+            public string Kind { get; }
+            public long UntilMs { get; }
+            public bool IsShut { get; }
+        }
+    }
+}
