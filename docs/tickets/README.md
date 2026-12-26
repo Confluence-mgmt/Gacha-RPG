@@ -25,8 +25,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-017 | Auto play rules | parallel | T-002, T-003 | merged |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | merged |
 | T-019 | First fight content and balance bot | serial | T-018, T-053 | merged |
-| T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | in flight |
-| T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | todo |
+| T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | approved c651b03ff216ccc238609c335a2b230d9dfad849 |
+| T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | in flight |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
 | T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | todo |
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
@@ -45,7 +45,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-037 | Retiming and pose checks (D05) | parallel | T-027 | merged |
 | T-038 | Screen capture and check tools | parallel | none | merged |
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | parked |
-| T-040 | Tokens, parts, gallery (D03) | serial | T-006, T-038, T-054 | in flight |
+| T-040 | Tokens, parts, gallery (D03) | serial | T-006, T-038, T-054 | approved e720769207802a073e9934974654b831b3b0801d |
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
 | T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | merged |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | merged |
@@ -66,7 +66,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | merged |
 | T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | in flight |
 | T-060 | Shops and events | parallel | T-043, T-048 | merged |
-| T-061 | Weekly Raid | parallel | T-050, T-056 | in flight |
+| T-061 | Weekly Raid | parallel | T-050, T-056 | merged |
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | merged |
 | T-063 | Admin page | parallel | T-043 | merged |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
@@ -82,7 +82,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | in flight |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
-| T-077 | Menu frame and Home | serial | T-007, T-040 | todo |
+| T-077 | Menu frame and Home | serial | T-007, T-040 | in flight |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | todo |
 | T-079 | Units, equipment and growing | parallel | T-077 | todo |
 | T-080 | Summon | parallel | T-028, T-077 | todo |
