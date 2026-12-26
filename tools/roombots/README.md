@@ -2,7 +2,7 @@
 
 Bots play raid rooms over the real hub, each with its own connection and its own `Game.Sim`, like a phone. T-051, spec 19.2 and 13.4. What came out: `REPORT.md`.
 
-    dotnet run -c Release --project tools/roombots/Game.RoomBots -- --rooms 1000 --at-once 150      the thousand, in one flow
+    dotnet run -c Release --project tools/roombots/Game.RoomBots -- --rooms 1000 --at-once 300      the thousand, in one flow
     dotnet run -c Release --project tools/roombots/Game.RoomBots -- --seed 51 --room 317            one room of that run again, alone
     dotnet test tools/roombots/Game.RoomBots.Tests                                                  20 rooms with a short fight, as in the check
 
@@ -59,10 +59,12 @@ retransmission, 200 ms and the way there and back, twice that if it is lost agai
 ## How it measures
 
 - **The server is a process of its own**, the same `ServerApp` as the real one, with the garbage collector that the real one has. The bots are another one.
+- **Before it counts**, as many short rooms are played as will be open at one time, and all seats run out. So compiled code and pools are there, and the heap is compared with that. The check has no time for this.
 - **The bots do not measure themselves.** How late ticks are is measured on the threads of the loops, by one more action beside the rooms, and how much work and memory it was is read from the
   kernel (`/proc`). The kernel also says how long the server's threads were ready to run and got no core, which is the fault of the machine and not of the server.
 - The bots say how late their own timers were. When that is much, what the phones saw is about the bots. [k6](https://grafana.com/docs/k6/latest/testing-guides/running-large-tests/) and
   [Photon](https://doc.photonengine.com/server/v5/performance/performance-tests) warn of the same: a client that is out of breath makes any server look slow.
+- One more phone, the witness, has a perfect line and a process of its own, and asks something ten times a second: so slow answers are the server's or the machine's, not those of a busy bot.
 - Taps are sent when the plan says so, without waiting for the answer to the one before. Else a slow server would get fewer of them and look fast
   ([wrk2](https://github.com/giltene/wrk2), "coordinated omission").
 - One connection for each player, as in life. One process can have about 28,000 to one address (`ip_local_port_range`), and as many as `ulimit -n` lets it.
@@ -70,6 +72,8 @@ retransmission, 200 ms and the way there and back, twice that if it is lost agai
 
 ## What it does not do
 
-- It does not look at what a room pays. The place for that is `Pay.cs`, for after T-050 part 2.
+- It does not look at what a room pays: that came to main while this was built. The place for it is `Pay.cs`.
 - It does not stop the server in the middle of a fight: `RoomRecoveryTests` does.
+- It does not play with the doors of the server closed. `HostFeature.cs` opens two that the config has no keys for yet (T-055): from which age on people play together, and what unlocks a raid. The errors that the
+  server writes at its start because of the config are not counted, all later ones are.
 - No TLS, no load balancer, no real distance, no phones: all on one machine. Postgres runs without `fsync`.

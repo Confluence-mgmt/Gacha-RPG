@@ -28,7 +28,7 @@ public static class Table
         Line("dropped", $"{dropped.Length} connections without a plan{(dropped.Length == 0 ? "" : $", {good} of them with less than 2.5% loss, such as {string.Join("; ", dropped.Take(5))}")}; the server was too full {run.Rooms.Sum(room => room.Full)} times");
         var refused = phones.SelectMany(phone => phone.Refused).GroupBy(one => one.Key).Select(kind => $"{kind.Sum(one => one.Value)} {kind.Key}").ToArray();
         Line("taps", $"{phones.Sum(phone => phone.Taps)}, refused: {(refused.Length == 0 ? "none" : string.Join(", ", refused))}");
-        Line("pay", Pay.IsChecked ? "checked" : "not looked at: T-050 part 2");
+        Line("pay", Pay.IsChecked ? "checked" : "not looked at");
         text.Append(run.Verdict);
         return text.ToString();
 

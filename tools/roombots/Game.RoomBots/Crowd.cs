@@ -181,8 +181,10 @@ public static class Crowd
                 order.Say($"room {plan.Number} is not as it should be: {Judge.WhyNotFinished(facts) ?? "?"}. Again: --seed {plan.Seed} --room {plan.Number} --raid {order.Raid.Id}");
                 return facts; // nobody knows where these players are now
             }
+            // Who left keeps a seat until the fight is over, and nobody may have seen its end. The others who are not given back still have theirs too.
+            var isOver = facts.Phones.Any(phone => phone.Heard is not null);
             foreach (var (account, phone) in team.Zip(facts.Phones))
-                if (!phone.MaySit && (phone.State != PhoneEnd.Away || phone.Heard is not null)) people.GiveBack(account); // the others still have their seat
+                if (!phone.MaySit && (phone.State is PhoneEnd.Nowhere || (isOver && phone.State != PhoneEnd.Away) || phone.Heard is not null)) people.GiveBack(account);
             return facts;
         }
     }
