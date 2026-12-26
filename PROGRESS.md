@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T22:01Z | T-095: review, decision on crystals of month 1
+Heartbeat: 2026-12-26T22:09Z | T-099: the red tests of the first start
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
