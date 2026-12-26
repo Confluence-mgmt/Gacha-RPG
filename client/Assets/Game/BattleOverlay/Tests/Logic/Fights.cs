@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
+using Game.App;
 using Game.BattleView;
 using Game.Config;
 using Game.Sim;
@@ -19,8 +21,12 @@ namespace Game.BattleOverlay.Tests
 
         public static GameConfig Config => Shipped.Value;
 
-        public static StringTable Texts() => StringTable.Load(
-            File.ReadAllText(InRepo("strings/names.en.json")), File.ReadAllText(InRepo("strings/text.en.json")), p => throw new InvalidOperationException(p));
+        public static StringTable Texts()
+        {
+            // All files, as the game reads them: one word in two of them is found out here too.
+            var repo = InRepo("");
+            return WordFiles.LoadAsync(WordFiles.In(repo), f => Task.FromResult(File.ReadAllText(Path.Combine(repo, f))), p => throw new InvalidOperationException(p)).Result;
+        }
 
         /// <param name="change">What this fight has that the shipped one has not.</param>
         public static Fight Start(ulong seed = 1, Func<BattleSetup, BattleSetup>? change = null)

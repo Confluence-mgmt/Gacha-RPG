@@ -121,6 +121,49 @@ namespace Game.BattleOverlay.Tests
             }
         }
 
+        /// <summary>What the player stops himself, a pause or a text, stops the burning too.</summary>
+        [TestCase(Hold.Player), TestCase(Hold.Reading)]
+        public void ABurningCardWaitsInAPause(Hold hold)
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            var unit = desk.Fight.State.Units[0];
+            desk.Rest(.1f);
+            unit.Gauge.Milli = 120_000;
+            var card = desk.BoxOf("Card 1");
+            desk.Overlay.Gestures.Down(1, card.MiddleX, card.MiddleY);
+            desk.Overlay.Gestures.Up(1, card.MiddleX, card.MiddleY - 100);
+            var burn = desk.Group("Card 1")["/Burn"];
+            desk.Until(() => burn.On);
+            desk.Until(() => unit.Action.Phase != ActionPhase.Performing);
+            desk.Fight.Clock.Set(hold, true);
+            desk.Rest(20);
+            Assert.IsTrue(burn.On);
+            desk.Fight.Clock.Set(hold, false);
+            desk.Rest(6.5f);
+            Assert.IsTrue(burn.On, "nothing of its time was lost");
+            desk.Rest(1.2f);
+            Assert.IsFalse(burn.On);
+        }
+
+        /// <summary>The boss is there while the line still stands, and its ring belongs to the same place.</summary>
+        [Test]
+        public void TheRingWaitsUntilTheLineIsGone()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss));
+            var both = 0;
+            desk.Until(() => desk.Fight.Moment.LeadsToTheLast);
+            while (desk.Fight.Moment.Kind == MomentKind.Between)
+            {
+                desk.Picture();
+                if (!desk.Group("Way").On) continue;
+                Assert.IsFalse(desk.Group("Next blow").On);
+                if (desk.Overlay.Bosses[0].IsShown) both++;
+            }
+            Assert.Greater(both, 5, "the strip stands beside the line");
+            desk.Picture();
+            Assert.IsTrue(desk.Group("Next blow").On);
+        }
+
         [Test]
         public void LowBeginsUnderAQuarter()
         {
