@@ -36,22 +36,22 @@ namespace Game.Quests.Tests
         }
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator ListPicture() => Captures.Of("quests", () => Open("Quests", "Stage/" + QuestCalls.Next));
+        public IEnumerator ListPicture() => Captures.Of("stages", () => Open("Quests", "Stage/" + QuestCalls.Next));
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator DetailsPicture() => Captures.Of("quests-details", () => Open("Quests", "Look/" + QuestCalls.Next, "Close"));
+        public IEnumerator DetailsPicture() => Captures.Of("stage-details", () => Open("Quests", "Look/" + QuestCalls.Next, "Close"));
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator ChapterPicture() => Captures.Of("quests-chapter", () => Open("Quests", "Back", "Place/1"));
+        public IEnumerator ChapterPicture() => Captures.Of("chapter", () => Open("Quests", "Back", "Place/1"));
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator MapPicture() => Captures.Of("quests-map", () => Open("Quests", "Back", "Places/World", "Chapter/1"));
+        public IEnumerator MapPicture() => Captures.Of("map", () => Open("Quests", "Back", "Places/World", "Chapter/1"));
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator ExploringPicture() => Captures.Of("quests-exploring", () => Open("Quests", "Back", "Places/Exploring", "Event/ev_test"));
+        public IEnumerator ExploringPicture() => Captures.Of("exploring", () => Open("Quests", "Back", "Places/Exploring", "Event/ev_test"));
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator AloneOrTogetherPicture() => Captures.Of("quests-mode", () =>
+        public IEnumerator AloneOrTogetherPicture() => Captures.Of("alone-or-together", () =>
         {
             // Rooms come with T-082, and without them nobody is asked.
             if (MenuPlaces.Find(QuestPlaces.Room) == null) _places = MenuPlaces.Only(MenuPlaces.All.Append(new MenuPlace(QuestPlaces.Room, _ => { })).ToArray());
@@ -73,7 +73,7 @@ namespace Game.Quests.Tests
         public IEnumerator FromHomeIntoTheFightAndBack()
         {
             yield return Open("Quests", "Stage/" + QuestCalls.Next, "Band");
-            yield return Until(() => Finger.Tap(MenuFrame.Main));
+            yield return Go(MenuFrame.Main, () => _calls!.Started.Count > 0);
             yield return Until(() => SceneManager.GetActiveScene().name == SceneNames.Battle);
             BattleScreen? screen = null;
             yield return Until(() => (screen = UnityEngine.Object.FindObjectsByType<BattleScreen>(FindObjectsSortMode.None).SingleOrDefault()) != null && screen.Fight != null);
@@ -83,7 +83,7 @@ namespace Game.Quests.Tests
             yield return Until(() => Finger.Part("Figure") != null && Finger.Part("Top/Gold")?.Text == "184,250");
         }
 
-        /// <summary>From Home through some taps to a page. The last part is only there when that page has its answer.</summary>
+        /// <summary>From Home through some taps to a page: each is tapped until the next one is there. The last part is only there when that page has its answer.</summary>
         private IEnumerator Open(params string[] way)
         {
             if (_calls == null)
@@ -93,14 +93,28 @@ namespace Game.Quests.Tests
                 _calls = new QuestCalls(_phone.Player, config.Result);
             }
             yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
-            yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("title") == null);
+            // The menus stand where the player left them, also after a new start of the scene: one glass after the other.
+            yield return Until(() =>
+            {
+                if (Finger.Part("title") != null) return false; // the start screen: still signing in
+                if (Finger.Part("Figure") != null) return Finger.Part("Top/Gold")?.Text == "184,250";
+                _ = Finger.Tap("Close") || Finger.Tap("Tabs/Home") || Finger.Tap("Places/Home");
+                return false;
+            });
             for (var i = 0; i < way.Length - 1; i++)
             {
-                var next = way[i];
-                yield return Until(() => Finger.Tap(next));
+                var next = way[i + 1];
+                yield return Go(way[i], () => Finger.Part(next) != null);
             }
-            yield return Until(() => Finger.Part(way[way.Length - 1]) != null);
         }
+
+        /// <summary>As a player does it: again, if nothing happened. A page that is drawn anew is deaf for one frame.</summary>
+        private static IEnumerator Go(string button, Func<bool> there) => Until(() =>
+        {
+            if (there()) return true;
+            Finger.Tap(button);
+            return false;
+        });
 
         private static IEnumerator Until(Func<bool> done)
         {

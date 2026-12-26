@@ -44,8 +44,8 @@ run the tests (`--filter FullyQualifiedName~Quests`), then `node client/Assets/G
 | `Quests-prepare` | 146 to 150 | plate with stars, magnifier, four cards, arrows and dots, round Equipment, band with the cost, Back, Battle, Auto | no food, no items: that room in the band is free. "Teams" leads to T-079 |
 | `Quests-open` | none | - | ours: the server keeps a fight that was not finished |
 
-`ScreenshotTests.Places` holds the places on three kinds of glass without Unity. Eight pictures (`quests`, `quests-details`,
-`quests-chapter`, `quests-map`, `quests-exploring`, `quests-mode`, `prepare`, `prepare-energy`) come from Unity after each merge.
+`ScreenshotTests.Places` holds the places on three kinds of glass without Unity. Eight pictures (`stages`, `stage-details`, `chapter`,
+`map`, `exploring`, `alone-or-together`, `prepare`, `prepare-energy`) come from Unity after each merge.
 
 ## What the server does not say yet
 
