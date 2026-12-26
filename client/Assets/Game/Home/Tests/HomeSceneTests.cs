@@ -87,7 +87,7 @@ namespace Game.Home.Tests
             yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("title") == null);
             Assert.AreEqual(SceneNames.Home, SceneManager.GetActiveScene().name);
             yield return Go("Items", () => Finger.Part("Use/refill") != null);
-            Assert.IsNull(Finger.Part("Figure"), "Home has left");
+            yield return Until(() => Finger.Part("Figure") == null, At("Home leaves")); // for a moment both pages stand there
             yield return Go("Back", () => Finger.Part("Figure") != null);
             Assert.AreEqual(DisplayStyle.None, Frame().Menu.Q("test-fight")?.style.display.value ?? DisplayStyle.None, "it would lie over the tabs");
         }
