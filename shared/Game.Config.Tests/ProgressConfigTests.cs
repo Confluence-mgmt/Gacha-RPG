@@ -132,6 +132,16 @@ public class ProgressConfigTests
     private static (string, string, string, Action<JObject>) Free(string reason, Action<JObject> change) =>
         Rule("rules.firstSession.freeSummon", reason, rules => change((JObject)rules["firstSession"]!["freeSummon"]!));
 
+    private static JToken Banner
+    {
+        get
+        {
+            var banner = ConfigLoader.Parse(Sample.Full, "banners")["banners"]![0]!.DeepClone();
+            banner["id"] = "free_first_summon";
+            return banner;
+        }
+    }
+
     /// <summary>One thing wrong in the shipped files, and the row and the words that must come.</summary>
     private static readonly Dictionary<string, (string File, string Id, string Reason, Action<JObject> Change)> Cases = new()
     {
@@ -164,6 +174,7 @@ public class ProgressConfigTests
         ["a feature that needs nothing"] = Rule("rules.unlocks", "Arena needs nothing", r => ((JObject)r["unlocks"]!.Single(row => (string?)row["feature"] == "arena")).Remove("rank")),
         ["a feature after no stage"] = Rule("rules.unlocks", "Shop: the stage of the story", r => r["unlocks"]!.Single(row => (string?)row["feature"] == "shop")["stage"] = "d_xp_1"),
         ["a feature after no chapter"] = Rule("rules.unlocks", "the story has no chapter 4", r => r["unlocks"]!.Single(row => (string?)row["feature"] == "awakening")["chapter"] = 4),
+        ["a feature for a unit that nobody can have"] = ("growth", "rules.unlocks", "Ascension never opens: no unit of the config gets so far", r => r["rules"]!["types"]!.Single(line => (string?)line["type"] == "ascended")["last"] = "awakened"),
         ["a first stage that is closed"] = Rule("rules.firstSession", "s1_3 is not open when it is its turn", r => r["firstSession"]!["laterStages"] = new JArray("s1_3")),
         ["a first stage of nowhere"] = Rule("rules.firstSession", "d_xp_1", r => r["firstSession"]!["laterStages"] = new JArray("d_xp_1")),
         ["a first stage twice"] = Rule("rules.firstSession", "names s1_1 twice", r => r["firstSession"]!["laterStages"] = new JArray("s1_1")),
@@ -174,6 +185,7 @@ public class ProgressConfigTests
         ["odds of the free draw"] = Free("rates add up to 9999", r => r["ratesBp"]!["ascended"] = 9_999),
         ["a promise nobody can keep"] = Free("promises Ascended, which has no chance", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 0, "star4": 10000, "star3": 0 }""")),
         ["a free unit of nowhere"] = Free("u99", r => ((JArray)r["pool"]!).Add("u99")),
+        ["a banner with the id of the free draw"] = ("banners", "rules.firstSession.freeSummon", "has the id of the banner free_first_summon", r => ((JArray)r["banners"]!).Add(Banner)),
         ["a free unit twice"] = Free("u01", r => ((JArray)r["pool"]!).Add("u01")),
         ["a free unit without a chance"] = Free("is in the pool, but Ascended has no chance", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 10000, "star4": 0, "star3": 0 }""")),
         ["a chance without a unit"] = Free("Star5 has a chance of 100, but no unit in the pool", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 9900, "star5": 100, "star4": 0, "star3": 0 }""")),
