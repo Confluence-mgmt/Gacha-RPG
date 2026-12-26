@@ -54,7 +54,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-046 | Summon: banners, guarantee, choice | parallel | T-043 | merged |
 | T-047 | Drops and Luck | parallel | T-043 | merged |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
-| T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | in flight |
+| T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | approved e49e380d4627d90565d8006a756c1300b9486899 |
 | T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | merged |
 | T-051 | A thousand rooms of bots | parallel | T-050 | merged |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
@@ -94,7 +94,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-086 | One database connection at a time | parallel | none | merged |
 | T-087 | Several breaks in one tap | parallel | T-055, T-086 | merged |
 | T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | todo |
-| T-089 | The first start, and the start after a deletion | serial | T-081 | in flight |
+| T-089 | The first start, and the start after a deletion | serial | T-081 | approved 4c78a06e060a0fd27587bed06c13ba1ed014baa4 |
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | todo |
 | T-091 | A real list of words for names | parallel | T-055 | merged |
 | T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | todo |
@@ -102,3 +102,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-094 | Art tools for key poses in pixels | parallel | T-036, T-037 | in flight |
 | T-095 | Enough crystals for a free player, every month | parallel | T-049, T-085 | todo |
 | T-096 | Word lists: what the last review left over | parallel | T-091, T-093 | todo |
+| T-097 | The Unity licence always comes back | parallel | T-073 | todo |
+| T-098 | First start: what the last review left over | parallel | T-089, T-029 | todo |
