@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T15:23Z | T-078 part 2 in review
+Heartbeat: 2026-12-26T15:25Z | T-081 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,8 +22,8 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-078 quests: first part (PR 106) is on main; second part, Results, as PR 116, with the repairs from Unity run 51960538375 (scene tests, title over stars, map buttons) on claude/T-078-results ; PR 116 at d476549 in review | reviewer | - | claude/T-078-results | ../Gacha-RPG-T-078 |
-| T-079 units, equipment and growing (PR 102) is on main; leftovers (double tap buys a level, Reset stops silently, LEVEL UP height) being built on claude/T-079-after | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
-| T-081 shop, menu, friends and town (PR 103): second round refused 1533351 for three small faults around deleting the account; repairs running, the orchestrator checks exactly these. Joins main after PR 102 | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
+| T-079 units, equipment and growing (PR 102) is on main; leftovers in PR 117 at fb5e32f0, in review | reviewer | - | claude/T-079-units | ../Gacha-RPG-T-079 |
+| T-081 shop, menu, friends, town (PR 103): approved at 60b13a3, merges after PR 112. For T-089: a deletion kept over a restart ends in Trouble | orchestrator | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
 | T-023 battle impact (PR 108): refused at 38d7155, repairs running (too many flashes together with the big words) | worker | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
 | T-055 part 4 (PR 107): approved at 67aaa77, being merged; it closes T-055. Follow-ups: ArenaCheck.cs:88 names no mistake when the first star line is gone; RaidCheck counts a boss whose turn never comes | orchestrator | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-080 follow-up: the summon test lends a unit under its right name; the pictures of the screens get one Unity call per test assembly | orchestrator | - | claude/T-080-lent | ../Gacha-RPG-T-080 |
