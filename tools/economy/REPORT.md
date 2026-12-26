@@ -5,9 +5,9 @@ This page is written by a program, `tools/economy`. It lets 1,000 invented playe
 ## The answer
 
 - **Yes.** A free player who comes every day awakens a unit in the first week. 100% do by day 7, the middle one on day 3.
-- **Yes.** He wins the first level of the Weekly Raid within three weeks. 100% do by day 21, the middle one on day 15.
+- **Yes.** He wins a Weekly Raid within three weeks. 100% do by day 21, the middle one on day 15.
 - **No.** After the first month he gets 200 to 240 free crystals a month. He gets 136 in month 2 and 176 in month 3.
-- **No.** Everything that comes in is also good for something. gold, soul, enhance large, enhance small, giant fire fragment, raid core, stone physical, xp big.
+- **No.** Everything that comes in is also good for something, still in the last month. These only pile up: gold, soul, enhance large, enhance small, giant fire fragment, raid core, stone physical, xp big.
 - **Yes.** His team at that moment is good enough for the bosses. Real fights, played by the program with the units he then has: fire giant advanced 66% won by hand and 76% on auto, raid dawn herald 5 100% won by hand and 100% on auto, raid hollow mountain 5 96% won by hand and 98% on auto.
 
 ## What a player has

@@ -19,9 +19,10 @@ public static class ReportText
         Line();
         var free = outcome.Of(Checks.FreeDaily).ToList();
         Line(Answer("A free player who comes every day awakens a unit in the first week.", "awaken_by_day_7", $"{Checks.PercentBy(free, "awakened", Checks.AwakenByDay)}% do by day {Checks.AwakenByDay}, the middle one on day {FirstDay(free, "awakened")}."));
-        Line(Answer("He wins the first level of the Weekly Raid within three weeks.", "raid_by_day_21", $"{Checks.PercentBy(free, "won a Weekly Raid", Checks.RaidByDay)}% do by day {Checks.RaidByDay}, the middle one on day {FirstDay(free, "won a Weekly Raid")}."));
+        Line(Answer("He wins a Weekly Raid within three weeks.", "raid_by_day_21", $"{Checks.PercentBy(free, "won a Weekly Raid", Checks.RaidByDay)}% do by day {Checks.RaidByDay}, the middle one on day {FirstDay(free, "won a Weekly Raid")}."));
         Line(Answer($"After the first month he gets {Checks.LeastCrystals} to {Checks.MostCrystals} free crystals a month.", "free_crystals", $"He gets {string.Join(" and ", Enumerable.Range(1, outcome.Months - 1).Select(month => $"{Crystals(free, month)} in month {month + 1}"))}."));
-        Line(Answer("Everything that comes in is also good for something.", "only_grows", string.Concat(findings.Where(finding => finding.Id.StartsWith("only_grows", StringComparison.Ordinal)).Select(finding => Text.Name(finding.Id.Split(':')[1])).DefaultIfEmpty("Nothing piles up for ever").Aggregate((all, one) => $"{all}, {one}"), ".")));
+        var piles = findings.Where(finding => finding.Id.StartsWith("only_grows", StringComparison.Ordinal)).Select(finding => Text.Name(finding.Id.Split(':')[1])).ToList();
+        Line(Answer("Everything that comes in is also good for something, still in the last month.", "only_grows", piles.Count == 0 ? "" : $"These only pile up: {string.Join(", ", piles)}."));
         Line(Answer("His team at that moment is good enough for the bosses.", "real_fight", $"Real fights, played by the program with the units he then has: {string.Join(", ", fights.Select(fight => $"{Text.Name(fight.Stage)} {fight.ByHandPercent}% won by hand and {fight.AutoPercent}% on auto"))}."));
         Line();
 
@@ -92,7 +93,7 @@ public static class ReportText
 
         void Line(string line = "") => text.Append(line).Append('\n');
 
-        string Answer(string promise, string id, string numbers) => $"- **{(findings.Any(finding => finding.Id.StartsWith(id, StringComparison.Ordinal)) ? "No" : "Yes")}.** {promise} {numbers}";
+        string Answer(string promise, string id, string numbers) => $"- **{(findings.Any(finding => finding.Id.StartsWith(id, StringComparison.Ordinal)) ? "No" : "Yes")}.** {promise} {numbers}".TrimEnd();
 
         void Table(string[] head, string[][] rows)
         {
