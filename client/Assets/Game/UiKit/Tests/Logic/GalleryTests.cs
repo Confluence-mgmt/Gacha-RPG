@@ -27,7 +27,7 @@ namespace Game.UiKit.Tests
             foreach (var part in Parts.Names)
                 foreach (State state in Enum.GetValues(typeof(State)))
                     Assert.IsTrue(shown.Any(e => e.Part == part && e.State == state), part + " " + state + " is not in the gallery");
-            foreach (var form in new[] { "small", "medium", "battle" }) Assert.IsTrue(shown.Any(e => e.Part == "unit-card" && e.Form == form), form);
+            foreach (var form in new[] { "small", "list", "medium", "battle" }) Assert.IsTrue(shown.Any(e => e.Part == "unit-card" && e.Form == form), form);
 
             // Without any color the six states of a part are still six different drawings.
             foreach (var sample in shown.GroupBy(e => e.Part + e.Form))

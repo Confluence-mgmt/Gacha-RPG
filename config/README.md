@@ -186,7 +186,7 @@ Left out on purpose, because they only compare with another game: 1.3 for a Brok
 - **The id of a line is never used again for something else:** purchases are kept under it.
 - An event has a shop and a currency of its own, never used by another one. `collection`: currency from every stage of the game, and the last line
   of its shop is gold without end. `unit`: a unit, its own stages and a co-op boss.
-- **Two checks.** The validator says most of it. The server then builds its shops, events, banners and drops from the files
+- **Two checks.** The validator says most of it. The server then builds the rules of all its features from the files
   (`ServerConfig.Usable`) and refuses what does not work: gold or a price above what a call can hold, and longer ways to buy and sell in a loop,
   also over sold items (ruling R61). It does so before a config goes live and at the start, and its tests do it with these files.
 - `events.rules.goldWorthPerEnergy`: what an event gives for a point of energy may be worth so much gold at most. The validator holds it below what
@@ -218,7 +218,8 @@ Abilities of items take 30 to 40 s, the healing one gives 25%.
 | `mostAtOnce`, `unitLuck` | 100 pieces in one purchase, a bought unit has 1 Luck |
 
 **Closed for now:** `ba_limited_01` and `ba_standard_01`, because units with 4 and 5 stars do not exist yet. There is no unit event for the same reason. The Water
-and Dark Giants do not exist, so their fragments have no source.
+and Dark Giants do not exist, so their fragments have no source. The 5-star choice ticket for the mission list of day 1 (spec 5.3) is not there either: there are
+no 5-star units to choose from, so the four missions of the first days (`first_...`) have no list with a prize yet.
 
 ## Every day, friends, rooms, Arena and raids
 
@@ -250,18 +251,21 @@ five levels and three rules of a raid, 3 full wins and 7 crystals a week, 25% di
 | `rooms` | a seat is held for 60 s, an idle room closes after 15 minutes, 2 times leaving, 1 s delay, 5 taps a second and 10 at once |
 | `regions.privacy` | an export every 24 h, a device remembers a deleted account for 365 days |
 | `arena.rules` | a list of 5, new after 5 minutes, the same opponent once a day, fair is 80 to 125% of the power or 200 points of rating, 5 lost defenses a day, 5 wins for a reward, half of the distance to 1,500 stays after a season |
-| `arena.rules.damageBp` | 8% and not the 60% of the spec, so that a fight lasts 40 to 90 s (ruling R63). Measured, see `server/Game.Server/Arena/README.md` |
+| `arena.rules.damageBp` | 2.5% and not the 60% of the spec, so that a fight lasts 40 to 90 s (rulings R63, R64). The attacker still wins nearly always: T-070, before the first real player. Measured, see `server/Game.Server/Arena/README.md` |
 | `arena.rules.power` | health and defense once, attack twice |
 | Medals of the Arena | 4, 5 and 6 for a win as Beginner, Fighter and Master, none for a win that is too easy. 50 to 275 once for a new rank, 100 to 280 for a season by rank, 300 to 700 by place, 500 once for the first time as a Master |
 | Crystals of the Arena | 10 to 30 for a season, 20 in the middle (spec 11.3) |
 | `arena.house` | 21 teams of the units and items there are, from level 5 up to the end of growth |
 | Weekly Raid | levels 50, 55, 60, 65 and 70, 20 energy, 2,000 to 5,000 gold and 1 to 3 `enhance_large` with each win, 1 to 3 cores with a full one, a Bond Stone from the fourth level on, 3 crystals with each full win until the 7 of the week |
-| Its bosses | the Dawn Herald (light: takes less damage of light, fewer criticals that hit harder, plates that shine) and the Hollow Mountain (earth: a hard hide, weak to fire, heavy steps). Orbs, breaks and cooldowns are found with the balance tool |
+| Its bosses | the Dawn Herald (light: takes less damage of light, fewer criticals that hit harder, plates that shine) and the Hollow Mountain (earth: a hard hide, weak to fire, heavy steps). Orbs, breaks and cooldowns are found with the balance tool. `en_hollow_mountain_l50_crust` comes every 13 s and not every 14 like that of the higher levels: with 14 a good player at level 50 needs 140 s, and the 180 s of a raid allow 144 at least |
 | `mostRiseBp`, `mostCutBp` | one change of a rule adds at most 100%, the rules of a week together take at most half off a hit |
-| `weeks` | the two bosses in turn, from 21 December 2026 on |
+| `weeks` | the two bosses in turn, from 21 December 2026 on. A boss stands in a week, or says in `closed` why not |
 | `matching` | 10, 15 and 25% power with 50, 100 and 150 ms after 0, 5 and 10 s. A borrowed unit is within 25% and from the last 7 days. 5 times leaving and 8 lost connections in 5 minutes are free, then 30 s pause. 10 s to come into the room. One region |
 
 **Closed for now:** buying with real money and paid pulls (R46), and every country.
+
+**Known gap: the bad words are made up.** `social.badWords` has three words that mean nothing, so that the filter can be tried. Nearly every rude name passes today.
+`badWordsMissing` says so, and the server says it at each start. The real list is T-091, before the first real player. It takes the key away.
 
 ## Player ranks
 
