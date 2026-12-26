@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T03:50Z | T-055 part 2 on main; Unity hangs with T-028, PR 86
+Heartbeat: 2026-12-26T03:56Z | T-020 back to the builder: story config
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,8 +22,8 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-040 plain look and parts (PR 83): review of de480a7 found eleven points, being fixed. Then second round | worker | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
-| T-020 approved (PR 84, a79b326): second round, own breaks red. Merging after PR 75 | - | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
-| T-059 public matchmaking, second part (migration 0021) | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
+| T-020 (PR 84): approved at a79b326, but with the story on main two tests are red (which fight is the test fight, two heroes over each other): builder | worker | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
+| T-059 public matchmaking part 2 (PR 87, 4af6624), check running, then strict review | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-084 selling items (migration 0022) | worker | - | claude/T-084-selling | ../Gacha-RPG-T-084 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-061 weekly raid part 2 (PR 85, b2de21e green), strict fresh review running | reviewer | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
