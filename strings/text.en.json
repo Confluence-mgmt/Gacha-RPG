@@ -24,5 +24,17 @@
   "secret_lost.body": "You played on this phone or an older one, but the key to that account is gone. That happens with a new phone, or when the phone was reset. You can try again, or start a new account. A new account begins from zero, and this phone will not open the old one again.",
   "secret_lost.body_closed": "Your phone has not opened the key to your account. You can try again later, or start a new account. A new account begins from zero, and this phone will not open the old one again.",
   "secret_lost.player": "Number of the old account, for support: {player}",
-  "secret_lost.start_new": "Start a new account"
+  "secret_lost.start_new": "Start a new account",
+  "battle.test_fight": "Test fight",
+  "battle.loading": "Loading...",
+  "battle.cannot_start": "This fight cannot start. Go back and try again.",
+  "battle.wave": "Wave {wave} of {waves}",
+  "battle.speed": "Speed {speed}x",
+  "battle.pause": "Pause",
+  "battle.go_on": "Continue",
+  "battle.paused": "Paused",
+  "battle.victory": "Victory",
+  "battle.defeat": "Defeat",
+  "battle.again": "Fight again",
+  "battle.leave": "Leave"
 }

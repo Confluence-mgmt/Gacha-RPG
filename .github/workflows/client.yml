@@ -12,6 +12,7 @@ on:
       - client/**
       - '!client/**/*.md'
       - sim/Game.Sim/**
+      - sim/Game.Sim.FromConfig/**
       - sim/Game.Sim.Analyzers/**
       - shared/Game.Config/**
       - shared/Game.Contracts/**

@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using UnityEngine;
+
+namespace Game.BattleView
+{
+    /// <summary>The few textures of the stand-ins, made by code, so that no picture file is needed.</summary>
+    internal sealed class PlainPictures : IDisposable
+    {
+        /// <summary>Unity units are 100 pixels of the canvas, and of the frames of the art.</summary>
+        public const float PixelsPerUnit = 100;
+
+        private const int DotSize = 64, GiantSize = 512, WhiteSize = 4;
+
+        private readonly Dictionary<PlainShape, Sprite> _shapes = new Dictionary<PlainShape, Sprite>();
+        private readonly List<UnityEngine.Object> _made = new List<UnityEngine.Object>();
+        private readonly Material _material;
+
+        public PlainPictures((PlainShape Shape, int Size, byte[] Bytes)[] painted)
+        {
+            // In the list of shaders that every build takes along (GraphicsSettings), and the 2D renderer draws it without a light.
+            _material = new Material(Shader.Find("Sprites/Default"));
+            _made.Add(_material);
+            foreach (var (shape, size, bytes) in painted)
+            {
+                var frame = shape == PlainShape.Giant ? FieldLayout.BossFrame : FieldLayout.Frame;
+                var feet = new Vector2(0.5f, 1 - ((float)FieldLayout.FeetFromTop / FieldLayout.Frame));
+                _shapes[shape] = Make(bytes, size, feet, PixelsPerUnit * size / frame);
+            }
+            Dot = Make(PlainLooks.PaintDot(DotSize), DotSize, new Vector2(0.5f, 0.5f), DotSize);
+            var white = new byte[WhiteSize * WhiteSize * 4];
+            for (var i = 0; i < white.Length; i++) white[i] = 255;
+            Bar = Make(white, WhiteSize, new Vector2(0, 0.5f), WhiteSize);
+        }
+
+        /// <summary>One unit wide and high, white, the pivot in the middle.</summary>
+        public Sprite Dot { get; }
+
+        /// <summary>A full square of one unit with its pivot in the middle of the left edge.</summary>
+        public Sprite Bar { get; }
+
+        public Sprite Of(PlainShape shape) => _shapes[shape];
+
+        /// <summary>The pixels are worked out beside the main thread.</summary>
+        public static Task<(PlainShape Shape, int Size, byte[] Bytes)[]> PaintAsync() => Task.Run(() => new[]
+        {
+            (PlainShape.Person, FieldLayout.Frame, PlainLooks.Paint(PlainShape.Person, FieldLayout.Frame)),
+            (PlainShape.Beast, FieldLayout.Frame, PlainLooks.Paint(PlainShape.Beast, FieldLayout.Frame)),
+            (PlainShape.Giant, GiantSize, PlainLooks.Paint(PlainShape.Giant, GiantSize)),
+        });
+
+        public SpriteRenderer Put(string name, Transform parent, Sprite sprite, int order)
+        {
+            var made = new GameObject(name);
+            made.transform.SetParent(parent, false);
+            var drawn = made.AddComponent<SpriteRenderer>();
+            drawn.sharedMaterial = _material;
+            drawn.sprite = sprite;
+            drawn.sortingOrder = order;
+            return drawn;
+        }
+
+        public void Dispose()
+        {
+            foreach (var one in _made) UnityEngine.Object.Destroy(one);
+            _made.Clear();
+        }
+
+        private Sprite Make(byte[] bytes, int size, Vector2 pivot, float pixelsPerUnit)
+        {
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            texture.SetPixelData(bytes, 0);
+            texture.Apply(false, true);
+            // A full rectangle: Unity need not look for the outline.
+            var sprite = Sprite.Create(texture, new Rect(0, 0, size, size), pivot, pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            _made.Add(texture);
+            _made.Add(sprite);
+            return sprite;
+        }
+    }
+
+    /// <summary>A shape in the color of its element that leans, jumps and flashes.</summary>
+    internal sealed class PlainFigure : IFigureLook
+    {
+        private readonly SpriteRenderer _body;
+        private readonly Tint _tint;
+
+        public PlainFigure(PlainPictures pictures, Figure figure, Transform holder)
+        {
+            _body = pictures.Put("Plain", holder, pictures.Of(PlainLooks.ShapeOf(figure)), 0);
+            _tint = PlainLooks.Of(figure.Unit.Config.Element);
+        }
+
+        public void Show(in FigureShot shot)
+        {
+            var move = PlainLooks.MotionOf(shot.Pose, shot.Ticks, shot.IsHelpless);
+            // Forward is to the left, as in every picture. The holder turns it.
+            _body.transform.localPosition = new Vector3(-move.Forward, move.Up, 0) / PlainPictures.PixelsPerUnit;
+            _body.transform.localEulerAngles = new Vector3(0, 0, move.Lean);
+            var tint = PlainLooks.Flashed(_tint, move.Flash);
+            _body.color = new Color(tint.R, tint.G, tint.B, shot.Opacity);
+            _body.sortingOrder = shot.Order;
+        }
+    }
+}

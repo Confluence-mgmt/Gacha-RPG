@@ -1,0 +1,7 @@
+{
+    "name": "Game.BattleView.Editor",
+    "rootNamespace": "Game.BattleView.Editor",
+    "references": ["Game.BattleView", "Game.Config"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
