@@ -92,5 +92,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | todo |
 | T-086 | One database connection at a time | parallel | none | merged |
-| T-087 | Several breaks in one tap | parallel | T-055, T-086 | todo |
+| T-087 | Several breaks in one tap | parallel | T-055, T-086 | in flight |
 | T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | todo |
