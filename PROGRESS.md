@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T06:19Z | Cause of the Unity hang found
+Heartbeat: 2026-12-26T06:19Z | Lesson of the hang
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
