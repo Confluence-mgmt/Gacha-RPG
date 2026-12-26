@@ -95,7 +95,7 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
 | `Rooms.Start.<fight>` | The host | Stage gate, the raid's own `BeginAsync`, energy, `EventEarnings.BeginAsync` for everybody in the room, `room_fights` with team, seed and config, all `room_fighters` as "fighting", who is in which guild |
 | The end | Nobody: `RoomJob.EndAsync` | How it ended, and who is owed something |
 | `Rooms.Back.<fight>` | The host | The energy back if it was not won, and how much that really was |
-| `Rooms.Win.<fight>` | Each player, for themselves | Drops, missions, the guild's goal, the raid's own `WonAsync`, the first battle with somebody, "paid". From the saved row only, never from the memory of the room |
+| `Rooms.Win.<fight>` | Each player, for themselves | Drops, currency of events, missions, rank XP (`IPlayerRanks`, for all the energy of the stage, half for a halved win), the guild's goal, the raid's own `WonAsync`, the first battle with somebody, "paid". From the saved row only, never from the memory of the room |
 
 - **Nobody waits for somebody else's change.** The end is about everybody, so it is in no player's change: the host could make that one fail, or delete the account.
   The energy and each reward are steps of their own, side by side.

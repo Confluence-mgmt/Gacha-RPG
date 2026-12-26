@@ -63,7 +63,7 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         await BreakAsync(server, "room_fighters", $"NEW.state = 'paid' AND NEW.player_id = '{bob.Id}'");
         await server.ToTheEndAsync(ann, cid);
         await server.UntilAsync(() => bob.Result is not null);
-        Assert.Equal(("won owed f", 0, 0), (await server.FightRowAsync(bob.Id), await bob.HasAsync("ma_tooth"), await bob.HasAsync("dupe_token")));
+        Assert.Equal(("won owed f", 0, 0, 0L), (await server.FightRowAsync(bob.Id), await bob.HasAsync("ma_tooth"), await bob.HasAsync("dupe_token"), await bob.RankXpAsync()));
         Assert.True((await bob.LastAsync())!.RewardComes);
 
         await RepairAsync(server, "room_fighters");
@@ -77,6 +77,7 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         Assert.Equal((203, 203), (await ann.HasAsync("ma_tooth"), await cid.HasAsync("ma_tooth")));
         var last = await bob.LastAsync();
         Assert.Equal((RoomOutcome.Won, false, 2), (last!.Outcome, last.RewardComes, last.Reward!.First.People.Length));
+        Assert.Equal((RoomServer.RankXp, RoomServer.RankXp), (last.Reward.Rank!.Gained, await bob.RankXpAsync()));
     }
 
     /// <summary>The host uses up the names of every change that could end the fight, for days. All are easy to work out.</summary>
@@ -118,7 +119,8 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         var others = players.Where(player => player != players[who]).ToArray();
         await server.ToTheEndAsync(others);
         var end = raid == "r_rats" ? "won paid f" : "lost paid f";
-        foreach (var player in others) Assert.Equal(end, await server.FightRowAsync(player.Id));
+        foreach (var player in others) Assert.Equal((end, raid == "r_rats" ? RoomServer.RankXp : 0), (await server.FightRowAsync(player.Id), await player.RankXpAsync()));
+        Assert.Equal(0L, await players[who].RankXpAsync());
         await server.UntilAsync(() => server.Keeper.OpenFights.Count == 0);
         await server.AgeAsync(Later);
         await other.RunJobAsync();
@@ -252,9 +254,9 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
             var lost = new FightReport(fight, i % 3 == 0 ? RoomEnds.Cancelled : RoomEnds.Lost, 1, 1, []);
             var saved = await ender.EndAsync(lost, default);
             var reward = await ender.PayAsync(fight, players[i % 2].Id, default);
-            return (saved.Result, reward!.Loot.Luck.Single().Count);
+            return (saved.Result, reward!.Loot.Luck.Single().Count, reward.Rank!.Gained);
         }));
-        Assert.All(results, result => Assert.Equal((RoomEnds.Won, 5), result));
+        Assert.All(results, result => Assert.Equal((RoomEnds.Won, 5, RoomServer.RankXp), result));
         Assert.Equal((RoomServer.FullEnergy - RoomServer.Energy, 103, 103), (await players[0].EnergyAsync(), await players[0].HasAsync("ma_tooth"), await players[1].HasAsync("ma_tooth")));
         // Also on another day, when the names of the changes are new.
         await ExecuteAsync(server.Server.Database, "DELETE FROM requests WHERE player_id = ANY(@all)", ("all", players.Select(player => player.Id).ToArray()));
@@ -264,7 +266,7 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
             Assert.Equal(RoomEnds.Won, (await ender.EndAsync(FightReport.Cancelled(fight), default)).Result);
             Assert.Equal(5, (await ender.PayAsync(fight, players[1].Id, default))!.Loot.Luck.Single().Count);
         }
-        Assert.Equal((103, 5), (await players[1].HasAsync("ma_tooth"), await players[1].HasAsync("dupe_token")));
+        Assert.Equal((103, 5, RoomServer.RankXp), (await players[1].HasAsync("ma_tooth"), await players[1].HasAsync("dupe_token"), await players[1].RankXpAsync()));
     }
 
     /// <summary>A win is not lost because the database refuses for a while.</summary>

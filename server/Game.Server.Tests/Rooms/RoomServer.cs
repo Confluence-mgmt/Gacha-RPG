@@ -161,6 +161,9 @@ internal sealed class RoomServer : IAsyncDisposable
 
     public static readonly GameConfig Config = BattleSamples.Load(Content);
 
+    /// <summary>For a win in r_rats.</summary>
+    public static long RankXp => Energy * Config.Ranks!.XpPerEnergy;
+
     private RoomServer(TestServer server, (string Name, string Value) content) => (Server, Played) = (server, content);
 
     /// <summary>The config that the phones have too.</summary>
@@ -497,6 +500,8 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
         await server.UntilAsync(() => LastAsync().Result is { EnergyComes: false }, what: "the energy");
         return await EnergyAsync();
     }
+
+    public Task<long> RankXpAsync() => ScalarAsync<long>(server.Server.Database, "SELECT coalesce((SELECT xp FROM rank_xp WHERE player_id = @me), 0)::bigint", ("me", Id));
 
     public Task<long> HasAsync(string item) => ScalarAsync<long>(server.Server.Database, "SELECT coalesce((SELECT amount FROM wallet WHERE player_id = @me AND item = @item), 0)", ("me", Id), ("item", item));
 

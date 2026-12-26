@@ -152,10 +152,32 @@ public sealed class RoomGateTests(PostgresFixture postgres)
             await server.UntilAsync(() => ann.Room!.Stage == RoomStage.Results && bob.Room!.Stage == RoomStage.Results);
             // 3 are the drop, the rest is from the event.
             Assert.Equal((8L, i < 3 ? 8L : 2L), (Got(ann), Got(bob)));
+            Assert.Equal((RoomServer.RankXp, i < 3 ? RoomServer.RankXp : RoomServer.RankXp / 2), (ann.Reward!.Rank!.Gained, bob.Reward!.Rank!.Gained));
         }
         Assert.DoesNotContain(log.Lines, line => line.Contains("nobody said that it began", StringComparison.Ordinal));
 
         static long Got(RoomPlayer player) => player.Reward!.Received.Lines.Where(line => line.Id == "ma_tooth").Sum(line => line.Count);
+    }
+
+    /// <summary>R56: host and guest get a new rank by one win, and with it all their energy.</summary>
+    [Fact]
+    public async Task AWinMovesTheRankOn()
+    {
+        var quick = ("player_ranks", """{ "rules": { "xpPerEnergy": 3, "stretches": [{ "from": 1, "to": 5, "first": 10, "more": 5 }] } }""");
+        await using var server = await RoomServer.StartAsync(postgres, TestConfig.With([.. RoomServer.Files, quick]));
+        var players = await server.PlayersAsync(2);
+        await server.RoomAsync("r_rats", players);
+        await server.FightAsync(players);
+        Assert.Equal(RoomServer.FullEnergy - RoomServer.Energy, await players[0].EnergyAsync());
+        await server.ToTheEndAsync(players);
+        foreach (var player in players)
+        {
+            var rank = player.Reward!.Rank!;
+            Assert.Equal((21L, 1, 2, 11L), (rank.Gained, rank.Before.Rank, rank.After.Rank, rank.After.Xp)); // 7 energy, 3 XP each, and 10 make rank 2
+            Assert.Equal((2, 11L), (await ScalarAsync<int>(server.Server.Database, "SELECT rank FROM players WHERE id = @me", ("me", player.Id)), await player.RankXpAsync()));
+            Assert.InRange(await player.EnergyAsync(), RoomServer.FullEnergy, int.MaxValue);
+            Assert.Equal(await player.EnergyAsync(), rank.Energy!.Points);
+        }
     }
 
     /// <summary>It goes off when RoomSwitch has looked already, and before the event does: nobody pays, and the room can start again.</summary>

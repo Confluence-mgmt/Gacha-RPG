@@ -5,6 +5,7 @@ using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Drops;
 using Game.Server.Hosting;
+using Game.Server.Ranks;
 using Game.Server.Shops;
 using Game.Server.Social;
 using Microsoft.Extensions.Options;
@@ -16,7 +17,7 @@ namespace Game.Server.Rooms;
 /// the one that made the fight does it, and when that one is gone, any other. No step waits for a player that it is not about.
 /// </summary>
 public sealed class RoomEnder(
-    RoomJob job, ChangeHandler changes, RoomStore store, RoomDoor door, RoomTerms terms, DailyRules daily, ConfigArchive archive, StageLooter looter, EventEarnings events, PlayerBox box, IPlayerEnergy energy,
+    RoomJob job, ChangeHandler changes, RoomStore store, RoomDoor door, RoomTerms terms, DailyRules daily, ConfigArchive archive, StageLooter looter, EventEarnings events, PlayerBox box, IPlayerRanks ranks, IPlayerEnergy energy,
     IMissionReports missions, PlayerFriends friends, PlayerGuild guild, IOptions<ServerSettings> settings, TimeProvider clock, ILogger<RoomEnder> log)
 {
     /// <summary>Also the reason in the ledger, the box and the mail. Stored: never rename them.</summary>
@@ -91,6 +92,8 @@ public sealed class RoomEnder(
                 (reward.Received, reward.Loot) = (await box.GiveAsync(change, request, Win, [.. roll.Gifts, .. earned]), roll.Loot); // one list, and nothing comes twice
                 await missions.ReportAsync(change, MissionKinds.CoopWon, at: endedAt);
                 await missions.ReportAsync(change, MissionKinds.BossWon, at: endedAt);
+                // All the energy of the stage counts for everybody (R57), and the stage is the one of the start.
+                reward.Rank = await ranks.EarnAsync(change, config!.Tables.StageTable.FindById(saved.Stage).Energy, share);
                 if (me.Acted) await guild.WonAsync(change, fight);
                 if (door.OwnerOf(saved.Raid) is { } owner) reward.Raid = await owner.WonAsync(change, request, new(fight, saved.Raid, config!, endedAt, me.Acted, idle, share < RoomRules.FullBp));
             }
