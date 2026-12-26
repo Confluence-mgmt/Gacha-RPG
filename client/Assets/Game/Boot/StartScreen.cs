@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Game.App;
 using Game.Net;
@@ -8,14 +9,16 @@ using UnityEngine.SceneManagement;
 
 namespace Game.Boot
 {
-    /// <summary>Between StartFlow and the two views. What is shown, and when, is decided in Boot/Logic.</summary>
+    /// <summary>
+    /// Between StartFlow and what is seen of it. What is shown, and when, is decided in Boot/Logic. In Home it stands in front of the
+    /// menus until the player is signed in, and again when the server does not answer after the app came back.
+    /// </summary>
     internal sealed class StartScreen : MonoBehaviour
     {
         private StartFlow _flow = null!;
         private StringTable _texts = null!;
         private StartView _start = null!;
-        private HomeView? _home;
-        private long _second = -1;
+        private bool _atHome;
         private bool _away;
         private bool _leaving;
 
@@ -23,13 +26,17 @@ namespace Game.Boot
         {
             try
             {
-                frame.Camera.backgroundColor = Looks.Night;
                 _flow = BootFeature.Flow;
-                _texts = await GameTexts.LoadAsync();
+                _texts = await Words.LoadAsync();
                 if (this == null) return; // the scene is gone already
-                _start = new StartView(() => Run(_flow.RunAsync), () => Run(_flow.StartAnewAsync), () => Application.OpenURL(GameNet.Settings.Store), _flow.GiveUp);
-                frame.Menu.Add(_start.Root);
-                if (frame.SceneName == SceneNames.Home) frame.Menu.Add((_home = new HomeView()).Root);
+                _atHome = frame.SceneName == SceneNames.Home;
+                _start = new StartView(frame, new Dictionary<string, Action>
+                {
+                    ["retry"] = () => Run(_flow.RunAsync),
+                    ["start-new"] = () => Run(_flow.StartAnewAsync),
+                    ["update"] = () => Application.OpenURL(GameNet.Settings.Store),
+                    ["give-up"] = _flow.GiveUp,
+                });
                 _flow.Changed += Show;
                 Show();
                 if (_flow.Step != StartStep.Ready) Run(_flow.RunAsync);
@@ -40,34 +47,19 @@ namespace Game.Boot
         private void Show()
         {
             var ready = _flow.Step == StartStep.Ready;
-            var atHome = ready && _home != null;
-            Looks.Show(_start.Root, !atHome);
-            if (_home != null) Looks.Show(_home.Root, atHome);
-            _start.Show(_texts.Text(TextIds.Title), StartPage.For(_flow.Step, _texts, _flow.OldPlayer, GameNet.Settings.Store.Length > 0, _flow.CanGiveUp, _flow.GaveUp));
-            _second = -1;
-            if (atHome) ShowHome();
-            if (!ready || _home != null || _leaving) return;
+            if (ready && _atHome) _start.Hide();
+            else _start.Show(_texts.Text(TextIds.Title), StartPage.For(_flow.Step, _texts, _flow.OldPlayer, GameNet.Settings.Store.Length > 0, _flow.CanGiveUp, _flow.GaveUp));
+            if (!ready || _atHome || _leaving) return;
             _leaving = true;
             SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
         }
 
-        private void ShowHome()
-        {
-            var now = _flow.Clock!.Now;
-            if (now.ToUnixTimeSeconds() == _second) return;
-            _second = now.ToUnixTimeSeconds();
-            _home!.Show(HomeWords.Rank(_texts, _flow.State!.PlayerRank), HomeWords.Time(_texts, now));
-        }
-
-        private void Update()
-        {
-            if (_home != null && _flow.Step == StartStep.Ready) ShowHome();
-        }
+        private void Update() => _start?.Tick();
 
         /// <summary>Unity also calls it with false at the start: that is no return.</summary>
         private void OnApplicationPause(bool paused)
         {
-            if (_away && !paused && _home != null) Run(_flow.RefreshAsync);
+            if (_away && !paused && _atHome) Run(_flow.RefreshAsync);
             _away = paused;
         }
 

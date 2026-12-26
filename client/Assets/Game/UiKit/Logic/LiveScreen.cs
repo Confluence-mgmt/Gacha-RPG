@@ -25,6 +25,7 @@ namespace Game.UiKit
         private float _now;
         private float? _closedAt;
         private bool _told;
+        private float _listAt;
 
         public LiveScreen(ScreenLayout layout, Way way)
         {
@@ -51,12 +52,33 @@ namespace Game.UiKit
             }
         }
 
+        /// <summary>How far a finger has pushed the list up. A screen that is opened again starts where it was left.</summary>
+        public float ListAt
+        {
+            get => _surface?.ListAt ?? _listAt;
+            set
+            {
+                _listAt = value;
+                if (_surface != null) _surface.ListAt = Math.Min(value, _placing.ListWay);
+            }
+        }
+
         /// <summary>Everything that is drawn now.</summary>
         public IEnumerable<Piece> Pieces => Composer.Order(_layout.Elements).SelectMany(e => _drawn[e.Id]);
+
+        /// <summary>Every part as it is now.</summary>
+        public IEnumerable<Element> Elements => _layout.Elements.Select(e => Part(e.Id));
 
         public Element Part(string id) => _elements.TryGetValue(id, out var e) ? e.Copy() : throw new KeyNotFoundException(_layout.Name + " has no part " + id);
 
         public void Change(string id, Action<Element> change)
+        {
+            var before = _elements.TryGetValue(id, out var now) ? now.Text : null;
+            Alter(id, change);
+            if (_elements[id].Text != before) _rolling.Remove(id); // it says something else now, and not at the end of the way
+        }
+
+        private void Alter(string id, Action<Element> change)
         {
             var e = Part(id);
             change(e);
@@ -92,6 +114,7 @@ namespace Game.UiKit
         public void Build(IKitSurface surface, Look look, Glass glass)
         {
             var again = _surface != null;
+            _listAt = ListAt;
             _surface?.Dispose();
             _surface = surface;
             _look = look;
@@ -114,6 +137,7 @@ namespace Game.UiKit
                 Put(e);
                 if (Parts.CanBeTouched(e) || e.Swipe != null) surface.Touch(id, _drawn[id][0].Hit ?? _placing.Rect(e), HandFor(e));
             }
+            if (list) surface.ListAt = Math.Min(_listAt, _placing.ListWay);
             Show();
         }
 
@@ -183,7 +207,7 @@ namespace Game.UiKit
             {
                 var (from, to, since) = roll.Value;
                 var text = _motion.Rolled(from, to, _now - since).ToString("N0", CultureInfo.InvariantCulture);
-                if (_elements[roll.Key].Text != text) Change(roll.Key, e => e.Text = text);
+                if (_elements[roll.Key].Text != text) Alter(roll.Key, e => e.Text = text);
                 if (_now - since >= _motion.RollTime(from, to)) _rolling.Remove(roll.Key);
             }
             foreach (var id in _elements.Keys)

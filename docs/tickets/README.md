@@ -82,8 +82,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
-| T-077 | Menu frame and Home | serial | T-007, T-040 | in flight |
-| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | todo |
+| T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
+| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | in flight |
 | T-079 | Units, equipment and growing | parallel | T-077 | in flight |
 | T-080 | Summon | parallel | T-028, T-077 | in flight |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | in flight |
@@ -91,6 +91,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-083 | Real pictures out of Unity | serial | T-040 | in flight |
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | todo |
-| T-086 | One database connection at a time | parallel | none | in flight |
+| T-086 | One database connection at a time | parallel | none | approved 76bd28c79f35da08fcb1b02669ce8930de96b758 |
 | T-087 | Several breaks in one tap | parallel | T-055, T-086 | todo |
 | T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | todo |

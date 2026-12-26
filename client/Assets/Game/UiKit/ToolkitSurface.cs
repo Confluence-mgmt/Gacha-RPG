@@ -16,13 +16,36 @@ namespace Game.UiKit
         private ScrollView? _list;
         private Box _window;
         private bool _wordsShown = true;
+        private float? _listWanted;
 
-        /// <summary>left and top: how far our zero, the corner of the whole canvas, lies outside the safe area of the menu.</summary>
-        public ToolkitSurface(VisualElement menu, float left, float top, float width, float height, KitArt art)
+        /// <summary>layer: a later one lies over an earlier one, whenever it was opened. left and top: how far our zero, the corner of the whole canvas, lies outside the safe area of the menu.</summary>
+        public ToolkitSurface(VisualElement menu, float left, float top, float width, float height, KitArt art, int layer = 0)
         {
             _art = art;
             _root = Place("UiKit", new Box(-left, -top, width, height), default);
-            menu.Add(_root);
+            _root.userData = layer;
+            var at = menu.childCount;
+            while (at > 0 && menu[at - 1].userData is int other && other > layer) at--;
+            menu.Insert(at, _root);
+        }
+
+        public float ListAt
+        {
+            get => _listWanted ?? _list?.scrollOffset.y ?? 0;
+            set
+            {
+                if (_list == null) return;
+                _listWanted = value;
+                Scroll();
+            }
+        }
+
+        /// <summary>Unity does not move a list whose height it has not laid out yet. Then it is done right after that.</summary>
+        private void Scroll()
+        {
+            if (_listWanted is not { } y || _list!.contentContainer.layout.height is not > 0) return;
+            _list.scrollOffset = new Vector2(0, y);
+            _listWanted = null;
         }
 
         /// <summary>
@@ -41,6 +64,7 @@ namespace Game.UiKit
             _list = new ScrollView(ScrollViewMode.Vertical) { name = "List", verticalScrollerVisibility = ScrollerVisibility.Hidden };
             Lay(_list, window, default);
             _list.contentContainer.style.height = height;
+            _list.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Scroll());
             _root.Add(_list);
         }
 
@@ -71,10 +95,13 @@ namespace Game.UiKit
             var node = _nodes[part];
             if (piece.Kind == PieceKind.Word)
             {
-                var label = _words[piece.Id][0].Label;
-                label.text = piece.Text;
-                Lay(label, piece.Box, node.Box);
-                _words[piece.Id][0] = new Line(piece.Text, piece.Box, _art.Look.Role(piece.Role), piece.Align, _art, label);
+                var layers = _words[piece.Id][0].Layers;
+                foreach (var label in layers)
+                {
+                    label.text = piece.Text;
+                    Lay(label, piece.Box, node.Box);
+                }
+                _words[piece.Id][0] = new Line(piece.Text, piece.Box, _art.Look.Role(piece.Role), piece.Align, _art, layers);
                 return;
             }
             var element = node.Drawn[piece.Id];
@@ -144,7 +171,7 @@ namespace Game.UiKit
         public void ShowWords(bool on)
         {
             _wordsShown = on;
-            foreach (var line in _words.Values.SelectMany(w => w)) line.Label.style.opacity = on ? 1 : 0;
+            foreach (var label in _words.Values.SelectMany(w => w).SelectMany(l => l.Layers)) label.style.opacity = on ? 1 : 0;
         }
 
         public void Dispose() => _root.RemoveFromHierarchy();
@@ -193,29 +220,38 @@ namespace Game.UiKit
             var lines = new List<Line>();
             foreach (var (text, box) in _art.Lines(p))
             {
-                var label = new Label(text) { name = p.Id, pickingMode = PickingMode.Ignore, enableRichText = false };
-                Lay(label, box, node.Box);
-                var s = label.style;
-                s.marginLeft = s.marginTop = s.marginRight = s.marginBottom = 0;
-                s.paddingLeft = s.paddingTop = s.paddingRight = s.paddingBottom = 0;
-                s.unityFontDefinition = FontDefinition.FromSDFFont(_art.MenuLetters(role));
-                s.fontSize = role.Size;
-                s.color = _art.Color(p.WordColor == "" ? role.Color : p.WordColor);
-                s.whiteSpace = WhiteSpace.NoWrap;
-                s.overflow = Overflow.Visible;
-                s.unityTextAlign = p.Align == "left" ? TextAnchor.MiddleLeft : p.Align == "right" ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter;
-                if (role.Outline != "")
+                var kinds = MenuLettering.For(role);
+                var line = new Line(text, box, role, p.Align, _art, kinds.Select(k => Letters(p, role, text, k.Outline)).ToArray());
+                for (var i = 0; i < kinds.Count; i++)
                 {
-                    s.unityTextOutlineWidth = role.OutlineWidth;
-                    s.unityTextOutlineColor = _art.Color(role.Outline);
-                    s.textShadow = new TextShadow { offset = new Vector2(0, role.ShadowDown), blurRadius = 0, color = _art.Color(role.Outline) };
+                    Lay(line.Layers[i], box, node.Box);
+                    line.Layers[i].style.translate = new Translate(0, line.ToMiddle + kinds[i].Down);
+                    node.Drawing.Add(line.Layers[i]);
                 }
-                var line = new Line(text, box, role, p.Align, _art, label);
-                s.translate = new Translate(0, line.ToMiddle);
                 lines.Add(line);
-                node.Drawing.Add(label);
             }
             _words.Add(p.Id, lines);
+        }
+
+        /// <summary>One layer of a line of words. outline: 0 for the letters themselves, else what lies behind them: MenuLettering.</summary>
+        private Label Letters(Piece p, Role role, string text, float outline)
+        {
+            var label = new Label(text) { name = outline > 0 ? MenuLettering.Behind : p.Id, pickingMode = PickingMode.Ignore, enableRichText = false };
+            var s = label.style;
+            s.marginLeft = s.marginTop = s.marginRight = s.marginBottom = 0;
+            s.paddingLeft = s.paddingTop = s.paddingRight = s.paddingBottom = 0;
+            s.unityFontDefinition = FontDefinition.FromSDFFont(_art.MenuLetters(role));
+            s.fontSize = role.Size;
+            s.color = _art.Color(outline > 0 ? role.Outline : p.WordColor == "" ? role.Color : p.WordColor);
+            s.whiteSpace = WhiteSpace.NoWrap;
+            s.overflow = Overflow.Visible;
+            s.unityTextAlign = p.Align == "left" ? TextAnchor.MiddleLeft : p.Align == "right" ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter;
+            if (outline > 0)
+            {
+                s.unityTextOutlineWidth = outline;
+                s.unityTextOutlineColor = _art.Color(role.Outline);
+            }
+            return label;
         }
 
         private static VisualElement Place(string id, Box box, Box from)
@@ -237,7 +273,8 @@ namespace Game.UiKit
 
         /// <summary>
         /// One line of words. UI Toolkit does not say where it drew each letter, so this lays the same letters out again with the glyph
-        /// metrics of TextMeshPro for the same font file, as the pen of a font engine does.
+        /// metrics of TextMeshPro for the same font file, as the pen of a font engine does. How wide the whole line came out it does say: pairs
+        /// like "To" stand closer than their advances, and the glyphs do not tell that.
         /// </summary>
         private sealed class Line
         {
@@ -247,32 +284,36 @@ namespace Game.UiKit
             private readonly TMPro.TMP_FontAsset _font;
             private readonly float _scale;
 
-            public Line(string text, Box box, Role role, string align, KitArt art, Label label)
+            public Line(string text, Box box, Role role, string align, KitArt art, IReadOnlyList<Label> layers)
             {
                 _text = text;
                 _box = box;
                 _align = align;
                 _font = art.Letters(role);
-                Label = label;
+                Layers = layers;
                 _scale = role.Size / _font.faceInfo.pointSize * _font.faceInfo.scale;
                 _font.TryAddCharacters(text);
                 ToMiddle = Ink.ToMiddle(_font.faceInfo.ascentLine, _font.faceInfo.descentLine, _font.faceInfo.capLine) * _scale;
             }
 
-            public Label Label { get; }
+            /// <summary>From the back to the front. The last one is the letters: MenuLettering.</summary>
+            public IReadOnlyList<Label> Layers { get; }
             public float ToMiddle { get; }
 
             public IReadOnlyList<Box> InkBoxes()
             {
                 var letters = _text.Select(c => _font.characterLookupTable[c].glyph).ToArray();
-                var width = letters.Sum(g => g.metrics.horizontalAdvance) * _scale;
+                var advances = letters.Sum(g => g.metrics.horizontalAdvance) * _scale;
+                const VisualElement.MeasureMode Free = VisualElement.MeasureMode.Undefined;
+                var closer = Ink.Closer(advances, Layers[Layers.Count - 1].MeasureTextSize(_text, float.NaN, Free, float.NaN, Free).x, letters.Length);
+                var width = advances + closer * (letters.Length - 1);
                 var pen = _box.X + (_align == "left" ? 0 : _align == "right" ? _box.Width - width : (_box.Width - width) / 2);
                 var baseline = -(_box.MiddleY + _font.faceInfo.capLine * _scale / 2);
                 var glyphs = new List<Glyph>();
                 foreach (var g in letters)
                 {
                     glyphs.Add(new Glyph(0, pen, baseline, g.metrics.horizontalBearingX, g.metrics.horizontalBearingY, g.metrics.width, g.metrics.height, _scale));
-                    pen += g.metrics.horizontalAdvance * _scale;
+                    pen += g.metrics.horizontalAdvance * _scale + closer;
                 }
                 return Ink.Lines(glyphs, (x, y) => (x, -y));
             }

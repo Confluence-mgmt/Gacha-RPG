@@ -4,10 +4,13 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Game.App;
 using Game.Contracts;
 using Game.Net;
 using Game.Net.Tests;
 using Game.Strings;
+using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 
 namespace Game.Boot.Tests
@@ -52,8 +55,8 @@ namespace Game.Boot.Tests
 
             Assert.AreEqual(new[] { StartStep.Connecting, StartStep.LoggingIn, StartStep.Ready }, _steps);
             Assert.AreEqual(new[] { "Login", "Open", "GetState" }, _server.Calls, "Open comes after each login");
-            Assert.AreEqual("Rank 12", HomeWords.Rank(_texts, flow.State!.PlayerRank));
-            StringAssert.StartsWith("Server time: 2026-12-25 15:03:0", HomeWords.Time(_texts, flow.Clock!.Now));
+            Assert.AreEqual(12, flow.State!.PlayerRank);
+            StringAssert.StartsWith("2026-12-25 15:03:0", Time(flow));
             Assert.AreEqual(_server.TimeMs, flow.Daily!.ServerTimeMs);
             Assert.AreEqual(flow.State.PlayerId, flow.OldPlayer, "the note for the next phone");
         }
@@ -248,6 +251,26 @@ namespace Game.Boot.Tests
             Assert.AreEqual(StartStep.Ready, flow.Step);
         }
 
+        /// <summary>The session ends once more while the answer of Open is on its way. That answer belongs to the login before, so Open is still due.</summary>
+        [Test]
+        public async Task ALoginWhileOpenIsOnItsWayIsNotMissed()
+        {
+            var flow = App();
+            await flow.RunAsync();
+            var gate = new TaskCompletionSource<bool>();
+            _server.Slow = () => _server.Calls.Last() == "Open" ? gate.Task : Task.CompletedTask;
+            _server.EndSession();
+            var refresh = flow.RefreshAsync();
+            Assert.AreEqual((2, "Open"), (_server.Calls.Count(c => c == "Login"), _server.Calls.Last()), "its answer is on its way");
+            _server.EndSession();
+            await _connection.Service<IPlayerService>().GetState();
+            Assert.AreEqual((3, 2), (_server.Calls.Count(c => c == "Login"), _server.Calls.Count(c => c == "Open")));
+            gate.SetResult(true);
+            await refresh;
+            Assert.AreEqual((3, 3), (_server.Calls.Count(c => c == "Login"), _server.Calls.Count(c => c == "Open")), "one after each login");
+            Assert.AreEqual(StartStep.Ready, flow.Step);
+        }
+
         [Test]
         public async Task ARefreshThatHadToLogInOpensOnce()
         {
@@ -307,11 +330,51 @@ namespace Game.Boot.Tests
             _steps.Clear();
             await flow.RefreshAsync();
             Assert.AreEqual(new[] { StartStep.Ready }, _steps, "Home does not flicker");
-            StringAssert.StartsWith("Server time: 2026-12-25 16:03:0", HomeWords.Time(_texts, flow.Clock!.Now));
+            StringAssert.StartsWith("2026-12-25 16:03:0", Time(flow));
 
             _server.Offline = true;
             await flow.RefreshAsync();
             Assert.AreEqual(StartStep.Offline, flow.Step);
+        }
+
+        /// <summary>Every feature asks Game.App.SignIn. It hears of the login and of every return, and nothing of a flow that was put away.</summary>
+        [Test]
+        public async Task SaysWhoIsSignedIn()
+        {
+            SignIn.Leave();
+            var heard = 0;
+            void Hear() => heard++;
+            SignIn.Changed += Hear;
+            try
+            {
+                var flow = App();
+                var counts = true;
+                flow.TellSignIn(() => counts);
+                Assert.IsFalse(SignIn.IsIn);
+                await flow.RunAsync();
+                Assert.AreEqual((true, flow.State!.PlayerId, 1), (SignIn.IsIn, SignIn.Player, heard));
+                // It logs in again by itself, and Open follows in the background: the answer of GetState may be here before it.
+                var opened = new TaskCompletionSource<bool>();
+                flow.Changed += () => opened.TrySetResult(true);
+                _server.EndSession();
+                await _connection.Service<IPlayerService>().GetState();
+                Assert.AreSame(opened.Task, await Task.WhenAny(opened.Task, Task.Delay(10_000)), "nobody opened it");
+                Assert.AreEqual(2, _server.Calls.Count(c => c == "Open"));
+                Assert.AreEqual(1, heard, "nothing new about the player: nobody need ask for everything again");
+                _server.TimeMs += 3_600_000;
+                await flow.RefreshAsync();
+                Assert.AreEqual(2, heard, "back in front: ask again");
+                Assert.AreEqual(16, SignIn.Now.Hour);
+                counts = false;
+                _server.TimeMs += 3_600_000;
+                await flow.RefreshAsync();
+                Assert.AreEqual((2, 16), (heard, SignIn.Now.Hour));
+            }
+            finally
+            {
+                SignIn.Changed -= Hear;
+                SignIn.Leave();
+            }
         }
 
         [Test]
@@ -321,6 +384,33 @@ namespace Game.Boot.Tests
             await Task.WhenAll(flow.RunAsync(), flow.RunAsync());
             Assert.AreEqual(new[] { "Login", "Open", "GetState" }, _server.Calls);
         }
+
+        /// <summary>One screen with the name of the game: a quiet line, or a box with its buttons below each other and inside of it.</summary>
+        [Test]
+        public void EveryStepHasItsScreen()
+        {
+            foreach (StartStep step in Enum.GetValues(typeof(StartStep)))
+            {
+                var page = StartPage.For(step, _texts, Guid.NewGuid(), true, true);
+                var layout = StartLayout.For(_texts.Text(TextIds.Title), page);
+                var parts = layout.Elements.ToDictionary(e => e.Id);
+                Assert.AreEqual("Gacha RPG", parts["title"].Text);
+                Assert.AreEqual(page.Title == null, parts.ContainsKey("status"), step.ToString());
+                Assert.AreEqual(page.Title != null, parts.ContainsKey("box"), step.ToString());
+                var buttons = new[] { ("update", page.Update), ("retry", page.Retry), ("start-new", page.StartNew), ("give-up", page.GiveUp) };
+                foreach (var (id, words) in buttons) Assert.AreEqual(words, parts.TryGetValue(id, out var b) ? b.Text : null, step + " " + id);
+                var places = buttons.Where(b => b.Item2 != null).Select(b => parts[b.Item1].Rect).ToArray();
+                for (var i = 0; i < places.Length; i++)
+                {
+                    Assert.That(places[i].Y, Is.GreaterThan(i == 0 ? parts["box"].Rect.Y + 500 : places[i - 1].Bottom), "one below the other, under the words");
+                    Assert.That(places[i].Bottom, Is.LessThan(parts["box"].Rect.Bottom));
+                }
+                foreach (var (name, glass) in KitFiles.Glasses)
+                    PreviewFile.Write(Path.Combine(KitFiles.Assets, "../Build"), "Start-" + step, name, Composer.Pieces(layout, new Placing(glass, layout), KitFiles.Plain()).ToArray(), KitFiles.Plain(), glass);
+            }
+        }
+
+        private static string Time(StartFlow flow) => flow.Clock!.Now.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>Every id that these screens ask for is in /strings, and every placeholder gets its value.</summary>
         [Test]
@@ -333,8 +423,6 @@ namespace Game.Boot.Tests
             foreach (StartStep step in Enum.GetValues(typeof(StartStep)))
                 foreach (var yes in new[] { true, false }) StartPage.For(step, _texts, Guid.NewGuid(), yes, yes, yes);
             _texts.Text(TextIds.Title);
-            HomeWords.Rank(_texts, 1);
-            HomeWords.Time(_texts, DateTimeOffset.UnixEpoch);
             Assert.IsEmpty(_missing);
         }
 
