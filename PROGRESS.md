@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T20:46Z | T-089 merged
+Heartbeat: 2026-12-26T20:46Z | T-082 rooms under way
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Enough to pick each one up again after a crash.
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | T-097 the Unity licence always comes back (PR 132): 9999524, needs a strict reviewer, NEXT free place | - | - | claude/T-097-licence | ../Gacha-RPG-T-097 |
 | T-092 a closed app goes on with the same fight | worker | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
-| T-082 raid, arena and room screens | worker | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
+| T-082 raid, arena and room screens: part 1 rooms (158ebe7, no PR yet), then raid, then arena | worker | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
 | T-088 raids hold on a bad line | worker | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 | T-093 no file that every ticket changes (PR 131): 816af40, green, in review | reviewer | - | claude/T-093-no-hot-files | ../Gacha-RPG-T-093 |
 | T-095 enough free crystals, two events a month | worker | - | claude/T-095-crystal-income | ../Gacha-RPG-T-095 |
