@@ -1,0 +1,13 @@
+{
+  "$schema": "schemas/player_ranks.schema.json",
+  "rules": {
+    "xpPerEnergy": 10,
+    "stretches": [
+      { "from": 1, "to": 10, "first": 200, "more": 170 },
+      { "from": 10, "to": 15, "first": 1800, "more": 300 },
+      { "from": 15, "to": 20, "first": 3400, "more": 700 },
+      { "from": 20, "to": 50, "first": 8000, "more": 745 },
+      { "from": 50, "to": 100, "first": 30000, "more": 70 }
+    ]
+  }
+}

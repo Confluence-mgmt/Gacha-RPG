@@ -129,6 +129,7 @@ internal sealed class SummonFeature : IFeature
 
 - **Config:** take a `GameConfig` in the constructor. It is the live version, the same one for the whole call. Such a class is `AddScoped`, never `AddSingleton`: the server refuses to start if a singleton takes one, because it would keep that version for ever.
 - **Nightly jobs:** `services.AddHostedService<...>`. A job is a singleton, so it takes an `IServiceScopeFactory` and asks for the config anew each time it runs. Take a `TimeProvider` for the time, so that a test can turn the clock (`WalletMistakeTests.ProofRunsEveryNightAndSaysWhatIsWrong`). **Every server runs every job.**
+- **The request id of a job is a UUID of version 8, and no phone may use one** (R45). Anybody can work these ids out: this repository is public, and a phone knows its player, the day and often the job. Whoever used one first could stop that job for days. So `RunAsync` and `RunForLoginAsync` refuse version 8 with `bad_request` before anything else. Apps make version 4 or 7, as every library does.
 - **A job that rewards players** goes through `ChangeHandler.RunForJobAsync`, there is no other way. It gives once for each job name, day and player, however many servers run it:
 
   ```csharp

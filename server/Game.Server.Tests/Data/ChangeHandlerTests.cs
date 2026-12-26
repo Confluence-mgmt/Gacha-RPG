@@ -243,6 +243,39 @@ public sealed class ChangeHandlerTests(PostgresFixture postgres)
         Assert.DoesNotContain(world.Log.Lines, line => !line.StartsWith("Information ", StringComparison.Ordinal) || line.Contains("Exception", StringComparison.Ordinal));
     }
 
+    /// <summary>Whoever could use up the id of a job beforehand would keep somebody, or a whole room, from what the job brings.</summary>
+    [Fact]
+    public async Task NobodyButAJobHasTheIdOfAJob()
+    {
+        await using var world = await World.StartAsync(postgres);
+        var day = DateOnly.FromDateTime(DateTime.UtcNow);
+        var before = await RowsAsync();
+        foreach (var job in Enumerable.Range(0, 20))
+        {
+            var id = await JobIds.TurnedAwayAsync($"Test.{job}", day, world.Player.Id, async id => await world.Phone.Service<IStepService>().TwoSteps(new() { RequestId = id }));
+            await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => LoginAsync(id));
+        }
+        // Whatever else stands in it, also where RFC 9562 has the variant.
+        foreach (var text in new[] { "00000000-0000-8000-0000-000000000000", "ffffffff-ffff-8fff-ffff-ffffffffffff" })
+            await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, async () => await world.Phone.Service<IStepService>().TwoSteps(new() { RequestId = Guid.Parse(text) }));
+        Assert.Equal(before, await RowsAsync());
+
+        var steps = Enumerable.Range(0, 20).Select(_ => new Halfway { Do = _ => Task.CompletedTask }).ToArray();
+        foreach (var (job, step) in steps.Index()) await world.JobAsync($"Test.{job}", step);
+        Assert.All(steps, step => Assert.Equal(1, step.Runs));
+        var ids = (await ScalarAsync<Guid[]>(world.Server.Database, "SELECT array_agg(request_id) FROM requests WHERE call LIKE 'Job:%'")).Order();
+        Assert.Equal(Enumerable.Range(0, 20).Select(job => JobIds.Of($"Test.{job}", day, world.Player.Id)).Order(), ids);
+        Assert.All(ids, id => Assert.Equal((8, 2), (id.Version, id.Variant >> 2)));
+
+        async Task LoginAsync(Guid id)
+        {
+            using var phone = world.Server.Connect();
+            await phone.Service<IAccountService>().Login(new() { RequestId = id, DeviceSecret = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32) });
+        }
+
+        Task<string> RowsAsync() => ScalarAsync<string>(world.Server.Database, "SELECT concat_ws(' ', (SELECT count(*) FROM players), (SELECT count(*) FROM logins), (SELECT count(*) FROM requests), (SELECT sum(rank) FROM players))");
+    }
+
     // Done when 5.
 
     [Fact]

@@ -210,6 +210,7 @@ namespace Game.Client.Tests
         [TestCase("ProjectSettings.asset", "AndroidMinSdkVersion: 29", Description = "Android 10")]
         [TestCase("ProjectSettings.asset", "AndroidTargetArchitectures: 2", Description = "ARM64")]
         [TestCase("ProjectSettings.asset", "activeInputHandler: 1", Description = "The new input system")]
+        [TestCase("ProjectSettings.asset", "ForceInternetPermission: 1", Description = "Unity sees no network code of its own in the app")]
         public void Settings(string file, string line)
         {
             // The one line with this name, so that a second one cannot say something else further down. "a/b" is b in the one list a:

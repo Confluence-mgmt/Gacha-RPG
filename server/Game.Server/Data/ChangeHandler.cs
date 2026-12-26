@@ -62,6 +62,8 @@ public sealed class ChangeHandler(
     /// <summary>For code that does not: to take its connection away. That goes on afterwards, but nobody waits longer for it.</summary>
     private static readonly TimeSpan TimeToTakeAway = TimeSpan.FromSeconds(5);
 
+    private const int JobIdVersion = 8;
+
     private static readonly Key Mine = new();
 
     private TimeSpan Most => TimeSpan.FromSeconds(limits.Value.MostChangeSeconds);
@@ -74,6 +76,7 @@ public sealed class ChangeHandler(
         Guid playerId, string call, TRequest request, Func<Change, Task<TAnswer>> change, CancellationToken cancel)
         where TRequest : IChangeRequest
     {
+        RefuseIdOfAJob(request.RequestId);
         using var place = await places.ForChangeAsync(playerId, cancel);
         return await RunCoreAsync(_ => Task.FromResult(playerId), call, request.RequestId, Wire.ReceivedHash(request), change, cancel);
     }
@@ -81,6 +84,7 @@ public sealed class ChangeHandler(
     /// <summary>
     /// How a background job gives a player something: once for each job, day and player, however many servers run it and
     /// however often. The request id is worked out from those three, so whoever comes second gets the first answer.
+    /// Whoever knows the three can work the id out too. That is no use: it says that it is one of a job, and nobody else may use it.
     /// </summary>
     /// <param name="job">A fixed name, such as "Arena.SeasonReward". One change a day for each player and name.</param>
     /// <param name="day">What the reward is for, UTC. For a season its last day. Not "today" worked out anew by a late repeat.
@@ -91,7 +95,7 @@ public sealed class ChangeHandler(
         string job, DateOnly day, Guid playerId, Func<Change, IChangeRequest, Task<TAnswer>> change, CancellationToken cancel)
     {
         var content = Encoding.UTF8.GetBytes($"{job}\n{day:yyyy-MM-dd}\n{playerId}");
-        var request = new JobRequest(new Guid(SHA256.HashData(content).AsSpan(0, 16)));
+        var request = new JobRequest(IdOfJob(content));
         using var place = await places.ForChangeAsync(playerId, cancel);
         return await RunCoreAsync(
             _ => Task.FromResult(playerId), "Job:" + job, request.RequestId, content, context =>
@@ -113,8 +117,32 @@ public sealed class ChangeHandler(
     /// <param name="content">What a repeat must have in common with the first request. Only its hash is stored.</param>
     internal Task<TAnswer> RunForLoginAsync<TAnswer>(
         Func<Change, Task<Guid>> findPlayer, string call, Guid requestId, byte[] content,
-        Func<Change, Task<TAnswer>> change, CancellationToken cancel) =>
-        RunCoreAsync(findPlayer, call, requestId, content, change, cancel);
+        Func<Change, Task<TAnswer>> change, CancellationToken cancel)
+    {
+        RefuseIdOfAJob(requestId);
+        return RunCoreAsync(findPlayer, call, requestId, content, change, cancel);
+    }
+
+    /// <summary>
+    /// A UUID of version 8, "for vendor-specific use cases" (RFC 9562, 5.8): 122 bits of the hash, and the version and the variant in
+    /// their places.
+    /// </summary>
+    private static Guid IdOfJob(byte[] content)
+    {
+        var id = SHA256.HashData(content).AsSpan(0, 16);
+        id[6] = (byte)((id[6] & 0x0F) | (JobIdVersion << 4));
+        id[8] = (byte)((id[8] & 0x3F) | 0x80);
+        return new(id, bigEndian: true);
+    }
+
+    /// <summary>
+    /// Only jobs have ids of version 8 (ruling R45). Else a phone could use up the id of a job beforehand, and the player, or the
+    /// others who wait for that job, would not get what it brings. Apps make random ones, which are of version 4.
+    /// </summary>
+    private static void RefuseIdOfAJob(Guid requestId)
+    {
+        if (requestId.Version == JobIdVersion) throw RefusedException.BadRequest();
+    }
 
     private async Task<TAnswer> RunCoreAsync<TAnswer>(
         Func<Change, Task<Guid>> findPlayer, string call, Guid requestId, byte[] content,

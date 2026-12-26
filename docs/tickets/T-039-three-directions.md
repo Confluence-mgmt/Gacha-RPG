@@ -28,7 +28,7 @@
 
 **Must-hold:** 2
 
-**Notes:** Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. A is the default until the person picks. Icons are our own drawings: stock icons fail 12.2, so nothing from Phosphor or another icon set. The placeholder character is called a stand-in. Pictures and clips can be shown to the person in the chat first; the pick is confirmed in the app when the first phone build exists. Lessons from the parked T-025: a light edge around figures, a quiet ground behind the fight, no burst over the boss's head.
+**Notes:** PARKED on 2026-12-26 by ruling R58: none of the three was liked, the look comes back in T-076. PR 76 is closed without a merge, its branch stays. Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. A is the default until the person picks. Icons are our own drawings: stock icons fail 12.2, so nothing from Phosphor or another icon set. The placeholder character is called a stand-in. Pictures and clips can be shown to the person in the chat first; the pick is confirmed in the app when the first phone build exists. Lessons from the parked T-025: a light edge around figures, a quiet ground behind the fight, no burst over the boss's head.
 
 **Levels in the add-on:** [GS] and [STD] build as written. [GS~] allow a few percent. [OURS] build it, keep the value in a token or config file.
 
