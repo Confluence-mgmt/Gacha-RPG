@@ -406,7 +406,8 @@ namespace Game.UiKit
             p.Plate("row", e.Tint ?? "panel");
             p.Free = 150;
             p.Word("/Name", b.Part(28, 26, b.Width - 360, 58), e.Text, "body", "left");
-            for (var i = 0; i < Math.Max(3, e.Icons.Length); i++)
+            // form no-goals: a stage that never has any, such as a daily one. Three empty ones would say that it does.
+            for (var i = 0; i < (e.Form == "no-goals" ? 0 : Math.Max(3, e.Icons.Length)); i++)
                 p.Icon("/Goal " + (i + 1), b.Part(b.Width - 322 + i * 56, 30, 50, 50), i < e.Count ? "done" : "open", i < e.Count ? "star" : "faded");
             p.Picture("/Line", b.Part(20, 92, b.Width - 180, 3), "line", "edge", "art");
             p.Word("/Players", b.Part(28, 100, 180, 44), e.Tag, "label", "left");

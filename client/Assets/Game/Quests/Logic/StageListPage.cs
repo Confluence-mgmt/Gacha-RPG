@@ -1,0 +1,163 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Config;
+using Game.Contracts;
+using Game.Menu;
+using Game.UiKit;
+using Element = Game.UiKit.Element;
+using Stage = Game.Config.Stage;
+
+namespace Game.Quests
+{
+    /// <summary>A list of stages, one row each: goals, how it is played, how hard, one sentence, battles, energy, and the magnifier.</summary>
+    public abstract class StageListPage : MenuPage
+    {
+        private const string Row = "Stage/", Look = "Look/";
+        private const float First = 535, Step = 276;
+
+        public override string? Title => Desk.Words.Text(TextIds.List);
+
+        /// <summary>What it lists, from the top. Null: it is not known yet.</summary>
+        protected abstract IReadOnlyList<Stage>? Rows();
+
+        /// <summary>Stages that can be fought with others.</summary>
+        protected virtual bool IsTogether(Stage stage) => Stages.IsGiant(Desk, stage);
+
+        /// <summary>What stands over the rows, at "list" too, and where they begin then.</summary>
+        protected virtual (IEnumerable<Element> Parts, float First) Head() => (Array.Empty<Element>(), First);
+
+        protected virtual string Nothing => Desk.Words.Text(TextIds.None);
+
+        public override IEnumerable<Element> Parts()
+        {
+            var (head, y) = Head();
+            foreach (var e in head) yield return e;
+            var rows = Rows();
+            if (rows == null)
+            {
+                for (var i = 0; i < 4; i++) yield return Make.Part("Coming " + i, "stage-row", "list", 20, y + Step * i, 1040, 246, e => e.State = State.Loading);
+                yield break;
+            }
+            if (rows.Count == 0) yield return Make.Text("None", "list", 80, y + 60, 920, 110, Nothing, "body", "center", true);
+            foreach (var stage in rows)
+            {
+                yield return One(stage, y);
+                yield return Make.Part(Look + stage.Id, "icon-button", "list", 916, y + 20, 130, 130, e => (e.Form, e.Icon) = ("round", "search"));
+                y += Step;
+            }
+        }
+
+        public override void Tapped(string id)
+        {
+            if (id.StartsWith(Row, StringComparison.Ordinal))
+            {
+                var stage = Stages.Row(Desk, id.Substring(Row.Length));
+                if (stage != null) QuestPlaces.Choose(Desk, stage.Id, IsTogether(stage));
+            }
+            else if (id.StartsWith(Look, StringComparison.Ordinal)) Desk.Open(new StagePopUp(id.Substring(Look.Length)));
+        }
+
+        private Element One(Stage stage, float y) => Make.Part(Row + stage.Id, "stage-row", "list", 20, y, 1040, 246, e =>
+        {
+            var words = Desk.Words;
+            var together = IsTogether(stage) && MenuPlaces.Find(QuestPlaces.Room) != null;
+            e.Text = Stages.Name(Desk, stage.Id);
+            e.Tag = words.Text(together ? TextIds.Together : TextIds.Alone);
+            e.Max = Stages.Stars(stage);
+            e.Text2 = Stages.About(Desk, stage);
+            e.Text3 = words.Text(TextIds.Cost, ("battles", stage.Waves.Count), ("energy", Stages.Cost(Desk, stage)));
+            if (stage.Story?.HardOf != null || stage.Story == null && Stages.IsGiant(Desk, stage)) e.Tint = "danger";
+            if (Stages.WhyNot(Desk, stage) != null) e.Tint = "off"; // a tap says why
+            if (Stages.Known(Desk, stage.Id) is { } known)
+            {
+                e.Count = known.Goals.Count(g => g.Done);
+                e.Icons = known.Goals.Select(_ => "shield").ToArray();
+                if (Stages.Flag(Stages.StandingOf(known)) is { } flag) (e.Flag, e.FlagTint) = (words.Text(flag.Text), flag.Tint);
+            }
+            else if (stage.Story == null) e.Form = "no-goals";
+        });
+    }
+
+    /// <summary>One place of a chapter: its Hard stages first, and the newest at the top. What is not open is not here.</summary>
+    public sealed class StoryListPage : StageListPage
+    {
+        private readonly Spot _spot;
+
+        public StoryListPage(Spot spot) => _spot = spot;
+
+        protected override IReadOnlyList<Stage>? Rows() => !Desk.Player.Loaded ? null : Stages.Of(Desk, _spot.Chapter(Desk), _spot.Place(Desk))
+            .Where(s => Stages.Known(Desk, s.Id) != null)
+            .OrderByDescending(s => s.Story!.HardOf != null).ThenByDescending(s => s.Story!.Number).ToArray();
+    }
+
+    /// <summary>The levels of one kind of daily stages, the hardest at the top.</summary>
+    public sealed class DailyListPage : StageListPage
+    {
+        private readonly string _kind;
+
+        public DailyListPage(string kind) => _kind = kind;
+
+        protected override IReadOnlyList<Stage>? Rows() => !Desk.Player.Loaded ? null : Desk.Player.Progress.Daily.Where(d => Stages.KindOf(d.Id) == _kind)
+            .Select(d => Stages.Row(Desk, d.Id)).Where(s => s != null).Select(s => s!).OrderByDescending(s => s.Level).ToArray();
+    }
+
+    /// <summary>One giant.</summary>
+    public sealed class GiantListPage : StageListPage
+    {
+        private readonly string _stage;
+
+        public GiantListPage(string stage) => _stage = stage;
+
+        protected override IReadOnlyList<Stage>? Rows() => !Desk.Player.Loaded ? null : Stages.Giants(Desk).Where(s => s.Id == _stage).ToArray();
+    }
+
+    /// <summary>One event: its picture with the time left, the way to its shop, and its own stages if it has some.</summary>
+    public sealed class EventListPage : StageListPage
+    {
+        private EventInfo _event;
+
+        public EventListPage(EventInfo it) => _event = it;
+
+        public override async Task LoadAsync()
+        {
+            var events = await Desk.Server.Service<IShopsService>().GetEvents();
+            var now = events.Events.FirstOrDefault(e => e.Id == _event.Id);
+            if (now != null) _event = now;
+            else _event.Earning = false;
+            Show();
+        }
+
+        protected override IReadOnlyList<Stage>? Rows() => !Desk.Player.Loaded ? null : !_event.Earning ? Array.Empty<Stage>()
+            : _event.Stages.Select(s => Stages.Row(Desk, s.Stage)).Where(s => s != null).Select(s => s!).OrderByDescending(s => s.Level).ToArray();
+
+        protected override bool IsTogether(Stage stage) => _event.Stages.Any(s => s.Stage == stage.Id && s.CoopBoss);
+
+        protected override string Nothing => !_event.Earning ? Desk.Words.Text(TextIds.ShopOnly)
+            : Desk.Words.Text(TextIds.Earn, ("count", _event.CurrencyPerEnergy), ("thing", Things.Name(Desk.Words, _event.Currency)));
+
+        protected override (IEnumerable<Element> Parts, float First) Head() => (new[] { Make.Part("Event", "banner-card", "list", 20, 512, 1040, 200, e =>
+        {
+            (e.Text, e.Tag, e.Art) = (ExploringPage.NameOf(Desk, _event), Desk.Words.Text(TextIds.KindEvent), "place");
+            e.Text2 = Desk.Words.Text(TextIds.Left, ("time", Desk.Left(_event.Earning ? _event.EndsAtMs : _event.ShopClosesAtMs)));
+        }) }, 752);
+
+        public override IEnumerable<Element> Parts()
+        {
+            if (MenuPlaces.Find(QuestPlaces.Shop) is { } shop)
+                yield return Make.Part("Exchange", "second-button", "top", 684, 370, 390, 112, e =>
+                {
+                    (e.Text, e.Text2, e.Icon) = (Desk.Words.Text(TextIds.Exchange), Written.Number(_event.Held, 100_000), "star");
+                    if (Desk.Player.Loaded && Desk.WhyNot(shop) != null) e.Tint = "off";
+                });
+            foreach (var e in base.Parts()) yield return e;
+        }
+
+        public override void Tapped(string id)
+        {
+            if (id == "Exchange") Desk.Go(QuestPlaces.Shop, _event.Shop);
+            else base.Tapped(id);
+        }
+    }
+}
