@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Game.UiKit
 {
@@ -30,7 +31,7 @@ namespace Game.UiKit
     /// <summary>The times and curves of the menus (docs/REFERENCE_TOUR.md, where it is silent design add-on 7.1), as numbers over time in milliseconds. The values are tokens.</summary>
     public sealed class Motion
     {
-        private readonly float _press, _release, _ring, _open, _step, _close, _popUp, _row, _rowStep, _fadeOut, _fadeIn, _rollLeast, _rollMost, _lost;
+        private readonly float _press, _release, _ring, _open, _step, _close, _popUp, _row, _rowStep, _rows, _fadeOut, _fadeIn, _rollLeast, _rollMost, _lost;
         private readonly Curve _soft, _fast;
 
         public Motion(Look look)
@@ -43,6 +44,7 @@ namespace Game.UiKit
             _close = look.Time("close");
             _row = look.Time("row");
             _rowStep = look.Time("rowStep");
+            _rows = look.Time("rows");
             _fadeOut = look.Time("fadeOut");
             _fadeIn = look.Time("fadeIn");
             _popUp = look.Time("popup");
@@ -84,8 +86,8 @@ namespace Game.UiKit
             return _soft.At((since - index * step) / one);
         }
 
-        /// <summary>A row of a list comes in from the right. A long list does not take longer: what is not seen yet is there at once.</summary>
-        public float RowArrived(float since, int index) => index * _rowStep > 300 ? 1 : _soft.At((since - index * _rowStep) / _row);
+        /// <summary>A row of a list comes in from the right, a step after the one above it. The rows far down come with the last step: a long list does not take longer.</summary>
+        public float RowArrived(float since, int index) => _soft.At((since - Math.Min(index * _rowStep, _rows - _row)) / _row);
 
         public float FadedIn(float since) => Math.Min(1, Math.Max(0, since / _fadeIn));
         public float FadedOut(float since) => Math.Min(1, Math.Max(0, since / _fadeOut));
@@ -139,9 +141,19 @@ namespace Game.UiKit
             _way = way;
             _wide = wide;
             _opened = now;
-            int others = 0, rows = 0;
-            foreach (var e in parts) _actors.Add(e.Id, new Actor(e, e.At == Placing.List ? rows++ : others++));
-            _others = others;
+            foreach (var e in parts) _actors.Add(e.Id, new Actor(e, e.At == Placing.List ? 0 : _others++));
+            // What stands beside each other in a list is one row: a stage and its magnifier, five units.
+            var row = -1;
+            var end = float.NegativeInfinity;
+            foreach (var e in parts.Where(e => e.At == Placing.List).OrderBy(e => e.Rect.Y))
+            {
+                if (e.Rect.Y >= end)
+                {
+                    row++;
+                    end = e.Rect.Bottom;
+                }
+                _actors[e.Id].Index = row;
+            }
         }
 
         /// <summary>The part has another state or another value now.</summary>
@@ -166,7 +178,7 @@ namespace Game.UiKit
             a.From = _motion.Pressed(now - a.PressedAt);
             a.ReleasedAt = now;
             a.Rings = inside;
-            return inside && Parts.Answers(a.Element);
+            return inside && now < _closed && Parts.Answers(a.Element);
         }
 
         public void Close(float now) => _closed = Math.Min(_closed, now);
@@ -192,6 +204,7 @@ namespace Game.UiKit
                 if (a.Rings) ring = _motion.Ring(now - a.ReleasedAt);
             }
             var e = a.Element;
+            if (e.Part == "art") (size, dark) = (1, 0); // a whole figure does not jump, the light at the finger is enough
             Pose At(float side, float move, float alpha) => new Pose(size, side, move, alpha, dark, ring.Way, ring.Alpha);
             float open = now - _opened, gone = now < _closed ? -1 : now - _closed;
             if (_way == Way.Fade) return At(0, 0, gone < 0 ? _motion.FadedIn(open) : 1 - _motion.FadedOut(gone));
@@ -217,7 +230,7 @@ namespace Game.UiKit
             }
 
             public Element Element { get; set; }
-            public int Index { get; }
+            public int Index { get; set; }
             public bool Down { get; set; }
             public bool Rings { get; set; }
             public float PressedAt { get; set; }

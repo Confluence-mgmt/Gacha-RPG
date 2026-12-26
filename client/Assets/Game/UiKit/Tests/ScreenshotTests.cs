@@ -107,6 +107,49 @@ namespace Game.UiKit.Tests
             lab.End();
         }
 
+        /// <summary>What Unity draws first lies at the back. A list that came before the picture of the place could not be seen at all.</summary>
+        [UnityTest]
+        public IEnumerator AListLiesOverThePlace()
+        {
+            var lab = new Lab(Glasses[0]);
+            yield return lab.Start();
+            foreach (var system in new[] { KitSystem.Menu, KitSystem.Battle })
+            {
+                yield return lab.Open(GalleryFeature.Pages().Single(p => p.Name == "stages"), system, Look.Plain);
+                var order = lab.Children(system);
+                Assert.AreEqual("Place", order[0], system.ToString());
+                Assert.That(Array.IndexOf(order, "List"), Is.GreaterThan(Array.IndexOf(order, "Exchange")), string.Join(", ", order));
+                Assert.That(Array.IndexOf(order, "List"), Is.LessThan(Array.IndexOf(order, "Back")), string.Join(", ", order));
+            }
+            lab.End();
+        }
+
+        /// <summary>One look for all screens, and a screen that gets another one while it leaves still says that it left.</summary>
+        [UnityTest]
+        public IEnumerator AScreenThatChangesOnItsWayOutStillLeaves()
+        {
+            var lab = new Lab(Glasses[0]);
+            yield return lab.Start();
+            yield return lab.Open(GalleryFeature.Pages().Single(p => p.Name == "home"), KitSystem.Menu, Look.Plain);
+            var art = KitArt.All.Rent(Look.Plain);
+            Assert.AreSame(art, KitArt.All.Rent(Look.Plain));
+            KitArt.All.Return(Look.Plain);
+            KitArt.All.Return(Look.Plain);
+            var screen = lab.Screen;
+            var closed = 0;
+            screen.Closed += () => closed++;
+            screen.Close();
+            screen.Now += 100;
+            screen.Wear("Tiny");
+            yield return null;
+            Assert.AreEqual(0, closed);
+            screen.Now += 100;
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1, closed);
+            lab.End();
+        }
+
         private static IEnumerator Write(Lab lab, string folder)
         {
             Directory.CreateDirectory(folder);
@@ -175,6 +218,11 @@ namespace Game.UiKit.Tests
                 Screen.Now += 5000; // everything has arrived
                 yield return null;
             }
+
+            /// <summary>The names of what lies on the screen, from the back to the front.</summary>
+            public string[] Children(KitSystem system) => system == KitSystem.Menu
+                ? _frame.Menu.Q("UiKit").Children().Select(c => c.name).ToArray()
+                : _frame.Safe.Find("UiKit").Cast<Transform>().Select(c => c.name).ToArray();
 
             public IEnumerator Picture(Action<byte[]> done)
             {

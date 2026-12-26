@@ -63,7 +63,7 @@ namespace Game.UiKit
         /// <summary>The parts of the add-on. text, art and scrim are what screens put between and behind them.</summary>
         public static IEnumerable<string> Names => Known.Keys.Where(k => k != "text" && k != "art" && k != "scrim");
 
-        public static bool CanBeTouched(Element e) => Touched.Contains(e.Part) && (e.Part != "currency-chip" || e.On) && (e.Part != "list-row" || e.Form != "button");
+        public static bool CanBeTouched(Element e) => e.Part == "art" ? e.HitNumbers != null : Touched.Contains(e.Part) && (e.Part != "currency-chip" || e.On) && (e.Part != "list-row" || e.Form != "button");
 
         /// <summary>A finger does nothing on what is locked or not there yet.</summary>
         public static bool Answers(Element e) => CanBeTouched(e) && e.State != State.Disabled && e.State != State.Loading;
@@ -275,15 +275,16 @@ namespace Game.UiKit
             var waiting = e.Form == "battle" && e.Value > 0;
             var kind = e.Tint ?? "physical";
             p.Plate(waiting ? "card" : "item", waiting ? "waiting" : kind);
-            var size = waiting ? 62 : Math.Min(b.Height - 58, b.Width * .56f);
+            var size = waiting ? 54 : Math.Min(b.Height - 58, b.Width * .56f);
             p.Icon("/Icon", b.Part(e.Form == "battle" ? 58 : (b.Width - size) / 2 - (e.Count > 0 ? 16 : 0), 8, size, size), e.Icon ?? "blade", waiting ? "faded" : "buttonIcon");
             p.Word("/Name", b.Part(8, b.Height - 50, b.Width - 16, 42), e.Text, waiting ? "smallQuiet" : "small");
             if (e.Form == "battle")
             {
-                p.Icon("/Target", b.Part(8, 32, 42, 42), "target_" + (e.Art ?? "foe"), "sign", "mark");
+                p.Icon("/Target", b.Part(8, waiting ? 14 : 32, 42, 42), "target_" + (e.Art ?? "foe"), "sign", "mark");
                 if (!waiting) return;
-                p.Word("/Seconds", b.Part(b.Width - 126, 14, 80, 56), e.Text2, "numberBig", "right");
-                p.Bar("/Wait", b.Part(12, b.Height - 74, b.Width - 24, 20), 1 - e.Value, kind);
+                p.MarksFrom = -30; // over the edge, clear of the target sign
+                p.Word("/Seconds", b.Part(b.Width - 126, 8, 80, 54), e.Text2, "numberBig", "right");
+                p.Bar("/Wait", b.Part(12, b.Height - 66, b.Width - 24, 18), 1 - e.Value, kind);
             }
             else if (e.Max > 0 || e.Count > 0)
             {
@@ -588,11 +589,16 @@ namespace Game.UiKit
             {
                 if (_pieces.Count == 0) return;
                 var first = _pieces[0];
-                if (CanBeTouched(E) && E.Part != "scrim")
+                if ((CanBeTouched(E) || E.Swipe != null) && E.Part != "scrim")
                 {
                     var least = _look.Size(Tap);
                     first.Hit = new Box(Box.X, Box.Y, Box.Width - Free, Box.Height).AtLeast(least, least);
-                    first.Part = E.Part;
+                    if (E.HitNumbers is { } h)
+                    {
+                        float wide = Box.Width / E.Rect.Width, high = Box.Height / E.Rect.Height;
+                        first.Hit = Box.Part((h[0] - E.Rect.X) * wide, (h[1] - E.Rect.Y) * high, h[2] * wide, h[3] * high).AtLeast(least, least);
+                    }
+                    if (E.Part != "art") first.Part = E.Part;
                 }
                 else if (E.Part != "text" && E.Part != "art" && E.Part != "scrim" && E.Part != "star-row") first.Part = E.Part;
                 switch (State)

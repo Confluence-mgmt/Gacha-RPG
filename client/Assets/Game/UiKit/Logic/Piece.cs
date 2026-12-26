@@ -50,5 +50,12 @@ namespace Game.UiKit
 
         /// <summary>Only what lies in here can be seen and pressed: the window of a list that a finger can move.</summary>
         public Box? Window { get; set; }
+
+        /// <summary>What was built for the other one serves for this one too: only text, share and place may be new.</summary>
+        public bool SameBuild(Piece other) =>
+            Id == other.Id && Kind == other.Kind && Picture == other.Picture && Tint == other.Tint && Cover == other.Cover && Role == other.Role
+            && WordColor == other.WordColor && Align == other.Align && Lines == other.Lines && (!Cover && !Lines || SameContent(other));
+
+        public bool SameContent(Piece other) => Text == other.Text && Share.Equals(other.Share) && Box.Equals(other.Box);
     }
 }

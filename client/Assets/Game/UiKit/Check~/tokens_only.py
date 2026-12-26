@@ -20,7 +20,11 @@ NOT_YET = {
 BEFORE_ANY_LOOK = {("App/SceneFrame.cs", "Color.black")}  # the camera behind everything clears to black
 
 CSHARP = [
-    ("color", re.compile(r"\bnew\s+(?:UnityEngine\.)?Color(?:32)?\s*\(")),
+    ("color", re.compile(r"\bnew\s+(?:UnityEngine\.)?Color(?:32)?\s*[({]")),
+    # new(...) and new Vector4(...) that become a color by what stands on the left: a variable of that kind, or a name such as backgroundColor.
+    ("color", re.compile(r"\bColor(?:32)?\??\s+\w+\s*(?:\{[^{}]*\}\s*)?=>?\s*new\s*(?:(?:UnityEngine\.)?Vector4\s*)?\(")),
+    ("color", re.compile(r"\b\w*[cC]olor(?:32)?\s*=\s*new\s*(?:(?:UnityEngine\.)?Vector4\s*)?\(")),
+    ("color", re.compile(r"\(\s*(?:UnityEngine\.)?Color(?:32)?\s*\)\s*new\b")),
     ("color", re.compile(r"\bColor(?:32)?\.(?!clear\b)(?:red|green|blue|white|black|yellow|cyan|magenta|gray|grey|HSVToRGB|Lerp)\b")),
     ("color", re.compile(r"\bTryParseHtmlString\b")),
     ("color", re.compile(r"\"#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\"")),

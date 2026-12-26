@@ -7,6 +7,7 @@ goes red if it does (the list `NOT_YET` in `Check~/tokens_only.py` names the old
 var layout = ScreenLayout.Parse(json, words);                       // words: what {name:arts} stands for
 var screen = KitScreen.Open(frame, layout, KitSystem.Menu);         // Battle: uGUI. Way.Fade and Way.PopUp: other ways to come and go
 screen.Tapped += id => { if (id == "Quests") screen.Close(); };     // open the next screen in screen.Closed
+screen.Swiped += (name, way) => { if (name == "Team") Show(team += way); };  // 1: the next one, -1: the one before
 screen.Change("Quests", e => e.State = State.Loading);
 ```
 
@@ -16,6 +17,8 @@ screen.Change("Quests", e => e.State = State.Loading);
   `docs/REFERENCE_TOUR.md` that hang at the top get 140 more, those that stand at the bottom 369 more. `Placing` does other glasses.
 - **States**: Normal, Pressed, Disabled, Loading, Selected, New. Every part has all six. Disabled and Loading take no taps.
 - **Frame of the menus**: mark top bar, bottom bar and tabs with `"still": true`, then they stand while pages change.
+- **Swipe**: `"swipe": "Team"` on every part that a finger may go over to turn the page. They still take taps, also in a list that
+  moves up and down. A picture (`art`) takes a tap or a swipe where its `hit` says so: nothing else may lie there.
 - **A list with a button in each row**: `list-row` with form `button`, or `stage-row`, and the button as an element of its own on top.
 - **Another look**: a folder `Resources/Looks/[name]` with `look.json` and `Pictures`. What it leaves out comes from Plain. The tests
   wear one, `Tests/Resources/Looks/Tiny`. Drop a better picture with the same name into `Art/UiKit` and every screen has it.

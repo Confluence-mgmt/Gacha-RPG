@@ -19,7 +19,9 @@ class TokensOnly(unittest.TestCase):
     def test_a_loose_value_is_found(self):
         for kind, line in [
             ("color", "text.color = new Color(1, 0, 0);"), ("color", "x = new UnityEngine.Color32(1, 2, 3, 4);"), ("color", "text.color = Color.red;"),
-            ("color", 'Paint("#FF0000");'), ("color", "ColorUtility.TryParseHtmlString(s, out var c);"),
+            ("color", "text.color = new(1, 0, 0);"), ("color", "style.backgroundColor = new (1f, 0, 0, 1);"), ("color", "Color night = new(0, 0, 1);"),
+            ("color", "static readonly Color32 Gold = new(1, 2, 3, 4);"), ("color", "Color Edge => new(1, 2, 3);"), ("color", "Color Edge { get; } = new(1, 2, 3);"),
+            ("color", "var c = new Color { r = 1 };"), ("color", "var c = (Color)new Vector4(1, 0, 0, 1);"), ("color", "Color c = new Vector4(1, 0, 0, 1);"), ("color", 'Paint("#FF0000");'), ("color", "ColorUtility.TryParseHtmlString(s, out var c);"),
             ("size", "label.style.fontSize = 48;"), ("size", "text.fontSize=size;"), ("font", "text.font = mine;"), ("font", 'Resources.Load<Font>("x");'),
             ("font", "s.unityFontDefinition = d;"),
         ]:
@@ -36,7 +38,7 @@ class TokensOnly(unittest.TestCase):
 
     def test_honest_code_is_not(self):
         for name, text in [
-            ("Shop/ShopView.cs", "// new Color(1,1,1)\n/* fontSize = 3 */ screen.Change(\"Buy\", e => e.Tint = \"danger\"); if (a.fontSize == 3) x = Color.clear;"),
+            ("Shop/ShopView.cs", "// new Color(1,1,1)\n/* fontSize = 3 */ screen.Change(\"Buy\", e => e.Tint = \"danger\"); if (a.fontSize == 3) x = Color.clear; colors = new List<Color>(); Color c = look.Color(name);"),
             ("Shop/Shop.layout.json", '{"elements": [{"id": "A", "part": "main-button", "rect": [1, 2, 3, 4], "tint": "danger", "role": "body"}]}'),
             ("UiKit/KitArt.cs", "new Color(1, 1, 1);"), ("Shop/Tests/ShopTests.cs", "new Color(1, 1, 1);"), ("UiKit/Preview~/x.cs", "new Color(1, 1, 1);"),
         ]:

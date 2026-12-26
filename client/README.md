@@ -136,6 +136,13 @@ addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours
 - a value it was not told, without the look of a login: a word, or a random text of under 40 characters, like `kp4qr`. What follows
   "access token" it does hide, unless it is a plain word.
 
+**Pictures come through Git LFS**, `lfs: true` at its checkout: without it they are 130 bytes of text each. One run fetches 1.4 MB
+(130 files, 26 December 2026). A free account has 10 GiB of traffic and 10 GiB of storage a month, and what GitHub's own machines
+fetch counts
+([GitHub](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), looked up on that day): enough for about 7,000 runs, so
+there is no cache. When it is used up LFS stops for the rest of the month, and the job with it. So: add a cache of `.git/lfs` once
+`git lfs ls-files -s` says more than 50 MB, which is 200 runs a month. The check for every push fetches none.
+
 The job uses actions from GitHub alone, each by its full commit. A newer one is a change like any other.
 
 `ci/handover.py` looks for the same, but lets a long random text pass: Unity's files are full of ids and commits. A find names its shape, line and test, never the

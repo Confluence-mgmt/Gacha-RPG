@@ -19,6 +19,12 @@ namespace Game.UiKit
         private readonly Dictionary<string, MenuFont> _menuFonts = new Dictionary<string, MenuFont>();
         private readonly Dictionary<string, Material> _materials = new Dictionary<string, Material>();
 
+        /// <summary>One for each look that some screen wears: pictures, letters and their atlases are made once. See Shared.</summary>
+        internal static Shared<KitArt> All { get; private set; } = new Shared<KitArt>(name => new KitArt(name));
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Forget() => All = new Shared<KitArt>(name => new KitArt(name)); // the editor can start again without a new domain
+
         public KitArt(string look = UiKit.Look.Plain)
         {
             var plain = UiKit.Look.Parse(UiKit.Look.Plain, Tokens(UiKit.Look.Plain));

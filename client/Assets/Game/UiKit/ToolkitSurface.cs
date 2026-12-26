@@ -40,13 +40,14 @@ namespace Game.UiKit
             {
                 var holder = Place(part, box, inList ? _window : default);
                 (inList ? _list!.contentContainer : _root).Add(holder);
-                _nodes.Add(part, node = new Node(holder, box, Place("Pieces", box, box)));
+                _nodes.Add(part, node = new Node(holder, box, inList, Place("Pieces", box, box)));
                 holder.Add(node.Drawing);
             }
             foreach (var old in node.Pieces) _words.Remove(old.Id);
             node.Pieces = pieces;
             node.Drawing.Clear();
             node.Painted.Clear();
+            node.Drawn.Clear();
             foreach (var p in pieces)
             {
                 if (p.Kind == PieceKind.Word) Word(p, node);
@@ -55,53 +56,63 @@ namespace Game.UiKit
             if (!_wordsShown) ShowWords(false);
         }
 
-        public void Touch(string part, Box place, Touch touch)
+        public void Alter(string part, Piece piece)
         {
             var node = _nodes[part];
-            var around = CanvasSurface.Around(node.Box);
-            node.Ring = Place("Ring", around, node.Box);
+            if (piece.Kind == PieceKind.Word)
+            {
+                var label = _words[piece.Id][0].Label;
+                label.text = piece.Text;
+                Lay(label, piece.Box, node.Box);
+                _words[piece.Id][0] = new Line(piece.Text, piece.Box, _art.Look.Role(piece.Role), piece.Align, _art, label);
+                return;
+            }
+            var element = node.Drawn[piece.Id];
+            Lay(element, piece.Box, node.Box);
+            if (element is RingElement ring) ring.Share = piece.Share;
+        }
+
+        public void Touch(string part, Box place, Hand touch)
+        {
+            var node = _nodes[part];
+            node.Ring = Place("Ring", node.Box, node.Box);
             Paint(node.Ring, "tap_ring", _art.Color("ready"));
             node.Ring.style.opacity = 0;
             node.Holder.Add(node.Ring);
             var hand = Place("Touch", place, node.Box);
             hand.pickingMode = PickingMode.Position;
-            var holds = node.Holder.GetFirstAncestorOfType<ScrollView>() == null;
-            var down = false;
-            var start = Vector2.zero;
-            float X(IPointerEvent e) => _root.WorldToLocal(e.position).x;
-            void Up(bool inside)
-            {
-                if (!down) return;
-                down = false;
-                touch.Up(inside);
-            }
-
+            var list = node.InList ? _list : null;
+            // Inside a list its corner moves with the list.
+            Vector2 At(IPointerEvent e) => list == null
+                ? _root.WorldToLocal(e.position)
+                : list.contentContainer.WorldToLocal(e.position) + new Vector2(_window.X, _window.Y);
             hand.RegisterCallback<PointerDownEvent>(e =>
             {
-                down = true;
-                start = e.position;
+                var at = At(e);
                 // Held, so that a finger that slides off is still ours. In a list it may want to move the list instead.
-                if (holds) hand.CapturePointer(e.pointerId);
-                touch.Down(X(e));
+                if (list == null) hand.CapturePointer(e.pointerId);
+                touch.Down(at.x, at.y);
             });
             hand.RegisterCallback<PointerMoveEvent>(e =>
             {
-                if (!down) return;
-                if (holds) touch.Move(X(e));
-                else if (((Vector2)e.position - start).magnitude > 20) Up(false);
+                var at = At(e);
+                // To the side it is ours, also in a list: then the list gets no more of it.
+                if (touch.Move(at.x, at.y) && list != null && touch.Sideways && !hand.HasPointerCapture(e.pointerId)) hand.CapturePointer(e.pointerId);
             });
             hand.RegisterCallback<PointerUpEvent>(e =>
             {
                 if (hand.HasPointerCapture(e.pointerId)) hand.ReleasePointer(e.pointerId);
-                Up(hand.worldBound.Contains(e.position));
+                touch.Up(hand.worldBound.Contains(e.position));
             });
-            hand.RegisterCallback<PointerCancelEvent>(_ => Up(false));
-            hand.RegisterCallback<PointerLeaveEvent>(_ =>
+            hand.RegisterCallback<PointerCancelEvent>(_ => touch.Cancel());
+            hand.RegisterCallback<PointerLeaveEvent>(e =>
             {
-                if (!holds) Up(false);
+                if (list != null && !hand.HasPointerCapture(e.pointerId)) touch.Cancel();
             });
             node.Holder.Add(hand);
         }
+
+        public void Light(string part, Box place) => Lay(_nodes[part].Ring!, place, _nodes[part].Box);
 
         public void Pose(string part, Pose pose)
         {
@@ -136,12 +147,14 @@ namespace Game.UiKit
                 var ring = new RingElement(_art.Picture(p.Picture).texture, color, p.Share) { name = p.Id, pickingMode = PickingMode.Ignore };
                 Lay(ring, p.Box, node.Box);
                 node.Drawing.Add(ring);
+                node.Drawn.Add(p.Id, ring);
                 return;
             }
             var element = Place(p.Id, p.Box, node.Box);
             Paint(element, p.Picture, color);
             if (p.Cover) element.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
             node.Drawing.Add(element);
+            node.Drawn.Add(p.Id, element);
             node.Painted.Add((element, color));
         }
 
@@ -261,7 +274,7 @@ namespace Game.UiKit
             private const int Steps = 64;
             private readonly Texture2D _picture;
             private readonly Color _color;
-            private readonly float _share;
+            private float _share;
 
             public RingElement(Texture2D picture, Color color, float share)
             {
@@ -269,6 +282,15 @@ namespace Game.UiKit
                 _color = color;
                 _share = Mathf.Clamp01(share);
                 generateVisualContent += Draw;
+            }
+
+            public float Share
+            {
+                set
+                {
+                    _share = Mathf.Clamp01(value);
+                    MarkDirtyRepaint();
+                }
             }
 
             private void Draw(MeshGenerationContext context)
@@ -299,16 +321,19 @@ namespace Game.UiKit
 
         private sealed class Node
         {
-            public Node(VisualElement holder, Box box, VisualElement drawing)
+            public Node(VisualElement holder, Box box, bool inList, VisualElement drawing)
             {
                 Holder = holder;
                 Box = box;
+                InList = inList;
                 Drawing = drawing;
             }
 
             public VisualElement Holder { get; }
             public Box Box { get; }
+            public bool InList { get; }
             public VisualElement Drawing { get; }
+            public Dictionary<string, VisualElement> Drawn { get; } = new Dictionary<string, VisualElement>();
             public VisualElement? Ring { get; set; }
             public IReadOnlyList<Piece> Pieces { get; set; } = Array.Empty<Piece>();
             public List<(VisualElement Element, Color Color)> Painted { get; } = new List<(VisualElement, Color)>();

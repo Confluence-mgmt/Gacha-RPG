@@ -93,6 +93,21 @@ namespace Game.UiKit.Tests
                 .SelectMany(l => Composer.Pieces(l, new Placing(KitFiles.Glasses[0].Glass, l), look)).Where(p => p.Kind != PieceKind.Word)
                 .Select(p => p.Picture).Append("tap_ring").Append("edge_down").Distinct().Where(n => !File.Exists(Path.Combine(KitFiles.LookFile(Look.Plain), "Pictures", n + ".png"))).ToArray();
             Assert.IsEmpty(missing, string.Join("\n", missing));
+
+            // 130 bytes of text in the place of each picture: Unity would show nothing at all and say little.
+            var pointers = Directory.GetFiles(Path.Combine(KitFiles.Assets, "Art/UiKit"), "*.png", SearchOption.AllDirectories).Where(f => !KitFiles.IsPicture(File.ReadAllBytes(f))).ToArray();
+#if !UNITY_5_3_OR_NEWER
+            // GitHub's check for every push looks at no picture and does not fetch them. The Unity job does: UnityJobTests.FetchesThePictures.
+            if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true") return;
+#endif
+            Assert.IsEmpty(pointers, "Git LFS did not bring these: git lfs pull\n" + string.Join("\n", pointers));
+        }
+
+        [Test]
+        public void APointerIsNoPicture()
+        {
+            Assert.IsFalse(KitFiles.IsPicture(System.Text.Encoding.ASCII.GetBytes("version https://git-lfs.github.com/spec/v1\noid sha256:4d7a\nsize 12345\n")));
+            Assert.IsTrue(KitFiles.IsPicture(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0 }));
         }
 
         /// <summary>The parts can build the screens of docs/REFERENCE_TOUR.md: some of its measures, give or take 8.</summary>
@@ -118,6 +133,55 @@ namespace Game.UiKit.Tests
             var banners = KitFiles.Layout("exploring").Elements.Where(e => e.Part == "banner-card").Select(e => e.Rect).ToArray();
             Assert.AreEqual(new Box(57, banners[0].Y, 971, 234), banners[0]);
             Assert.AreEqual(273f, banners[1].Y - banners[0].Y);
+        }
+
+        /// <summary>
+        /// The numbers of the tables in docs/REFERENCE_TOUR.md: left, right, top, bottom, give or take 8. It counts from the safe areas of a
+        /// screen that is 1871 high, ours has 2100 between them. So what hangs at the top is 140 lower here, what stands at the bottom 369.
+        /// </summary>
+        [TestCase("home", "Top/Name", 30, 425, 38, 88)]
+        [TestCase("home", "Top/Gold", 625, 895, 38, 88)]
+        [TestCase("home", "Top/Crystals", 905, 1065, 38, 88)]
+        [TestCase("home", "Top/Rank", 5, 415, 120, 200)]
+        [TestCase("home", "Top/Emblem", 415, 660, 10, 230)]
+        [TestCase("home", "Top/Energy", 650, 1065, 120, 200)]
+        [TestCase("home", "Banner", 0, 538, 244, 404)]
+        [TestCase("home", "Starter", 21, 241, 460, 680)]
+        [TestCase("home", "Event missions", 857, 1056, 524, 730)]
+        [TestCase("home", "Pass", 35, 198, 907, 1056)]
+        [TestCase("home", "Missions", 0, 290, 1098, 1222)]
+        [TestCase("home", "Event", 772, 1049, 978, 1261)]
+        [TestCase("home", "Raid", 305, 751, 1105, 1254)]
+        [TestCase("home", "Quests", 354, 708, 1240, 1594)]
+        [TestCase("home", "Arena", 0, 361, 1275, 1434)]
+        [TestCase("home", "Exploring", 695, 1063, 1275, 1434)]
+        [TestCase("home", "Town", 0, 361, 1474, 1637)]
+        [TestCase("home", "Join", 695, 1063, 1474, 1637)]
+        [TestCase("home", "Tabs/Home", 0, 180, 1680, 1871)]
+        [TestCase("stages", "Title", 0, 640, 255, 337)]
+        [TestCase("stages", "Exchange", 680, 1075, 230, 340)]
+        [TestCase("stages", "Back", 17, 220, 1548, 1648)]
+        [TestCase("prepare", "Member 1", 0, 266, 361, 836)]
+        [TestCase("prepare", "Equipment", 390, 687, 836, 1127)]
+        [TestCase("prepare", "Band", 10, 1070, 1176, 1396)]
+        [TestCase("prepare", "Battle", 300, 780, 1523, 1655)]
+        [TestCase("battle", "Menu", 883, 1077, 16, 116)]
+        [TestCase("battle", "Next blow", 485, 595, 170, 280)]
+        [TestCase("battle", "Auto", 907, 1066, 921, 985)]
+        [TestCase("battle", "Boss life/Element", 35, 128, 960, 1060)]
+        [TestCase("battle", "Boss life", 135, 1035, 995, 1023)]
+        [TestCase("battle", "Boss life/Orbs", 135, 360, 1030, 1072)]
+        [TestCase("battle", "Card 1", 3, 258, 1104, 1372)]
+        [TestCase("battle", "Card 4", 816, 1077, 1104, 1372)]
+        [TestCase("battle", "Item 1", 10, 248, 1382, 1514)]
+        [TestCase("battle", "Item 12", 832, 1070, 1689, 1821)]
+        public void TheMeasuresOfTheReference(string screen, string id, int left, int right, int top, int bottom)
+        {
+            var e = KitFiles.Layout(screen).Elements.Single(x => x.Id == id);
+            var lower = e.At == "top" ? 140 : 369;
+            var said = string.Format("{0} to {1}, {2} to {3}", e.Rect.X, e.Rect.Right, e.Rect.Y - lower, e.Rect.Bottom - lower);
+            foreach (var (is_, wanted) in new[] { (e.Rect.X, left), (e.Rect.Right, right), (e.Rect.Y - lower, top), (e.Rect.Bottom - lower, bottom) })
+                Assert.AreEqual(wanted, is_, 8.01f, said);
         }
 
         /// <summary>Six stages and their banner do not fit: the list moves, and its last row can be brought into its window.</summary>

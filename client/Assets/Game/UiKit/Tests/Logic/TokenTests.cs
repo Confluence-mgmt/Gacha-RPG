@@ -75,6 +75,14 @@ namespace Game.UiKit.Tests
         }
 
         /// <summary>An outline of so many units has to be that wide on the screen, whatever the size of the letters.</summary>
+        /// <summary>Every field that a player reads can point at /strings: no word of the game is written into a layout (law 7).</summary>
+        [Test]
+        public void EveryWordCanComeFromStrings()
+        {
+            var e = ScreenLayout.Parse("{'screen': 'x', 'elements': [{'id': 'A', 'part': 'tab', 'rect': [0, 0, 1, 1], 'text': '{text:a}', 'text2': '{text:b}', 'text3': '{text:c}', 'flag': '{name:d}', 'tag': '{text:e}', 'mark': '{text:f}'}]}", (table, id) => table + " " + id).Elements[0];
+            Assert.AreEqual(new[] { "text a", "text b", "text c", "name d", "text e", "text f" }, new[] { e.Text, e.Text2, e.Text3, e.Flag, e.Tag, e.Mark });
+        }
+
         [Test]
         public void OutlinesAreAsThickAsTheTokensSay()
         {

@@ -65,6 +65,18 @@ namespace Game.UiKit.Tests
             Assert.IsTrue(stage.Gone(1200));
         }
 
+        /// <summary>Two fingers down, one opens the next screen: the other must not open a second one over it.</summary>
+        [Test]
+        public void ASecondFingerDoesNotTapWhatIsLeaving()
+        {
+            var stage = new Stage(new Motion(KitFiles.Plain()), KitFiles.Layout("home").Elements, 0);
+            Assert.IsTrue(stage.Press("Quests", 900));
+            Assert.IsTrue(stage.Press("Raid", 910));
+            Assert.IsTrue(stage.Release("Quests", 950));
+            stage.Close(950);
+            Assert.IsFalse(stage.Release("Raid", 960));
+        }
+
         [Test]
         public void ATapIsATapOnlyOnThePart()
         {
@@ -99,7 +111,12 @@ namespace Game.UiKit.Tests
         {
             var m = new Motion(KitFiles.Plain());
             Assert.AreEqual(m.RowArrived(100, 0), m.RowArrived(150, 1), .0001f);
-            for (var row = 0; row < 60; row++) Assert.AreEqual(1f, m.RowArrived(500, row), .001f, "row " + row);
+            for (var row = 0; row < 60; row++)
+            {
+                Assert.AreEqual(1f, m.RowArrived(300, row), .001f, "row " + row);
+                foreach (var time in new[] { 30f, 60f, 120f, 200f, 260f })
+                    Assert.That(m.RowArrived(time, row + 1), Is.LessThanOrEqualTo(m.RowArrived(time, row)), "row " + (row + 1) + " is there before the one above it");
+            }
 
             var layout = KitFiles.Layout("stages");
             var stage = new Stage(m, layout.Elements, 0);
@@ -110,6 +127,14 @@ namespace Game.UiKit.Tests
             stage.Close(1000);
             Assert.AreEqual(1080f, stage.PoseOf("Title", 1200).Side, .01f);
             Assert.AreEqual(Pose.Still, stage.PoseOf("Top", 1100));
+
+            // What stands beside each other comes as one: the magnifier with its stage, five units together.
+            foreach (var time in new[] { 30f, 60f, 120f })
+                Assert.AreEqual(stage.PoseOf("Row 2", time), stage.PoseOf("Row 2/Look", time));
+            Assert.That(stage.PoseOf("Row 2", 60).Side, Is.GreaterThan(stage.PoseOf("Row 1", 60).Side));
+            var units = new Stage(m, KitFiles.Layout("units").Elements, 0);
+            Assert.AreEqual(units.PoseOf("Unit 1", 40), units.PoseOf("Unit 5", 40));
+            Assert.AreEqual(units.PoseOf("Unit 1", 40).Side, units.PoseOf("Unit 6", 90).Side, .01f);
 
             var fade = new Stage(m, layout.Elements, 0, Way.Fade);
             Assert.AreEqual(.5f, fade.PoseOf("Top", 100).Alpha, .0001f);

@@ -29,6 +29,8 @@ namespace Game.UiKit.Tests
         public static IReadOnlyList<ScreenLayout> GalleryPages() => Gallery.Pages(Data("gallery.json"), Words);
         public static string Data(string file) => File.ReadAllText(Path.Combine(Assets, "Game/UiKit/Resources/UiKit", file));
 
+        public static bool IsPicture(byte[] file) => file.Length > 8 && file[0] == 0x89 && file[1] == 'P' && file[2] == 'N' && file[3] == 'G';
+
         public static string Words(string table, string id) =>
             (string?)JObject.Parse(File.ReadAllText(Path.Combine(Repo, "strings", (table == "name" ? "names" : table) + ".en.json")))[id] ?? throw new KeyNotFoundException(table + ":" + id);
 

@@ -70,6 +70,15 @@ namespace Game.UiKit
         /// <summary>It is the frame of the menus, such as the top bar: it stands still while one page goes and the next one comes.</summary>
         [JsonProperty("still")] public bool Still;
 
+        /// <summary>Where a finger can press, drawn like rect. Only a picture (art) needs it: with it a figure can be tapped. Nothing else may lie there.</summary>
+        [JsonProperty("hit")] public float[]? HitNumbers;
+
+        /// <summary>
+        /// What a finger turns when it goes over this part to the left or right: KitScreen.Swiped says this name. All four cards of a
+        /// team say the same one.
+        /// </summary>
+        [JsonProperty("swipe")] public string? Swipe;
+
         public Box Rect => new Box(Numbers[0], Numbers[1], Numbers[2], Numbers[3]);
 
         public Element Copy() => (Element)MemberwiseClone();
@@ -88,6 +97,8 @@ namespace Game.UiKit
             if (twice != null) throw new FormatException("two parts are called " + twice.Key);
             foreach (var e in elements)
                 if (e.Numbers.Length != 4) throw new FormatException(e.Id + " has no rectangle");
+            foreach (var e in elements)
+                if (e.HitNumbers != null && e.HitNumbers.Length != 4) throw new FormatException(e.Id + ": hit is no rectangle");
         }
 
         public string Name { get; }
@@ -103,6 +114,9 @@ namespace Game.UiKit
                 e.Text = Said(e.Text, words);
                 e.Text2 = Said(e.Text2, words);
                 e.Text3 = Said(e.Text3, words);
+                e.Flag = Said(e.Flag, words);
+                e.Tag = Said(e.Tag, words);
+                e.Mark = Said(e.Mark, words);
             }
             return new ScreenLayout((string)root["screen"]!, elements);
         }

@@ -53,10 +53,11 @@ namespace Game.UiKit
                 var parent = inList ? _list! : _root;
                 var holder = Rect(part, parent);
                 Lay(holder, box, inList ? _window : default, .5f, .5f);
-                _nodes.Add(part, node = new Node(holder, box));
+                _nodes.Add(part, node = new Node(holder, box, inList));
             }
             foreach (var old in node.Pieces) _words.Remove(old.Id);
             node.Clear();
+            node.Drawn.Clear();
             var drawing = Rect("Pieces", node.Holder);
             Lay(drawing, box, box, .5f, .5f);
             drawing.SetAsFirstSibling();
@@ -65,17 +66,31 @@ namespace Game.UiKit
             foreach (var p in pieces)
             {
                 if (p.Kind == PieceKind.Word) Word(p, drawing, box);
-                else Picture(p, drawing, box);
+                else node.Drawn[p.Id] = Picture(p, drawing, box);
             }
             node.Graphics = drawing.GetComponentsInChildren<Graphic>(true);
             if (!_wordsShown) ShowWords(false);
         }
 
-        public void Touch(string part, Box place, Touch touch)
+        public void Alter(string part, Piece piece)
+        {
+            var node = _nodes[part];
+            if (piece.Kind == PieceKind.Word)
+            {
+                var word = _words[piece.Id][0];
+                Lay(word.rectTransform, piece.Box, node.Box, .5f, .5f);
+                word.text = piece.Text;
+                return;
+            }
+            var graphic = node.Drawn[piece.Id];
+            Lay(graphic.rectTransform, piece.Box, node.Box, .5f, .5f);
+            if (piece.Kind == PieceKind.Ring) ((Image)graphic).fillAmount = piece.Share;
+        }
+
+        public void Touch(string part, Box place, Hand touch)
         {
             var node = _nodes[part];
             var ring = Rect("Ring", node.Holder);
-            Lay(ring, Around(node.Box), node.Box, .5f, .5f);
             var light = ring.gameObject.AddComponent<Image>();
             light.sprite = _art.Picture("tap_ring");
             light.color = _art.Color("ready");
@@ -86,11 +101,16 @@ namespace Game.UiKit
             Lay(hand, place, node.Box, .5f, .5f);
             hand.gameObject.AddComponent<Image>().color = UnityEngine.Color.clear;
             var finger = hand.gameObject.AddComponent<Finger>();
-            finger.Touch = touch;
-            finger.Root = _root;
-            finger.Holds = _list == null || !hand.IsChildOf(_list);
-            if (!finger.Holds) finger.Scroll = _list!.parent.GetComponent<ScrollRect>();
+            finger.Hand = touch;
+            finger.From = node.InList ? _list! : _root;
+            if (node.InList)
+            {
+                finger.Corner = new Vector2(_window.X, _window.Y);
+                finger.Scroll = _list!.parent.GetComponent<ScrollRect>();
+            }
         }
+
+        public void Light(string part, Box place) => Lay(_nodes[part].Ring!.rectTransform, place, _nodes[part].Box, .5f, .5f);
 
         public void Pose(string part, Pose pose)
         {
@@ -117,14 +137,7 @@ namespace Game.UiKit
 
         public void Dispose() => UnityEngine.Object.Destroy(_root.gameObject);
 
-        /// <summary>The light of a tap goes a little over the edge of its part, never over its neighbors' faces.</summary>
-        internal static Box Around(Box box)
-        {
-            var size = Math.Min(Math.Max(box.Width, box.Height), Math.Min(box.Width, box.Height) * 1.25f) + 40;
-            return new Box(box.MiddleX - size / 2, box.MiddleY - size / 2, size, size);
-        }
-
-        private void Picture(Piece p, RectTransform parent, Box from)
+        private Graphic Picture(Piece p, RectTransform parent, Box from)
         {
             var rect = Rect(p.Id, parent);
             Lay(rect, p.Box, from, .5f, .5f);
@@ -135,7 +148,7 @@ namespace Game.UiKit
                 raw.color = _art.Color(p.Tint);
                 raw.raycastTarget = false;
                 raw.uvRect = Part(raw.texture.width, raw.texture.height, p.Box);
-                return;
+                return raw;
             }
             var image = rect.gameObject.AddComponent<Image>();
             image.sprite = _art.Picture(p.Picture);
@@ -150,6 +163,7 @@ namespace Game.UiKit
                 image.fillAmount = p.Share;
             }
             else if (_art.Look.Slice(p.Picture) > 0) image.type = Image.Type.Sliced;
+            return image;
         }
 
         private void Word(Piece p, RectTransform parent, Box from)
@@ -222,17 +236,20 @@ namespace Game.UiKit
 
         private sealed class Node
         {
-            public Node(RectTransform holder, Box box)
+            public Node(RectTransform holder, Box box, bool inList)
             {
                 Holder = holder;
                 Box = box;
+                InList = inList;
                 At = holder.anchoredPosition;
                 Alpha = holder.gameObject.AddComponent<CanvasGroup>();
             }
 
             public RectTransform Holder { get; }
             public Box Box { get; }
+            public bool InList { get; }
             public Vector2 At { get; }
+            public Dictionary<string, Graphic> Drawn { get; } = new Dictionary<string, Graphic>();
             public CanvasGroup Alpha { get; }
             public Image? Ring { get; set; }
             public GameObject? Drawing { get; set; }
@@ -249,56 +266,61 @@ namespace Game.UiKit
 
         private sealed class Finger : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
         {
-            private bool _inside;
+            /// <summary>The list has taken this finger over.</summary>
+            private bool _scrolls;
 
-            public Touch Touch { get; set; } = null!;
-            public RectTransform Root { get; set; } = null!;
+            public Hand Hand { get; set; } = null!;
 
-            /// <summary>In a list the same finger may want to move the list: then this part lets go.</summary>
-            public bool Holds { get; set; }
+            /// <summary>The top left corner of this rectangle is Corner on the canvas. In a list it moves with the list.</summary>
+            public RectTransform From { get; set; } = null!;
+            public Vector2 Corner { get; set; }
             public ScrollRect? Scroll { get; set; }
 
             public void OnPointerDown(PointerEventData data)
             {
-                _inside = true;
-                Touch.Down(X(data));
+                var at = At(data);
+                Hand.Down(at.x, at.y);
             }
 
-            public void OnPointerUp(PointerEventData data)
-            {
-                if (!_inside) return;
-                _inside = false;
-                Touch.Up(RectTransformUtility.RectangleContainsScreenPoint((RectTransform)transform, data.position, data.pressEventCamera));
-            }
+            public void OnPointerUp(PointerEventData data) =>
+                Hand.Up(RectTransformUtility.RectangleContainsScreenPoint((RectTransform)transform, data.position, data.pressEventCamera));
 
             public void OnInitializePotentialDrag(PointerEventData data)
             {
+                _scrolls = false;
                 if (Scroll != null) Scroll.OnInitializePotentialDrag(data);
             }
 
-            public void OnBeginDrag(PointerEventData data)
-            {
-                if (Holds || Scroll == null) return;
-                if (_inside) Touch.Up(false);
-                _inside = false;
-                Scroll.OnBeginDrag(data);
-            }
+            public void OnBeginDrag(PointerEventData data) => OnDrag(data);
 
             public void OnDrag(PointerEventData data)
             {
-                if (!Holds && Scroll != null) Scroll.OnDrag(data);
-                else if (_inside) Touch.Move(X(data));
+                if (_scrolls)
+                {
+                    Scroll!.OnDrag(data);
+                    return;
+                }
+                var at = At(data);
+                if (Hand.Move(at.x, at.y) || Scroll == null) return;
+                _scrolls = true;
+                Scroll.OnBeginDrag(data);
             }
 
             public void OnEndDrag(PointerEventData data)
             {
-                if (!Holds && Scroll != null) Scroll.OnEndDrag(data);
+                if (_scrolls) Scroll!.OnEndDrag(data);
+                _scrolls = false;
             }
 
-            private float X(PointerEventData data)
+            private void OnApplicationPause(bool pause)
             {
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(Root, data.position, data.pressEventCamera, out var at);
-                return at.x;
+                if (pause) Hand.Cancel();
+            }
+
+            private Vector2 At(PointerEventData data)
+            {
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(From, data.position, data.pressEventCamera, out var at);
+                return new Vector2(Corner.x + at.x, Corner.y - at.y);
             }
         }
     }

@@ -1,7 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
 using Game.App;
 using UnityEngine;
 
@@ -14,28 +11,23 @@ namespace Game.UiKit
     [DisallowMultipleComponent]
     public sealed class KitScreen : MonoBehaviour
     {
-        private readonly Dictionary<string, Element> _elements = new Dictionary<string, Element>();
-        private readonly Dictionary<string, Pose> _shown = new Dictionary<string, Pose>();
-        private readonly Dictionary<string, (long From, long To, float Since)> _rolling = new Dictionary<string, (long, long, float)>();
         private SceneFrame _frame = null!;
-        private ScreenLayout _layout = null!;
+        private LiveScreen _live = null!;
         private KitSystem _system;
         private string _look = Look.Plain;
-        private Way _way;
-        private bool _opened, _left;
-        private KitArt? _art;
-        private IKitSurface? _surface;
-        private Placing _placing = null!;
-        private Motion _motion = null!;
-        private Stage _stage = null!;
+        private string? _worn;
+        private KitArt _art = null!;
+        private IKitSurface _surface = null!;
         private (float Width, float Height, float Left, float Top, float SafeWidth, float SafeHeight) _glass;
-        private float _now;
 
         /// <summary>The id of the part that was tapped.</summary>
         public event Action<string>? Tapped;
 
         /// <summary>A slider was moved: its id and its new value, 0 to 1.</summary>
         public event Action<string, float>? Slid;
+
+        /// <summary>A finger went to the side over parts with a swipe: its name, and 1 for the next page or -1 for the one before.</summary>
+        public event Action<string, int>? Swiped;
 
         /// <summary>It has left. Open the next screen here.</summary>
         public event Action? Closed;
@@ -46,12 +38,8 @@ namespace Game.UiKit
         /// <summary>Milliseconds on the clock of this screen.</summary>
         internal float Now
         {
-            get => _now;
-            set
-            {
-                _now = value;
-                Show();
-            }
+            get => _live.Now;
+            set => _live.Now = value;
         }
 
         /// <summary>way: how it comes and goes. To go to the next screen, Close this one and Open the other in Closed: this one stands for one more picture, so nothing flickers.</summary>
@@ -61,153 +49,81 @@ namespace Game.UiKit
             holder.transform.SetParent(frame.transform, false);
             var screen = holder.AddComponent<KitScreen>();
             screen._frame = frame;
-            screen._layout = layout;
             screen._system = system;
-            screen._way = way;
             screen._look = look;
-            foreach (var e in layout.Elements) screen._elements.Add(e.Id, e.Copy());
+            screen._live = new LiveScreen(layout, way);
+            screen._live.Tapped += id => screen.Tapped?.Invoke(id);
+            screen._live.Slid += (id, value) => screen.Slid?.Invoke(id, value);
+            screen._live.Swiped += (name, step) => screen.Swiped?.Invoke(name, step);
+            screen._live.Closed += () => screen.Closed?.Invoke();
             return screen;
         }
 
         /// <summary>What a part shows now. Change it with Change, so that it is drawn again.</summary>
-        public Element Part(string id) => _elements.TryGetValue(id, out var e) ? e.Copy() : throw new KeyNotFoundException(_layout.Name + " has no part " + id);
+        public Element Part(string id) => _live.Part(id);
 
         /// <summary>Another state, text or value for one part: Change("Start", e => e.State = State.Loading).</summary>
-        public void Change(string id, Action<Element> change)
-        {
-            var e = Part(id);
-            change(e);
-            _elements[id] = e;
-            if (_surface == null) return;
-            _stage.Change(e);
-            Put(e);
-        }
+        public void Change(string id, Action<Element> change) => _live.Change(id, change);
 
         /// <summary>Counts the words of a part from one number to another (add-on 7.1). It can be tapped all the while.</summary>
-        public void Roll(string id, long from, long to) => _rolling[id] = (from, to, _now);
+        public void Roll(string id, long from, long to) => _live.Roll(id, from, to);
 
         /// <summary>Another look for the same screen, at once.</summary>
         public void Wear(string look)
         {
             _look = look;
-            if (_surface != null) Build();
+            if (_live.Built) Build();
         }
 
-        /// <summary>It goes within 0.2 s and takes no more taps.</summary>
-        public void Close()
-        {
-            if (_surface != null) _stage.Close(_now);
-            else Destroy(gameObject);
-        }
+        /// <summary>It goes within 0.2 s and takes no more taps. In the end it always says Closed.</summary>
+        public void Close() => _live.Close();
 
-        internal void ShowWords(bool on) => _surface!.ShowWords(on);
+        internal void ShowWords(bool on) => _surface.ShowWords(on);
 
         /// <summary>For tests: a finger goes down on this part, and comes up again. True when the part answers.</summary>
-        internal bool Press(string id) => _stage.Press(id, _now);
+        internal bool Press(string id) => _live.Press(id);
 
-        internal void Release(string id) => LetGo(id, true);
+        internal void Release(string id) => _live.LetGo(id, true);
 
-        internal bool Ready => _surface != null;
+        internal bool Ready => _live.Built;
 
         /// <summary>layout.json of what stands on the screen now. The two pictures are null when nothing could draw them.</summary>
-        internal string Describe(byte[]? picture, byte[]? bare) =>
-            CaptureFile.Write(_elements.Values.SelectMany(Pieces), _art!.Look, Glass(), _surface!.InkOf, picture, bare);
+        internal string Describe(byte[]? picture, byte[]? bare) => CaptureFile.Write(_live.Pieces, _art.Look, Glass(), _surface.InkOf, picture, bare);
 
         private void LateUpdate()
         {
             if (_frame == null) return;
+            if (_live.Over())
+            {
+                Destroy(gameObject);
+                return;
+            }
             var glass = Measure();
             if (glass.Width <= 0 || glass.Height <= 0) return; // the canvas has no size before its first frame
-            if (_surface == null || glass != _glass)
+            if (!_live.Built || glass != _glass)
             {
                 _glass = glass;
                 Build();
             }
-            if (!Frozen) Now = _now + Time.unscaledDeltaTime * 1000;
-            if (!_stage.Gone(_now)) return;
-            if (_left) Destroy(gameObject);
-            else Closed?.Invoke();
-            _left = true;
+            if (!Frozen) Now += Time.unscaledDeltaTime * 1000;
         }
 
         private void OnDestroy()
         {
-            _surface?.Dispose();
-            _art?.Dispose();
+            _live?.Dispose();
+            if (_worn != null) KitArt.All.Return(_worn);
         }
 
         private void Build()
         {
-            _surface?.Dispose();
-            _art?.Dispose();
-            _shown.Clear();
-            _art = new KitArt(_look);
-            _placing = new Placing(Glass(), _layout);
-            _motion = new Motion(_art.Look);
-            var order = _layout.Elements.Select(e => _elements[e.Id]).ToArray();
-            _stage = new Stage(_motion, order, _now, _way, _glass.Width);
-            // Only the first time does it open: a turned tablet or another look must not play it again.
-            if (_opened) _stage.Settle();
-            _opened = true;
+            var before = _worn;
+            _art = KitArt.All.Rent(_look);
+            _worn = _look;
             _surface = _system == KitSystem.Menu
                 ? new ToolkitSurface(_frame.Menu, _glass.Left, _glass.Top, _glass.Width, _glass.Height, _art)
                 : (IKitSurface)new CanvasSurface(_frame.Safe, (RectTransform)_frame.Safe.parent, _art);
-            if (order.Any(e => e.At == Placing.List)) _surface.List(_placing.Window, _placing.Window.Height + _placing.ListWay);
-            foreach (var e in order)
-            {
-                Put(e);
-                var id = e.Id;
-                if (!Parts.CanBeTouched(e)) continue;
-                var tap = _art.Look.Size(Parts.Tap);
-                _surface.Touch(id, _placing.Rect(e).AtLeast(tap, tap), new Touch(
-                    x =>
-                    {
-                        if (_stage.Press(id, _now)) Slide(id, x);
-                    },
-                    x => Slide(id, x), inside => LetGo(id, inside)));
-            }
-            Show();
-        }
-
-        private void Put(Element e)
-        {
-            _surface!.Put(e.Id, _placing.Rect(e), Pieces(e).ToArray(), e.At == Placing.List);
-            _shown.Remove(e.Id);
-        }
-
-        private IEnumerable<Piece> Pieces(Element e) =>
-            Parts.Build(e, _placing.Rect(e), _art!.Look, e.At == Placing.List ? _placing.Window : (Box?)null);
-
-        private void Slide(string id, float x)
-        {
-            var e = _elements[id];
-            if (e.Part != "slider" || !Parts.Answers(e)) return;
-            var value = Parts.SliderValue(_placing.Rect(e), x);
-            Change(id, c => c.Value = value);
-            Slid?.Invoke(id, value);
-        }
-
-        private void LetGo(string id, bool inside)
-        {
-            if (_stage.Release(id, _now, inside)) Tapped?.Invoke(id);
-        }
-
-        private void Show()
-        {
-            if (_surface == null) return;
-            foreach (var roll in _rolling.ToArray())
-            {
-                var (from, to, since) = roll.Value;
-                Change(roll.Key, e => e.Text = _motion.Rolled(from, to, _now - since).ToString("N0", CultureInfo.InvariantCulture));
-                if (_now - since >= _motion.RollTime(from, to)) _rolling.Remove(roll.Key);
-            }
-            foreach (var id in _elements.Keys)
-            {
-                var pose = _stage.PoseOf(id, _now);
-                if (_shown.TryGetValue(id, out var before) && before.Equals(pose)) continue;
-                _shown[id] = pose;
-                _surface.Pose(id, pose);
-            }
+            _live.Build(_surface, _art.Look, Glass());
+            if (before != null) KitArt.All.Return(before); // after the new one is there: the same look is not made again
         }
 
         private Glass Glass() => new Glass(_glass.Width, _glass.Height, _glass.Top, _glass.Height - _glass.Top - _glass.SafeHeight);
