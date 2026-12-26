@@ -12,11 +12,11 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-004 | Server: login and safe requests | parallel | none | merged |
 | T-005 | Strings: names and text | parallel | none | merged |
 | T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | merged |
-| T-007 | Boot: log in and show a server value | serial | T-005, T-006 | approved d0a51cbd2c9cd359e166f51034082076d163b28a |
+| T-007 | Boot: log in and show a server value | serial | T-005, T-006 | merged |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
-| T-010 | Agent test A: build info panel | parallel | T-007 | todo |
-| T-011 | Agent test B: comfort settings | parallel | T-007 | todo |
+| T-010 | Agent test A: build info panel | parallel | T-007 | in flight |
+| T-011 | Agent test B: comfort settings | parallel | T-007 | in flight |
 | T-012 | Movement and reach | parallel | T-002, T-003 | merged |
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | merged |
@@ -55,7 +55,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-047 | Drops and Luck | parallel | T-043 | merged |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
-| T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | in flight |
+| T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | approved 48be028b57d516c17b7b409f05c6c4d0de40f4a6 |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |

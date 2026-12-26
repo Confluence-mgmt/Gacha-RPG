@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T01:48Z | R59: the screens are built one to one like the person's recording, with our own pictures. docs/REFERENCE_TOUR.md, T-077 to T-082
+Heartbeat: 2026-12-26T02:04Z | Index corrected: T-008 is open, T-010 and T-011 are in work
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,8 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-007 the app starts and logs in (PR 70, approved, merging) | orchestrator | - | claude/T-007-boot | ../Gacha-RPG-T-007 |
+| T-010 build info | worker | - | claude/T-010-build-info | ../Gacha-RPG-T-010 |
+| T-011 comfort settings | worker | - | claude/T-011-comfort | ../Gacha-RPG-T-011 |
 | T-040 one plain working look with parts, exchangeable later (R58; T-039 parked) | worker | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
 | T-020 battle on screen (built on the approved T-007) | worker | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
 | T-028 frame player and ArtLab (built on the approved T-007) | worker | - | claude/T-028-frame-player | ../Gacha-RPG-T-028 |
