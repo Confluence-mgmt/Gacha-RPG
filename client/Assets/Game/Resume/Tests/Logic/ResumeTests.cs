@@ -105,7 +105,8 @@ namespace Game.Resume.Tests
             Assert.AreEqual(last + FightRecorder.MostBehind, fight.State.Tick);
             Assert.AreEqual(Hold.Saving, fight.Clock.Holds);
             disk.LetGo();
-            _phone.WaitUntil(() => _phone.Recorder.Written == fight.State.Tick, "all written");
+            // All but the ticks that make no mark of their own yet: how many those are hangs on when the writer took the last ones.
+            _phone.WaitUntil(() => _phone.Recorder.Written > fight.State.Tick - TapWriter.EveryTicks, "all written");
             fight.Pass(Phone.Tick);
             fight.Pass(Phone.Tick);
             Assert.Greater(fight.State.Tick, last + FightRecorder.MostBehind);
