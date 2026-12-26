@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Linq;
 using Game.App;
+using Game.Boot;
 using Game.Sim;
 using NUnit.Framework;
 using UnityEngine;
@@ -111,10 +112,12 @@ namespace Game.BattleView.Tests
         public IEnumerator NobodyChoseAFight()
         {
             yield return SceneManager.LoadSceneAsync(SceneNames.Battle, LoadSceneMode.Single);
-            yield return Until(() => InBattle() != null && Frame().Menu.Q<Label>("title") != null);
-            var title = Frame().Menu.Q<Label>("title");
-            var loading = title.text;
-            yield return Until(() => title.text != loading);
+            // Not "until the text changes": the texts are there since the first scene, so the words for loading are gone before anybody looks.
+            var words = GameTexts.LoadAsync();
+            yield return Until(() => words.IsCompleted && Frame().Menu.Q<Label>("title")?.text == words.Result.Text(TextIds.CannotStart));
+            Assert.AreEqual(DisplayStyle.Flex, Frame().Menu.Q("box").style.display.value);
+            Assert.AreEqual(DisplayStyle.None, Frame().Menu.Q("main").style.display.value, "there is nothing to go on with");
+            Assert.AreNotEqual(DisplayStyle.None, Frame().Menu.Q("leave").style.display.value, "the way back");
             Assert.IsNull(InBattle()!.Fight);
         }
 
