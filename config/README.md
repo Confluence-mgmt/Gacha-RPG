@@ -1,6 +1,6 @@
 # Config: every number in the game
 
-24 files, one schema each in `schemas/`. Code never holds a balance number: it reads one from here.
+25 files, one schema each in `schemas/`. Code never holds a balance number: it reads one from here.
 
 **Check it:** `dotnet run --project tools/validator` (also part of `scripts/check.sh`). It names the file, the row and the
 reason. Add `-- config --final-art` to refuse placeholder art too (Phase 8).
@@ -287,6 +287,17 @@ server says it at each start.
 | 20 | 11.0 days | 43,920 | 6,200 |
 | 50 | 152 days | 607,995 | 29,605 |
 | 100 | 548 days | 2,193,745 | 33,430 |
+
+## Impact: hits and cut-ins on the screen
+
+`impact.json` says how a hit and a cut-in look and sound. No fight reads it and the server does not either, so nothing in it can change a result.
+
+- `Ms` here are steps of 1, not of 100: they are times of the screen, not ticks. Those of a hit pass with the clock of the fight, so 2x halves them.
+  Flashes and cut-ins run on a real clock. `Size` is in units of the canvas, 1080 wide.
+- `strikes`: one line for each row of add-on 7.2. `arts` is the last hit of an Arts, the hits before it are `skill` or `critical`.
+- How long a cut-in is stands in `combat.cutIn`. `cutIns` has its steps, and the still beat after it (`stillMs`).
+- `flashes.perSecond`, `wholePerSecond` and `screenLayers` can be lower than 3, 2 and 2, never higher: the schema refuses it (spec 15.5, WCAG 2.3.1).
+- Where each number comes from, and what was measured: `client/Assets/Game/Impact/README.md`.
 
 ## Adding things
 

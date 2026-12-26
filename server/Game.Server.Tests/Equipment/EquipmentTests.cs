@@ -13,7 +13,7 @@ using static Game.Server.Tests.PostgresFixture;
 namespace Game.Server.Tests.Equipment;
 
 [Collection(ServerTests.Name)]
-public sealed class EquipmentTests(EquipmentServers servers, PostgresFixture postgres) : IClassFixture<EquipmentServers>
+public sealed partial class EquipmentTests(EquipmentServers servers, PostgresFixture postgres) : IClassFixture<EquipmentServers>
 {
     private const string Changed = EquipmentErrorCodes.Changed;
 

@@ -20,14 +20,20 @@ namespace Game.Quests.Tests
         private QuestCalls _calls = null!;
         private readonly List<FightOrder> _fights = new List<FightOrder>();
 
+        private Func<FightOrder, bool> _before = null!;
+
         [SetUp]
-        public void Open() => New();
+        public void Open()
+        {
+            _before = QuestFight.Open;
+            New();
+        }
 
         [TearDown]
         public void Close()
         {
             _menu.Dispose();
-            QuestFight.Open = _ => false;
+            QuestFight.Open = _before;
         }
 
         private void New(params MenuPlace[] more)
@@ -41,6 +47,14 @@ namespace Game.Quests.Tests
                 _fights.Add(order);
                 return true;
             };
+        }
+
+        /// <summary>Without a name the player would read an id.</summary>
+        [Test]
+        public void EveryEventHasAName()
+        {
+            Assert.IsNotEmpty(PaperMenu.Config.Tables.GameEventTable.All);
+            foreach (var it in PaperMenu.Config.Tables.GameEventTable.All) Assert.IsTrue(PaperMenu.Words.HasName("event." + it.Id), it.Id);
         }
 
         /// <summary>It is a button that takes the finger, and the next page has come.</summary>

@@ -74,11 +74,20 @@ namespace Game.Menu
         public virtual void Tapped(string id) { }
         public virtual void Slid(string id, float value) { }
 
+        /// <summary>The back gesture of the phone. True: the page has done something of its own, as one that nothing leads back to.</summary>
+        public virtual bool GoesBack() => false;
+
         /// <summary>way: 1 is the next one, -1 the one before.</summary>
         public virtual void Swiped(string name, int way) { }
 
         /// <summary>With every picture, while it is in front or lies under a pop-up. For what changes by itself.</summary>
         public virtual void Tick(float milliseconds) { }
+
+        /// <summary>
+        /// Somebody wants to go from here, by whatever way. False: not yet, because something runs that must not end half done. Then the page calls Desk.Back
+        /// itself as soon as it is through. Another scene does not ask.
+        /// </summary>
+        public virtual bool MayLeave() => true;
 
         /// <summary>It goes away, for another page or another scene.</summary>
         public virtual void Left() { }

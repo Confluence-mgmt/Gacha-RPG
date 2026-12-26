@@ -17,7 +17,7 @@ using Sim = Game.Sim;
 namespace Game.Server.Tests.Growth;
 
 [Collection(ServerTests.Name)]
-public sealed class GrowthTests(GrowthServers servers, PostgresFixture postgres) : IClassFixture<GrowthServers>
+public sealed partial class GrowthTests(GrowthServers servers, PostgresFixture postgres) : IClassFixture<GrowthServers>
 {
     private static readonly UnitStats None = new(0, 0, 0);
 

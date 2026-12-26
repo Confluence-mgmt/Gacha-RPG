@@ -22,6 +22,7 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
 
 - `Overlay.Draw` leaves nothing behind for the garbage collector (`OverlayTests.DrawingMakesNoGarbage`). Words that change go through `Mark.Say`, which writes into letters that are there already. No LINQ and no strings there.
 - A `Mark` changes only when its value does. So Unity puts a canvas together anew only for what moved, and each layer (`Sheet.NextLayer`) is a canvas of its own.
+- Whatever flashes asks `Fight.Flashes` first (`BigWord`, the light when all are healed). If it says no, the word comes without light.
 - A new look needs nothing here: colors, letters and pictures come from the parts and tokens of `UiKit`.
 
 ## For others
@@ -32,5 +33,5 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
   closes, the id is lost, and nobody asks again for that defeat. So the server must know by itself, from the fight, that this one was paid.
   An exception means that nobody knows. After 10 seconds without an answer the player may try again, and a yes that comes later still counts.
   Until somebody sets it only the test fight offers to go on, for nothing.
-- **Cut-ins** (T-023): `fight.Clock.Set(Hold.CutIn, true)`. The overlay stands still with the clock.
-- **Rewards** (T-078): the results page has the sums of the fight. What it gives comes from the server.
+- **Cut-ins** (`Impact`): `fight.Clock.Set(Hold.CutIn, true)`. The overlay stands still with the clock. What covers the field goes under `OverlayScreen.OverTheField`.
+- **Rewards**: a fight of the server ends in `Results/` (`BattleOverlayFeature.Ended`). The results page here is for the test fight.

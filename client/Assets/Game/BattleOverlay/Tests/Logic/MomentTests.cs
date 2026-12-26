@@ -55,6 +55,26 @@ namespace Game.BattleOverlay.Tests
 
         /// <summary>At 165 s: the word strikes while the line still stands, in two lines, and the line goes behind it.</summary>
         [Test]
+        public void AWordAsksBeforeItShines()
+        {
+            foreach (var isFree in new[] { true, false })
+            {
+                var desk = new Desk(Fights.Start(1));
+                desk.Until(() => desk.Fight.Moment.LeadsToTheLast);
+                var (shone, stood) = (0f, 0f);
+                for (var i = 0; i < 60 * 6; i++)
+                {
+                    if (!isFree) desk.Fight.Flashes.Ask(); // hits take all the light there is
+                    desk.Picture();
+                    if (desk.Group("Last/1").On) stood += Fights.Picture;
+                    if (desk.Group("Last/Light").On) shone += Fights.Picture;
+                }
+                Assert.Greater(stood, 1, "the word is there in any case");
+                Assert.AreEqual(isFree, shone > .2f, "its light only if there is room");
+            }
+        }
+
+        [Test]
         public void TheLastBattleIsSaidOverTheLine()
         {
             var desk = new Desk(Fights.Start(1));

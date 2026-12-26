@@ -119,13 +119,7 @@ namespace Game.Equip
             var step = id.Split('/');
             if (step[0] == "Finish")
             {
-                // Reset is not left half done.
-                if (_resets)
-                {
-                    _leaves = true;
-                    Show();
-                }
-                else Desk.Back();
+                Desk.Back();
                 return;
             }
             if (_works) return;
@@ -147,7 +141,19 @@ namespace Game.Equip
             }
         }
 
-        /// <summary>Auto equip ends after the call that is on its way. Reset goes on.</summary>
+        /// <summary>
+        /// Reset is not left half done, and Auto equip not while a step of it is with the server: until its answer nothing that the player changes
+        /// on the next page would be sent.
+        /// </summary>
+        public override bool MayLeave()
+        {
+            if (!_works || !_resets && !Desk.Busy) return true;
+            _leaves = true;
+            Show();
+            return false;
+        }
+
+        /// <summary>Auto equip ends here, whatever it was about to ask.</summary>
         public override void Left() => _gone = true;
 
         private void Remember(long unit, int slot, long item)
@@ -189,7 +195,10 @@ namespace Game.Equip
                 _works = _resets; // it waits for Retry
                 if (!_gone) Show();
             }
-            if (!_gone && !_resets) Desk.Load(this);
+            if (_gone || _resets) return;
+            if (_leaves) Desk.Back();
+            else Desk.Load(this);
+            _leaves = false;
         }
 
         /// <summary>
@@ -214,7 +223,7 @@ namespace Game.Equip
                         if (why != Stopped) Desk.Say(why);
                         return;
                     }
-                    if (_gone) return;
+                    if (_gone || _leaves) return;
                 }
             }
         }
@@ -227,7 +236,7 @@ namespace Game.Equip
             _ = WorkAsync(ResetAsync);
         }
 
-        /// <summary>To its end, whatever happens: also when the page is left, and without the net it waits for Retry and then goes on.</summary>
+        /// <summary>To its end: whoever wants to leave waits for it, and without the net it waits for Retry and then goes on.</summary>
         private async Task ResetAsync()
         {
             _resets = true;
@@ -245,8 +254,6 @@ namespace Game.Equip
                 throw;
             }
             _resets = false;
-            if (_leaves && !_gone) Desk.Back();
-            _leaves = false;
         }
 
         /// <summary>
@@ -282,7 +289,7 @@ namespace Game.Equip
         {
             var request = Wearing.Request(unit, slot, item, take);
             var preview = await Desk.Server.Service<IEquipmentService>().GetEquipPreview(request);
-            if (_gone && !_resets) return Stopped;
+            if (_gone) return Stopped;
             if (preview.Refused is { } code) return code;
             var done = await Wearing.SendAsync(Desk, request, preview.Seen, step =>
             {

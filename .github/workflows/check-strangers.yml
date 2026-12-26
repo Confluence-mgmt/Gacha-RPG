@@ -12,7 +12,7 @@ jobs:
   strangers:
     if: github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60 # all parts one after the other
     steps:
       - uses: actions/checkout@v4
         with:

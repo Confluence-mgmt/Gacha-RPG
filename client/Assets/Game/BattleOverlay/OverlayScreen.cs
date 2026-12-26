@@ -36,6 +36,9 @@ namespace Game.BattleOverlay
         /// <summary>The page over the fight: paused, the offer, the results. Null: none.</summary>
         public KitScreen? Page => _page;
 
+        /// <summary>Over the field, its numbers and names, and under every control: for whoever covers the field, as a cut-in does. As large as the canvas. Null until the fight is loaded.</summary>
+        public RectTransform? OverTheField { get; private set; }
+
         /// <summary>For captures: what pulses stands still, so two pictures show the very same moment.</summary>
         internal bool Frozen { get; set; }
 
@@ -104,8 +107,14 @@ namespace Game.BattleOverlay
             var all = _frame.Background.rect;
             var safe = _frame.Safe;
             Overlay!.Fit(new Glass(all.width, all.height, (1 - safe.anchorMax.y) * all.height, safe.anchorMin.y * all.height), field);
+            // It outlives the canvas that is made anew.
+            var over = OverTheField != null ? OverTheField : OverTheField = new GameObject("Over the field", typeof(RectTransform)).GetComponent<RectTransform>();
+            over.SetParent(safe, false);
             _canvas?.Dispose();
             _canvas = new SheetCanvas(Overlay.Sheet, safe, (RectTransform)safe.parent, _art!);
+            over.SetParent(_canvas.Root, false);
+            over.SetSiblingIndex(1); // the first layer is what lies over the figures
+            (over.anchorMin, over.anchorMax, over.offsetMin, over.offsetMax) = (Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var pad = _canvas.Root.gameObject;
             pad.AddComponent<Image>().color = Color.clear;
             _touchpad = pad.AddComponent<Touchpad>();
@@ -143,6 +152,7 @@ namespace Game.BattleOverlay
 
         private void OnPhase(EndPhase phase)
         {
+            var elsewhere = _order != null && phase != EndPhase.Fighting && BattleOverlayFeature.Ended?.Invoke(_order, Overlay!, phase) == true;
             if (phase == EndPhase.Standing || phase == EndPhase.Fighting) Shut();
             else if (phase == EndPhase.Offer || phase == EndPhase.Asking)
             {
@@ -160,6 +170,11 @@ namespace Game.BattleOverlay
             else if (phase == EndPhase.Results)
             {
                 Shut();
+                if (elsewhere)
+                {
+                    _screen.Leave();
+                    return;
+                }
                 var page = Open(_pages.Results(_results));
                 page.Tapped += id =>
                 {
