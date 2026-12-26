@@ -25,7 +25,7 @@ namespace Game.FramePlayer.ArtLab
         private FigureView? _before;
         private FigureView? _after;
         private string? _next;
-        private AsyncOperation? _cleared;
+        private int _cleared;
 
         public LabState State { get; private set; } = null!;
 
@@ -44,19 +44,20 @@ namespace Game.FramePlayer.ArtLab
 
         private static Figure Load(string unit) => (UnitLibrary.Load(unit) ?? throw new FormatException("its folder is gone")).Figure;
 
-        /// <summary>One unit at a time: the next one is loaded when the one before has given its memory back.</summary>
+        /// <summary>One unit at a time: the next one is loaded in the next frame, when the one before is gone.</summary>
         private void GoTo(string unit)
         {
             DropViews();
             _next = unit;
-            _cleared = UnitLibrary.Clear();
+            _cleared = Time.frameCount;
+            UnitLibrary.Clear();
         }
 
         private void Update()
         {
             if (_next != null)
             {
-                if (!_cleared!.isDone) return;
+                if (Time.frameCount == _cleared) return;
                 State.PickUnit(_next);
                 _next = null;
                 ShowUnit();

@@ -17,8 +17,10 @@ run() {
   python3 -I ci/redact.py < "$log/$name" > "$log/$name.shown" || { echo "unity: no log of $name, or the filter failed"; code=1; }
   grep -vxE "$noise" "$log/$name.shown" | grep -E 'error|Exception|warning CS|project setup' | sort -u | head -n 60 || true
   if [ "$code" = 124 ] || [ "$code" = 137 ]; then
+    why="did not end within $limit"
+    [ "$code" = 124 ] || why="$why or was killed" # 137: by the second, hard end of timeout, or by the machine when its memory is full
     # Editor/Tests/SaysWhichTest.cs writes a line at the start of each test.
-    echo "unity: $name did not end within $limit. The last test that began: $(grep -a '^test begins: ' "$log/$name.shown" | tail -n 1 || true)"
+    echo "unity: $name $why. The last test that began: $(grep -a '^test begins: ' "$log/$name.shown" | tail -n 1 || true)"
     tail -n 60 "$log/$name.shown"
   fi
   echo "unity: $name ended with $code"
