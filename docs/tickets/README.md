@@ -60,7 +60,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
-| T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | approved 3233dda47815fd141312909484bee8646c48f82e |
+| T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | approved e54a389fa21cae712391a6cb654b9739509046ab |
 | T-056 | Friends and guilds | parallel | T-043 | merged |
 | T-057 | Arena on the server | parallel | T-052 | merged |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | merged |

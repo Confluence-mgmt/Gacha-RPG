@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T16:53Z | T-055 part 4 approved
+Heartbeat: 2026-12-26T16:57Z | T-055 part 4 approved with T-023 joined
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,11 +21,11 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-078 quests: first part (PR 106) is on main; second part, Results (PR 116): refused at d476549, three ways to lose a win, being repaired. Then second and last round, and join of main | worker | - | claude/T-078-results | ../Gacha-RPG-T-078 |
+| T-078 part 2, from the map to the result (PR 116): repaired at f9b22d7, green, last round of review; a small conflict with T-023 in BattleOverlay/README.md at the join | reviewer | - | claude/T-078-results | ../Gacha-RPG-T-078 |
 | Small repairs from the reviews of PR 117, 119, 120: Reset in ColumnsPage, UnitPicture waits for Top/Gold on a page without it, no new Unity call after 15 minutes of pictures and a trap that stops Unity, one spelling of the picture category | worker | - | claude/T-079-small | ../Gacha-RPG-T-079-small |
 | T-089 first start and the start after a deletion | worker | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
 | T-023 impact (PR 108): approved, merging; then T-029 starts | orchestrator | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
-| T-055 part 4 (PR 107): repaired after joining main, 3233dda is green; short look at what changed since 67aaa77, then it merges, then PR 112, 118 and 121 join it | reviewer | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
+| T-055 part 4 (PR 107): approved at e54a389 (T-023 joined by hand), merges after PR 108; then PR 112, then 118 and 121 join it | orchestrator | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-085 raid ranking and what the raid screens need (PR 118): at 57ee476, green, in review. Joins main after PR 107 | reviewer | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
 | T-091 word list for names (PR 121): refused at 1b1794b (gamer spellings pass, slow 200-letter texts, words missing, ordinary sentences refused), being repaired; merges after PR 107. No native speaker has read the lists yet | worker | - | claude/T-091-words | ../Gacha-RPG-T-091 |
 | T-049 economy simulator, on top of T-055 part 4 | worker | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
