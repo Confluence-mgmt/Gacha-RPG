@@ -45,6 +45,9 @@ namespace Game.Impact
         private const int ComesAndGoes = 2;
         /// <summary>A light over the field falls so long at least, in seconds.</summary>
         private const double MostAlong = .1;
+
+        // Half dark and then black are one change only when they follow at once. Later a cut-in has come and gone between them.
+        private const double MostOneChange = .3;
         private const string Night = "night";
 
         private readonly Fight _fight;
@@ -67,7 +70,7 @@ namespace Game.Impact
         private bool _isOn, _isLit, _isStill, _isAsked, _hasRushed, _hasTorn;
         private int _waits, _passes, _asked;
         private double _time, _blackUntil = double.NegativeInfinity;
-        private double _shoneAt = double.NegativeInfinity;
+        private double _shoneAt = double.NegativeInfinity, _deeperAt = double.NegativeInfinity;
         private float _dark, _aim;
         private bool _isDeeper;
         private string? _covered;
@@ -471,13 +474,15 @@ namespace Game.Impact
             var isWhole = _isOn && _now.IsWhole;
             var goesAlong = _time - _shoneAt < MostAlong || (isWhole && (_now.Level != ActionSlot.Arts ? CutInShow.Covering(_over) > 0 : (CutInShow.Covering(_over) > 0 && CutInShow.IsPanelLeaving(_over)) || CutInShow.IsLightLeaving(_over)));
             // Half dark and then black is one change, and so is a black that was only on its way back to half.
-            if (!goesAlong && !(isDeeper && _isDeeper && _aim > 0))
+            if (!goesAlong && !(isDeeper && _isDeeper && _aim > 0 && _time - _deeperAt < MostOneChange))
             {
                 // A cut-in that is there changes nearly everything twice. It keeps the field as it is until it goes.
                 if (isWhole || !_guard.HasRoom(isDeeper ? ComesAndGoes : 1)) return;
-                _guard.Change();
+                // It takes its time, and the eye sees it change until the end of that.
+                _guard.Change((isDeeper ? _rules.Dark.InMs : _rules.Dark.OutMs) / Ms);
             }
             (_aim, _isDeeper) = (wanted, isDeeper);
+            if (isDeeper) _deeperAt = _time;
         }
 
         /// <summary>A panel or a band that comes, goes or gets another color changes a large part of the glass. The guard counts it.</summary>
@@ -498,7 +503,7 @@ namespace Game.Impact
             _effects?.Clear();
             if (_isOn || _waits > 0) LetGo();
             (_isOn, _waits, _goodbye, _asked, _dark, _aim) = (false, 0, 0, 0, 0, 0);
-            _blackUntil = _shoneAt = double.NegativeInfinity;
+            _blackUntil = _shoneAt = _deeperAt = double.NegativeInfinity;
             for (var i = 0; i < _field.Length; i++) _field[i].Alpha = 0;
             for (var i = 0; i < _over.Length; i++) _over[i].Alpha = 0;
             CountCutIn();

@@ -4,11 +4,11 @@ Six layers for each Arts, in the shapes of five elements (spec 15.5). A shape sa
 
 | Element | Shapes | How they move |
 |---|---|---|
-| Fire **curls** | flames that roll in at the tip, a swirl, embers | bursts open, turns, rises |
-| Water **arcs** | crescents, broken rings, drops | sweeps, widens, falls |
-| Earth **breaks** | spikes with flat faces, jagged cracks, rocks | up at once and a little too far, then hard stop; rocks fly and fall. Stone is no light: it hides what is behind it |
-| Light **rays** | straight beams, a star, a halo, glints | there at once, then only thinner |
-| Dark **smears** | dry brush strokes, a blot, flecks | pulled across, one over the other; takes light away, only its torn rim shines |
+| Fire **curls** | flames with pointed, forked tips that roll in, a swirl, embers as dots and streaks | goes up from the ground, hot below |
+| Water **arcs** | one breaking wave with torn foam, a splash crown, crescents, rings on the ground, large drops | thrown up, opens, sinks |
+| Earth **breaks** | spikes taller than the target, cracks in the ground (dark inside, light at the edge), rocks | up at once and a little too far, then hard stop; rocks fly, fall and lie there. Stone is no light: it hides what is behind it |
+| Light **rays** | a few wide shafts and many thin ones, all with hard edges, a star, a halo, glints | there at once, then only thinner |
+| Dark **smears** | a black hole with claws and a thin bright rim, dry brush strokes | swallows the target, draws the strokes in and closes; drips off him afterwards |
 
 | Layer | Where | When |
 |---|---|---|
@@ -17,6 +17,7 @@ Six layers for each Arts, in the shapes of five elements (spec 15.5). A shape sa
 | `impact` | on the target | in the tick in which the fight says "hit" |
 | `floor` | on the ground, under the figures | the same |
 | `screen` | over the field, .42 s on a real clock | the same, if the guard has room |
+| `spray` | on the target | at a hit without an effect of its own: a few pieces of the element instead of the plain sparks. Nobody writes it into a list |
 | `glow` | on the target | after the hit, by the distance of the two pictures |
 
 ## Who asks for one
@@ -24,7 +25,7 @@ Six layers for each Arts, in the shapes of five elements (spec 15.5). A shape sa
 `effects` in `animation.json` of the unit (docs/GACHA_RPG_SPEC.md): `{ "frame": 14, "id": "fx_fire_impact_m", "at": "pivot" }`. The id is
 `fx_{element}_{layer}_{size}`, sizes `s`, `m`, `l`, `xl`. What belongs to a hit waits for that hit of the fight: a miss has none. A unit without art gets
 the list in `client/Assets/Art/Effects/Resources/StandInEffects/{element}/`. An id that nobody can draw is said once and left out. Hits without an effect (the
-basic attack) keep the plain sparks of `Impact`.
+basic attack) get the `spray` of their element; without an element they keep the plain sparks of `Impact`.
 
 ## Parts
 
@@ -37,7 +38,7 @@ that burns is at most two draw calls, nothing is made while a fight runs, `dotne
 light back in the same picture. `EffectsTests.ItStaysCheapAndMakesNoGarbage` has the budget: at most 96 + 320 pieces, and how often they fill the field.
 
 **Light and the guard.** With a light from the guard an impact is there at once, white in its middle. Without one it grows for four ticks, weaker and with no
-white. What lies over the whole field never moves: each piece only goes, so it is one flash and not several.
+white. What lies over the whole field never moves, also when the one who was hit does: each piece only goes, so it is one flash and not several.
 
 **Real pictures later.** Paint the atlas anew with the same cells (`EffectAtlas.PlaceOf`), as a file or in `EffectAtlas.Paint`. Nothing else changes.
 Record of the stand-ins: `client/Assets/Art/Effects/asset.json`.

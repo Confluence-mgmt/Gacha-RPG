@@ -114,6 +114,29 @@ namespace Game.Impact.Tests
             return seen.ToDictionary(s => s.Key, s => (s.Value - hitAt) * Stage.Picture);
         }
 
+        /// <summary>The one who was hit is pushed or walks on. If the light over the field went with him, its edges would flash over the same places.</summary>
+        [Test]
+        public void WhatLiesOverTheFieldStandsStill()
+        {
+            var fight = Fights.Start(2);
+            var effects = Attacks.Of(fight);
+            var layout = new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
+            fight.SkipMoment();
+            var target = fight.Figures.First(f => f.IsEnemy && f.Unit.Present);
+            effects.Hit(0, target.Unit.Index, ActionSlot.Arts, 0, true, true, true, 0);
+            var (before, was) = (Screen(0), fight.Place(layout, target).X);
+            for (var i = 0; i < 15; i++) fight.Pass(Stage.Picture);
+            Assert.Greater(Math.Abs(fight.Place(layout, target).X - was), 1, "he walked");
+            Assert.IsNotEmpty(before);
+            CollectionAssert.AreEqual(before, Screen(.05));
+
+            (float, float)[] Screen(double now)
+            {
+                effects.Draw(now, false, layout);
+                return new[] { effects.Under, effects.Over }.SelectMany(s => s.Quads.Take(s.Count)).Where(q => q.Layer == EffectLayer.Screen).Select(q => (q.X, q.Y)).ToArray();
+            }
+        }
+
         /// <summary>No two elements share a shape, so nobody needs the color to tell them apart.</summary>
         [Test]
         public void NoShapeBelongsToTwoElements()

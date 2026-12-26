@@ -185,12 +185,12 @@ namespace Game.Effects
                         // It is thrown up round him like a crown, opens and sinks.
                         Glow(pen, at.ToX, at.ToY, its * 1.9f, .35f * Fall(t, .1f));
                         var tall = Math.Min(at.ToHigh * at.Scale, 380);
-                        var wide = tall * (.85f + (.6f * Settle(t * 1.8f)));
-                        var high = tall * 1.25f * Settle(t * 3.2f) * (1 - (.45f * t * t));
+                        var wide = tall * (1.1f + (.3f * Settle(t * 1.8f)));
+                        var high = tall * 1.25f * (.6f + (.4f * Settle(t * 3.2f))) * (1 - (.45f * t * t));
                         pen.IsUnder = true;
-                        pen.Up(EffectCell.Crown, at.ToX, at.ToFeet + (its * .1f), 90, high * 1.25f, wide * 1.15f, Fall(t, .5f), .8f, true, .5f);
+                        pen.Up(EffectCell.Crown, at.ToX, at.ToFeet + (its * .1f), 90, high * 1.25f, wide * 1.15f, Fall(t, .5f), .5f, true, .5f);
                         pen.IsUnder = false;
-                        pen.Up(EffectCell.Crown, at.ToX, at.ToFeet + (its * .18f), 90, high * .72f, wide, .9f * Fall(t, .5f), .9f, false, .5f);
+                        pen.Up(EffectCell.Crown, at.ToX, at.ToFeet + (its * .18f), 90, high * .72f, wide, .9f * Fall(t, .5f), .6f, false, .5f);
                         Splash(pen, EffectCell.Drop, at.ToX, at.ToFeet - (its * .5f), its * 1.2f, t, 5, .24f, true);
                         break;
                     }
@@ -209,11 +209,11 @@ namespace Game.Effects
                     OnTheFloor(pen, at.ToX, at.ToFeet, its * 2.2f, .6f * Fall(t, .2f));
                     pen.IsUnder = true;
                     pen.Flat = Floor;
-                    for (var i = 0; i < 3; i++)
+                    for (var i = 0; i < 2; i++)
                     {
-                        var part = Part((t * 1.5f) - (i * .2f));
+                        var part = Part((t * 1.5f) - (i * .3f));
                         var wide = its * (.6f + (1.8f * Settle(part)));
-                        pen.Put(EffectCell.Rings, at.ToX, at.ToFeet, wide, wide, (i * 130) + (t * 60), part > 0 ? .9f * Fall(part, .3f) : 0, .7f);
+                        pen.Put(EffectCell.Rings, at.ToX, at.ToFeet, wide, wide, (i * 130) + (t * 20), part > 0 ? .9f * Fall(part, .3f) : 0, .7f);
                     }
                     break;
                 case EffectLayer.Screen:
@@ -390,13 +390,13 @@ namespace Game.Effects
                         {
                             // A few long and wide ones, and many as thin as a needle. They begin beside him, so his pose stays in sight.
                             var isWide = i % 5 == 0;
-                            var long_ = its * (isWide ? 1.7f : .7f + (.5f * pen.Dice(i))) * (.55f + (.45f * Settle(t * 2.5f)));
+                            var long_ = its * (isWide ? 1.7f : .7f + (.5f * pen.Dice(i))) * (.8f + (.2f * Settle(t * 2.5f)));
                             var way = 18 + (i * 24) + (12 * pen.Dice(i + 20));
                             var turn = way * Pi / 180;
                             pen.Along(EffectCell.Ray, at.ToX + (Cos(turn) * its * .34f), at.ToY - (Sin(turn) * its * .34f), way, long_, its * (isWide ? .3f : .07f) * Fall(t, .3f), .85f, .9f);
                         }
-                        var wide = its * (.6f + (1.2f * Settle(t * 1.6f)));
-                        pen.Put(EffectCell.Halo, at.ToX, at.ToY, wide, wide, t * 12, Fall(t, .35f), 1);
+                        var wide = its * (1 + (.7f * Settle(t * 1.6f)));
+                        pen.Put(EffectCell.Halo, at.ToX, at.ToY, wide, wide, 0, Fall(t, .35f), 1);
                         pen.Put(EffectCell.Star, at.ToX, at.ToY, its * 1.5f * (1 - (.5f * t)), its * 1.5f * (1 - (.5f * t)), 0, .8f * Fall(t, .05f) * Fall(t, .05f), 1);
                         Glints(pen, at.ToX, at.ToY, its, t, 7, Fall(t, .6f));
                         break;
@@ -412,7 +412,7 @@ namespace Game.Effects
                     for (var i = 0; i < 2; i++)
                     {
                         var wide = its * (i == 0 ? 2.1f : 1.3f) * (.6f + (.4f * Settle(t * 2.5f)));
-                        pen.Put(EffectCell.Halo, at.ToX, at.ToFeet, wide, wide, i == 0 ? t * 30 : 7 - (t * 30), Fall(t, .4f), 1);
+                        pen.Put(EffectCell.Halo, at.ToX, at.ToFeet, wide, wide, i * 7, Fall(t, .4f), 1);
                     }
                     break;
                 case EffectLayer.Screen:

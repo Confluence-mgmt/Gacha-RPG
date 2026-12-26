@@ -34,6 +34,8 @@ namespace Game.Effects
         private uint _dice = 1;
         private Run _screen;
         private double _screenAt = double.NegativeInfinity;
+        private EffectPlace _screenPlace;
+        private FieldLayout? _screenLayout;
 
         public EffectShow(Fight fight, EffectBook book)
         {
@@ -92,6 +94,7 @@ namespace Game.Effects
                     if (!hasScreen || _screenAt == now) continue;
                     _screen = new Run { Id = cue.Id, Source = source, Target = target, Seed = ++_dice, IsLit = true, Lasts = ScreenSeconds, Scale = cue.Id.Scale };
                     _screenAt = now;
+                    _screenLayout = null;
                     continue;
                 }
                 Start(cue, source, target, _fight.Clock.Time + cue.Ticks, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit, isLarge ? cue.Id.Scale : Math.Min(cue.Id.Scale, Small));
@@ -130,8 +133,10 @@ namespace Game.Effects
             HasScreen = age >= 0 && age < 1 && !isCalm;
             if (HasScreen)
             {
+                // It stays where the hit was. An edge that went along with somebody who is pushed would be one flash after the other.
+                if (_screenLayout != layout) (_screenLayout, _screenPlace) = (layout, PlaceOf(_screen, layout));
                 _pen.Begin(_screen.Id, _screen.Seed, 1, 1);
-                EffectMoves.Draw(_pen, _screen.Id.Layer, age, PlaceOf(_screen, layout), layout);
+                EffectMoves.Draw(_pen, _screen.Id.Layer, age, _screenPlace, layout);
             }
             for (var i = 0; i < _runs.Length; i++)
             {
