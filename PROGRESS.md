@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T14:47Z | T-051 merged
+Heartbeat: 2026-12-26T14:50Z | Unity run of the quests read
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- Next up, one per free place: T-088 after T-085, T-029 after T-023, T-049 after T-055, T-089 after T-081, T-082 after T-085 and T-078, then T-069 and T-090
+- Next up, one per free place: first the pictures in Unity one call per test assembly that has some (one call of 7 minutes for all hit its limit in run 51960538375; the builder of T-083); then T-088 after T-085, T-029 after T-023, T-049 after T-055, T-089 after T-081, T-082 after T-085 and T-078, then T-069 and T-090
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-078 quests: first part (PR 106) is on main; second part, Results, being built as PR 116 on claude/T-078-results | worker | - | claude/T-078-results | ../Gacha-RPG-T-078 |
+| T-078 quests: first part (PR 106) is on main; second part, Results, as PR 116, with the repairs from Unity run 51960538375 (scene tests, title over stars, map buttons) on claude/T-078-results | worker | - | claude/T-078-results | ../Gacha-RPG-T-078 |
 | T-079 units, equipment and growing (PR 102): approved at a6daa92, main joined at 70fe906 and approved, merging after PR 97; leftovers (double tap buys a level, Reset stops silently, LEVEL UP height) being built on claude/T-079-after | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
 | T-081 shop, menu, friends and town (PR 103): second round refused 1533351 for three small faults around deleting the account; repairs running, the orchestrator checks exactly these. Joins main after PR 102 | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
 | T-023 battle impact (PR 108): refused at 38d7155, repairs running (too many flashes together with the big words) | worker | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
