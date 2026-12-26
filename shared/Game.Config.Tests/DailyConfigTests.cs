@@ -78,11 +78,14 @@ public class DailyConfigTests
         Assert.Equal((RewardKind.Currency, "crystals", 3), energy.RefillPrice.Select(cost => (cost.Kind, cost.Id, cost.Count)).Single());
         var daily = Shipped.Daily!;
         Assert.Equal((4, WeekDay.Monday, 1), (daily.Rules.DayStartsAtUtcHour, daily.Rules.WeekStartsOn, daily.Rules.ClaimableAfter));
-        // 11.3: about 30 a month for daily missions, 34 for logins and 21 for weekly missions.
+        // 11.3: about 30 a month for daily missions, 34 for logins and 21 for weekly missions. 21 more for logins stand in for the 25 of new story and
+        // mail, 5 on day 7 of the week. When those exist, day 7 goes back to 2 crystals and the 55 here to 34 (T-095).
         long logins = Crystals(daily.LoginTracks.Single(track => track.Repeats).Days.SelectMany(day => day));
         long Missions(MissionTime period) => Crystals(daily.Missions.Where(mission => mission.Period == period && !mission.Retired).SelectMany(mission => mission.Rewards));
-        Assert.Equal((30, 34, 21), (Missions(MissionTime.Daily) * 30, logins * 30 / 7, Missions(MissionTime.Weekly) * 30 / 7));
+        Assert.Equal((30, 55, 21), (Missions(MissionTime.Daily) * 30, logins * 30 / 7, Missions(MissionTime.Weekly) * 30 / 7));
         Assert.Equal(30, Crystals(daily.LoginTracks.Single(track => !track.Repeats).Days[6]));
+        // Once for a new account, in the second and fourth week: they bring its first month to the 600 of 11.3.
+        Assert.Equal([(14, 30L), (28, 30L)], daily.Missions.Where(mission => mission.Period == MissionTime.Once && Crystals(mission.Rewards) > 0).Select(mission => (mission.Goal, Crystals(mission.Rewards))));
 
         static long Crystals(IEnumerable<Reward> rewards) => rewards.Where(reward => reward.Id == "crystals").Sum(reward => (long)reward.Count);
     }

@@ -161,12 +161,13 @@ public class EconomyTests
     [InlineData(0, 0, false)]
     public void AFewThatNobodyUsesAreNamed(int came, int went, bool isNamed)
     {
-        var purse = new Purse(1);
+        var purse = new Purse(3) { Month = 2 };
         purse.Get("stone_physical", came, "test");
         purse.Pay("stone_physical", went, "test");
-        var outcome = Base.Value with { Lives = [Base.Value.Of(Checks.FreeDaily).First() with { Purse = purse }] };
+        var nothing = new Purse(3);
+        var outcome = Shipped.Value.Outcome with { Lives = [.. Shipped.Value.Outcome.Lives.Select(life => life with { Purse = life.Type.Id == Checks.FreeDaily ? purse : nothing })] };
         Assert.Equal(isNamed ? ["stone_physical"] : [], Checks.FewAndUnused(outcome));
-        Assert.Equal(isNamed, ReportText.Of(outcome with { Lives = [.. outcome.Lives, .. Base.Value.Lives.Select(life => life with { Purse = new(1) })] }, [], [], OpenFindings.Shipped).Contains("nobody used one: stone physical.", StringComparison.Ordinal));
+        Assert.Equal(isNamed, ReportText.Of(outcome, [], [], OpenFindings.Shipped).Contains("nobody used one: stone physical.", StringComparison.Ordinal));
     }
 
     /// <summary>While the shop of an event is open its currency may still be spent. Once it has closed, what lies there is a pile.</summary>
@@ -304,7 +305,8 @@ public class EconomyTests
     [InlineData("social", "\"firstBattlesMost\": 100", "\"firstBattlesMost\": 10", "crystals of meeting", -1)]
     [InlineData("social", "\"id\": \"guild_mark\", \"count\": 50", "\"id\": \"guild_mark\", \"count\": 90", "guild marks", +1)]
     [InlineData("arena", "\"beginnerWins\": 10", "\"beginnerWins\": 60", "arena medals", -1)]
-    [InlineData("shop", "\"id\": \"arena_medal\", \"count\": 200", "\"id\": \"arena_medal\", \"count\": 230", "medals used", +1)]
+    // Not "medals used": everybody spends all that he has, whatever one line costs, so only the rest that is too little for anything moves there.
+    [InlineData("shop", "\"id\": \"arena_medal\", \"count\": 200", "\"id\": \"arena_medal\", \"count\": 900", "souls bought", -1)]
     [InlineData("banners", "\"crystalsMulti\": 50", "\"crystalsMulti\": 55", "pulls", -1)]
     [InlineData("equipment", "\"id\": \"enhance_small\", \"count\": 27", "\"id\": \"enhance_small\", \"count\": 90", "enhance used", +1)]
     public void SameRules(string file, string from, string to, string what, int moves)
@@ -330,7 +332,7 @@ public class EconomyTests
         "raid cores" => life.Purse.Came("raid_core", 0),
         "guild marks" => life.Purse.Came("guild_mark", 0),
         "arena medals" => life.Purse.Came("arena_medal", 0),
-        "medals used" => life.Purse.Went("arena_medal", 0),
+        "souls bought" => From(life, "soul", "shops"),
         "enhance used" => life.Purse.Went("enhance_small", 0),
         _ => throw new ArgumentOutOfRangeException(nameof(what), what, null),
     });
