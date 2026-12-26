@@ -20,6 +20,7 @@ namespace Game.RoomScreens.Tests
         private readonly Func<GameConnection, IRoomHubReceiver, Task<IRoomHub>> _before = RoomSession.Connect;
         private readonly Action<string> _copy = RoomPlaces.Copy;
         private readonly Func<string> _paste = RoomPlaces.Paste;
+        private readonly Func<float, Task> _pause = Goodbye.Pause;
         private Line? _line;
 
         public FakeRooms(FakePlayer player, GameConfig config)
@@ -28,8 +29,19 @@ namespace Game.RoomScreens.Tests
             RoomSession.Connect = (_, receiver) =>
             {
                 Connects++;
-                if (Offline) throw new RpcException(new Status(StatusCode.Unavailable, "Error connecting to subchannel."));
-                return Task.FromResult<IRoomHub>(_line = new Line(this, receiver));
+                if (HoldConnects)
+                {
+                    var held = new TaskCompletionSource<bool>();
+                    _held.Enqueue(held);
+                    return LaterAsync(held.Task, receiver);
+                }
+                return Task.FromResult(NewLine(receiver));
+            };
+            Goodbye.Pause = milliseconds =>
+            {
+                var pause = new TaskCompletionSource<bool>();
+                _pauses.Add((_time + milliseconds, pause));
+                return pause.Task;
             };
             RoomPlaces.Copy = text => Clipboard = text;
             RoomPlaces.Paste = () => Clipboard;
@@ -72,6 +84,74 @@ namespace Game.RoomScreens.Tests
 
         public string StageOf(string raid) => Config.Tables.RaidTable.FindById(raid).Stage;
 
+        /// <summary>A line needs until LetConnect.</summary>
+        public bool HoldConnects { get; set; }
+
+        /// <summary>Requests are done, and their answers need until LetCome. When the line breaks before, they never come.</summary>
+        public bool HoldAnswers { get; set; }
+
+        /// <summary>This happens instead of a line.</summary>
+        public Exception? Fault { get; set; }
+
+        /// <summary>What the way back gets for an answer, every time.</summary>
+        public string? BackSays { get; set; }
+
+        /// <summary>The next line: the server says this and hangs up at once.</summary>
+        public string? HangsUpWith { get; set; }
+
+        /// <summary>The next team does not arrive: the line breaks before.</summary>
+        public bool LosesTeam { get; set; }
+
+        /// <summary>What the player had seen, with his last "ready".</summary>
+        public int Seen { get; private set; }
+
+        /// <summary>The phone, as its newest connection hears it.</summary>
+        public IRoomHubReceiver Phone => _line!.Phone;
+
+        private readonly Queue<TaskCompletionSource<bool>> _held = new Queue<TaskCompletionSource<bool>>();
+        private readonly List<(Action Come, Action Break)> _answers = new List<(Action, Action)>();
+        private readonly List<(float At, TaskCompletionSource<bool> Pause)> _pauses = new List<(float, TaskCompletionSource<bool>)>();
+        private float _time;
+
+        public void LetConnect()
+        {
+            while (_held.Count > 0) _held.Dequeue().SetResult(true);
+        }
+
+        public void LetCome()
+        {
+            HoldAnswers = false;
+            var all = _answers.ToArray();
+            _answers.Clear();
+            foreach (var (come, _) in all) come();
+        }
+
+        private async Task<IRoomHub> LaterAsync(Task held, IRoomHubReceiver receiver)
+        {
+            await held;
+            return NewLine(receiver);
+        }
+
+        private IRoomHub NewLine(IRoomHubReceiver receiver)
+        {
+            if (Fault != null) throw Fault;
+            if (Offline) throw new RpcException(new Status(StatusCode.Unavailable, "Error connecting to subchannel."));
+            var line = new Line(this, receiver);
+            if (HangsUpWith is { } code)
+            {
+                HangsUpWith = null;
+                line.Say(r => r.OnClosed(new RoomClosed { Code = code, Ends = true }));
+                line.End();
+                return line;
+            }
+            // There is only one for each player.
+            var before = _line;
+            _line = line;
+            before?.Say(r => r.OnClosed(new RoomClosed { Code = RoomsErrorCodes.OtherPhone, Ends = true }));
+            before?.End();
+            return line;
+        }
+
         /// <summary>A room of other people. The first one is the host.</summary>
         public FakeRoom Open(string raid, RoomKind kind, params int[] tags)
         {
@@ -98,6 +178,9 @@ namespace Game.RoomScreens.Tests
             _line = null;
             if (Mine is { } room) room.Lost();
             line?.End();
+            var all = _answers.ToArray();
+            _answers.Clear();
+            foreach (var (_, breaks) in all) breaks();
         }
 
         /// <summary>The server ends it for this player and says why.</summary>
@@ -113,6 +196,12 @@ namespace Game.RoomScreens.Tests
 
         public void Pass(float milliseconds)
         {
+            _time += milliseconds;
+            foreach (var pause in _pauses.Where(p => p.At <= _time).ToArray())
+            {
+                _pauses.Remove(pause);
+                pause.Pause.SetResult(true);
+            }
             foreach (var room in Rooms.ToArray()) room.Pass(milliseconds);
         }
 
@@ -122,6 +211,13 @@ namespace Game.RoomScreens.Tests
         {
             Calls.Add(name);
             if (line != _line) throw new RpcException(new Status(StatusCode.Unavailable, "The line is gone."));
+            if (name == "Back" && BackSays != null) return new RoomAnswer { Refused = BackSays };
+            if (name == "ChooseUnits" && LosesTeam)
+            {
+                LosesTeam = false;
+                Cut();
+                throw new RpcException(new Status(StatusCode.Unavailable, "It did not arrive."));
+            }
             if (No is { } no)
             {
                 No = null;
@@ -166,6 +262,8 @@ namespace Game.RoomScreens.Tests
         public void Dispose()
         {
             RoomSession.Connect = _before;
+            Goodbye.Pause = _pause;
+            Goodbye.Forget();
             (RoomPlaces.Copy, RoomPlaces.Paste, RoomPlaces.ShowFight) = (_copy, _paste, null);
         }
 
@@ -178,6 +276,8 @@ namespace Game.RoomScreens.Tests
 
             public Line(FakeRooms all, IRoomHubReceiver phone) => (_all, _phone) = (all, phone);
 
+            public IRoomHubReceiver Phone => _phone;
+
             public void Say(Action<IRoomHubReceiver> what) => what(_phone);
             public void End() => _gone.TrySetResult(true);
 
@@ -186,7 +286,11 @@ namespace Game.RoomScreens.Tests
             public Task<RoomAnswer> Leave(RoomRequest r) => Do("Leave", r, _ => _all.In(room => room.Leave()));
             public Task<RoomAnswer> ChooseRaid(ChooseRaidRequest r) => throw new NotSupportedException();
             public Task<RoomAnswer> ChooseUnits(ChooseRoomUnitsRequest r) => Do("ChooseUnits", r, x => _all.In(room => room.Choose(x.Units)));
-            public Task<RoomAnswer> SetReady(SetReadyRequest r) => Do("SetReady", r, x => _all.In(room => room.Ready(x.Ready, x.Seen)));
+            public Task<RoomAnswer> SetReady(SetReadyRequest r) => Do("SetReady", r, x =>
+            {
+                _all.Seen = x.Seen;
+                return _all.In(room => room.Ready(x.Ready, x.Seen));
+            });
             public Task<RoomAnswer> Remove(RemoveFromRoomRequest r) => Do("Remove", r, x => _all.In(room => room.Remove(x.Seat)));
             public Task<RoomAnswer> Tap(RoomTapRequest r) => throw new NotSupportedException();
             public Task<RoomAnswer> Say(SayInRoomRequest r) => Do("Say", r, x => _all.In(room => room.SayMine(x.Phrase)));
@@ -211,7 +315,14 @@ namespace Game.RoomScreens.Tests
             private Task<RoomAnswer> Do<T>(string name, T request, Func<T, string?> deed) where T : IChangeRequest
             {
                 if (request.RequestId == Guid.Empty) throw new InvalidOperationException("a request without an id");
-                try { return Task.FromResult(_all.Do(this, name, () => deed(MessagePackSerializer.Deserialize<T>(MessagePackSerializer.Serialize(request))))); }
+                try
+                {
+                    var answer = _all.Do(this, name, () => deed(MessagePackSerializer.Deserialize<T>(MessagePackSerializer.Serialize(request))));
+                    if (!_all.HoldAnswers) return Task.FromResult(answer);
+                    var held = new TaskCompletionSource<RoomAnswer>();
+                    _all._answers.Add((() => held.SetResult(answer), () => held.SetException(new RpcException(new Status(StatusCode.Unavailable, "The line is gone.")))));
+                    return held.Task;
+                }
                 catch (RpcException e) { return Task.FromException<RoomAnswer>(e); }
             }
         }
@@ -239,6 +350,7 @@ namespace Game.RoomScreens.Tests
             Code = "ABCD" + (22 + all.Rooms.Count);
         }
 
+        public int Version => _version;
         public string Code { get; }
         public string Raid { get; }
         public RoomKind Kind { get; }
@@ -287,6 +399,9 @@ namespace Game.RoomScreens.Tests
         }
 
         public void Say(FakeSeat seat, int phrase) => _all.Tell(r => r.OnPhrase(new RoomPhrase { Seat = seat.Number, Phrase = phrase }));
+
+        /// <summary>Something small is new, and all hear how the room is.</summary>
+        public void Moved() => Changed(false);
 
         // ---- The fight
 

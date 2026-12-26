@@ -22,10 +22,13 @@ namespace Game.RoomScreens
         /// <summary>So long a piece of news stands in the line below the columns.</summary>
         public const float NewsMs = 4000;
 
+        /// <summary>So long the main button takes no tap after it began to mean something else, whoever did that: a finger that comes down again must not stop what it has just started, or pay for what it never read.</summary>
+        public const float RestsMs = 600;
+
         private const float First = 5, Step = 271, Wide = 257;
 
         private readonly RoomSession _session;
-        private bool _back, _free, _asks, _sends, _sent, _away;
+        private bool _back, _free, _asks, _sends, _sent, _due, _away;
         private string? _drawer;
         private RoomInfo? _was;
         private long[]? _mine;
@@ -33,6 +36,8 @@ namespace Game.RoomScreens
         private float _newsLeft;
         private int _shown = -1;
         private Guid _ended, _seen;
+        private string? _means;
+        private float _rests;
 
         /// <param name="back">He sat in it before, and comes back.</param>
         public RoomPage(RoomSession session, bool back) => (_session, _back) = (session, back);
@@ -225,6 +230,7 @@ namespace Game.RoomScreens
                 return;
             }
             var fresh = _session.Tick(milliseconds);
+            if (_session.TakeFault() is { } wrong) Desk.Trouble(wrong);
             if (_news != null && (_newsLeft -= milliseconds) <= 0) (_news, fresh) = (null, true);
             if (_session.Line == RoomLine.Closed) fresh |= IsOver();
             else if (_session.Room is { } room && room != _was)
@@ -235,7 +241,7 @@ namespace Game.RoomScreens
             }
             if (_session.Room is { } now)
             {
-                if (_session.Line == RoomLine.Open && now.Stage == RoomStage.Lobby && !_sent && !_asks && _session.You?.Units.Length == 0 && Desk.Player.Loaded) Bring();
+                if (_session.Line == RoomLine.Open && now.Stage == RoomStage.Lobby && !_asks && (_due || !_sent && _session.You?.Units.Length == 0) && Desk.Player.Loaded) Bring();
                 var number = now.Stage == RoomStage.Countdown ? Seconds() : now.Stage == RoomStage.Fighting ? (_session.Fight?.Tick ?? 0) / Game.Sim.SimInfo.TicksPerSecond : -1;
                 if (number != _shown) (_shown, fresh) = (number, true);
             }
@@ -249,7 +255,18 @@ namespace Game.RoomScreens
                 _ended = result.Fight;
                 Desk.Open(new ResultPopUp(_session, result, Stage, _session.IsHost, Again));
             }
+            _rests -= milliseconds;
+            Means();
             if (fresh) Show();
+        }
+
+        /// <summary>Whether the main button still means what it did when the player could last read it.</summary>
+        private bool Means()
+        {
+            var means = Main;
+            if (means == _means) return true;
+            (_means, _rests) = (means, RestsMs);
+            return false;
         }
 
         /// <summary>What is new since the room said the last time how it is.</summary>
@@ -258,12 +275,13 @@ namespace Game.RoomScreens
             var words = Desk.Words;
             if (_back) Tell(words.Text(TextIds.StillHere));
             _back = false;
-            if (room.Stage != RoomStage.Lobby)
+            if (was == null) return;
+            if (was.Stage != room.Stage)
             {
-                if (was?.Stage != room.Stage && room.Stage == RoomStage.Countdown) _drawer = null; // everybody shall see it, and the host may stop it
+                if (room.Stage == RoomStage.Countdown) _drawer = null; // everybody shall see it, and the host may stop it
+                // What they ask or say was true for the stage before.
                 if (Desk.PopUp is UnitsPopUp || Desk.PopUp is InvitePopUp || Desk.PopUp is SurePopUp) Desk.Close(Desk.PopUp);
             }
-            if (was == null) return;
             foreach (var seat in room.Seats)
                 if (was.Seats.All(s => s.Number != seat.Number || s.Tag != seat.Tag)) Tell(words.Text(TextIds.Came, ("seat", seat.Number + 1)));
             foreach (var seat in was.Seats)
@@ -315,7 +333,10 @@ namespace Game.RoomScreens
 
         public override void Tapped(string id)
         {
-            if (id == MenuFrame.Main) Go();
+            if (id == MenuFrame.Main)
+            {
+                if (Means() && _rests <= 0) Go();
+            }
             else if (id == "Code" || id == "Invite" || id.StartsWith("Free/", StringComparison.Ordinal))
             {
                 if (_session.Room is { } room) Desk.Open(new InvitePopUp(room.Code, room.Kind));
@@ -362,18 +383,15 @@ namespace Game.RoomScreens
         }
 
         /// <summary>The units of the last team come along by themselves. So a guest has nothing to do but to say that he is ready.</summary>
-        private void Bring()
+        private async void Bring()
         {
-            _sent = true;
-            _mine ??= RoomPlaces.Team(Desk, Most);
-            if (_mine.Length > 0) Bring(_mine);
+            (_sent, _due) = (true, false);
+            var units = _mine ??= RoomPlaces.Team(Desk, Most);
+            if (units.Length > 0 && await AskAsync(session => session.ChooseAsync(units)) == null) _due = true; // it did not arrive
         }
 
-        private void Bring(long[] units)
-        {
-            _mine = units;
-            Ask(session => session.ChooseAsync(units));
-        }
+        /// <summary>Those that he has just chosen: they go with the next Tick that can send them.</summary>
+        private void Bring(long[] units) => (_mine, _due) = (units, true);
 
         private void Choose()
         {
@@ -381,15 +399,28 @@ namespace Game.RoomScreens
             Desk.Open(new UnitsPopUp(_mine ?? RoomPlaces.Team(Desk, Most), Math.Max(1, _session.You?.Brings ?? 1), Most, Bring));
         }
 
-        private async void Ask(Func<RoomSession, Task<RoomAnswer?>> ask)
+        private void Ask(Func<RoomSession, Task<RoomAnswer?>> ask) => _ = AskAsync(ask);
+
+        /// <summary>One at a time. Null: nobody knows whether it arrived, or it was not sent at all.</summary>
+        private async Task<RoomAnswer?> AskAsync(Func<RoomSession, Task<RoomAnswer?>> ask)
         {
-            if (_asks) return;
+            if (_asks) return null;
             _asks = true;
             Show();
-            var answer = await ask(_session);
-            _asks = false;
+            RoomAnswer? answer;
+            try { answer = await ask(_session); }
+            catch (Exception e)
+            {
+                Desk.Trouble(e);
+                return new RoomAnswer { Refused = ErrorCodes.Internal }; // the same once more would not help
+            }
+            finally
+            {
+                _asks = false;
+                Show();
+            }
             if (answer?.Refused is { } no && !_free) RoomPlaces.Refuse(Desk, no, answer.Off);
-            Show();
+            return answer;
         }
 
         /// <summary>Beside everything else. Too fast, or not for this player: a line says so, and no sheet comes over the room.</summary>
@@ -397,8 +428,10 @@ namespace Game.RoomScreens
         {
             if (_sends || _session.Line != RoomLine.Open) return;
             _sends = true;
-            var answer = await _session.SayAsync(phrase);
-            _sends = false;
+            RoomAnswer? answer = null;
+            try { answer = await _session.SayAsync(phrase); }
+            catch (Exception e) { Desk.Trouble(e); }
+            finally { _sends = false; }
             if (!(answer?.Refused is { } no) || _free) return;
             if (RoomPlaces.Why(Desk, no) is { } why) Tell(why);
             else RoomPlaces.Fault(Desk, no);

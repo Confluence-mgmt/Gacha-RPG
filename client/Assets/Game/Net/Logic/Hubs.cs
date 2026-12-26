@@ -11,12 +11,13 @@ namespace Game.Net
     public static class Hubs
     {
         /// <summary>
-        /// A line that is dead without a word is found out within these two together. Not sooner than the server gives it up (10 seconds,
+        /// A line that is dead without a word is found out within interval and timeout together. Not sooner than the server gives it up (10 seconds,
         /// PhoneSilentMs), else the phone cuts what would have come back, and a scene that loads for long is silence too. And not many
         /// questions at once: MagicOnion takes only the answer to the newest one (StreamingHubClientHeartbeatManager.cs, 7.12.0), so
-        /// a line whose answers need longer than Beat would be cut although it is well. The server asks by itself, often enough for a sign of life.
+        /// a line whose answers need longer than the interval would be cut although it is well. The server asks by itself, often enough for a sign of life.
         /// </summary>
-        private static readonly TimeSpan Beat = TimeSpan.FromSeconds(4), Silence = TimeSpan.FromSeconds(10);
+        public static StreamingHubClientOptions Patience { get; } =
+            StreamingHubClientOptions.CreateWithDefault().WithClientHeartbeatInterval(TimeSpan.FromSeconds(4)).WithClientHeartbeatTimeout(TimeSpan.FromSeconds(10));
 
         /// <summary>
         /// Connects, once. A live connection cannot renew a session that is over, so an ordinary question goes first: that one can.
@@ -26,8 +27,7 @@ namespace Game.Net
             where THub : IStreamingHub<THub, TReceiver>
         {
             await server.Service<IPlayerService>().WithCancellationToken(stop).GetState();
-            var options = StreamingHubClientOptions.CreateWithDefault().WithClientHeartbeatInterval(Beat).WithClientHeartbeatTimeout(Silence);
-            return await StreamingHubClient.ConnectAsync<THub, TReceiver>(server, receiver, options, MagicOnionClients.StreamingHubClientFactoryProvider, stop);
+            return await StreamingHubClient.ConnectAsync<THub, TReceiver>(server, receiver, Patience, MagicOnionClients.StreamingHubClientFactoryProvider, stop);
         }
     }
 }

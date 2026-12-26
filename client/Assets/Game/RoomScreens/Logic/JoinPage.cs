@@ -51,7 +51,7 @@ namespace Game.RoomScreens
         {
             var words = Desk.Words;
             var e = new Element { Part = "list-row" };
-            if (!IsReady) e.State = State.Loading;
+            if (Asks) e.State = State.Loading;
             if (index < _rooms.Length)
             {
                 var room = _rooms[index];

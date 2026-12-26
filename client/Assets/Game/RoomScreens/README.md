@@ -13,6 +13,12 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
 - Both doors connect at once and ask whether the player still sits somewhere. If so, he is back in his room.
 - Two taps after an invitation: the row (or Paste), and Ready. The team chosen last goes along by itself.
 - The seat is held while the line is away. The page tries again by itself, with growing pauses, and "Try now" does it at once.
+- At a door a tap always counts: without a line it connects first and then goes where it was meant to, for eight seconds, then it says that there is no connection. When the server hangs up because nobody
+  went into a room for five minutes, nobody is told, and the next tap connects again. Not before: two phones of one player would take the line from each other for ever.
+- The main button takes no tap for 0.6 seconds after it began to mean something else, whoever did that: Start and Stop, Ready and Start stand in the same place.
+- With "ready" goes the version of the room that the player sees, never another one: so nobody pays as the new host without knowing it.
+- Who leaves without a line has left: `Goodbye` says it when the line is back, only for that room, and before any door connects.
+- A fault of ours, such as `bad_request`, is reported and never told as a plain no.
 - Nobody leaves by accident: with others there, in the countdown and in a fight it asks, and says what it costs.
 - An older result asks the server for the balances. Only one that comes at this moment brings its own.
 

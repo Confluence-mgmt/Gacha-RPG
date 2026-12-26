@@ -7,6 +7,7 @@ using Game.Menu.Tests;
 using Game.MenuPages;
 using Game.Quests;
 using Game.Quests.Tests;
+using Game.UiKit;
 using NUnit.Framework;
 
 namespace Game.RoomScreens.Tests
@@ -156,7 +157,7 @@ namespace Game.RoomScreens.Tests
             Assert.AreEqual(RoomStage.Lobby, Room.Stage);
             Assert.IsFalse(_menu.Has("Count"));
             Room.Ready(guest, true);
-            Pass(100);
+            Pass(800);
             Tap(MenuFrame.Main, 3400);
 
             // The fight is on. It is paid, and the room says how it goes.
@@ -276,7 +277,7 @@ namespace Game.RoomScreens.Tests
                     break;
                 case "host gone":
                     room.Go(host);
-                    Pass(200);
+                    Pass(800);
                     Assert.AreEqual("The host has left. 2P is the host now", _menu.Part("News").Text);
                     Assert.AreEqual("The host pays 15 energy", _menu.Part("Stage").Text2);
                     Tap(MenuFrame.Main);
@@ -285,7 +286,7 @@ namespace Game.RoomScreens.Tests
                 case "host gone, he pays now":
                     room.Go(room.Seats[1]);
                     room.Go(host);
-                    Pass(200);
+                    Pass(800);
                     Says("You are the host now", "you pay 15 energy");
                     Tap("Close");
                     Assert.AreEqual("You pay 15 energy", _menu.Part("Stage").Text2);
@@ -294,12 +295,12 @@ namespace Game.RoomScreens.Tests
                     break;
                 case "kicked":
                     _rooms.Close(RoomsErrorCodes.Barred);
-                    Pass(200);
+                    Pass(800);
                     Ended("You are out of the room", "The host asked you to go");
                     break;
                 case "closed":
                     _rooms.Close(RoomsErrorCodes.NoRoom);
-                    Pass(200);
+                    Pass(800);
                     Ended("The room is closed", "not open any more");
                     break;
                 case "other phone":
@@ -314,12 +315,12 @@ namespace Game.RoomScreens.Tests
                     break;
                 case "update":
                     _rooms.Close(RoomsErrorCodes.ServerStops, ends: true);
-                    Pass(200);
+                    Pass(800);
                     Ended("We bring an update", "costs nobody anything");
                     break;
                 case "broken":
                     _rooms.Close(RoomsErrorCodes.Broken);
-                    Pass(200);
+                    Pass(800);
                     Ended("That was our fault", "Sorry");
                     break;
             }
@@ -607,6 +608,379 @@ namespace Game.RoomScreens.Tests
         {
             foreach (var code in new[] { ErrorCodes.BadRequest, ErrorCodes.NotLoggedIn, ErrorCodes.TryAgain })
                 Assert.IsFalse(PaperMenu.Words.HasText(Menu.TextIds.Refused + code), code);
+        }
+
+        // ---- At the door
+
+        /// <summary>After five minutes without a room the server hangs up, and other lines of a door end too. No tile waits for ever, and the next tap goes where it was meant to.</summary>
+        [Test]
+        public void ATapAtTheDoorConnectsAgain([Values(RoomsErrorCodes.NoRoom, RoomsErrorCodes.OtherPhone, RoomsErrorCodes.ServerFull, RoomsErrorCodes.ServerStops)] string code, [Values(false, true)] bool joins)
+        {
+            var room = _rooms.Open(Giant, RoomKind.Friends, 222_222);
+            _rooms.Friend(222_222, hosts: room);
+            if (joins) _menu.Desk.Go(RoomPlaces.Join);
+            else _menu.Desk.Go(RoomPlaces.Room, Giant);
+            Pass(900);
+            var connects = _rooms.Connects;
+            _rooms.Close(code, ends: true);
+            Pass(20_000);
+            Assert.AreEqual(connects, _rooms.Connects, "nobody asked for a new line");
+            Assert.AreEqual(code == RoomsErrorCodes.ServerFull || code == RoomsErrorCodes.ServerStops, _menu.Has("Box"), "only what the player has to know is told");
+            if (_menu.Has("Box")) Tap("Close");
+            var tile = joins ? "Row/0" : "Kind/code";
+            Assert.AreNotEqual(State.Loading, _menu.Part(tile).State);
+            Tap(tile);
+            Assert.IsInstanceOf<RoomPage>(_menu.Desk.Page);
+            Assert.IsNotNull(_rooms.Mine);
+        }
+
+        [Test]
+        public void WithoutALineTheTilesStillTakeATap()
+        {
+            _rooms.Offline = true;
+            _menu.Desk.Go(RoomPlaces.Room, Giant);
+            Pass(900);
+            Assert.AreEqual("No connection", _menu.Part("Box").Text);
+            Tap("Close");
+            Assert.AreNotEqual(State.Loading, _menu.Part("Kind/code").State);
+            Tap("Kind/code");
+            Assert.AreEqual("No connection", _menu.Part("Box").Text, "it says so again");
+            Tap("Close");
+            Assert.AreNotEqual(State.Loading, _menu.Part("Kind/code").State);
+            _rooms.Offline = false;
+            Tap("Kind/code");
+            Assert.IsNotNull(Room);
+            Assert.AreEqual(1, _rooms.Rooms.Count);
+        }
+
+        /// <summary>The server has no place for one more, or is about to stop: it says so and hangs up at once.</summary>
+        [Test]
+        public void ADoorThatIsRefusedLeavesNoLine([Values(false, true)] bool says)
+        {
+            if (says) _rooms.HangsUpWith = RoomsErrorCodes.ServerFull;
+            else _rooms.No = new RoomAnswer { Refused = RoomsErrorCodes.WrongVersion };
+            _menu.Desk.Go(RoomPlaces.Room, Giant);
+            Pass(900);
+            StringAssert.Contains(says ? "too many rooms" : "newer now", _menu.Part("Box").Text2);
+            Assert.IsFalse(_rooms.IsConnected);
+            Tap("Close");
+            Tap("Kind/code");
+            Assert.IsNotNull(Room);
+        }
+
+        /// <summary>The line breaks while the door is open. A tap waits for the next one, and says so when none comes.</summary>
+        [Test]
+        public void ATapWaitsForTheLine([Values(false, true)] bool comes)
+        {
+            var room = _rooms.Open(Giant, RoomKind.Friends, 222_222);
+            _rooms.Friend(222_222, hosts: room);
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            _rooms.Offline = true;
+            _rooms.Cut();
+            Pass(100);
+            Tap("Row/0", 1500);
+            Assert.AreEqual(State.Loading, _menu.Part("Row/0").State, "he sees that it is under way");
+            if (!comes)
+            {
+                Pass(DoorPage.WaitsMs);
+                Assert.AreEqual("No connection", _menu.Part("Box").Text);
+                _rooms.Offline = false;
+                Tap("Yes"); // Retry goes on with what was tapped
+            }
+            _rooms.Offline = false;
+            Pass(5000);
+            Assert.AreSame(room, Room);
+            Assert.AreEqual(1, _rooms.Calls.Count(c => c == "Join"));
+        }
+
+        /// <summary>He goes and comes back while the first line is still on its way: a second one would end the first.</summary>
+        [Test]
+        public void ADoorTwiceIsOneLine()
+        {
+            _rooms.HoldConnects = true;
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            var page = _menu.Desk.Page;
+            _menu.Desk.End();
+            _menu.ComeBack();
+            Assert.AreSame(page, _menu.Desk.Page);
+            _rooms.HoldConnects = false;
+            _rooms.LetConnect();
+            Pass(900);
+            Assert.AreEqual(1, _rooms.Connects);
+            Assert.IsTrue(_rooms.IsConnected);
+        }
+
+        // ---- The main button
+
+        /// <summary>The finger that comes down twice: Start is not stopped, and Ready is not taken back.</summary>
+        [Test]
+        public void ASecondTapDoesNotUndoTheFirst([Values(100, 400)] int after, [Values(false, true)] bool guest)
+        {
+            if (guest) Guest();
+            else Host();
+            Tap(MenuFrame.Main, after);
+            _menu.Tap(MenuFrame.Main);
+            Pass(100);
+            Assert.AreEqual(guest ? RoomStage.Lobby : RoomStage.Countdown, Room.Stage);
+            Assert.IsTrue(Room.You!.Ready);
+            Pass(RoomPage.RestsMs);
+            Tap(MenuFrame.Main, 300);
+            Assert.IsFalse(Room.You!.Ready, "after a moment it does what it says");
+        }
+
+        /// <summary>Somebody else turns Ready into Start in the moment of the tap: nobody starts and pays without having read it.</summary>
+        [Test]
+        public void AButtonThatOthersChangedRestsToo()
+        {
+            Host();
+            var guest = Room.Sit(222_222);
+            Pass(1000);
+            Assert.AreEqual("Ready", _menu.Part(MenuFrame.Main).Text);
+            Room.Ready(guest, true);
+            Pass(60);
+            Assert.AreEqual("Start", _menu.Part(MenuFrame.Main).Text);
+            Tap(MenuFrame.Main, 60);
+            Assert.AreEqual(RoomStage.Lobby, Room.Stage);
+            Pass(RoomPage.RestsMs);
+            Tap(MenuFrame.Main, 60);
+            Assert.AreEqual(RoomStage.Countdown, Room.Stage);
+        }
+
+        /// <summary>
+        /// With every "ready" goes the version that the player has seen. The host may be somebody else in this very moment, and he would
+        /// pay without knowing it. So it is always the newest that stands there, never more and never less.
+        /// </summary>
+        [Test]
+        public void NobodyPaysUnknowingly()
+        {
+            var room = Guest(222_222, 333_333);
+            Tap(MenuFrame.Main);
+            Assert.AreEqual(room.Version - 1, _rooms.Seen, "his own Ready made one more");
+            Tap(MenuFrame.Main); // not ready
+            Assert.AreEqual(room.Version - 1, _rooms.Seen);
+            // Both go, and his phone has not heard of it when he taps.
+            room.Go(room.Seats[1]);
+            room.Go(room.Seats[0]);
+            Assert.IsTrue(_menu.Tap(MenuFrame.Main));
+            Assert.AreEqual(RoomStage.Lobby, room.Stage);
+            Assert.IsFalse(room.You!.Ready);
+            Pass(5000);
+            Assert.AreEqual(100, _menu.Player.Energy.Points);
+            Assert.AreEqual(RoomStage.Lobby, room.Stage);
+        }
+
+        // ---- One request at a time, and a line that breaks
+
+        [Test]
+        public void OneRequestAtATime()
+        {
+            var room = Guest();
+            _rooms.HoldAnswers = true;
+            Tap(MenuFrame.Main, 50);
+            Assert.AreEqual("off", _menu.Part(MenuFrame.Main).Tint);
+            _menu.Desk.Page!.Tapped(MenuFrame.Main); // also when a tap comes through
+            _menu.Desk.Page!.Tapped(MenuFrame.Main);
+            Assert.AreEqual(1, _rooms.Calls.Count(c => c == "SetReady"));
+            _rooms.LetCome();
+            Pass(900);
+            Assert.AreEqual("Not ready", _menu.Part(MenuFrame.Main).Text);
+            Assert.IsTrue(room.You!.Ready);
+        }
+
+        [Test]
+        public void ARequestUnderWayWhenTheLineBreaks()
+        {
+            var room = Guest();
+            _rooms.HoldAnswers = true;
+            Tap(MenuFrame.Main, 50);
+            _rooms.Cut(); // its answer never comes
+            _rooms.HoldAnswers = false;
+            Pass(1500);
+            Assert.IsFalse(_menu.Has("Line") || _menu.Has("Box"), "he is back, and it is no fault");
+            Assert.IsFalse(room.You!.Ready);
+            Tap(MenuFrame.Main);
+            Assert.IsTrue(room.You.Ready);
+        }
+
+        /// <summary>The team was sent, and the line broke before the server had it.</summary>
+        [Test]
+        public void ATeamThatDidNotArriveIsSentAgain([Values(false, true)] bool chosen)
+        {
+            var room = _rooms.Open(Giant, RoomKind.Friends, 222_222);
+            _rooms.Friend(222_222, hosts: room);
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            if (!chosen) _rooms.LosesTeam = true;
+            Tap("Row/0");
+            if (chosen)
+            {
+                Tap("Units");
+                Tap("Unit/0");
+                _rooms.LosesTeam = true;
+                Tap("Take");
+            }
+            Pass(2000);
+            CollectionAssert.AreEqual(chosen ? new long[] { 102, 104, 105 } : new long[] { 101, 102, 104, 105 }, room.Brought);
+            Tap(MenuFrame.Main);
+            Assert.IsTrue(room.You!.Ready);
+        }
+
+        /// <summary>Growing, and never without one: a server in trouble gets no storm.</summary>
+        [Test]
+        public void TheWayBackHasPauses([Values("offline", "try again", "a fault of ours")] string how)
+        {
+            Guest();
+            _rooms.Offline = how == "offline";
+            _rooms.Fault = how == "a fault of ours" ? new FormatException("test") : null;
+            _rooms.BackSays = how == "try again" ? ErrorCodes.TryAgain : null;
+            var before = _rooms.Connects;
+            _rooms.Cut();
+            var at = new List<int>();
+            for (var ms = 0; ms < 40_000; ms += 50)
+            {
+                Pass(50);
+                while (before + at.Count < _rooms.Connects) at.Add(ms);
+            }
+            var pauses = at.Zip(at.Skip(1), (a, b) => b - a).ToArray();
+            var most = RoomSession.Pauses;
+            Assert.GreaterOrEqual(at.Count, 6);
+            for (var i = 0; i < pauses.Length; i++) Assert.AreEqual(most[Math.Min(i + 1, most.Length - 1)], pauses[i], 101, "pause " + i);
+            Assert.IsTrue(_menu.Has("Line"), "he is not thrown out");
+            Assert.AreEqual(how == "a fault of ours" ? 1 : 0, _menu.Faults.Count, "told once");
+            _menu.Faults.Clear();
+            if (_menu.Has("Box")) Tap("Close");
+            (_rooms.Offline, _rooms.Fault, _rooms.BackSays) = (false, null, null);
+            Tap(MenuFrame.Main); // Try now
+            Assert.IsFalse(_menu.Has("Line"));
+        }
+
+        [Test]
+        public void ANewerGameEndsTheWayBack()
+        {
+            Guest();
+            _rooms.Fault = new Grpc.Core.RpcException(new Grpc.Core.Status(Grpc.Core.StatusCode.Unimplemented, "Service is unimplemented."));
+            _rooms.Cut();
+            Pass(1000);
+            Assert.AreEqual("The game is newer now", _menu.Part("Closed").Text);
+            var before = _rooms.Connects;
+            Pass(20_000);
+            Assert.AreEqual(before, _rooms.Connects);
+        }
+
+        /// <summary>What an old connection still says is not for this room any more, and what is older than what stands there neither.</summary>
+        [Test]
+        public void LateWordsDoNotCount()
+        {
+            var room = Guest();
+            var old = _rooms.Phone;
+            _rooms.Cut();
+            Pass(1500);
+            Assert.IsFalse(_menu.Has("Line"));
+            old.OnClosed(new RoomClosed { Code = RoomsErrorCodes.Barred });
+            old.OnRoom(new RoomInfo { Version = 1000, Code = room.Code, Raid = Giant, You = 1, Seats = Array.Empty<RoomSeat>() });
+            Pass(200);
+            Assert.IsTrue(_menu.Has("Player/1") && !_menu.Has("Closed"));
+            _rooms.Phone.OnRoom(new RoomInfo { Version = room.Version - 1, Code = room.Code, Raid = Giant, You = 1, Seats = Array.Empty<RoomSeat>() });
+            Pass(200);
+            Assert.IsTrue(_menu.Has("Player/1"), "an older one came late");
+        }
+
+        /// <summary>The scene changes while the way back is under way: that way ends too, and the next one begins when he is here again.</summary>
+        [Test]
+        public void AWayBackEndsWithTheScene()
+        {
+            var room = Guest();
+            _rooms.HoldConnects = true;
+            _rooms.Cut();
+            Pass(1000);
+            _menu.Desk.End();
+            _rooms.HoldConnects = false;
+            _rooms.LetConnect();
+            Assert.IsFalse(_rooms.IsConnected, "nobody is there to hear it");
+            _menu.ComeBack();
+            Pass(1500);
+            Assert.IsTrue(_rooms.IsConnected && room.You!.Here);
+        }
+
+        // ---- The way out
+
+        [Test]
+        public void TheQuestionStaysUntilItIsNotTrueAnyMore()
+        {
+            var room = Guest();
+            room.Ready(room.Seats[0], true);
+            Tap(MenuFrame.Main, 3400);
+            Tap("Back");
+            Assert.IsTrue(_menu.Has("Sure"));
+            room.Moved(); // somebody's line breaks: a new state of the room, the same stage
+            Pass(300);
+            Assert.IsTrue(_menu.Has("Sure"));
+            room.End(RoomOutcome.Won, Win());
+            Pass(500);
+            Assert.IsFalse(_menu.Has("Sure"));
+        }
+
+        /// <summary>Who leaves a fight without a line has left it: the server hears it as soon as there is one, and he is not led back in.</summary>
+        [Test]
+        public void ALeaveWithoutALineIsSaidLater([Values("later", "at the door", "another room")] string how)
+        {
+            var room = Guest();
+            room.Ready(room.Seats[0], true);
+            Tap(MenuFrame.Main, 3400);
+            _rooms.Offline = true;
+            _rooms.Cut();
+            Pass(1000);
+            Tap("Back");
+            Tap("Sure");
+            Assert.IsNotNull(room.You);
+            Assert.IsTrue(Goodbye.IsOpen);
+            if (_menu.Has("Box")) Tap("Close"); // the door says that there is no connection
+            if (how == "another room")
+            {
+                room.Forget();
+                var other = _rooms.Open(Giant, RoomKind.Code, 555_555);
+                other.SitPlayer(); // from another phone
+                _rooms.Offline = false;
+                Pass(20_000);
+                Assert.IsNotNull(other.You, "it was not about this one");
+            }
+            else
+            {
+                _rooms.Offline = false;
+                if (how == "at the door") _menu.Desk.Go(RoomPlaces.Room, Giant);
+                Pass(how == "later" ? 20_000 : 900);
+                Assert.IsNull(room.You);
+                Assert.AreEqual(1, _rooms.Calls.Count(c => c == "Leave"));
+                Assert.IsNotInstanceOf<RoomPage>(_menu.Desk.Page);
+            }
+            Assert.IsFalse(Goodbye.IsOpen);
+        }
+
+        /// <summary>An older result says how much there was then. What he has paid since is not his again.</summary>
+        [Test]
+        public void AnOlderResultAsksHowMuchThereIsNow()
+        {
+            var room = Guest();
+            room.Ready(room.Seats[0], true);
+            Tap(MenuFrame.Main, 3400);
+            var reward = Win();
+            var gold = _menu.Player.Wallet["gold"];
+            _menu.Player.Pay(Net.Tests.FakePlayer.Goods(("gold", 1000)));
+            _rooms.Last = new LastRoomFight { Fight = room.Fight, Raid = Giant, Outcome = RoomOutcome.Won, Reward = reward };
+            _rooms.Close(RoomsErrorCodes.NoRoom);
+            Pass(ResultPopUp.AsksAfterMs + 500);
+            Assert.AreEqual("Victory", _menu.Part("Box").Text);
+            Assert.AreEqual(gold - 1000, _menu.Desk.Player.Count("gold"));
+        }
+
+        /// <summary>Not below 10 seconds, or the phone gives up a line that the server still holds. And the interval is how slow a steady line may be.</summary>
+        [Test]
+        public void TheLiveLineHasPatience()
+        {
+            Assert.AreEqual(TimeSpan.FromSeconds(4), Net.Hubs.Patience.ClientHeartbeatInterval);
+            Assert.AreEqual(TimeSpan.FromSeconds(10), Net.Hubs.Patience.ClientHeartbeatTimeout);
         }
 
         [Test]

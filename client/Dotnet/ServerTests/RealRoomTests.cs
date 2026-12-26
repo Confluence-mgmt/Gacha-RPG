@@ -114,6 +114,42 @@ public sealed class RealRoomTests(PostgresFixture postgres)
         });
     }
 
+    /// <summary>He leaves a fight while his line is gone. The server hears it as soon as there is one again, and no door leads him back.</summary>
+    [Fact]
+    public async Task ALeaveWithoutALineArrives()
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var (ann, bob) = (await server.PlayerAsync(connected: false), await server.PlayerAsync(connected: false));
+        await OneThread.RunAsync(async () =>
+        {
+            await using var one = await App.StartAsync(server, ann);
+            await using var two = await App.StartAsync(server, bob);
+            await one.Session.OpenAsync();
+            await two.Session.OpenAsync();
+            await one.DoAsync(s => s.CreateAsync("r_tough", RoomKind.Code));
+            await one.UntilAsync(() => one.Session.Room != null, "the room");
+            await two.DoAsync(s => s.JoinAsync(one.Session.Room!.Code));
+            await one.UntilAsync(() => one.Session.Room!.Seats.Length == 2 && two.Session.Room != null, "both sit there", two);
+            await one.DoAsync(s => s.ChooseAsync(ann.Units));
+            await two.DoAsync(s => s.ChooseAsync(bob.Units));
+            await ReadyAsync(one, two);
+            await ReadyAsync(two, one);
+            await one.UntilAsync(() => one.Session.Fight != null && two.Session.Fight != null, "the fight", two, playing: true);
+
+            two.Session.HangUp();
+            await two.Session.LeaveAsync();
+            Assert.True(Goodbye.IsOpen);
+            await one.UntilAsync(() => !Goodbye.IsOpen, "it is said", playing: true);
+            two.Anew();
+            Assert.False(await two.Session.OpenAsync());
+            // The server's rule: no other room before that fight is over.
+            Assert.Equal(RoomsErrorCodes.InAnotherRoom, (await two.Session.CreateAsync("r_rats", RoomKind.Code))!.Refused);
+            var room = server.Room(ann)!;
+            lock (room.Gate) Assert.True(room.SeatOf(bob.Id)!.Left);
+            Assert.Equal(RoomStage.Fighting, one.Session.Room!.Stage);
+        });
+    }
+
     private static async Task ReadyAsync(App app, App other)
     {
         // Who has not seen the newest room is asked again, as a player would be.
@@ -129,7 +165,8 @@ public sealed class RealRoomTests(PostgresFixture postgres)
         rules = rules with { Flow = rules.Flow with { ArtsChainTicks = info.ArtsChain.Ticks, ArtsChainStepBp = info.ArtsChain.StepBp, ArtsChainMaxBp = info.ArtsChain.MostBp } };
         var setup = BattleSamples.Begin(server.Played, new() { Stage = info.Stage, Seed = info.Seed, Units = info.Units }).Setup;
         var battle = Battle.Create(rules, setup, info.Seed);
-        while (battle.State.Tick < fight.Hash!.Value.Tick)
+        // A battle that is over does not go on: with another end than the server's this has to be red, and not to wait for ever.
+        while (battle.State.Tick < fight.Hash!.Value.Tick && battle.State.Outcome == BattleOutcome.Running)
             battle.Step([.. fight.Inputs.Where(i => i.Tick == battle.State.Tick + 1).Select(i => new BattleInput(i.Tick, i.PlayerSlot, i.UnitSlot, (InputAction)i.Action, i.Target))]);
         return (battle.StateHash(), BattleFingerprint.Of(rules, setup, info.Seed) == info.StartHash);
     }

@@ -42,7 +42,8 @@ namespace Game.RoomScreens
         private Ear? _ear;
         private IRoomHub? _hub;
         private string _config = "";
-        private bool _tries, _ended;
+        private bool _tries, _ended, _faultTold;
+        private Exception? _fault;
         private int _tried;
         private float _wait;
 
@@ -73,6 +74,9 @@ namespace Game.RoomScreens
         /// <summary>The newest last.</summary>
         public IReadOnlyList<Said> Phrases => _said;
 
+        /// <summary>The server has let him in, or found him sitting there. What the room looks like may still be on its way.</summary>
+        public bool Sits { get; private set; }
+
         public RoomSeat? You => Room?.Seats.FirstOrDefault(s => s.Number == Room.You);
         public bool IsHost => Room != null && Room.Host == Room.You;
 
@@ -84,50 +88,81 @@ namespace Game.RoomScreens
         {
             var version = await _server.Service<IPlayerService>().GetConfigVersion();
             _config = version.ContentHash;
-            var answer = await EnterAsync();
-            if (_ended) return false;
-            if (answer.Refused == null) return true;
-            if (answer.Refused != RoomsErrorCodes.NoRoom && answer.Refused != RoomsErrorCodes.Left) throw new RpcException(new Status(StatusCode.FailedPrecondition, answer.Refused));
-            return false;
+            await Goodbye.BeforeAsync(_server); // else he would be led back into the room that he wanted to leave
+            if (_ended) return false; // it would take the line from whoever came after this one
+            try
+            {
+                var answer = await EnterAsync();
+                if (answer == null) return false;
+                if (answer.Refused == null) return true;
+                if (answer.Refused == RoomsErrorCodes.NoRoom || answer.Refused == RoomsErrorCodes.Left) return false;
+                throw new RpcException(new Status(StatusCode.FailedPrecondition, answer.Refused));
+            }
+            catch (Exception)
+            {
+                Hear(); // it may have said why, and then hung up
+                var why = Closed;
+                Drop();
+                if (why != null) throw new RpcException(new Status(StatusCode.FailedPrecondition, why));
+                throw;
+            }
         }
 
         public Task<RoomAnswer?> CreateAsync(string raid, RoomKind kind) =>
-            AskAsync(hub => hub.Create(new CreateRoomRequest { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = _config, Raid = raid, Kind = kind }));
+            SitAsync(hub => hub.Create(new CreateRoomRequest { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = _config, Raid = raid, Kind = kind }));
 
-        public Task<RoomAnswer?> JoinAsync(string code) => AskAsync(hub => hub.Join(Way(code, null)));
-        public Task<RoomAnswer?> JoinAsync(Guid friend) => AskAsync(hub => hub.Join(Way("", friend)));
+        public Task<RoomAnswer?> JoinAsync(string code) => SitAsync(hub => hub.Join(Way(code, null)));
+        public Task<RoomAnswer?> JoinAsync(Guid friend) => SitAsync(hub => hub.Join(Way("", friend)));
         public Task<RoomAnswer?> ReadyAsync(bool ready) => AskAsync(hub => hub.SetReady(new SetReadyRequest { RequestId = Guid.NewGuid(), Ready = ready, Seen = Room?.Version ?? 0 }));
         public Task<RoomAnswer?> ChooseAsync(long[] units) => AskAsync(hub => hub.ChooseUnits(new ChooseRoomUnitsRequest { RequestId = Guid.NewGuid(), Units = units }));
         public Task<RoomAnswer?> RemoveAsync(int seat) => AskAsync(hub => hub.Remove(new RemoveFromRoomRequest { RequestId = Guid.NewGuid(), Seat = seat }));
         public Task<RoomAnswer?> SayAsync(int phrase) => AskAsync(hub => hub.Say(new SayInRoomRequest { RequestId = Guid.NewGuid(), Phrase = phrase }));
         public Task<RoomAnswer?> AgainAsync() => AskAsync(hub => hub.PlayAgain(new RoomRequest { RequestId = Guid.NewGuid() }));
 
-        /// <summary>For good, on purpose. Without a line the server gives the seat away by itself after a while.</summary>
+        private async Task<RoomAnswer?> SitAsync(Func<IRoomHub, Task<RoomAnswer>> ask)
+        {
+            var hub = _hub;
+            var answer = await AskAsync(ask);
+            if (answer != null && answer.Refused == null && hub == _hub) Sits = true;
+            return answer;
+        }
+
+        /// <summary>For good, on purpose. Without a line it is said as soon as there is one again (Goodbye).</summary>
         /// <param name="gives">False: only the line ends. The seat is held for a while.</param>
         public async Task LeaveAsync(bool gives = true)
         {
             var hub = _hub;
             if (_ended) return;
             _ended = true; // what the server still says is not for this room any more
-            if (hub == null) return;
+            var said = !gives || Line == RoomLine.Closed || !Sits;
             try
             {
-                if (gives && Line == RoomLine.Open && Room != null) await hub.Leave(new RoomRequest { RequestId = Guid.NewGuid() });
+                if (!said && hub != null && Line == RoomLine.Open)
+                {
+                    await hub.Leave(new RoomRequest { RequestId = Guid.NewGuid() });
+                    said = true;
+                }
             }
             catch (Exception e) when (IsLine(e)) { }
-            await EndAsync(hub);
+            if (!said && Room != null) Goodbye.Say(_server, _config, Room.Code);
+            if (hub != null) await EndAsync(hub);
         }
 
         /// <summary>The app shows something else for a while. The seat is held, and the next Tick goes back to it.</summary>
         public void HangUp()
         {
-            if (_ended || Line != RoomLine.Open) return;
-            if (Room != null) Broke();
-            else
-            {
-                Drop();
-                Line = RoomLine.None;
-            }
+            if (_ended || Line == RoomLine.Closed || Line == RoomLine.None) return;
+            Drop(); // also a way back that is under way: what comes of it is not heard any more
+            if (Room == null && !Sits) Line = RoomLine.None;
+            else (Line, _wait, _tried) = (RoomLine.Lost, Pauses[0], 0);
+        }
+
+        /// <summary>A fault of our own on the way back, once: it has to be reported, and nobody waits for that work.</summary>
+        public Exception? TakeFault()
+        {
+            var fault = _fault;
+            _fault = null;
+            return fault;
         }
 
         /// <summary>"Try now", and after another phone took the seat, "Go on here".</summary>
@@ -141,15 +176,8 @@ namespace Game.RoomScreens
         public bool Tick(float milliseconds)
         {
             if (_ended) return false;
-            Action[] heard;
-            lock (_gate)
-            {
-                heard = _heard.ToArray();
-                _heard.Clear();
-            }
-            foreach (var one in heard) one();
+            var fresh = Hear();
             if (StartsInMs > 0) StartsInMs = Math.Max(0, StartsInMs - milliseconds);
-            var fresh = heard.Length > 0;
             foreach (var said in _said)
             {
                 fresh |= said.Age < Said.ShownMs && said.Age + milliseconds >= Said.ShownMs;
@@ -160,6 +188,19 @@ namespace Game.RoomScreens
             if (_wait > 0) return fresh;
             _ = BackAsync();
             return true;
+        }
+
+        /// <summary>What came in since the last time counts now. True: something did.</summary>
+        private bool Hear()
+        {
+            Action[] heard;
+            lock (_gate)
+            {
+                heard = _heard.ToArray();
+                _heard.Clear();
+            }
+            foreach (var one in heard) one();
+            return heard.Length > 0;
         }
 
         /// <summary>One answer of the server, or null: the line broke, and nobody knows. What the room says after the way back shows it.</summary>
@@ -184,8 +225,8 @@ namespace Game.RoomScreens
             try
             {
                 var answer = await EnterAsync();
-                if (_ended || answer.Refused == null) return;
-                if (answer.Refused == RoomsErrorCodes.NoRoom && Room == null) return; // he was in none yet, only connected
+                if (answer == null || _ended || answer.Refused == null) return;
+                if (Room == null && Line == RoomLine.Open) return; // he was in none yet, only connected
                 if (answer.Refused == ErrorCodes.TryAgain || answer.Refused == ErrorCodes.TooManyRequests) Broke();
                 else Close(answer.Refused);
             }
@@ -195,32 +236,45 @@ namespace Game.RoomScreens
                 if (ServerFaults.Of(e) == ServerFault.UpdateNeeded) Close(RoomsErrorCodes.WrongVersion);
                 else Broke();
             }
-            catch (Exception e) when (IsLine(e)) { Broke(); }
+            catch (Exception e)
+            {
+                if (_ended) return;
+                if (!IsLine(e) && !_faultTold) (_fault, _faultTold) = (e, true);
+                Broke(); // also after a fault of ours: without a pause it would try with every picture
+            }
             finally { _tries = false; }
         }
 
-        /// <summary>A new connection, and with it to the seat that the player has, if he has one.</summary>
-        private async Task<RoomAnswer> EnterAsync()
+        /// <summary>A new connection, and with it to the seat that the player has, if he has one. Null: it was given up meanwhile.</summary>
+        private async Task<RoomAnswer?> EnterAsync()
         {
             Drop();
             var ear = new Ear(this);
             _ear = ear;
-            var hub = await Connect(_server, ear);
+            IRoomHub hub;
+            try { hub = await Connect(_server, ear); }
+            catch (Exception) when (_ended || ear != _ear) { return null; }
             if (_ended || ear != _ear)
             {
                 await EndAsync(hub);
-                return new RoomAnswer();
+                return null;
             }
             _hub = hub;
             Watch(hub, ear);
-            var answer = await hub.Join(Way("", null));
-            if (_ended || ear != _ear) return answer;
-            if (answer.Refused == null || Room == null) (Line, _tried) = (RoomLine.Open, 0);
+            RoomAnswer answer;
+            try { answer = await hub.Join(Way("", null)); }
+            catch (Exception) when (_ended || ear != _ear) { return null; }
+            if (_ended || ear != _ear) return null;
+            Sits = answer.Refused == null;
+            if (Sits || Room == null && answer.Refused == RoomsErrorCodes.NoRoom || Room == null && answer.Refused == RoomsErrorCodes.Left) (Line, _tried) = (RoomLine.Open, 0);
             return answer;
         }
 
         private JoinRoomRequest Way(string code, Guid? friend) =>
-            new JoinRoomRequest { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = _config, Code = code, Friend = friend };
+            Way(_config, code, friend);
+
+        internal static JoinRoomRequest Way(string config, string code, Guid? friend) =>
+            new JoinRoomRequest { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = config, Code = code, Friend = friend };
 
         private async void Watch(IRoomHub hub, Ear ear)
         {
@@ -242,7 +296,7 @@ namespace Game.RoomScreens
         private void Close(string code)
         {
             Drop();
-            (Line, Closed) = (RoomLine.Closed, code);
+            (Line, Closed, Sits) = (RoomLine.Closed, code, false);
         }
 
         private void Drop()
@@ -252,14 +306,14 @@ namespace Game.RoomScreens
             if (hub != null) _ = EndAsync(hub);
         }
 
-        private static async Task EndAsync(IRoomHub hub)
+        internal static async Task EndAsync(IRoomHub hub)
         {
             try { await hub.DisposeAsync(); }
             catch (Exception e) when (IsLine(e)) { }
         }
 
         /// <summary>All that a broken or ended connection throws, whichever half of it finds out first.</summary>
-        private static bool IsLine(Exception e) => e is RpcException || e is OperationCanceledException || e is ObjectDisposedException || e is InvalidOperationException || e is System.IO.IOException;
+        internal static bool IsLine(Exception e) => e is RpcException || e is OperationCanceledException || e is ObjectDisposedException || e is InvalidOperationException || e is System.IO.IOException;
 
         private void Hear(Ear from, Action what)
         {
@@ -273,6 +327,7 @@ namespace Game.RoomScreens
         private void Take(RoomInfo room)
         {
             var before = Room;
+            Sits = true;
             if (before != null && before.Code == room.Code && room.Version < before.Version) return;
             Room = room;
             StartsInMs = room.Stage == RoomStage.Countdown ? room.StartsInMs : 0;

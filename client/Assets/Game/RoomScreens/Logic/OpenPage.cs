@@ -31,7 +31,7 @@ namespace Game.RoomScreens
                 yield return Make.Part(id, "banner-card", "top", 57, y, 971, 234, e =>
                 {
                     (e.Text, e.Art) = (words.Text(text), art);
-                    if (!IsReady) e.State = State.Loading;
+                    if (Asks) e.State = State.Loading;
                 });
                 yield return Make.Text(id + "/About", "top", 81, y + 98, 700, 56, words.Text(about), "label");
             }
