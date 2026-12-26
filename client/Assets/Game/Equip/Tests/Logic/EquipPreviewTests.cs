@@ -1,0 +1,84 @@
+using System.IO;
+using System.Linq;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.Units;
+using Game.Units.Tests;
+using NUnit.Framework;
+
+namespace Game.Equip.Tests
+{
+    /// <summary>Where the parts stand, against the seconds of the recording in Units/README.md, and pieces for a picture without Unity.</summary>
+    public sealed class EquipPreviewTests
+    {
+        /// <summary>As UnitPreviewTests.Table, from second 317.</summary>
+        public static readonly (string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] Table =
+        {
+            ("Member/0", 11, 270, 369, 720, false),
+            ("Column/0", 11, 274, 729, 1404, false),
+            ("Slot/0/0", 22, 261, 961, 1100, false),
+            ("Slot/0/1", 22, 261, 1105, 1244, false),
+            ("Slot/0/2", 22, 261, 1251, 1390, false),
+            ("Finish", 349, 731, 1444, 1573, true),
+        };
+
+        private static MenuPlace[] Places() => UnitPlaces.All().Concat(EquipPlaces.All())
+            .Concat(new[] { "Shop", "Summon", "Menu", "Items" }.Select(t => new MenuPlace(t, _ => { }))).ToArray();
+
+        [Test]
+        public void TheColumnsStandAsInTheTable()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, Places());
+                UnitPreviewTests.Many(menu.Player);
+                menu.Start();
+                menu.Desk.Go(UnitPlaces.Columns, 1);
+                menu.Pass(1000);
+                UnitPreviewTests.Compare(menu, name, glass, Table);
+                Assert.AreEqual(267, menu.Place("Slot/1/0").X - menu.Place("Slot/0/0").X, 4, name);
+            }
+        }
+
+        /// <summary>For our own eyes, on a machine without Unity: client/Build is not in the repo.</summary>
+        [Test]
+        public void PiecesForThePreview()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, Places());
+                UnitPreviewTests.Many(menu.Player);
+                menu.Player.Wallet["enhance_small"] = 60;
+                menu.Player.Wallet["stone_physical"] = 3;
+                menu.Start();
+                void Shot(string screen, params string[] taps)
+                {
+                    foreach (var tap in taps)
+                    {
+                        Assert.IsTrue(menu.Tap(tap), screen + ": " + tap);
+                        menu.Pass(1000);
+                    }
+                    menu.WritePieces(screen, name);
+                }
+                Shot("Equip", "Tabs/Equip");
+                Shot("Equip-columns", "Columns");
+                Shot("Equip-wear", "Slot/0/0", "Card/1");
+                menu.Desk.Go(EquipPlaces.List);
+                menu.Pass(1000);
+                Shot("Equip-list");
+                Shot("Item-one", "Card/0");
+                menu.Desk.Go(EquipPlaces.Enhance);
+                menu.Pass(1000);
+                Shot("Item-enhance", "Card/0", "More");
+                menu.Desk.Go(EquipPlaces.Break);
+                menu.Pass(1000);
+                Shot("Item-break", "Card/0", "Fill");
+                menu.Desk.Go(EquipPlaces.Sell);
+                menu.Pass(1000);
+                Shot("Sell", "Card/2", "Card/3");
+                Shot("Sell-ask", "Main");
+            }
+            Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Equip")));
+        }
+    }
+}

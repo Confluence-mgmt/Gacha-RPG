@@ -73,6 +73,14 @@ public class ArenaConfigTests
         static bool IsNamed(ConfigProblem p) => p.File == "arena" && p.Reason.Contains("from which rank", StringComparison.Ordinal);
     }
 
+    /// <summary>The gap itself is named, and the teams that wear such an item do not stop the check.</summary>
+    [Fact]
+    public void ALineTooFewForTheStarsOfAnItemIsNamed()
+    {
+        foreach (var gone in Enumerable.Range(0, ConfigLoader.Load(Sample.Shipped).Equipment!.Stars.Count))
+            Assert.Contains(Check(Sample.Change(Sample.Shipped, "equipment", r => r["rules"]!["stars"]![gone]!.Remove())), p => p.File == "equipment");
+    }
+
     /// <summary>What a unit can be stands in units.json, and a house team has no more than a player could have.</summary>
     [Fact]
     public void AHouseTeamIsWhatAPlayerCouldHave()

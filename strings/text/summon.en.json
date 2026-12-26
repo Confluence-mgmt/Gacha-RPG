@@ -83,8 +83,8 @@
   "refused.summon_choice_too_early": "You need a few more summons for the free choice.",
   "refused.summon_choice_taken": "You have had your free choice.",
   "refused.summon_not_in_pool": "That one is not part of this summon.",
-  "refused.privacy_closed": "Summons with bought crystals are not open now. Nothing was taken.",
-  "refused.privacy_not_for_this_account": "This is not available for this account. Nothing was taken.",
-  "refused.privacy_country_closed": "This is not available in your country. Nothing was taken.",
-  "refused.privacy_account_leaves": "This account is about to be deleted. Take that back in the settings first. Nothing was taken."
+  "refused.privacy_closed": "This is not open now.",
+  "refused.privacy_not_for_this_account": "This is not available for this account.",
+  "refused.privacy_country_closed": "This is not available in your country.",
+  "refused.privacy_account_leaves": "This account is about to be deleted. Take that back in the settings first."
 }
