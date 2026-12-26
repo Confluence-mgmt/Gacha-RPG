@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using NUnit.Framework;
 
 namespace Game.Client.Tests
@@ -157,11 +158,12 @@ namespace Game.Client.Tests
                 "ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory",
                 "ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory",
                 "ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings", import,
+                "GLX Extensions: GLX_ARB_context_flush_control GLX_ARB_create_context_no_error", "ARB_robustness GL_KHR_no_error GL_EXT_texture_sRGB (cut)",
             };
             var real = new[]
             {
                 "ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directoryAssets/A.cs(1,2): error CS0103: no Foo",
-                "ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings. NullReferenceException", import + "error: it broke",
+                "ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings. NullReferenceException", "GL_EXT_texture_sRGB: error in a shader", "Could not create texture from Assets/A.png: File could not be read", import + "error: it broke",
                 import.Replace("in 0.000760194 seconds", "failed"), import.Replace("Packages/com.unity.burst", "Assets/Game"), "x" + noise[1],
                 "Assets/A.cs(1,2): error CS0103: no Foo",
             };
@@ -241,12 +243,24 @@ namespace Game.Client.Tests
                 StringAssert.Contains("Category(Captures.Category)]", ClientFolder.Read("Assets/Game/" + test));
         }
 
+        /// <summary>Unity says next to nothing about them, and then no screen has a picture.</summary>
+        [Test]
+        public void PointersOfGitLfsAreRedBeforeUnityStarts()
+        {
+            const string Pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:4d7a\nsize 12345\n";
+            var run = Run("none", Good, 0, picture: Encoding.ASCII.GetBytes(Pointer));
+            Assert.AreEqual(1, run.Code, run.Text);
+            StringAssert.Contains("Assets/a b.png\nunity: RED, 1 pictures are only pointers. Git LFS did not bring them\n", run.Text);
+            Assert.IsEmpty(run.Calls);
+            Assert.AreEqual(0, Run("none", Good, 0, picture: Png.Of(4, 4)).Code);
+        }
+
         /// <summary>
         /// screen: null for the tests without pictures. Else the pictures, and what is wrong with the pretend screen.
         /// mode: the call that the test is about, such as EditMode or PlayMode-Game.A.Tests. PlayMode means both assemblies. hangs: names of
         /// tests of Game.A, and the first of them that is not filtered out hangs. assets: with the assemblies of the real project.
         /// </summary>
-        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null)
+        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null)
         {
             var temp = Directory.CreateTempSubdirectory("client-unity-").FullName;
             try
@@ -267,6 +281,7 @@ namespace Game.Client.Tests
                     Assembly("Game.A", "{ \"includePlatforms\": [] }");
                     Assembly("Game.Editor.Tests", "{ \"includePlatforms\": [\"Editor\"], \"defineConstraints\": [\"UNITY_INCLUDE_TESTS\"] }");
                 }
+                if (picture != null) File.WriteAllBytes(temp + "/client/Assets/a b.png", picture);
                 // The real gdb needs a real Unity. sudo, because the one of a GitHub machine takes a path of its own.
                 Directory.CreateDirectory(temp + "/bin");
                 File.WriteAllText(temp + "/bin/gdb", $"#!/usr/bin/env bash\nwhile [ \"$1\" != -p ]; do shift; done\nkill -0 $2 && echo '#0 Loop::Forever () of a living process, seen by {Mail}'\n");

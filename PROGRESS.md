@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T07:36Z | T-083 on main, first picture run
+Heartbeat: 2026-12-26T08:47Z | T-021 review back, builder repairs
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,14 +22,15 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-086 one connection at a time | worker | - | claude/T-086-connections | ../Gacha-RPG-T-086 |
-| T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
-| T-077 menu frame and Home (PR 93, b9736fe green): fresh review running, builder adds the captures of T-083 | worker, reviewer | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
+| T-051 a thousand rooms of bots (PR 97, 7e35d5c green): 994 of 996 finished, 239,938 hashes equal; fresh review running | reviewer | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
+| T-077 menu frame and Home (PR 93): review refused b9736fe, two high (endless reload after a refused read, gifts box locks the player in), four medium; builder fixes | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
 | T-079 units, equipment and growing, begun on top of T-077 (b9736fe) | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
-| T-021 battle controls and overlay, begun on top of T-040 and T-020 | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
-| T-055 part 3 (PR 91): strict review refused ab0622d, two medium (a closed event with drops stops the server; rooms give no unit XP) and seven low: builder fixes them before part 4 | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
+| T-080 summon screens, begun on top of T-079 (fcf42d9: long lists) | worker | - | claude/T-080-summon | ../Gacha-RPG-T-080 |
+| T-081 shop, menu, friends and town, begun on top of T-079 (ae16ca6: long lists) | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
+| T-021 battle controls (PR 95): review of 3eea863 asked for changes (4 medium, tests, places from the recording). Builder repairs, then my second round | builder | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
+| T-055 part 3 (PR 91): approved at 104d713 after the second round, merging. Part 4 joins afterwards | orchestrator | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | T-055 part 4 (missions, arena, rooms, raid, privacy, unit XP, matchmaking last), cut from ab0622d | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
-| T-020 after the merge: three tests red in real Unity (run 51913912775): NobodyChoseAFight waits 30 s, two compare floats too exactly | worker | - | claude/T-020-unity | ../Gacha-RPG-T-020 |
-| T-083 on main (PR 94). First real run is being watched; open: its time into client/README.md, look at the pictures | orchestrator | - | - | ../Gacha-RPG-T-083 |
+| T-083: Unity draws all 102 pictures, all Unity tests green (run 51919935511, 14 min 26 s). Red only in measuring: 310 real faults of the look. Cause of 196: the outline of menu words (`ToolkitSurface.cs:207`, `unityTextOutlineWidth`) grows inward and eats small letters, the canvas makes the letters thicker first (`KitArt.LettersMaterial`, FaceDilate). Next free place: the builder repairs it, and looks at the 114 others and the time | next | - | - | ../Gacha-RPG-T-083 |
 
 ## Order into main
 

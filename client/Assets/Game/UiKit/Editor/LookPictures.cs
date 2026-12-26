@@ -14,6 +14,7 @@ namespace Game.UiKit.Editor
             if (!assetPath.Contains("/Resources/Looks/")) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Default;
+            importer.textureShape = TextureImporterShape.Texture2D; // our .meta files hold only a guid, so nothing else says it
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
@@ -24,6 +25,6 @@ namespace Game.UiKit.Editor
             importer.textureCompression = TextureImporterCompression.Uncompressed;
         }
 
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
     }
 }

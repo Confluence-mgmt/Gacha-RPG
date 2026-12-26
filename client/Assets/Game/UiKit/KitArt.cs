@@ -144,7 +144,9 @@ namespace Game.UiKit
             var own = Resources.Load<T>("Looks/" + Look.Name + "/" + name);
             if (own != null) return own;
             var plain = Resources.Load<T>("Looks/" + UiKit.Look.Plain + "/" + name);
-            return plain != null ? plain : throw new InvalidOperationException("no look has " + name);
+            if (plain != null) return plain;
+            var other = Resources.Load("Looks/" + UiKit.Look.Plain + "/" + name);
+            throw new InvalidOperationException("no look has " + name + (other == null ? "" : $" as a {typeof(T).Name}, it is a {other.GetType().Name}"));
         }
     }
 }

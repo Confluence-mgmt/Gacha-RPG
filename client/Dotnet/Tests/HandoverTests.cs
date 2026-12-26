@@ -38,6 +38,7 @@ namespace Game.Client.Tests
             ["Assets/UniversalRenderPipelineGlobalSettings.asset.meta"] = "guid: 1123456789abcdef0123456789abcdef\n",
             ["Assets/DefaultVolumeProfile.asset"] = "  m_Name: DefaultVolumeProfile\n",
             ["Assets/DefaultVolumeProfile.asset.meta"] = "guid: 2123456789abcdef0123456789abcdef\n",
+            ["Assets/Art/UiKit/Resources/Looks/Plain/Pictures/place.png.meta"] = "guid: 3123456789abcdef0123456789abcdef\nTextureImporter:\n  textureShape: 1\n  userData: \n    spriteID: 5e97eb03825dee720800000000000000\n",
             ["Packages/packages-lock.json"] = "{ \"com.cysharp.yetanotherhttphandler\": {\n  \"version\": \"https://github.com/Cysharp/YetAnotherHttpHandler.git?path=src/YetAnotherHttpHandler#c386c1cc48d2e56711c15286cf2769353fdccf07\",\n" +
                 "  \"source\": \"git\",\n  \"hash\": \"c386c1cc48d2e56711c15286cf2769353fdccf07\" },\n  \"com.unity.burst\": { \"version\": \"1.8.25\", \"url\": \"https://packages.unity.com\" } }\n",
             [Settings] = "PlayerSettings:\n  companyName: Game\n  cloudProjectId: \n  framebufferDepthMemorylessMode: 0\n  projectName: \n  organizationId: \n  cloudEnabled: 0\n",
