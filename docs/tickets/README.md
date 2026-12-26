@@ -89,4 +89,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-081 | Shop, menu, friends and town | parallel | T-077 | todo |
 | T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-077, T-078 | todo |
 | T-083 | Real pictures out of Unity | serial | T-040 | todo |
-| T-084 | Selling items | parallel | T-048, T-055 | todo |
+| T-084 | Selling items | parallel | T-048, T-055 | in flight |
