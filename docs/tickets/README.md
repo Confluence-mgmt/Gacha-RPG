@@ -82,8 +82,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
-| T-077 | Menu frame and Home | serial | T-007, T-040 | approved 701218838dc240afde5bb270f373f9f0a853073b |
-| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | todo |
+| T-077 | Menu frame and Home | serial | T-007, T-040 | approved b299be19a2ce693107249525a79e724a57031ea6 |
+| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | in flight |
 | T-079 | Units, equipment and growing | parallel | T-077 | in flight |
 | T-080 | Summon | parallel | T-028, T-077 | in flight |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | in flight |
