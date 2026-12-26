@@ -102,5 +102,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-094 | Art tools for key poses in pixels | parallel | T-036, T-037 | in flight |
 | T-095 | Enough crystals for a free player, every month | parallel | T-049, T-085 | in flight |
 | T-096 | Word lists: what the last review left over | parallel | T-091, T-093 | todo |
-| T-097 | The Unity licence always comes back | parallel | T-073 | todo |
+| T-097 | The Unity licence always comes back | parallel | T-073 | in flight |
 | T-098 | First start: what the last review left over | parallel | T-089, T-029 | todo |
