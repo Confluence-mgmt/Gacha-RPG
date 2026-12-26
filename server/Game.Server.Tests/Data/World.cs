@@ -129,9 +129,12 @@ internal sealed class World : IAsyncDisposable
     public Task<long> RememberedAsync(StepRequest request) => ScalarAsync<long>(
         _shared.Replace(new NpgsqlConnectionStringBuilder(_shared).Database!, Name), "SELECT count(*) FROM requests WHERE request_id = @id", ("id", request.RequestId));
 
-    /// <summary>How many of the server wait for a lock.</summary>
+    /// <summary>
+    /// How many of the server wait for a lock. Not by wait_event: after deadlock_timeout, one second, each of them wakes for a moment to look
+    /// for a deadlock, and then its wait_event is gone although it still has no lock.
+    /// </summary>
     public Task<long> WaitingAsync() => ScalarAsync<long>(
-        _shared, "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = @name", ("name", Name));
+        _shared, "SELECT count(DISTINCT pid) FROM pg_locks JOIN pg_stat_activity USING (pid) WHERE NOT granted AND datname = @name", ("name", Name));
 
     public async ValueTask DisposeAsync()
     {
