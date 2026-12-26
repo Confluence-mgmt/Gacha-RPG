@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T14:45Z | PR 102 approved with main joined
+Heartbeat: 2026-12-26T14:46Z | T-049 begun
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,6 +29,7 @@ Enough to pick each one up again after a crash.
 | T-055 part 4 (PR 107): repaired at 67aaa77, green, second review running. After it T-055 is closed; T-085, T-087 and T-091 stand on it, T-049 is free | reviewer | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-085 raid ranking and what the raid screens need, on top of T-055 part 4, migration 0023 | worker | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
 | T-091 a real word list for names, on top of T-055 part 4 | worker | - | claude/T-091-words | ../Gacha-RPG-T-091 |
+| T-049 economy simulator, on top of T-055 part 4 | worker | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
 | T-087 several breaks in one tap (PR 112): approved at 6923826, merges after PR 107. Follow-ups: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json | orchestrator | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
 
 ## Order into main
