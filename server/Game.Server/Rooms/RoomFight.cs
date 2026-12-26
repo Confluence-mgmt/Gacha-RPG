@@ -61,7 +61,7 @@ public sealed record PaidFight(FightOrder Order, string Stage, string ConfigHash
     }
 
     /// <summary>What the battle needs, and no more: the id in the box and the Luck are nobody else's business.</summary>
-    internal static BattleUnit WithoutSecrets(BattleUnit unit) => new()
+    private static BattleUnit WithoutSecrets(BattleUnit unit) => new()
     {
         Unit = unit.Unit,
         Tier = unit.Tier,
