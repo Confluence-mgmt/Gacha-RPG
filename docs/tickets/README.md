@@ -35,7 +35,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | in flight |
-| T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | todo |
+| T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | in flight |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |

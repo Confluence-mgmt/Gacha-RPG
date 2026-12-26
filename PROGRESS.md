@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T18:17Z | T-078 approved 05990c9
+Heartbeat: 2026-12-26T18:27Z | T-030 begun: brief and designs
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,6 +26,7 @@ Enough to pick each one up again after a crash.
 | T-089 first start and the start after a deletion (PR 122): d316690 is green and in strict review; the builder closes one gap meanwhile (unsent age answer stays on the phone until the server has it), then T-090 | worker, reviewer | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
 | T-029 effects for the five elements, and the leftovers of the impact | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-094 Art tools for key poses | worker | claude/T-094-key-poses | `/home/user/Gacha-RPG-T-094` | R66 decided. Started beside eight open PRs on purpose: the person asked for the art first and it touches only `tools/art/`. T-030 waits for it and for the keys of fal.ai and PixelLab |
+| T-030 Kaeda: brief, eight designs in words, trial prepared; paid part waits for the keys of fal.ai and PixelLab | worker | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | T-085 raid ranking (PR 118): refused at 57ee476 (two slow queries, five rules without a test; it counts right), being repaired, then the last round with the same reviewer. T-088 waits for it | worker | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
 | T-091 word list for names (PR 121): refused at 1b1794b (gamer spellings pass, slow 200-letter texts, words missing, ordinary sentences refused), being repaired; merges after PR 107. No native speaker has read the lists yet | worker | - | claude/T-091-words | ../Gacha-RPG-T-091 |
 | T-049 economy simulator (PR 125): review of 44885e0 refused for small things, repairs under way, last round with the same reviewer | worker | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
