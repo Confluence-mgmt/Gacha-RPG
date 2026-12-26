@@ -4,6 +4,7 @@ using Game.Server.Box;
 using Game.Server.Equipment;
 using Game.Server.Drops;
 using Game.Server.Growth;
+using Game.Server.Selling;
 using Game.Server.Shops;
 using Game.Server.Tests.Box;
 using Newtonsoft.Json.Linq;
@@ -24,6 +25,7 @@ public sealed class EconomyIsReadTests
             growth.Rules,
             Fragments = config.Tables.UnitTable.All.Select(growth.Fragment),
             Equipment = equipment,
+            Selling = SellingTerms.From(config),
             Box = BoxRules.From(config),
             drops.Luck,
             drops.MainAfterClears,
@@ -77,12 +79,12 @@ public sealed class EconomyIsReadTests
               "slots": 11, "slotsFullAtBreaks": 12, "sameKindTwice": true, "maxBreaks": 13, "cooldownPerBreakBp": 14, "stonesPerBreak": 15, "copyBreaksCount": false, "mostCraftedAtOnce": 16,
               "breakStones": { "physical": "bp", "magic": "bm", "defense": "bd", "heal": "bh", "support": "bs" },
               "stars": [
-                { "stars": 4, "powerBp": 17, "levels": [
+                { "stars": 4, "powerBp": 17, "sellGold": 44, "levels": [
                   { "statBp": 18, "strengthBp": 19, "costs": [] },
                   { "statBp": 20, "strengthBp": 21, "costs": [
                     { "kind": "currency", "id": "gold", "count": 22 },
                     { "kind": "material", "count": 23, "byType": { "physical": "cp", "magic": "cm", "defense": "cd", "heal": "ch", "support": "cs" } }] }] },
-                { "stars": 5, "powerBp": 24, "levels": [{ "statBp": 25, "strengthBp": 26, "costs": [] }] }]
+                { "stars": 5, "powerBp": 24, "sellGold": 45, "levels": [{ "statBp": 25, "strengthBp": 26, "costs": [] }] }]
             }
             """);
         equipment["recipes"] = JArray.Parse("""[{ "id": "re", "makes": "it", "afterChapter": 27, "startsAt": "2027-03-01T07:00:00Z", "costs": [{ "kind": "material", "id": "ma", "count": 28 }] }]""");
@@ -121,6 +123,7 @@ public sealed class EconomyIsReadTests
             },
             RecipeStarts = new Dictionary<string, DateTimeOffset> { ["re"] = new(2027, 3, 1, 7, 0, 0, TimeSpan.Zero) },
         }, EquipmentTerms.From(config));
+        Same(new Dictionary<int, int> { [4] = 44, [5] = 45 }, SellingTerms.From(config).GoldByStars);
         Same(new BoxRules
         {
             UnitPlaces = 31,
@@ -160,6 +163,13 @@ public sealed class EconomyIsReadTests
         // 50 tokens for a stone, and 60 for giving it back.
         Assert.Contains("the server cannot use it", Refused("shop", root => ((JArray)root["shops"]![0]!["lines"]!).Add(JObject.Parse(
             """{ "id": "tokens_loop", "gives": [{ "kind": "currency", "id": "dupe_token", "count": 60 }], "price": [{ "kind": "material", "id": "break_stone", "count": 1 }] }"""))));
+        // R61: a medal line gives an item, the item sells for gold, and gold buys the medals again.
+        Assert.Contains("selling eq_worn_storm_glass", Refused("shop", root =>
+        {
+            var lines = (JArray)root["shops"]!.Single(shop => (string?)shop["id"] == "sh_arena")["lines"]!;
+            lines.Add(JObject.Parse("""{ "id": "arena_glass", "gives": [{ "kind": "equipment", "id": "eq_worn_storm_glass", "count": 1 }], "price": [{ "kind": "currency", "id": "arena_medal", "count": 1 }] }"""));
+            lines.Add(JObject.Parse("""{ "id": "arena_medals", "gives": [{ "kind": "currency", "id": "arena_medal", "count": 1 }], "price": [{ "kind": "currency", "id": "gold", "count": 1 }] }"""));
+        }));
 
         static string Refused(string file, Action<JObject> change)
         {
@@ -171,6 +181,20 @@ public sealed class EconomyIsReadTests
             Assert.Contains($"{file}.json", message);
             return message;
         }
+    }
+
+    /// <summary>Banners and drops are proved before a config goes live too, not only at the next start. The validator refuses these as well.</summary>
+    [Theory]
+    [InlineData("banners", "banners[2].featuredShareBp", 10_000, "one that can never come")]
+    [InlineData("drops", "drops[0].entries[0].reward.count", 1_001, "more than the 1000")]
+    public void BannersAndDropsAreProvedToo(string file, string path, int number, string says)
+    {
+        var root = ConfigLoader.Parse(TestConfig.Shipped, file);
+        ((JValue)root.SelectToken(path)!).Value = number;
+        if (file == "drops") (root.SelectToken("drops[0].entries[0].reward")!["kind"], root.SelectToken("drops[0].entries[0].reward")!["id"]) = ("equipment", "eq_worn_storm_glass");
+        var problem = Assert.Single(Game.Server.Configs.ServerConfig.Usable(ConfigLoader.Load(TestConfig.Shipped.With(file, root.ToString()))));
+        Assert.Equal(file, problem.File);
+        Assert.Contains(says, problem.Reason);
     }
 
     /// <summary>The validator refuses these too. Should it miss one like them, the server still says no before players are on it.</summary>

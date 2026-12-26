@@ -19,7 +19,8 @@ public sealed class ShopsOfConfig
         (this.content, this.config, box) = (content, config, BoxRules.From(config));
         Events = new(content.EventRules, content.Events, content.Stages, now);
         Shops = new(content.Rules, content.Shops, Events,
-            config.Tables.UnitTable.All.ToDictionary(unit => unit.Id, unit => new ItemAmount(box.DupeToken, LineOf(unit).Tokens), StringComparer.Ordinal));
+            config.Tables.UnitTable.All.ToDictionary(unit => unit.Id, unit => new ItemAmount(box.DupeToken, LineOf(unit).Tokens), StringComparer.Ordinal),
+            SalesOf(content, config));
 
         Need(content.UnitLuck >= 0, "a unit begins with less than no Luck");
         Need(WalletItems.IsKnown(config, content.EventRules.Gold), $"no currency or material \"{content.EventRules.Gold}\" for what is left over");
@@ -50,6 +51,14 @@ public sealed class ShopsOfConfig
         {
             if (!good) throw new ArgumentException(problem, nameof(content));
         }
+    }
+
+    /// <summary>What the player gets for one piece of each item. Without a price nobody can sell it.</summary>
+    private static Dictionary<string, ItemAmount> SalesOf(ShopContent content, GameConfig config)
+    {
+        var gold = (config.Equipment?.Stars ?? []).Where(line => line.SellGold > 0).DistinctBy(line => line.Stars).ToDictionary(line => line.Stars, line => line.SellGold);
+        return config.Tables.EquipmentTable.All.Where(item => gold.ContainsKey(item.Stars))
+            .ToDictionary(item => item.Id, item => new ItemAmount(content.EventRules.Gold, gold[item.Stars]), StringComparer.Ordinal);
     }
 
     private ShopsOfConfig(ShopsOfConfig before, IEnumerable<string> openStages)

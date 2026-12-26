@@ -3,7 +3,8 @@ using Game.Sim.FromConfig;
 namespace Game.Config.Validator;
 
 /// <summary>What a schema cannot see: links between files, sums, and rows that do not make sense together.</summary>
-internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
+/// <param name="now">Only for what is over: it is no longer compared with the numbers of today.</param>
+internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTimeOffset now)
 {
     private const int Whole = 10_000;
     /// <summary>So many places the sim has: Skill and EnemySkill2 to 4.</summary>
@@ -414,6 +415,10 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
                 Bad(file, id, "nobody can earn it: no banner, stage drop, bonus goal, shop, login, mission, goal of guilds, first battle with somebody, event, the arena, the Weekly Raid or recipe gives it. If that is meant, say why in \"unearnable\"");
         }
         foreach (var u in tables.UnitTable.All.Where(u => !u.Starter)) Check("units", RewardKind.Unit, u.Id, u.Unearnable);
+        // Section 9.3: two caps for Luck. Whoever is only won or bought is farmed.
+        var summoned = OpenBanners.Where(b => b.Kind != BannerKind.Equipment).SelectMany(b => b.Featured is { } best ? b.Pool.Append(best) : b.Pool).Concat(config.Story?.FirstSession.FreeSummon.Pool ?? []).ToHashSet(StringComparer.Ordinal);
+        foreach (var u in tables.UnitTable.All.Where(u => !u.Starter && !u.Farmed && u.Unearnable == null && sources.Contains((RewardKind.Unit, u.Id)) && !summoned.Contains(u.Id)))
+            Bad("units", u.Id, "comes from no banner, no free summon and is no starter, so it is farmed. Say so with \"farmed\": true, or it gets the Luck cap of a summoned one");
         foreach (var e in tables.EquipmentTable.All) Check("equipment", RewardKind.Equipment, e.Id, e.Unearnable);
         foreach (var m in tables.MaterialTable.All) Check("growth", RewardKind.Material, m.Id, m.Unearnable);
         foreach (var c in tables.CurrencyTable.All) Check("shop", RewardKind.Currency, c.Id, c.Unearnable);

@@ -60,6 +60,10 @@ public class GoodsConfigTests
         ["a start that falls"] = () => Luck("starts with 6 to 5 Luck", r => r["startLowest"] = 6),
         ["a start above a cap"] = () => Luck("starts with 1 to 61 Luck", r => r["startHighest"] = 61),
 
+        ["a bought unit above a cap"] = () => new("shop", "rules.unitLuck", "starts with 61 Luck, which is above a cap", ("shop", r => r["rules"]!["unitLuck"] = 61)),
+        ["a Luck table that is the one of the main item"] = () => new("stages", "fire_giant_advanced", "is one of its drops too", ("stages", r => Of(r["stages"]!, "fire_giant_advanced")["luckTable"] = Of(r["stages"]!, "fire_giant_advanced")["drops"]!.Last!.DeepClone())),
+        ["a unit that is only sold"] = () => new("units", "u05", "so it is farmed", ("stages", r => r["rules"]!["firstSession"]!["freeSummon"]!["pool"]!.Single(id => (string?)id == "u05").Remove()),
+            ("shop", r => Of(Of(r["shops"]!, "sh_tokens")["lines"]!, "tokens_break_stone")["gives"] = JArray.Parse("""[{ "kind": "unit", "id": "u05", "count": 1 }]"""))),
         ["a farmed starter"] = () => Farmed("u_other", "is farmed and a starter") with { Changes = [("units", r => (Of(r["units"]!, "u_other")["farmed"], Of(r["units"]!, "u_other")["starter"]) = (true, true))] },
         ["a farmed unit in a pool"] = () => Farmed("u_other", "but the banner banner_launch_limited has it"),
         ["a farmed unit as the featured one"] = () => Farmed("u_fire_attacker_01", "but the banner banner_launch_limited has it"),
@@ -67,6 +71,22 @@ public class GoodsConfigTests
 
         ["a start that is no date"] = () => Banner("startsAt 2027-02-30T04:00:00Z is no date", r => r["startsAt"] = "2027-02-30T04:00:00Z"),
         ["an end before the start"] = () => Banner("endsAt 2027-01-01T04:00:00Z is not after startsAt 2027-01-02T04:00:00Z", r => (r["startsAt"], r["endsAt"]) = ("2027-01-02T04:00:00Z", "2027-01-01T04:00:00Z")),
+        ["an end at the start"] = () => Banner("endsAt 2027-01-02T04:00:00Z is not after startsAt 2027-01-02T04:00:00Z", r => (r["startsAt"], r["endsAt"]) = ("2027-01-02T04:00:00Z", "2027-01-02T04:00:00Z")),
+        ["a featured one of fewer stars"] = () => Banner("features eq_polished_mending_chime, which is Star4 and not of the best tier, Star5", r =>
+        {
+            r["pool"]!.Single(id => (string?)id == "eq_polished_mending_chime").Remove();
+            r["featured"] = "eq_polished_mending_chime";
+        }),
+        ["others that can never come"] = () => Banner("gives only the featured one of the tier Star5", r => r["featuredShareBp"] = 10_000),
+        ["one counter for two best tiers"] = () => new("banners", "ba_z", "with a banner of another best tier", ("banners", r =>
+        {
+            var other = (JObject)Of(r["banners"]!, "ba_equipment_01").DeepClone();
+            (other["id"], other["featuredShareBp"], other["ratesBp"]!["star5"], other["ratesBp"]!["star4"]) = ("ba_z", 0, 0, 2_300);
+            Drop(other, "featured");
+            foreach (var best in other["pool"]!.Take(5).ToArray()) best.Remove();
+            ((JArray)r["banners"]!).Add(other);
+        }
+        )),
         ["a rise that never begins"] = () => Banner("needs", r => r["softFrom"] = 0) with { Reason = "the chance rises only with both" },
         ["a rise of nothing"] = () => Banner("the chance rises only with both", r => r["softStepBp"] = 0),
         ["no guarantee"] = () => Banner("has no hardAt", r => Drop(r, "hardAt")),
@@ -87,6 +107,9 @@ public class GoodsConfigTests
         ["a line that gives what it costs"] = () => Line("sh_tokens", "tokens_break_stone", "gives dupe_token and costs it", l => l["gives"]![0]!.Replace(JObject.Parse("""{ "kind": "currency", "id": "dupe_token", "count": 60 }"""))),
         ["a price of something unknown"] = () => Line("sh_tokens", "tokens_break_stone", "currency \"silver\"", l => l["price"]![0]!["id"] = "silver"),
         ["a gift of something unknown"] = () => Line("sh_tokens", "tokens_break_stone", "material \"gone\"", l => l["gives"]![0]!["id"] = "gone"),
+        ["more than anybody can hold"] = () => Line("sh_tokens", "tokens_break_stone", "gives 1000000 break_stone, and nobody can hold more than 999999", l => l["gives"]![0]!["count"] = 1_000_000),
+        ["an item that sells for its price"] = () => Line("sh_supplies", "supplies_item_places", "gold, and what is in it sells for", l =>
+            (l["price"], l["gives"]) = (JArray.Parse("""[{ "kind": "currency", "id": "gold", "count": 1 }]"""), JArray.Parse("""[{ "kind": "equipment", "id": "eq_worn_mending_chime", "count": 1 }]"""))),
         ["places with an id"] = () => Line("sh_supplies", "supplies_item_places", "places in the box have no id", l => l["gives"]![0]!["id"] = "gold"),
         ["more places than anybody can buy"] = () => Line("sh_supplies", "supplies_unit_places", "gives 1001 places, and nobody can buy more than 1000", l => l["gives"]![0]!["count"] = 1001),
         ["a stock for no event"] = () => Line("sh_guild", "guild_soul", "its shop belongs to no event", l => l["stock"]!["per"] = "event"),
@@ -101,6 +124,10 @@ public class GoodsConfigTests
         ["an event without a currency"] = () => Event("currency is missing", e => Drop(e, "currency")),
         ["an event that forgets the rest"] = () => Event("leftoverGold is missing", e => Drop(e, "leftoverGold")),
         ["an event that ends before it starts"] = () => Event("endsAt 2027-02-15T04:00:00Z is not after startsAt", e => e["endsAt"] = "2027-02-15T04:00:00Z"),
+        ["an event that ends when it starts"] = () => Event("is not after startsAt", e => e["endsAt"] = e["startsAt"]),
+        ["an event that outlives the calendar"] = () => Event("endsAt 9999-12-31T04:00:00Z is too late", e => e["endsAt"] = "9999-12-31T04:00:00Z"),
+        ["a closed event with a shop for every day"] = () => Waiting("sh_guild", "is closed and names sh_guild, a shop for every day"),
+        ["a closed event with the shop of another"] = () => Waiting("sh_market", "has the shop sh_market, and so has ev_market_01. A closed event closes its shop"),
         ["an event with a shop that is not there"] = () => Event("shop \"gone\"", e => e["shop"] = "gone"),
         ["an event with money of all"] = () => Event("must be Event", e => e["currency"] = "gold"),
         ["a collection with nothing per energy"] = () => Event("needs currencyPerEnergy", e => Drop(e, "currencyPerEnergy")),
@@ -116,6 +143,7 @@ public class GoodsConfigTests
         ["a unit event with a stage that gives nothing"] = () => UnitEvent("each of its stages needs the currency", e => Drop(e["stages"]![0]!, "currency")),
         ["a unit event with too few levels"] = () => UnitEvent("has 3 levels and 1 co-op bosses, the rules say 4 and 1", e => e["stages"]![0]!.Remove()),
         ["a unit event without a boss"] = () => UnitEvent("has 5 levels and 0 co-op bosses", e => e["stages"]![4]!["coopBoss"] = false),
+        ["a unit event with two bosses"] = () => UnitEvent("has 4 levels and 2 co-op bosses, the rules say 4 and 1", e => ((JArray)e["stages"]!).Add(JObject.Parse("""{ "stage": "s1_5", "currency": 5, "coopBoss": true }"""))),
         ["a stage twice"] = () => UnitEvent("s1_2", e => e["stages"]![0]!["stage"] = "s1_2"),
         ["a stage that is not there"] = () => UnitEvent("stage \"gone\"", e => e["stages"]![0]!["stage"] = "gone"),
     };
@@ -127,6 +155,9 @@ public class GoodsConfigTests
         ((JArray)r["events"]!).Add(other);
     }
     ));
+
+    private static Case Waiting(string shop, string reason) => new("events", "ev_wait", reason,
+        ("events", r => ((JArray)r["events"]!).Add(new JObject { ["id"] = "ev_wait", ["closed"] = "a test", ["shop"] = shop, ["stages"] = new JArray() })));
 
     public static TheoryData<string> CaseNames => [.. Cases.Keys];
 
@@ -150,13 +181,35 @@ public class GoodsConfigTests
     {
         string[] Unearned(ConfigFiles files) => [.. Check(files).Where(p => p.Reason.StartsWith("nobody can earn it", StringComparison.Ordinal)).Select(p => p.Id)];
         Assert.Contains("eq_storm_glass", Unearned(Sample.Change(Sample.Shipped, "banners", r => Of(r["banners"]!, "ba_equipment_01")["closed"] = "a test")));
-        Assert.Contains("market_bell", Unearned(Sample.Change(Sample.Shipped, "events", r => r["events"]![0]!["closed"] = "a test")));
+        var waits = Sample.Change(Sample.Shipped, "events", r => r["events"]![0]!["closed"] = "a test");
+        Assert.Contains("market_bell", Unearned(waits));
+        // Its shop is closed with it, so nobody can spend them either.
+        Assert.Contains(Check(waits), p => p.Id == "market_bell" && p.Reason.StartsWith("nobody can use it", StringComparison.Ordinal));
         // When nobody has medals, what costs medals does not count.
         var onlyThere = Sample.Change(Sample.Change(Sample.Shipped, "drops", r => Swap(r["drops"]!, "boost_hp_king")), "shop", r => Of(Of(r["shops"]!, "sh_market")["lines"]!, "market_boost_hp_king").Remove())
             .With("arena", Sample.Shipped.Text("arena")!.Replace("arena_medal", "gold", StringComparison.Ordinal));
         Assert.Contains("boost_hp_king", Unearned(onlyThere));
         Assert.DoesNotContain("boost_hp_king", Unearned(onlyThere
             .With("drops", Sample.Change(onlyThere, "drops", r => Of(r["drops"]!, "dr_l01_gold")["entries"]![0]!["reward"]!["id"] = "arena_medal").Text("drops"))));
+    }
+
+    /// <summary>The rules may change after an event is over, and it stays in the file for ever. Until its last moment they count.</summary>
+    [Fact]
+    public void WhatIsOverIsNotJudgedByTheRulesOfToday()
+    {
+        var made = UnitEvent("", e => e["stages"]![0]!.Remove());
+        var files = made.Changes.Aggregate(made.Files, (all, change) => Sample.Change(all, change.File, change.Change));
+        var end = Moment.Read(Shipped.Tables.GameEventTable.FindById("ev_market_01").EndsAt!);
+        Assert.Contains(At(end.AddTicks(-1)), IsAboutLevels);
+        Assert.DoesNotContain(At(end), IsAboutLevels);
+
+        static bool IsAboutLevels(ConfigProblem problem) => problem.Reason.Contains("the rules say 4 and 1", StringComparison.Ordinal);
+        IReadOnlyList<ConfigProblem> At(DateTimeOffset now) => new ConfigValidator(clock: new Clock(now)).Check(files);
+    }
+
+    private sealed class Clock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private static void Swap(JToken drops, string gone)
@@ -210,7 +263,7 @@ public class GoodsConfigTests
         Assert.Equal((1, 1000, 1000), (Shipped.Shops!.UnitLuck, Shipped.Shops.MostUnitPlaces, Shipped.Shops.MostItemPlaces));
     }
 
-    /// <summary>What we chose: somebody who spends about 250 energy a day for the 14 days can empty the shop of the event, and not in one day.</summary>
+    /// <summary>What we chose: the shop costs 6,000, so about 430 energy a day for the 14 days empty it. At least 250 a day, and no more than a day gives.</summary>
     [Fact]
     public void AnEventIsAsLargeAsItsTime()
     {

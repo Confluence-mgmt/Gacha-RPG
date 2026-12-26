@@ -1,0 +1,259 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Game.UiKit.Tests
+{
+    /// <summary>A whole screen on a surface that only writes down what it is told: order, fingers, redrawing, leaving.</summary>
+    public sealed class LiveScreenTests
+    {
+        private static readonly Glass Tall = KitFiles.Glasses[0].Glass, Small = KitFiles.Glasses[1].Glass;
+
+        [Test]
+        public void AListLiesOverWhatIsBehindItAndUnderWhatComesAfter()
+        {
+            var layout = KitFiles.Layout("stages");
+            var paper = new Paper();
+            Open(layout, paper);
+            Assert.AreEqual("Place", paper.Order[0]);
+            CollectionAssert.AreEqual(Composer.Order(layout.Elements).Select(e => e.Id), paper.Order.Where(o => o != "(list)"));
+            Assert.AreEqual(1, paper.Order.Count(o => o == "(list)"));
+            Assert.AreEqual(paper.Order.IndexOf("Event") - 1, paper.Order.IndexOf("(list)"), "the list comes right before its first row");
+
+            // Also when somebody draws the rows with something else between them: Unity has one list, and so has the preview.
+            var mixed = new ScreenLayout("x", new[] { E("Back", "art", "fill"), E("Row 1", "list-row", "list"), E("Foot", "bottom-bar", "bottom"), E("Row 2", "list-row", "list") });
+            paper = new Paper();
+            var live = Open(mixed, paper);
+            CollectionAssert.AreEqual(new[] { "Back", "(list)", "Row 1", "Row 2", "Foot" }, paper.Order);
+            CollectionAssert.AreEqual(new[] { "Back", "Row 1", "Row 2", "Foot" }, live.Pieces.Select(p => p.Id.Split('/')[0]).Distinct());
+            CollectionAssert.AreEqual(live.Pieces.Select(p => p.Id), Composer.Pieces(mixed, new Placing(Tall, mixed), KitFiles.Plain()).Select(p => p.Id), "what the preview draws");
+        }
+
+        [Test]
+        public void ANumberThatCountsAndAKnobBuildNothing()
+        {
+            var layout = new ScreenLayout("x", new[] { E("Gold", "currency-chip", "top", e => (e.Text, e.Icon) = ("100", "gold")), E("Loud", "slider", "bottom", e => e.Value = .5f) });
+            var paper = new Paper();
+            var live = Open(layout, paper);
+            var built = paper.Order.Count;
+            live.Now = 1000;
+            live.Roll("Gold", 100, 2500);
+            for (var i = 0; i < 60; i++) live.Now += 16;
+            Assert.AreEqual("2,500", live.Part("Gold").Text);
+            Assert.AreEqual("2,500", paper.Now["Gold/Number"].Text);
+            Assert.That(paper.Altered, Is.InRange(10, 60));
+            var hand = paper.Hands["Loud"];
+            hand.Down(300, 5);
+            for (var x = 300; x < 700; x += 10) hand.Move(x, 5);
+            hand.Up(true);
+            Assert.That(paper.Now["Loud/Knob"].Box.MiddleX, Is.EqualTo(690).Within(.1f));
+            Assert.AreEqual(built, paper.Order.Count, "a part was built again: " + paper.Order.Last());
+            paper.Altered = 0;
+            live.Now += 16;
+            Assert.AreEqual(0, paper.Altered, "nothing changed");
+            live.Change("Gold", e => e.State = State.Disabled);
+            Assert.AreEqual(built + 1, paper.Order.Count, "another state has other pieces");
+        }
+
+        [Test]
+        public void ItSaysClosedAlsoWhenItIsBuiltAgainOnItsWayOut()
+        {
+            foreach (var way in new[] { Way.Page, Way.Fade, Way.PopUp })
+            {
+                var live = Open(KitFiles.Layout("home"), new Paper(), way);
+                var closed = 0;
+                live.Closed += () => closed++;
+                live.Now = 1000;
+                Assert.IsFalse(live.Over());
+                live.Close();
+                live.Now = 1100;
+                var paper = new Paper();
+                live.Build(paper, KitFiles.Tiny(), Small); // another look, a turned tablet
+                Assert.IsFalse(live.Press("Quests"), way + ": it takes taps again");
+                Assert.IsFalse(live.Over());
+                Assert.AreEqual(0, closed);
+                live.Now = 1200;
+                Assert.IsFalse(live.Over(), "it stands for one more picture, so that the next screen can be built");
+                Assert.AreEqual(1, closed, way.ToString());
+                Assert.IsTrue(live.Over());
+                Assert.AreEqual(1, closed);
+            }
+
+            // Closed before there ever was a picture of it.
+            var early = new LiveScreen(KitFiles.Layout("home"), Way.Page);
+            var said = false;
+            early.Closed += () => said = true;
+            early.Close();
+            early.Over();
+            Assert.IsTrue(said);
+        }
+
+        [Test]
+        public void TheFigureOfHomeTakesATapAndASwipe()
+        {
+            var paper = new Paper();
+            var live = Open(KitFiles.Layout("home"), paper);
+            var heard = Listen(live);
+            live.Now = 1000;
+            var hand = paper.Hands["Figure"];
+            hand.Down(500, 900);
+            hand.Move(512, 890);
+            hand.Up(true);
+            Assert.AreEqual(new Box(370, 770, 260, 260), paper.Lights["Figure"], "the light is at the finger");
+            hand.Down(700, 900);
+            hand.Move(600, 905);
+            hand.Up(true);
+            hand.Down(500, 900);
+            hand.Move(640, 905);
+            hand.Up(false);
+            hand.Down(500, 900);
+            hand.Move(550, 900);
+            hand.Up(true);
+            CollectionAssert.AreEqual(new[] { "tap Figure", "swipe Figure 1", "swipe Figure -1" }, heard, "and too short a swipe is nothing");
+            hand.Down(700, 900);
+            live.Close();
+            hand.Move(500, 900);
+            hand.Up(true);
+            Assert.AreEqual(3, heard.Count, "it is on its way out");
+        }
+
+        /// <summary>Teams, groups of the shop, pages of a banner: over parts that take taps themselves.</summary>
+        [Test]
+        public void AStripOfPagesTurnsAndItsCardsStillTakeATap()
+        {
+            var paper = new Paper();
+            var live = Open(KitFiles.Layout("prepare"), paper);
+            var heard = Listen(live);
+            live.Now = 1000;
+            var card = paper.Hands["Member 3"];
+            card.Down(700, 700);
+            Assert.That(live.Part("Member 3").Swipe, Is.EqualTo("Team"));
+            card.Move(300, 720);
+            card.Up(false);
+            live.Now = 2000;
+            Assert.AreEqual(Pose.Still, paper.Poses["Member 3"], "the finger went over it, it is not pressed any more");
+            card.Down(700, 700);
+            card.Up(true);
+            CollectionAssert.AreEqual(new[] { "swipe Team 1", "tap Member 3" }, heard);
+        }
+
+        [Test]
+        public void InAListUpAndDownMovesTheListAndSidewaysTurnsThePage()
+        {
+            var layout = new ScreenLayout("x", new[]
+            {
+                E("Offer", "banner-card", "list", e => (e.Text, e.Swipe) = ("A", "Group")), E("Loud", "slider", "list", e => e.Value = .5f), E("Row", "list-row", "list", e => e.Text = "A"),
+            });
+            var paper = new Paper();
+            var live = Open(layout, paper);
+            var heard = Listen(live);
+            live.Now = 1000;
+            foreach (var id in new[] { "Offer", "Loud", "Row" })
+            {
+                paper.Hands[id].Down(500, 500);
+                Assert.IsTrue(paper.Hands[id].Move(505, 485), "that may still be a tap");
+                Assert.IsFalse(paper.Hands[id].Move(510, 440), id + " keeps the finger from the list");
+                Assert.IsFalse(paper.Hands[id].Move(300, 440), id + " wants it back");
+                paper.Hands[id].Up(true);
+            }
+            CollectionAssert.IsEmpty(heard);
+            Assert.IsTrue(paper.Hands["Offer"].Move(0, 0) == false, "no finger, no answer");
+            paper.Hands["Offer"].Down(500, 500);
+            Assert.IsTrue(paper.Hands["Offer"].Move(400, 510));
+            Assert.IsTrue(paper.Hands["Offer"].Sideways);
+            Assert.IsTrue(paper.Hands["Offer"].Move(380, 700), "once to the side it stays ours");
+            paper.Hands["Offer"].Up(true);
+            paper.Hands["Loud"].Down(500, 500);
+            Assert.IsTrue(paper.Hands["Loud"].Move(600, 510));
+            paper.Hands["Row"].Down(500, 500);
+            paper.Hands["Row"].Cancel();
+            paper.Hands["Row"].Up(true);
+            CollectionAssert.AreEqual(new[] { "swipe Group 1", "slide Loud" }, heard);
+        }
+
+        [Test]
+        public void OneLookIsMadeOnceForAllScreensThatWearIt()
+        {
+            var made = new List<Thing>();
+            var all = new Shared<Thing>(name =>
+            {
+                made.Add(new Thing(name));
+                return made.Last();
+            });
+            var first = all.Rent("Plain");
+            Assert.AreSame(first, all.Rent("Plain"));
+            all.Rent("Tiny");
+            all.Return("Plain");
+            Assert.IsFalse(first.Gone, "somebody still wears it");
+            all.Return("Plain");
+            Assert.IsTrue(first.Gone);
+            Assert.AreNotSame(first, all.Rent("Plain"));
+            CollectionAssert.AreEqual(new[] { "Plain", "Tiny", "Plain" }, made.Select(m => m.Name));
+        }
+
+        private static List<string> Listen(LiveScreen live)
+        {
+            var heard = new List<string>();
+            live.Tapped += id => heard.Add("tap " + id);
+            live.Swiped += (name, way) => heard.Add("swipe " + name + " " + way);
+            live.Slid += (id, _) => heard.Add("slide " + id);
+            return heard;
+        }
+
+        private static LiveScreen Open(ScreenLayout layout, Paper paper, Way way = Way.Page)
+        {
+            var live = new LiveScreen(layout, way);
+            live.Build(paper, KitFiles.Plain(), Tall);
+            return live;
+        }
+
+        private static Element E(string id, string part, string at, Action<Element>? more = null)
+        {
+            var e = new Element { Id = id, Part = part, At = at, Numbers = new float[] { 100, id == "Loud" ? 900 : 400, 800, 140 } };
+            more?.Invoke(e);
+            return e;
+        }
+
+        private sealed class Thing : IDisposable
+        {
+            public Thing(string name) => Name = name;
+            public string Name { get; }
+            public bool Gone { get; private set; }
+            public void Dispose() => Gone = true;
+        }
+
+        private sealed class Paper : IKitSurface
+        {
+            public List<string> Order { get; } = new List<string>();
+            public Dictionary<string, Piece> Now { get; } = new Dictionary<string, Piece>();
+            public Dictionary<string, Hand> Hands { get; } = new Dictionary<string, Hand>();
+            public Dictionary<string, Box> Lights { get; } = new Dictionary<string, Box>();
+            public Dictionary<string, Pose> Poses { get; } = new Dictionary<string, Pose>();
+            public int Altered { get; set; }
+
+            public void List(Box window, float height) => Order.Add("(list)");
+
+            public void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList)
+            {
+                Assert.AreEqual(inList, Order.Contains("(list)") && inList, "no list for " + part);
+                Order.Add(part);
+                foreach (var p in pieces) Now[p.Id] = p;
+            }
+
+            public void Alter(string part, Piece piece)
+            {
+                Altered++;
+                Assert.IsTrue(Now[piece.Id].SameBuild(piece));
+                Now[piece.Id] = piece;
+            }
+
+            public void Touch(string part, Box place, Hand hand) => Hands.Add(part, hand);
+            public void Pose(string part, Pose pose) => Poses[part] = pose;
+            public void Light(string part, Box place) => Lights[part] = place;
+            public IReadOnlyList<Box> InkOf(Piece piece) => Array.Empty<Box>();
+            public void ShowWords(bool on) { }
+            public void Dispose() { }
+        }
+    }
+}

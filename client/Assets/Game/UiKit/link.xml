@@ -1,0 +1,4 @@
+<linker>
+  <!-- Newtonsoft.Json fills Element through reflection, and IL2CPP removes what nobody calls by name. -->
+  <assembly fullname="Game.UiKit" preserve="all" />
+</linker>

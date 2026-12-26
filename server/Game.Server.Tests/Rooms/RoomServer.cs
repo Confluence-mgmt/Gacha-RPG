@@ -9,6 +9,7 @@ using Game.Server.Configs;
 using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Drops;
+using Game.Server.Growth;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
 using Game.Server.Progress;
@@ -136,6 +137,9 @@ internal sealed class RoomServer : IAsyncDisposable
 {
     public const int Energy = 7;
 
+    /// <summary>For each unit after a win in r_rats. Odd, so that half of it must be rounded, and four wins do not reach the cap of the units here.</summary>
+    public const int UnitXp = 35;
+
     /// <summary>What the first look at a new player finds.</summary>
     public const int FullEnergy = 60;
 
@@ -151,7 +155,7 @@ internal sealed class RoomServer : IAsyncDisposable
             """),
         ("stages", $$"""
             { "stages": [
-              { "id": "st_rats", "energy": {{Energy}}, "drops": ["d_raid"], "luckTable": "d_luck", "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }, { "enemy": "e_rat", "xMilli": 11000, "depthMilli": 1000 }] }] },
+              { "id": "st_rats", "energy": {{Energy}}, "unitXp": {{UnitXp}}, "drops": ["d_raid"], "luckTable": "d_luck", "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }, { "enemy": "e_rat", "xMilli": 11000, "depthMilli": 1000 }] }] },
               { "id": "st_tough", "energy": 11, "waves": [{ "enemies": [{ "enemy": "e_tough", "xMilli": 9000, "depthMilli": 2000 }] }] },
               { "id": "st_giant", "energy": 13, "waves": [{ "enemies": [{ "enemy": "e_giant", "xMilli": 9000, "depthMilli": 2000 }] }] }] }
             """),
@@ -517,6 +521,14 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
     {
         await server.UntilAsync(() => LastAsync().Result is { EnergyComes: false }, what: "the energy");
         return await EnergyAsync();
+    }
+
+    /// <summary>All XP that each unit of the box ever got, by its kind.</summary>
+    public async Task<Dictionary<string, int>> UnitXpAsync()
+    {
+        using var phone = server.Server.Connect(account.Token);
+        var rules = GrowthBook.Of(RoomServer.Config).Rules;
+        return (await phone.BoxAsync()).Units.ToDictionary(unit => unit.Unit, unit => unit.Xp + rules.TotalXp(unit.Level), StringComparer.Ordinal);
     }
 
     public Task<long> RankXpAsync() => ScalarAsync<long>(server.Server.Database, "SELECT coalesce((SELECT xp FROM rank_xp WHERE player_id = @me), 0)::bigint", ("me", Id));

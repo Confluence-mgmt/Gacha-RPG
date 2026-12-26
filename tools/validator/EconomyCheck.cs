@@ -44,6 +44,7 @@ internal sealed partial class LinkCheck
         foreach (var unit in tables.UnitTable.All) CheckGrowing(unit, growth, equipment);
 
         CheckLevels(equipment);
+        CheckSelling(equipment);
         foreach (var item in tables.EquipmentTable.All) CheckItem(item, equipment);
         foreach (var recipe in tables.CraftRecipeTable.All)
         {
@@ -150,6 +151,27 @@ internal sealed partial class LinkCheck
         }
 
         static string KeyOf(Cost cost) => cost.ByType == null ? cost.Id : string.Join("/", cost.ByType.All().Values);
+    }
+
+    /// <summary>Whoever makes or buys an item for gold and sells it again must have less gold afterwards, or it is a mine without a bottom.</summary>
+    private void CheckSelling(EquipmentRules rules)
+    {
+        var lines = rules.Stars.OrderBy(line => line.Stars).ToList();
+        foreach (var (few, more) in lines.Zip(lines.Skip(1)))
+            if (more.SellGold < few.SellGold) Bad("equipment", "rules.stars", $"one with {more.Stars} stars sells for {more.SellGold} gold, less than the {few.SellGold} for {few.Stars} stars");
+
+        var gold = tables.CurrencyTable.All.Where(currency => currency.Kind == CurrencyKind.Gold).Select(currency => currency.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var recipe in tables.CraftRecipeTable.All)
+            if (GoldFor(recipe.Makes, 1) is { } back && recipe.Costs.Where(IsGold).ToList() is { Count: > 0 } paid && paid.Sum(cost => (long)cost.Count) is var price && back >= price)
+                Bad("equipment", recipe.Id, $"costs {price} gold, and what it makes sells for {back}");
+        // Longer ways, over a currency or a unit, are for the check of the server (config/README.md).
+        foreach (var line in ShopLines.Where(line => line.Price.All(IsGold)))
+            if (line.Gives.Where(gain => gain.Kind == RewardKind.Equipment).Sum(gain => GoldFor(gain.Id ?? "", gain.Count) ?? 0) is > 0 and var back && line.Price.Sum(cost => (long)cost.Count) is var price && back >= price)
+                Bad("shop", line.Id, $"costs {price} gold, and what is in it sells for {back}");
+
+        bool IsGold(Cost cost) => cost.Kind == RewardKind.Currency && gold.Contains(cost.Id);
+
+        long? GoldFor(string item, int count) => tables.EquipmentTable.TryFindById(item, out var its) && lines.Find(line => line.Stars == its.Stars) is { } line ? (long)line.SellGold * count : null;
     }
 
     /// <summary>Section 8: an item with fewer stars is the 5-star one with a share of its power.</summary>

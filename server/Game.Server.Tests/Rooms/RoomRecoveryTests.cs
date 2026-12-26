@@ -65,6 +65,7 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         await server.ToTheEndAsync(ann, cid);
         await server.UntilAsync(() => bob.Result is not null);
         Assert.Equal(("won owed f", 0, 0, 0L), (await server.FightRowAsync(bob.Id), await bob.HasAsync("ma_tooth"), await bob.HasAsync("dupe_token"), await bob.RankXpAsync()));
+        Assert.All((await bob.UnitXpAsync()).Values, xp => Assert.Equal(0, xp));
         Assert.True((await bob.LastAsync())!.RewardComes);
 
         await RepairAsync(server, "room_fighters");
@@ -79,6 +80,13 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         var last = await bob.LastAsync();
         Assert.Equal((RoomOutcome.Won, false, 2), (last!.Outcome, last.RewardComes, last.Reward!.First.People.Length));
         Assert.Equal((RoomServer.RankXp, RoomServer.RankXp), (last.Reward.Rank!.Gained, await bob.RankXpAsync()));
+        // R50: the XP of the units came with it, once, only for those that fought, and the stored reward has them.
+        foreach (var player in players)
+        {
+            var fought = (await player.LastAsync())!.Reward!.Units;
+            Assert.Equal(player == ann ? 2 : 1, fought.Length); // the host fills the free seat
+            Assert.All(await player.UnitXpAsync(), unit => Assert.Equal(fought.Any(one => one.Unit == unit.Key) ? RoomServer.UnitXp : 0, unit.Value));
+        }
     }
 
     /// <summary>The host uses up the names of every change that could end the fight, for days. All are easy to work out.</summary>

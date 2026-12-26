@@ -231,7 +231,7 @@ namespace Game.Client.Tests
         public void SharedCodeIsLinkedNeverCopied()
         {
             var package = Path.Combine(Client, "Packages/com.game.shared");
-            foreach (var (name, home) in new[] { ("Game.Sim", "sim"), ("Game.Config", "shared"), ("Game.Contracts", "shared"), ("Game.Strings", "shared") })
+            foreach (var (name, home) in new[] { ("Game.Sim", "sim"), ("Game.Sim.FromConfig", "sim"), ("Game.Config", "shared"), ("Game.Contracts", "shared"), ("Game.Strings", "shared") })
             {
                 var linked = Path.Combine(package, name, "Linked");
                 Assert.IsTrue(Directory.Exists(linked), "run client/ci/prepare.sh first");
