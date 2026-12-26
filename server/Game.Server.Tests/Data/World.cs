@@ -130,8 +130,8 @@ internal sealed class World : IAsyncDisposable
         _shared.Replace(new NpgsqlConnectionStringBuilder(_shared).Database!, Name), "SELECT count(*) FROM requests WHERE request_id = @id", ("id", request.RequestId));
 
     /// <summary>
-    /// How many of the server wait for a lock. Not by wait_event: after deadlock_timeout, one second, each of them wakes for a moment to look
-    /// for a deadlock, and then its wait_event is gone although it still has no lock.
+    /// How many of the server wait for a lock. Not by wait_event: each of them wakes for a moment, once after deadlock_timeout and every
+    /// second for our client_connection_check_interval (Database.cs), and then its wait_event is gone although it still has no lock.
     /// </summary>
     public Task<long> WaitingAsync() => ScalarAsync<long>(
         _shared, "SELECT count(DISTINCT pid) FROM pg_locks JOIN pg_stat_activity USING (pid) WHERE NOT granted AND datname = @name", ("name", Name));
