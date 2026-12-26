@@ -1,0 +1,132 @@
+using Game.Config;
+using Game.Contracts;
+using Game.Server.Progress;
+using Game.Server.Wallet;
+
+namespace Game.Economy;
+
+/// <summary>
+/// Decides like a sensible player: first what gives something only once, then what the units need next. Nothing in here knows a number of the
+/// game. How often and how long somebody plays stands in players.json.
+/// </summary>
+public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, int secondsBetweenFights)
+{
+    private readonly BalanceLimits _limits = rules.Config.Combat.Difficulty!.Limits;
+    private DateTimeOffset _end;
+    private int _joins, _arena, _refills;
+    private int _rooms;
+
+    /// <summary>With which units the player first came to a boss. <see cref="RealFights"/> plays with them.</summary>
+    public Dictionary<string, BattleUnit[]> Teams { get; } = new(StringComparer.Ordinal);
+
+    /// <param name="dayStart">Of the game.</param>
+    /// <param name="day">Counted from 1.</param>
+    public void PlayDay(DateTimeOffset dayStart, int day)
+    {
+        // Paid for in the store, also when nobody plays. What comes each day has to be fetched.
+        var plays = day == 1 || dice.Percent(habits.PlaysPercent);
+        foreach (var bought in habits.Buys.Where(buy => buy.IsOn(day) && (plays || buy.Every != 1))) player.Purse.Get(WalletItems.Crystals, bought.Crystals, Purse.Bought);
+        if (!plays) return;
+        (_joins, _arena, _refills) = (0, 0, 0);
+        for (var visit = 0; visit < habits.SessionHours.Count; visit++)
+        {
+            // The account is made with the first tap, not hours before.
+            player.Now = day == 1 && visit == 0 ? player.Now : dayStart.AddHours(habits.SessionHours[visit]);
+            Visit(isLast: visit == habits.SessionHours.Count - 1, shops: visit == 0 && (day % 7 == 0));
+        }
+    }
+
+    private void Visit(bool isLast, bool shops)
+    {
+        _end = player.Now.AddMinutes(habits.SessionMinutes);
+        player.EventRuns = rules.Shops.Events.Pages(player.Now).Any(page => page.Earning);
+        if (player.Progress.Session.Next == FirstStep.AgeQuestion) player.Begin(habits.RedrawsForAllUnits);
+        player.ComeIn();
+        player.VisitGuild(habits.GuildWinsOfOthers);
+        if (shops || rules.Shops.Events.Pages(player.Now).Any(page => !page.Earning)) player.Shop();
+        player.Pull();
+        player.Grow();
+
+        while (player.Now < _end && Next() is { } next)
+        {
+            if (!Play(next.Place, next.How)) break;
+            player.PassHome();
+        }
+        // What is left of the energy waits for the next visit, or it can be bought.
+        while (player.Now < _end && _joins < habits.CoopJoinsPerDay && Strongest(rules.Giants, How.Guest) is { } giant)
+        {
+            _joins++;
+            Play(giant, How.Guest);
+        }
+        while (player.Now < _end && Free() is { } free && Play(free, How.Alone)) { }
+        var tries = isLast ? habits.ArenaFightsPerDay : habits.ArenaFightsPerDay / habits.SessionHours.Count * (_arena == 0 ? 1 : 2);
+        while (_arena < tries && player.FightInArena(dice.Percent(habits.ArenaWinPercent), habits.SeasonPlace)) _arena++;
+
+        player.ClaimMissions();
+        player.Grow();
+    }
+
+    /// <summary>What to play next with the energy that is there. Null: nothing that it is enough for.</summary>
+    private (Place Place, How How)? Next()
+    {
+        if (Choose() is not { } wanted) return null;
+        while (player.CostOf(wanted.Place, wanted.How) > player.Energy)
+        {
+            if (_refills >= habits.RefillsPerDay || !player.Refill()) return null;
+            _refills++;
+        }
+        return wanted;
+    }
+
+    private (Place Place, How How)? Choose()
+    {
+        // The Weekly Raid gives most and only three times a week.
+        var (left, levels) = player.WeeklyRaid();
+        if (left > 0 && Strongest(levels, RoomNow) is { } raid) return (raid, RoomNow);
+
+        if (rules.Progress.Stages!.NextToWin(player.Story) is { } story)
+        {
+            var place = rules.Places[story];
+            if (!player.IsStrongEnough(place)) player.Grow();
+            if (Open(place)) return (place, How.Alone);
+        }
+        if (habits.ComesBackForGoals && rules.Progress.Stages.NextWithGoals(player.Story) is { } goals && Open(rules.Places[goals])) return (rules.Places[goals], How.Alone);
+        return Farm(place => player.CostOf(place, How.Alone)) is { } farm ? (farm, How.Alone) : null;
+    }
+
+    private How RoomNow => _rooms % habits.HostsOneRoomIn == 0 ? How.Host : How.Guest;
+
+    private bool Open(Place place, How how = How.Alone) => player.CanEnter(place, how) && player.IsStrongEnough(place);
+
+    private Place? Strongest(IEnumerable<Place> places, How how) => places.Where(place => Open(place, how)).MaxBy(place => place.Level);
+
+    /// <summary>The stage that gives the most of what is needed, for its energy.</summary>
+    private Place? Farm(Func<Place, int> cost)
+    {
+        // One look after the units is enough for a few fights: until then the player needs the same.
+        var open = rules.Places.Values.Where(place => place.Use is StageUse.Daily or StageUse.GiantBoss or StageUse.Story && cost(place) > 0 && Open(place)).ToList();
+        foreach (var want in player.Wants)
+            if (open.Where(place => rules.Worth(place, want) > 0).MaxBy(place => rules.Worth(place, want) / cost(place)) is { } best) return best;
+        // Needs nothing that a stage gives: then what is hardest.
+        return open.MaxBy(place => place.Level);
+    }
+
+    /// <summary>In the free first week the story costs nothing (section 11.2), so the rest of the time goes into it.</summary>
+    private Place? Free()
+    {
+        if (rules.Places.Values.FirstOrDefault(place => place.Use == StageUse.Story) is not { } any || player.CostOf(any, How.Alone) > 0) return null;
+        return Farm(place => place.Use == StageUse.Story ? 1 : 0);
+    }
+
+    private bool Play(Place place, How how)
+    {
+        // Who is as strong as the stage asks for wins at least as often as tools/balance promises.
+        var won = dice.Below(10_000) < (habits.ByHand ? _limits.CarefulWinBp : _limits.AutoWinBp);
+        string[] goals = place.Use == StageUse.Story ? [.. rules.Progress.Stages!.Find(place.Id)!.Goals.Where(_ => dice.Percent(habits.GoalPercent)).Select(goal => goal.Id)] : [];
+        if (place.Use is StageUse.GiantBoss or StageUse.Raid) Teams.TryAdd(place.Id, player.ForBattle());
+        player.Now = player.Now.AddSeconds(place.Seconds + secondsBetweenFights);
+        if (!player.Fight(place, how, won, goals)) return false;
+        if (how != How.Alone) _rooms++;
+        return true;
+    }
+}

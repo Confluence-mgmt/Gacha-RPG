@@ -1,0 +1,127 @@
+using System.Globalization;
+using Game.Config;
+using Game.Server.Battles;
+using Game.Server.Wallet;
+using Game.Sim;
+using Game.Sim.FromConfig;
+using Game.Balance;
+using Game.Contracts;
+
+namespace Game.Economy;
+
+/// <summary>Something about the economy that breaks a promise of the spec.</summary>
+/// <param name="Id">Stays the same as long as the same thing is wrong, whatever the numbers are.</param>
+public sealed record Finding(string Id, string Text);
+
+/// <summary>
+/// The limits of spec 11.3 and 11.5. They stand in the code because they are what the config is measured by: whoever changes a price must not be
+/// able to change them with it.
+/// </summary>
+public static class Checks
+{
+    public const string FreeDaily = "free_daily";
+    public const int LeastCrystals = 200, MostCrystals = 240;
+    public const int AwakenByDay = 7, RaidByDay = 21;
+
+    /// <summary>"A free daily player can": nine of ten do. The tenth had bad luck with his units.</summary>
+    public const int LeastPercent = 90;
+
+    /// <summary>Under half of the fights won by hand means that his team is not one for that stage. What it needs in full stands in tools/balance.</summary>
+    public const int LeastRealWinsPercent = 50;
+
+    public static IReadOnlyList<Finding> All(Outcome outcome) => [.. OnlyGrows(outcome), .. FreePlayer(outcome), .. RealFights.Findings(outcome)];
+
+    /// <summary>
+    /// For each type and each thing: it still came in the last month, and nobody of that type found a use for any of it. What the config itself
+    /// calls "unspendable", with a reason, is left out: the report lists it.
+    /// </summary>
+    public static IEnumerable<Finding> OnlyGrows(Outcome outcome)
+    {
+        var last = outcome.Months - 1;
+        foreach (var (item, unspendable, _) in outcome.Rules.Goods.Where(good => good.Unspendable == null))
+        {
+            var stuck = outcome.Assumptions.Types.Where(type => outcome.Of(type.Id).Sum(life => life.Purse.Came(item, last)) > 0 && outcome.Of(type.Id).All(life => life.Purse.Went(item, last) == 0)).ToList();
+            if (stuck.Count == 0) continue;
+            var worst = stuck.MaxBy(type => outcome.Of(type.Id).Average(life => life.Purse.Held(item)))!;
+            yield return new($"only_grows:{item}", $"{item} can only grow for {string.Join(", ", stuck.Select(type => type.Id))}: in the last month it came in and nobody used any. {worst.Id} ends with {Text.Number(Middle(outcome.Of(worst.Id).Select(life => life.Purse.Held(item))))}.");
+        }
+    }
+
+    public static IEnumerable<Finding> FreePlayer(Outcome outcome)
+    {
+        var lives = outcome.Of(FreeDaily).ToList();
+        if (lives.Count == 0) yield break;
+        if (outcome.Assumptions.Days >= AwakenByDay && PercentBy(lives, "awakened", AwakenByDay) is var awakened && awakened < LeastPercent)
+            yield return new("awaken_by_day_7", $"Only {awakened}% of the free daily players have an awakened unit by day {AwakenByDay}, and {LeastPercent}% should. {When(lives, "awakened")}");
+        if (outcome.Assumptions.Days >= RaidByDay && PercentBy(lives, "won a Weekly Raid", RaidByDay) is var raid && raid < LeastPercent)
+            yield return new("raid_by_day_21", $"Only {raid}% of the free daily players have won Weekly Raid level 1 by day {RaidByDay}, and {LeastPercent}% should. {When(lives, "won a Weekly Raid")}");
+        // The first month is another one: first clears, the start track, new friends. The promise of 11.3 is about every month after it.
+        for (var month = 1; month < outcome.Months; month++)
+            if (Middle(lives.Select(life => life.FreeCrystals(month))) is var crystals && crystals is < LeastCrystals or > MostCrystals)
+                yield return new($"free_crystals_month_{month + 1}", $"The middle free daily player gets {crystals} crystals in month {month + 1}, and it should be {LeastCrystals} to {MostCrystals}.");
+    }
+
+    private static string When(IReadOnlyList<Life> lives, string what)
+    {
+        var days = lives.Where(life => life.FirstDay.ContainsKey(what)).Select(life => (long)life.FirstDay[what]).ToList();
+        return days.Count * 2 <= lives.Count ? "Most never get there." : $"The middle one gets there on day {Middle(lives.Select(life => (long)life.FirstDay.GetValueOrDefault(what, int.MaxValue)))}.";
+    }
+
+    public static int PercentBy(IReadOnlyCollection<Life> lives, string what, int day) => lives.Count(life => life.FirstDay.TryGetValue(what, out var on) && on <= day) * 100 / lives.Count;
+
+    public static long Middle(IEnumerable<long> numbers)
+    {
+        var sorted = numbers.Order().ToList();
+        return sorted.Count == 0 ? 0 : sorted[sorted.Count / 2];
+    }
+}
+
+/// <summary>
+/// The lives above are won with dice. Here the real sim plays the first visits to a boss of some free daily players, with exactly the units and
+/// equipment that they had: the proof that the dice were not too kind.
+/// </summary>
+public static class RealFights
+{
+    private const int Players = 5, Fights = 10;
+
+    public sealed record Line(string Stage, int ByHandPercent, int AutoPercent, int Fights);
+
+    public static IReadOnlyList<Line> Play(Outcome outcome)
+    {
+        var rules = outcome.Rules;
+        var lines = new List<Line>();
+        foreach (var stage in outcome.Of(Checks.FreeDaily).SelectMany(life => life.Teams.Keys).Distinct().Order(StringComparer.Ordinal))
+        {
+            var teams = outcome.Of(Checks.FreeDaily).Where(life => life.Teams.ContainsKey(stage)).Select(life => life.Teams[stage]).Take(Players).ToList();
+            if (teams.Count == Players) lines.Add(new(stage, Wins(Style.Careful), Wins(Style.NewUnits), Players * Fights));
+
+            int Wins(Style style)
+            {
+                var won = 0;
+                Parallel.For(0, Players * Fights, i =>
+                {
+                    if (Play(rules, stage, teams[i % Players], (ulong)i + 1, style)) Interlocked.Increment(ref won);
+                });
+                return won * 100 / (Players * Fights);
+            }
+        }
+        return lines;
+    }
+
+    private static bool Play(Rules rules, string stage, BattleUnit[] team, ulong seed, Style style)
+    {
+        var config = rules.Config;
+        var setup = SetupFromConfig.Make(config, stage, [.. team.Select(unit => Fighters.ToSim(unit) with { Auto = Fight.AutoOf(style) })]);
+        var boss = rules.RaidTerms.Bosses.FirstOrDefault(boss => boss.Levels.Any(level => config.Tables.RaidTable.FindById(level.Raid).Stage == stage));
+        if (boss != null) setup = RaidSetup.With(setup, [.. boss.Rules.Select(rule => RaidSetup.RuleOf(config, rule))]);
+        return Fight.Play(config, RulesFromConfig.Make(config), setup, seed, style).Won;
+    }
+
+    public static IEnumerable<Finding> Findings(Outcome outcome) => Play(outcome).Where(line => line.ByHandPercent < Checks.LeastRealWinsPercent)
+        .Select(line => new Finding($"real_fight:{line.Stage}", $"Free daily players who come to {line.Stage} for the first time win only {line.ByHandPercent}% of {line.Fights} real fights by hand, and {line.AutoPercent}% on auto."));
+}
+
+public static class Text
+{
+    public static string Number(long number) => number.ToString("#,0", CultureInfo.InvariantCulture);
+}

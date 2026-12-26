@@ -1,0 +1,127 @@
+{
+  "about": "How people play: guesses with a reason, no rules of the game. What the game gives and costs stands in /config only. Change a number here and run the tool again.",
+  "start": "2026-12-31",
+  "days": 90,
+  "seed": 49,
+  "secondsBetweenFights": 15,
+  "why": {
+    "start": "The day all accounts are made. Chosen so that the one event of events.json (from 1 March 2027) lies whole in the third month: the second month then shows the game without an event, the third with one.",
+    "days": "Spec 11.5.",
+    "seed": "Any number. The same one gives the same report to the letter.",
+    "secondsBetweenFights": "Result screen, choosing, loading. Ours. The fight itself takes the time that its level is built for (combat.json, difficulty.targets)."
+  },
+  "types": [
+    {
+      "id": "free_casual", "name": "Free, now and then", "players": 400,
+      "playsPercent": 55, "sessionHours": [15], "sessionMinutes": 20,
+      "byHand": false, "goalPercent": 50, "comesBackForGoals": false,
+      "refillsPerDay": 0, "coopJoinsPerDay": 1, "hostsOneRoomIn": 4, "arenaFightsPerDay": 2, "arenaWinPercent": 90, "seasonPlace": 5000,
+      "guildWinsOfOthers": 20, "redrawsForAllUnits": false, "buys": [],
+      "why": {
+        "players": "Enough that chance does not move the middle one, and each type is reported alone. How many of each there will be says nothing here.",
+        "playsPercent": "Four days of seven. Ours.",
+        "sessionHours": "One evening visit, hours after the day of the game starts (04:00 UTC).",
+        "sessionMinutes": "The middle mobile game is played 22 minutes a day (GameAnalytics, benchmarks 2025).",
+        "byHand": "Plays on auto. A stage is only entered with a team of its level, and then won as often as tools/balance promises at least: combat.json, difficulty.limits.",
+        "goalPercent": "Each bonus goal of a won stage: every second. Ours.",
+        "comesBackForGoals": "Does not go back for a goal that was missed.",
+        "refillsPerDay": "Never pays for energy.",
+        "coopJoinsPerDay": "One room as a guest, when the energy is used up. Free for guests (spec 11.2).",
+        "hostsOneRoomIn": "Rooms have four places, so on average everybody pays every fourth.",
+        "arenaFightsPerDay": "Two of the five that are stored.",
+        "arenaWinPercent": "Ruling R64: the attacker wins nearly always, until T-070.",
+        "seasonPlace": "Somewhere in the table of the Masters, far from its top.",
+        "guildWinsOfOthers": "Wins of the rest of the guild in a week: a quiet guild.",
+        "redrawsForAllUnits": "Keeps the first draw of the free summon.",
+        "buys": "Nothing."
+      }
+    },
+    {
+      "id": "free_daily", "name": "Free, every day", "players": 400,
+      "playsPercent": 100, "sessionHours": [3, 9, 15], "sessionMinutes": 25,
+      "byHand": true, "goalPercent": 70, "comesBackForGoals": true,
+      "refillsPerDay": 0, "coopJoinsPerDay": 4, "hostsOneRoomIn": 4, "arenaFightsPerDay": 5, "arenaWinPercent": 95, "seasonPlace": 1000,
+      "guildWinsOfOthers": 60, "redrawsForAllUnits": true, "buys": [],
+      "why": {
+        "players": "As above.",
+        "playsPercent": "By name: this is the player whom the promises of spec 11.3 and 11.5 are about.",
+        "sessionHours": "Morning, midday, evening. More would be usual for this kind of game (6 to 7 short visits a day, GameAnalytics 2025), but a promise should not need that.",
+        "sessionMinutes": "75 minutes a day, enough to use up the energy. Above the middle of all games (22), far below the top (4 hours).",
+        "byHand": "Plays hard stages by hand.",
+        "goalPercent": "Two of three at the first try. Ours.",
+        "comesBackForGoals": "Each is a crystal, so he does.",
+        "refillsPerDay": "Saves the crystals.",
+        "coopJoinsPerDay": "Four rooms as a guest. Ours, the more the faster he awakens.",
+        "hostsOneRoomIn": "As above.",
+        "arenaFightsPerDay": "All that are stored, once a day.",
+        "arenaWinPercent": "Ruling R64.",
+        "seasonPlace": "In the first thousand of the Masters.",
+        "guildWinsOfOthers": "A guild that plays: reaches the second step, not the last.",
+        "redrawsForAllUnits": "Draws again until the free summon and the starter hold every unit there is.",
+        "buys": "Nothing."
+      }
+    },
+    {
+      "id": "card_buyer", "name": "Buys the Monthly Card", "players": 150,
+      "playsPercent": 100, "sessionHours": [3, 9, 15], "sessionMinutes": 25,
+      "byHand": true, "goalPercent": 70, "comesBackForGoals": true,
+      "refillsPerDay": 1, "coopJoinsPerDay": 4, "hostsOneRoomIn": 4, "arenaFightsPerDay": 5, "arenaWinPercent": 95, "seasonPlace": 1000,
+      "guildWinsOfOthers": 60, "redrawsForAllUnits": true,
+      "buys": [
+        { "what": "Starter Pack", "day": 1, "every": 0, "crystals": 30 },
+        { "what": "Monthly Card, at once", "day": 1, "every": 30, "crystals": 10 },
+        { "what": "Monthly Card, each day", "day": 1, "every": 1, "crystals": 2 }
+      ],
+      "why": {
+        "players": "As above.",
+        "playsPercent": "Who pays for something daily comes daily.",
+        "sessionHours": "As the free daily player: so the difference between the two is what money buys.",
+        "sessionMinutes": "As above.",
+        "byHand": "As above.",
+        "goalPercent": "As above.",
+        "comesBackForGoals": "As above.",
+        "refillsPerDay": "One: 3 crystals, a little more than the card gives in a day.",
+        "coopJoinsPerDay": "As above.",
+        "hostsOneRoomIn": "As above.",
+        "arenaFightsPerDay": "As above.",
+        "arenaWinPercent": "Ruling R64.",
+        "seasonPlace": "As above.",
+        "guildWinsOfOthers": "As above.",
+        "redrawsForAllUnits": "As above.",
+        "buys": "Spec 11.4. /config has no prices or packs yet, so the crystals stand here. The choice ticket and the materials of the Starter Pack are left out: nothing says yet what they are."
+      }
+    },
+    {
+      "id": "big_spender", "name": "Big spender", "players": 50,
+      "playsPercent": 100, "sessionHours": [2, 6, 10, 14, 18], "sessionMinutes": 40,
+      "byHand": true, "goalPercent": 85, "comesBackForGoals": true,
+      "refillsPerDay": 3, "coopJoinsPerDay": 10, "hostsOneRoomIn": 4, "arenaFightsPerDay": 15, "arenaWinPercent": 98, "seasonPlace": 50,
+      "guildWinsOfOthers": 120, "redrawsForAllUnits": true,
+      "buys": [
+        { "what": "Starter Pack", "day": 1, "every": 0, "crystals": 30 },
+        { "what": "Monthly Card, at once", "day": 1, "every": 30, "crystals": 10 },
+        { "what": "Monthly Card, each day", "day": 1, "every": 1, "crystals": 2 },
+        { "what": "First purchase of 300, double", "day": 1, "every": 0, "crystals": 300 },
+        { "what": "Pack of 300 crystals", "day": 1, "every": 7, "crystals": 300 }
+      ],
+      "why": {
+        "players": "Few are enough: they differ little from each other.",
+        "playsPercent": "As above.",
+        "sessionHours": "Five visits, so that no energy runs over.",
+        "sessionMinutes": "More than three hours a day, near the top of what GameAnalytics saw in 2025 (4 hours).",
+        "byHand": "As above.",
+        "goalPercent": "Has the better teams earlier.",
+        "comesBackForGoals": "As above.",
+        "refillsPerDay": "All that can be bought.",
+        "coopJoinsPerDay": "Plays on when the energy is gone.",
+        "hostsOneRoomIn": "As above.",
+        "arenaFightsPerDay": "Three times all that are stored.",
+        "arenaWinPercent": "Ruling R64.",
+        "seasonPlace": "Near the top.",
+        "guildWinsOfOthers": "A guild that reaches every step.",
+        "redrawsForAllUnits": "As above.",
+        "buys": "One pack of 99.99 dollars a week, about 430 dollars a month: spec 11.4 for the crystals, how often is ours."
+      }
+    }
+  ]
+}
