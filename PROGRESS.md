@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T07:23Z | T-059 merged
+Heartbeat: 2026-12-26T07:25Z | T-083 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-055 part 3 (PR 91): strict review refused ab0622d, two medium (a closed event with drops stops the server; rooms give no unit XP) and seven low: builder fixes them before part 4 | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | T-055 part 4 (missions, arena, rooms, raid, privacy, unit XP, matchmaking last), cut from ab0622d | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-020 after the merge: three tests red in real Unity (run 51913912775): NobodyChoseAFight waits 30 s, two compare floats too exactly | worker | - | claude/T-020-unity | ../Gacha-RPG-T-020 |
-| T-083 real pictures out of Unity. Main is red in Unity until it is in: ScreenshotTests need a drawing surface (run 51911815937) | worker | - | claude/T-083-pictures | ../Gacha-RPG-T-083 |
+| T-083 real pictures out of Unity (PR 94) approved at 14fe1e6, merging. Then: first real run, look at the pictures, time into client/README.md | orchestrator | - | claude/T-083-pictures | ../Gacha-RPG-T-083 |
 
 ## Order into main
 
