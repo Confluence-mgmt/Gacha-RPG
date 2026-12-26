@@ -110,6 +110,16 @@ namespace Game.Resume.Tests
             fight.Pass(Phone.Tick);
             Assert.Greater(fight.State.Tick, last + FightRecorder.MostBehind);
 
+            // Late in the very tick in which a cut-in begins. Once all is written the hold is gone, not a picture later, and that of the cut-in stays.
+            disk.Hold();
+            while (!fight.Clock.IsHeld) fight.Pass(Phone.Tick);
+            fight.Clock.Set(Hold.CutIn, true);
+            Assert.AreEqual(Hold.CutIn | Hold.Saving, fight.Clock.Holds);
+            disk.LetGo();
+            _phone.Recorder.Settle(5000);
+            Assert.AreEqual(Hold.CutIn, fight.Clock.Holds);
+            fight.Clock.Set(Hold.CutIn, false);
+
             // It hangs: that must not be the end of the fight.
             _phone.Recorder.Settle();
             disk.Hold();
