@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T01:33Z | T-007 and T-075 part 1 approved
+Heartbeat: 2026-12-26T01:48Z | R59: the screens are built one to one like the person's recording, with our own pictures. docs/REFERENCE_TOUR.md, T-077 to T-082
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,10 +23,12 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-007 the app starts and logs in (PR 70, approved, merging) | orchestrator | - | claude/T-007-boot | ../Gacha-RPG-T-007 |
 | T-040 one plain working look with parts, exchangeable later (R58; T-039 parked) | worker | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
+| T-020 battle on screen (built on the approved T-007) | worker | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
+| T-028 frame player and ArtLab (built on the approved T-007) | worker | - | claude/T-028-frame-player | ../Gacha-RPG-T-028 |
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 raid rooms (PR 58, cabfb60, fresh attacker running. Then a small part: EventEarnings and rank XP in rooms) | reviewer | review-T-050-attack | claude/T-050-room-service | ../Gacha-RPG-T-050 |
-| T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
-| T-075 part 1 approved (PR 73, merges after PR 70). Part 2, the battle, on claude/T-075-battle; rooms with T-050 | worker | - | claude/T-075-battle | ../Gacha-RPG-T-075 |
+| T-055 part 2: story, unlocks, first session (PR 75, e58a418 green, fresh strict review running). Then part 3 | reviewer | review-T-055b | claude/T-055-story | ../Gacha-RPG-T-055-story |
+| T-075 part 1 is on main. Part 2, the battle, in work | worker | - | claude/T-075-battle | ../Gacha-RPG-T-075 |
 
 ## Order into main
 
@@ -38,14 +40,14 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-077 |
-| Ruling | R59 |
+| Ticket | T-083 |
+| Ruling | R60 |
 
 ## Waiting
 
 | Ticket | Waiting on |
 |---|---|
-| All other screens | the first screens of T-007 |
+| The menu screens, T-077 to T-082 | T-040, then T-077 |
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
 | T-030 | fal.ai key |

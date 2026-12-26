@@ -422,7 +422,11 @@ for file in Path('{temp}').rglob('*'):
         /// <summary>Every project that ci/prepare.sh builds, and what they refer to.</summary>
         private static IEnumerable<string> Projects()
         {
-            var open = new Queue<string>(Directory.GetFiles(ClientFolder.Path, "*.csproj", SearchOption.AllDirectories));
+            // Not every project in client/: Dotnet/ServerTests needs the server, and Unity's machine never builds it.
+            var open = new Queue<string>();
+            foreach (Match built in Regex.Matches(ClientFolder.Read("ci/prepare.sh"), @"^(?:\w+=\S+ )*dotnet \w+ ([\w./]+)", RegexOptions.Multiline))
+                open.Enqueue(Directory.GetFiles(Path.Combine(ClientFolder.Path, built.Groups[1].Value), "*.csproj").Single());
+            Assert.IsNotEmpty(open, "ci/prepare.sh builds nothing?");
             var seen = new HashSet<string>();
             while (open.TryDequeue(out var project))
             {

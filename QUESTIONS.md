@@ -23,6 +23,7 @@ Only money, legal agreements, public or irreversible steps, and taste.
 | 8 | A new config could have ended an event earlier than players were told | An end that was shown never moves earlier. For an emergency there is a switch on the admin page (ruling R52) | Tell me, it is one check on the server |
 | 9 | A review script sent a few test requests to outside websites by mistake | They held only made-up test data, no real key and nothing about players. Attack tests may now only reach this machine (`docs/STRICT-MODE.md`) | Nothing to undo |
 | 10 | You liked none of the three looks and said: build the game first | The app gets one plain, clean look with the layout of your screenshots. A new round comes later, with real painted art, shown to you only when it holds up beside them (ruling R58, ticket T-076) | Say so, and the look comes earlier |
+| 11 | Your full recording says "1-to-1". The design add-on wanted some screens simpler (fewer buttons on Home, other tabs, three buttons for units) | The recording wins: same screens, same places, same ways and times, with our own pictures, names and frames (ruling R59). Only in the fight the limits for numbers and signs stay, so it can be read | Say which screen should differ |
 
 ## Stopped at a one-way door
 

@@ -6,6 +6,8 @@ For everyone who designs, builds or judges a screen, a character or an animation
 
 **Rules:** look, never copy. Match polish, depth, detail and density with our own art. Never into the repo, a prompt, a generator or the store. Never trace, crop or pick colors. They show other players' names: never write one down.
 
+**Where everything stands and how one screen leads to the next:** `docs/REFERENCE_TOUR.md`, from the full recording `30_full_tour.mp4` (R59). Where this file says "what ours does better" and that would move or remove something, the tour wins.
+
 ## Every screen has these in common
 
 - Nothing is flat. Panels have a bevel, a metal edge, a painted texture and a light from above. Every button looks like a thing you can press.
