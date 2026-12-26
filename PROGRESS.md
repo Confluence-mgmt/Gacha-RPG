@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T23:11Z | T-092 in review
+Heartbeat: 2026-12-26T23:12Z | T-029: first strict review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-029 effects for five elements (PR 130): 4c08bee, green; second blind judge passed (all five named; marks 7, 6, 6, 5, 5: into T-076; docs/style/judge.md), strict review covers up to 4c08bee | reviewer | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
+| T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | T-092 a closed app goes on with the same fight (PR 137): 74ba8d2, green, strict review runs; has the repair of the unsteady arena test (fbf99a5) | reviewer | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
 | T-082 part 1 co-op rooms (PR 136): fb86efb, green, strict review runs. Then part 2 raid with a view that shows a fight run by the server (list in the report: steps fed by the server, joining in the middle, only own units, hash, end into the room), part 3 arena, then strangers and changing the boss in a room | reviewer | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
