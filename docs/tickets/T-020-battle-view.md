@@ -22,13 +22,13 @@
 2. 60 frames blend between 30 ticks without a jump → `BattleViewTests.Interpolates`
 3. The hash at the end equals the same battle run without a screen → `BattleViewTests.SameHashAsHeadless`
 4. Portrait. Enemies left, party right facing left, by mirroring the view only: no sim file and no combat test changes → `BattleViewTests.MirrorsOnlyTheView`
-5. Field from 0 to 1190 on 1080 x 2340, 870 high on 1080 x 1920. Depth rows in a ground band of about 420 px. Figures 180 to 220 px, a giant boss up to half the field's width → `BattleViewTests.FieldLayout`
+5. The field as in the table of the fight in `docs/REFERENCE_TOUR.md` (R59): 1085 high on a canvas of 1080 x 1871, controls keep their distance from the bottom, the field takes what a taller phone has more. Depth rows in a ground band of about 420 px. Figures 180 to 220 px, a giant boss up to half the field's width → `BattleViewTests.FieldLayout`
 6. 1x and 2x speed, pause, and pause on a phone call → `BattleViewTests.SpeedAndPause`
 7. Loads in under 4 seconds and holds 60 frames on the reference phone → `device check, by hand`
 
 **Must-hold:** 3
 
-**Notes:** Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. Units are colored shapes in frames of the later art: about 260 px tall inside 384 x 384, boss 768, scaled to the sizes above. T-034 swaps them for sprites with no change in code.
+**Notes:** **R59 (new, wins over the layouts below):** Places, sizes, ways and times follow `docs/REFERENCE_TOUR.md` one to one. Our own pictures, frames, names. Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. Units are colored shapes in frames of the later art: about 260 px tall inside 384 x 384, boss 768, scaled to the sizes above. T-034 swaps them for sprites with no change in code.
 
 **From T-018:** `client/ci/link_shared.py` does not bring `sim/Game.Sim.FromConfig` into Unity yet: add it, this ticket may change that one file.
 

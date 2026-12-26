@@ -15,7 +15,7 @@
 
 **Stays out of:** `client/Assets/Game/BattleView/`
 
-**Blocked by:** T-024, T-029, T-032, T-033
+**Blocked by:** T-024, T-029, T-032, T-033, T-076
 
 **Done when:**
 1. u01, u02 and the boss replace their shapes with no change to battle code → `BattleArtTests.SwapsByConfig`

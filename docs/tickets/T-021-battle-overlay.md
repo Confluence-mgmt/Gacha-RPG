@@ -4,7 +4,7 @@
 
 **Lane:** serial
 
-**Read:** This file is enough. The spec sections 14.3, 14.4, 6.1, 6.3, 6.7, 4.2 and the laws are copied below. Rulings that apply:
+**Read:** Ruling R58 (`docs/RULINGS.md`): a plain look now. This file is enough. The spec sections 14.3, 14.4, 6.1, 6.3, 6.7, 4.2 and the laws are copied below. Rulings that apply:
 
 - R6: A solo cut-in is a pause of the display. The sim does not tick during it, so length and skipping never change a result or a replay
 - R8: Client logic is plain C# compiled and tested by `dotnet` too. Unity builds run in their own GitHub workflow, so the fast check stays under 5 minutes (19.1)
@@ -22,16 +22,16 @@
 2. A flick that is let go too early does nothing → `GestureTests.EarlyRelease`
 3. Tap an item to use it, drag it onto a column to choose the ally, hold it to read it. Valid columns light up, the rest dims → `GestureTests.ItemTapDragHold`
 4. Solo: the display pauses while the text of an item is open, not during a quick drag. Co-op never pauses. The battle hash does not change → `OverlayTests.HoldPausesSoloOnly`
-5. Boss strip, cards, items and Auto stand where 6.1 says, on small phone, tall phone and tablet; nothing overlaps or is cut off → `ScreenshotTests.Battle`
+5. Boss strip, cards, items and Auto stand where the table of the fight in `docs/REFERENCE_TOUR.md` says, on small phone, tall phone and tablet; nothing overlaps or is cut off → `ScreenshotTests.Battle`
 6. The boss strip marks the health where the boss changes, and shows its active rules in at most two short lines above the strip, from config. Each smaller enemy has a small name and bar. A miss says so → `OverlayTests.BossRulesAndMarks`
 7. Cards as in 6.3: status row under the face with at most 5 and "+n", three rings, ready, low health, dead → `OverlayTests.CardStates`
 8. At most 8 numbers on screen, hits within 0.3 s join. Critical, weak, resisted and healing differ by shape or sign, not only by color → `OverlayTests.NumbersStayReadable`
 9. Results over the frozen field, defeat and Continue. Results and Pause show damage, damage taken, healing and Break for each unit, taken from the events of the sim → `OverlayTests.EndScreens`
-10. Captures, the score of 12.1 by a fresh judge (14 of 16 or more, no zero, "Ours" 2) and its notes are attached. A new player casts Arts within 60 seconds with no help → `docs/style/battle-score.md`
+10. A new player casts Arts within 60 seconds with no help, captures are attached. The score for looks waits for T-076 (R58) → `docs/style/battle-score.md`
 
 **Must-hold:** 3
 
-**Notes:** A super critical carries both flags, `Critical` and `SuperCritical`: check super first. Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. Texts come from `/strings`.
+**Notes:** **R59 (new, wins over the layouts below):** Places, sizes, ways and times follow `docs/REFERENCE_TOUR.md` one to one. Our own pictures, frames, names. A super critical carries both flags, `Critical` and `SuperCritical`: check super first. Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. Texts come from `/strings`.
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
