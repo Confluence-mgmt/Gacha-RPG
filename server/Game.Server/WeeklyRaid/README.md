@@ -109,7 +109,9 @@ A version from before these has no Weekly Raid: `RaidTerms.From` names what is m
 
 **Who is who.** No id leaves the server, only the six digits (`Tag`) by which players know each other everywhere. Friends always have theirs. Anybody else has it only if these two could meet in a room of strangers now (`AccessTable`, `CoopWithStrangers`) and none blocks the other. Else the row stays, with its place and `Tag` 0, and does not say why. A row that is missing would say that somebody is hidden there.
 
-**What it costs.** The first hundred are the first hundred lines of an index, the own place is a count in the same one, so the last one costs most. Measured by `RaidRankingSizeTests` with `RAID_FIGHTERS=100000`, everything on one machine that others used too: a page has 1.0 to 1.5 kB, and for somebody near the end half of the calls took up to 22 ms by damage and 49 ms by wins, the slowest 231 ms.
+**What it costs.** The first hundred are the first hundred lines of an index, friends are looked up by the primary key, and the own place is a count, so the last one costs most. Measured by `RaidRankingSizeTests` with `RAID_FIGHTERS=100000` and as many in the week before, everything on one machine that others used too: a page has 1.0 to 1.5 kB. In Postgres the first hundred and the friends take under 0.1 ms each and the count 16 to 50 ms. The whole call for somebody near the end: half of them within 34 to 51 ms, the slowest 109 ms. That holds on a Monday too, when Postgres has not yet counted the new week: the test asks for the plans in both cases.
+
+**Open, for the balance (T-070):** the damage of a fight is at most the health of its enemies. So everybody who beats the highest level alone has the same number, and the first one of the week leads. Another measure, such as the time, or a boss that nobody can empty, is a question of the rules and the numbers, not of this code.
 
 **Not there:** points by level, which the reference game has as well. How many points a level has is for the config to say. `weekly_raid_fights` has each paid fight with its raid, for `KeepDays`.
 

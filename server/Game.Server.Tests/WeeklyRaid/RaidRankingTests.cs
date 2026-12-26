@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Game.Contracts;
 using Game.Server.Rooms;
 using Game.Server.Tests.Rooms;
+using Game.Server.WeeklyRaid;
 using Game.Sim;
 using Grpc.Core;
 using MessagePack;
@@ -134,8 +135,16 @@ public sealed class RaidRankingTests(PostgresFixture postgres)
         var first = ann.Fight!.Fight;
         await server.Rooms.ToTheEndAsync(ann);
         Assert.True(ann.Reward!.Raid!.Full);
+        var firstAt = await ScalarAsync<DateTime>(server.Database, "SELECT ended_at FROM room_fights");
         Assert.Equal((Wyrm, "won paid f", "0 1 3"), (await DamageAsync(server, ann), await server.Rooms.FightRowAsync(ann.Id), await server.WeeksAsync(ann.Id)));
         Assert.Contains(log.Lines, line => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains(first.ToString(), StringComparison.Ordinal) && line.Contains("damage", StringComparison.Ordinal));
+
+        // The same damage once more, and that is missed too.
+        await ann.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
+        await server.Rooms.RoomAsync("wyrm_1", ann);
+        await server.Rooms.FightAsync(ann);
+        await server.Rooms.ToTheEndAsync(ann);
+        Assert.Equal(Wyrm, await DamageAsync(server, ann));
 
         await ExecuteAsync(server.Database, "DROP TRIGGER on_purpose ON weekly_raid_weeks; DROP FUNCTION on_purpose()");
         await ann.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
@@ -143,7 +152,58 @@ public sealed class RaidRankingTests(PostgresFixture postgres)
         await server.Rooms.RoomAsync("wyrm_1", ann, bob);
         await server.Rooms.FightAsync(ann, bob);
         await server.Rooms.ToTheEndAsync(ann, bob);
-        Assert.Equal((Wyrm, false), await BestAsync(server, ann)); // that of the first fight
+        Assert.Equal((Wyrm, false), await BestAsync(server, ann));
+        Assert.Equal(firstAt, await ScalarAsync<DateTime>(server.Database, "SELECT best_damage_at FROM weekly_raid_weeks WHERE player_id = @me", ("me", ann.Id))); // of two with the same it is the earlier one
+    }
+
+    /// <summary>A fight counts for the week in which it began, and a better one of the week before stays there.</summary>
+    [Fact]
+    public async Task EachWeekHasItsOwnBest()
+    {
+        await using var server = await RaidServer.StartAsync(postgres);
+        var (ann, bob) = (await server.PlayerAsync(), await server.PlayerAsync());
+        server.Clock.Now = server.NextWeek.AddSeconds(-1);
+        await server.Rooms.RoomAsync("wyrm_1", ann);
+        await server.Rooms.FightAsync(ann);
+        server.Clock.Now = server.NextWeek.AddSeconds(5);
+        await server.Rooms.ToTheEndAsync(ann);
+        Assert.Equal((null, Wyrm), ((await server.RankingAsync(ann)).Me, (await server.RankingAsync(ann, lastWeek: true)).Me!.Value));
+
+        await ann.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
+        await server.Rooms.RoomAsync("kraken_1", ann, bob);
+        await server.Rooms.FightAsync(ann, bob);
+        await server.Rooms.ToTheEndAsync(ann, bob);
+        var damage = (await DamageAsync(server, ann))!.Value;
+        Assert.InRange(damage, 1, Wyrm - 1);
+        Assert.Equal((damage, Wyrm), ((await server.RankingAsync(ann)).Me!.Value, (await server.RankingAsync(ann, lastWeek: true)).Me!.Value));
+    }
+
+    /// <summary>
+    /// An account goes while its fight ends. AccountEraser takes the logins first, so the end waits for it, and then writes no week for
+    /// somebody who is gone: nobody would ever take that row away. The other one gets everything.
+    /// </summary>
+    [Fact]
+    public async Task NoWeekForAnAccountThatIsGone()
+    {
+        await using var server = await RaidServer.StartAsync(postgres);
+        var (ann, bob) = (await server.PlayerAsync(), await server.PlayerAsync());
+        await server.Rooms.RoomAsync("wyrm_1", ann, bob);
+        await server.Rooms.FightAsync(ann, bob);
+        await using (var source = NpgsqlDataSource.Create(server.Database))
+        await using (var eraser = await source.OpenConnectionAsync())
+        await using (var transaction = await eraser.BeginTransactionAsync())
+        {
+            await using var delete = new NpgsqlCommand("DELETE FROM logins WHERE player_id = @me", eraser, transaction);
+            delete.Parameters.AddWithValue("me", bob.Id);
+            Assert.Equal(1, await delete.ExecuteNonQueryAsync());
+            await server.Rooms.UntilAsync(() => server.Rooms.FightRowAsync(ann.Id).Result != "open fighting"
+                || ScalarAsync<bool>(server.Database, "SELECT EXISTS (SELECT FROM pg_locks WHERE NOT granted AND pg_blocking_pids(pid) @> ARRAY[@pid])", ("pid", eraser.ProcessID)).Result, 330, "the end, or that it waits");
+            await transaction.CommitAsync();
+        }
+        await server.Rooms.ToTheEndAsync(ann);
+        Assert.Equal(("0 1 3", ""), (await server.WeeksAsync(ann.Id), await server.WeeksAsync(bob.Id)));
+        Assert.True((await BestAsync(server, ann)).Item1 > 0);
+        Assert.Equal("won none f", await server.Rooms.FightRowAsync(bob.Id)); // and nobody owes him anything
     }
 
     /// <summary>
@@ -223,7 +283,7 @@ public sealed class RaidRankingTests(PostgresFixture postgres)
     internal static (int, int, long, bool, bool) Show(WeeklyRaidPlace row) => (row.Place, row.Tag, row.Value, row.IsMe, row.IsFriend);
 
     /// <summary>Players without a phone, all grown up. The highest number has the most damage.</summary>
-    internal static async Task FillAsync(string database, DateOnly week, int count)
+    internal static async Task FillAsync(string database, DateOnly week, int count, bool counted = true)
     {
         await using var source = NpgsqlDataSource.Create(database);
         await using var connection = await source.OpenConnectionAsync();
@@ -237,7 +297,7 @@ public sealed class RaidRankingTests(PostgresFixture postgres)
             SELECT id, @week, 1 + i % 12, 0, now() + i * interval '1 millisecond', i * 1000::bigint, now() FROM many
             """,
             "VACUUM ANALYZE weekly_raid_weeks",
-        })
+        }[..(counted ? 5 : 4)])
         {
             await using var command = new NpgsqlCommand(sql, connection) { CommandTimeout = 600 };
             if (sql.Contains("@count", StringComparison.Ordinal)) command.Parameters.AddWithValue("count", count);
@@ -285,13 +345,21 @@ public sealed class RaidRankingSizeTests(PostgresFixture postgres, ITestOutputHe
 {
     private static readonly int Fighters = int.TryParse(Environment.GetEnvironmentVariable("RAID_FIGHTERS"), out var number) ? number : 5_000;
 
-    /// <summary>Somebody in the last place looks, which is the dearest look. The page stays small.</summary>
-    [Fact]
-    public async Task AmongMany()
+    /// <summary>
+    /// Somebody in the last place looks, which is the dearest look. The page stays small, the first hundred are the first
+    /// lines of an index, and a few friends are not a walk through the whole week.
+    /// </summary>
+    /// <param name="counted">False: a Monday. Postgres has counted the week before, and knows nothing of all those of today.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AmongMany(bool counted)
     {
         await using var server = await RaidServer.StartAsync(postgres);
         var me = await server.PlayerAsync(connected: false);
-        await RaidRankingTests.FillAsync(server.Database, server.Week, Fighters);
+        await ExecuteAsync(server.Database, "ALTER TABLE weekly_raid_weeks SET (autovacuum_enabled = false)"); // it may come at any moment
+        await RaidRankingTests.FillAsync(server.Database, server.Week.AddDays(-7), Fighters);
+        await RaidRankingTests.FillAsync(server.Database, server.Week, Fighters, counted);
         await RaidRankingTests.WeekAsync(server, me, 1, wins: 1);
         foreach (var by in Enum.GetValues<WeeklyRaidRankingBy>())
         {
@@ -305,10 +373,39 @@ public sealed class RaidRankingSizeTests(PostgresFixture postgres, ITestOutputHe
             }
             times.Sort();
             var bytes = MessagePackSerializer.Serialize(page).Length;
-            output.WriteLine($"by {by} among {Fighters}: {bytes} bytes, half within {times[15]:0.0} ms, the slowest {times[^1]:0.0} ms, place {page.Me!.Place}");
+            output.WriteLine($"by {by} among {Fighters}, {(counted ? "counted" : "a Monday")}: {bytes} bytes, half within {times[15]:0.0} ms, the slowest {times[^1]:0.0} ms, place {page.Me!.Place}");
             Assert.Equal(100, page.Top.Length);
             Assert.InRange(bytes, 1_000, 2_000);
             if (by == WeeklyRaidRankingBy.Damage) Assert.Equal(Fighters + 1, page.Me.Place);
+
+            // The plans of the very statements that the ranking uses.
+            var index = by == WeeklyRaidRankingBy.Damage ? "weekly_raid_weeks_by_damage" : "weekly_raid_weeks_by_wins";
+            var top = await PlanAsync(server.Database, command => RaidStore.BestAsync(command, by, server.Week, 100, default));
+            var few = await PlanAsync(server.Database, command => RaidStore.OfAsync(command, by, server.Week, [me.Id, Guid.NewGuid(), Guid.NewGuid()], default));
+            var before = await PlanAsync(server.Database, command => RaidStore.BeforeAsync(command, by, server.Week, new(me.Id, 1, DateTimeOffset.UtcNow), default));
+            output.WriteLine(string.Join("\n", top, few, before));
+            Assert.Contains(index, top, StringComparison.Ordinal);
+            Assert.Contains("weekly_raid_weeks_pkey", few, StringComparison.Ordinal);
+            // To count all that stand before the last one it has to read the week, by the index or, in a small table, as it lies there.
+            Assert.All(new[] { top, few }, plan => Assert.DoesNotContain("Seq Scan", plan, StringComparison.Ordinal));
+            Assert.DoesNotContain("Sort", top, StringComparison.Ordinal);
+            Assert.DoesNotContain("_by_", few, StringComparison.Ordinal);
         }
+    }
+
+    /// <summary>What Postgres does for the one statement that this sends.</summary>
+    private static async Task<string> PlanAsync(string database, Func<Func<string, NpgsqlCommand>, Task> ask)
+    {
+        await using var source = NpgsqlDataSource.Create(database);
+        await using var connection = await source.OpenConnectionAsync();
+        NpgsqlCommand? sent = null;
+        await ask(sql => sent = new(sql, connection));
+        var (text, values) = (sent!.CommandText, sent.Parameters.Select(one => one.Clone()).ToArray());
+        await using var explain = new NpgsqlCommand("EXPLAIN (ANALYZE, BUFFERS OFF) " + text, connection);
+        explain.Parameters.AddRange(values);
+        await using var row = await explain.ExecuteReaderAsync();
+        var lines = new List<string>();
+        while (await row.ReadAsync()) lines.Add(row.GetString(0));
+        return string.Join("\n", lines);
     }
 }

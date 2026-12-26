@@ -89,21 +89,35 @@ internal static class RaidStore
     }
 
     /// <summary>The first ones of a week.</summary>
-    /// <param name="among">Only these. Null: everybody.</param>
     public static async Task<IReadOnlyList<RaidRank>> BestAsync(
-        Func<string, NpgsqlCommand> command, WeeklyRaidRankingBy by, DateOnly week, IReadOnlyCollection<Guid>? among, int most, CancellationToken cancel)
+        Func<string, NpgsqlCommand> command, WeeklyRaidRankingBy by, DateOnly week, int most, CancellationToken cancel)
     {
         var (value, at) = ColumnsOf(by);
-        // Two statements and no "OR": the one for everybody reads the first lines of an index, however many there are.
+        // With the name of the table: a bare "wins" in ORDER BY would be the wins::bigint of the list, which no index has.
         await using var read = command(
-            $"SELECT player_id, {value}::bigint, {at} FROM weekly_raid_weeks WHERE week = @week AND {value} > 0{(among is null ? "" : " AND player_id = ANY(@among)")} ORDER BY {value} DESC, {at}, player_id LIMIT @most");
+            $"SELECT w.player_id, w.{value}::bigint, w.{at} FROM weekly_raid_weeks w WHERE w.week = @week AND w.{value} > 0 ORDER BY w.{value} DESC, w.{at}, w.player_id LIMIT @most");
         read.Parameters.AddWithValue("week", week);
         read.Parameters.AddWithValue("most", most);
-        if (among is not null) read.Parameters.AddWithValue("among", among.ToArray());
         await using var row = await read.ExecuteReaderAsync(cancel);
         var found = new List<RaidRank>();
         while (await row.ReadAsync(cancel)) found.Add(new(row.GetGuid(0), row.GetInt64(1), row.GetFieldValue<DateTimeOffset>(2)));
         return found;
+    }
+
+    /// <summary>These few in a week, in the same order. Whoever has nothing is missing.</summary>
+    public static async Task<IReadOnlyList<RaidRank>> OfAsync(Func<string, NpgsqlCommand> command, WeeklyRaidRankingBy by, DateOnly week, IReadOnlyCollection<Guid> players, CancellationToken cancel)
+    {
+        var (value, at) = ColumnsOf(by);
+        // Nothing but the primary key in the condition. With "> 0" the indexes of the ranking would come into question too, and on a Monday,
+        // before Postgres has counted anew, it takes the week for empty and walks all of it.
+        await using var read = command($"SELECT player_id, {value}::bigint, {at} FROM weekly_raid_weeks WHERE week = @week AND player_id = ANY(@players)");
+        read.Parameters.AddWithValue("week", week);
+        read.Parameters.AddWithValue("players", players.ToArray());
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        var found = new List<RaidRank>();
+        while (await row.ReadAsync(cancel))
+            if (!row.IsDBNull(1) && row.GetInt64(1) > 0) found.Add(new(row.GetGuid(0), row.GetInt64(1), row.GetFieldValue<DateTimeOffset>(2)));
+        return [.. found.OrderByDescending(one => one.Value).ThenBy(one => one.At).ThenBy(one => one.Player)];
     }
 
     /// <summary>How many of that week stand before this one, in the same order.</summary>

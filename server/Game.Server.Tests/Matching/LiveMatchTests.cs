@@ -7,6 +7,7 @@ using Game.Server.Switches;
 using Game.Server.Tests.Progress;
 using Game.Server.Tests.Rooms;
 using Game.Server.Tests.Summon;
+using Game.Server.Tests.WeeklyRaid;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -383,6 +384,46 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
         var refused = await all[1].AskAsync(hub => hub.Join(all[1].Request()));
         Assert.Equal((SwitchesErrorCodes.Off, true), (refused.Refused, refused.Off is not null));
         Assert.Equal(0, server.Line().WaitingCount);
+    }
+
+    /// <summary>
+    /// The switch of the Weekly Raid stops the line for its raids and no other: nobody joins, whoever waits is put out with the text of the
+    /// page, and a group that was found already does not begin. Nobody pays, and nothing is written down.
+    /// </summary>
+    [Fact]
+    public async Task TheWeeklyRaidIsSwitchedOff()
+    {
+        await using var server = await RaidServer.OnAsync(await postgres.NewDatabaseAsync(), more: [MatchKnobsFeature.Setting, ("Matching:RoundMs", "60000")]);
+        var rooms = server.Rooms;
+        var all = new Seeking[5];
+        for (var i = 0; i < all.Length; i++) all[i] = await new Seeking(rooms, await server.PlayerAsync(connected: false)).ConnectAsync();
+        var (found, waits, late, rats) = (all[..2], all[2], all[3], all[4]);
+        foreach (var one in found) await one.JoinAsync(Wyrm);
+        await rooms.LookAsync();
+        await rooms.LookAsync(20_000);
+        await rooms.UntilAsync(() => found.All(one => one.Offers > 0), what: "the offers");
+        foreach (var one in found) await one.DoAsync(hub => hub.Answer(new() { RequestId = Guid.NewGuid(), Fill = true }));
+        await rooms.LookAsync(1_000);
+        await rooms.UntilAsync(() => found.All(one => one.Found is not null), what: "the group");
+        await waits.JoinAsync(Wyrm);
+        await rats.JoinAsync(request => request.Raid = "r_rats");
+
+        await ExecuteAsync(server.Database, SwitchOff, ("name", RoomSwitch.WeeklyRaid));
+        var refused = await late.AskAsync(hub => hub.Join(late.Request("wyrm_1")));
+        Assert.Equal((SwitchesErrorCodes.Off, "soon"), (refused.Refused, refused.Off?.Text));
+        await rooms.LookAsync(1_000);
+        await rooms.UntilAsync(() => waits.Ended is not null, what: "out of the line");
+        Assert.Equal((SwitchesErrorCodes.Off, "soon"), (waits.Ended!.Code, waits.Ended.Off?.Text));
+        Assert.Equal((null, 1), (rats.Ended, rooms.Line().WaitingCount));
+
+        foreach (var one in found) await one.Player.ComeBackAsync();
+        await rooms.PassAsync(3_100);
+        await rooms.UntilAsync(() => found.All(one => one.Player.Room?.Problem is not null), what: "why it does not start");
+        Assert.All(found, one => Assert.Equal((SwitchesErrorCodes.Off, "soon"), (one.Player.Room!.Problem, one.Player.Room.Off?.Text)));
+        Assert.Equal(0L, await ScalarAsync<long>(server.Database, "SELECT (SELECT count(*) FROM room_fights) + (SELECT count(*) FROM weekly_raid_fights)"));
+        foreach (var one in found) Assert.Equal(RoomServer.FullEnergy, await one.Player.EnergyAsync());
+
+        static void Wyrm(JoinMatchRequest request) => request.Raid = "wyrm_1";
     }
 
     /// <summary>The real door of Progress/: neither raids with others nor Giant Bosses are open for somebody new.</summary>

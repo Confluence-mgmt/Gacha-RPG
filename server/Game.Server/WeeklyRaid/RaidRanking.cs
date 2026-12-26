@@ -32,9 +32,9 @@ public sealed class RaidRanking(NpgsqlDataSource database, PlayerFriends friends
         await using var connection = await database.OpenConnectionAsync(cancel);
         NpgsqlCommand Command(string sql) => new(sql, connection);
 
-        var top = await RaidStore.BestAsync(Command, by, week.Week, among: null, First, cancel);
+        var top = await RaidStore.BestAsync(Command, by, week.Week, First, cancel);
         var mates = (await friends.FriendsAsync(Command, me, cancel)).Values.ToHashSet();
-        var near = await RaidStore.BestAsync(Command, by, week.Week, [me, .. mates], mates.Count + 1, cancel);
+        var near = await RaidStore.OfAsync(Command, by, week.Week, [me, .. mates], cancel);
         var place = 0;
         if (near.FirstOrDefault(one => one.Player == me) is { } mine)
         {
