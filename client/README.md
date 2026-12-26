@@ -89,7 +89,9 @@ writes its own before it starts. No secret goes in there. `http` is refused, exc
 | The phone does not open the storage now | "Please try again". After three tries also "This does not help", which leads to the question above |
 | Android has lost the key | The same question as on a new phone. The old file is kept. Before Android 13 a broken key looks like the row above |
 
-**The words** come from `/strings`. The editor reads the files there, and `Boot/Editor/TextsIntoTheBuild.cs` takes them into a build.
+**The words** come from `/strings`: `text.en.json`, `names.en.json` and one file per feature in `strings/text` and `strings/names`. The
+editor reads the files there, and `App/Editor/WordsIntoTheBuild.cs` takes them into a build. **A screen of the menus**:
+`Assets/Game/Menu/README.md`.
 
 Without Unity: `Net/Tests/Logic` and `Boot/Tests/Logic` with a stand-in for the network, and `Dotnet/ServerTests` with the real server
 (`scripts/check.d/45-client-server.sh`).
@@ -147,9 +149,16 @@ and the list of steps says whether it is only the pictures.
   Pictures that are only pointers of Git LFS stop the job before Unity starts.
 - **Nothing secret:** all pictures come from tests with made-up players. `ci/handover.py` looks through `layout.json` and `words.txt`, where all words
   of a picture stand, and lets only a PNG pass that has pixels and nothing else (`ci/png.py`). One find stops both downloads.
-- **Time:** the run of 26 December 2026 before the pictures took 7 min 18 s, 3 min 41 s of it Unity's tests. With pictures the
-  first run (51916382626, the same day) took 9 min 26 s, 37 s of it the picture step, but only the fight was drawn: the pages of the kit were red.
-  The call ends after 7 minutes, once more without a test that hung, never longer. The goal for the whole run is under 12 minutes.
+- **Words in a menu** are drawn in layers (`MenuLettering`), because half of an outline of UI Toolkit grows into the letter: in the first full pictures small
+  words were nearly black. Where their ink lies, `layout.json` takes from the width that UI Toolkit itself measures, since pairs like "To" stand closer.
+- **Time:** the first run with all pictures (51919935511, 26 December 2026) took 14 min 26 s: getting Unity 208 s, Unity's tests 334 s (each start of Unity costs
+  about 14 s beside its tests, ten starts), the 102 pictures 212 s, measuring them 34 s, looking through them 25 s. The goal is under 12 minutes. Since then
+  Unity is unpacked on all processors, and the pictures are packed two at a time. `pictures time:` in the log says what drawing and packing took. The
+  largest saving that is left is one start of Unity for all play mode tests, about 100 s, but then one that crashes takes the others with it.
+  The call ends after 7 minutes, once more without a test that hung, never longer.
+- **A look at the download:** `index.html` shows every screen in three sizes with its faults above it, `check.txt` has all faults as text. Beside each
+  `picture.png` lies `bare.png`, the same without words, and `layout.json`, what should be where. For how it is meant: the preview of the same page
+  (`Assets/Game/UiKit/README.md`).
 
 A run that wrote something new, or changed a committed file, says so in its log ("not as in the repo") and stays green. The third one
 wrote only `URPProjectSettings.asset`, which is committed now.

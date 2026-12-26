@@ -145,6 +145,24 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(0f, fade.PoseOf("Row 1", 1150).Alpha, .0001f);
         }
 
+        /// <summary>The same page with other parts: what stood there does not come in again, but it leaves like all the rest.</summary>
+        [Test]
+        public void WhatStoodHereAlreadyIsSimplyThere()
+        {
+            var m = new Motion(KitFiles.Plain());
+            foreach (var way in new[] { Way.Page, Way.Fade, Way.PopUp })
+            {
+                var parts = KitFiles.Layout("stages").Elements.Select(e => e.Copy()).ToArray();
+                foreach (var e in parts) e.Held = e.Id != "Row 2";
+                var stage = new Stage(m, parts, 0, way);
+                Assert.AreEqual(Pose.Still, stage.PoseOf("Title", 0), way.ToString());
+                Assert.AreEqual(Pose.Still, stage.PoseOf("Row 1", 0), way.ToString());
+                Assert.AreNotEqual(Pose.Still, stage.PoseOf("Row 2", 0), way.ToString());
+                stage.Close(1000);
+                Assert.AreNotEqual(Pose.Still, stage.PoseOf("Row 1", 1100), way.ToString());
+            }
+        }
+
         /// <summary>A pop-up drops in as one, what lies behind it only gets dark, and a tap beside it is told too.</summary>
         [Test]
         public void APopUpDropsIn()

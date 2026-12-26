@@ -1,0 +1,59 @@
+using System;
+using Game.App;
+using Game.UiKit;
+
+namespace Game.Menu
+{
+    /// <summary>The menus on the real glass: each layer is a KitScreen.</summary>
+    internal sealed class KitGlass : IMenuGlass
+    {
+        private readonly SceneFrame _frame;
+
+        public KitGlass(SceneFrame frame)
+        {
+            _frame = frame;
+            using var art = new KitArt();
+            Look = art.Look;
+        }
+
+        public Look Look { get; }
+
+        public IMenuScreen Open(ScreenLayout layout, Way way, int layer) => new Screen(KitScreen.Open(_frame, layout, KitSystem.Menu, way, layer: layer));
+
+        private sealed class Screen : IMenuScreen
+        {
+            private readonly KitScreen _screen;
+
+            public Screen(KitScreen screen)
+            {
+                _screen = screen;
+                screen.Tapped += id => Tapped?.Invoke(id);
+                screen.Slid += (id, value) => Slid?.Invoke(id, value);
+                screen.Swiped += (name, way) => Swiped?.Invoke(name, way);
+                screen.Closed += () => Closed?.Invoke();
+            }
+
+            public event Action<string>? Tapped;
+            public event Action<string, float>? Slid;
+            public event Action<string, int>? Swiped;
+            public event Action? Closed;
+            public bool Ready => _screen.Ready;
+
+            public float ListAt
+            {
+                get => _screen.ListAt;
+                set => _screen.ListAt = value;
+            }
+
+            public void Change(string id, Action<Element> change) => _screen.Change(id, change);
+            public void Roll(string id, long from, long to) => _screen.Roll(id, from, to);
+            public void Close() => _screen.Close();
+
+            /// <summary>With the scene everything is gone already.</summary>
+            public void Drop()
+            {
+                if (_screen != null) UnityEngine.Object.Destroy(_screen.gameObject);
+            }
+        }
+    }
+}

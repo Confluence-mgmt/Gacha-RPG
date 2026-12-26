@@ -17,7 +17,15 @@ public sealed class GuildService(
     private readonly GuildHall hall = new(terms.Guild);
 
     [Asks(Feature.Guild)]
-    public async UnaryResult<GetGuildReply> GetGuild() => await LookAsync(async (command, now) =>
+    public async UnaryResult<GetGuildReply> GetGuild()
+    {
+        var reply = await LookAsync(ReadAsync);
+        // Not inside the look: this asks the database again, and whoever holds one connection must not wait for another (server/README.md).
+        if (reply.Guild is { } page) page.Rooms = [.. await rooms.OpenAsync(page.Info.Id, Cancel)];
+        return reply;
+    }
+
+    private async Task<GetGuildReply> ReadAsync(Func<string, NpgsqlCommand> command, SocialTime now)
     {
         var me = PlayerId;
         var mine = await store.PlayerAsync(command, me, now.Now, Cancel);
@@ -37,7 +45,7 @@ public sealed class GuildService(
             WaitUntilMs = mine.LeftAt?.AddHours(terms.Guild.LeaveWaitHours) is { } until && until > now.Now ? until.ToUnixTimeMilliseconds() : 0,
             NowMs = now.Now.ToUnixTimeMilliseconds(),
         };
-    });
+    }
 
     [Asks(Feature.Guild)]
     public async UnaryResult<ListGuildsReply> ListGuilds(ListGuildsRequest request) => await LookAsync(async (command, now) =>
@@ -235,6 +243,7 @@ public sealed class GuildService(
         return new GuildDoneReply { GuildId = guild.Id };
     });
 
+    /// <summary>All but the rooms.</summary>
     private async Task<GuildPage> PageAsync(Func<string, NpgsqlCommand> command, GuildNow guild, GuildMember me, PeopleNow known, SocialTime now)
     {
         var state = guild.Guild!;
@@ -248,7 +257,6 @@ public sealed class GuildService(
                 .Select(member => GuildReplies.Member(member, guild, known, guild.Player(me), now.Week))],
             MyRole = (GuildPlace)me.Role,
             Goal = GuildReplies.Goal(guild, me, terms, clock, now.Week),
-            Rooms = [.. await rooms.OpenAsync(guild.Id, Cancel)],
             // Somebody who went into another guild meanwhile, or cannot be in one, is not told to be there.
             Asking = [.. asking.Where(request => CanCome(theirs[request.Player], now, known)).Select(request => new GuildAskingInfo { Id = request.Id, Tag = FriendReplies.Tag(request.Player), Rank = known.Rank(request.Player) })],
             Invited = !officer ? [] : [.. guild.Row.Invites.Where(invite => invite.At > now.Now.AddDays(-terms.Guild.RequestDays)).Select(invite => GuildReplies.Invited(invite.Id, invite.Player, invite.Code, invite.At, terms))],

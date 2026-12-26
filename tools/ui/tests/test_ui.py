@@ -323,6 +323,11 @@ class NoFalseAlarm(Base):
     def test_outline_on_the_same_color(self):
         for ground in ("chalk", "night", "mist"):
             with self.subTest(ground): s = Shot(ground=ground); s.text("T", 100, 400, "Super 9 999", "battle", outline=(6, "#101B26")); s.text("U", 100, 700, "Super 9 999", "section", outline=(4, "#101B26")); s.box("B", 100, 900, 200, 200); self.good(s)
+    def test_outline_that_grows_into_the_letters(self):
+        """As UI Toolkit draws one (run 51919935511 of the client): small words nearly black, larger ones too thin, and a comma that is gone"""
+        def draw(ground, words, size, eaten): s = Shot(ground=ground); s.text("T", 100, 400, words, size, outline=(4, "#101B26"), eaten=eaten); s.box("B", 100, 900, 200, 200, "mist"); return s
+        for ground, words, size, eaten, kind in (("alarm", "New", "small", 2, "token"), ("enamel", "New", "small", 2, "token"), ("enamel", "8,120", "section", 2, "picture"), ("mist", "Town", "title", 2, "picture")):
+            with self.subTest(words, ground=ground): self.good(draw(ground, words, size, 0)); self.only(kind, draw(ground, words, size, eaten), ids=["T"])
     def test_lone_outlined_letter(self):
         for ground in ("chalk", "night", "mist"):
             s = Shot(ground=ground)

@@ -2,8 +2,6 @@
   "boot.title": "{name:game_title}",
   "boot.connecting": "Connecting...",
   "boot.logging_in": "Logging in...",
-  "home.player_rank": "Rank {rank}",
-  "home.server_time": "Server time: {time}",
   "offline.title": "No connection",
   "offline.body": "We could not reach the server. Check your internet connection and try again.",
   "offline.retry": "Retry",

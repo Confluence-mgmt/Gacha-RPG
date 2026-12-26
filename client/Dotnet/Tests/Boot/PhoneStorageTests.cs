@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Game.App;
 using Game.Net;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -210,12 +211,14 @@ namespace Game.Client.Tests
         [Test]
         public void TheBuildTakesTheStringsAlong()
         {
-            foreach (var file in new[] { "names.en.json", "text.en.json" })
-            {
-                Assert.IsTrue(File.Exists(Path.Combine(ClientFolder.Path, "../strings", file)));
-                StringAssert.Contains($"\"{file}\"", File.ReadAllText(Path.Combine(Game, "Boot/GameTexts.cs")));
-            }
-            StringAssert.Contains("foreach (var name in GameTexts.Files)", File.ReadAllText(Path.Combine(Game, "Boot/Editor/TextsIntoTheBuild.cs")));
+            var repo = Path.GetFullPath(Path.Combine(ClientFolder.Path, ".."));
+            var files = WordFiles.In(repo);
+            CollectionAssert.IsSubsetOf(new[] { "strings/names.en.json", "strings/text.en.json" }, files);
+            Assert.IsTrue(files.All(f => File.Exists(Path.Combine(repo, f))));
+            var build = File.ReadAllText(Path.Combine(Game, "App/Editor/WordsIntoTheBuild.cs"));
+            StringAssert.Contains("var files = WordFiles.In(PackedFiles.Repo);", build);
+            StringAssert.Contains("foreach (var file in files) buildPlayerContext.AddAdditionalPathToStreamingAssets(", build);
+            StringAssert.Contains("AddAdditionalPathToStreamingAssets(list, WordFiles.ListFile)", build);
         }
 
         private static IEnumerable<string> Stores(params string[] place) => Trees(place)

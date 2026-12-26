@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Game.App;
 using Game.Contracts;
 using Game.Net;
 using Grpc.Core;
@@ -76,6 +77,19 @@ namespace Game.Boot
         /// <summary>On SecretLost: the player came here with GiveUp, so the old account may still come back.</summary>
         public bool GaveUp => Step == StartStep.SecretLost && _gaveUp;
 
+        /// <summary>Says to Game.App.SignIn who is signed in: after the login, and with each newer state of the player. counts: false for a flow that is no longer the one of the app.</summary>
+        public void TellSignIn(Func<bool> counts)
+        {
+            GetStateReply? told = null;
+            Changed += () =>
+            {
+                if (Step != StartStep.Ready || State == null || State == told || !counts()) return;
+                told = State;
+                var clock = Clock!; // a flow that was put away sets nobody's clock any more
+                SignIn.Enter(State.PlayerId, () => clock.Now);
+            };
+        }
+
         /// <summary>The cold start, and each press of Retry. A second press while it runs does nothing.</summary>
         public Task RunAsync(CancellationToken stop = default)
         {
@@ -119,6 +133,7 @@ namespace Game.Boot
             State = state;
             Clock = new ServerClock(state.ServerTimeMs);
             await OpenIfDueAsync(stop); // when that very call had to log in again
+            await OpenIfDueAsync(stop); // when another call had to while that one was on its way
             return StartStep.Ready;
         }
 
@@ -126,8 +141,14 @@ namespace Game.Boot
         private async Task OpenIfDueAsync(CancellationToken stop)
         {
             if (!_openDue) return;
-            Daily = (await _server.Service<IDailyService>().WithCancellationToken(stop).Open(new OpenDailyRequest { RequestId = Guid.NewGuid() })).Daily;
+            // Before the call and not after it: a login while its answer is on the way makes the next one due.
             _openDue = false;
+            try { Daily = (await _server.Service<IDailyService>().WithCancellationToken(stop).Open(new OpenDailyRequest { RequestId = Guid.NewGuid() })).Daily; }
+            catch
+            {
+                _openDue = true;
+                throw;
+            }
         }
 
         /// <summary>After a login in the middle of the game. No screen changes: when it does not work, it stays due for the next refresh.</summary>
