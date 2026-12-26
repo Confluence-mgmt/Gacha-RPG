@@ -1,7 +1,7 @@
 # Shops and events
 
 - `ShopRules`, `ShopBook`, `ShopLoops`, `EventRules`, `EventBook`: the pure rules. What a page shows and what a purchase does come from the same call, `ShopBook.Buy`.
-- `ShopContent`: what the config cannot say yet. The one place to change with T-055 is `ShopContent.From`.
+- `ShopContent`: what `shop.json` and `events.json` say, in the words of these rules. `ShopContent.From` is the one place that reads them. It leaves out closed events, their shops and stages.
 - `ShopsOfConfig`, `ShopShelf`: the shops of one config, proved to fit it. The server does not start with broken ones. A broken config that goes live later changes no shop, and the log says so as critical. Its new stages open all the same, unless they belong to an event, and earn nothing.
 - `ShopsService`, `ShopStore`: the calls, and the only SQL that writes `shop_purchases`, `event_leftovers` and the bought places in `players`. `ShopReplies` only copies.
 - `EventEarnings`: the entrance for battles and rooms, see below. The only SQL that writes `event_fights`.

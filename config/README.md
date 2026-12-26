@@ -172,17 +172,23 @@ Left out on purpose, because they only compare with another game: 1.3 for a Brok
 ## Luck, banners, shops and events
 
 - `drops.rules.luck`: slots for the highest Luck of a party, for host and guests, and the caps. `units.farmed`: the other cap (5-star: 120, not 300).
-  A farmed unit is no starter, in no banner and in no free summon.
+  A farmed unit is no starter, in no banner and in no free summon. A unit that comes only from drops or shops must be `farmed`.
 - `stages.unitXp`: XP for each unit of the team for a win.
 - Times are UTC and written in one way: `2027-03-01T04:00:00Z`. The first is the first moment, the last the first moment after it.
 - `closed` at a banner or event: why nobody can have it now. It may still lack what it needs, the log of the server says the reason, and it counts
-  as no source. Its shop and stages are closed too.
+  as no source. Its shop and stages are closed too, so it names neither a shop for every day nor the shop of another event. Its stages may
+  have drops: nobody sees them.
+- An event that is over stays in the file as it is and is never marked `closed`: its shop and what is left of its currency still count. The rules
+  for unit events (`unitLevels`, `unitBosses`) are for events that have not ended yet.
 - `banners.hardAt`: without it nothing is guaranteed (the standard banner). `choiceAfter`: after so many pulls one of the pool by choice.
 - `shop.shops`: `lines` in the order of the screen, `gives` and `price` with one or more things each. `stock` is for each player, new each `day`,
   `week` or `month`, once for the `event`, or once for `ever`. `unit_places` and `item_places` have no id: they are space in the box.
 - **The id of a line is never used again for something else:** purchases are kept under it.
 - An event has a shop and a currency of its own, never used by another one. `collection`: currency from every stage of the game, and the last line
   of its shop is gold without end. `unit`: a unit, its own stages and a co-op boss.
+- **Two checks.** The validator says most of it. The server then builds its shops, events, banners and drops from the files
+  (`ServerConfig.Usable`) and refuses what does not work: gold or a price above what a call can hold, and longer ways to buy and sell in a loop,
+  also over sold items (ruling R61). It does so before a config goes live and at the start, and its tests do it with these files.
 - `events.rules.goldWorthPerEnergy`: what an event gives for a point of energy may be worth so much gold at most. The validator holds it below what
   the poorest stage of the story gives, so nobody farms an event for gold.
 - **The event of March 2027 begins by itself.** An event that has begun cannot be taken back (ruling R52). To move it, change it before.

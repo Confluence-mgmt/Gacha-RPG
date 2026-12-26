@@ -22,6 +22,10 @@ internal sealed partial class LinkCheck
             if (tables.BannerTable.All.FirstOrDefault(b => b.Kind != BannerKind.Equipment && (b.Featured == unit.Id || b.Pool.Contains(unit.Id, StringComparer.Ordinal))) is { } banner) Bad("units", unit.Id, $"is farmed, but the banner {banner.Id} has it");
         }
         foreach (var banner in tables.BannerTable.All) CheckOdds(banner);
+        foreach (var group in OpenBanners.GroupBy(b => (b.Kind, b.CarryGroup)).Where(group => group.Select(BestOf).Distinct().Count() > 1))
+            Bad("banners", group.Last().Id, $"shares the group {group.Key.CarryGroup} with a banner of another best tier, so pulls on the one would pay for the guarantee of the other");
+        foreach (var stage in tables.StageTable.All.Where(stage => stage.MainItem != null && stage.LuckTable is { } luck && stage.Drops.Contains(luck, StringComparer.Ordinal)))
+            Bad("stages", stage.Id, $"its luckTable {stage.LuckTable} is one of its drops too, but it has a mainItem. Give the Luck slots a table of their own");
         Shops();
         Events(config.Events!);
     }
@@ -39,6 +43,7 @@ internal sealed partial class LinkCheck
         foreach (var stars in Enumerable.Range(3, 3))
             if (luck.Caps.Count(cap => cap.Stars == stars) is not 1 and var count) Bad("drops", Id, $"has {count} caps for {stars} stars, it needs one");
         foreach (var cap in luck.Caps.Where(cap => cap.Farmed > cap.Summoned)) Bad("drops", Id, $"a farmed unit with {cap.Stars} stars gets more Luck than a summoned one");
+        if (config.Shops!.UnitLuck > luck.Caps.Min(cap => Math.Min(cap.Farmed, cap.Summoned))) Bad("shop", "rules.unitLuck", $"a bought unit starts with {config.Shops.UnitLuck} Luck, which is above a cap");
         if (luck.StartLowest > luck.StartHighest || luck.StartHighest > luck.Caps.Min(cap => cap.Farmed)) Bad("drops", Id, $"a new unit starts with {luck.StartLowest} to {luck.StartHighest} Luck, which does not rise or is above a cap");
     }
 
@@ -54,6 +59,9 @@ internal sealed partial class LinkCheck
         if (rates.GetValueOrDefault(b.MultiFloor) == 0) Bad("banners", b.Id, $"promises {b.MultiFloor}, which has no chance");
         var kind = b.Kind == BannerKind.Equipment ? RewardKind.Equipment : RewardKind.Unit;
         var pool = b.Pool.Where(id => Exists(kind, id)).ToList();
+        var best = BestOf(b);
+        if (b.Featured != null && Exists(kind, b.Featured) && TierOf(kind, b.Featured) != best) Bad("banners", b.Id, $"features {b.Featured}, which is {TierOf(kind, b.Featured)} and not of the best tier, {best}");
+        if (b.FeaturedShareBp == Whole && pool.Any(id => TierOf(kind, id) == best)) Bad("banners", b.Id, $"gives only the featured one of the tier {best}, so no other one of it may stand in the pool");
         foreach (var id in pool.Where(id => RateOf(b, kind, id) == 0)) Bad("banners", b.Id, $"{id} is in the pool, but its stars have no chance");
         if (b.Closed != null) return;
 
@@ -74,6 +82,12 @@ internal sealed partial class LinkCheck
             if (currency.Kind != CurrencyKind.Event && currency.Limit == null) Bad("shop", currency.Id, "limit: is missing");
             if (currency.Kind == CurrencyKind.Event && currency.Limit != null) Bad("shop", currency.Id, "nobody reads the limit of the currency of an event: what is left of it turns into gold");
         }
+        long? LimitOf(Reward gain) => gain.Kind switch
+        {
+            RewardKind.Currency => tables.CurrencyTable.TryFindById(gain.Id ?? "", out var its) ? its.Limit : null,
+            RewardKind.Material => tables.MaterialTable.TryFindById(gain.Id ?? "", out var its) ? its.Limit : null,
+            _ => null,
+        };
         var owners = tables.GameEventTable.All.Where(e => e.Shop != null).ToLookup(e => e.Shop!, StringComparer.Ordinal);
         Once("shop", "shops", tables.ShopRowTable.All.SelectMany(shop => shop.Lines).Select(line => line.Id));
         foreach (var shop in tables.ShopRowTable.All)
@@ -96,6 +110,7 @@ internal sealed partial class LinkCheck
                         continue;
                     }
                     CheckReward("shop", line.Id, gain);
+                    if (LimitOf(gain) is { } held && gain.Count > held) Bad("shop", line.Id, $"gives {gain.Count} {gain.Id}, and nobody can hold more than {held}");
                     if (line.Price.Any(cost => cost.Kind == gain.Kind && cost.Id == gain.Id)) Bad("shop", line.Id, $"gives {gain.Id} and costs it");
                 }
                 if (line.Stock?.Per == StockPeriod.Event && !ofEvent) Bad("shop", line.Id, "has a stock for the event, but its shop belongs to no event");
@@ -120,7 +135,15 @@ internal sealed partial class LinkCheck
             foreach (var own in e.Stages) Need("events", e.Id, tables.StageTable.TryFindById(own.Stage, out _), $"stage \"{own.Stage}\"");
             Once("events", e.Id, e.Stages.Select(own => own.Stage));
             CheckTimes("events", e.Id, "startsAt", e.StartsAt, "endsAt", e.EndsAt);
+            if (Moment.TryRead(e.EndsAt ?? "", out var end) && (DateTimeOffset.MaxValue - end).TotalDays < numbers.ShopDays) Bad("events", e.Id, $"endsAt {e.EndsAt} is too late: its shop would never close");
             if (e.Closed == null) CheckEvent(e, numbers);
+        }
+        // A closed one would close the shop for every day, or that of the event that runs.
+        foreach (var e in tables.GameEventTable.All.Where(e => e is { Closed: not null, Shop: not null }))
+        {
+            if (OpenEvents.FirstOrDefault(other => other.Shop == e.Shop) is { } open) Bad("events", e.Id, $"has the shop {e.Shop}, and so has {open.Id}. A closed event closes its shop");
+            else if (tables.ShopRowTable.TryFindById(e.Shop!, out var row) && !row.Lines.Any(line => line.Price.Any(cost => tables.CurrencyTable.TryFindById(cost.Id, out var its) && its.Kind == CurrencyKind.Event)))
+                Bad("events", e.Id, $"is closed and names {e.Shop}, a shop for every day, which would be closed with it");
         }
         foreach (var (what, of) in new (string, Func<GameEvent, string?>)[] { ("shop", e => e.Shop), ("currency", e => e.Currency) })
             foreach (var twice in OpenEvents.Where(e => of(e) != null).GroupBy(of, StringComparer.Ordinal).Where(g => g.Count() > 1))
@@ -141,7 +164,8 @@ internal sealed partial class LinkCheck
             if (e.CurrencyPerEnergy != null) Bad("events", e.Id, "currencyPerEnergy is for collection events, a unit event gives its currency only in its own stages");
             if (e.Stages.Any(own => own.Currency == null)) Bad("events", e.Id, "each of its stages needs the currency that one win gives");
             var (levels, bosses) = (e.Stages.Count(own => !own.CoopBoss), e.Stages.Count(own => own.CoopBoss));
-            if ((levels, bosses) != (numbers.UnitLevels, numbers.UnitBosses)) Bad("events", e.Id, $"has {levels} levels and {bosses} co-op bosses, the rules say {numbers.UnitLevels} and {numbers.UnitBosses}");
+            // What is over stays as it was, also when the rules change (ShopContent, EventBook).
+            if (!IsOver(e) && (levels, bosses) != (numbers.UnitLevels, numbers.UnitBosses)) Bad("events", e.Id, $"has {levels} levels and {bosses} co-op bosses, the rules say {numbers.UnitLevels} and {numbers.UnitBosses}");
         }
         else if (e.Template == EventForm.Collection)
         {
@@ -151,6 +175,18 @@ internal sealed partial class LinkCheck
                 Bad("events", e.Id, $"the last line of {e.Shop} must be gold without end for its currency, so that nothing is left over");
         }
     }
+
+    /// <summary>Those after its last day are no longer compared with the numbers of today.</summary>
+    private bool IsOver(GameEvent e) => Moment.TryRead(e.EndsAt ?? "", out var end) && end <= now;
+
+    /// <summary>The tier of the best thing that it gives.</summary>
+    private static Tier BestOf(Banner b) => b.RatesBp switch
+    {
+        { Ascended: > 0 } => Tier.Ascended,
+        { Star5: > 0 } => Tier.Star5,
+        { Star4: > 0 } => Tier.Star4,
+        _ => Tier.Star3,
+    };
 
     private void CheckTimes(string file, string id, string from, string? start, string to, string? end)
     {

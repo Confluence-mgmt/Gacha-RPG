@@ -164,9 +164,10 @@ internal sealed partial class LinkCheck
         foreach (var recipe in tables.CraftRecipeTable.All)
             if (GoldFor(recipe.Makes, 1) is { } back && recipe.Costs.Where(IsGold).ToList() is { Count: > 0 } paid && paid.Sum(cost => (long)cost.Count) is var price && back >= price)
                 Bad("equipment", recipe.Id, $"costs {price} gold, and what it makes sells for {back}");
-        foreach (var offer in tables.ShopItemTable.All)
-            if (offer.Reward.Kind == RewardKind.Equipment && offer.Reward.Id is { } sold && IsGold(offer.Price) && GoldFor(sold, offer.Reward.Count) is { } back && back >= offer.Price.Count)
-                Bad("shop", offer.Id, $"costs {offer.Price.Count} gold, and what is in it sells for {back}");
+        // Longer ways, over a currency or a unit, are for the check of the server (config/README.md).
+        foreach (var line in ShopLines.Where(line => line.Price.All(IsGold)))
+            if (line.Gives.Where(gain => gain.Kind == RewardKind.Equipment).Sum(gain => GoldFor(gain.Id ?? "", gain.Count) ?? 0) is > 0 and var back && line.Price.Sum(cost => (long)cost.Count) is var price && back >= price)
+                Bad("shop", line.Id, $"costs {price} gold, and what is in it sells for {back}");
 
         bool IsGold(Cost cost) => cost.Kind == RewardKind.Currency && gold.Contains(cost.Id);
 

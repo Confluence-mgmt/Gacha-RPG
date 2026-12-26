@@ -231,7 +231,7 @@ public class ConfigValidatorTests
         ["an item that is made for gold and sold for as much"] = () => Row("equipment", "re_01", "costs 1000 gold, and what it makes sells for 1000",
             r => ((JArray)r["costs"]!).Add(JObject.Parse("""{ "kind": "currency", "id": "gold", "count": 1000 }"""))),
         ["items that are bought for gold and sold for as much"] = () => Case("shop", "sh_02", "costs 2000 gold, and what is in it sells for 2000",
-            r => ((JArray)r["items"]!).Add(JObject.Parse("""{ "id": "sh_02", "reward": { "kind": "equipment", "id": "eq_01", "count": 2 }, "price": { "kind": "currency", "id": "gold", "count": 2000 } }"""))),
+            r => ((JArray)r["shops"]![0]!["lines"]!).Add(JObject.Parse("""{ "id": "sh_02", "gives": [{ "kind": "equipment", "id": "eq_01", "count": 2 }], "price": [{ "kind": "currency", "id": "gold", "count": 2000 }] }"""))),
         ["a recipe for nothing real"] = () => Row("equipment", "re_01", "equipment \"eq_gone\"", r => r["makes"] = "eq_gone"),
         ["a recipe of nothing real"] = () => Row("equipment", "re_01", "material \"ma_gone\"", r => r["costs"]![0]!["id"] = "ma_gone"),
         ["a recipe on a day that is none"] = () => Row("equipment", "re_01", "is no date", r => r["startsAt"] = "2027-02-30T00:00:00Z"),

@@ -105,6 +105,40 @@ public sealed class ShopStartTests(PostgresFixture postgres)
         Assert.Equal("", await player.BeginAsync(Guid.NewGuid(), "st_story"));
     }
 
+    /// <summary>Found in the review: with its drops left in, such a stage stopped the server, and the check of the config had said nothing.</summary>
+    [Fact]
+    public async Task AStageOfAClosedEventKeepsItsDrops()
+    {
+        var files = TestConfig.Quiet;
+        var stages = JsonNode.Parse(files.Text("stages")!)!;
+        var copy = stages["stages"]!.AsArray().Single(stage => (string?)stage!["id"] == "fire_giant_advanced")!.DeepClone();
+        Assert.True(copy["drops"]!.AsArray().Count > 0 && copy["luckTable"] is not null && copy["mainItem"] is not null);
+        copy["id"] = "ev_s1";
+        stages["stages"]!.AsArray().Add(copy);
+        var events = JsonNode.Parse(files.Text("events")!)!;
+        events["events"]!.AsArray().Add(JsonNode.Parse("""{ "id": "ev_wait", "closed": "a test", "stages": [{ "stage": "ev_s1" }] }"""));
+        files = files.With("stages", stages.ToJsonString()).With("events", events.ToJsonString());
+        Assert.Empty(new Game.Config.Validator.ConfigValidator().Check(files));
+
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), Daily.DailyServer.AnyTime, ("Game:ConfigFolder", TestConfig.Write(files)));
+        using var player = await server.PlayerAsync();
+        await BoxSamplesNotFoundAsync(() => player.BeginAsync(Guid.NewGuid(), "ev_s1"));
+        await BoxSamplesNotFoundAsync(async () => await player.Phone.Service<IDropService>().GetStageDrops(new() { StageId = "ev_s1" }));
+        Assert.NotNull(await player.Phone.Service<IDropService>().GetStageDrops(new() { StageId = "fire_giant_advanced" }));
+    }
+
+    /// <summary>The shop of a closed event is no shop for every day.</summary>
+    [Fact]
+    public void TheShopOfAClosedEventIsClosedToo()
+    {
+        var events = JsonNode.Parse(TestConfig.Shipped.Text("events")!)!;
+        Assert.Contains("sh_market", Shops());
+        events["events"]![0]!["closed"] = "a test";
+        Assert.Equal(["sh_arena", "sh_guild", "sh_supplies", "sh_tokens"], Shops());
+
+        string[] Shops() => [.. ShopContent.From(ConfigLoader.Load(TestConfig.Shipped.With("events", events.ToJsonString()))).Shops.Select(shop => shop.Id).Order(StringComparer.Ordinal)];
+    }
+
     /// <summary>One id for two things: a currency, and a place in the box.</summary>
     private static (string Name, string Value) PlacesAreACurrency { get; } = BoxSamples.With("""
         { "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "medal" }, { "id": "mark" }, { "id": "break_stone" }, { "id": "soul" },

@@ -20,6 +20,7 @@ internal sealed class BattleFeature : IFeature
         services.AddHostedService(s => s.GetRequiredService<BattleCleanup>());
         services.AddScoped<Fighters>();
         services.AddScoped<BattleRewards>();
+        services.AddScoped<TeamXp>();
 
         services.AddSingleton(new StageXpOf(BattleTerms.UnitXpOf));
         services.AddScoped<IUnitNumbers, GrowthNumbers>();

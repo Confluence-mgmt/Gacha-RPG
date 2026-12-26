@@ -11,7 +11,8 @@ namespace Game.Config.Validator;
 /// and the files fit each other. A step runs only when the one before found nothing.
 /// </summary>
 /// <param name="finalArt">True refuses placeholder art. For the finish line of Phase 8.</param>
-public sealed partial class ConfigValidator(bool finalArt = false) : IConfigCheck
+/// <param name="clock">Which events are over. Null: the real one.</param>
+public sealed partial class ConfigValidator(bool finalArt = false, TimeProvider? clock = null) : IConfigCheck
 {
     private static readonly Lazy<IReadOnlyDictionary<string, JsonSchema>> Schemas = new(() => ConfigFiles.Names.ToDictionary(n => n, ReadSchema));
 
@@ -41,7 +42,7 @@ public sealed partial class ConfigValidator(bool finalArt = false) : IConfigChec
         }
         if (problems.Count > 0) return problems;
 
-        try { return new LinkCheck(ConfigLoader.Load(files), finalArt).Run(); }
+        try { return new LinkCheck(ConfigLoader.Load(files), finalArt, (clock ?? TimeProvider.System).GetUtcNow()).Run(); }
         catch (ConfigFormatException e) { return [new(e.File, "-", e.Reason)]; }
     }
 

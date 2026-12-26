@@ -37,7 +37,7 @@ public sealed record DropTerms
 /// </summary>
 public interface IStageRelease
 {
-    /// <returns>The smallest value: always. Null: nobody can say. Then nobody may see or enter it, and with drops the server does not start.</returns>
+    /// <returns>The smallest value: always. Null: nobody can say. Then nobody may see or enter it, and with drops the server does not start, unless all its events are "closed".</returns>
     DateTimeOffset? OutFrom(GameConfig config, Stage stage);
 }
 

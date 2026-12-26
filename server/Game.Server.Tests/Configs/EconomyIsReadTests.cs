@@ -163,6 +163,13 @@ public sealed class EconomyIsReadTests
         // 50 tokens for a stone, and 60 for giving it back.
         Assert.Contains("the server cannot use it", Refused("shop", root => ((JArray)root["shops"]![0]!["lines"]!).Add(JObject.Parse(
             """{ "id": "tokens_loop", "gives": [{ "kind": "currency", "id": "dupe_token", "count": 60 }], "price": [{ "kind": "material", "id": "break_stone", "count": 1 }] }"""))));
+        // R61: a medal line gives an item, the item sells for gold, and gold buys the medals again.
+        Assert.Contains("selling eq_worn_storm_glass", Refused("shop", root =>
+        {
+            var lines = (JArray)root["shops"]!.Single(shop => (string?)shop["id"] == "sh_arena")["lines"]!;
+            lines.Add(JObject.Parse("""{ "id": "arena_glass", "gives": [{ "kind": "equipment", "id": "eq_worn_storm_glass", "count": 1 }], "price": [{ "kind": "currency", "id": "arena_medal", "count": 1 }] }"""));
+            lines.Add(JObject.Parse("""{ "id": "arena_medals", "gives": [{ "kind": "currency", "id": "arena_medal", "count": 1 }], "price": [{ "kind": "currency", "id": "gold", "count": 1 }] }"""));
+        }));
 
         static string Refused(string file, Action<JObject> change)
         {
@@ -174,6 +181,20 @@ public sealed class EconomyIsReadTests
             Assert.Contains($"{file}.json", message);
             return message;
         }
+    }
+
+    /// <summary>Banners and drops are proved before a config goes live too, not only at the next start. The validator refuses these as well.</summary>
+    [Theory]
+    [InlineData("banners", "banners[2].featuredShareBp", 10_000, "one that can never come")]
+    [InlineData("drops", "drops[0].entries[0].reward.count", 1_001, "more than the 1000")]
+    public void BannersAndDropsAreProvedToo(string file, string path, int number, string says)
+    {
+        var root = ConfigLoader.Parse(TestConfig.Shipped, file);
+        ((JValue)root.SelectToken(path)!).Value = number;
+        if (file == "drops") (root.SelectToken("drops[0].entries[0].reward")!["kind"], root.SelectToken("drops[0].entries[0].reward")!["id"]) = ("equipment", "eq_worn_storm_glass");
+        var problem = Assert.Single(Game.Server.Configs.ServerConfig.Usable(ConfigLoader.Load(TestConfig.Shipped.With(file, root.ToString()))));
+        Assert.Equal(file, problem.File);
+        Assert.Contains(says, problem.Reason);
     }
 
     /// <summary>The validator refuses these too. Should it miss one like them, the server still says no before players are on it.</summary>
