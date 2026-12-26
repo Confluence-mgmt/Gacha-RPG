@@ -2,6 +2,7 @@ using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Privacy;
 using Game.Server.Wallet;
 using Grpc.Core;
 using MagicOnion;
@@ -9,7 +10,7 @@ using Npgsql;
 
 namespace Game.Server.Summon;
 
-public sealed class SummonService(NpgsqlDataSource database, ChangeHandler changes, SummonBook book, SummonDice dice, PlayerBox box, TimeProvider clock)
+public sealed class SummonService(NpgsqlDataSource database, ChangeHandler changes, SummonBook book, SummonDice dice, PlayerBox box, PlayerAccess access, TimeProvider clock)
     : PlayerServiceBase<ISummonService>(changes), ISummonService
 {
     private const int PullsOnAPage = 50;
@@ -28,7 +29,7 @@ public sealed class SummonService(NpgsqlDataSource database, ChangeHandler chang
         return new() { NowMs = now.ToUnixTimeMilliseconds(), Info = SummonReplies.Info(banner, await StateAsync()), Rows = SummonReplies.Rows(banner) };
     }
 
-    [Switch(Banner = nameof(PullRequest.BannerId))]
+    [Switch(Banner = nameof(PullRequest.BannerId)), Asks(Feature.PaidPull)]
     public async UnaryResult<PullReply> Pull(PullRequest request) => await ChangeAsync("Summon.Pull", request, async change =>
     {
         // Looked at only now: a request may have waited for the player's lock while the banner ended.
@@ -39,9 +40,11 @@ public sealed class SummonService(NpgsqlDataSource database, ChangeHandler chang
         var counters = (await StateAsync(change)).Of(banner);
         // Else somebody pays for a guarantee that their other phone has just used up.
         if (request.SeenPulls != counters.Pulls) throw Refused(SummonErrorCodes.CountersMoved);
+        var price = request.Multi ? banner.Row.CrystalsMulti : banner.Row.CrystalsSingle;
+        await access.NeedPullAsync(change, price); // age and country, when bought crystals would be spent
         var result = banner.Rules.Pull(counters, request.Multi ? banner.Row.MultiCount : 1, dice.Below);
         var received = await box.ExchangeAsync(change, request, "Summon.Pull",
-            [new(WalletItems.Crystals, request.Multi ? banner.Row.CrystalsMulti : banner.Row.CrystalsSingle)],
+            [new(WalletItems.Crystals, price)],
             [.. result.Results.Select(pulled => book.GiftOf(banner, pulled.Id, dice))]);
         await SummonStore.SaveAsync(change, request, banner, result, now);
         return new PullReply { Pulls = [.. result.Results.Select(SummonReplies.One)], Received = received, Counters = SummonReplies.Counters(result.After) };

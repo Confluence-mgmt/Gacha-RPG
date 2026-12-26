@@ -83,14 +83,14 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
-| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | in flight |
+| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | approved c66c148299cb4934c6a3af6dba17ec83b514311e |
 | T-079 | Units, equipment and growing | parallel | T-077 | in flight |
-| T-080 | Summon | parallel | T-028, T-077 | in flight |
+| T-080 | Summon | parallel | T-028, T-077 | approved 434b00f84414edd1b354254e057ec3be7d97bddd |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | in flight |
 | T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | todo |
 | T-083 | Real pictures out of Unity | serial | T-040 | merged |
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
-| T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | todo |
+| T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | in flight |
 | T-086 | One database connection at a time | parallel | none | merged |
 | T-087 | Several breaks in one tap | parallel | T-055, T-086 | in flight |
 | T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | todo |

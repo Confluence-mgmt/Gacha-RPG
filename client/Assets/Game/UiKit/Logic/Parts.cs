@@ -205,6 +205,11 @@ namespace Game.UiKit
                 TeamCard(p);
                 return;
             }
+            if (e.Form == "list")
+            {
+                ListCard(p);
+                return;
+            }
             p.Plate("card", ElementTint(e));
             var medium = e.Form == "medium";
             var art = medium ? b.Part(10, 10, b.Width - 20, b.Height - 118) : b.Grown(-10);
@@ -220,6 +225,21 @@ namespace Game.UiKit
                 p.Word("/Level", b.Part(56, b.Height - 54, b.Width - 70, 44), e.Text, "small", "right");
             }
             p.Badge("/Element", medium ? b.Part(4, b.Height - 160, 52, 52) : b.Part(4, b.Height - 58, 52, 52), e.Icon ?? "fire", "mark");
+        }
+
+        /// <summary>One of five beside each other in a list: element, level, how far it is awakened. on: it is locked. A sign of its state sits at its foot.</summary>
+        private static void ListCard(Pen p)
+        {
+            var e = p.E;
+            var b = p.Box;
+            p.MarksFrom = b.Height - 48;
+            p.Plate("card", ElementTint(e));
+            p.Picture("/Face", b.Grown(-10), e.Art ?? "face", "", "art");
+            p.Picture("/Band", b.Part(10, 26, b.Width - 20, 40), "band", "shade", "box");
+            p.Word("/Level", b.Part(50, 26, b.Width - 64, 40), e.Text, "small", "right");
+            p.Badge("/Element", b.Part(4, 22, 48, 48), e.Icon ?? "fire", "mark");
+            for (var i = 0; i < e.Max; i++) p.Picture("/Orb " + (i + 1), b.Part(10 + i * 23, b.Height - 36, 24, 24), i < e.Count ? "orb_on" : "orb", i < e.Count ? "ready" : "edge", "art");
+            if (e.On) p.Icon("/Locked", b.Part(b.Width - 46, b.Height - 46, 40, 40), "lock", "sign", "mark");
         }
 
         /// <summary>One of the four in the head of the team screens: the figure on its lit platform, level and luck.</summary>
@@ -291,6 +311,7 @@ namespace Game.UiKit
                 p.Icon("/Star", b.Part(b.Width - 54, 46, 50, 50), "star", "star", "mark");
                 p.Word("/Star/Count", b.Part(b.Width - 54, 49, 50, 46), Number(e.Count), "onStar");
             }
+            if (e.On && e.Form != "battle") p.Icon("/Locked", b.Part(4, 8, 40, 40), "lock", "sign", "mark");
         }
 
         private static void CurrencyChip(Pen p)
@@ -626,6 +647,7 @@ namespace Game.UiKit
                     // Over a tab it is as wide as the tab. Over anything else it starts beside the sign for new.
                     var wide = E.Part == "tab" ? Box.Width - 8 : Math.Min(Box.Width - 100, 300);
                     var flag = E.Part == "tab" ? Box.Part(4, -30, wide, 44) : Box.Part(48, -14, wide, 44);
+                    if (Box.Width < 220 && E.Part.EndsWith("-card", StringComparison.Ordinal)) flag = Box.Part(30, -14, Box.Width - 40, 40);
                     Add("/Flag", flag, "ribbon", E.FlagTint ?? "heal", "mark");
                     _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag, Role = "small", Counts = "text" });
                 }

@@ -18,6 +18,7 @@
   {"part": "title-plate", "size": [480, 92], "text": "Quests", "text2": "3 of 7"},
   {"part": "name-plate", "size": [300, 64], "text": "Marlow"},
   {"part": "unit-card", "size": [150, 150], "form": "small", "art": "face", "icon": "water", "text": "Lv 80"},
+  {"part": "unit-card", "size": [168, 168], "form": "list", "art": "face", "icon": "water", "text": "Lv 80", "count": 2, "max": 3},
   {"part": "unit-card", "size": [240, 330], "form": "medium", "art": "face2", "icon": "fire", "text": "Marlow", "count": 4, "max": 5},
   {"part": "unit-card", "size": [258, 320], "form": "battle", "art": "face4", "icon": "earth", "text": "{name:super_arts}", "text2": "8,102", "value": 0.82, "value2": 0.5, "count": 2, "icons": ["up", "guard", "burn"]},
   {"part": "unit-card", "size": [257, 400], "form": "team", "art": "fighter2", "icon": "fire", "text": "Lv 80", "text2": "Luck 5"},
