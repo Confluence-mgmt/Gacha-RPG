@@ -94,7 +94,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-086 | One database connection at a time | parallel | none | merged |
 | T-087 | Several breaks in one tap | parallel | T-055, T-086 | merged |
 | T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | in flight |
-| T-089 | The first start, and the start after a deletion | serial | T-081 | approved 4c78a06e060a0fd27587bed06c13ba1ed014baa4 |
+| T-089 | The first start, and the start after a deletion | serial | T-081 | in flight |
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | todo |
 | T-091 | A real list of words for names | parallel | T-055 | merged |
 | T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | in flight |
@@ -102,5 +102,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-094 | Art tools for key poses in pixels | parallel | T-036, T-037 | in flight |
 | T-095 | Enough crystals for a free player, every month | parallel | T-049, T-085 | in flight |
 | T-096 | Word lists: what the last review left over | parallel | T-091, T-093 | todo |
-| T-097 | The Unity licence always comes back | parallel | T-073 | todo |
+| T-097 | The Unity licence always comes back | parallel | T-073 | in flight |
 | T-098 | First start: what the last review left over | parallel | T-089, T-029 | todo |
