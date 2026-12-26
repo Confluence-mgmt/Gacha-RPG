@@ -353,9 +353,9 @@ namespace Game.Client.Tests
         public void ThePicturesHideNoOtherResult()
         {
             string[] Step(string name) => Lines.SkipWhile(l => l != "      - name: " + name).Skip(1).TakeWhile(l => !l.StartsWith("      - ", StringComparison.Ordinal)).ToArray();
-            Assert.AreEqual(new[] { "        id: tests", "        run: bash client/ci/unity-tests.sh" }, Step("Settings, then every test in edit and play mode"));
+            Assert.AreEqual(new[] { "        id: tests", "        run: exec bash client/ci/unity-tests.sh" }, Step("Settings, then every test in edit and play mode"));
             Assert.AreEqual(
-                new[] { "        id: pictures", "        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}", "        timeout-minutes: 30", "        run: bash client/ci/unity-tests.sh pictures" },
+                new[] { "        id: pictures", "        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}", "        timeout-minutes: 30", "        run: exec bash client/ci/unity-tests.sh pictures" },
                 Step("Pictures of every screen"));
             Assert.AreEqual(
                 new[] { "        if: ${{ !cancelled() && steps.pictures.outcome != 'skipped' }}", "        timeout-minutes: 10", "        run: python3 -I client/ci/pictures.py" },

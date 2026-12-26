@@ -406,6 +406,84 @@ namespace Game.Equip.Tests
             }
         }
 
+        /// <summary>An answer that is no refusal and no silence, at any of its calls: it is told, and Reset lets go of the page.</summary>
+        [Test]
+        public void AFaultLetsGo([Values(FakeServer.Accident.UpdateNeeded, FakeServer.Accident.BadRequest, FakeServer.Accident.Fault, null)] FakeServer.Accident? fault, [Values] bool leaves)
+        {
+            for (var at = 0; at < 12; at++)
+            {
+                using var menu = OpenToReset();
+                var (slow, calls) = (menu.Server.Slow!, 0);
+                static async System.Threading.Tasks.Task Broken(System.Threading.Tasks.Task answer)
+                {
+                    await answer;
+                    throw new MessagePack.MessagePackSerializationException("cannot be read");
+                }
+                if (fault != null)
+                {
+                    for (var i = 0; i < at; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.None);
+                    for (var i = 0; i < 3; i++) menu.Server.Accidents.Enqueue(fault.Value); // the load after it finds the same
+                }
+                // Something that cannot be read. gRPC gives it as it is, without a code.
+                else menu.Server.Slow = () => calls++ == at ? Broken(slow()) : slow();
+                menu.Hold = true;
+                menu.Tap("Yes");
+                menu.Pass(300);
+                if (leaves) Assert.IsTrue(menu.Desk.BackPressed());
+                menu.Hold = false;
+                menu.Pass(1000);
+                menu.Server.Accidents.Clear();
+                Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp, "call " + at + ": it is told");
+                while (menu.Desk.PopUp != null)
+                {
+                    menu.Tap(menu.Has("Close") ? "Close" : "Yes");
+                    menu.Pass(300);
+                }
+                if (menu.Desk.Page is ColumnsPage)
+                {
+                    Assert.AreEqual(State.Normal, menu.Part("Reset").State, "call " + at);
+                    Assert.IsTrue(menu.Desk.BackPressed());
+                    menu.Pass(1000);
+                }
+                Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page, "call " + at);
+                menu.Faults.Clear();
+            }
+        }
+
+        /// <summary>Another scene comes in the middle of it, and the same page after that: the old Reset is over, also when its answer comes only then.</summary>
+        [Test]
+        public void TheEndOfTheSceneEndsReset()
+        {
+            for (var at = 0; at < 12; at++)
+            {
+                using var menu = OpenToReset();
+                menu.Hold = true;
+                menu.Tap("Yes");
+                menu.Pass(300);
+                for (var i = 0; i < at; i++) menu.LetOneCome();
+                var sent = Count(menu, "Equip");
+                menu.ComeBack();
+                Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page);
+                menu.Hold = false;
+                menu.Pass(500);
+                Assert.AreEqual(sent, Count(menu, "Equip"), "call " + at + ": nothing more of the old one");
+                Assert.IsNull(menu.Desk.PopUp);
+                Assert.AreEqual((State.Normal, State.Normal), (menu.Part("Reset").State, menu.Part("Finish").State), "call " + at);
+                if (menu.Part("Reset").Tint == null)
+                {
+                    menu.Tap("Reset");
+                    menu.Pass(300);
+                    menu.Tap("Yes");
+                    menu.Pass(500);
+                }
+                Assert.AreEqual(Before, Worn(menu), "call " + at);
+                Assert.IsNull(menu.Desk.PopUp, "call " + at + ": " + (menu.Desk.PopUp as MessagePopUp)?.Says);
+                Assert.IsTrue(menu.Desk.BackPressed());
+                menu.Pass(1000);
+                Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page, "call " + at + menu.Desk.Busy);
+            }
+        }
+
         /// <summary>One old item is worn by somebody else since, or sold: that is told, and all the others come back.</summary>
         [TestCase(true)]
         [TestCase(false)]
