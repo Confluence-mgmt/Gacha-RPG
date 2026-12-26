@@ -18,10 +18,32 @@ noise="ALSA lib [a-z]+\.c:[0-9]+:\([a-z_]+\) (function [a-z_]+ returned error|Ev
 noise="$noise|(GLX Extensions: )?[A-Za-z0-9_ ]*GLX?_(ARB|EXT)_[A-Za-z0-9_ ]*( \(cut\))?"
 # How Unity draws, how long a call may take, and how often it starts again without a test that hung.
 draw=(-nographics) longest=240 most=3
+# After so many seconds nothing new starts, not even once more without a test that hung. Null: always.
+latest=
+# Whatever cuts this script off, no Unity lives on: the licence goes back next, and a living Unity would still use it. GitHub sends INT, 7.5 s
+# later TERM and 2.5 s later the end, and only to the process of the step itself, so the workflow starts this one with "exec":
+# https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-cancellation
+running= screen= stacks=
+ending() {
+  trap '' INT TERM
+  if [ "$running" ] && kill -0 "$running" 2> /dev/null; then
+    echo "unity: cut off, so the running Unity is ended"
+    kill "$running" 2> /dev/null || true
+    for _ in $(seq 25); do kill -0 "$running" 2> /dev/null || break; sleep 0.2; done
+    kill -9 "$running" 2> /dev/null || true
+    wait "$running" 2> /dev/null || true
+  fi
+  [ -z "$stacks" ] || kill -- "-$stacks" 2> /dev/null || true
+  [ -z "$screen" ] || { kill "$screen" 2> /dev/null && wait "$screen" 2> /dev/null || true; }
+}
+trap ending EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 # Seconds. A normal call takes less than one minute. What hangs says where it stands and is ended, so that the licence goes back.
 run() {
   local name=$1 limit=${UNITY_LIMIT:-$2} code=0 hung= pid; shift 2
   "$UNITY_ROOT/Editor/Unity" -batchmode "${draw[@]}" -projectPath "$PWD" -logFile "$log/$name" "$@" > "$log/$name.out" 2>&1 & pid=$!
+  running=$pid
   local end=$((SECONDS + limit))
   while kill -0 "$pid" 2> /dev/null; do
     if [ "$SECONDS" -ge "$end" ]; then hung=yes; break; fi
@@ -29,10 +51,16 @@ run() {
   done
   if [ "$hung" ]; then
     echo "unity: $name did not end within ${limit}s. Its stacks:"
-    { bash ci/stacks.sh "$pid" "$log/$name.out" 2>&1 | python3 -I ci/redact.py; } || echo "unity: no stacks, or the filter failed"
+    # Behind, and waited for: only so a signal is heard at once and not after minutes. -m: a group of its own, to end it whole.
+    set -m
+    { bash ci/stacks.sh "$pid" "$log/$name.out" 2>&1 | python3 -I ci/redact.py; } & stacks=$!
+    set +m
+    wait "$stacks" || echo "unity: no stacks, or the filter failed"
+    stacks=
     stop "$pid"
   fi
   wait "$pid" 2> /dev/null || code=$?
+  running=
   [ -z "$hung" ] || code=124
   python3 -I ci/redact.py < "$log/$name" > "$log/$name.shown" || { echo "unity: no log of $name, or the filter failed"; code=1; }
   grep -vxE "$noise" "$log/$name.shown" | grep -E 'error|Exception|warning CS|project setup|Could not create texture|[Ff]ailed to import|Import Error' | sort -u | head -n 60 || true
@@ -56,6 +84,7 @@ stop() {
 }
 # tests <name> <what Unity is told...>. One test that hangs must not hide the others: they run again without it, $most times at most.
 red=0
+late() { [ "$latest" ] && [ "$SECONDS" -ge "$latest" ]; }
 tests() {
   local name=$1 again=0 without= code last; shift
   while :; do
@@ -65,6 +94,7 @@ tests() {
     [ ! -f "$log/$name.xml" ] || cp "$log/$name.xml" "Build/tests/$name.xml"
     [ "$code" = 124 ] || read_report "$log/$name.xml" || red=1
     if [ "$code" != 124 ] || [ -z "$last" ]; then return 0; fi
+    if late; then echo "unity: $name: it is late. What comes after $last did not run"; return 0; fi
     if [ "$again" = "$most" ]; then echo "unity: $name: too many hang. What comes after $last did not run"; return 0; fi
     # Regular expressions, and ! means without: the test framework's reference-command-line.md.
     without="${without:+$without;}!^${last//./\\.}(\\(|\$)"
@@ -100,7 +130,6 @@ screen() {
   fi
   # It takes the first free number and says it. Nobody but this machine can reach it.
   Xvfb -displayfd 3 -screen 0 1280x1024x24 -nolisten tcp -noreset 3> "$log/display" > "$log/xvfb" 2>&1 & screen=$!
-  trap 'kill "$screen" 2> /dev/null && wait "$screen" 2> /dev/null || true' EXIT
   for _ in $(seq 100); do [ -s "$log/display" ] && break; kill -0 "$screen" 2> /dev/null || break; sleep 0.1; done
   [ -s "$log/display" ] || { tail -n 20 "$log/xvfb"; echo "pictures: the X server (Xvfb) did not start"; return 1; }
   export DISPLAY=":$(cat "$log/display")" LIBGL_ALWAYS_SOFTWARE=true GALLIUM_DRIVER=llvmpipe
@@ -115,14 +144,16 @@ grep -rlF UNITY_INCLUDE_TESTS --include='*.asmdef' Assets | xargs -r grep -LE '"
 if [ "$what" = pictures ]; then
   screen || { echo "pictures: RED, Unity was not started"; exit 1; }
   # A call that hangs starts only once more: the other tests are done, and the licence waits to go back.
-  draw=(-force-glcore) longest=420 most=1
+  draw=(-force-glcore) longest=420 most=1 latest=${UNITY_LATEST:-900} unmade=()
   export GAME_PICTURES=1
   # And one call for each assembly that has some: with every new screen a single one took longer, until it met its limit.
   while read -r file <&3; do
     grep -rqF 'Category(Captures.Category)]' --include='*.cs' "$(dirname "$file")" || continue
     assembly=$(basename "$file" .asmdef) some=1
+    if late; then unmade+=("$assembly"); continue; fi
     tests "PlayMode-Pictures-$assembly" -testPlatform PlayMode -assemblyNames "$assembly" -testCategory Pictures
   done 3< "$log/assemblies"
+  [ "${#unmade[@]}" = 0 ] || { echo "pictures: after ${latest}s nothing new starts. Left out: ${unmade[*]}"; red=1; }
   [ "${some:-}" ] || { echo "pictures: RED, no test makes any"; exit 1; }
   # What Unity itself says it draws with. Null Device: it does not.
   grep -hE '^ *(Renderer|Version): ' "$log"/PlayMode-Pictures*.shown | sort -u | head -n 4 || true

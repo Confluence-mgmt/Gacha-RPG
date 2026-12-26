@@ -40,6 +40,20 @@ namespace Game.Menu.Tests
             menu.Faults.Clear();
         }
 
+        /// <summary>The account is deleted, and what stands in front says so. A code that a page has still to tell would lie over it.</summary>
+        [Test]
+        public async Task NobodySpeaksAfterTheAccountIsDeleted()
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            menu.Server.Change<DeleteAccountRequest, DeletionInfo>("IPrivacyService/DeleteAccount", _ => new DeletionInfo { IsDone = true });
+            await menu.Desk.Server.Service<IPrivacyService>().DeleteAccount(new DeleteAccountRequest { RequestId = Guid.NewGuid(), Choice = DeletionChoice.Now });
+            Assert.IsTrue(menu.Desk.Server.IsSignedOut);
+            Assert.IsNull(menu.Desk.PopUp);
+            menu.Desk.Say(BoxErrorCodes.Full);
+            Assert.IsNull(menu.Desk.PopUp);
+        }
+
         /// <summary>The player himself cannot be read: six calls, a message, and then silence. It used to go round for ever.</summary>
         [Test]
         public void AServerInTroubleIsLeftAlone()

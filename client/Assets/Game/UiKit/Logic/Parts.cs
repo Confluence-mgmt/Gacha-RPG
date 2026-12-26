@@ -238,7 +238,7 @@ namespace Game.UiKit
             p.Picture("/Face", b.Grown(-10), e.Art ?? "face", "", "art");
             p.Picture("/Band", b.Part(10, 26, b.Width - 20, 40), "band", "shade", "box");
             p.Word("/Level", b.Part(50, 26, b.Width - 64, 40), e.Text, "small", "right");
-            p.Badge("/Element", b.Part(4, 22, 48, 48), e.Icon ?? "fire", "mark");
+            p.Badge("/Element", b.Part(4, 28, 48, 48), e.Icon ?? "fire", "mark");
             for (var i = 0; i < Math.Max(e.Max, p.Walks ? 2 : 0); i++) p.Picture("/Orb " + (i + 1), i < e.Max ? b.Part(10 + i * 23, b.Height - 36, 24, 24) : p.NoRoom, i < e.Count ? "orb_on" : "orb", i < e.Count ? "ready" : "edge", "art");
             if (e.On || p.Walks) p.Icon("/Locked", e.On ? b.Part(b.Width - 46, b.Height - 46, 40, 40) : p.NoRoom, "lock", "sign", "mark");
         }
