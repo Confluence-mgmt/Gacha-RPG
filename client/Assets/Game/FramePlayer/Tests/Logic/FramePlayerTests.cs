@@ -87,6 +87,17 @@ namespace Game.FramePlayer.Tests
             Assert.AreEqual((720 - 50) % 24 + 1, player.Frame);
         }
 
+        /// <summary>Each step is a hair short of a frame, for over half an hour. The hair is not given away.</summary>
+        [Test]
+        public void TheClockDoesNotDrift()
+        {
+            var player = new ActionPlayer(DrawnUnits.Read(DrawnUnits.Unit));
+            player.Play("idle");
+            const double step = 1 / 24.0 - 0.9e-6;
+            for (var i = 0; i < 50_000; i++) player.Advance(step);
+            Assert.AreEqual((int)Math.Floor(50_000 * step * 24) % 24 + 1, player.Frame);
+        }
+
         [Test]
         public void SpeedAndPauseComeFromOutside()
         {

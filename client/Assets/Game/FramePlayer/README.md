@@ -30,6 +30,7 @@ UnitLibrary.Clear();                                  // when the battle is over
 | Size | The transform's scale. One pixel of the art is 0.01, so a unit is about 2.6 high and a boss 5.2 |
 | In front of others | `figure.SortingOrder`. The parts of a boss stay together |
 | Flash, fade | `figure.Color` |
+| On a page (uGUI, UI Toolkit), where a `FigureView` would lie behind it | An `ActionPlayer` of your own, and `pictures.SpriteOf(part, action, frame)` for each part of `pictures.Figure.Parts`. Each frame has another size: place it by `sprite.pivot`, the ground point |
 | Only the timing, without pictures | `new ActionPlayer(...)`: plain C#, tested without Unity |
 
 - **It decides nothing.** Damage and its moment come from the sim. `Hit` only says that the picture of the strike is there.
