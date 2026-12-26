@@ -25,10 +25,10 @@
     { "id": "dawn_herald_l60", "enemy": "en_dawn_herald_l60", "breakBar": 40000, "orbMs": 6400, "bigAttack": "en_dawn_herald_l60_daybreak", "pushMilli": 3000 },
     { "id": "dawn_herald_l65", "enemy": "en_dawn_herald_l65", "breakBar": 40000, "orbMs": 6400, "bigAttack": "en_dawn_herald_l65_daybreak", "pushMilli": 3000 },
     { "id": "dawn_herald_l70", "enemy": "en_dawn_herald_l70", "breakBar": 40000, "orbMs": 6400, "bigAttack": "en_dawn_herald_l70_daybreak", "pushMilli": 3000 },
-    { "id": "hollow_mountain_l50", "enemy": "en_hollow_mountain_l50", "breakBar": 40000, "orbMs": 6500, "bigAttack": "en_hollow_mountain_l50_landslide", "pushMilli": 3000 },
-    { "id": "hollow_mountain_l55", "enemy": "en_hollow_mountain_l55", "breakBar": 40000, "orbMs": 6500, "bigAttack": "en_hollow_mountain_l55_landslide", "pushMilli": 3000 },
-    { "id": "hollow_mountain_l60", "enemy": "en_hollow_mountain_l60", "breakBar": 40000, "orbMs": 6500, "bigAttack": "en_hollow_mountain_l60_landslide", "pushMilli": 3000 },
-    { "id": "hollow_mountain_l65", "enemy": "en_hollow_mountain_l65", "breakBar": 40000, "orbMs": 6500, "bigAttack": "en_hollow_mountain_l65_landslide", "pushMilli": 3000 },
-    { "id": "hollow_mountain_l70", "enemy": "en_hollow_mountain_l70", "breakBar": 40000, "orbMs": 6500, "bigAttack": "en_hollow_mountain_l70_landslide", "pushMilli": 3000 }
+    { "id": "hollow_mountain_l50", "enemy": "en_hollow_mountain_l50", "breakBar": 40000, "orbMs": 6300, "bigAttack": "en_hollow_mountain_l50_landslide", "pushMilli": 3000 },
+    { "id": "hollow_mountain_l55", "enemy": "en_hollow_mountain_l55", "breakBar": 40000, "orbMs": 6300, "bigAttack": "en_hollow_mountain_l55_landslide", "pushMilli": 3000 },
+    { "id": "hollow_mountain_l60", "enemy": "en_hollow_mountain_l60", "breakBar": 40000, "orbMs": 6300, "bigAttack": "en_hollow_mountain_l60_landslide", "pushMilli": 3000 },
+    { "id": "hollow_mountain_l65", "enemy": "en_hollow_mountain_l65", "breakBar": 40000, "orbMs": 6300, "bigAttack": "en_hollow_mountain_l65_landslide", "pushMilli": 3000 },
+    { "id": "hollow_mountain_l70", "enemy": "en_hollow_mountain_l70", "breakBar": 40000, "orbMs": 6300, "bigAttack": "en_hollow_mountain_l70_landslide", "pushMilli": 3000 }
   ]
 }
