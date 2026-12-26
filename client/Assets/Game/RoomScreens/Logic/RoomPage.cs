@@ -25,14 +25,14 @@ namespace Game.RoomScreens
         private const float First = 5, Step = 271, Wide = 257;
 
         private readonly RoomSession _session;
-        private bool _back, _free, _asks, _sends, _sent;
+        private bool _back, _free, _asks, _sends, _sent, _away;
         private string? _drawer;
         private RoomInfo? _was;
         private long[]? _mine;
         private string? _news;
         private float _newsLeft;
         private int _shown = -1;
-        private Guid _ended;
+        private Guid _ended, _seen;
 
         /// <param name="back">He sat in it before, and comes back.</param>
         public RoomPage(RoomSession session, bool back) => (_session, _back) = (session, back);
@@ -239,6 +239,11 @@ namespace Game.RoomScreens
                 var number = now.Stage == RoomStage.Countdown ? Seconds() : now.Stage == RoomStage.Fighting ? (_session.Fight?.Tick ?? 0) / Game.Sim.SimInfo.TicksPerSecond : -1;
                 if (number != _shown) (_shown, fresh) = (number, true);
             }
+            if (_session.Fight is { } fight && fight.Info.Fight != _seen && _session.Room?.Stage == RoomStage.Fighting)
+            {
+                _seen = fight.Info.Fight;
+                _away = RoomPlaces.ShowFight?.Invoke(Desk, _session) == true;
+            }
             if (_session.Result is { } result && result.Fight != _ended && !(Desk.PopUp is ResultPopUp))
             {
                 _ended = result.Fight;
@@ -430,7 +435,8 @@ namespace Game.RoomScreens
         /// <summary>Another scene comes: the seat is held for a while, and whoever comes back in time is in it again.</summary>
         public override void Left()
         {
-            if (!_free) _session.HangUp();
+            if (!_free && !_away) _session.HangUp(); // the view of the fight goes on with this line
+            _away = false;
         }
     }
 }

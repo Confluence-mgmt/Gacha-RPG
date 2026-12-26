@@ -166,7 +166,7 @@ namespace Game.RoomScreens.Tests
         public void Dispose()
         {
             RoomSession.Connect = _before;
-            (RoomPlaces.Copy, RoomPlaces.Paste) = (_copy, _paste);
+            (RoomPlaces.Copy, RoomPlaces.Paste, RoomPlaces.ShowFight) = (_copy, _paste, null);
         }
 
         /// <summary>One connection of the phone.</summary>

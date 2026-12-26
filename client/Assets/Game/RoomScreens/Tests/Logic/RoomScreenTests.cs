@@ -551,6 +551,29 @@ namespace Game.RoomScreens.Tests
             Assert.IsTrue(_menu.Has("Player/1"));
         }
 
+        /// <summary>The moment of the start is the way in for a view of the fight, once for each fight. It takes the line with it, and the room is there afterwards.</summary>
+        [Test]
+        public void AViewOfTheFightGetsTheRunningOne()
+        {
+            var shown = new List<Guid>();
+            RoomPlaces.ShowFight = (desk, session) =>
+            {
+                shown.Add(session.Fight!.Info.Fight);
+                return true;
+            };
+            var room = Guest();
+            room.Ready(room.Seats[0], true);
+            Tap(MenuFrame.Main, 3400);
+            CollectionAssert.AreEqual(new[] { room.Fight }, shown);
+            _menu.Desk.End(); // the scene of the fight
+            Assert.IsTrue(_rooms.IsConnected);
+            room.End(RoomOutcome.Won, Win());
+            _menu.ComeBack();
+            Pass(300);
+            Assert.AreEqual("Victory", _menu.Part("Box").Text);
+            Assert.AreEqual(1, shown.Count);
+        }
+
         [Test]
         public void ADoorLeavesNoLineBehind()
         {

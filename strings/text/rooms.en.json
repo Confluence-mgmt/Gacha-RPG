@@ -86,7 +86,7 @@
   "rooms.phrase.16": "Sorry!",
   "rooms.phrase.17": "Once more?",
   "rooms.lost": "The connection is gone",
-  "rooms.lost_about": "Your seat is kept for one minute. We keep trying to get you back.",
+  "rooms.lost_about": "Your seat is kept for a while. We keep trying to get you back.",
   "rooms.lost_fight": "Your units fight on by themselves, and your reward is safe. We keep trying to get you back.",
   "rooms.try_now": "Try now",
   "rooms.over": "The room is closed",

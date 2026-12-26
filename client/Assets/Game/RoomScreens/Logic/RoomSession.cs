@@ -102,7 +102,7 @@ namespace Game.RoomScreens
         public Task<RoomAnswer?> SayAsync(int phrase) => AskAsync(hub => hub.Say(new SayInRoomRequest { RequestId = Guid.NewGuid(), Phrase = phrase }));
         public Task<RoomAnswer?> AgainAsync() => AskAsync(hub => hub.PlayAgain(new RoomRequest { RequestId = Guid.NewGuid() }));
 
-        /// <summary>For good, on purpose. Without a line the server gives the seat away by itself after a minute.</summary>
+        /// <summary>For good, on purpose. Without a line the server gives the seat away by itself after a while.</summary>
         /// <param name="gives">False: only the line ends. The seat is held for a while.</param>
         public async Task LeaveAsync(bool gives = true)
         {

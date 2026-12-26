@@ -10,7 +10,7 @@ namespace Game.Net
     /// <summary>The live connections: rooms and the search for people. They go through the same GameConnection, which gives them the session.</summary>
     public static class Hubs
     {
-        /// <summary>A line that is dead without a word is found out within these two together. The room holds a seat for a minute, and auto fights after three seconds.</summary>
+        /// <summary>A line that is dead without a word is found out within these two together. How long the server waits before it lets auto fight or gives a seat away is its own matter.</summary>
         private static readonly TimeSpan Beat = TimeSpan.FromSeconds(2), Silence = TimeSpan.FromSeconds(4);
 
         /// <summary>
