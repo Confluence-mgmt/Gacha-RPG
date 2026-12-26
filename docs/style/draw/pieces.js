@@ -38,11 +38,11 @@ export const PIECES = {
   menu: I(`for(int i=-1;i<=1;i++){float y=float(i)*.48;U(cap(p,vec3(-.62,y,0),vec3(.62,y,0),.15),1.)U(sph(p-vec3(-.62+.62*float(i+1),y,.10),.20),9.)}`),
   // --- ways in ------------------------------------------------------------------------------------------------------
   raid: I(`// a horned skull under crossed blades: a boss that several hunt
-    {vec3 q=p-vec3(-.62,-.62,-.32);q.xy=rot(.78)*q.xy;${swordAt(1.75)}}{vec3 q=p-vec3(.62,-.62,-.32);q.xy=rot(-.78)*q.xy;${swordAt(1.75)}}
+    {vec3 q=p-vec3(-.62,-.62,-.32);q.xy=rot(.78)*q.xy;${swordAt(1.30)}}{vec3 q=p-vec3(.62,-.62,-.32);q.xy=rot(-.78)*q.xy;${swordAt(1.30)}}
     {vec3 q=p-vec3(0,.0,.08);float d=ell(q-vec3(0,.12,0),vec3(.42,.40,.42));d=smin(d,box(q-vec3(0,-.26,.12),vec3(.22,.20,.20),.08),.18);float sx=abs(q.x);
      d=smax(d,-ell(vec3(sx,q.yz)-vec3(.17,.05,.38),vec3(.125,.105,.18)),.04);d=smax(d,-ell(q-vec3(0,-.12,.40),vec3(.05,.08,.12)),.03);d=max(d,-(box(vec3(mod(q.x+.055,.11)-.055,q.y+.42,q.z-.3),vec3(.012,.09,.2),.0)));U(d*.8,16.)
      U(sph(vec3(sx,q.yz)-vec3(.17,.05,.27),.055),21.)
-     vec3 h=vec3(sx,q.yz)-vec3(.34,.30,0);U(cone(h,vec3(0),vec3(.34,.12,.02),.13,.10),18.)U(cone(h,vec3(.34,.12,.02),vec3(.46,.52,.06),.10,.012),18.)U(torx(h.xyz-vec3(.05,.02,0),.115,.03),9.)}`,{line:3}),
+     vec3 h=vec3(sx,q.yz)-vec3(.34,.30,0);U(cone(h,vec3(0),vec3(.34,.12,.02),.13,.10),18.)U(cone(h,vec3(.34,.12,.02),vec3(.46,.52,.06),.10,.012),18.)U(torx(h.xyz-vec3(.05,.02,0),.115,.03),9.)}`,{line:3,cam:{ro:[0,1.1,7],ta:[0,.02,0],zoom:4.6}}),
   arena: I(`// a cup with laurels
     {float y=p.y;float t=clamp((y+.10)/.80,0.,1.);float r=.16+.36*pow(t,.55);float o=length(p.xz)-r;U(max(max(o,-(o+.06)*step(.25,t)),max(-.10-y,y-.70))*.75,9.)U(tor(p-vec3(0,.70,0),.50,.045),9.)U(cyl(p-vec3(0,-.24,0),.075,.18,.02),9.)U(sph(p-vec3(0,-.20,0),.12),7.)U(cyl(p-vec3(0,-.46,0),.30,.06,.03),9.)U(cyl(p-vec3(0,-.62,0),.40,.11,.03),4.)U(box(p-vec3(0,-.62,.39),vec3(.17,.06,.03),.01),1.)
      vec3 h=vec3(abs(p.x),p.yz)-vec3(.52,.36,0);U(max(torz(h,.21,.05),-h.x-.04),9.)}
@@ -83,7 +83,7 @@ export const PIECES = {
   star: I(`U(ext(star5(p.xy,.86,.48)-.03,p.z,.16,.13),9.)`),
   orb: I(`U(sph(p,.74),13.)U(torz(p,.80,.10),1.)`),
   // --- the Play bell. Its waist is a wide calm field for the word -------------------------------------------------------------
-  bell: { ss:2, cam:{ro:[0,-.35,9],ta:[0,.02,0],zoom:8.6}, q:{steps:150,sh:30}, line:4, glsl:`vec2 map(vec3 p){R=vec2(1e3,0.);
+  bell: { ss:2, cam:{ro:[0,-.35,9],ta:[0,.02,0],zoom:8.05}, q:{steps:150,sh:30}, line:4, glsl:`vec2 map(vec3 p){R=vec2(1e3,0.);
      vec3 b=p-vec3(0,-.12,0);float r=length(b.xz);U(bell(b,1.),1.)
      U(tor(b-vec3(0,-.76,0),.93,.055),9.)U(tor(b-vec3(0,-.57,0),.742,.026),9.)U(tor(b-vec3(0,.30,0),.565,.024),9.)U(tor(b-vec3(0,.42,0),.545,.017),9.)
      {float t=clamp((b.y+.8)/1.6,0.,1.);U(max((r-bellR(t)-.012),abs(b.y+.13)-.40)*.6,13.)}

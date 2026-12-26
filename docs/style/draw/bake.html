@@ -1,0 +1,5 @@
+<!doctype html><meta charset=utf-8><script type="module">
+import * as B from './bake.js';const g=async f=>(await fetch(f)).json();const R='/client/Assets/Game/StyleLab/Resources/StyleLab/';
+const els=[...(await g(R+'home.layout.json')).elements,...(await g(R+'battle.layout.json')).elements,...(await g(R+'chooser.layout.json')).elements];const sets={shared:B.shared()};for(const d of 'abc')sets[d]=B.list(d,els,B.readTokens(await g(R+d+'.tokens.json')));
+window.names=Object.fromEntries(Object.entries(sets).map(([k,m])=>[k,[...m.keys()]]));
+window.make=async(d,n)=>{const c=await sets[d].get(n)();return c.toDataURL(n.endsWith('.jpg')?'image/jpeg':'image/png',.88);};window.ready=true;</script>

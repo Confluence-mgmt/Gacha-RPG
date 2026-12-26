@@ -169,7 +169,15 @@
    "$value": "{color.ochre}"
   },
   "word": {
-   "$value": "{color.paper}"
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.9843,
+     0.9451,
+     0.8471
+    ],
+    "hex": "#FBF1D8"
+   }
   },
   "fire": {
    "$value": {
@@ -312,6 +320,94 @@
      0.1843
     ],
     "hex": "#C8452F"
+   }
+  },
+  "tabText": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1333,
+     0.1882,
+     0.3059
+    ],
+    "hex": "#22304E"
+   }
+  },
+  "mainOutline": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1333,
+     0.1882,
+     0.3059
+    ],
+    "hex": "#22304E"
+   }
+  },
+  "tabOutline": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.9843,
+     0.9451,
+     0.8471
+    ],
+    "hex": "#FBF1D8"
+   }
+  },
+  "healWord": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.851,
+     0.9412,
+     0.7843
+    ],
+    "hex": "#D9F0C8"
+   }
+  },
+  "onPositive": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.9843,
+     0.9451,
+     0.8471
+    ],
+    "hex": "#FBF1D8"
+   }
+  },
+  "positiveOutline": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1333,
+     0.1882,
+     0.3059
+    ],
+    "hex": "#22304E"
+   }
+  },
+  "low": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.7255,
+     0.651
+    ],
+    "hex": "#FFB9A6"
+   }
+  },
+  "tapRing": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.7608,
+     0.2431,
+     0.1412
+    ],
+    "hex": "#C23E24"
    }
   }
  },

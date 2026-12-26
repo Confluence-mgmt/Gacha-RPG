@@ -4,7 +4,7 @@ float slab(vec2 q,out float e){vec2 g=q;float row=floor(g.y);g.x+=.5*mod(row,2.)
 `;
 export const PLACES = {
   // the deck of the bell tower: round floor with inlaid rings, two pillars, an arch, the great bell above, sky behind
-  deck: { q:{steps:170,step:.85,far:40,eps:.002,sh:40,shmax:8,aos:3}, edge:1.6, cam:{ro:[0,1.75,9.6],ta:[0,1.95,0],zoom:2.55}, glsl: COLS+`vec2 map(vec3 p){R=vec2(1e3,0.);
+  deck: { q:{steps:170,step:.85,far:40,eps:.002,sh:40,shmax:8,aos:3}, edge:1.6, cam:{ro:[0,1.75,9.6],ta:[0,1.17,0],zoom:2.5}, glsl: COLS+`vec2 map(vec3 p){R=vec2(1e3,0.);
     float r=length(p.xz);{float a=atan(p.z,p.x);float d=cyl(p-vec3(0,-.5,0),4.7,.5,.04);d+=.010*smoothstep(.022,.0,abs(fract(a*24./6.2831853)-.5)*r*.26)*step(1.9,r)+.010*smoothstep(.02,.0,abs(r-3.1));U(d*.9,11.)}
     U(cyl(p-vec3(0,.05,0),1.72,.09,.03),11.)U(tor(p-vec3(0,.135,0),1.62,.03),1.)U(tor(p-vec3(0,.012,0),3.9,.045),1.)U(tor(p-vec3(0,.012,0),2.25,.03),1.)
     {float a=atan(p.z,p.x);float k=6.2831853/12.;float am=mod(a,k)-k*.5;vec2 c=vec2(r*cos(am),r*sin(am));U(ext(max(abs(c.y)*2.2+abs(c.x-3.05)*.62-.36,-1.),p.y-.005,.018,.006),1.)}
@@ -57,7 +57,7 @@ export const PLACES = {
     // trunk, leaning toward the party (right)
     vec3 b=p-vec3(-.25,.05,0);b.xy=rot(.16)*b.xy;b.xz=rot(-.50)*b.xz;
     float fur=ext(max(box2(b.xy-vec2(.0,-.10),vec2(.33,.36),.30),-(b.y+.42)),b.z-.66,.42,.03);
-    float t=rock(b-vec3(0,.12,0),vec3(1.02,.90,.80),1.);t=smax(t,-fur,.03);U(t,11.)U(rock(b-vec3(0,-.72,0),vec3(.66,.42,.56),2.),11.)
+    float t=rock(b-vec3(0,.12,0),vec3(1.02,.90,.80),1.7);t=smax(t,-fur,.03);U(t,11.)U(rock(b-vec3(0,-.72,0),vec3(.66,.42,.56),2.),11.)
     // furnace: ring, bars, fire
     {vec2 q=b.xy-vec2(0,-.10);float f=box2(q,vec2(.33,.36),.30);U(ext(abs(f-.03)-.055,b.z-.70,.09,.03),1.)for(int i=-1;i<=1;i++)U(max(cyl(b-vec3(float(i)*.17,-.1,.74),.028,.40,.01),f),18.)U(max(ell(b-vec3(0,-.14,.32),vec3(.40,.40,.22)),-10.),21.)}
     // shoulders and arms. near arm forward, on its knuckles
@@ -67,8 +67,8 @@ export const PLACES = {
     // legs
     {U(rock(o-vec3(.16,-1.10,.28),vec3(.40,.34,.42),11.),11.)U(rock(o-vec3(-.72,-1.10,.05),vec3(.42,.34,.42),12.),11.)U(rock(o-vec3(.24,-1.34,.40),vec3(.46,.17,.50),13.),11.)U(rock(o-vec3(-.76,-1.34,.15),vec3(.48,.17,.50),14.),11.)}
     // head under a cracked bell
-    {vec3 h=(b-vec3(.14,.86,.56))/.80;U(rock(h-vec3(0,-.06,.03),vec3(.36,.36,.36),15.)*.8,18.)float sx=abs(h.x);vec3 e=vec3(sx,h.yz)-vec3(.135,-.13,.335);e.xy=rot(-.42)*e.xy;U(box(e,vec3(.095,.032,.07),.01)*.8,21.)
-     vec3 l=h-vec3(0,.36,-.04);l.xy=rot(.10)*l.xy;l.y-=.02;float bl=bell(l,.56);float cr=abs(l.x-.18+.06*sin(l.y*19.)+.03*sin(l.y*47.))-.030*smoothstep(.35,-.5,l.y);bl=max(bl,-max(cr,-l.z));U(bl*.8,1.)U(.8*max(tor(l-vec3(0,-.42,0),.52,.045),-max(cr-.02,-l.z)),9.)U(.8*tor((l-vec3(0,.49,0)).yzx,.10,.035),1.)}
+    {vec3 h=(b-vec3(.14,.86,.56))/.80;U(rock(h-vec3(0,-.06,.03),vec3(.36,.36,.36),15.)*.8,18.)float sx=abs(h.x);vec3 e=vec3(sx,h.yz)-vec3(.140,-.12,.35);e.xy=rot(-.42)*e.xy;U(box(e,vec3(.115,.050,.08),.012)*.8,21.)
+     vec3 l=h-vec3(-.02,.50,-.06);l.xy=rot(.12)*l.xy;l.yz=rot(-.16)*l.yz;l.y-=.02;float bl=bell(l,.56);float cr=abs(l.x-.18+.06*sin(l.y*19.)+.03*sin(l.y*47.))-.030*smoothstep(.35,-.5,l.y);bl=max(bl,-max(cr,-l.z));U(bl*.8,1.)U(.8*max(tor(l-vec3(0,-.42,0),.52,.045),-max(cr-.02,-l.z)),9.)U(.8*tor((l-vec3(0,.49,0)).yzx,.10,.035),1.)}
     // two chimneys on the back
     {vec3 c=b-vec3(-.46,1.12,-.42);c.xy=rot(.22)*c.xy;U(max(cyl(c,.15,.46,.02),-cyl(c-vec3(0,.3,0),.10,.4,.0)),18.)U(tor(c-vec3(0,.42,0),.16,.035),1.)U(tor(c-vec3(0,.05,0),.16,.03),1.)}
     {vec3 c=b-vec3(-.90,1.10,-.35);c.xy=rot(.34)*c.xy;U(max(cyl(c,.12,.34,.02),-cyl(c-vec3(0,.3,0),.08,.3,.0)),18.)U(tor(c-vec3(0,.30,0),.13,.03),1.)}

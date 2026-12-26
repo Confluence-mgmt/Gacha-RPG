@@ -1,0 +1,16 @@
+{"screen":"chooser","canvas":[1080,2340],"elements":[
+{"id":"Board","kind":"box","rect":[90,640,900,1100],"plate":"panel","fill":"panelDark","at":"center"},
+{"id":"Board/Title","kind":"text","rect":[140,680,800,80],"text":"Which look?","role":"section","at":"center"},
+{"id":"Look a","kind":"box","rect":[140,790,800,140],"plate":"button","fill":"button","hit":[140,790,800,140],"part":"button","at":"center"},
+{"id":"Look a/Label","kind":"text","rect":[180,820,720,80],"text":"Bell Foundry","role":"section","at":"center"},
+{"id":"Look b","kind":"box","rect":[140,960,800,140],"plate":"button","fill":"button","hit":[140,960,800,140],"part":"button","at":"center"},
+{"id":"Look b/Label","kind":"text","rect":[180,990,720,80],"text":"Sky Chart","role":"section","at":"center"},
+{"id":"Look c","kind":"box","rect":[140,1130,800,140],"plate":"button","fill":"button","hit":[140,1130,800,140],"part":"button","at":"center"},
+{"id":"Look c/Label","kind":"text","rect":[180,1160,720,80],"text":"Island Festival","role":"section","at":"center"},
+{"id":"Screen home","kind":"box","rect":[140,1320,390,140],"plate":"button","fill":"positive","on":1,"hit":[140,1320,390,140],"part":"button","at":"center"},
+{"id":"Screen home/Label","kind":"text","rect":[160,1350,350,80],"text":"Home","role":"auto","at":"center"},
+{"id":"Screen battle","kind":"box","rect":[550,1320,390,140],"plate":"button","fill":"positive","on":1,"hit":[550,1320,390,140],"part":"button","at":"center"},
+{"id":"Screen battle/Label","kind":"text","rect":[570,1350,350,80],"text":"Battle","role":"auto","at":"center"},
+{"id":"Close","kind":"box","rect":[140,1550,800,140],"plate":"button","fill":"button","hit":[140,1550,800,140],"part":"button","at":"center"},
+{"id":"Close/Label","kind":"text","rect":[180,1580,720,80],"text":"Close","role":"section","at":"center"}
+]}

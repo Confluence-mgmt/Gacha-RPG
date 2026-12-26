@@ -1,0 +1,10 @@
+{
+ "Grenze Gotisch": {"weight": 800, "files": {"800": "GrenzeGotisch-ExtraBold.ttf"}},
+ "Almendra": {"weight": 700, "files": {"700": "Almendra-Bold.ttf"}},
+ "Galindo": {"weight": 400, "files": {"400": "Galindo-Regular.ttf"}},
+ "Skranji": {"weight": 700, "files": {"700": "Skranji-Bold.ttf"}},
+ "Rakkas": {"weight": 400, "files": {"400": "Rakkas-Regular.ttf"}},
+ "Germania One": {"weight": 400, "files": {"400": "GermaniaOne-Regular.ttf"}},
+ "Barlow Semi Condensed": {"weight": 600, "files": {"600": "BarlowSemiCondensed-SemiBold.ttf", "700": "BarlowSemiCondensed-Bold.ttf"}},
+ "Saira Condensed": {"weight": 600, "files": {"600": "SairaCondensed-SemiBold.ttf", "700": "SairaCondensed-Bold.ttf"}}
+}
