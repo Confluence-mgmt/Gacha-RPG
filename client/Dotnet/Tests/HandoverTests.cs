@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using NUnit.Framework;
 
 namespace Game.Client.Tests
@@ -100,6 +102,63 @@ namespace Game.Client.Tests
                 StringAssert.DoesNotContain(value, named.Shown);
             }
         }
+
+        /// <summary>The next time takes a minute: which shape, which line, which test. Never the value, also when it is in the name of the test.</summary>
+        [Test]
+        public void SaysWhereItFoundSomething()
+        {
+            string Case(string method, string value, string output = "") =>
+                $"<test-case id=\"1\" name=\"{method}(&quot;{value}&quot;)\" fullname=\"A.B.{method}(&quot;{value}&quot;)\" methodname=\"{method}\" classname=\"A.B\"" +
+                (output == "" ? "/>\n" : $">\n<output><![CDATA[one\r\ntwo {output}\n]]></output>\n</test-case>\n");
+            var other = "some.one" + "@" + "example.org";
+            var bearer = "Bearer " + "kpqr4711";
+            var token = "access token " + "aB3dE6gH" + "iJ";
+            var run = Run(root =>
+            {
+                File.WriteAllText(root + "/Build/tests/PlayMode.xml", "<test-run>\n" + Case("Fine", "x") + Case("InTheName", other) + Case("InTheOutput", "x", bearer) + $"behind it {token}\n" +
+                    Case("Fine", "x") + $"{Serial} behind it\n" + $"<test-case methodname=\"M\" classname=\"{Machine.Replace('-', '.')}\" fullname=\"{Password.Replace("&", "&amp;")}\"/>\n");
+                File.AppendAllText(root + "/" + Settings, "  userId: kpqr\n");
+            });
+            Assert.AreEqual(1, run.Code);
+            Assert.AreEqual(new[]
+            {
+                $"handover: {Settings} holds an id of the account, line 8",
+                "handover: Build/tests/PlayMode.xml holds something that looks like a login (a mail address, or a name before @), line 3 in A.B.InTheName",
+                "handover: Build/tests/PlayMode.xml holds something that looks like a login (what follows Bearer), line 6 in A.B.InTheOutput",
+                "handover: Build/tests/PlayMode.xml holds something that looks like a login (an access token), line 9",
+                "handover: Build/tests/PlayMode.xml holds a value of the login or the licence, line 11",
+                "handover: Build/tests/PlayMode.xml holds something that looks like a login (a serial), line 11",
+            }, run.Shown.Split('\n').Where(l => l.Contains(" holds ") && !l.Contains("line 12")));
+            StringAssert.Contains("holds a value of the login or the licence, line 12", run.Shown);
+            foreach (var value in new[] { other, "kpqr", "4711", token[^10..], Serial, Password, Machine }) StringAssert.DoesNotContain(value, run.Shown);
+        }
+
+        /// <summary>
+        /// The names of the tests that Unity runs too, made by NUnit as Unity makes them, and every text in the code of the app and its
+        /// tests. One that looks like a login makes the Unity run red, and that shows only after the merge. What a test puts together
+        /// while it runs in Unity is not in here.
+        /// </summary>
+        [Test]
+        public void OurOwnTestsDoNotLookLikeALogin()
+        {
+            var all = new NUnit.Framework.Api.DefaultTestAssemblyBuilder().Build(typeof(HandoverTests).Assembly, new Dictionary<string, object>());
+            // The rules of the project itself run in dotnet only, and they are full of made-up logins.
+            var tests = Cases(all).Where(t => !t.ClassName!.StartsWith("Game.Client.Tests.", StringComparison.Ordinal)).ToArray();
+            Assert.That(tests.Length, Is.GreaterThan(100));
+            var names = tests.Select(t => $"<test-case fullname=\"{System.Security.SecurityElement.Escape(t.FullName)}\" methodname=\"{t.MethodName}\" classname=\"{t.ClassName}\"/>");
+            var files = Directory.GetFiles(ClientFolder.Path + "/Assets", "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains("/Assets/Plugins/")).ToArray();
+            var texts = files.SelectMany(file => CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(preprocessorSymbols: new[] { "UNITY_EDITOR", "UNITY_INCLUDE_TESTS" })).GetRoot().DescendantTokens()
+                .Where(t => t.IsKind(SyntaxKind.StringLiteralToken) || t.IsKind(SyntaxKind.InterpolatedStringTextToken))
+                .Select(t => $"<test-case classname=\"{Path.GetFileNameWithoutExtension(file)}\" methodname=\"text\">{t.ValueText.Replace('\n', ' ').TrimEnd()}</test-case>"));
+            var run = Run(root =>
+            {
+                File.WriteAllLines(root + "/Build/tests/PlayMode.xml", names);
+                File.WriteAllLines(root + "/Build/tests/EditMode.xml", texts);
+            });
+            Assert.AreEqual(0, run.Code, run.Shown);
+        }
+
+        private static IEnumerable<NUnit.Framework.Interfaces.ITest> Cases(NUnit.Framework.Interfaces.ITest test) => test.IsSuite ? test.Tests.SelectMany(Cases) : new[] { test };
 
         /// <summary>"00000000" stands in the licence file of a machine without a number for its disk, and in many of Unity's ids.</summary>
         [TestCase("00000000", 0)]
