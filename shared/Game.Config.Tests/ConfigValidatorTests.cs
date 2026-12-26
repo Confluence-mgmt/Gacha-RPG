@@ -10,7 +10,7 @@ public class ConfigValidatorTests
     [Fact]
     public void ShippedConfigIsValid()
     {
-        Assert.Equal(23, ConfigFiles.Names.Count);
+        Assert.Equal(24, ConfigFiles.Names.Count);
         Assert.Equal(ConfigFiles.Names.Order(), Sample.Shipped.Present.Order());
         foreach (var name in ConfigFiles.Names)
         {

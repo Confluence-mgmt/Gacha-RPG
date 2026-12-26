@@ -24,7 +24,7 @@
     { "id": "bright_plate", "boss": ["wr_bright_plate", "wr_bright_plate_glow"] },
     { "id": "stone_hide", "boss": ["wr_stone_hide"] },
     { "id": "cracks", "team": ["wr_cracks"] },
-    { "id": "heavy_steps", "boss": ["wr_heavy_steps_boss"], "team": ["wr_heavy_steps_team"] }
+    { "id": "heavy_steps", "boss": ["wr_heavy_steps_boss", "wr_heavy_steps_shake"], "team": ["wr_heavy_steps_team"] }
   ],
   "weeks": [
     { "from": "2026-12-21", "turns": [{ "boss": "dawn_herald" }, { "boss": "hollow_mountain" }] }

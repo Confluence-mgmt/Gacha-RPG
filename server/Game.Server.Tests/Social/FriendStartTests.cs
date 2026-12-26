@@ -92,7 +92,7 @@ public sealed class FriendStartTests(PostgresFixture postgres)
             Assert.Equal(open, FriendTerms.From(ConfigLoader.Load(TestConfig.Shipped)).Access.Ask(Feature.Guild, new(new(band), RegionState.None, DeletionState.None), now).OwnSideIsOpen);
     }
 
-    /// <summary>What the spec says, until the config says it.</summary>
+    /// <summary>What the spec says, written down once more by hand.</summary>
     [Fact]
     public void TheNumbersOfTheSpec()
     {

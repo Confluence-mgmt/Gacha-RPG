@@ -270,4 +270,12 @@ public sealed class ReportTests
         foreach (var modes in new AutoMode[][] { [Boss, Boss, Boss, Boss, Boss], [On, Boss, Boss, Boss, Boss] })
             Assert.True(bench.Play(Giant, Style.Auto, Kit.Fights, 0, new AutoSetup { Modes = modes }).WinInterval(Kit.Sure).High < 7_000);
     }
+
+    /// <summary>Ten long fights that are nearly two: a fourth of the others is enough for each.</summary>
+    [Fact]
+    public void TheWeeklyRaidIsPlayedLessOften()
+    {
+        var played = Report.Play(Kit.Config, Party.Shipped, 8, which: stage => stage.Id is "raid_dawn_herald_1" or "fire_giant_advanced").Reports;
+        Assert.Equal([("fire_giant_advanced", 8), ("raid_dawn_herald_1", 2)], played.Select(r => (r.Stage.Id, r.Fights.Count)).Distinct().Order());
+    }
 }

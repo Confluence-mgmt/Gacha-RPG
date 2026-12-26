@@ -255,7 +255,7 @@ five levels and three rules of a raid, 3 full wins and 7 crystals a week, 25% di
 | Crystals of the Arena | 10 to 30 for a season, 20 in the middle (spec 11.3) |
 | `arena.house` | 21 teams of the units and items there are, from level 5 up to the end of growth |
 | Weekly Raid | levels 50, 55, 60, 65 and 70, 20 energy, 2,000 to 5,000 gold and 1 to 3 `enhance_large` with each win, 1 to 3 cores with a full one, a Bond Stone from the fourth level on, 3 crystals with each full win until the 7 of the week |
-| Its bosses | the Dawn Herald (light: takes less damage of light, fewer criticals that hit harder, plates that shine) and the Hollow Mountain (earth: a hard hide, weak to fire, heavy steps). Orbs, breaks and cooldowns are found with the balance tool |
+| Its bosses | the Dawn Herald (light: takes less damage of light, fewer criticals that hit harder, plates that shine) and the Hollow Mountain (earth: a hard hide, weak to fire, heavy steps that also shake harder). Orbs, breaks and cooldowns are found with the balance tool |
 | `mostRiseBp`, `mostCutBp` | one change of a rule adds at most 100%, the rules of a week together take at most half off a hit |
 | `weeks` | the two bosses in turn, from 21 December 2026 on |
 | `matching` | 10, 15 and 25% power with 50, 100 and 150 ms after 0, 5 and 10 s. A borrowed unit is within 25% and from the last 7 days. 5 times leaving and 8 lost connections in 5 minutes are free, then 30 s pause. 10 s to come into the room. One region |

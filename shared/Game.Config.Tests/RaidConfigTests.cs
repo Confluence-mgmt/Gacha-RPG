@@ -51,7 +51,7 @@ public class RaidConfigTests
         ["weeks out of order"] = ("weeks", "2026-12-21 is not after the line before it", r => ((JArray)r["weeks"]!).Add(r["weeks"]![0]!.DeepClone())),
         ["a week without its boss"] = ("weeks", "boss \"x\", which does not exist", r => r["weeks"]![0]!["turns"]![0]!["boss"] = "x"),
         ["a week with a rule too few"] = ("weeks", "has 1 rules, not 3", r => r["weeks"]![0]!["turns"]![0]!["rules"] = new JArray("cracks")),
-        ["bosses without numbers"] = ("-", "rules", r => r.Remove("rules")),
+        ["bosses without numbers"] = ("rules", "are missing", r => r.Remove("rules")),
     };
 
     public static IEnumerable<object[]> Names => Cases.Keys.Select(name => new object[] { name });
@@ -114,7 +114,7 @@ public class RaidConfigTests
 
     /// <summary>Every raid of the week, each rule and each frame has a name, and no name is for something that is gone.</summary>
     [Fact]
-    public void Names()
+    public void EachHasAName()
     {
         var names = JObject.Parse(File.ReadAllText(Path.Combine(Sample.Root, "strings", "names.en.json")));
         var raid = ConfigLoader.Load(Sample.Shipped);
