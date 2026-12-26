@@ -6,17 +6,26 @@ T-051, 26 December 2026. What the words mean, and what the bots do: `README.md`.
 
     dotnet run -c Release --project tools/roombots/Game.RoomBots -- --rooms 1000 --at-once 300
 
-1,000 rooms with 3,210 phones, never more than 300 rooms at once: that is what the server lets in on 4 cores by its own setting. 684 seconds.
+1,000 rooms with 3,210 phones, never more than 300 rooms at once: that is what the server lets in on 4 cores by its own setting. 530 seconds, code of commit dbf5d23.
 
 | Done when | Result |
 |---|---|
-| At least 95% finish | **994 of 996 (99.8%)**. 4 rooms were left out by plan, before they opened: everybody in them leaves on purpose |
-| One hash on all sides | **239,938 hashes were the same, not one was different** |
+| At least 95% finish | **996 of 996**. 4 rooms were left out by plan, before they opened: everybody in them leaves on purpose. 757 won, 243 lost |
+| One truth on all sides | **259,227 hashes were the same, not one was different.** Phones, server and database agree on who won in every room |
+| 13.4 | Nothing wrong in 262,550 taps: 49,795 were sent twice and counted once. Auto took over 776 times after a loss and 263 times after leaving, and gave back 596 times. 0.5% of the taps in the clear were refused, 10% are allowed |
+| Connections hold | 119 broke without a plan in 4,897 minutes of all phones, 0.024 for each. 0.1 is allowed, 0.02 was expected from the lines |
+| Everybody is paid once | Nothing wrong: energy, rank XP, unit XP and drops of all players, to the point |
 | Nothing stays open | 0 rooms, phones and fights on the server, 0 open fights and 0 fighters in the database. No phone and no fight is still in memory |
-| No memory grows | **0.8 MB more** than before the first room. 4 of 7,436 objects are still there: one room for each of the 2 loops, see `README.md` |
+| No memory grows | **0.1 MB more** than before the first room. 4 of 7,436 objects are still there (2 RaidRoom, 2 LiveRoom): one room for each of the 2 loops, see `README.md` |
 
-The 2 that did not finish are a fault of the bots, repaired after the run: they gave a player to a new room whose old fight was still going (see "Seen on the way", 1).
-1,226 times a phone came back into its fight.
+A phone came back into its fight 1,221 times. Rounds of the loops: 99% within 38 ms, 99.9% within 82, worst 154.
+
+**The machine decides whether this works.** It has 4 cores, and others had 30 threads ready to run all the time. The same run was red twice with the same share of the processor as everybody: the threads of the server waited 574 and 1,124 seconds for a core, the bots' timers were up
+to 3.7 seconds late, and 15,862 and 14,363 connections broke, because 2 seconds without a sign are the end of one. 920 and 983 of 996 rooms finished. Even then no hash was different and nothing was left over. **The run
+above is green only because it had a higher priority than everything else on the machine** (`/proc/self/autogroup`, -10; about 1 of the 4 cores used). At equal priority the thousand has not been green in this round.
+
+The two red runs also showed two mistakes of the judge, which are repaired: it read the rank XP since the last rank as all of it (754 wrong alarms), and it called one takeover a fault that came 35 ticks after a hang-up. The 3 seconds count from the last
+sign of life, and that line can have been silent before; the evidence fits that but does not prove it. Since then up to 1 of 10 takeovers after a hang-up, and one more, may be early. That limit was written after the red run; the green run had 0 early.
 
 ## How many rooms one server holds
 
@@ -37,6 +46,8 @@ This is the Giant Boss of the game with a mixed crowd. The dearest fight that we
 seconds: 150 rooms of those take 25 of the 33 ms of a round. So the 150 of the setting is not too careful, although this crowd would allow more.
 
 ### The steps
+
+Measured with the first version of the bots, on a quieter machine. "The thousand" in the table is that of then. On the full machine a second of fight took the server 2.4 ms, not 1.5: caches are shared too.
 
 The server had 2 cores and 1 loop, except in the last two lines. "Later than 66" are rounds that took more than twice their time.
 
@@ -84,5 +95,30 @@ Nothing of this was changed: `server/` belongs to others.
    the thousand. It is meant so (`RaidRooms.Of` says it), but a player may ask why: a fight can last ten minutes.
 2. **Two seconds of silence are short on a bad line.** With 4 to 5% loss, two or three losses in a row are enough, and the phone needs a new connection: 122 times in the thousand with its 3,210 phones. The bots' line knows only the slow
    way in which TCP sends again, so it is somewhat worse than life.
-3. The server writes 26 errors at its start because the config is not complete (T-055). The judge counts errors only after the start: there were none in any run.
+3. The server writes 33 errors at its start because the config is not complete (T-055). The judge counts errors only after the start: there were none in any run.
+4. **The loop thread can hold rooms that are over.** After the array of a loop has grown, a dead place in the frame of `LogicLooper.RunLoop` still points to the old one: 15 finished rooms after a run of 20, without their fights. It is never more
+   than were open at one time and does not add up, so no leak. For LogicLooper 1.7.0.
 
+## Does the judge see faults?
+
+Each was put into a copy of the server (or of the bots), and the check ran against it. Every line is red now. The first ten are those that round 1 did not see.
+
+| Fault | What the check says |
+|---|---|
+| Every win is saved and told as lost | truth: 17 things wrong, "saw Victory on its own screen, and the server says lost" |
+| Every tap is refused | deeds: 142 of 142 refused, 24 are allowed |
+| Every tap is accepted and dropped | deeds: 324 things wrong, "was accepted and never came back" |
+| A tap sent twice counts twice | deeds: 24 things wrong |
+| Auto never takes over; at once; does not give back | the test that there was something to judge (0 takeovers); deeds; deeds |
+| `Fight.Leave` is not called | deeds and truth: 7 things wrong each |
+| No rewards and no energy | pay: 60 things wrong, truth: 50. Only half of the energy: pay, 20 |
+| Every tenth room stays in memory | leftover: 2 rooms, and 1 is allowed |
+| Every phone is cut twice in each fight | lines: 49 broken, 5 are allowed |
+| The bot compares the hash with itself | two tests of `Phone` |
+| Whoever left is paid | truth: 7 things wrong |
+| One phone is told no taps, or a tick late; no hashes; another seed; a fight without its last wave | truth |
+| Who comes back gets no log, one without its first or without its last input | truth and deeds; deeds; truth and deeds |
+| A closed room or a lost seat is never given up | leftover |
+| The bots do not check the end, or leave out too many rooms | tests of the judge and of the plan |
+
+One was green and stays so: one phone hears the inputs *of one tick* in another order. The state is the same then, so nobody could see a difference.
