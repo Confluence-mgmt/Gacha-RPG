@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T09:06Z | T-077 approved 7012188
+Heartbeat: 2026-12-26T09:28Z | R63: how long an arena fight lasts
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -42,7 +42,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-089 |
-| Ruling | R63 |
+| Ruling | R64 |
 
 ## Waiting
 
