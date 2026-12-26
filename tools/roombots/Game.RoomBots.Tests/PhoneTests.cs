@@ -75,6 +75,16 @@ public sealed class PhoneTests : IDisposable
         Assert.Contains("another beginning", _facts.Wrong.Last());
     }
 
+    /// <summary>A phone that has gone another way can be at the end before the server. It says so, and does not wait for a tick that never comes.</summary>
+    [Fact]
+    public void StepsAfterTheEndAreATruthFault()
+    {
+        Screen.OnFight(_info);
+        while (_server.State.Outcome == BattleOutcome.Running) Say(_server.State.Tick + 3, _server);
+        Screen.OnSteps(new() { Tick = _server.State.Tick + 3 });
+        Assert.Contains(_facts.Wrong, what => what.Contains("over at tick", StringComparison.Ordinal));
+    }
+
     /// <summary>What the phone saw itself, not what the server says.</summary>
     [Fact]
     public void TheEndIsThatOfItsOwnFight()

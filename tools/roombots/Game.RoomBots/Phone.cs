@@ -239,10 +239,15 @@ public sealed class Phone : IRoomHubReceiver, IAsyncDisposable
         var now = new BattleInput[inputs.Length];
         while (Tick < to)
         {
+            if (_battle!.State.Outcome != BattleOutcome.Running)
+            {
+                _facts.Wrong.Enqueue($"steps to {to}, and here the fight was over at tick {Tick}"); // it stands still from then on
+                break;
+            }
             var first = next;
             for (; next < inputs.Length && inputs[next].Tick == Tick + 1; next++)
                 now[next] = new(inputs[next].Tick, inputs[next].PlayerSlot, inputs[next].UnitSlot, (InputAction)inputs[next].Action, inputs[next].Target);
-            _battle!.Step(now.AsSpan(first, next - first));
+            _battle.Step(now.AsSpan(first, next - first));
         }
         _inputs.AddRange(now.AsSpan(0, next));
         _facts.Played = new(Tick, false, _inputs, _units);
