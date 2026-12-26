@@ -44,21 +44,30 @@ namespace Game.MenuPages.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator PersonalDataPicture() => Captures.Of("personal-data", () => Open("Delete", "Tabs/Menu", "Column/PersonalData"));
 
-        /// <summary>Signed in and at Home, then through these buttons, and there when the last one is.</summary>
+        /// <summary>Signed in and at Home, then through these buttons, and there when the last one is. The menus stand where the glass before left them.</summary>
         private static IEnumerator Open(string there, params string[] taps)
         {
             yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
-            yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("Figure") != null && Finger.Part("title") == null);
-            foreach (var tap in taps) yield return Until(() => Finger.Tap(tap));
-            yield return Until(() => Finger.Part(there) != null);
+            yield return Until(() => Finger.Part("Tabs/Home") != null && Finger.Part("title") == null, "the menus");
+            yield return Go("Tabs/Home", "Figure");
+            yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250", "the player");
+            for (var i = 0; i < taps.Length; i++) yield return Go(taps[i], i + 1 < taps.Length ? taps[i + 1] : there);
         }
 
-        private static IEnumerator Until(Func<bool> done)
+        /// <summary>As a player does it: again, if nothing happened. A page that is drawn anew is deaf for one frame.</summary>
+        private static IEnumerator Go(string button, string there) => Until(() =>
+        {
+            if (Finger.Part(there) != null) return true;
+            Finger.Tap(button);
+            return false;
+        }, there + " after " + button);
+
+        private static IEnumerator Until(Func<bool> done, string step)
         {
             var end = Time.realtimeSinceStartup + 20;
             while (!done())
             {
-                if (Time.realtimeSinceStartup > end) Assert.Fail("after 20 seconds: " + Finger.Everything());
+                if (Time.realtimeSinceStartup > end) Assert.Fail(step + " did not come in 20 seconds: " + Finger.Everything());
                 yield return null;
             }
         }
