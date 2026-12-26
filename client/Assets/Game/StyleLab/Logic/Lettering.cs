@@ -49,13 +49,13 @@ namespace Game.StyleLab
                 case "text": return 5;
                 case "word": return direction == "c" ? 8 : 9; // the letters of C are smaller there, 9 would not fit the field
                 case "main": return direction == "a" ? 2 : 6;
-                case "positive": return direction == "a" ? 2 : 5;
+                case "chosen": return direction == "a" ? 2 : 5;
                 case "tab": return 4;
                 default: throw new FormatException("nobody knows the outline '" + outline + "'");
             }
         }
 
-        public static string Color(string outline) => outline == "main" ? "mainOutline" : outline == "positive" ? "positiveOutline" : outline == "tab" ? "tabOutline" : "outline";
+        public static string Color(string outline) => outline == "main" ? "mainOutline" : outline == "chosen" ? "chosenOutline" : outline == "tab" ? "tabOutline" : "outline";
 
         /// <summary>How far the letters throw a shadow down. Soft in the foundry, a hard edge at the festival, none on paper.</summary>
         public static float Shadow(string outline, string direction)

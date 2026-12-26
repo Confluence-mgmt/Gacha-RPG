@@ -44,7 +44,7 @@ namespace Game.StyleLab
 
         public Texture2D Picture(string name)
         {
-            var shared = name == "figure" || name == "ring_of_tap" || name == "shade" || name.StartsWith("fighter", StringComparison.Ordinal);
+            var shared = name == "ring_of_tap" || name == "shade" || name == "frame";
             var path = Pictures + (shared ? "Shared/" : Direction.ToUpperInvariant() + "/") + (name == "ring_of_tap" ? "ring" : name);
             return Resources.Load<Texture2D>(path) ?? throw new InvalidOperationException("no picture " + path);
         }

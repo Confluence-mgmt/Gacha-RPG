@@ -366,28 +366,6 @@
     "hex": "#0A1118"
    }
   },
-  "onPositive": {
-   "$value": {
-    "colorSpace": "srgb",
-    "components": [
-     0.0627,
-     0.1059,
-     0.149
-    ],
-    "hex": "#101B26"
-   }
-  },
-  "positiveOutline": {
-   "$value": {
-    "colorSpace": "srgb",
-    "components": [
-     0.7882,
-     0.949,
-     0.902
-    ],
-    "hex": "#C9F2E6"
-   }
-  },
   "low": {
    "$value": {
     "colorSpace": "srgb",
@@ -408,6 +386,50 @@
      0.6275
     ],
     "hex": "#FFD9A0"
+   }
+  },
+  "chosen": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.851,
+     0.5725,
+     0.2471
+    ],
+    "hex": "#D9923F"
+   }
+  },
+  "onChosen": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.0627,
+     0.1059,
+     0.149
+    ],
+    "hex": "#101B26"
+   }
+  },
+  "chosenOutline": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.8902,
+     0.6902
+    ],
+    "hex": "#FFE3B0"
+   }
+  },
+  "lost": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.9137,
+     0.7686
+    ],
+    "hex": "#FFE9C4"
    }
   }
  },
@@ -538,7 +560,7 @@
   "$type": "fontFamily",
   "heading": {
    "$value": [
-    "Grenze Gotisch",
+    "Germania One",
     "serif"
    ]
   },

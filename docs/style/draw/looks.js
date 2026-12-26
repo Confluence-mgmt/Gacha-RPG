@@ -2,7 +2,7 @@
 export const LOOKS = {
   a: { style:0, line:3, ink:'#0A1118', paper:'#EEF2EC', pal:{
     bronze:['#D08A45',1,.26,.10], night:['#1D3A52',.35,.30,.03], steel:['#B9C6CE',1,.22,.06], wood:['#6B4128',0,.6,.35], leather:['#7A3F28',0,.55,.25],
-    crystal:['#4FB6E8',.25,.08,0,'#1E6FB8',.45], red:['#C8342B',.25,.25,.02], green:['#3F9B63',.2,.3,.02], gold:['#F2BE5A',1,.18,.05], paper:['#E9DDBE',0,.7,.08], stone:['#6E7C86',0,.85,.5],
+    crystal:['#4FB6E8',.25,.08,0,'#1E6FB8',.45], red:['#C8342B',.25,.25,.02], green:['#3F9B63',.2,.3,.02], gold:['#F2BE5A',1,.18,.05], paper:['#E9DDBE',0,.7,.08], stone:['#6E7C86',0,.85,.16],
     skin:['#F1BC94',0,.6,0], molten:['#F27A45',.15,.24,.02,'#C2300A',.35], blue:['#2D62A8',.25,.28,.02], purple:['#7B4BB0',.25,.28,.02], bone:['#E8DFC8',0,.5,.1], roof:['#2F5E6E',.2,.45,.1], dark:['#1A222B',.7,.35,.15],
     white:['#F2F4EF',0,.4,0], teal:['#5DB5A4',.4,.4,.1], ember:['#FF9A3D',0,.5,0,'#FF6A14',2.6], leaf:['#5C8F4A',0,.6,.15], hair:['#8A4A30',0,.4,0], cloth:['#B8433A',0,.7,.1], glow:['#FFE2A0',0,.5,0,'#FFC060',2.2] } },
   b: { style:1, line:2.4, ink:'#22304E', paper:'#FBF4E2', pal:{

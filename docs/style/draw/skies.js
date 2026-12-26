@@ -10,17 +10,17 @@ vec3 heap0(vec2 p,float s,float seed,float rough){vec2 q=p/s;float best=-1.;vec3
 // a gap under a puff that sticks out would look like a hole in the paper: it is cloud too
 vec3 heap(vec2 p,float s,float seed,float rough){vec3 r=heap0(p,s,seed,rough);if(r.y<.5&&heap0(p-vec2(0,s*.55),s,seed,rough).y>.5)r=vec3(.80,1.,.5);return r;}`;
 const SOFT=`
-vec2 soft(vec2 p,float s,float seed){vec2 q=p/s;q+=.30*(vec2(fbm(q*1.7+seed),fbm(q*1.7+5.+seed))-.5);vec2 wv=vec2(fbm(q*4.5+seed),fbm(q*4.5+9.+seed))-.5;q+=wv*.34;float W=0.;vec3 N=vec3(0);float in_=0.;float col=floor(q.x);
+vec2 soft(vec2 p,float s,float seed){vec2 q=p/s;q+=.30*(vec2(fbm(q*1.7+seed),fbm(q*1.7+5.+seed))-.5);vec2 wv=vec2(fbm(q*4.5+seed),fbm(q*4.5+9.+seed))-.5;q+=wv*.16;float W=0.;vec3 N=vec3(0);float in_=0.;float col=floor(q.x);
  for(int i=-2;i<=2;i++)for(int j=0;j<6;j++){float c=col+float(i);float h1=hash(vec2(c+31.,seed+float(j)*7.1)),h2=hash(vec2(c+77.,seed+float(j)*3.3));float tall=pow(noise(vec2(c*.37,seed*3.7)),1.5)*4.2+.3;float y=float(j)*.55;if(y>tall)continue;
   float rad=(1.02-.12*float(j))*(.70+.45*h1);vec2 d=q-vec2(c+.5+(h2-.5)*1.1,-y+(h1-.5)*.4);float l=length(d)/rad;float a=smoothstep(1.,.90,l);in_=max(in_,a);if(l<1.){float z=sqrt(1.-l*l);float w=exp(5.*z*rad)*z;W+=w;N+=w*vec3(d.x/rad,-d.y/rad,z);}}
- float low=smoothstep(-.15,.25,q.y);in_=max(in_,low);vec3 n=normalize(N+vec3(wv*1.7,.0)*max(W,.01)+vec3(0,0,1e-3));float li=clamp(dot(n,normalize(vec3(-.50,.80,.25)))*.60+.40,0.,1.);return vec2(mix(li,.32,low*smoothstep(.0,.9,q.y)),in_);}`;
+ float low=smoothstep(-.15,.25,q.y);in_=max(in_,low);vec3 n=normalize(N+vec3(wv*.7,.0)*max(W,.01)+vec3(0,0,1e-3));float li=clamp(dot(n,normalize(vec3(-.50,.80,.25)))*.60+.40,0.,1.);return vec2(mix(li,.32,low*smoothstep(.0,.9,q.y)),in_);}`;
 export const SKY = {
   a: SOFT+`vec4 paint(vec2 p){float H=uFull.y;float y=p.y/H;vec3 c=mix(uK[0],uK[1],smoothstep(0.,.62,y));
     vec2 g=(p-vec2(uFull.x*.5,H*(uP.x+.02)))/vec2(uFull.x*.80,H*.20);c=mix(c,uK[5],.80*exp(-dot(g,g)*1.4));
     float str=fbm(vec2(p.x/uFull.x*2.2,p.y/H*26.)+3.);c=mix(c,uK[2],.28*smoothstep(.52,.75,str)*smoothstep(.02,.25,y)*exp(-dot(g,g)*.6));
     vec2 sc=floor(p/27.);float st=hash(sc);vec2 sp=fract(p/27.)-.5-.7*(vec2(hash(sc+3.),hash(sc+9.))-.5);c+=step(.93,st)*smoothstep(.055,.0,length(sp))*.8*smoothstep(.42,.05,y);
     for(int i=0;i<6;i++){float f=float(i);float base=H*(uP.x+uP.y*f);float s=uFull.x*(.045+.030*f);vec2 r=soft(p-vec2(f*91.,base),s,3.+f*11.);float hz=1.-f/5.;
-     vec3 k=mix(uK[4],uK[3],smoothstep(.12,.55,r.x));k=mix(k,uK[2],smoothstep(.58,.92,r.x));k=mix(k,mix(uK[1],uK[5],.35),hz*.55);k=mix(k,uK[4]*.8,smoothstep(.4,3.5,(p.y-base)/s)*.7);c=mix(c,k,r.y);}
+     vec3 k=mix(uK[4],uK[3],smoothstep(.12,.55,r.x));k=mix(k,uK[2],smoothstep(.58,.92,r.x));k=mix(k,mix(uK[1],uK[5],.35),.22+hz*.5);k=mix(k,uK[4]*.8,smoothstep(.4,3.5,(p.y-base)/s)*.7);c=mix(c,k,r.y);}
     c*=.965+.07*fbm(p*.02);return vec4(c,1);}`,
   b: PUFFS+`float ln(float d,float w){return smoothstep(w,w-1.2,abs(d));}
    vec4 paint(vec2 p){float H=uFull.y;float y=p.y/H;float gr=fbm(p*.30),wa=fbm(p*.0055+2.);vec3 c=mix(uK[0],uK[1],smoothstep(.0,.70,y+(wa-.5)*.35));c=mix(c,uK[5],smoothstep(.42,.70,wa)*.55);

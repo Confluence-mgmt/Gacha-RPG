@@ -8,7 +8,7 @@ namespace Game.StyleLab
     /// <summary>One screen on one surface: puts up every element of a layout and moves them. All times in milliseconds.</summary>
     internal sealed class LabStage : IDisposable
     {
-        private static readonly string[] Flat = { "bell", "figure", "halo", "place_home", "place_field", "giant", "event", "ready", "burst", "swirl0", "swirl1" };
+        private static readonly string[] Flat = { "bell", "figure", "halo", "place_home", "place_field", "giant", "event", "ready1", "ready2", "burst", "swirl0", "swirl1" };
         private readonly ILabSurface _surface;
         private readonly ScreenLayout _layout;
         private readonly LabArt _art;

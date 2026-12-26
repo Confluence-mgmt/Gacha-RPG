@@ -358,28 +358,6 @@
     "hex": "#B8FF8A"
    }
   },
-  "onPositive": {
-   "$value": {
-    "colorSpace": "srgb",
-    "components": [
-     1.0,
-     0.9647,
-     0.8745
-    ],
-    "hex": "#FFF6DF"
-   }
-  },
-  "positiveOutline": {
-   "$value": {
-    "colorSpace": "srgb",
-    "components": [
-     0.1059,
-     0.1216,
-     0.2902
-    ],
-    "hex": "#1B1F4A"
-   }
-  },
   "low": {
    "$value": {
     "colorSpace": "srgb",
@@ -400,6 +378,50 @@
      1.0
     ],
     "hex": "#FFFFFF"
+   }
+  },
+  "chosen": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.0706,
+     0.749,
+     0.698
+    ],
+    "hex": "#12BFB2"
+   }
+  },
+  "onChosen": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.9647,
+     0.8745
+    ],
+    "hex": "#FFF6DF"
+   }
+  },
+  "chosenOutline": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.1059,
+     0.1216,
+     0.2902
+    ],
+    "hex": "#1B1F4A"
+   }
+  },
+  "lost": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     1.0,
+     0.9098,
+     0.451
+    ],
+    "hex": "#FFE873"
    }
   }
  },
@@ -425,7 +447,7 @@
   },
   "button": {
    "$value": {
-    "value": 46,
+    "value": 42,
     "unit": "px"
    }
   },
