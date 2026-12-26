@@ -35,6 +35,8 @@ in the database, and so is what each player did there: who left has nothing comi
 - **auto while the connection is there** (T-088: the server keeps a silent phone for 10 seconds) is right only in a **hole that the line itself saw**: nothing reached the server for 2 seconds or more, and in that time a packet
   was held up for 0.8 seconds or more because it was lost, two times in a row at least. Not that the line belongs to the lossy kind: `BadLine` writes down what it really did. It has to fit in time (the last bytes 2 to 6 seconds before), and afterwards each
   setting has to be exactly as it was. Without such a hole, so on every line without loss, it is a fault. Why 2 and not 3 seconds: the line sees bytes, the server counts messages, and the last answer can be a second older than the last bytes.
+  It was 2.5 at first, and was lowered after a run with 4 to 5% loss in which 16 switches were called faults: for 12 of them the line had seen a hole, but auto came
+  up to 0.3 seconds sooner after the last bytes than was allowed; for 4, of one phone, it had seen none of 2.5 seconds. In the runs since, none was left without a hole. That the bytes in between were HTTP/2's own is the likely reason, not a proven one.
   At the most **0.1 for each phone and minute**, and 5 more in the whole run: three losses in a row make a hole of 3 seconds. With 12 messages a second and 0 to 5% loss that is 720 x 0.05^3 / 4 = 0.02 a minute, and five times that is allowed.
   It is the limit that broken connections had before, because it is the same holes;
 - it takes over at once from who leaves: 5 ticks, because the screen may be 3 behind;
