@@ -63,8 +63,14 @@ namespace Game.BattleOverlay
             return Table.Name("enemy." + (level > 0 && figure.Skip(level + 2).All(char.IsDigit) ? figure.Substring(0, level) : figure));
         }
 
+        /// <summary>As the map says it. A stage that is not on the map, such as that of a raid, has no name of its own there: it is called by whom the party meets last.</summary>
         public string NameOfStage(string stage)
         {
+            if (_config.Tables.StageTable.All.First(s => s.Id == stage) is { Story: null, Daily: null } off)
+            {
+                var last = off.Waves[^1].Enemies[0];
+                return NameOf(last.Enemy ?? _config.Tables.BossTable.All.First(b => b.Id == last.Boss).Enemy);
+            }
             var hard = stage.StartsWith("h", StringComparison.Ordinal) && _config.Tables.StageTable.All.Any(s => s.Id == "s" + stage.Substring(1));
             return hard ? Table.Text("story.hard", ("stage", Table.Name("stage.s" + stage.Substring(1)))) : Table.Name("stage." + stage);
         }

@@ -505,7 +505,7 @@ namespace Game.BattleOverlay.Tests
             var desk = new Desk(FightOrder.Test(Fights.Config, 1).Start(Fights.Config));
             desk.Rest(.5f);
             Assert.IsTrue(desk.Group("Opening").On);
-            Assert.AreEqual("The Fire Giant", desk.Group("Opening")["/Stage"].Text);
+            Assert.AreEqual("Fire Giant", desk.Group("Opening")["/Stage"].Text);
             for (var wave = 1; wave < 3; wave++)
             {
                 desk.Until(() => desk.Fight.Moment.Kind == MomentKind.Between);
