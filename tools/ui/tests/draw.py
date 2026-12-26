@@ -1,6 +1,6 @@
 """Draws captures by code, with a layout.json that tells the truth about them. No picture and no font file is needed."""
 import hashlib, json
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 COLORS = {"night": "#101B26", "enamel": "#1B2C3A", "chalk": "#EEF2EC", "mist": "#A3B6BC", "molten": "#F27A45", "alarm": "#FF6B5E"}
 SIZES = {"small": 30, "body": 40, "button": 46, "section": 56, "title": 72, "battle": 150}
@@ -45,8 +45,8 @@ class Shot:
         if kind in ("box", "mark"): more = {"color": COLORS[color], "tokens": {"color": f"color.{color}"}, **more}
         return self.add(id, kind, (x, y, w, h), **more)
 
-    def text(self, id, x, y, words, size="body", color="chalk", alpha=1.0, outline=None, clip=None, rect=None, truth=True, **more):
-        """alpha: dimmed. outline: (width, color). x, y: where the ink begins"""
+    def text(self, id, x, y, words, size="body", color="chalk", alpha=1.0, outline=None, clip=None, rect=None, truth=True, eaten=0, **more):
+        """alpha: dimmed. outline: (width, color). eaten: so many pixels of it grow into the letters. x, y: where the ink begins"""
         px, lines = SIZES.get(size, size), []
         f, s = font(px * self.scale), self.scale
         for i, row in enumerate(words.split("\n")):
@@ -56,7 +56,8 @@ class Shot:
             ox, oy = int(at[0] + l) - 20, int(at[1] + t) - 20; at2 = (at[0] - ox, at[1] - oy)
             layer = Image.new("RGBA", (int(r - l) + 60, int(b - t) + 60), (*rgb(outline[1] if outline else color), 0)); d = ImageDraw.Draw(layer)
             if wide: d.text(at2, row, font=f, fill=(*rgb(outline[1]), 255), stroke_width=wide)
-            d.text(at2, row, font=f, fill=(*rgb(color), 255))
+            face = Image.new("L", layer.size); ImageDraw.Draw(face).text(at2, row, font=f, fill=255)
+            layer.paste(rgb(color) + (255,), mask=face.filter(ImageFilter.MinFilter(2 * eaten + 1))) if eaten else d.text(at2, row, font=f, fill=(*rgb(color), 255))
             look = Image.new("L", layer.size); ImageDraw.Draw(look).text(at2, row, font=f, fill=255); seen = look.point(lambda v: 255 * (v > 90)).getbbox()     # the letters alone
             if truth and seen: lines.append([(seen[0] + ox) / s, (seen[1] + oy) / s, (seen[2] - seen[0]) / s, (seen[3] - seen[1]) / s])
             box = [int(at[0] + l - wide - 2), int(at[1] + t - wide - 2), int(at[0] + r + wide + 3), int(at[1] + b + wide + 3)]

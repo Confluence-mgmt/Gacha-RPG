@@ -39,6 +39,8 @@ A fight between Masters that ends changes both. As in Social/ (`FriendStore.Lock
 
 Whoever kills the job, runs it ten days late or on five servers changes nothing: what is done is marked in the change that does it. The advisory lock only saves work.
 
+The job keeps the connection that has this lock while each player's change opens one of its own. Everywhere else that is forbidden (server/README.md, "One connection at a time"). Here it stops nobody: a server runs this job once at a time, so it is never more than one connection that waits, and none of those it waits for waits for a further one. All it needs is a pool of two. `ArenaPoolTests` runs a whole season with that.
+
 ## What a phone never learns
 
 - Who the other one is. A line of the list has a random id of its own, the power, the rating between Masters, and the units. The fight has their numbers, without the ids of the units, luck, or the auto rules.

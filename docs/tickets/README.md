@@ -28,7 +28,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | merged |
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | in flight |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
-| T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | todo |
+| T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | in flight |
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
 | T-025 | Style guide with three directions | parallel | none | parked |
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
@@ -91,6 +91,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-083 | Real pictures out of Unity | serial | T-040 | in flight |
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | todo |
-| T-086 | One database connection at a time | parallel | none | in flight |
+| T-086 | One database connection at a time | parallel | none | merged |
 | T-087 | Several breaks in one tap | parallel | T-055, T-086 | todo |
 | T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | todo |

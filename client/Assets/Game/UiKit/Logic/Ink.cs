@@ -35,6 +35,13 @@ namespace Game.UiKit
         /// </summary>
         public static float ToMiddle(float ascent, float descent, float capital) => capital / 2 - (ascent + descent) / 2;
 
+        /// <summary>
+        /// How much closer each letter stands to the one before it than the advances say: "To" is drawn with the o under the T. advances: the
+        /// sum of them, drawn: how wide the engine says the line is, rounded up to whole pixels of the glass or no number at all. Spread
+        /// evenly, because only the ends of a line count.
+        /// </summary>
+        public static float Closer(float advances, float drawn, int letters) => letters > 1 && drawn > 0 && drawn < advances ? (drawn - advances) / (letters - 1) : 0;
+
         /// <summary>toTopLeft turns a point of the text (y upwards) into a point of the canvas (y downwards).</summary>
         public static IReadOnlyList<Box> Lines(IEnumerable<Glyph> glyphs, Func<float, float, (float X, float Y)> toTopLeft)
         {
