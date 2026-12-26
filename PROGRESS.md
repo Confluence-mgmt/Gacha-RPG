@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T19:54Z | T-049 merged
+Heartbeat: 2026-12-26T19:57Z | PR 129 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | T-092 a closed app goes on with the same fight | worker | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
 | T-085 raid ranking (PR 118): approved 5eadb3c, merges after PR 125, then 123, 122 | orchestrator | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
-| Guard: each .asmdef compiled by itself, so that Unity never finds a fault of names after a merge (PR 128 repaired the one of T-078) | worker | - | claude/asmdef-guard | ../Gacha-RPG-asmdef-guard |
+| Guard: each .asmdef compiled by itself (PR 129): aca8298, green, in review | reviewer | - | claude/asmdef-guard | ../Gacha-RPG-asmdef-guard |
 
 ## Order into main
 
