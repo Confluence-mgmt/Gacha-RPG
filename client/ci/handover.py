@@ -4,7 +4,7 @@
   python3 -I client/ci/handover.py <new folder>
 
 Only the paths in TAKEN. Every file is looked through first, with what redact.py knows. One find, and nothing at all is copied: the
-log names the file and the kind of find, never the value. A file that is no plain text cannot be looked through and stays here.
+log names the file, the kind of find, its line and the test it belongs to, never the value. A file that is no plain text cannot be looked through and stays here.
 """
 import os, re, subprocess, sys
 import xml.etree.ElementTree as ET
@@ -35,7 +35,9 @@ FIELD = re.compile(r"[\"']?[\w .-]{1,99}[\"']?[ \t]{0,9}(?::(?:\s|$)|=)|[\"'][^\
 SPOKEN = re.compile(r"(?<![a-z0-9])(?:user|machine)[ _-]?id[ \t]{1,9}(?=\S{0,80}\d)\S", re.I)
 NOTHING = {"", "0", "null", "none", "~", "{", "["}
 # ACCOUNT and SPOKEN take the place of what redact.py knows about ids: that hides "userId: 0" too, and here it would stop everything.
-SHAPES = [shape for shape, _ in redact.SHAPES if "userid" not in shape.pattern] + [redact.PLAIN]
+SHAPES = dict(zip([shape for shape, _ in redact.SHAPES if "userid" not in shape.pattern] + [redact.PLAIN], (
+    "a serial", "a mail address, or a name before @", "a session token", "a value for an access token", "an access token", "what follows Bearer",
+    "a login on a command line", "a serial without dashes"), strict=True))
 
 
 PERSONAL = {"MachineID", "Binding", "SerialHash", "SerialMasked", "DeveloperData"}
@@ -74,16 +76,35 @@ def field_values(text, field):
     return found
 
 
+def matches(form, values):
+    """Kind and match of every secret in a text."""
+    for value in values: yield from (("a value of the login or the licence", m) for m in value.finditer(form))
+    for shape, kind in SHAPES.items(): yield from ((f"something that looks like a login ({kind})", m) for m in shape.finditer(form))
+    yield from (("a login packed as base64", m) for m in redact.RUN.finditer(form) if redact.hides_login(m.group()))
+    yield from (("an id of the account", m) for m in SPOKEN.finditer(form))
+    yield from (("an id of the account", m) for m in ACCOUNT.finditer(form) if {value.lower() for value in field_values(form, m)} - NOTHING)
+
+
+def test_at(form, place, values):
+    """The test whose entry in a report this place is in. Without its arguments: the find can be one of them."""
+    start = form.rfind("<test-case", 0, place + 1)
+    if start < 0 or form.find("</test-case>", start, place) >= 0: return ""
+    tag = re.match(r"[^>]*", form[start:]).group()
+    if tag.endswith("/") and start + len(tag) < place: return ""
+    names = [re.search(rf'\s{field}="([\w.+]{{1,300}})"', tag) for field in ("classname", "methodname")]
+    name = ".".join(m[1] for m in names if m)
+    return "" if not all(names) or any(matches(name, values)) else f" in {name}"
+
+
 def finds(text, values):
-    """The kinds of secret in a text. Unlike redact.py it lets a long random text pass: Unity's files are full of ids and commits."""
+    """What is secret in a text, and where: line 0 is the name of the file. Unlike redact.py it lets a long random text pass:
+    Unity's files are full of ids and commits."""
     text = re.sub(r"\r+\n?", "\n", text)
-    kinds = set()
-    for form in {text, redact.UNSEEN.sub("", redact.COLOUR.sub("", text))}:
-        if any(value.search(form) for value in values): kinds.add("a value of the login or the licence")
-        if any(shape.search(form) for shape in SHAPES): kinds.add("something that looks like a login")
-        if any(redact.hides_login(run.group()) for run in redact.RUN.finditer(form)): kinds.add("a login packed as base64")
-        if SPOKEN.search(form) or any({value.lower() for value in field_values(form, field)} - NOTHING for field in ACCOUNT.finditer(form)): kinds.add("an id of the account")
-    return sorted(kinds)
+    found = {}  # in order, each once. Neither form has other lines than the text itself
+    for form in (text, redact.UNSEEN.sub("", redact.COLOUR.sub("", text))):
+        for kind, match in matches(form, values):
+            found[form.count("\n", 0, match.start()), kind, test_at(form, match.start(), values)] = True
+    return [f"{kind}, {f'line {line}' if line else 'its name'}{test}" for line, kind, test in sorted(found)]
 
 
 def files(root):
@@ -112,8 +133,10 @@ def main(root, target, env):
         try: text = data.decode("utf-8")
         except UnicodeDecodeError: text = "\0"
         if "\0" in text: show(f"handover: left here, no plain text: {name}"); continue
-        kinds = finds(name + "\n" + text, values)
-        if kinds: bad = True; show(f"handover: {name} holds {', '.join(kinds)}")
+        places = finds(name + "\n" + text, values)
+        if places: bad = True
+        for place in places[:20]: show(f"handover: {name} holds {place}")
+        if len(places) > 20: show(f"handover: {name} holds {len(places) - 20} more")
         good[name] = data
     if bad: sys.exit("handover: STOPPED, nothing is handed over")
     if not good: sys.exit("handover: Unity wrote nothing of what we want")
