@@ -33,7 +33,7 @@ namespace Game.Home
             new Spot("Pass", "icon-button", "crystal", "bottom", 38, 1271, 156, 156, "round"),
             new Spot("Missions", "second-button", "check", "bottom", 0, 1465, 290, 126, "", "heal"),
             new Spot("Event", "banner-card", null, "bottom", 772, 1347, 277, 283),
-            new Spot("Raid", "danger-button", null, "bottom", 305, 1474, 446, 141, "arch"),
+            new Spot("Raid", "danger-button", null, "bottom", 305, 1474, 446, 143, "arch"),
             new Spot("Quests", "main-button", "map", "bottom", 357, 1617, 346, 346, "round"),
             new Spot("Arena", "second-button", "arena", "bottom", 0, 1644, 353, 160, "", "physical"),
             new Spot("Exploring", "second-button", "boots", "bottom", 703, 1644, 360, 160),

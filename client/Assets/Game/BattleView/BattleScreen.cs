@@ -34,6 +34,9 @@ namespace Game.BattleView
         /// <summary>Where the field is, in units of the canvas. A new one whenever the size of the screen changes.</summary>
         public FieldLayout? Layout { get; private set; }
 
+        /// <summary>What was asked for. Null: the test fight.</summary>
+        public FightOrder? Order => _order;
+
         /// <summary>Goes to the Battle scene. False: a fight is loading already, and this one is ignored.</summary>
         public static bool Open(FightOrder order) => Load(order ?? throw new ArgumentNullException(nameof(order)));
 

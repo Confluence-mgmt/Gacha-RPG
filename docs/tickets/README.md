@@ -26,7 +26,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | merged |
 | T-019 | First fight content and balance bot | serial | T-018, T-053 | merged |
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | merged |
-| T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | in flight |
+| T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | merged |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
 | T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | in flight |
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
@@ -80,9 +80,9 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
-| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
+| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | approved 41ad931e5dc8cef49c75645407beac291e56b9f9 |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
-| T-077 | Menu frame and Home | serial | T-007, T-040 | approved 5f0ea726d3002d12c5a151dba2f91eeec3ffbe80 |
+| T-077 | Menu frame and Home | serial | T-007, T-040 | approved 2b77c22b92687da10dcb63d4b2ea35e1fade55cd |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | in flight |
 | T-079 | Units, equipment and growing | parallel | T-077 | in flight |
 | T-080 | Summon | parallel | T-028, T-077 | in flight |
@@ -92,5 +92,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | todo |
 | T-086 | One database connection at a time | parallel | none | merged |
-| T-087 | Several breaks in one tap | parallel | T-055, T-086 | todo |
+| T-087 | Several breaks in one tap | parallel | T-055, T-086 | in flight |
 | T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | todo |
+| T-089 | The first start, and the start after a deletion | serial | T-081 | todo |
+| T-090 | The file with my data really reaches me | serial | T-081, T-089 | todo |
