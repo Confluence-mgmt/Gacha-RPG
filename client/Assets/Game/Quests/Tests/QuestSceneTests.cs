@@ -98,11 +98,12 @@ namespace Game.Quests.Tests
             }
             yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
             // The menus stand where the player left them, also after a new start of the scene: one glass after the other.
+            var again = 0f;
             yield return Until(() =>
             {
                 if (Finger.Part("title") != null) return false; // the start screen: still signing in
                 if (Finger.Part("Figure") != null) return Finger.Part("Top/Gold")?.Text == "184,250";
-                _ = Finger.Tap("Close") || Finger.Tap("Tabs/Home") || Finger.Tap("Places/Home");
+                if (Time.realtimeSinceStartup >= again && (Finger.Tap("Close") || Finger.Tap("Tabs/Home") || Finger.Tap("Places/Home"))) again = Time.realtimeSinceStartup + 1;
                 return false;
             });
             for (var i = 0; i < way.Length - 1; i++)
@@ -115,13 +116,20 @@ namespace Game.Quests.Tests
             }
         }
 
-        /// <summary>As a player does it: again, if nothing happened. A page that is drawn anew is deaf for one frame.</summary>
-        private static IEnumerator Go(string button, Func<bool> there) => Until(() =>
+        /// <summary>
+        /// As a player does it: again, if nothing happened for a second. A page that is drawn anew is deaf for one frame. Not with every
+        /// frame: an arrow would turn on and on, and a tick would go off again.
+        /// </summary>
+        private static IEnumerator Go(string button, Func<bool> there)
         {
-            if (there()) return true;
-            Finger.Tap(button);
-            return false;
-        });
+            var again = 0f;
+            return Until(() =>
+            {
+                if (there()) return true;
+                if (Time.realtimeSinceStartup >= again && Finger.Tap(button)) again = Time.realtimeSinceStartup + 1;
+                return false;
+            });
+        }
 
         private static IEnumerator Until(Func<bool> done)
         {
