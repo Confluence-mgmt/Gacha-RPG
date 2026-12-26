@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Game.Server.Admin;
 using Game.Server.Tests.Battles;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests.Admin;
@@ -122,6 +123,22 @@ public sealed partial class AdminTests
         }
         string Day(int ago) => $"DATE '{today.AddDays(-ago):yyyy-MM-dd}'";
         string At(int ago, string time) => $"(({Day(ago)} + time '{time}') AT TIME ZONE 'UTC')";
+    }
+
+    /// <summary>It counts and saves over the one connection with which it keeps other servers away.</summary>
+    [Fact]
+    public async Task NumbersNeedOneConnection()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var server = await AdminServer.StartAsync(database + ";Maximum Pool Size=4;Timeout=10");
+        await ExecuteAsync(database, "INSERT INTO players (id, created_at) VALUES (gen_random_uuid(), now() - interval '2 days')");
+        await using (await OneAsync())
+        await using (await OneAsync())
+        await using (await OneAsync())
+            await server.Services.GetRequiredService<NumbersJob>().CountAsync(default);
+        Assert.True(await ScalarAsync<long>(database, "SELECT count(*) FROM daily_numbers") > 0);
+
+        ValueTask<NpgsqlConnection> OneAsync() => server.Services.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync();
     }
 
     /// <summary>What was begun before midnight is saved a few minutes after it.</summary>

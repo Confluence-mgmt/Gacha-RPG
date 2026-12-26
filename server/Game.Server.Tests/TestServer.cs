@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Game.Contracts;
 using Game.Server.Hosting;
+using Game.Server.Tests.Data;
 using Grpc.Core;
 using Grpc.Net.Client;
 using MagicOnion;
@@ -20,17 +21,27 @@ public sealed class TestServer : IAsyncDisposable
 {
     private readonly WebApplication _app;
     private readonly string _address;
+    private readonly OneConnection _watch;
 
     private TestServer(WebApplication app, string database)
     {
         _app = app;
         Database = database;
+        _watch = app.Services.GetRequiredService<OneConnection>();
         _address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
     }
 
     public string Database { get; }
 
-    public IServiceProvider Services => _app.Services;
+    /// <summary>What a test does with it is one piece of work: see <see cref="OneConnection"/>.</summary>
+    public IServiceProvider Services
+    {
+        get
+        {
+            OneConnection.BeginWork();
+            return _app.Services;
+        }
+    }
 
     public static Task<TestServer> StartAsync(string database, params (string Name, string Value)[] settings) =>
         StartAsync(database, null, settings);
@@ -52,9 +63,20 @@ public sealed class TestServer : IAsyncDisposable
             builder.Logging.ClearProviders();
             if (log is not null) builder.Logging.AddProvider(log);
         }, typeof(TestService).Assembly);
-        ServerApp.Migrate(app);
-        await app.StartAsync();
-        return new TestServer(app, database);
+        try
+        {
+            ServerApp.Migrate(app);
+            var jobs = app.Services.GetRequiredService<JobsAreWork>();
+            jobs.Starting = true;
+            await app.StartAsync();
+            jobs.Starting = false;
+            return new TestServer(app, database);
+        }
+        catch
+        {
+            await app.DisposeAsync(); // or its connections stay for minutes, and the many tests of a start that fails use up those of Postgres
+            throw;
+        }
     }
 
     /// <summary>A connection of its own, like one phone.</summary>
@@ -76,6 +98,8 @@ public sealed class TestServer : IAsyncDisposable
     {
         await _app.StopAsync();
         await _app.DisposeAsync();
+        var found = _watch.TakeFound();
+        Assert.Empty(found); // also what a job wrote into its log and forgot
     }
 }
 
