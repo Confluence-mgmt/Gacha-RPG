@@ -62,12 +62,12 @@ namespace Game.Client.Tests
         }
 
         /// <summary>For ci/handover.py. A red run needs its report the most.</summary>
-        [TestCase(Good, "EditMode PlayMode")]
-        [TestCase(Bad, "EditMode PlayMode")]
-        [TestCase(null, "EditMode")]
-        public void TheReportsStay(string? report, string kept)
+        [TestCase(Good, 0, "EditMode PlayMode")]
+        [TestCase(Bad, 2, "EditMode PlayMode")] // the real Unity ends with 2 after a red test
+        [TestCase(null, 0, "EditMode")]
+        public void TheReportsStay(string? report, int unity, string kept)
         {
-            var left = Run("PlayMode", report, 0).Left;
+            var left = Run("PlayMode", report, unity).Left;
             Assert.AreEqual(kept.Split(' ').Select(k => k + ".xml"), left.Keys.OrderBy(k => k, StringComparer.Ordinal), "reports only, never a log");
             if (report != null) Assert.AreEqual(report, left["PlayMode.xml"]);
         }

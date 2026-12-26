@@ -106,7 +106,7 @@ public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal([(me["u_ace"], 9_700L, 3_011L, 473L, 4, 0), (me["u_mate"], 7_500L, 2_400L, 300L, 6, 1)], fight.Mine.Select(unit => (unit.Id, unit.MaxHealth, unit.Attack, unit.Defense, unit.Luck, unit.UnitSlot)));
         Assert.Equal(2, fight.Mine[0].Auto!.Arts);
         // Nothing that belongs to somebody: not in any part of the answer.
-        Assert.All(fight.Theirs, unit => Assert.Equal((0L, 0, 0), (unit.Id, unit.Luck, unit.Worn.Length)));
+        Assert.All(fight.Theirs, unit => Assert.Equal((0L, 0, 3), (unit.Id, unit.Luck, unit.Worn.Length)));
         var bytes = MessagePackSerializer.SerializeToJson(fight);
         Assert.DoesNotContain(other.Id.ToString(), bytes, StringComparison.OrdinalIgnoreCase);
 
@@ -126,6 +126,52 @@ public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
         await other.OpenAsync();
         Assert.True(await other.GetAsync<bool>("lost_count IS NULL AND lost_at IS NULL"));
         Assert.Empty(arena.Faults);
+    }
+
+    /// <summary>
+    /// A rival with items of some level, and one whose copy is from before the items had a worth: the phone makes the same fight as
+    /// the server each time, and no fight ends as "differs".
+    /// </summary>
+    [Fact]
+    public async Task TheItemsOfARivalCountOnTheOtherPhone()
+    {
+        using var me = await arena.NewAsync();
+        using var other = await arena.NewAsync(defense: false);
+        await PostgresFixture.ExecuteAsync(arena.Database, "UPDATE equipment SET level = 3, breaks = 2 WHERE player_id = @other", ("other", other.Id));
+        await other.DefendAsync("u_ace", "u_three");
+
+        var fight = await me.StartAsync(await me.OfferAsync(other));
+        var item = Assert.Single(fight.Theirs[0].Worn, one => one is not null)!;
+        Assert.True(item.StrengthBp > 1 && item.CooldownMs > 1);
+        var with = await me.FinishAsync(ArenaPlay.ToTheEnd(fight)); // it compares StartHash
+        Assert.NotEqual(ArenaResult.Differs, with.Result);
+        Assert.Equal((with.Result == ArenaResult.Won ? "won" : "lost", 3), (await me.EndOfAsync(fight.Token), with.Now.Tries));
+
+        // Not that Worn is there, but that it says something: another worth is another fight.
+        item.StrengthBp *= 2;
+        Assert.NotEqual(fight.StartHash, ArenaPlay.Begin(fight).Fingerprint);
+
+        // Copies never change, so this one stands in for a copy of another server version. Both shapes: no such key, and an empty list.
+        foreach (var old in new[] { "unit - 'Worn'", "unit || '{\"Worn\": []}'" })
+        {
+            using var next = await arena.NewAsync();
+            await PostgresFixture.ExecuteAsync(arena.Database,
+                $"""
+                INSERT INTO arena_defenses (player_id, copy, power, team, saved_at)
+                SELECT player_id, copy + 100, power, (SELECT jsonb_agg({old} ORDER BY nr) FROM jsonb_array_elements(team) WITH ORDINALITY AS t (unit, nr)), saved_at
+                FROM arena_defenses WHERE player_id = @other AND copy = (SELECT defense_copy FROM arena_players WHERE player_id = @other);
+                """, ("other", other.Id));
+            var kept = await other.GetAsync<int>("defense_copy");
+            await other.SetAsync("defense_copy = defense_copy + 100");
+            var before = await next.StartAsync(await next.OfferAsync(other));
+            Assert.All(before.Theirs, unit => Assert.Empty(unit.Worn));
+            Assert.Contains("eq_shield", before.Theirs[0].Items);
+            var end = await next.FinishAsync(ArenaPlay.ToTheEnd(before));
+            Assert.NotEqual(ArenaResult.Differs, end.Result);
+            Assert.Equal(end.Result == ArenaResult.Won ? "won" : "lost", await next.EndOfAsync(before.Token));
+            await other.SetAsync("defense_copy = @kept", ("kept", kept));
+            await PostgresFixture.ExecuteAsync(arena.Database, "DELETE FROM arena_offers WHERE rival_id = @other; DELETE FROM arena_defenses WHERE player_id = @other AND copy = @copy", ("other", other.Id), ("copy", kept + 100));
+        }
     }
 
     /// <summary>A try goes with the start, comes back by the time of the server, and goes once however many phones begin.</summary>

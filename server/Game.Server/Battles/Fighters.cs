@@ -55,6 +55,7 @@ public sealed class Fighters(IUnitNumbers units, IItemNumbers items)
         Attack = unit.Attack,
         Defense = unit.Defense,
         Equipment = unit.Items,
+        Worn = [.. unit.Worn.Select(item => item is null ? null : new ItemPower(item.StrengthBp, item.PowerBp, item.CooldownMs))],
         PlayerSlot = unit.PlayerSlot,
         UnitSlot = unit.UnitSlot,
         Auto = unit.Auto is { } auto ? ToSim(auto) : new(),
