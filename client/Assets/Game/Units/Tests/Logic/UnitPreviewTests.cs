@@ -14,7 +14,7 @@ namespace Game.Units.Tests
     public sealed class UnitPreviewTests
     {
         /// <summary>A box with many units, one of them with a duplicate.</summary>
-        internal static void Many(FakePlayer player)
+        public static void Many(FakePlayer player)
         {
             player.WithUnits().WithGear().WithItems();
             var kinds = new[] { "u01", "u02", "u04", "u05", "u06" };
@@ -28,6 +28,46 @@ namespace Game.Units.Tests
         /// <summary>Everything that a tab of the frame leads to, so that the tabs are all there.</summary>
         private static MenuPlace[] Places() => UnitPlaces.All()
             .Concat(MenuFrame.Tabs.Append(UnitPlaces.Columns).Append("Items").Where(t => t != UnitPlaces.Tab && t != MenuFrame.Home).Select(t => new MenuPlace(t, _ => { }))).ToArray();
+
+        /// <summary>Left, right, top, bottom on a glass 1871 high without a rim, from docs/REFERENCE_TOUR.md. The same in Unity: UnitsSceneTests.cs.</summary>
+        public static readonly (string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] Table =
+        {
+            ("Columns", 390, 687, 836, 1127, true),
+            ("Units_enhance", 35, 524, 1131, 1307, true),
+            ("Units_evolve", 560, 1049, 1131, 1307, true),
+            ("Units_break", 35, 524, 1335, 1512, true),
+            ("Units_list", 560, 1049, 1335, 1512, true),
+            ("Items", 40, 317, 1543, 1651, true),
+        };
+
+        [Test]
+        public void TheTabStandsAsInTheTable()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, Places());
+                Many(menu.Player);
+                menu.Start();
+                menu.Tap("Tabs/Units");
+                menu.Pass(1000);
+                Compare(menu, name, glass, Table);
+                for (var i = 0; i < 3; i++) Assert.AreEqual(271, menu.Place("Member/1/" + (i + 1)).X - menu.Place("Member/1/" + i).X, 5, name);
+            }
+        }
+
+        public static void Compare(PaperMenu menu, string name, Glass glass, (string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] table)
+        {
+            var side = (glass.Width - 1080) / 2;
+            foreach (var (id, left, right, top, bottom, foot) in table)
+            {
+                var box = menu.Place(id);
+                var down = foot ? glass.Height - glass.Below - 1871 : glass.Above;
+                Assert.AreEqual(left + side, box.X, 8.01f, name + " left of " + id);
+                Assert.AreEqual(right + side, box.Right, 8.01f, name + " right of " + id);
+                Assert.AreEqual(top + down, box.Y, 8.01f, name + " top of " + id);
+                Assert.AreEqual(bottom + down, box.Bottom, 8.01f, name + " bottom of " + id);
+            }
+        }
 
         /// <summary>For our own eyes, on a machine without Unity (README.md): client/Build is not in the repo.</summary>
         [Test]
