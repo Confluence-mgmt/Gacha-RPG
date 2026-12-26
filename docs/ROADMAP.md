@@ -51,7 +51,7 @@ Live rooms, reconnect, auto takeover, borrowed units, stickers.
 
 **Can begin early:** Room server, reconnect and 1,000 room bots can start after T-018 and T-009.
 
-**Tickets so far:** T-059 (public matchmaking). Also: T-050, then T-051. Screens and matchmaking follow when Unity runs.
+**Tickets so far:** T-059 (public matchmaking). Also: T-050, then T-051. Screens: T-082.
 
 ## Phase 3: Collection
 
@@ -63,7 +63,7 @@ Accounts, unit box, growth ladder, equipment, team builder, server-checked rewar
 
 **Can begin early:** Server side of units, growth and equipment can start after T-004 and T-002. Strict mode from here on.
 
-**Tickets so far:** T-042, then T-043, then T-044 with T-045. T-052 beside them after T-018. Screens follow when Unity runs.
+**Tickets so far:** T-042, then T-043, then T-044 with T-045. T-052 beside them after T-018. Screens: T-077, then T-078 and T-079.
 
 ## Phase 4: Summon and economy
 
@@ -75,7 +75,7 @@ Banners, pity, reveal, energy, missions, mail, Luck, shop with currency, economy
 
 **Can begin early:** Pull roller, pity, ledger, the million-pull test and the economy simulator can start after T-004.
 
-**Tickets so far:** T-060 (shops and events). Also: T-046, T-047 and T-048 beside T-044, all after T-043. T-055 after T-019. Then T-049. Screens follow when Unity runs.
+**Tickets so far:** T-060 (shops and events). Also: T-046, T-047 and T-048 beside T-044, all after T-043. T-055 after T-019. Then T-049. Screens: T-080, T-081.
 
 ## Phase 5: World
 

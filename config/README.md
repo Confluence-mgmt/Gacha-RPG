@@ -1,6 +1,6 @@
 # Config: every number in the game
 
-20 files, one schema each in `schemas/`. Code never holds a balance number: it reads one from here.
+21 files, one schema each in `schemas/`. Code never holds a balance number: it reads one from here.
 
 **Check it:** `dotnet run --project tools/validator` (also part of `scripts/check.sh`). It names the file, the row and the
 reason. Add `-- config --final-art` to refuse placeholder art too (Phase 8).
@@ -167,6 +167,26 @@ one element each weekday and all on the weekend, gold, XP and items every day, 1
 | `ages.oldest` | 120. Above it is a typing mistake |
 
 Left out on purpose, because they only compare with another game: 1.3 for a Broken target, 20 auto rules, 8 to 10 gauge a second.
+
+## Player ranks
+
+`player_ranks.json` has one line for each stretch of ranks: `from`, `to`, the XP of its `first` step, and how much `more` each step after that needs.
+`{ "from": 10, "to": 15, "first": 1800, "more": 300 }`: rank 10 to 11 takes 1,800, 11 to 12 takes 2,100, up to 14 to 15.
+
+- **Faster or slower:** change `first` and `more` of one line. A stretch of n steps takes n x `first` + `more` x n x (n - 1) / 2. Divided by 4,000 (400 energy
+  a day, 10 XP each) that is days. Ruling R56 says how many, and `RankConfigTests.Pace` holds it.
+- Each line begins where the one before it ends, the first at 1. The last `to` is the last rank. No step may need less than the one before it, and no
+  unlock may wait for a rank after the last.
+- More ranks later: add a line. Nobody loses a rank or XP by any change here: what a player has counts from the next win on.
+- Ours: how the XP of R56 is spread over the ranks between its days.
+
+| Rank | Reached after | XP from rank 1 | The step before it |
+|---|---|---|---|
+| 10 | 2.0 days | 7,920 | 1,560 |
+| 15 | 5.0 days | 19,920 | 3,000 |
+| 20 | 11.0 days | 43,920 | 6,200 |
+| 50 | 152 days | 607,995 | 29,605 |
+| 100 | 548 days | 2,193,745 | 33,430 |
 
 ## Adding things
 

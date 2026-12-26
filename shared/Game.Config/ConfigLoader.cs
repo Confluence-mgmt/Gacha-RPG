@@ -54,6 +54,8 @@ namespace Game.Config
             builder.Append(OneIfThere<UnitGrowthRules>(files, "growth", "rules"));
             builder.Append(OneIfThere<BoxLimits>(files, "growth", "box"));
             builder.Append(One<EnergyRules>(files, "energy", "rules"));
+            // Versions from before this file stay readable, for their battles.
+            builder.Append(files.Text("player_ranks") == null ? new PlayerRankRules[0] : One<PlayerRankRules>(files, "player_ranks", "rules"));
             builder.Append(Rows<Currency>(files, "shop", "currencies"));
             builder.Append(Rows<ShopItem>(files, "shop", "items"));
             builder.Append(Rows<Mission>(files, "missions", "missions"));

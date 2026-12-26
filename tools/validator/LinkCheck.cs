@@ -28,6 +28,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
         foreach (var stage in tables.StageTable.All) CheckStage(stage);
         foreach (var banner in tables.BannerTable.All) CheckBanner(banner);
         foreach (var drop in tables.DropTable.All) CheckDrop(drop);
+        PlayerRanks();
         Rewards();
         Economy();
         Progress();
