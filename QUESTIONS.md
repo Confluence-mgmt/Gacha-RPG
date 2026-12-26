@@ -25,7 +25,7 @@ Only money, legal agreements, public or irreversible steps, and taste.
 | 10 | You liked none of the three looks and said: build the game first | The app gets one plain, clean look with the layout of your screenshots. A new round comes later, with real painted art, shown to you only when it holds up beside them (ruling R58, ticket T-076) | Say so, and the look comes earlier |
 | 11 | Your full recording says "1-to-1". The design add-on wanted some screens simpler (fewer buttons on Home, other tabs, three buttons for units) | The recording wins: same screens, same places, same ways and times, with our own pictures, names and frames (ruling R59). Only in the fight the limits for numbers and signs stay, so it can be read | Say which screen should differ |
 | 12 | The first event needs dates, and an event that has begun cannot be shortened | 1 to 15 March 2027 for now. Nothing is live before launch, so it does no harm. The dates are set again before launch | Two dates in the config |
-| 13 | Arena fights: the design asks for 40 to 90 seconds and for 60% damage, and with 60% most are over in one second | The 40 to 90 seconds count, so damage goes down to about 8% (R63) | One number in the config |
+| 13 | Arena fights: the design asks for 40 to 90 seconds and for 60% damage, and with 60% most are over in one second | The 40 to 90 seconds count, so damage goes far down (R63). Attackers still win nearly always, until defending teams play as cleverly as attackers do. That is planned before the first real player (R64, T-070) | One number in the config |
 
 ## Stopped at a one-way door
 
