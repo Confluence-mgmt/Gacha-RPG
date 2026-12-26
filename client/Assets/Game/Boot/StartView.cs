@@ -1,35 +1,34 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Game.App;
 using Game.UiKit;
 
 namespace Game.Boot
 {
-    /// <summary>Draws a StartPage with the parts of the kit, over everything else in the scene.</summary>
+    /// <summary>Draws what StartLayout says, with the parts of the kit, over everything else in the scene.</summary>
     internal sealed class StartView
     {
         /// <summary>Over the menus: when the app comes back and finds no server, it stands in front of Home.</summary>
         private const int Layer = 100;
 
         private readonly SceneFrame _frame;
-        private readonly IReadOnlyDictionary<string, Action> _buttons;
+        private readonly Action<string> _tapped;
         private KitScreen? _screen, _old;
         private ScreenLayout? _layout;
 
-        /// <param name="buttons">What a tap does, by the id in StartLayout.</param>
-        public StartView(SceneFrame frame, IReadOnlyDictionary<string, Action> buttons)
+        /// <param name="tapped">Gets the id in the layout.</param>
+        public StartView(SceneFrame frame, Action<string> tapped)
         {
             _frame = frame;
-            _buttons = buttons;
+            _tapped = tapped;
         }
 
-        public void Show(string title, StartPage page)
+        public void Show(ScreenLayout layout)
         {
-            var layout = StartLayout.For(title, page);
             if (_screen != null && _layout!.Elements.Select(e => e.Id).SequenceEqual(layout.Elements.Select(e => e.Id)))
             {
-                foreach (var e in layout.Elements.Where(e => e.Text != _screen.Part(e.Id).Text)) _screen.Change(e.Id, now => now.Text = e.Text);
+                foreach (var e in layout.Elements.Where(e => _screen.Part(e.Id) is var now && (e.Text != now.Text || e.Tint != now.Tint || e.State != now.State)))
+                    _screen.Change(e.Id, now => (now.Text, now.Tint, now.State) = (e.Text, e.Tint, e.State));
                 return;
             }
             Drop(_old);
@@ -39,10 +38,7 @@ namespace Game.Boot
             if (_old != null)
                 foreach (var e in layout.Elements) e.Held = true;
             _screen = KitScreen.Open(_frame, layout, KitSystem.Menu, Way.Fade, layer: Layer);
-            _screen.Tapped += id =>
-            {
-                if (_buttons.TryGetValue(id, out var act)) act();
-            };
+            _screen.Tapped += _tapped;
         }
 
         public void Hide()

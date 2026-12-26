@@ -36,13 +36,11 @@ come from the three `...SceneTests` after each merge.
 - **Here** tells the server that the player is there, as often as the server wants, from the Home scene.
 - **After the account is deleted** `GameConnection.IsSignedOut` is true: token and secret are forgotten, nothing is sent and nothing logs
   in, whoever asks (Here, coming back to the front, the page below). The connection finds it out from the answer, or when that one was
-  lost and the session is gone, before any login; also a call beside a deletion that is still under way logs nobody in. `MenuDesk`
-  then opens the place `SignedOut` (`GonePopUp`) by itself, wherever the player is, and the start screen stays away (`StartFlow`).
-  Only its button "New game" ends it. When that login gives the same
-  player, the deletion had never arrived, and the player is told. After the app was closed Boot still logs in by itself: T-089.
+  lost and the session is gone, before any login; also a call beside a deletion that is still under way logs nobody in. The start
+  screen then comes in front by itself, wherever the player is, and the menus end. Only its button "Start" goes on: `Boot/README.md`.
 - **The month and year of birth** are nowhere on the phone but in memory: until the server has answered, so that a repeat has the same
-  bytes, and at the longest as long as the app runs. When the app ends before, the question is simply open again. The age band that the
-  server gives is not kept for a new installation yet (T-089).
+  bytes, and at the longest as long as the app runs. When the app ends before, the question is simply open again. The first start asks
+  it (`Boot`); `AgePopUp` is for whoever got in while the server could not take an answer.
 - **The file with the own data** cannot be asked for in the app yet, the page has no row for it. The player has to choose where it goes,
   and that needs the window of the phone (Android `ACTION_CREATE_DOCUMENT`, the share sheet of iOS): T-090. The asking and loading in
   `PersonalDataPage` is done and tested; T-090 sets `PersonalDataPage.Save`. Nothing is written or copied until then.

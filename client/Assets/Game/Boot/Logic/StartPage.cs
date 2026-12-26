@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using Game.Contracts;
 using Game.Strings;
 
 namespace Game.Boot
@@ -6,7 +8,7 @@ namespace Game.Boot
     /// <summary>What the start screen shows in each step, in words that are ready. StartLayout says where it stands.</summary>
     public sealed class StartPage
     {
-        private StartPage(string? status, string? title = null, string? body = null, string? retry = null, string? startNew = null, string? update = null, string? giveUp = null)
+        private StartPage(string? status, string? title = null, string? body = null, string? retry = null, string? startNew = null, string? update = null, string? giveUp = null, string? start = null, string? keep = null, string? goOn = null)
         {
             Status = status;
             Title = title;
@@ -15,6 +17,9 @@ namespace Game.Boot
             StartNew = startNew;
             Update = update;
             GiveUp = giveUp;
+            Start = start;
+            Keep = keep;
+            GoOn = goOn;
         }
 
         /// <summary>One quiet line while the app works. Null when there is a box with Title and Body.</summary>
@@ -28,12 +33,22 @@ namespace Game.Boot
         public string? StartNew { get; }
         public string? Update { get; }
         public string? GiveUp { get; }
+        public string? Start { get; }
+        public string? Keep { get; }
+        public string? GoOn { get; }
+
+        /// <summary>What the flow stands at. Not for AgeQuestion: that one has parts of its own.</summary>
+        public static StartPage For(StartFlow flow, StringTable texts, bool hasStorePage) =>
+            For(flow.Step, texts, flow.OldPlayer, hasStorePage, flow.CanGiveUp, flow.GaveUp, flow.PromisedMs, flow.Problem, flow.Deletion);
 
         /// <param name="oldPlayer">For SecretLost, when it is known.</param>
         /// <param name="canGiveUp">StartFlow.CanGiveUp.</param>
         /// <param name="gaveUp">StartFlow.GaveUp: then the key may still come back, and the words say so.</param>
         /// <param name="hasStorePage">Without one there is no Update button: it would lead nowhere.</param>
-        public static StartPage For(StartStep step, StringTable texts, Guid? oldPlayer, bool hasStorePage, bool canGiveUp = false, bool gaveUp = false)
+        /// <param name="promisedMs">StartFlow.PromisedMs.</param>
+        /// <param name="problem">StartFlow.Problem.</param>
+        /// <param name="deletion">StartFlow.Deletion.</param>
+        public static StartPage For(StartStep step, StringTable texts, Guid? oldPlayer, bool hasStorePage, bool canGiveUp = false, bool gaveUp = false, long? promisedMs = null, string? problem = null, DeletionInfo? deletion = null)
         {
             string T(string id) => texts.Text(id);
             switch (step)
@@ -49,8 +64,26 @@ namespace Game.Boot
                     var body = T(gaveUp ? TextIds.SecretLostBodyClosed : TextIds.SecretLostBody);
                     if (oldPlayer != null) body += "\n\n" + texts.Text(TextIds.SecretLostPlayer, ("player", oldPlayer));
                     return new StartPage(null, T(TextIds.SecretLostTitle), body, T(TextIds.Retry), T(TextIds.SecretLostStartNew));
+                case StartStep.AccountGone:
+                    return new StartPage(null, T(TextIds.GoneTitle), T(TextIds.GoneBody) + Why(), start: T(TextIds.Start));
+                case StartStep.AccountUnsure:
+                    return new StartPage(null, T(TextIds.UnsureTitle), (promisedMs is { } day ? texts.Text(TextIds.UnsureDay, ("day", Day(day))) : T(TextIds.UnsureBody)) + Why(), start: T(TextIds.Start));
+                case StartStep.StillThere:
+                    return new StartPage(null, T(TextIds.StillThereTitle), T(promisedMs == null ? TextIds.StillThereBody : TextIds.StillThereDay) + "\n\n"
+                        + texts.Text(TextIds.StillThereDelete, ("menu", T(TextIds.Menu)), ("data", T(TextIds.PersonalData)), ("delete", T(TextIds.Delete))), goOn: T(TextIds.GoOn));
+                case StartStep.NewGame: return new StartPage(null, T(TextIds.NewGameTitle), T(TextIds.NewGameBody), goOn: T(TextIds.GoOn));
+                case StartStep.Leaving:
+                    var it = deletion ?? new DeletionInfo();
+                    return new StartPage(null, T(TextIds.LeavingTitle), texts.Text(it.CanTakeBack ? TextIds.LeavingBody : TextIds.LeavingNoWay, ("day", Day(it.EndsAtMs)), ("latest", Day(it.LatestAtMs))),
+                        keep: it.CanTakeBack ? T(TextIds.Keep) : null, goOn: T(TextIds.GoOn));
+                case StartStep.AgeQuestion: return new StartPage(""); // AgeQuestion.Parts
                 default: return new StartPage(null, T(TextIds.TroubleTitle), T(TextIds.TroubleBody), T(TextIds.Retry));
             }
+
+            string Why() => problem == null ? "" : "\n\n" + T(problem);
         }
+
+        /// <summary>The same in every language and on every phone, by the time of the server.</summary>
+        private static string Day(long atMs) => DateTimeOffset.FromUnixTimeMilliseconds(atMs).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 }

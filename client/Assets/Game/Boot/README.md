@@ -1,0 +1,53 @@
+# Boot: the start of the app
+
+`StartFlow` decides, without Unity, what comes between the start and Home. `StartPage`, `AgeQuestion` and `StartLayout` say what stands there,
+`StartScreen` puts it up. Everybody else asks `Game.App.SignIn`, which is told only when all of it is read and answered.
+
+## The way
+
+1. A deletion that is done or open? Then the first page with **Start**, and nothing is sent. Else the login.
+2. After Start: is it another account now, or still the same? It is said once, and has to be read.
+3. A deletion with a wait that still runs: its day, and "Keep my account".
+4. No answer yet about the age: the month and year of birth.
+5. Home.
+
+When the account is gone, whoever finds it out, the first page comes in front in every scene, also in a fight, and the menus end.
+
+## A deletion
+
+| What the phone knows | Page | Start |
+|---|---|---|
+| The server said that it is done | `AccountGone` | a new game |
+| It went out and no answer came, or the session was over beside it | `AccountUnsure`: we do not know | the number of the player shows it: `StillThere` or `NewGame` |
+| Its day is over (deletion with a wait) | `AccountUnsure`, with the day | the same |
+
+- Only a login can show whether the account is there, and a login makes a new one when it is not. So it needs the tap.
+- `GameConnection.DeletionMoved` comes before the deletion leaves the phone. `PhoneNotes` writes it down then, so also an app that ends right there knows it.
+- A deletion at once is never kept for the next start: nothing is deleted a second time, or long after the yes. While the app runs, Retry sends the same request.
+- **Gone from the phone:** the session, `account.txt`, waiting requests, the age band, kept pulls, the folder `export`. A new place on the phone that
+  belongs to the account goes into `BootFeature.Make`; `EveryPlaceOnThePhoneIsKnown` finds whoever forgets it.
+- **The secret of the device stays** (R46, `IPrivacyService`): it opens nothing of the old account, and by it the server remembers the age band of this
+  phone. Without it, deleting and starting again would be a way to another age. The page for personal data says so to the player.
+
+## The age
+
+- Empty at the start, every year can be typed, both once more before they go, and no word about what depends on it.
+- The date is in memory only, until the answer is there. The phone keeps the band that the server gave (`start/age-band.txt`), and says it with the first
+  answer of another account on this phone. It can only make younger.
+- After the yes there is no way back: without an answer Retry sends the very same request. **Not covered:** the app is closed before that request ever
+  arrived. Then nobody knows of an answer, and the question is open again.
+- No answer: no way into the game, and the server opens only what the youngest may do. If the server takes no answers now (`AgeRefused`), the game goes on like that.
+- `SayCountry` is not sent here: only paid things need it, and the app cannot read the country of the store before there are purchases.
+
+## What the stores ask
+
+Looked up on 2026-12-26.
+
+| Who | What | Where |
+|---|---|---|
+| Google | A neutral age screen: people type month, day and year freely; no date set before, and no hint that some age is needed | https://support.google.com/googleplay/android-developer/answer/9285070 |
+| Google | Deletion inside the app, and also a page on the web (not built yet) | https://support.google.com/googleplay/android-developer/answer/13327111 |
+| Apple | Deletion of the whole account inside the app, for guest accounts too, and a confirmation when it is done | https://developer.apple.com/support/offering-account-deletion-in-your-app/ |
+| Apple | The age range that a parent shares, as another source (`PhoneSays`, not built yet) | https://developer.apple.com/documentation/declaredagerange |
+
+We ask for month and year and not for the day: less about the person, and the server takes the later birthday (`AgeBook`).
