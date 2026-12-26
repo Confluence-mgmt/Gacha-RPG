@@ -13,6 +13,7 @@ __pycache__/
 # .NET
 bin/
 obj/
+TestResults/
 # Unity
 client/[Ll]ibrary/
 client/[Tt]emp/

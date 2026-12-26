@@ -7,6 +7,7 @@ internal sealed partial class LinkCheck
     private const int LongestDeletionDays = 28;
 
     /// <summary>matching.json. The server would not start with what stands here.</summary>
+    [Check]
     private void Matching()
     {
         var matching = config.Matching!;
@@ -21,6 +22,7 @@ internal sealed partial class LinkCheck
         if (matching.GatherMs >= config.Rooms!.HoldSeatMs) Bad("matching", "gatherMs", $"{matching.GatherMs} is not less than the {config.Rooms.HoldSeatMs} for which a room holds a seat");
     }
 
+    [Check]
     private void People()
     {
         var social = config.Social!;
