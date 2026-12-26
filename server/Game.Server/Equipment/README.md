@@ -23,4 +23,4 @@
 
 All in `config/equipment.json`: `rules` (slots, breaks, stones, one table of levels with prices for each number of stars) and `recipes`. What is ours and not from the spec stands in `config/README.md`. `EquipmentTerms.From` reads them, and `EconomyIsReadTests` changes each once to see that it counts. The server does not start when a price, a stone or a unit's slots do not fit. A recipe with `startsAt` is unknown to everybody before that moment. From awakening on `startAwakened` and `maxAwakened` of a slot count.
 
-Still closed: the recipes, because all of them wait for chapter 1 and the config has no story yet (part 2 of T-055). The log of `Progress/` says so at the start.
+The recipes of today open when chapter 1 is won.
