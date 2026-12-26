@@ -66,6 +66,9 @@ namespace Game.Net.Tests
 
         public RankProgress Rank { get; set; } = new RankProgress { Rank = 42, Xp = 5030, Need = 8120 };
         public EnergyInfo Energy { get; set; }
+
+        /// <summary>When the day of the game ends. Null: a few hours after each question.</summary>
+        public long? DayEndsAtMs { get; set; }
         public List<UnitInfo> Units { get; }
         public List<ItemInfo> Items { get; } = new List<ItemInfo>();
         public List<TeamInfo> Teams { get; }
@@ -138,7 +141,7 @@ namespace Game.Net.Tests
 
         private Balances All() => Now(Wallet.Keys);
 
-        private DailyInfo Daily() => new DailyInfo { ServerTimeMs = Server.TimeMs, DayEndsAtMs = Server.TimeMs + 20_000_000, Energy = Energy, Missions = Missions.ToArray() };
+        private DailyInfo Daily() => new DailyInfo { ServerTimeMs = Server.TimeMs, DayEndsAtMs = DayEndsAtMs ?? Server.TimeMs + 20_000_000, Energy = Energy, Missions = Missions.ToArray() };
 
         private GetMailReply MailFrom(GetMailRequest request)
         {

@@ -28,11 +28,19 @@ namespace Game.Menu.Tests
             Assert.That(menu.Pose("Tabs/Shop").RingAlpha, Is.GreaterThan(.5f));
             Assert.That(menu.Pose("Row 1").Side, Is.GreaterThan(0), "the page is on its way already");
 
-            // To another page: the old one is out after 0.2, and top bar and tabs stand.
-            menu.Pass(150);
-            Assert.AreEqual("Units", menu.Part("Title").Text);
+            // To another page: the old one is out after 0.2, and top bar, title plate and tabs stand. The plate has the new words at once (385.6).
+            var pages = menu.Opened.Count;
+            for (var i = 0; i < 9; i++)
+            {
+                Assert.AreEqual("Shop", menu.Part("Title").Text);
+                Assert.AreEqual((0f, 0f, 1f), (menu.Pose("Title").Side, menu.Pose("Title").Move, menu.Pose("Title").Alpha));
+                menu.Pass(One);
+            }
+            Assert.AreEqual(pages, menu.Opened.Count);
+            Assert.That(menu.Pose("Row 1").Side, Is.GreaterThan(500));
             menu.Pass(50 + 2 * One);
-            Assert.AreEqual("Shop", menu.Part("Title").Text);
+            Assert.AreEqual(pages + 1, menu.Opened.Count, "only the page was built, the plate is the same one");
+            Assert.AreEqual((0f, 0f, 1f), (menu.Pose("Title").Side, menu.Pose("Title").Move, menu.Pose("Title").Alpha));
 
             // Its rows come from the right, 0.05 apart, all there after 0.3.
             Assert.That(menu.Pose("Row 1").Side, Is.InRange(1, 1080));
@@ -43,6 +51,27 @@ namespace Game.Menu.Tests
             menu.Pass(300 - 100);
             Assert.AreEqual(0, menu.Pose("Row 5").Side, 1);
             Assert.AreEqual(0, menu.Pose("Tabs/Shop").RingAlpha, "0.35 are over");
+        }
+
+        /// <summary>From Home the plate is there at once, on the way back it stays without words until Home is there (23.8 and 53).</summary>
+        [Test]
+        public void ThePlateComesFirstAndGoesLast()
+        {
+            using var menu = new PaperMenu(new MenuPlace("Units", () => new Rows("Units")));
+            menu.Start();
+            Assert.IsFalse(menu.Has("Title"));
+            menu.Tap("Tabs/Units");
+            menu.Pass(One);
+            Assert.AreEqual("Units", menu.Part("Title").Text);
+            Assert.AreEqual(1, menu.Pose("Title").Alpha);
+            Assert.IsFalse(menu.Has("Row 1"));
+            menu.Pass(1000);
+            menu.Tap("Back");
+            menu.Pass(100);
+            Assert.IsNull(menu.Part("Title").Text);
+            Assert.AreEqual(0, menu.Pose("Title").Side);
+            menu.Pass(100 + 3 * One);
+            Assert.IsFalse(menu.Has("Title"));
         }
 
         [Test]
@@ -110,6 +139,26 @@ namespace Game.Menu.Tests
             }
             menu.Pass(2000);
             Assert.AreEqual("191,250", menu.Part("Top/Gold").Text);
+        }
+
+        /// <summary>Another scene comes while they fly: they do not hang over it.</summary>
+        [Test]
+        public void RewardsAreGoneWithTheMenus()
+        {
+            using var menu = new PaperMenu(new MenuPlace("Units", () => new Rows("Units")));
+            menu.Start();
+            menu.Tap("Tabs/Units");
+            menu.Pass(1000);
+            menu.Desk.Fly(menu.Player.Got(Net.Tests.FakePlayer.Goods(("gold", 5000))), "Row 2");
+            menu.Pass(100);
+            Assert.IsTrue(menu.Has("Reward 1"));
+            menu.Desk.End();
+            menu.Pass(One);
+            CollectionAssert.IsEmpty(menu.Ids);
+
+            // And what the store hears later puts nothing up again.
+            menu.Desk.Player.Take(menu.Player.Got(Net.Tests.FakePlayer.Goods(("gold", 5000))));
+            Assert.AreEqual(0, menu.Screens);
         }
 
         /// <summary>A short wait shows nothing. A long one darkens the picture and says so, and nothing under it can be tapped.</summary>
