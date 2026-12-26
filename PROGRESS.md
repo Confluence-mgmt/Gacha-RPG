@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T02:04Z | T-007 merged: the app starts, logs in and shows Home. T-010 and T-011 started
+Heartbeat: 2026-12-26T02:04Z | Index corrected: T-008 is open, T-010 and T-011 are in work
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
