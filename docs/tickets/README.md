@@ -99,7 +99,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-091 | A real list of words for names | parallel | T-055 | merged |
 | T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | in flight |
 | T-093 | No file that every ticket has to change | serial | T-055, T-085, T-087, T-091 | in flight |
-| T-094 | Art tools for key poses in pixels | parallel | T-036, T-037 | in flight |
+| T-094 | Art tools for key poses in pixels | parallel | T-036, T-037 | approved 9d24e68e95f0d3717f94bfd2458d43a8751c2133 |
 | T-095 | Enough crystals for a free player, every month | parallel | T-049, T-085 | in flight |
 | T-096 | Word lists: what the last review left over | parallel | T-091, T-093 | todo |
 | T-097 | The Unity licence always comes back | parallel | T-073 | in flight |
