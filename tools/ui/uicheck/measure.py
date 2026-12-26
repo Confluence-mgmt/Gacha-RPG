@@ -171,6 +171,9 @@ def text_contrast(pic, bare, lines, size, color, words):
     if not rows: return None, "hidden"
     flat = sum(int(r.flat.sum()) for r in rows)
     if flat >= 20 and sum(int((r.flat & r.fits).sum()) for r in rows) < .05 * flat: return None, "color"
+    # the same on a ground that is almost the color of the outline: something is there, and nothing at all of it is letter
+    there = sum(int((r.changed & r.known).sum()) for r in rows)
+    if there >= 20 and sum(int((r.known & r.ink).sum()) for r in rows) < .01 * there and sum(int(r.fits.sum()) for r in rows) <= .2 * there: return None, "color"
     fits = np.concatenate([r.a[r.fits] for r in rows])
     plain = strength(fits) if len(fits) >= 4 else 1.0
     worst = 99.0

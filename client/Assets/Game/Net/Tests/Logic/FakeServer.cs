@@ -16,6 +16,7 @@ namespace Game.Net.Tests
     /// </summary>
     public sealed class FakeServer : CallInvoker
     {
+        private readonly object _one = new object();
         private readonly Dictionary<Guid, byte[]> _answers = new Dictionary<Guid, byte[]>();
         private readonly Dictionary<string, Func<byte[], byte[]>> _more = new Dictionary<string, Func<byte[], byte[]>>();
         private readonly Dictionary<string, Guid> _players = new Dictionary<string, Guid>();
@@ -71,7 +72,10 @@ namespace Game.Net.Tests
             Silence,
         }
 
-        public string[] Calls => Arrived.Select(a => a.Call.Split('/')[2]).ToArray();
+        public string[] Calls
+        {
+            get { lock (_one) return Arrived.Select(a => a.Call.Split('/')[2]).ToArray(); }
+        }
 
         public GameConnection Connect(WaitingRequests waiting, Func<long>? nowMs = null, Func<TimeSpan>? clock = null) =>
             new GameConnection(this, waiting, nowMs ?? (() => TimeMs), (_, stop) => stop.IsCancellationRequested ? Task.FromCanceled(stop) : Task.CompletedTask, clock);
@@ -121,7 +125,8 @@ namespace Game.Net.Tests
             if (Slow == null) await Task.Yield();
             byte[]? answer = null;
             Exception? no = null;
-            try { answer = AnswerNow(call, bytes, options); }
+            // One after the other: the app may ask twice at the same moment, from two threads.
+            try { lock (_one) answer = AnswerNow(call, bytes, options); }
             catch (Exception e) when (Slow != null) { no = e; }
             if (Slow != null) await Slow();
             return no == null ? answer! : throw no;
