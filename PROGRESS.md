@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T22:49Z | T-095 approved, merging
+Heartbeat: 2026-12-26T22:50Z | T-095 merged, T-096 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-082 part 1 co-op rooms (PR 136): fb86efb, green, strict review runs. Then part 2 raid with a view that shows a fight run by the server (list in the report: steps fed by the server, joining in the middle, only own units, hash, end into the room), part 3 arena, then strangers and changing the boss in a room | reviewer | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
 | T-088 raids hold on a bad line (PR 135): a9c1c72, green, 13 broken connections before, 0 now; two strict reviews running (server; bots and judge) | reviewers | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 | T-099 the full test of the app is green | worker | - | claude/T-099-green-pictures | ../Gacha-RPG-T-099 |
-| T-095 enough free crystals, eight events (PR 134): approved 131adb2, merging | orchestrator | - | claude/T-095-crystal-income | ../Gacha-RPG-T-095 |
+| T-096 word lists, the last gaps | worker | - | claude/T-096-words | ../Gacha-RPG-T-096 |
 | T-090 the file with the own data reaches the player (PR 138): 4397ba7 green, report awaited; merges after T-092 | worker | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
 
 ## Order into main
