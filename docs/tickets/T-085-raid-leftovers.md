@@ -12,11 +12,11 @@
 
 **Borrows:** What is there: `Rooms/`, `WeeklyRaid/`, `Game.Sim.FromConfig`, the leaderboard of T-062
 
-**Owns:** `server/Game.Server/WeeklyRaid/` `server/Game.Server/Rooms/` `shared/Game.Sim.FromConfig/`, their tests, one migration, `strings/`
+**Owns:** `server/Game.Server/WeeklyRaid/` `server/Game.Server/Rooms/` `sim/Game.Sim.FromConfig/`, their tests, one migration, `strings/`
 
 **Stays out of:** `config/`, `client/`
 
-**Blocked by:** T-050, T-059, T-061
+**Blocked by:** T-050, T-055, T-059, T-061
 
 **Done when:**
 1. The room adds up the damage of each seat, keeps it with the fighter, and the week keeps the best one → `RaidRankingTests.BestDamage`

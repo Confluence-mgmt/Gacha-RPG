@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T03:42Z | T-085 planned: ranking and switch of the raid
+Heartbeat: 2026-12-26T03:42Z | T-085: right folder
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
