@@ -2,6 +2,7 @@
     "name": "Game.App.Tests",
     "rootNamespace": "Game.App.Tests",
     "references": [
+        "Game.Strings",
         "Game.App",
         "Game.Sim",
         "Game.Contracts",
