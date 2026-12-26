@@ -25,7 +25,7 @@
 3. Enough XP for several ranks at once gives them all: energy filled once, everything that these ranks open is settled in the same change, the rest of the XP is kept → `RankTests.SeveralAtOnce`
 4. At the last rank XP still adds up and nothing breaks → `RankTests.LastRank`
 5. The table says how much each rank needs. The server refuses one with a hole, a rank that needs less than the one before, or an unlock whose rank is not in it → `RankConfigTests`
-6. The reply of the battle and of the room says XP before and after, rank before and after and the new energy, and the app can ask for its rank and the way to the next one → `RankTests.WhatTheAppSees`
+6. The reply of the battle and of the room says XP before and after, rank before and after and the new energy, why a free repeat gave neither rank XP nor event currency (R57, the result screen says it), and the app can ask for its rank and the way to the next one → `RankTests.WhatTheAppSees`
 7. The pace of R56 holds, worked out from the table → `RankConfigTests.Pace`
 
 **Must-hold:** 1, 2, 3

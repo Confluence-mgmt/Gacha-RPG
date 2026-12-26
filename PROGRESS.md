@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-25T23:37Z | R57: what a free battle gives
+Heartbeat: 2026-12-26T00:22Z | T-067: attacker approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
-- Next up, one per free place: second review of T-067, T-051 (after T-050), T-061 second part (after T-050)
+- Next up, one per free place: second review of T-067, T-051 (after T-050), T-061 second part (after T-050, first part is on main)
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,14 +21,14 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-007 the app starts and logs in | worker | - | claude/T-007-boot | ../Gacha-RPG-T-007 |
+| T-007 the app starts and logs in (PR 70, review of feb56c6: 7 points, being fixed, second round by orchestrator. Merge after T-073) | worker | - | claude/T-007-boot | ../Gacha-RPG-T-007 |
 | T-039 three directions for the look (first pictures, then Unity) | worker | - | claude/T-039-directions | ../Gacha-RPG-T-039 |
-| T-073 Unity after every change to the app (PR 71, dee693f green, fresh review running) | reviewer | - | claude/T-073-unity-auto | ../Gacha-RPG-T-073 |
+| T-073 Unity after every change to the app (PR 71, review of dee693f: one hole in the guard, being fixed, second round by orchestrator) | worker | - | claude/T-073-unity-auto | ../Gacha-RPG-T-073 |
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 raid rooms (PR 58, review of 0717de0: 1 critical, 1 high, 3 medium. Being fixed, joins main, closes the hole for all jobs at once: R45) | worker | - | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
-| T-067 a battle uses everything (PR 69, first review approved d0b7772, small gaps + R57 + event switches being built, then second fresh review) | worker | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
-| T-061 weekly raid, first part: pure rules (PR 66, review of 3a9f774: small holes and plan faults, being fixed, second round by orchestrator) | worker | - | claude/T-061-weekly-raid | ../Gacha-RPG-T-061 |
+| T-075 players go up a rank (rules, table, config first; battle and rooms when T-067 and T-050 are on main) | worker | - | claude/T-075-player-rank | ../Gacha-RPG-T-075 |
+| T-067 a battle uses everything (PR 69, attacker approved 53720d4, two tiny fixes, then merge) | worker | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
 
 ## Order into main
 

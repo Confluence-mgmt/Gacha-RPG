@@ -431,13 +431,13 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         Assert.Contains("player.look", export);
         Assert.DoesNotContain(session.ToString(), export);
 
-        await ExecuteAsync(database, "UPDATE admin_gifts SET ordered_at = now()"); // on its way
+        await ExecuteAsync(database, "UPDATE admin_gifts SET ordered_at = @now", ("now", PrivacySamples.Now.UtcDateTime)); // on its way, by the clock of this server
         var job = server.Services.GetRequiredService<Game.Server.Admin.AdminJob>();
         var read = (await job.FindAsync(gift, default))!;
         Assert.True((await player.DeleteAsync(DeletionChoice.Now)).IsDone);
         Assert.Equal("", await ScalarAsync<string>(database, "SELECT note FROM admin_gifts"));
         await using (var scope = server.Services.CreateAsyncScope())
-            await Assert.ThrowsAsync<PostgresException>(() => job.GiveAsync(scope.ServiceProvider, read, new(2026, 12, 25), player.Id, default));
+            await Assert.ThrowsAsync<PostgresException>(() => job.GiveAsync(scope.ServiceProvider, read, DateOnly.FromDateTime(PrivacySamples.Now.UtcDateTime), player.Id, default));
         await job.RunOnceAsync(default);
         Assert.Equal((0L, 0L, 0L), (await ScalarAsync<long>(database, "SELECT given FROM admin_gifts WHERE ended_at IS NOT NULL"),
             await ScalarAsync<long>(database, "SELECT count(*) FROM admin_gift_players"), await ScalarAsync<long>(database, "SELECT count(*) FROM mail")));
