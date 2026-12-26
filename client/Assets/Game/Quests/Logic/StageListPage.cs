@@ -17,6 +17,8 @@ namespace Game.Quests
         private const string Row = "Stage/", Look = "Look/";
         private const float First = 535, Step = 276;
 
+        private bool _free;
+
         public override string? Title => Desk.Words.Text(TextIds.List);
 
         /// <summary>What it lists, from the top. Null: it is not known yet.</summary>
@@ -47,6 +49,14 @@ namespace Game.Quests
                 yield return Make.Part(Look + stage.Id, "icon-button", "list", 916, y + 20, 130, 130, e => (e.Form, e.Icon) = ("round", "search"));
                 y += Step;
             }
+        }
+
+        /// <summary>The free week can end while the page stands there.</summary>
+        public override void Tick(float milliseconds)
+        {
+            if (Stages.IsFree(Desk) == _free) return;
+            _free = !_free;
+            Show();
         }
 
         public override void Tapped(string id)

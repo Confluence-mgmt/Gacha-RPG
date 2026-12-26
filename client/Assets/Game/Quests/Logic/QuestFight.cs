@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Game.App;
 using Game.BattleView;
 using Game.Config;
 using Game.Contracts;
@@ -20,11 +21,19 @@ namespace Game.Quests
         /// <summary>Opens the Battle scene. False: one is loading already. QuestsFeature sets it, a test its own.</summary>
         public static Func<FightOrder, bool> Open { get; set; } = _ => false;
 
-        /// <summary>The fight that was opened last, as the server gave it. Whoever sends the end needs its Token.</summary>
-        public static BattleInfo? Now { get; private set; }
+        private static BattleInfo? _now;
+        private static Guid _whose;
 
-        /// <param name="auto">False: nothing happens by itself. True: each unit as its owner set it, or as a new one is.</param>
-        public static void Start(MenuDesk desk, string stage, long[] units, bool auto, string configHash)
+        /// <summary>The fight that was opened last, as the server gave it. Whoever sends the end needs its Token. Another player on this phone has none.</summary>
+        public static BattleInfo? Now
+        {
+            get => _whose == SignIn.Player ? _now : null;
+            private set => (_now, _whose) = (value, SignIn.Player);
+        }
+
+        /// <param name="auto">False: nothing happens by itself. True: each unit as a new one is. The server keeps no settings of the player yet.</param>
+        /// <param name="otherConfig">The server plays with another config by now than the one that was named.</param>
+        public static void Start(MenuDesk desk, string stage, long[] units, bool auto, string configHash, Action otherConfig)
         {
             var request = new StartBattleRequest
             {
@@ -38,7 +47,7 @@ namespace Game.Quests
             {
                 TakeEnergy(desk, battle.Energy);
                 if (battle.Closed == null) Enter(desk, battle);
-                else desk.Open(new MessagePopUp(desk.Words.Text(TextIds.OpenTitle), desk.Words.Text(TextIds.ClosedOld, ("stage", Stages.Name(desk, battle.Closed.Stage)), ("energy", battle.Closed.CostBack)),
+                else desk.Open(new MessagePopUp(desk.Words.Text(TextIds.ClosedTitle), desk.Words.Text(battle.Closed.CostBack > 0 ? TextIds.ClosedOldBack : TextIds.ClosedOld, ("stage", Stages.Name(desk, battle.Closed.Stage)), ("energy", battle.Closed.CostBack)),
                     null, desk.Words.Text(TextIds.Ok), () => Enter(desk, battle)));
             }, refusal =>
             {
@@ -48,9 +57,12 @@ namespace Game.Quests
                         desk.Open(new OpenBattlePopUp());
                         return true;
                     case DailyErrorCodes.NotEnoughEnergy:
-                        desk.Open(new EnergyPopUp());
+                        desk.Open(new EnergyPopUp(stage, desk.Player.Daily.Energy));
                         desk.Refresh(); // the server counts another number than was shown
                         return true;
+                    case BattleErrorCodes.OtherConfig:
+                        otherConfig();
+                        return false;
                     default:
                         return false;
                 }
@@ -60,23 +72,31 @@ namespace Game.Quests
         /// <summary>Also a fight that was begun before and is still open.</summary>
         public static void Enter(MenuDesk desk, BattleInfo battle)
         {
+            if (Now?.Token != battle.Token) Now = null; // only one can be open, so that one is over
             var order = new FightOrder(battle.Stage, battle.Units.Select(ToSim).ToArray(), battle.Seed);
             if (!IsTheSame(desk.Config, order, battle.StartHash))
             {
-                GiveUp(desk, battle, TextIds.OtherVersion);
+                GiveUp(desk, battle, true);
                 return;
             }
-            Now = battle;
-            Open(order);
+            // First the sheet that takes the taps. Where none can come up the menus are gone, or another fight is loading.
+            var leaving = new LeavingPopUp();
+            if (!desk.Open(leaving)) return;
+            if (Open(order)) Now = battle;
+            else desk.Close(leaving);
         }
 
-        /// <summary>says: a text id for afterwards. Null: only how much energy came back.</summary>
-        public static void GiveUp(MenuDesk desk, BattleInfo battle, string? says = null) => _ = desk.ChangeAsync(new GiveUpBattleRequest { RequestId = Guid.NewGuid(), Token = battle.Token }, (s, r) => s.Service<IBattleService>().GiveUpBattle(r), reply =>
+        /// <param name="otherVersion">Not the player wants it: this app would play it in another way.</param>
+        public static void GiveUp(MenuDesk desk, BattleInfo battle, bool otherVersion = false) => _ = desk.ChangeAsync(new GiveUpBattleRequest { RequestId = Guid.NewGuid(), Token = battle.Token }, (s, r) => s.Service<IBattleService>().GiveUpBattle(r), reply =>
         {
             if (Now?.Token == battle.Token) Now = null;
             TakeEnergy(desk, reply.Energy);
-            desk.Open(new MessagePopUp(desk.Words.Text(TextIds.OpenTitle),
-                says != null ? desk.Words.Text(says) : reply.CostBack > 0 ? desk.Words.Text(TextIds.GaveUpBack, ("energy", reply.CostBack)) : desk.Words.Text(TextIds.GaveUp), desk.Words.Text(TextIds.Ok)));
+            var back = reply.CostBack > 0;
+            var says = otherVersion ? back ? TextIds.OtherVersionBack : TextIds.OtherVersion : back ? TextIds.GaveUpBack : TextIds.GaveUp;
+            desk.Open(new MessagePopUp(desk.Words.Text(otherVersion ? TextIds.OtherVersionTitle : TextIds.GaveUpTitle), desk.Words.Text(says, ("energy", reply.CostBack)), desk.Words.Text(TextIds.Ok)));
+        }, null, () =>
+        {
+            if (Now?.Token == battle.Token) Now = null; // perhaps it is over. If not, Battle finds it and goes on with it
         });
 
         /// <summary>The same few lines as in Game.Server/Battles/Fighters.cs. Nothing is worked out here.</summary>

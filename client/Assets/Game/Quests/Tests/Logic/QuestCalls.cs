@@ -55,6 +55,18 @@ namespace Game.Quests.Tests
 
         public List<StartBattleRequest> Started { get; } = new List<StartBattleRequest>();
 
+        /// <summary>An older one that the next start finds and ends.</summary>
+        public ClosedBattle? Old { get; set; }
+
+        /// <summary>What giving up brings back. Null: what the battle cost.</summary>
+        public int? Back { get; set; }
+
+        /// <summary>The config that the server plays with.</summary>
+        public string Config { get; set; } = new string('a', 64);
+
+        /// <summary>What GetStageDrops answers may be changed here.</summary>
+        public Action<StageDropsPage> Drop { get; set; } = _ => { };
+
         /// <summary>Another version of the game than the app has.</summary>
         public ulong Off { get; set; }
 
@@ -67,7 +79,14 @@ namespace Game.Quests.Tests
             Goals = stage.Story.Goals.Select(g => new StageGoalInfo { Id = g.Id, Done = won, Rewards = g.Gets.Select(r => new ItemCount { Item = r.Id!, Count = r.Count }).ToArray() }).ToArray(),
         };
 
-        private StageDropsPage Drops(GetStageDropsRequest request) => new StageDropsPage
+        private StageDropsPage Drops(GetStageDropsRequest request)
+        {
+            var page = Page(request);
+            Drop(page);
+            return page;
+        }
+
+        private static StageDropsPage Page(GetStageDropsRequest request) => new StageDropsPage
         {
             StageId = request.StageId,
             Tables = new[]
@@ -87,20 +106,21 @@ namespace Game.Quests.Tests
         {
             Started.Add(request);
             if (Battle != null) throw FakeServer.Refused(BattleErrorCodes.StillOpen);
-            if (request.ConfigHash != new string('a', 64)) throw FakeServer.Refused(BattleErrorCodes.OtherConfig);
+            if (request.ConfigHash != Config) throw FakeServer.Refused(BattleErrorCodes.OtherConfig);
             var stage = _config.Tables.StageTable.FindById(request.Stage);
             if (_player.Energy.Points < stage.Energy) throw FakeServer.Refused(DailyErrorCodes.NotEnoughEnergy);
             _player.Energy.Points -= stage.Energy;
             Battle = Make(_config, request, _player.Units, stage.Energy);
             Battle.StartHash += Off;
             Battle.Energy = _player.Energy;
+            (Battle.Closed, Old) = (Old, null);
             return Battle;
         }
 
         private GiveUpBattleReply GiveUp(GiveUpBattleRequest request)
         {
             if (Battle?.Token != request.Token) throw FakeServer.Refused(BattleErrorCodes.Over);
-            var back = Battle.CostBack;
+            var back = Back ?? Battle.CostBack;
             _player.Energy.Points += back;
             Battle = null;
             return new GiveUpBattleReply { CostBack = back, Energy = _player.Energy };

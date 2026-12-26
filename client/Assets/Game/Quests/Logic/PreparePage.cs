@@ -18,6 +18,7 @@ namespace Game.Quests
 
         private readonly string _stage;
         private string? _config;
+        private bool _free;
 
         public PreparePage(string stage) => _stage = stage;
 
@@ -58,7 +59,7 @@ namespace Game.Quests
             yield return Make.Text("Team", "top", 340, 502, 400, 48, words.Text(TextIds.Team, ("number", number)), "body", "center");
             if (Most > 1)
             {
-                yield return Arrow("Before", "icon_back", 27, 0);
+                yield return Arrow("Before", "icon_before", 27, 0);
                 yield return Arrow("Next", "icon_next", 1000, 956);
                 for (var i = 1; i <= Most; i++)
                 {
@@ -84,6 +85,14 @@ namespace Game.Quests
             yield return Make.Part("Auto", "tick-box", "over", 826, 1892, 132, 132, e => (e.Text, e.On) = (words.Text(TextIds.Auto), QuestPlaces.ChoiceOf(Desk).Auto));
         }
 
+        /// <summary>The free week can end while the page stands there.</summary>
+        public override void Tick(float milliseconds)
+        {
+            if (Stages.IsFree(Desk) == _free) return;
+            _free = !_free;
+            Show();
+        }
+
         public override void Swiped(string name, int way) => Turn(way);
 
         public override void Tapped(string id)
@@ -103,10 +112,15 @@ namespace Game.Quests
 
         private void Begin()
         {
-            if (!Desk.Player.Loaded || QuestPlaces.IsShut(Desk, _stage) || _config == null) return;
+            if (!Desk.Player.Loaded || QuestPlaces.IsShut(Desk, _stage)) return;
+            if (_config == null)
+            {
+                Desk.Load(this); // the question failed, or the config is another one by now
+                return;
+            }
             var team = Team();
             if (team.Length == 0) Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Team, ("number", Number)), Desk.Words.Text(TextIds.TeamEmpty), Desk.Words.Text(Menu.TextIds.Close)));
-            else if (!QuestPlaces.IsShort(Desk, _stage)) QuestFight.Start(Desk, _stage, team, QuestPlaces.ChoiceOf(Desk).Auto, _config);
+            else if (!QuestPlaces.IsShort(Desk, _stage)) QuestFight.Start(Desk, _stage, team, QuestPlaces.ChoiceOf(Desk).Auto, _config, () => _config = null);
         }
 
         private void Turn(int way)

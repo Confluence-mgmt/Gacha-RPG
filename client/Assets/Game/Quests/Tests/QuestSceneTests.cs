@@ -65,7 +65,7 @@ namespace Game.Quests.Tests
         public IEnumerator EnergyPicture()
         {
             _phone.Player.Energy.Points = 1;
-            return Captures.Of("prepare-energy", () => Open("Quests", "Stage/" + QuestCalls.Next, MenuFrame.Main, "Row/refill"));
+            return Captures.Of("prepare-energy", () => Open("Quests", "Stage/" + QuestCalls.Next, "Row/refill"));
         }
 
         /// <summary>From Home into the fight that the server gave, and out of it again: two taps from the stage.</summary>
@@ -80,7 +80,11 @@ namespace Game.Quests.Tests
             Assert.AreEqual(QuestCalls.Next, _calls!.Started.Single().Stage);
             Assert.AreEqual(_calls.Battle!.Token, QuestFight.Now!.Token);
             screen!.Leave();
-            yield return Until(() => Finger.Part("Figure") != null && Finger.Part("Top/Gold")?.Text == "184,250");
+            // He comes back to where he left, and the fight he did not finish is still there.
+            yield return Until(() => SceneManager.GetActiveScene().name == SceneNames.Home && Finger.Part("Band") != null && Finger.Part("Word") == null);
+            yield return Go(MenuFrame.Main, () => Finger.Part("GiveUp") != null);
+            yield return Go("GiveUp", () => _calls.Battle == null);
+            Assert.AreEqual(100, _phone.Player.Energy.Points);
         }
 
         /// <summary>From Home through some taps to a page: each is tapped until the next one is there. The last part is only there when that page has its answer.</summary>
@@ -104,7 +108,10 @@ namespace Game.Quests.Tests
             for (var i = 0; i < way.Length - 1; i++)
             {
                 var next = way[i + 1];
-                yield return Go(way[i], () => Finger.Part(next) != null);
+                var button = way[i];
+                yield return Go(button, () => Finger.Part(next) != null);
+                // The page before stands there for a moment while it leaves. Under a pop-up it stays, and so do the bars at the foot.
+                if (next != "Close" && next != "Row/refill" && !button.StartsWith(MenuFrame.PlacePrefix, StringComparison.Ordinal)) yield return Until(() => Finger.Part(button) == null);
             }
         }
 

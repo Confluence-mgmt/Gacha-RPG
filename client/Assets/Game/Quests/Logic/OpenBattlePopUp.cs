@@ -10,23 +10,36 @@ namespace Game.Quests
     public sealed class OpenBattlePopUp : MenuPopUp
     {
         private BattleInfo? _battle;
+        private long _until;
+        private bool _late;
 
         public override async Task LoadAsync()
         {
             var open = await Desk.Server.Service<IBattleService>().GetOpenBattle();
             _battle = open.Battle;
+            _until = Desk.Now.ToUnixTimeMilliseconds() + (_battle?.FinishWithinMs ?? 0);
+            _late = _battle?.FinishWithinMs <= 0;
             if (_battle == null) Desk.Close(this); // it is over meanwhile, and the next tap on Battle begins the new one
             else Show();
+        }
+
+        /// <summary>Its time can run out while the player thinks about it.</summary>
+        public override void Tick(float milliseconds)
+        {
+            if (_battle == null || _late || Desk.Now.ToUnixTimeMilliseconds() < _until) return;
+            _late = true;
+            Show();
         }
 
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            var late = _battle != null && _battle.FinishWithinMs <= 0;
+            var late = _late;
+            var back = _battle?.CostBack > 0;
             yield return Make.Part("Box", "pop-up", "middle", 60, 800, 960, 640, e =>
             {
                 e.Text = words.Text(TextIds.OpenTitle);
-                e.Text2 = _battle == null ? words.Text(Menu.TextIds.Wait) : words.Text(late ? TextIds.OpenLate : TextIds.OpenBody, ("stage", Stages.Name(Desk, _battle.Stage)), ("energy", _battle.CostBack));
+                e.Text2 = _battle == null ? words.Text(Menu.TextIds.Wait) : words.Text(late ? back ? TextIds.OpenLateBack : TextIds.OpenLate : back ? TextIds.OpenBodyBack : TextIds.OpenBody, ("stage", Stages.Name(Desk, _battle.Stage)), ("energy", _battle.CostBack));
             });
             if (_battle == null) yield break;
             yield return Make.Part("GiveUp", "second-button", "middle", late ? 330 : 110, 1270, late ? 420 : 410, 130, e => e.Text = words.Text(TextIds.GiveUp));
@@ -35,7 +48,7 @@ namespace Game.Quests
 
         public override void Tapped(string id)
         {
-            if (_battle == null || id != "GoOn" && id != "GiveUp") return;
+            if (_battle == null || id != "GiveUp" && (id != "GoOn" || _late)) return;
             Desk.Close(this);
             if (id == "GoOn") QuestFight.Enter(Desk, _battle);
             else QuestFight.GiveUp(Desk, _battle);

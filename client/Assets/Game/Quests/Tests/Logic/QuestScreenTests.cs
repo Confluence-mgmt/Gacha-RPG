@@ -252,7 +252,7 @@ namespace Game.Quests.Tests
             Go("Quests");
             Tap("Stage/s2_4");
             Assert.IsTrue(_menu.Desk.PopUp is EnergyPopUp);
-            Assert.AreEqual("Held: 1,460", _menu.Part("Row/refill").Text3);
+            Assert.AreEqual("Crystals: 1,460", _menu.Part("Row/refill").Text3);
             StringAssert.Contains("119", _menu.Part("About").Text);
             Tap("Close");
             Assert.IsTrue(_menu.Has("Stage/s2_4"));
@@ -270,6 +270,124 @@ namespace Game.Quests.Tests
             Tap("Stage/s2_4");
             Tap(MenuFrame.Main);
             Assert.AreEqual("s2_4", _fights.Single().Stage);
+        }
+
+        /// <summary>His last energy is in a fight that is still open: that is said before anything is sold.</summary>
+        [Test]
+        public void TheEnergyIsInAnOpenFight()
+        {
+            _menu.Player.Energy.Points = 3;
+            _calls.Battle = QuestCalls.Make(PaperMenu.Config, new StartBattleRequest { Stage = "s1_5", Units = new long[] { 102 } }, _menu.Player.Units, 6);
+            _menu.Start();
+            Go("Quests");
+            _menu.Hold = true;
+            _menu.Tap("Stage/s2_4");
+            _menu.Pass(900);
+            Assert.IsFalse(_menu.Has("Use/refill"), "nobody knows yet whether one is open");
+            Tap("Close");
+            _menu.Hold = false;
+            Tap("Stage/s2_4");
+            Assert.IsTrue(_menu.Desk.PopUp is OpenBattlePopUp);
+            Tap("GiveUp");
+            Tap("Close");
+            Tap("Stage/s2_4");
+            Assert.IsTrue(_menu.Has("Cost"), "9 are enough");
+        }
+
+        /// <summary>What was shown is what is asked for. Another price in between is refused and not paid.</summary>
+        [Test]
+        public void TheOfferIsTheOneThatWasShown()
+        {
+            _menu.Player.Energy.Points = 3;
+            _menu.Start();
+            Go("Quests");
+            Tap("Stage/s2_4");
+            Tap("Use/refill");
+            _menu.Player.Energy = new EnergyInfo { Points = 3, Cap = 119, RefillPoints = 119, RefillPrice = FakePlayer.Goods(("crystals", 200)), RefillsLeft = 2, Offer = "offer-2" };
+            _menu.Desk.Refresh();
+            _menu.Pass(100);
+            Tap("Yes");
+            Assert.AreEqual(1460, _menu.Player.Wallet["crystals"]);
+            Assert.AreEqual(3, _menu.Player.Energy.Points);
+        }
+
+        /// <summary>The energy came in another way, as from the clock or a refill whose answer was lost: nothing is offered any more.</summary>
+        [Test]
+        public void EnoughMeanwhile()
+        {
+            _menu.Player.Energy.Points = 3;
+            _menu.Start();
+            Go("Quests");
+            Tap("Stage/s2_4");
+            _menu.Player.Energy = new EnergyInfo { Points = 122, Cap = 119, RefillPoints = 119, RefillPrice = FakePlayer.Goods(("crystals", 50)), RefillsLeft = 2, Offer = "offer-2" };
+            _menu.Desk.Refresh();
+            _menu.Pass(500);
+            Assert.IsNull(_menu.Desk.PopUp);
+            Assert.IsTrue(_menu.Has("Stage/s2_4"));
+        }
+
+        /// <summary>The refill was paid, no answer came, and the clock of the phone moved before Retry. The player goes on, and pays no second time.</summary>
+        [TestCase(25)]
+        [TestCase(-2)]
+        public void ALostRefillAndAMovedClock(int hours)
+        {
+            _menu.Player.Energy.Points = 3;
+            _menu.Start();
+            Go("Quests");
+            Tap("Stage/s2_4");
+            Tap("Use/refill");
+            for (var i = 0; i < 4; i++) _menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            Tap("Yes");
+            _menu.Server.TimeMs += hours * 3_600_000L;
+            Tap("Yes");
+            Assert.AreEqual("No answer came", _menu.Part("Box").Text);
+            Tap("Close");
+            Assert.IsNull(_menu.Desk.PopUp, "no offer is left to tap");
+            Assert.AreEqual(1410, _menu.Player.Wallet["crystals"]);
+            Assert.AreEqual(1410, _menu.Desk.Player.Crystals);
+            Tap("Stage/s2_4");
+            Assert.IsTrue(_menu.Has("Cost"));
+        }
+
+        /// <summary>Only the story is free in the first week.</summary>
+        [Test]
+        public void OnlyTheStoryIsFree()
+        {
+            _menu.Player.Energy.StoryFreeUntilMs = _menu.Server.TimeMs + 86_400_000;
+            _menu.Start();
+            Go("Exploring");
+            Tap("Pages/giants");
+            Tap("Giant/" + QuestCalls.Giant);
+            Assert.AreEqual("Battles 3\nEnergy 15", _menu.Part("Stage/" + QuestCalls.Giant).Text3);
+        }
+
+        /// <summary>What a goal pays and when the main reward is sure are the words of the server.</summary>
+        [Test]
+        public void DetailsAreTheServers()
+        {
+            foreach (var g in _menu.Player.Progress.Stages.Single(s => s.Id == "s2_4").Goals) g.Rewards = FakePlayer.Goods(("gold", 77));
+            _menu.Start();
+            Go("Quests");
+            Tap("Look/s2_4");
+            Assert.IsTrue(Ids("Goal/").All(g => _menu.Part(g).Text2 == "Gold x77"));
+            Assert.AreEqual("The main reward comes for sure after 30 wins without it. So far: 4.", _menu.Part("Sure").Text);
+            Tap("Close");
+            _calls.Drop = d => d.NextIsSure = true;
+            Tap("Look/s2_4");
+            Assert.AreEqual("The next win gives the main reward for sure.", _menu.Part("Sure").Text);
+        }
+
+        /// <summary>Another tab is another list.</summary>
+        [Test]
+        public void ANewTabBeginsAtItsTop()
+        {
+            for (var i = 0; i < 8; i++) _calls.Events.Add(new Contracts.EventInfo { Id = "ev_more_" + i, Kind = EventKind.Unit, EndsAtMs = _menu.Server.TimeMs + 1, ShopClosesAtMs = _menu.Server.TimeMs + 86_400_000 });
+            _menu.Start();
+            Go("Exploring");
+            _menu.Scroll(600);
+            Tap("Pages/giants");
+            Tap("Pages/events");
+            Assert.AreEqual(0, _menu.ListAt);
         }
 
         /// <summary>The phone thought there was enough, the server counts less.</summary>

@@ -52,7 +52,7 @@ namespace Game.Quests
         internal static bool IsShort(MenuDesk desk, string id)
         {
             if (!(Stages.Row(desk, id) is { } stage) || desk.Player.EnergyAt(desk.Now).Points >= Stages.Cost(desk, stage)) return false;
-            desk.Open(new EnergyPopUp());
+            desk.Open(new EnergyPopUp(id));
             return true;
         }
 

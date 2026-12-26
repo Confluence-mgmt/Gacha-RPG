@@ -83,9 +83,12 @@ namespace Game.Quests
         /// <summary>For the eye only: one star for each ten levels of the party that a stage is made for.</summary>
         public static int Stars(Stage stage) => Math.Max(1, Math.Min(10, ((stage.Level ?? 1) + 9) / 10));
 
+        /// <summary>In the first week of a player the story costs nothing.</summary>
+        public static bool IsFree(MenuDesk desk) => desk.Player.Daily.Energy.StoryFreeUntilMs > desk.Now.ToUnixTimeMilliseconds();
+
         /// <summary>What one try costs now. The server has the last word, and says no when it is another number.</summary>
         public static int Cost(MenuDesk desk, Stage stage) =>
-            stage.Story != null && desk.Player.Daily.Energy.StoryFreeUntilMs > desk.Now.ToUnixTimeMilliseconds() ? 0 : stage.Energy;
+            stage.Story != null && IsFree(desk) ? 0 : stage.Energy;
 
         /// <summary>A Hard one has the name of its Normal one.</summary>
         public static string Name(MenuDesk desk, string id)

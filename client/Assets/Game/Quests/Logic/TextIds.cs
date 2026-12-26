@@ -87,12 +87,19 @@ namespace Game.Quests
 
         public const string OpenTitle = "quests.open_title";
         public const string OpenBody = "quests.open_body";
+        public const string OpenBodyBack = "quests.open_body_back";
         public const string OpenLate = "quests.open_late";
+        public const string OpenLateBack = "quests.open_late_back";
         public const string GoOn = "quests.go_on";
         public const string GiveUp = "quests.give_up";
+        public const string GaveUpTitle = "quests.gave_up_title";
         public const string GaveUp = "quests.gave_up";
         public const string GaveUpBack = "quests.gave_up_back";
+        public const string ClosedTitle = "quests.closed_title";
         public const string ClosedOld = "quests.closed_old";
+        public const string ClosedOldBack = "quests.closed_old_back";
+        public const string OtherVersionTitle = "quests.other_version_title";
         public const string OtherVersion = "quests.other_version";
+        public const string OtherVersionBack = "quests.other_version_back";
     }
 }

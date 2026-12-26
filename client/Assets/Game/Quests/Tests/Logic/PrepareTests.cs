@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.App;
 using Game.BattleView;
 using Game.Config;
 using Game.Contracts;
@@ -51,6 +52,12 @@ namespace Game.Quests.Tests
         {
             Assert.IsTrue(_menu.Tap(id), id + " takes no tap; there are " + string.Join(", ", _menu.Ids));
             _menu.Pass(900);
+        }
+
+        private void Says(string title, string text)
+        {
+            Assert.AreEqual(title, _menu.Part("Box").Text);
+            Assert.AreEqual(text, _menu.Part("Box").Text2);
         }
 
         [Test]
@@ -136,9 +143,12 @@ namespace Game.Quests.Tests
             StringAssert.Contains("A Broken Bellows", _menu.Part("Box").Text2);
             Tap("GoOn");
             Assert.AreEqual("s1_5", _fights.Single().Stage);
+            Assert.AreEqual(_calls.Battle!.Token, QuestFight.Now!.Token);
+            _menu.ComeBack();
             Tap(MenuFrame.Main);
             Tap("GiveUp");
-            Assert.AreEqual("The battle is over, and 6 energy came back.", ((MessagePopUp)_menu.Desk.PopUp!).Says);
+            Says("Battle given up", "The battle is over, and 6 energy came back.");
+            Assert.IsNull(QuestFight.Now);
             Assert.AreEqual(106, _menu.Desk.Player.Daily.Energy.Points);
             Tap("Close");
             Tap(MenuFrame.Main);
@@ -175,8 +185,187 @@ namespace Game.Quests.Tests
             Tap(MenuFrame.Main);
             Assert.IsEmpty(_fights);
             Assert.IsNull(_calls.Battle, "it was given up");
-            StringAssert.Contains("update", ((MessagePopUp)_menu.Desk.PopUp!).Says);
+            Says("Update the game", "This version of the game would play that battle in another way, so it has ended. 7 energy came back. Please update the game and try again.");
             Assert.AreEqual(100, _menu.Desk.Player.Daily.Energy.Points);
+            Assert.IsNull(QuestFight.Now);
+            Tap("Close");
+
+            // Too often today: then nothing comes back, and nobody says that it did.
+            _calls.Back = 0;
+            Tap(MenuFrame.Main);
+            Says("Update the game", "This version of the game would play that battle in another way, so it has ended. No energy came back. Please update the game and try again.");
+        }
+
+        /// <summary>A stage that only the server has is no fight for this app either.</summary>
+        [Test]
+        public void AStageThatTheAppDoesNotKnow()
+        {
+            _calls.Battle = QuestCalls.Make(PaperMenu.Config, new StartBattleRequest { Stage = "s1_5", Units = new long[] { 102 } }, _menu.Player.Units, 6);
+            _calls.Battle.Stage = "s9_9";
+            Tap("Stage/s2_4");
+            Tap(MenuFrame.Main);
+            Tap("GoOn");
+            Assert.IsEmpty(_fights);
+            Assert.IsNull(_calls.Battle, "it was given up");
+            Assert.IsNull(QuestFight.Now);
+        }
+
+        [Test]
+        public void GivingUpBringsNothing()
+        {
+            _calls.Battle = QuestCalls.Make(PaperMenu.Config, new StartBattleRequest { Stage = "s1_5", Units = new long[] { 102 } }, _menu.Player.Units, 0);
+            Tap("Stage/s2_4");
+            Tap(MenuFrame.Main);
+            Assert.AreEqual("You are in the middle of A Broken Bellows. Go on, or give it up.", _menu.Part("Box").Text2);
+            Tap("GiveUp");
+            Says("Battle given up", "The battle is over. No energy came back.");
+        }
+
+        /// <summary>The start ended an old battle whose time was over. The player reads it before the new one begins.</summary>
+        [Test]
+        public void AnOldOneWasClosed()
+        {
+            _calls.Old = new ClosedBattle { Stage = "s1_5", CostBack = 6 };
+            Tap("Stage/s2_4");
+            Tap(MenuFrame.Main);
+            Assert.IsEmpty(_fights);
+            Says("An old battle has ended", "The time for A Broken Bellows was over. 6 energy came back.");
+            Tap("Yes");
+            Assert.AreEqual("s2_4", _fights.Single().Stage);
+
+            _menu.ComeBack();
+            _calls.Battle = null;
+            _calls.Old = new ClosedBattle { Stage = "s1_5" };
+            Tap(MenuFrame.Main);
+            Says("An old battle has ended", "The time for A Broken Bellows was over. No energy came back.");
+        }
+
+        /// <summary>The time of the open one ends while the player thinks about it.</summary>
+        [Test]
+        public void TheTimeRunsOutMeanwhile()
+        {
+            _calls.Battle = QuestCalls.Make(PaperMenu.Config, new StartBattleRequest { Stage = "s1_5", Units = new long[] { 102 } }, _menu.Player.Units, 6);
+            _calls.Battle.FinishWithinMs = 5000;
+            Tap("Stage/s2_4");
+            Tap(MenuFrame.Main);
+            Assert.IsTrue(_menu.Has("GoOn"));
+            _menu.Pass(5000);
+            Assert.IsFalse(_menu.Has("GoOn"));
+            Assert.AreEqual("The time for A Broken Bellows is over. Give it up and get 6 energy back.", _menu.Part("Box").Text2);
+            Tap("GiveUp");
+            Assert.IsNull(_calls.Battle);
+        }
+
+        /// <summary>While the scene loads nothing takes a tap, and the fight that is coming is not given up.</summary>
+        [Test]
+        public void OnlyOneTapWhileTheFightLoads()
+        {
+            Tap("Stage/s2_4");
+            Tap(MenuFrame.Main);
+            foreach (var id in new[] { MenuFrame.Main, "Back", "Auto", "Tabs/Home" }) Assert.IsFalse(_menu.Tap(id), id);
+            Assert.IsTrue(_menu.Desk.BackPressed(), "nor the gesture");
+            _menu.Pass(3000);
+            Assert.IsTrue(_menu.Has("Cost"));
+            Assert.AreEqual(1, _fights.Count);
+            Assert.AreEqual(1, _calls.Started.Count);
+            _menu.ComeBack();
+            Tap("Back");
+            Assert.IsTrue(_menu.Has("Stage/s2_4"), "afterwards all is as before");
+        }
+
+        /// <summary>A fight that cannot open leaves nobody behind a dark sheet.</summary>
+        [Test]
+        public void AnotherOneLoadsAlready()
+        {
+            QuestFight.Open = _ => false;
+            Tap("Stage/s2_4");
+            Tap(MenuFrame.Main);
+            Assert.IsNull(_menu.Desk.PopUp);
+        }
+
+        /// <summary>The menus went while the answer was on its way, or another player signed in: his is not the fight of the one before.</summary>
+        [Test]
+        public void TheFightBelongsToOnePlayer()
+        {
+            try
+            {
+                SignIn.Enter(Guid.NewGuid(), () => DateTimeOffset.UtcNow);
+                Tap("Stage/s2_4");
+                Tap(MenuFrame.Main);
+                Assert.IsNotNull(QuestFight.Now);
+                SignIn.Enter(Guid.NewGuid(), () => DateTimeOffset.UtcNow);
+                Assert.IsNull(QuestFight.Now);
+                _fights.Clear();
+                _menu.Desk.End();
+                QuestFight.Enter(_menu.Desk, _calls.Battle!);
+                Assert.IsEmpty(_fights, "nobody is there any more who wanted it");
+                Assert.IsNull(QuestFight.Now);
+            }
+            finally { SignIn.Leave(); }
+        }
+
+        /// <summary>Without the config of the server no fight can begin, so a tap asks for it again.</summary>
+        [Test]
+        public void TheConfigIsAskedForAgain()
+        {
+            _menu.Server.Accidents.Enqueue(FakeServer.Accident.Fault);
+            Tap("Stage/s2_4");
+            _menu.Faults.Clear();
+            Tap("Close");
+            Assert.AreEqual("off", _menu.Part(MenuFrame.Main).Tint);
+            Tap(MenuFrame.Main);
+            Assert.IsNull(_menu.Part(MenuFrame.Main).Tint);
+
+            // The server has another one since.
+            _calls.Config = new string('b', 64);
+            Tap(MenuFrame.Main);
+            StringAssert.Contains("The game has changed", ((MessagePopUp)_menu.Desk.PopUp!).Says);
+            Tap("Close");
+            _calls.Config = new string('a', 64);
+            _menu.Server.Arrived.Clear();
+            Tap(MenuFrame.Main);
+            CollectionAssert.Contains(_menu.Server.Calls, "GetConfigVersion");
+            Tap(MenuFrame.Main);
+            Assert.AreEqual(1, _fights.Count);
+        }
+
+        /// <summary>Between the list and Battle something was switched off, or the energy went elsewhere.</summary>
+        [Test]
+        public void ShutOrShortMeanwhile()
+        {
+            Tap("Stage/s2_4");
+            _menu.Player.Energy = new EnergyInfo { Points = 1, Cap = 119, RefillPoints = 119, RefillPrice = FakePlayer.Goods(("crystals", 50)), RefillsLeft = 3, Offer = "offer-1" };
+            _menu.Desk.Refresh();
+            _menu.Pass(100);
+            Tap(MenuFrame.Main);
+            Assert.IsTrue(_menu.Desk.PopUp is EnergyPopUp);
+            Tap("Close");
+            _menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Feature, Name = "Battles", Text = "We mend the arena." });
+            _menu.Desk.Refresh();
+            _menu.Pass(100);
+            Tap(MenuFrame.Main);
+            Assert.AreEqual("We mend the arena.", ((MessagePopUp)_menu.Desk.PopUp!).Says);
+            Assert.IsEmpty(_calls.Started, "the app says it before the server has to");
+        }
+
+        /// <summary>The first week ends while the page stands there.</summary>
+        [Test]
+        public void TheFreeWeekEnds()
+        {
+            _menu.Player.Energy.StoryFreeUntilMs = _menu.Desk.Now.ToUnixTimeMilliseconds() + 4000;
+            _menu.Desk.Refresh();
+            _menu.Pass(100);
+            Assert.AreEqual("Battles 3\nEnergy 0", _menu.Part("Stage/s2_4").Text3);
+            Tap("Stage/s2_4");
+            Assert.AreEqual("Energy cost: 0", _menu.Part("Cost").Text);
+            _menu.Pass(4000);
+            Assert.AreEqual("Energy cost: 7", _menu.Part("Cost").Text);
+            _menu.Player.Energy.StoryFreeUntilMs = _menu.Desk.Now.ToUnixTimeMilliseconds() + 4000;
+            _menu.Desk.Refresh();
+            Tap("Back");
+            Assert.AreEqual("Battles 3\nEnergy 0", _menu.Part("Stage/s2_4").Text3);
+            _menu.Pass(4000);
+            Assert.AreEqual("Battles 3\nEnergy 7", _menu.Part("Stage/s2_4").Text3);
         }
 
         /// <summary>The answer got lost: the same request again, and still one battle.</summary>
@@ -191,6 +380,49 @@ namespace Game.Quests.Tests
             Tap("Yes");
             Assert.AreEqual(1, _calls.Started.Count);
             Assert.AreEqual("s2_4", _fights.Single().Stage);
+        }
+
+        /// <summary>No answer, and the clock of the phone moved before Retry, forward or back: nobody can ask for that answer any more. The next tap finds the fight.</summary>
+        [TestCase(25)]
+        [TestCase(-2)]
+        public void ALostStartAndAMovedClock(int hours)
+        {
+            Tap("Stage/s2_4");
+            LoseAndMove(() => Tap(MenuFrame.Main), hours);
+            Assert.IsEmpty(_fights);
+            Assert.AreEqual(93, _menu.Desk.Player.Daily.Energy.Points, "it was paid, and the player sees it");
+            Tap(MenuFrame.Main);
+
+            Assert.IsTrue(_menu.Desk.PopUp is OpenBattlePopUp);
+            Assert.AreEqual(93, _menu.Player.Energy.Points, "not paid twice");
+            Tap("GoOn");
+            Assert.AreEqual("s2_4", _fights.Single().Stage);
+        }
+
+        [TestCase(25)]
+        [TestCase(-2)]
+        public void ALostGivingUpAndAMovedClock(int hours)
+        {
+            Tap("Stage/s2_4");
+            Tap(MenuFrame.Main);
+            _menu.ComeBack();
+            Tap(MenuFrame.Main);
+            LoseAndMove(() => Tap("GiveUp"), hours);
+            Assert.AreEqual(100, _menu.Desk.Player.Daily.Energy.Points, "it came back once");
+            Assert.IsNull(QuestFight.Now);
+            Tap(MenuFrame.Main);
+            Assert.AreEqual(2, _fights.Count, "nothing is in the way of a new one");
+        }
+
+        private void LoseAndMove(Action tap, int hours)
+        {
+            for (var i = 0; i < 4; i++) _menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            tap();
+            _menu.Server.TimeMs += hours * 3_600_000L;
+            Tap("Yes");
+            Assert.AreEqual("No answer came", _menu.Part("Box").Text);
+            Tap("Close");
+            Assert.IsNull(_menu.Desk.PopUp);
         }
 
         /// <summary>The same words for each thing on both sides: a unit of the server is a unit of the fight, with items, tier and rules.</summary>
