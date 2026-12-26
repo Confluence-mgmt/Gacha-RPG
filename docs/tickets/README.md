@@ -26,7 +26,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | merged |
 | T-019 | First fight content and balance bot | serial | T-018, T-053 | merged |
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | merged |
-| T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | in flight |
+| T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | approved dcdf00f24f69fd466e80255b883ab53901b9d5a6 |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
 | T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | in flight |
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
@@ -82,7 +82,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
-| T-077 | Menu frame and Home | serial | T-007, T-040 | approved 90c12a3e48f33e7458c7c72132848133475dc2ca |
+| T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | in flight |
 | T-079 | Units, equipment and growing | parallel | T-077 | in flight |
 | T-080 | Summon | parallel | T-028, T-077 | in flight |
