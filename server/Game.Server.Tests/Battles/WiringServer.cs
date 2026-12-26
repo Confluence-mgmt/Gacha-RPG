@@ -41,7 +41,6 @@ namespace Game.Server.Tests.Wiring
                 services.Remove(one);
                 services.AddScoped(s => IsReal(s) == IsOfTheServer(one) ? (IWinReport)Make(s, one) : new Nobody());
             }
-            services.AddSingleton(new StageXpOf((_, stage) => (stage.Energy * 20) + 3)); // what the config does not say yet
 
             void Real<T>()
                 where T : class
@@ -211,6 +210,7 @@ namespace Game.Server.Tests.Battles
                     stage["id"] = id;
                     ((JArray)root["stages"]!).Add(stage);
                 }
+                foreach (var stage in root["stages"]!) stage["unitXp"] = ((int)stage["energy"]! * 20) + 3; // each its own
             });
             Change("shop", root =>
             {
