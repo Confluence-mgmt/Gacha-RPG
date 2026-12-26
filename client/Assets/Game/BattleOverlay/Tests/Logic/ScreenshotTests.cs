@@ -152,7 +152,7 @@ namespace Game.BattleOverlay.Tests
         }
 
         /// <summary>Unity is not there: the field and the figures are the kit's own sample pictures, at the places that BattleView says.</summary>
-        private static void Write(string screen, int glass, Action<Desk> play, bool skipsOpening = true, Func<Desk, ScreenLayout>? page = null, bool loses = false)
+        private static void Write(string screen, int glass, Action<Desk> play, bool skipsOpening = true, Func<Desk, ScreenLayout>? page = null, bool loses = false, bool isAlone = false)
         {
             var fight = Fights.Start(1, s => !loses ? Fights.WithADraughtForOne(s) : s with { Players = s.Players.Select(p => p with { Unit = p.Unit with { MaxHealth = 60, Attack = 1 } }).ToArray() });
             if (!skipsOpening) fight = FightOrder.Test(Fights.Config, 1).Start(Fights.Config);
@@ -180,6 +180,9 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(drawn.Count, k);
             if (page != null)
             {
+                // Once over the fight, for the eye, and once without its words, for tools/ui.
+                if (!isAlone) Write(screen + "-alone", glass, play, skipsOpening, page, loses, true);
+                else while (pieces.Count > 1) pieces.RemoveAt(1);
                 var layout = page(desk);
                 var more = Composer.Pieces(layout, new Placing(size, layout), Desk.Look).ToArray();
                 foreach (var p in more) pieces.Add(Json(p, 1, 0));

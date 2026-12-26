@@ -31,7 +31,7 @@ namespace Game.BattleOverlay
         public const float LongestTicks = 30;
 
         private const float StaysTicks = 26, TotalTicks = 42, PopTicks = 5, FadeTicks = 7, Rises = 1.6f, Falls = 0.7f;
-        private const float Wide = 460, High = 150, SignSize = 44, RowHigh = 104, MeetsAcross = 190, MeetsDown = 80, Behind = .15f;
+        private const float Wide = 460, High = 150, SignSize = 44, RowHigh = 118, MeetsAcross = 170, MeetsAcrossBig = 260, MeetsDown = 100;
         private static readonly int[] Rows = { 0, 1, -1 };
 
         private readonly Number[] _all = new Number[Most];
@@ -125,7 +125,7 @@ namespace Game.BattleOverlay
                 foreach (var other in _all)
                 {
                     if (!n.IsOn || !other.IsOn || !IsBefore(other, n)) continue;
-                    if (Math.Abs(n.Group.X - other.Group.X) < MeetsAcross && Math.Abs(n.Group.Y - other.Group.Y) < MeetsDown) n.Group.Alpha = Math.Min(n.Group.Alpha, Behind);
+                    if (Math.Abs(n.Group.X - other.Group.X) < (n.Big.On || other.Big.On ? MeetsAcrossBig : MeetsAcross) && Math.Abs(n.Group.Y - other.Group.Y) < MeetsDown) n.Group.Alpha = 0;
                 }
         }
 

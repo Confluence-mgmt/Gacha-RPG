@@ -141,7 +141,7 @@ namespace Game.BattleOverlay
             var bosses = Fight.Figures.Where(f => f.IsGiant).ToArray();
             _bosses = bosses.Select((f, i) => new BossPanel(sheet, At, f, Fight.Rules, Words, i)).ToArray();
             _auto = Put(sheet, "Auto");
-            _autoSign = _auto.Picture("/On", new Box(_auto.Box.Right - 40, _auto.Box.Y - 14, 44, 44), "icon_tick", "chosen", "mark");
+            _autoSign = _auto.Picture("/On", new Box(_auto.Box.Right - 32, _auto.Box.Y - 24, 44, 44), "icon_tick", "chosen", "mark");
             sheet.NextLayer();
             _cards = _mine.Select((f, i) => new CardPanel(sheet, At("Card " + (i + 1)).Element, At("Card " + (i + 1)).Box, f, Words)).ToArray();
             sheet.NextLayer();

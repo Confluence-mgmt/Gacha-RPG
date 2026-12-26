@@ -21,10 +21,12 @@ namespace Game.BattleOverlay
         private readonly Group[] _letters;
         private readonly Group _band, _light;
         private readonly WordWay _way;
+        private readonly string _text;
 
         internal BigWord(Sheet sheet, string id, string text, Element place, Box box, WordWay way, string bandTint, Func<string, string, float> width)
         {
             _way = way;
+            _text = text;
             var role = place.Role ?? "battle";
             _band = sheet.Add(id + "/Band", box);
             _band.Picture("", new Box(0, box.Y, sheet.Glass.Width, box.Height), "line", bandTint);
@@ -63,8 +65,8 @@ namespace Game.BattleOverlay
             for (var i = 0; i < _letters.Length; i++)
             {
                 var g = _letters[i];
-                g.On = isOn;
-                if (!isOn) continue;
+                g.On = isOn && _text[i] != ' ';
+                if (!g.On) continue;
                 var comes = _way == WordWay.Strike ? Part(since / .18f) : Part((since - i * step) / LetterSeconds);
                 var goes = _way == WordWay.Spin ? Part((leaves - i * step * .5f) / (LeaveSeconds * .6f)) : Part(leaves / LeaveSeconds);
                 var far = 1 - Soft(comes);

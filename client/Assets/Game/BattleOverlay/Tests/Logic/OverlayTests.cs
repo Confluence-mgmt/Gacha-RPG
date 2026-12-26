@@ -308,7 +308,7 @@ namespace Game.BattleOverlay.Tests
                     // Of those that can be read well, none lies on another.
                     var clear = shown.Where(n => n.Group.Alpha > .2f).Select(n => n.Group).ToArray();
                     for (var i = 0; i < clear.Length; i++)
-                        for (var k = i + 1; k < clear.Length; k++) Assert.IsFalse(Math.Abs(clear[i].X - clear[k].X) < 190 && Math.Abs(clear[i].Y - clear[k].Y) < 80);
+                        for (var k = i + 1; k < clear.Length; k++) Assert.IsFalse(Math.Abs(clear[i].X - clear[k].X) < 170 && Math.Abs(clear[i].Y - clear[k].Y) < 100);
                     foreach (var n in shown.Where(n => n.Kind == NumberKind.Healed)) StringAssert.StartsWith("+", n.Group["/Healed"].Text);
                     foreach (var n in shown.Where(n => n.Kind == NumberKind.Taken && n.Sum > 0)) StringAssert.StartsWith("-", n.Group[n.Group["/Big"].On ? "/Big" : "/Small"].Text);
                     foreach (var n in shown.Where(n => n.Kind == NumberKind.Total)) Assert.IsTrue(n.Group["/Big"].On);
@@ -528,6 +528,46 @@ namespace Game.BattleOverlay.Tests
                 Assert.Greater(darkest, .9f);
                 Assert.IsFalse(desk.Group("Dark").On);
                 Assert.AreEqual(wave == 2 ? 1.55f : 0, sawLast, .1f);
+            }
+        }
+
+        /// <summary>Somebody who only taps what is bright and flicks up the card that shows a word, on the clock of the player, from the first picture on.</summary>
+        [Test]
+        public void ANewPlayerCanCastArtsWithinAMinute()
+        {
+            for (ulong seed = 1; seed <= 5; seed++)
+            {
+                var desk = new Desk(FightOrder.Test(Fights.Config, seed).Start(Fights.Config));
+                desk.Overlay.Draw(0);
+                if (desk.Overlay.IsAuto) Tap(desk, "Auto");
+                float seconds = 0, shown = -1;
+                var cast = false;
+                desk.Fight.Ticked += () =>
+                {
+                    for (var i = 0; i < desk.Fight.Events.Count; i++)
+                    {
+                        var e = desk.Fight.Events[i];
+                        cast |= e.Type == BattleEventType.ActionStarted && e.Source >= 0 && e.Source < 4 && e.Kind >= (int)ActionSlot.Arts && e.Kind <= (int)ActionSlot.SuperArts;
+                    }
+                };
+                for (var picture = 0; !cast; picture++)
+                {
+                    desk.Picture();
+                    seconds += Fights.Picture;
+                    Assert.Less(seconds, 60f, "seed {0}", seed);
+                    var ready = desk.Overlay.Cards.FirstOrDefault(c => c.Level > 0);
+                    if (ready != null && shown < 0) shown = seconds;
+                    if (picture % 60 != 0) continue; // one thing a second
+                    if (ready != null && seconds > shown + 3) // time to see it
+                    {
+                        var box = ready.Group.Box;
+                        desk.Overlay.Gestures.Down(1, box.MiddleX, box.MiddleY);
+                        desk.Overlay.Gestures.Move(1, box.MiddleX, box.MiddleY - 100);
+                        desk.Overlay.Gestures.Up(1, box.MiddleX, box.MiddleY - 100);
+                    }
+                    else if (desk.Overlay.Cards.FirstOrDefault(c => c.IsReady) is { } bright) Tap(desk, bright.Group.Id);
+                }
+                TestContext.Out.WriteLine("seed {0}: the word after {1:0} s, the first Arts after {2:0} s", seed, shown, seconds);
             }
         }
 

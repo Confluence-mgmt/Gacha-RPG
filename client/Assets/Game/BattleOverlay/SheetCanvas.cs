@@ -43,7 +43,12 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>First what draws goes, then what it draws can.</summary>
-        public void Dispose() => UnityEngine.Object.Destroy(Root.gameObject);
+        public void Dispose()
+        {
+            if (Root == null) return; // the scene is gone, and took it along
+            Root.gameObject.SetActive(false);
+            UnityEngine.Object.Destroy(Root.gameObject);
+        }
 
         private void Sync()
         {
