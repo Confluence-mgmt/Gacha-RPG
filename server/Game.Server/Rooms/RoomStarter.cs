@@ -52,10 +52,12 @@ public sealed class RoomStarter(
             CheckTeam(units, fighter.Units.Count);
             team.AddRange(units.Select((unit, place) => fighters.Make(config, unit, items, auto.GetValueOrDefault(unit.Id), fighter.Seat, place)));
         }
+        team.AddRange(order.Borrowed.Select(one => one.Unit));
         var made = Replay.Begin(config, stage.Id, team, BinaryPrimitives.ReadUInt64LittleEndian(RandomNumberGenerator.GetBytes(sizeof(ulong))));
         var beginning = made with { Rules = terms.With(made.Rules), Setup = rules is null ? made.Setup : rules.Apply(made.Setup) };
         // What the sim cannot play fails here, before anybody pays.
         var fight = new RaidFight(terms.Rules, beginning.Rules, beginning.Setup, beginning.Seed);
+        foreach (var one in order.Borrowed) fight.Leave(one.Seat); // nobody taps for it, and auto has it from the first tick on
 
         // When the connection breaks in the commit nobody knows whether it happened. The same name, day and player again: then it happens
         // once, whatever the first try came to.

@@ -45,6 +45,7 @@ public sealed record PaidFight(FightOrder Order, string Stage, string ConfigHash
         Tick = Fight.Tick,
         Inputs = Inputs(0),
         Rules = [.. RaidRules],
+        Borrowed = [.. Order.Borrowed.Select(one => new RoomBorrowed { Seat = one.Seat, Tag = one.Tag })],
     };
 
     /// <summary>From this place in the log on.</summary>
@@ -60,7 +61,7 @@ public sealed record PaidFight(FightOrder Order, string Stage, string ConfigHash
     }
 
     /// <summary>What the battle needs, and no more: the id in the box and the Luck are nobody else's business.</summary>
-    private static BattleUnit WithoutSecrets(BattleUnit unit) => new()
+    internal static BattleUnit WithoutSecrets(BattleUnit unit) => new()
     {
         Unit = unit.Unit,
         Tier = unit.Tier,
