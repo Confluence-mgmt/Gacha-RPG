@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T08:11Z | T-081 begun
+Heartbeat: 2026-12-26T08:25Z | First pictures of every kit screen, outline fault found
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -30,7 +30,7 @@ Enough to pick each one up again after a crash.
 | T-021 battle controls (PR 95, 3eea863 green): fresh review running, with the recording | reviewer | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
 | T-055 part 3 (PR 91): strict review refused ab0622d, two medium (a closed event with drops stops the server; rooms give no unit XP) and seven low: builder fixes them before part 4 | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | T-055 part 4 (missions, arena, rooms, raid, privacy, unit XP, matchmaking last), cut from ab0622d | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
-| T-083 both parts on main (PR 94, 98). Unity run with all pictures is being watched; if green: ticket closed | orchestrator | - | - | ../Gacha-RPG-T-083 |
+| T-083: Unity draws all 102 pictures, all Unity tests green (run 51919935511, 14 min 26 s). Red only in measuring: 310 real faults of the look. Cause of 196: the outline of menu words (`ToolkitSurface.cs:207`, `unityTextOutlineWidth`) grows inward and eats small letters, the canvas makes the letters thicker first (`KitArt.LettersMaterial`, FaceDilate). Next free place: the builder repairs it, and looks at the 114 others and the time | next | - | - | ../Gacha-RPG-T-083 |
 
 ## Order into main
 
