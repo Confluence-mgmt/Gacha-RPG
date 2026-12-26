@@ -15,7 +15,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | merged |
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
-| T-010 | Agent test A: build info panel | parallel | T-007 | approved 6a912a958926c557c3a72b472e71fc5f07493c41 |
+| T-010 | Agent test A: build info panel | parallel | T-007 | merged |
 | T-011 | Agent test B: comfort settings | parallel | T-007 | merged |
 | T-012 | Movement and reach | parallel | T-002, T-003 | merged |
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
@@ -33,7 +33,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-025 | Style guide with three directions | parallel | none | parked |
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
-| T-028 | Frame player and ArtLab | parallel | T-007, T-037 | in flight |
+| T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | todo |
 | T-030 | Master character: Kaeda, still | serial | T-036 | todo |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
@@ -56,11 +56,11 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | in flight |
-| T-051 | A thousand rooms of bots | parallel | T-050 | todo |
+| T-051 | A thousand rooms of bots | parallel | T-050 | in flight |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
-| T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | in flight |
+| T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | approved 46de2a5ffcf6c702afbb202b7c9059a6e4981737 |
 | T-056 | Friends and guilds | parallel | T-043 | merged |
 | T-057 | Arena on the server | parallel | T-052 | merged |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | merged |
@@ -80,7 +80,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
-| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | approved 2c848b2783105efd199f0b89da3a650ca160a3a8 |
+| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | in flight |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | todo |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | todo |

@@ -6,6 +6,8 @@ using Game.Server.Box;
 using Game.Server.Configs;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Progress;
+using Game.Server.Ranks;
 using Grpc.Core;
 using MagicOnion;
 using MessagePack;
@@ -15,7 +17,7 @@ namespace Game.Server.Battles;
 
 public sealed class BattleService(
     ChangeHandler changes, GameConfig config, ServerConfig server, IOptions<ServerSettings> serverSettings, BattleStore store, BattleChecker checker, ReplayRoom room,
-    PlayerBox box, Fighters fighters, IStageGate gate, IStageDrops drops, IStageCost cost, BattleRewards rewards, ILogger<BattleService> log)
+    PlayerBox box, Fighters fighters, IStageGate gate, IStageDrops drops, IStageCost cost, BattleRewards rewards, IPlayerRanks ranks, ILogger<BattleService> log)
     : PlayerServiceBase<IBattleService>(changes), IBattleService
 {
     private const string Finish = "Battles.Finish"; // also the reason in the ledger, the box and the mail
@@ -104,9 +106,13 @@ public sealed class BattleService(
             var won = verdict.Result == BattleResult.Won;
             await store.EndAsync(change, request, battle.Token, won ? Ends.Won : Ends.Lost, verdict.Replayed);
             if (!won) return new() { Result = BattleResult.Lost };
+            var stage = verdict.Config!.Tables.StageTable.FindById(battle.Stage);
             var (received, units, loot) = await rewards.GiveAsync(change, request, Finish, new(
-                battle.Token, verdict.Config!.Tables.StageTable.FindById(battle.Stage), verdict.Config, battle.Units, battle.StartedAt, verdict.Replayed!.Falls, verdict.Replayed.End));
-            return new() { Result = BattleResult.Won, Received = received, Units = units, Loot = loot };
+                battle.Token, stage, verdict.Config, battle.Units, battle.StartedAt, verdict.Replayed!.Falls, verdict.Replayed.End));
+            // Last, when the win is written down: so what it opens together with a new rank is found. Ruling R57.
+            var wonBefore = await WonBefore.AskAsync(change, battle.Stage);
+            var rank = await ranks.EarnAsync(change, wonBefore ? battle.Paid : stage.Energy);
+            return new() { Result = BattleResult.Won, Received = received, Units = units, Loot = loot, Rank = rank, FreeAgain = wonBefore && battle.Paid < stage.Energy };
         });
     }
 

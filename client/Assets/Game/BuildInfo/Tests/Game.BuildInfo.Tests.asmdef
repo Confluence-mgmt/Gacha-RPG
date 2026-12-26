@@ -1,0 +1,26 @@
+{
+    "name": "Game.BuildInfo.Tests",
+    "rootNamespace": "Game.BuildInfo.Tests",
+    "references": [
+        "Game.App",
+        "Game.Boot",
+        "Game.BuildInfo",
+        "Game.Net",
+        "Game.Net.Tests",
+        "Game.Contracts",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "MagicOnion.Abstractions.dll",
+        "Grpc.Core.Api.dll"
+    ]
+}
