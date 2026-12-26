@@ -15,7 +15,8 @@ namespace Game.MenuPages
         /// <summary>
         /// Gives the file to the player and says where it is. Null: nobody can yet, and then the page has no row for it. It needs the
         /// window of the phone where the player chooses the place (T-090). A folder of the app is no such place: the player does not
-        /// get there, and the file would lie there for ever. Only tests set it now.
+        /// get there, and the file would lie there for ever. Only tests set it now. Whoever needs the file on the phone for a moment
+        /// puts it into the folder "export" beside the others: Boot takes that one away when the account is deleted.
         /// </summary>
         public static Func<string, byte[], string>? Save { get; set; }
 
