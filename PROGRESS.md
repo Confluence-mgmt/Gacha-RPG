@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T07:01Z | Unity red in ScreenshotTests, T-083 repairs it
+Heartbeat: 2026-12-26T07:12Z | T-020 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,8 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-020 battle on screen (PR 84) approved at 19a7f64, merging | orchestrator | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
-| T-059 public matchmaking part 2 (PR 87, b946d49 green): five fixes read, my breaks running, then merge | orchestrator | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
+| T-059 public matchmaking part 2 (PR 87) approved at b946d49, merges after T-020 | orchestrator | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-086 one connection at a time | worker | - | claude/T-086-connections | ../Gacha-RPG-T-086 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-077 menu frame and Home, begun on top of T-040 and T-020 (both approved) | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
