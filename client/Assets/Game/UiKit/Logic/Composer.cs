@@ -1,0 +1,27 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Game.UiKit
+{
+    /// <summary>A whole screen as pieces: what both UI systems, the pictures without Unity and the checks have in common.</summary>
+    public static class Composer
+    {
+        /// <summary>From the back to the front. A list is one thing in Unity, with a window: all its rows lie where its first one does.</summary>
+        public static IEnumerable<Element> Order(IReadOnlyList<Element> elements)
+        {
+            var listed = false;
+            foreach (var e in elements)
+            {
+                if (e.At != Placing.List) yield return e;
+                else if (!listed)
+                {
+                    listed = true;
+                    foreach (var row in elements.Where(x => x.At == Placing.List)) yield return row;
+                }
+            }
+        }
+
+        public static IEnumerable<Piece> Pieces(ScreenLayout layout, Placing placing, Look look) =>
+            Order(layout.Elements).SelectMany(e => Parts.Build(e, placing.Rect(e), look, e.At == Placing.List ? placing.Window : (Box?)null));
+    }
+}
