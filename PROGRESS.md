@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T01:12Z | Three looks are with the founder, T-050 second round
+Heartbeat: 2026-12-26T01:15Z | T-067 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,6 @@ Enough to pick each one up again after a crash.
 | T-050 raid rooms (PR 58, cabfb60, fresh attacker running. Then a small part: EventEarnings and rank XP in rooms) | reviewer | review-T-050-attack | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
 | T-075 players go up a rank, part 1 (PR 73, 0be9c0f, fresh review running). Part 2 (battle, rooms, FreeAgain) when T-067 and T-050 are on main; may touch Shops/ and Progress/ | reviewer | review-T-075 | claude/T-075-player-rank | ../Gacha-RPG-T-075 |
-| T-067 a battle uses everything (PR 69, approved, merges after PR 74 (repair of the guild test) and PR 71) | orchestrator | - | claude/T-067-battle-wiring | ../Gacha-RPG-T-067 |
 
 ## Order into main
 
