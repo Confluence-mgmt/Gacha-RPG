@@ -2,6 +2,7 @@
     "name": "Game.FramePlayer.Tests",
     "rootNamespace": "Game.FramePlayer.Tests",
     "references": [
+        "Game.Strings",
         "Game.App",
         "Game.FramePlayer",
         "Game.FramePlayer.ArtLab",

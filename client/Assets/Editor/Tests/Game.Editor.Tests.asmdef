@@ -1,7 +1,7 @@
 {
     "name": "Game.Editor.Tests",
     "rootNamespace": "Game.Editor.Tests",
-    "references": ["Game.App", "Game.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Game.Strings", "Game.App", "Game.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],

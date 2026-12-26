@@ -2,6 +2,8 @@
     "name": "Game.BuildInfo.Tests",
     "rootNamespace": "Game.BuildInfo.Tests",
     "references": [
+        "Game.UiKit",
+        "Game.Strings",
         "Game.App",
         "Game.Boot",
         "Game.BuildInfo",
@@ -17,6 +19,7 @@
         "UNITY_INCLUDE_TESTS"
     ],
     "precompiledReferences": [
+        "MagicOnion.Client.dll",
         "nunit.framework.dll",
         "MessagePack.dll",
         "MessagePack.Annotations.dll",

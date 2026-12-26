@@ -1,7 +1,7 @@
 {
     "name": "Game.Editor.ArtImport.Tests",
     "rootNamespace": "Game.Editor.ArtImport.Tests",
-    "references": ["Game.Editor.ArtImport", "Game.FramePlayer", "Game.FramePlayer.Tests", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Game.Strings", "Game.FramePlayer.ArtLab", "Game.App", "Game.Editor.ArtImport", "Game.FramePlayer", "Game.FramePlayer.Tests", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["nunit.framework.dll"],
