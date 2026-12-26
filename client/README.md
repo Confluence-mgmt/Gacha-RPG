@@ -138,6 +138,8 @@ addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours
 
 The job uses actions from GitHub alone, each by its full commit. A newer one is a change like any other.
 
-`ci/handover.py` looks for the same, but lets a long random text pass: Unity's files are full of ids and commits.
+`ci/handover.py` looks for the same, but lets a long random text pass: Unity's files are full of ids and commits. A find names its shape, line and test, never the
+value. A test of ours can trip it: a value like `me@example.com` in a `TestCase` is part of the test's name, and so of Unity's report.
+`HandoverTests.OurOwnTestsDoNotLookLikeALogin` finds that before the merge.
 
 A login value of under 4 characters stops it, and then nothing of the log is shown.

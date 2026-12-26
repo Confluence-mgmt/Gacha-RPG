@@ -344,7 +344,7 @@ namespace Game.Net.Tests
         [TestCase("http://play.example.com", null)]
         [TestCase("http://10.example.com", null)]
         [TestCase("http://8.8.8.8", null)]
-        [TestCase("https://me@play.example.com", null)]
+        [TestCase("https://me@localhost:5000", null)] // no dot behind the @: a report with a mail address is not handed over
         [TestCase("https://play.example.com/api", null)]
         [TestCase("ftp://play.example.com", null)]
         [TestCase("play.example.com", null)]
