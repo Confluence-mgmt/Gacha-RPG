@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T19:12Z | T-094 refused
+Heartbeat: 2026-12-26T19:14Z | PR 128 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-094 art tools (PR 126): fd61d23 refused in strict review (paying twice after a bill, trial limit misses stills and clips, 4 smaller); being repaired, points 1 and 2 first, then the first paid pictures may start | worker | claude/T-094-key-poses | `/home/user/Gacha-RPG-T-094` | R66 |
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits for the keys of fal.ai and PixelLab | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | T-085 raid ranking (PR 118): refused at 57ee476 (two slow queries, five rules without a test; it counts right), being repaired, then the last round with the same reviewer. T-088 waits for it | worker | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
-| Main does not compile in Unity since PR 116 (one word internal): repair PR 128 in review; the guard against it (each .asmdef compiled by itself) on claude/asmdef-guard | worker | - | claude/asmdef-guard | ../Gacha-RPG-asmdef-guard |
+| Guard: each .asmdef compiled by itself, so that Unity never finds a fault of names after a merge (PR 128 repaired the one of T-078) | worker | - | claude/asmdef-guard | ../Gacha-RPG-asmdef-guard |
 | T-049 economy simulator (PR 125): review of 44885e0 refused for small things, repairs under way, last round with the same reviewer | worker | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
 
 ## Order into main
