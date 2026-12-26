@@ -9,7 +9,7 @@ public sealed class PayTests
 
     private static readonly Guid Host = Guid.NewGuid(), Guest = Guid.NewGuid();
 
-    private static readonly Dictionary<string, Prize> Prizes = new() { ["st"] = new(15, 1_001, 150) };
+    private static readonly Prizes Prizes = new(new Dictionary<string, Prize> { ["st"] = new(15, 1_001, 150) }, [100, 300]);
 
     [Fact]
     public void WhatTheRulesSayIsGood() => Assert.Empty(Judge(Good));
@@ -28,7 +28,8 @@ public sealed class PayTests
         { "energy for a win", all => Fight(all, 0, fight => fight with { Back = 15 }) },
         { "the fight was too cheap", all => Fight(all, 0, fight => fight with { Paid = 14 }) },
         { "energy twice", all => Purse(all, purse => purse with { Energy = purse.Energy + 15 }) },
-        { "rank XP twice", all => Purse(all, purse => purse with { RankXp = 300 }) },
+        { "rank XP twice", all => Purse(all, purse => purse with { RankXp = 200 }) },
+        { "a rank for nothing", all => Purse(all, purse => purse with { Rank = 3 }) },
         { "no unit XP", all => Purse(all, purse => purse with { Units = new Dictionary<long, (int, long)> { [7] = (Level, 0) } }) },
         { "unit XP twice", all => Purse(all, purse => purse with { Units = new Dictionary<long, (int, long)> { [7] = (Level, 2_002) } }) },
         { "a level for nothing", all => Purse(all, purse => purse with { Units = new Dictionary<long, (int, long)> { [7] = (Level, 1_001), [8] = (Level + 1, 0) } }) },
@@ -52,7 +53,7 @@ public sealed class PayTests
     public void WhoLeftHasNothing()
     {
         var all = Good;
-        Assert.Empty(Judge(new([all.Fights[0] with { Seats = [all.Fights[0].Seats[0], new(Guest, [9], "none", false, null, false)] }], [all.Players[0] with { Energy = Pay.Energy - 15 }, new(Guest, Pay.Energy, 0, new Dictionary<long, (int, long)> { [9] = (Level, 0) })])));
+        Assert.Empty(Judge(new([all.Fights[0] with { Seats = [all.Fights[0].Seats[0], new(Guest, [9], "none", false, null, false)] }], [all.Players[0] with { Energy = Pay.Energy - 15 }, new(Guest, Pay.Energy, 1, 0, new Dictionary<long, (int, long)> { [9] = (Level, 0) })])));
         Assert.NotEmpty(Judge(new([all.Fights[0] with { Seats = [all.Fights[0].Seats[0], new(Guest, [9], "none", false, null, true)] }], [])));
     }
 
@@ -68,7 +69,7 @@ public sealed class PayTests
                     new(won, "won", 900, 7) { Stage = "st", Payer = Host, Paid = 15, Seats = [new(Host, [7], "paid", true, Won(won, 150), true)] },
                     new(lost, "lost", 900, 7) { Stage = "st", Payer = Host, Paid = 15, Back = 15, Seats = [new(Host, [7], "paid", true, new() { Fight = lost, Outcome = RoomOutcome.Lost }, false)] },
                 ],
-                [new(Host, Pay.Energy - 15, 150, new Dictionary<long, (int, long)> { [7] = (Level, 1_001), [8] = (Level, 0) })]);
+                [new(Host, Pay.Energy - 15, 2, 50, new Dictionary<long, (int, long)> { [7] = (Level, 1_001), [8] = (Level, 0) })]);
         }
     }
 

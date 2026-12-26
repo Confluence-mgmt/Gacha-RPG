@@ -26,10 +26,15 @@ public sealed record SavedFight(Guid Fight, string? Result, int? Ticks, ulong? H
 }
 
 /// <summary>What one player has when the run is over.</summary>
-public sealed record Purse(Guid Player, long Energy, long RankXp, IReadOnlyDictionary<long, (int Level, long Xp)> Units);
+/// <param name="RankXp">Since the last rank, as the server keeps it.</param>
+public sealed record Purse(Guid Player, long Energy, int Rank, long RankXp, IReadOnlyDictionary<long, (int Level, long Xp)> Units);
 
 /// <summary>What a win of a stage is worth, from the config.</summary>
 public sealed record Prize(int Energy, int UnitXp, int RankXp);
+
+/// <param name="Stages">By their ids.</param>
+/// <param name="Ranks">The XP from each rank to the next, from rank 1 on.</param>
+public sealed record Prizes(IReadOnlyDictionary<string, Prize> Stages, IReadOnlyList<long> Ranks);
 
 /// <summary>Everything about rooms that the database has after a run, the rooms before the measurement too: only then the sums are right.</summary>
 public sealed record Ledger(IReadOnlyList<SavedFight> Fights, IReadOnlyList<Purse> Players);
@@ -48,13 +53,13 @@ public static class Pay
 
     private const string Won = "won", Lost = "lost", Cancelled = "cancelled", IsPaid = "paid", Nothing = "none";
 
-    public static IEnumerable<string> WhatIsWrong(Ledger ledger, IReadOnlyDictionary<string, Prize> prizes, int level)
+    public static IEnumerable<string> WhatIsWrong(Ledger ledger, Prizes prizes, int level)
     {
         var (energy, rank, xp) = (new Dictionary<Guid, long>(), new Dictionary<Guid, long>(), new Dictionary<long, long>());
         var idle = new Dictionary<(Guid, DateTime), int>();
         foreach (var fight in ledger.Fights.OrderBy(fight => fight.EndedAt))
         {
-            var prize = prizes[fight.Stage];
+            var prize = prizes.Stages[fight.Stage];
             if (fight.Paid != prize.Energy) yield return $"fight {fight.Fight} cost {fight.Paid} energy, and the stage says {prize.Energy}";
             int? back = fight.Result is Lost or Cancelled ? fight.Paid : null;
             if (fight.Back != back) yield return $"fight {fight.Fight} is {fight.Result}, and {fight.Back?.ToString() ?? "no"} energy came back, not {back?.ToString() ?? "none"}";
@@ -93,7 +98,7 @@ public static class Pay
         foreach (var purse in ledger.Players)
         {
             if (Energy + energy.GetValueOrDefault(purse.Player) is var points && purse.Energy != points) yield return $"player {purse.Player} has {purse.Energy} energy, not {points}";
-            if (rank.GetValueOrDefault(purse.Player) is var earned && purse.RankXp != earned) yield return $"player {purse.Player} has {purse.RankXp} rank XP, not {earned}";
+            if (rank.GetValueOrDefault(purse.Player) is var earned && prizes.Ranks.Take(purse.Rank - 1).Sum() + purse.RankXp is var has && has != earned) yield return $"player {purse.Player} has {has} rank XP with rank {purse.Rank}, not {earned}";
             foreach (var (id, unit) in purse.Units)
                 if (xp.GetValueOrDefault(id) is var got && (unit.Level == level ? unit.Xp != got : got == 0)) yield return $"unit {id} of player {purse.Player} is at level {unit.Level} with {unit.Xp} XP, and it got {got} at level {level}";
         }
@@ -155,9 +160,9 @@ public static class Pay
                     own[row.GetInt64(1)] = (row.GetInt32(2), row.GetInt64(3));
                 }
             var players = new List<Purse>();
-            await using (var read = source.CreateCommand("SELECT e.player_id, e.points::bigint, coalesce(r.xp, 0) FROM energy e LEFT JOIN rank_xp r USING (player_id)"))
+            await using (var read = source.CreateCommand("SELECT e.player_id, e.points::bigint, p.rank::integer, coalesce(r.xp, 0) FROM energy e JOIN players p ON p.id = e.player_id LEFT JOIN rank_xp r ON r.player_id = e.player_id"))
             await using (var row = await read.ExecuteReaderAsync())
-                while (await row.ReadAsync()) players.Add(new(row.GetGuid(0), row.GetInt64(1), row.GetInt64(2), units.GetValueOrDefault(row.GetGuid(0), [])));
+                while (await row.ReadAsync()) players.Add(new(row.GetGuid(0), row.GetInt64(1), row.GetInt32(2), row.GetInt64(3), units.GetValueOrDefault(row.GetGuid(0), [])));
             return players;
         }
     }

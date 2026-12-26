@@ -86,10 +86,10 @@ public sealed class Rulebook(string folder, string hash)
     public string Hash => hash;
 
     /// <summary>What a win of each stage of the bots is worth.</summary>
-    public IReadOnlyDictionary<string, Prize> Prizes { get; } = ReadPrizes(ConfigLoader.Load(ConfigFiles.FromFolder(folder)));
+    public Prizes Prizes { get; } = ReadPrizes(ConfigLoader.Load(ConfigFiles.FromFolder(folder)));
 
-    private static Dictionary<string, Prize> ReadPrizes(GameConfig config) => Content.All.Select(raid => config.Tables.StageTable.FindById(raid.Stage))
-        .ToDictionary(stage => stage.Id, stage => new Prize(stage.Energy, stage.UnitXp ?? 0, stage.Energy * config.Ranks!.XpPerEnergy));
+    private static Prizes ReadPrizes(GameConfig config) => new(Content.All.Select(raid => config.Tables.StageTable.FindById(raid.Stage))
+        .ToDictionary(stage => stage.Id, stage => new Prize(stage.Energy, stage.UnitXp ?? 0, stage.Energy * config.Ranks!.XpPerEnergy)), config.Ranks!.Needs());
 
     /// <summary>As the README.md of Battles/ and RoomFightInfo tell the app to do it.</summary>
     /// <returns>Null: this app would fight another fight.</returns>
