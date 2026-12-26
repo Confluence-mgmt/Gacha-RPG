@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T07:26Z | T-077 in review, T-079 begun
+Heartbeat: 2026-12-26T07:31Z | T-087 planned
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
