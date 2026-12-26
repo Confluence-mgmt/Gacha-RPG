@@ -41,8 +41,11 @@ public sealed record Hole(int From, int? To, int Ms);
 /// </summary>
 public sealed class BadLine : Stream
 {
-    /// <summary>The 3 seconds of 13.4, and room for the time that the server needs to read what is there.</summary>
-    private const int LeastHoleMs = 2_500;
+    /// <summary>
+    /// The 3 seconds of 13.4, less one: this line sees bytes, and only a message is a sign of life for the server. What HTTP/2 says by itself can be the last that came through, and the last answer of the phone, which is
+    /// asked every second, is up to a second older.
+    /// </summary>
+    private const int LeastHoleMs = 2_000;
 
     /// <summary>
     /// A loss that explains 3 seconds without an answer. The server asks every second, so an answer comes at the most a second after the one before it, and what is more is held up on the way there or back: 2 seconds

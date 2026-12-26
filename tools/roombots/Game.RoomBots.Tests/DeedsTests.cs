@@ -120,7 +120,7 @@ public sealed class DeedsTests
         Assert.Equal((1, 0), (good.WhileSilent, good.TakenOver));
 
         Assert.Equal(2, Play(played, _ => { }, Off).Wrong.Count(why => why.Contains("the player was there", StringComparison.Ordinal)));
-        foreach (var from in new[] { 0, 20, 113, 190, 300 }) // another time, or not yet 3 seconds
+        foreach (var from in new[] { 0, 20, 143, 190, 300 }) // another time, or not long enough
             Assert.Equal(2, Play(played, phone => phone.Holes.Enqueue(new(from, from + 120, 4_000)), Off).Wrong.Count);
     }
 

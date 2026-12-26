@@ -176,8 +176,8 @@ public sealed class Deeds
 
         void LookAtHole(Hole hole)
         {
-            // The screen is behind the server, so for the server the hole began in this tick or a little later.
-            var (first, last) = (hole.From < 0 ? 0 : hole.From + AutoAfter - 1, Math.Max(0, hole.From) + AutoAfter + AutoSlack);
+            // The last answer of the phone can be a second older than the last bytes (BadLine.LeastHoleMs). And the screen is behind the server, so for the server the hole can also have begun later.
+            var (first, last) = (hole.From < 0 ? 0 : hole.From + AutoAfter - SimInfo.TicksPerSecond - 1, Math.Max(0, hole.From) + AutoAfter + AutoSlack);
             var took = byServer.Where(input => input.Tick >= first && input.Tick <= last && IsOn(input) && WhyNotNow(phone, input.Tick) is not null).ToArray();
             took = [.. took.Where(input => input.Tick == took[0].Tick)];
             if (took.Length == 0) return;

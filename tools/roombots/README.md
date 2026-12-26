@@ -31,13 +31,17 @@ in the database, and so is what each player did there: who left has nothing comi
 - a tap to which the server said yes comes back once, within a second. Not judged: taps of a phone whose line broke without a plan, and those of the last second before somebody leaves;
 - nothing comes that nobody tapped. So a tap that was sent twice with one id counts once (a fifth of all taps are), and one that was refused not at all;
 - auto takes over from who lost the connection, 3 seconds after the last sign of life, and at the latest 3 seconds after that. Sooner than 3 seconds after a hang-up it may come in 1 of 10 cases, and once more in a run: the line can have been
-  silent before. The server asks a phone every second and gives it up after 2, so it can know just in time; the rest is for the line
-  and a busy machine. Who comes back finds auto as it was;
+  silent before. The rest is for the line and a busy machine. Who comes back finds auto as it was;
+- **auto while the connection is there** (T-088: the server keeps a silent phone for 10 seconds) is right only in a **hole that the line itself saw**: nothing reached the server for 2 seconds or more, and in that time a packet
+  was held up for 0.8 seconds or more because it was lost, two times in a row at least. Not that the line belongs to the lossy kind: `BadLine` writes down what it really did. It has to fit in time (the last bytes 2 to 6 seconds before), and afterwards each
+  setting has to be exactly as it was. Without such a hole, so on every line without loss, it is a fault. Why 2 and not 3 seconds: the line sees bytes, the server counts messages, and the last answer can be a second older than the last bytes.
+  At the most **0.1 for each phone and minute**, and 5 more in the whole run: three losses in a row make a hole of 3 seconds. With 12 messages a second and 0 to 5% loss that is 720 x 0.05^3 / 4 = 0.02 a minute, and five times that is allowed.
+  It is the limit that broken connections had before, because it is the same holes;
 - it takes over at once from who leaves: 5 ticks, because the screen may be 3 behind;
 - of the taps that nothing kept from counting (2 seconds before the end, a loss or the leaving) **at the most 10% are refused**, and 10 more in the whole run, because one hole in one line takes all taps of that player with it. By the line alone it should be about 1 in 100: two losses in a row make the screen a second old.
 
-**Lines**: for each phone and minute of a fight at the most **0.1 connections** break without a plan, and 5 more in the whole run, for bad luck. Three losses in a row make a hole of more than the 2 seconds of the server. With 12 messages a
-second and 0 to 5% loss that is 720 x 0.05^3 / 4 = 0.02 a minute, and five times that is allowed.
+**Lines**: for each phone and minute of a fight at the most **0.02 connections** break without a plan, and 2 more in the whole run, for bad luck. The server gives a phone up after 10 seconds of silence, and only five losses in a row make such a
+hole: far less than one in a thousand minutes. Until T-088 it was 2 to 3 seconds, and 0.1 and 5 were allowed. The limit is lower now, so that a server that goes back to that is red: it broke 0.04 a minute with 4 to 5% loss.
 
 **Pay** (`Pay.cs`) is read from the database after the run. Who won has drops, rank XP and unit XP, once, and half of it from the fourth win of a day in which they did nothing; who left has nothing; the host paid the energy of the stage
 and has it back when the fight was not won. Then the sums over all fights: energy, rank XP and unit XP of each player are what they began with and what these fights say, to the point.
