@@ -72,15 +72,14 @@ namespace Game.HandOver.Tests
 
         /// <summary>The window and the box about trouble belong to this page. They must not come up in a fight or over another page, whichever way it came.</summary>
         [Test]
-        public void NoWindowOverAnotherPage([Values("back", "scene", "forward")] string way, [Values(false, true)] bool offline)
+        public void NoWindowOverAnotherPage([Values("back", "scene", "forward")] string way, [Values(false, true)] bool gone)
         {
-            using var menu = Page(out _);
+            using var menu = Page(out var calls);
             menu.Hold = true;
             menu.Tap("Export");
             menu.LetOneCome();
-            menu.Server.Offline = offline; // the second part is lost, and nobody knows it yet
+            if (gone) calls.Export = null; // the server refuses the second part, and nobody here knows it yet
             menu.LetOneCome();
-            menu.Server.Offline = false;
             if (way == "scene") menu.Desk.End();
             else if (way == "back") menu.Desk.Back();
             else Assert.IsTrue(menu.Tap("Delete"));
