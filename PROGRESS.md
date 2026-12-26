@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T18:55Z | T-091 merged
+Heartbeat: 2026-12-26T19:27Z | R67: pixel figures, everything else smooth
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,11 +24,11 @@ Enough to pick each one up again after a crash.
 | Small repairs from the reviews of PR 117, 119, 120: Reset in ColumnsPage, UnitPicture waits for Top/Gold on a page without it, no new Unity call after 15 minutes of pictures and a trap that stops Unity, one spelling of the picture category | worker | - | claude/T-079-small | ../Gacha-RPG-T-079-small |
 | T-089 first start and deletion (PR 122): 4c78a06, all 12 findings repaired, green, last round of review | reviewer | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
 | T-029 effects for the five elements, and the leftovers of the impact | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
-| T-094 Art tools for key poses (PR 126, fd61d23, green, strict review running) | reviewer | claude/T-094-key-poses | `/home/user/Gacha-RPG-T-094` | R66 decided. Started beside eight open PRs on purpose: the person asked for the art first and it touches only `tools/art/`. T-030 waits for it and for the keys of fal.ai and PixelLab |
-| T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits for the keys of fal.ai and PixelLab | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
-| T-085 raid ranking (PR 118): refused at 57ee476 (two slow queries, five rules without a test; it counts right), being repaired, then the last round with the same reviewer. T-088 waits for it | worker | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
-| Main does not compile in Unity since PR 116 (one word internal): repair PR 128 in review; the guard against it (each .asmdef compiled by itself) on claude/asmdef-guard | worker | - | claude/asmdef-guard | ../Gacha-RPG-asmdef-guard |
-| T-049 economy simulator (PR 125): review of 44885e0 refused for small things, repairs under way, last round with the same reviewer | worker | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
+| T-094 art tools (PR 126): fd61d23 refused in strict review (paying twice after a bill, trial limit misses stills and clips, 4 smaller); being repaired, points 1 and 2 first, then the first paid pictures may start | worker | claude/T-094-key-poses | `/home/user/Gacha-RPG-T-094` | R66 |
+| T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
+| T-085 raid ranking (PR 118): 5eadb3c, findings repaired, green, last round of review; merges after PR 127 (room test) | reviewer | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
+| Guard: each .asmdef compiled by itself, so that Unity never finds a fault of names after a merge (PR 128 repaired the one of T-078) | worker | - | claude/asmdef-guard | ../Gacha-RPG-asmdef-guard |
+| T-049 economy simulator (PR 125): e49e380, 9 points repaired, green, last round of review | reviewer | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
 
 ## Order into main
 
