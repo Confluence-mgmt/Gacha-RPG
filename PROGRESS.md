@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T02:59Z | T-055 review, R60
+Heartbeat: 2026-12-26T02:59Z | T-051 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,6 +25,7 @@ Enough to pick each one up again after a crash.
 | T-020 battle on screen (PR 84, 94c7d8e), fresh review running. Follow-up: units of the party that stand on one spot get a small offset in the picture by their place in the team | reviewer | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
 | T-028 frame player and ArtLab (PR 79): review of dd36fca found six points, being fixed | worker | - | claude/T-028-frame-player | ../Gacha-RPG-T-028 |
 | T-059 public matchmaking, second part (migration 0021) | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
+| T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-061 weekly raid, second part | worker | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
 | T-050: rooms are on main. Second part (events and rank XP in rooms, four fixes; PR 82, 057f797 green), fresh attack running | reviewer | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
 | T-055 part 2: story, unlocks, first session (PR 75): review of e58a418 refused, six points being fixed, then second round. Part 3 (giant drops, banners, Luck, shops, events) begun on claude/T-055-goods, goes on after | worker | - | claude/T-055-story, claude/T-055-goods | ../Gacha-RPG-T-055-story |
