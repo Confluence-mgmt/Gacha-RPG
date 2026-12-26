@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Data;
 using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Hosting;
@@ -36,12 +37,14 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
         var players = await Task.WhenAll(Enumerable.Range(0, atOnce).Select(_ => world.Server.NewPlayerAsync()));
         var source = world.Server.Services.GetRequiredService<NpgsqlDataSource>();
 
+        var goneByItself = 0;
         for (var round = 0; round < rounds; round++)
         {
             await OpenAllAsync(); // the pool is full and idle, so nothing has to be opened below
             if (!canEndSessions) await ExecuteAsync(database, $"ALTER ROLE {role} CONNECTION LIMIT 0");
             var letGo = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var loops = new ConcurrentBag<Task>();
+            var commands = new ConcurrentBag<NpgsqlCommand>();
             try
             {
                 var hanging = players.Select(_ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).ToArray();
@@ -51,6 +54,7 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
                     {
                         var again = change.Command("SELECT pg_sleep(@seconds)");
                         again.Parameters.AddWithValue("seconds", statementSeconds);
+                        commands.Add(again);
                         for (var loop = 0; loop < 3; loop++) loops.Add(LoopAsync(again, letGo.Task));
                         hanging[i].SetResult();
                         await letGo.Task;
@@ -60,6 +64,8 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
 
                 await UntilAsync(() => PassAsync(world, () => jobs.All(job => job.IsCompleted)), "the deadline ends them");
                 foreach (var job in jobs) Assert.Equal(ErrorCodes.TryAgain, (await Assert.ThrowsAsync<RefusedException>(() => job)).Message);
+                // Nobody could end a session until here. What is gone all the same, Npgsql broke itself (see above).
+                if (!canEndSessions) goneByItself += commands.Count(command => command.Connection!.FullState == ConnectionState.Broken);
                 await ExecuteAsync(database, $"ALTER ROLE {role} CONNECTION LIMIT -1");
                 await OpenAllAsync();
                 await UntilAsync(async () => await ScalarAsync<long>(database, "SELECT count(*) FROM pg_stat_activity WHERE usename = @role AND xact_start IS NOT NULL", ("role", role)) == 0, "none of their sessions is left");
@@ -74,7 +80,9 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
         }
 
         Assert.Equal(rounds * atOnce, Undone(world).Count());
-        Assert.Equal(canEndSessions ? 0 : rounds * atOnce, world.Log.Lines.Count(line => line.Contains("could not be ended", StringComparison.Ordinal)));
+        var notEnded = world.Log.Lines.Count(line => line.Contains("could not be ended", StringComparison.Ordinal));
+        if (canEndSessions) Assert.Equal(0, notEnded);
+        else Assert.InRange(notEnded, (rounds * atOnce) - goneByItself, rounds * atOnce);
         Assert.All(await Task.WhenAll(players.Select(player => World.JobAsync(world.Server, player.Id, "Test.After", new() { Do = _ => Task.CompletedTask }))), reply => Assert.Equal(12, reply.Rank));
 
         // One that is lost would be missing here: the pool gives out no more than this.
