@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T09:33Z | Lesson: a stand-in that loses calls
+Heartbeat: 2026-12-26T09:37Z | T-083 part 3 approved 9df719b
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-081 shop, menu, friends and town, begun on top of T-079 (ae16ca6: long lists) | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
 | T-021 battle controls (PR 95): review of 3eea863 asked for changes (4 medium, tests, places from the recording). Builder repairs, then my second round | builder | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
 | T-055 part 4 (missions, arena, rooms, raid, privacy, matchmaking): parts 1 to 3 are on main, builder joins main and goes on | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
-| T-083 pictures drawn, now the letters: outlines eat small words, 310 measured faults (run 51919935511) | worker | - | claude/T-083-letters | ../Gacha-RPG-T-083 |
+| T-083 letters of the menus (PR 101): approved at 9df719b, merging after PR 93. Closed when a Unity run is green with all pictures | orchestrator | - | claude/T-083-letters | ../Gacha-RPG-T-083 |
 
 ## Order into main
 
