@@ -3,6 +3,7 @@ using System.Collections;
 using System.Linq;
 using Game.App;
 using Game.Sim;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -84,6 +85,23 @@ namespace Game.BattleView.Tests
             yield return Until(() => Frame().Menu.Q<Button>("test-fight") != null);
             BattleScreen.OpenTest();
             yield return Until(() => SceneManager.GetActiveScene().name == SceneNames.Battle);
+        }
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator OpeningPicture() => Captures.Of("battle-opening", () => At(FightPictures.Opening));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator FightPicture() => Captures.Of("battle-fight", () => At(FightPictures.Middle));
+
+        /// <summary>Opens the test fight and holds it at one moment.</summary>
+        private static IEnumerator At(Func<Fight, bool> there)
+        {
+            var config = GameConfigText.LoadAsync();
+            yield return Until(() => config.IsCompleted);
+            var before = InBattle();
+            Assert.IsTrue(BattleScreen.Open(FightOrder.Test(config.Result, FightPictures.Seed)));
+            yield return Until(() => InBattle() != null && InBattle() != before && InBattle()!.Fight != null);
+            FightPictures.Stop(InBattle()!.Fight!, there);
         }
 
         private static ulong WithoutAScreen(Fight fight)

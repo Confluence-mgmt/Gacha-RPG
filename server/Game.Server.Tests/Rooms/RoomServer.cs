@@ -63,6 +63,9 @@ internal sealed class RoomKnobs
     /// <summary>How long the loops take for a round.</summary>
     public double LoopMs { get; set; }
 
+    /// <summary>Happens once, when the server asks next how busy the loops are.</summary>
+    public Action? BeforeLoad { get; set; }
+
     /// <summary>Null: the feature that has the raid is not there.</summary>
     public IRoomRaids? Raids { get; set; }
 
@@ -95,7 +98,14 @@ internal sealed class RoomKnobsFeature : IFeature
     {
         services.AddSingleton<RoomKnobs>();
         services.AddSingleton(s => s.GetRequiredService<RoomKnobs>().Clock);
-        services.AddSingleton(s => new RoomLoad(() => s.GetRequiredService<RoomKnobs>().LoopMs));
+        services.AddSingleton(s => new RoomLoad(() =>
+        {
+            var knobs = s.GetRequiredService<RoomKnobs>();
+            var before = knobs.BeforeLoad;
+            knobs.BeforeLoad = null;
+            before?.Invoke();
+            return knobs.LoopMs;
+        }));
         services.AddSingleton<ILogicLooperPool>(s => Is(s, RoomKnobs.RealLoop) ? new LogicLooperPool(SimInfo.TicksPerSecond, 2, RoundRobinLogicLooperPoolBalancer.Instance) : s.GetRequiredService<RoomKnobs>().Loop);
         // The door of Progress/, where a test has a story. Else everything is open but what the test closes.
         services.AddScoped<IRoomGate>(s => s.GetRequiredService<ProgressKnobs>().Terms is null ? new TestRoomGate(s.GetRequiredService<RoomKnobs>()) : s.GetRequiredService<StageEntry>());

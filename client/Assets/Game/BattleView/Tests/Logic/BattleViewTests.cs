@@ -47,6 +47,24 @@ namespace Game.BattleView.Tests
             }
         }
 
+        /// <summary>What Unity draws for people: once with the party on its way in, once with everybody there and somebody being hit.</summary>
+        [Test]
+        public void ThePicturesShowSomething()
+        {
+            var opening = FightOrder.Test(Shipped.Value, FightPictures.Seed).Start(Shipped.Value);
+            FightPictures.Stop(opening, FightPictures.Opening);
+            Assert.AreEqual(MomentKind.Opening, opening.Moment.Kind);
+            Assert.IsTrue(opening.Figures.Take(4).Any(f => f.ArrivalAt(opening.Clock.Time) is var a && a > 0 && a < 1), "somebody is just coming");
+            var middle = FightOrder.Test(Shipped.Value, FightPictures.Seed).Start(Shipped.Value);
+            FightPictures.Stop(middle, FightPictures.Middle);
+            var time = middle.Clock.Time;
+            Assert.AreEqual((MomentKind.None, false), (middle.Moment.Kind, middle.IsOver));
+            Assert.IsTrue(middle.Strikes.Any(s => time - s.Since < 7), "a hit is to be seen for 7 ticks");
+            Assert.IsTrue(middle.Figures.Take(4).All(f => f.OpacityAt(time) > 0) && middle.Figures.Any(f => f.IsEnemy && f.Unit.Alive && f.OpacityAt(time) == 1), "both sides are there");
+            middle.Pass(1);
+            Assert.AreEqual(time, middle.Clock.Time, "it stands still for the picture");
+        }
+
         /// <summary>Whatever the screen does, the sim is played as if nobody looked, and no code here touches a number of the fight.</summary>
         [Test]
         public void NoGameRules()

@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # Applies the project settings and runs all tests inside Unity. What the first real run proved: client/README.md.
+#   client/ci/unity-tests.sh             the settings, then every test, without any drawing
+#   client/ci/unity-tests.sh pictures    the tests that make pictures of the screens, once more, on a machine that draws: Tests/Captures.cs
+#                                        of the UiKit. They go to client/Build/captures, for ci/pictures.py and ci/handover.py
 # The reports stay in client/Build/tests, for ci/handover.py. The logs do not: they are not public.
 set -euo pipefail
+what=${1:-tests}
+[ "$what" = tests ] || [ "$what" = pictures ] || { echo "unity: tests or pictures, not $what"; exit 2; }
 cd "$(dirname "$0")/.."
 . ci/versions.sh
 log=$(mktemp -d)
@@ -9,10 +14,12 @@ mkdir -p Build/tests
 # Every run prints these, and they mean nothing: no sound card, and packages with "Exceptions" in a file name. Whole lines only, so
 # a real error that Unity writes behind one of them is still shown.
 noise="ALSA lib [a-z]+\.c:[0-9]+:\([a-z_]+\) (function [a-z_]+ returned error|Evaluate error|error evaluating [a-z]+)(: No such file or directory)?|Start importing Packages/[A-Za-z0-9./_-]+Exceptions\.json using Guid\([0-9a-f]+\) \(TextScriptImporter\) -> \(artifact id: '[0-9a-f]+'\) in [0-9.e-]+ seconds"
+# How Unity draws, how long a call may take, and how often it starts again without a test that hung.
+draw=(-nographics) longest=240 most=3
 # Seconds. A normal call takes less than one minute. What hangs says where it stands and is ended, so that the licence goes back.
 run() {
   local name=$1 limit=${UNITY_LIMIT:-$2} code=0 hung= pid; shift 2
-  "$UNITY_ROOT/Editor/Unity" -batchmode -nographics -projectPath "$PWD" -logFile "$log/$name" "$@" > "$log/$name.out" 2>&1 & pid=$!
+  "$UNITY_ROOT/Editor/Unity" -batchmode "${draw[@]}" -projectPath "$PWD" -logFile "$log/$name" "$@" > "$log/$name.out" 2>&1 & pid=$!
   local end=$((SECONDS + limit))
   while kill -0 "$pid" 2> /dev/null; do
     if [ "$SECONDS" -ge "$end" ]; then hung=yes; break; fi
@@ -45,18 +52,18 @@ stop() {
   mkdir "$log/left.$1"
   for left in Assets/InitTestScene*.unity Assets/InitTestScene*.unity.meta Temp; do [ ! -e "$left" ] || mv "$left" "$log/left.$1/"; done
 }
-# tests <name> <what Unity is told...>. One test that hangs must not hide the others: they run again without it, three times at most.
+# tests <name> <what Unity is told...>. One test that hangs must not hide the others: they run again without it, $most times at most.
 red=0
 tests() {
   local name=$1 again=0 without= code last; shift
   while :; do
     code=0 last=
-    run "$name" 240 -runTests -testResults "$log/$name.xml" "$@" ${without:+-testFilter "$without"} || code=$?
+    run "$name" "$longest" -runTests -testResults "$log/$name.xml" "$@" ${without:+-testFilter "$without"} || code=$?
     [ "$code" = 0 ] || red=1
     [ ! -f "$log/$name.xml" ] || cp "$log/$name.xml" "Build/tests/$name.xml"
     [ "$code" = 124 ] || read_report "$log/$name.xml" || red=1
     if [ "$code" != 124 ] || [ -z "$last" ]; then return 0; fi
-    if [ "$again" = 3 ]; then echo "unity: $name: too many hang. What comes after $last did not run"; return 0; fi
+    if [ "$again" = "$most" ]; then echo "unity: $name: too many hang. What comes after $last did not run"; return 0; fi
     # Regular expressions, and ! means without: the test framework's reference-command-line.md.
     without="${without:+$without;}!^${last//./\\.}(\\(|\$)"
     again=$((again + 1)); name="${name%-again*}-again$again"
@@ -73,6 +80,39 @@ for case in root.iter("test-case"): print(case.get("result"), case.get("fullname
 if root.get("failed") != "0" or int(root.get("passed", 0)) < 1: sys.exit("unity: tests FAILED")
 P
 }
+# A screen for Unity without a screen or a graphics card. Mesa draws with the processor (llvmpipe, OpenGL 4.5), into an X server that
+# keeps its picture in memory: https://docs.mesa3d.org/drivers/llvmpipe.html. Only Ubuntu's own packages, whose signature apt checks. They have
+# no fixed version here: Ubuntu keeps only the newest one of a package. Why not Vulkan: client/README.md.
+screen() {
+  local packages=(xvfb libgl1-mesa-dri mesa-utils) said root=()
+  [ "$(id -u)" = 0 ] || root=(sudo -n)
+  if ! command -v Xvfb > /dev/null || ! command -v glxinfo > /dev/null; then
+    { "${root[@]}" timeout 60 apt-get update -q && "${root[@]}" timeout 180 apt-get install -y -q --no-install-recommends "${packages[@]}"; } > "$log/apt" 2>&1 \
+      || { tail -n 20 "$log/apt"; echo "pictures: Ubuntu's packages ${packages[*]} could not be installed"; return 1; }
+  fi
+  # It takes the first free number and says it. Nobody but this machine can reach it.
+  Xvfb -displayfd 3 -screen 0 1280x1024x24 -nolisten tcp -noreset 3> "$log/display" > "$log/xvfb" 2>&1 & screen=$!
+  trap 'kill "$screen" 2> /dev/null && wait "$screen" 2> /dev/null || true' EXIT
+  for _ in $(seq 100); do [ -s "$log/display" ] && break; kill -0 "$screen" 2> /dev/null || break; sleep 0.1; done
+  [ -s "$log/display" ] || { tail -n 20 "$log/xvfb"; echo "pictures: the X server (Xvfb) did not start"; return 1; }
+  export DISPLAY=":$(cat "$log/display")" LIBGL_ALWAYS_SOFTWARE=true GALLIUM_DRIVER=llvmpipe
+  said=$(timeout 30 glxinfo -B 2>&1) || true
+  grep -E '^OpenGL (renderer|core profile version)' <<< "$said" || { echo "$said" | tail -n 20; echo "pictures: Mesa gives no OpenGL"; return 1; }
+  # What the 2D renderer of URP may ask for in Unity 6.
+  grep -qE '^OpenGL core profile version string: 4\.[5-9]' <<< "$said" || { echo "pictures: this OpenGL is older than 4.5"; return 1; }
+}
+if [ "$what" = pictures ]; then
+  screen || { echo "pictures: RED, Unity was not started"; exit 1; }
+  # A call that hangs starts only once more: the other tests are done, and the licence waits to go back.
+  draw=(-force-glcore) longest=420 most=1
+  export GAME_PICTURES=1
+  tests PlayMode-Pictures -testPlatform PlayMode -testCategory Pictures
+  # What Unity itself says it draws with. Null Device: it does not.
+  grep -hE '^ *(Renderer|Version): ' "$log"/PlayMode-Pictures*.shown | sort -u | head -n 4 || true
+  echo "pictures: $(find Build/captures -name picture.png 2> /dev/null | wc -l) made in $SECONDS s"
+  [ "$red" = 0 ] || { echo "pictures: RED. The other tests ended before, in their own step"; exit 1; }
+  exit 0
+fi
 run settings 600 -quit -executeMethod Game.Editor.ProjectSetup.Apply || exit 1
 tests EditMode -testPlatform EditMode
 # One call for each test assembly that is not for the editor alone.

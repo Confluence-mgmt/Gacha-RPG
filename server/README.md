@@ -190,7 +190,7 @@ How it stays right, and where that comes from:
 
 ## Units to borrow in a raid
 
-- `Matching/Borrowing.cs` lends saved units. A saved unit names the version of the config it is from, and one from an old version is not lent (second part of T-059).
+- `Matching/` lends copies of units, saved when a raid begins. Each names the config it is from, and one from another config is not lent: `Matching/README.md`.
 
 ## Which config is live
 
