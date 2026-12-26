@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Game.App;
 using Game.Contracts;
 using Game.Menu;
 using Game.Net;
@@ -80,7 +79,7 @@ namespace Game.MenuPages
         private void Delete(DeletionWarningInfo seen) =>
             _ = Desk.ChangeAsync(new DeleteAccountRequest { RequestId = Guid.NewGuid(), Choice = seen.Choice, Seen = seen }, (s, r) => s.Service<IPrivacyService>().DeleteAccount(r), deletion =>
             {
-                if (!deletion.IsDone) Desk.Back(); // the page before says how long there is still a way back. Done: the desk opens GonePopUp
+                if (!deletion.IsDone) Desk.Back(); // the page before says how long there is still a way back. Done: the start screen comes in front of everything (StartFlow)
             }, Refused);
 
         /// <summary>
@@ -99,72 +98,5 @@ namespace Game.MenuPages
         }
 
         private static int Days(DeletionWarningInfo wait) => (int)Math.Max(1, Math.Round(wait.WaitMs / 86_400_000.0));
-    }
-
-    /// <summary>
-    /// Everything is gone. The desk opens it by itself, wherever the player is (MenuDesk.GonePlace). While this stands GameConnection is signed out: whoever asks the server for something, the page below, the
-    /// app coming back to the front or Here, sends nothing and logs nobody in. Only the button begins a new game, on the same phone.
-    /// </summary>
-    public sealed class GonePopUp : MenuPopUp
-    {
-        /// <summary>Holds the secret of this phone. Set in MenuPagesFeature, by a test in the test.</summary>
-        public static Func<DeviceAccount>? Phone { get; set; }
-
-        private bool _begins;
-
-        public override bool HasClose => false;
-
-        public override IEnumerable<Element> Parts()
-        {
-            var words = Desk.Words;
-            yield return Make.Part("Box", "pop-up", "middle", 60, 740, 960, 780, e => (e.Text, e.Text2) = (words.Text(TextIds.Gone), words.Text(TextIds.GoneAbout)));
-            yield return Make.Part("NewGame", "main-button", "middle", 330, 1350, 420, 130, e => (e.Text, e.State) = (words.Text(TextIds.NewGame), _begins ? State.Loading : State.Normal));
-        }
-
-        public override void Tapped(string id)
-        {
-            if (id != "NewGame" || _begins) return;
-            _begins = true;
-            Show();
-            BeginAsync();
-        }
-
-        /// <summary>
-        /// The menus begin again from Home, with nothing of the old player: that is what another name in SignIn does. The same name
-        /// can come back too: then the deletion had never arrived, and that has to be said.
-        /// </summary>
-        private async void BeginAsync()
-        {
-            var words = Desk.Words;
-            string? why = null;
-            var old = Desk.Server.DeletedPlayer;
-            try
-            {
-                var phone = (Phone ?? throw new InvalidOperationException("nobody said where the secret is"))();
-                // The old account is gone, and the player has just asked for a new one: a lost secret stops nobody here.
-                var secret = phone.StartAnew();
-                if (secret.State == SecretState.Found)
-                {
-                    // Not a second time when only what follows had no answer.
-                    if (Desk.Server.IsSignedOut) phone.Remember((await Desk.Server.SignInAnewAsync(secret.Secret!)).PlayerId);
-                    var state = await Desk.Server.Service<IPlayerService>().GetState();
-                    var clock = new ServerClock(state.ServerTimeMs);
-                    Desk.Close(this);
-                    if (state.PlayerId == old)
-                    {
-                        Desk.Open(new MessagePopUp(words.Text(TextIds.StillThere), words.Text(TextIds.StillThereAbout), words.Text(Menu.TextIds.Close)));
-                        Desk.Refresh();
-                    }
-                    SignIn.Enter(state.PlayerId, () => clock.Now);
-                    return;
-                }
-                why = words.Text(TextIds.PhoneLocked);
-            }
-            catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.NoAnswer) { why = words.Text(Menu.TextIds.OfflineBody); }
-            catch (RpcException) { why = words.Text(Menu.TextIds.TroubleBody); }
-            _begins = false;
-            Show();
-            Desk.Open(new MessagePopUp(words.Text(TextIds.NewGame), why, words.Text(Menu.TextIds.Close)));
-        }
     }
 }

@@ -32,8 +32,11 @@ public sealed class RealServerTests(PostgresFixture postgres) : IDisposable
         var before = DateTimeOffset.UtcNow.AddSeconds(-5);
         await flow.RunAsync();
 
+        // The first start asks for the month and year of birth (T-089).
+        Assert.Equal(StartStep.AgeQuestion, flow.Step);
+        Assert.Equal(["Login", "GetPrivacy", "Open", "GetState"], wire.Calls);
+        await AnswerAsync(flow, 1998);
         Assert.Equal(StartStep.Ready, flow.Step);
-        Assert.Equal(["Login", "Open", "GetState"], wire.Calls);
         Assert.Equal(1, flow.State!.PlayerRank);
         Assert.InRange(flow.Clock!.Now, before, before.AddMinutes(2));
         Assert.Equal(1, await CountAsync("SELECT count(*) FROM players WHERE id = @player", flow.State.PlayerId));
@@ -62,7 +65,7 @@ public sealed class RealServerTests(PostgresFixture postgres) : IDisposable
 
         var (next, nextWire) = App();
         await next.RunAsync();
-        Assert.Equal(["Login", "Open", "Open", "GetState"], nextWire.Calls);
+        Assert.Equal(["Login", "Open", "GetPrivacy", "Open", "GetState"], nextWire.Calls);
         Assert.Equal(sent[0].Bytes, nextWire.Sent[1].Bytes);
         // One for the login, one for the Open of this start, none for the one that was repeated.
         Assert.Equal(ids + 3, await CountAsync("SELECT count(*) FROM requests WHERE player_id = @player", player));
@@ -77,7 +80,7 @@ public sealed class RealServerTests(PostgresFixture postgres) : IDisposable
         await flow.RunAsync();
         Assert.Equal(StartStep.Offline, flow.Step);
         await flow.RunAsync();
-        Assert.Equal(StartStep.Ready, flow.Step);
+        Assert.Equal(StartStep.AgeQuestion, flow.Step);
         Assert.All(wire.Sent[..5], s => Assert.Equal(wire.Sent[0].Bytes, s.Bytes));
     }
 
@@ -87,13 +90,68 @@ public sealed class RealServerTests(PostgresFixture postgres) : IDisposable
     {
         var (flow, wire) = App();
         await flow.RunAsync();
+        await AnswerAsync(flow, 1998);
         using (var other = postgres.Server.Connect())
             await other.Account.Login(new LoginRequest { RequestId = Guid.NewGuid(), DeviceSecret = _store.Secret! });
 
         await flow.RefreshAsync();
 
         Assert.Equal(StartStep.Ready, flow.Step);
-        Assert.Equal(["Login", "Open", "GetState", "GetState", "Login", "GetState", "Open"], wire.Calls);
+        Assert.Equal(["Login", "GetPrivacy", "Open", "GetState", "AnswerAge", "GetState", "Login", "GetState", "Open"], wire.Calls);
+    }
+
+    /// <summary>
+    /// The real rules behind StartFlowTests: without an answer only what the youngest may do is open. The answer leaves a band, on the
+    /// phone too, and never the date. Then the account is deleted and the answer gets lost: the next start sends nothing, Start finds
+    /// it out, nothing is deleted twice, and the same phone is no way to another age.
+    /// </summary>
+    [Fact]
+    public async Task TheAgeQuestionAndADeletionWhoseAnswerIsLost()
+    {
+        var (flow, wire) = App(notes: true);
+        await flow.RunAsync();
+        var old = flow.State!.PlayerId;
+        var before = await wire.Server.Service<IPrivacyService>().GetPrivacy();
+        Assert.False(before.AgeAnswered);
+        Assert.Null(before.Band);
+        Assert.NotEmpty(before.Doors);
+        Assert.All(before.Doors, d => Assert.False(d.IsOpen));
+        // The app is closed before it hears that the answer arrived. The next start sends the same one and asks nothing.
+        wire.LoseAnswers = 4;
+        await AnswerAsync(flow, DateTime.UtcNow.Year - 10);
+        Assert.Equal(StartStep.Offline, flow.Step);
+        (flow, wire) = App(notes: true);
+        await flow.RunAsync();
+        Assert.Contains("AnswerAge", wire.Calls);
+        Assert.Equal(StartStep.Ready, flow.Step);
+        Assert.Empty(Directory.GetFiles(Path.Combine(_folder, "waiting")));
+        Assert.Equal(PlayerAgeBand.Child, (await wire.Server.Service<IPrivacyService>().GetPrivacy()).Band);
+        Assert.Equal("Child", File.ReadAllText(Path.Combine(_folder, "start", "age-band.txt")));
+
+        var seen = await wire.Server.Service<IPrivacyService>().GetDeletionWarning(new GetDeletionWarningRequest { Choice = DeletionChoice.Now });
+        wire.LoseAnswers = 4;
+        await Assert.ThrowsAsync<RpcException>(async () => await wire.Server.Service<IPrivacyService>().DeleteAccount(
+            new DeleteAccountRequest { RequestId = Guid.NewGuid(), Choice = DeletionChoice.Now, Seen = seen }));
+        Assert.Equal(0, await CountAsync("SELECT count(*) FROM logins WHERE player_id = @player", old));
+
+        var (next, nextWire) = App(notes: true);
+        await next.RunAsync();
+        Assert.Equal(StartStep.AccountUnsure, next.Step);
+        Assert.Empty(nextWire.Calls);
+        await next.StartAsync();
+        Assert.Equal(StartStep.NewGame, next.Step);
+        Assert.NotEqual(old, next.State!.PlayerId);
+        Assert.DoesNotContain("DeleteAccount", nextWire.Calls);
+        await next.GoOn();
+        Assert.Equal(StartStep.AgeQuestion, next.Step);
+        await AnswerAsync(next, 1990);
+        Assert.Equal(StartStep.Ready, next.Step);
+        Assert.Equal(PlayerAgeBand.Child, (await nextWire.Server.Service<IPrivacyService>().GetPrivacy()).Band);
+    }
+
+    private static async Task AnswerAsync(StartFlow flow, int year)
+    {
+        foreach (var tap in new[] { "month-1", "next" }.Concat(year.ToString(System.Globalization.CultureInfo.InvariantCulture).Select(d => "year-" + d)).Concat(["next", "send"])) await flow.TapAgeAsync(tap);
     }
 
     /// <summary>The real answer to a call that this server does not have. The app takes it for "update required".</summary>
@@ -125,13 +183,13 @@ public sealed class RealServerTests(PostgresFixture postgres) : IDisposable
     }
 
     /// <summary>The app is started: the same phone, a new process.</summary>
-    private (StartFlow Flow, LossyWire Wire) App(string? address = null)
+    private (StartFlow Flow, LossyWire Wire) App(string? address = null, bool notes = false)
     {
         static long NowMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var wire = new LossyWire(Channel(address ?? Address()).CreateCallInvoker());
         var waiting = new WaitingRequests(Path.Combine(_folder, "waiting"), "1.0", NowMs, _ => { });
         wire.Server = new GameConnection(wire, waiting, NowMs, (_, _) => Task.CompletedTask);
-        return (new StartFlow(new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { }), wire.Server, _ => { }), wire);
+        return (new StartFlow(new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { }), wire.Server, _ => { }, notes ? new PhoneNotes(Path.Combine(_folder, "start"), _ => { }) : null), wire);
     }
 
     private string Address() => postgres.Server.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single();
