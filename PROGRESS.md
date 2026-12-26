@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T17:05Z | T-023 merged, T-029 started
+Heartbeat: 2026-12-26T17:05Z | Next free ticket
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -41,7 +41,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-092 |
+| Ticket | T-093 |
 | Ruling | R65 |
 
 ## Waiting
