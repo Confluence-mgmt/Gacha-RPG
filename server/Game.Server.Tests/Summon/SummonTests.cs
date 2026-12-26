@@ -262,7 +262,7 @@ public sealed class SummonTests : IClassFixture<SummonServer>, IDisposable
             case "page of nobody": request.SeenPulls = 2; break;
             case "no version": request.Version = null!; break;
             case "made up": request.BannerId = "lim_z"; break;
-            case "taken out": GoLive(_server, Changed("lim_a", null)); break;
+            case "taken out": Times(-48, -24); GoLive(_server, Changed("lim_a", null)); break; // over first: an open one stays (ruling R52)
             case "no banner": request.BannerId = null!; break;
             case "too poor for six": break;
             default: throw new ArgumentOutOfRangeException(nameof(what));

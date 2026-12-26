@@ -1,0 +1,52 @@
+@page
+@model NumbersModel
+@{ ViewData["Title"] = "Numbers"; }
+<p>Each finished day, counted once a little after midnight. A day here is one of the world clock (UTC). These are sums: nothing here is about one person.</p>
+@if (Model.Rows.Count == 0)
+{
+  <p class="box">There is nothing yet. The first day appears here a few minutes after its midnight.</p>
+}
+else
+{
+  <div class="table"><table>
+    <tr><th>Day</th>@foreach (var number in Model.Shown)
+    {<th>@number.Name</th>}</tr>
+    @foreach (var (day, values) in Model.Rows)
+    {
+      <tr><td>@day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</td>@foreach (var value in values)
+      {<td>@value</td>}</tr>
+    }
+  </table></div>
+}
+<h2>What they mean</h2>
+<ul>
+  @foreach (var number in Model.Shown)
+  {
+    <li><strong>@number.Name:</strong> @number.Sentence</li>
+  }
+</ul>
+@foreach (var (number, day, parts) in Model.Splits)
+{
+  <h2>@number.Name on @day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</h2>
+  <p class="quiet">@number.Sentence</p>
+  @if (parts.Count == 0)
+  {
+    <p>None on this day.</p>
+    continue;
+  }
+  <div class="table"><table>
+    <tr><th>@number.By</th><th>@number.Name</th></tr>
+    @foreach (var (about, value) in parts)
+    {
+      <tr><td>@about</td><td>@value</td></tr>
+    }
+  </table></div>
+}
+<h2>Not counted yet</h2>
+<p>Nothing on the server writes these down so far. That is not the same as zero.</p>
+<ul>
+  @foreach (var number in Model.NotThere)
+  {
+    <li><strong>@number.Name:</strong> @NumbersModel.NotCounted. @number.Sentence</li>
+  }
+</ul>

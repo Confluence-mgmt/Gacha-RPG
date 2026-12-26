@@ -10,8 +10,10 @@ internal sealed class SummonFeature : IFeature
     {
         services.AddSingleton(new SummonDice(RandomNumberGenerator.GetInt32));
         services.AddScoped(s => SummonTerms.From(s.GetRequiredService<GameConfig>()));
-        services.AddScoped<SummonBook>();
+        services.AddSingleton<BannerShelf>();
+        services.AddScoped(s => s.GetRequiredService<BannerShelf>().Of(s.GetRequiredService<GameConfig>(), s.GetRequiredService<SummonTerms>()));
         services.AddHostedService<CheckAtStart>();
+        services.AddHostedService<BannerPromises>();
     }
 
     /// <summary>The server does not start with a banner that must never open.</summary>

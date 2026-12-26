@@ -48,11 +48,12 @@ internal sealed record GiftOrder(Guid Id, Guid? Player, IReadOnlyList<GiftLine> 
 
     /// <summary>Whether a slip would hurt, or many small ones. In numbers without a limit, so that nothing huge can look small.</summary>
     /// <param name="recent">What was given in the last 24 hours.</param>
-    public static bool IsLarge(IEnumerable<GiftLine> lines, long players, IReadOnlyDictionary<GiftSort, BigInteger> recent, AdminSettings settings)
+    /// <param name="times">How many times the limit it may come to.</param>
+    public static bool IsLarge(IEnumerable<GiftLine> lines, long players, IReadOnlyDictionary<GiftSort, BigInteger> recent, AdminSettings settings, int times = 1)
     {
         var sums = new Dictionary<GiftSort, BigInteger>();
         Add(sums, lines, players);
-        return sums.Any(sum => sum.Value + recent.GetValueOrDefault(sum.Key) > LimitOf(sum.Key, settings));
+        return sums.Any(sum => sum.Value + recent.GetValueOrDefault(sum.Key) > (BigInteger)LimitOf(sum.Key, settings) * times);
     }
 
     public static void Add(Dictionary<GiftSort, BigInteger> sums, IEnumerable<GiftLine> lines, long players)

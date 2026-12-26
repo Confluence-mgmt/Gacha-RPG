@@ -1,17 +1,33 @@
-# Unity on GitHub's machines (R8, R24, R32). One run for each new number in client/ci/run-number.txt on main, or by hand on main.
+# Unity on GitHub's machines (R8, R24, R32, R53). One run for each merge into main that changes what Unity reads, or by hand on main.
 # Never for a pull request from a copy of the repo. A branch of ours could change this file: only the environment below, limited to
 # main, stops that (QUESTIONS.md, 1).
-# Only actions from GitHub itself. More in client/README.md.
+# Only actions from GitHub itself, each by its full commit: a tag can be moved to other code. More in client/README.md.
 name: client
 on:
   push:
     branches: [main]
-    paths: [client/ci/run-number.txt]
+    # What ci/prepare.sh and Unity read. UnityJobTests.StartsForTheApp knows when something is missing here. A run takes main as it is
+    # then, so it also tests what came in with merges that started none.
+    paths:
+      - client/**
+      - '!client/**/*.md'
+      - sim/Game.Sim/**
+      - sim/Game.Sim.Analyzers/**
+      - shared/Game.Config/**
+      - shared/Game.Contracts/**
+      - shared/Game.Strings/**
+      - Directory.Build.props
+      - Directory.Packages.props
+      - global.json
+      - scripts/setup.sh
+      - .github/workflows/client.yml
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read # how the runs before this one ended: ci/sign_in.py
 concurrency:
-  group: unity # one machine at a time holds the licence, in the whole repo
+  # One machine at a time holds the licence, in the whole repo. While one runs, only the newest of the others waits: GitHub's default.
+  group: unity
   cancel-in-progress: false # a run that is cut off could not give it back
 jobs:
   unity:
@@ -21,9 +37,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      # First of all, and without the login. A refused one is never tried again by itself: the account could be locked.
+      - name: Was the last sign-in refused
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I client/ci/sign_in.py guard
       - run: bash scripts/setup.sh
       - run: bash client/ci/prepare.sh
       - run: bash client/ci/install-unity.sh
@@ -61,7 +82,7 @@ jobs:
         run: python3 -I client/ci/handover.py "$RUNNER_TEMP/from-unity"
       - name: Hand it over
         if: always() && steps.handover.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: from-unity
           path: ${{ runner.temp }}/from-unity

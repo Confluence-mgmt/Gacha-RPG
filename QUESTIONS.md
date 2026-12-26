@@ -7,6 +7,8 @@ Only money, legal agreements, public or irreversible steps, and taste.
 | # | Question | Why it matters | My suggestion |
 |---|---|---|---|
 | 1 | Optional, two minutes: on GitHub under Settings, Environments, open `unity`, allow only the branch `main`, and move the Unity secrets there | Until then, anybody with write access to the repo could read the login | Today that is only you and this project's agents, so it can wait |
+| 2 | Optional, one minute: on GitHub under Settings, Actions, General, "Approval for running fork pull request workflows": choose "Require approval for all external contributors" | The repo is public. Without it a stranger may be able to cut off a running Unity test. They cannot read anything | Do it together with number 1 |
+| 3 | Which look: A Bell Foundry (dark, metal, glow), B Sky Chart (paper and ink), C Island Festival (bright, comic)? Pictures and clips came in the chat on 26 December | Every screen, character and effect is built on it | A. Work goes on with A until you say otherwise |
 
 ## Decided while you were away
 
