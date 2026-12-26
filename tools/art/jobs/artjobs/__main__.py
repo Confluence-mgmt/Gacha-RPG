@@ -1,12 +1,13 @@
-"""Art jobs: one approved still and one action in, one clip and its asset.json out. Or words and references in, one still out.
+"""Art jobs: a job file in, one picture or clip and its asset.json out. The kinds of jobs are in README.md.
 
   check  <job.json>             what a paid run would do and cost. Sends nothing
   run    <job.json> --pretend   the whole way with a pretend provider. Free, needs no key
-  run    <job.json> --send      the paid run. Needs FAL_KEY
+  run    <job.json> --send      the paid run. Needs FAL_KEY or PIXELLAB_KEY
   resume <job.json>             fetches a clip that was paid but did not come back in time
   close  <job.json> --why ...   ends a request the provider has lost. It stays counted as paid and as a try
   cancel <job.json>             asks the provider to stop. It stays counted as paid until a bill says otherwise
   still  ...                    takes a picture into art-src/ with its papers
+  frame  <clip's asset.json>    takes one frame out of a clip, as a guide for a pose
   review <asset.json> ...       approves or rejects, by the founder or a reviewer
   change <asset.json> ...       writes down an edit made by hand
   settle                        asks for the true cost of what was sent
@@ -21,6 +22,7 @@ import traceback
 from pathlib import Path
 
 from . import JOBS, PROJECT, SETTINGS, Refused, guard, keys, record, stills
+from .demo import poses
 from .job import JobFailed, Studio, load
 from .pretend import draw_still
 from .provider import ProviderError
@@ -38,7 +40,10 @@ def demo(root):
 
 def show(out, about):
     cost = about["cost"]
-    print(f"done: {out / about['file']['name']}\ntry {about['try']} of {SETTINGS['limits']['tries']}, {cost['usd']:.3f} USD ({cost['state']}){', pretend' if about['pretend'] else ''}\nnext: run.sh review {out / 'asset.json'}")
+    print(f"done: {out / about['file']['name']}\ntry {about['try']} of {SETTINGS['limits']['tries_trial' if 'trial' in about else 'tries']}, {cost['usd']:.3f} USD ({cost['state']}){', pretend' if about['pretend'] else ''}\nnext: run.sh review {out / 'asset.json'}")
+
+
+    for words in about.get("look_here", ()): print(f"look here: {words}")
 
 
 def main(words):
@@ -58,6 +63,10 @@ def main(words):
     for name in ("unit", "name", "file", "tool", "model", "prompt-file", "terms-page", "terms-read-on"): c.add_argument("--" + name, required=True)
     c.add_argument("--usd", type=float, required=True)
     c.add_argument("--reference", action="append", default=[], help="a recorded picture in art-src/ it was made from")
+    c = sub.add_parser("frame")
+    c.add_argument("paper", type=Path)
+    c.add_argument("--number", type=int, required=True, help="counted from 1")
+    c.add_argument("--name", required=True)
     c = sub.add_parser("review")
     c.add_argument("paper", type=Path)
     c.add_argument("--verdict", choices=("approved", "rejected"), required=True)
@@ -68,7 +77,9 @@ def main(words):
     c.add_argument("--what", dest="edit", required=True)
     c.add_argument("--by", choices=record.WHO, required=True)
     for name in ("settle", "status"): sub.add_parser(name).add_argument("--pretend", action="store_true")
-    sub.add_parser("demo").add_argument("folder", type=Path)
+    c = sub.add_parser("demo")
+    c.add_argument("folder", type=Path)
+    c.add_argument("--poses", action="store_true", help="key poses in the three ways of the trial, instead of a clip")
     sub.add_parser("fingerprint").add_argument("name")
     a = p.parse_args(words)
     root = a.root.resolve()
@@ -82,15 +93,20 @@ def main(words):
         else: print(f"closed as {about['outcome']}: {out / 'asset.json'}")
     elif a.what == "still":
         print(stills.add(root, a.unit, a.name, Path(a.file), a.tool, a.model, Path(a.prompt_file).read_text(encoding="utf-8").strip(), a.terms_page, a.terms_read_on, a.usd, a.reference))
+    elif a.what == "frame": print(stills.frame(root, a.paper.resolve(), a.number, a.name))
     elif a.what == "review": print(record.review(a.paper, a.verdict, a.by, a.why)["review"])
     elif a.what == "change": print(record.change(a.paper, a.edit, a.by)["changes"][-1])
     elif a.what == "settle": print(f"requests without a bill yet: {studio.settle()}")
     elif a.what == "status":
         for unit in studio.units():
             clips = studio.records(unit, "clips").values()
-            stills = studio.records(unit, "still").values()
-            print(f"{unit}: {studio.spent(unit):.2f} of {SETTINGS['limits']['usd_per_unit']:.2f} USD, {len(clips)} clips sent, {sum(map(record.approved, clips))} approved, {len(stills)} stills, {sum(map(record.approved, stills))} approved")
+            designs = studio.records(unit, "still").values()
+            print(f"{unit}: {studio.spent(unit):.2f} of {SETTINGS['limits']['usd_per_unit']:.2f} USD, {len(clips)} clips sent, {sum(map(record.approved, clips))} approved, {len(designs)} stills, {sum(map(record.approved, designs))} approved, {len(studio.records(unit, 'poses'))} poses")
         print(f"all: {sum(map(studio.spent, studio.units())):.2f} of {SETTINGS['limits']['usd_total']:.2f} USD")
+        print(f"trial: {sum(studio.spent(u, trial=True) for u in studio.units()):.2f} of {SETTINGS['limits']['usd_trial']:.2f} USD")
+    elif a.what == "demo" and a.poses:
+        about = poses(a.folder.resolve())
+        print(f"{sum(len(p) for way in about['ways'].values() for p in way.values())} poses in {len(about['ways'])} ways, pretend. The pretend ledger counts {about['pretend_usd']:.2f} USD")
     elif a.what == "demo": show(*demo(a.folder.resolve()))
     elif a.what == "fingerprint": print(guard.fingerprint(a.name))
 

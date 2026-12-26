@@ -4,7 +4,10 @@
     "usd_per_unit": 40,
     "usd_total": 120,
     "tries": 3,
-    "why": "R14 gives 150 USD of prepaid credit for the three units of the art gate. 40 a unit leaves 30 for style tests outside a unit. A normal unit is 13 clips x 3 tries x 3 seconds x about 0.11 USD = 13 USD."
+    "why": "R14 gives 150 USD of prepaid credit for the three units of the art gate. 40 a unit leaves 30 for style tests outside a unit. A normal unit is 13 clips x 3 tries x 3 seconds x about 0.11 USD = 13 USD. usd_trial: ruling R66 and T-094, what the trial of the ways may cost, all ways and units together. tries_trial: T-030 allows 4 tries a pose there. trial_open: as long as it is true, every pose, repair and the like must name its trial and so counts there. Set it to false when the person has chosen a way.",
+    "tries_trial": 4,
+    "usd_trial": 20,
+    "trial_open": true
   },
   "actions": {
     "idle": {
@@ -34,7 +37,20 @@
       "No visual effects: no glow, no sparks, no smoke, no trails, no text."
     ],
     "loop": "The last frame is the same as the first, so the movement repeats without a jump.",
-    "once": "The movement has a clear wind-up, one strong pose, and then settles back."
+    "once": "The movement has a clear wind-up, one strong pose, and then settles back.",
+    "pose": {
+      "start": "Picture 1 is the finished figure, true pixel art. The only change: ",
+      "guide": "Picture 2 is only a guide for where arms, legs and weapon are. Take no look, color, face or clothing from it.",
+      "always": [
+        "Everything else stays as in picture 1: the same face, hair, costume, weapon and colors, the same size of the figure, the same side it faces.",
+        "The weapon keeps its exact length and form. There is one weapon only, two arms and two legs.",
+        "The feet stay on the same ground line. The whole body and the weapon stay inside the picture.",
+        "The same square pixel grid as in picture 1: every pixel is one flat square of the same size, hard edges, no blur, no half pixels.",
+        "The flat plain background stays exactly as it is.",
+        "No light and no effects on or around the figure: no glow, no slash, no trail, no smear, no sparks, no shadow, no text."
+      ],
+      "repair": "Pixel art. Only the marked part changes: "
+    }
   },
   "terms": {
     "provider_page": "https://fal.ai/legal/terms-of-service",
@@ -49,7 +65,7 @@
   "billing_page": "https://api.fal.ai/v1/models/billing-events",
   "prices": {
     "about": "What the price page of each model said on the day we compared it with models.json. A paid run reads the page again and stops when the text changed. When the page cannot be read, the comparison is good for max_days. Another model: read its page, compare, add it here.",
-    "read_on": "2026-12-25",
+    "read_on": "2026-12-26",
     "max_days": 30,
     "texts": {
       "fal-ai/kling-video/v3/pro/image-to-video": "For every second of video you generated, you will be charged **$0.112** (audio off) or **$0.168** (audio on), if voice control is used while generating audio you will be charged **$0.196**. For example, a 5s video with audio on and voice control will cost **$0.98**",
@@ -65,7 +81,50 @@
       "bytedance/seedream/v5.5/text-to-image": "Billing is calculated per output image. Each image costs **$0.03** at **1K** or **1.5K**, **$0.0525** at **2K**, or **$0.1185** at **4K**. For custom dimensions, the rate is **$0.03** up to and including **2,601,123 pixels**, **$0.0525** up to and including **4,624,220 pixels**, and **$0.1185** up to and including **8,294,400 pixels** (3840×2160). For example, **2** output images cost **$0.06** at 1.5K, **$0.105** at 2K or **$0.237** at 4K. Size presets and custom sizes outside the supported range are billed at the tier of the image actually returned.",
       "bytedance/seedream/v5.5/edit": "Billing is calculated per output image, including an input-image fee for each output generated. Each output costs **$0.03** at **1K** or **1.5K**, **$0.0525** at **2K**, or **$0.1185** at **4K**, plus **$0.012 per input image per output**. For custom dimensions, the output rate is **$0.03** up to and including **2,601,123 pixels**, **$0.0525** up to and including **4,624,220 pixels**, and **$0.1185** up to and including **8,294,400 pixels** (3840×2160). For example, with **2 input images**, one output costs **$0.054** at 1.5K, **$0.0765** at 2K or **$0.1425** at 4K; two outputs cost **$0.108**, **$0.153** or **$0.285**, respectively.",
       "blackforestlabs/flux-3.1/text-to-image": "Your request will cost **$0.03** at 1K, **$0.06** at 2K, and **$0.28** at 4K per image. The price depends only on the selected `resolution`; aspect ratio does not change it.",
-      "blackforestlabs/flux-3.1/edit-image": "Your request will cost **$0.03** at 1K, **$0.06** at 2K, and **$0.28** at 4K per image. The price depends only on the selected `resolution`; aspect ratio and the number of reference images (up to 10) do not change it."
+      "blackforestlabs/flux-3.1/edit-image": "Your request will cost **$0.03** at 1K, **$0.06** at 2K, and **$0.28** at 4K per image. The price depends only on the selected `resolution`; aspect ratio and the number of reference images (up to 10) do not change it.",
+      "google/nano-banana-3/edit": "Text/thinking tokens (per 1M): **$1.764** input, **$8.823** output.\\\\nImage tokens (per 1M): **$1.764** input, **$35.294** output. Changing the **resolution** parameter significantly affects cost; by default we use **1K**.",
+      "openai/gpt-image-2.6/sunburst/edit": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\\\\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\\\\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001.)",
+      "openai/gpt-image-2.6/flare/edit": "Text tokens (per 1M): **$5.00** input, **$1.25** cached, **$10.00** output.\\\\nImage tokens (per 1M): **$8.00** input, **$2.00** cached, **$30.00** output. Changing the **quality** parameter significantly affects cost; by default we use **high**. Adjust it to your preference.\\\\nSee the description at the bottom of this page for more details on how much canonical image sizes cost. Total cost is rounded up to the closest hundredth of a cent ($0.0001.)",
+      "pixellab/edit-image-pro-flash": "Estimated Price* (USD) 32×32 : $0.023 64×64 : $0.023 128×128 : $0.028 256×256 : $0.041",
+      "pixellab/animate-with-skeleton-v3": "Estimated Price* (USD) any size, 3 frames : $0.0436 any size, 8 frames : $0.0513 any size, 15 frames : $0.0622",
+      "pixellab/inpaint-image-pro-flash": "Estimated Price* (USD) 32×32 : $0.023 64×64 : $0.024 128×128 : $0.028 256×256 : $0.041",
+      "pixellab/inpaint-v3": "Estimated Price* (USD) Up to 256×256 : $0.08 Up to 341×341 : $0.115 Up to 512×512 : $0.15",
+      "pixellab/image-to-pixelart-pro-flash": "Estimated Price* (USD) 512×512 source : $0.03 520×780 source : $0.023 1360×512 source : $0.019",
+      "pixellab/estimate-skeleton": "Estimated Price* (USD) 16x16 : $0.00511 64x64 : $0.00513 256x256 : $0.00516"
     }
+  },
+  "pictures": {
+    "about": "What a big picture model gets to see. A pixel still is enlarged by a whole number to the size it will give back, so that the grid is there from the start, and laid on the screen color that is furthest from its own colors.",
+    "small": 512,
+    "sides": {
+      "1K": 1024,
+      "2K": 2048,
+      "4K": 4096
+    },
+    "screens": [
+      [
+        0,
+        177,
+        64
+      ],
+      [
+        255,
+        0,
+        255
+      ],
+      [
+        0,
+        71,
+        255
+      ]
+    ]
+  },
+  "pixellab": {
+    "about": "The second seller. https://api.pixellab.ai/v2/openapi.json",
+    "terms_page": "https://www.pixellab.ai/termsofservice",
+    "terms_read": "2026-10-30",
+    "sentence": "You own the copyrights to your creations, permitting usage for both commercial and non-commercial purposes with no need for permission.",
+    "note": "We must not train models with the results. The API is for our own use, not for reselling.",
+    "price_page": "https://www.pixellab.ai/pixellab-api"
   }
 }

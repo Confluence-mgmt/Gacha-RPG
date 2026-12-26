@@ -1,0 +1,18 @@
+{
+  "kind": "repair",
+  "unit": "u01",
+  "action": "skill",
+  "pose": "wind_up",
+  "trial": "a",
+  "picture": "art-src/units/u01/poses/a-skill-wind_up/level-0-1/generated.png",
+  "boxes": [
+    [
+      900,
+      1200,
+      160,
+      140
+    ]
+  ],
+  "change": "a closed hand that holds the grip",
+  "model": "google/nano-banana-3/edit"
+}
