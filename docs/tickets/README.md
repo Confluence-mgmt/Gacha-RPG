@@ -56,7 +56,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
 | T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | merged |
-| T-051 | A thousand rooms of bots | parallel | T-050 | in flight |
+| T-051 | A thousand rooms of bots | parallel | T-050 | approved 75c46dc2a2ae129b5c0308fc7b8156ed724eb445 |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
@@ -83,9 +83,9 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
-| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | in flight |
-| T-079 | Units, equipment and growing | parallel | T-077 | in flight |
-| T-080 | Summon | parallel | T-028, T-077 | merged |
+| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | approved c66c148299cb4934c6a3af6dba17ec83b514311e |
+| T-079 | Units, equipment and growing | parallel | T-077 | approved a6daa927a5ac95907b9ec6eec0b7eac7be9d9ab3 |
+| T-080 | Summon | parallel | T-028, T-077 | approved 434b00f84414edd1b354254e057ec3be7d97bddd |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | in flight |
 | T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | todo |
 | T-083 | Real pictures out of Unity | serial | T-040 | merged |
@@ -96,4 +96,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | todo |
 | T-089 | The first start, and the start after a deletion | serial | T-081 | todo |
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | todo |
-| T-091 | A real list of words for names | parallel | T-055 | todo |
+| T-091 | A real list of words for names | parallel | T-055 | in flight |
