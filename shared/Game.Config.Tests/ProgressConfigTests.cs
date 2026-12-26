@@ -47,6 +47,10 @@ public class ProgressConfigTests
         ], Shipped.Story!.Unlocks.Select(row => ((UnlockFeature, string?, int?, int?, UnlockUnit?))(row.Feature, row.Stage, row.Chapter, row.Rank, row.Unit)));
     }
 
+    /// <summary>The highest rank that an unlock needs may be the last one of the table.</summary>
+    [Fact]
+    public void TheLastRankIsEnough() => Assert.Empty(new ConfigValidator().Check(Sample.Change(Sample.Shipped, "player_ranks", ranks => EndAt(ranks, 20))));
+
     /// <summary>Section 5.1: a choice of three, then stage 1-1, grow and wear, then 1-2 and 1-3.</summary>
     [Fact]
     public void FirstSession()
@@ -132,6 +136,13 @@ public class ProgressConfigTests
     private static (string, string, string, Action<JObject>) Free(string reason, Action<JObject> change) =>
         Rule("rules.firstSession.freeSummon", reason, rules => change((JObject)rules["firstSession"]!["freeSummon"]!));
 
+    private static void EndAt(JObject ranks, int last)
+    {
+        var stretches = (JArray)ranks["rules"]!["stretches"]!;
+        foreach (var stretch in stretches.Where(one => (int)one["from"]! >= last).ToArray()) stretch.Remove();
+        stretches.Last!["to"] = last;
+    }
+
     private static JToken Banner
     {
         get
@@ -174,6 +185,7 @@ public class ProgressConfigTests
         ["a feature that needs nothing"] = Rule("rules.unlocks", "Arena needs nothing", r => ((JObject)r["unlocks"]!.Single(row => (string?)row["feature"] == "arena")).Remove("rank")),
         ["a feature after no stage"] = Rule("rules.unlocks", "Shop: the stage of the story", r => r["unlocks"]!.Single(row => (string?)row["feature"] == "shop")["stage"] = "d_xp_1"),
         ["a feature after no chapter"] = Rule("rules.unlocks", "the story has no chapter 4", r => r["unlocks"]!.Single(row => (string?)row["feature"] == "awakening")["chapter"] = 4),
+        ["a feature after the last rank"] = ("player_ranks", "rules.unlocks", "WeeklyRaid never opens: it needs rank 20, and player_ranks.json ends at rank 19", r => EndAt(r, 19)),
         ["a feature for a unit that nobody can have"] = ("growth", "rules.unlocks", "Ascension never opens: no unit of the config gets so far", r => r["rules"]!["types"]!.Single(line => (string?)line["type"] == "ascended")["last"] = "awakened"),
         ["a first stage that is closed"] = Rule("rules.firstSession", "s1_3 is not open when it is its turn", r => r["firstSession"]!["laterStages"] = new JArray("s1_3")),
         ["a first stage of nowhere"] = Rule("rules.firstSession", "d_xp_1", r => r["firstSession"]!["laterStages"] = new JArray("d_xp_1")),

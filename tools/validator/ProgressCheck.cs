@@ -98,8 +98,11 @@ internal sealed partial class LinkCheck
             if (rules.Unlocks.Count(row => row.Feature == feature) is not 1 and var count) Bad("stages", "rules.unlocks", $"has {count} rows for {feature}, it needs one");
         // Whoever can be grown so far, from what a player gets.
         var last = tables.UnitTable.All.Select(unit => config.Growth?.Types.FirstOrDefault(line => line.Type == unit.Tier)?.Last ?? unit.Tier).DefaultIfEmpty(Tier.Star3).Max();
+        // A table with a fault of its own is named by PlayerRanks(), and where it ends is not known then.
+        var ranks = config.Ranks is { } table && table.Problems().Count == 0 ? table.Stretches[^1].To : (int?)null;
         foreach (var row in rules.Unlocks)
         {
+            if (row.Rank > ranks) Bad("stages", "rules.unlocks", $"{row.Feature} never opens: it needs rank {row.Rank}, and player_ranks.json ends at rank {ranks}");
             if (row is { Stage: null, Chapter: null, Rank: null, Unit: null }) Bad("stages", "rules.unlocks", $"{row.Feature} needs nothing");
             if (row.Stage is { } stage && story.All(s => s.Id != stage)) Need("stages", "rules.unlocks", false, $"{row.Feature}: the stage of the story \"{stage}\"");
             if (row.Chapter is { } chapter && !story.Any(s => s.Story is { HardOf: null } place && place.Chapter == chapter)) Bad("stages", "rules.unlocks", $"{row.Feature} never opens: the story has no chapter {chapter}");
