@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T09:43Z | T-077 on main
+Heartbeat: 2026-12-26T09:54Z | T-086 approved 76bd28c, T-083 letters on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-086 one connection at a time | worker | - | claude/T-086-connections | ../Gacha-RPG-T-086 |
+| T-086 one connection at a time (PR 100): approved at 76bd28c, merging | orchestrator | - | claude/T-086-connections | ../Gacha-RPG-T-086 |
 | T-051 a thousand rooms of bots (PR 97): review refused 7e35d5c, builder repairs the points at the end of the ticket | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-078 quests, stages and Prepare first (criteria 1 to 4), begun on top of T-077; results after T-021 | worker | - | claude/T-078-quests | ../Gacha-RPG-T-078 |
 | T-079 units, equipment and growing, begun on top of T-077 (b9736fe) | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-081 shop, menu, friends and town, begun on top of T-079 (ae16ca6: long lists) | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
 | T-021 battle controls (PR 95): review of 3eea863 asked for changes (4 medium, tests, places from the recording). Builder repairs, then my second round | builder | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
 | T-055 part 4 (missions, arena, rooms, raid, privacy, matchmaking): parts 1 to 3 are on main, builder joins main and goes on | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
-| T-083 letters of the menus (PR 101): approved at 9df719b, merging after PR 93. Closed when a Unity run is green with all pictures | orchestrator | - | claude/T-083-letters | ../Gacha-RPG-T-083 |
+| T-083: letters on main (PR 101). Unity did not compile Home for want of two references: guard and repair in claude/T-077-references (../Gacha-RPG-T-077). T-083 is closed when a Unity run is green with all pictures | orchestrator | - | claude/T-083-letters | ../Gacha-RPG-T-083 |
 
 ## Order into main
 
