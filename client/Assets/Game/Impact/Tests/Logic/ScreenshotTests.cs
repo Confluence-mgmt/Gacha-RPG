@@ -89,6 +89,7 @@ namespace Game.Impact.Tests
                     if (moment < (hits == 0 ? 0 : 2)) continue;
                     glass.Draw(show, effects);
                     glass.Save(Attacks.Picture($"{element}-{moment}.ppm"), true);
+                    if (moment == 3) glass.Save(Attacks.Picture($"{element}-color.ppm"), false);
                     drawn++;
                 }
                 Assert.AreEqual(6, drawn, element.ToString());

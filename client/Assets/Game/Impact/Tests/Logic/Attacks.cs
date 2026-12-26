@@ -48,10 +48,16 @@ namespace Game.Impact.Tests
         };
 
         /// <summary>Both sides have this one, so that a picture shows nothing else.</summary>
-        public static BattleSetup All(BattleSetup setup, Element element) => With(element)(setup) with
+        public static BattleSetup All(BattleSetup setup, Element element)
         {
-            Waves = setup.Waves.Select(w => w with { Enemies = w.Enemies.Select(e => e with { Unit = e.Unit with { Element = element } }).ToArray() }).ToArray(),
-        };
+            return setup with
+            {
+                Players = setup.Players.Select(p => p with { Unit = Turned(p.Unit) }).ToArray(),
+                Waves = setup.Waves.Select(w => w with { Enemies = w.Enemies.Select(e => e with { Unit = Turned(e.Unit) }).ToArray() }).ToArray(),
+            };
+
+            UnitConfig Turned(UnitConfig unit) => unit with { Element = element, Actions = unit.Actions.Select(a => a with { Element = element }).ToArray() };
+        }
 
         /// <summary>Taps the Arts of whoever can, one after the other, as fast as a finger does it.</summary>
         public static Action Tapping(Fight fight, int player = 0)

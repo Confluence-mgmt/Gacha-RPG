@@ -16,14 +16,15 @@ namespace Game.Effects
         /// <param name="t">How much of it has passed, 0 to 1.</param>
         public static void Draw(EffectPen pen, EffectLayer layer, float t, in EffectPlace at, FieldLayout layout)
         {
-            switch (pen.Element)
-            {
-                case Element.Fire: Fire(pen, layer, t, at, layout); break;
-                case Element.Water: Water(pen, layer, t, at, layout); break;
-                case Element.Earth: Earth(pen, layer, t, at, layout); break;
-                case Element.Light: Light(pen, layer, t, at, layout); break;
-                case Element.Dark: Dark(pen, layer, t, at, layout); break;
-            }
+            if (layer == EffectLayer.Spray) Spray(pen, t, at);
+            else switch (pen.Element)
+                {
+                    case Element.Fire: Fire(pen, layer, t, at, layout); break;
+                    case Element.Water: Water(pen, layer, t, at, layout); break;
+                    case Element.Earth: Earth(pen, layer, t, at, layout); break;
+                    case Element.Light: Light(pen, layer, t, at, layout); break;
+                    case Element.Dark: Dark(pen, layer, t, at, layout); break;
+                }
         }
 
         // ---- Fire curls
@@ -57,7 +58,7 @@ namespace Game.Effects
                             pen.Up(Tongue(t, i), x, y, way + 180 + ((i - 2) * 17), long_, long_ * .75f, .85f, .7f, i % 2 == 0);
                         }
                         pen.Put(EffectCell.Swirl, x, y, own * .55f, own * .55f, t * 300, 1, 1);
-                        Trail(pen, EffectCell.Ember, at, t, 5, own * .24f, 46);
+                        Trail(pen, EffectCell.Ember, at, t, 6, own * .16f, 46);
                         break;
                     }
                 case EffectLayer.Slash:
@@ -70,21 +71,20 @@ namespace Game.Effects
                     }
                     break;
                 case EffectLayer.Impact:
+                    // It goes up in flames: they stand on the ground round him, uneven, and lean away from the blow.
+                    Glow(pen, at.ToX, at.ToY, its * 2.1f, .4f * Fall(t, .1f));
+                    for (var i = 0; i < 7; i++)
                     {
-                        // It bursts open into curls.
-                        Glow(pen, at.ToX, at.ToY, its * 2.1f, .4f * Fall(t, .1f));
-                        for (var i = 0; i < 9; i++)
-                        {
-                            var high = its * (.7f + (.4f * pen.Dice(i))) * (.35f + (.65f * Settle(t * 1.8f)));
-                            var way = (i * 40) + (14 * pen.Dice(i + 20)) + (t * 34);
-                            // They stand round him, so that he stays in sight in the middle.
-                            var far = its * (.12f + (.2f * Settle(t * 1.8f)));
-                            pen.Up(Tongue(0, i), at.ToX + (Cos(way * Pi / 180) * far), at.ToY - (Sin(way * Pi / 180) * far), way, high, high * .72f, .8f * Fall(t, .4f), .75f, i % 2 == 0);
-                        }
-                        pen.Put(EffectCell.Swirl, at.ToX, at.ToY, its * .7f * (1 + t), its * .7f * (1 + t), t * 90, Fall(t, .15f), 1);
-                        Embers(pen, at.ToX, at.ToY + (its * .3f), its * 1.2f, t, 9, Fall(t, .5f));
-                        break;
+                        var side = Spread[i];
+                        pen.IsUnder = i < 3;
+                        var high = (i < 3 ? Math.Min(at.ToHigh * at.Scale, 400) * .8f : its) * (1.75f - (.75f * Math.Abs(side)) + (.4f * pen.Dice(i))) * (.4f + (.6f * Settle((t * 2.4f) - (.12f * pen.Dice(i + 9)))));
+                        var x = at.ToX + (side * its * .62f);
+                        if (i < 3) pen.Up(EffectCell.Flame, x, at.ToFeet + 12 - (its * .5f * t), 90 - (side * 16), high, high * .62f, .85f * Fall(t, .45f), .6f, i % 2 == 0);
+                        else pen.Up(Tongue(0, i), x, at.ToFeet + 16 - (its * .7f * t), 90 - (side * 26), high * .72f, high * .5f, .8f * Fall(t, .4f), .8f, side < 0);
                     }
+                    pen.IsUnder = false;
+                    Embers(pen, at.ToX, at.ToFeet - (its * .3f), its * 1.3f, t, 12, Fall(t, .5f));
+                    break;
                 case EffectLayer.Glow:
                     for (var i = 0; i < 4; i++)
                     {
@@ -106,27 +106,34 @@ namespace Game.Effects
                     break;
                 case EffectLayer.Screen:
                     Glow(pen, at.ToX, at.ToY, 1500, .6f * Fall(t, 0) * Fall(t, 0));
-                    for (var i = 0; i < 6; i++)
+                    for (var i = 0; i < 5; i++)
                     {
-                        // A wall of them from below, tall at the edges.
-                        var high = layout.FieldHeight * (.4f + (.07f * Math.Abs(i - 2.5f)) + (.08f * pen.Dice(i)));
-                        pen.Up(Tongue(0, i), layout.Width * (i + .5f) / 6, layout.FieldHeight + 30, 90, high, high * .85f, .75f * Goes(pen, t, i), .7f, i < 3);
+                        // A wall of them from below, no two alike and tall at the edges. Their feet are far below the field.
+                        var high = layout.FieldHeight * Walls[i];
+                        pen.Up(EffectCell.Flame, layout.Width * (Walls[i + 5] + (.05f * pen.Dice(i))), layout.FieldHeight + (high * .15f), 90 - (at.Way * 5), high, high * (.62f + (.16f * pen.Dice(i + 8))), .7f * Goes(pen, t, i), .8f, i % 2 == 0);
                     }
                     break;
             }
         }
 
+        /// <summary>From left to right, but never in even steps. The first three stand behind him.</summary>
+        private static readonly float[] Spread = { -.38f, .5f, .06f, -.95f, .98f, -.62f, .3f };
+
+        /// <summary>How high each large flame is, as a part of the field, and then where it stands.</summary>
+        private static readonly float[] Walls = { .74f, .36f, .47f, .3f, .62f, .02f, .27f, .5f, .7f, .93f };
+
         private static EffectCell Tongue(float t, int which) => EffectCell.Tongue1 + (((int)(t * 2) + which) % 4);
 
-        /// <summary>They rise and turn, and none goes straight.</summary>
+        /// <summary>They rise, and none goes straight.</summary>
         private static void Embers(EffectPen pen, float x, float feet, float wide, float t, int count, float light)
         {
             for (var i = 0; i < count; i++)
             {
                 var up = (t * (.8f + (.7f * pen.Dice(i + 40)))) + (.25f * pen.Dice(i + 50));
                 var sway = Sin((up * 5) + i) * wide * .14f;
-                var size = wide * (.13f + (.1f * pen.Dice(i + 60))) * (1.1f - Part(up * .8f));
-                pen.Put(EffectCell.Ember, x + ((pen.Dice(i + 70) - .5f) * wide * 1.1f) + sway, feet - (up * wide * 1.1f), size, size, (up * 260 * ((i % 2 * 2) - 1)), light, 1, 0, i % 2 == 0);
+                // Dots and short streaks in turns.
+                var size = wide * (.05f + (.05f * pen.Dice(i + 60))) * (1.1f - Part(up * .8f));
+                pen.Put(EffectCell.Ember, x + ((pen.Dice(i + 70) - .5f) * wide * 1.1f) + sway, feet - (up * wide * 1.1f), size * 1.5f, size * (i % 3 == 0 ? 1.5f : 4), Cos((up * 5) + i) * -24, light, 1);
             }
         }
 
@@ -148,7 +155,7 @@ namespace Game.Effects
                         pen.IsUnder = true;
                         pen.Put(EffectCell.Rings, at.X, y, wide, wide, (t * 130) + (i * 120), .7f * Fall(t, .82f), .7f);
                         pen.IsUnder = false;
-                        pen.Put(EffectCell.Arc1, at.X, y, wide, wide, 270 + (Sin((t * 9) + i) * 40), .7f * Fall(t, .82f), .7f);
+                        pen.Put(EffectCell.Arc, at.X, y, wide, wide, 270 + (Sin((t * 9) + i) * 40), .7f * Fall(t, .82f), .7f);
                     }
                     pen.Flat = 1;
                     Drops(pen, at.X, at.Feet - (own * .4f), own * .5f, 1 - t, 6, Fall(t, .85f));
@@ -160,7 +167,7 @@ namespace Game.Effects
                         var part = Part((t * 1.3f) - (i * .13f));
                         var (x, y, way) = OnTheWay(at, part, 20);
                         var size = own * (1.05f - (.2f * i)) * Rise(part, 6);
-                        pen.Put(i % 2 == 0 ? EffectCell.Arc1 : EffectCell.Arc2, x, y, size, size, way, part > 0 ? .95f - (.2f * i) : 0, .9f);
+                        pen.Put(EffectCell.Arc, x, y, size, size, way, part > 0 ? .95f - (.2f * i) : 0, .9f);
                     }
                     Trail(pen, EffectCell.Drop, at, t, 5, own * .16f, 20);
                     break;
@@ -170,23 +177,21 @@ namespace Game.Effects
                         // Large bows that sweep past him.
                         var size = its * (1.7f - (.4f * i)) * (.7f + (.3f * Settle(t * 3)));
                         var way = (at.Way > 0 ? 0 : 180) + ((at.Way > 0 ? -1 : 1) * Between(-55, 50, Settle((t * 1.6f) - (i * .15f))));
-                        pen.Put(EffectCell.Arc1 + i, at.ToX, at.ToY, size, size, way, .95f * Rise(t - (i * .12f), 8) * Fall(t, .55f), .9f);
+                        pen.Put(EffectCell.Arc, at.ToX, at.ToY, size, size, way, .95f * Rise(t - (i * .12f), 8) * Fall(t, .55f), .9f);
                     }
                     break;
                 case EffectLayer.Impact:
                     {
+                        // It is thrown up round him like a crown, opens and sinks.
                         Glow(pen, at.ToX, at.ToY, its * 1.9f, .35f * Fall(t, .1f));
-                        var wide = its * (.7f + (1.15f * Settle(t * 1.5f)));
-                        pen.Put(EffectCell.Rings, at.ToX, at.ToY, wide, wide, 40 + (t * 160), .8f * Fall(t, .4f), .7f);
-                        for (var i = 0; i < 5; i++)
-                        {
-                            // A crown of waves that opens upward and to both sides.
-                            var way = 18 + (i * 36);
-                            var far = its * (.2f + (.45f * Settle(t * 1.7f)));
-                            var size = its * (.62f + (.2f * pen.Dice(i))) * (.5f + (.5f * Settle(t * 2.4f)));
-                            pen.Put(i % 2 == 0 ? EffectCell.Arc1 : EffectCell.Arc2, at.ToX + (Cos(way * Pi / 180) * far), at.ToY - (Sin(way * Pi / 180) * far), size, size, way, .75f * Fall(t, .45f), .7f);
-                        }
-                        Splash(pen, EffectCell.Drop, at.ToX, at.ToY, its, t, 11, .17f, true);
+                        var tall = Math.Min(at.ToHigh * at.Scale, 380);
+                        var wide = tall * (.85f + (.6f * Settle(t * 1.8f)));
+                        var high = tall * 1.25f * Settle(t * 3.2f) * (1 - (.45f * t * t));
+                        pen.IsUnder = true;
+                        pen.Up(EffectCell.Crown, at.ToX, at.ToFeet + (its * .1f), 90, high * 1.25f, wide * 1.15f, Fall(t, .5f), .8f, true, .5f);
+                        pen.IsUnder = false;
+                        pen.Up(EffectCell.Crown, at.ToX, at.ToFeet + (its * .18f), 90, high * .72f, wide, .9f * Fall(t, .5f), .9f, false, .5f);
+                        Splash(pen, EffectCell.Drop, at.ToX, at.ToFeet - (its * .5f), its * 1.2f, t, 5, .24f, true);
                         break;
                     }
                 case EffectLayer.Glow:
@@ -194,9 +199,11 @@ namespace Game.Effects
                     {
                         var part = Part((t * 1.5f) - (i * .35f));
                         var wide = its * (.5f + (.75f * part));
-                        pen.Put(EffectCell.Rings, at.ToX, at.ToY, wide, wide, 200 - (part * 120), part > 0 ? .6f * Fall(part, .2f) : 0, .5f);
+                        (pen.IsUnder, pen.Flat) = (true, Floor);
+                        pen.Put(EffectCell.Rings, at.ToX, at.ToFeet, wide * 1.5f, wide * 1.5f, 200 - (part * 120), part > 0 ? .6f * Fall(part, .2f) : 0, .5f);
+                        (pen.IsUnder, pen.Flat) = (false, 1);
                     }
-                    Drops(pen, at.ToX, at.ToY, its * .6f, t, 6, Fall(t, .6f));
+                    Drops(pen, at.ToX, at.ToY, its * .75f, t, 4, Fall(t, .6f));
                     break;
                 case EffectLayer.Floor:
                     OnTheFloor(pen, at.ToX, at.ToFeet, its * 2.2f, .6f * Fall(t, .2f));
@@ -211,13 +218,13 @@ namespace Game.Effects
                     break;
                 case EffectLayer.Screen:
                     Glow(pen, at.ToX, at.ToY, 1500, .5f * Fall(t, 0) * Fall(t, 0));
-                    for (var i = 0; i < 4; i++)
                     {
-                        // Waves along the foot of the field, and one large bow over all of it.
-                        var wide = layout.Width * (.5f + (.06f * i));
-                        pen.Put(i % 2 == 0 ? EffectCell.Arc1 : EffectCell.Arc2, layout.Width * ((i + .5f) / 4), layout.FieldHeight - (60 * (i % 2)), wide, wide, 90 - (at.Way * 14), .75f * Goes(pen, t, i), .7f);
+                        // One wave out of the depth of the field, behind the figures. He stands in the hollow under its crest.
+                        var wide = layout.Width * 1.15f;
+                        pen.IsUnder = true;
+                        pen.Put(EffectCell.Wave, at.ToX - (at.Way * wide * .2f), at.ToY - (wide * .02f), wide, wide * .82f, 0, .95f * Goes(pen, t, 0), .85f, .85f, at.Way > 0);
+                        pen.IsUnder = false;
                     }
-                    pen.Put(EffectCell.Arc1, layout.Width / 2, layout.FieldHeight * .5f, layout.FieldHeight * .95f, layout.FieldHeight * .95f, at.Way > 0 ? 14 : 166, .6f * Fall(t, 0), .8f);
                     break;
             }
         }
@@ -273,23 +280,27 @@ namespace Game.Effects
                 case EffectLayer.Impact:
                     {
                         Glow(pen, at.ToX, at.ToY, its * 1.7f, .3f * Fall(t, .1f));
-                        for (var k = 0; k < 5; k++)
+                        for (var k = 0; k < 6; k++)
                         {
-                            var i = k < 2 ? k - 2 : k < 4 ? 4 - k : 0; // the outer ones first, the middle one before all
-                            var high = its * (1.35f - (.24f * Math.Abs(i))) * Jump(t * 9) * Fall(t, .55f);
-                            pen.Up(EffectCell.Spike1 + (k % 2), at.ToX + (i * its * .2f), at.ToFeet + 14, 90 - (i * 21), high, its * .52f, 1, Edge, i < 0, Solid);
+                            // Taller than he is. The tallest ones stand behind him, so he stays in sight.
+                            pen.IsUnder = k < 3;
+                            var high = (k < 3 ? Math.Min(at.ToHigh * at.Scale, 460) * Peaks[k] : its * Peaks[k]) * Jump((t * 9) - (k * .12f)) * Fall(t, .6f);
+                            pen.Up(EffectCell.Spike1 + (k % 2), at.ToX + (Peaks[k + 6] * its), at.ToFeet + (k < 3 ? -6 : 18), 90 - (Peaks[k + 6] * 24), high, Math.Min(high * .75f, its * 1.05f), 1.5f, Edge * 1.4f, Peaks[k + 6] < 0, Solid);
                         }
+                        pen.IsUnder = false;
                         for (var i = 0; i < 9; i++) Fly(pen, Rock(i), at.ToX, at.ToFeet - (its * .35f), its, t, i, 9, .3f, cover: Solid);
                         break;
                     }
                 case EffectLayer.Glow:
                     for (var i = 0; i < 6; i++)
                     {
-                        // What flew up comes down, bounces once and lies there.
-                        var size = its * (.18f + (.14f * pen.Dice(i)));
-                        var fall = Part((t * 2.6f) - (.5f * pen.Dice(i + 10)));
-                        var up = fall < 1 ? (1 - (fall * fall)) * its * .8f : Part(Sin(Part((t * 2.6f) - 1 - (.5f * pen.Dice(i + 10))) * Pi)) * its * .1f;
-                        pen.Put(Rock(i), at.ToX + (((i / 5f) - .5f) * its * 1.7f), at.ToFeet - up - (size * .3f), size, size, (i * 70) + (Part(fall) * 160), Rise(t, 12) * Fall(t, .75f), Edge, Solid);
+                        // What flew up comes down, bounces once and lies there, flat on the ground.
+                        var size = its * (.3f + (.2f * pen.Dice(i)));
+                        var fall = Part((t * 5) - (.6f * pen.Dice(i + 10)));
+                        var up = fall < 1 ? (1 - (fall * fall)) * its * .8f : Part(Sin(Part((t * 5) - 1 - (.6f * pen.Dice(i + 10))) * Pi)) * its * .08f;
+                        var side = ((i + (.6f * pen.Dice(i + 20))) / 5.5f) - .55f;
+                        pen.IsUnder = i % 3 == 1;
+                        pen.Put(Rock(i), at.ToX + (side * its * 2.5f), at.ToFeet + (pen.IsUnder ? -8 : 14 + (24 * pen.Dice(i + 30))) - up - (size * .28f), size, size * .8f, (i * 70) + (Part(fall) * 160), 1.1f * Rise(t, 12) * Fall(t, .8f), Edge, Solid);
                     }
                     break;
                 case EffectLayer.Floor:
@@ -297,10 +308,12 @@ namespace Game.Effects
                     Cracks(pen, at.ToX, at.ToFeet, its * 1.45f * (.6f + (.4f * Jump(t * 6))), 8, Fall(t, .5f));
                     break;
                 case EffectLayer.Screen:
-                    // The picture itself cracks, from him to every edge.
+                    // The ground of the whole field breaks, from where he stands.
                     Glow(pen, at.ToX, at.ToY, 1400, .4f * Fall(t, 0) * Fall(t, 0));
-                    for (var i = 0; i < 7; i++)
-                        pen.Along(EffectCell.Crack1 + (i % 2), at.ToX, at.ToY, (i * 51.4f) + (18 * pen.Dice(i)), layout.Width * (.75f + (.25f * pen.Dice(i + 9))), 330, .8f * Goes(pen, t, i), .5f, 0, i % 3 == 0);
+                    (pen.IsUnder, pen.Flat) = (true, Floor);
+                    for (var i = 0; i < 6; i++)
+                        pen.Along(EffectCell.Crack1 + (i % 2), at.ToX, at.ToFeet, (i * 60) + (34 * pen.Dice(i)), layout.Width * (.65f + (.45f * pen.Dice(i + 9))), 560, Chasm * Goes(pen, t, i), Lit, Deep, i % 3 == 0);
+                    (pen.IsUnder, pen.Flat) = (false, 1);
                     break;
             }
         }
@@ -308,13 +321,19 @@ namespace Game.Effects
         // Stone is no light: it hides what is behind it, and only its edges shine a little.
         private const float Edge = .35f, Solid = 1.6f;
 
+        // A crack is dark inside, and only its edge has light.
+        private const float Chasm = .16f, Lit = 2.6f, Deep = 7;
+
+        /// <summary>How high each spike is, and then how far beside him it stands.</summary>
+        private static readonly float[] Peaks = { 1.4f, 1.25f, 1.15f, 1.05f, .8f, 1.1f, .3f, -.62f, .95f, -.8f, .38f, 1.02f };
+
         private static EffectCell Rock(int which) => EffectCell.Rock1 + (which % 4);
 
         private static void Cracks(EffectPen pen, float x, float feet, float length, int count, float light)
         {
             (pen.IsUnder, pen.Flat) = (true, Floor);
             for (var i = 0; i < count; i++)
-                pen.Along(EffectCell.Crack1 + (i % 2), x, feet, (i * 360f / count) + (22 * pen.Dice(i + 30)), length * (.75f + (.35f * pen.Dice(i + 35))), length * .7f, light, .3f);
+                pen.Along(EffectCell.Crack1 + (i % 2), x, feet, (i * 360f / count) + (22 * pen.Dice(i + 30)), length * (.75f + (.35f * pen.Dice(i + 35))), length * .7f, Chasm * light, Lit, Deep);
             (pen.IsUnder, pen.Flat) = (false, 1);
         }
 
@@ -366,16 +385,19 @@ namespace Game.Effects
                 case EffectLayer.Impact:
                     {
                         Glow(pen, at.ToX, at.ToY, its * 1.8f, .3f * Fall(t, .1f));
-                        pen.Along(EffectCell.Ray, at.ToX, at.ToFeet - (its * 3), 270, its * 3.1f, its * .6f * Fall(t, .25f), .5f, .5f);
-                        for (var i = 0; i < 12; i++)
+                        pen.Along(EffectCell.Ray, at.ToX, at.ToFeet - (its * 3), 270, its * 3.1f, its * .5f * Fall(t, .25f), .5f, .4f);
+                        for (var i = 0; i < 15; i++)
                         {
-                            var long_ = its * (i % 2 == 0 ? 1.2f : .8f) * (.55f + (.45f * Settle(t * 2.5f)));
-                            var turn = (15 + (i * 30)) * Pi / 180;
-                            pen.Along(EffectCell.Ray, at.ToX + (Cos(turn) * its * .22f), at.ToY - (Sin(turn) * its * .22f), 15 + (i * 30), long_, its * .17f * Fall(t, .3f), .75f, .8f);
+                            // A few long and wide ones, and many as thin as a needle. They begin beside him, so his pose stays in sight.
+                            var isWide = i % 5 == 0;
+                            var long_ = its * (isWide ? 1.7f : .7f + (.5f * pen.Dice(i))) * (.55f + (.45f * Settle(t * 2.5f)));
+                            var way = 18 + (i * 24) + (12 * pen.Dice(i + 20));
+                            var turn = way * Pi / 180;
+                            pen.Along(EffectCell.Ray, at.ToX + (Cos(turn) * its * .34f), at.ToY - (Sin(turn) * its * .34f), way, long_, its * (isWide ? .3f : .07f) * Fall(t, .3f), .85f, .9f);
                         }
                         var wide = its * (.6f + (1.2f * Settle(t * 1.6f)));
                         pen.Put(EffectCell.Halo, at.ToX, at.ToY, wide, wide, t * 12, Fall(t, .35f), 1);
-                        pen.Put(EffectCell.Star, at.ToX, at.ToY, its * 2 * (1 - (.4f * t)), its * 2 * (1 - (.4f * t)), 0, Fall(t, .3f), 1);
+                        pen.Put(EffectCell.Star, at.ToX, at.ToY, its * 1.5f * (1 - (.5f * t)), its * 1.5f * (1 - (.5f * t)), 0, .8f * Fall(t, .05f) * Fall(t, .05f), 1);
                         Glints(pen, at.ToX, at.ToY, its, t, 7, Fall(t, .6f));
                         break;
                     }
@@ -395,11 +417,20 @@ namespace Game.Effects
                     break;
                 case EffectLayer.Screen:
                     Glow(pen, at.ToX, at.ToY, 1500, .6f * Fall(t, 0) * Fall(t, 0));
-                    for (var i = 0; i < 14; i++)
-                        pen.Along(EffectCell.Ray, at.ToX, at.ToY, (i * 25.7f) + (9 * pen.Dice(i)), layout.Width * (i % 2 == 0 ? 1.15f : .8f), i % 2 == 0 ? 190 : 110, .6f * Goes(pen, t, i), .7f);
+                    for (var i = 0; i < 18; i++)
+                    {
+                        // Four shafts, and thin ones between them.
+                        var isWide = i < 4;
+                        var way = isWide ? Shafts[i] + (10 * pen.Dice(i)) : ((i - 4) * 25.7f) + (18 * pen.Dice(i));
+                        // They begin beside him, or all of them together would be one white spot.
+                        var from = its * (isWide ? .3f : .55f);
+                        pen.Along(EffectCell.Ray, at.ToX + (Cos(way * Pi / 180) * from), at.ToY - (Sin(way * Pi / 180) * from), way, layout.Width * (isWide ? 1.35f : .5f + (.6f * pen.Dice(i + 30))), isWide ? 300 : 26 + (34 * pen.Dice(i + 60)), (isWide ? .62f : .8f) * Goes(pen, t, i), isWide ? .35f : .8f);
+                    }
                     break;
             }
         }
+
+        private static readonly float[] Shafts = { 40, 112, 200, 292 };
 
         private static void Glints(EffectPen pen, float x, float y, float wide, float t, int count, float light)
         {
@@ -415,6 +446,12 @@ namespace Game.Effects
         // ---- Dark smears
 
         private const float Dim = .5f, Black = .88f;
+
+        // Nearly nothing shines in a hole. Its rim does.
+        private const float Hole = .12f, Rim = 6.5f;
+
+        /// <summary>From where the strokes come: round him, and then over the field, there measured from where the party stands. Never in even steps.</summary>
+        private static readonly float[] Pulled = { 12, 58, 97, 158, 196, 251, 309, 62, 88, 131, 178, 232, 283 };
 
         private static void Dark(EffectPen pen, EffectLayer layer, float t, in EffectPlace at, FieldLayout layout)
         {
@@ -448,38 +485,51 @@ namespace Game.Effects
                     break;
                 case EffectLayer.Impact:
                     {
-                        // Three strokes, one over the other, and what sprays off them.
-                        var wide = its * (1 + (.5f * Settle(t * 2)));
-                        pen.Put(EffectCell.Blot, at.ToX, at.ToY, wide * 1.15f, wide * 1.15f, 25 + (t * 14), Dim * Fall(t, .55f), 1.6f, Black * 2);
-                        Stroke(pen, 1, at.ToX, at.ToY - (its * .05f), at.Way > 0 ? 28 : 152, its * 2.3f, its * .55f, t * 5, Fall(t, .5f));
-                        Stroke(pen, 0, at.ToX, at.ToY + (its * .05f), at.Way > 0 ? -34 : 214, its * 2.4f, its * .62f, (t * 5) - .35f, Fall(t, .5f));
-                        Stroke(pen, 2, at.ToX, at.ToY, 262, its * 1.9f, its * .42f, (t * 5) - .7f, Fall(t, .5f));
-                        for (var i = 0; i < 8; i++)
+                        // A light, and in the next moment a hole in it. It swallows him, draws the strokes in, and closes on itself.
+                        Glow(pen, at.ToX, at.ToY, its * 3.4f, 1.7f * Fall(t, 0) * Fall(t, 0));
+                        for (var i = 0; i < 7; i++)
                         {
-                            var way = (i * 45) + (30 * pen.Dice(i));
-                            var far = its * (.45f + (.75f * Settle(t * 1.5f) * (.6f + (.6f * pen.Dice(i + 10)))));
-                            pen.Along(EffectCell.Fleck, at.ToX + (Cos(way * Pi / 180) * far), at.ToY - (Sin(way * Pi / 180) * far), way, its * .4f, its * .16f, Dim * Fall(t, .45f), 1.6f, Black * 2);
+                            var way = Pulled[i] + (12 * pen.Dice(i));
+                            var turn = way * Pi / 180;
+                            var part = Part((t * 1.35f) - (.2f * pen.Dice(i + 10)));
+                            var far = its * (1.5f + (.6f * pen.Dice(i + 20))) * (1 - (part * part * .75f));
+                            pen.Along(Smear(i), at.ToX + (Cos(turn) * far), at.ToY - (Sin(turn) * far), way + 180, far, its * (.24f + (.3f * pen.Dice(i + 30))), Hole * Fall(t, .7f), Rim, Black * 8, i % 2 == 0);
                         }
+                        var wide = its * 1.95f * (.72f + (.28f * Settle(t * 7))) * (1 - Smooth((t - .3f) / .62f));
+                        pen.Put(EffectCell.Void, at.ToX, at.ToY, wide, wide, 25 - (t * 80), Hole, Rim, Black * 9);
                         break;
                     }
                 case EffectLayer.Glow:
-                    for (var i = 0; i < 4; i++)
+                    for (var i = 0; i < 5; i++)
                     {
-                        // It runs down.
-                        var long_ = its * (.55f + (.35f * pen.Dice(i))) * (.4f + (.6f * Settle(t * 1.5f)));
-                        pen.Along(Smear(i), at.ToX + ((i - 1.5f) * its * .3f), at.ToFeet - (its * .95f) + (t * its * .25f), 270, long_, its * .24f, Dim * .9f * Rise(t, 8) * Fall(t, .55f), 1.1f, Black * 2, i % 2 == 0);
+                        // It drips off him, each drop at its own time and with its own length, and runs dry above.
+                        var part = Part((t * 1.7f) - (.5f * pen.Dice(i + 5)));
+                        var long_ = its * (.35f + (.6f * pen.Dice(i))) * Settle(part * 2) * (1 - (.5f * part));
+                        var x = at.ToX + ((((i + (.8f * pen.Dice(i + 15))) / 5) - .5f) * its * 1.15f);
+                        var low = at.ToFeet - (its * (.85f - (.3f * pen.Dice(i + 25)))) + (part * part * its * .8f) + long_;
+                        pen.Along(Smear(i), x, low - long_, 270, long_, its * (.12f + (.1f * pen.Dice(i + 35))), Hole * Fall(part, .75f), Rim, Black * 8, i % 2 == 0);
+                    }
+                    for (var i = 0; i < 5; i++)
+                    {
+                        // What is left of it comes loose and goes up.
+                        var size = its * (.34f - (.24f * t)) * (.6f + (.6f * pen.Dice(i + 40)));
+                        pen.Put(EffectCell.Fleck, at.ToX + ((pen.Dice(i + 45) - .5f) * its * 1.5f) + (Sin((t * 5) + i) * 16), at.ToY + (its * .3f) - (t * its * (.7f + (.8f * pen.Dice(i + 50)))), size, size * .5f, 60 + (60 * pen.Dice(i + 55)), Hole * Rise(t, 7) * Fall(t, .5f), Rim, Black * 8);
                     }
                     break;
                 case EffectLayer.Floor:
                     Puddle(pen, at.ToX, at.ToFeet, its * 2.3f * (.5f + (.5f * Settle(t * 3))), t, Fall(t, .55f));
                     break;
                 case EffectLayer.Screen:
-                    // Someone wipes over the picture from both sides.
-                    for (var i = 0; i < 5; i++)
+                    // Everything is pulled to him. No stroke comes from where the party stands.
+                    Glow(pen, at.ToX, at.ToY, 1500, .9f * Fall(t, 0) * Fall(t, 0) * Fall(t, 0));
+                    var from = (float)Math.Atan2(at.ToFeet - at.Feet, at.X - at.ToX) * 180 / Pi;
+                    for (var i = 0; i < 6; i++)
                     {
-                        var isLeft = i % 2 == 0;
-                        var long_ = layout.Width * (.62f + (.3f * pen.Dice(i)));
-                        pen.Along(Smear(i), isLeft ? -60 : layout.Width + 60, layout.FieldHeight * ((i + .6f) / 5.2f), (isLeft ? 0 : 180) + ((pen.Dice(i + 5) - .5f) * 24), long_, 300, Dim * Goes(pen, t, i), 1.6f, 1.7f, i > 2);
+                        var way = from + Pulled[i + 7] + (14 * pen.Dice(i));
+                        var turn = way * Pi / 180;
+                        var long_ = layout.Width * (.5f + (.35f * pen.Dice(i + 5)));
+                        var near = its * .3f;
+                        pen.Along(Smear(i), at.ToX + (Cos(turn) * (long_ + near)), at.ToY - (Sin(turn) * (long_ + near)), way + 180, long_, 150 + (170 * pen.Dice(i + 11)), Hole * 1.4f * Goes(pen, t, i), Rim, Black * 6, i % 2 == 0);
                     }
                     break;
             }
@@ -498,8 +548,7 @@ namespace Game.Effects
         private static void Puddle(EffectPen pen, float x, float feet, float wide, float t, float light)
         {
             (pen.IsUnder, pen.Flat) = (true, Floor);
-            pen.Put(EffectCell.Blot, x, feet, wide, wide, t * 40, Dim * light, 1.4f, Black * 2);
-            pen.Along(EffectCell.Smear2, x - (wide * .55f), feet, 8, wide * 1.1f, wide * .5f, Dim * light, 1.2f, Black * 2);
+            pen.Put(EffectCell.Void, x, feet, wide, wide, -t * 60, Hole * light, Rim * .7f, Black * 9);
             (pen.IsUnder, pen.Flat) = (false, 1);
         }
 
@@ -510,6 +559,25 @@ namespace Game.Effects
         private static float Goes(EffectPen pen, float t, int which) => 1 - Smooth((t - (.25f * pen.Dice(which + 100))) / .75f);
 
         // ---- For all of them
+
+        /// <summary>What flies off at a hit without an effect of its own: a few pieces that only this element has.</summary>
+        private static void Spray(EffectPen pen, float t, in EffectPlace at)
+        {
+            var its = Size(at.ToHigh);
+            for (var i = 0; i < 6; i++)
+            {
+                float way = (i * 60) + (50 * pen.Dice(i)), turn = way * Pi / 180, far = its * (.2f + (.55f * Settle(t * 1.4f) * (.5f + (.5f * pen.Dice(i + 10)))));
+                float x = at.ToX + (Cos(turn) * far), y = at.ToY - (Sin(turn) * far), size = its * (.12f + (.09f * pen.Dice(i + 20))) * (1 - (.5f * t)), light = Fall(t, .4f);
+                switch (pen.Element)
+                {
+                    case Element.Fire: pen.Put(EffectCell.Ember, x, y - (its * .3f * t), size * .7f, size * (i % 2 == 0 ? .7f : 1.7f), 0, light, .8f); break;
+                    case Element.Water: pen.Put(EffectCell.Drop, x, y + (its * .5f * t * t), size, size * 1.2f, 0, light, .8f); break;
+                    case Element.Earth: pen.Put(Rock(i), x, y + (its * .5f * t * t), size * 1.2f, size * 1.2f, way + (t * 200), light, Edge, Solid); break;
+                    case Element.Light: pen.Put(EffectCell.Glint, x, y, size * 1.5f, size * 1.5f, 0, light, .8f); break;
+                    case Element.Dark: pen.Along(EffectCell.Fleck, x, y, way + 180, size * 2.4f, size * .9f, Hole * light, Rim, Black * 8); break;
+                }
+            }
+        }
 
         private static void Glow(EffectPen pen, float x, float y, float wide, float light) => pen.Put(EffectCell.Shine, x, y, wide, wide, 0, light, 0);
 

@@ -17,8 +17,10 @@ namespace Game.Effects
         /// <summary>The most quads in one picture, for the buffers.</summary>
         public const int MostUnder = 96, MostOver = 320;
 
-        private const int MostRuns = 32;
-        private const float ImpactTicks = 12, GlowTicks = 26, FloorTicks = 24, GrowsIn = 4, Small = .7f;
+        private const int MostRuns = 48;
+        private const float ImpactTicks = 12, GlowTicks = 26, FloorTicks = 24, SprayTicks = 9, GrowsIn = 4, Small = .7f;
+
+        private static readonly EffectCue[] Sprays = Array.ConvertAll((Element[])Enum.GetValues(typeof(Element)), e => new EffectCue(EffectId.Spray(e), 0, 0, 0, 0, 0));
 
         private readonly Fight _fight;
         private readonly EffectBook _book;
@@ -96,11 +98,21 @@ namespace Game.Effects
             }
         }
 
+        /// <summary>A hit without an effect of its own, such as a basic attack.</summary>
+        /// <returns>False: it has no element, so nothing flies.</returns>
+        public bool Spray(int source, int target, Element element, bool isLit)
+        {
+            if (source < 0 || target < 0 || element == Element.Neutral) return false;
+            Start(Sprays[(int)element], source, target, _fight.Clock.Time, SprayTicks, isLit, 1);
+            return true;
+        }
+
         /// <summary>For good: light that came back later would be one more flash.</summary>
         public void NoScreen()
         {
             _screenAt = double.NegativeInfinity;
             HasScreen = false;
+            Under.DropScreen();
             Over.DropScreen();
         }
 

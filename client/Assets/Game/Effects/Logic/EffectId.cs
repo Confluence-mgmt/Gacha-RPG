@@ -3,8 +3,8 @@ using Game.Sim;
 
 namespace Game.Effects
 {
-    /// <summary>The six layers of an Arts (spec 15.5). A slash is a travel for somebody who stands beside his enemy.</summary>
-    public enum EffectLayer { Charge, Travel, Slash, Impact, Glow, Floor, Screen }
+    /// <summary>The six layers of an Arts (spec 15.5). A slash is a travel for somebody who stands beside his enemy. Spray flies off at any other hit.</summary>
+    public enum EffectLayer { Charge, Travel, Slash, Impact, Glow, Floor, Screen, Spray }
 
     /// <summary>What an id in animation.json says: fx_{element}_{layer}_{size}, such as fx_fire_slash_m.</summary>
     public readonly struct EffectId
@@ -27,6 +27,8 @@ namespace Game.Effects
 
         /// <summary>It begins with a hit of the fight and not with a picture.</summary>
         public bool ComesWithTheHit => Layer >= EffectLayer.Impact;
+
+        internal static EffectId Spray(Element element) => new EffectId(element, EffectLayer.Spray, 1);
 
         /// <returns>False: nobody can draw this one.</returns>
         public static bool TryRead(string id, out EffectId read)

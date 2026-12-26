@@ -243,7 +243,9 @@ namespace Game.Impact
                 if (!(KindOf(what) is { } kind)) continue;
                 var isAll = kind == StrikeKind.Last;
                 var brings = Brings(what);
-                Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor), (int)kind == strongest);
+                // A plain hit has a few pieces of its element in place of the plain sparks.
+                var flies = brings.OnTarget || (_effects != null && what.Type == BattleEventType.Hit && _effects.Spray(what.Source, what.Target, (Element)what.Kind, light.OnTarget));
+                Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest);
                 if ((int)kind == strongest) strongest = -1;
                 if (!brings.OnTarget && !brings.Floor && !brings.Screen) continue;
                 if (isWhole && brings.Screen) _shoneAt = _time;
@@ -281,12 +283,12 @@ namespace Game.Impact
             return (row.FlashSize > 0 && _guard.Ask(kind == StrikeKind.Basic ? _rules.Flashes.BasicMost : kind == StrikeKind.Skill || kind == StrikeKind.Critical ? _rules.Flashes.SkillMost : _rules.Flashes.PerSecond), false);
         }
 
-        private void Strike(StrikeKind kind, int source, int target, Element element, (bool OnTarget, bool Everywhere) light, (bool OnTarget, bool Floor) has, bool sounds)
+        private void Strike(StrikeKind kind, int source, int target, Element element, (bool OnTarget, bool Everywhere) light, (bool OnTarget, bool Floor, bool Sparks) has, bool sounds)
         {
             var row = _rules.Strikes.Of(kind);
             Struck?.Invoke(kind, source, target);
             if (_layout == null) return;
-            _hits.Strike(kind, row, source, target, element, light.OnTarget && !has.OnTarget, light.Everywhere, !has.OnTarget, !has.Floor, _time, _layout);
+            _hits.Strike(kind, row, source, target, element, light.OnTarget && !has.OnTarget, light.Everywhere, !has.Sparks, !has.Floor, _time, _layout);
             if (source >= 0 && !_fight.Figures[source].IsEnemy && IsArts(_fight.Figures[source].Unit.Action.Slot)) _struck[source] = true;
             if (light.Everywhere && kind != StrikeKind.Last) _shoneAt = _time;
             if (row.DarkMs > 0) _blackUntil = _fight.Clock.Time + (row.DarkMs / Ms * SimInfo.TicksPerSecond);

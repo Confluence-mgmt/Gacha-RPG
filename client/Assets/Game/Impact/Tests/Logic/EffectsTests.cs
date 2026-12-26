@@ -104,7 +104,8 @@ namespace Game.Impact.Tests
                 foreach (var sheet in new[] { effects.Under, effects.Over })
                     for (var i = 0; i < sheet.Count; i++)
                     {
-                        if (seen.ContainsKey(sheet.Quads[i].Layer)) continue;
+                        // Spray belongs to the plain hits, which go on beside the Arts.
+                        if (sheet.Quads[i].Layer == EffectLayer.Spray || seen.ContainsKey(sheet.Quads[i].Layer)) continue;
                         Assert.AreEqual(element, sheet.Quads[i].Element);
                         seen.Add(sheet.Quads[i].Layer, picture);
                     }

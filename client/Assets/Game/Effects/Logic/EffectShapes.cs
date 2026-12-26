@@ -15,10 +15,9 @@ namespace Game.Effects
             EffectCell.Tongue2 => Tongue(.25f, 1),
             EffectCell.Tongue3 => Tongue(.5f, 1),
             EffectCell.Tongue4 => Tongue(.75f, 1),
-            EffectCell.Ember => Tongue(.1f, 1.2f),
+            EffectCell.Ember => Ember,
             EffectCell.Swirl => Swirl,
-            EffectCell.Arc1 => Arc(1),
-            EffectCell.Arc2 => Arc(2),
+            EffectCell.Arc => Arc,
             EffectCell.Rings => Rings,
             EffectCell.Drop => Drop,
             EffectCell.Spike1 => Spike(0),
@@ -37,7 +36,10 @@ namespace Game.Effects
             EffectCell.Smear2 => Smear(17, .38f),
             EffectCell.Smear3 => Smear(41, .62f),
             EffectCell.Fleck => Smear(77, .5f),
-            EffectCell.Blot => Blot,
+            EffectCell.Void => Void,
+            EffectCell.Flame => Flame(),
+            EffectCell.Wave => Wave,
+            EffectCell.Crown => Crown,
             _ => Shine,
         };
 
@@ -64,6 +66,41 @@ namespace Game.Effects
             };
         }
 
+        /// <summary>A tall one: five pointed tips of uneven height out of one body, and what is hot in it fades on its way up.</summary>
+        private static Shape Flame()
+        {
+            var licks = new[]
+            {
+                new Lick(.02f, -.98f, 92, 1.98f, .34f, 17, .1f, 62), new Lick(-.26f, -1, 101, 1.45f, .27f, 19, .45f, 74), new Lick(.3f, -1, 80, 1.62f, .25f, 18, .62f, -66),
+                new Lick(-.5f, -1.02f, 108, .95f, .2f, 16, .2f, 58), new Lick(.55f, -1.02f, 74, 1, .19f, 18, .9f, -70),
+            };
+            return (x, y) =>
+            {
+                float inside = -9, wide = 1;
+                foreach (var lick in licks)
+                {
+                    var one = lick.At(x, y);
+                    if (inside < -8) (inside, wide) = (one.Inside, one.Wide);
+                    var near = Part(.5f + ((one.Inside - inside) / .12f));
+                    inside = Mix(inside, one.Inside, near) + (.06f * near * (1 - near));
+                    wide = Mix(wide, one.Wide, near);
+                }
+                var deep = Part(inside / Math.Max(.03f, wide));
+                var up = Part((y + 1) / 2);
+                // Its foot fades, so that it never stands on a straight edge.
+                var foot = Smooth(up * 5);
+                return (Soft(inside, .025f) * (.5f + (.5f * deep)) * (1 - (.35f * up)) * foot, Smooth((deep - .15f - (.45f * up)) / .5f) * Part(1.15f - (1.1f * up)) * foot);
+            };
+        }
+
+        /// <summary>A short streak: pointed below, round and hot above. Drawn as wide as high it is a dot.</summary>
+        private static (float, float) Ember(float x, float y)
+        {
+            var along = Part((y + .85f) / 1.4f);
+            var inside = (.3f * (float)Math.Sqrt(along)) - Far(x, Math.Max(0, y - .55f)) - (y < -.85f ? 1 : 0);
+            return (Soft(inside, .1f), Soft(inside - .1f, .12f));
+        }
+
         /// <summary>Four flames that chase each other round a hot middle.</summary>
         private static (float, float) Swirl(float x, float y)
         {
@@ -77,7 +114,7 @@ namespace Game.Effects
 
         // ---- Water arcs: smooth bows of one circle inside the other, and round drops
 
-        private static Shape Arc(int kind) => (x, y) =>
+        private static (float, float) Arc(float x, float y)
         {
             const float middle = -.32f;
             float far = Far(x - middle, y), turn = (float)Math.Atan2(y, x - middle);
@@ -86,8 +123,8 @@ namespace Game.Effects
             for (var i = 0; i < 4; i++)
             {
                 // The outer one is thick and long, those inside follow it, thinner and shorter.
-                var spans = i == 0 ? 1.3f : (kind == 1 ? 1.12f : .95f) - (.17f * i);
-                var shift = kind == 1 ? -.1f * i : .14f * i;
+                var spans = i == 0 ? 1.3f : 1.12f - (.17f * i);
+                var shift = -.1f * i;
                 var part = Part(1 - Math.Abs((turn - shift) / spans));
                 var wide = (i == 0 ? .19f : .05f - (.006f * i)) * Bow(part);
                 var radius = (i == 0 ? .96f : .8f - (.17f * (i - 1))) - (i == 0 ? .08f * (1 - Bow(part)) : 0);
@@ -103,7 +140,7 @@ namespace Game.Effects
                 hot = Math.Max(hot, drop * .5f);
             }
             return (there, hot);
-        };
+        }
 
         /// <summary>From 0 to 1 as the edge of a circle does it, without a corner at its height.</summary>
         private static float Bow(float share) => (float)Math.Sqrt(Part(share) * (2 - Part(share)));
@@ -134,6 +171,64 @@ namespace Game.Effects
             return (Soft(inside, .06f) * .85f, light);
         }
 
+        /// <summary>One wave that breaks to the left: a thick body, a hollow under its lip, and torn foam along the crest.</summary>
+        private static (float, float) Wave(float x, float y)
+        {
+            const float hollowX = -.42f, hollowY = -.12f;
+            float away = Far(x - hollowX, (y - hollowY) * 1.05f), turn = (float)Math.Atan2(y - hollowY, x - hollowX);
+            // The back rises slowly from the right. Over the hollow it becomes the lip, which gets thinner and falls down in front.
+            var torn = .07f * (Noise(5, 1, (x * 7) + 20) - .5f) + (.05f * (Noise(6, 2, (x * 19) + 40) - .5f));
+            var round = turn < -1.2f ? turn + Turn : turn;
+            var thick = .36f * (float)Math.Pow(Part((3.5f - round) / 2), .8f);
+            var crest = x > hollowX + .05f ? Mix(.74f, -.62f, (float)Math.Pow(Part((x - hollowX - .05f) / 1.37f), .85f)) + torn - y : y < hollowY ? (x > hollowX ? 9 : round < 3.5f ? .5f + thick + torn - away : -9) : round < 3.5f ? .5f + thick + torn - away : -9;
+            // In front of the hollow lies only the foot of the wave.
+            var hollow = away - .5f;
+            var open = x < hollowX ? -(y + .62f + (.22f * (hollowX - x)) - (.07f * Part((hollowX - x) * 5) * Noise(8, 3, (x * 9) + 30))) : -9;
+            var inside = Math.Max(Math.Min(crest, hollow), Math.Min(open, hollow));
+            inside = Math.Min(inside, y + .97f);
+            var there = Soft(inside, .02f);
+            // The water runs round the hollow in long bows.
+            var bow = Noise(12, 4, (away * 11) + 9) * (.75f + (.25f * (float)Math.Sin(turn * 3)));
+            var foam = crest > 5 || crest < -.1f ? 0 : Smooth(1 - ((crest - (.05f + (.13f * Noise(13, 5, (x * 12) + 50)))) / .05f)) * (.35f + (.65f * Part(1.1f - x)));
+            var rim = Math.Max(Soft(.018f - Math.Abs(hollow - .02f), .02f) * .55f, Soft(.03f - Math.Abs(open - .03f), .02f) * .7f * Part((hollowX - x) * 6));
+            // What tears off it.
+            var spray = 0f;
+            for (uint i = 0; i < 16; i++)
+            {
+                float dropX = -.95f + (1.25f * Noise(21, i)), dropY = Math.Min(.93f, .74f - (1.1f * (dropX + .32f) * (dropX + .32f)) + .05f + (.2f * Noise(22, i)));
+                spray = Math.Max(spray, Soft(.014f + (.03f * Noise(23, i)) - Far(x - dropX, y - dropY), .015f));
+            }
+            var far = Part((1 - Math.Abs(x)) * 6) * Smooth((y + .98f) * 2.6f);
+            return (Math.Max(there * (.42f + (.4f * bow)), spray) * far, Math.Max(there * Math.Max(foam, Math.Max(rim, Smooth((bow - .72f) / .1f) * .3f)), spray * .9f) * far);
+        }
+
+        /// <summary>Water thrown up all round: narrow below, wide above, with torn points and a drop over some of them.</summary>
+        private static (float, float) Crown(float x, float y)
+        {
+            float There(float shift, float low, float high, out float edge)
+            {
+                var up = Part((y + .85f) / 1.6f);
+                var half = .5f + (.44f * (float)Math.Pow(up, 1.7f)) + (.16f * (float)Math.Pow(1 - up, 6));
+                var side = x / half;
+                // The points are of all widths and heights, and they lean outward.
+                var at = ((float)Math.Asin(Math.Max(-1, Math.Min(1, side))) * 1.7f) + shift;
+                at += .55f * (Noise(37, 6, at + shift + 20) - .5f);
+                var which = (float)Math.Floor(at);
+                var tooth = 1 - (2 * Math.Abs(at - which - .5f));
+                var tip = low + ((high - low) * (.25f + (.75f * Noise(31, (uint)(which + 20 + (shift * 14))))) * (float)Math.Pow(tooth, .85f));
+                var foot = y + .85f - (.1f * Noise(38, 7, (x * 9) + 30));
+                var inside = Math.Min(Math.Min((1 - Math.Abs(side)) * half, tip - y), foot);
+                edge = foot < .06f ? 0 : Soft(.035f - Math.Abs(inside - .03f), .03f);
+                return Soft(inside, .025f);
+            }
+            var behind = There(.5f, -.1f, .85f, out var far);
+            var front = There(0, -.6f, .6f, out var near);
+            var rib = Noise(33, 2, (x / (.5f + (.4f * Part((y + .85f) / 1.6f))) * 13) + 30);
+            var drops = 0f;
+            for (uint i = 0; i < 5; i++) drops = Math.Max(drops, Soft(.05f + (.025f * Noise(35, i)) - Far(x + .76f - (.38f * i), y - .66f - (.2f * Noise(36, i))), .025f));
+            return (Math.Max(drops, Math.Max(behind * .4f, front * (.55f + (.35f * rib)))), Math.Max(drops * .7f, Math.Max(behind * far * .5f * (1 - front), front * Math.Max(near, Smooth((rib - .7f) / .15f) * .35f))));
+        }
+
         // ---- Earth breaks: edges, flat faces and splinters, nothing round
 
         private static readonly float[][] Spikes =
@@ -157,7 +252,7 @@ namespace Game.Effects
                 float kneeX = points[18], kneeY = points[19], footX = points[20], footY = points[21];
                 var ridge = y > kneeY ? Mix(kneeX, tipX, (y - kneeY) / (tipY - kneeY)) : Mix(footX, kneeX, (y - footY) / (kneeY - footY));
                 var isLit = x < ridge;
-                var step = isLit && y < -.45f + (.5f * x) ? .78f : !isLit && y < -.2f - (.7f * x) ? .3f : isLit ? 1 : .46f;
+                var step = isLit && y < -.45f + (.5f * x) ? .8f : !isLit && y < -.2f - (.7f * x) ? .1f : isLit ? 1 : .2f;
                 var edge = Math.Max(Soft(.012f - Math.Abs(x - ridge), .02f), Soft(.014f - Math.Abs(inside - .02f), .02f) * (isLit ? 1 : .3f));
                 return (Soft(inside, .02f) * step, Soft(inside, .02f) * edge * .8f);
             };
@@ -224,7 +319,8 @@ namespace Game.Effects
                     var away = thick - (Math.Abs(x - l[0] - (wayX * along)) * .5f) - Math.Abs(y - l[1] - (wayY * along));
                     if (away > inside) (inside, wide) = (away, thick);
                 }
-                return (Soft(inside, .02f), Soft(inside - (wide * .45f), .02f));
+                // Black inside, and light only along the break.
+                return (Soft(inside, .02f), Soft(.022f - Math.Abs(inside - .02f), .022f));
             };
         }
 
@@ -252,7 +348,7 @@ namespace Game.Effects
             var wide = .34f + (.5f * along);
             var beside = Math.Abs(y) / wide;
             var fades = Part(along * 9) * (float)Math.Pow(Part((1 - along) * 1.05f), .8f);
-            return (Part((1 - beside) * 7) * fades * .72f, Smooth(1 - (beside * 2.6f)) * fades);
+            return (Part((1 - beside) * 16) * fades * .72f, Smooth(1 - (beside * 3.4f)) * fades);
         }
 
         private static (float, float) Halo(float x, float y)
@@ -279,10 +375,10 @@ namespace Game.Effects
         private static Shape Smear(uint seed, float high) => (x, y) =>
         {
             const int Hairs = 26;
-            // It begins full at the right, where the brush stood, and runs out in single hairs to the left.
+            // It is full near the right, where it ends in a point, and runs out in single hairs to the left.
             var along = (1 - x) / 2;
             var bent = y - (.16f * (float)Math.Sin((x * 2.1f) + seed));
-            var tall = high * (float)Math.Sqrt(Part(along * 9)) * (1 - (.35f * along));
+            var tall = high * (float)Math.Pow(Part(along * 2.6f), .8f) * (1 - (.35f * along));
             var hair = ((bent / high) + 1) / 2 * Hairs;
             var which = (uint)Math.Max(0, Math.Floor(hair) + 4);
             var ends = .42f + (.55f * Noise(seed, which)) - (.25f * Math.Abs(bent / high));
@@ -296,19 +392,20 @@ namespace Game.Effects
             return (there, there * Math.Max(side * .75f, streak * .55f));
         };
 
-        private static (float, float) Blot(float x, float y)
+        /// <summary>A hole with claws, all of them bent the same way as if it turned. Nothing shines in it but its thin rim, where the brush ran dry.</summary>
+        private static (float, float) Void(float x, float y)
         {
             float far = Far(x, y), turn = (float)Math.Atan2(y, x) / Turn;
-            turn = (turn + 1) % 1;
-            // Thrown down and wiped: splashes of uneven length and width, the longest ones to one side.
-            var wiped = (turn + (.09f * far) + 1) % 1;
-            float wave = Round(5, wiped, 13), thorn = Round(17, wiped, 31);
-            var side = .5f + (.5f * (float)Math.Cos((wiped - .52f) * Turn));
-            var reach = .3f + (.2f * wave * wave) + (.42f * thorn * thorn * (.35f + (.65f * side)));
-            var inside = Math.Min(reach - far, .12f);
-            var there = Soft(inside, .04f);
-            var smear = Noise(9, (uint)(far * 17), wiped * 24);
-            return (there, there * Math.Max(Soft(.03f - Math.Abs(inside - .02f), .04f) * .8f, Smooth((smear - .75f) / .2f) * .35f * Part(far * 2)));
+            var bent = (turn + (.2f * far * far) + 2) % 1;
+            float claw = Round(7, bent, 19), thorn = Round(17, bent, 31);
+            var reach = .48f + (.56f * claw * claw * claw * claw) + (.12f * thorn * thorn);
+            var inside = Math.Min(Math.Min(reach, .97f) - far, .3f);
+            var hair = Noise(9, 3, (bent * 74) + 5);
+            // Outside the brush is dry: gaps between its hairs.
+            var dry = Part((far - .42f) * 2.2f);
+            inside -= dry * .16f * Part((hair - .45f) * 3);
+            var there = Soft(inside, .025f);
+            return (there, there * Math.Max(Soft(.016f - Math.Abs(inside - .018f), .022f), Smooth((hair - .74f) / .14f) * .4f * dry));
         }
 
         private static (float, float) Shine(float x, float y)
