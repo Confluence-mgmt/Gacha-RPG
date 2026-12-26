@@ -123,6 +123,7 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         await server.AgeAsync(Later);
         await other.RunJobAsync();
         Assert.DoesNotContain(log.Lines, line => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains("Room", StringComparison.OrdinalIgnoreCase) && !line.Contains("closed for everybody", StringComparison.Ordinal));
+        Assert.DoesNotContain(log.Lines, line => line.Contains("energy of room fight", StringComparison.Ordinal) || line.Contains("energy for room fight", StringComparison.Ordinal)); // nobody tries to give it to an account that is gone
         Assert.Equal(0L, await ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM room_fighters WHERE player_id = @me", ("me", players[who].Id)));
 
         // Nobody waits for anything, so it goes away like any other.
