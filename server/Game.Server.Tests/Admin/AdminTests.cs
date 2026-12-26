@@ -1,8 +1,7 @@
 using System.Net;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.RegularExpressions;
 using Game.Contracts;
+using Game.Server.Tests.Data;
 using Game.Server.Admin;
 using Game.Server.Box;
 using Game.Server.Social;
@@ -185,10 +184,9 @@ public sealed partial class AdminTests(AdminServer admin, PostgresFixture postgr
         await using var server = await AdminServer.StartAsync(database);
         var players = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => server.NewPlayerAsync()));
         var (gift, stuck) = (Guid.NewGuid(), players.Select(player => player.Id).MinBy(id => id.ToString(), StringComparer.Ordinal)); // the first one it comes to
-        // Somebody uses the request id of this gift first, which is all a player could ever do to it.
+        // The request id of this gift is used up, which no phone can do.
         var day = DateOnly.FromDateTime(DateTime.UtcNow);
-        await ExecuteAsync(database, "INSERT INTO requests (player_id, request_id, call, fingerprint, answer) SELECT @me, r, 'Test', sha256('x'), '' FROM unnest(@ids) r",
-            ("me", stuck), ("ids", new[] { day, day.AddDays(1) }.Select(d => new Guid(SHA256.HashData(Encoding.UTF8.GetBytes($"Admin.Gift.{gift}\n{d:yyyy-MM-dd}\n{stuck}")).AsSpan(0, 16))).ToArray()));
+        await JobIds.UseUpAsync(database, stuck, JobIds.Of($"Admin.Gift.{gift}", day, stuck), JobIds.Of($"Admin.Gift.{gift}", day.AddDays(1), stuck));
 
         using var browser = await server.LoggedInAsync();
         await browser.GiftAsync(gift, null, (Gold, "1"));
