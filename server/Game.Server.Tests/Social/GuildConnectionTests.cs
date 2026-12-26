@@ -24,11 +24,9 @@ public sealed class GuildConnectionTests(PostgresFixture postgres)
 
         var pool = server.Server.Services.GetRequiredService<NpgsqlDataSource>();
         await using var first = await pool.OpenConnectionAsync();
-        await using var second = await OtherAsync();
-        await using var third = await OtherAsync();
+        await using var second = await pool.OpenConnectionAsync();
+        await using var third = await pool.OpenConnectionAsync();
         var pages = await Task.WhenAll(Enumerable.Range(0, 12).Select(i => server.GuildRoomsAsync(players[1 + i % 3])));
         Assert.All(pages, rooms => Assert.Equal(players[0].Room!.Code, Assert.Single(rooms).Code));
-
-        ValueTask<NpgsqlConnection> OtherAsync() => server.Server.Services.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync();
     }
 }

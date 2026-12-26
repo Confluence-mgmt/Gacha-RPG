@@ -88,14 +88,8 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
         // One that is lost would be missing here: the pool gives out no more than this.
         async Task OpenAllAsync()
         {
-            var all = await Task.WhenAll(Enumerable.Range(0, atOnce).Select(_ => OpenAsync().AsTask())).WaitAsync(Soon);
+            var all = await Task.WhenAll(Enumerable.Range(0, atOnce).Select(async _ => await source.OpenConnectionAsync())).WaitAsync(Soon);
             foreach (var one in all) await one.DisposeAsync();
-        }
-
-        ValueTask<NpgsqlConnection> OpenAsync()
-        {
-            OneConnection.BeginWork(); // each stands for somebody else
-            return source.OpenConnectionAsync();
         }
     }
 

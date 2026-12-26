@@ -132,13 +132,12 @@ public sealed partial class AdminTests
         var database = await postgres.NewDatabaseAsync();
         await using var server = await AdminServer.StartAsync(database + ";Maximum Pool Size=4;Timeout=10");
         await ExecuteAsync(database, "INSERT INTO players (id, created_at) VALUES (gen_random_uuid(), now() - interval '2 days')");
-        await using (await OneAsync())
-        await using (await OneAsync())
-        await using (await OneAsync())
+        var pool = server.Services.GetRequiredService<NpgsqlDataSource>();
+        await using (await pool.OpenConnectionAsync())
+        await using (await pool.OpenConnectionAsync())
+        await using (await pool.OpenConnectionAsync())
             await server.Services.GetRequiredService<NumbersJob>().CountAsync(default);
         Assert.True(await ScalarAsync<long>(database, "SELECT count(*) FROM daily_numbers") > 0);
-
-        ValueTask<NpgsqlConnection> OneAsync() => server.Services.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync();
     }
 
     /// <summary>What was begun before midnight is saved a few minutes after it.</summary>

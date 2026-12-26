@@ -22,12 +22,12 @@ public sealed class OneConnectionTests(PostgresFixture postgres)
     public async Task WhoHoldsOneMayNotOpenAnother(bool readerFirst, bool commandNext)
     {
         await using var here = new Watched(postgres.Shared);
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => HolderAsync(here.Database, readerFirst, commandNext));
-        Assert.Contains("OneConnectionTests.HolderAsync holds a connection while OneConnectionTests.AskAsync opens another one", error.Message, StringComparison.Ordinal);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Somebody.HolderAsync(here.Database, readerFirst, commandNext));
+        Assert.Contains("Somebody.HolderAsync holds a connection while Somebody.AskAsync opens another one", error.Message, StringComparison.Ordinal);
         Assert.Single(here.Watch.TakeFound());
 
         // What was held came back, so the same work goes on.
-        await AskAsync(here.Database, commandNext);
+        await Somebody.AskAsync(here.Database, commandNext);
         Assert.Empty(here.Watch.TakeFound());
     }
 
@@ -35,16 +35,27 @@ public sealed class OneConnectionTests(PostgresFixture postgres)
     public async Task OneAfterTheOtherIsFineAndSoAreTwoAtWork()
     {
         await using var here = new Watched(postgres.Shared);
-        for (var i = 0; i < 3; i++) await AskAsync(here.Database, i == 1);
-        await using var mine = await here.Database.OpenConnectionAsync();
+        for (var i = 0; i < 3; i++) await Somebody.AskAsync(here.Database, i == 1);
+        await using var mine = await Somebody.OpenAsync(here.Database);
         await OtherWorkAsync(); // somebody else's, begun by us
         Assert.Empty(here.Watch.TakeFound());
 
         Task OtherWorkAsync()
         {
             OneConnection.BeginWork();
-            return AskAsync(here.Database, false);
+            return Somebody.AskAsync(here.Database, false);
         }
+    }
+
+    /// <summary>With these a test plays the others who use the pool.</summary>
+    [Fact]
+    public async Task WhatTheTestItselfTakesDoesNotCount()
+    {
+        await using var here = new Watched(postgres.Shared);
+        await using var one = await here.Database.OpenConnectionAsync();
+        await using var other = await here.Database.OpenConnectionAsync();
+        await Somebody.AskAsync(here.Database, true);
+        Assert.Empty(here.Watch.TakeFound());
     }
 
     /// <summary>What the whole holds counts for its parts. What one part holds does not count for another that runs beside it.</summary>
@@ -59,14 +70,14 @@ public sealed class OneConnectionTests(PostgresFixture postgres)
         await one;
         Assert.Empty(here.Watch.TakeFound());
 
-        await using var whole = await here.Database.OpenConnectionAsync();
+        await using var whole = await Somebody.OpenAsync(here.Database);
         await Assert.ThrowsAsync<InvalidOperationException>(() => PartAsync(new(), Task.CompletedTask));
         Assert.Single(here.Watch.TakeFound());
 
         async Task PartAsync(TaskCompletionSource holds, Task until)
         {
             OneConnection.BeginPart();
-            await using var connection = await here.Database.OpenConnectionAsync();
+            await using var connection = await Somebody.OpenAsync(here.Database);
             holds.SetResult();
             await until;
         }
@@ -77,12 +88,12 @@ public sealed class OneConnectionTests(PostgresFixture postgres)
     public async Task ABrokenOneIsNotHeld()
     {
         await using var here = new Watched(postgres.Shared);
-        await using (var broken = await here.Database.OpenConnectionAsync())
+        await using (var broken = await Somebody.OpenAsync(here.Database))
         {
             await using var end = new NpgsqlCommand("SELECT pg_terminate_backend(pg_backend_pid())", broken);
             await Assert.ThrowsAnyAsync<NpgsqlException>(() => end.ExecuteNonQueryAsync());
         }
-        await AskAsync(here.Database, false);
+        await Somebody.AskAsync(here.Database, false);
         Assert.Empty(here.Watch.TakeFound());
     }
 
@@ -121,29 +132,6 @@ public sealed class OneConnectionTests(PostgresFixture postgres)
     public void ThePoolIsMadeFromItsStringAlone() =>
         Assert.Contains("return new NpgsqlDataSourceBuilder(settings.ConnectionString).Build();", File.ReadAllText(Path.Combine(FeatureTests.ServerSource(), "Data", "Database.cs")), StringComparison.Ordinal);
 
-    private static async Task HolderAsync(NpgsqlDataSource database, bool readerFirst, bool commandNext)
-    {
-        await using var command = readerFirst ? database.CreateCommand("SELECT 1") : null;
-        await using var connection = readerFirst ? null : await database.OpenConnectionAsync();
-        await using var row = command is null ? null : await command.ExecuteReaderAsync();
-        await Task.Yield();
-        await AskAsync(database, commandNext);
-    }
-
-    private static async Task AskAsync(NpgsqlDataSource database, bool command)
-    {
-        await Task.Yield();
-        if (command)
-        {
-            await using var ask = database.CreateCommand("SELECT 1");
-            Assert.Equal(1, await ask.ExecuteScalarAsync());
-        }
-        else
-        {
-            await using var connection = await database.OpenConnectionAsync();
-        }
-    }
-
     private sealed class Watched : IAsyncDisposable
     {
         public Watched(string database)
@@ -158,6 +146,35 @@ public sealed class OneConnectionTests(PostgresFixture postgres)
 
         public ValueTask DisposeAsync() => Database.DisposeAsync();
     }
+}
+
+/// <summary>Not in the class of the tests: what a test takes itself does not count.</summary>
+internal static class Somebody
+{
+    public static async Task HolderAsync(NpgsqlDataSource database, bool readerFirst, bool commandNext)
+    {
+        await using var command = readerFirst ? database.CreateCommand("SELECT 1") : null;
+        await using var connection = readerFirst ? null : await database.OpenConnectionAsync();
+        await using var row = command is null ? null : await command.ExecuteReaderAsync();
+        await Task.Yield();
+        await AskAsync(database, commandNext);
+    }
+
+    public static async Task AskAsync(NpgsqlDataSource database, bool command)
+    {
+        await Task.Yield();
+        if (command)
+        {
+            await using var ask = database.CreateCommand("SELECT 1");
+            Assert.Equal(1, await ask.ExecuteScalarAsync());
+        }
+        else
+        {
+            await using var connection = await database.OpenConnectionAsync();
+        }
+    }
+
+    public static async Task<NpgsqlConnection> OpenAsync(NpgsqlDataSource database) => await database.OpenConnectionAsync();
 }
 
 internal static class Greed

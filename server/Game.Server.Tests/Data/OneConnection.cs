@@ -37,6 +37,8 @@ internal sealed class OneConnection : ILoggerFactory, ILogger
         ["GuildKeeper.AskAsync"] = ["GuildKeeper.AskAsync", "GuildKeeper.KeepAsync", "GuildKeeper.TidyAsync"],
     };
 
+    private static readonly ConcurrentDictionary<Type, bool> Tests = [];
+
     private static readonly AsyncLocal<Work?> Now = new();
 
     private readonly ConcurrentDictionary<int, Work> _held = [];
@@ -81,13 +83,14 @@ internal sealed class OneConnection : ILoggerFactory, ILogger
         if (Now.Value is not { } mine || values["ConnectionString"] is string to && !new NpgsqlConnectionStringBuilder(to).Pooling) return;
         if (eventId.Name == "OpenedConnection")
         {
+            if (mine.Opening is null) return;
             var id = (int)values["ConnectorId"]!;
             _held[id] = mine;
             mine.Held[id] = mine.Opening;
             return;
         }
-        var who = Caller();
-        mine.Opening = who;
+        mine.Opening = Caller();
+        if (mine.Opening is not { } who) return;
         var held = mine.HeldByAll().Where(holder => !May(holder, who)).ToArray();
         if (held.Length == 0) return;
         var found = $"{string.Join(" and ", held)} holds a connection while {who} opens another one";
@@ -109,7 +112,8 @@ internal sealed class OneConnection : ILoggerFactory, ILogger
         (Known.TryGetValue(holder, out var others) && others.Contains(who)) || (OtherLoop.TryGetValue(holder, out var loop) && loop?.Contains(who) != false);
 
     /// <summary>The method of ours that asks for the connection. It is always there: Npgsql says it before it waits for anything.</summary>
-    private static string Caller()
+    /// <returns>Null: the test itself. What it takes stands for others who use the pool at the same time.</returns>
+    private static string? Caller()
     {
         foreach (var frame in new StackTrace(false).GetFrames())
         {
@@ -118,6 +122,7 @@ internal sealed class OneConnection : ILoggerFactory, ILogger
             // The compiler makes a class of its own of an async method, and one of what a lambda uses.
             for (; type.Name.Contains('<', StringComparison.Ordinal) && type.DeclaringType is { } outer; type = outer)
                 if (type.Name.Trim('<').Split('>')[0] is { Length: > 0 } inside && !type.Name.StartsWith("<>", StringComparison.Ordinal)) name = inside;
+            if (Tests.GetOrAdd(type, one => one.GetMethods().Any(test => test.IsDefined(typeof(FactAttribute), true)))) return null;
             return $"{type.Name}.{(name.StartsWith('<') ? name.Trim('<').Split('>')[0] : name)}";
         }
         return "somebody";
@@ -129,7 +134,7 @@ internal sealed class OneConnection : ILoggerFactory, ILogger
 
         public ConcurrentDictionary<int, string> Held { get; } = [];
 
-        public string Opening { get; set; } = "";
+        public string? Opening { get; set; }
 
         public bool IsIdle => Held.IsEmpty;
 

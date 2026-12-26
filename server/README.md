@@ -64,9 +64,9 @@ Whoever holds a connection to the database never opens another one before the fi
 - Hand `command` on (`change.Command`, or that of your look) to whatever has to ask something too. A feature that offers a question to others takes a `Func<string, NpgsqlCommand>` for it.
 - Whatever has to open its own, such as `RoomDoor` or `ConfigArchive`, is asked before or after, not in between.
 
-**The tests find it by themselves.** `OneConnection` in `Game.Server.Tests/Data` listens to Npgsql in every test server. A second connection fails there at once, however large the pool is, and the message names who holds the first one and who opens the second. The test also fails when somebody caught that error. It sees what the tests run, and nothing else.
+**The tests find it by themselves.** `OneConnection` in `Game.Server.Tests/Data` listens to Npgsql in every test server. A second connection fails there at once, however large the pool is, and the message names who holds the first one and who opens the second. The test also fails when somebody caught that error. It sees what the tests run, and nothing else. A connection that the test method itself takes does not count: with it a test plays the others who use the pool.
 
-The one exception is the job of the Arena (`Arena/README.md`, "Seasons"). It is in the list `Known` there. Another one needs the same three reasons: never more than one at a time on a server, those it waits for wait for no further one, and a pool that is larger than the number of exceptions.
+The one exception is the job of the Arena (`Arena/README.md`, "Seasons"). It is in the list `Known` there. Another one needs the same three reasons: never more than one at a time on a server, those it waits for wait for no further one, and a pool that is larger than the number of exceptions. The list `OtherLoop` is something else: jobs with two loops side by side, where one loop holds and the other opens, which the watcher cannot tell from one that does both.
 
 ## A change that hangs
 
