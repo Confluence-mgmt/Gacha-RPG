@@ -32,7 +32,7 @@ namespace Game.SummonScreens
             var choice = _page.Info.Choice;
             var dull = !choice.Ready || _chosen == null;
             yield return Make.Part("Panel", "panel", "tall", 28, 412, 1024, 1617);
-            yield return Make.Text("Title", "top", 64, 432, 640, 64, words.Text(TextIds.ChooseTitle), "section");
+            yield return Make.Text("Head", "top", 64, 432, 640, 64, words.Text(TextIds.ChooseTitle), "section");
             yield return Make.Text("Count", "top", 700, 432, 310, 64, Math.Min(choice.After, _page.Info.Counters.Pulls) + "/" + choice.After, "number", "right");
             yield return Make.Text("When", "top", 64, 496, 950, 50, words.Text(TextIds.ChoiceAt, ("count", choice.After)), "quiet");
             for (var i = 0; i < _pool.Length; i++)

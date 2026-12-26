@@ -152,7 +152,7 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual(2, menu.Part("Dots").Max);
             menu.Tap("Next");
             menu.Pass(400);
-            Assert.AreEqual(5, menu.Part("Stage/Stars").Count);
+            Assert.AreEqual(5, Enumerable.Range(1, 6).Count(i => menu.Place("Stage/Star/" + i).X < 1080));
             Assert.IsNull(menu.Part("Stage/Move").Text);
             menu.Tap("Back");
             menu.Pass(700);
@@ -160,7 +160,7 @@ namespace Game.SummonScreens.Tests
             menu.Pass(700);
             Assert.AreEqual(5, menu.Part("Dots").Max, "poster and two units");
             Assert.AreEqual("31/60", menu.Part("Counter").Text);
-            Assert.AreEqual("Free choice", menu.Part("Counter").Text2);
+            Assert.AreEqual("Choice", menu.Part("Counter").Text2);
             Assert.AreEqual("No end", menu.Part("End/Words").Text);
 
             // Not earned yet: one can look, and a tap says why not.
@@ -301,7 +301,7 @@ namespace Game.SummonScreens.Tests
 
             Assert.IsTrue(menu.Tap("Multi"));
             menu.Pass(300);
-            Assert.AreEqual(("1,000", "50", "64"), (menu.Part("Free").Text, menu.Part("Paid").Text, menu.Part("Price").Text));
+            Assert.AreEqual(("1,000", "50", "64"), (menu.Part("FreeCount").Text, menu.Part("PaidCount").Text, menu.Part("Price").Text));
             Assert.AreEqual("Free crystals are used first.", menu.Part("How").Text);
             Assert.AreEqual(0, summon.Done.Count);
             menu.Tap("Close");

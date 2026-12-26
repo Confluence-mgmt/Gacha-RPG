@@ -185,7 +185,8 @@ namespace Game.SummonScreens
             yield return Make.Text("Tier", "bottom", 140, 1794, 800, 60, stands ? Say.Tier(Desk, card.Tier) : null, "body", "center");
             var line = beat == Beat.Art && t > 700 && words.HasText(TextIds.Line + card.Id) ? words.Text(TextIds.Line + card.Id) : null;
             yield return Make.Text("Line", "bottom", 40, 1860, 1000, 70, line, "quiet", "center");
-            yield return Make.Part("New", "name-plate", "bottom", stands && card.IsNew ? 440 : Away, 1625, 200, 64, e => (e.Text, e.Tint, e.Role) = (words.Text(TextIds.New), "heal", "label"));
+            yield return Make.Part("New", "art", "bottom", stands && card.IsNew ? 440 : Away, 1625, 200, 64, e => (e.Art, e.Tint) = ("pill", "heal"));
+            yield return Make.Text("New/Word", "bottom", 440, 1625, 200, 64, stands && card.IsNew ? words.Text(TextIds.New) : null, "label", "center");
 
             yield return Make.Text("Count", "top", 40, 200, 300, 70, _cards.Length > 1 && stands ? words.Text(TextIds.CountOf, ("count", _reveal.Card + 1), ("all", _cards.Length)) : null, "section");
             yield return Make.Part("Ring", "main-button", "bottom", beat == Beat.Rope ? 300 : Away, 1890, 480, 132, e => e.Text = words.Text(TextIds.Rope));
@@ -198,7 +199,7 @@ namespace Game.SummonScreens
             var words = Desk.Words;
             yield return Make.Part("Ground", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = ("place", "cover"));
             yield return Make.Part("Night", "scrim", "fill", 0, 0, 1080, 2340);
-            yield return Make.Text("Title", "top", 90, 185, 900, 80, words.Text(TextIds.Results), "title", "center");
+            yield return Make.Text("Head", "top", 90, 185, 900, 80, words.Text(TextIds.Results), "title", "center");
             // The best one first here, where all of them stand still.
             for (var i = 0; i < _cards.Length; i++)
             {
@@ -210,9 +211,9 @@ namespace Game.SummonScreens
                     e.Tint = Reveal.TintOf(card.Tier);
                     if (element == "neutral") e.Icon = Things.Icon(card.Id);
                     else (e.Icon, e.Art) = (element, Things.Face(card.Id));
-                    if (card.IsNew) (e.State, e.Flag) = (State.New, words.Text(TextIds.New));
+                    if (card.IsNew) e.Flag = words.Text(TextIds.New);
                 });
-                yield return Make.Part("Stars/" + (i + 1), "star-row", "field", x + 74, y + 170, 138, 32, e => e.Count = e.Max = Reveal.RingsOf(card.Tier));
+                yield return Make.Part("Stars/" + (i + 1), "star-row", "field", x + 88, y + 171, 124, 28, e => e.Count = e.Max = Reveal.RingsOf(card.Tier));
                 yield return Make.Text("Name/" + (i + 1), "field", x - 26, y + 250, 312, 44, Things.Name(words, card.Id), "small", "center");
             }
             var mail = _cards.Count(c => c.As == ReceivedAs.UnitInMail || c.As == ReceivedAs.ItemInMail);

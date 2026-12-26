@@ -134,11 +134,11 @@ namespace Game.SummonScreens.Tests
 
             menu.Tap("Close");
             menu.Pass(300);
-            Assert.AreEqual("What came", menu.Part("Title").Text);
+            Assert.AreEqual("What came", menu.Part("Head").Text);
             Assert.AreEqual(4, menu.Ids.Count(i => i.StartsWith("Card/", StringComparison.Ordinal)));
             Assert.AreEqual("Tamsin Reyk", menu.Part("Name/1").Text, "the best one first");
-            Assert.AreEqual(State.New, menu.Part("Card/1").State);
-            Assert.AreEqual(State.Normal, menu.Part("Card/2").State);
+            Assert.AreEqual("New", menu.Part("Card/1").Flag);
+            Assert.IsNull(menu.Part("Card/2").Flag);
             Assert.AreEqual("1 did not fit in your box and wait in your gifts", menu.Part("Left").Text);
             Assert.AreEqual("16/73", menu.Part("Guarantee").Text2, "as the server counts now");
 

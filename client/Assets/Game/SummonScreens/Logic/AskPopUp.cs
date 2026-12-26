@@ -26,8 +26,8 @@ namespace Game.SummonScreens
             yield return Make.Part("Box", "pop-up", "middle", 60, 760, 960, 800, e => e.Text = _title);
             foreach (var (id, word, count, y) in new[]
             {
-                ("Free", TextIds.AskFree, player.CrystalsFree, 910),
-                ("Paid", TextIds.AskPaid, player.CrystalsPaid, 990),
+                ("FreeCount", TextIds.AskFree, player.CrystalsFree, 910),
+                ("PaidCount", TextIds.AskPaid, player.CrystalsPaid, 990),
                 ("Price", TextIds.AskPrice, _price, 1090),
             })
             {

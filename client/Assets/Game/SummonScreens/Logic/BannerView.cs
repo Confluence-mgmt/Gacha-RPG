@@ -72,7 +72,7 @@ namespace Game.SummonScreens
             if (end > 0)
                 yield return Make.Part("Counter", "second-button", "bottom", 545, 1600, 240, 124, e =>
                 {
-                    (e.Icon, e.Text, e.Text2, e.Role) = (sign, now + "/" + end, words.Text(sign == "gift" ? TextIds.Choose : TextIds.Counter, ("count", end)), "number");
+                    (e.Icon, e.Text, e.Text2, e.Role) = (sign, now + "/" + end, words.Text(sign == "gift" ? TextIds.Choice : TextIds.Counter, ("count", end)), "number");
                     if (choice.Ready) (e.Tint, e.Mark) = ("heal", "!");
                 });
             yield return Make.Text("Paid", "bottom", 800, 1606, 250, 50, words.Text(TextIds.Paid, ("count", Written.Number(player.CrystalsPaid))), "label", "right");
@@ -81,7 +81,7 @@ namespace Game.SummonScreens
             yield return Buy("Single", 30, words.Text(TextIds.PullOne), _info.PriceSingle);
             yield return Buy("Multi", 575, words.Text(TextIds.PullMany, ("count", _info.MultiCount)), _info.PriceMulti);
 
-            yield return Make.Part("End", "name-plate", "bottom", 250, 1928, 790, 74);
+            yield return Make.Part("End", "art", "bottom", 250, 1928, 790, 74, e => (e.Art, e.Tint) = ("band", "well"));
             yield return Make.Text("End/Words", "bottom", 280, 1934, 560, 62, Over ? words.Text(TextIds.OverTitle) : Say.Ends(Desk, _info), "label");
             yield return Make.Part("Details", "second-button", "bottom", 850, 1903, 200, 124, e =>
             {
@@ -274,6 +274,7 @@ namespace Game.SummonScreens
         private IEnumerable<Element> Slot(string slot, StagePage page, float aside)
         {
             var words = Desk.Words;
+            var there = Math.Abs(aside) < Wide; // beside the glass it has no words
             var (moves, values) = (page as MovesPage, page as ValuesPage);
             var about = moves?.Unit.Id ?? values?.Id ?? _info.Featured;
             var unit = moves?.Unit ?? values?.Unit;
@@ -298,32 +299,37 @@ namespace Game.SummonScreens
                 var element = unit == null ? "neutral" : Things.ElementOf(Desk.Config, unit.Id);
                 (e.Art, e.Tint) = element == "neutral" ? ("icon_units", "sign") : ("element_" + element, "element_" + element);
             });
-            yield return Make.Text(slot + "Name", "top", (unit != null ? 108 : 40) + aside, 538, 900, 68, head ? Things.Name(words, about!) : null, "section");
+            yield return Make.Text(slot + "Name", "top", (unit != null ? 108 : 40) + aside, 538, 900, 68, head && there ? Things.Name(words, about!) : null, "section");
             yield return Make.Part(slot + "Move/Plate", "art", "top", (move != null ? 0 : 3000) + aside, 612, 640, 64, e => (e.Art, e.Tint) = ("title", "title"));
             var kind = move == null ? null : move.Words == TextIds.Skill ? words.Text(move.Words) : words.Name(move.Words);
             var called = move != null && words.HasName("skill." + move.Skill) ? words.Name("skill." + move.Skill) : null;
-            yield return Make.Text(slot + "Move", "top", 40 + aside, 614, 540, 60, called == null ? kind : kind + "  " + called, "body");
+            yield return Make.Text(slot + "Move", "top", 40 + aside, 614, 540, 60, !there || called == null ? there ? kind : null : kind + "  " + called, "body");
 
             var stats = values?.Unit?.Stats90 ?? values?.Item?.Stats;
             var stars = values?.Unit?.Stars ?? values?.Item?.Stars ?? 0;
-            yield return Make.Part(slot + "Stars", "star-row", "top", (stars > 0 ? 36 : 3000) + aside, 620, 270, 54, e => e.Count = e.Max = Math.Max(1, stars));
-            yield return Make.Text(slot + "Level", "top", 40 + aside, 676, 440, 54, values?.Unit != null ? words.Text(TextIds.Level90) : null, "body");
+            for (var i = 0; i < 6; i++) // a row of the kit would have a star beside the glass, and nothing may leave it but pictures
+            {
+                var x = i < stars ? 34 + 54 * i : 3000;
+                yield return Make.Part(slot + "Star/" + (i + 1), "art", "top", x + aside, 620, 54, 54, e => (e.Art, e.Tint) = ("icon_star", "star"));
+            }
+            yield return Make.Text(slot + "Level", "top", 40 + aside, 676, 440, 54, there && values?.Unit != null ? words.Text(TextIds.Level90) : null, "body");
             var rows = new[] { (TextIds.Hp, "heal", stats?.Hp), (TextIds.Atk, "physical", stats?.Atk), (TextIds.Def, "defense", stats?.Def) };
             for (var i = 0; i < rows.Length; i++)
             {
                 var (word, tint, value) = rows[i];
-                yield return Make.Part(slot + "Value/" + i, "name-plate", "top", (stats != null ? 92 : 3000) + aside, 734 + 60 * i, 110, 52, e => (e.Text, e.Role, e.Tint) = (words.Text(word), "label", tint));
-                yield return Make.Text(slot + "Value/" + i + "/Number", "top", 224 + aside, 734 + 60 * i, 240, 52, value == null ? null : Written.Number((long)value), "number");
+                yield return Make.Part(slot + "Value/" + i, "art", "top", (stats != null ? 92 : 3000) + aside, 734 + 60 * i, 110, 52, e => (e.Art, e.Tint) = ("pill", tint));
+                yield return Make.Text(slot + "Value/" + i + "/Word", "top", 92 + aside, 734 + 60 * i, 110, 52, there && stats != null ? words.Text(word) : null, "label", "center");
+                yield return Make.Text(slot + "Value/" + i + "/Number", "top", 224 + aside, 734 + 60 * i, 240, 52, !there || value == null ? null : Written.Number((long)value), "number");
             }
 
             // The words at the foot of the poster, as the reference has them: what is sure, and when.
             var poster = page is PosterPage;
-            var lines = poster ? Say.Promises(Desk, _info).ToArray() : Array.Empty<string>();
+            var lines = poster && there ? Say.Promises(Desk, _info).ToArray() : Array.Empty<string>();
             yield return Make.Part(slot + "Band", "art", "bottom", (poster ? -(Wide - 1080) / 2 : 3000) + aside, 1218, Wide, Bottom - 1218, e => (e.Art, e.Tint) = ("ground", "scrim"));
-            yield return Make.Text(slot + "Title", "bottom", 40 + aside, 1226, 1000, 72, poster ? Say.Banner(Desk, _info) + "  " + Say.Kind(Desk, _info.Kind) : null, "title", "center");
+            yield return Make.Text(slot + "Title", "bottom", 40 + aside, 1226, 1000, 72, poster && there ? Say.Banner(Desk, _info) + "  " + Say.Kind(Desk, _info.Kind) : null, "title", "center");
             for (var i = 0; i < 4; i++)
                 yield return Make.Text(slot + "Line/" + i, "bottom", 40 + aside, 1300 + 48 * i, 1000, 46, i < lines.Length ? lines[i] : null, i == 0 ? "label" : "quiet", "center");
-            yield return Make.Text(slot + "Note", "bottom", 40 + aside, 1456, 1000, 44, moves != null ? words.Text(TextIds.Note) : null, "small");
+            yield return Make.Text(slot + "Note", "bottom", 40 + aside, 1456, 1000, 44, moves != null && there ? words.Text(TextIds.Note) : null, "small");
         }
     }
 }

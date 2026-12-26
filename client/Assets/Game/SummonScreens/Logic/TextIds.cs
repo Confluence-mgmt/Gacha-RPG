@@ -23,6 +23,7 @@ namespace Game.SummonScreens
         public const string PullMany = "summon.pull_many";
         public const string Details = "summon.details";
         public const string Counter = "summon.counter";
+        public const string Choice = "summon.choice";
         public const string Choose = "summon.choose";
         public const string Star3 = "summon.tier.star3";
         public const string Star4 = "summon.tier.star4";
