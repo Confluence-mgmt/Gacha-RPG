@@ -9,6 +9,7 @@
 - R11: Strict mode: a reviewer who did not write it. A real Postgres in the tests
 - R50: Half of a drop: rank XP counts half too
 - R56: How much XP, and how fast the ranks come
+- R57: What a free battle gives
 
 **Borrows:** `IPlayerEnergy.RankUpAsync` (it alone writes `players.rank`), `IPlayerUnlocks.SettleAsync`
 
@@ -19,12 +20,12 @@
 **Blocked by:** T-050, T-055, T-067
 
 **Done when:**
-1. A won battle gives rank XP from the energy of its stage, once, in the same change as the drops, also when the energy was free → `RankTests.OnceForAWin`, with a repeat, two phones at once and a database error at the end
+1. A won battle gives rank XP from the energy of its stage, once, in the same change as the drops. A free one counts the first win of the stage only (R57) → `RankTests.OnceForAWin`, with a repeat, two phones at once and a database error at the end
 2. A won room gives each player the same XP, host or guest, half for a halved win → `RankTests.Rooms`
 3. Enough XP for several ranks at once gives them all: energy filled once, everything that these ranks open is settled in the same change, the rest of the XP is kept → `RankTests.SeveralAtOnce`
 4. At the last rank XP still adds up and nothing breaks → `RankTests.LastRank`
 5. The table says how much each rank needs. The server refuses one with a hole, a rank that needs less than the one before, or an unlock whose rank is not in it → `RankConfigTests`
-6. The reply of the battle and of the room says XP before and after, rank before and after and the new energy, and the app can ask for its rank and the way to the next one → `RankTests.WhatTheAppSees`
+6. The reply of the battle and of the room says XP before and after, rank before and after and the new energy, why a free repeat gave neither rank XP nor event currency (R57, the result screen says it), and the app can ask for its rank and the way to the next one → `RankTests.WhatTheAppSees`
 7. The pace of R56 holds, worked out from the table → `RankConfigTests.Pace`
 
 **Must-hold:** 1, 2, 3

@@ -68,7 +68,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-060 | Shops and events | parallel | T-043, T-048 | merged |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | in flight |
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | merged |
-| T-063 | Admin page | parallel | T-043 | approved 11e6729da5ff16a939b48f044e2ad7f3c3b9e587 |
+| T-063 | Admin page | parallel | T-043 | merged |
 | T-064 | The log test only asks for names that Unity can print | parallel | none | merged |
 | T-065 | A change that has begun runs to its end | serial | T-046, T-048 | merged |
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
@@ -78,6 +78,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069 | todo |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
 | T-072 | The check runs in parts | serial | none | merged |
-| T-073 | Unity runs after every change to the app | serial | T-006 | in flight |
+| T-073 | Unity runs after every change to the app | serial | T-006 | review |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
-| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | todo |
+| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | in flight |
