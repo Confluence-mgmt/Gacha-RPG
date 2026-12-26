@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T04:12Z | T-059 part 2 in review, its start values noted
+Heartbeat: 2026-12-26T04:24Z | T-020 approved, merges after the Unity repair
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-040 plain look and parts (PR 83) approved at e720769. Merge only after the Unity repair of T-028 (its scene tests load the same scene) | - | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
-| T-020 (PR 84): approved at a79b326, but with the story on main two tests are red (which fight is the test fight, two heroes over each other): builder | worker | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
+| T-020 battle on screen (PR 84) approved at c651b03. Order of the client merges: Unity repair of T-028, T-040, T-020 | - | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
 | T-059 public matchmaking part 2 (PR 87, 4af6624 green), strict fresh review running | reviewer | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-084 selling items (migration 0022) | worker | - | claude/T-084-selling | ../Gacha-RPG-T-084 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
