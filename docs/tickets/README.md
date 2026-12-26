@@ -64,7 +64,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-056 | Friends and guilds | parallel | T-043 | merged |
 | T-057 | Arena on the server | parallel | T-052 | merged |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | merged |
-| T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | approved b946d491a0ceea699c2c0fd61ba7e06a5fd9d82e |
+| T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | merged |
 | T-060 | Shops and events | parallel | T-043, T-048 | merged |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | merged |
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | merged |
@@ -88,7 +88,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-080 | Summon | parallel | T-028, T-077 | todo |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | todo |
 | T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | todo |
-| T-083 | Real pictures out of Unity | serial | T-040 | in flight |
+| T-083 | Real pictures out of Unity | serial | T-040 | approved 14fe1e6c12bbebb5a25ad265e8a65250a8e5229d |
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | todo |
 | T-086 | One database connection at a time | parallel | none | in flight |
