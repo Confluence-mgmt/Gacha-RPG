@@ -26,19 +26,22 @@ namespace Game.BattleView.Tests
         {
             foreach (var how in new[] { "1x", "2x", "held" })
             {
-                var fight = Start(1);
-                if (how == "2x") fight.Clock.NextSpeed();
-                fight.Clock.Set(Hold.Player, how == "held");
-                var guard = fight.Flashes;
-                var (small, whole) = (0, 0);
-                for (var i = 0; i < 60 * 10; i++)
+                // Each kind alone: together the small ones take the places that a large one needs.
+                int In10Seconds(Func<FlashGuard, bool> ask)
                 {
-                    fight.Pass(Picture);
-                    if (guard.AskWhole(.1f, 0)) whole++;
-                    else if (guard.Ask()) small++;
+                    var fight = Start(1);
+                    if (how == "2x") fight.Clock.NextSpeed();
+                    fight.Clock.Set(Hold.Player, how == "held");
+                    var count = 0;
+                    for (var i = 0; i < 60 * 10; i++)
+                    {
+                        fight.Pass(Picture);
+                        if (ask(fight.Flashes)) count++;
+                    }
+                    return count;
                 }
-                Assert.That(small + whole, Is.InRange(27, 30), how + ": three in each second, however fast the fight is");
-                Assert.That(whole, Is.InRange(18, 20), how + ": of those two over a large part of the glass");
+                Assert.That(In10Seconds(guard => guard.Ask()), Is.InRange(27, 30), how + ": three in each second, however fast the fight is");
+                Assert.That(In10Seconds(guard => guard.AskWhole(.1f, 0)), Is.InRange(18, 20), how + ": two over a large part of the glass");
             }
 
             var one = Start(1).Flashes;
