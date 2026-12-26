@@ -24,7 +24,7 @@ When the account is gone, whoever finds it out, the first page comes in front in
 - Only a login can show whether the account is there, and a login makes a new one when it is not. So it needs the tap.
 - `GameConnection.DeletionMoved` comes before the deletion leaves the phone. `PhoneNotes` writes it down then, so also an app that ends right there knows it.
 - A deletion at once is never kept for the next start: nothing is deleted a second time, or long after the yes. While the app runs, Retry sends the same request.
-- **Gone from the phone:** the session, `account.txt`, waiting requests, the age band, kept pulls, the folder `export`. A new place on the phone that
+- **Gone from the phone:** the session, `account.txt`, waiting requests (also an answer about the age), the age band, kept pulls, the folder `export`. A new place on the phone that
   belongs to the account goes into `BootFeature.Make`; `EveryPlaceOnThePhoneIsKnown` finds whoever forgets it.
 - **The secret of the device stays** (R46, `IPrivacyService`): it opens nothing of the old account, and by it the server remembers the age band of this
   phone. Without it, deleting and starting again would be a way to another age. The page for personal data says so to the player.
@@ -32,10 +32,13 @@ When the account is gone, whoever finds it out, the first page comes in front in
 ## The age
 
 - Empty at the start, every year can be typed, both once more before they go, and no word about what depends on it.
-- The date is in memory only, until the answer is there. The phone keeps the band that the server gave (`start/age-band.txt`), and says it with the first
+- What is typed is in memory only. With the yes, and before anything is sent, the answer goes into the folder of waiting requests, and is deleted as soon
+  as the server has it or refuses it by a rule. Closing the app is so no way to another date: the next start sends the same request, with the same id,
+  and asks nothing. That holds however old it is, when the clock was turned, after an update, and for a new game after a lost key. It goes with a
+  deleted account, and is in no log. While the server takes no answers, or has a fault, it goes on waiting, and no other date is sent.
+- **A broken file is asked again:** nobody can say what it was. So is an answer on a phone that had no room to keep it, when the app is closed before it arrived.
+- The phone keeps the band that the server gave (`start/age-band.txt`), and says it with the first
   answer of another account on this phone. It can only make younger.
-- After the yes there is no way back: without an answer Retry sends the very same request. **Not covered:** the app is closed before that request ever
-  arrived. Then nobody knows of an answer, and the question is open again.
 - No answer: no way into the game, and the server opens only what the youngest may do. If the server takes no answers now (`AgeRefused`), the game goes on like that.
 - `SayCountry` is not sent here: only paid things need it, and the app cannot read the country of the store before there are purchases.
 

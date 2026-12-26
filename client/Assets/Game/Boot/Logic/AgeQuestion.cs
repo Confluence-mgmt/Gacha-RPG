@@ -8,7 +8,7 @@ namespace Game.Boot
 {
     /// <summary>
     /// The month of birth, then the year, then both once more. It starts empty, takes every year, and says nothing about what depends
-    /// on it: README.md has what Google and Apple ask. What is typed lies nowhere but here, until it is answered.
+    /// on it: README.md has what Google and Apple ask. What is typed lies nowhere but here until the yes, and then waits with the requests until the server has it (WaitingRequests.AgeCall).
     /// </summary>
     public sealed class AgeQuestion
     {

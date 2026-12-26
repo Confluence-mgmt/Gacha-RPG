@@ -37,6 +37,8 @@ namespace Game.Boot.Tests
         private PlayerAgeBand? _bandOfDevice;
         private DeletionInfo _deletion = new DeletionInfo();
         private string? _ageRefused;
+        private bool _faultyAnswer;
+        private readonly List<string> _reported = new List<string>();
 
         private static string Repo
         {
@@ -53,6 +55,8 @@ namespace Game.Boot.Tests
         {
             SignIn.Leave();
             _steps.Clear();
+            _reported.Clear();
+            _faultyAnswer = false;
             (_server, _store) = (new FakeServer(), new FakeSecretStore());
             (_band, _bandOfDevice, _deletion, _ageRefused) = (PlayerAgeBand.Adult, null, new DeletionInfo(), null);
             _folder = Path.Combine(Path.GetTempPath(), "game-start-" + Guid.NewGuid().ToString("N"));
@@ -238,7 +242,7 @@ namespace Game.Boot.Tests
                 "BootFeature.cs: ", // the folder itself, for the notes of the start and for what follows
                 "GameComfort.cs: comfort.json", // the phone: sound and size of letters
                 "GameNet.cs: account.txt", // the account: DeviceAccount.Forget
-                "GameNet.cs: waiting", // the account: WaitingRequests.Drop
+                "GameNet.cs: waiting", // the account, also the month of birth until it is answered: WaitingRequests.Drop
                 "OverlayScreen.cs: BattleOverlay: ", // the phone: how fast a fight runs
                 "SummonFeature.cs: ", // the account: pulls, in BootFeature
             }, found);
@@ -502,6 +506,121 @@ namespace Game.Boot.Tests
             Assert.AreEqual((arrived ? 2 : 1, 1), (bytes.Length, bytes.Distinct().Count()));
         }
 
+        /// <summary>
+        /// The app is closed at any moment after the yes: before the answer has left, while it is on its way, and after all tries. The
+        /// next start sends the very same one and asks nothing, whatever the clock says and also in a newer version. Then it is gone.
+        /// </summary>
+        [Test]
+        public async Task ClosingTheAppIsNoWayToAnotherDate([Values(false, true)] bool arrived, [Values(false, true)] bool gaveUp, [Values(0, -3, 30)] int days)
+        {
+            _band = null;
+            var flow = App();
+            await flow.RunAsync();
+            LoseAnswers(gaveUp ? 4 : 1, arrived);
+            if (!gaveUp) _server.Slow = () => new TaskCompletionSource<bool>().Task; // the app ends before it hears anything
+            var answering = AnswerAsync(flow, 3, 2016);
+            Assert.AreEqual(gaveUp, answering.IsCompleted || await Task.WhenAny(answering, Task.Delay(gaveUp ? 5000 : 50)) == answering);
+            _server.Slow = null;
+            Assert.AreEqual(1, Waiting());
+            _server.TimeMs += days * Day;
+
+            _server.Offline = true;
+            await App("1.1").RunAsync();
+            Assert.AreEqual((StartStep.Offline, 1), (_now.Step, Waiting()));
+            _server.Offline = false;
+            _steps.Clear();
+            await App("1.1").RunAsync();
+            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child), (_now.Step, _band));
+            CollectionAssert.DoesNotContain(_steps, StartStep.AgeQuestion);
+            Assert.AreEqual((arrived ? 2 : 1, 1), (Answers().Length, Answers().Select(a => a.RequestId).Distinct().Count()));
+            Assert.AreEqual((0, "Child"), (Waiting(), Text("start/age-band.txt")));
+        }
+
+        /// <summary>Nobody can say what it was, so it is asked again. The broken file goes.</summary>
+        [Test]
+        public async Task ABrokenAnswerIsAskedAgain([Values(0, 5, 40)] int bytes)
+        {
+            await AnswerThatWaits();
+            var file = Path.Combine(_folder, Files().Single(f => f.StartsWith("waiting/", StringComparison.Ordinal)));
+            File.WriteAllBytes(file, File.ReadAllBytes(file).Take(bytes).ToArray());
+            await App().RunAsync();
+            Assert.AreEqual((StartStep.AgeQuestion, 0, 0), (_now.Step, Waiting(), Answers().Length));
+        }
+
+        /// <summary>The key is lost and the player begins anew: the answer that waits counts for the new game.</summary>
+        [Test]
+        public async Task ANewGameTakesTheAnswerThatWaits()
+        {
+            await AnswerThatWaits();
+            _store.Trouble = SecretState.Lost;
+            await App().RunAsync();
+            await _now.StartAnewAsync();
+            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child, 0), (_now.Step, _band, Waiting()));
+        }
+
+        /// <summary>With the account it goes too, whether the phone knows at once or finds it out later.</summary>
+        [Test]
+        public async Task TheAnswerThatWaitsGoesWithTheAccount([Values(false, true)] bool known)
+        {
+            await AnswerThatWaits();
+            _band = PlayerAgeBand.Adult; // answered on another way, so that the player can delete
+            if (!known) LoseAnswers(4);
+            await DeleteAsync();
+            if (known) Assert.AreEqual(0, Waiting());
+            await App().RunAsync();
+            await _now.StartAsync();
+            Assert.AreEqual((0, 0), (Waiting(), Answers().Length));
+        }
+
+        /// <summary>A rule of the server says no for good: asked again. It takes none now, or has a fault: the answer stays, and nobody is asked for another.</summary>
+        [Test]
+        public async Task OnlyARuleOfTheServerEndsTheWaiting()
+        {
+            await AnswerThatWaits(2050);
+            await App().RunAsync();
+            Assert.AreEqual((StartStep.AgeQuestion, 0, 1), (_now.Step, Waiting(), Answers().Length));
+
+            _server.Offline = true;
+            await AnswerAsync(_now, 3, 2016);
+            _server.Offline = false;
+            _ageRefused = PrivacyErrorCodes.Closed;
+            await App().RunAsync();
+            Assert.AreEqual((StartStep.Ready, 1), (_now.Step, Waiting()));
+            _ageRefused = null;
+            _faultyAnswer = true;
+            await App().RunAsync();
+            Assert.AreEqual((StartStep.Trouble, 1), (_now.Step, Waiting()));
+            _faultyAnswer = false;
+            await _now.RunAsync();
+            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child, 0), (_now.Step, _band, Waiting()));
+        }
+
+        /// <summary>The phone is full: the log says that, and nothing of what was typed.</summary>
+        [Test]
+        public async Task TheDateIsInNoLog()
+        {
+            _band = null;
+            await App().RunAsync();
+            Directory.Delete(Path.Combine(_folder, "waiting"));
+            Put("waiting"); // a file where the folder should be
+            _server.Offline = true;
+            await AnswerAsync(_now, 3, 2016);
+            Assert.IsNotEmpty(_reported);
+            foreach (var line in _reported) StringAssert.DoesNotContain("2016", line);
+        }
+
+        private async Task AnswerThatWaits(int year = 2016)
+        {
+            _band = null;
+            await App().RunAsync();
+            _server.Offline = true;
+            await AnswerAsync(_now, 3, year);
+            _server.Offline = false;
+            Assert.AreEqual((StartStep.Offline, 1), (_now.Step, Waiting()));
+        }
+
+        private int Waiting() => Files().Count(f => f.StartsWith("waiting/", StringComparison.Ordinal));
+
         /// <summary>A date that cannot be right is said in the words for it, and typed anew.</summary>
         [Test]
         public async Task AYearThatCannotBeIsPutRight()
@@ -700,6 +819,8 @@ namespace Game.Boot.Tests
         private PrivacyInfo Answer(AnswerAgeRequest r)
         {
             Exception No(string code) => FakeServer.Refused(code, PrivacyRefused.Trailer, new PrivacyRefused { Now = Privacy() });
+            if (_faultyAnswer) throw new RpcException(new Status(StatusCode.Internal, ErrorCodes.Internal));
+            if (_ageRefused != null) throw No(_ageRefused);
             if (_band != null) throw No(PrivacyErrorCodes.AnsweredBefore);
             if (r.Year > 2026) throw No(PrivacyErrorCodes.NotBornYet);
             var says = r.Year > 2013 ? PlayerAgeBand.Child : PlayerAgeBand.Adult;
@@ -718,10 +839,10 @@ namespace Game.Boot.Tests
         }
 
         /// <summary>The app is started: the same phone, the same server, and nothing in memory.</summary>
-        private StartFlow App()
+        private StartFlow App(string version = "1.0")
         {
             SignIn.Leave();
-            _connection = _server.Connect(new WaitingRequests(Path.Combine(_folder, "waiting"), "1.0", () => _server.TimeMs, _ => { }));
+            _connection = _server.Connect(new WaitingRequests(Path.Combine(_folder, "waiting"), version, () => _server.TimeMs, _reported.Add));
             var notes = new PhoneNotes(Path.Combine(_folder, "start"), problem => throw new AssertionException(problem), Path.Combine(_folder, "pulls"), Path.Combine(_folder, "export"));
             var flow = _now = new StartFlow(new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { }), _connection, _ => { }, notes, () => _server.TimeMs);
             flow.Changed += () => _steps.Add(flow.Step);

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Game.Contracts;
 using Grpc.Core;
+using MessagePack;
 using NUnit.Framework;
 
 namespace Game.Net.Tests
@@ -163,18 +164,26 @@ namespace Game.Net.Tests
             Assert.Fail("a second new game would throw the first one away");
         }
 
-        /// <summary>The day and month of birth go to the server and nowhere else. A repeat still has the same bytes as long as the app runs.</summary>
+        /// <summary>
+        /// The month of birth waits on the phone only until the server has answered, so that closing the app is no way to another date.
+        /// Meanwhile another date is not sent: the first one goes instead.
+        /// </summary>
         [Test]
-        public async Task TheMonthOfBirthNeverLiesOnThePhone()
+        public async Task TheMonthOfBirthWaitsUntilItIsAnswered()
         {
             var phone = await LoggedIn();
             var answer = new AnswerAgeRequest { RequestId = Guid.NewGuid(), Year = 1998, Month = 5, Salt = new byte[32] };
             _server.Offline = true;
             await Fault(async () => await phone.Service<IPrivacyService>().AnswerAge(answer));
-            Assert.IsEmpty(Files());
+            Assert.AreEqual(1, Files().Length);
             _server.Offline = false;
-            await phone.ResendWaitingAsync();
+            await phone.Service<IPrivacyService>().AnswerAge(new AnswerAgeRequest { RequestId = Guid.NewGuid(), Year = 1950, Month = 1, Salt = new byte[32] });
             Assert.AreEqual("AnswerAge", _server.Calls.Last());
+            Assert.AreEqual(MessagePackSerializer.Serialize(answer), _server.Arrived.Last().Bytes);
+            Assert.IsEmpty(Files());
+            var sent = _server.Calls.Length;
+            await phone.ResendWaitingAsync();
+            Assert.AreEqual(sent, _server.Calls.Length);
         }
 
         private async Task NothingIsSent(GameConnection phone)

@@ -147,7 +147,8 @@ namespace Game.Net
             foreach (var request in _waiting.For(_player))
             {
                 try { await SendAsync(request.Call, request.Bytes, request, stop); }
-                catch (RpcException e) when (!stop.IsCancellationRequested && ServerFaults.Of(e) == ServerFault.Refused) { }
+                catch (RpcException e) when (!stop.IsCancellationRequested && ServerFaults.Of(e) == ServerFault.Refused
+                    && (IsLastWord(request.Call, e) || ServerFaults.CodeOf(e) == PrivacyErrorCodes.Closed)) { }
             }
         }
 
@@ -161,14 +162,26 @@ namespace Game.Net
             if (request is IChangeRequest change)
             {
                 if (_token == null) throw new InvalidOperationException("Log in first.");
-                kept = _waiting.Keep(change.RequestId, _player, method.FullName, bytes, MayLieOnThePhone(change));
+                // The first answer counts, so no other date goes out while one waits.
+                kept = method.FullName == WaitingRequests.AgeCall ? _waiting.Age : null;
+                kept ??= _waiting.Keep(change.RequestId, _player, method.FullName, bytes, MayLieOnThePhone(change));
             }
             var answer = ReadAsync(SendAsync(method.FullName, kept?.Bytes ?? bytes, kept, options.CancellationToken), method.ResponseMarshaller);
             return new AsyncUnaryCall<TResponse>(answer, Task.FromResult(new Metadata()), () => StatusOf(answer), () => new Metadata(), () => { });
         }
 
-        /// <summary>Not the month of birth. And not a deletion at once: no later start of the app may send that again by itself (DeletionMoved).</summary>
-        private static bool MayLieOnThePhone(IChangeRequest request) => !(request is AnswerAgeRequest || request is DeleteAccountRequest { Choice: DeletionChoice.Now });
+        /// <summary>Not a deletion at once: no later start of the app may send that again by itself (DeletionMoved).</summary>
+        private static bool MayLieOnThePhone(IChangeRequest request) => !(request is DeleteAccountRequest { Choice: DeletionChoice.Now });
+
+        /// <summary>An answer to the age question waits. Nobody is asked for another one meanwhile.</summary>
+        public bool IsAgeWaiting => _waiting.Age != null;
+
+        /// <summary>The account that this phone had is gone, and with it everything that waits.</summary>
+        public void DropWaiting() => _waiting.Drop();
+
+        /// <summary>Is this the last word on the request? Not for the age question when the server takes no answers now, or has a fault.</summary>
+        private static bool IsLastWord(string call, RpcException e) => ServerFaults.Of(e) != ServerFault.NoAnswer && ServerFaults.Of(e) != ServerFault.NotLoggedIn
+            && (call != WaitingRequests.AgeCall || ServerFaults.Of(e) == ServerFault.Refused && ServerFaults.CodeOf(e) != PrivacyErrorCodes.Closed && ServerFaults.CodeOf(e) != ErrorCodes.Internal);
 
         // The rooms (T-050) speak both ways at once. They get the session, nothing is repeated.
         public override AsyncDuplexStreamingCall<TRequest, TResponse> AsyncDuplexStreamingCall<TRequest, TResponse>(
@@ -306,7 +319,7 @@ namespace Game.Net
                     if (fault != ServerFault.NoAnswer)
                     {
                         // Still not logged in is no answer to the request: an earlier try may have happened.
-                        if (kept != null && fault != ServerFault.NotLoggedIn) _waiting.Done(kept);
+                        if (kept != null && IsLastWord(call, e)) _waiting.Done(kept);
                         throw;
                     }
                     if (tries >= Pauses.Length || _clock() - since > NetTimes.Patience) throw;

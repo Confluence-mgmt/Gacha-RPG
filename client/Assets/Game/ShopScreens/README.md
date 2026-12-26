@@ -38,8 +38,7 @@ come from the three `...SceneTests` after each merge.
   in, whoever asks (Here, coming back to the front, the page below). The connection finds it out from the answer, or when that one was
   lost and the session is gone, before any login; also a call beside a deletion that is still under way logs nobody in. The start
   screen then comes in front by itself, wherever the player is, and the menus end. Only its button "Start" goes on: `Boot/README.md`.
-- **The month and year of birth** are nowhere on the phone but in memory: until the server has answered, so that a repeat has the same
-  bytes, and at the longest as long as the app runs. When the app ends before, the question is simply open again. The first start asks
+- **The month and year of birth** lie on the phone only from the yes until the server has them, with the waiting requests: `Boot/README.md`. The first start asks
   it (`Boot`); `AgePopUp` is for whoever got in while the server could not take an answer.
 - **The file with the own data** cannot be asked for in the app yet, the page has no row for it. The player has to choose where it goes,
   and that needs the window of the phone (Android `ACTION_CREATE_DOCUMENT`, the share sheet of iOS): T-090. The asking and loading in

@@ -116,8 +116,15 @@ public sealed class RealServerTests(PostgresFixture postgres) : IDisposable
         Assert.Null(before.Band);
         Assert.NotEmpty(before.Doors);
         Assert.All(before.Doors, d => Assert.False(d.IsOpen));
+        // The app is closed before it hears that the answer arrived. The next start sends the same one and asks nothing.
+        wire.LoseAnswers = 4;
         await AnswerAsync(flow, DateTime.UtcNow.Year - 10);
+        Assert.Equal(StartStep.Offline, flow.Step);
+        (flow, wire) = App(notes: true);
+        await flow.RunAsync();
+        Assert.Contains("AnswerAge", wire.Calls);
         Assert.Equal(StartStep.Ready, flow.Step);
+        Assert.Empty(Directory.GetFiles(Path.Combine(_folder, "waiting")));
         Assert.Equal(PlayerAgeBand.Child, (await wire.Server.Service<IPrivacyService>().GetPrivacy()).Band);
         Assert.Equal("Child", File.ReadAllText(Path.Combine(_folder, "start", "age-band.txt")));
 

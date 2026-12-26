@@ -232,6 +232,7 @@ namespace Game.Boot
             {
                 _told = StartStep.NewGame;
                 _notes.ForgetAccount();
+                _server.DropWaiting();
                 // It is told once more when the app ends before the player has read it.
                 _notes.Deletion = new DeletionNote(before?.Kind ?? DeletionKind.Asked, old, before?.EndsAtMs);
             }
@@ -251,7 +252,7 @@ namespace Game.Boot
         /// <summary>What there is to read or to answer before Home, one after the other.</summary>
         private StartStep Next() =>
             _told ?? (_privacy.Deletion.IsRunning && !_leavingRead ? StartStep.Leaving
-                : !_privacy.AgeAnswered && _privacy.AgeRefused == null ? StartStep.AgeQuestion : StartStep.Ready);
+                : !_privacy.AgeAnswered && _privacy.AgeRefused == null && !_server.IsAgeWaiting ? StartStep.AgeQuestion : StartStep.Ready);
 
         private async Task<StartStep> AnswerAsync(CancellationToken stop)
         {
@@ -268,7 +269,7 @@ namespace Game.Boot
                     return StartStep.AgeQuestion;
                 }
             }
-            // The app forgets the date, and keeps the band.
+            // The app forgets the date, and keeps the band. While the server takes no answers the request waits (WaitingRequests.AgeCall).
             Age = new AgeQuestion();
             if (_privacy.Band != null) _notes.Band = _privacy.Band;
             return Next();
