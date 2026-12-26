@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T09:54Z | T-086 approved 76bd28c, T-083 letters on main
+Heartbeat: 2026-12-26T09:56Z | T-080 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,7 @@ Enough to pick each one up again after a crash.
 | T-051 a thousand rooms of bots (PR 97): review refused 7e35d5c, builder repairs the points at the end of the ticket | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-078 quests, stages and Prepare first (criteria 1 to 4), begun on top of T-077; results after T-021 | worker | - | claude/T-078-quests | ../Gacha-RPG-T-078 |
 | T-079 units, equipment and growing, begun on top of T-077 (b9736fe) | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
-| T-080 summon screens, begun on top of T-079 (fcf42d9: long lists) | worker | - | claude/T-080-summon | ../Gacha-RPG-T-080 |
+| T-080 summon screens (PR 99, b9843ec green): fresh strict review running, with the recording | reviewer | - | claude/T-080-summon | ../Gacha-RPG-T-080 |
 | T-081 shop, menu, friends and town, begun on top of T-079 (ae16ca6: long lists) | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
 | T-021 battle controls (PR 95): review of 3eea863 asked for changes (4 medium, tests, places from the recording). Builder repairs, then my second round | builder | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
 | T-055 part 4 (missions, arena, rooms, raid, privacy, matchmaking): parts 1 to 3 are on main, builder joins main and goes on | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
