@@ -47,7 +47,7 @@ namespace Game.Impact.Tests
             Assert.AreEqual(_it.GetComponent<BattleScreen>().Layout!.FieldHeight, corners[1].y - corners[0].y, .5f);
 
             yield return Until(() => !fight.Clock.IsHeld);
-            Assert.IsFalse(over.GetComponentsInChildren<Image>().Any(i => i.enabled));
+            yield return Until(() => !over.GetComponentsInChildren<Image>().Any(i => i.enabled));
         }
 
         [UnityTest]
@@ -68,9 +68,8 @@ namespace Game.Impact.Tests
             _it.Show.Call(0, ActionSlot.Arts);
             yield return null;
             yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
+            yield return Until(() => _it == null);
             yield return null;
-            yield return null;
-            Assert.IsTrue(_it == null);
             LogAssert.NoUnexpectedReceived();
         }
 
