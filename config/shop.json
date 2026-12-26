@@ -6,8 +6,8 @@
     { "id": "gold", "kind": "gold", "limit": 999999999 },
     { "id": "soul", "kind": "soul", "limit": 999999 },
     { "id": "dupe_token", "kind": "dupe_token", "limit": 999999 },
-    { "id": "arena_medal", "kind": "arena_medal", "limit": 999999, "unearnable": "the arena comes with part 4 of T-055" },
-    { "id": "guild_mark", "kind": "guild_mark", "limit": 999999, "unearnable": "guild goals come with part 4 of T-055" },
+    { "id": "arena_medal", "kind": "arena_medal", "limit": 999999 },
+    { "id": "guild_mark", "kind": "guild_mark", "limit": 999999 },
     { "id": "market_bell", "kind": "event" }
   ],
   "shops": [

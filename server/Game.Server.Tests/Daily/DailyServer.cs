@@ -245,6 +245,9 @@ internal static class ServerSamples
         ClaimableAfter = 1,
     };
 
+    /// <summary>missions.json as it will be once there is something to choose: the ticket for the whole list of the first day (spec 5.3).</summary>
+    public static string MissionsWithTheTicket { get; } = TestConfig.Shipped.Text("missions")!.Replace("""{ "id": "day_login",""", """{ "id": "first_all", "members": ["first_stages", "first_summon", "first_growth", "first_return"], "rewards": [{ "kind": "currency", "id": "star5_choice_ticket", "count": 1 }] }, { "id": "day_login",""", StringComparison.Ordinal);
+
     public static Task RefusedAsync(string code, Func<Task> call) => Refusal.IsAsync(StatusCode.FailedPrecondition, code, call);
 
     /// <summary>Crystals and gold as if the player had earned them, through the wallet.</summary>

@@ -7,7 +7,7 @@ using static Game.Server.Tests.Daily.ServerSamples;
 
 namespace Game.Server.Tests.Daily;
 
-/// <summary>What the server runs with until T-055, and what was added to the pure rules for the service.</summary>
+/// <summary>What the server makes of energy.json and missions.json, and what was added to the pure rules for the service.</summary>
 public sealed class DailyRulesTests
 {
     private static readonly GameConfig Shipped = ConfigLoader.Load(TestConfig.Shipped);
@@ -30,17 +30,48 @@ public sealed class DailyRulesTests
                 "day_login Daily login 1: gold 500", "day_stages Daily stage_won 3: crystals 1", "week_login Weekly login 5: crystals 2", "week_stages Weekly stage_won 20: crystals 3",
             ],
             rules.Missions.Select(m => $"{m.Id} {m.Period} {m.Counts} {m.Goal}: {Show(m.Gets)}"));
-        // A speed in the config counts.
-        var faster = ConfigLoader.Load(TestConfig.Shipped.With("energy", """{ "rules": { "regenMs": 70000 } }"""));
-        Assert.Equal(70_000, DailyRules.From(faster).Energy.RegenMs);
 
         static string Show(IReadOnlyList<ItemAmount> gets) => string.Join(" + ", gets.Select(line => $"{line.Item} {line.Count}"));
     }
 
-    /// <summary>Whoever writes missions into the config must not believe that they are played.</summary>
+    /// <summary>Everything comes from the config: no number here is one of /config, and none is there twice.</summary>
     [Fact]
-    public void MissionsThatNobodyReadsAreRefused()
+    public void EveryNumberIsReadFromTheConfig()
     {
+        var rules = DailyRules.From(ConfigLoader.Load(TestConfig.Shipped
+            .With("energy", """{ "rules": { "regenMs": 70000, "capAtRankOne": 11, "capPerRank": 12, "highestCap": 130, "refillPoints": 14, "refillPrice": [{ "kind": "currency", "id": "gold", "count": 15 }, { "kind": "material", "id": "soul", "count": 16 }], "refillsPerDay": 17, "freeStoryDays": 18 } }""")
+            .With("missions", """
+                { "rules": { "dayStartsAtUtcHour": 19, "weekStartsOn": "thursday", "claimableAfter": 2 },
+                  "loginTracks": [{ "id": "z", "repeats": true, "days": [[{ "kind": "currency", "id": "gold", "count": 21 }], [{ "kind": "currency", "id": "gold", "count": 22 }, { "kind": "material", "id": "soul", "count": 23 }]] }, { "id": "a", "repeats": false, "days": [[{ "kind": "currency", "id": "gold", "count": 24 }]] }],
+                  "missions": [
+                    { "id": "z", "period": "once", "counts": "boss_won", "goal": 25, "rewards": [{ "kind": "currency", "id": "gold", "count": 26 }] },
+                    { "id": "m", "period": "weekly", "counts": "coop_won", "goal": 27, "retired": true, "rewards": [{ "kind": "currency", "id": "gold", "count": 28 }] },
+                    { "id": "b", "members": ["z"], "rewards": [{ "kind": "currency", "id": "gold", "count": 29 }] },
+                    { "id": "a", "period": "daily", "counts": "arena_played", "goal": 31, "rewards": [{ "kind": "currency", "id": "gold", "count": 32 }] }] }
+                """)));
+        Assert.Equal((19, DayOfWeek.Thursday, 2), (rules.DayStartsAtUtcHour, rules.WeekStartsOn, rules.ClaimableAfter));
+        var energy = rules.Energy;
+        Assert.Equal((70_000, 11, 12, 130, 14, 17, 18), (energy.RegenMs, energy.CapAtRankOne, energy.CapPerRank, energy.HighestCap, energy.RefillPoints, energy.RefillsPerDay, energy.FreeStoryDays));
+        Assert.Equal([new("gold", 15), new("soul", 16)], energy.RefillPrice);
+        // In the order of the file, never by id.
+        Assert.Equal("z True gold 21 | gold 22 + soul 23 / a False gold 24", string.Join(" / ", rules.LoginTracks.Select(track => $"{track.Id} {track.Repeats} {string.Join(" | ", track.Days.Select(Show))}")));
+        Assert.Equal(["z Once boss_won 25 False : gold 26", "m Weekly coop_won 27 True : gold 28", "b Once  0 False z: gold 29", "a Daily arena_played 31 False : gold 32"],
+            rules.Missions.Select(m => $"{m.Id} {m.Period} {m.Counts} {m.Goal} {m.Retired} {string.Join(' ', m.Members ?? [])}: {Show(m.Gets)}"));
+
+        static string Show(IReadOnlyList<ItemAmount> gets) => string.Join(" + ", gets.Select(line => $"{line.Item} {line.Count}"));
+    }
+
+    /// <summary>A kind that the config may name and the server does not know would be a mission that nobody can finish, and the other way round one that nobody can write.</summary>
+    [Fact]
+    public void TheConfigAndTheServerKnowTheSameKinds() =>
+        Assert.Equal(MissionKinds.All.Order(), Enum.GetValues<MissionCount>().Select(DailyRules.KindOf).Order());
+
+    /// <summary>A version from before the numbers says so, and nothing is made up in their place.</summary>
+    [Fact]
+    public void AnOldVersionIsRefused()
+    {
+        var old = ConfigLoader.Load(TestConfig.Shipped.With("energy", """{ "rules": { "regenMs": 70000 } }"""));
+        Assert.Contains("energy.json", Assert.Throws<InvalidOperationException>(() => DailyRules.From(old)).Message);
         var config = ConfigLoader.Load(TestConfig.Shipped.With("missions", """{ "missions": [{ "id": "m", "rewards": [{ "kind": "currency", "id": "crystals", "count": 1 }] }] }"""));
         Assert.Contains("missions.json", Assert.Throws<InvalidOperationException>(() => DailyRules.From(config)).Message);
     }
@@ -76,7 +107,8 @@ public sealed class DailyRulesTests
     public void TheTicketForTheFirstDay()
     {
         Assert.DoesNotContain(DailyRules.From(Shipped).Missions, m => m.Id == "first_all");
-        var config = ConfigLoader.Load(TestConfig.Shipped.With("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "gold" }, { "id": "star5_choice_ticket" }], "shops": [] }"""));
+        var config = ConfigLoader.Load(TestConfig.Shipped.With("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "gold" }, { "id": "star5_choice_ticket" }], "shops": [] }""")
+            .With("missions", MissionsWithTheTicket));
         var rules = DailyRules.From(config);
         new DailyBook(rules, config).Check();
         var all = rules.Missions.Single(m => m.Id == "first_all");

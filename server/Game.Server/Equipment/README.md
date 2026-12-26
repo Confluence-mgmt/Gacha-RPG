@@ -11,6 +11,7 @@
 5. Any refused step brings `EquipmentRefused.Of(refusal)`: what is missing, and the unit, item or recipe as it is now. After `Equip` the other items of the list are not in it, they are too many: load `GetUnitEquipment` again.
 
 - An item that another unit wears: ask for the preview with `TakeFromOther`. `Step.TakenFrom` is the unit that would lose it. Ask the player, then send it.
+- Several breaks in one tap: `LimitBreakItem` takes `Copies` or `Breaks` with stones, not both. All or nothing. As many as the item has breaks left (`GetItemReply.MaxBreaks`), so ten at most. `Blocked` of the preview names each copy that may not be used. Each break counts for the missions.
 - To empty a slot: `Equip` with item 0.
 - No answer came? Send the same object again (server/README.md). A second tap is another request with the same mark, so it is refused and never a second step. For crafting, `crafting` counts how often a player used a recipe, only for that.
 

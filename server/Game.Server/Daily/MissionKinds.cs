@@ -21,10 +21,14 @@ public static class MissionKinds
     /// <summary>Won or lost.</summary>
     public const string ArenaPlayed = "arena_played";
 
-    /// <summary>For each unit or piece of equipment that was summoned.</summary>
+    /// <summary>For each unit or piece of equipment that was drawn, so ten for a ten-pull, paid or free. Not the one that a player
+    /// chooses at the end of a banner.</summary>
     public const string Summoned = "summoned";
 
-    /// <summary>For each step of any growth: a level, a tier, a break.</summary>
+    /// <summary>
+    /// For each step in which a player made a unit or a piece of equipment stronger: a level, a tier, a break, a boost item. So
+    /// ten for ten levels at once. Not levels from battles, and nothing for XP that is not enough for a level.
+    /// </summary>
     public const string UnitGrown = "unit_grown";
 
     public static IReadOnlySet<string> All { get; } =

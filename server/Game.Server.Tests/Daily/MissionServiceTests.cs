@@ -236,7 +236,7 @@ public sealed class MissionServiceTests : IClassFixture<DailyServer>
     {
         var database = await postgres.NewDatabaseAsync();
         TestPlayer account, lazy;
-        await using (var server = await StartAsync("crystals"))
+        await using (var server = await StartAsync(TestConfig.Shipped.Text("missions")!, "crystals"))
         {
             (account, lazy) = (await server.NewPlayerAsync(), await server.NewPlayerAsync());
             using var player = new DailyPlayer(server, account);
@@ -251,7 +251,7 @@ public sealed class MissionServiceTests : IClassFixture<DailyServer>
             Assert.DoesNotContain("first_all", await player.MissionsAsync());
         }
 
-        await using (var server = await StartAsync("crystals", "star5_choice_ticket"))
+        await using (var server = await StartAsync(MissionsWithTheTicket, "crystals", "star5_choice_ticket"))
         {
             using var player = new DailyPlayer(server, account);
             using var other = new DailyPlayer(server, lazy);
@@ -265,10 +265,10 @@ public sealed class MissionServiceTests : IClassFixture<DailyServer>
             Assert.Contains("first_all 4/4 Claimed", await player.MissionsAsync());
         }
 
-        async Task<TestServer> StartAsync(params string[] currencies)
+        async Task<TestServer> StartAsync(string missions, params string[] currencies)
         {
             var server = await TestServer.StartAsync(database, DailyServer.AnyTime, TestConfig.With(("shop",
-                $$"""{ "currencies": [{{string.Join(", ", currencies.Select(id => $$"""{ "id": "{{id}}" }"""))}}], "shops": [] }""")));
+                $$"""{ "currencies": [{{string.Join(", ", currencies.Select(id => $$"""{ "id": "{{id}}" }"""))}}], "shops": [] }"""), ("missions", missions)));
             server.Services.GetRequiredService<DailyKnobs>().Now = Noon;
             return server;
         }

@@ -1,1 +1,32 @@
-{ "$schema": "schemas/raids.schema.json", "raids": [] }
+{
+  "$schema": "schemas/raids.schema.json",
+  "rules": { "fullWinsPerWeek": 3, "crystalsPerWeek": 7, "levelsPerBoss": 5, "rulesPerBoss": 3, "mostRiseBp": 10000, "mostCutBp": 5000 },
+  "raids": [
+    { "id": "dawn_herald_1", "stage": "raid_dawn_herald_1", "always": [{ "kind": "currency", "id": "gold", "count": 2000 }, { "kind": "material", "id": "enhance_large", "count": 1 }], "full": [{ "kind": "material", "id": "raid_core", "count": 1 }], "crystals": 3 },
+    { "id": "dawn_herald_2", "stage": "raid_dawn_herald_2", "always": [{ "kind": "currency", "id": "gold", "count": 2500 }, { "kind": "material", "id": "enhance_large", "count": 1 }], "full": [{ "kind": "material", "id": "raid_core", "count": 1 }], "crystals": 3 },
+    { "id": "dawn_herald_3", "stage": "raid_dawn_herald_3", "always": [{ "kind": "currency", "id": "gold", "count": 3000 }, { "kind": "material", "id": "enhance_large", "count": 2 }], "full": [{ "kind": "material", "id": "raid_core", "count": 2 }], "crystals": 3 },
+    { "id": "dawn_herald_4", "stage": "raid_dawn_herald_4", "always": [{ "kind": "currency", "id": "gold", "count": 4000 }, { "kind": "material", "id": "enhance_large", "count": 2 }], "full": [{ "kind": "material", "id": "raid_core", "count": 2 }, { "kind": "material", "id": "break_stone", "count": 1 }], "crystals": 3 },
+    { "id": "dawn_herald_5", "stage": "raid_dawn_herald_5", "always": [{ "kind": "currency", "id": "gold", "count": 5000 }, { "kind": "material", "id": "enhance_large", "count": 3 }], "full": [{ "kind": "material", "id": "raid_core", "count": 3 }, { "kind": "material", "id": "break_stone", "count": 1 }], "crystals": 3, "frame": "frame_dawn_herald" },
+    { "id": "hollow_mountain_1", "stage": "raid_hollow_mountain_1", "always": [{ "kind": "currency", "id": "gold", "count": 2000 }, { "kind": "material", "id": "enhance_large", "count": 1 }], "full": [{ "kind": "material", "id": "raid_core", "count": 1 }], "crystals": 3 },
+    { "id": "hollow_mountain_2", "stage": "raid_hollow_mountain_2", "always": [{ "kind": "currency", "id": "gold", "count": 2500 }, { "kind": "material", "id": "enhance_large", "count": 1 }], "full": [{ "kind": "material", "id": "raid_core", "count": 1 }], "crystals": 3 },
+    { "id": "hollow_mountain_3", "stage": "raid_hollow_mountain_3", "always": [{ "kind": "currency", "id": "gold", "count": 3000 }, { "kind": "material", "id": "enhance_large", "count": 2 }], "full": [{ "kind": "material", "id": "raid_core", "count": 2 }], "crystals": 3 },
+    { "id": "hollow_mountain_4", "stage": "raid_hollow_mountain_4", "always": [{ "kind": "currency", "id": "gold", "count": 4000 }, { "kind": "material", "id": "enhance_large", "count": 2 }], "full": [{ "kind": "material", "id": "raid_core", "count": 2 }, { "kind": "material", "id": "break_stone", "count": 1 }], "crystals": 3 },
+    { "id": "hollow_mountain_5", "stage": "raid_hollow_mountain_5", "always": [{ "kind": "currency", "id": "gold", "count": 5000 }, { "kind": "material", "id": "enhance_large", "count": 3 }], "full": [{ "kind": "material", "id": "raid_core", "count": 3 }, { "kind": "material", "id": "break_stone", "count": 1 }], "crystals": 3, "frame": "frame_hollow_mountain" },
+    { "id": "fire_giant_advanced", "stage": "fire_giant_advanced" }
+  ],
+  "bosses": [
+    { "id": "dawn_herald", "levels": ["dawn_herald_1", "dawn_herald_2", "dawn_herald_3", "dawn_herald_4", "dawn_herald_5"], "rules": ["mirror_skin", "clear_sight", "bright_plate"] },
+    { "id": "hollow_mountain", "levels": ["hollow_mountain_1", "hollow_mountain_2", "hollow_mountain_3", "hollow_mountain_4", "hollow_mountain_5"], "rules": ["stone_hide", "cracks", "heavy_steps"] }
+  ],
+  "bossRules": [
+    { "id": "mirror_skin", "boss": ["wr_mirror_skin"] },
+    { "id": "clear_sight", "boss": ["wr_clear_sight_boss"], "team": ["wr_clear_sight_team"] },
+    { "id": "bright_plate", "boss": ["wr_bright_plate", "wr_bright_plate_glow"] },
+    { "id": "stone_hide", "boss": ["wr_stone_hide"] },
+    { "id": "cracks", "team": ["wr_cracks"] },
+    { "id": "heavy_steps", "boss": ["wr_heavy_steps_boss"], "team": ["wr_heavy_steps_team"] }
+  ],
+  "weeks": [
+    { "from": "2026-12-21", "turns": [{ "boss": "dawn_herald" }, { "boss": "hollow_mountain" }] }
+  ]
+}

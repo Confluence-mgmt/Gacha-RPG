@@ -3,7 +3,7 @@
     dotnet run -c Release --project tools/balance/Game.Balance              plays every stage, says what is out of balance
     dotnet run -c Release --project tools/balance/Game.Balance -- config --write    first fills in health, attack and power of the enemies
 
-More: `--fights 200` for a quick look (1,000 without it), `--settings` for the table of new units below. It is also a step of `scripts/check.sh`. The same config gives the same table on
+More: `--fights 200` for a quick look (1,000 without it), `--only raid_dawn` for the stages whose id begins like that, `--settings` for the table of new units below. It is also a step of `scripts/check.sh`. The same config gives the same table on
 every machine: the seeds are 1, 2, 3 and so on, and nothing in it reads a clock.
 
 ## Where the numbers of an enemy come from
@@ -51,7 +51,8 @@ played again, six wins of them bring all three to level 5, and there every such 
 
 The fights are drawn by chance, so the average is never quite the truth. **"Surely between"** is the interval of Wilson: with 95% certainty
 the real share of wins lies in it. A limit of wins or of time is broken only when the whole interval is on the wrong side, so other seeds
-do not turn a good game red. A stage without a `level` is a problem too, and so is a config in which no fight was played.
+do not turn a good game red. A level of the Weekly Raid gets a fourth of the fights (`Report.RaidShare`), or the check would take ten minutes: when its
+numbers change, play `--only raid_ --fights 4000` once. A stage without a `level` is a problem too, and so is a config in which no fight was played.
 
 `BalanceTests` plays only 200 fights and is therefore more careful: 4.5 standard deviations to each side instead of 1.96. For a game that lies
 exactly on a limit the chance of a wrong no is 0.8 in 10,000 for the three limits of wins together (`ATestIsNotAGameOfDice` adds up

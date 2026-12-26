@@ -15,10 +15,13 @@ using Microsoft.Extensions.Logging;
 
 namespace Game.Server.Tests.Matching;
 
-/// <summary>The config that /config does not have yet, for a server that asks for it.</summary>
+/// <summary>Two regions and few free leaves, for a server that asks for them. Else it is what /config says.</summary>
 internal sealed class MatchKnobsFeature : IFeature
 {
     public static readonly (string Name, string Value) Setting = ("Test:Matching", "yes");
+
+    /// <summary>As with a config from before the numbers.</summary>
+    public static readonly (string Name, string Value) Closed = (Setting.Name, "closed");
 
     public static readonly MatchTerms Terms = new()
     {
@@ -29,7 +32,12 @@ internal sealed class MatchKnobsFeature : IFeature
     };
 
     public void AddServices(IServiceCollection services) => services.AddSingleton(s =>
-        new MatchTermsOf(config => s.GetRequiredService<IConfiguration>()[Setting.Name] is null ? MatchTerms.From(config) : new(Terms, [])));
+        new MatchTermsOf(config => s.GetRequiredService<IConfiguration>()[Setting.Name] switch
+        {
+            null => MatchTerms.From(config),
+            "closed" => new(null, ["a test"]),
+            _ => new(Terms, []),
+        }));
 }
 
 /// <summary>Rooms and a line for them. Nobody looks at the line until the test says so, or the test sets Matching:RoundMs.</summary>

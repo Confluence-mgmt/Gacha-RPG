@@ -2,10 +2,12 @@ using System.Text.Json.Nodes;
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Box;
+using Game.Server.Daily;
 using Game.Server.Drops;
 using Game.Server.Growth;
 using Game.Server.Hosting;
 using Game.Server.Tests.Box;
+using Game.Server.Tests.Daily;
 using Game.Server.Tests.Drops;
 using Grpc.Core;
 using MessagePack;
@@ -47,6 +49,8 @@ public sealed class GrowthServers(PostgresFixture postgres) : IAsyncLifetime
         Spec = await TestServer.StartAsync(database, GrowthContent.Config);
         Odd = await TestServer.StartAsync(database, GrowthContent.Config);
         Odd.Services.GetRequiredService<GrowthKnobs>().Terms = GrowthContent.OddTerms;
+        GrowthContent.CountGrowing(Spec);
+        GrowthContent.CountGrowing(Odd);
     }
 
     public async Task DisposeAsync()
@@ -77,6 +81,16 @@ internal static class GrowthContent
         ("growth", Files.Text("growth")!), ("shop", Files.Text("shop")!), ("banners", Files.Text("banners")!),
         ("events", Files.Text("events")!), ("stages", Files.Text("stages")!), ("enemies", Files.Text("enemies")!));
 
+    /// <summary>One mission that counts all growing and never ends, so that a test can see what was reported.</summary>
+    public static void CountGrowing(TestServer server) => server.Services.GetRequiredService<DailyKnobs>().Rules = ServerSamples.Odd with
+    {
+        Missions = [new(MissionKinds.UnitGrown, MissionPeriod.Once, MissionKinds.UnitGrown, 1_000_000, [new("gold", 1)])],
+    };
+
+    /// <summary>What CountGrowing has counted for this player.</summary>
+    public static Task<int> GrownAsync(string database, Guid player) =>
+        ScalarAsync<int>(database, "SELECT coalesce(sum(done), 0)::int FROM missions WHERE player_id = @me AND mission = @kind", ("me", player), ("kind", MissionKinds.UnitGrown));
+
     /// <summary>From level 1 a level needs 7, 9, 12, 14, 15, 17, 18, 19, 21, 22, 23.</summary>
     public static GrowthTerms OddTerms { get; } = new()
     {
@@ -103,6 +117,7 @@ internal static class GrowthContent
             BoostRoom = new(200, 40, 60),
             BoostStartBp = 5_000,
             BoostPerBreakBp = 1_000,
+            MostBreaksAtOnce = 3,
             BreakStone = "odd_stone",
             DupeToken = "dupe_token",
         },
@@ -202,6 +217,15 @@ internal sealed class Grower : IDisposable
 
     public async Task<GrowthReply> BreakAsync(long unit, BreakWith with, long duplicate = 0) => await DoneAsync(Growth.LimitBreak(Break(unit, await SeenAsync(unit, duplicate), with, duplicate)));
 
+    /// <summary>The mark of the preview of this same request goes into it.</summary>
+    public async Task<LimitBreakRequest> SeeAsync(LimitBreakRequest request)
+    {
+        request.Seen = (await Growth.GetLimitBreakPreview(request)).Seen;
+        return request;
+    }
+
+    public Task<int> GrownAsync() => GrowthContent.GrownAsync(server.Database, Me);
+
     public async Task<GrowthReply> BoostAsync(long unit, string item, int count) => await DoneAsync(Growth.Boost(Boost(unit, await SeenAsync(unit), item, count)));
 
     public async Task<GrowthPreview> PreviewAsync(IGrowthRequest step) => step switch
@@ -262,6 +286,10 @@ internal sealed class Grower : IDisposable
 
     public static LimitBreakRequest Break(long unit, string seen, BreakWith with, long duplicate = 0) =>
         new() { RequestId = Guid.NewGuid(), UnitId = unit, Seen = seen, With = with, DuplicateId = duplicate };
+
+    /// <summary>Several duplicates, and stones after them.</summary>
+    public static LimitBreakRequest Breaks(long unit, string seen, long[] duplicates, int stones = 0, BreakWith with = BreakWith.Duplicate) =>
+        new() { RequestId = Guid.NewGuid(), UnitId = unit, Seen = seen, With = with, Duplicates = duplicates, Stones = stones };
 
     public static BoostRequest Boost(long unit, string seen, string item, int count) => new() { RequestId = Guid.NewGuid(), UnitId = unit, Seen = seen, Item = item, Count = count };
 
