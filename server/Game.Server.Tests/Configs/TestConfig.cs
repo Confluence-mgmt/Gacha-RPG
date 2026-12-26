@@ -6,7 +6,9 @@ namespace Game.Server.Tests;
 /// <summary>The shipped config with some files replaced, for tests that need rows /config does not have yet.</summary>
 public static class TestConfig
 {
-    public static readonly ConfigFiles Shipped = ConfigFiles.FromFolder(Path.Combine(AppContext.BaseDirectory, "config"));
+    public static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "config");
+
+    public static readonly ConfigFiles Shipped = ConfigFiles.FromFolder(Folder);
 
     /// <summary>TestServer.StartAsync(database, TestConfig.With(("growth", "{ ... }")))</summary>
     public static (string Name, string Value) With(params (string File, string Text)[] changes)
@@ -73,7 +75,7 @@ public static class TestConfig
         if (files.Version != Shipped.Version)
             foreach (var row in currencies.Concat(materials).OfType<JObject>()) row["unspendable"] ??= "not in this test";
         // And without its story some have no source any more.
-        if (files.Text("drops") == NoDrops)
+        if (files.Version != Shipped.Version && !files.Text("stages")!.Contains("\"unlocks\"", StringComparison.Ordinal))
             foreach (var row in currencies.Concat(materials).Concat(equipment["equipment"]!).Concat(units["units"]!).OfType<JObject>().Where(row => IsOurs(IdOf(row)))) row["unearnable"] ??= "not in this test";
         bool IsOurs(string id) => ourCurrencies.ContainsKey(id) || ourMaterials.ContainsKey(id) || OurOwn.Contains(id);
         return new[] { "shop", "growth", "equipment", "units" }.Select((name, i) => (name, Text: roots[i].ToString(), Before: before[i]))
@@ -107,10 +109,8 @@ public static class TestConfig
         var stages = ConfigLoader.Parse(files, "stages");
         stages.Remove("rules");
         stages["stages"] = new JArray(stages["stages"]!.Where(stage => stage["story"] is null && stage["daily"] is null));
-        return files.With("stages", stages.ToString()).With("drops", NoDrops);
+        return files.With("stages", stages.ToString()).With("drops", """{ "drops": [] }""");
     }
-
-    private const string NoDrops = """{ "drops": [] }""";
 
     /// <summary>The units and items of /config.</summary>
     private static readonly HashSet<string> OurOwn =
