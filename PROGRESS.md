@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T04:10Z | T-040 approved, waits for the Unity repair
+Heartbeat: 2026-12-26T04:11Z | PR 86 on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-061 weekly raid part 2 (PR 85): strict review refused c458ce1, five points, one can lose a reward during a deploy: builder | worker | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
 | T-050 earnings in rooms, part 2 (PR 82): fresh attack refused 057f797, money right, but a server can cancel its own fights after a database outage: builder | worker | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
 | T-055 parts 1 and 2 on main. Part 3 (giant drops, banners, Luck, shops, events) being built | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
-| Unity hangs with T-028 (run 51890174084). PR 86 (time limit, names the test) approved, merging. Likely cause: `Resources.UnloadUnusedAssets` started in OnDestroy during a scene change; repair being built | worker | - | claude/T-028-unload | ../Gacha-RPG-T-028 |
+| Unity hangs with T-028 (run 51890174084, ends by itself about 04:25Z). Time limit is on main (PR 86); the next run, 6707307, names the test. Likely cause `Resources.UnloadUnusedAssets` during a scene change; repair being built | worker | - | claude/T-028-unload | ../Gacha-RPG-T-028 |
 | Shaky test ReadLimitTests.Bystander: wait_event drops for a moment at deadlock_timeout. Counted by pg_locks now, tests running | - | - | claude/T-068-waits | scratchpad |
 | T-075 parts 1 and 2 on main. Its last half (rank XP from rooms) is in PR 82 of T-050. Also: server/README lock row "A battle is won" gets rank_xp, players, energy, progress_features | - | - | - | - |
 
