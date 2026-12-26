@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T17:13Z | Check in four parts
+Heartbeat: 2026-12-26T17:17Z | R65: fewer merge conflicts, T-093
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- Next up, one per free place: T-088 after T-085, T-092 after T-078, T-049 after T-055, T-082 after T-085 and T-078, then T-069 and T-090
+- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place: T-093 after T-085, T-087 and T-091, T-088 after T-085, T-092 after T-078, T-049 after T-055, T-082 after T-085 and T-078, then T-069 and T-090
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -42,8 +42,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-093 |
-| Ruling | R65 |
+| Ticket | T-094 |
+| Ruling | R66 |
 
 ## Waiting
 

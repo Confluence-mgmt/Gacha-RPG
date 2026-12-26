@@ -98,3 +98,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | todo |
 | T-091 | A real list of words for names | parallel | T-055 | in flight |
 | T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | todo |
+| T-093 | No file that every ticket has to change | serial | T-055, T-085, T-087, T-091 | todo |
