@@ -16,6 +16,8 @@
   "menu.locked_awakened": "It opens with your first awakened unit.",
   "menu.locked_ascended": "It opens when a unit that can ascend has reached its last level.",
   "menu.refused_title": "That did not work",
+  "menu.lost_title": "No answer came",
+  "menu.lost": "We cannot tell whether that went through. You see now how it is: please look before you do it again.",
   "menu.days": "{count} d",
   "menu.hours": "{count} h",
   "menu.minutes": "{count} min",
