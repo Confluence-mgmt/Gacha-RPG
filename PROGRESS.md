@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T16:38Z | PR 119 and 120 merged
+Heartbeat: 2026-12-26T16:49Z | T-091 back to its builder, T-055 in its last look
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,9 +25,9 @@ Enough to pick each one up again after a crash.
 | Small repairs from the reviews of PR 117, 119, 120: Reset in ColumnsPage, UnitPicture waits for Top/Gold on a page without it, no new Unity call after 15 minutes of pictures and a trap that stops Unity, one spelling of the picture category | worker | - | claude/T-079-small | ../Gacha-RPG-T-079-small |
 | T-089 first start and the start after a deletion | worker | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
 | T-023 impact and cut-ins (PR 108): at 8a9eeb6, green, second review. Follow-up decided: the last hit of a fight gets its light before others in the same second; the small flare on a burning card asks the guard too | reviewer | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
-| T-055 part 4 (PR 107): approved at 67aaa77, but red after joining main: its config meets the quest screens (the giants' list is empty). Being repaired; then a short look at the change, then PR 112, 118 and T-091 | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
+| T-055 part 4 (PR 107): repaired after joining main, 3233dda is green; short look at what changed since 67aaa77, then it merges, then PR 112, 118 and 121 join it | reviewer | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-085 raid ranking and what the raid screens need (PR 118): at 57ee476, green, in review. Joins main after PR 107 | reviewer | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
-| T-091 word list for names (PR 121): at 1b1794b, green, in review; merges after PR 107. No native speaker has read the lists yet | reviewer | - | claude/T-091-words | ../Gacha-RPG-T-091 |
+| T-091 word list for names (PR 121): refused at 1b1794b (gamer spellings pass, slow 200-letter texts, words missing, ordinary sentences refused), being repaired; merges after PR 107. No native speaker has read the lists yet | worker | - | claude/T-091-words | ../Gacha-RPG-T-091 |
 | T-049 economy simulator, on top of T-055 part 4 | worker | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
 | T-087 several breaks in one tap (PR 112): approved at 6923826, merges after PR 107. Follow-ups: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json | orchestrator | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
 
