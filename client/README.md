@@ -138,6 +138,9 @@ and the list of steps says whether it is only the pictures.
 - **Traps, each answered in `UiKit/Tests/TestGlass.cs`:** `WaitForEndOfFrame` [never comes in batch mode](https://docs.unity.com/en-us/engine/current/script-reference/unityengine/waitforendofframe).
   There is no game view, so the camera and the panels are told to draw. Shaders are made before the picture, not beside it. The camera's
   picture has one sample for each pixel like the pipeline, because Mesa refuses a mix. Reading back is `ReadPixels`, which waits, and not `AsyncGPUReadback`.
+- **Without a graphics device** (every other call) no `RenderTexture` may be made: Unity reports `RenderTexture.Create failed`, and any error in the log
+  turns a test red. So `TestGlass` gives the canvas its size without one, and a menu of the kit keeps no picture atlas there
+  (`ToolkitSurface.WithoutGraphics`). The same tests run in both calls, so a broken virtual screen never hides or breaks the check of the layout.
 - **Nothing secret:** all pictures come from tests with made-up players. `ci/handover.py` looks through `layout.json` and `words.txt`, where all words
   of a picture stand, and lets only a PNG pass that has pixels and nothing else (`ci/png.py`). One find stops both downloads.
 - **Time:** the run of 26 December 2026 before the pictures took 7 min 18 s, 3 min 41 s of it Unity's tests. With pictures: to be written here after the first run.
