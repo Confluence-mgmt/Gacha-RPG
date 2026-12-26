@@ -2,7 +2,9 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Game.App;
+using Game.Boot;
 using Game.Comfort;
 using Game.Contracts;
 using Game.Menu;
@@ -22,6 +24,7 @@ namespace Game.MenuPages.Tests
         private ComfortSettings _settings = null!;
         private Func<ComfortSettings>? _before;
         private FakeSecretStore _store = null!;
+        private MenuDesk? _desk;
 
         [SetUp]
         public void OwnSettings()
@@ -31,14 +34,14 @@ namespace Game.MenuPages.Tests
             _settings = new ComfortSettings(Path.Combine(_folder, "comfort.json"), _ => { });
             _before = OptionsPage.Settings;
             OptionsPage.Settings = () => _settings;
-            GonePopUp.Phone = () => new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { });
         }
 
         [TearDown]
         public void RealSettings()
         {
             OptionsPage.Settings = _before;
-            GonePopUp.Phone = null;
+            SignIn.Changed -= EndTheMenus;
+            SignIn.Leave();
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
         }
 
@@ -375,89 +378,84 @@ namespace Game.MenuPages.Tests
             return menu;
         }
 
-        /// <summary>Everything that asks the server by itself does so, and nothing goes out and nobody is made anew.</summary>
-        private static void NothingLogsIn(PaperMenu menu, Here here, Guid me)
+        /// <summary>The start screen of the app beside these menus, which end as in MenuRoot when nobody is signed in any more.</summary>
+        private StartFlow WithStart(PaperMenu menu)
         {
-            Assert.AreEqual("Your account is deleted", menu.Part("Box").Text);
-            Assert.IsFalse(menu.Tap("Close"), "there is no way round it");
+            var account = new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { });
+            account.Remember(Me(menu));
+            var flow = new StartFlow(account, menu.Desk.Server, menu.Faults.Add, new PhoneNotes(Path.Combine(_folder, "start"), _ => { }), () => menu.Server.TimeMs);
+            flow.TellSignIn(() => true);
+            SignIn.Enter(account.KnownPlayer!.Value, () => DateTimeOffset.UnixEpoch);
+            _desk = menu.Desk;
+            SignIn.Changed += EndTheMenus;
+            return flow;
+        }
+
+        private static Guid Me(PaperMenu menu) => menu.Desk.Server.Service<IPlayerService>().GetState().GetAwaiter().GetResult().PlayerId;
+
+        private void EndTheMenus()
+        {
+            if (!SignIn.IsIn) _desk?.End();
+        }
+
+        /// <summary>Everything that asks the server by itself does so, and nothing goes out and nobody is made anew.</summary>
+        private static void NothingLogsIn(PaperMenu menu, StartFlow start, Here here, StartStep page = StartStep.AccountGone)
+        {
+            Assert.AreEqual((page, false), (start.Step, SignIn.IsIn), "the start screen stands in front");
+            menu.Pass(1000);
+            Assert.IsEmpty(menu.Ids, "and nothing of the menus is left behind it");
             menu.Server.Arrived.Clear();
+            var me = Guid.NewGuid();
             menu.Desk.BackPressed();
             menu.Desk.Refresh();
+            start.RefreshAsync().GetAwaiter().GetResult();
             for (var t = 0; t < 300; t++) here.Tick(1000, me, menu.Desk.Server);
             Here.Again();
             here.Tick(1000, me, menu.Desk.Server);
             menu.Player.DayEndsAtMs = menu.Server.TimeMs;
             menu.Pass(5000);
             Assert.IsEmpty(menu.Server.Calls);
-            Assert.AreEqual(0, menu.Server.Players);
-            Assert.AreEqual("Your account is deleted", menu.Part("Box").Text, "and nothing lies over it");
-            Assert.IsTrue(menu.Has("NewGame"));
+            Assert.AreEqual((page, 0), (start.Step, menu.Server.Players));
+            Assert.IsEmpty(menu.Ids);
         }
 
-        /// <summary>Everything is gone. Nothing logs in by itself; the button begins a new game.</summary>
+        /// <summary>Everything is gone. Nothing logs in by itself; Start begins a new game. Start in every trouble: StartFlowTests.</summary>
         [Test]
         public void DeletedNow()
         {
             using var menu = BeforeTheEnd(out _);
-            var (here, me) = (new Here(), Guid.NewGuid());
-            here.Tick(16, me, menu.Desk.Server);
+            var start = WithStart(menu);
+            var here = new Here();
+            here.Tick(16, SignIn.Player, menu.Desk.Server);
             menu.Tap("Sure");
-            menu.Pass(1000);
-            NothingLogsIn(menu, here, me);
-            try
-            {
-                // Without an answer it stays as it is, and is said.
-                menu.Server.Offline = true;
-                menu.Tap("NewGame");
-                menu.Pass(1000);
-                Assert.IsFalse(SignIn.IsIn);
-                Assert.AreEqual(PaperMenu.Words.Text(Menu.TextIds.OfflineBody), menu.Part("Box").Text2);
-                menu.Server.Offline = false;
-                menu.Tap("Close");
-                menu.Pass(500);
-                _store.Trouble = SecretState.Later;
-                menu.Tap("NewGame");
-                menu.Pass(1000);
-                Assert.AreEqual(PaperMenu.Words.Text(TextIds.PhoneLocked), menu.Part("Box").Text2);
-                Assert.IsEmpty(menu.Server.Calls);
-                _store.Trouble = null;
-                menu.Tap("Close");
-                menu.Pass(500);
-                menu.Tap("NewGame");
-                menu.Tap("NewGame");
-                menu.Pass(1000);
-                Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "Login"));
-                Assert.IsTrue(SignIn.IsIn);
-                Assert.AreNotEqual(Guid.Empty, SignIn.Player);
-                Assert.AreEqual(SignIn.Player.ToString(), File.ReadAllText(Path.Combine(_folder, "account.txt")), "the phone knows whose it is now");
-                Assert.IsFalse(menu.Has("NewGame"));
-            }
-            finally { SignIn.Leave(); }
+            NothingLogsIn(menu, start, here);
+            Task.WhenAll(start.StartAsync(), start.StartAsync()).GetAwaiter().GetResult();
+            Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "Login"));
+            Assert.AreEqual((StartStep.Ready, true), (start.Step, SignIn.IsIn));
+            Assert.AreEqual(SignIn.Player.ToString(), File.ReadAllText(Path.Combine(_folder, "account.txt")), "the phone knows whose it is now");
         }
 
         /// <summary>The server did it and nobody heard, at the first try or at all of them: found out before any login, and said.</summary>
-        [Test]
-        public void DeletedNowAndTheAnswerIsLost()
+        [TestCase(1)]
+        [TestCase(4)]
+        public void DeletedNowAndTheAnswerIsLost(int lost)
         {
-            foreach (var lost in new[] { 1, 4 })
+            using var menu = BeforeTheEnd(out _);
+            var start = WithStart(menu);
+            var here = new Here();
+            here.Tick(16, SignIn.Player, menu.Desk.Server);
+            menu.Server.Arrived.Clear();
+            for (var i = 0; i < lost; i++) menu.Server.Accidents.Enqueue(i == 0 ? FakeServer.Accident.LostAnswer : FakeServer.Accident.LostOnTheWay);
+            menu.Tap("Sure");
+            menu.Pass(1000);
+            if (lost > 1)
             {
-                using var menu = BeforeTheEnd(out _);
-                var (here, me) = (new Here(), Guid.NewGuid());
-                here.Tick(16, me, menu.Desk.Server);
-                menu.Server.Arrived.Clear();
-                for (var i = 0; i < lost; i++) menu.Server.Accidents.Enqueue(i == 0 ? FakeServer.Accident.LostAnswer : FakeServer.Accident.LostOnTheWay);
-                menu.Tap("Sure");
+                Assert.IsTrue(SignIn.IsIn, "nobody knows yet");
+                menu.Desk.Refresh(); // the app was away meanwhile
                 menu.Pass(1000);
-                if (lost > 1)
-                {
-                    menu.Desk.Refresh(); // the app was away meanwhile
-                    menu.Pass(1000);
-                    Assert.IsTrue(menu.Tap("Yes") || menu.Has("NewGame"));
-                    menu.Pass(1000);
-                }
-                CollectionAssert.DoesNotContain(menu.Server.Calls, "Login");
-                NothingLogsIn(menu, here, me);
             }
+            CollectionAssert.DoesNotContain(menu.Server.Calls, "Login");
+            NothingLogsIn(menu, start, here, StartStep.AccountUnsure);
         }
 
         /// <summary>The clock of the phone moved before Retry, so the deletion cannot be sent again. What asks next finds it out.</summary>
@@ -466,6 +464,8 @@ namespace Game.MenuPages.Tests
         public void DeletedNowAndTheClockMoves(int hours)
         {
             using var menu = BeforeTheEnd(out _);
+            var start = WithStart(menu);
+            menu.Server.Arrived.Clear();
             menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
             for (var i = 0; i < 3; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
             menu.Tap("Sure");
@@ -474,14 +474,17 @@ namespace Game.MenuPages.Tests
             Assert.IsTrue(menu.Tap("Yes"));
             menu.Pass(1000);
             CollectionAssert.DoesNotContain(menu.Server.Calls, "Login");
-            NothingLogsIn(menu, new Here(), Guid.NewGuid());
+            NothingLogsIn(menu, start, new Here(), StartStep.AccountUnsure);
         }
 
-        /// <summary>Nobody heard whether it happened, and the player went somewhere else. Whoever finds it out there, it is said there.</summary>
-        [Test]
-        public void DeletedNowAndFoundOutElsewhere()
+        /// <summary>Nobody heard whether it happened, and the player went somewhere else. It is said wherever it is found out: while a page waits, in a pop-up, or in a fight, where no menus are.</summary>
+        [TestCase("page")]
+        [TestCase("pop-up")]
+        [TestCase("fight")]
+        public void DeletedNowAndFoundOutElsewhere(string where)
         {
             using var menu = BeforeTheEnd(out _);
+            var start = WithStart(menu);
             menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
             for (var i = 0; i < 3; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
             menu.Tap("Sure");
@@ -496,9 +499,28 @@ namespace Game.MenuPages.Tests
             while (menu.Tap("Close")) menu.Pass(500);
             Assert.AreEqual(MenuFrame.Home, menu.Desk.Way.Place);
             menu.Server.Offline = false;
-            menu.Desk.Refresh();
-            menu.Pass(1000);
-            NothingLogsIn(menu, new Here(), Guid.NewGuid());
+            Assert.IsTrue(SignIn.IsIn, "nobody knows yet");
+            if (where == "page")
+            {
+                menu.Hold = true;
+                menu.Desk.Go("Player");
+                menu.Pass(1000);
+                Assert.IsTrue(SignIn.IsIn, "its answer is on the way");
+                menu.Hold = false;
+            }
+            else if (where == "pop-up")
+            {
+                Assert.IsTrue(menu.Desk.Open(new AgePopUp(_ => { })));
+                menu.Pass(1000);
+                menu.Desk.Refresh();
+            }
+            else
+            {
+                menu.Desk.End();
+                try { Me(menu); }
+                catch (Grpc.Core.RpcException e) { Assert.AreEqual(GameConnection.SignedOutCode, ServerFaults.CodeOf(e)); }
+            }
+            NothingLogsIn(menu, start, new Here(), StartStep.AccountUnsure);
         }
 
         /// <summary>The session was over for another reason: then the new game is the old one, and that is said.</summary>
@@ -506,18 +528,14 @@ namespace Game.MenuPages.Tests
         public void ADeletionThatNeverArrived()
         {
             using var menu = BeforeTheEnd(out _);
+            var start = WithStart(menu);
             menu.Server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
             menu.Server.EndSession();
             menu.Tap("Sure");
             menu.Pass(1000);
-            try
-            {
-                menu.Tap("NewGame");
-                menu.Pass(1000);
-                Assert.AreEqual(PaperMenu.Words.Text(TextIds.StillThere), menu.Part("Box").Text);
-                Assert.AreEqual(1, menu.Server.Players);
-            }
-            finally { SignIn.Leave(); }
+            Assert.AreEqual(StartStep.AccountUnsure, start.Step);
+            start.StartAsync().GetAwaiter().GetResult();
+            Assert.AreEqual((StartStep.StillThere, 1), (start.Step, menu.Server.Players));
         }
 
         [Test]
@@ -559,13 +577,13 @@ namespace Game.MenuPages.Tests
                 {
                     Assert.IsTrue(menu.Desk.Go(place), place);
                     menu.Pass(1000);
-                    Assert.IsNull(menu.Desk.PopUp, place + " is a page, and SignedOut says nothing while somebody is signed in");
+                    Assert.IsNull(menu.Desk.PopUp, place + " is a page");
                     Touch.Apart(menu, name + " " + place);
                 }
                 menu.Desk.Go(new DeletionPage());
                 menu.Pass(1000);
                 Touch.Apart(menu, name + " deletion");
-                foreach (var popUp in new MenuPopUp[] { new AgePopUp(_ => { }), new SurePopUp("a", "b", "c", () => { }), new GonePopUp() })
+                foreach (var popUp in new MenuPopUp[] { new AgePopUp(_ => { }), new SurePopUp("a", "b", "c", () => { }) })
                 {
                     menu.Desk.Open(popUp);
                     menu.Pass(300);

@@ -9,7 +9,9 @@ using Game.Server.Tests.Battles;
 using Game.Server.Tests.Box;
 using Game.Server.Tests.Daily;
 using Game.Server.Tests.Shops;
+using Game.Server.Tests.Rooms;
 using Game.Server.Tests.Summon;
+using Game.Server.Tests.WeeklyRaid;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.PostgresFixture;
@@ -264,6 +266,41 @@ public sealed partial class AdminTests
         Assert.DoesNotContain("less than 15 minutes", page);
         Assert.DoesNotContain("still grows", page);
         Assert.Equal(2, await ScalarAsync<int>(database, "SELECT count(DISTINCT switch_id)::int FROM switch_ends"));
+    }
+
+    /// <summary>
+    /// The Weekly Raid can be off alone, with a text of its own: no new room and no start. A fight that has begun ends, is paid and
+    /// counts for the ranking. The other raids go on.
+    /// </summary>
+    [Fact]
+    public async Task TheWeeklyRaidAlone()
+    {
+        await using var server = await RaidServer.StartAsync(postgres);
+        var (fights, waits, comes) = (await server.PlayerAsync(), await server.PlayerAsync(), await server.PlayerAsync());
+        await server.Rooms.RoomAsync("wyrm_1", fights);
+        await server.Rooms.RoomAsync("wyrm_2", waits);
+        await server.Rooms.FightAsync(fights);
+        Assert.Contains("WeeklyRaid", SwitchBoard.Features.Keys);
+        await ExecuteAsync(server.Database, "INSERT INTO switches (kind, name, text) VALUES ('feature', 'WeeklyRaid', 'The wyrm sleeps')");
+        using (var phone = server.Rooms.Server.Connect(comes.Account.Token))
+            Assert.Equal(["WeeklyRaid"], (await phone.Service<ISwitchesService>().GetSwitches()).Off.Select(off => off.Name));
+
+        var refused = await comes.Hub.Create(comes.NewRoom("wyrm_1"));
+        Assert.Equal((SwitchesErrorCodes.Off, "The wyrm sleeps"), (refused.Refused, refused.Off?.Text));
+        Assert.Null((await comes.Hub.Create(comes.NewRoom("r_rats"))).Refused);
+        Assert.Equal(SwitchesErrorCodes.Off, (await comes.Hub.ChooseRaid(new() { RequestId = Guid.NewGuid(), Raid = "wyrm_1" })).Refused);
+        await comes.ChooseAsync();
+        await server.Rooms.ReadyAsync(waits);
+        await server.Rooms.PassAsync(3_100);
+        await server.Rooms.UntilAsync(() => waits.Room!.Problem is not null, what: "why it does not start");
+        Assert.Equal((SwitchesErrorCodes.Off, "The wyrm sleeps", RoomServer.FullEnergy), (waits.Room!.Problem, waits.Room.Off!.Text, await waits.EnergyAsync()));
+
+        await server.Rooms.ToTheEndAsync(fights);
+        Assert.True(fights.Reward!.Raid!.Full);
+        Assert.Equal(1, Assert.Single((await server.RankingAsync(comes)).Top).Place);
+        await server.Rooms.FightAsync(comes); // the rats
+        await ExecuteAsync(server.Database, "UPDATE switches SET on_at = clock_timestamp()");
+        await server.Rooms.FightAsync(waits);
     }
 
     [Fact]

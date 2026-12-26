@@ -47,6 +47,13 @@ namespace Game.Net
         /// </summary>
         public static readonly TimeSpan ClockSlip = TimeSpan.FromMinutes(10);
 
+        /// <summary>
+        /// The answer to the age question waits until the server has it: however old it is, in a newer version of the app too, and also
+        /// for another account on this phone. Else closing the app would be a way to another date. A late repeat does no harm: the
+        /// server knows for good whether an account has answered.
+        /// </summary>
+        public const string AgeCall = "/IPrivacyService/AnswerAge";
+
         private const string Format = "waiting-1";
         private const string Ending = ".request";
 
@@ -84,7 +91,7 @@ namespace Game.Net
                 if (known.Call != call || !known.Bytes.AsSpan().SequenceEqual(bytes))
                     throw new InvalidOperationException(call + ": a new request needs a new request id");
                 var now = _nowMs();
-                if (!IsTooOld(known.FirstSentMs, Math.Max(now, Math.Min(known.FirstSentMs, now + (long)ClockSlip.TotalMilliseconds)))) return known;
+                if (known.Call == AgeCall || !IsTooOld(known.FirstSentMs, Math.Max(now, Math.Min(known.FirstSentMs, now + (long)ClockSlip.TotalMilliseconds)))) return known;
                 // The same words as the server's, because the same follows: drop it and ask for the state again.
                 Done(known);
                 throw new RpcException(new Status(StatusCode.AlreadyExists, ErrorCodes.RequestIdReused));
@@ -95,6 +102,9 @@ namespace Game.Net
             if (onPhone) Try("keep", () => Write(request));
             return request;
         }
+
+        /// <summary>The answer to the age question that the server has not got yet, or null.</summary>
+        public WaitingRequest? Age => _waiting.Values.FirstOrDefault(r => r.Call == AgeCall);
 
         /// <summary>There is an answer, whatever it says.</summary>
         public void Done(WaitingRequest request)
@@ -113,7 +123,7 @@ namespace Game.Net
         public IReadOnlyList<WaitingRequest> For(Guid player)
         {
             foreach (var request in _waiting.Values.ToArray())
-                if (request.Player != player || IsTooOld(request.FirstSentMs, _nowMs())) Done(request);
+                if (request.Call != AgeCall && (request.Player != player || IsTooOld(request.FirstSentMs, _nowMs()))) Done(request);
             return _waiting.Values.OrderBy(r => r.FirstSentMs).ToArray();
         }
 
@@ -145,20 +155,21 @@ namespace Game.Net
             File.Move(path + ".new", path);
         }
 
-        /// <summary>Null: broken, or from another version of the app, whose bytes the server may read differently.</summary>
+        /// <summary>Null: broken, or from another version of the app, whose bytes the server may read differently. The answer to the age question is tried all the same.</summary>
         private WaitingRequest? Read(string path)
         {
             try
             {
                 using var file = File.OpenRead(path);
                 using var reader = new BinaryReader(file);
-                if (reader.ReadString() != Format || reader.ReadString() != _appVersion) return null;
+                if (reader.ReadString() != Format) return null;
+                var version = reader.ReadString();
                 var id = new Guid(reader.ReadBytes(16));
                 var player = new Guid(reader.ReadBytes(16));
                 var sent = reader.ReadInt64();
                 var call = reader.ReadString();
                 var length = reader.ReadInt32();
-                return length == file.Length - file.Position && length >= 0
+                return (version == _appVersion || call == AgeCall) && length == file.Length - file.Position && length >= 0
                     ? new WaitingRequest(id, player, call, reader.ReadBytes(length), sent)
                     : null;
             }

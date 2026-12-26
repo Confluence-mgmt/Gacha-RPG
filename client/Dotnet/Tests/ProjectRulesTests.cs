@@ -137,6 +137,28 @@ namespace Game.Client.Tests
         [Test]
         public void NewtonsoftMayBeNamedAsALibrary() => CollectionAssert.Contains(Libraries(), "Newtonsoft.Json.dll");
 
+        /// <summary>
+        /// client/ci/unity-tests.sh starts Unity only for assemblies in which these words stand. A test that says its category in another way would
+        /// make no picture, and nobody would hear of it.
+        /// </summary>
+        [Test]
+        public void PicturesSayTheirCategoryAsTheScriptReadsIt()
+        {
+            const string Words = "Category(Captures.Category)]";
+            StringAssert.Contains($"grep -rqF '{Words}'", ClientFolder.Read("ci/unity-tests.sh"));
+            static bool Hidden(string text) => Regex.IsMatch(text, @"\bCaptures\s*\.\s*(Of\s*\(|Category\b)|\bCategory(Attribute)?\s*\(\s*""Pictures""") && !text.Contains(Words);
+            foreach (var bad in new[]
+            {
+                "[UnityTest, Category(\"Pictures\")] public IEnumerator A() => Captures.Of(\"a\", B);", "[UnityTest] public IEnumerator A() => Captures.Of (\"a\", B);",
+                "[Category(Captures.Category), UnityTest]", "[UnityTest, Category( Captures.Category )]", "[CategoryAttribute(\"Pictures\")]",
+            }) Assert.IsTrue(Hidden(bad), bad);
+            Assert.IsFalse(Hidden("[UnityTest, Category(Captures.Category)] public IEnumerator A() => Captures.Of(\"a\", B);"));
+            Assert.IsFalse(Hidden("Path.Combine(look, \"Pictures\")"));
+            var tests = Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.cs", SearchOption.AllDirectories).Where(f => f.Split(Path.DirectorySeparatorChar).Contains("Tests")).ToArray();
+            Assert.Greater(tests.Count(f => File.ReadAllText(f).Contains(Words)), 8);
+            Assert.IsEmpty(tests.Where(f => Hidden(File.ReadAllText(f))));
+        }
+
         /// <summary>Reflection fills Game.Config, and IL2CPP removes what nobody calls by name.</summary>
         [Test]
         public void Il2cppKeepsTheConfig()

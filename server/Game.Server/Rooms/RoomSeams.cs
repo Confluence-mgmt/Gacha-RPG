@@ -50,6 +50,23 @@ public interface IRoomRaids
     Task<RoomRaidReward?> WonAsync(Change change, IChangeRequest request, RoomRaidWin win);
 }
 
+/// <summary>
+/// For a feature that keeps something about fights that were played, whoever won: AddSingleton. Asked in the transaction of the end, once
+/// for each fight and never for a cancelled one. The logins of the players are held (server/README.md, lock order).
+/// </summary>
+/// <remarks>
+/// It must be small. When it fails, only its own part is undone and logged: the end and the rewards do not wait for it. So what it
+/// missed it has to find in the tables the next time.
+/// </remarks>
+public interface IRoomEnds
+{
+    /// <summary>For the log: what is missing when it fails.</summary>
+    string What { get; }
+
+    /// <param name="command">Makes a command in the transaction of the end. room_fights and room_fighters have it already.</param>
+    Task EndedAsync(Func<string, NpgsqlCommand> command, Guid fight, CancellationToken cancel);
+}
+
 /// <param name="Names">For the phone, which must build the same fight: RoomFightInfo.Rules.</param>
 /// <param name="Apply">Puts them into the setup. What it returns is what is fought and what the fingerprint is taken of.</param>
 /// <param name="Mine">Whatever the feature wants to have again in BeginAsync.</param>

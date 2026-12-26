@@ -35,7 +35,7 @@ namespace Game.SummonScreens.Tests
                 })
                 .Change<PullRequest, PullReply>("ISummonService/Pull", Pull)
                 .Change<ChooseRequest, ChooseReply>("ISummonService/Choose", Choose)
-                .Read("IPrivacyService/GetPrivacy", () => new PrivacyInfo { Doors = Door == null ? Array.Empty<DoorInfo>() : new[] { Door } });
+                .Read("IPrivacyService/GetPrivacy", () => new PrivacyInfo { AgeAnswered = true, Doors = Door == null ? Array.Empty<DoorInfo>() : new[] { Door } });
         }
 
         public List<BannerPage> Banners { get; }

@@ -20,7 +20,6 @@ namespace Game.MenuPages
             new MenuPlace(Support, () => new SupportPage()),
             new MenuPlace(PersonalData, () => new PersonalDataPage()), // never closed: it is the player's own
             new MenuPlace(Guild, () => new GuildPlacePage()) { Feature = "Guilds", Needs = Unlock.Guilds },
-            new MenuPlace(MenuDesk.GonePlace, desk => { if (desk.Server.IsSignedOut) desk.Open(new GonePopUp()); }), // never said of an account that is there
         };
 
         private static string? LoginWaits(PlayerStore player) => player.Daily.Login.CanClaim ? "!" : null;
