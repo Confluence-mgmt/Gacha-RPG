@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T15:26Z | T-085 in review
+Heartbeat: 2026-12-26T15:29Z | T-089: what it may touch
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
