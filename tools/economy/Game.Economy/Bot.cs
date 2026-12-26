@@ -14,7 +14,14 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
     private readonly BalanceLimits _limits = rules.Config.Combat.Difficulty!.Limits;
     private DateTimeOffset _end;
     private int _joins, _arena, _refills;
-    private int _rooms;
+    private int _rooms, _sinceGrown;
+
+    /// <summary>Stuck in the story, a player looks after the units again after so many fights. Ours: more often changes the results by hours, not by days.</summary>
+    private const int FightsBetweenGrowing = 5;
+
+    private StoryState? _story;
+    private string? _nextToWin, _nextGoals;
+    private List<Place>? _open;
 
     /// <summary>With which units the player first came to a boss. <see cref="RealFights"/> plays with them.</summary>
     public Dictionary<string, BattleUnit[]> Teams { get; } = new(StringComparer.Ordinal);
@@ -45,7 +52,7 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
         player.VisitGuild(habits.GuildWinsOfOthers);
         if (shops || rules.Shops.Events.Pages(player.Now).Any(page => !page.Earning)) player.Shop();
         player.Pull();
-        player.Grow();
+        Grow();
 
         while (player.Now < _end && Next() is { } next)
         {
@@ -63,7 +70,14 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
         while (_arena < tries && player.FightInArena(dice.Percent(habits.ArenaWinPercent), habits.SeasonPlace)) _arena++;
 
         player.ClaimMissions();
+        Grow();
+    }
+
+    private void Grow()
+    {
         player.Grow();
+        _open = null;
+        _sinceGrown = 0;
     }
 
     /// <summary>What to play next with the energy that is there. Null: nothing that it is enough for.</summary>
@@ -84,15 +98,26 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
         var (left, levels) = player.WeeklyRaid();
         if (left > 0 && Strongest(levels, RoomNow) is { } raid) return (raid, RoomNow);
 
-        if (rules.Progress.Stages!.NextToWin(player.Story) is { } story)
+        if (!ReferenceEquals(_story, player.Story))
+        {
+            _story = player.Story;
+            _nextToWin = rules.Progress.Stages!.NextToWin(_story);
+            _nextGoals = habits.ComesBackForGoals ? rules.Progress.Stages.NextWithGoals(_story) : null;
+            _open = null;
+        }
+        if (_nextToWin is { } story)
         {
             var place = rules.Places[story];
-            if (!player.IsStrongEnough(place)) player.Grow();
+            if (_sinceGrown >= FightsBetweenGrowing && !player.IsStrongEnough(place)) Grow();
             if (Open(place)) return (place, How.Alone);
         }
-        if (habits.ComesBackForGoals && rules.Progress.Stages.NextWithGoals(player.Story) is { } goals && Open(rules.Places[goals])) return (rules.Places[goals], How.Alone);
-        return Farm(place => player.CostOf(place, How.Alone)) is { } farm ? (farm, How.Alone) : null;
+        if (_nextGoals is { } goals && Open(rules.Places[goals])) return (rules.Places[goals], How.Alone);
+        if (MissionStage() is { } mission) return (mission, How.Alone);
+        return Farm(place => player.CostOf(place, HowOf(place))) is { } farm ? (farm, HowOf(farm)) : null;
     }
+
+    /// <summary>With his own energy a player opens the room of a Giant Boss himself.</summary>
+    private static How HowOf(Place place) => place.Kind is PlaceKind.Story or PlaceKind.Daily ? How.Alone : How.Host;
 
     private How RoomNow => _rooms % habits.HostsOneRoomIn == 0 ? How.Host : How.Guest;
 
@@ -103,29 +128,42 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
     /// <summary>The stage that gives the most of what is needed, for its energy.</summary>
     private Place? Farm(Func<Place, int> cost)
     {
-        // One look after the units is enough for a few fights: until then the player needs the same.
-        var open = rules.Places.Values.Where(place => place.Use is StageUse.Daily or StageUse.GiantBoss or StageUse.Story && cost(place) > 0 && Open(place)).ToList();
+        // One look at the map is enough until the units have grown or the story goes on.
+        _open ??= [.. rules.Places.Values.Where(place => place.Kind != PlaceKind.WeeklyRaid && Open(place, HowOf(place)))];
         foreach (var want in player.Wants)
-            if (open.Where(place => rules.Worth(place, want) > 0).MaxBy(place => rules.Worth(place, want) / cost(place)) is { } best) return best;
+            if (Best(place => rules.Worth(place, want) / cost(place)) is { } best) return best;
         // Needs nothing that a stage gives: then what is hardest.
-        return open.MaxBy(place => place.Level);
+        return Best(place => place.Level);
+
+        Place? Best(Func<Place, double> good)
+        {
+            Place? best = null;
+            var most = 0.0;
+            foreach (var place in _open)
+                if (cost(place) > 0 && good(place) is var worth && worth > most) (best, most) = (place, worth);
+            return best;
+        }
     }
+
+    /// <summary>A mission that counts stages and gives crystals, and is not done: the story and daily stages count, bosses do not.</summary>
+    private Place? MissionStage() => player.WantsStagesForMissions() ? Farm(place => place.Kind == PlaceKind.Giant ? 0 : player.CostOf(place, How.Alone)) : null;
 
     /// <summary>In the free first week the story costs nothing (section 11.2), so the rest of the time goes into it.</summary>
     private Place? Free()
     {
-        if (rules.Places.Values.FirstOrDefault(place => place.Use == StageUse.Story) is not { } any || player.CostOf(any, How.Alone) > 0) return null;
-        return Farm(place => place.Use == StageUse.Story ? 1 : 0);
+        if (rules.Places.Values.FirstOrDefault(place => place.Kind == PlaceKind.Story) is not { } any || player.CostOf(any, How.Alone) > 0) return null;
+        return Farm(place => place.Kind == PlaceKind.Story ? 1 : 0);
     }
 
     private bool Play(Place place, How how)
     {
         // Who is as strong as the stage asks for wins at least as often as tools/balance promises.
         var won = dice.Below(10_000) < (habits.ByHand ? _limits.CarefulWinBp : _limits.AutoWinBp);
-        string[] goals = place.Use == StageUse.Story ? [.. rules.Progress.Stages!.Find(place.Id)!.Goals.Where(_ => dice.Percent(habits.GoalPercent)).Select(goal => goal.Id)] : [];
-        if (place.Use is StageUse.GiantBoss or StageUse.Raid) Teams.TryAdd(place.Id, player.ForBattle());
+        string[] goals = place.Kind == PlaceKind.Story ? [.. rules.Progress.Stages!.Find(place.Id)!.Goals.Where(_ => dice.Percent(habits.GoalPercent)).Select(goal => goal.Id)] : [];
+        if (how != How.Alone && !Teams.ContainsKey(place.Id)) Teams[place.Id] = player.ForBattle();
         player.Now = player.Now.AddSeconds(place.Seconds + secondsBetweenFights);
         if (!player.Fight(place, how, won, goals)) return false;
+        _sinceGrown++;
         if (how != How.Alone) _rooms++;
         return true;
     }

@@ -33,9 +33,11 @@ public static class Simulation
         if (assumptions.Problems().ToList() is { Count: > 0 } problems) throw new InvalidOperationException(string.Join("\n", problems));
         var server = ServerConfig.Load(folder);
         var rules = new Rules(server, new(assumptions.Start.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero));
+        Console.Error.WriteLine($"loaded cpu {System.Diagnostics.Process.GetCurrentProcess().TotalProcessorTime.TotalSeconds:0.0}");
         Habits[] players = [.. assumptions.Types.SelectMany(type => Enumerable.Repeat(type, type.Players))];
         var lives = new Life[players.Length];
         Parallel.For(0, players.Length, i => lives[i] = Live(rules, assumptions, players[i], i));
+        Console.Error.WriteLine($"lived cpu {System.Diagnostics.Process.GetCurrentProcess().TotalProcessorTime.TotalSeconds:0.0} alloc GB {GC.GetTotalAllocatedBytes()/1e9:0.0} gcpause {GC.GetTotalPauseDuration().TotalSeconds:0.0}");
         return new(rules, assumptions, lives);
     }
 

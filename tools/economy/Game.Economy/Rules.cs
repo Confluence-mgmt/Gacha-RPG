@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Game.Balance;
 using Game.Config;
 using Game.Server.Arena;
@@ -21,10 +22,13 @@ using HouseTeam = Game.Server.Arena.HouseTeam;
 
 namespace Game.Economy;
 
+/// <summary>Where a stage belongs. The server calls both kinds of bosses a raid, because only a room can begin them.</summary>
+public enum PlaceKind { None, Story, Daily, Giant, WeeklyRaid }
+
 /// <summary>What the bot knows about a stage. The rolls are those of the server, the average is only for choosing where to play.</summary>
 /// <param name="Seconds">What its level is built for (section 6.10).</param>
 /// <param name="Average">Of each thing, what one win gives on average.</param>
-public sealed record Place(Stage Stage, StageUse Use, StageDrops<Reward>? Drops, int Seconds, IReadOnlyDictionary<string, double> Average)
+public sealed record Place(Stage Stage, PlaceKind Kind, StageDrops<Reward>? Drops, int Seconds, IReadOnlyDictionary<string, double> Average)
 {
     public string Id => Stage.Id;
 
@@ -72,8 +76,8 @@ public sealed class Rules
         Luck = LuckRules.From(Config);
         var bench = new Bench(Config, Party.Shipped);
         Places = Config.Tables.StageTable.All.Select(stage => new Place(
-            stage, Progress.UseOf(stage), drops.RulesOf(Config, stage), stage.Waves.Sum(bench.SecondsOf), AverageOf(stage))).ToDictionary(place => place.Id, StringComparer.Ordinal);
-        Giants = [.. Places.Values.Where(place => place.Use == StageUse.GiantBoss)];
+            stage, KindOf(stage), drops.RulesOf(Config, stage), stage.Waves.Sum(bench.SecondsOf), AverageOf(stage))).ToDictionary(place => place.Id, StringComparer.Ordinal);
+        Giants = [.. Places.Values.Where(place => place.Kind == PlaceKind.Giant)];
     }
 
     public GameConfig Config { get; }
@@ -109,6 +113,22 @@ public sealed class Rules
     /// <summary>All things that a player has a number of, as the config names them.</summary>
     public IEnumerable<(string Id, string? Unspendable, string? Unearnable)> Goods =>
         [.. Config.Tables.CurrencyTable.All.Select(row => (row.Id, row.Unspendable, row.Unearnable)), .. Config.Tables.MaterialTable.All.Select(row => (row.Id, row.Unspendable, row.Unearnable))];
+
+    /// <summary>Kept for each moment: the visits of all players of a type begin together, and making a banner takes long.</summary>
+    public IReadOnlyList<OpenBanner> OpenBanners(DateTimeOffset now) => _open.GetOrAdd(now, Banners.Open);
+
+    private readonly ConcurrentDictionary<DateTimeOffset, IReadOnlyList<OpenBanner>> _open = new();
+
+    /// <summary>Power of these units at this level, without breaks and equipment. Kept, because every player asks it often.</summary>
+    public ConcurrentDictionary<(string Units, int Level), long> PowerAtLevel { get; } = new();
+
+    private PlaceKind KindOf(Stage stage) => Progress.UseOf(stage) switch
+    {
+        StageUse.Story => PlaceKind.Story,
+        StageUse.Daily => PlaceKind.Daily,
+        StageUse.Raid => RaidTerms.Bosses.Any(boss => boss.Levels.Any(level => Config.Tables.RaidTable.FindById(level.Raid).Stage == stage.Id)) ? PlaceKind.WeeklyRaid : PlaceKind.Giant,
+        _ => PlaceKind.None,
+    };
 
     public bool IsGood(string item) => Config.Tables.CurrencyTable.TryFindById(item, out _) || Config.Tables.MaterialTable.TryFindById(item, out _);
 

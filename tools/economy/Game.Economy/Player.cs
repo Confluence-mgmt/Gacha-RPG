@@ -39,12 +39,16 @@ public sealed partial class Player
     private readonly Dictionary<string, int> _counted = new(StringComparer.Ordinal);
     private RankState _rank = new(1, 0);
     private ProgressState _progress = ProgressState.New;
+    private readonly Dictionary<Feature, (ProgressState Progress, PlayerFacts Facts)> _closed = [];
     private readonly Dictionary<string, int> _withoutMain = new(StringComparer.Ordinal);
     private readonly List<Bought> _bought = [];
     private readonly Dictionary<(BannerKind, string?), SummonCounters> _pulls = [];
     private MetPlayers _met = new(1, new HashSet<long>(), 0);
     private long _strangers = 1;
+    private bool _hasMetAll;
     private RaidState? _raid;
+    private RaidWeek? _week;
+    private IReadOnlyList<Place> _levels = [];
     private ArenaState? _arena;
     private Guild? _guild;
 
@@ -95,7 +99,14 @@ public sealed partial class Player
     public bool CanUse(Feature feature)
     {
         if (_progress.Features.Contains(feature)) return true;
-        if (_rules.Story.Use(_progress, Facts, feature).Change is not { } open) return false;
+        // Asked before every fight: the answer stays no as long as nothing changed that it depends on.
+        var facts = Facts;
+        if (_closed.TryGetValue(feature, out var asked) && ReferenceEquals(asked.Progress, _progress) && asked.Facts == facts) return false;
+        if (_rules.Story.Use(_progress, facts, feature).Change is not { } open)
+        {
+            _closed[feature] = (_progress, facts);
+            return false;
+        }
         Do(open, "unlock");
         return true;
     }
@@ -127,6 +138,7 @@ public sealed partial class Player
     /// <summary>The app opens: the login reward, if it is a new day, and what waits for the player.</summary>
     public void ComeIn()
     {
+        _stagesLeft = null;
         if (_rules.Daily.Logins.Claim(_logins, Now).Change is { } claimed)
         {
             _logins = claimed.After;
@@ -151,10 +163,23 @@ public sealed partial class Player
         foreach (var (kind, count) in _counted)
             _missions = _rules.Daily.Missions.Record(_missions, new("visit", kind, count, Now), NothingCounted, Now).Change!.After;
         _counted.Clear();
+        _stagesLeft = null;
         if (!CanUse(Feature.DailyMissions) || _rules.Daily.Missions.ClaimAll(_missions, Now).Change is not { } claimed) return;
         _missions = claimed.After;
         foreach (var gain in claimed.Gets) Purse.Get(gain.Item, gain.Count, "missions");
     }
+
+    /// <summary>Whether a mission waits for won stages and gives crystals.</summary>
+    public bool WantsStagesForMissions()
+    {
+        if (!CanUse(Feature.DailyMissions)) return false;
+        _stagesLeft ??= _rules.Daily.Missions.Look(_missions, Now)
+            .Where(line => line.Mission.Counts == MissionKinds.StageWon && !line.Finished && line.Mission.Gets.Any(gain => gain.Item == Crystals)).Select(line => line.Mission.Goal - line.Done).DefaultIfEmpty().Max();
+        return _counted.GetValueOrDefault(MissionKinds.StageWon) < _stagesLeft;
+    }
+
+    /// <summary>At the start of the visit. Null: not looked at yet.</summary>
+    private int? _stagesLeft;
 
     private static readonly HashSet<CountedEvent> NothingCounted = [];
 
@@ -171,14 +196,14 @@ public sealed partial class Player
     // ---- Fights ----
 
     public int CostOf(Place place, How how) =>
-        _rules.Daily.Energy.CostOf(how == How.Guest ? EnergyUse.JoinRoom : place.Use == StageUse.Story ? EnergyUse.Story : EnergyUse.Battle, place.Stage.Energy, _madeAt, Now);
+        _rules.Daily.Energy.CostOf(how == How.Guest ? EnergyUse.JoinRoom : place.Kind == PlaceKind.Story ? EnergyUse.Story : EnergyUse.Battle, place.Stage.Energy, _madeAt, Now);
 
     /// <summary>Whether the door of the stage is open: StageEntry of the server.</summary>
-    public bool CanEnter(Place place, How how) => (how == How.Alone || CanUse(Feature.Coop)) && place.Use switch
+    public bool CanEnter(Place place, How how) => place.Kind switch
     {
-        StageUse.Story or StageUse.Daily => how == How.Alone && _rules.Story.CanEnter(_progress, place.Id, Now),
-        StageUse.GiantBoss => CanUse(Feature.GiantBosses),
-        StageUse.Raid => how != How.Alone && CanUse(_rules.RaidTerms.Gate.Feature),
+        PlaceKind.Story or PlaceKind.Daily => how == How.Alone && _rules.Story.CanEnter(_progress, place.Id, Now),
+        PlaceKind.Giant => how != How.Alone && CanUse(Feature.Coop) && CanUse(Feature.GiantBosses),
+        PlaceKind.WeeklyRaid => how != How.Alone && CanUse(Feature.Coop) && CanUse(_rules.RaidTerms.Gate.Feature),
         _ => false,
     };
 
@@ -216,11 +241,11 @@ public sealed partial class Player
         }
         AddBattleXp(fought, BattleTerms.UnitXpOf(_rules.Config, stage));
 
-        Count(place.Use is StageUse.GiantBoss or StageUse.Raid ? MissionKinds.BossWon : MissionKinds.StageWon, 1);
+        Count(inARoom ? MissionKinds.BossWon : MissionKinds.StageWon, 1);
         if (inARoom) Count(MissionKinds.CoopWon, 1);
-        var wonBefore = place.Use == StageUse.Story ? Story.Won.Contains(stage.Id) : First.ContainsKey($"won {stage.Id}");
+        var wonBefore = place.Kind == PlaceKind.Story ? Story.Won.Contains(stage.Id) : First.ContainsKey($"won {stage.Id}");
         // A story stage that was won before and meets no new goal changes nothing any more, and asking takes the most time of all.
-        if (place.Use == StageUse.Story && (!wonBefore || goals.Any(goal => !Story.Goals.Contains(new(stage.Id, goal))))) Do(_rules.Story.Win(_progress, Facts, stage.Id, goals, Now), "story goals");
+        if (place.Kind == PlaceKind.Story && (!wonBefore || goals.Any(goal => !Story.Goals.Contains(new(stage.Id, goal))))) Do(_rules.Story.Win(_progress, Facts, stage.Id, goals, Now), "story goals");
         Note($"won {stage.Id}");
 
         var counts = !wonBefore || inARoom ? stage.Energy : paid;
@@ -237,7 +262,7 @@ public sealed partial class Player
         }
         _rank = rank;
         if (inARoom) WinForGuild();
-        if (place.Use == StageUse.Raid) EndRaid(stage.Id);
+        if (place.Kind == PlaceKind.WeeklyRaid) EndRaid(stage.Id);
     }
 
     /// <summary>Set once for each visit.</summary>
@@ -246,8 +271,10 @@ public sealed partial class Player
     /// <summary>The others of a room are people never met before: there are many more players than places.</summary>
     private void MeetOthers()
     {
+        if (_hasMetAll) return;
         var met = _rules.Met.After(_met, [.. Enumerable.Range(1, _rules.Rooms.Units - 1).Select(_ => ++_strangers)]);
         _met = met.After;
+        _hasMetAll = met.Gives.Count == 0; // three new people and nothing for it: the most was reached
         foreach (var gain in met.Gives) Purse.Get(gain.Item, gain.Count, "first battle together");
     }
 
@@ -256,9 +283,15 @@ public sealed partial class Player
     /// <summary>Full wins that are left this week, 0 while it is locked, and the levels of the boss of the week.</summary>
     public (int Left, IReadOnlyList<Place> Levels) WeeklyRaid()
     {
-        if (!CanUse(_rules.RaidTerms.Gate.Feature) || _rules.Raids.WeekOf(Now).Value is not { } week) return (0, []);
-        if (_raid?.Week != week.Week) _raid = RaidState.New(_me, week.Week) with { Frames = _raid?.Frames ?? new HashSet<string>() };
-        return (_rules.RaidTerms.FullWinsPerWeek - _raid.Wins, [.. week.Levels.Select(level => _rules.Places[_rules.Config.Tables.RaidTable.FindById(level.Raid).Stage])]);
+        if (!CanUse(_rules.RaidTerms.Gate.Feature)) return (0, []);
+        if (_week is not { } known || Now >= known.EndsAt)
+        {
+            if (_rules.Raids.WeekOf(Now).Value is not { } week) return (0, []);
+            _week = week;
+            _levels = [.. week.Levels.Select(level => _rules.Places[_rules.Config.Tables.RaidTable.FindById(level.Raid).Stage])];
+            _raid = RaidState.New(_me, week.Week) with { Frames = _raid?.Frames ?? new HashSet<string>() };
+        }
+        return (_rules.RaidTerms.FullWinsPerWeek - _raid!.Wins, _levels);
     }
 
     private void EndRaid(string stage)
@@ -310,7 +343,7 @@ public sealed partial class Player
         }
         if (arena.WhyNoStart(_arena, Now) != null) return false;
 
-        var power = PowerOfTeam();
+        var power = Strength.Power;
         var rival = _arena with { Player = _dice.Id(), Offers = [], Met = [], Lost = null };
         var there = new Candidate(rival.Player, rival.Class, rival.Season, power, rival.Rating, Now, rival.DefenseCopy, null);
         if (arena.MakeList(_arena, power, [there], _rules.House, Now, _dice.Below).Change is not { } list) return false;
@@ -352,7 +385,7 @@ public sealed partial class Player
     /// <summary>Pulls ten and one as long as the crystals last, on the first banner that is open.</summary>
     public void Pull()
     {
-        if (_rules.Banners.Open(Now) is not [var banner, ..]) return;
+        if (_rules.OpenBanners(Now) is not [var banner, ..]) return;
         var key = (banner.Row.Kind, banner.Row.CarryGroup);
         while (_held(Crystals) >= banner.Row.CrystalsMulti)
         {

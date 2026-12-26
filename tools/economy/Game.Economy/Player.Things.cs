@@ -20,7 +20,9 @@ public sealed partial class Player
     private readonly List<OwnedItem> _items = [];
     private readonly Dictionary<long, int> _xpWon = [];
     private long _things;
-    private (long Power, long[] AtLevel)? _strength;
+    private (long Power, string Kinds)? _strength;
+    private IReadOnlyList<BoxUnit>? _team;
+    private bool _mayWearMore = true;
 
     /// <summary>What was missing when the player last wanted to grow, the most urgent first. Filled by <see cref="Grow"/>.</summary>
     public List<string> Wants { get; } = [];
@@ -28,7 +30,7 @@ public sealed partial class Player
     public IReadOnlyList<BoxUnit> Units => _units;
 
     /// <summary>The units that fight: the most grown ones, one of each kind.</summary>
-    public IReadOnlyList<BoxUnit> Team { get; private set; } = [];
+    public IReadOnlyList<BoxUnit> Team => _team ??= Choose();
 
     private long[] TeamIds => [.. Team.Select(unit => unit.Id)];
 
@@ -58,6 +60,7 @@ public sealed partial class Player
         if (same.Count < _rules.ArenaTerms.Rules.TeamSize)
         {
             _items.Add(item);
+            _mayWearMore = true;
             return;
         }
         foreach (var one in same)
@@ -102,8 +105,6 @@ public sealed partial class Player
         Enhance(saved);
         LevelUp([.. Mains.Except(Team)]);
         foreach (var unit in Mains.ToArray()) Boost(unit);
-        Changed();
-        Note($"level {Team.Min(unit => unit.State.Level)}");
     }
 
     /// <summary>The best copy of each kind.</summary>
@@ -111,17 +112,22 @@ public sealed partial class Player
 
     private void Save(BoxUnit unit, GrowthState after)
     {
+        // Another tier or break, and it may wear more stars.
+        _mayWearMore |= after.Tier != unit.State.Tier || after.Breaks != unit.State.Breaks;
         _units[_units.FindIndex(one => one.Id == unit.Id)] = unit with { State = after };
         Changed();
     }
 
-    private void Changed()
-    {
-        // Whoever is nearest to the reference team of tools/balance comes first among equals: it was built to be played.
-        var order = Game.Balance.Party.Shipped.Units.Select(member => member.Unit).ToList();
-        Team = [.. Mains.OrderByDescending(unit => unit.State.Tier).ThenByDescending(unit => order.Contains(unit.Unit)).ThenByDescending(unit => unit.State.Level).ThenBy(unit => unit.Unit, StringComparer.Ordinal).Take(_rules.ArenaTerms.Rules.TeamSize)];
-        _strength = null;
-    }
+    private void Changed() => (_team, _strength) = (null, null);
+
+    /// <summary>Among equals, whoever is in the reference team of tools/balance comes first: that one was built to be played.</summary>
+    private IReadOnlyList<BoxUnit> Choose() =>
+    [
+        .. Mains.OrderByDescending(unit => unit.State.Tier).ThenByDescending(unit => Reference.Contains(unit.Unit)).ThenByDescending(unit => unit.State.Level)
+            .ThenBy(unit => unit.Unit, StringComparer.Ordinal).Take(_rules.ArenaTerms.Rules.TeamSize),
+    ];
+
+    private static readonly HashSet<string> Reference = [.. Game.Balance.Party.Shipped.Units.Select(member => member.Unit)];
 
     /// <returns>Whether the server says yes. Then it is paid and done.</returns>
     private bool Do(BoxUnit unit, GrowthAnswer answer)
@@ -223,6 +229,8 @@ public sealed partial class Player
 
     private void Equip()
     {
+        if (!_mayWearMore) return;
+        _mayWearMore = false;
         var workshop = _rules.Workshop.Rules;
         var changed = false;
         foreach (var unit in Team)
@@ -282,7 +290,7 @@ public sealed partial class Player
     /// <summary>The team as the server puts it into a battle.</summary>
     public BattleUnit[] ForBattle() => [.. Team.Select((unit, slot) => Rules.Fighters.Make(_rules.Config, unit, _items, null, 0, slot))];
 
-    private long PowerOfTeam() => _rules.ArenaTerms.Power.Of(ForBattle());
+    private (long Power, string Kinds) Strength => _strength ??= (_rules.ArenaTerms.Power.Of(ForBattle()), string.Join(',', Team.Select(unit => unit.Unit)));
 
     /// <summary>
     /// Whether the team is as strong as the same units at the level of the stage, without breaks and equipment. That is the team for which
@@ -291,16 +299,10 @@ public sealed partial class Player
     public bool IsStrongEnough(Place place)
     {
         if (Team.Count < _rules.ArenaTerms.Rules.TeamSize) return false;
-        _strength ??= (PowerOfTeam(), new long[place.Level + 1]);
-        var (power, atLevel) = _strength.Value;
-        if (atLevel.Length <= place.Level)
-        {
-            Array.Resize(ref atLevel, place.Level + 1);
-            _strength = (power, atLevel);
-        }
-        if (atLevel[place.Level] == 0)
-            atLevel[place.Level] = _rules.ArenaTerms.Power.Of(Team.Select(unit => Rules.Fighters.Make(_rules.Config, unit with { State = new(UnitTier.Star5, place.Level, 0, 0, 1, new(0, 0, 0)) }, [], null, 0, 0)));
-        return power >= atLevel[place.Level];
+        var (power, kinds) = Strength;
+        // The same for all players with these units.
+        return power >= _rules.PowerAtLevel.GetOrAdd((kinds, place.Level), at =>
+            _rules.ArenaTerms.Power.Of(Team.Select(unit => Rules.Fighters.Make(_rules.Config, unit with { State = new(UnitTier.Star5, at.Level, 0, 0, 1, new(0, 0, 0)) }, [], null, 0, 0))));
     }
 
     /// <summary>In the way of the app, from the pieces and prices of now.</summary>
