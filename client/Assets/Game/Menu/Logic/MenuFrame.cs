@@ -30,7 +30,9 @@ namespace Game.Menu
         {
             var parts = new List<Element>();
             if (page.HasTopBar) parts.AddRange(top.Parts());
-            if (page.Foot == MenuFoot.Tabs) parts.AddRange(TabRow(desk));
+            if (page.Foot == MenuFoot.Tabs || page.Foot == MenuFoot.Dark) parts.AddRange(TabRow(desk));
+            if (page.Foot == MenuFoot.Dark)
+                foreach (var e in parts.Where(e => e.Part == "tab")) (e.Tint, e.State, e.Mark, e.Flag) = ("off", State.Normal, null, null);
             if (page.Foot == MenuFoot.Quests) parts.AddRange(QuestBar(desk));
             foreach (var e in parts) e.Still = true;
             return new ScreenLayout("frame", parts);

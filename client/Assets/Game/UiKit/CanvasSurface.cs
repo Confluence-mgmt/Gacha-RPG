@@ -83,6 +83,15 @@ namespace Game.UiKit
             if (!_wordsShown) ShowWords(false);
         }
 
+        public void Move(string part, Box box)
+        {
+            var node = _nodes[part];
+            var way = new Vector2(box.X - node.Box.X, node.Box.Y - box.Y);
+            node.Box = box;
+            node.At += way;
+            node.Holder.anchoredPosition += way;
+        }
+
         public void Alter(string part, Piece piece)
         {
             var node = _nodes[part];
@@ -95,7 +104,15 @@ namespace Game.UiKit
             }
             var graphic = node.Drawn[piece.Id];
             Lay(graphic.rectTransform, piece.Box, node.Box, .5f, .5f);
-            if (piece.Kind == PieceKind.Ring) ((Image)graphic).fillAmount = piece.Share;
+            if (!(graphic is Image image)) return; // a picture that covers its place only ever keeps it
+            if (piece.Kind == PieceKind.Ring)
+            {
+                image.fillAmount = piece.Share;
+                return;
+            }
+            image.sprite = _art.Picture(piece.Picture);
+            image.color = _art.Color(piece.Tint);
+            image.type = _art.Look.Slice(piece.Picture) > 0 ? Image.Type.Sliced : Image.Type.Simple;
         }
 
         public void Touch(string part, Box place, Hand touch)
@@ -257,9 +274,9 @@ namespace Game.UiKit
             }
 
             public RectTransform Holder { get; }
-            public Box Box { get; }
+            public Box Box { get; set; }
             public bool InList { get; }
-            public Vector2 At { get; }
+            public Vector2 At { get; set; }
             public Dictionary<string, Graphic> Drawn { get; } = new Dictionary<string, Graphic>();
             public CanvasGroup Alpha { get; }
             public Image? Ring { get; set; }

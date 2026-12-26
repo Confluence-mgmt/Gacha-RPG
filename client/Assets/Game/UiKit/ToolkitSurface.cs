@@ -90,6 +90,16 @@ namespace Game.UiKit
             if (!_wordsShown) ShowWords(false);
         }
 
+        public void Move(string part, Box box)
+        {
+            var node = _nodes[part];
+            foreach (var p in node.Pieces)
+                if (p.Kind == PieceKind.Word)
+                    foreach (var line in _words[p.Id]) line.Move(box.X - node.Box.X, box.Y - node.Box.Y);
+            node.Box = box;
+            Lay(node.Holder, box, node.InList ? _window : default);
+        }
+
         public void Alter(string part, Piece piece)
         {
             var node = _nodes[part];
@@ -103,7 +113,16 @@ namespace Game.UiKit
             }
             var element = node.Drawn[piece.Id];
             Lay(element, piece.Box, node.Box);
-            if (element is RingElement ring) ring.Share = piece.Share;
+            if (element is RingElement ring)
+            {
+                ring.Share = piece.Share;
+                return;
+            }
+            if (piece.Cover) return; // it only ever keeps its picture
+            var color = _art.Color(piece.Tint);
+            Paint(element, piece.Picture, color);
+            var painted = node.Painted.FindIndex(p => p.Element == element);
+            node.Painted[painted] = (element, color);
         }
 
         public void Touch(string part, Box place, Hand touch)
@@ -198,10 +217,15 @@ namespace Game.UiKit
             s.backgroundImage = new StyleBackground(_art.Picture(picture).texture);
             s.unityBackgroundImageTintColor = color;
             int side = _art.Look.Slice(picture), end = _art.Look.SliceDown(picture);
+            // Also when there is nothing to slice: another picture may have been here before.
+            s.unitySliceLeft = s.unitySliceRight = side;
+            s.unitySliceTop = s.unitySliceBottom = side > 0 ? end : 0;
             if (side > 0)
             {
-                s.unitySliceLeft = s.unitySliceRight = side;
-                s.unitySliceTop = s.unitySliceBottom = end;
+                s.backgroundRepeat = StyleKeyword.Null;
+                s.backgroundSize = StyleKeyword.Null;
+                s.backgroundPositionX = StyleKeyword.Null;
+                s.backgroundPositionY = StyleKeyword.Null;
                 s.unitySliceScale = 1f;
                 return;
             }
@@ -266,7 +290,7 @@ namespace Game.UiKit
         private sealed class Line
         {
             private readonly string _text;
-            private readonly Box _box;
+            private Box _box;
             private readonly string _align;
             private readonly TMPro.TMP_FontAsset _font;
             private readonly float _scale;
@@ -285,6 +309,7 @@ namespace Game.UiKit
 
             public Label Label { get; }
             public float ToMiddle { get; }
+            public void Move(float x, float y) => _box = _box.Moved(x, y);
 
             public IReadOnlyList<Box> InkBoxes()
             {
@@ -364,7 +389,7 @@ namespace Game.UiKit
             }
 
             public VisualElement Holder { get; }
-            public Box Box { get; }
+            public Box Box { get; set; }
             public bool InList { get; }
             public VisualElement Drawing { get; }
             public Dictionary<string, VisualElement> Drawn { get; } = new Dictionary<string, VisualElement>();

@@ -15,6 +15,9 @@ namespace Game.Menu
 
         /// <summary>Nothing, as while a team is changed.</summary>
         Nothing,
+
+        /// <summary>The six tabs, dull and without an answer: the page has its own way out.</summary>
+        Dark,
     }
 
     /// <summary>
@@ -79,6 +82,15 @@ namespace Game.Menu
 
         /// <summary>It goes away, for another page or another scene.</summary>
         public virtual void Left() { }
+
+        /// <summary>How far a finger has pushed the list up now.</summary>
+        protected float Pushed => On?.Pushed(this) ?? 0;
+
+        /// <summary>
+        /// The part of this id is like this now, and nothing else is new: for a row that walks (LongList), and for what changes with every
+        /// picture. Parts must say the same from now on.
+        /// </summary>
+        protected void Change(Element part) => On?.Change(this, part);
 
         /// <summary>Something on it is new. Does nothing while the page does not stand there.</summary>
         protected void Show() => On?.ShowAgain(this);

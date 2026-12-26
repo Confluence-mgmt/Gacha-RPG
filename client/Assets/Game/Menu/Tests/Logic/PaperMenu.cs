@@ -209,6 +209,9 @@ namespace Game.Menu.Tests
             layout.Elements.Select(e => e.Id).Where(id => piece.Id == id || piece.Id.StartsWith(id + "/", StringComparison.Ordinal)).OrderByDescending(id => id.Length).First();
 
         public void Scroll(float to) => _screens.Last(s => s.Layout.Elements.Any(e => e.At == Placing.List)).Live.ListAt = to;
+        /// <summary>How often a part was built since the last question. A list that a finger moves builds nothing.</summary>
+        public int Built() => _screens.Sum(s => s.Paint.TakeBuilt());
+
         public float ListAt => _screens.Last(s => s.Layout.Elements.Any(e => e.At == Placing.List)).Live.ListAt;
         public int Screens => _screens.Count;
 
@@ -318,7 +321,17 @@ namespace Game.Menu.Tests
             public Dictionary<string, Pose> Poses { get; } = new Dictionary<string, Pose>();
             public float ListAt { get; set; }
             public void List(Box window, float height) { }
-            public void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList) { }
+            private int _built;
+
+            public int TakeBuilt()
+            {
+                var built = _built;
+                _built = 0;
+                return built;
+            }
+
+            public void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList) => _built++;
+            public void Move(string part, Box box) { }
             public void Alter(string part, Piece piece) { }
             public void Touch(string part, Box place, Hand hand) => Hands.Add(part, hand);
             public void Pose(string part, Pose pose) => Poses[part] = pose;

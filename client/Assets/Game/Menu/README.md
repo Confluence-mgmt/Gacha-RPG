@@ -37,6 +37,9 @@ public sealed class ShopPage : MenuPage
 
 - **Show** as often as you like: what is new comes in as rows do, what was there only changes, the list stays where it is.
 - **Measures**: UiKit/README.md. A list ends above the tabs by itself. End it with `Make.Room` so that its last row clears Back.
+- **Long lists**, five units a row and more than a screen: `LongList`, with an example in its file. Its cards walk while a finger moves
+  the list, so a box of 1,000 has 60 cards. `Pushed` is how far the list was pushed up, `Change(element)` changes one part alone.
+- **`Foot => MenuFoot.Dark`**: the tabs stay but are dull and do not answer, as while a team is equipped.
 - **Ways**: `Desk.Go("Units", with)` to a place, `Desk.Go(page)` to a page of your own, `Desk.Open(popUp)`, `Desk.Close(popUp)`,
   `Desk.Back()`. A second tap does nothing by itself. The gesture of the phone taps the part `Close` of a pop-up.
 - **ChangeAsync** for everything that changes something: one at a time, waits, sends the very same request again on Retry, and tells a
