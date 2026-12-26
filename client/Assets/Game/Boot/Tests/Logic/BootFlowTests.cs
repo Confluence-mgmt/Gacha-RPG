@@ -333,6 +333,10 @@ namespace Game.Boot.Tests
                 Assert.IsFalse(SignIn.IsIn);
                 await flow.RunAsync();
                 Assert.AreEqual((true, flow.State!.PlayerId, 1), (SignIn.IsIn, SignIn.Player, heard));
+                _server.EndSession();
+                await _connection.Service<IPlayerService>().GetState();
+                Assert.AreEqual(2, _server.Calls.Count(c => c == "Open"), "it logged in again by itself");
+                Assert.AreEqual(1, heard, "nothing new about the player: nobody need ask for everything again");
                 _server.TimeMs += 3_600_000;
                 await flow.RefreshAsync();
                 Assert.AreEqual(2, heard, "back in front: ask again");

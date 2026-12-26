@@ -96,10 +96,19 @@ namespace Game.Menu
         protected void Show() => On?.ShowAgain(this);
     }
 
-    /// <summary>A box over everything, which darkens. It has no title plate and no Back: it brings its buttons itself and calls Desk.Close.</summary>
+    /// <summary>
+    /// A box over everything, which darkens. It has no title plate and no Back. It brings its buttons itself, the one that closes it
+    /// is called "Close" and calls Desk.Close. As long as Parts has none, while it loads or for good, the frame puts one there.
+    /// </summary>
     public abstract class MenuPopUp : MenuPage
     {
         public sealed override Way Way => Way.PopUp;
         public sealed override bool HasBack => false;
+
+        /// <summary>False: there is no way out but through its other buttons. Almost never right.</summary>
+        public virtual bool HasClose => true;
+
+        /// <summary>The Close that stands there now came from the frame, so the frame closes.</summary>
+        internal bool FrameCloses { get; set; }
     }
 }

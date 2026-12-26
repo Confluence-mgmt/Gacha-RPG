@@ -11,7 +11,7 @@ namespace Game.Menu
     /// </summary>
     public static class MenuFrame
     {
-        public const string Home = "Home", TabPrefix = "Tabs/", PlacePrefix = "Places/", Back = "Back", Main = "Main";
+        public const string Home = "Home", TabPrefix = "Tabs/", PlacePrefix = "Places/", Back = "Back", Main = "Main", Title = "Title", Close = "Close";
 
         /// <summary>From the left. Their place in the row stays free as long as nobody brings the place.</summary>
         public static readonly string[] Tabs = { Home, "Units", "Equip", "Shop", "Summon", "Menu" };
@@ -43,8 +43,9 @@ namespace Game.Menu
         {
             var parts = new List<Element>();
             if (page.Ground != null) parts.Add(Make.Part("Place", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = (page.Ground, "cover")));
-            if (page.Title != null && page.Foot == MenuFoot.Quests) parts.Add(Make.Part("Title", "name-plate", "top", 225, 190, 630, 90, e => (e.Text, e.Role) = (page.Title, "title")));
-            else if (page.Title != null) parts.Add(Make.Part("Title", "title-plate", "top", 0, 395, 640, 84, e => (e.Text, e.Text2) = (page.Title, page.TitleCount)));
+            if (page.Title != null && page.Foot == MenuFoot.Quests) parts.Add(Make.Part(Title, "name-plate", "top", 225, 190, 630, 90, e => (e.Text, e.Role) = (page.Title, "title")));
+            else if (HasStillPlate(page)) parts.Add(Make.Room("Title/Room", "top", 395, 84)); // the plate itself stands still
+            else if (page.Title != null) parts.Add(TitlePlate(page));
             var own = page.Parts().ToArray();
             parts.AddRange(own);
             // A pop-up ends where it says. The list of a page goes on under Back, down to the tabs, and its last row comes to stand above Back.
@@ -62,8 +63,27 @@ namespace Game.Menu
             return new ScreenLayout(page.GetType().Name, parts);
         }
 
-        /// <summary>A pop-up lies over a dark sheet, which takes every tap beside it.</summary>
-        internal static ScreenLayout PopUp(MenuPopUp popUp) => new ScreenLayout(popUp.GetType().Name, popUp.Parts().Prepend(Make.Part("Shade", "scrim", "fill", 0, 0, 1080, 2340)).ToArray());
+        /// <summary>The plate stands still while the pages of the menus change, and only its words are new. A page that fades takes its plate along.</summary>
+        internal static ScreenLayout? Plate(MenuPage page)
+        {
+            if (!HasStillPlate(page)) return null;
+            var plate = TitlePlate(page);
+            plate.Still = true;
+            return new ScreenLayout("plate", new[] { plate });
+        }
+
+        private static bool HasStillPlate(MenuPage page) => page.Title != null && page.Foot != MenuFoot.Quests && page.Way == Way.Page;
+
+        private static Element TitlePlate(MenuPage page) => Make.Part(Title, "title-plate", "top", 0, 395, 640, 84, e => (e.Text, e.Text2) = (page.Title, page.TitleCount));
+
+        /// <summary>A pop-up lies over a dark sheet, which takes every tap beside it. Nobody is ever locked in: it always has a Close.</summary>
+        internal static ScreenLayout PopUp(MenuDesk desk, MenuPopUp popUp)
+        {
+            var parts = popUp.Parts().Prepend(Make.Part("Shade", "scrim", "fill", 0, 0, 1080, 2340)).ToList();
+            popUp.FrameCloses = popUp.HasClose && parts.All(e => e.Id != Close);
+            if (popUp.FrameCloses) parts.Add(Make.Part(Close, "second-button", "bottom", 330, 1893, 420, 112, e => e.Text = desk.Words.Text(TextIds.Close)));
+            return new ScreenLayout(popUp.GetType().Name, parts);
+        }
 
         private static IEnumerable<Element> QuestBar(MenuDesk desk)
         {
@@ -91,7 +111,8 @@ namespace Game.Menu
                 yield return Make.Part(TabPrefix + id, "tab", "bottom", 2 + 180 * i, 2053, 176, 184, e =>
                 {
                     e.Text = desk.Words.Text(TextIds.Tab + id.ToLowerInvariant());
-                    e.Icon = icon;
+                    // Who is at home already sees another picture on that tab.
+                    e.Icon = id == Home && desk.Way.Tab == Home ? "target_all" : icon;
                     if (desk.Way.Tab == id) e.State = State.Selected;
                     desk.Sign(e, place);
                 });

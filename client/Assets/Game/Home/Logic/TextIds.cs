@@ -16,10 +16,12 @@ namespace Game.Home
         public const string GiftsNone = "home.gifts_none";
         public const string GiftsCount = "home.gifts_count";
         public const string GiftsPage = "home.gifts_page";
+        public const string GiftsPages = "home.gifts_pages";
 
         /// <summary>Why a gift came, by the fixed name that the server gives it. Alone: one that nobody has words for.</summary>
         public const string Gift = "home.gift";
         public const string Thing = "home.thing";
+        public const string ThingsMore = "home.things_more";
         public const string Claim = "home.claim";
         public const string ClaimAll = "home.claim_all";
 

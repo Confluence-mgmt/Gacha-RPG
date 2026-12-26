@@ -77,7 +77,7 @@ namespace Game.Home
             foreach (var spot in Spots)
                 if (MenuPlaces.Find(spot.Id) is { } place)
                     yield return Button(spot, place);
-            if (_band == null) yield break;
+            if (_band == null || Team.Count == 0) yield break;
             foreach (var e in Band(Team[_figure % Team.Count])) yield return e;
         }
 
