@@ -28,3 +28,5 @@
 **Must-hold:** 3
 
 **Notes:** **R59 (new, wins over the layouts below):** Places, sizes, ways and times follow `docs/REFERENCE_TOUR.md` one to one. Our own pictures, frames, names. The first round (T-039) failed because everything was drawn by code, with stand-in figures and the same shapes three times. So: painted pictures first, then the frames around them. Look, never copy: no pixel, color or picture of the other game goes into the repo or a generator (law 7).
+
+Also here: a touch that the phone takes away (call, system gesture) reaches buttons of UiKit as a click, because the input system reads Canceled as "not pressed". `BattleOverlay/Touchpad.IsTakenAway` shows how to tell. UiKit has no crown: the best unit in the results has a star.

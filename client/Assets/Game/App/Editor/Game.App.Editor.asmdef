@@ -1,0 +1,7 @@
+{
+    "name": "Game.App.Editor",
+    "rootNamespace": "Game.App.Editor",
+    "references": ["Game.Strings", "Game.App"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

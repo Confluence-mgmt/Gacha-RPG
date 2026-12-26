@@ -1,0 +1,6 @@
+{
+    "name": "Game.Home",
+    "rootNamespace": "Game.Home",
+    "references": ["Game.Sim.FromConfig", "Game.Sim", "Game.Net", "Game.Config", "Game.App", "Game.Menu", "Game.UiKit", "Game.BattleView", "Game.Contracts", "Game.Strings"],
+    "autoReferenced": true
+}

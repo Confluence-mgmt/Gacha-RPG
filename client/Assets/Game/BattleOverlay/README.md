@@ -28,6 +28,8 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
 
 - **Continue for crystals** (whoever starts fights at the server): set `BattleOverlayFeature.AskToContinue`. It gets the fight and the id of the request, and says true when it is paid.
   Each defeat has one id, the same at every try: the server must take the crystals once for it and answer every later try with the same yes. False means "refused, nothing paid".
+  **For the server ticket and the player bot:** the crystals are taken once per id, however often it is asked. The app keeps the id in memory only: when it
+  closes, the id is lost, and nobody asks again for that defeat. So the server must know by itself, from the fight, that this one was paid.
   An exception means that nobody knows. After 10 seconds without an answer the player may try again, and a yes that comes later still counts.
   Until somebody sets it only the test fight offers to go on, for nothing.
 - **Cut-ins** (`Impact`): `fight.Clock.Set(Hold.CutIn, true)`. The overlay stands still with the clock. What covers the field goes under `OverlayScreen.OverTheField`.

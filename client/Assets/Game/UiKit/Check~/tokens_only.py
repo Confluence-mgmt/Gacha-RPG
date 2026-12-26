@@ -13,8 +13,6 @@ from pathlib import Path
 # Code that is older than the kit, and the ticket that moves it to the parts. Whoever moves it takes the line out: a line that no longer
 # finds anything is red too, so none is forgotten.
 NOT_YET = {
-    "Boot/StartView.cs": "T-077",
-    "BuildInfo/BuildInfoPanel.cs": "T-077",
     "BattleView/PlainControls.cs": "T-021",
     "BattleView/BattleStage.cs": "T-034",
     "BattleView/PlainPictures.cs": "T-034",

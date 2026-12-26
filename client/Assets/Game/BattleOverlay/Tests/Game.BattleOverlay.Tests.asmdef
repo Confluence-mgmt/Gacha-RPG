@@ -2,6 +2,9 @@
     "name": "Game.BattleOverlay.Tests",
     "rootNamespace": "Game.BattleOverlay.Tests",
     "references": [
+        "Game.UiKit.ArtLab",
+        "Game.Net",
+        "Game.Contracts",
         "Game.App",
         "Game.BattleOverlay",
         "Game.BattleView",
@@ -24,6 +27,9 @@
         "UNITY_INCLUDE_TESTS"
     ],
     "precompiledReferences": [
+        "Grpc.Core.Api.dll",
+        "MagicOnion.Client.dll",
+        "MagicOnion.Abstractions.dll",
         "nunit.framework.dll",
         "MasterMemory.dll",
         "MessagePack.dll",

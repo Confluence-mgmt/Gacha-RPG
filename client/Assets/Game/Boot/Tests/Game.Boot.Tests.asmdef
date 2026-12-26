@@ -2,12 +2,15 @@
     "name": "Game.Boot.Tests",
     "rootNamespace": "Game.Boot.Tests",
     "references": [
+        "Game.UiKit.ArtLab",
         "Game.App",
         "Game.Boot",
         "Game.Net",
         "Game.Net.Tests",
         "Game.Contracts",
         "Game.Strings",
+        "Game.UiKit",
+        "Game.UiKit.Tests",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
@@ -17,6 +20,9 @@
         "UNITY_INCLUDE_TESTS"
     ],
     "precompiledReferences": [
+        "MagicOnion.Client.dll",
+        "MessagePack.Annotations.dll",
+        "MessagePack.dll",
         "nunit.framework.dll",
         "MagicOnion.Abstractions.dll",
         "Grpc.Core.Api.dll"

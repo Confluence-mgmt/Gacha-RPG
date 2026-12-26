@@ -15,6 +15,14 @@ namespace Game.Strings.Tests
 
         public static string Read(string path) => File.ReadAllText(Path.Combine(Root, path));
 
+        /// <summary>kind: names or text. The first file is the common one, each other belongs to a feature.</summary>
+        public static IReadOnlyList<string> TextFiles(string kind)
+        {
+            var own = Path.Combine(Root, "strings", kind);
+            var files = Directory.Exists(own) ? Directory.GetFiles(own, "*.en.json").Select(f => $"strings/{kind}/{Path.GetFileName(f)}").OrderBy(f => f, StringComparer.Ordinal) : Enumerable.Empty<string>();
+            return files.Prepend($"strings/{kind}.en.json").ToList();
+        }
+
         private static string FindRoot()
         {
             for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)

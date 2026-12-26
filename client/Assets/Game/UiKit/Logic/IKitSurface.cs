@@ -19,6 +19,9 @@ namespace Game.UiKit
         /// <summary>The window of a list that a finger can move, and how high all of the list is. It takes its place in the order now.</summary>
         void List(Box window, float height);
 
+        /// <summary>How far the list is pushed up now. 0: at its top, or there is none.</summary>
+        float ListAt { get; set; }
+
         void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList);
 
         /// <summary>One piece of a part has another text, share or place. Nothing else about it is new, and nothing is built.</summary>
