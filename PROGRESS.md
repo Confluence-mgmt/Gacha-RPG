@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T01:48Z | R59: the screens are built one to one like the person's recording, with our own pictures. docs/REFERENCE_TOUR.md, T-077 to T-082
+Heartbeat: 2026-12-26T01:58Z | T-050: the live raid rooms approved after a fresh attack
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
