@@ -49,6 +49,40 @@ namespace Game.Menu.Tests
             Go(menu, "Back", null);
         }
 
+        /// <summary>A place that has no tab, straight from Home: no tab shines (25.8, 44.3). And Home itself has another picture while one is there (0.5).</summary>
+        [Test]
+        public void OnlyTheTabOneIsOnShines()
+        {
+            using var menu = new PaperMenu(Tabs());
+            menu.Start();
+            var here = menu.Part("Tabs/Home").Icon;
+            Assert.IsTrue(menu.Desk.Go("Shrine"));
+            var there = menu.Part("Tabs/Home").Icon;
+            Assert.AreNotEqual(here, there, "at once, as the tabs do");
+            menu.Pass(500);
+            Assert.IsEmpty(MenuFrame.Tabs.Where(t => menu.Part("Tabs/" + t).State == State.Selected));
+            Go(menu, "Tabs/Units", "Units");
+            Assert.AreEqual(there, menu.Part("Tabs/Home").Icon);
+            Assert.IsTrue(menu.Desk.Go("Shrine"));
+            menu.Pass(500);
+            Assert.AreEqual(State.Selected, menu.Part("Tabs/Units").State, "Units led here");
+            Go(menu, "Tabs/Home", null);
+            Assert.AreEqual((here, State.Selected), (menu.Part("Tabs/Home").Icon, menu.Part("Tabs/Home").State));
+        }
+
+        /// <summary>Words of the title that change while the page stands there, such as a count.</summary>
+        [Test]
+        public void ThePlateFollowsThePage()
+        {
+            var page = new List("Units", _made);
+            using var menu = new PaperMenu(new MenuPlace("Units", () => page));
+            menu.Start();
+            Go(menu, "Tabs/Units", "Units");
+            page.TitleCountNow = "4/1000";
+            page.Again();
+            Assert.AreEqual("4/1000", menu.Part("Title").Text2);
+        }
+
         [Test]
         public void AListKeepsItsPlace()
         {
@@ -171,11 +205,13 @@ namespace Game.Menu.Tests
             Assert.AreEqual(opened, menu.Opened.Count);
             Assert.AreEqual("x", menu.Part("Row 3").Text);
 
-            // They all leave together.
+            // What was there first and what came later leave together. The plate stands, as in the recording.
             menu.Tap("Tabs/Home");
             menu.Pass(150);
             Assert.That(menu.Pose("Row 3").Side, Is.GreaterThan(200));
-            Assert.AreEqual(menu.Pose("Row 3").Side, menu.Pose("Title").Side, 1);
+            Assert.AreEqual(menu.Pose("Row 3").Side, menu.Pose("Row 13").Side, 1);
+            Assert.AreEqual(menu.Pose("Row 3").Side, menu.Pose("Back").Side, 1);
+            Assert.AreEqual(0, menu.Pose("Title").Side);
         }
 
         [Test]
@@ -264,7 +300,7 @@ namespace Game.Menu.Tests
             Assert.IsTrue(menu.Tap(tap), "nothing takes the tap on " + tap);
             menu.Pass(500);
             Assert.AreEqual(title, menu.Has("Title") ? menu.Part("Title").Text : null);
-            Assert.AreEqual(2, menu.Screens, "a page and the frame");
+            Assert.AreEqual(title == null ? 2 : 3, menu.Screens, "a page, its plate and the frame");
         }
 
         private sealed class List : MenuPage
@@ -281,6 +317,8 @@ namespace Game.Menu.Tests
             public int Count { get; set; } = 12;
             public string Word { get; set; } = "row";
             public override string? Title { get; }
+            public string? TitleCountNow { get; set; }
+            public override string? TitleCount => TitleCountNow;
 
             public void Again() => Show();
 

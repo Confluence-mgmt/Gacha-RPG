@@ -13,10 +13,14 @@ namespace Game.Menu
         public const string Gold = "Top/Gold", Crystals = "Top/Crystals", Emblem = "Top/Emblem";
         private const string Rank = "Top/Rank", Energy = "Top/Energy";
 
+        /// <summary>From here on a number would lie over its picture, so it is written in short.</summary>
+        private const long MostGold = 100_000_000, MostCrystals = 100_000;
+
         private readonly MenuDesk _desk;
         private readonly Layer _frame;
         private readonly Dictionary<string, long> _shown = new Dictionary<string, long>(StringComparer.Ordinal);
         private int _onTheWay;
+        private (int Points, long Second) _energy;
 
         public TopBar(MenuDesk desk, Layer frame)
         {
@@ -48,31 +52,42 @@ namespace Game.Menu
             Show();
         }
 
-        /// <summary>After each answer of the server, and with every picture: it touches only what is new.</summary>
+        /// <summary>With every picture. While neither the energy nor its second is another one, there is nothing to do, not even to write words.</summary>
+        public void Tick()
+        {
+            if (Clock(_desk.Player.EnergyAt(_desk.Now)) != _energy) Show();
+        }
+
+        /// <summary>After each answer of the server: it touches only what is new.</summary>
         public void Show()
         {
             var player = _desk.Player;
             if (!player.Loaded || !_frame.Has(Gold)) return;
             if (_onTheWay == 0)
             {
-                Number(Gold, player.Count(PlayerStore.Gold));
-                Number(Crystals, player.Crystals);
+                Number(Gold, player.Count(PlayerStore.Gold), MostGold);
+                Number(Crystals, player.Crystals, MostCrystals);
             }
             var rank = player.Rank;
             Bar(Rank, _desk.Words.Text(TextIds.Rank, ("rank", rank.Rank)), rank.Need > 0 ? Written.Number(Math.Max(0, rank.Need - rank.Xp)) : "", rank.Need > 0 ? Math.Min(1, (float)rank.Xp / rank.Need) : 1);
-            var (points, cap, next) = player.EnergyAt(_desk.Now);
+            var energy = player.EnergyAt(_desk.Now);
+            _energy = Clock(energy);
+            var (points, cap, next) = energy;
             var time = next is { } wait ? _desk.Words.Text(TextIds.EnergyIn, ("time", Written.Clock(wait))) : _desk.Words.Text(TextIds.Energy);
             Bar(Energy, time, _desk.Words.Text(TextIds.EnergyOf, ("points", points), ("cap", cap)), cap > 0 ? Math.Min(1, (float)points / cap) : 0);
         }
 
-        private void Number(string id, long now)
+        /// <summary>What of the energy can be seen to change: the points and the second. -1: none is on its way.</summary>
+        private static (int, long) Clock((int Points, int Cap, TimeSpan? Next) energy) => (energy.Points, energy.Next is { } next ? Written.Seconds(next) : -1);
+
+        private void Number(string id, long now, long most)
         {
             var before = 0L;
             var known = _frame.Part(id).State != State.Loading && _shown.TryGetValue(id, out before);
             if (known && before == now) return;
             _shown[id] = now;
-            if (known) _frame.Roll(id, before, now);
-            else _frame.Change(id, e => (e.Text, e.State) = (Written.Number(now), State.Normal));
+            if (known && Math.Max(before, now) < most) _frame.Roll(id, before, now);
+            else _frame.Change(id, e => (e.Text, e.State) = (Written.Number(now, most), State.Normal));
         }
 
         private void Bar(string id, string text, string number, float share)

@@ -35,28 +35,26 @@ namespace Game.Home
                 foreach (var m in mail)
                 {
                     var known = m.Things.Length > 0;
-                    yield return Make.Part(Row + m.Id, "list-row", "list", 48, y, 984, 184, e =>
-                    {
-                        e.Form = "button";
-                        e.Icon = known ? Things.Icon(m.Things[0].Id) : "mail";
-                        e.Text = known ? string.Join(", ", m.Things.Select(t => words.Text(TextIds.Thing, ("name", Things.Name(words, t.Id)), ("count", Written.Number(t.Count))))) : words.Text(TextIds.Gift);
-                        e.Text2 = Things.Words(words, TextIds.Gift + ".", m.Reason.Replace('.', '_').ToLowerInvariant()) ?? words.Text(TextIds.Gift);
-                    });
+                    yield return Make.Part(Row + m.Id, "list-row", "list", 48, y, 984, 184, e => (e.Form, e.Icon) = ("button", known ? Things.Icon(m.Things[0].Id) : "mail"));
+                    // In two lines, and never under the button at the right.
+                    yield return Make.Text("Name/" + m.Id, "list", 246, y + 16, 540, 100, known ? Contents.Of(words, 2, m.Things.Select(t => (t.Id, t.Count)).ToArray()) : words.Text(TextIds.Gift), "body", "left", true);
+                    yield return Make.Text("Reason/" + m.Id, "list", 246, y + 122, 540, 46, Things.Words(words, TextIds.Gift + ".", m.Reason.Replace('.', '_').ToLowerInvariant()) ?? words.Text(TextIds.Gift), "quiet");
                     if (known) yield return Make.Part(ClaimOne + m.Id, "second-button", "list", 802, y + 30, 210, 124, e => (e.Text, e.Tint) = (words.Text(TextIds.Claim), "heal"));
                     y += 196;
                 }
             }
-            // The strip with the page, and on it the way to the next one when there is one.
+            // The strip: how many pages, which one, how much waits. Beside the page the ways to the next ones, when there are any.
             var waiting = Desk.Player.Box.MailWaiting;
             yield return Make.Part("Strip", "name-plate", "bottom", 50, 1759, 980, 120);
+            yield return Make.Part("Close", "main-button", "bottom", 64, 1893, 270, 112, e => e.Text = words.Text(Menu.TextIds.Close)); // also while it loads
             if (mail == null) yield break;
             var most = Math.Max(1, _pages.Count + (_mail!.More ? 1 : 0));
             var pages = Math.Max(most, (waiting + PageSize - 1) / PageSize);
-            yield return Make.Text("Page", "bottom", 340, 1789, 400, 60, words.Text(TextIds.GiftsPage, ("page", _pages.Count), ("pages", pages)), "label", "center");
-            yield return Make.Text("Count", "bottom", 690, 1789, 300, 60, words.Text(TextIds.GiftsCount, ("count", Written.Number(waiting))), "label", "right");
-            if (_pages.Count > 1) yield return Make.Part("Newer", "icon-button", "bottom", 70, 1757, 124, 124, e => e.Icon = "back");
-            if (_mail.More) yield return Make.Part("Older", "icon-button", "bottom", 206, 1757, 124, 124, e => e.Icon = "next");
-            yield return Make.Part("Close", "main-button", "bottom", 64, 1893, 270, 112, e => e.Text = words.Text(Menu.TextIds.Close));
+            yield return Make.Text("Pages", "bottom", 90, 1789, 230, 60, words.Text(TextIds.GiftsPages, ("pages", Written.Number(pages))), "label");
+            yield return Make.Text("Page", "bottom", 440, 1789, 200, 60, words.Text(TextIds.GiftsPage, ("page", _pages.Count)), "label", "center");
+            yield return Make.Text("Count", "bottom", 760, 1789, 230, 60, words.Text(TextIds.GiftsCount, ("count", Written.Number(waiting))), "label", "right");
+            if (_pages.Count > 1) yield return Make.Part("Newer", "icon-button", "bottom", 322, 1757, 124, 124, e => e.Icon = "back");
+            if (_mail.More) yield return Make.Part("Older", "icon-button", "bottom", 634, 1757, 124, 124, e => e.Icon = "next");
             yield return Make.Part("All", "second-button", "bottom", 746, 1893, 270, 112, e =>
             {
                 e.Text = words.Text(TextIds.ClaimAll);

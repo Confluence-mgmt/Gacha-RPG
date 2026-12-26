@@ -67,7 +67,8 @@ namespace Game.Menu
             }
         }
 
-        private void End()
+        /// <summary>They are there, or nobody sees them any more.</summary>
+        public void End()
         {
             if (!IsOn) return;
             _flying = Array.Empty<(Box, Box)>();

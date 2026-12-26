@@ -13,7 +13,7 @@
 
 **Borrows:** Parts and tokens of T-040, the net code of T-007
 
-**Owns:** `client/Assets/Game/Menu/` `client/Assets/Game/Home/` `client/Assets/Game/App/` `client/Assets/Game/Boot/` `client/Assets/Game/Net/Tests/`
+**Owns:** `client/Assets/Game/Menu/` `client/Assets/Game/Home/` `client/Assets/Game/App/` `client/Assets/Game/Boot/` `client/Assets/Game/Net/Tests/`. Outside of these, shared: `shared/Game.Strings/`, `shared/Game.Strings.Tests/`, `strings/`, `client/Assets/Game/UiKit/`, `client/Assets/Game/BuildInfo/`, `client/README.md`, `client/Dotnet/Tests/Boot/PhoneStorageTests.cs`
 
 **Stays out of:** `client/Assets/Game/BattleView/`, `client/Assets/Game/BattleOverlay/`, `server/`
 

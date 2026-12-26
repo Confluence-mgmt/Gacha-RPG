@@ -74,6 +74,17 @@ namespace Game.Home.Tests
             menu.Pass(600);
             Assert.IsFalse(menu.Has("Band"));
 
+            // Home comes up anew: the unit may have grown meanwhile.
+            menu.Desk.Go("Items");
+            menu.Pass(600);
+            menu.Tap("Back");
+            menu.Pass(600);
+            menu.Server.Arrived.Clear();
+            menu.Tap("Figure");
+            menu.Pass(100);
+            CollectionAssert.Contains(menu.Server.Calls, "GetGrowth");
+            menu.Pass(3000);
+
             // Without an answer only what the phone knows.
             menu.Swipe("Figure", 1);
             menu.Pass(400);
@@ -95,6 +106,22 @@ namespace Game.Home.Tests
             menu.Pass(12_000);
             Assert.AreEqual("figure", menu.Part("Figure").Art);
             Assert.IsFalse(menu.Has("Figure/Before"));
+        }
+
+        /// <summary>The last units go while the band of one is still there.</summary>
+        [Test]
+        public void AnEmptyTeamIsNoFault()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            menu.Start();
+            menu.Tap("Figure");
+            menu.Pass(100);
+            menu.Desk.Player.Lose(menu.Player.Units.Select(u => u.Id).ToArray());
+            menu.Pass(100);
+            Assert.IsFalse(menu.Has("Band") || menu.Has("Figure"));
+            menu.Tap("Items");
+            menu.Pass(500);
+            Assert.AreEqual("Items", menu.Part("Title").Text);
         }
 
         /// <summary>Nobody brought it: no button. Somebody did: it is there, in its place, and leads there. Home knows no other feature.</summary>
@@ -154,11 +181,11 @@ namespace Game.Home.Tests
             // Read.
             menu.Tap("Gifts");
             menu.Pass(400);
-            Assert.AreEqual("Gold x10,000", menu.Part("Gift/9").Text);
-            Assert.AreEqual("A gift from us", menu.Part("Gift/9").Text2);
-            Assert.AreEqual("Left over from an event", menu.Part("Gift/8").Text2);
+            Assert.AreEqual("Gold x10,000", menu.Part("Name/9").Text);
+            Assert.AreEqual("A gift from us", menu.Part("Reason/9").Text);
+            Assert.AreEqual("Left over from an event", menu.Part("Reason/8").Text);
             Assert.AreEqual("3 waiting", menu.Part("Count").Text);
-            Assert.AreEqual("Page 1 of 1", menu.Part("Page").Text);
+            Assert.AreEqual(("Page 1", "Pages: 1"), (menu.Part("Page").Text, menu.Part("Pages").Text));
             Assert.IsFalse(menu.Has("Older"));
 
             // Claim one.
@@ -267,6 +294,88 @@ namespace Game.Home.Tests
         }
 
         [Test]
+        public void NoRefillIsLeft()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            menu.Player.Energy.RefillsLeft = 0;
+            menu.Start();
+            menu.Tap("Items");
+            menu.Pass(600);
+            Assert.AreEqual(State.Disabled, menu.Part("Use/refill").State);
+            Assert.IsFalse(menu.Tap("Use/refill"));
+            StringAssert.EndsWith("0 left today.", menu.Part("About/refill").Text);
+        }
+
+        /// <summary>Without a network the box stays empty, and one still gets out of it.</summary>
+        [Test]
+        public void GiftsCanBeClosedWhileTheyLoad()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            menu.Start();
+            menu.Server.Offline = true;
+            menu.Tap("Gifts");
+            menu.Pass(500);
+            Assert.AreEqual("No connection", menu.Part("Box").Text);
+            menu.Tap("Close");
+            menu.Pass(500);
+            Assert.IsInstanceOf<GiftsPopUp>(menu.Desk.PopUp);
+            Assert.IsTrue(menu.Tap("Close"));
+            menu.Pass(500);
+            Assert.IsNull(menu.Desk.PopUp);
+            Assert.IsTrue(menu.Tap("Missions"));
+        }
+
+        /// <summary>Whatever is in it, the words end before the button.</summary>
+        [Test]
+        public void AFullGiftDoesNotRunUnderItsButton()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            menu.Player.Mail.Add(menu.Player.Letter(12, "Admin.Gift", ("gold", 1_000_000), ("xp_big", 20), ("break_stone", 3), ("crystals", 300)));
+            menu.Player.Mail.Add(menu.Player.Letter(11, "Admin.Gift", ("gold", 1_000_000), ("xp_big", 20)));
+            menu.Player.Missions.Add(FakePlayer.Mission("boss_won_daily", MissionRepeat.Daily, 1, 1, ("gold", 5000), ("xp_big", 5), ("crystals", 20)));
+            menu.Start();
+            menu.Tap("Gifts");
+            menu.Pass(500);
+            Assert.AreEqual("Gold x1,000,000 and 3 more", menu.Part("Name/12").Text);
+            StringAssert.DoesNotContain("more", menu.Part("Name/11").Text);
+            Assert.IsTrue(menu.Part("Name/12").On, "in two lines");
+            Assert.That(menu.Place("Name/12").Right, Is.LessThan(menu.Place("Claim/12").X));
+            Assert.That(menu.Place("Reason/12").Right, Is.LessThan(menu.Place("Claim/12").X));
+            menu.Tap("Close");
+            menu.Pass(500);
+            menu.Tap("Missions");
+            menu.Pass(600);
+            Assert.AreEqual("Gold x5,000 and 2 more", menu.Part("Mission/boss_won_daily").Text2);
+        }
+
+        /// <summary>The time left goes on by itself, and after the end of the day everything of the new one is asked for, once.</summary>
+        [Test]
+        public void ANewDayComesByItself()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            var end = menu.Server.TimeMs + 3 * 60_000;
+            menu.Player.DayEndsAtMs = end;
+            menu.Start();
+            menu.Tap("Missions");
+            menu.Pass(600);
+            Assert.AreEqual("2 min", menu.Part("Today").Text2);
+            menu.Pass(60_000);
+            Assert.AreEqual("1 min", menu.Part("Today").Text2);
+            menu.Tap("Claim/stage_won_daily");
+            menu.Pass(1000);
+            Assert.IsFalse(menu.Has("Mission/stage_won_daily"));
+            menu.Server.Arrived.Clear();
+            menu.Pass(end - menu.Desk.Now.ToUnixTimeMilliseconds());
+            Assert.IsEmpty(menu.Server.Calls, "not in the very second, or every phone would ask in it");
+            menu.Player.Missions[0].State = MissionProgress.Ready;
+            menu.Pass(MenuDesk.DaySpread + 1000);
+            Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "GetDaily"));
+            Assert.IsTrue(menu.Has("Mission/stage_won_daily"));
+            menu.Pass(120_000);
+            Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "GetDaily"), "an answer that has the old day still is no reason to ask for ever");
+        }
+
+        [Test]
         public void ManyGiftsComePageByPage()
         {
             using var menu = new PaperMenu(HomePlaces.All());
@@ -274,18 +383,18 @@ namespace Game.Home.Tests
             menu.Start();
             menu.Tap("Gifts");
             menu.Pass(300);
-            Assert.AreEqual("Page 1 of 2", menu.Part("Page").Text);
+            Assert.AreEqual(("Page 1", "Pages: 2"), (menu.Part("Page").Text, menu.Part("Pages").Text));
             Assert.IsTrue(menu.Has("Gift/44") && menu.Has("Gift/25") && !menu.Has("Gift/24"));
             menu.Tap("Older");
             menu.Pass(300);
-            Assert.AreEqual("Page 2 of 2", menu.Part("Page").Text);
+            Assert.AreEqual(("Page 2", "Pages: 2"), (menu.Part("Page").Text, menu.Part("Pages").Text));
             Assert.IsTrue(menu.Has("Gift/24"));
             Assert.IsFalse(menu.Has("Older"));
             menu.Tap("Newer");
             menu.Pass(300);
             menu.Tap("All");
             menu.Pass(1500);
-            Assert.AreEqual("Page 1 of 1", menu.Part("Page").Text, "the next ones have come up");
+            Assert.AreEqual(("Page 1", "Pages: 1"), (menu.Part("Page").Text, menu.Part("Pages").Text), "the next ones have come up");
             Assert.IsTrue(menu.Has("Gift/24"));
         }
 

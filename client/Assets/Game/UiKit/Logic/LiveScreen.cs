@@ -73,6 +73,13 @@ namespace Game.UiKit
 
         public void Change(string id, Action<Element> change)
         {
+            var before = _elements.TryGetValue(id, out var now) ? now.Text : null;
+            Alter(id, change);
+            if (_elements[id].Text != before) _rolling.Remove(id); // it says something else now, and not at the end of the way
+        }
+
+        private void Alter(string id, Action<Element> change)
+        {
             var e = Part(id);
             change(e);
             _elements[id] = e;
@@ -200,7 +207,7 @@ namespace Game.UiKit
             {
                 var (from, to, since) = roll.Value;
                 var text = _motion.Rolled(from, to, _now - since).ToString("N0", CultureInfo.InvariantCulture);
-                if (_elements[roll.Key].Text != text) Change(roll.Key, e => e.Text = text);
+                if (_elements[roll.Key].Text != text) Alter(roll.Key, e => e.Text = text);
                 if (_now - since >= _motion.RollTime(from, to)) _rolling.Remove(roll.Key);
             }
             foreach (var id in _elements.Keys)

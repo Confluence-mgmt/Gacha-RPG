@@ -16,14 +16,14 @@ namespace Game.Menu
         /// <summary>The place that the page in front belongs to. A page that a page opened belongs to the place of that one.</summary>
         public string Place => _pages.Count == 0 ? "" : _pages[_pages.Count - 1].Place;
 
-        /// <summary>What shines in the bar at the foot: the nearest place of the bar that lies behind the page in front, or it itself.</summary>
+        /// <summary>What shines in the bar at the foot: the nearest place of the bar that lies behind the page in front, or it itself. "": none, as on a page that Home leads to.</summary>
         public string Tab
         {
             get
             {
                 for (var i = _pages.Count - 1; i > 0; i--)
                     if (Array.IndexOf(MenuFrame.Tabs, _pages[i].Place) >= 0 || Array.IndexOf(MenuFrame.QuestPlaces, _pages[i].Place) >= 0) return _pages[i].Place;
-                return MenuFrame.Home;
+                return _pages.Count > 1 ? "" : MenuFrame.Home;
             }
         }
 
