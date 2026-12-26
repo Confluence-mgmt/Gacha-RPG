@@ -17,8 +17,8 @@ namespace Game.Client.Tests
 
         public string Folder { get; } = Directory.CreateTempSubdirectory("client-github-").FullName;
 
-        /// <summary>The file with the whole list, for a test that wants a broken one.</summary>
-        public string List => Path.Combine(Folder, "answers", "runs");
+        /// <summary>The file with the runs that a push started, for a test that wants a broken one.</summary>
+        public string List => Path.Combine(Folder, "answers", "runs-push");
 
         public PretendGitHub()
         {
@@ -30,6 +30,8 @@ namespace Game.Client.Tests
 page=${{2##*page=}}
 case $2 in
   'repos/o/r/actions/workflows/client.yml/runs?branch=main&per_page=100&page='*) name=runs ;;
+  'repos/o/r/actions/workflows/client.yml/runs?branch=main&event=push&per_page=100&page='*) name=runs-push ;;
+  'repos/o/r/actions/workflows/client.yml/runs?branch=main&event=workflow_dispatch&per_page=100&page='*) name=runs-workflow_dispatch ;;
   repos/o/r/actions/runs/*/jobs'?filter='*'&per_page=100&page=1') name=${{2#repos/o/r/actions/runs/}}; name=jobs-${{name%%/*}} ;;
   *) echo ""HTTP 404: $2"" >&2; exit 1 ;;
 esac
@@ -70,29 +72,38 @@ case $name in *.first) mv {Folder}/answers/$name {Folder}/answers/$name.used ;; 
             return this;
         }
 
-        public static object NoMachine(int id) => new { id = id * 10, run_attempt = 1, started_at = Time(id, 5), runner_id = 0, steps = Array.Empty<object>() };
+        public static object NoMachine(int id) => new { id = id * 10, run_attempt = 1, started_at = Time(id, 5), runner_id = 0, status = "completed", steps = Array.Empty<object>() };
 
         public static object Job(int id, int attempt, int ended, string? take, string? back)
         {
             // What the guard stopped, or what ended before the sign-in, has both skipped. Only the first of these is the guard's doing.
             var guard = take == "stopped" ? "failure" : "success";
-            var steps = new (string Name, string? End)[] { ("Set up job", "success"), (Guard, guard), (Take, take == "stopped" ? "skipped" : take), (Back, back) };
-            return new
-            {
-                id = id * 10 + attempt,
-                run_attempt = attempt,
-                started_at = Time(ended, 5),
-                runner_id = 7,
-                steps = steps.Where(s => s.End != "-").Select(s => new { name = s.Name, conclusion = s.End }).ToArray(),
-            };
+            return JobOf(id, attempt, ended, take == null ? "in_progress" : "completed", ("Set up job", "success"), (Guard, guard), (Take, take == "stopped" ? "skipped" : take), (Back, back));
         }
 
-        /// <summary>Writes the list, a page for each hundred runs, the newest first, as GitHub does.</summary>
+        /// <summary>With exactly these steps, on a machine.</summary>
+        public static object JobOf(int id, int attempt, int ended, string status, params (string Name, string? End)[] steps) => new
+        {
+            id = id * 10 + attempt,
+            run_attempt = attempt,
+            started_at = Time(ended, 5),
+            runner_id = 7,
+            status,
+            steps = steps.Where(s => s.End != "-").Select(s => new { name = s.Name, conclusion = s.End }).ToArray(),
+        };
+
+        /// <summary>Writes the lists, whole and by event, a page for each hundred runs, the newest first. As GitHub does, never more than 1,000.</summary>
         public void Write()
         {
-            var all = Enumerable.Reverse(runs).ToArray();
-            for (var page = 0; page == 0 || page * 100 < all.Length; page++)
-                File.WriteAllText(List + (page == 0 ? "" : "." + (page + 1)), JsonSerializer.Serialize(new { total_count = all.Length, workflow_runs = all.Skip(page * 100).Take(100) }));
+            foreach (var list in new[] { "", "push", "workflow_dispatch" })
+            {
+                var all = Enumerable.Reverse(runs).Where(r => list == "" || (string?)r["event"] == list).ToArray();
+                for (var page = 0; page == 0 || (page < 10 && page * 100 < all.Length); page++)
+                {
+                    var name = Folder + "/answers/runs" + (list == "" ? "" : "-" + list) + (page == 0 ? "" : "." + (page + 1));
+                    File.WriteAllText(name, JsonSerializer.Serialize(new { total_count = all.Length, workflow_runs = all.Skip(page * 100).Take(100) }));
+                }
+            }
         }
 
         public Dictionary<string, string> Environment(int run = 0, int attempt = 1) => new()

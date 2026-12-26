@@ -13,6 +13,8 @@ namespace Game.Client.Tests
     /// </summary>
     public sealed class UnityJobTests
     {
+        /// <summary>v4.4.0 and v4.6.2, looked up at github.com/actions on 2026-12-26: the same two that the three real runs loaded.</summary>
+        private const string Checkout = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262", Upload = "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02";
         private const string Gate = "if: github.ref == 'refs/heads/main'";
 
         /// <summary>Without comments, so that a sentence can neither break nor fulfil a rule.</summary>
@@ -53,8 +55,8 @@ namespace Game.Client.Tests
         public void TestsAllOfMain()
         {
             Assert.AreEqual(
-                new[] { "      - uses: actions/checkout@v4", "        with:", "          persist-credentials: false", "      - name: Was the last sign-in refused" },
-                Lines.SkipWhile(l => l != "      - uses: actions/checkout@v4").Take(4));
+                new[] { "      - uses: " + Checkout, "        with:", "          persist-credentials: false", "      - name: Was the last sign-in refused" },
+                Lines.SkipWhile(l => l != "      - uses: " + Checkout).Take(4));
             Assert.IsEmpty(Lines.Where(l => l.Contains("github.event") || l.Contains("sparse") || l.Contains("ref:")));
         }
 
@@ -64,35 +66,46 @@ namespace Game.Client.Tests
         /// </summary>
         [TestCase(true, "a good one", "success/success")]
         [TestCase(true, "red tests are no refusal", "red success/success")]
-        [TestCase(true, "the first one ever")]
+        [TestCase(false, "no sign-in in the list, but there were some")]
+        [TestCase(false, "only runs that never came so far", "skipped/skipped", "no job", "no machine")]
         [TestCase(true, "never came so far", "success/success", "skipped/skipped", "no job", "no machine")]
         [TestCase(true, "refused long ago, a good one since", "failure/success", "success/success")]
         [TestCase(false, "refused", "success/success", "failure/success")]
         [TestCase(false, "giving back refused", "success/success", "success/failure")]
-        [TestCase(false, "cut off while taking", "cancelled/success")]
-        [TestCase(false, "cut off while giving back", "success/cancelled")]
-        [TestCase(false, "never given back", "success/skipped")]
-        [TestCase(false, "the machine went away", "success/")]
-        [TestCase(false, "no such steps", "-/-")]
-        [TestCase(false, "no word on giving back", "success/-")]
+        [TestCase(false, "cut off while taking", "success/success", "cancelled/success")]
+        [TestCase(false, "cut off while giving back", "success/success", "success/cancelled")]
+        [TestCase(false, "never given back", "success/success", "success/skipped")]
+        [TestCase(false, "gave back what nobody took", "success/success", "skipped/success")]
+        [TestCase(false, "taken by nobody, given back badly", "success/success", "skipped/failure")]
+        [TestCase(false, "the machine went away", "success/success", "success/")]
+        [TestCase(false, "a machine without a word", "success/success", "no steps")]
+        [TestCase(false, "red without any job", "success/success", "red, no job")]
+        [TestCase(false, "no such steps", "success/success", "-/-")]
+        [TestCase(false, "no word on giving back", "success/success", "success/-")]
         [TestCase(false, "refused, then others that stopped here", "success/success", "failure/success", "stopped/skipped", "no job", "stopped/skipped", "no machine")]
         public void StopsAfterARefusal(bool goesOn, string what, params string[] before)
         {
             using var github = new PretendGitHub();
+            var stops = "";
             for (var i = 0; i < before.Length; i++)
             {
+                if (Regex.IsMatch(before[i], "red, no job|no steps|/") && !Regex.IsMatch(before[i], "success/success|skipped/skipped|stopped")) stops = before[i] == "red, no job" ? $"{i + 1}." : $"{i + 1}1.";
                 if (before[i] == "no job") github.Run(i + 1, "completed", "cancelled");
                 else if (before[i] == "no machine") github.Run(i + 1, "completed", "cancelled").Jobs(i + 1, PretendGitHub.NoMachine(i + 1));
+                else if (before[i] == "no steps") github.Run(i + 1, "completed", "failure").Jobs(i + 1, PretendGitHub.JobOf(i + 1, 1, i + 1, "completed"));
+                else if (before[i] == "red, no job") github.Run(i + 1, "completed", "failure");
                 else github.Run(i + 1, "completed", before[i] == "success/success" ? "success" : "failure", Ends(before[i].Split(' ').Last()));
             }
-            Expect(goesOn, github.Run(9, "in_progress", null, (null, null)), what);
+            // It has to stop for the right reason: the refused job by its number, or a list without any sign-in.
+            var why = goesOn ? "the last one was fine" : before.Any(b => b == "success/success") ? "how it ended: job " + stops : "no run ever signed in";
+            Expect(goesOn, github.Run(9, "in_progress", null, (null, null)), what, bad: why);
         }
 
         [Test]
         public void ARefusalInAnotherAttemptCountsToo()
         {
             // "Re-run" of the refused run itself.
-            using (var github = new PretendGitHub()) Expect(false, github.Run(9, "in_progress", null, ("failure", "success"), (null, null)), "itself", attempt: 2);
+            using (var github = new PretendGitHub()) Expect(false, github.Run(9, "in_progress", null, ("failure", "success"), (null, null)), "itself", attempt: 2, bad: "job 91");
             using (var github = new PretendGitHub()) Expect(true, github.Run(9, "in_progress", null, ("success", "success"), (null, null)), "itself, good", attempt: 2);
             // An old run was started again after a good one, and refused.
             using (var github = new PretendGitHub())
@@ -108,7 +121,7 @@ namespace Game.Client.Tests
         {
             using var github = new PretendGitHub();
             github.Run(1, "completed", "failure", ("failure", "success")).Add(2, "completed", "success", "pull_request", "c", 2, ("success", "success"));
-            Expect(false, github.Run(9, "in_progress", null, (null, null)), "a stranger's good run");
+            Expect(false, github.Run(9, "in_progress", null, (null, null)), "a stranger's good run", bad: "job 11");
         }
 
         [Test]
@@ -120,6 +133,8 @@ namespace Game.Client.Tests
                 Expect(false, github, answer ?? "no answer", change: () => { if (answer == null) File.Delete(github.List); else File.WriteAllText(github.List, answer); });
                 Expect(false, github, "jobs: " + answer, change: () => { if (answer == null) File.Delete(github.Folder + "/answers/jobs-1"); else File.WriteAllText(github.Folder + "/answers/jobs-1", answer.Replace("workflow_runs", "jobs").Replace(": 0", ": 1")); });
             }
+            using (var github = new PretendGitHub().Run(1, "completed", "success", ("success", "success")).Run(9, "in_progress", null, (null, null)))
+                Expect(false, github, "no answer about the runs by hand", change: () => File.Delete(github.Folder + "/answers/runs-workflow_dispatch"));
             using var fine = new PretendGitHub().Run(1, "completed", "success", ("success", "success")).Run(9, "in_progress", null, (null, null));
             Expect(false, fine, "a list without this run", own: 8);
             foreach (var name in new[] { "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_REPOSITORY" }) Expect(false, fine, name, without: name);
@@ -154,7 +169,52 @@ namespace Game.Client.Tests
             Assert.IsEmpty(ClientFolder.Read("ci/sign-in-again.txt").Split('\n').Where(l => l != "" && !Regex.IsMatch(l, "^(#|[0-9]+ +# 20[0-9]{2}-[0-9]{2}-[0-9]{2}, .{10,})")), "each number with its day and its reason");
         }
 
-        /// <summary>GitHub gives a list in pages of a hundred. The good runs that hide it are of pull requests.</summary>
+        /// <summary>
+        /// GitHub's machine or the checkout broke. What such a job lists of the later steps is not known for certain, so both are here.
+        /// Everything less clear counts as refused.
+        /// </summary>
+        [TestCase(true, "completed", "Set up job", "failure")]
+        [TestCase(true, "completed", "Set up job", "cancelled")]
+        [TestCase(true, "completed", "Run actions/checkout@v4", "failure")]
+        [TestCase(true, "completed", "Run " + Checkout, "failure", "skipped", "skipped")]
+        [TestCase(false, "in_progress", "Set up job", "failure")]
+        [TestCase(false, "completed", "Set up job", null)]
+        [TestCase(false, "completed", "Set up job", "success")]
+        [TestCase(false, "completed", "Run bash scripts/setup.sh", "failure")]
+        [TestCase(false, "completed", "Post Run " + Checkout, "failure")]
+        [TestCase(false, "completed", "Set up job", "failure", "success")]
+        [TestCase(false, "completed", "Run " + Checkout, "failure", "failure", "success")]
+        [TestCase(false, "completed", "Run " + Checkout, "failure", "skipped", "failure")]
+        public void AJobThatDiedFirstNeverSignedIn(bool goesOn, string status, string step, string? end, string take = "-", string back = "-")
+        {
+            using var github = new PretendGitHub().Run(1, "completed", "success", ("success", "success")).Run(2, "completed", "failure");
+            github.Jobs(2, PretendGitHub.JobOf(2, 1, 2, status, (step, end), (PretendGitHub.Take, take), (PretendGitHub.Back, back)));
+            Expect(goesOn, github.Run(9, "in_progress", null, (null, null)), step, bad: goesOn ? "" : "never came to 'Take the licence'");
+        }
+
+        /// <summary>GitHub gives at most 1,000 runs for a question. Whoever sends that many pull requests must not push our own refusal out.</summary>
+        [Test]
+        public void ManyStrangersHideNothing()
+        {
+            foreach (var good in new[] { false, true })
+            {
+                using var github = new PretendGitHub().Run(1, "completed", "success", ("success", "success"));
+                github.Add(2, "completed", "failure", good ? "push" : "workflow_dispatch", "c", 2, (good ? "success" : "failure", "success"));
+                for (var i = 3; i < 1103; i++) github.Add(i, "completed", "success", "pull_request", "s", i, ("success", "success"));
+                Expect(good, github.Run(2000, "in_progress", null, (null, null)), "1,100 strangers", own: 2000);
+            }
+        }
+
+        /// <summary>More of our own than GitHub shows: something is missing, and nobody can say what.</summary>
+        [Test]
+        public void AListThatCannotBeReadWholeStops()
+        {
+            using var github = new PretendGitHub().Run(1, "completed", "success", ("success", "success"));
+            for (var i = 2; i < 1000; i++) github.Run(i, "completed", "success", ("success", "success"));
+            Expect(false, github.Run(1000, "in_progress", null, (null, null)), "1,000 of ours", own: 1000);
+        }
+
+        /// <summary>GitHub gives a list in pages of a hundred. The refusal is on the second one, behind runs that waited and were replaced.</summary>
         [Test]
         public void ReadsTheWholeList()
         {
@@ -169,7 +229,7 @@ namespace Game.Client.Tests
         {
             var steps = Regex.Split(string.Join("\n", Lines.SkipWhile(l => l != "    steps:").Skip(1)), @"\n(?=      - )");
             Assert.AreEqual($"      - name: {PretendGitHub.Guard}\n        env:\n          GH_TOKEN: ${{{{ github.token }}}}\n        run: python3 -I client/ci/sign_in.py guard", steps[1]);
-            StringAssert.StartsWith("      - uses: actions/checkout@v4\n", steps[0]);
+            StringAssert.StartsWith("      - uses: " + Checkout + "\n", steps[0]);
             Assert.AreEqual(new[] { PretendGitHub.Take, PretendGitHub.Back }, steps.Where(s => s.Contains("licence.sh")).Select(s => Regex.Match(s, "name: (.+)").Groups[1].Value));
             StringAssert.DoesNotContain("if:", steps.Single(s => s.Contains("licence.sh take")), "it would not wait for the guard");
             var script = ClientFolder.Read("ci/sign_in.py");
@@ -247,13 +307,13 @@ namespace Game.Client.Tests
         [Test]
         public void HandsOverOneFolderOnly()
         {
-            Assert.AreEqual(new[] { "      - uses: actions/checkout@v4", "        uses: actions/upload-artifact@v4" }, Lines.Where(l => l.Contains("uses:")));
+            Assert.AreEqual(new[] { "      - uses: " + Checkout, "        uses: " + Upload }, Lines.Where(l => l.Contains("uses:")));
             Assert.AreEqual(
                 new[]
                 {
                     "      - name: Hand it over",
                     "        if: always() && steps.handover.outcome == 'success'",
-                    "        uses: actions/upload-artifact@v4",
+                    "        uses: " + Upload,
                     "        with:",
                     "          name: from-unity",
                     "          path: ${{ runner.temp }}/from-unity",
@@ -270,6 +330,16 @@ namespace Game.Client.Tests
         {
             foreach (var line in Lines.Where(l => l.Contains("uses:"))) StringAssert.Contains("uses: actions/", line);
             Assert.IsEmpty(Lines.Where(l => l.Contains("container:") || l.Contains("services:")));
+        }
+
+        /// <summary>A tag can be moved to other code, and that would run beside the login. For every workflow with a job that knows a secret.</summary>
+        [Test]
+        public void ActionsBesideSecretsAreNamedByTheirCommit()
+        {
+            var with = Directory.GetFiles(Path.Combine(Repo, ".github/workflows")).Where(f => Regex.IsMatch(File.ReadAllText(f), @"^[^#\n]*(secrets\s*[.\[:]|environment:)", RegexOptions.Multiline)).ToArray();
+            Assert.That(with.Select(Path.GetFileName), Has.Member("client.yml"));
+            foreach (var line in with.SelectMany(File.ReadAllLines).Where(l => Regex.IsMatch(l, @"^\s*(- )?uses\s*:")))
+                StringAssert.IsMatch(@"^\s*(- )?uses: [\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$", line);
         }
 
         /// <summary>The real script, with a small packed folder in place of Unity.</summary>

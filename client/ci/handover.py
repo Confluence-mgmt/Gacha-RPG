@@ -30,7 +30,8 @@ NOT_TAKEN = {"ProjectSettings/PackageManager.policy"}
 ACCOUNT = re.compile(
     r"(?<![a-z0-9])(?:m_)?(?:(?:cloud|unity)?[ _-]?project[ _-]?(?:id|name)|organi[sz]ation(?:[ _-]?(?:id|name|key|fk|foreign[ _-]?keys?))?|org[ _-]?(?:id|name|key)"
     r"|(?:(?:unity|genesis)?[ _-]?user|machine|account|device)[ _-]?id|refresh[ _-]?token)"
-    r"[\"']?[ \t]{0,9}(?:[:=>]|value[ \t]{0,9}=)[ \t]{0,9}(?:\[[ \t]{0,9})?[\"']?([^\s\"',;<>\]}]*)", re.I)
+    r"[\"']?[ \t]{0,9}(?:[:=>]|value[ \t]{0,9}=)[ \t]{0,9}", re.I)
+FIELD = re.compile(r"[\"']?[\w .-]{1,99}[\"']?[ \t]{0,9}(?::(?:\s|$)|=)|[\"'][^\"'\n]{1,99}[\"'][ \t]{0,9}:")  # the next line is a field of its own
 SPOKEN = re.compile(r"(?<![a-z0-9])(?:user|machine)[ _-]?id[ \t]{1,9}(?=\S{0,80}\d)\S", re.I)
 NOTHING = {"", "0", "null", "none", "~", "{", "["}
 # ACCOUNT and SPOKEN take the place of what redact.py knows about ids: that hides "userId: 0" too, and here it would stop everything.
@@ -48,6 +49,31 @@ def personal(licence):
     return [value for value in values if len(value) >= 8 and len(set(value)) >= 4]
 
 
+def parts(text):
+    return {part.strip("\"'") for part in re.split(r"[\s,;]+", text)}
+
+
+def field_values(text, field):
+    """What a field of ACCOUNT holds, as far as it can be read: beside it, in the next line, or a list in JSON or YAML."""
+    rest = text[field.end():field.end() + 4000]
+    if rest.lstrip().startswith("["): return parts(rest.lstrip()[1:].split("]")[0])
+    line, _, below = rest.partition("\n")
+    if line[:1] in ("\"", "'"): beside = parts(line[1:].split(line[0])[0])
+    else: beside = parts(re.match(r"[^\s\"'<>\]}]*", line).group())
+    if beside - NOTHING or line.strip("\"' \t"): return beside
+    column = len(re.match(r"[ \t]*(?:-[ \t]+)*", text[text.rfind("\n", 0, field.end()) + 1:field.end()]).group())
+    found, first = set(), True
+    for line in below.split("\n"):
+        if not line.strip(): continue
+        item = re.match(r"([ \t]*)-(?:[ \t]+(.*)|$)", line)
+        # A list stands at least as far to the right as its field. Further to the left it is the next entry of a list around it.
+        if item and len(item[1]) >= column: found |= parts(item[2] or "")
+        elif first and not item and not FIELD.match(line.strip()) and not re.match(r"\s*(?:[}\]<%#,]|---)", line): return parts(re.split("[<>}\\]]", line)[0])
+        else: break
+        first = False
+    return found
+
+
 def finds(text, values):
     """The kinds of secret in a text. Unlike redact.py it lets a long random text pass: Unity's files are full of ids and commits."""
     text = re.sub(r"\r+\n?", "\n", text)
@@ -56,7 +82,7 @@ def finds(text, values):
         if any(value.search(form) for value in values): kinds.add("a value of the login or the licence")
         if any(shape.search(form) for shape in SHAPES): kinds.add("something that looks like a login")
         if any(redact.hides_login(run.group()) for run in redact.RUN.finditer(form)): kinds.add("a login packed as base64")
-        if SPOKEN.search(form) or any(field.group(1).lower() not in NOTHING for field in ACCOUNT.finditer(form)): kinds.add("an id of the account")
+        if SPOKEN.search(form) or any({value.lower() for value in field_values(form, field)} - NOTHING for field in ACCOUNT.finditer(form)): kinds.add("an id of the account")
     return sorted(kinds)
 
 

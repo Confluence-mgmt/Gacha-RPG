@@ -79,6 +79,10 @@ namespace Game.Client.Tests
                 ("organisation behind an empty project", "{\"projectId\":\"\",\"organizationId\":\"kpqr\"}"),
                 ("Unity's user", "{\"unityUserId\":\"kpqr\"}"), ("the old user", "genesisUserId: 4711"), ("organisations", "{\"organizationForeignKeys\": \"4711,4712\"}"),
                 ("a list of organisations", "{\"organizationForeignKeys\": [ \"4711\"]}"), ("account", "\"accountId\" : \"kpqr\""), ("device", "deviceId=kpqr"), ("refresh", "{\"refreshToken\":\"kpqr\"}"),
+                ("a list in YAML", "\n  organizationForeignKeys:\n  - 4711"), ("a list of a longer name", "\n  old_unityUserId:\n  - 4711"), ("further in", "\n  organizationForeignKeys: \n    - 4711"), ("later in YAML", "\n  organizationForeignKeys:\n  - 0\n  - \n  - 4711"),
+                ("a list of fields", "\n  organization:\n  - x: 4711"), ("later in a list", "{\"organizationForeignKeys\": [\"\", 0, \"4711\"]}"), ("a list over lines", "{\"organizationForeignKeys\": [\n    \"\",\n    \"4711\"\n  ]}"),
+                ("a list in the next line", "{\"organizationForeignKeys\":\n  [ \"4711\" ]}"), ("later in one text", "{\"organizationForeignKeys\":\"0,4711\"}"), ("later without quotes", "\n  organizationForeignKeys: 0,4711"),
+                ("the next line", "\n  unityUserId:\n    kpqr"), ("the next line, no space", "\n  unityUserId:\n  kp:qr"), ("the next line in JSON", "{\"accountId\":\n  \"kpqr\",\n \"x\": 1}"), ("the next line in XML", "<userId>\n  4711\n</userId>"), ("an empty line between", "\n  deviceId:\n\n    kpqr"),
                 ("session", "access token " + "aB3dE6gH" + "iJ..."),
             })
             {
@@ -111,7 +115,9 @@ namespace Game.Client.Tests
         [Test]
         public void EmptyFieldsOfTheAccountStopNothing()
         {
-            var run = Run(root => File.AppendAllText(Path.Combine(root, Settings), "  unityUserId: \n  accountId: 0\n  deviceId: null\n  { \"organizationForeignKeys\": [], \"refreshToken\": \"\" }\n"));
+            var run = Run(root => File.AppendAllText(Path.Combine(root, Settings), "  unityUserId: \n  accountId: 0\n  deviceId: null\n  { \"organizationForeignKeys\": [], \"refreshToken\": \"\" }\n" +
+                "  organizationForeignKeys:\n  - 0\n  - \n  cloudEnabled: 1\n  - userId: \n    x: 1\n  - userId:\n  - accountId: \n- userId:\n- other: 1\n  unityUserId: \n\n  m_Name: x\n{ \"accountId\":\n  \"\",\n  \"userId\": [\n    \"\",\n    null\n  ],\n" +
+                "  \"deviceId\": \"\"\n}\n<userId>\n</userId>\n  organizationId: \n--- !u!1 &1\n  machineId:"));
             Assert.AreEqual(0, run.Code, run.Shown);
         }
 

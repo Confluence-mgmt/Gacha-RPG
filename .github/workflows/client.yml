@@ -1,7 +1,7 @@
 # Unity on GitHub's machines (R8, R24, R32, R53). One run for each merge into main that changes what Unity reads, or by hand on main.
 # Never for a pull request from a copy of the repo. A branch of ours could change this file: only the environment below, limited to
 # main, stops that (QUESTIONS.md, 1).
-# Only actions from GitHub itself. More in client/README.md.
+# Only actions from GitHub itself, each by its full commit: a tag can be moved to other code. More in client/README.md.
 name: client
 on:
   push:
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       # First of all, and without the login. A refused one is never tried again by itself: the account could be locked.
@@ -82,7 +82,7 @@ jobs:
         run: python3 -I client/ci/handover.py "$RUNNER_TEMP/from-unity"
       - name: Hand it over
         if: always() && steps.handover.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: from-unity
           path: ${{ runner.temp }}/from-unity

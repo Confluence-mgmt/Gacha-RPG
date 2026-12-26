@@ -13,7 +13,11 @@ from pathlib import Path
 
 WORKFLOW = "client.yml"
 GUARD, TAKE, BACK = "Was the last sign-in refused", "Take the licence", "Give the licence back"  # steps of the job. The last two sign in
-EVENTS = {"push", "workflow_dispatch"}  # a copy of the repo can add runs with other events, also from a branch it calls main
+# GitHub is asked for these alone. A copy of the repo can add as many runs with other events as it likes, also from a branch it calls main,
+# and they would push ours off the end of the list.
+EVENTS = ("push", "workflow_dispatch")
+MOST = 1000  # so many GitHub gives at most, and does not say what it left out: https://docs.github.com/en/rest/actions/workflow-runs
+EARLY = re.compile("Set up job$|Run actions/checkout@")  # GitHub's names for the two steps before GUARD
 AGAIN = Path(__file__).resolve().with_name("sign-in-again.txt")
 TRIES, PAUSE = 4, int(os.environ.get("SIGN_IN_PAUSE", "20"))  # the run before may have ended a second ago
 
@@ -28,18 +32,21 @@ def ask(path):
 
 
 def pages(path, name):
-    """The whole list. GitHub gives at most the newest 1,000."""
+    """The whole list, or none."""
     found, number = {}, 1
     while True:
         answer = ask(f"{path}per_page=100&page={number}")
+        if answer["total_count"] >= MOST: raise NoAnswer(f"there are {MOST} {name} or more, and GitHub shows no more than that")
         found.update((one["id"], one) for one in answer[name])
-        if len(found) >= min(answer["total_count"], 1000): return list(found.values())
+        if len(found) >= answer["total_count"]: return list(found.values())
         if not answer[name]: raise NoAnswer(f"GitHub left out some of the {name}")
         number += 1
 
 
 def runs():
-    return [run for run in pages(f"workflows/{WORKFLOW}/runs?branch=main&", "workflow_runs") if run["event"] in EVENTS]
+    found = [run for event in EVENTS for run in pages(f"workflows/{WORKFLOW}/runs?branch=main&event={event}&", "workflow_runs")]
+    if any(run["event"] not in EVENTS for run in found): raise NoAnswer("GitHub did not filter its list")
+    return found
 
 
 def sign_ins(run, but_not=None):
@@ -50,17 +57,21 @@ def sign_ins(run, but_not=None):
     for job in jobs:
         if job["run_attempt"] == but_not or not (job["steps"] or job["runner_id"]): continue  # no machine ever took it
         ends = tuple([step["conclusion"] for step in job["steps"] if step["name"] == name] for name in (TAKE, BACK))
+        # It ended in one of the first two steps and names no later one that ran: that can be told for certain, anything less can not.
+        early = any(EARLY.match(step["name"]) and step["conclusion"] in ("failure", "cancelled") for step in job["steps"])
+        if job["status"] == "completed" and early and all(end in ([], ["skipped"]) for end in ends): continue
         if ends != (["skipped"], ["skipped"]): yield job["started_at"], ends != (["success"], ["success"]), job["id"]
 
 
 def last_sign_in(own, attempt):
-    """The newest one of all runs, or None. Not simply the newest run: one that stopped here says nothing, and an old one can run again."""
+    """The newest one of all runs. Not simply the newest run: one that stopped here says nothing, and an old one can run again."""
     found, all_runs = [], runs()
     if own not in [run["id"] for run in all_runs]: raise NoAnswer("GitHub's list lacks this run, so it can lack others")
     for run in sorted(all_runs, key=lambda run: run["updated_at"], reverse=True):
         if found and run["updated_at"] < max(found)[0]: break  # it ended before
         found += sign_ins(run, attempt if run["id"] == own else None)
-    return max(found, default=None)
+    if not found: raise NoAnswer("no run ever signed in, and that is not true: the list is not whole")
+    return max(found)
 
 
 def allowed():
@@ -73,10 +84,10 @@ def allowed():
 def guard():
     for left in reversed(range(TRIES)):
         try:
-            _, refused, job = last_sign_in(int(os.environ["GITHUB_RUN_ID"]), int(os.environ["GITHUB_RUN_ATTEMPT"])) or ("", False, 0)
+            _, refused, job = last_sign_in(int(os.environ["GITHUB_RUN_ID"]), int(os.environ["GITHUB_RUN_ATTEMPT"]))
             if not refused: print("sign-in: go on, the last one was fine"); return
             if job in allowed(): print(f"sign-in: go on, {AGAIN.name} allows it after job {job}"); return
-            why = f"sign-in: STOPPED. The last one was refused, or nobody can say how it ended: job {job}. How to go on: client/README.md"
+            why = f"sign-in: STOPPED. The last one was refused, or nobody can say how it ended: job {job}. How to go on, also when that job never came to '{TAKE}': client/README.md"
         except (NoAnswer, KeyError, TypeError, ValueError, OSError) as error: why = f"sign-in: STOPPED, nobody can say how the last one ended. {error!r}"
         if left: time.sleep(PAUSE)
     sys.exit(why)

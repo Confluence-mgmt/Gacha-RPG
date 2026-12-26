@@ -86,14 +86,18 @@ It uses the serial from the founder's own Personal licence file (`ci/serial.py`,
 
 **After a refusal nothing signs in again.** Each run first asks GitHub how the last sign-in ended (`ci/sign_in.py`). Only "taken and
 given back, both well" lets it go on. Red, cut off or without an answer counts as refused: a code, a captcha, a wrong password, but
-also a network that failed just then, or somebody who stopped the run in the middle of it. Then:
+also a network that failed just then, or somebody who stopped the run in the middle of it. A run that ended in GitHub's own first
+steps, or before the sign-in, does not count, if GitHub's list says so for certain. If it does not, the run counts as refused too,
+although nothing signed in: its log then ends before "Take the licence". The way on is the same, with that as the reason. Then:
 
 1. Tell the founder. They sign in on unity.com by hand and see whether the account is fine.
 2. Put the number of the job, which the red log and `unity-state.sh` name, into `ci/sign-in-again.txt`, with the reason. Have it
    reviewed and merge it. That merge starts the next run. The line allows what comes after this one refusal, not after a later one.
 
-Never delete a run: GitHub's list is the memory. Never start one of the first three (25 December 2026, up to 23:05 UTC) again with
-"Re-run": they do not ask.
+Never delete a run: GitHub's list is the memory, and without any sign-in in it nothing goes on. Never press "Re-run" on any of the
+first five in GitHub's list (`client` #1 to #5, 25 December 2026, up to 23:05 UTC): #1 and #2 were on a branch of T-006, #3 to #5 are
+the three real ones on main, and none of them asks first. At 1,000 runs of one kind GitHub shows no more, and then every run stops
+with these words: `ci/sign_in.py` needs a change by then.
 
 Its log is public. `ci/redact.py` takes the login out of it in every form that we know a log to use: for JSON (three deep), XML,
 addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours in it. In doubt it hides. What it does **not** find:
@@ -103,6 +107,8 @@ addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours
 - a part of a password. Half a serial it does find;
 - a value it was not told, without the look of a login: a word, or a random text of under 40 characters, like `kp4qr`. What follows
   "access token" it does hide, unless it is a plain word.
+
+The job uses actions from GitHub alone, each by its full commit. A newer one is a change like any other.
 
 `ci/handover.py` looks for the same, but lets a long random text pass: Unity's files are full of ids and commits.
 
