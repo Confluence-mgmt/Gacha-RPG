@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T11:19Z | T-080 back to the builder, lesson
+Heartbeat: 2026-12-26T11:32Z | T-077 pictures approved f23e98d8c6d7257c6d31fab0c9f86b6d3e87d454
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-023 impact: pause, shake, flash, cut-ins, sound. Begun on top of T-021 (18fe031) | worker | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
 | T-055 part 4 (PR 107, d1ea3a2 green): fresh review running. After it T-055 is closed and T-085, T-087, T-049 are free | reviewer | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-087 several breaks in one tap, begun on top of T-055 part 4 (d1ea3a2) | worker | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
-| T-083: letters on main (PR 101). Unity did not compile Home for want of two references: guard on main (PR 104); Unity compiles now, repairs of Home on main (PR 105), Unity run awaited. T-083 is closed when a Unity run is green with all pictures | orchestrator | - | claude/T-083-letters | ../Gacha-RPG-T-083 |
+| T-083 and T-021 in Unity: run 51939894094 (battle controls) failed while painting them, one IndexOutOfRange, place not printed. PR 109 guards empty words, prints the place of each fault and clears the last 12 faults of the pictures. After it: Unity run green → T-083 merged | orchestrator | - | claude/T-077-pictures | ../Gacha-RPG-T-077 |
 
 ## Order into main
 
