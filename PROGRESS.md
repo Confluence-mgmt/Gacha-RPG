@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T15:56Z | T-092 written, T-078 part 2 back to its builder
+Heartbeat: 2026-12-26T16:01Z | T-079 leftovers approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-078 quests: first part (PR 106) is on main; second part, Results (PR 116): refused at d476549, three ways to lose a win, being repaired. Then second and last round, and join of main | worker | - | claude/T-078-results | ../Gacha-RPG-T-078 |
-| T-079 units, equipment and growing (PR 102) is on main; leftovers in PR 117 at fb5e32f0, in review | reviewer | - | claude/T-079-units | ../Gacha-RPG-T-079 |
+| T-079 leftovers (PR 117): approved at fb5e32f, being merged. Then one small PR for ColumnsPage: `_resets` goes back for every exception, an old Reset ends in Left(), a test for a Reset that ends by a refusal ("update needed"); MenuDesk.Say is silent while signed out | orchestrator | - | claude/T-079-units | ../Gacha-RPG-T-079 |
 | T-089 first start and the start after a deletion | worker | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
 | T-023 impact and cut-ins (PR 108): at 8a9eeb6, green, second review. Follow-up decided: the last hit of a fight gets its light before others in the same second; the small flare on a burning card asks the guard too | reviewer | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
 | T-055 part 4 (PR 107): approved at 67aaa77, but red after joining main: its config meets the quest screens (the giants' list is empty). Being repaired; then a short look at the change, then PR 112, 118 and T-091 | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
