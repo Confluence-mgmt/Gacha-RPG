@@ -404,6 +404,7 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
             ["single"] = b => b["crystalsSingle"] = 6,
             ["multi"] = b => b["crystalsMulti"] = 41,
             ["count"] = b => b["multiCount"] = 5,
+            ["no guarantee"] = b => b.Remove("hardAt"),
             ["kind"] = b => b["kind"] = "standard",
             ["floor"] = b => b["multiFloor"] = "star4",
         };
@@ -412,7 +413,6 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         {
             ["start"] = terms with { StartsAt = Hours(-2) },
             ["end"] = terms with { EndsAt = Hours(2) },
-            ["no guarantee"] = terms with { Guaranteed = false },
             ["choice"] = terms with { ChoiceAfter = 13 },
         })
             Assert.True(seen.TryAdd(VersionOf(AsItIs, other), name), name);
@@ -481,15 +481,45 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         Assert.Contains("lim_a: features something", e.Message);
     }
 
-    /// <summary>The spec's numbers for what the config cannot say, and closed where nobody could show the end.</summary>
+    /// <summary>Times, choice and Luck are those of the config, and what is closed there does not exist for players.</summary>
     [Fact]
-    public void UntilTheConfigSaysIt()
+    public void TheConfigSaysWhenAndWhat()
     {
-        var config = ConfigLoader.Load(AsItIs);
+        var files = Changed("lim_a", b => (b["startsAt"], b["endsAt"]) = ("2027-03-01T04:00:00Z", "2027-03-15T04:00:00Z"));
+        var banners = JObject.Parse(files.Text("banners")!);
+        JToken Row(string id) => banners["banners"]!.Single(b => (string?)b["id"] == id);
+        Row("std_a")["choiceAfter"] = 17;
+        (Row("std_b")["closed"], Row("std_b")["pool"]) = ("a test", new JArray()); // it cannot be rolled, and that stops nothing
+        var drops = JObject.Parse(files.Text("drops")!);
+        (drops["rules"]!["luck"]!["startLowest"], drops["rules"]!["luck"]!["startHighest"]) = (2, 9);
+        var config = ConfigLoader.Load(files.With("banners", banners.ToString()).With("drops", drops.ToString()));
+
         var terms = SummonTerms.From(config);
-        Assert.Equal((1, 5), (terms.StartLuckLowest, terms.StartLuckHighest));
-        Assert.Equal(new(null, null, 60), terms.Of(config.Tables.BannerTable.FindById("std_a")));
-        Assert.Equal(["std_a", "std_b"], new SummonBook(config, terms, NullLogger<SummonBook>.Instance).Open(DateTimeOffset.UtcNow).Select(b => b.Row.Id));
+        Assert.Equal((2, 9), (terms.StartLuckLowest, terms.StartLuckHighest));
+        Assert.Equal(new(null, null, 17), terms.Of(config.Tables.BannerTable.FindById("std_a")));
+        var (start, end) = (new DateTimeOffset(2027, 3, 1, 4, 0, 0, TimeSpan.Zero), new DateTimeOffset(2027, 3, 15, 4, 0, 0, TimeSpan.Zero));
+        Assert.Equal(new(start, end, null), terms.Of(config.Tables.BannerTable.FindById("lim_a")));
+
+        var book = new SummonBook(config, terms, NullLogger<SummonBook>.Instance);
+        book.Check();
+        string[] Open(DateTimeOffset now) => [.. book.Open(now).Select(b => b.Row.Id)];
+        Assert.Equal(["std_a"], Open(start.AddTicks(-1)));
+        Assert.Equal(["lim_a", "std_a"], Open(start));
+        Assert.Equal(["std_a"], Open(end));
+        Assert.Equal(StatusCode.NotFound, Assert.Throws<RefusedException>(() => book.Find("std_b", start)).Status);
+    }
+
+    /// <summary>10.2 waits for its units. The banner for equipment is open for good, and 40 pulls are sure to give its best.</summary>
+    [Fact]
+    public async Task TheShippedBanners()
+    {
+        var log = new LogCatcher();
+        await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), log);
+        await using var scope = server.Services.CreateAsyncScope();
+        var banner = Assert.Single(scope.ServiceProvider.GetRequiredService<SummonBook>().Open(DateTimeOffset.UtcNow));
+        Assert.Equal(("ba_equipment_01", 40, null), (banner.Row.Id, banner.Row.HardAt, banner.Terms.EndsAt));
+        foreach (var id in new[] { "ba_limited_01", "ba_standard_01" })
+            Assert.Contains(log.Lines, line => line.Contains(id, StringComparison.Ordinal) && line.Contains("stays closed: the 5-star and 4-star units", StringComparison.Ordinal));
     }
 
     /// <summary>The tests put their own dice in. The server on its own takes the cryptographic ones.</summary>

@@ -69,6 +69,11 @@ internal sealed partial class LinkCheck
     private void Shops()
     {
         var numbers = config.Shops!;
+        foreach (var currency in tables.CurrencyTable.All)
+        {
+            if (currency.Kind != CurrencyKind.Event && currency.Limit == null) Bad("shop", currency.Id, "limit: is missing");
+            if (currency.Kind == CurrencyKind.Event && currency.Limit != null) Bad("shop", currency.Id, "nobody reads the limit of the currency of an event: what is left of it turns into gold");
+        }
         var owners = tables.GameEventTable.All.Where(e => e.Shop != null).ToLookup(e => e.Shop!, StringComparer.Ordinal);
         Once("shop", "shops", tables.ShopRowTable.All.SelectMany(shop => shop.Lines).Select(line => line.Id));
         foreach (var shop in tables.ShopRowTable.All)

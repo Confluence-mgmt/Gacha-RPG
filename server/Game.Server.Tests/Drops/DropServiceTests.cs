@@ -840,7 +840,7 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         // An event without drops hides nothing, so the server starts.
         var terms2 = new DropTermsOf(c => Terms(c));
         var book = new DropBook(terms2, release, real.GetRequiredService<ILogger<DropBook>>());
-        book.Check(Load(Changed("events", events => events.Row("ev_one")["stages"] = new JArray("st_bare"))));
+        book.Check(Load(Changed("events", events => events.Row("ev_one")["stages"]![0]!["stage"] = "st_bare")));
         Assert.Contains("st_event: has drops, but nothing says", Assert.Throws<InvalidOperationException>(() => book.Check(config)).Message);
         // Today's config is fine as it is.
         real.GetRequiredService<DropBook>().Check(Load(TestConfig.Shipped));

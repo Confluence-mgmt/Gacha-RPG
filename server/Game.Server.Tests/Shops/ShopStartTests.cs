@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Game.Config;
 using Game.Contracts;
 using Game.Server.Shops;
 using Game.Server.Tests.Box;
@@ -14,13 +15,12 @@ namespace Game.Server.Tests.Shops;
 [Collection(ServerTests.Name)]
 public sealed class ShopStartTests(PostgresFixture postgres)
 {
-    /// <summary>As it is today: /config has no shop and no event.</summary>
     [Fact]
-    public async Task WithoutConfigItIsClosedAndSaysSo()
+    public async Task WithoutShopsItIsClosedAndSaysSo()
     {
         var log = new LogCatcher();
-        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log);
-        Assert.Contains(log.Lines, line => line.Contains("No shop is open", StringComparison.Ordinal) && line.Contains("T-055", StringComparison.Ordinal));
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, BoxSamples.Content);
+        Assert.Contains(log.Lines, line => line.Contains("No shop is open", StringComparison.Ordinal));
         using var player = await server.PlayerAsync();
         Assert.Empty((await player.Shops.GetShops()).Shops);
         Assert.Empty((await player.Shops.GetEvents()).Events);
@@ -28,24 +28,62 @@ public sealed class ShopStartTests(PostgresFixture postgres)
         await BoxSamplesNotFoundAsync(() => player.PageAsync("sh_medal"));
     }
 
-    /// <summary>Nobody reads the prices of shop.json yet, so nothing may look as if it did.</summary>
+    /// <summary>shop.json as it is, bought from the first line to the last thing it can do: places, goods for tokens, a stock.</summary>
     [Fact]
-    public async Task ItemsThatNobodyReadsStopTheServer()
+    public async Task TheShopsOfTheConfigSell()
     {
-        var database = await postgres.NewDatabaseAsync();
-        var config = TestConfig.With(("shop", """
-            { "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "items": [{ "id": "sh_medal", "price": { "kind": "currency", "id": "crystals", "count": 3 }, "reward": { "kind": "currency", "id": "dupe_token", "count": 2 } }] }
-            """));
-        var refused = await Assert.ThrowsAnyAsync<Exception>(() => TestServer.StartAsync(database, config));
-        Assert.True(refused.ToString().Contains("shop.json has items", StringComparison.Ordinal), refused.ToString());
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), Daily.DailyServer.AnyTime);
+        using var player = await server.PlayerAsync(("crystals", 7), ("dupe_token", 120), ("guild_mark", 1_000));
+        // The event has not begun, so nobody hears of its shop.
+        Assert.Equal(["sh_arena", "sh_guild", "sh_supplies", "sh_tokens"], (await player.Shops.GetShops()).Shops.Select(shop => shop.Id).Order(StringComparer.Ordinal));
+        await player.BuyAsync("sh_supplies", "supplies_item_places", 2);
+        await player.BuyAsync("sh_tokens", "tokens_break_stone", 2);
+        await player.BuyAsync("sh_guild", "guild_soul", 2);
+        Assert.Equal("break_stone 2, crystals_free 1, dupe_token 20, guild_mark 800, soul 10", await player.HasAsync());
+        await Refusal.IsAsync(Grpc.Core.StatusCode.FailedPrecondition, ShopsErrorCodes.SoldOut, () => player.BuyAsync("sh_guild", "guild_soul", 1));
+    }
+
+    /// <summary>The event of /config, on a clock of its own: open for 14 days, its shop for 7 more, and energy that was paid counts.</summary>
+    [Fact]
+    public void TheEventOfTheConfigRunsWhenItSays()
+    {
+        var config = ConfigLoader.Load(TestConfig.Shipped);
+        var content = ShopContent.From(config);
+        var start = At("2027-03-01T04:00Z");
+        var shops = new ShopsOfConfig(content, config, start);
+        var plan = Assert.Single(content.Events);
+        Assert.Equal((start, start.AddDays(14), 1, 50), (plan.Start, plan.End, plan.CurrencyPerEnergy, plan.LeftoverGold));
+        Assert.Empty(shops.Events.Enter("s1_1", start.AddTicks(-1)).Earns);
+        Assert.Equal(new ItemAmount("market_bell", 5), Assert.Single(shops.Events.Enter("s1_1", start).Earns).Gives);
+        Assert.Empty(shops.Events.Enter("s1_1", start.AddDays(14)).Earns);
+        Assert.Equal(7, content.EventRules.ShopStaysOpen.TotalDays);
+        Assert.All(content.Stages, stage => Assert.Equal((stage.Energy * 100, false), (stage.GoldWorth, stage.EventOnly)));
+        Assert.Null(content.Shops.Single(shop => shop.Id == "sh_market").Lines[^1].Stock);
+    }
+
+    /// <summary>A unit event, from the file to the plan: every key of it goes where it belongs.</summary>
+    [Fact]
+    public void AUnitEventOfTheConfig()
+    {
+        var events = JsonNode.Parse(TestConfig.Shipped.Text("events")!)!;
+        events["events"] = JsonNode.Parse("""
+            [{ "id": "ev_unit", "template": "unit", "startsAt": "2027-05-01T04:00:00Z", "endsAt": "2027-05-15T04:00:00Z", "shop": "sh_market", "currency": "market_bell", "leftoverGold": 9, "unit": "u05",
+               "stages": [{ "stage": "s1_1", "currency": 3 }, { "stage": "fire_giant_advanced", "currency": 11, "coopBoss": true }] }]
+            """);
+        var content = ShopContent.From(ConfigLoader.Load(TestConfig.Shipped.With("events", events.ToJsonString())));
+        var plan = Assert.Single(content.Events);
+        Assert.Equal((EventTemplate.Unit, "sh_market", "market_bell", 9, "u05", 0), (plan.Template, plan.Shop, plan.Currency, plan.LeftoverGold, plan.Unit, plan.CurrencyPerEnergy));
+        Assert.Equal([new("s1_1", 3), new("fire_giant_advanced", 11, true)], plan.Stages);
+        Assert.Equal(["fire_giant_advanced", "s1_1"], content.Stages.Where(stage => stage.EventOnly).Select(stage => stage.Id).Order(StringComparer.Ordinal));
     }
 
     [Fact]
-    public async Task EventsThatNobodyReadsStayClosedAndTheLogNamesThem()
+    public async Task AClosedEventStaysClosedWithItsShopAndTheLogSaysWhy()
     {
         var log = new LogCatcher();
         // The first stage of /config under two other names.
         var stage = JsonNode.Parse(TestConfig.Shipped.Text("stages")!)!["stages"]![0]!;
+        foreach (var key in new[] { "drops", "luckTable", "mainItem" }) stage.AsObject().Remove(key);
         JsonNode Named(string id)
         {
             var copy = stage.DeepClone();
@@ -53,11 +91,12 @@ public sealed class ShopStartTests(PostgresFixture postgres)
             return copy;
         }
         var config = TestConfig.With(
-            ("events", """{ "events": [{ "id": "ev_one", "stages": ["st_event"] }] }"""),
+            ("events", """{ "events": [{ "id": "ev_one", "closed": "its unit is not drawn", "shop": "sh_market", "currency": "market_bell", "stages": [{ "stage": "st_event" }] }] }"""),
             ("stages", new JsonObject { ["stages"] = new JsonArray(Named("st_event"), Named("st_story")) }.ToJsonString()));
         await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, config);
-        Assert.Contains(log.Lines, line => line.Contains("ev_one", StringComparison.Ordinal) && line.Contains("stay closed", StringComparison.Ordinal));
+        Assert.Contains(log.Lines, line => line.Contains("ev_one (its unit is not drawn)", StringComparison.Ordinal) && line.Contains("stay closed", StringComparison.Ordinal));
         using var player = await server.PlayerAsync();
+        Assert.DoesNotContain("sh_market", (await player.Shops.GetShops()).Shops.Select(shop => shop.Id));
         await BoxSamplesNotFoundAsync(() => player.BeginAsync(Guid.NewGuid(), "st_event"));
         Assert.Equal("", await player.BeginAsync(Guid.NewGuid(), "st_story"));
     }
@@ -65,7 +104,7 @@ public sealed class ShopStartTests(PostgresFixture postgres)
     /// <summary>One id for two things: a currency, and a place in the box.</summary>
     private static (string Name, string Value) PlacesAreACurrency { get; } = BoxSamples.With("""
         { "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "medal" }, { "id": "mark" }, { "id": "break_stone" }, { "id": "soul" },
-          { "id": "kaeda_token" }, { "id": "snowflake" }, { "id": "ice" }, { "id": "late_token" }, { "id": "unit_places" }], "items": [] }
+          { "id": "kaeda_token" }, { "id": "snowflake" }, { "id": "ice" }, { "id": "late_token" }, { "id": "unit_places" }], "shops": [] }
         """);
 
     public static TheoryData<string, string> Broken => new()
@@ -213,7 +252,7 @@ public sealed class ShopStartTests(PostgresFixture postgres)
 
     /// <summary>The numbers of the spec, 11.1, 12.2 and 7.4, and our own start values, written down once more by hand.</summary>
     [Fact]
-    public void TheNumbersUntilTheConfigHasThem()
+    public void TheNumbersAreThoseOfTheSpec()
     {
         var content = ShopContent.From(ShopContents.Config);
         Assert.Equal(new EventRules(new TimeSpan(7, 0, 0, 0), "gold", 4, 1, 6), content.EventRules);

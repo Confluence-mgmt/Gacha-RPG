@@ -89,7 +89,7 @@ public class EconomyConfigTests
         Assert.Equal((1_000, 1_000, 20, 10), (box.UnitPlaces, box.ItemPlaces, box.ThingsInMail, box.Teams));
         Assert.All(Shipped.Growth!.Xp.Items, i => Assert.Equal(i.Id == "xp_small" ? 100 : 1_000, i.Xp));
         Assert.All(Shipped.Tables.MaterialTable.All, m => Assert.Equal(999_999, m.Limit));
-        Assert.All(Shipped.Tables.CurrencyTable.All, c => Assert.Equal(c.Id == "gold" ? 999_999_999 : 999_999, c.Limit));
+        Assert.All(Shipped.Tables.CurrencyTable.All.Where(c => c.Kind != CurrencyKind.Event), c => Assert.Equal(c.Id == "gold" ? 999_999_999 : 999_999, c.Limit));
         Assert.All(Shipped.Tables.UnitTable.All.SelectMany(u => u.Slots), s => Assert.Equal((Math.Min(s.Start + 1, s.Max), s.Max), (s.StartAwakened ?? s.Start, s.MaxAwakened ?? s.Max)));
     }
 

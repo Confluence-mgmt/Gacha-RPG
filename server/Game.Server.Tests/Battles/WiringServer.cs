@@ -216,7 +216,7 @@ namespace Game.Server.Tests.Battles
             {
                 foreach (var id in new[] { "flake", "wild_coin" }) ((JArray)root["currencies"]!).Add(new JObject { ["id"] = id });
             });
-            files["events"] = """{ "events": [{ "id": "fair", "stages": ["v_fair"] }, { "id": "lost", "stages": ["v_lost"] }, { "id": "wild", "stages": ["v_wild"] }] }""";
+            files["events"] = """{ "events": [{ "id": "fair", "closed": "a test", "stages": [{ "stage": "v_fair" }] }, { "id": "lost", "closed": "a test", "stages": [{ "stage": "v_lost" }] }, { "id": "wild", "closed": "a test", "stages": [{ "stage": "v_wild" }] }] }""";
             files["drops"] = """
                 { "drops": [
                   { "id": "d_side", "entries": [{ "reward": { "kind": "currency", "id": "dupe_token", "count": 7 }, "chanceBp": 10000 }] },

@@ -80,6 +80,7 @@ public class GoodsConfigTests
         ["a limited banner without an end"] = () => Limited("a limited banner needs endsAt", r => Drop(r, "endsAt")),
         ["a limited banner without other Ascended"] = () => Limited("needs other Ascended units in the pool", r => r["pool"]![0]!.Remove()),
 
+        ["a limit that nobody reads"] = () => new("shop", "market_bell", "nobody reads the limit", ("shop", r => Of(r["currencies"]!, "market_bell")["limit"] = 9)),
         ["a line twice"] = () => Shop("sh_guild", "shops", "arena_soul", s => s["lines"]![0]!["id"] = "arena_soul"),
         ["a shop that closes before it opens"] = () => Shop("sh_arena", "sh_arena", "closesAt 2027-01-01T04:00:00Z is not after opensAt 2027-01-02T04:00:00Z", s => (s["opensAt"], s["closesAt"]) = ("2027-01-02T04:00:00Z", "2027-01-01T04:00:00Z")),
         ["an event shop with times of its own"] = () => Shop("sh_market", "sh_market", "the event says when it is open", s => s["opensAt"] = "2027-01-02T04:00:00Z"),

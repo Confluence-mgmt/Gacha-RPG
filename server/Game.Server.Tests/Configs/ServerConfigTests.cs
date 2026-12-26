@@ -15,9 +15,9 @@ public sealed class ServerConfigTests(PostgresFixture postgres)
 
     [Theory]
     [InlineData("growth", "{", "growth.json")]
-    [InlineData("shop", """{ "currencies": [{ "id": "Not An Id" }], "items": [] }""", "shop.json")]
-    [InlineData("shop", """{ "currencies": [{ "id": "crystals_paid" }], "items": [] }""", "crystals_paid")]
-    [InlineData("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "ma_01" }], "items": [] }""", "ma_01", "growth", OneMaterial)]
+    [InlineData("shop", """{ "currencies": [{ "id": "Not An Id" }], "shops": [] }""", "shop.json")]
+    [InlineData("shop", """{ "currencies": [{ "id": "crystals_paid" }], "shops": [] }""", "crystals_paid")]
+    [InlineData("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "ma_01" }], "shops": [] }""", "ma_01", "growth", OneMaterial)]
     [InlineData("growth", """{ "materials": [{ "id": "gold", "unearnable": "test" }], "steps": [] }""", "gold")]
     public async Task BadConfigRefused(string file, string text, string named, string? alsoFile = null, string? alsoText = null)
     {
@@ -80,7 +80,7 @@ public sealed class ServerConfigTests(PostgresFixture postgres)
         Assert.Equal((stages, enemies), (own.Text("stages"), own.Text("enemies")));
         Assert.DoesNotContain("fire_giant_advanced", own.Text("bosses"));
         var units = """{ "units": [{ "id": "of_the_test" }] }""";
-        Assert.Equal(units, Made(("units", units), ("shop", """{ "currencies": [], "items": [] }""")).Text("units"));
+        Assert.Equal(units, Made(("units", units), ("shop", """{ "currencies": [], "shops": [] }""")).Text("units"));
         Assert.Equal(TestConfig.Shipped.Text("stages"), Made(("growth", OneMaterial)).Text("stages"));
         Assert.Equal(TestConfig.Shipped.Text("units"), Made(("growth", OneMaterial)).Text("units"));
     }

@@ -52,7 +52,7 @@ internal static class WorstFight
             { "enemies": [{ "id": "w_enemy", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 2800000, "atk": 90, "def": 100 }, "skills": ["w_bite"] }] }
             """),
         ("stages", $$"""{ "stages": [{ "id": "w_stage", "energy": 1, "waves": [{{Wave(5)}}, {{Wave(5)}}, {{Wave(20)}}] }] }"""),
-        ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "items": [] }"""));
+        ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "shops": [] }"""));
 
     public static BattleInfo Info { get; } = new()
     {

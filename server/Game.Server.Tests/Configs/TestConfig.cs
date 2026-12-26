@@ -10,22 +10,38 @@ public static class TestConfig
 
     public static readonly ConfigFiles Shipped = ConfigFiles.FromFolder(Folder);
 
+    /// <summary>
+    /// The events of /config begin on a real day. The tests run on the real clock and must not turn red on that day, so in what
+    /// servers of tests get, all events are far away. A test of the events themselves takes Shipped and a clock of its own.
+    /// </summary>
+    public static readonly ConfigFiles Quiet = Shipped.With("events", Shipped.Text("events")!.Replace("\"20", "\"29", StringComparison.Ordinal));
+
+    /// <summary>For the servers that name no config.</summary>
+    public static readonly string QuietFolder = Write(Quiet);
+
     /// <summary>TestServer.StartAsync(database, TestConfig.With(("growth", "{ ... }")))</summary>
     public static (string Name, string Value) With(params (string File, string Text)[] changes)
     {
         // The enemies, bosses and stages of /config use the skills of /config. When a test brings its own skills they would point at
         // nothing, and the check would refuse the whole config. So they are emptied first. What the test brings itself stays as it is.
-        var start = changes.Any(change => change.File == "skills") ? WithoutEnemies() : Shipped;
+        var start = changes.Any(change => change.File == "skills") ? WithoutEnemies() : Quiet;
         // The story and the daily stages use units, items and goods of /config. A test that brings its own tables is not about them.
         if (changes.Any(change => change.File is "units" or "skills" or "enemies" or "bosses" or "equipment" or "shop" or "drops" or "stages")) start = WithoutStory(start);
         // The same for the units: their duplicates become a currency, and a test that brings its own shop may not have it.
         if (changes.Any(change => change.File == "shop")) start = start.With("units", """{ "units": [] }""");
-        var files = Complete(changes.Aggregate(start, (all, change) => all.With(change.File, change.Text)));
+        // And for what is sold and pulled: all of it is made of units, items and goods of /config.
+        if (changes.Any(change => change.File is "units" or "equipment" or "skills" or "growth" or "shop")) start = WithoutGoods(start);
+        return ("Game:ConfigFolder", Write(Complete(changes.Aggregate(start, (all, change) => all.With(change.File, change.Text)))));
+    }
+
+    /// <returns>The folder with these files.</returns>
+    public static string Write(ConfigFiles files)
+    {
         // Named after what is in it, so the next run uses it again and nothing piles up.
         var folder = Path.Combine(AppContext.BaseDirectory, "test-configs", files.Version);
         Directory.CreateDirectory(folder);
         foreach (var name in files.Present) File.WriteAllText(Path.Combine(folder, name + ".json"), files.Text(name));
-        return ("Game:ConfigFolder", folder);
+        return folder;
     }
 
     /// <summary>
@@ -44,6 +60,13 @@ public static class TestConfig
         {
             return files; // The test is about a file that cannot be read.
         }
+        foreach (var name in new[] { "drops", "events" })
+        {
+            var root = ConfigLoader.Parse(files, name);
+            if (root["rules"] is not null) continue;
+            root["rules"] = ConfigLoader.Parse(Shipped, name)["rules"];
+            files = files.With(name, root.ToString());
+        }
         var (shop, growth, equipment, units) = (roots[0], roots[1], roots[2], roots[3]);
         if (new[] { shop["currencies"], growth["materials"], growth["steps"], equipment["equipment"], units["units"] }.Any(list => list is not JArray)) return files;
         var before = Array.ConvertAll(roots, root => root.ToString());
@@ -55,6 +78,7 @@ public static class TestConfig
         Fill(currencies, ourCurrencies, "event");
         Fill(materials, ourMaterials, "evolution");
 
+        shop["rules"] ??= ConfigLoader.Parse(Shipped, "shop")["rules"];
         if (growth["rules"] is null)
         {
             var ours = ConfigLoader.Parse(Shipped, "growth");
@@ -74,8 +98,8 @@ public static class TestConfig
         // Without the units, items or shops of /config some of its goods are of no use.
         if (files.Version != Shipped.Version)
             foreach (var row in currencies.Concat(materials).OfType<JObject>()) row["unspendable"] ??= "not in this test";
-        // And without its story some have no source any more.
-        if (files.Version != Shipped.Version && !files.Text("stages")!.Contains("\"unlocks\"", StringComparison.Ordinal))
+        // And without its story, or its shops and banners, some have no source any more.
+        if (files.Version != Shipped.Version && (!files.Text("stages")!.Contains("\"unlocks\"", StringComparison.Ordinal) || shop["shops"] is not JArray { Count: > 0 }))
             foreach (var row in currencies.Concat(materials).Concat(equipment["equipment"]!).Concat(units["units"]!).OfType<JObject>().Where(row => IsOurs(IdOf(row)))) row["unearnable"] ??= "not in this test";
         bool IsOurs(string id) => ourCurrencies.ContainsKey(id) || ourMaterials.ContainsKey(id) || OurOwn.Contains(id);
         return new[] { "shop", "growth", "equipment", "units" }.Select((name, i) => (name, Text: roots[i].ToString(), Before: before[i]))
@@ -91,7 +115,7 @@ public static class TestConfig
             foreach (var row in bare)
             {
                 row["kind"] = ours.TryGetValue(IdOf(row), out var known) ? known["kind"]!.DeepClone() : otherwise;
-                row["limit"] = 1_000_000_000;
+                if ((string?)row["kind"] != "event") row["limit"] = 1_000_000_000;
                 if (known?["boss"] is { } boss) row["boss"] = boss.DeepClone();
                 if (list == currencies) row["unearnable"] = "not in this test";
             }
@@ -109,7 +133,16 @@ public static class TestConfig
         var stages = ConfigLoader.Parse(files, "stages");
         stages.Remove("rules");
         stages["stages"] = new JArray(stages["stages"]!.Where(stage => stage["story"] is null && stage["daily"] is null));
+        foreach (var stage in stages["stages"]!.OfType<JObject>())
+            foreach (var key in new[] { "drops", "luckTable", "mainItem" }) stage.Remove(key);
         return files.With("stages", stages.ToString()).With("drops", """{ "drops": [] }""");
+    }
+
+    private static ConfigFiles WithoutGoods(ConfigFiles files)
+    {
+        var shop = ConfigLoader.Parse(files, "shop");
+        shop["shops"] = new JArray();
+        return files.With("shop", shop.ToString()).With("events", """{ "events": [] }""").With("banners", """{ "banners": [] }""");
     }
 
     /// <summary>The units and items of /config.</summary>

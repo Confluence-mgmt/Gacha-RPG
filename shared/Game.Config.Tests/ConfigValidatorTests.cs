@@ -451,7 +451,7 @@ public class ConfigValidatorTests
             tables.CurrencyTable.All.Select(c => $"{c.Kind} {c.Id}").Order(StringComparer.Ordinal));
         Assert.Equal(["BreakStone 1", "Boost 6", "Enhance 2", "EquipmentBreakStone 5", "Evolution 15", "Fragment 3", "RaidCore 1", "Xp 7"],
             tables.MaterialTable.All.GroupBy(m => m.Kind).Select(g => $"{g.Key} {g.Count()}").OrderBy(line => line == "BreakStone 1" ? "" : line, StringComparer.Ordinal));
-        Assert.All(tables.CurrencyTable.All.Select(c => c.Limit).Concat(tables.MaterialTable.All.Select(m => m.Limit)), limit => Assert.True(limit > 0));
+        Assert.All(tables.CurrencyTable.All.Where(c => c.Kind != CurrencyKind.Event).Select(c => c.Limit).Concat(tables.MaterialTable.All.Select(m => m.Limit)), limit => Assert.True(limit > 0));
         // Without them the schema says so.
         foreach (var key in new[] { "kind", "limit" })
             Assert.Contains(Check(Sample.Change(Sample.Shipped, "shop", r => ((JObject)r["currencies"]![1]!).Remove(key))), p => p is { File: "shop", Id: "gold" } && p.Reason.EndsWith($"{key}: is missing", StringComparison.Ordinal));

@@ -23,11 +23,11 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "kind", "limit"],
+        "required": ["id", "kind"],
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
           "kind": { "type": "string", "enum": ["crystals", "gold", "soul", "dupe_token", "arena_medal", "guild_mark", "event"] },
-          "limit": { "type": "integer", "minimum": 1, "description": "A shop sells nobody more than this. What is won may go above it." },
+          "limit": { "type": "integer", "minimum": 1, "description": "A shop sells nobody more than this. What is won may go above it. All have one, except the currency of an event, which turns into gold." },
           "unearnable": { "type": "string", "minLength": 3, "description": "Why nobody can get it now. Owned copies keep working." },
           "unspendable": { "type": "string", "minLength": 3, "description": "Why nobody can use it now." }
         }

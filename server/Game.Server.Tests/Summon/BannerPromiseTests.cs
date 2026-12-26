@@ -61,7 +61,7 @@ public sealed class BannerPromiseTests(PostgresFixture postgres)
         await Assert.ThrowsAnyAsync<Exception>(() => StartsAsync(AsItIs, ends));
         await Assert.ThrowsAsync<Npgsql.PostgresException>(() => ExecuteAsync(database, "DELETE FROM banner_books"));
 
-        Task<TestServer> StartsAsync(ConfigFiles files, DateTimeOffset end) => TestServer.StartAsync(database, Setting(files), SummonKnobs.Start(("lim_a", new(starts, end, true, null))));
+        Task<TestServer> StartsAsync(ConfigFiles files, DateTimeOffset end) => TestServer.StartAsync(database, Setting(files), SummonKnobs.Start(("lim_a", new(starts, end, null))));
         Task<long> RowsAsync() => ScalarAsync<long>(database, "SELECT count(*) FROM banner_books");
     }
 
@@ -99,14 +99,14 @@ public sealed class BannerPromiseTests(PostgresFixture postgres)
         var (starts, ends) = (Hours(-20), Hours(200));
         await using (var first = await StartsAsync(ends))
         {
-            first.Knobs().Terms["lim_a"] = new(starts, ends.AddHours(48), true, null);
+            first.Knobs().Terms["lim_a"] = new(starts, ends.AddHours(48), null);
             GoLive(first, Changed("lim_a", banner => banner["crystalsSingle"] = 13));
             await first.Services.GetServices<IHostedService>().OfType<BannerPromises>().Single().KeepAsync(default);
         }
         await Assert.ThrowsAnyAsync<Exception>(() => StartsAsync(ends.AddHours(1)));
         await (await StartsAsync(ends.AddHours(48))).DisposeAsync();
 
-        Task<TestServer> StartsAsync(DateTimeOffset end) => TestServer.StartAsync(database, Setting(AsItIs), SummonKnobs.Start(("lim_a", new(starts, end, true, null))));
+        Task<TestServer> StartsAsync(DateTimeOffset end) => TestServer.StartAsync(database, Setting(AsItIs), SummonKnobs.Start(("lim_a", new(starts, end, null))));
     }
 
     [Fact]
