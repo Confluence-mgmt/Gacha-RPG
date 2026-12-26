@@ -148,7 +148,8 @@ namespace Game.Net
             {
                 try { await SendAsync(request.Call, request.Bytes, request, stop); }
                 catch (RpcException e) when (!stop.IsCancellationRequested && ServerFaults.Of(e) == ServerFault.Refused
-                    && (IsLastWord(request.Call, e) || ServerFaults.CodeOf(e) == PrivacyErrorCodes.Closed)) { }
+                    && (IsLastWord(request.Call, e) || ServerFaults.CodeOf(e) == PrivacyErrorCodes.Closed))
+                { }
             }
         }
 
