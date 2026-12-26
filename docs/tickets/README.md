@@ -80,7 +80,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
-| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | approved 41ad931e5dc8cef49c75645407beac291e56b9f9 |
+| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | in flight |
@@ -88,7 +88,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-080 | Summon | parallel | T-028, T-077 | in flight |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | in flight |
 | T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | todo |
-| T-083 | Real pictures out of Unity | serial | T-040 | in flight |
+| T-083 | Real pictures out of Unity | serial | T-040 | merged |
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | todo |
 | T-086 | One database connection at a time | parallel | none | merged |
