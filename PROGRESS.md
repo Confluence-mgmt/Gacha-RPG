@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T06:30Z | Repair of the Unity hang on main
+Heartbeat: 2026-12-26T06:38Z | Unity green again; T-083 begun
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- Next up, one per free place: T-083 after the Unity repair and T-040; T-085, then T-069 after T-050, T-055, T-059; T-078 to T-082 after T-077
+- Next up, one per free place: T-085, then T-069 after T-050, T-055, T-059; T-078 to T-082 after T-077
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,8 +21,8 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-040 plain look and parts (PR 83) approved at e720769. Merge only after the Unity repair of T-028 (its scene tests load the same scene) | - | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
-| T-020 battle on screen (PR 84) approved at c651b03. Order of the client merges: Unity repair of T-028, T-040, T-020 | - | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
+| T-040 plain look and parts (PR 83) approved at e720769. Unity is green again (run 51909424726): merging after T-084 | orchestrator | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
+| T-020 battle on screen (PR 84) approved at c651b03, merging after T-040 | orchestrator | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
 | T-059 public matchmaking part 2 (PR 87): strict review refused 4af6624, a rush of joins stops the server for 15 s and four more: builder | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-084 selling items (PR 90) approved at 853d744, merges after PR 92 | orchestrator | - | claude/T-084-selling | ../Gacha-RPG-T-084 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
@@ -30,7 +30,7 @@ Enough to pick each one up again after a crash.
 | T-021 battle controls and overlay, begun on top of T-040 and T-020 | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
 | T-055 part 3 (PR 91, ab0622d green): strict fresh review running. Fixes go here | reviewer | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | T-055 part 4 (missions, arena, rooms, raid, privacy, unit XP, matchmaking last), cut from ab0622d | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
-| Unity hang found and repaired (PR 92 on main, c47b156). Its Unity run 51909424726 must be green, then merge T-040 (e720769), then T-020 (c651b03), then start T-083 (builds on the new client/ci files) | orchestrator | - | - | - |
+| T-083 real pictures out of Unity | worker | - | claude/T-083-pictures | ../Gacha-RPG-T-083 |
 
 ## Order into main
 
