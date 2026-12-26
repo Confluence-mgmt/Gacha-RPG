@@ -214,7 +214,7 @@ public sealed class GuildJobTests(FriendServer server, PostgresFixture postgres)
             JOIN (SELECT id, sum(size) OVER (ORDER BY name::int) - size AS before, size FROM (SELECT id, name, CASE WHEN name::int <= 3000 THEN 6 WHEN name::int <= 3002 THEN 1 ELSE name::int - 3002 END AS size FROM guilds) s) g
                 ON p.n > g.before AND p.n <= g.before + g.size;
             """);
-        await ExecuteAsync(database, "ANALYZE");
+        await ExecuteAsync(database, "VACUUM ANALYZE"); // PostgreSQL does it by itself at any moment, and then the search needs the index alone
         Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM guilds g WHERE members <> (SELECT count(*) FROM guild_members WHERE guild_id = g.id)"));
         var free = await ScalarAsync<Guid[]>(database, "SELECT array_agg(id) FROM guilds WHERE name::int > 3002");
         var store = new GuildStore(GuildSamples.Odd, server.Server.Services.GetRequiredService<IOptions<Server.Hosting.ServerSettings>>());
@@ -230,8 +230,8 @@ public sealed class GuildJobTests(FriendServer server, PostgresFixture postgres)
             seen.UnionWith(found);
         }
         Assert.Equal(5, seen.Count);
-        // Rows, not seconds, and only those of this transaction.
-        await using var read = new NpgsqlCommand("SELECT sum(seq_tup_read + coalesce(idx_tup_fetch, 0))::bigint FROM pg_stat_xact_user_tables WHERE relname IN ('guilds', 'guild_members')", connection);
+        // Rows, not seconds, and only those of this transaction. Entries of an index count also when the table itself is never read.
+        await using var read = new NpgsqlCommand("SELECT sum(pg_stat_get_xact_tuples_returned(oid))::bigint FROM pg_class WHERE oid IN ('guilds'::regclass, 'guild_members'::regclass) OR oid IN (SELECT indexrelid FROM pg_index WHERE indrelid IN ('guilds'::regclass, 'guild_members'::regclass))", connection);
         Assert.InRange((long)(await read.ExecuteScalarAsync())!, 60 * 3, 60 * 20);
     }
 

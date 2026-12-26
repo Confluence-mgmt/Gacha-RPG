@@ -47,6 +47,14 @@ internal sealed class DoublesFeature : IFeature
     }
 }
 
+/// <summary>A stage that costs nothing. For Progress/, whose tests are about the door and not about energy.</summary>
+internal sealed class StandIns : IStageCost
+{
+    public Task<EnergyMove> TakeAsync(Change change, Guid token, Stage stage) => Task.FromResult(EnergyMove.None);
+
+    public Task<EnergyMove> GiveBackAsync(Change change, Guid token) => Task.FromResult(EnergyMove.None);
+}
+
 /// <summary>Takes gold for energy: that is really in the database, and goes back with a change that fails.</summary>
 internal sealed class GoldCost(PlayerWallet wallet, IPlayerEnergy energy) : IStageCost
 {
@@ -82,6 +90,10 @@ internal sealed class TestGate : IStageGate
 
 internal sealed class TestDrops : IStageDrops
 {
+    public void NeedOdds(GameConfig config, Stage stage)
+    {
+    }
+
     public Task<StageWin> RollAsync(Change change, WonBattle won)
     {
         var knobs = Knobs.Of(change.PlayerId);

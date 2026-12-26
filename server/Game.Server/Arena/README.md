@@ -13,7 +13,6 @@ Until all is there it is closed for everybody, and the log says at the start wha
 | What | Who brings it |
 |---|---|
 | `arena.json`: every value of `ArenaRules` and `ArenaTerms` | T-055 |
-| The numbers of equipment (`IItemNumbers`) | The feature that registers them, as for battles |
 
 For the config: `fightMs` at least the time limit of a battle and three minutes (the start checks it). `weakWinReward` empty. House teams from weak ones up to the strongest players, at least as many as fit on a list, or the strongest player lives off prey. Damage 6000 and healing 8000 are the values of the spec; 40 to 90 seconds for a fight must be measured with real units.
 
@@ -42,7 +41,8 @@ Whoever kills the job, runs it ten days late or on five servers changes nothing:
 
 ## What a phone never learns
 
-- Who the other one is. A line of the list has a random id of its own, the power, the rating between Masters, and the units. The fight has their numbers, without the ids of the units, luck, or the auto rules. So a child can be in the Arena like everybody: nobody can find, write to or recognise them. **A name on this list would need the age check of Social/ first.**
+- Who the other one is. A line of the list has a random id of its own, the power, the rating between Masters, and the units. The fight has their numbers, without the ids of the units, luck, or the auto rules.
+  Whoever reads the answer of the server learns this of each unit: its kind and tier, HP, ATK and DEF, the kinds of its three items, and strength, power and cooldown of their abilities, from which the level and the breaks of an item can be worked out. The phone cannot make the same fight without them. There is no id of an item in it. So a child can be in the Arena like everybody: nobody can find, write to or recognise them. **A name on this list would need the age check of Social/ first.**
 - Why somebody cannot be fought: blocked by either side, account about to be deleted, too many lost defenses, a unit that the config no longer has. All of them are `arena_opponent_gone`.
 
 What is left, and accepted: two friends can meet by luck, and see it by the teams. In sum they win nothing by it: `ArenaRulesTests.NoRatingFromNothing`.
@@ -52,7 +52,7 @@ What is left, and accepted: two friends can meet by luck, and see it by the team
 - **Another end than the phone, or too many replays: lost.** Battles/ gives the cost back there. Here that would be the way out of every losing fight. The start refuses an app with another config. An app with another version of the sim it cannot refuse, because no app says which one it has: such an app sees another `StartHash` and must not play on, and if it does, it loses. Only when the server itself cannot play the fight, or its own time limit (`Battles:ReplaySeconds`) ended one of the replays (`cut_short`), the fight is taken back with its try, and the log has an error.
 - **No check for a report that comes too early.** It wins nothing: a fight needs a try, and the replay decides.
 - **The power for the list** is that of the best team a player could make with the best equipment, worn or not. Else taking all off would bring easy prey.
-- A saved copy never changes, and is kept as long as it is the newest or a list has it. A begun fight keeps both teams itself.
+- A saved copy never changes. One that does not say what its items are worth is fought with items as the config has them, by the server and the phone alike. A copy is kept as long as it is the newest or a list has it. A begun fight keeps both teams itself.
 
 ## When an account is deleted
 
