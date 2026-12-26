@@ -17,7 +17,7 @@
 
 **Stays out of:** `client/Assets/Game/Menu/`, `client/Assets/Game/BattleOverlay/`
 
-**Blocked by:** T-050, T-057, T-061, T-077, T-078
+**Blocked by:** T-050, T-057, T-061, T-085, T-077, T-078
 
 **Done when:**
 1. Raid page with rankings, own row, start, join, rewards, exchange → `RaidScreenTests.Page`

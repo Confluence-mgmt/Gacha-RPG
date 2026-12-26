@@ -27,8 +27,8 @@ namespace Game.Editor.ArtImport.Tests
             _made = new[] { "Assets/Art", UnitFolder.Root, Folder }.First(f => !Directory.Exists(f));
             DrawnUnits.CopyTo(DrawnUnits.Boss, Folder);
             foreach (var part in Directory.GetDirectories(Folder).Select(p => p.Replace('\\', '/')))
-                File.WriteAllBytes(part + "/atlas_0.png", DrawnSource.Atlas(part, "atlas_0.png").EncodeToPNG());
-            File.WriteAllBytes(Folder + "/contact_sheet.png", new Texture2D(8, 8).EncodeToPNG());
+                File.WriteAllBytes(part + "/atlas_0.png", Png(DrawnSource.Atlas(part, "atlas_0.png")));
+            File.WriteAllBytes(Folder + "/contact_sheet.png", Png(new Texture2D(8, 8)));
             AssetDatabase.Refresh();
             UnitLibrary.Use(null);
         }
@@ -52,6 +52,9 @@ namespace Game.Editor.ArtImport.Tests
                 Assert.AreEqual($"{Folder}/{part.Set.Name}/atlas_0.png", AssetDatabase.GetAssetPath(texture));
                 Assert.AreEqual((2040, 1620), (texture.width, texture.height), "neither made smaller nor to a power of two");
             }
+            var atlas = pictures.SpriteOf(pictures.Figure.Parts[0], "idle", 1)!.texture;
+            UnitLibrary.Clear();
+            Assert.IsTrue(atlas != null, "an asset of the project belongs to the editor");
         }
 
         [Test]
@@ -83,7 +86,9 @@ namespace Game.Editor.ArtImport.Tests
             Assert.AreEqual(2, pictures.Figure.Parts.Count);
             Assert.AreEqual($"{Folder}/boss_drawn_arm/atlas_0.png", AssetDatabase.GetAssetPath(pictures.SpriteOf(pictures.Figure.Parts[0], "basic_1", 3)!.texture));
             Assert.IsNull(UnitLibrary.Load("nobody"));
+            var atlas = pictures.SpriteOf(pictures.Figure.Parts[0], "idle", 1)!.texture;
             UnitLibrary.Use(null);
+            Assert.IsTrue(atlas != null, "an asset of the project belongs to the editor");
             UnitsIntoTheBuild.Remove();
             Assert.IsFalse(Directory.Exists(UnitsIntoTheBuild.Made));
         }
@@ -96,7 +101,7 @@ namespace Game.Editor.ArtImport.Tests
 
             // The atlas of another pack.
             var atlas = Folder + "/boss_drawn_arm/atlas_0.png";
-            File.WriteAllBytes(atlas, new Texture2D(12, 24).EncodeToPNG());
+            File.WriteAllBytes(atlas, Png(new Texture2D(12, 24)));
             AssetDatabase.ImportAsset(atlas);
             StringAssert.Contains("atlas_0.png is 12 x 24, animation.json says 2040 x 1620", Assert.Throws<FormatException>(UnitsIntoTheBuild.Write)!.Message);
             Assert.IsFalse(Directory.Exists(UnitsIntoTheBuild.Made), "nothing half made stays");
@@ -105,6 +110,13 @@ namespace Game.Editor.ArtImport.Tests
             StringAssert.Contains("boss_drawn_arm/atlas_0.png is missing", Assert.Throws<FormatException>(UnitsIntoTheBuild.Write)!.Message);
             File.Delete(Folder + "/boss_drawn_arm/animation.json");
             StringAssert.Contains("boss_drawn_arm/animation.json is missing", UnitTextures.Complaint(folder));
+        }
+
+        private static byte[] Png(Texture2D made)
+        {
+            var bytes = made.EncodeToPNG();
+            UnityEngine.Object.DestroyImmediate(made);
+            return bytes;
         }
     }
 }

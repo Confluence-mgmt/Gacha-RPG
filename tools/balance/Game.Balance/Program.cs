@@ -57,7 +57,7 @@ try
     }
 
     foreach (var problem in problems) Console.WriteLine("  problem: " + problem);
-    Console.WriteLine(problems.Count == 0 ? $"balance: ok, {fights} fights for each line" : $"balance: FAILED, {problems.Count} problems");
+    Console.WriteLine(problems.Count == 0 ? $"balance: ok, {fights} fights for each line, {Math.Min(fights, Report.EasyFights)} for the story and daily stages" : $"balance: FAILED, {problems.Count} problems");
     return problems.Count == 0 ? 0 : 1;
 }
 catch (Exception e) when (e is ConfigFormatException or Game.Sim.FromConfig.ConfigToSimException or InvalidOperationException)

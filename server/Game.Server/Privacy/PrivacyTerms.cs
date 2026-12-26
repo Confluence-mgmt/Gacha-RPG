@@ -37,12 +37,17 @@ public sealed record PrivacyTerms
 
     public required GameCalendar Calendar { get; init; }
 
-    /// <summary>The one place to change when the config has these (T-055). Until then only regions.json is read.</summary>
+    /// <summary>Only regions.json so far: the countries and the ages. The one place to change when the config has the rest (part 4 of T-055).</summary>
     public static PrivacyTerms From(GameConfig config, DailyRules daily) => new()
     {
+        Ages = AgesOf(config),
         Countries = [.. config.Tables.RegionTable.All.Select(region => new RegionRule(region.Id, region.PaidRandomItems))],
         Calendar = new(daily.DayStartsAtUtcHour, daily.WeekStartsOn),
     };
+
+    /// <summary>Null: the version is from before the ages.</summary>
+    internal static AgeLimits? AgesOf(GameConfig config) => config.Ages is not { } ages ? null
+        : new() { YoungTeenFrom = ages.YoungTeenFrom, OldTeenFrom = ages.OldTeenFrom, AdultFrom = ages.AdultFrom, Oldest = ages.Oldest };
 
     /// <summary>One line for each value that is not there, and what stays closed because of it.</summary>
     public IEnumerable<string> Missing()

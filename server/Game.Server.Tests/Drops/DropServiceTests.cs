@@ -771,7 +771,17 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
     public async Task WithoutALuckTableTheServerDoesNotStart()
     {
         var database = await _postgres.NewDatabaseAsync();
-        var problem = await Assert.ThrowsAsync<InvalidOperationException>(() => TestServer.StartAsync(database, Setting(Files)));
+        var without = Changed("stages", stages => { foreach (var stage in stages) ((JObject)stage).Remove("luckTable"); });
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => TestServer.StartAsync(database, Setting(without)));
+        foreach (var stage in new[] { "st_boss", "st_twin", "st_plain", "st_event" })
+            Assert.Contains($"stages.json, {stage}: has drops, but no luckTable that its Luck slots roll", refused.Message);
+        Assert.DoesNotContain("st_bare", refused.Message);
+
+        // The book would say it too, and what else keeps this one from starting.
+        var services = new ServiceCollection().AddLogging();
+        new DropsFeature().AddServices(services);
+        using var real = services.BuildServiceProvider();
+        var problem = Assert.Throws<InvalidOperationException>(() => real.GetRequiredService<DropBook>().Check(Load(without)));
         foreach (var stage in new[] { "st_boss", "st_twin", "st_plain", "st_event" })
             Assert.Contains($"{stage}: has drops, but the config does not say which table its Luck slots roll", problem.Message);
         Assert.Contains("d_luck: a drop table that no stage rolls", problem.Message);
