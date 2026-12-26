@@ -229,6 +229,7 @@ public static class Crowd
             OpenInDatabase = await CountAsync("SELECT count(*) FROM room_fights WHERE ended_at IS NULL"),
             FightersInDatabase = await CountAsync("SELECT count(*) FROM room_fighters WHERE state = 'fighting'"),
             StillInMemory = after.StillInMemory,
+            Loops = after.Loops,
             Seen = after.Seen - before.Seen,
             Grown = after.Heap - before.Heap,
             Errors = after.Errors - before.Errors,

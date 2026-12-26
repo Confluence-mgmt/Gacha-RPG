@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using Game.Contracts;
+using Game.Server.Rooms;
 
 namespace Game.RoomBots;
 
@@ -84,6 +85,12 @@ public sealed record Leftover
     /// <summary>Rooms, fights and phones that somebody still holds after a full collection.</summary>
     public string[] StillInMemory { get; init; } = [];
 
+    /// <summary>The thread of each may still remember one room that is over. Why that is no fault: README.md.</summary>
+    public int Loops { get; init; }
+
+    /// <summary>What nothing explains.</summary>
+    public int Held => StillInMemory.CountBy(name => name).Sum(kind => Math.Max(0, kind.Value - (kind.Key is nameof(LiveRoom) or nameof(RaidRoom) ? Loops : 0)));
+
     /// <summary>How many of them were watched. None is no proof.</summary>
     public int Seen { get; init; }
 
@@ -136,7 +143,7 @@ public static class Judge
         return new(
             new(counted.Length > 0 && finished >= LeastFinished * counted.Length, $"{finished} of {counted.Length} rooms finished, {rooms.Count - counted.Length} left out by plan{Named(unfinished)}"),
             new(rooms.Count > 0 && wrong.Length == 0, $"{rooms.Sum(room => room.Phones.Sum(phone => (long)phone.Hashes))} hashes were the same on phone and server, {wrong.Length} things wrong{Named(wrong)}"),
-            new(left is { Rooms: 0, Phones: 0, Fights: 0, OpenInDatabase: 0, FightersInDatabase: 0, StillInMemory.Length: 0, Seen: > 0, Errors: 0 } && left.Grown <= (left.WasWarm ? HeapOnce : HeapOnceCold) + (HeapPerRoom * rooms.Count), left.ToString()),
+            new(left is { Rooms: 0, Phones: 0, Fights: 0, OpenInDatabase: 0, FightersInDatabase: 0, Held: 0, Seen: > 0, Errors: 0 } && left.Grown <= (left.WasWarm ? HeapOnce : HeapOnceCold) + (HeapPerRoom * rooms.Count), left.ToString()),
             counted.Length, finished);
     }
 

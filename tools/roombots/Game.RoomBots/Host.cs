@@ -74,7 +74,6 @@ public static class Host
         while (await Console.In.ReadLineAsync() is { } word)
         {
             if (word == "mark") Array.ForEach(probes, probe => probe.Clear());
-            if (word == "collect") await Task.WhenAll(pool.Loopers.Select(WipeAsync));
             var heap = word == "collect" ? Collect() : 0;
             Console.WriteLine(JsonSerializer.Serialize(new HostLook
             {
@@ -97,19 +96,6 @@ public static class Host
         await app.StopAsync();
         await app.DisposeAsync();
         return 0;
-    }
-
-    /// <summary>
-    /// When an action of a loop ends, the last one of the list moves into its place, and the thread of the loop still has it in a variable that nobody reads any more (gcroot: Thread,
-    /// LogicLooper.RunLoop, the action, its room). So one room for each loop stays in memory until the next move, however many there were. This makes one more move, without a room. A room that
-    /// anything else holds stays as it is.
-    /// </summary>
-    private static async Task WipeAsync(ILogicLooper loop)
-    {
-        var (first, last) = (0, 0);
-        await Task.WhenAll(
-            loop.RegisterActionAsync((in LogicLooperActionContext _) => ++first < 3),
-            loop.RegisterActionAsync((in LogicLooperActionContext _) => ++last < 6));
     }
 
     /// <summary>Twice, with what had to be finished in between: "GC.Collect" of learn.microsoft.com.</summary>

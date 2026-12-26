@@ -105,6 +105,16 @@ public sealed class JudgeTests
         Assert.False(Judge.Of(Rooms(20), Clean with { WasWarm = false, Grown = 5_000_000 + (10_000 * 20) + 1 }).Leftover.IsGood);
     }
 
+    /// <summary>README.md says why. Not one more, and nothing but the room.</summary>
+    [Fact]
+    public void EachLoopMayRememberOneRoom()
+    {
+        var two = Clean with { Loops = 2, StillInMemory = ["LiveRoom", "RaidRoom", "LiveRoom", "RaidRoom"] };
+        Assert.True(Judge.Of(Rooms(20), two).Leftover.IsGood);
+        foreach (var left in new[] { two with { StillInMemory = ["LiveRoom", "LiveRoom", "LiveRoom"] }, two with { StillInMemory = ["RaidFight"] }, two with { StillInMemory = ["RoomPhone"] }, two with { Rooms = 1 } })
+            Assert.False(Judge.Of(Rooms(20), left).Leftover.IsGood, left.ToString());
+    }
+
     [Fact]
     public void NoRoomsAreNoProof() => Assert.False(Judge.Of([], Clean).Finish.IsGood);
 
