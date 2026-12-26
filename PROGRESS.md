@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T01:15Z | T-067 merged
+Heartbeat: 2026-12-26T01:21Z | R58: the game first, its look later. T-039 parked, T-040 is one plain look, T-076 new
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 ## Now
 
 - Phase: 0, running since 2026-12-25
-- Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it
+- Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
 - Next up, one per free place: second review of T-067, T-051 (after T-050), T-061 second part (after T-050, first part is on main)
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-007 the app starts and logs in (PR 70, review of feb56c6: 7 points, being fixed, second round by orchestrator. Merge after T-073) | worker | - | claude/T-007-boot | ../Gacha-RPG-T-007 |
-| T-039 three directions (pictures are with the founder and a blind judge; step 2 in Unity) | worker | judge | claude/T-039-directions | ../Gacha-RPG-T-039 |
+| T-040 one plain working look with parts, exchangeable later (R58; T-039 parked) | worker | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
 | T-068 (PR 57, review of 2221ca1 found a lost connection after a stuck call. Being fixed, then second round) | worker | review-T-068-attack | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050 raid rooms (PR 58, cabfb60, fresh attacker running. Then a small part: EventEarnings and rank XP in rooms) | reviewer | review-T-050-attack | claude/T-050-room-service | ../Gacha-RPG-T-050 |
 | T-055 part 2: story, unlocks, first session, built on part 1 | worker | - | claude/T-055-story | ../Gacha-RPG-T-055-story |
@@ -38,8 +38,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-076 |
-| Ruling | R58 |
+| Ticket | T-077 |
+| Ruling | R59 |
 
 ## Waiting
 
@@ -48,7 +48,7 @@ Only the orchestrator hands these out.
 | All other screens | the first screens of T-007 |
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
-| T-030 | fal.ai key, the choice of direction (T-039) |
+| T-030 | fal.ai key |
 
 ## Numbers
 

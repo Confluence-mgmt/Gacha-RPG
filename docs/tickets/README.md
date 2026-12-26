@@ -35,17 +35,17 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | todo |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | todo |
-| T-030 | Master character: Kaeda, still | serial | T-036, T-039 | todo |
+| T-030 | Master character: Kaeda, still | serial | T-036 | todo |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
-| T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033 | todo |
+| T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033, T-076 | todo |
 | T-035 | Take out Agent Sprite Forge | serial | none | merged |
 | T-036 | Our own art client (D05) | parallel | T-035 | merged |
 | T-037 | Retiming and pose checks (D05) | parallel | T-027 | merged |
 | T-038 | Screen capture and check tools | parallel | none | merged |
-| T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | in flight |
-| T-040 | Tokens, parts, gallery (D03) | serial | T-039 | todo |
+| T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | parked |
+| T-040 | Tokens, parts, gallery (D03) | serial | T-006, T-038, T-054 | in flight |
 | T-041 | Outline test (D06) | parallel | T-030 | todo |
 | T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | merged |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | merged |
@@ -81,3 +81,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | in flight |
+| T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
