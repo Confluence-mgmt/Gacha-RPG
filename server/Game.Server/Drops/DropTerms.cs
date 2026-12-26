@@ -2,7 +2,7 @@ using Game.Config;
 
 namespace Game.Server.Drops;
 
-/// <summary>What stages.json and drops.json cannot say yet about a stage.</summary>
+/// <summary>What a stage says about its drops besides the tables it always rolls.</summary>
 /// <param name="LuckTable">The id of the table that each Luck slot rolls. A stage with drops must have one.</param>
 /// <param name="MainItem">The id of the reward that comes for sure after enough clears. Null: the stage has none.</param>
 public sealed record StageTerms(string? LuckTable, string? MainItem);
@@ -20,8 +20,8 @@ public sealed record DropTerms
     public required Func<Stage, StageTerms> Of { get; init; }
 
     /// <summary>
-    /// The one place to change when the config has these (T-055). The numbers: spec 10. A stage with drops keeps the server from
-    /// starting until its Luck table is known.
+    /// The Luck table and the main item stand at each stage. The rest comes with part 3 of T-055, the numbers are those of spec 10.
+    /// A stage with drops and without a Luck table keeps the server from starting.
     /// </summary>
     public static DropTerms From(GameConfig _) => new()
     {
@@ -41,7 +41,7 @@ public sealed record DropTerms
         },
         MainAfterClears = 20,
         HalvedKeepsBp = 5_000,
-        Of = stage => new(LuckTable: null, MainItem: null),
+        Of = stage => new(stage.LuckTable, stage.MainItem),
     };
 }
 
