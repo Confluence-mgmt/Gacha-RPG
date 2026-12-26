@@ -14,10 +14,10 @@ namespace Game.Menu.Tests
         private const float One = PaperMenu.Picture;
 
         [Test]
-        public async Task Times()
+        public void Times()
         {
             using var menu = new PaperMenu(new MenuPlace("Units", () => new Rows("Units")), new MenuPlace("Shop", () => new Rows("Shop")));
-            await menu.StartAsync();
+            menu.Start();
             menu.Tap("Tabs/Units");
             menu.Pass(1000);
 
@@ -46,10 +46,10 @@ namespace Game.Menu.Tests
         }
 
         [Test]
-        public async Task ThroughBlack()
+        public void ThroughBlack()
         {
             using var menu = new PaperMenu(new MenuPlace("World", () => new Rows("World", Way.Fade)));
-            await menu.StartAsync();
+            menu.Start();
             menu.Desk.Go("World");
             menu.Pass(75);
             Assert.AreEqual(.5f, menu.Pose("Place").Alpha, .15f, "0.15 out");
@@ -61,10 +61,10 @@ namespace Game.Menu.Tests
         }
 
         [Test]
-        public async Task ThePlayerNeedNotWait()
+        public void ThePlayerNeedNotWait()
         {
             using var menu = new PaperMenu(new MenuPlace("Units", () => new Rows("Units")));
-            await menu.StartAsync();
+            menu.Start();
             menu.Tap("Tabs/Units");
             menu.Pass(200 + 2 * One); // the page has come, its rows are still coming
             Assert.That(menu.Pose("Row 5").Side, Is.GreaterThan(500));
@@ -73,10 +73,10 @@ namespace Game.Menu.Tests
         }
 
         [Test]
-        public async Task RewardsFlyUpAndThenTheCounterRuns()
+        public void RewardsFlyUpAndThenTheCounterRuns()
         {
             using var menu = new PaperMenu(new MenuPlace("Units", () => new Rows("Units")));
-            await menu.StartAsync();
+            menu.Start();
             menu.Tap("Tabs/Units");
             menu.Pass(1000);
             var got = menu.Player.Got(Net.Tests.FakePlayer.Goods(("gold", 5000), ("xp_big", 2)));
@@ -117,7 +117,7 @@ namespace Game.Menu.Tests
         public async Task WaitingShowsOnlyWhenItTakesLonger()
         {
             using var menu = new PaperMenu(new MenuPlace("Units", () => new Rows("Units")));
-            await menu.StartAsync();
+            menu.Start();
             var gate = new TaskCompletionSource<int>();
             var asked = 0;
             Task Send() => menu.Desk.ChangeAsync(new OpenDailyRequest { RequestId = Guid.NewGuid() }, (_, _) =>
@@ -149,7 +149,7 @@ namespace Game.Menu.Tests
         public async Task WithoutAnAnswerTheSameRequestGoesOutAgain()
         {
             using var menu = new PaperMenu();
-            await menu.StartAsync();
+            menu.Start();
             var done = 0;
             var request = new BuyEnergyRequest { RequestId = Guid.NewGuid(), Offer = "offer-1" };
             for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(Net.Tests.FakeServer.Accident.LostAnswer);
@@ -161,7 +161,7 @@ namespace Game.Menu.Tests
             Assert.AreEqual("No connection", menu.Part("Box").Text);
             Assert.IsFalse(menu.Has("Close"), "nobody knows whether it happened: the only way is to ask again");
             menu.Tap("Yes");
-            await menu.PassAsync(1500);
+            menu.Pass(1500);
             Assert.AreEqual(1, done);
             Assert.AreEqual("1,410", menu.Part("Top/Crystals").Text, "paid once");
             Assert.AreEqual("131/119", menu.Part("Top/Energy").Text2);

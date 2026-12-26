@@ -7,6 +7,7 @@
         "Game.Net",
         "Game.Net.Tests",
         "Game.UiKit",
+        "Game.UiKit.Tests",
         "Game.Contracts",
         "Game.Strings",
         "UnityEngine.UI",

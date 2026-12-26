@@ -16,10 +16,10 @@ namespace Game.Menu.Tests
         public void Forget() => _made.Clear();
 
         [Test]
-        public async Task TabsAndBack()
+        public void TabsAndBack()
         {
             using var menu = new PaperMenu(Tabs());
-            await menu.StartAsync();
+            menu.Start();
             Assert.IsFalse(menu.Has("Back"), "there is nothing behind Home");
 
             // From everywhere, also from deep inside, and then Back leads to Home.
@@ -50,10 +50,10 @@ namespace Game.Menu.Tests
         }
 
         [Test]
-        public async Task AListKeepsItsPlace()
+        public void AListKeepsItsPlace()
         {
             using var menu = new PaperMenu(Tabs());
-            await menu.StartAsync();
+            menu.Start();
             Go(menu, "Tabs/Units", "Units");
             menu.Scroll(640);
             Go(menu, "Row 7", "Units 7");
@@ -71,10 +71,10 @@ namespace Game.Menu.Tests
         }
 
         [Test]
-        public async Task ASecondTapOpensNothingTwice()
+        public void ASecondTapOpensNothingTwice()
         {
             using var menu = new PaperMenu(Tabs());
-            await menu.StartAsync();
+            menu.Start();
             Go(menu, "Tabs/Units", "Units");
             Assert.IsTrue(menu.Tap("Row 1"));
             Assert.IsFalse(menu.Tap("Row 1"));
@@ -112,10 +112,10 @@ namespace Game.Menu.Tests
         }
 
         [Test]
-        public async Task TheGestureOfThePhoneGoesBackToo()
+        public void TheGestureOfThePhoneGoesBackToo()
         {
             using var menu = new PaperMenu(Tabs());
-            await menu.StartAsync();
+            menu.Start();
             Assert.IsFalse(menu.Desk.BackPressed(), "on Home the phone may do what it does");
             Go(menu, "Tabs/Units", "Units");
             menu.Desk.Open(new Box());
@@ -130,14 +130,14 @@ namespace Game.Menu.Tests
 
         /// <summary>A fight has its own scene. Afterwards the player stands where he was, and Back goes on from there.</summary>
         [Test]
-        public async Task AfterAFightOneIsWhereOneWas()
+        public void AfterAFightOneIsWhereOneWas()
         {
             using var menu = new PaperMenu(Tabs());
-            await menu.StartAsync();
+            menu.Start();
             Go(menu, "Tabs/Units", "Units");
             menu.Scroll(500);
             Go(menu, "Row 4", "Units 4");
-            await menu.ComeBackAsync();
+            menu.ComeBack();
             Assert.AreEqual("Units 4", menu.Part("Title").Text);
             Assert.AreEqual(State.Selected, menu.Part("Tabs/Units").State);
             Go(menu, "Back", "Units");
@@ -146,11 +146,11 @@ namespace Game.Menu.Tests
 
         /// <summary>A page that shows other rows after an answer: what was there stands still, the list stays where it is.</summary>
         [Test]
-        public async Task NewRowsComeInAndTheRestStands()
+        public void NewRowsComeInAndTheRestStands()
         {
             var page = new List("Units", _made);
             using var menu = new PaperMenu(new MenuPlace("Units", () => page));
-            await menu.StartAsync();
+            menu.Start();
             Go(menu, "Tabs/Units", "Units");
             menu.Scroll(300);
             var opened = menu.Opened.Count;
@@ -179,10 +179,10 @@ namespace Game.Menu.Tests
         }
 
         [Test]
-        public async Task TheBarOfTheQuestsIsAWayToo()
+        public void TheBarOfTheQuestsIsAWayToo()
         {
             using var menu = new PaperMenu(MenuFrame.QuestPlaces.Skip(1).Select(p => new MenuPlace(p, () => new Quest(p))).ToArray());
-            await menu.StartAsync();
+            menu.Start();
             Assert.IsTrue(menu.Desk.Go("World"));
             menu.Pass(500);
             Assert.IsFalse(menu.Has("Tabs/Home"));
@@ -201,14 +201,14 @@ namespace Game.Menu.Tests
 
         /// <summary>Law 1: the server says what is open, and the words for what is off are its own.</summary>
         [Test]
-        public async Task WhatIsClosedSaysWhy()
+        public void WhatIsClosedSaysWhy()
         {
             var places = new[] { new MenuPlace("Summon", () => new List("Summon", _made)) { Feature = "Summon" }, new MenuPlace("Shop", () => new List("Shop", _made)) { Feature = "Shops", Needs = Unlock.Shop } };
             using var menu = new PaperMenu(places);
             menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Feature, Name = "Summon", Text = "The gate is being repaired.", UntilMs = menu.Server.TimeMs + 3 * 3_600_000 + 60_000 });
             var shop = menu.Player.Progress.Unlocks.Single(u => u.What == Unlock.Shop);
             (shop.Open, shop.Stage) = (false, "s1_3");
-            await menu.StartAsync();
+            menu.Start();
             Assert.AreEqual("off", menu.Part("Tabs/Summon").Tint);
             menu.Tap("Tabs/Summon");
             Assert.AreEqual("The gate is being repaired.\nAbout 3 h to go.", ((MessagePopUp)menu.Desk.PopUp!).Says);
@@ -223,9 +223,38 @@ namespace Game.Menu.Tests
             // In the middle of a tap the server says it: the words come with the refusal.
             menu.Player.Off.Clear();
             menu.Player.Maintenance = new SwitchedOff { Kind = SwitchKinds.All, Text = "Back at noon." };
-            await menu.Desk.Player.LoadAsync();
+            _ = menu.Desk.Player.LoadAsync();
             menu.Tap("Tabs/Summon");
             Assert.AreEqual("Back at noon.", ((MessagePopUp)menu.Desk.PopUp!).Says);
+        }
+
+        /// <summary>An answer that comes when the page is gone changes nothing, and a fault that nobody waits for is told to nobody.</summary>
+        [Test]
+        public void AnAnswerThatComesTooLate()
+        {
+            using var menu = new PaperMenu(Tabs().Append(new MenuPlace("World", () => new Slow())).ToArray());
+            menu.Server.Read<GetArenaFightReply>("IArenaService/GetArenaFight", () => throw new Grpc.Core.RpcException(new Grpc.Core.Status(Grpc.Core.StatusCode.Unavailable, "")));
+            menu.Start();
+            menu.Hold = true;
+            menu.Desk.Go("World");
+            menu.Pass(500);
+            menu.Tap("Back");
+            menu.Pass(500);
+            menu.Hold = false;
+            Assert.IsNull(menu.Desk.PopUp);
+            menu.Desk.Go("World");
+            menu.Pass(500);
+            Assert.AreEqual("No connection", menu.Part("Box").Text);
+            var asked = menu.Server.Calls.Length;
+            menu.Tap("Yes");
+            Assert.That(menu.Server.Calls.Length, Is.GreaterThan(asked), "Retry asks again");
+        }
+
+        private sealed class Slow : MenuPage
+        {
+            public override string? Title => "Slow";
+            public override IEnumerable<Element> Parts() => Array.Empty<Element>();
+            public override async Task LoadAsync() => await Desk.Server.Service<IArenaService>().GetArenaFight();
         }
 
         private MenuPlace[] Tabs() => MenuFrame.Tabs.Skip(1).Append("Shrine").Select(t => new MenuPlace(t, () => new List(t, _made))).ToArray();

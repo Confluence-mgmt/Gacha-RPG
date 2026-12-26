@@ -1,4 +1,5 @@
 using System;
+using Game.Config;
 using Game.Strings;
 
 namespace Game.Menu
@@ -38,8 +39,37 @@ namespace Game.Menu
         public static string Name(StringTable words, string id) =>
             words.HasName("item." + id) ? words.Name("item." + id) : words.HasName("unit." + id) ? words.Name("unit." + id) : id;
 
+        /// <summary>
+        /// The words for an id out of the config, or for the kind it is of: "about.xp_fire", else "about.xp". So new things need no new
+        /// words, and may have some. Null: neither.
+        /// </summary>
+        public static string? Words(StringTable words, string prefix, string id, params (string Key, object? Value)[] values)
+        {
+            for (var at = id; at.Length > 0; at = at.Substring(0, Math.Max(0, at.LastIndexOf('_'))))
+                if (words.HasText(prefix + at)) return words.Text(prefix + at, values);
+            return null;
+        }
+
+        /// <summary>fire, water, earth, light or dark, as the look calls them. A unit that this app does not know yet: neutral.</summary>
+        public static string ElementOf(GameConfig config, string unit) =>
+            (config.Tables.UnitTable.TryFindById(unit, out var row) ? row.Element : Element.Neutral).ToString().ToLowerInvariant();
+
+        /// <summary>The standing picture of a unit. Our units have none yet, so the plain look lends one, always the same for one unit.</summary>
+        public static string Figure(string unit) => Pick(unit, "figure", "fighter", "fighter2", "fighter3", "fighter4");
+
+        /// <summary>The same for its face.</summary>
+        public static string Face(string unit) => Pick(unit, "face", "face2", "face3", "face4");
+
         /// <summary>Real units are u01, or e01 for one of an event (docs/GACHA_RPG_SPEC.md, 21).</summary>
         public static bool IsUnit(string id) => id.Length > 1 && (id[0] == 'u' || id[0] == 'e') && char.IsDigit(id[1]);
+
+        private static string Pick(string unit, params string[] from)
+        {
+            var number = 0;
+            foreach (var c in unit)
+                if (char.IsDigit(c)) number = number * 10 + c - '0';
+            return from[(number + from.Length - 1) % from.Length];
+        }
 
         private static bool Begins(string id, string with) => id.StartsWith(with, StringComparison.Ordinal);
     }

@@ -2,13 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Game.App;
+using Game.Config;
 using Game.Net;
 using Game.Net.Tests;
 using Game.Strings;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
+using Element = Game.UiKit.Element;
 
 namespace Game.Menu.Tests
 {
@@ -17,9 +21,9 @@ namespace Game.Menu.Tests
     /// of a screen opens it, taps, lets time pass and reads what stands there:
     /// <code>
     /// using var menu = new PaperMenu(new MenuPlace("Units", () => new UnitsPage()));
-    /// await menu.StartAsync();
+    /// menu.Start();
     /// menu.Tap("Tabs/Units");
-    /// await menu.PassAsync(500);
+    /// menu.Pass(500);
     /// Assert.AreEqual("4/1000", menu.Part("Title").Text2);
     /// </code>
     /// </summary>
@@ -41,6 +45,9 @@ namespace Game.Menu.Tests
         private readonly List<string> _problems = new List<string>();
         private readonly GameConnection _connection;
         private readonly Glass _glass;
+        private readonly SynchronizationContext? _before;
+        private readonly Queue<TaskCompletionSource<bool>> _held = new Queue<TaskCompletionSource<bool>>();
+        private bool _hold;
 
         /// <param name="places">Those of the frame and of the feature that is tested. A Home without anything is there if none is given.</param>
         public PaperMenu(params MenuPlace[] places) : this(Glasses[0].Glass, places) { }
@@ -50,7 +57,10 @@ namespace Game.Menu.Tests
             _glass = glass;
             _places = MenuPlaces.Only(places.Any(p => p.Id == MenuFrame.Home) ? places : places.Prepend(new MenuPlace(MenuFrame.Home, () => new EmptyHome())).ToArray());
             _folder = Path.Combine(Path.GetTempPath(), "paper-menu-" + Guid.NewGuid().ToString("N"));
-            Server = new FakeServer();
+            // Unity has one that puts everything off to the next picture.
+            _before = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(null);
+            Server = new FakeServer { Slow = Answer };
             Player = new FakePlayer(Server);
             _connection = Server.Connect(new WaitingRequests(_folder, "1.0", () => Server.TimeMs, _problems.Add));
             Desk = MakeDesk(new MenuWay());
@@ -71,23 +81,41 @@ namespace Game.Menu.Tests
 
         public static StringTable Words { get; } = WordFiles.LoadAsync(WordFiles.In(Repo), f => Task.FromResult(File.ReadAllText(Path.Combine(Repo, f))), id => throw new AssertionException("no words: " + id)).Result;
 
-        /// <summary>Signs in and waits until Home stands there with everything on it.</summary>
-        public async Task StartAsync()
+        public static GameConfig Config { get; } = ConfigLoader.Load(ConfigFiles.FromFolder(Path.Combine(Repo, "config")));
+
+        /// <summary>
+        /// Everything happens in turn on one thread, and an answer is there at once: so a test sees the same on every machine. While
+        /// this is on, answers wait. What a page shows meanwhile, and what comes after it is gone, is seen that way.
+        /// </summary>
+        public bool Hold
         {
-            await _connection.LoginAsync(new byte[32]);
+            get => _hold;
+            set
+            {
+                _hold = value;
+                while (!_hold && _held.Count > 0) _held.Dequeue().SetResult(true);
+            }
+        }
+
+        /// <summary>Signs in and opens Home.</summary>
+        public void Start()
+        {
+            var login = _connection.LoginAsync(new byte[32]);
+            if (!login.IsCompleted) throw new AssertionException("the stand-in did not answer in turn");
+            login.GetAwaiter().GetResult();
             Server.Arrived.Clear();
             Desk.Start();
-            await PassAsync(1000);
+            Pass(1000);
         }
 
         /// <summary>Another scene, and back from it: the way is the same.</summary>
-        public async Task ComeBackAsync()
+        public void ComeBack()
         {
             Desk.End();
             Assert.IsEmpty(_screens.Where(s => !s.Gone), "a screen was left behind");
             Desk = MakeDesk(Desk.Way);
             Desk.Start();
-            await PassAsync(1000);
+            Pass(1000);
         }
 
         /// <summary>Time passes, picture by picture. The clock of the server goes on too.</summary>
@@ -101,24 +129,6 @@ namespace Game.Menu.Tests
                 _screens.RemoveAll(s => s.Gone);
                 Desk.Tick(step);
             }
-        }
-
-        /// <summary>The same, and answers of the server arrive meanwhile.</summary>
-        public async Task PassAsync(float milliseconds)
-        {
-            for (var i = 0; i < 10; i++)
-            {
-                await SettleAsync();
-                Pass(milliseconds / 10);
-            }
-            await SettleAsync();
-        }
-
-        /// <summary>Waits for the net code, without time passing in the menus.</summary>
-        public static async Task SettleAsync()
-        {
-            for (var i = 0; i < 30; i++) await Task.Yield();
-            await Task.Delay(2);
         }
 
         public float Time { get; private set; }
@@ -161,6 +171,28 @@ namespace Game.Menu.Tests
         /// <summary>Everything that is drawn, from the back to the front: for a preview, and to check that nothing lies over another.</summary>
         public IEnumerable<Piece> Pieces => _screens.OrderBy(s => s.Layer).SelectMany(s => s.Live.Pieces);
 
+        /// <summary>Writes what stands there now to client/Build, which is not in the repo. UiKit/Preview~/preview.mjs makes a picture of it.</summary>
+        public void WritePieces(string page, string glass) =>
+            PreviewFile.Write(Path.Combine(Repo, "client/Build"), page, glass, Moved().ToArray(), Look, _glass);
+
+        /// <summary>The pieces where they are now, in a list that was pushed up and while they come in.</summary>
+        private IEnumerable<Piece> Moved()
+        {
+            foreach (var screen in _screens.OrderBy(s => s.Layer))
+                foreach (var e in Composer.Order(screen.Layout.Elements))
+                {
+                    var pose = screen.Paint.Poses[e.Id];
+                    if (pose.Alpha <= 0) continue;
+                    var up = e.At == Placing.List ? screen.Live.ListAt : 0;
+                    foreach (var p in screen.Live.Pieces.Where(p => p.Id == e.Id || p.Id.StartsWith(e.Id + "/", StringComparison.Ordinal)))
+                        yield return new Piece(p.Id, p.Kind, new Box(p.Box.X + pose.Side, p.Box.Y + pose.Move - up, p.Box.Width, p.Box.Height))
+                        {
+                            Picture = p.Picture, Tint = p.Tint, Cover = p.Cover, Share = p.Share, Text = p.Text, Role = p.Role, WordColor = p.WordColor,
+                            Align = p.Align, Lines = p.Lines, Counts = p.Counts, Hit = p.Hit, Part = p.Part, Window = p.Window,
+                        };
+                }
+        }
+
         public void Scroll(float to) => _screens.Last(s => s.Layout.Elements.Any(e => e.At == Placing.List)).Live.ListAt = to;
         public float ListAt => _screens.Last(s => s.Layout.Elements.Any(e => e.At == Placing.List)).Live.ListAt;
         public int Screens => _screens.Count;
@@ -176,13 +208,22 @@ namespace Game.Menu.Tests
         public void Dispose()
         {
             Desk.End();
+            SynchronizationContext.SetSynchronizationContext(_before);
             _places.Dispose();
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
             Assert.IsEmpty(Faults, "a page failed");
         }
 
+        private Task Answer()
+        {
+            if (!_hold) return Task.CompletedTask;
+            var turn = new TaskCompletionSource<bool>();
+            _held.Enqueue(turn);
+            return turn.Task;
+        }
+
         private MenuDesk MakeDesk(MenuWay way) =>
-            new MenuDesk(this, new PlayerStore(_connection), _connection, Words, () => DateTimeOffset.FromUnixTimeMilliseconds(Server.TimeMs + (long)Time), way, Faults.Add);
+            new MenuDesk(this, new PlayerStore(_connection), _connection, Words, Config, () => DateTimeOffset.FromUnixTimeMilliseconds(Server.TimeMs + (long)Time), way, Faults.Add);
 
         private PaperScreen? Find(string id) => _screens.Where(s => s.Layout.Elements.Any(e => e.Id == id)).OrderBy(s => s.Layer).LastOrDefault();
 

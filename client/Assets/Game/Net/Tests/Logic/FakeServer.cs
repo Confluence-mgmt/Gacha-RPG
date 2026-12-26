@@ -35,6 +35,9 @@ namespace Game.Net.Tests
         /// <summary>Where a test moves its clock on, by the time that the silence took.</summary>
         public Action<TimeSpan>? Silent { get; set; }
 
+        /// <summary>What an answer waits for on its way back. Null: it comes a moment later on another thread, as from a network.</summary>
+        public Func<Task>? Slow { get; set; }
+
         public string Session { get; private set; } = "";
 
         public int Rank { get; set; } = 7;
@@ -115,7 +118,17 @@ namespace Game.Net.Tests
 
         private async Task<byte[]> AnswerAsync(string call, byte[] bytes, CallOptions options)
         {
-            await Task.Yield();
+            if (Slow == null) await Task.Yield();
+            byte[]? answer = null;
+            Exception? no = null;
+            try { answer = AnswerNow(call, bytes, options); }
+            catch (Exception e) when (Slow != null) { no = e; }
+            if (Slow != null) await Slow();
+            return no == null ? answer! : throw no;
+        }
+
+        private byte[] AnswerNow(string call, byte[] bytes, CallOptions options)
+        {
             options.CancellationToken.ThrowIfCancellationRequested();
             var limit = options.Deadline is { } end ? end - DateTime.UtcNow : TimeSpan.MaxValue;
             Limits.Add(limit);

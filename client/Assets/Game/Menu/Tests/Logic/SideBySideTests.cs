@@ -64,7 +64,7 @@ namespace Game.Menu.Tests
                     changed++;
                     return new DailyReply { Received = menu.Player.Got() };
                 });
-            await menu.StartAsync();
+            menu.Start();
             await menu.Desk.Server.Service<IFriendService>().GetFriends();
             var request = new ClaimLoginRequest { RequestId = Guid.NewGuid() };
             menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
@@ -85,7 +85,7 @@ namespace Game.Menu.Tests
             using var menu = new PaperMenu();
             menu.Server.Change<ClaimLoginRequest, DailyReply>("IDailyService/ClaimLogin", _ =>
                 throw FakeServer.Refused(SwitchesErrorCodes.Off, SwitchedOff.Trailer, new SwitchedOff { Kind = SwitchKinds.Feature, Name = "Daily", Text = "The well is dry." }));
-            await menu.StartAsync();
+            menu.Start();
             var no = Assert.ThrowsAsync<RpcException>(async () => await menu.Desk.Server.Service<IDailyService>().ClaimLogin(new ClaimLoginRequest { RequestId = Guid.NewGuid() }))!;
             Assert.AreEqual(SwitchesErrorCodes.Off, no.Status.Detail);
             Assert.AreEqual("The well is dry.", SwitchedOff.Of(no)!.Text);
@@ -93,10 +93,10 @@ namespace Game.Menu.Tests
 
         /// <summary>A place of its own, with a page, texts and calls of its own, and not one line in the frame.</summary>
         [Test]
-        public async Task TwoFeaturesBringTheirPlaces()
+        public void TwoFeaturesBringTheirPlaces()
         {
             using var menu = new PaperMenu(new MenuPlace("Units", () => new Room("Units here")), new MenuPlace("Shop", () => new Room("Shop here")));
-            await menu.StartAsync();
+            menu.Start();
             Assert.IsTrue(menu.Has("Tabs/Units") && menu.Has("Tabs/Shop"));
             Assert.IsFalse(menu.Has("Tabs/Summon"), "nobody brought it: no button, and its place stays free");
             Assert.AreEqual(542, menu.Part("Tabs/Shop").Rect.X);

@@ -70,6 +70,12 @@ namespace Game.UiKit
         /// <summary>It is the frame of the menus, such as the top bar: it stands still while one page goes and the next one comes.</summary>
         [JsonProperty("still")] public bool Still;
 
+        /// <summary>
+        /// It stood here already, on the screen that this one takes the place of: however the others come in, it is simply there. It
+        /// leaves with them. For code that shows the same page with other parts; a layout file has no use for it.
+        /// </summary>
+        [JsonIgnore] public bool Held;
+
         /// <summary>Where a finger can press, drawn like rect. Only a picture (art) needs it: with it a figure can be tapped. Nothing else may lie there.</summary>
         [JsonProperty("hit")] public float[]? HitNumbers;
 

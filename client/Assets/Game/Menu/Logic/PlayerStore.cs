@@ -20,7 +20,7 @@ namespace Game.Menu
         private readonly Dictionary<long, UnitInfo> _units = new Dictionary<long, UnitInfo>();
         private readonly Dictionary<long, ItemInfo> _items = new Dictionary<long, ItemInfo>();
         private Task? _loading;
-        private bool _again, _opened;
+        private bool _asks, _again, _opened;
 
         public PlayerStore(GameConnection server) => _server = server;
 
@@ -64,9 +64,9 @@ namespace Game.Menu
         /// <summary>Asks for everything: at the start, when the app comes back, after a battle. A second one while it runs makes it ask once more.</summary>
         public Task LoadAsync()
         {
-            if (_loading == null) return _loading = LoadInTurnAsync();
+            if (!_asks) return _loading = LoadInTurnAsync();
             _again = true;
-            return _loading;
+            return _loading ?? Task.CompletedTask;
         }
 
         /// <summary>How much energy there is by now, how much fits, and when the next point comes. Null: none comes.</summary>
@@ -173,6 +173,7 @@ namespace Game.Menu
 
         private async Task LoadInTurnAsync()
         {
+            _asks = true;
             try
             {
                 do
@@ -182,7 +183,7 @@ namespace Game.Menu
                 }
                 while (_again);
             }
-            finally { _loading = null; }
+            finally { _asks = false; }
         }
 
         private async Task LoadOnceAsync()
@@ -218,7 +219,7 @@ namespace Game.Menu
         /// <summary>An answer that was on its way meanwhile may be older than this one: then everything is asked for again.</summary>
         private void Say()
         {
-            if (_loading != null) _again = true;
+            if (_asks) _again = true;
             Changed?.Invoke();
         }
 

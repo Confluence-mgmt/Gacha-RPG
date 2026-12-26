@@ -33,5 +33,15 @@
   "refused.wallet_not_enough": "You do not have enough for that.",
   "refused.progress_feature_locked": "This is not open yet. Play on in the story.",
   "refused.too_many_requests": "That was a little fast. Try again in a moment.",
+  "refused.box_full": "Your box is full. Make room and try again.",
+  "refused.box_mail_claimed": "You have that already.",
+  "refused.box_mail_broken": "This one cannot be opened. Please write to our support.",
+  "refused.daily_not_enough_energy": "You do not have enough energy for that.",
+  "refused.daily_refill_limit": "That was the last refill for today.",
+  "refused.daily_offer_changed": "The price has changed. You see the new one now.",
+  "refused.daily_too_much_energy": "You cannot hold more energy than that. Use some first.",
+  "refused.daily_mission_claimed": "You have that already.",
+  "refused.daily_mission_not_finished": "That one is not done yet.",
+  "refused.daily_nothing_to_claim": "There is nothing to take right now.",
   "refused.not_found": "It is not there any more. You see now how it is."
 }

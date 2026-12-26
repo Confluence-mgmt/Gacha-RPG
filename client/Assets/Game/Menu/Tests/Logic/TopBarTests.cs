@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Threading.Tasks;
 using Game.Contracts;
 using NUnit.Framework;
 
@@ -9,11 +8,11 @@ namespace Game.Menu.Tests
     public sealed class TopBarTests
     {
         [Test]
-        public async Task FollowsTheServer()
+        public void FollowsTheServer()
         {
             using var menu = new PaperMenu();
             Assert.AreEqual(12, menu.Player.Energy.Points);
-            await menu.StartAsync();
+            menu.Start();
             Assert.AreEqual("184,250", menu.Part("Top/Gold").Text);
             Assert.AreEqual("1,460", menu.Part("Top/Crystals").Text, "paid and free together");
             Assert.AreEqual("Rank 42", menu.Part("Top/Rank").Text);
@@ -23,10 +22,10 @@ namespace Game.Menu.Tests
 
             // Up, and down again: the number runs, and every step on the way lies between the two.
             menu.Desk.Player.Take(menu.Player.Got(FakeGoods(("gold", 20_000))));
-            await Runs(menu, "Top/Gold", 184_250, 204_250);
+            Runs(menu, "Top/Gold", 184_250, 204_250);
             menu.Player.Pay(FakeGoods(("gold", 100_000), ("crystals", 460)));
             menu.Desk.Player.Take(menu.Player.Now(new[] { "gold" }));
-            await Runs(menu, "Top/Gold", 204_250, 104_250);
+            Runs(menu, "Top/Gold", 204_250, 104_250);
             Assert.AreEqual("1,000", menu.Part("Top/Crystals").Text);
 
             // A win brings rank and full energy.
@@ -39,11 +38,11 @@ namespace Game.Menu.Tests
         }
 
         [Test]
-        public async Task EnergyComesWithTheClockOfTheServer()
+        public void EnergyComesWithTheClockOfTheServer()
         {
             using var menu = new PaperMenu();
-            await menu.StartAsync();
-            await ToFullSecond(menu);
+            menu.Start();
+            ToFullSecond(menu);
             var before = Seconds(menu.Part("Top/Energy").Text!);
             menu.Pass(30_000);
             Assert.AreEqual(before - 30, Seconds(menu.Part("Top/Energy").Text!), 1);
@@ -84,18 +83,19 @@ namespace Game.Menu.Tests
 
         /// <summary>An answer that was asked for before a change and comes after it must not put the old number back.</summary>
         [Test]
-        public async Task AnOldAnswerDoesNotWin()
+        public void AnOldAnswerDoesNotWin()
         {
             using var menu = new PaperMenu();
-            await menu.StartAsync();
-            var loading = menu.Desk.Player.LoadAsync();
+            menu.Start();
+            menu.Hold = true;
+            _ = menu.Desk.Player.LoadAsync();
             menu.Desk.Player.Take(menu.Player.Got(FakeGoods(("gold", 1))));
-            await loading;
+            menu.Hold = false;
             Assert.AreEqual(184_251, menu.Desk.Player.Count("gold"));
             Assert.AreEqual(2, menu.Server.Calls.Count(c => c == "GetWallet") - 1, "it asked once more");
         }
 
-        private static async Task Runs(PaperMenu menu, string id, long from, long to)
+        private static void Runs(PaperMenu menu, string id, long from, long to)
         {
             var seen = new System.Collections.Generic.List<long>();
             for (var i = 0; i < 70; i++)
@@ -103,14 +103,13 @@ namespace Game.Menu.Tests
                 menu.Pass(PaperMenu.Picture);
                 seen.Add(long.Parse(menu.Part(id).Text!.Replace(",", "")));
             }
-            await PaperMenu.SettleAsync();
             Assert.AreEqual(to, seen.Last());
             Assert.That(seen.Distinct().Count(), Is.GreaterThan(10), "it jumped");
             CollectionAssert.AreEqual(from < to ? seen.OrderBy(n => n) : seen.OrderByDescending(n => n), seen);
             Assert.That(seen, Has.All.InRange(Math.Min(from, to), Math.Max(from, to)));
         }
 
-        private static async Task ToFullSecond(PaperMenu menu) => await menu.PassAsync(1000 - menu.Time % 1000);
+        private static void ToFullSecond(PaperMenu menu) => menu.Pass(1000 - menu.Time % 1000);
 
         private static int Seconds(string text)
         {

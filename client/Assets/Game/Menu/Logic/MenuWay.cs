@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Game.Menu
@@ -15,8 +16,16 @@ namespace Game.Menu
         /// <summary>The place that the page in front belongs to. A page that a page opened belongs to the place of that one.</summary>
         public string Place => _pages.Count == 0 ? "" : _pages[_pages.Count - 1].Place;
 
-        /// <summary>What shines in the bar at the foot: the last one that was tapped there, or Home.</summary>
-        public string Tab { get; private set; } = MenuFrame.Home;
+        /// <summary>What shines in the bar at the foot: the nearest place of the bar that lies behind the page in front, or it itself.</summary>
+        public string Tab
+        {
+            get
+            {
+                for (var i = _pages.Count - 1; i > 0; i--)
+                    if (Array.IndexOf(MenuFrame.Tabs, _pages[i].Place) >= 0 || Array.IndexOf(MenuFrame.QuestPlaces, _pages[i].Place) >= 0) return _pages[i].Place;
+                return MenuFrame.Home;
+            }
+        }
 
         public int Depth => _pages.Count;
 
@@ -27,7 +36,6 @@ namespace Game.Menu
         public void Start(string tab, MenuPage page)
         {
             Forget(tab == MenuFrame.Home ? 0 : 1);
-            Tab = tab;
             Push(tab, page);
         }
 
@@ -36,7 +44,6 @@ namespace Game.Menu
         {
             if (_pages.Count < 2) return false;
             Forget(_pages.Count - 1);
-            if (_pages.Count == 1) Tab = MenuFrame.Home;
             return true;
         }
 

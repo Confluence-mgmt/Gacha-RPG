@@ -44,6 +44,12 @@ namespace Game.Menu
         /// <summary>One line below its name, for a button that has room for it, ready to show.</summary>
         public Func<MenuDesk, string?>? Line { get; set; }
 
+        /// <summary>The words of its button when they are not always the same, such as those of an event, ready to show. Null: the usual ones.</summary>
+        public Func<MenuDesk, string?>? Name { get; set; }
+
+        /// <summary>The picture of its button when it is a card: that of the event on Home.</summary>
+        public string? Art { get; set; }
+
         /// <summary>What missions here move on: the first part of their ids, such as "stage_won". GO! leads here for them.</summary>
         public IReadOnlyList<string> Missions { get; set; } = Array.Empty<string>();
     }

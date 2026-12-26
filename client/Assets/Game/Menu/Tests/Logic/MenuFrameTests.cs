@@ -32,10 +32,10 @@ namespace Game.Menu.Tests
         };
 
         [Test]
-        public async Task OneFrame()
+        public void OneFrame()
         {
             using var menu = new PaperMenu(MenuFrame.Tabs.Skip(1).Select(t => new MenuPlace(t, () => new Page(t))).ToArray());
-            await menu.StartAsync();
+            menu.Start();
             var frames = menu.Opened.Count(l => l.Name == "frame");
             Assert.AreEqual(1, frames);
             string Where() => string.Join("\n", Table.Where(t => t.Id != "Title" && t.Id != "Back" && t.Id != "Main").Select(t => t.Id + menu.Place(t.Id)));
@@ -56,12 +56,12 @@ namespace Game.Menu.Tests
         }
 
         [Test]
-        public async Task PlacesOfTheTable()
+        public void PlacesOfTheTable()
         {
             foreach (var (name, glass) in PaperMenu.Glasses)
             {
                 using var menu = new PaperMenu(glass, MenuFrame.Tabs.Skip(1).Select(t => new MenuPlace(t, () => new Page(t))).ToArray());
-                await menu.StartAsync();
+                menu.Start();
                 menu.Tap("Tabs/Units");
                 menu.Pass(1000);
                 var side = (glass.Width - 1080) / 2;
@@ -81,12 +81,12 @@ namespace Game.Menu.Tests
 
         /// <summary>The last row can be read above Back, and the list goes on under Back down to the tabs.</summary>
         [Test]
-        public async Task ALongListRunsUnderBack()
+        public void ALongListRunsUnderBack()
         {
             foreach (var (name, glass) in PaperMenu.Glasses)
             {
                 using var menu = new PaperMenu(glass, new MenuPlace("Units", () => new Page("Units") { Rows = 20 }));
-                await menu.StartAsync();
+                menu.Start();
                 menu.Tap("Tabs/Units");
                 menu.Pass(1000);
                 var row = menu.Pieces.First(p => p.Id == "Row 1");

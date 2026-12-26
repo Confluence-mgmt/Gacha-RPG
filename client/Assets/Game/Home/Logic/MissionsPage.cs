@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Contracts;
+using Game.Menu;
+using Game.UiKit;
+
+namespace Game.Home
+{
+    /// <summary>What to do and what it brings. A finished one is claimed here, the others have a button that leads to where they are done.</summary>
+    public sealed class MissionsPage : MenuPage
+    {
+        private const string Row = "Mission/", GoTo = "Go/", ClaimOne = "Claim/";
+        private bool _claimed;
+
+        private IEnumerable<MissionInfo> Shown => Desk.Player.Daily.Missions.Where(m => (m.State == MissionProgress.Claimed) == _claimed);
+
+        public override string? Title => Desk.Words.Text(TextIds.Missions);
+        public override string? Main => !_claimed && Shown.Count(m => m.State == MissionProgress.Ready) > 0 ? Desk.Words.Text(TextIds.ClaimAll) : null;
+
+        public override IEnumerable<Element> Parts()
+        {
+            var words = Desk.Words;
+            yield return Make.Part("Turn", "second-button", "top", 718, 375, 290, 104, e => (e.Text, e.Icon) = (words.Text(_claimed ? TextIds.ToOpen : TextIds.ToClaimed), _claimed ? "mission" : "tick"));
+            yield return Make.Part("Today", "banner-card", "top", 8, 518, 1064, 300, e =>
+            {
+                (e.Text, e.Art) = (words.Text(TextIds.MissionsToday), "place_field");
+                if (Desk.Player.Loaded) e.Text2 = Desk.Left(Desk.Player.Daily.DayEndsAtMs);
+            });
+            var y = 857f;
+            if (!Desk.Player.Loaded)
+            {
+                for (var i = 0; i < 3; i++) yield return Make.Part("Coming " + i, "list-row", "list", 62, y + 251 * i, 956, 233, e => (e.Text, e.State) = ("", State.Loading));
+                yield break;
+            }
+            // One id can be there twice, that of an older day first. What can be claimed stands at the top.
+            var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var m in Shown.OrderBy(m => m.State == MissionProgress.Ready ? 0 : 1))
+            {
+                seen[m.Id] = seen.TryGetValue(m.Id, out var n) ? n + 1 : 1;
+                var id = seen[m.Id] == 1 ? m.Id : m.Id + "#" + seen[m.Id];
+                var reward = m.Rewards.FirstOrDefault();
+                yield return Make.Part(Row + id, "list-row", "list", 62, y, 956, 233, e =>
+                {
+                    e.Form = "button";
+                    e.Tint = m.State == MissionProgress.Ready ? "heal" : "panel";
+                    e.Icon = reward == null ? "mission" : Things.Icon(reward.Item);
+                    e.Text = Things.Words(words, TextIds.Mission + ".", m.Id, ("goal", m.Goal)) ?? words.Text(TextIds.Mission);
+                    e.Text2 = string.Join(", ", m.Rewards.Select(r => words.Text(TextIds.Thing, ("name", Things.Name(words, r.Item)), ("count", Written.Number(r.Count)))));
+                });
+                if (m.State != MissionProgress.Claimed)
+                    yield return Make.Text("Done/" + id, "list", 780, y + 170, 212, 46, words.Text(TextIds.Done, ("done", m.Done), ("goal", m.Goal)), "label", "center");
+                if (m.State == MissionProgress.Ready)
+                    yield return Make.Part(ClaimOne + id, "main-button", "list", 790, y + 24, 200, 142, e => e.Text = words.Text(TextIds.Claim));
+                else if (m.State == MissionProgress.Open && MenuPlaces.ForMission(m.Id) != null)
+                    yield return Make.Part(GoTo + id, "second-button", "list", 800, y + 24, 180, 142, e => (e.Text, e.Tint) = (words.Text(TextIds.Go), "support"));
+                y += 251;
+            }
+            if (y == 857f) yield return Make.Text("None", "list", 80, 960, 920, 60, words.Text(_claimed ? TextIds.MissionsNoneClaimed : TextIds.MissionsNone), "body", "center");
+        }
+
+        public override void Tapped(string id)
+        {
+            if (id == "Turn")
+            {
+                _claimed = !_claimed;
+                Desk.ToTop(this);
+                Show();
+            }
+            else if (id == MenuFrame.Main)
+                _ = Desk.ChangeAsync(new ClaimAllMissionsRequest { RequestId = Guid.NewGuid() }, (s, r) => s.Service<IDailyService>().ClaimAllMissions(r),
+                    reply => Got(reply, Shown.Where(m => m.State == MissionProgress.Ready).Select(m => Row + m.Id).ToArray()));
+            else if (id.StartsWith(ClaimOne, StringComparison.Ordinal))
+                _ = Desk.ChangeAsync(new ClaimMissionRequest { RequestId = Guid.NewGuid(), Mission = Mission(id, ClaimOne) }, (s, r) => s.Service<IDailyService>().ClaimMission(r),
+                    reply => Got(reply, Row + id.Substring(ClaimOne.Length)));
+            else if (id.StartsWith(GoTo, StringComparison.Ordinal) && MenuPlaces.ForMission(Mission(id, GoTo)) is { } place) Desk.Go(place.Id);
+        }
+
+        private void Got(DailyReply reply, params string[] from)
+        {
+            Desk.Fly(reply.Received, from);
+            Desk.Player.Take(reply);
+        }
+
+        private static string Mission(string id, string prefix) => id.Substring(prefix.Length).Split('#')[0];
+    }
+}

@@ -8,6 +8,7 @@ using Game.Strings;
 using Game.UiKit;
 using Grpc.Core;
 using MagicOnion;
+using GameConfig = Game.Config.GameConfig;
 
 namespace Game.Menu
 {
@@ -34,14 +35,16 @@ namespace Game.Menu
         private float? _busy;
         private bool _over;
 
+        /// <param name="config">The shipped one, for what never changes about a unit or a thing. What counts, the server says.</param>
         /// <param name="now">The clock of the server.</param>
         /// <param name="way">Where the player was. It goes on after a fight.</param>
-        public MenuDesk(IMenuGlass glass, PlayerStore player, GameConnection server, StringTable words, Func<DateTimeOffset> now, MenuWay way, Action<Exception> report)
+        public MenuDesk(IMenuGlass glass, PlayerStore player, GameConnection server, StringTable words, GameConfig config, Func<DateTimeOffset> now, MenuWay way, Action<Exception> report)
         {
             _glass = glass;
             Player = player;
             Server = server;
             Words = words;
+            Config = config;
             Way = way;
             _now = now;
             _report = report;
@@ -79,6 +82,9 @@ namespace Game.Menu
 
         /// <summary>Every word a player sees.</summary>
         public StringTable Words { get; }
+
+        /// <summary>The tables of /config as the app was shipped with them: the element of a unit, the slots it has.</summary>
+        public GameConfig Config { get; }
 
         public MenuWay Way { get; }
 
@@ -141,10 +147,10 @@ namespace Game.Menu
         }
 
         /// <summary>
-        /// To a place, by its id. It says why when it is switched off or not open yet. False: nothing happened, also on a second tap
+        /// To a place, by its id. Back leads here again, also from a place that has a tab. Home is always a new beginning. It says why when it is switched off or not open yet. False: nothing happened, also on a second tap
         /// while the page is leaving already.
         /// </summary>
-        public bool Go(string place, object? with = null) => Go(place, with, Array.IndexOf(MenuFrame.Tabs, place) >= 0);
+        public bool Go(string place, object? with = null) => Go(place, with, place == MenuFrame.Home);
 
         /// <summary>anew: from a bar at the foot. That is a new beginning, with only Home behind it, and it also works while a page is leaving.</summary>
         private bool Go(string place, object? with, bool anew)
@@ -257,7 +263,9 @@ namespace Game.Menu
                 return;
             }
             Ready();
-            done(reply);
+            // Nobody waits for this: what a page does wrong with the answer would be lost.
+            try { done(reply); }
+            catch (Exception e) { Trouble(e); }
         }
 
         /// <summary>
@@ -335,6 +343,20 @@ namespace Game.Menu
             var words = TextIds.Refused + ServerFaults.CodeOf(fault);
             if (Words.HasText(words)) Open(new MessagePopUp(Words.Text(TextIds.RefusedTitle), Words.Text(words), close));
             else Trouble(fault);
+        }
+
+        /// <summary>Tells the player what a code of the server means, when it came in an answer and not as a refusal.</summary>
+        public void Say(string code) => Open(new MessagePopUp(Words.Text(TextIds.RefusedTitle), Words.Text(Words.HasText(TextIds.Refused + code) ? TextIds.Refused + code : TextIds.TroubleBody), Words.Text(TextIds.Close)));
+
+        /// <summary>Calls LoadAsync of a page or pop-up once more, such as for the next part of a long list.</summary>
+        public void Load(MenuPage page) => _ = LoadAsync(page);
+
+        /// <summary>The list of this page begins at its top again, because it is another one now.</summary>
+        public void ToTop(MenuPage page)
+        {
+            foreach (var (popUp, layer) in _popUps)
+                if (popUp == page) layer.ListAt = 0;
+            if (page == _shown && !_page.Leaving) _page.ListAt = 0;
         }
 
         internal void ShowAgain(MenuPage page)

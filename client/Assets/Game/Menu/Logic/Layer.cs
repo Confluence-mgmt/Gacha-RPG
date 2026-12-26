@@ -19,8 +19,6 @@ namespace Game.Menu
         private readonly int _number;
         private readonly Dictionary<string, Element> _parts = new Dictionary<string, Element>(StringComparer.Ordinal);
 
-        /// <summary>Parts that stood here already when the others came in. They stand still for that, but they leave with the others.</summary>
-        private readonly HashSet<string> _held = new HashSet<string>(StringComparer.Ordinal);
         private IMenuScreen? _screen, _old;
 
         public Layer(IMenuGlass glass, int number)
@@ -37,7 +35,14 @@ namespace Game.Menu
         public bool IsOpen => _screen != null;
         public bool Leaving { get; private set; }
 
-        public float ListAt => _screen?.ListAt ?? 0;
+        public float ListAt
+        {
+            get => _screen?.ListAt ?? 0;
+            set
+            {
+                if (_screen != null) _screen.ListAt = value;
+            }
+        }
 
         public void Show(ScreenLayout layout, Way way, float listAt = 0)
         {
@@ -51,12 +56,7 @@ namespace Game.Menu
             if (_screen != null)
             {
                 listAt = _screen.ListAt;
-                _held.Clear();
-                foreach (var e in layout.Elements.Where(e => !e.Still && _parts.ContainsKey(e.Id)))
-                {
-                    e.Still = true;
-                    _held.Add(e.Id);
-                }
+                foreach (var e in layout.Elements) e.Held = _parts.ContainsKey(e.Id);
                 Quiet(_screen);
                 _old?.Drop();
                 _old = _screen;
@@ -100,8 +100,6 @@ namespace Game.Menu
         {
             if (_screen == null || Leaving) return;
             Leaving = true;
-            foreach (var id in _held) _screen.Change(id, e => e.Still = false);
-            _held.Clear();
             _screen.Close();
         }
 
@@ -119,7 +117,7 @@ namespace Game.Menu
         private void Alter(Element e)
         {
             e = e.Copy();
-            e.Still = _parts[e.Id].Still;
+            e.Held = _parts[e.Id].Held;
             _parts[e.Id] = e;
             var given = e;
             _screen?.Change(e.Id, now =>
@@ -130,11 +128,12 @@ namespace Game.Menu
 
         private bool SameParts(ScreenLayout layout) => layout.Elements.Count == _parts.Count && layout.Elements.All(e =>
             _parts.TryGetValue(e.Id, out var p) && e.Part == p.Part && e.At == p.At && e.Wide == p.Wide && e.Swipe == p.Swipe
-            && Parts.CanBeTouched(e) == Parts.CanBeTouched(p) && e.Numbers.SequenceEqual(p.Numbers));
+            && Parts.CanBeTouched(e) == Parts.CanBeTouched(p)
+            && (e.Numbers.SequenceEqual(p.Numbers) || e.Part == "art" && e.At != Placing.List)); // a picture may walk, nothing else does
 
         private static bool Same(Element a, Element b) => Fields.All(f => f.GetValue(a) is Array x && f.GetValue(b) is Array y
             ? x.Cast<object>().SequenceEqual(y.Cast<object>())
-            : f.Name == nameof(Element.Still) || Equals(f.GetValue(a), f.GetValue(b)));
+            : f.Name == nameof(Element.Held) || Equals(f.GetValue(a), f.GetValue(b)));
 
         private void Quiet(IMenuScreen screen)
         {

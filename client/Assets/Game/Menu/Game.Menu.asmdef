@@ -1,6 +1,6 @@
 {
     "name": "Game.Menu",
     "rootNamespace": "Game.Menu",
-    "references": ["Game.App", "Game.Net", "Game.UiKit", "Game.Contracts", "Game.Strings"],
+    "references": ["Game.App", "Game.Net", "Game.UiKit", "Game.Config", "Game.Contracts", "Game.Strings"],
     "autoReferenced": true
 }
