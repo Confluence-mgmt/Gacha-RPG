@@ -108,6 +108,49 @@ public sealed class DeedsTests
         Assert.Contains("it left in tick 202", Assert.Single(Play([Auto(290, AutoSlot.Skill)], phone => phone.Leaves = (200, 202), Off).Wrong));
     }
 
+    /// <summary>
+    /// The connection stayed and auto played for 3 seconds of silence: right only when the line itself let nothing through at that moment. On a line without loss there is no hole, whatever the server says.
+    /// </summary>
+    [Fact]
+    public void AutoWhileThePlayerIsThereNeedsAHoleInTheLine()
+    {
+        BattleInput[] played = [Auto(201, AutoSlot.Skill), Auto(231, AutoSlot.Skill, AutoMode.Off)];
+        var good = Play(played, phone => phone.Holes.Enqueue(new(105, 225, 4_000)), Off);
+        Assert.Empty(good.Wrong);
+        Assert.Equal((1, 0), (good.WhileSilent, good.TakenOver));
+
+        Assert.Equal(2, Play(played, _ => { }, Off).Wrong.Count(why => why.Contains("the player was there", StringComparison.Ordinal)));
+        foreach (var from in new[] { 0, 20, 113, 190, 300 }) // another time, or not yet 3 seconds
+            Assert.Equal(2, Play(played, phone => phone.Holes.Enqueue(new(from, from + 120, 4_000)), Off).Wrong.Count);
+    }
+
+    [Fact]
+    public void AfterAHoleAutoIsExactlyAsItWas()
+    {
+        static void Hole(PhoneFacts phone) => phone.Holes.Enqueue(new(105, 225, 4_000));
+        Assert.Contains("not as it was", Assert.Single(Play([Auto(201, AutoSlot.Skill)], Hole, Off).Wrong));
+        Assert.Single(Play([Auto(201, AutoSlot.Skill), Auto(330, AutoSlot.Skill, AutoMode.Off)], Hole, Off).Wrong, why => why.Contains("not as it was", StringComparison.Ordinal)); // too late
+        Assert.Equal(2, Play([Auto(201, AutoSlot.Skill), Auto(231, AutoSlot.Skill, AutoMode.BossOnly)], Hole, Off).Wrong.Count); // another setting
+        Assert.Contains("the server switched auto in tick 231", Assert.Single(Play([Auto(201, AutoSlot.Skill), Auto(231, AutoSlot.Skill, AutoMode.Off), Auto(231, AutoSlot.Arts, AutoMode.Off)], Hole, Off).Wrong)); // one more
+        // The player hangs up before the line lets anything through again.
+        Assert.Empty(Play([Auto(201, AutoSlot.Skill)], phone =>
+        {
+            phone.Holes.Enqueue(new(105, null, 4_000));
+            phone.Absences.Add(new(220, Gone.HangsUp));
+        }, Off).Wrong);
+    }
+
+    /// <summary>One phone for a third of a minute: 5, and nothing more for the time.</summary>
+    [Fact]
+    public void ManyHolesAreRed()
+    {
+        foreach (var (count, isGood) in new[] { (5, true), (6, false) })
+        {
+            RoomFacts[] rooms = [.. Enumerable.Range(0, count).Select(_ => Room([Auto(201, AutoSlot.Skill), Auto(231, AutoSlot.Skill, AutoMode.Off)], phone => phone.Holes.Enqueue(new(105, 225, 4_000)), Off))];
+            Assert.Equal(isGood, Judge.Of(rooms, new(), []).Deeds.IsGood);
+        }
+    }
+
     [Fact]
     public void TooManyRefusedTapsAreRed()
     {

@@ -167,18 +167,53 @@ namespace Game.Sim.Tests
 
         // The phone and the server play thousands of ticks: the flow itself leaves nothing for the garbage collector.
         [Fact]
-        public void StepAllocatesNothing()
+        public void StepAllocatesNothing() => Assert.Equal(0, LeastLitter(BusyModules.Create));
+
+        /// <summary>One object of 24 bytes in 500 ticks is enough. Else the best of three would only hide what the test above is for.</summary>
+        [Fact]
+        public void AStepThatAllocatesIsFound()
+        {
+            long litter = LeastLitter(() =>
+            {
+                BattleModules busy = BusyModules.Create();
+                return new BattleModules { Movement = busy.Movement, Damage = busy.Damage, Gauge = busy.Gauge, Break = busy.Break, Status = busy.Status, Auto = new Litterer() };
+            });
+            Assert.InRange(litter, 2 * 24, 2 * 64);
+        }
+
+        /// <summary>
+        /// What 1,000 ticks leave behind, in the best of three battles that are all the same. What the sim allocates comes in each of them. Once there were 544 bytes with
+        /// nothing in the sim to explain them: the runtime puts things of its own on a thread too, for example when it changes compiled code, and that does not come three times.
+        /// </summary>
+        private static long LeastLitter(System.Func<BattleModules> modules) => Enumerable.Range(0, 3).Min(_ => Litter(modules()));
+
+        private static long Litter(BattleModules modules)
         {
             var random = new RandomBattle(3);
             UnitSetup[] tough = random.Setup.Players.Select(p => p with { Unit = p.Unit with { MaxHealth = 1_000_000_000 } }).ToArray();
             WaveSetup wave = random.Setup.Waves[0];
             wave = wave with { Enemies = wave.Enemies.Select(e => e with { Unit = e.Unit with { MaxHealth = 1_000_000_000 } }).ToArray() };
-            Battle battle = Battle.Create(Kit.Config, new BattleSetup { Players = tough, Waves = new[] { wave } }, 3, BusyModules.Create());
+            Battle battle = Battle.Create(Kit.Config, new BattleSetup { Players = tough, Waves = new[] { wave } }, 3, modules);
             for (int tick = 0; tick < 1_000; tick++) battle.Step();
             long before = System.GC.GetAllocatedBytesForCurrentThread();
             for (int tick = 0; tick < 1_000; tick++) battle.Step();
-            Assert.Equal(0, System.GC.GetAllocatedBytesForCurrentThread() - before);
+            long litter = System.GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.Equal((2_000, BattleOutcome.Running), (battle.State.Tick, battle.State.Outcome));
+            return litter;
+        }
+
+        private sealed class Litterer : BattleModule, IAuto
+        {
+            public object? Last { get; private set; }
+
+            public void ApplyAutoRules(BattleContext ctx)
+            {
+                if (ctx.Tick % 500 == 0) Last = new object();
+            }
+
+            public void SetMode(BattleContext ctx, UnitState unit, AutoSlot slot, AutoMode mode) { }
+
+            public void SetArts(BattleContext ctx, UnitState unit, AutoArts arts) { }
         }
 
         private static Battle Fight(BattleModules modules, params UnitConfig[] enemies) =>

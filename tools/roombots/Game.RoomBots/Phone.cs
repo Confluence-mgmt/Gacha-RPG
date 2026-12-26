@@ -55,7 +55,7 @@ public sealed class Phone : IRoomHubReceiver, IAsyncDisposable
                         socket.Dispose();
                         throw;
                     }
-                    return _line = new BadLine(socket, line);
+                    return _line = new BadLine(socket, line, () => Tick, facts.Holes.Enqueue);
                 },
             },
         });

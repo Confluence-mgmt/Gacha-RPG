@@ -98,6 +98,9 @@ public sealed class Deeds
     /// </summary>
     public int Early { get; private set; }
 
+    /// <summary>Auto took over although the connection was there, because the line had let nothing through for 3 seconds, and all was as before afterwards. Only a <see cref="Hole"/> that the line itself saw is a reason.</summary>
+    public int WhileSilent { get; private set; }
+
     /// <summary>All of them after a hang-up.</summary>
     public int AfterHangUp { get; private set; }
 
@@ -129,7 +132,9 @@ public sealed class Deeds
         var byServer = all.Where((_, i) => !isMine[i]).ToArray();
         foreach (var input in byServer.Where(input => input.Action != InputAction.SetAuto)) _wrong.Add($"{name}: {input.Action} of unit {input.UnitSlot} in tick {input.Tick}, and nobody tapped that so often");
         if (!phone.Dropped.IsEmpty) return; // nobody can say when the server lost and found this one
-        foreach (var input in byServer.Where(input => input.Action == InputAction.SetAuto))
+        var inHoles = new HashSet<BattleInput>();
+        foreach (var hole in phone.Holes) LookAtHole(hole);
+        foreach (var input in byServer.Where(input => input.Action == InputAction.SetAuto && !inHoles.Contains(input)))
             if (WhyNotNow(phone, input.Tick) is { } why) _wrong.Add($"{name}: the server switched auto in tick {input.Tick}, {why}");
         foreach (var away in phone.Absences) LookAt(away);
         if (phone.Leaves is { } left && left.Answered + LeaveSlack is var since && since <= _played.Tick)
@@ -168,6 +173,31 @@ public sealed class Deeds
             if (before.Keys.Any(slot => before[slot] != after[slot])) _wrong.Add($"{name}: back in tick {back}, and auto is not as it was before tick {began}");
             else Restored++;
         }
+
+        void LookAtHole(Hole hole)
+        {
+            // The screen is behind the server, so for the server the hole began in this tick or a little later.
+            var (first, last) = (hole.From < 0 ? 0 : hole.From + AutoAfter - 1, Math.Max(0, hole.From) + AutoAfter + AutoSlack);
+            var took = byServer.Where(input => input.Tick >= first && input.Tick <= last && IsOn(input) && WhyNotNow(phone, input.Tick) is not null).ToArray();
+            took = [.. took.Where(input => input.Tick == took[0].Tick)];
+            if (took.Length == 0) return;
+            WhileSilent++;
+            inHoles.UnionWith(took);
+            var (at, before) = (took[0].Tick, AutoAt(took[0].Tick - 1));
+            var latest = hole.To is { } to ? Math.Max(at, to) + AutoSlack : int.MaxValue;
+            foreach (var input in took)
+            {
+                input.TryReadAuto(out var slot, out _);
+                var back = Array.FindIndex(all, other => other.Tick > at && other.Tick <= latest && other.UnitSlot == input.UnitSlot && other.TryReadAuto(out var its, out var mode) && its == slot && mode == before[(input.UnitSlot, slot)]);
+                if (back >= 0) inHoles.Add(all[back]);
+                else if (latest <= EndOfPresence(at)) _wrong.Add($"{name}: silent from tick {hole.From} to {hole.To}, auto took over in {at}, and at {latest} it is not as it was");
+            }
+        }
+
+        // Until then the server owes this player the units.
+        int EndOfPresence(int after) => Math.Min(_played.Tick, Math.Min(phone.Leaves?.Asked ?? int.MaxValue, phone.Absences.Where(away => away.From >= after).Select(away => away.From).DefaultIfEmpty(int.MaxValue).Min()));
+
+        static bool IsOn(BattleInput input) => input.TryReadAuto(out _, out var mode) && mode == AutoMode.On;
 
         bool IsAllOn(int tick) => AutoAt(tick).Values.All(mode => mode == AutoMode.On);
 

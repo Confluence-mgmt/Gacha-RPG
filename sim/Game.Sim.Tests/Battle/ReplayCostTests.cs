@@ -1,6 +1,8 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
 using Xunit;
 using Xunit.Abstractions;
 using Xunit.Sdk;
@@ -9,8 +11,8 @@ using static Game.Sim.Tests.FightKit;
 namespace Game.Sim.Tests
 {
     /// <summary>
-    /// What it costs the server to play a battle again. A clock alone would go red on a busy machine, so the battle is measured
-    /// against plain work of the same machine, taken right before and after it. The time itself is printed.
+    /// What it costs the server to play a battle again. A clock would go red on a busy machine: it goes on while the thread waits for a core. So this counts the time that
+    /// this one thread had a core, and against plain work of the same machine, taken right before and after it. The time itself is printed.
     /// </summary>
     public class ReplayCostTests : IClassFixture<ReplayCostTests.Printer>
     {
@@ -40,17 +42,26 @@ namespace Game.Sim.Tests
         [Fact]
         public void UnderBudget()
         {
-            double unit = double.MaxValue, fight = double.MaxValue;
-            for (int round = 0; round < Rounds; round++)
-            {
-                unit = Math.Min(unit, Time(Reference) / ReferenceCount);
-                fight = Math.Min(fight, Time(Replay));
-            }
-
-            double work = fight / Minutes3 / unit;
+            var (unit, fight, work) = Measure(Rounds, Replay);
             _printer.Print($"replay: 3 minutes in {fight:F1} ms, {fight / Minutes3 * 1_000:F1} us a tick, worth {work:F0} numbers of {unit * 1e6:F2} ns");
             Assert.True(work < MostWorkPerTick, $"a tick costs {work:F0}, more than {MostWorkPerTick}; 3 minutes took {fight:F1} ms");
         }
+
+        /// <summary>The limit finds a sim that needs half of it more for each tick, and that on every machine.</summary>
+        [Fact]
+        public void ASlowerReplayIsOverBudget()
+        {
+            double work = Measure(3, () =>
+            {
+                Replay();
+                Hash(Minutes3 * (MostWorkPerTick / 2));
+            }).Work;
+            Assert.True(work > MostWorkPerTick, $"a tick costs {work:F0}, and that would be let through");
+        }
+
+        /// <summary>Waiting is no work: a thread that sleeps costs nothing here, whatever the clock says.</summary>
+        [Fact]
+        public void WaitingDoesNotCount() => Assert.InRange(Time(() => Thread.Sleep(300)), 0, 100);
 
         // Waste for the collector is what makes a server slow under load, and no clock sees it here.
         [Fact]
@@ -68,10 +79,22 @@ namespace Game.Sim.Tests
 
         private const int ReferenceCount = 2_000_000;
 
-        private static void Reference()
+        private static (double Unit, double Fight, double Work) Measure(int rounds, Action replay)
+        {
+            double unit = double.MaxValue, fight = double.MaxValue;
+            for (int round = 0; round < rounds; round++)
+            {
+                unit = Math.Min(unit, Time(() => Hash(ReferenceCount)) / ReferenceCount);
+                fight = Math.Min(fight, Time(replay));
+            }
+
+            return (unit, fight, fight / Minutes3 / unit);
+        }
+
+        private static void Hash(int count)
         {
             var hash = new StateHasher();
-            for (int i = 0; i < ReferenceCount; i++) hash.Add(i);
+            for (int i = 0; i < count; i++) hash.Add(i);
             Assert.NotEqual(0UL, hash.Value);
         }
 
@@ -97,9 +120,30 @@ namespace Game.Sim.Tests
 
         private static double Time(Action action)
         {
-            long start = Stopwatch.GetTimestamp();
+            double start = ThreadMs();
             action();
-            return Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            return ThreadMs() - start;
+        }
+
+        /// <summary>
+        /// How long this thread has had a core. .NET tells that only of the whole process, in which other tests run at the same time. So it is asked from the system: "man clock_gettime",
+        /// CLOCK_THREAD_CPUTIME_ID. Windows has another way to say it, and nobody runs this there: it would get the clock.
+        /// </summary>
+        private static double ThreadMs()
+        {
+            if (OperatingSystem.IsWindows()) return Stopwatch.GetElapsedTime(0).TotalMilliseconds;
+            Assert.Equal(0, ClockGetTime(OperatingSystem.IsMacOS() ? 16 : 3, out var time));
+            return time.Seconds * 1_000.0 + time.Nanoseconds / 1e6;
+        }
+
+        [DllImport("libc", EntryPoint = "clock_gettime")]
+        private static extern int ClockGetTime(int clock, out TimeSpec time);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct TimeSpec
+        {
+            public nint Seconds;
+            public nint Nanoseconds;
         }
     }
 }

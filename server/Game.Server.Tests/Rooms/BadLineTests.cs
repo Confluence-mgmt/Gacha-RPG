@@ -31,12 +31,13 @@ public sealed class BadLineTests(PostgresFixture postgres)
         await server.PassAsync(900);
         Assert.DoesNotContain(bob.Inputs, input => input.PlayerSlot == ann.Room!.You && input.Tick > from);
         await server.PassAsync(200);
-        Assert.Equal(AutoMode.On, ModeOf(bob, ann, AutoSlot.Skill)); // 3 s after the last sign of life, although the connection is there
+        var after3 = ModeOf(bob, ann, AutoSlot.Skill);
         server.Knobs.Beats.Advance(TimeSpan.FromMilliseconds(Beat));
         await server.UntilAsync(() => PhoneOf(server, bob)!.HeardAt == server.Knobs.Now, what: "bob is there");
         await server.PassAsync(900);
         await BeatAsync(server, bob);
-        Assert.True(bob.Room!.Seats[0].Here);
+        Assert.Equal((2, false, true), (server.Keeper.PhoneCount, phone!.IsGone, bob.Room!.Seats[0].Here));
+        Assert.Equal(AutoMode.On, after3); // as long after the last sign of life as ever, although the connection is there
 
         // Out of the tunnel. The player taps before the loop of the server has come round again: nothing of it is lost, and the own settings are back before it.
         tunnel.IsDark = false;
@@ -51,7 +52,7 @@ public sealed class BadLineTests(PostgresFixture postgres)
         Assert.Single(mine, input => input.Action == (int)InputAction.Skill);
         Assert.Equal([(int)InputAction.Skill, (int)InputAction.SetAuto], mine[^2..].Select(input => input.Action)); // the way back comes before them
         Assert.Same(phone, PhoneOf(server, ann));
-        Assert.Equal((null, null, null, false), (ann.Wrong, bob.Wrong, ann.Closed, phone!.IsGone));
+        Assert.Equal((null, null, null, false), (ann.Wrong, bob.Wrong, ann.Closed, phone.IsGone));
         Assert.Equal(ann.Battle!.StateHash(), bob.Battle!.StateHash());
     }
 

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -57,19 +58,39 @@ public sealed class BadLineTests
         Assert.Equal(0, await read.WaitAsync(TimeSpan.FromSeconds(10)));
     }
 
+    /// <summary>What the judge takes as a reason for auto: silence alone is none, and neither is a loss alone.</summary>
+    [Fact]
+    public async Task AHoleIsAnswersThatCameLateBecausePacketsWereLost()
+    {
+        var (lossy, clean, late) = (new ConcurrentQueue<Hole>(), new ConcurrentQueue<Hole>(), new ConcurrentQueue<Hole>());
+        using var one = await Ends.OpenAsync(new(1, 0, 10_000, 3), () => 7, lossy.Enqueue); // each packet is lost five times: 6 seconds
+        using var two = await Ends.OpenAsync(new(1, 0, 0, 3), () => 7, clean.Enqueue);
+        using var three = await Ends.OpenAsync(new(1_000, 0, 0, 3), () => 7, late.Enqueue);
+        await one.Line.WriteAsync(new byte[10]);
+        await three.Line.WriteAsync(new byte[10]);
+        await Task.Delay(3_000);
+        await two.Line.WriteAsync(new byte[10]);
+        foreach (var ends in new[] { one, two, three }) await ends.Far.ReadExactlyAsync(new byte[10]).AsTask().WaitAsync(TimeSpan.FromSeconds(60));
+        var hole = Assert.Single(lossy);
+        Assert.Equal((7, 7), (hole.From, hole.To));
+        Assert.InRange(hole.Ms, 6_000, 60_000);
+        Assert.Empty(clean);
+        Assert.Empty(late);
+    }
+
     private sealed class Ends(TcpListener door, NetworkStream far, BadLine line) : IDisposable
     {
         public NetworkStream Far => far;
 
         public BadLine Line => line;
 
-        public static async Task<Ends> OpenAsync(LinePlan plan)
+        public static async Task<Ends> OpenAsync(LinePlan plan, Func<int>? screen = null, Action<Hole>? found = null)
         {
             var door = new TcpListener(IPAddress.Loopback, 0);
             door.Start();
             var socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
             await socket.ConnectAsync(door.LocalEndpoint);
-            return new(door, new(await door.AcceptSocketAsync(), ownsSocket: true), new(socket, plan));
+            return new(door, new(await door.AcceptSocketAsync(), ownsSocket: true), new(socket, plan, screen, found));
         }
 
         public void Dispose()
