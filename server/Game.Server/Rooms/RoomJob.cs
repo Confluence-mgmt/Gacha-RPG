@@ -24,10 +24,15 @@ public sealed class RoomJob(
 
     private DateTime _cleanedAt = DateTime.MinValue;
 
+    /// <summary>Both at once, for the tests.</summary>
     public async Task RunOnceAsync(CancellationToken stop)
     {
-        // First of all, and by itself: the others count on it.
         await SayAliveAsync(stop);
+        await LookAfterAsync(stop);
+    }
+
+    private async Task LookAfterAsync(CancellationToken stop)
+    {
         keeper.LookForIdlePhones();
 
         await using var scope = scopes.CreateAsyncScope();
@@ -69,7 +74,14 @@ public sealed class RoomJob(
         while (await DeleteOldAsync(stop) == Bite) log.LogInformation("Deleted {Count} old room fights", Bite);
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stop)
+    /// <summary>
+    /// The sign of life has a round of its own. After an outage so much can be owed that the other one takes minutes, and another
+    /// server would cancel the live fights of this one meanwhile.
+    /// </summary>
+    protected override Task ExecuteAsync(CancellationToken stop) =>
+        Task.WhenAll(AgainAndAgainAsync("The sign of life of", SayAliveAsync, stop), AgainAndAgainAsync("The look after", LookAfterAsync, stop));
+
+    private async Task AgainAndAgainAsync(string what, Func<CancellationToken, Task> work, CancellationToken stop)
     {
         var pause = TimeSpan.FromSeconds(settings.Value.JobSeconds);
         try
@@ -79,11 +91,11 @@ public sealed class RoomJob(
                 await clock.Wait(pause, stop);
                 try
                 {
-                    await RunOnceAsync(stop);
+                    await work(stop);
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
-                    log.LogError(e, "The look after the fights of raid rooms failed. Next try in {Pause}", pause);
+                    log.LogError(e, "{What} the fights of raid rooms failed. Next try in {Pause}", what, pause);
                 }
             }
         }

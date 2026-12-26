@@ -38,7 +38,7 @@ public sealed class RoomEnder(
         // Payments are forgotten after RequestDays (Daily/PlayerEnergy.cs). By then the energy is long full again.
         if (saved.Age >= TimeSpan.FromDays(settings.Value.RequestDays) - TimeSpan.FromHours(1))
         {
-            log.LogError("Room fight {Fight} is {Age} old, too late to give the energy back to {Player}", fight, saved.Age, payer);
+            log.LogCritical("Room fight {Fight} is {Age} old, too late to give the energy back to {Player}", fight, saved.Age, payer);
             await SaveAsync("Late", _ => Task.FromResult(0));
             return;
         }

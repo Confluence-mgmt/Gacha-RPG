@@ -79,8 +79,9 @@ public sealed class RoomStarter(
             await isOn.CheckAsync(change.Command, stage, change.Cancel);
             await gate.EnterAsync(change, stage);
             if (owner is not null) await owner.BeginAsync(change, order, rules!);
-            var paid = await energy.SpendAsync(change, order.FightId, EnergyUse.Battle, stage.Energy);
             Guid[] guests = [.. order.Fighters.Select(fighter => fighter.Player).Where(player => player != order.Payer)];
+            await RoomStore.HoldAsync(change, guests);
+            var paid = await energy.SpendAsync(change, order.FightId, EnergyUse.Battle, stage.Energy);
             await BeginEventsAsync(change, order.FightId, stage, guests);
             await RoomStore.BeginAsync(change, order, stage.Id, server.LiveHash, beginning.Seed, team, beginning.Fingerprint, paid.Points);
             // Who is in which guild now: a win counts for that one (13.6).

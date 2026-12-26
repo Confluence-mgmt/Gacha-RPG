@@ -78,6 +78,19 @@ public sealed class RoomStore(NpgsqlDataSource database)
         return ([.. units.Select(id => found.Find(unit => unit.Id == id)).OfType<BoxUnit>()], items);
     }
 
+    /// <summary>
+    /// Until the end of this change nobody can delete the account of a guest: else the start would write rows for somebody who is
+    /// gone, and nobody would ever take them away. Whoever deletes it waits, and then takes them with the rest.
+    /// </summary>
+    /// <remarks>It holds the logins, which AccountEraser removes first, and no lock of another player. Other rooms may hold the same ones.</remarks>
+    /// <exception cref="RefusedException">Somebody has no account any more.</exception>
+    public static async Task HoldAsync(Change change, Guid[] guests)
+    {
+        await using var hold = change.Command("SELECT count(DISTINCT player_id) FROM (SELECT player_id FROM logins WHERE player_id = ANY(@guests) ORDER BY id FOR KEY SHARE) AS held");
+        hold.Parameters.AddWithValue("guests", guests);
+        if ((long)(await hold.ExecuteScalarAsync(change.Cancel))! != guests.Length) throw new RefusedException(Grpc.Core.StatusCode.FailedPrecondition, RoomsErrorCodes.Changed);
+    }
+
     /// <summary>In the change of the host that takes the energy.</summary>
     /// <exception cref="RefusedException">Somebody is still in another fight, on whatever server.</exception>
     public static async Task BeginAsync(Change change, FightOrder order, string stage, ContentHash config, ulong seed, IReadOnlyList<BattleUnit> team, ulong startHash, int paid)

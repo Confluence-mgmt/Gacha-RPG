@@ -1,6 +1,7 @@
 using Game.Contracts;
 using Game.Server.Hosting;
 using Game.Server.Daily;
+using Game.Server.Data;
 using Game.Server.Privacy;
 using Game.Server.Rooms;
 using Game.Server.Tests.Battles;
@@ -132,6 +133,126 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         await server.AgeAsync(TimeSpan.FromDays(31));
         await server.Server.Services.GetRequiredService<RoomJob>().CleanAsync(default);
         Assert.Equal(0L, await ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM room_fights"));
+    }
+
+    /// <summary>The account of a guest goes after the room has looked at everybody: before the start takes hold of it, the start is refused.</summary>
+    [Fact]
+    public async Task AGuestIsGoneWhenTheFightBegins()
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var players = await server.PlayersAsync(2);
+        await server.RoomAsync("r_rats", players);
+        server.Knobs.InTheStart = () => EraseAsync(server, players[1].Id);
+        await server.ReadyAsync(players);
+        await server.PassAsync(3_100);
+        await server.UntilAsync(() => players[0].Room!.Problem is not null);
+        Assert.Equal((RoomsErrorCodes.Changed, RoomServer.FullEnergy, 0L), (players[0].Room!.Problem, await players[0].EnergyAsync(), await RowsAsync(server, players[1])));
+    }
+
+    /// <summary>And after that the deletion waits for the start, and takes along what it has written.</summary>
+    [Fact]
+    public async Task AGuestGoesWhileTheFightBegins()
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var players = await server.PlayersAsync(2);
+        await server.RoomAsync("r_rats", players);
+        await ExecuteAsync(server.Server.Database,
+            """
+            CREATE FUNCTION wait_a_little() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_advisory_xact_lock(777); RETURN NEW; END $$;
+            CREATE TRIGGER wait_a_little BEFORE INSERT ON room_fights FOR EACH ROW EXECUTE FUNCTION wait_a_little()
+            """);
+        Task erase;
+        await using (var connection = await server.Server.Services.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync())
+        {
+            await using var transaction = await connection.BeginTransactionAsync();
+            await using (var hold = new NpgsqlCommand("SELECT pg_advisory_xact_lock(777)", connection, transaction)) await hold.ExecuteNonQueryAsync();
+            await server.ReadyAsync(players);
+            await server.PassAsync(3_100);
+            await server.UntilAsync(() => WaitingAsync().Result == 1, what: "the start is in the middle");
+            erase = EraseAsync(server, players[1].Id);
+            await server.UntilAsync(() => erase.IsCompleted || WaitingAsync().Result == 2, what: "the deletion waits");
+            await transaction.RollbackAsync();
+        }
+        await erase;
+        await server.UntilAsync(() => players[0].Fight is not null);
+        Assert.Equal(0L, await RowsAsync(server, players[1]));
+
+        Task<long> WaitingAsync() => ScalarAsync<long>(server.Server.Database, "SELECT count(DISTINCT pid) FROM pg_locks WHERE NOT granted AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname = current_database())");
+    }
+
+    /// <summary>After an outage the round that pays what is owed can take long. The fights of this server stay alive all the same.</summary>
+    [Fact]
+    public async Task MuchWorkDoesNotHoldUpTheSignOfLife()
+    {
+        await using var server = await RoomServer.StartAsync(postgres, ("Rooms:JobSeconds", "5"));
+        var players = await server.PlayersAsync(2);
+        var (ann, bob) = (players[0], players[1]);
+        await server.RoomAsync("r_rats", ann);
+        await server.FightAsync(ann);
+        await BreakAsync(server, "room_fighters", "NEW.state = 'paid'");
+        await server.UntilAsync(() => ann.Result is not null && server.Keeper.OpenFights.Count == 0, 330);
+        await RepairAsync(server, "room_fighters");
+        var (began, goOn) = (new TaskCompletionSource(), new TaskCompletionSource());
+        server.Knobs.Raids = new SlowRaid(began, goOn.Task);
+        await server.AgeAsync(Later);
+        try
+        {
+            await server.RoomAsync("r_tough", bob);
+            await server.FightAsync(bob);
+            await server.UntilAsync(() => began.Task.IsCompleted, 330, "somebody pays ann");
+            for (var i = 0; i < 3; i++)
+            {
+                var alive = await AliveAsync();
+                await server.UntilAsync(() => AliveAsync().Result > alive, 330, "the next sign of life");
+            }
+        }
+        finally
+        {
+            goOn.SetResult();
+        }
+
+        Task<DateTime> AliveAsync() => ScalarAsync<DateTime>(server.Server.Database, "SELECT alive_at FROM room_fights WHERE payer_id = @me", ("me", bob.Id));
+    }
+
+    private sealed class SlowRaid(TaskCompletionSource began, Task goOn) : IRoomRaids
+    {
+        public bool Has(string raid) => raid == "r_rats";
+
+        public Task<string?> WhyClosedAsync(Func<string, NpgsqlCommand> command, string raid, CancellationToken cancel) => throw new NotSupportedException();
+
+        public Task<RoomRaidRules> RulesAsync(FightOrder order, CancellationToken cancel) => throw new NotSupportedException();
+
+        public Task BeginAsync(Change change, FightOrder order, RoomRaidRules rules) => throw new NotSupportedException();
+
+        public async Task<RoomRaidReward?> WonAsync(Change change, IChangeRequest request, RoomRaidWin win)
+        {
+            began.TrySetResult();
+            await goOn;
+            return null;
+        }
+    }
+
+    private static Task<long> RowsAsync(RoomServer server, RoomPlayer player) => ScalarAsync<long>(server.Server.Database,
+        "SELECT (SELECT count(*) FROM room_fighters WHERE player_id = @me) + (SELECT count(*) FROM event_fights WHERE player_id = @me) + (SELECT count(*) FROM guild_wins WHERE player_id = @me)", ("me", player.Id));
+
+    /// <summary>The payment is forgotten after some days. Somebody has to look.</summary>
+    [Fact]
+    public async Task EnergyThatComesTooLateIsSaidOnce()
+    {
+        var log = new LogCatcher();
+        await using var server = await RoomServer.StartAsync(postgres, log);
+        var ann = await server.PlayerAsync();
+        await server.RoomAsync("r_giant", ann);
+        await server.FightAsync(ann);
+        await BreakAsync(server, "room_fights", "NEW.energy_back IS NOT NULL");
+        await server.ToTheEndAsync(ann);
+        await server.UntilAsync(() => log.Lines.Any(line => line.Contains("still owed the energy", StringComparison.Ordinal)));
+        await RepairAsync(server, "room_fights");
+        await server.AgeAsync(TimeSpan.FromDays(29));
+        await server.RunJobAsync();
+        await server.RunJobAsync();
+        Assert.Equal(0, (await ann.LastAsync())!.EnergyBack);
+        Assert.Contains("too late to give the energy back", Assert.Single(log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal)), StringComparison.Ordinal);
     }
 
     /// <summary>It was full meanwhile, or the payment is not there any more. The app says what really came back, and nobody tries for ever.</summary>

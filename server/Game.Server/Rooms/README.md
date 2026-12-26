@@ -103,11 +103,12 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
 - **Currency of events** (R57): promised to everybody when the energy is taken, for all the energy of the stage, also to guests. It comes in one list with the drops, and a halved win halves it, rounded
   down (R50). If the event or the game goes off after `RoomSwitch` has looked, `EventEarnings` refuses, and the room does what it does for any switch.
 - A raid whose drops nobody could roll or show does not start (`rooms_raid_closed`, and a critical line).
-- Energy that cannot come back (the payment is not there any more, or it would be more than anybody can hold) is one critical line, and `EnergyBack` is 0.
+- An account that is deleted while a room starts: the start holds the logins of the guests (`FOR KEY SHARE`), so either it finds nobody and does not begin, or the deletion waits and takes the new rows too.
+- Energy that cannot come back (the payment is too old or not there any more, or it would be more than anybody can hold) is one critical line, and `EnergyBack` is 0.
 - What fails is tried again after a minute and then ever more rarely. `RoomJob` goes through all that is due, bite by bite, so failures never stand before the others.
 - A win moves the guild's goal on (13.6) for each member who did something in the fight. The table of the guild counts a fight once, whoever reports it.
 
-- The server says every `JobSeconds` that its fights are alive. After `SilentSeconds` without that any other server cancels the fight, and the energy goes
+- The server says every `JobSeconds` that its fights are alive, in a round of its own, so that much work after an outage does not hold it up. After `SilentSeconds` without that any other server cancels the fight, and the energy goes
   back. What is owed for `SilentSeconds` is paid by any server too. Each step works once, whoever does it.
 - The end is told to the players after it is saved. If the database is away the room waits, and a win stays a win.
 - The energy comes back after every fight that was not won: "Failure costs nothing" (13.1). A cancelled one gives nobody a reward.
