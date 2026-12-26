@@ -1,4 +1,4 @@
-"""Our own client for fal.ai: upload, submit, status, result, cancel, download, bill. Python's standard library only.
+"""Our own clients for the two sellers, fal.ai and PixelLab. Python's standard library only, and Pillow for the pictures PixelLab sends.
 
 Written from fal.ai's own pages, read on 2026-12-25:
   queue     https://fal.ai/docs/api-reference/inference-api/index.md and the pages below it
@@ -6,11 +6,19 @@ Written from fal.ai's own pages, read on 2026-12-25:
   headers   https://fal.ai/docs/documentation/model-apis/common-parameters.md
   errors    https://fal.ai/docs/documentation/model-apis/errors.md and request-errors.md
   bills     https://fal.ai/docs/platform-apis/v1/models/billing-events.md
+And from PixelLab's official description, read on 2026-12-26: https://api.pixellab.ai/v2/openapi.json
 
-The one thing that costs money is submit(). It is sent once and never again by itself: fal.ai has no key against double
-requests there. Everything else may be asked again.
+Both also work behind a proxy that adds the real key: urllib takes HTTPS_PROXY from the environment by itself, and
+_trust() takes the proxy's certificate from the usual variables.
+
+The one thing that costs money is submit(). It is sent once and never again by itself: neither seller has a number
+against double requests. Everything else may be asked again.
 """
+import base64
+import binascii
+import io
 import json
+import os
 import re
 import socket
 import ssl
@@ -18,9 +26,13 @@ import time
 from http.client import HTTPException
 from urllib import error, parse, request
 
+from PIL import Image
+
 from . import SETTINGS, Refused, amount, keys
 
 QUEUE, REST, API = "https://queue.fal.run/", "https://rest.fal.ai/", "https://api.fal.ai/"
+LAB = "https://api.pixellab.ai/v2/"
+HOMES = {"fal.ai": ("Key", (QUEUE, REST, API)), "PixelLab": ("Bearer", (LAB,))}  # How each seller wants its key, and where it may go.
 UPLOAD = REST + "storage/upload/initiate?storage_type=fal-cdn-v3"
 LARGEST, LARGEST_ANSWER = 200_000_000, 20_000_000  # bytes of a file, and of an answer in JSON
 LONGEST = 900  # seconds for one whole answer. The timeout of a request is only for each piece of it
@@ -38,6 +50,17 @@ class ProviderError(Exception):
 
     @property
     def passing(self): return self.code in ("not_sent", "no_answer") or self.http in (408, 429) or (self.http or 0) >= 500
+
+
+def _trust():
+    """The usual certificates, and those of a proxy that stands between us and the internet."""
+    trust = ssl.create_default_context()
+    for name in ("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE", "NODE_EXTRA_CA_CERTS"):
+        if os.path.isfile(os.environ.get(name) or ""): trust.load_verify_locations(os.environ[name])
+    return trust
+
+
+def opener(*handlers): return request.build_opener(request.HTTPSHandler(context=_trust()), *handlers)
 
 
 class _StayHere(request.HTTPRedirectHandler):
@@ -84,10 +107,11 @@ def _said(data):
 
 
 class Transport:
-    """The door to the network. The pretend provider has the same two methods."""
+    """The door to the network. The pretend sellers have the same two methods."""
 
-    def __init__(self):
-        self.with_key, self.plain = request.build_opener(_StayHere()), request.build_opener(_OnlyHttps())
+    def __init__(self, seller="fal.ai"):
+        self.seller, (self.scheme, self.homes) = seller, HOMES[seller]
+        self.with_key, self.plain = opener(_StayHere()), opener(_OnlyHttps())
 
     def _ask(self, opener, ask, timeout, limit):
         end = time.monotonic() + LONGEST
@@ -107,11 +131,11 @@ class Transport:
         return data
 
     def api(self, method, url, key, body=None, content_type="application/json", headers=None, timeout=90):
-        """One request, one JSON answer. The key goes to fal.ai's own three addresses and nowhere else."""
+        """One request, one JSON answer. The key goes to the seller's own addresses and nowhere else."""
         if not url.startswith("https://"): raise ProviderError("an address without https", code="odd_address")
-        if key and not url.startswith((QUEUE, REST, API)): raise ProviderError("fal.ai gave an address that is not its own. The key is not sent there", code="odd_address")
+        if key and not url.startswith(self.homes): raise ProviderError(f"{self.seller} gave an address that is not its own. The key is not sent there", code="odd_address")
         head = {"User-Agent": "art-jobs/1", "Accept": "application/json", **(headers or {})}
-        if key: head["Authorization"] = f"Key {key}"
+        if key: head["Authorization"] = f"{self.scheme} {key}"
         if body is not None: head["Content-Type"] = content_type
         data = self._ask(self.with_key, request.Request(url, data=body, method=method, headers=head), timeout, LARGEST_ANSWER)
         if not key: return {}
@@ -126,7 +150,7 @@ class Transport:
         return self._ask(self.plain, request.Request(url, headers={"User-Agent": "art-jobs/1"}), timeout, LARGEST)
 
 
-class Client:
+class _Asking:
     def __init__(self, door, key):
         self.door, self.key = door, key
 
@@ -137,6 +161,12 @@ class Client:
             except ProviderError as e:
                 if not e.passing or e.typed or n == MISSES: raise
                 time.sleep(min(30, 2 ** n))
+
+    def download(self, url): return self._again(lambda: self.door.download(url))
+
+
+class Client(_Asking):
+    """fal.ai."""
 
     def upload(self, name, data, kind):
         def work():
@@ -182,7 +212,19 @@ class Client:
         if not ticket.get("cancelUrl"): raise ProviderError("fal.ai gave no address to cancel at", code="odd_answer")
         return self.door.api("PUT", ticket["cancelUrl"], self.key).get("status") == "OK"
 
-    def download(self, url): return self._again(lambda: self.door.download(url))
+    def file(self, answer, kind):
+        """The bytes the answer speaks of."""
+        files = [answer.get("video")] if kind == "clip" else answer.get("images")
+        place = files[0] if isinstance(files, list) and files else None
+        url = place.get("url") if isinstance(place, dict) else None
+        if not isinstance(url, str): raise ProviderError("the request is done, but the answer names no file", code="no_file", final=True)
+        return self.download(url)
+
+    def cost(self, answer):
+        """What the answer says of its own cost. Some models that bill by tokens name it. The bill has the last word."""
+        used = answer.get("usage")
+        usd = used.get("cost") if isinstance(used, dict) else None
+        return {"reportedUsd": usd} if type(usd) in (int, float) and 0 < usd < 1000 else {}
 
     def bill(self, number, since):
         """What fal.ai took for this request in USD, or None when it does not say (yet). Needs a key with the billing right."""
@@ -192,3 +234,98 @@ class Client:
         mine = [e.get("cost_total") for e in lines if isinstance(e, dict) and e.get("request_id") == number]
         try: return round(sum(amount(v, "a bill") for v in mine), 6) if mine else None
         except Refused: return None
+
+
+class LabClient(_Asking):
+    """PixelLab. Pictures travel inside the request, there is no upload. It has no list of bills: each answer says what it took."""
+
+    def __init__(self, door, key):
+        super().__init__(door, key)
+        self.at_once = {}
+
+    def upload(self, name, data, kind): return {"type": "base64", "base64": base64.b64encode(data).decode(), "format": kind.split("/")[1]}
+
+    def submit(self, path, fields):
+        """The paid step. Sent once. The same three ways to fail as with fal.ai."""
+        try: answer = self.door.api("POST", LAB + path, self.key, json.dumps(fields).encode())
+        except ProviderError as e:
+            e.refused = e.http in NO or e.http == 529  # 529: too many requests, says their description.
+            if e.refused or e.code == "not_sent": raise
+            raise ProviderError(f"{e} (it may have been taken all the same, so it counts as paid)", code="submit_unknown", http=e.http) from None
+        if "keypoints" in answer and "background_job_id" not in answer:  # The skeleton comes at once, without a number.
+            number = f"at-once-{os.urandom(8).hex()}"
+            self.at_once[number] = answer
+            return {"requestId": number}
+        number = answer.get("background_job_id")
+        if not isinstance(number, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", number):
+            raise ProviderError("the answer has no job number (it may have been taken all the same, so it counts as paid)", code="submit_unknown")
+        return {"requestId": number, "statusUrl": f"{LAB}background-jobs/{number}"}
+
+    def result(self, ticket, seconds):
+        if ticket["requestId"] in self.at_once: return self.at_once[ticket["requestId"]]
+        if not ticket.get("statusUrl"): raise ProviderError("this answer came at once and was lost before it was written down", code="lost", final=True)
+        end = time.monotonic() + seconds
+        while True:
+            state = self._again(lambda: self.door.api("GET", ticket["statusUrl"], self.key))
+            if state.get("status") == "completed": break
+            if state.get("status") == "failed":
+                told = state.get("last_response")
+                why = next((told[k] for k in ("error", "detail", "message") if isinstance(told.get(k), str)), "") if isinstance(told, dict) else ""
+                raise ProviderError(f"the job failed. {keys.clean(why)[:300]}", code="failed", final=True)
+            if time.monotonic() > end: raise ProviderError(f"pending_timeout: not ready after {seconds} seconds. It is still on its way", code="pending_timeout")
+            time.sleep(WAIT)
+        last = state.get("last_response")
+        last = last if isinstance(last, dict) else {}
+        return {**last, "usage": state.get("usage") or last.get("usage")}
+
+    def cancel(self, ticket):
+        if not ticket.get("statusUrl"): raise ProviderError("there is nothing to cancel", code="odd_answer")
+        self.door.api("DELETE", ticket["statusUrl"], self.key)
+        return True
+
+    def file(self, answer, kind):
+        """One file. Several pictures (poses by skeleton) become one strip, side by side, without a loss."""
+        if kind == "joints":
+            points = answer.get("keypoints")
+            if not isinstance(points, list) or not points: raise ProviderError("the answer names no joints", code="no_file", final=True)
+            return (json.dumps({"keypoints": points}, indent=1) + "\n").encode()
+        found = answer.get("images") or [answer[k] for k in ("image", "image_url", "url") if answer.get(k)][:1]
+        pictures = [self._picture(p) for p in found] if isinstance(found, list) else []
+        if not pictures or None in pictures:
+            # Paid, and their description does not say how each answer looks. So it stays waiting: mend this and resume.
+            fault = ProviderError("the job is done, but we do not understand its answer. It is kept in artifacts/art/answers", code="odd_answer")
+            fault.answer = answer
+            raise fault
+        if len(pictures) == 1: return pictures[0]
+        opened = [Image.open(io.BytesIO(p)).convert("RGBA") for p in pictures]
+        if len({p.size for p in opened}) > 1: raise ProviderError("the pictures of one job differ in size", code="odd_answer")
+        wide, high = opened[0].size
+        strip, out = Image.new("RGBA", (wide * len(opened), high)), io.BytesIO()
+        for i, p in enumerate(opened): strip.paste(p, (i * wide, 0))
+        strip.save(out, "PNG")
+        return out.getvalue()
+
+    def _picture(self, found):
+        """A picture in any of the forms their description names: base64, a data address, raw pixels or an address."""
+        shape = found if isinstance(found, dict) else {}
+        text = next((shape[k] for k in ("base64", "image_url", "url") if isinstance(shape.get(k), str)), None) if shape else found
+        if not isinstance(text, str) or not text: return None
+        if text.startswith("https://"): return self.download(text)
+        try: data = base64.b64decode(text.split(",", 1)[1] if text.startswith("data:") else text, validate=True)
+        except (ValueError, IndexError, binascii.Error): return None
+        if shape.get("type") == "rgba_bytes":
+            wide = shape.get("width")
+            if type(wide) is not int or wide < 1 or not data or len(data) % (4 * wide): return None
+            out = io.BytesIO()
+            Image.frombytes("RGBA", (wide, len(data) // (4 * wide)), data).save(out, "PNG")
+            return out.getvalue()
+        return data
+
+    def cost(self, answer):
+        """This is their bill. On a plan they count generations and not dollars. Then what we held stays held."""
+        used = answer.get("usage")
+        if not isinstance(used, dict): return {}
+        usd, made = used.get("usd"), used.get("generations")
+        real = lambda v: type(v) in (int, float) and 0 <= v < 1000
+        if used.get("type") == "generations" or not real(usd): return {"generations": made} if real(made) else {}
+        return {"actual_usd": round(usd, 6)} if usd else {}

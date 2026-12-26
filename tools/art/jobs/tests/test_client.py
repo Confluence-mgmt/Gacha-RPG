@@ -82,6 +82,18 @@ def on_the_web(fal, faults=None):
     return door
 
 
+def OnTheWebLab(lab):
+    """The real Transport for PixelLab, with a pretend web below it."""
+    door, web = Transport("PixelLab"), LabWeb(lab)
+    for opener in (door.with_key, door.plain): opener.add_handler(web)
+    door.web = web
+    return door
+
+
+class LabWeb(Web):
+    def real(self, method, url, head, body): return json.dumps(self.fal.api(method, url, KEY, body)).encode()
+
+
 class Skills(Case):
     def test_art_no_third_party_skill(self):
         self.assertFalse((JOBS.parent / "forge").exists())
@@ -235,7 +247,7 @@ class Offline(OverTheWeb):
                               ({"model": "fal-ai/veo3.1/first-last-frame-to-video", "seconds": 4}, "only for actions that loop"), ({"model": "minimax/h3/image-to-video", "seconds": 5}, "no known price")):
             self.refused(words, self.studio().plan, self.job(**change))
         for model, row in models.MODELS.items():  # every model we list can really be asked
-            if row["kind"] == "still": continue
+            if row["kind"] != "clip": continue  # The others are asked in test_poses.py.
             size = next(iter(row["usd_per_second"])).replace("*", "720p")
             job = self.job(model=model, action="idle", seconds=row["seconds"][0], resolution=size)
             self.studio().plan(job)

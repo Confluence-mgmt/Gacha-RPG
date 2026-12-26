@@ -9,9 +9,11 @@ CELL, COLS, GAP, HEAD = 150, 12, 4, 26
 BACK = {"grey": (112, 112, 118), "dark": (24, 22, 30), "light": (238, 236, 230)}
 
 
-def ask(name, row):
+def ask(name, row, poses=False):
     """What no script can judge, in words, for the one who looks at the sheet."""
     every = "On every frame: hands, weapon, eyes and costume the same as in the still?"
+    if poses and row["hits"]:
+        return [f"Is each pose strong as a picture by itself (held_poses.png)? Does it lean away from the enemy, to the right, before the strike? Is there no light or arc painted into it? {every}"]
     if row["hits"]:
         still = " and ".join(f"{a} to {b}" for _, a, b in stands(row))
         return [f"Does the wind-up (up to {row['smear'] - 1}) lean away from the enemy, to the right? Frames {still} stand still: is that pose strong as a picture by itself (held_poses.png)?",
@@ -20,9 +22,9 @@ def ask(name, row):
     return [f"Does it have weight? {every}"]
 
 
-def marks_of(row, source, color):
+def marks_of(row, source, color, shows="clip"):
     """For each frame its words, with the clip's frame it shows, and the colour of its border, if it has one."""
-    return [(f"{i} {phase_of(row, i)} (clip {n})", "red" if i in row["hits"] else color if i == row.get("smear") else "deepskyblue" if row["loop"] and i == row["loop_from"] else None)
+    return [(f"{i} {phase_of(row, i)} ({shows} {n})", "red" if i in row["hits"] else color if i == row.get("smear") else "deepskyblue" if row["loop"] and i == row["loop_from"] else None)
             for i, n in enumerate(source, 1)]
 
 
@@ -61,13 +63,13 @@ def contact_sheet(path, title, master, actions, timing, reports, figure, firsts,
     blocks = [("approved still", "", still_notes, look, [(cell(master, BACK[b]), b, None) for b in ("grey", "dark", "light")] + [(outline(master), "120 px", None)])]
     for name, frames in actions.items():
         row, key = timing[name], frames[timing[name]["hits"][0] - 1 if timing[name]["hits"] else len(frames) // 2]
-        cells = [(cell(f, BACK["grey"]), *mark) for f, mark in zip(frames, marks_of(row, reports[name]["source_frames"], color))]
+        cells = [(cell(f, BACK["grey"]), *mark) for f, mark in zip(frames, marks_of(row, reports[name]["source_frames"], color, reports[name].get("shows", "clip")))]
         cells += [(cell(key, BACK["dark"]), "dark", None), (cell(key, BACK["light"]), "light", None), (outline(key), "120 px", None)]
         place = reports[name]["worst_place"]
         cells += [(close(master, place), "still 200%", None), (close(firsts[name], place), "first pose 200%", None)]
         bad = [c for c in reports[name]["checks"] if not c["ok"]]
         blocks.append((f"{name}   {row['frames']} frames" + (f", hit {row['hits'][0]}" if row["hits"] else "") + (", loop" if row["loop"] else ""),
-                       "; ".join(f"{c['check']}: {c['say']}" for c in bad), reports[name]["notes"], ask(name, row), cells))
+                       "; ".join(f"{c['check']}: {c['say']}" for c in bad), reports[name]["notes"], ask(name, row, "shows" in reports[name]), cells))
     height = sum(HEAD * (1 + len(notes) + len(look)) + -(-len(c) // COLS) * (CELL + GAP) + 10 for _, _, notes, look, c in blocks) + 40
     sheet = Image.new("RGB", (COLS * (CELL + GAP) + GAP, height), (58, 58, 64))
     draw = ImageDraw.Draw(sheet)
@@ -75,7 +77,7 @@ def contact_sheet(path, title, master, actions, timing, reports, figure, firsts,
     y = 40
     for name, bad, notes, look, cells in blocks:
         draw.text((8, y + 3), name, font=font, fill="white")
-        if name != "approved still": draw.text((330, y + 3), bad or "script checks passed", font=font, fill="salmon" if bad else "lightgreen")
+        if name != "approved still": draw.text((330, y + 3), bad or ("held poses: only an eye can judge them" if "shows" in reports.get(name.split()[0], {}) else "script checks passed"), font=font, fill="salmon" if bad else "lightgreen")
         y += HEAD
         for words in ["Look here: " + n for n in notes] + look:
             draw.text((8, y + 3), words, font=font, fill="gold" if words.startswith("Look here") else "white"); y += HEAD

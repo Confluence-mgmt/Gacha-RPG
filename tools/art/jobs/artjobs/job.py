@@ -1,11 +1,10 @@
-"""Runs one job: one approved still and one action, or one still from words and references. One paid request at most.
+"""Runs one job of one of the kinds in KINDS, such as one still, one clip or one pose. One paid request at most.
 
 Order matters. Everything that can say no comes before the first request. The money is held in the ledger before anything
 is sent, and every later step is written into the ledger before our record follows. So the ledger is right after a crash at
 any point, and the record is made to follow it (_sync).
 """
 import hashlib
-import io
 import json
 import os
 import re
@@ -17,15 +16,35 @@ from PIL import Image
 
 from . import JOBS, PROJECT, SETTINGS, Refused, guard, keys, models, provider, record, terms
 from .ledger import Ledger
-from .pretend import KEY, PretendFal
-from .provider import Client, ProviderError
+from .pretend import KEY, PretendFal, PretendLab
+from .provider import Client, LabClient, ProviderError
 
 LIMITS, ACTIONS = SETTINGS["limits"], SETTINGS["actions"]
 FIELDS = {"unit": str, "action": str, "still": str, "motion": str, "seconds": int, "model": str, "resolution": str, "level": int}
 STILL_FIELDS = {"kind": str, "unit": str, "name": str, "prompt": str, "references": list, "model": str, "resolution": str, "shape": str, "level": int}
+PLACE = {"kind": str, "unit": str, "action": str, "pose": str}
+# Each kind of job: the folder of its results, its fields, and the field with its words, if it has any.
+#   pose     one change to the approved still. Always from the still, never from the pose before
+#   repair   one change under a mask, to a pose that was made
+#   pixels   a large picture turned into pixels with the colors of the still
+#   joints   where the joints of the still are, for poses by skeleton
+KINDS = {
+    "clip": ("clips", FIELDS, "motion"),
+    "still": ("still", STILL_FIELDS, "prompt"),
+    "pose": ("poses", {**PLACE, "still": str, "change": str, "model": str, "resolution": str, "level": int}, "change"),
+    "repair": ("repairs", {**PLACE, "picture": str, "boxes": list, "change": str, "model": str, "resolution": str, "level": int}, "change"),
+    "pixels": ("pixels", {**PLACE, "picture": str, "still": str, "model": str, "level": int}, None),
+    "joints": ("joints", {"kind": str, "unit": str, "name": str, "still": str, "model": str, "level": int}, None),
+}
+# May be left out. trial: a short name of the way that is tried. guide: a recorded picture that shows only where the limbs are.
+# joints and looks: for poses by skeleton.
+MORE = {**dict.fromkeys(KINDS, {"trial": str}), "pose": {"trial": str, "guide": str, "joints": dict, "looks": str}}
+STARTS = {"clip": {"resolution": "720p"}, "still": {"resolution": "1K", "shape": "auto", "references": []}, "pose": {"resolution": "2K"}, "repair": {"resolution": "2K"}}
+KEYS = {"fal.ai": "FAL_KEY", "PixelLab": "PIXELLAB_KEY"}
 # Refusals before the provider took the request (no request number) that say nothing about the action, such as a wrong key.
 NOT_A_TRY = {"auth", "quota", "rate_limit", "entitlement", "invalid_request", "not_sent", "no_key"}
-KINDS = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}
+FORMATS = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}
+ENDINGS = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
 
 
 def code_sha256():
@@ -39,43 +58,53 @@ def load(path):
     try: job = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as e: raise Refused(f"{path}: not a job file that can be read ({type(e).__name__})") from None
     if not isinstance(job, dict): raise Refused(f"{path}: a job is one JSON object")
-    still = "kind" in job
-    if still and job["kind"] != "still": raise Refused(f"{path}: kind is \"still\", or left out for a clip")
-    fields = STILL_FIELDS if still else FIELDS
-    job = {**({"resolution": "1K", "shape": "auto", "references": []} if still else {"resolution": "720p"}), "level": 0, **job}
-    odd, missing = sorted(set(job) - set(fields)), sorted(set(fields) - set(job))
+    kind = job.get("kind", "clip")
+    if not isinstance(kind, str) or kind not in KINDS or "kind" in job and kind == "clip":
+        raise Refused(f"{path}: kind is \"still\", {', '.join(k for k in KINDS if k not in ('clip', 'still'))}, or left out for a clip")
+    still, fields, more = kind == "still", KINDS[kind][1], MORE[kind]
+    job = {**STARTS.get(kind, {}), "level": 0, **job}
+    odd, missing = sorted(set(job) - set(fields) - set(more)), sorted(set(fields) - set(job))
     if odd: raise Refused(f"{path}: unknown fields: {', '.join(odd)}")
     if missing: raise Refused(f"{path}: missing fields: {', '.join(missing)}")
-    wrong = [k for k, kind in fields.items() if type(job[k]) is not kind or job[k] == ""]
+    wrong = [k for k, what in {**fields, **more}.items() if k in job and (type(job[k]) is not what or job[k] == "")]
     if still and any(not isinstance(r, str) or not r for r in job["references"]): wrong.append("references")
     if wrong: raise Refused(f"{path}: wrong or empty: {', '.join(wrong)}")
     if not re.fullmatch(r"[a-z][a-z0-9_]{1,30}", job["unit"]): raise Refused(f"{path}: unit is a plain id such as u01")
-    if still and not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", job["name"]): raise Refused(f"{path}: name is a plain id such as battle")
-    if not still and job["action"] not in ACTIONS: raise Refused(f"{path}: action is one of {', '.join(ACTIONS)}")
-    if job["level"] not in (0, 1): raise Refused(f"{path}: level is 0, or 1 for the simplified {'picture' if still else 'action'}")
+    for name, such in (("name", "battle"), ("pose", "wind_up"), ("trial", "a")):
+        if name in job and not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", job[name]): raise Refused(f"{path}: {name} is a plain id such as {such}")
+    if kind == "repair" and not (job["boxes"] and all(isinstance(b, list) and len(b) == 4 and all(type(n) is int and n >= 0 for n in b) and b[2] and b[3] for b in job["boxes"])):
+        raise Refused(f"{path}: boxes is a list of [x, y, width, height] in pixels of the picture, the parts that may change")
+    if "action" in job and job["action"] not in ACTIONS: raise Refused(f"{path}: action is one of {', '.join(ACTIONS)}")
+    if job["level"] not in (0, 1): raise Refused(f"{path}: level is 0, or 1 for the simplified {'action' if kind == 'clip' else 'picture'}")
     return job
 
 
 def kind_of(job): return job.get("kind", "clip")
-def what_of(job): return job["name"] if kind_of(job) == "still" else job["action"]
-def place_of(job): return ("still/" if kind_of(job) == "still" else "clips/") + what_of(job)
-def words_of(job): return job["prompt"] if kind_of(job) == "still" else job["motion"]
+def what_of(job): return job["action"] if kind_of(job) == "clip" else job["name"] if "name" in job else "-".join([*([job["trial"]] if "trial" in job else []), job["action"], job["pose"]])
+def place_of(job): return f"{KINDS[kind_of(job)][0]}/{what_of(job)}"
+def words_of(job): return job.get(KINDS[kind_of(job)][2] or "-", "")
 def loops(job): return bool(kind_of(job) == "clip" and ACTIONS[job["action"]].get("loop"))
 
 
 def prompt_of(job):
     if kind_of(job) == "still": return job["prompt"].strip()
     fixed = SETTINGS["prompt"]
+    if kind_of(job) == "pose":
+        if "joints" in job: return ""  # Skeletons speak for themselves. looks and change go along as fields of their own.
+        return "\n".join([fixed["pose"]["start"] + job["change"].strip(), *([fixed["pose"]["guide"]] if "guide" in job else []), *fixed["pose"]["always"]])
+    if kind_of(job) == "repair": return "\n".join([fixed["pose"]["repair"] + job["change"].strip(), fixed["pose"]["always"][-1]])
+    if kind_of(job) in ("pixels", "joints"): return ""
     return "\n".join([job["motion"].strip(), fixed["loop" if loops(job) else "once"], *fixed["always"]])
 
 
 class Studio:
     """One project folder. A pretend run writes to artifacts/, which git ignores, and has its own ledger."""
 
-    def __init__(self, root=PROJECT, pretend=False, fal=None, get=terms.fetch):
+    def __init__(self, root=PROJECT, pretend=False, fal=None, get=terms.fetch, lab=None):
         self.root, self.pretend, self.get = Path(root).resolve(), pretend, get
         self.home = self.root / ("artifacts/art/pretend" if pretend else "art-src") / "units"
         self.fal = fal or (PretendFal() if pretend else provider.Transport())
+        self.lab = lab or (PretendLab() if pretend else provider.Transport("PixelLab"))
 
     # ---- what was done and spent so far
 
@@ -85,25 +114,28 @@ class Studio:
     def records(self, unit="*", kind="*"):
         return {p: record.read(p) for p in sorted(self.home.glob(f"{unit}/{kind}/**/asset.json"))}
 
-    def spent(self, unit):
-        """Summed by reservation, whose number is never used twice, from ledger and record. A lost or deleted file never frees money."""
-        lines, clips = {k: v for k, v in self.ledger(unit).entries().items() if v["status"] != "not_sent"}, {}
+    def spent(self, unit, trial=False):
+        """trial: only what belongs to the trial. Summed by reservation, whose number is never used twice, from ledger and record. A lost or deleted file never frees money."""
+        lines, clips, of_trial = {k: v for k, v in self.ledger(unit).entries().items() if v["status"] != "not_sent"}, {}, set()
         for number, line in lines.items():
             usd = line.get("actualUsd")
-            if usd is None: usd = 0 if line["status"] == "failed" else line.get("reservedUsd")
+            if usd is None: usd = 0 if line["status"] == "failed" else line.get("reportedUsd", line.get("reservedUsd")) if line["status"] == "done" else line.get("reservedUsd")
+            if line.get("trial"): of_trial.add(number)
             clips[number] = record.amount(usd, f"ledger of {unit}: the cost of {line['jobDir']}")
         by_hand = 0
         for paper, about in self.made(unit).items():
             usd = record.amount((about.get("cost") or {}).get("usd", 0), f"{paper}: cost.usd")
             if about.get("kind") == "still" and not about.get("reservation"): by_hand += usd; continue  # put there with run.sh still
             number = about.get("reservation") or str(paper)
+            if about.get("trial"): of_trial.add(number)
             # A bill beats what was only held. In every other case the higher one counts.
             only_held = about["cost"]["state"] == "billed" and lines.get(number, {}).get("actualUsd") is None
             clips[number] = usd if only_held else max(usd, clips.get(number, 0))
+        if trial: return round(sum(usd for number, usd in clips.items() if number in of_trial), 6)
         return round(sum(clips.values()) + by_hand, 6)
 
     def made(self, unit):
-        return {**self.records(unit, "clips"), **self.records(unit, "still")}
+        return {p: r for folder, _, _ in KINDS.values() for p, r in self.records(unit, folder).items()}
 
     def units(self):
         return sorted(p.name for p in self.home.glob("*") if p.is_dir())
@@ -113,7 +145,7 @@ class Studio:
 
     def tries(self, unit, what, level, kind="clip"):
         """Counted by reservation as well, from the ledger and from the records."""
-        place = ("still/" if kind == "still" else "clips/") + what
+        place = f"{KINDS[kind][0]}/{what}"
 
         def used(name, status, code):
             if not name.startswith(f"level-{level}-"): return False
@@ -124,51 +156,88 @@ class Studio:
 
     # ---- everything that can say no
 
+    def _approved_still(self, name, unit):
+        still = guard.check_picture(self.root, name, "still")
+        if not record.approved(still): raise Refused(f"still: {name} is not approved yet. run.sh review <its asset.json> --verdict approved --by founder --why \"...\"")
+        if still.get("kind") != "still": raise Refused(f"still: {name} is recorded as a {still.get('kind')}, not as a still")
+        if still.get("unit") != unit: raise Refused(f"still: {name} shows {still.get('unit')}, the job is for {unit}")
+        if still.get("pretend") and not self.pretend: raise Refused("still: this is a pretend picture, no money is spent on it")
+        return still
+
+    def _no_pose_inside(self, about, name):
+        """A still that was itself made from a pose would bring back the drift, one step later."""
+        for ref in about.get("references") or []:
+            source = record.read((self.root / ref["path"]).parent / "asset.json")
+            if source.get("kind") in ("pose", "repair", "pixels"): raise Refused(f"still: {name} was made from the pose {ref['path']}. Every pose starts from the first still, or the figure drifts")
+            self._no_pose_inside(source, name)
+
+    def _own_picture(self, name, unit, slot, kinds):
+        about = guard.check_picture(self.root, name, slot)
+        if about.get("kind") not in kinds: raise Refused(f"{slot}: {name} is recorded as a {about.get('kind')}. This takes: {', '.join(kinds)}")
+        if about.get("unit") != unit: raise Refused(f"{slot}: {name} shows {about.get('unit')}, the job is for {unit}")
+        if about.get("pretend") and not self.pretend: raise Refused(f"{slot}: {name} is a pretend picture, no money is spent on it")
+
+    def _pictures(self, job):
+        """The recorded pictures of a pose, a repair and the like."""
+        kind, unit = kind_of(job), job["unit"]
+        if "trial" not in job and LIMITS["trial_open"]: raise Refused('the trial of the ways is still open, so its limit counts: name the way, as "trial": "a"')
+        if "still" in job: self._no_pose_inside(self._approved_still(job["still"], unit), job["still"])
+        if "picture" in job: self._own_picture(job["picture"], unit, "picture", ("pose", "repair", "pixels") if kind == "repair" else ("pose", "repair", "still"))
+        if "guide" in job: self._own_picture(job["guide"], unit, "guide", ("guide",))
+        if kind == "repair":
+            with Image.open(self.root / job["picture"]) as img: wide, high = img.size
+            if any(x + w > wide or y + h > high for x, y, w, h in job["boxes"]): raise Refused(f"boxes: one lies outside the picture of {wide} x {high}")
+        return [job[k] for k in ("picture", "still", "guide") if k in job]
+
     def check(self, job):
         """Gives (the pictures that go along, the prompt, the used tries). Raises Refused with the way out."""
         unit, what, place, level, kind = job["unit"], what_of(job), place_of(job), job["level"], kind_of(job)
-        for name in ("usd_per_unit", "usd_total"): record.amount(LIMITS[name], f"settings.json: {name}")
-        if type(LIMITS["tries"]) is not int or LIMITS["tries"] < 0: raise Refused(f"settings.json: tries must be a whole number, 0 or more. It is {LIMITS['tries']!r}")
+        for name in ("usd_per_unit", "usd_total", "usd_trial"): record.amount(LIMITS[name], f"settings.json: {name}")
+        for name in ("tries", "tries_trial"):
+            if type(LIMITS[name]) is not int or LIMITS[name] < 0: raise Refused(f"settings.json: {name} must be a whole number, 0 or more. It is {LIMITS[name]!r}")
         guard.check_text(unit, "unit")
-        said = "prompt" if kind == "still" else "motion"
-        guard.check_text(words_of(job), said)
-        guard.check_sameness(words_of(job), said)
+        said = KINDS[kind][2]
+        for field in (said, "looks"):
+            if field in job: guard.check_text(job[field], field); guard.check_sameness(job[field], field)
+        for field in ("pose", "name", "trial"):
+            if field in job: guard.check_text(job[field], field)
         if kind == "still":
-            guard.check_text(what, "name")
             for name in job["references"]:
                 paper = guard.check_picture(self.root, name, "reference")
                 if paper.get("pretend") and not self.pretend: raise Refused(f"reference: {name} is a pretend picture, no money is spent on it")
             pictures = job["references"]
             if (self.home / unit / place / "asset.json").exists(): raise Refused(f"{unit}/{place} holds a picture that was put there with run.sh still. Take another name")
-        else:
-            still = guard.check_picture(self.root, job["still"], "still")
-            if not record.approved(still): raise Refused(f"still: {job['still']} is not approved yet. run.sh review <its asset.json> --verdict approved --by founder --why \"...\"")
-            if still.get("kind") != "still": raise Refused(f"still: {job['still']} is recorded as a {still.get('kind')}, not as a still")
-            if still.get("unit") != unit: raise Refused(f"still: {job['still']} shows {still.get('unit')}, the job is for {unit}")
-            if still.get("pretend") and not self.pretend: raise Refused("still: this is a pretend picture, no money is spent on it")
+        elif kind == "clip":
+            self._approved_still(job["still"], unit)
             pictures = [job["still"]]
+        else: pictures = self._pictures(job)
         waiting = [e["jobDir"] for e in self._entries(unit, place).values() if e["status"] == "reserved"]
         if waiting: raise Refused(f"{unit}/{waiting[0]} was sent and has not come back yet. First: run.sh resume <job file>, it costs nothing. If the provider has lost it: run.sh close <job file>")
         made = self.records(unit, place)
         good = [p.parent.name for p, r in made.items() if record.approved(r)]
         if good: raise Refused(f"{unit} {what} already has an approved {kind}: {good[0]}. Reject that one first if it must be made again")
         used = self.tries(unit, what, level, kind)
-        if used >= LIMITS["tries"]:
-            if kind == "still": raise Refused(f"{unit} {what}: {used} tries are used up. Simplify the picture: write a simpler prompt" + (" and set \"level\": 1" if level == 0 else " under a new name, or draw it over by hand"))
+        if used >= self._most(job):
+            if kind != "clip": raise Refused(f"{unit} {what}: {used} tries are used up. Simplify the picture: write a simpler prompt" + (" and set \"level\": 1" if level == 0 else " under a new name, or draw it over by hand"))
             if level == 0:
                 raise Refused(f"{unit} {what}: {used} tries are used up. Simplify the action: write a simpler motion and set \"level\": 1 (spec 15.4)")
             raise Refused(f"{unit} {what}: {used} tries are used up, also for the simplified action. Use the fallback in 15.7 of the spec")
-        if level == 1 and any(r.get("level") == 0 and guard.words(r[said]) == guard.words(words_of(job)) for r in made.values()):
-            raise Refused(f"{unit} {what}: \"level\": 1 means a simpler {'picture' if kind == 'still' else 'action'}, but the {said} is the same text as before. Simplify it")
+        if level == 1 and said and any(r.get("level") == 0 and guard.words(r[said]) == guard.words(words_of(job)) for r in made.values()):
+            raise Refused(f"{unit} {what}: \"level\": 1 means a simpler {'action' if kind == 'clip' else 'picture'}, but the {said} is the same text as before. Simplify it")
         prompt = prompt_of(job)
         models.check(job, kind, prompt, [self.root / p for p in pictures], loops(job))
         return pictures, prompt, used
 
+    @staticmethod
+    def _most(job): return LIMITS["tries_trial" if "trial" in job else "tries"]
+
     def _afford(self, job, price):
         unit = job["unit"]
-        if price is None: raise Refused(f"there is no known price for {job['model']} at {job['resolution']}, so the budget cannot be kept. Take another model")
+        if price is None: raise Refused(f"there is no known price for {job['model']} at {job.get('resolution', 'this size')}, so the budget cannot be kept. Take another model")
         record.amount(price, "the price")
-        for spent, limit, what in ((self.spent(unit), LIMITS["usd_per_unit"], unit), (sum(map(self.spent, self.units())), LIMITS["usd_total"], "all units together")):
+        rows = [(self.spent(unit), LIMITS["usd_per_unit"], unit), (sum(map(self.spent, self.units())), LIMITS["usd_total"], "all units together")]
+        if "trial" in job: rows.append((sum(self.spent(u, trial=True) for u in self.units()), LIMITS["usd_trial"], "the trial"))
+        for spent, limit, what in rows:
             if spent + price > limit + 1e-9:
                 raise Refused(f"budget: {what} used {spent:.2f} of {limit:.2f} USD, this {kind_of(job)} costs {price:.2f}. Nothing was sent")
 
@@ -176,11 +245,11 @@ class Studio:
 
     def plan(self, job):
         """What a paid run would do. Sends nothing, writes nothing."""
-        _, prompt, used = self.check(job)
-        price = models.estimate(job, kind_of(job))
+        pictures, prompt, used = self.check(job)
+        price = models.estimate(job, kind_of(job), prompt, [self.root / p for p in pictures])
         self._afford(job, price["usd"])
-        return {"unit": job["unit"], "action" if kind_of(job) == "clip" else "still": what_of(job), "try": used + 1, "of": LIMITS["tries"], "model": job["model"], "usd": price["usd"],
-                "price": price["basis"], "unit_spent_usd": self.spent(job["unit"]), "unit_limit_usd": LIMITS["usd_per_unit"], "prompt": prompt}
+        return {"unit": job["unit"], "action" if kind_of(job) == "clip" else kind_of(job): what_of(job), "try": used + 1, "of": self._most(job), "model": job["model"], "usd": price["usd"],
+                "price": price["basis"], "unit_spent_usd": self.spent(job["unit"]), "unit_limit_usd": LIMITS["usd_per_unit"], "prompt": prompt, "pictures": pictures}
 
     def _alone(self, job):
         """run, resume, close and cancel: one living process for each job. A job on its way is never taken for a dead one."""
@@ -192,23 +261,25 @@ class Studio:
     def _run(self, job):
         with record.lock(self.root) as release:
             plan = self.plan(job)
-            key, kind, unit = self._key(), kind_of(job), job["unit"]
+            kind, unit, seller = kind_of(job), job["unit"], models.seller(job["model"])
+            key = self._key(seller)
             price = "pretend" if self.pretend else terms.check_price(job["model"], self.get)
             paper = {"read_on": record.now()[:10], "note": "pretend run: nothing was bought, no terms apply"} if self.pretend else terms.read(self.root, job["model"], self.get)
             names = [p.name for p in (self.home / unit / place_of(job)).glob("level-*-*")] + [e["jobDir"] for e in self._entries(unit, place_of(job)).values()]
             number = 1 + max([int(n.rsplit("-", 1)[1]) for n in names] or [0])  # A deleted folder never gives its number back.
             out = self.home / unit / place_of(job) / f"level-{job['level']}-{number}"
-            pictures = job["references"] if kind == "still" else [job["still"]]
+            pictures = plan["pictures"]
             # Read once: what is recorded here and what is sent below are the same bytes.
             sent = [(self.root / p, (self.root / p).read_bytes()) for p in pictures]
-            about = {"schema": "asset.v1", "kind": kind, "unit": unit, **({"name": job["name"]} if kind == "still" else {"action": job["action"]}), "level": job["level"], "try": plan["try"], "file": None,
-                     "tool": {"name": "tools/art/jobs, our own", "code_sha256": code_sha256()}, "provider": "fal.ai", "model": job["model"],
-                     **({} if kind == "still" else {"motion": job["motion"]}), "prompt": plan["prompt"], "date": record.now(), "terms": paper,
-                     "settings": {k: job[k] for k in (("resolution", "shape") if kind == "still" else ("seconds", "resolution"))},
+            views = models.views(job, kind, sent)
+            about = {"schema": "asset.v1", "kind": kind, "unit": unit, **{k: job[k] for k in ("name", "action", "pose", "trial") if k in job}, "level": job["level"], "try": plan["try"], "file": None,
+                     "tool": {"name": "tools/art/jobs, our own", "code_sha256": code_sha256()}, "provider": seller, "model": job["model"],
+                     **({KINDS[kind][2]: words_of(job)} if kind not in ("still", "pixels", "joints") else {}), "prompt": plan["prompt"], "date": record.now(), "terms": paper,
+                     "settings": {k: job[k] for k in ("seconds", "resolution", "shape", "looks", "joints") if k in job}, "sent": [did for _, _, did in views],
                      "references": [{"path": p, "sha256": hashlib.sha256(data).hexdigest()} for p, (_, data) in zip(pictures, sent)],
                      "request_id": None, "reservation": None, "outcome": "sent", "ledger_status": "reserved", "cost": {"usd": plan["usd"], "state": "held", "estimate_usd": plan["usd"], "basis": f"{plan['price']}; {price}"},
                      "review": None, "changes": [], "pretend": self.pretend}
-            about["reservation"] = self.ledger(unit).reserve({"jobDir": out.relative_to(self.home / unit).as_posix(), "provider": "fal", "model": job["model"], "kind": kind, "reservedUsd": plan["usd"]})
+            about["reservation"] = self.ledger(unit).reserve({"jobDir": out.relative_to(self.home / unit).as_posix(), "provider": {"fal.ai": "fal"}.get(seller, "pixellab"), "model": job["model"], "kind": kind, "reservedUsd": plan["usd"], **({"trial": job["trial"]} if "trial" in job else {})})
             try:
                 out.mkdir(parents=True)
                 record.write(out, about)
@@ -216,37 +287,37 @@ class Studio:
                 self.ledger(unit).commit(about["reservation"], "not_sent", why="our own disk said no")
                 raise
             finally: release()
-        return self._finish(out, about, lambda: self._send(out, about, job, sent, self._client(key)))
+        return self._finish(out, about, lambda: self._send(out, about, job, sent, views, self._client(key, seller)))
 
-    def _key(self):
+    def _key(self, seller):
         if self.pretend: return KEY
-        key, _ = keys.use("FAL_KEY"), keys.use("FAL_BILLING_KEY")  # Both are looked at before anything is sent.
-        if not key: raise Refused("FAL_KEY is not set on this machine. Nothing was sent")
+        name = KEYS[seller]
+        key, _ = keys.use(name), keys.use("FAL_BILLING_KEY") if seller == "fal.ai" else None  # Both are looked at before anything is sent.
+        if not key: raise Refused(f"{name} is not set on this machine. Nothing was sent. Where a proxy adds the real key, any word will do")
         return key
 
-    def _client(self, key):
-        return Client(_Door(self.fal), key)
+    def _client(self, key, seller):
+        return LabClient(_Door(self.lab), key) if seller == "PixelLab" else Client(_Door(self.fal), key)
 
-    def _send(self, out, about, job, sent, client):
+    def _send(self, out, about, job, sent, views, client):
         """The steps with the money. `end` is what a stop at this very moment would mean."""
         ledger, number, kind, end = self.ledger(about["unit"]), about["reservation"], kind_of(job), "not_sent"
         kept = {}
         try:
             urls = []
-            for path, data in sent:
-                with Image.open(io.BytesIO(data)) as img: mime = Image.MIME[img.format]
+            for data, mime, _ in views:
                 # Its place in the list, never its name: nothing of ours is told that need not be.
-                urls.append(client.upload(f"picture-{len(urls) + 1}{path.suffix.lower()}", data, mime))
+                urls.append(client.upload(f"picture-{len(urls) + 1}{ENDINGS.get(mime, '.png')}", data, mime))
             fields = models.body(job, kind, about["prompt"], urls, [p for p, _ in sent], loops(job))
             end = "unknown"
-            ticket = client.submit(job["model"], fields)
+            ticket = client.submit(models.address(job, kind), fields)
             if any(e.get("requestId") == ticket["requestId"] for unit in self.units() for e in self.ledger(unit).entries().values()):
-                raise ProviderError("fal.ai answered with the number of an older request. Whether this one was taken is not known, so it counts as paid", code="double_answer")
+                raise ProviderError("the seller answered with the number of an older request. Whether this one was taken is not known, so it counts as paid", code="double_answer")
             kept = {"requestId": ticket["requestId"]}  # Whatever stops us now, the number goes along.
             try: ledger.note(number, **ticket)
             except (OSError, Refused) as e:
-                raise ProviderError(f"fal.ai took this as request {ticket['requestId']}, but our ledger could not be written ({type(e).__name__}: {e}). "
-                                    "Write the number down: the request history of fal.ai still has the file", code="not_written") from None
+                raise ProviderError(f"{about['provider']} took this as request {ticket['requestId']}, but our ledger could not be written ({type(e).__name__}: {e}). "
+                                    "Write the number down: the seller still has the file for a while", code="not_written") from None
             end = None  # From here on the ledger knows how to fetch it.
         except ProviderError as e:
             status = "failed" if getattr(e, "refused", False) else "not_sent" if end == "not_sent" or e.code == "not_sent" else "unknown"
@@ -261,25 +332,27 @@ class Studio:
     def _collect(self, out, about, ticket, client, seconds):
         """Waits for the file and puts it in its place. Whole and checked, or not at all."""
         ledger, number = self.ledger(about["unit"]), about["reservation"]
-        file = self._made_file(out)
+        file, cost = self._made_file(out), {}
         if not file:
-            try: answer = client.result(ticket, seconds)
+            try:
+                answer = client.result(ticket, seconds)
+                cost = client.cost(answer)
+                data = client.file(answer, about["kind"])
             except ProviderError as e:
                 # The provider took it and may charge for it. So the money stays held until a bill.
-                if e.final: ledger.commit(number, "unknown", outcome="failed", code=e.code, why=str(e))
+                if e.final: ledger.commit(number, "unknown", outcome="failed", code=e.code, why=str(e), **cost)
+                elif hasattr(e, "answer"): self._keep_answer(ticket["requestId"], e.answer)
                 raise
-            files = [answer.get("video")] if about["kind"] == "clip" else answer.get("images")
-            place = files[0] if isinstance(files, list) and files else None
-            url = place.get("url") if isinstance(place, dict) else None
-            if not isinstance(url, str):
-                ledger.commit(number, "unknown", outcome="failed", code="no_file", why="the answer names no file")
-                raise ProviderError("the request is done, but the answer names no file", code="no_file", final=True)
-            data = client.download(url)
             new = out / ".generated.new"
             with open(new, "wb") as f: f.write(data); f.flush(); os.fsync(f.fileno())
             file = out / f"generated{_ending(new, about['kind'])}"
             os.replace(new, file)
-        ledger.commit(number, "done", sha256=guard.sha256(file))
+        ledger.commit(number, "done", sha256=guard.sha256(file), **cost)
+
+    def _keep_answer(self, number, answer):
+        folder = self.root / "artifacts" / "art" / "answers"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{number}.json").write_text(json.dumps(keys.clean_all(answer), indent=1), encoding="utf-8")
 
     @staticmethod
     def _made_file(out):
@@ -319,8 +392,11 @@ class Studio:
                 for left in ("code", "problem"): now.pop(left, None)
             cost = now["cost"]
             if cost["state"] != "billed":
-                if status in ("done", "unknown", "reserved"): cost.update(usd=cost["estimate_usd"], state="list_price" if status == "done" else "held")
+                if line.get("actualUsd") is not None and about.get("provider") == "PixelLab": cost.update(usd=line["actualUsd"], state="billed", basis="what PixelLab's own answer says it took")
+                elif status == "done" and line.get("reportedUsd") is not None: cost.update(usd=line["reportedUsd"], state="reported")
+                elif status in ("done", "unknown", "reserved"): cost.update(usd=cost["estimate_usd"], state="list_price" if status == "done" else "held")
                 else: cost.update(usd=0.0, state="not_charged")
+            if line.get("generations") is not None: cost["generations"] = line["generations"]
             if status == "done" and file and not now.get("file"): now["file"] = record.file_of(file)
         return record.update(out / "asset.json", work)
 
@@ -375,7 +451,7 @@ class Studio:
         # Deleted by hand. The ledger still holds the money, and there is no record to put the file beside.
         if not (out / "asset.json").is_file(): return self._close(out, number, "its record is gone")
         about = record.read(out / "asset.json")
-        client = self._client(self._key())
+        client = self._client(self._key(about["provider"]), about["provider"])
         return self._finish(out, about, lambda: self._collect(out, about, line, client, seconds))
 
     def cancel(self, job):
@@ -387,9 +463,10 @@ class Studio:
         waiting = self._waiting(job)
         if not waiting: raise Refused(f"{job['unit']} {what_of(job)}: nothing is waiting")
         number, line, out = waiting
-        try: gone = self._client(self._key()).cancel(line)
+        seller = models.seller(line["model"])
+        try: gone = self._client(self._key(seller), seller).cancel(line)
         except ProviderError as e: raise JobFailed(f"not cancelled: {e}. It may be done already: run.sh resume <job file>", e.http) from None
-        if gone: return self._close(out, number, "cancelled while it stood in the queue", "cancelled")
+        if gone: return self._close(out, number, "cancelled", "cancelled")
         raise JobFailed("it is running already and was asked to stop. How it ended: run.sh resume <job file>")
 
     # ---- the true cost
@@ -400,8 +477,9 @@ class Studio:
         fal.ai shows bills only to a key with the billing right, so FAL_BILLING_KEY may be a second, read-only key."""
         self._sync(unit)
         still_open, key = 0, KEY if self.pretend else keys.use("FAL_BILLING_KEY") or keys.use("FAL_KEY")
-        client = self._client(key)
+        client = self._client(key, "fal.ai")
         for paper, about in self.made(unit).items():
+            if about.get("provider") == "PixelLab": continue  # PixelLab says it in its answer and has no list of bills.
             if not about.get("request_id") or about["ledger_status"] == "reserved" or about["cost"]["state"] == "billed": continue
             usd = None
             if key:
@@ -427,11 +505,12 @@ def _ending(path, kind):
             good = video.isOpened() and video.read()[0]
             video.release()
             if good: return ".mp4"
+    elif kind == "joints": return ".json"  # Written by our own client.
     else:
         try:
             with Image.open(path) as img:
                 img.load()
-                if img.format in KINDS: return KINDS[img.format]
+                if img.format in FORMATS: return FORMATS[img.format]
         except (OSError, ValueError, SyntaxError, Image.DecompressionBombError): pass
     raise ProviderError(f"the file that came is not a {kind} that can be read. It is still there: run.sh resume <job file>", code="bad_file")
 

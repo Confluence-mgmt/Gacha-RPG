@@ -26,6 +26,16 @@ ACTION = {
                 and text(e["at"]) for e in v), "a list of objects with frame (a whole number from 1), id and at, nothing else"),
 }
 
+two_points = lambda v: type(v) is list and len(v) == 2 and all(type(p) is list and len(p) == 2 and all(map(number, p)) for p in v)
+POSE = {"picture": (text, "a file name"), "hold": (count, "a number of frames, whole and from 1"), "weapon": (two_points, "two points: the grip and the tip")}
+# A unit in true pixels: key poses that are held, and no clips (ruling R66).
+POSES = {
+    "poses": (lambda v: type(v) is list and v, "a list of objects with picture and, if you like, hold"),
+    "hit": (count, "the number of the pose that strikes, from 1"), "feet": ACTION["feet"], "effects": ACTION["effects"],
+}
+KNOWN_POSES = {**{k: KNOWN[k] for k in ("unit", "kind", "master", "actions", "anchors", "color")}, "pixels": (lambda v: v is True, "true, or left out"),
+               "weapon": (two_points, "two points: the grip and the tip of the weapon in the still")}
+
 
 def _look(obj, rules, must, where):
     if type(obj) is not dict: raise InputError(f"{where} must be an object")
@@ -41,15 +51,22 @@ def read_job(path):
     try: job = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError: raise InputError(f"{path} is missing")
     except (OSError, ValueError) as e: raise InputError(f"{path}: {e}")
-    _look(job, KNOWN, ("unit", "kind", "master", "actions"), "unit.json")
-    table, size = timing(job["kind"]), SETTINGS["kinds"][job["kind"]]["frame"]
+    pixels = type(job) is dict and "pixels" in job
+    _look(job, KNOWN_POSES if pixels else KNOWN, ("unit", "kind", "master", "actions"), "unit.json")
+    table, size = timing(job["kind"]), SETTINGS["pixels" if pixels else "kinds"]
+    if pixels and job["kind"] == "boss": raise InputError("a boss in pixels is not planned yet: R66 speaks of figures of 96 to 110 pixels")
+    size = size["frame"] if pixels else size[job["kind"]]["frame"]
     for k, p in job.get("anchors", {}).items():
         if not all(0 <= v < size for v in p): raise InputError(f"unit.json: anchor '{k}' lies outside the canvas of {size}")
     for action, a in job["actions"].items():
         if action not in table: raise InputError(f"a {job['kind']} has no action '{action}'. It has: {', '.join(table)}")
-        _look(a, ACTION, ("clip",), action)
+        if pixels:
+            if type(a) is dict and "clip" in a: raise InputError(f"{action}: a unit in pixels has poses, no clips. A clip can serve as a guide: take a frame out of it with tools/art/jobs/run.sh frame, and name that as the guide of a pose")
+            _look(a, POSES, ("poses",), action)
+            for i, pose in enumerate(a["poses"], 1): _look(pose, POSE, ("picture",), f"{action}, pose {i}")
+        else: _look(a, ACTION, ("clip",), action)
         hits = table[action]["hits"]
-        if hits and "color" not in job: raise InputError(f"unit.json: 'color' is missing. The smear frame of {action} is drawn in it")
+        if hits and "color" not in job and not pixels: raise InputError(f"unit.json: 'color' is missing. The smear frame of {action} is drawn in it")
         wrong = [k for k in ("back", "hit", "smear") if k in a and not hits]
         if wrong: raise InputError(f"{action}: '{wrong[0]}' is only for attacks")
         for e in a.get("effects", []):

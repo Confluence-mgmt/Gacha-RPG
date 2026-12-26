@@ -39,6 +39,7 @@ class Case(unittest.TestCase):
             self.addCleanup(patch.stop)
         os.environ.pop("FAL_KEY", None)
         os.environ.pop("FAL_BILLING_KEY", None)
+        os.environ.pop("PIXELLAB_KEY", None)
         self.still()
 
     def still(self, unit="u01", approve=True, **more):
@@ -438,7 +439,7 @@ class Round1(Case):
             asked = [float(n) for n in re.findall(r"\$(\d+(?:\.\d+)?)", text)]
             asked += [n * 2.2 for n in asked if "2.2x" in text] + [n / 5 for n in asked if text.startswith("For 5s")]
             row = models.MODELS[model]
-            mine = [*row.get("usd_per_second", {}).values(), *row.get("usd_per_picture", {}).values(), *([row["usd_per_reference"]] if "usd_per_reference" in row else [])]
+            mine = [*row.get("usd_per_second", {}).values(), *row.get("usd_per_picture", {}).values(), *row.get("usd_per_million", {}).values(), *([row["usd_per_reference"]] if "usd_per_reference" in row else [])]
             self.assertTrue(mine, model)
             for usd in mine: self.assertTrue(any(abs(usd - n) < 1e-6 for n in asked), (model, usd))
 

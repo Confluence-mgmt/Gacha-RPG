@@ -32,7 +32,7 @@ if [ "${1:-}" = --test ]; then
   export OPENBLAS_NUM_THREADS=1 OPENCV_FOR_THREADS_NUM=1
   logs=$(mktemp -d); bad=0
   "$venv/bin/python" -m unittest -v tests.test_post > "$logs/post" 2>&1 & one=$!
-  "$venv/bin/python" -m unittest -v tests.test_limits tests.test_timing > "$logs/timing" 2>&1 & two=$!
+  "$venv/bin/python" -m unittest -v tests.test_limits tests.test_timing tests.test_poses > "$logs/timing" 2>&1 & two=$!
   trap 'kill $one $two 2>/dev/null || true' INT TERM
   wait $one || bad=1
   wait $two || bad=1

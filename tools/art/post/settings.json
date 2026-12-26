@@ -51,5 +51,11 @@
     "soft_edge_px": 3.5,
     "screen_spread": 12.0
   },
+  "pixels": {
+    "about": "True pixel figures (ruling R66). frame, pivot: the canvas and the point on the ground. cell_px: the size a pixel of the figure may have in a large picture. grid_least: how much of all edges must lie on one grid, 1 is all. grid_apart: how far both directions may differ. screen_far: a cell this far from the background in Lab is not background. colors, same_color: the most colors of a still, and how close two shades are one. Limits of look: only for a hint, never a verdict; weapon_share is the 10% of T-030.",
+    "frame": 256, "pivot": [128, 232], "fps": 24,
+    "cell_px": [4, 40], "grid_least": 0.45, "grid_apart": 0.03, "screen_far": 24.0, "colors": 48, "same_color": 6.0,
+    "height_px": 2, "height_range": [96, 110], "weapon_share": 0.1, "color_far": 12.0, "color_far_share": 0.03, "stray_cells": 12, "second_share": 0.3, "limb_px": 6
+  },
   "atlas": { "max": 2040, "padding": 3, "multiple": 12 }
 }
