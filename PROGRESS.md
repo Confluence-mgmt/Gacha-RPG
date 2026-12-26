@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T10:55Z | T-079 in review
+Heartbeat: 2026-12-26T11:00Z | T-077 Unity repairs merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-021 battle controls (PR 95): second round good at 18fe031; builder adds two tests and the .asmdef lines of PR 104, then merge | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
 | T-023 impact: pause, shake, flash, cut-ins, sound. Begun on top of T-021 (18fe031) | worker | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
 | T-055 part 4 (missions, arena, rooms, raid, privacy, matchmaking): parts 1 to 3 are on main, builder joins main and goes on | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
-| T-083: letters on main (PR 101). Unity did not compile Home for want of two references: guard on main (PR 104); Unity compiles now, last repairs of Home in PR 105 (../Gacha-RPG-T-077). T-083 is closed when a Unity run is green with all pictures | orchestrator | - | claude/T-083-letters | ../Gacha-RPG-T-083 |
+| T-083: letters on main (PR 101). Unity did not compile Home for want of two references: guard on main (PR 104); Unity compiles now, repairs of Home on main (PR 105), Unity run awaited. T-083 is closed when a Unity run is green with all pictures | orchestrator | - | claude/T-083-letters | ../Gacha-RPG-T-083 |
 
 ## Order into main
 
