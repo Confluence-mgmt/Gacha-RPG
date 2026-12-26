@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Game.App;
 using Game.BattleOverlay;
 using Game.BattleView;
@@ -250,6 +251,52 @@ namespace Game.Results.Tests
             Tap(EndPage.Anywhere);
             Assert.AreEqual("800", _menu.Part("Gold").Text);
             Assert.AreEqual(1, _calls.Finished.Count);
+        }
+
+        /// <summary>
+        /// The menus have asked for the player before the win was counted, and ask again after it. What the answer brings is there at
+        /// once, and the goals wait for the server: as they were before they would be wrong.
+        /// </summary>
+        [Test]
+        public void WhatItBringsIsThereAtOnce()
+        {
+            var grown = FakePlayer.Unit(101, "u01", 4, 89);
+            _calls.Also = reply => reply.Units = new[] { grown };
+            var late = AfterTheReload(true);
+            Assert.AreEqual(184_250 + 800, _menu.Desk.Player.Count("gold"));
+            Assert.AreEqual(6030, _menu.Desk.Player.Rank.Xp);
+            Assert.AreEqual(89, _menu.Desk.Player.Unit(101)!.Level);
+            var goals = PaperMenu.Config.Tables.StageTable.FindById(Easy).Story!.Goals;
+            Assert.IsTrue(goals.All(g => _menu.Part("Goal/" + g.Id).State == State.Loading));
+            Assert.IsFalse(_menu.Has("All"));
+            late.SetResult(true);
+            _menu.Pass(100);
+            Assert.IsTrue(goals.All(g => _menu.Part("Goal/" + g.Id + "/Sign").Tint == "star"));
+            Assert.IsTrue(_menu.Has("All"));
+        }
+
+        [Test]
+        public void TheEnergyIsBackAtOnce()
+        {
+            _calls.Says = BattleResult.CannotCheck;
+            var late = AfterTheReload(false);
+            Assert.AreEqual(100, _menu.Desk.Player.Daily.Energy.Points);
+            late.SetResult(true);
+        }
+
+        /// <summary>The first tries fail and the menus have their old numbers. Then the answer comes, and everything that is asked after it is still on its way.</summary>
+        private TaskCompletionSource<bool> AfterTheReload(bool wins)
+        {
+            Begin(Easy);
+            for (var i = 0; i < 4; i++) _menu.Server.Accidents.Enqueue(FakeServer.Accident.TryAgain);
+            Play();
+            Assert.AreEqual(184_250, _menu.Desk.Player.Count("gold"));
+            Assert.Less(_menu.Desk.Player.Daily.Energy.Points, 100);
+            var late = new TaskCompletionSource<bool>();
+            _menu.Server.Slow = () => _menu.Server.Calls.Last() == "FinishBattle" ? Task.CompletedTask : late.Task;
+            Tap("Yes", 200);
+            Assert.AreEqual(wins, _menu.Has("Gold"));
+            return late;
         }
 
         /// <summary>The server is in trouble. The player can go and do something else, and the result comes back after the next start.</summary>

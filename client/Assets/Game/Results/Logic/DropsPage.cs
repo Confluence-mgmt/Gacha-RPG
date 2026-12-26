@@ -97,7 +97,7 @@ namespace Game.Results
         private IEnumerable<Element> Totals()
         {
             yield return Make.Part("Total/Band", "panel", "bottom", 10, 1893, 1060, 172);
-            yield return Make.Part("Total", "title-plate", "bottom", 40, 1934, 226, 90, e => e.Text = Desk.Words.Text(TextIds.Total));
+            yield return Make.Part("Total", "name-plate", "bottom", 40, 1934, 226, 90, e => (e.Text, e.Role, e.Tint) = (Desk.Words.Text(TextIds.Total), "section", "title"));
             var counted = _loot.Own.Concat(_loot.Luck).Where(t => t.Kind == DropKind.Currency || t.Kind == DropKind.Material).GroupBy(t => t.Id).Take(5).ToArray();
             for (var i = 0; i < counted.Length; i++)
             {
