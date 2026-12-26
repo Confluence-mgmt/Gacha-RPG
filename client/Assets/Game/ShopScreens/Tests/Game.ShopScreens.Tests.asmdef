@@ -1,0 +1,33 @@
+{
+    "name": "Game.ShopScreens.Tests",
+    "rootNamespace": "Game.ShopScreens.Tests",
+    "references": [
+        "Game.App",
+        "Game.Boot.Tests",
+        "Game.ShopScreens",
+        "Game.Menu.Tests",
+        "Game.Menu",
+        "Game.Net",
+        "Game.Net.Tests",
+        "Game.UiKit",
+        "Game.UiKit.Tests",
+        "Game.Contracts",
+        "Game.Strings",
+        "UnityEngine.UI",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "MagicOnion.Abstractions.dll",
+        "MagicOnion.Client.dll",
+        "Grpc.Core.Api.dll"
+    ]
+}
