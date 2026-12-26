@@ -60,7 +60,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
 | T-054 | Four gaps in the screen check | parallel | T-038 | merged |
-| T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | approved adecb73a2d33bc4eea74d8a140a71a2b7b1be35e |
+| T-055 | Everything countable in the config | serial | T-019, T-044, T-045, T-048 | approved c02531b8277a67991dbcedb5d23865154a5f3e98 |
 | T-056 | Friends and guilds | parallel | T-043 | merged |
 | T-057 | Arena on the server | parallel | T-052 | merged |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | merged |
@@ -89,3 +89,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-081 | Shop, menu, friends and town | parallel | T-077 | todo |
 | T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-077, T-078 | todo |
 | T-083 | Real pictures out of Unity | serial | T-040 | todo |
+| T-084 | Selling items | parallel | T-048, T-055 | todo |

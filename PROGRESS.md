@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T03:40Z | T-020 approved, T-055 part 2 joined
+Heartbeat: 2026-12-26T03:40Z | T-084 planned, R61: selling items; T-020 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -40,8 +40,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-084 |
-| Ruling | R61 |
+| Ticket | T-085 |
+| Ruling | R62 |
 
 ## Waiting
 

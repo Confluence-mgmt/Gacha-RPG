@@ -29,4 +29,4 @@
 
 **Must-hold:** none
 
-**Notes:** Texts in a file of its own, see T-077. Offers for real money wait for the accounts of Apple and Google: their groups are not there until then. Everything of value is decided by the server; the screen asks and shows (law 1). Words only from `/strings`. A feature that is switched off or not unlocked says so in the words of the server. A thing of the recording that we do not have gets no button, its place stays free.
+**Notes:** The option "sell by itself" is T-084. Texts in a file of its own, see T-077. Offers for real money wait for the accounts of Apple and Google: their groups are not there until then. Everything of value is decided by the server; the screen asks and shows (law 1). Words only from `/strings`. A feature that is switched off or not unlocked says so in the words of the server. A thing of the recording that we do not have gets no button, its place stays free.
