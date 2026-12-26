@@ -98,6 +98,7 @@ namespace Game.Units.Tests
                     var word = menu.Part("Up").Text ?? "";
                     if (words.LastOrDefault() != word) words.Add(word);
                     bars.Add(menu.Part("Bar").Value);
+                    Assert.AreEqual(1389, menu.Place("Up").Y + menu.Place("Up").Height / 2, 1, "over the bar, as measured");
                 }
                 CollectionAssert.AreEqual(Enumerable.Repeat(Enumerable.Range(1, 8).Select(n => "LEVEL UP".Substring(0, n)).Append(""), 3).SelectMany(w => w), words.SkipWhile(w => w == ""));
                 CollectionAssert.IsOrdered(bars);
@@ -464,6 +465,7 @@ namespace Game.Units.Tests
             menu.Pass(300);
             Assert.IsFalse(((GrowPage)menu.Desk.Page!).Running);
             Assert.IsNull(menu.Desk.PopUp);
+            menu.Pass(300);
             menu.Tap("Main");
             menu.Pass(300);
             Assert.IsNotNull(menu.Desk.PopUp, "the next one means it");
