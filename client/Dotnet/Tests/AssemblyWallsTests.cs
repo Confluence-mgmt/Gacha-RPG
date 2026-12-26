@@ -53,6 +53,16 @@ namespace Game.Client.Tests
         [TestCase("Logic/User.cs", "namespace Game.Two { public sealed class User { public bool Is => new Game.One.Room(1).Of > 0; } }", "Game.One", "", "CS0122: 'Room.Room(int)'", "it is internal in Game.One")]
         [TestCase("User.cs", "namespace Game.Two { public sealed class User { public void Do(Game.One.Room room) { room.Of = 1; } } }", "Game.One", "", "CS0272: ", "it is internal in Game.One")]
         [TestCase("User.cs", "namespace Game.Two { public sealed class User { public int Is(Game.One.Room room) => System.Math.Max(1, room.Words); } }", "Game.One", "", "CS0122: 'Room.Words'", "it is internal in Game.One")]
+        // A friend sees what is internal, and never what is private or protected.
+        [TestCase("User.cs", "using Game.One; namespace Game.Two { public sealed class User { public void Do(Room room) => room.Build(); } }", "Game.One", "", "CS0122: 'Room.Build()'", "it is private in Game.One: InternalsVisibleTo does not help")]
+        [TestCase("Logic/User.cs", "using Game.One; namespace Game.Two { public sealed class User { public int Is(Room room) => room.Mine; } }", "Game.One", "", "CS0122: 'Room.Mine'", "it is protected in Game.One: InternalsVisibleTo does not help")]
+        [TestCase("User.cs", "using Game.One; namespace Game.Two { public sealed class User { public void Do(Room room) { room.Kept = 1; } } }", "Game.One", "Game.Two", "CS0272: ", "it is private in Game.One: InternalsVisibleTo does not help")]
+        [TestCase("User.cs", "using Game.One; namespace Game.Two { public sealed class User { public void Do(Room room) { room.Handed = 1; } } }", "Game.One", "", "CS0272: ", "it is internal in Game.One")]
+        // .NET Standard 2.1 and no newer one: Unity has no other.
+        [TestCase("Logic/User.cs", "using System.Linq; namespace Game.Two { public sealed class User { public int Is => new[] { 1 }.MaxBy(x => x); } }", "", "", "CS1061: ", null)]
+        [TestCase("Logic/User.cs", "namespace Game.Two { public sealed class User { public object Is => System.IO.Directory.CreateTempSubdirectory(\"a\"); } }", "", "", "CS0117: ", null)]
+        [TestCase("Logic/User.cs", "using System; using System.Collections.Generic; using System.Linq; using Own; namespace Own { public static class Few { public static T MinBy<T, K>(this IEnumerable<T> all, Func<T, K> by) => all.OrderBy(by).First(); } } namespace Game.Two { public sealed class User { public int Is => new[] { 1 }.MinBy(x => x); } }", "", "", null, null)]
+        [TestCase("Tests/Logic/User.cs", "using NUnit.Framework; namespace Game.Two { public sealed class User { [Test] public void Is() => Assert.AreEqual(\"1\", Newtonsoft.Json.JsonConvert.SerializeObject(1)); } }", "", "", null, null)]
         public void AHoleInTheWallIsRed(string file, string code, string references, string friend, string? says, string? advice)
         {
             var root = Directory.CreateTempSubdirectory("walls-").FullName;
@@ -63,11 +73,11 @@ namespace Game.Client.Tests
                     Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root, path))!);
                     File.WriteAllText(Path.Combine(root, path), text);
                 }
-                string Definition(string name, string uses) => JsonSerializer.Serialize(new { name, references = uses == "" ? Array.Empty<string>() : new[] { uses } });
+                string Definition(string name, string uses) => JsonSerializer.Serialize(new { name, references = uses == "" ? Array.Empty<string>() : new[] { uses }, overrideReferences = true, precompiledReferences = new[] { "nunit.framework.dll", "Newtonsoft.Json.dll" } });
                 Write("Assets/Game/One/Game.One.asmdef", Definition("Game.One", ""));
                 Write("Assets/Game/One/Logic/Thing.cs", (friend == "" ? "" : $"[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"{friend}\")]\n")
                     + "namespace Game.One { public static class Thing { public const int Open = 1; internal const int Hidden = 2; }\n"
-                    + "public sealed class Room { public Room() { } internal Room(int of) { Of = of; } public int Of { get; internal set; } internal int Words => 1; } }\n");
+                    + "public sealed class Room { public Room() { } internal Room(int of) { Of = of; } public int Of { get; internal set; } internal int Words => 1; private void Build() { } protected int Mine => 1; public int Kept { get; private set; } public int Handed { get; protected internal set; } } }\n");
                 Write("Assets/Game/Two/Game.Two.asmdef", Definition("Game.Two", references));
                 Write("Assets/Game/Two/" + file, code);
                 var (_, faults) = Check(root);
@@ -77,7 +87,24 @@ namespace Game.Client.Tests
                     return;
                 }
                 StringAssert.Contains(says, faults.FirstOrDefault());
-                StringAssert.Contains(advice, faults[0]);
+                if (advice != null) StringAssert.Contains(advice, faults[0]);
+            }
+            finally { Directory.Delete(root, true); }
+        }
+
+        /// <summary>The shared code is built by dotnet. A new part of it needs its project first.</summary>
+        [Test]
+        public void ASharedAssemblyWithoutItsProjectSaysWhatToDo()
+        {
+            var root = Directory.CreateTempSubdirectory("walls-").FullName;
+            try
+            {
+                Directory.CreateDirectory(root + "/Assets");
+                Directory.CreateDirectory(root + "/Packages/com.game.shared/Game.New");
+                File.WriteAllText(root + "/Packages/com.game.shared/Game.New/Game.New.asmdef", "{ \"name\": \"Game.New\" }");
+                var faults = Check(root).Faults;
+                StringAssert.Contains("Packages/com.game.shared/Game.New/Game.New.asmdef: dotnet builds no Game.New", faults.Single());
+                StringAssert.Contains("a ProjectReference to it in client/Dotnet/Logic/Game.Client.Logic.csproj", faults[0]);
             }
             finally { Directory.Delete(root, true); }
         }
@@ -106,17 +133,21 @@ namespace Game.Client.Tests
         private static (int Assemblies, List<string> Faults) Check(string client)
         {
             var known = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).GroupBy(f => Path.GetFileName(f)).ToDictionary(g => g.Key, g => g.First());
-            var system = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
-            var framework = known.Values.Where(f => Path.GetDirectoryName(f) == system).Select(f => (MetadataReference)MetadataReference.CreateFromFile(f)).ToArray();
-            // What Unity finds in Assets/Plugins/NuGet, and its own two. The same files lie beside this test.
+            // Unity's .NET Standard 2.1, not the newer .NET this test runs on.
+            var framework = Files("Standard").Select(f => (MetadataReference)MetadataReference.CreateFromFile(f)).ToArray();
+            Assert.IsNotEmpty(framework, "dotnet restore brings NETStandard.Library.Ref");
+            // What Unity finds in Assets/Plugins/NuGet, and its own two.
             var plugins = Path.Combine(client, "Assets/Plugins/NuGet");
-            var libraries = (Directory.Exists(plugins) ? Directory.GetFiles(plugins, "*.dll").Select(f => Path.GetFileName(f)!) : Array.Empty<string>()).Append("nunit.framework.dll").Append("Newtonsoft.Json.dll")
-                .Where(n => known.TryGetValue(n, out var f) && Path.GetDirectoryName(f) != system).ToDictionary(n => n, n => (MetadataReference)MetadataReference.CreateFromFile(known[n]));
+            var libraries = (Directory.Exists(plugins) ? Directory.GetFiles(plugins, "*.dll") : Array.Empty<string>()).Concat(Files("NUnit").Where(f => Path.GetFileName(f) == "nunit.framework.dll")).Concat(Files("Newtonsoft"))
+                .ToDictionary(f => Path.GetFileName(f)!, f => (MetadataReference)MetadataReference.CreateFromFile(f));
 
             var walls = new[] { "Assets", "Packages" }.Select(d => Path.Combine(client, d)).Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*.asmdef", SearchOption.AllDirectories))
                 .Select(f => new Wall { Folder = Path.GetDirectoryName(f)! + Path.DirectorySeparatorChar, Is = JsonSerializer.Deserialize<Assembly>(File.ReadAllText(f))! }).ToDictionary(w => w.Is.name);
             // The shared code is built by its own projects, and there each is an assembly of its own already.
             var ours = walls.Values.Where(w => w.Folder.StartsWith(Path.Combine(client, "Assets"), StringComparison.Ordinal)).ToArray();
+            var without = walls.Values.Except(ours).Where(w => !known.ContainsKey(w.Is.name + ".dll")).Select(w => $"{Path.GetRelativePath(client, w.Folder)}{w.Is.name}.asmdef: dotnet builds no {w.Is.name}{ToDo}"
+                + $"make a project {w.Is.name}.csproj in shared or sim, like Game.Strings, and a ProjectReference to it in client/Dotnet/Logic/Game.Client.Logic.csproj").ToList();
+            if (without.Count > 0) return (ours.Length, without);
             foreach (var shared in walls.Values.Except(ours)) shared.Seen = MetadataReference.CreateFromFile(known[shared.Is.name + ".dll"]);
 
             var nearest = ours.OrderByDescending(w => w.Folder.Length).ToArray();
@@ -183,10 +214,18 @@ namespace Game.Client.Tests
                     case "CS0272": // and for a set
                         var model = wall.Built!.GetSemanticModel(fault.Location.SourceTree!);
                         var last = Regex.Replace(name, @"[<(].*", "").Split('.').Last();
-                        var home = fault.Location.SourceTree!.GetRoot().FindNode(fault.Location.SourceSpan, getInnermostNodeForTie: true).AncestorsAndSelf().TakeWhile(n => !(n is StatementSyntax))
-                            .SelectMany(n => model.GetSymbolInfo(n).CandidateSymbols).FirstOrDefault(c => c.Name == last || c is IMethodSymbol { MethodKind: MethodKind.Constructor })?.ContainingAssembly?.Name
-                            ?? types[name.Split('.')[0]].Select(t => t.Owner).Where(o => wall.Is.references.Contains(o)).Distinct().Take(2).Aggregate((string?)null, (one, o) => one == null ? o : "one of its references");
-                        return home == null || home == wall.Is.name ? "it is private" : $"it is internal in {home}: make it public there, or write [assembly: InternalsVisibleTo(\"{wall.Is.name}\")] into its AssemblyInfo.cs";
+                        var hidden = fault.Location.SourceTree!.GetRoot().FindNode(fault.Location.SourceSpan, getInnermostNodeForTie: true).AncestorsAndSelf().TakeWhile(n => !(n is StatementSyntax))
+                            .SelectMany(n => model.GetSymbolInfo(n).CandidateSymbols).FirstOrDefault(c => IsHidden(c) && (c.Name == last || c is IMethodSymbol { MethodKind: MethodKind.Constructor }))
+                            // In a line that has names of Unity too, the compiler does not say which one it means.
+                            ?? types[name.Split('.')[0]].Where(t => wall.Is.references.Contains(t.Owner) && walls[t.Owner].Built != null)
+                                .Select(t => walls[t.Owner].Built!.GetTypeByMetadataName(t.Space + "." + t.Name)).Where(t => t != null).SelectMany(t => t!.GetMembers(last)).FirstOrDefault(IsHidden);
+                        if (hidden is IPropertySymbol property) hidden = (fault.Id == "CS0272" ? property.SetMethod : fault.Id == "CS0271" ? property.GetMethod : null) ?? hidden;
+                        var home = hidden?.ContainingAssembly?.Name;
+                        if (home == null || home == wall.Is.name) return "it is hidden from here";
+                        var way = hidden!.DeclaredAccessibility;
+                        return way == Accessibility.Internal || way == Accessibility.ProtectedOrInternal
+                            ? $"it is internal in {home}: make it public there, or write [assembly: InternalsVisibleTo(\"{wall.Is.name}\")] into its AssemblyInfo.cs"
+                            : $"it is {(way == Accessibility.Protected ? "protected" : "private")} in {home}: InternalsVisibleTo does not help, use what is public there or make it public";
                     case "CS0012":
                         var assembly = Regex.Match(text, "assembly '([^',]+)").Groups[1].Value;
                         return walls.ContainsKey(assembly) ? Name(assembly) : null;
@@ -209,6 +248,9 @@ namespace Game.Client.Tests
                         return null;
                 }
 
+                // Of a property that all may read only the set may be hidden.
+                static bool IsHidden(ISymbol symbol) => symbol is IPropertySymbol || symbol.DeclaredAccessibility != Accessibility.Public;
+
                 string Name(string assembly) => $"add \"{assembly}\" to references in {wall.Is.name}.asmdef";
             }
 
@@ -223,6 +265,15 @@ namespace Game.Client.Tests
 
             IEnumerable<(string Owner, string Space, string Name)> SharedTypes(Wall wall) =>
                 System.Reflection.Assembly.LoadFrom(known[wall.Is.name + ".dll"]).GetExportedTypes().Where(t => !t.IsNested).Select(t => (wall.Is.name, t.Namespace ?? "", Regex.Replace(t.Name, "`.*", "")));
+        }
+
+        /// <summary>Where NuGet put them: Game.Client.Tests.csproj writes it down.</summary>
+        private static string[] Files(string what)
+        {
+            var folder = typeof(AssemblyWallsTests).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+                .Cast<System.Reflection.AssemblyMetadataAttribute>().Single(a => a.Key == what).Value!;
+            Assert.IsTrue(Directory.Exists(folder), folder);
+            return Directory.GetFiles(folder, "*.dll");
         }
 
         private static IEnumerable<ISourceGenerator> Generators(string file)

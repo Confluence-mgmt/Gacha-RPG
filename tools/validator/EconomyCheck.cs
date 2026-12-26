@@ -16,6 +16,7 @@ internal sealed partial class LinkCheck
         _ => unit,
     };
 
+    [Check]
     private void Economy()
     {
         // The schemas want both, and without them nobody gets here.
