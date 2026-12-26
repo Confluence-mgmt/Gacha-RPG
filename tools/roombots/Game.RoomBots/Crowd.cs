@@ -65,6 +65,7 @@ public sealed record Outcome
     public required Spread BotsLate { get; init; }
     public long HeapBefore { get; init; }
     public long HeapAfter { get; init; }
+    public long FreeBuffers { get; init; }
     public (int Rooms, int Phones, long Heap)? Weighed { get; init; }
     public long MostResident { get; init; }
 }
@@ -131,7 +132,7 @@ public static class Crowd
         {
             Order = order,
             Rooms = rooms,
-            Verdict = Judge.Of(rooms, await LeftoverAsync(postgres.Database, after, before) with { WasWarm = order.WarmUp > 0 }),
+            Verdict = Judge.Of(rooms, await LeftoverAsync(postgres.Database, after, before)),
             Host = then,
             Seconds = seconds,
             Fought = fought,
@@ -147,6 +148,7 @@ public static class Crowd
             BotsLate = Spread.Of(watch.Late),
             HeapBefore = before.Heap,
             HeapAfter = after.Heap,
+            FreeBuffers = after.FreeBuffers,
             Weighed = watch.Weighed is { } weighed ? (weighed.Rooms, weighed.Phones, weighed.Heap - before.Heap) : null,
             MostResident = watch.Resident,
         };

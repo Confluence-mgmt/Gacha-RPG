@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Runtime;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -28,8 +29,11 @@ public sealed record HostLook
     public int Phones { get; init; }
     public int Fights { get; init; }
 
-    /// <summary>After a full, compacting collection. 0 when nobody asked for one.</summary>
+    /// <summary>After a full, compacting collection, without the free buffers of the web server. 0 when nobody asked for one.</summary>
     public long Heap { get; init; }
+
+    /// <summary>Buffers for connections that Kestrel keeps for the next ones. It throws them away little by little.</summary>
+    public long FreeBuffers { get; init; }
 
     public string[] StillInMemory { get; init; } = [];
     public int Seen { get; init; }
@@ -56,6 +60,7 @@ public static class Host
     public static async Task<int> RunAsync(string[] args)
     {
         using var log = new LogFile(Environment.GetEnvironmentVariable(LogVariable) ?? throw new InvalidOperationException($"{LogVariable} is not set"));
+        using var buffers = new FreeBuffers(); // before the server makes its first
         var app = ServerApp.Build(args, builder =>
         {
             builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -74,7 +79,7 @@ public static class Host
         while (await Console.In.ReadLineAsync() is { } word)
         {
             if (word == "mark") Array.ForEach(probes, probe => probe.Clear());
-            var heap = word == "collect" ? Collect() : 0;
+            var heap = word == "collect" ? Collect() - buffers.Bytes : 0;
             Console.WriteLine(JsonSerializer.Serialize(new HostLook
             {
                 Address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single(),
@@ -86,6 +91,7 @@ public static class Host
                 Phones = keeper.PhoneCount,
                 Fights = keeper.OpenFights.Count,
                 Heap = heap,
+                FreeBuffers = buffers.Bytes,
                 StillInMemory = word == "collect" ? watch.Alive() : [],
                 Seen = watch.Seen,
                 Gaps = [.. Enumerable.Range(0, MostGap + 1).Select(ms => probes.Sum(probe => probe.Gaps[ms]))],
@@ -107,6 +113,30 @@ public static class Host
             GC.WaitForPendingFinalizers();
         }
         return GC.GetTotalMemory(forceFullCollection: true);
+    }
+
+    /// <summary>
+    /// Kestrel counts them itself: "aspnetcore.memory_pool.pooled" of learn.microsoft.com. Two blocks of 4 KB for each phone that was there at the same time were most of what a heap had more after a run.
+    /// Were the name to change one day, this would be 0 and the judge stricter.
+    /// </summary>
+    private sealed class FreeBuffers : IDisposable
+    {
+        private readonly MeterListener _listener = new();
+        private long _bytes;
+
+        public FreeBuffers()
+        {
+            _listener.InstrumentPublished = (instrument, listener) =>
+            {
+                if (instrument.Name == "aspnetcore.memory_pool.pooled") listener.EnableMeasurementEvents(instrument);
+            };
+            _listener.SetMeasurementEventCallback<long>((_, more, _, _) => Interlocked.Add(ref _bytes, more));
+            _listener.Start();
+        }
+
+        public long Bytes => Interlocked.Read(ref _bytes);
+
+        public void Dispose() => _listener.Dispose();
     }
 
     /// <summary>Stands in the loop between the rooms and looks when it is its turn.</summary>

@@ -103,9 +103,6 @@ public sealed record Leftover
     /// <summary>Bytes of the heap after a full collection, more than before the first room.</summary>
     public long Grown { get; init; }
 
-    /// <summary>Rooms had been played before the first measurement of the heap.</summary>
-    public bool WasWarm { get; init; } = true;
-
     /// <summary>Lines of the server's log that are errors, after its start: that names what the config does not have yet.</summary>
     public int Errors { get; init; }
 
@@ -132,8 +129,8 @@ public static class Judge
     /// <summary>Done when, 1.</summary>
     public const double LeastFinished = 0.95;
 
-    /// <summary>For what a server fills once: pools, caches. The second number is for one that had no rooms before the first measurement, so that all of the once is in it.</summary>
-    private const long HeapOnce = 2_000_000, HeapOnceCold = 5_000_000;
+    /// <summary>For what a server fills once: pools, compiled code, caches.</summary>
+    private const long HeapOnce = 2_000_000;
 
     /// <summary>A room with its fight and phones is many times that.</summary>
     private const long HeapPerRoom = 10_000;
@@ -149,7 +146,7 @@ public static class Judge
         return new(
             new(counted.Length > 0 && finished >= LeastFinished * counted.Length, $"{finished} of {counted.Length} rooms finished, {rooms.Count - counted.Length} left out by plan{Named(unfinished)}"),
             new(rooms.Count > 0 && wrong.Length == 0, $"{rooms.Sum(room => room.Phones.Sum(phone => (long)phone.Hashes))} hashes were the same on phone and server, {wrong.Length} things wrong{Named(wrong)}"),
-            new(left is { Rooms: 0, Phones: 0, Fights: 0, OpenInDatabase: 0, FightersInDatabase: 0, Held: 0, Seen: > 0, Errors: 0 } && left.Grown <= (left.WasWarm ? HeapOnce : HeapOnceCold) + (HeapPerRoom * rooms.Count), left.ToString()),
+            new(left is { Rooms: 0, Phones: 0, Fights: 0, OpenInDatabase: 0, FightersInDatabase: 0, Held: 0, Seen: > 0, Errors: 0 } && left.Grown <= HeapOnce + (HeapPerRoom * rooms.Count), left.ToString()),
             counted.Length, finished);
     }
 

@@ -111,8 +111,6 @@ public sealed class JudgeTests
         })
             Assert.False(Judge.Of(Rooms(20), left).Leftover.IsGood, left.ToString());
         Assert.True(Judge.Of(Rooms(20), Clean with { Grown = 2_000_000 + (10_000 * 20) }).Leftover.IsGood);
-        Assert.True(Judge.Of(Rooms(20), Clean with { WasWarm = false, Grown = 5_000_000 + (10_000 * 20) }).Leftover.IsGood);
-        Assert.False(Judge.Of(Rooms(20), Clean with { WasWarm = false, Grown = 5_000_000 + (10_000 * 20) + 1 }).Leftover.IsGood);
     }
 
     /// <summary>README.md says why. Not one more, and nothing but the room.</summary>

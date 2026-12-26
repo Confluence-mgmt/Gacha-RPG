@@ -15,7 +15,7 @@ public static class Table
         var perRoom = run.Server.Ran / Math.Max(1, run.Fought);
         Line("run", $"seed {order.Seed}, {run.Rooms.Count} rooms of {order.Raid.Id}, {order.AtOnce} at once, {run.Seconds:F0} s. At the most {run.MostRooms} rooms and {run.MostPhones} phones");
         Line("server", $"{run.Host.Cores} cores, {run.Host.Loops} loops, {run.Server.Ran:F1} s of a core for {run.Fought:F0} s of fights: {perRoom * 1000:F1} ms a second and room, so {Usable / perRoom:F0} rooms on half a core, {1 / perRoom:F0} on a full one");
-        Line("memory", $"{run.HeapBefore / 1e6:F1} MB before and {run.HeapAfter / 1e6:F1} MB after all rooms, collected; the process had {run.MostResident / 1e6:F0} MB at the most"
+        Line("memory", $"{run.HeapBefore / 1e6:F1} MB before and {run.HeapAfter / 1e6:F1} MB after all rooms, collected, and {run.FreeBuffers / 1e6:F1} MB of free network buffers; the process had {run.MostResident / 1e6:F0} MB at the most"
             + (run.Weighed is { Rooms: > 0 } weighed ? $"; with {weighed.Rooms} rooms and {weighed.Phones} phones open {weighed.Heap / 1e6:F1} MB more, {weighed.Heap / 1e3 / weighed.Rooms:F0} kB a room" : ""));
         Line("rounds", $"{run.Rounds}, {run.RoundsOver:P2} later than 66; the fullest loop worked {run.Host.LoopBusy:P1} of the time");
         Line("witness", $"{run.Witness}, from question to answer");
