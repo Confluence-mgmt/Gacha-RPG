@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T14:22Z | T-078 part 1 on main
+Heartbeat: 2026-12-26T14:46Z | T-049 begun
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,14 +23,14 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-051 a thousand rooms of bots (PR 97): approved at 75c46dc, merging after PR 115 | orchestrator | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-078 quests: first part (PR 106) is on main; second part, Results, being built as PR 116 on claude/T-078-results | worker | - | claude/T-078-results | ../Gacha-RPG-T-078 |
-| T-079 units, equipment and growing (PR 102): approved at a6daa92, merging after PR 97; leftovers (double tap buys a level, Reset stops silently, LEVEL UP height) being built on claude/T-079-after | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
-| T-081 shop, menu, friends and town (PR 103): repaired at 1533351, second review running. Export row hidden until T-090 | reviewer | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
+| T-079 units, equipment and growing (PR 102): approved at a6daa92, main joined at 70fe906 and approved, merging after PR 97; leftovers (double tap buys a level, Reset stops silently, LEVEL UP height) being built on claude/T-079-after | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
+| T-081 shop, menu, friends and town (PR 103): second round refused 1533351 for three small faults around deleting the account; repairs running, the orchestrator checks exactly these. Joins main after PR 102 | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
 | T-023 battle impact (PR 108): refused at 38d7155, repairs running (too many flashes together with the big words) | worker | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
-| T-055 part 4 (PR 107): refused at d1ea3a2, repairs running (arena measured with a weak attacker, server does not start with files the validator passes, rewards out of reach). After it T-055 is closed and T-085, T-091, T-049 are free | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
+| T-055 part 4 (PR 107): repaired at 67aaa77, green, second review running. After it T-055 is closed; T-085, T-087 and T-091 stand on it, T-049 is free | reviewer | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-085 raid ranking and what the raid screens need, on top of T-055 part 4, migration 0023 | worker | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
-| T-080 follow-up (PR 115): two scene tests red in Unity run 51953735686, repaired, approved at 434b00f, merging after PR 106. Follow-up for UiKit: Captures.Save reads the screens again after its wait | orchestrator | - | claude/T-080-scene | ../Gacha-RPG-T-080 |
 | T-091 a real word list for names, on top of T-055 part 4 | worker | - | claude/T-091-words | ../Gacha-RPG-T-091 |
-| T-087 several breaks in one tap (PR 112, 6923826 green): built, waits for a fresh reviewer; merges after PR 107 | reviewer | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
+| T-049 economy simulator, on top of T-055 part 4 | worker | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
+| T-087 several breaks in one tap (PR 112): approved at 6923826, merges after PR 107. Follow-ups: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json | orchestrator | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
 
 ## Order into main
 
