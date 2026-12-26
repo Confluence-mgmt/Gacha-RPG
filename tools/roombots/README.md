@@ -93,6 +93,6 @@ retransmission, 200 ms and the way there and back, twice that if it is lost agai
 
 - It looks at the numbers that a room pays, not at each drop: whether the dice are right is for the tests of `Drops/`. Event currency and missions are not looked at.
 - It does not stop the server in the middle of a fight: `RoomRecoveryTests` does.
-- It does not play with the doors of the server closed. `HostFeature.cs` opens two that the config has no keys for yet (T-055): from which age on people play together, and what unlocks a raid. The errors that the
+- It does not play with the doors of the server closed. `HostFeature.cs` opens two that the config had no keys for when the bots were written (T-055 brought them): from which age on people play together, and what unlocks a raid. The errors that the
   server writes at its start because of the config are not counted, all later ones are.
 - No TLS, no load balancer, no real distance, no phones: all on one machine. Postgres runs without `fsync`.
