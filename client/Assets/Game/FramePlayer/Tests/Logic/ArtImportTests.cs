@@ -85,6 +85,7 @@ namespace Game.FramePlayer.Tests
             // 16 bytes for each block of 6 x 6, and a part of a block counts whole.
             Assert.AreEqual(340L * 340 * 16, ArtMemory.Astc6x6(2040, 2040));
             Assert.AreEqual(2L * 2 * 16, ArtMemory.Astc6x6(7, 12));
+            Assert.AreEqual(2L * 2 * 16, ArtMemory.Astc6x6(12, 7));
 
             // The table of 15.6 untrimmed, 216 frames of 384 x 384, is "about 14 MB": it just fits.
             Assert.AreEqual("14.0 MB", ArtMemory.Text(ArtMemory.UnitLimit));
@@ -99,6 +100,15 @@ namespace Game.FramePlayer.Tests
             Assert.IsNull(ArtMemory.Warning(WithAtlases(7)));
             Assert.AreEqual("big takes 14.1 MB in ASTC 6x6. The plan is about 14.0 MB for each unit, and 200 MB for a whole battle (15.6)", ArtMemory.Warning(WithAtlases(8)));
             StringAssert.Contains("14.1 MB, TOO MUCH", new LabState(new[] { "big" }, _ => WithAtlases(8)).Words());
+        }
+
+        [Test]
+        public void AnAtlasOfAnotherSizeIsAFault()
+        {
+            var atlas = DrawnUnits.Read(DrawnUnits.Boss).Parts[0].Set.Atlases[0];
+            Assert.IsNull(atlas.Fault(2040, 1620));
+            StringAssert.Contains("atlas_0.png is 1024 x 1620, animation.json says 2040 x 1620", atlas.Fault(1024, 1620));
+            StringAssert.Contains("is 2040 x 1024", atlas.Fault(2040, 1024));
         }
 
         private static Figure WithAtlases(int count) => Figure.Read("big", null, _ => "{\"fps\":24,\"pivot\":[1,1],\"frame_size\":[2,2],\"atlases\":["

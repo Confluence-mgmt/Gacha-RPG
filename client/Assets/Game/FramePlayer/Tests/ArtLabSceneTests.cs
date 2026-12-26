@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Game.App;
 using Game.FramePlayer.ArtLab;
@@ -14,8 +15,10 @@ namespace Game.FramePlayer.Tests
     /// <summary>Needs Unity: play mode. The real scene and its real buttons, with the drawn units.</summary>
     public sealed class ArtLabSceneTests
     {
+        private Watched _source = null!;
+
         [SetUp]
-        public void DrawnUnitsOnly() => UnitLibrary.Use(new DrawnSource());
+        public void DrawnUnitsOnly() => UnitLibrary.Use(_source = new Watched());
 
         [TearDown]
         public void RealUnitsAgain() => UnitLibrary.Use(null);
@@ -30,6 +33,9 @@ namespace Game.FramePlayer.Tests
             Assert.AreEqual(2, Shown("Figure").Length, "two parts");
 
             Press("unit-" + DrawnUnits.Unit);
+            var late = Time.realtimeSinceStartup + 20;
+            while (lab.State.Unit != DrawnUnits.Unit && Time.realtimeSinceStartup < late) yield return null;
+            Assert.AreEqual((DrawnUnits.Unit, 0), (_source.LastLoaded, _source.ViewsAtLastLoad), "loaded only when the figures before are gone, or both units are in memory");
             Press("action-skill");
             yield return null;
             var drawn = Shown("Figure").Single();
@@ -75,6 +81,35 @@ namespace Game.FramePlayer.Tests
             Assert.Greater(Frame().Camera.backgroundColor.grayscale, ground.grayscale + 0.4f);
             Assert.Less(drawn.bounds.size.y, size / 4);
             Assert.AreEqual("Speed 0.5x", Menu().Q<Button>("speed").text);
+        }
+
+        /// <summary>A figure outlives its pictures: a battle that ends, or a test that leaves the scene open.</summary>
+        [UnityTest]
+        public IEnumerator ClearWhileFiguresLive()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneNames.ArtLab, LoadSceneMode.Single);
+            yield return null;
+            var lab = Lab();
+            var pictures = UnitLibrary.Load(DrawnUnits.Boss)!;
+            var part = pictures.Figure.Parts[0];
+            var view = FigureView.Create(pictures, lab.transform);
+            view.Player.Play("basic_1");
+            view.Advance(0);
+            Assert.IsNotNull(pictures.SpriteOf(part, "basic_1", 1));
+
+            UnitLibrary.Clear();
+            // Every step is a new frame, in the lab too. An exception in its Update is a red test here.
+            for (var i = 0; i < 3; i++)
+            {
+                view.Advance(1 / 12.0);
+                Press("next");
+                yield return null;
+            }
+            Assert.AreEqual(4, view.Player.Frame, "the clock goes on");
+            Assert.IsTrue(view.GetComponentsInChildren<SpriteRenderer>().All(r => r.sprite == null));
+            Assert.IsNull(pictures.SpriteOf(part, "basic_1", 2));
+            Assert.Throws<KeyNotFoundException>(() => pictures.SpriteOf(part, "dance", 1));
+            Assert.Catch<Exception>(() => pictures.SpriteOf(part, "basic_1", 7));
         }
 
         /// <summary>The door that development builds have on Home.</summary>
@@ -130,13 +165,29 @@ namespace Game.FramePlayer.Tests
             Assert.IsNull(UnitLibrary.Load("nobody"));
             var part = pictures.Figure.Parts[0];
             var picture = part.Set.Actions["idle"].Pictures[0];
-            var sprite = pictures.SpriteOf(part, "idle", 1);
+            var sprite = pictures.SpriteOf(part, "idle", 1)!;
             Assert.AreEqual(new Rect(picture.X, picture.Y, picture.Width, picture.Height), sprite.rect);
             // The puppet's feet are on the ground, its head is about 260 pixels above it.
             Assert.That(sprite.bounds.min.y, Is.EqualTo(0).Within(0.1));
             Assert.That(sprite.bounds.max.y, Is.EqualTo(2.6).Within(0.15));
             // Frame 7 of skill is frame 6 again.
             Assert.AreSame(pictures.SpriteOf(part, "skill", 6), pictures.SpriteOf(part, "skill", 7));
+        }
+
+        private sealed class Watched : IUnitSource
+        {
+            private readonly DrawnSource _drawn = new DrawnSource();
+
+            public string LastLoaded { get; private set; } = "";
+            public int ViewsAtLastLoad { get; private set; }
+            public IReadOnlyList<string> Names => _drawn.Names;
+
+            public UnitArt? Load(string unit)
+            {
+                LastLoaded = unit;
+                ViewsAtLastLoad = UnityEngine.Object.FindObjectsByType<FigureView>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+                return _drawn.Load(unit);
+            }
         }
 
         private static void AreClose(Vector3 expected, Vector3 actual) => Assert.Less((expected - actual).magnitude, 0.001f, "{0} is not {1}", actual, expected);

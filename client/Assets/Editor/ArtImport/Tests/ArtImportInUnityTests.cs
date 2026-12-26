@@ -22,7 +22,7 @@ namespace Game.Editor.ArtImport.Tests
         [SetUp]
         public void ANewUnitFolder()
         {
-            AssetDatabase.DeleteAsset(Folder); // Left from a run that was cut off.
+            if (Directory.Exists(Folder)) AssetDatabase.DeleteAsset(Folder); // Left from a run that was cut off.
             // The highest folder that is not there yet: all of it goes away again.
             _made = new[] { "Assets/Art", UnitFolder.Root, Folder }.First(f => !Directory.Exists(f));
             DrawnUnits.CopyTo(DrawnUnits.Boss, Folder);
@@ -48,7 +48,7 @@ namespace Game.Editor.ArtImport.Tests
             var pictures = UnitLibrary.Load(Name)!;
             foreach (var part in pictures.Figure.Parts)
             {
-                var texture = pictures.SpriteOf(part, "idle", 1).texture;
+                var texture = pictures.SpriteOf(part, "idle", 1)!.texture;
                 Assert.AreEqual($"{Folder}/{part.Set.Name}/atlas_0.png", AssetDatabase.GetAssetPath(texture));
                 Assert.AreEqual((2040, 1620), (texture.width, texture.height), "neither made smaller nor to a power of two");
             }
@@ -81,7 +81,7 @@ namespace Game.Editor.ArtImport.Tests
             Assert.AreEqual(UnitFolder.All(UnitFolder.Root).Select(u => u.Name).ToArray(), UnitLibrary.Names.ToArray());
             var pictures = UnitLibrary.Load(Name)!;
             Assert.AreEqual(2, pictures.Figure.Parts.Count);
-            Assert.AreEqual($"{Folder}/boss_drawn_arm/atlas_0.png", AssetDatabase.GetAssetPath(pictures.SpriteOf(pictures.Figure.Parts[0], "basic_1", 3).texture));
+            Assert.AreEqual($"{Folder}/boss_drawn_arm/atlas_0.png", AssetDatabase.GetAssetPath(pictures.SpriteOf(pictures.Figure.Parts[0], "basic_1", 3)!.texture));
             Assert.IsNull(UnitLibrary.Load("nobody"));
             UnitLibrary.Use(null);
             UnitsIntoTheBuild.Remove();
@@ -93,7 +93,15 @@ namespace Game.Editor.ArtImport.Tests
         {
             var folder = UnitFolder.All(UnitFolder.Root).Single(u => u.Name == Name);
             Assert.IsNull(UnitTextures.Complaint(folder));
-            AssetDatabase.DeleteAsset(Folder + "/boss_drawn_arm/atlas_0.png");
+
+            // The atlas of another pack.
+            var atlas = Folder + "/boss_drawn_arm/atlas_0.png";
+            File.WriteAllBytes(atlas, new Texture2D(12, 24).EncodeToPNG());
+            AssetDatabase.ImportAsset(atlas);
+            StringAssert.Contains("atlas_0.png is 12 x 24, animation.json says 2040 x 1620", Assert.Throws<FormatException>(UnitsIntoTheBuild.Write)!.Message);
+            Assert.IsFalse(Directory.Exists(UnitsIntoTheBuild.Made), "nothing half made stays");
+
+            AssetDatabase.DeleteAsset(atlas);
             StringAssert.Contains("boss_drawn_arm/atlas_0.png is missing", Assert.Throws<FormatException>(UnitsIntoTheBuild.Write)!.Message);
             File.Delete(Folder + "/boss_drawn_arm/animation.json");
             StringAssert.Contains("boss_drawn_arm/animation.json is missing", UnitTextures.Complaint(folder));

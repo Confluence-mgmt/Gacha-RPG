@@ -26,7 +26,10 @@ namespace Game.FramePlayer
         /// <summary>Throws FormatException with the place and the reason.</summary>
         public Figure ReadFigure(string unit) => Figure.Read(unit, PartsJson.Length > 0 ? PartsJson : null, set => Parts.Single(p => p.Set == set).Json);
 
-        /// <summary>texture: gives an atlas by its folder and file name, or null.</summary>
+        /// <summary>
+        /// texture: gives an atlas by its folder and file name, or null. Throws FormatException when the unit is wrong, also when an
+        /// atlas has another size than animation.json says: a build must not find that out on the phone.
+        /// </summary>
         public static UnitArt From(UnitFolder folder, Func<string, string, Texture2D?> texture)
         {
             var figure = folder.Read();
@@ -43,7 +46,8 @@ namespace Game.FramePlayer
                     Atlases = part.Set.Atlases.Select(a =>
                     {
                         var found = texture(place, a.File);
-                        return found != null ? found : throw new FormatException($"{place}/{a.File} is missing, or Unity could not read it");
+                        if (found == null) throw new FormatException($"{place}/{a.File} is missing, or Unity could not read it");
+                        return a.Fault(found.width, found.height) is { } fault ? throw new FormatException($"{place}: {fault}") : found;
                     }).ToArray(),
                 };
             }).ToArray();

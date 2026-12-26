@@ -12,6 +12,7 @@ namespace Game.FramePlayer
         public const float PixelsPerUnit = 100;
 
         private readonly Dictionary<FramePicture, Sprite> _sprites = new Dictionary<FramePicture, Sprite>();
+        private bool _gone;
 
         /// <summary>Throws FormatException when an atlas is not the one that animation.json talks about.</summary>
         public UnitPictures(string unit, UnitArt art)
@@ -21,11 +22,7 @@ namespace Game.FramePlayer
             {
                 var atlases = art.Parts.Single(p => p.Set == part.Set.Name).Atlases;
                 for (var i = 0; i < part.Set.Atlases.Count; i++)
-                {
-                    var (file, texture) = (part.Set.Atlases[i], atlases[i]);
-                    if (texture.width != file.Width || texture.height != file.Height)
-                        throw new FormatException($"{unit}: {file.File} of {part.Set.Name} is {texture.width} x {texture.height}, animation.json says {file.Width} x {file.Height}. A picture of another pack, or Unity made it smaller");
-                }
+                    if (part.Set.Atlases[i].Fault(atlases[i].width, atlases[i].height) is { } fault) throw new FormatException($"{unit}, {part.Set.Name}: {fault}");
                 foreach (var picture in part.Set.Actions.Values.SelectMany(a => a.Pictures).Distinct())
                     _sprites[picture] = Sprite.Create(atlases[picture.Atlas], new Rect(picture.X, picture.Y, picture.Width, picture.Height),
                         new Vector2((float)picture.PivotX, (float)picture.PivotY), PixelsPerUnit, 0, SpriteMeshType.FullRect, Vector4.zero, false);
@@ -34,11 +31,19 @@ namespace Game.FramePlayer
 
         public Figure Figure { get; }
 
-        /// <summary>What a part shows on a frame. Frames count from 1.</summary>
-        public Sprite SpriteOf(FigurePart part, string action, int frame) => _sprites[part.Set.Actions[action].Pictures[frame - 1]];
+        /// <summary>
+        /// What a part shows on a frame. Frames count from 1. Null after Dispose, so that a figure that still lives shows nothing and
+        /// goes on. An action or a frame that is not there throws, before and after.
+        /// </summary>
+        public Sprite? SpriteOf(FigurePart part, string action, int frame)
+        {
+            var picture = part.Set.Actions[action].Pictures[frame - 1];
+            return _gone ? null : _sprites[picture];
+        }
 
         public void Dispose()
         {
+            _gone = true;
             foreach (var sprite in _sprites.Values)
                 if (Application.isPlaying) UnityEngine.Object.Destroy(sprite);
                 else UnityEngine.Object.DestroyImmediate(sprite);

@@ -35,6 +35,10 @@ namespace Game.FramePlayer
         public string File { get; }
         public int Width { get; }
         public int Height { get; }
+
+        /// <summary>What is wrong with a picture of this size, or null.</summary>
+        public string? Fault(int width, int height) => width == Width && height == Height ? null
+            : $"{File} is {width} x {height}, animation.json says {Width} x {Height}. A picture of another pack, or Unity made it smaller";
     }
 
     /// <summary>

@@ -16,7 +16,7 @@ figure.Player.Happened += e =>
 figure.Player.Play("skill");                          // false: this figure has no such action, nothing changes
 
 figure.Advance(Time.deltaTime);                       // once for each picture of the screen, and nothing moves without it
-UnitLibrary.Clear();                                  // when the battle is over: gives the memory back
+UnitLibrary.Clear();                                  // when the battle is over: gives the memory back. A figure that still lives is empty then
 ```
 
 `Game.FramePlayer` in the asmdef is enough.
@@ -63,7 +63,8 @@ boss_fire/boss_fire_arm/animation.json, atlas_0.png
 - All parts run on one clock, so each needs the same actions with as many frames. A hit that several parts name lands once. An effect belongs in one part only.
 
 `Assets/Editor/ArtImport` makes every atlas ASTC 6x6 for both phones, without mipmaps. It writes a warning when a unit takes over 14 MB or a file is wrong,
-and a wrong unit stops a build. For a build it writes `Generated/`, one file for each unit, and takes it away afterwards. Never commit that.
+and a wrong unit stops a build. For a build it writes `Generated/`, one file for each unit, and takes it away afterwards. After a failed
+or cancelled build it can lie there until the next build or the next start of the editor. The editor itself never reads it. Never commit it.
 
 ## ArtLab
 

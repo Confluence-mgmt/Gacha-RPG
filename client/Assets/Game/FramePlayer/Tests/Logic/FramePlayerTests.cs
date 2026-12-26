@@ -128,7 +128,20 @@ namespace Game.FramePlayer.Tests
                 Assert.Throws<ArgumentOutOfRangeException>(() => player.Speed = wrong);
                 Assert.Throws<ArgumentOutOfRangeException>(() => player.Advance(wrong));
             }
+            Assert.Throws<ArgumentOutOfRangeException>(() => player.Speed = 100.1);
             Assert.AreEqual((1.0, 9), (player.Speed, player.Frame));
+        }
+
+        /// <summary>Every frame of a step is gone through: years of them would hold up the app for ever.</summary>
+        [Test]
+        public void AStepHasALimit()
+        {
+            var player = new ActionPlayer(DrawnUnits.Read(DrawnUnits.Unit));
+            player.Play("idle");
+            foreach (var wrong in new[] { 3600.1, 1e18 }) Assert.Throws<ArgumentOutOfRangeException>(() => player.Advance(wrong));
+            Assert.AreEqual(1, player.Frame);
+            player.Speed = 100;
+            player.Advance(ActionPlayer.LongestStep);
         }
 
         /// <summary>What a battle does inside of an event: a hit stop, another action.</summary>

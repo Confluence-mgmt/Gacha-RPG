@@ -24,6 +24,8 @@ namespace Game.FramePlayer.ArtLab
         private FigureView? _figure;
         private FigureView? _before;
         private FigureView? _after;
+        private string? _next;
+        private AsyncOperation? _cleared;
 
         public LabState State { get; private set; } = null!;
 
@@ -40,15 +42,25 @@ namespace Game.FramePlayer.ArtLab
             Draw();
         }
 
-        /// <summary>One unit at a time: the one before gives its memory back.</summary>
-        private static Figure Load(string unit)
+        private static Figure Load(string unit) => (UnitLibrary.Load(unit) ?? throw new FormatException("its folder is gone")).Figure;
+
+        /// <summary>One unit at a time: the next one is loaded when the one before has given its memory back.</summary>
+        private void GoTo(string unit)
         {
-            UnitLibrary.Clear();
-            return (UnitLibrary.Load(unit) ?? throw new FormatException("its folder is gone")).Figure;
+            DropViews();
+            _next = unit;
+            _cleared = UnitLibrary.Clear();
         }
 
         private void Update()
         {
+            if (_next != null)
+            {
+                if (!_cleared!.isDone) return;
+                State.PickUnit(_next);
+                _next = null;
+                ShowUnit();
+            }
             State.Advance(Time.deltaTime);
             Draw();
         }
@@ -59,11 +71,16 @@ namespace Game.FramePlayer.ArtLab
             if (_line != null) Destroy(_line.sprite);
         }
 
-        private void ShowUnit()
+        private void DropViews()
         {
             foreach (var old in new[] { _figure, _before, _after })
                 if (old != null) Destroy(old.gameObject);
             _figure = _before = _after = null;
+        }
+
+        private void ShowUnit()
+        {
+            DropViews();
             if (State.Fault != null) Debug.LogWarning($"ArtLab: {State.Unit}: {State.Fault}", this);
             _buttons.RemoveAll(b => b.Button.parent == _actions);
             _actions.Clear();
@@ -143,11 +160,7 @@ namespace Game.FramePlayer.ArtLab
             _actions = Row(menu, "actions");
             var units = Row(menu, "units");
             foreach (var unit in State.Units)
-                AddButton(units, "unit-" + unit, unit, () =>
-                {
-                    State.PickUnit(unit);
-                    ShowUnit();
-                }, () => State.Unit == unit);
+                AddButton(units, "unit-" + unit, unit, () => GoTo(unit), () => State.Unit == unit);
         }
 
         private static VisualElement Row(VisualElement menu, string rowName)

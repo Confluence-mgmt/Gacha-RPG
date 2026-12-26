@@ -8,6 +8,9 @@ namespace Game.FramePlayer
     /// </summary>
     public sealed class ActionPlayer
     {
+        /// <summary>An hour. Every frame of a step is gone through, so a step without a limit might never end. A longer one is a mistake.</summary>
+        public const double LongestStep = 3600;
+
         private FigureAction? _action;
         private FrameEvent[] _events = Array.Empty<FrameEvent>();
         private int _told;
@@ -38,7 +41,7 @@ namespace Game.FramePlayer
         public double Speed
         {
             get => _speed;
-            set => _speed = value >= 0 && value <= 1000 ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "a speed is from 0 to 1000");
+            set => _speed = value >= 0 && value <= 100 ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "a speed is from 0 to 100");
         }
 
         /// <summary>
@@ -58,7 +61,7 @@ namespace Game.FramePlayer
         /// <summary>Lets time go by, in seconds. The events of frame 1 come with the first call after Play, even if that is Advance(0).</summary>
         public void Advance(double seconds)
         {
-            if (!(seconds >= 0) || double.IsInfinity(seconds)) throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "time only goes forward");
+            if (!(seconds >= 0 && seconds <= LongestStep)) throw new ArgumentOutOfRangeException(nameof(seconds), seconds, $"a step is from 0 to {LongestStep} seconds");
             if (_moving) throw new InvalidOperationException("Advance was called from inside of an event. Play, Speed and Paused are fine there");
             _moving = true;
             try { Move(seconds); }

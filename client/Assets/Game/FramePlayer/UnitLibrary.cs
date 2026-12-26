@@ -40,12 +40,15 @@ namespace Game.FramePlayer
             return art == null ? null : Loaded[unit] = new UnitPictures(unit, art);
         }
 
-        /// <summary>Lets go of all pictures and their memory. Figures that still show one of them are empty afterwards.</summary>
-        public static void Clear()
+        /// <summary>
+        /// Lets go of all pictures and their memory. Figures that still show one of them are empty afterwards. What it gives is done
+        /// when the memory is free: wait for that before the next units are loaded, if both together are too much.
+        /// </summary>
+        public static AsyncOperation Clear()
         {
             foreach (var pictures in Loaded.Values) pictures.Dispose();
             Loaded.Clear();
-            Resources.UnloadUnusedAssets();
+            return Resources.UnloadUnusedAssets();
         }
 
         /// <summary>For tests. Null: the real one again.</summary>
