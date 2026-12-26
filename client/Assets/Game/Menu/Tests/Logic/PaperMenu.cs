@@ -1,0 +1,331 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Game.App;
+using Game.Config;
+using Game.Net;
+using Game.Net.Tests;
+using Game.Strings;
+using Game.UiKit;
+using Game.UiKit.Tests;
+using NUnit.Framework;
+using Element = Game.UiKit.Element;
+
+namespace Game.Menu.Tests
+{
+    /// <summary>
+    /// The menus without Unity: the real pages, frame, parts, times and net code. Only the glass and the wire are stand-ins. A test
+    /// of a screen opens it, taps, lets time pass and reads what stands there:
+    /// <code>
+    /// using var menu = new PaperMenu(new MenuPlace("Units", () => new UnitsPage()));
+    /// menu.Start();
+    /// menu.Tap("Tabs/Units");
+    /// menu.Pass(500);
+    /// Assert.AreEqual("4/1000", menu.Part("Title").Text2);
+    /// </code>
+    /// </summary>
+    public sealed class PaperMenu : IMenuGlass, IDisposable
+    {
+        /// <summary>One picture, at 60 in a second.</summary>
+        public const float Picture = 1000f / 60;
+
+        public static readonly (string Name, Glass Glass)[] Glasses =
+        {
+            ("tall", new Glass(1080, 2340, 140, 100)),
+            ("small", new Glass(1080, 1920, 48, 24)),
+            ("tablet", new Glass(1440, 1920, 48, 24)),
+        };
+
+        private readonly IDisposable _places;
+        private readonly string _folder;
+        private readonly List<PaperScreen> _screens = new List<PaperScreen>();
+        private readonly List<string> _problems = new List<string>();
+        private readonly GameConnection _connection;
+        private readonly Glass _glass;
+        private readonly SynchronizationContext? _before;
+        private readonly Queue<TaskCompletionSource<bool>> _held = new Queue<TaskCompletionSource<bool>>();
+        private bool _hold;
+
+        /// <param name="places">Those of the frame and of the feature that is tested. A Home without anything is there if none is given.</param>
+        public PaperMenu(params MenuPlace[] places) : this(Glasses[0].Glass, places) { }
+
+        public PaperMenu(Glass glass, params MenuPlace[] places)
+        {
+            _glass = glass;
+            _places = MenuPlaces.Only(places.Any(p => p.Id == MenuFrame.Home) ? places : places.Prepend(new MenuPlace(MenuFrame.Home, () => new EmptyHome())).ToArray());
+            _folder = Path.Combine(Path.GetTempPath(), "paper-menu-" + Guid.NewGuid().ToString("N"));
+            // Unity has one that puts everything off to the next picture.
+            _before = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(null);
+            Server = new FakeServer { Slow = Answer };
+            Player = new FakePlayer(Server);
+            _connection = Server.Connect(new WaitingRequests(_folder, "1.0", () => Server.TimeMs, _problems.Add));
+            Desk = MakeDesk(new MenuWay());
+        }
+
+        public FakeServer Server { get; }
+        public FakePlayer Player { get; }
+        public MenuDesk Desk { get; private set; }
+        public Look Look { get; } = Look.Parse(Look.Plain, File.ReadAllText(Path.Combine(Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/look.json")));
+
+        /// <summary>What a page told as a fault. A test that expects one empties it.</summary>
+        public List<Exception> Faults { get; } = new List<Exception>();
+
+        /// <summary>Every layout that was opened, in order.</summary>
+        public List<ScreenLayout> Opened { get; } = new List<ScreenLayout>();
+
+        public static string Repo { get; } = FindRepo();
+
+        public static StringTable Words { get; } = WordFiles.LoadAsync(WordFiles.In(Repo), f => Task.FromResult(File.ReadAllText(Path.Combine(Repo, f))), id => throw new AssertionException("no words: " + id)).Result;
+
+        public static GameConfig Config { get; } = ConfigLoader.Load(ConfigFiles.FromFolder(Path.Combine(Repo, "config")));
+
+        /// <summary>
+        /// Everything happens in turn on one thread, and an answer is there at once: so a test sees the same on every machine. While
+        /// this is on, answers wait. What a page shows meanwhile, and what comes after it is gone, is seen that way.
+        /// </summary>
+        public bool Hold
+        {
+            get => _hold;
+            set
+            {
+                _hold = value;
+                while (!_hold && _held.Count > 0) _held.Dequeue().SetResult(true);
+            }
+        }
+
+        /// <summary>Signs in and opens Home.</summary>
+        public void Start()
+        {
+            var login = _connection.LoginAsync(new byte[32]);
+            if (!login.IsCompleted) throw new AssertionException("the stand-in did not answer in turn");
+            login.GetAwaiter().GetResult();
+            Server.Arrived.Clear();
+            Desk.Start();
+            Pass(1000);
+        }
+
+        /// <summary>Another scene, and back from it: the way is the same.</summary>
+        public void ComeBack()
+        {
+            Desk.End();
+            Assert.IsEmpty(_screens.Where(s => !s.Gone), "a screen was left behind");
+            Desk = MakeDesk(Desk.Way);
+            Desk.Start();
+            Pass(1000);
+        }
+
+        /// <summary>Time passes, picture by picture. The clock of the server goes on too.</summary>
+        public void Pass(float milliseconds)
+        {
+            for (var left = milliseconds; left > .01f; left -= Picture)
+            {
+                var step = Math.Min(left, Picture);
+                Time += step;
+                foreach (var s in _screens.ToArray()) s.Update(step);
+                _screens.RemoveAll(s => s.Gone);
+                Desk.Tick(step);
+            }
+        }
+
+        public float Time { get; private set; }
+
+        /// <summary>A finger goes down and up. False when nothing there takes it: it is dull, still loading, or something lies over it.</summary>
+        public bool Tap(string id)
+        {
+            var screen = Over(id);
+            if (screen == null || !screen.Live.Press(id)) return false;
+            screen.Live.LetGo(id, true);
+            return true;
+        }
+
+        public void Swipe(string id, int way)
+        {
+            var hand = Over(id)!.Paint.Hands[id];
+            hand.Down(500, 800);
+            hand.Move(500 - 200 * way, 800);
+            hand.Up(true);
+        }
+
+        public bool Has(string id) => Find(id) != null;
+
+        /// <summary>What a part says now, as the player sees it.</summary>
+        public Element Part(string id) => (Find(id) ?? throw new AssertionException("there is no " + id + " but " + string.Join(", ", Ids))).Live.Part(id);
+
+        /// <summary>Its place on the glass, with everything that moves it now.</summary>
+        public Box Place(string id)
+        {
+            var screen = Find(id)!;
+            var pose = screen.Paint.Poses[id];
+            var box = screen.Placing.Rect(screen.Live.Part(id));
+            return new Box(box.X + pose.Side, box.Y + pose.Move, box.Width, box.Height);
+        }
+
+        public Pose Pose(string id) => Find(id)!.Paint.Poses[id];
+
+        public IEnumerable<string> Ids => _screens.OrderBy(s => s.Layer).SelectMany(s => s.Layout.Elements).Select(e => e.Id);
+
+        /// <summary>Everything that is drawn, from the back to the front: for a preview, and to check that nothing lies over another.</summary>
+        public IEnumerable<Piece> Pieces => _screens.OrderBy(s => s.Layer).SelectMany(s => s.Live.Pieces);
+
+        /// <summary>Writes what stands there now to client/Build, which is not in the repo. UiKit/Preview~/preview.mjs makes a picture of it.</summary>
+        public void WritePieces(string page, string glass) =>
+            PreviewFile.Write(Path.Combine(Repo, "client/Build"), page, glass, Moved().ToArray(), Look, _glass);
+
+        /// <summary>The pieces where they are now, in a list that was pushed up and while they come in.</summary>
+        private IEnumerable<Piece> Moved()
+        {
+            foreach (var screen in _screens.OrderBy(s => s.Layer))
+                foreach (var e in Composer.Order(screen.Layout.Elements))
+                {
+                    var pose = screen.Paint.Poses[e.Id];
+                    if (pose.Alpha <= 0) continue;
+                    var up = e.At == Placing.List ? screen.Live.ListAt : 0;
+                    foreach (var p in screen.Live.Pieces.Where(p => Owner(screen.Layout, p) == e.Id))
+                        yield return new Piece(p.Id, p.Kind, new Box(p.Box.X + pose.Side, p.Box.Y + pose.Move - up, p.Box.Width, p.Box.Height))
+                        {
+                            Picture = p.Picture,
+                            Tint = p.Tint,
+                            Cover = p.Cover,
+                            Share = p.Share,
+                            Text = p.Text,
+                            Role = p.Role,
+                            WordColor = p.WordColor,
+                            Align = p.Align,
+                            Lines = p.Lines,
+                            Counts = p.Counts,
+                            Hit = p.Hit,
+                            Part = p.Part,
+                            Window = p.Window,
+                        };
+                }
+        }
+
+        /// <summary>Top/Gold/Icon belongs to Top/Gold and not to Top, which is a part of its own.</summary>
+        private static string Owner(ScreenLayout layout, Piece piece) =>
+            layout.Elements.Select(e => e.Id).Where(id => piece.Id == id || piece.Id.StartsWith(id + "/", StringComparison.Ordinal)).OrderByDescending(id => id.Length).First();
+
+        public void Scroll(float to) => _screens.Last(s => s.Layout.Elements.Any(e => e.At == Placing.List)).Live.ListAt = to;
+        public float ListAt => _screens.Last(s => s.Layout.Elements.Any(e => e.At == Placing.List)).Live.ListAt;
+        public int Screens => _screens.Count;
+
+        IMenuScreen IMenuGlass.Open(ScreenLayout layout, Way way, int layer)
+        {
+            Opened.Add(layout);
+            var screen = new PaperScreen(layout, way, layer, Look, _glass);
+            _screens.Add(screen);
+            return screen;
+        }
+
+        public void Dispose()
+        {
+            Desk.End();
+            SynchronizationContext.SetSynchronizationContext(_before);
+            _places.Dispose();
+            if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+            Assert.IsEmpty(Faults, "a page failed");
+        }
+
+        private Task Answer()
+        {
+            if (!_hold) return Task.CompletedTask;
+            var turn = new TaskCompletionSource<bool>();
+            _held.Enqueue(turn);
+            return turn.Task;
+        }
+
+        private MenuDesk MakeDesk(MenuWay way) =>
+            new MenuDesk(this, new PlayerStore(_connection), _connection, Words, Config, () => DateTimeOffset.FromUnixTimeMilliseconds(Server.TimeMs + (long)Time), way, Faults.Add);
+
+        private PaperScreen? Find(string id) => _screens.Where(s => s.Layout.Elements.Any(e => e.Id == id)).OrderBy(s => s.Layer).LastOrDefault();
+
+        /// <summary>The screen of a part, when no dark sheet lies over it.</summary>
+        private PaperScreen? Over(string id)
+        {
+            var it = Find(id);
+            return it == null || _screens.Any(s => s.Layer > it.Layer && s.Layout.Elements.Any(e => e.Part == "scrim")) ? null : it;
+        }
+
+        private static string FindRepo()
+        {
+            for (var d = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); d != null; d = d.Parent)
+                if (File.Exists(Path.Combine(d.FullName, "strings/text.en.json"))) return d.FullName;
+            return Path.GetFullPath(".."); // inside Unity the test runs from the project folder
+        }
+
+        private sealed class EmptyHome : MenuPage
+        {
+            public override bool HasBack => false;
+            public override Way Way => Way.Fade;
+            public override IEnumerable<Element> Parts() => Array.Empty<Element>();
+        }
+
+        /// <summary>What KitScreen does around a LiveScreen.</summary>
+        private sealed class PaperScreen : IMenuScreen
+        {
+            private readonly Look _look;
+            private readonly Glass _glass;
+
+            public PaperScreen(ScreenLayout layout, Way way, int layer, Look look, Glass glass)
+            {
+                (Layout, Layer, _look, _glass) = (layout, layer, look, glass);
+                Placing = new Placing(glass, layout);
+                Live = new LiveScreen(layout, way);
+                Live.Tapped += id => Tapped?.Invoke(id);
+                Live.Slid += (id, value) => Slid?.Invoke(id, value);
+                Live.Swiped += (name, step) => Swiped?.Invoke(name, step);
+                Live.Closed += () => Closed?.Invoke();
+                Live.Build(Paint, look, glass);
+            }
+
+            public event Action<string>? Tapped;
+            public event Action<string, float>? Slid;
+            public event Action<string, int>? Swiped;
+            public event Action? Closed;
+            public ScreenLayout Layout { get; }
+            public int Layer { get; }
+            public Placing Placing { get; }
+            public LiveScreen Live { get; }
+            public Paper Paint { get; } = new Paper();
+            public bool Gone { get; private set; }
+            public bool Ready => Live.Built;
+
+            public float ListAt
+            {
+                get => Live.ListAt;
+                set => Live.ListAt = value;
+            }
+
+            public void Update(float milliseconds)
+            {
+                if (Gone) return;
+                if (Live.Over()) Gone = true;
+                else Live.Now += milliseconds;
+            }
+
+            public void Change(string id, Action<Element> change) => Live.Change(id, change);
+            public void Roll(string id, long from, long to) => Live.Roll(id, from, to);
+            public void Close() => Live.Close();
+            public void Drop() => Gone = true;
+        }
+
+        private sealed class Paper : IKitSurface
+        {
+            public Dictionary<string, Hand> Hands { get; } = new Dictionary<string, Hand>();
+            public Dictionary<string, Pose> Poses { get; } = new Dictionary<string, Pose>();
+            public float ListAt { get; set; }
+            public void List(Box window, float height) { }
+            public void Put(string part, Box box, IReadOnlyList<Piece> pieces, bool inList) { }
+            public void Alter(string part, Piece piece) { }
+            public void Touch(string part, Box place, Hand hand) => Hands.Add(part, hand);
+            public void Pose(string part, Pose pose) => Poses[part] = pose;
+            public void Light(string part, Box place) { }
+            public IReadOnlyList<Box> InkOf(Piece piece) => Array.Empty<Box>();
+            public void ShowWords(bool on) { }
+            public void Dispose() { }
+        }
+    }
+}

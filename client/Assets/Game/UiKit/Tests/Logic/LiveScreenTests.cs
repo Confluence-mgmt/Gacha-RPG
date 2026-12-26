@@ -30,6 +30,41 @@ namespace Game.UiKit.Tests
             CollectionAssert.AreEqual(live.Pieces.Select(p => p.Id), Composer.Pieces(mixed, new Placing(Tall, mixed), KitFiles.Plain()).Select(p => p.Id), "what the preview draws");
         }
 
+        /// <summary>Back is the way to a list one had scrolled. On another glass, or a longer way than there is now, it ends inside.</summary>
+        [Test]
+        public void AListOpensWhereItWasLeft()
+        {
+            var layout = KitFiles.Layout("stages");
+            var way = new Placing(Small, layout).ListWay;
+            Assert.That(way, Is.GreaterThan(400));
+            var live = new LiveScreen(layout, Way.Page) { ListAt = 300 };
+            var paper = new Paper();
+            live.Build(paper, KitFiles.Plain(), Small);
+            Assert.AreEqual(300, paper.ListAt);
+            paper.ListAt = 350; // a finger
+            Assert.AreEqual(350, live.ListAt);
+            var next = new Paper();
+            live.Build(next, KitFiles.Tiny(), Small);
+            Assert.AreEqual(350, next.ListAt);
+            live.ListAt = 9000;
+            Assert.AreEqual(way, next.ListAt, .01f);
+        }
+
+        [Test]
+        public void TallReachesDownAndOverDoesNotEndTheList()
+        {
+            var layout = new ScreenLayout("x", new[] { E("Head", "title-plate", "top"), E("Frame", "panel", "tall"), E("Back", "second-button", "over"), E("Row", "list-row", "list"), E("Foot", "bottom-bar", "bottom") });
+            layout.Elements[0].Numbers = new float[] { 0, 400, 640, 80 };
+            layout.Elements[1].Numbers = new float[] { 40, 500, 1000, 1400 };
+            layout.Elements[2].Numbers = new float[] { 16, 1909, 212, 112 };
+            layout.Elements[4].Numbers = new float[] { 0, 2044, 1080, 296 };
+            var placing = new Placing(Small, layout);
+            // 92 higher at the top, 344 at the bottom.
+            Assert.AreEqual(new Box(40, 408, 1000, 1148).ToString(), placing.Rect(layout.Elements[1]).ToString());
+            Assert.AreEqual(new Box(16, 1565, 212, 112).ToString(), placing.Rect(layout.Elements[2]).ToString());
+            Assert.AreEqual(1690, placing.Window.Bottom, "it goes on under Back, down to the foot");
+        }
+
         [Test]
         public void ANumberThatCountsAndAKnobBuildNothing()
         {
@@ -231,6 +266,7 @@ namespace Game.UiKit.Tests
             public Dictionary<string, Box> Lights { get; } = new Dictionary<string, Box>();
             public Dictionary<string, Pose> Poses { get; } = new Dictionary<string, Pose>();
             public int Altered { get; set; }
+            public float ListAt { get; set; }
 
             public void List(Box window, float height) => Order.Add("(list)");
 

@@ -59,11 +59,11 @@ namespace Game.UiKit
             return _fonts[role.FontFile] = font;
         }
 
-        /// <summary>For UI Toolkit, which has its own kind of font.</summary>
+        /// <summary>For UI Toolkit, which has its own kind of font. Wide enough for all letters of the kit in one texture, with the space that MenuLettering needs.</summary>
         public MenuFont MenuLetters(Role role)
         {
             if (_menuFonts.TryGetValue(role.FontFile, out var font)) return font;
-            font = MenuFont.CreateFontAsset(Load<Font>(role.FontFile), Lettering.Sampled, Lettering.Padding, GlyphRenderMode.SDFAA, 1024, 1024);
+            font = MenuFont.CreateFontAsset(Load<Font>(role.FontFile), Lettering.Sampled, MenuLettering.Padding, GlyphRenderMode.SDFAA, 2048, 1024);
             return _menuFonts[role.FontFile] = font;
         }
 

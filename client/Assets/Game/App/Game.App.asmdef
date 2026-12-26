@@ -1,6 +1,6 @@
 {
     "name": "Game.App",
     "rootNamespace": "Game.App",
-    "references": ["UnityEngine.UI", "Unity.InputSystem"],
+    "references": ["Game.Strings", "UnityEngine.UI", "Unity.InputSystem"],
     "autoReferenced": true
 }

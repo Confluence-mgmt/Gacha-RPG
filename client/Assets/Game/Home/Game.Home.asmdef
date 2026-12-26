@@ -1,0 +1,6 @@
+{
+    "name": "Game.Home",
+    "rootNamespace": "Game.Home",
+    "references": ["Game.App", "Game.Menu", "Game.UiKit", "Game.BattleView", "Game.Contracts", "Game.Strings"],
+    "autoReferenced": true
+}
