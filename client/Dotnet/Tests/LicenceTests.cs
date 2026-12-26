@@ -73,6 +73,18 @@ namespace Game.Client.Tests
             StringAssert.Contains($"licence: {what} FAILED, Unity ended with 198", run.Shown);
         }
 
+        /// <summary>Unity ends well, but does not say what it says in every good run: a code, a captcha, anything new. That counts as refused.</summary>
+        [TestCase("take", "please enter the 6 digit code")]
+        [TestCase("take", "Successfully returned the entitlement license")]
+        [TestCase("return", "Successfully activated the entitlement license")]
+        [TestCase("return", "")]
+        public void AnEndNobodyUnderstandsIsRed(string what, string says)
+        {
+            var run = Run(what, Licence, "", says: says);
+            Assert.AreEqual(9, run.Code, run.Shown);
+            StringAssert.Contains($"licence: {what} FAILED, Unity ended well but", run.Shown);
+        }
+
         /// <summary>Giving back needs the login too, so after a refusal it would be one more try.</summary>
         [TestCase("failure", false, 0)]
         [TestCase("failure", true, 1)]
@@ -108,7 +120,7 @@ namespace Game.Client.Tests
         public void NothingStaysBehind() => Assert.IsEmpty(Run("take", Licence, "").Left);
 
         private static (int Code, string Shown, string[] Lines, string Arguments, string[] Left) Run(
-            string what, string licence, string serial, int unity = 0, string? filter = null, string taken = "success", bool licenceIsThere = true)
+            string what, string licence, string serial, int unity = 0, string? filter = null, string taken = "success", bool licenceIsThere = true, string? says = null)
         {
             var temp = Directory.CreateTempSubdirectory("client-licence-").FullName;
             try
@@ -129,6 +141,7 @@ COMMAND LINE ARGUMENTS: license -serial {Serial} -username {Mail} -password {Pas
 [Licensing] license {Serial[..^4]}XXXX of {Mail}, {Packed}
 [Licensing] license machineId: machine-of-nobody
 [Licensing] license is fine
+{says ?? (what == "take" ? "[Licensing::Client] Successfully activated ULF license" : "[Licensing::Client] Successfully returned ULF license")}
 L
 exit {unity}
 ");
