@@ -30,3 +30,4 @@
 
 **Notes:** Gold and materials that pile up need new units, which come with the art. Do not invent sinks here.
 Numbers of the final T-049 (e49e380): today 438 / 165 / 144 crystals in months 1 to 3. Tried by its builder: two 14-day events in every month plus login week day 7 from 2 to 7 gives 538 / 223 / 218, so month 1 is 2 short of 540; ten crystals more once (start track day 7 from 30 to 40) should close it. Events alone give 517 / 204 / 198. Each event needs its own shop and currency. Repaired findings leave `open-findings.json`, and `REPORT.md` is written again.
+From the last review of T-049, small, take them along: a test at the edge of `MostCrystals` (240); the report names things of which fewer than 10 a month come and nobody uses, as information only; README of the simulator: whoever changes what happens after a win on the server changes `Player.Win` too; `config/README.md`: a changed number needs `REPORT.md` written again.
