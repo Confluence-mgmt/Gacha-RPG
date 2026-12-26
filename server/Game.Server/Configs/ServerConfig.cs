@@ -3,14 +3,22 @@ using System.Security.Cryptography;
 using System.Text;
 using Game.Config;
 using Game.Config.Validator;
+using Game.Server.Arena;
 using Game.Server.Box;
+using Game.Server.Daily;
 using Game.Server.Drops;
 using Game.Server.Equipment;
 using Game.Server.Growth;
+using Game.Server.Matching;
+using Game.Server.Privacy;
 using Game.Server.Progress;
+using Game.Server.Rooms;
 using Game.Server.Shops;
+using Game.Server.Social;
 using Game.Server.Summon;
 using Game.Server.Wallet;
+using Game.Server.WeeklyRaid;
+using Game.Sim.FromConfig;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 
@@ -140,6 +148,15 @@ public sealed class ServerConfig
             ("banners", () => new SummonBook(config, SummonTerms.From(config), NullLogger<SummonBook>.Instance).Check()),
             ("drops", () => new DropBook(new(DropTerms.From), new AlwaysOut(), NullLogger<DropBook>.Instance).Check(config)),
             ("stages", () => _ = new ProgressContent(config, ProgressTerms.From(config))),
+            ("missions", () => new DailyBook(DailyRules.From(config), config).Check()),
+            ("regions", () => _ = new PrivacyRules(PrivacyTerms.From(config, DailyRules.From(config)))),
+            ("social", () => FriendTerms.From(config).Check(config)),
+            ("social", () => GuildTerms.From(config).Check()),
+            ("rooms", () => _ = RoomTerms.From(config)),
+            // Without terms these three are closed, and the server starts all the same.
+            ("matching", () => MatchTerms.From(config).Terms?.Check(config, RoomTerms.From(config).Rules)),
+            ("arena", () => ArenaTerms.From(config).Terms?.Check(config)),
+            ("raids", () => RaidTerms.From(config).Terms?.Check(config, DropTerms.From(config))),
         })
         {
             if (Refusal(build) is { } why) yield return new(file, "-", "the server cannot use it: " + why);
@@ -152,7 +169,7 @@ public sealed class ServerConfig
                 build();
                 return null;
             }
-            catch (Exception e) when (e is ArgumentException or InvalidOperationException or OverflowException)
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or OverflowException or ConfigToSimException)
             {
                 return e.Message;
             }

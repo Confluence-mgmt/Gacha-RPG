@@ -6,6 +6,7 @@ using Game.Server.Equipment;
 using Game.Server.Growth;
 using Game.Server.Hosting;
 using Game.Server.Tests.Box;
+using Game.Server.Tests.Growth;
 using Grpc.Core;
 using MessagePack;
 using Microsoft.Extensions.Configuration;
@@ -79,6 +80,7 @@ public sealed class EquipmentServers(PostgresFixture postgres) : IAsyncLifetime
         {
             var server = await TestServer.StartAsync(database, EquipmentContent.Config);
             (server.Services.GetRequiredService<EquipmentKnobs>().Terms, server.Services.GetRequiredService<EquipmentKnobs>().ChaptersWon) = (terms, 2);
+            GrowthContent.CountGrowing(server);
             return server;
         }
     }

@@ -65,7 +65,7 @@ public sealed partial class SwitchCallTests
             "RoomHub.ChooseUnits", "RoomHub.Join", "RoomHub.Leave", "RoomHub.PlayAgain", "RoomHub.Remove", "RoomHub.Say", "RoomHub.SetReady", "RoomHub.Tap"],
         Changes(typeof(ServerApp).Assembly).Where(call => call.GetCustomAttribute<SwitchAttribute>()?.StaysOpen is not null).Select(Name).Order(StringComparer.Ordinal));
 
-    /// <summary>A feature that the page cannot switch off is found here: the first word of its call names is missing in SwitchBoard.Features. Nothing closes a call of Privacy (the test above).</summary>
+    /// <summary>A feature that the page cannot switch off is found here: the first word of its call names is missing in SwitchBoard.Features. Nothing closes a call of Privacy (the test above). The Weekly Raid has no call that changes something: rooms ask for its switch (AdminTests.TheWeeklyRaidAlone).</summary>
     [Fact]
     public void EveryFeatureHasASwitch() => Assert.Equal(
         SwitchBoard.Features.Keys.Append("Privacy").Order(StringComparer.Ordinal),
@@ -73,7 +73,7 @@ public sealed partial class SwitchCallTests
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Select(File.ReadAllText).Where(code => code.Contains(": PlayerServiceBase<", StringComparison.Ordinal) && code.Contains("ChangeAsync(", StringComparison.Ordinal))
             .SelectMany(code => CallName().Matches(code)).Select(name => name.Groups[1].Value)
-            .Concat(Changes(typeof(ServerApp).Assembly).Select(call => call.GetCustomAttribute<SwitchAttribute>()?.Feature).OfType<string>()).Distinct().Order(StringComparer.Ordinal));
+            .Concat(Changes(typeof(ServerApp).Assembly).Select(call => call.GetCustomAttribute<SwitchAttribute>()?.Feature).OfType<string>()).Append(Game.Server.Rooms.RoomSwitch.WeeklyRaid).Distinct().Order(StringComparer.Ordinal));
 
     /// <summary>What looks like a call to friends for the store of requests has the switch of guilds.</summary>
     [Fact]

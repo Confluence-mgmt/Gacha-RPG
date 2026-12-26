@@ -129,13 +129,17 @@ public sealed partial class RaidWeekTests
         static string Show(ItemCount[] items) => string.Join(", ", items.Select(item => $"{item.Item} {item.Count}"));
     }
 
-    /// <summary>As the config is today: it starts, says what is missing, and a room says the same as the page.</summary>
+    /// <summary>A config from before the Weekly Raid: the server starts, says what is missing, and a room says the same as the page.</summary>
     [Fact]
     public async Task ClosedOnTheServerWithoutTheConfig()
     {
         var log = new LogCatcher();
         await using var server = await RoomServer.StartAsync(postgres, log, RaidServer.Content);
-        Assert.Equal(8, log.Lines.Count(line => line.Contains("The Weekly Raid is closed for everybody. Missing:", StringComparison.Ordinal)));
+        Assert.Equal(
+        [
+            "Error The Weekly Raid is closed for everybody. Missing: raids.json: the bosses, their rules, the weeks and all numbers",
+            "Error The Weekly Raid is closed for everybody. Missing: stages.json: the row for the Weekly Raid in the table of the unlocks",
+        ], log.Lines.Where(line => line.Contains("The Weekly Raid is closed", StringComparison.Ordinal)).Select(line => line.TrimEnd()));
         var ann = await server.PlayerAsync();
         Assert.Equal(WeeklyRaidErrorCodes.Closed, await ann.AskAsync(hub => hub.Create(ann.NewRoom("wyrm_1"))));
     }

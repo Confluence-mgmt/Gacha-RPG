@@ -12,7 +12,7 @@ const string Help = """
       --at-once N      how many of them at one time (as many as --rooms)
       --seed N         another crowd (51)
       --room N         only this room of the crowd, as it was, and its plan
-      --raid ID        bots_boss, the fight of the game (without this), bots_short, which is lost, or bots_easy, which is won. Given twice: the rooms take turns
+      --raid ID        fire_giant_advanced, the fight of the game (without this), bots_short, which is lost, or bots_easy, which is won. Given twice: the rooms take turns
       --cores N        cores for the server (all)
       --pace MS        from one opening to the next (100)
       --weigh          collect once when all rooms are open, to see what a room weighs. It stops the server for a moment

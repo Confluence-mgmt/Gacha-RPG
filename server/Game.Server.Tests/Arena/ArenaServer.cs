@@ -204,13 +204,20 @@ internal sealed class ArenaPhone(ArenaServer arena, TestServer server, TestPlaye
 
     public async Task<ArenaReply> FindAsync() => await Calls.FindOpponents(new() { RequestId = Guid.NewGuid() });
 
-    public StartArenaRequest Start(Guid opponent, params string[] kinds) => new()
+    /// <summary>Everything Off, because ArenaPlay plays by hand: else no tap would change anything.</summary>
+    public StartArenaRequest Start(Guid opponent, params string[] kinds)
     {
-        RequestId = Guid.NewGuid(),
-        OpponentId = opponent,
-        Units = Ids(kinds is { Length: > 0 } ? kinds : ["u_ace", "u_mate"]),
-        ConfigHash = ConfigHash,
-    };
+        var units = Ids(kinds is { Length: > 0 } ? kinds : ["u_ace", "u_mate"]);
+        const int Off = (int)AutoMode.Off;
+        return new()
+        {
+            RequestId = Guid.NewGuid(),
+            OpponentId = opponent,
+            Units = units,
+            Auto = [.. units.Select(_ => new BattleAuto { Modes = [Off, Off, Off, Off, Off] })],
+            ConfigHash = ConfigHash,
+        };
+    }
 
     public string ConfigHash => server.Services.GetRequiredService<Game.Server.Configs.ServerConfig>().LiveHash.ToString();
 

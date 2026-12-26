@@ -16,6 +16,12 @@ public sealed class Report(GameConfig config, Party party, IReadOnlyList<StageRe
     /// </summary>
     public const int EasyFights = 20;
 
+    /// <summary>
+    /// A level of the Weekly Raid gets a fourth of the fights: there are ten of them, five of each boss that are nearly the same, and a fight takes twice as long
+    /// as that with a giant. All of them in full would take the check ten minutes. The limits are the same, only the interval is twice as wide.
+    /// </summary>
+    public const int RaidShare = 4;
+
     public const double EasyShortest = 1 / 3.0, EasyLongest = 2.5;
 
     private readonly Bench _bench = new(config, party);
@@ -33,7 +39,10 @@ public sealed class Report(GameConfig config, Party party, IReadOnlyList<StageRe
             .DistinctBy(s => IsEasy(s) ? $"{s.Level} {s.ContentBp} {string.Join(" | ", s.Waves.Select(wave => string.Join(", ", wave.Enemies)))}" : s.Id);
         return new(config, party, [.. stages.SelectMany(stage => IsEasy(stage)
             ? new[] { bench.Play(stage, Style.NewUnits, Math.Min(fights, EasyFights)), bench.Play(stage, Style.Careful, Math.Min(fights, EasyFights)) }
-            : [bench.Play(stage, Style.NewUnits, fights), bench.Play(stage, Style.Careful, fights), bench.Play(stage, Style.NewUnits, fights, Lower), bench.Play(stage, Style.Auto, fights)])], z);
+            : InFull(stage, stage.Waves.SelectMany(bench.EnemiesOf).Any(enemy => enemy.Kind == EnemyKind.WeeklyRaid) ? Math.Max(1, fights / RaidShare) : fights))], z);
+
+        StageReport[] InFull(Stage stage, int count) =>
+            [bench.Play(stage, Style.NewUnits, count), bench.Play(stage, Style.Careful, count), bench.Play(stage, Style.NewUnits, count, Lower), bench.Play(stage, Style.Auto, count)];
     }
 
     public static bool IsEasy(Stage stage) => stage.Story != null || stage.Daily != null;

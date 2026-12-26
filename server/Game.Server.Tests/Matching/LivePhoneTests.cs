@@ -325,7 +325,7 @@ public sealed class LivePhoneTests(PostgresFixture postgres)
     [Fact]
     public async Task IdlePhonesGoAlsoWhileItIsClosed()
     {
-        await using var server = await RoomServer.StartAsync(postgres, ("Matching:IdlePhoneSeconds", "30"));
+        await using var server = await RoomServer.StartAsync(postgres, MatchKnobsFeature.Closed, ("Matching:IdlePhoneSeconds", "30"));
         var one = await new Seeking(server, await server.PlayerAsync(connected: false)).ConnectAsync();
         await one.RefusedAsync(MatchingErrorCodes.Closed);
         await server.UntilAsync(() =>

@@ -15,7 +15,7 @@ namespace Game.Server.Rooms;
 /// </summary>
 [WritingJob("Marks the fights of this server as alive, saves how a fight ended, which works once, and removes old ones that are settled. It gives nobody anything.")]
 public sealed class RoomJob(
-    NpgsqlDataSource database, IServiceScopeFactory scopes, RoomKeeper keeper, IOptions<RoomSettings> settings, RoomClock clock, TimeProvider time, ILogger<RoomJob> log) : BackgroundService
+    NpgsqlDataSource database, IServiceScopeFactory scopes, RoomKeeper keeper, IOptions<RoomSettings> settings, RoomClock clock, TimeProvider time, IEnumerable<IRoomEnds> others, ILogger<RoomJob> log) : BackgroundService
 {
     private const int Bite = 1000;
 
@@ -82,7 +82,27 @@ public sealed class RoomJob(
     {
         await using var connection = await database.OpenConnectionAsync(cancel);
         await using var transaction = await connection.BeginWriteAsync(cancel);
-        if (await RoomStore.EndAsync(sql => new(sql, connection, transaction), report, silent, cancel)) await transaction.CommitAsync(cancel);
+        if (!await RoomStore.EndAsync(Command, report, silent, cancel)) return;
+        if (report.Result != RoomEnds.Cancelled)
+            foreach (var other in others) await TellAsync(other);
+        await transaction.CommitAsync(cancel);
+
+        NpgsqlCommand Command(string sql) => new(sql, connection, transaction);
+
+        async Task TellAsync(IRoomEnds other)
+        {
+            const string Before = "before_others";
+            await transaction.SaveAsync(Before, cancel);
+            try
+            {
+                await other.EndedAsync(Command, report.Fight, cancel);
+            }
+            catch (PostgresException e) when (connection.State == System.Data.ConnectionState.Open)
+            {
+                await transaction.RollbackAsync(Before, cancel); // without the connection it throws, and the whole end is tried again
+                log.LogError(e, "The end of room fight {Fight} is saved without {What}", report.Fight, other.What);
+            }
+        }
     }
 
     /// <summary>Fights that nobody asks about any more. What is still owed stays, however old.</summary>
@@ -177,7 +197,10 @@ public sealed class RoomJob(
             throw;
         }
         var now = clock.Now();
-        _well = new(before is not null && now - before.Until <= LongestGapMs ? before.Since : now, now);
+        var goesOn = before is not null && now - before.Until <= LongestGapMs;
+        if (before is not null && !goesOn)
+            log.LogWarning("The last sign of life of this server was {Gap} ms ago. It judges the fights of others only after {Silent} without such a gap", now - before.Until, Silent);
+        _well = new(goesOn ? before!.Since : now, now);
     }
 
     private async Task MarkOpenFightsAsync(CancellationToken stop)

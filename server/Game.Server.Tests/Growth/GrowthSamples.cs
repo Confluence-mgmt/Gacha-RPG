@@ -36,6 +36,7 @@ internal static class GrowthSamples
         BoostRoom = new(1_000, 375, 375),
         BoostStartBp = 4_000,
         BoostPerBreakBp = 1_200,
+        MostBreaksAtOnce = 5,
         BreakStone = "break_stone",
         DupeToken = "dupe_token",
     };
@@ -62,6 +63,7 @@ internal static class GrowthSamples
         BoostRoom = new(200, 40, 60),
         BoostStartBp = 5_000,
         BoostPerBreakBp = 1_000,
+        MostBreaksAtOnce = 2,
         BreakStone = "odd_stone",
         DupeToken = "odd_token",
     };

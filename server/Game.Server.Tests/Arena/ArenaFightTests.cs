@@ -95,6 +95,23 @@ public sealed class ArenaFightTests
         Assert.Equal(Begin(theirs: all).Fingerprint, Begin(theirs: [shown]).Fingerprint);
     }
 
+    /// <summary>Ruling R64. There is no boss in the Arena, so an attacker who never changed a setting would never use Arts or items.</summary>
+    [Fact]
+    public void BossOnlyIsOnForTheAttackers()
+    {
+        const AutoMode On = AutoMode.On, Off = AutoMode.Off;
+        BattleUnit[] mine = [ArenaServer.Unit("u_ace", 60_000, 20_000, 3_000, 0), ArenaServer.Unit("u_mate", 50_000, 16_000, 2_000, 1), ArenaServer.Unit("u_three", 50_000, 16_000, 2_000, 2)];
+        mine[1].Auto = new() { Arts = 1, Modes = [(int)AutoMode.BossOnly, (int)On, (int)Off, (int)AutoMode.BossOnly, (int)Off] };
+        mine[2].Auto = new() { Modes = [(int)Off] };
+        var players = Begin(mine: mine).Setup.Players;
+        Assert.Equal([On, On, On, On, On], players[0].Auto.Modes);
+        Assert.Equal([On, On, Off, On, Off], players[1].Auto.Modes);
+        Assert.Equal(Sim.AutoArts.TrueArts, players[1].Auto.Arts);
+        Assert.Equal([Off, On, On, On, On], players[2].Auto.Modes);
+        // The copy that both sides keep says what the player chose.
+        Assert.Equal((int)AutoMode.BossOnly, mine[1].Auto!.Modes[0]);
+    }
+
     [Fact]
     public void EverythingCountsInTheHash()
     {

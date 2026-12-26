@@ -49,7 +49,39 @@ public static class TestConfig
     /// /config, and for its own goods a kind, a limit and marks. What it says itself stays, and a file in which nothing is missing
     /// stays as it is to the letter. Items without rules get one level only, so that they have the numbers that the test wrote.
     /// </summary>
-    public static ConfigFiles Complete(ConfigFiles files)
+    public static ConfigFiles Complete(ConfigFiles files) => WithArena(WithRules(files));
+
+    /// <summary>The house teams of /config have units and items of /config, and it gives goods of /config. Units of the test take their places, and what is not there is not given.</summary>
+    private static ConfigFiles WithArena(ConfigFiles files)
+    {
+        if (files.Version == Shipped.Version) return files;
+        JObject Of(string name) => ConfigLoader.Parse(files, name);
+        try
+        {
+            // A test that brings its own house teams means them. Those from here are made anew when the units change once more.
+            if (Of("arena")["house"] is var house && !JToken.DeepEquals(house, ConfigLoader.Parse(Shipped, "arena")["house"])
+                && (house is not JArray { Count: > 0 } || !house.All(team => ((string?)team["id"])?.StartsWith("made_house_", StringComparison.Ordinal) == true))) return files;
+            var (arena, units, shop) = (Of("arena"), Of("units")["units"], Of("shop")["currencies"]);
+            if (units is not JArray || shop is not JArray || Of("stages")["stages"] is not JArray stages) return files;
+            var known = shop.Concat(Of("growth")["materials"] as JArray ?? []).OfType<JObject>().Select(row => (string?)row["id"]).ToHashSet();
+            foreach (var good in arena.Descendants().OfType<JObject>().Where(good => good["kind"] is not null && !known.Contains((string?)good["id"])).ToArray()) good.Remove();
+            // A fight needs a field, so without a stage there is no Arena either.
+            if (!JToken.DeepEquals(units, ConfigLoader.Parse(Shipped, "units")["units"]) || !JToken.DeepEquals(Of("equipment")["equipment"], ConfigLoader.Parse(Shipped, "equipment")["equipment"]) || stages.Count == 0)
+                arena["house"] = units.FirstOrDefault() is not JObject { } unit || stages.Count == 0 ? new JArray() : new JArray(Enumerable.Range(1, 5).Select(i => new JObject
+                {
+                    ["id"] = $"made_house_{i}",
+                    ["units"] = new JArray(new JObject { ["unit"] = unit["id"], ["tier"] = unit["tier"], ["level"] = 1, ["breaks"] = 0, ["items"] = new JArray((unit["slots"] as JArray ?? []).Select(_ => JValue.CreateNull())) }),
+                }));
+            var text = arena.ToString();
+            return files.With("arena", text);
+        }
+        catch (ConfigFormatException)
+        {
+            return files; // The test is about a file that cannot be read.
+        }
+    }
+
+    private static ConfigFiles WithRules(ConfigFiles files)
     {
         JObject[] roots;
         try
@@ -133,10 +165,12 @@ public static class TestConfig
     {
         var stages = ConfigLoader.Parse(files, "stages");
         stages.Remove("rules");
-        stages["stages"] = new JArray(stages["stages"]!.Where(stage => stage["story"] is null && stage["daily"] is null));
+        // The Weekly Raid needs an unlock, and that is a part of the story.
+        var weekly = ConfigLoader.Parse(files, "raids")["raids"]!.Where(raid => raid["always"] is not null).Select(raid => (string?)raid["stage"]).ToHashSet(StringComparer.Ordinal);
+        stages["stages"] = new JArray(stages["stages"]!.Where(stage => stage["story"] is null && stage["daily"] is null && !weekly.Contains((string?)stage["id"])));
         foreach (var stage in stages["stages"]!.OfType<JObject>())
             foreach (var key in new[] { "drops", "luckTable", "mainItem" }) stage.Remove(key);
-        return files.With("stages", stages.ToString()).With("drops", """{ "drops": [] }""");
+        return files.With("stages", stages.ToString()).With("drops", """{ "drops": [] }""").With("raids", """{ "raids": [] }""");
     }
 
     private static ConfigFiles WithoutGoods(ConfigFiles files)

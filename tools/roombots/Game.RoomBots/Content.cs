@@ -12,13 +12,13 @@ namespace Game.RoomBots;
 public sealed record BotRaid(string Id, string Stage, int Ticks, int Level);
 
 /// <summary>
-/// The config of the game as it is, and three raids in it: there are none yet. "boss" is the Giant Boss that the game has, with its waves and its fight of about a minute and a half. The two others are for the
+/// The config of the game as it is, and two raids more. "boss" is the Giant Boss that the game has, with its waves and its fight of about a minute and a half. The two others are for the
 /// check. "short" is always lost: two enemies who fall at once, and then two whom nobody can beat before the time is up. So each fight takes the same few seconds, long enough for the 3 seconds of auto, and
 /// what is planned in it also happens. The second wave makes the skills ready again, and only so a tap on one counts in such a short time. "easy" is the same with a second wave that falls too, so it is won.
 /// </summary>
 public static class Content
 {
-    public static readonly BotRaid Boss = new("bots_boss", "fire_giant_advanced", 2_400, 69), Short = new("bots_short", "bots_short", 180, 69), Easy = new("bots_easy", "bots_easy", 100, 69);
+    public static readonly BotRaid Boss = new("fire_giant_advanced", "fire_giant_advanced", 2_400, 69), Short = new("bots_short", "bots_short", 180, 69), Easy = new("bots_easy", "bots_easy", 100, 69);
 
     public static readonly BotRaid[] All = [Boss, Short, Easy];
 
@@ -28,7 +28,8 @@ public static class Content
     public static IReadOnlyList<(string Unit, string[] Items)> Party { get; } = ReadParty();
 
     /// <summary>Writes the config of the bots into a new folder. The time limit is the same for all stages of a config, so the short raid cannot be played together with the boss.</summary>
-    public static void Write(string folder, bool isShort)
+    /// <param name="holdMs">How long the server of this run holds a seat, when that is not the time of the game. A group of strangers must wait less than that, else the server does not start. The bots find each other by code.</param>
+    public static void Write(string folder, bool isShort, int? holdMs = null)
     {
         Directory.CreateDirectory(folder);
         foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "config"), "*.json")) File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
@@ -60,8 +61,15 @@ public static class Content
             File.WriteAllText(Path.Combine(folder, "combat.json"), combat.ToJsonString());
         }
 
+        if (holdMs is { } hold)
+        {
+            var matching = Read(Path.Combine(folder, "matching.json"));
+            matching["gatherMs"] = hold / 2;
+            File.WriteAllText(Path.Combine(folder, "matching.json"), matching.ToJsonString());
+        }
+
         var raids = Read(Path.Combine(folder, "raids.json"));
-        foreach (var raid in All) raids["raids"]!.AsArray().Add(new JsonObject { ["id"] = raid.Id, ["stage"] = raid.Stage });
+        foreach (var raid in new[] { Short, Easy }) raids["raids"]!.AsArray().Add(new JsonObject { ["id"] = raid.Id, ["stage"] = raid.Stage });
         File.WriteAllText(Path.Combine(folder, "raids.json"), raids.ToJsonString());
 
         JsonObject Wave(string enemy)

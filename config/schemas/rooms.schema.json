@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "rooms.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rules"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["countdownMs", "holdSeatMs", "idleMs", "leavesPerRoom", "autoAfterMs", "mostLagMs", "inputsPerSecond", "inputsAtOnce", "phrases", "phraseEveryMs", "idleWinsInFull", "idleShareBp", "artsChainMs", "artsChainStepBp", "artsChainMostBp"],
+      "properties": {
+        "countdownMs": { "type": "integer", "minimum": 1000, "maximum": 60000 },
+        "holdSeatMs": { "type": "integer", "minimum": 1000, "maximum": 3600000 },
+        "idleMs": { "type": "integer", "minimum": 60000, "maximum": 86400000 },
+        "leavesPerRoom": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "autoAfterMs": { "type": "integer", "minimum": 0, "maximum": 60000 },
+        "mostLagMs": { "type": "integer", "minimum": 100, "maximum": 10000 },
+        "inputsPerSecond": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "inputsAtOnce": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "phrases": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "Twelve stickers and six phrases. The app has a picture or text for each" },
+        "phraseEveryMs": { "type": "integer", "minimum": 100, "maximum": 60000 },
+        "idleWinsInFull": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "idleShareBp": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "artsChainMs": { "type": "integer", "minimum": 100, "maximum": 60000 },
+        "artsChainStepBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "artsChainMostBp": { "type": "integer", "minimum": 0, "maximum": 50000 }
+      }
+    }
+  }
+}

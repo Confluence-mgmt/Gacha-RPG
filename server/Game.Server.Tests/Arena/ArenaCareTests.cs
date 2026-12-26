@@ -8,6 +8,7 @@ using Game.Server.Tests.Daily;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Newtonsoft.Json.Linq;
 using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 
@@ -17,15 +18,15 @@ namespace Game.Server.Tests.Arena;
 [Collection(ServerTests.Name)]
 public sealed class ArenaCareTests(PostgresFixture postgres)
 {
-    /// <summary>As the server is today. The names are for T-055.</summary>
+    /// <summary>With a version from before the story and its unlocks.</summary>
     [Fact]
     public async Task ClosedWithoutTheConfigAndTheLogSaysWhatIsMissing()
     {
         var log = new LogCatcher();
-        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log);
-        var lines = log.Lines.Where(line => line.Contains("The Arena is closed for everybody. Missing: arena.json", StringComparison.Ordinal)).ToArray();
-        Assert.Equal(ArenaTerms.From(ConfigLoader.Load(TestConfig.Shipped)).Missing.Count, lines.Length);
-        Assert.All(lines, line => Assert.StartsWith("Error", line, StringComparison.Ordinal));
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, TestConfig.With(("stages", TestConfig.WithoutStory(TestConfig.Shipped).Text("stages")!)));
+        Assert.StartsWith("Error", Assert.Single(log.Lines, line => line.Contains("The Arena is closed for everybody. Missing: stages.json: the rank from which the arena is open", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Contains("arena.json: all of its numbers", ArenaTerms.From(ConfigLoader.Load(TestConfig.Shipped.With("arena", """{ "ranks": [] }"""))).Missing);
+        Assert.Contains("arena.json: house teams", ArenaTerms.From(ConfigLoader.Load(Edited(arena => arena["house"] = new JArray()))).Missing);
         using var phone = server.Connect((await server.NewPlayerAsync()).Token);
         var arena = phone.Service<IArenaService>();
         var id = Guid.NewGuid();
@@ -37,6 +38,13 @@ public sealed class ArenaCareTests(PostgresFixture postgres)
         })
             await Refusal.IsAsync(StatusCode.FailedPrecondition, ArenaErrorCodes.Closed, call);
         Assert.False(await ((ArenaSeasonJob)server.Services.GetService(typeof(ArenaSeasonJob))!).RunOnceAsync(default));
+    }
+
+    private static ConfigFiles Edited(Action<JObject> change)
+    {
+        var root = ConfigLoader.Parse(TestConfig.Shipped, "arena");
+        change(root);
+        return TestConfig.Shipped.With("arena", root.ToString());
     }
 
     [Fact]
@@ -133,7 +141,8 @@ public sealed class ArenaCareTests(PostgresFixture postgres)
     public async Task ABusyServerCostsNothing(int times, string result)
     {
         // A fight that can last for hours, against somebody who does not fall: no server plays that before the limit ends it.
-        var content = TestConfig.With([.. BattleSamples.Files.Select(file => file.File == "combat" ? (file.File, file.Text.Replace("\"timeLimitMs\": 600000", "\"timeLimitMs\": 33000000", StringComparison.Ordinal)) : file)]);
+        var content = TestConfig.With([.. BattleSamples.Files.Select(file => file.File == "combat" ? (file.File, file.Text.Replace("\"timeLimitMs\": 600000", "\"timeLimitMs\": 33000000", StringComparison.Ordinal)) : file),
+            ("arena", TestConfig.Shipped.Text("arena")!.Replace("\"fightMs\": 780000", "\"fightMs\": 34000000", StringComparison.Ordinal))]);
         await using var arena = await ArenaServer.StartAsync(postgres, ArenaServer.Terms with { Rules = ArenaServer.Rules with { FightMs = 34_000_000 } }, content, ("Battles:MostTicks", "1000000"));
         using var me = await arena.NewMasterAsync(1_300);
         using var other = await arena.NewMasterAsync(1_300, ["u_three"]);

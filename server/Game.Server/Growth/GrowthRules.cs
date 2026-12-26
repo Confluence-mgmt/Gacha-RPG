@@ -67,6 +67,9 @@ public sealed record GrowthRules
 
     public required int BoostPerBreakBp { get; init; }
 
+    /// <summary>So many stones and duplicates together in one call.</summary>
+    public required int MostBreaksAtOnce { get; init; }
+
     /// <summary>One of it makes a break without a duplicate.</summary>
     public required string BreakStone { get; init; }
 
@@ -111,9 +114,17 @@ public sealed record UsedUnit(long Id, GrowthState Was, int KeptLuck, int LostLu
 /// <param name="Costs">Each item once.</param>
 /// <param name="Gives">What the player gets: XP of used items that did not fit, as items, or tokens.</param>
 /// <param name="LostXp">From a battle: all that did not fit. From items: what is too little for the smallest item.</param>
-/// <param name="Used">This unit is gone afterwards.</param>
+/// <param name="AllUsed">These units are gone afterwards. In the order in which they went in, each with the Luck of its own break.</param>
 public sealed record GrowthChange(
-    GrowthState After, UnitStats StatsBefore, UnitStats StatsAfter, IReadOnlyList<ItemAmount> Costs, IReadOnlyList<ItemAmount> Gives, int LostXp, UsedUnit? Used);
+    GrowthState After, UnitStats StatsBefore, UnitStats StatsAfter, IReadOnlyList<ItemAmount> Costs, IReadOnlyList<ItemAmount> Gives, int LostXp, IReadOnlyList<UsedUnit> AllUsed)
+{
+    /// <summary>The first of them. Null: none.</summary>
+    public UsedUnit? Used => AllUsed.Count > 0 ? AllUsed[0] : null;
+
+    /// <summary>As a mission counts them: MissionKinds.UnitGrown. A boost costs nothing but its items.</summary>
+    public int Steps(GrowthState before) => Math.Max(0, After.Level - before.Level) + Math.Max(0, After.Tier - before.Tier) + Math.Max(0, After.Breaks - before.Breaks)
+        + (After.Boosts == before.Boosts ? 0 : (int)Costs.Sum(cost => cost.Count));
+}
 
 /// <summary>Both the preview and the change itself: there is only this one way to work it out.</summary>
 /// <param name="Refused">Null: it can be done.</param>

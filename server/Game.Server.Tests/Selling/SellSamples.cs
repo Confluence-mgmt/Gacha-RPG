@@ -59,7 +59,10 @@ internal static class SellSamples
     }
 
     /// <summary>The stages, units and items of the battle tests, with items to sell and an event that has a stage of its own.</summary>
-    public static (string Name, string Value) Fights { get; } = SellServers.WithPrices(WithItems(BattleSamples.Content), more: ("events", """{ "events": [{ "id": "fair", "closed": "a test", "stages": [{ "stage": "st_more" }] }] }"""));
+    public static (string Name, string Value) Fights { get; } = WithEvents("""{ "events": [{ "id": "fair", "closed": "a test", "stages": [{ "stage": "st_more" }] }] }""");
+
+    /// <summary>The same with other events.</summary>
+    public static (string Name, string Value) WithEvents(string events) => SellServers.WithPrices(WithItems(BattleSamples.Content), more: ("events", events));
 
     /// <summary>The raids of the room tests, with one that drops an item with 3 stars each time.</summary>
     public static (string Name, string Value) Raids { get; } = SellServers.WithPrices(WithItems(RoomServer.Content), more: ("drops", """

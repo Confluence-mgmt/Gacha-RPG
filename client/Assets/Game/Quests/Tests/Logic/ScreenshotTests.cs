@@ -96,7 +96,7 @@ namespace Game.Quests.Tests
         }
 
         /// <summary>As it will be when the others have brought their places.</summary>
-        internal static MenuPlace[] Everything() => QuestPlaces.All()
+        public static MenuPlace[] Everything() => QuestPlaces.All()
             .Concat(MenuFrame.Tabs.Concat(MenuFrame.QuestPlaces).Append(QuestPlaces.Columns).Append(QuestPlaces.Room).Distinct().Where(id => id != MenuFrame.Home && QuestPlaces.All().All(p => p.Id != id)).Select(id => new MenuPlace(id, _ => { }))).ToArray();
     }
 }
