@@ -67,10 +67,12 @@ namespace Game.Units.Tests
         private static IEnumerator Open(params string[] way)
         {
             yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
-            yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250" && Finger.Part("title") == null, At("Home"));
+            yield return Until(() => Finger.Part("title") == null && (Finger.Part("Back") ?? Finger.Part("Finish") ?? Finger.Part("Tabs/Home")) != null, At("the menus"));
             // The menus stand where the player left them, also after a new start of the scene: one page after the other.
             // A tab has no way back, and the columns have Finish.
             yield return Tapping(() => Finger.Tap("Back") || Finger.Tap("Finish") || Finger.Tap("Tabs/Home"), () => Finger.Part("Missions") != null, "back to Home");
+            // Only here: the page of one unit has no top bar, and the glass before may have left it there (run 51964819676).
+            yield return Until(() => Finger.Part("Top/Gold")?.Text == "184,250", At("Home"));
             for (var i = 1; i < way.Length; i++)
             {
                 var (button, next) = (way[i - 1], way[i]);

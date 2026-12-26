@@ -1,0 +1,361 @@
+"""One test for each line of "Done when" in T-094 that belongs to the pictures: grid, checks, holds, comparison, the whole way."""
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+from artpost import grid, papers
+from artpost.compare import BACKS, FIGURE, compare, read_pack
+from artpost.holds import lengths
+from artpost.look import NOTHING, Still
+from artpost.run import run
+from artpost.settings import InputError, timing
+from tests import pixel
+
+
+class Grid(unittest.TestCase):
+    def test_grid_reader_gives_back_a_drawn_figure(self):
+        want, _ = pixel.figure()
+        read = grid.read(pixel.model(want))
+        self.assertAlmostEqual(read.about["cell"][0], 9.3, delta=.02)
+        self.assertEqual(read.picture.shape, (256, 256, 4))
+        self.assertGreaterEqual(pixel.right(read.picture, want), .98, read.about)
+        self.assertEqual(set(np.unique(read.picture[..., 3])), {0, 255})
+        # As a pose: with the colors of the still, exactly, whatever the size of a cell.
+        for how in (dict(cell=8.0, start=(0, 0)), dict(cell=6.4, blur=.8, seed=2), dict(cell=9.3, drift=.4, seed=3), dict(cell=8.0, screen=pixel.MAGENTA, noise=8, start=(0, 0)), dict(cell=12.6, blur=2.0)):
+            with self.subTest(**how):
+                pose, _ = pixel.figure(arm=130, lean=-4)
+                back = grid.read(pixel.model(pose, **how), want)
+                self.assertGreaterEqual(pixel.right(back.picture, pose), .98, back.about)
+                colors = lambda p: {tuple(c) for c in p[p[..., 3] > 0][:, :3].tolist()}
+                self.assertLessEqual(colors(back.picture), colors(want))
+
+    def test_picture_without_grid_is_refused(self):
+        for img in (pixel.painting(), np.full((900, 900, 3), 90, np.uint8), cv2.resize(pixel.model(pixel.figure()[0], cell=8), (640, 640), interpolation=cv2.INTER_AREA)):
+            with self.assertRaisesRegex(InputError, "no clear pixel grid"): grid.read(img)
+        squeezed = cv2.resize(pixel.model(pixel.figure()[0], cell=10), (2560, 1900), interpolation=cv2.INTER_LINEAR)
+        with self.assertRaisesRegex(InputError, "not square"): grid.read(squeezed)
+
+    def test_a_grid_that_drifts_is_followed(self):
+        still, _ = pixel.figure()
+        pose, _ = pixel.figure(arm=130, lean=-4)
+        for cell, drift in ((8.0, .8), (8.0, 1.2), (9.3, 1.2)):  # So many cells the lines are off, in the middle of each half.
+            read = grid.read(pixel.model(pose, cell=cell, drift=drift, start=(0, 0)), still)
+            self.assertGreaterEqual(pixel.right(read.picture, pose), .98, (cell, drift, read.about))
+
+    def test_what_may_be_wrong_is_said(self):
+        still, _ = pixel.figure()
+        pose, _ = pixel.figure(arm=130, lean=-4)
+        self.assertEqual(grid.read(pixel.model(pose, cell=8.0, start=(0, 0)), still).about["look"], [])
+        for how, words in ((dict(cell=8.0, drift=2.0), "rows may be missing or double"), (dict(cell=9.3, drift=2.5), "rows may be missing or double"), (dict(cell=9.3, blur=3.0), "the grid is weak"), (dict(cell=8.0, blur=2.5), "the grid is weak")):
+            said = grid.read(pixel.model(pose, start=(0, 0), **how), still).about["look"]
+            self.assertTrue([s for s in said if words in s], (how, said))
+
+    def test_clothes_near_the_color_of_the_screen_do_not_vanish_silently(self):
+        """A coat of 30, 160, 74 before the green 0, 177, 64."""
+        def dressed(color):
+            img, _ = pixel.figure()
+            img[(img[..., :3] == pixel.COAT).all(axis=2), :3] = color
+            return grid.read(pixel.model(img, noise=5)).about["look"]
+        self.assertIn("cleared, but their color is not quite the background's", " ".join(dressed((74, 160, 30))))
+        self.assertEqual(dressed((128, 72, 62)), [])
+        self.assertEqual(grid.read(pixel.model(pixel.figure()[0], noise=8, blur=1.5)).about["look"], [])  # Noise and soft rims are no clothes.
+
+    def test_a_small_picture_with_cells_is_not_taken_for_pixels(self):
+        still, _ = pixel.figure()
+        twice = np.where(still[..., 3:] > 0, still[..., :3], np.uint8(pixel.GREEN)).repeat(2, 0).repeat(2, 1)
+        self.assertEqual(pixel.right(grid.read(twice, still).picture, still), 1)  # Enlarged exactly: known for sure.
+        noisy = np.clip(twice + np.random.RandomState(1).normal(0, 4, twice.shape), 0, 255).astype(np.uint8)
+        with self.assertRaisesRegex(InputError, "no clear pixel grid"): grid.read(noisy, still)
+
+    def test_a_mixed_cell_belongs_to_its_larger_half(self):
+        green, coat = np.float32(pixel.GREEN), np.float32(pixel.COAT)
+        for share, clear in ((.05, True), (.2, True), (.4, True), (.6, False), (.8, False)):
+            which, _, _ = grid._pick((green + share * (coat - green))[None, None], green, np.float32([pixel.COAT, pixel.STEEL]))
+            self.assertEqual(which[0, 0] < 0, clear, share)
+
+    def test_no_rim_keeps_the_screen(self):
+        want, _ = pixel.figure()
+        read = grid.read(pixel.model(want, blur=3.0, noise=3))  # So soft that every rim cell is mixed.
+        solid = read.picture[read.picture[..., 3] > 0][:, :3].astype(int)
+        self.assertLess((solid[:, 1] - np.maximum(solid[:, 0], solid[:, 2])).max(), 20)
+        self.assertTrue((read.picture[180, 100:104, 3] == 0).all())  # The gap beside the body is open.
+
+    def test_the_soles_stand_on_the_ground_line(self):
+        still, _ = pixel.figure()
+        for shift in (-9, 6):
+            pose = np.roll(pixel.figure(arm=5)[0], shift, axis=0)  # The blade hangs lower than the soles in none of them.
+            back = grid.read(pixel.model(pose, cell=8.0, start=(0, 0)), still)
+            self.assertEqual((grid.ground_of(back.picture, grid.boots_of(still)), back.about["moved_down"]), (232, -shift))
+        low, _ = pixel.figure(arm=-10, blade=52)
+        self.assertGreater(np.flatnonzero((low[..., 3] > 0).any(axis=1))[-1], 231)  # Here it does hang lower.
+        self.assertEqual(grid.read(pixel.model(low, cell=8.0, start=(0, 0)), still).about["moved_down"], 0)
+        self.assertEqual(grid.read(pixel.model(np.roll(still, -20, axis=0), cell=8.0, start=(0, 0)), still, lift=20).about["moved_down"], 0)
+
+    def test_a_figure_in_the_color_of_its_screen_is_refused(self):
+        with self.assertRaisesRegex(InputError, "too close to its background"): grid.read(pixel.model(pixel.figure()[0], screen=pixel.COAT), pixel.figure()[0])
+
+    def test_a_picture_that_is_pixels_already_only_gets_the_colors(self):
+        still, _ = pixel.figure()
+        pose, _ = pixel.figure(arm=90)
+        near = pose.copy()
+        near[pose[..., 3] > 0, :3] = np.clip(near[pose[..., 3] > 0][:, :3].astype(int) + 4, 0, 255)  # A seller's shades, a little off.
+        self.assertEqual(pixel.right(grid.read(near, still).picture, pose), 1)
+
+    def test_the_papers_go_along(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old, new = Path(tmp) / "a/generated.png", Path(tmp) / "b/hit.png"
+            old.parent.mkdir()
+            old.write_bytes(b"large")
+            record = {"schema": "asset.v1", "kind": "pose", "reservation": "r1", "request_id": "q1", "ledger_status": "done", "trial": "a", "cost": {"usd": 0.6, "state": "held"}, "review": {"verdict": "approved"}, "changes": [],
+                      "references": [{"path": "x"}], "file": {"name": "generated.png", "sha256": hashlib.sha256(b"large").hexdigest()}}
+            (old.parent / "asset.json").write_text(json.dumps(record))
+            self.assertTrue(papers.save(pixel.figure()[0], old, new, {"cell": [8, 8]}))
+            made = json.loads((new.parent / "asset.json").read_text())
+            self.assertEqual((made["kind"], made["references"], made["review"], made["cost"]["usd"], made["file"]["sha256"]), ("pose", [{"path": "x"}], None, 0, hashlib.sha256(new.read_bytes()).hexdigest()))
+            self.assertEqual((made["changes"][0]["from_sha256"], made["from"]), (record["file"]["sha256"], {"reservation": "r1", "request_id": "q1", "ledger_status": "done", "trial": "a", "sha256": record["file"]["sha256"]}))
+            self.assertFalse({"reservation", "request_id", "ledger_status", "trial"} & set(made))
+            with self.assertRaisesRegex(InputError, "Take a new folder"): papers.save(pixel.figure()[0], old, new, {})
+            old.write_bytes(b"another")
+            with self.assertRaisesRegex(InputError, "describes another picture"): papers.save(pixel.figure()[0], old, Path(tmp) / "c/hit.png", {})
+
+
+class Look(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        still, cls.ends = pixel.figure()
+        cls.still = Still(still, cls.ends)
+
+    def said(self, words, picture, **more):
+        found = [n for n in self.still.notes(picture, **more) if words in n]
+        self.assertTrue(found, f"{words}: {self.still.notes(picture, **more)}")
+        return found[0]
+
+    def test_longer_weapon_is_reported(self):
+        self.assertAlmostEqual(self.still.weapon[0], 36, delta=3)
+        for arm in (0, 40, 95, 130, 170): self.assertEqual(self.still.notes(pixel.figure(arm=arm)[0]), [], arm)
+        for blade, word in ((44, "longer"), (28, "shorter")):
+            for arm in (40, 130): self.said(word, pixel.figure(arm=arm, blade=blade)[0])
+        long, ends = pixel.figure(arm=130, blade=44)
+        self.assertIn("23% longer", self.said("longer", long, weapon=ends))  # The two ends by hand.
+        self.assertEqual(self.still.notes(pixel.figure(arm=130)[0], weapon=pixel.figure(arm=130)[1]), [])
+
+    def test_other_faults_are_pointed_at(self):
+        fine, _ = pixel.figure(arm=130)
+        self.said("second weapon", pixel.figure(arm=130, second=True)[0])
+        self.assertIn("104 px high", self.said("the still 100", pixel.figure(arm=130, tall=104)[0]))
+        self.said("3 px above the ground line", np.roll(fine, -3, axis=0))
+        self.assertFalse([n for n in self.still.notes(np.roll(fine, -3, axis=0), leap=True) if "ground line" in n])
+        dusty = fine.copy(); dusty[20:24, 20:24] = (*pixel.INK, 255)
+        self.said("16 stray pixels in 1 place", dusty)
+        painted = fine.copy(); painted[160:200, 118:140] = (60, 200, 60, 255)
+        self.said("colors that the still does not have", painted)
+        shade = fine.copy(); shade[(fine[..., :3] == pixel.COAT).all(axis=2), 0] += 2
+        self.said("1 shades are not exactly", shade)
+        gone = fine.copy(); gone[(fine[..., :3] == pixel.STEEL).all(axis=2)] = (*pixel.INK, 255)
+        self.said("not to be found", gone)
+        for note in self.still.notes(painted): self.assertNotRegex(note, r"\b(good|passed|fine|ok)\b")
+        self.assertIn("does not mean it is good", NOTHING)
+
+
+POSES = {"idle": [dict(arm=40), dict(arm=42, lean=1), dict(arm=44, lean=2), dict(arm=42, lean=1)],
+         "skill": [dict(arm=20, lean=-2), dict(arm=100, lean=-5), dict(arm=165, lean=-8), dict(arm=95, lean=9), dict(arm=60, lean=12), dict(arm=30, lean=7), dict(arm=35, lean=3)]}
+
+
+def write_unit(folder, blade=36, **more):
+    folder.mkdir(parents=True)
+    still, ends = pixel.figure(blade=blade)
+    cv2.imwrite(str(folder / "still.png"), still)
+    actions = {}
+    for name, poses in POSES.items():
+        rows = []
+        for i, pose in enumerate(poses, 1):
+            cv2.imwrite(str(folder / f"{name}_{i}.png"), pixel.figure(blade=blade, **pose)[0])
+            rows.append({"picture": f"{name}_{i}.png"})
+        actions[name] = {"poses": rows}
+    actions["skill"].update(hit=4, effects=[{"frame": 9, "id": "fx_slash", "at": "weapon"}])
+    job = {"unit": "u_drawn", "kind": "unit", "pixels": True, "master": "still.png", "weapon": ends, "anchors": {"weapon": [90, 180]}, "actions": actions, **more}
+    (folder / "unit.json").write_text(json.dumps(job))
+    return job
+
+
+class Held(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.dir = Path(cls.tmp.name)
+        cls.job = write_unit(cls.dir / "unit")
+        cls.report = run(cls.dir / "unit", cls.dir / "out", partial=True)
+        cls.doc = json.loads((cls.dir / "out/animation.json").read_text())
+
+    @classmethod
+    def tearDownClass(cls): cls.tmp.cleanup()
+
+    def test_held_pose_is_stored_once(self):
+        skill = [json.dumps(s) for s in self.doc["actions"]["skill"]["sprites"]]
+        self.assertEqual((len(skill), len(set(skill))), (20, 7))
+        self.assertEqual(self.report["actions"]["skill"]["holds"], [2, 2, 4, 4, 2, 3, 3])  # 8 frames to the hit on 9, which stands to 12
+        self.assertEqual((len(set(skill[4:8])), len(set(skill[8:12])), skill[7] == skill[8]), (1, 1, False))
+        idle = [json.dumps(s) for s in self.doc["actions"]["idle"]["sprites"]]
+        self.assertEqual((len(idle), len(set(idle))), (24, 3))  # The second and the fourth are the same picture.
+        rects = {json.dumps((s["atlas"], s["rect"])) for a in self.doc["actions"].values() for s in a["sprites"]}
+        self.assertEqual(len(rects), 10)
+        _, frames = read_pack(self.dir / "out")
+        for i, n in enumerate(self.report["actions"]["skill"]["source_frames"]):
+            want, _ = pixel.figure(**POSES["skill"][n - 1])
+            self.assertEqual(pixel.right(frames["skill"][1][i], want), 1)
+
+    def test_holds_come_from_the_table_or_from_the_person(self):
+        table, one = timing("unit"), [{}]
+        self.assertEqual(lengths("skill", table["skill"], one * 2, 2), [8, 12])
+        self.assertEqual(lengths("arts", table["arts"], one * 5, 3), [4, 9, 6, 5, 6])
+        self.assertEqual(lengths("basic_1", table["basic_1"], one * 6, 5), [1, 1, 1, 1, 3, 5])
+        self.assertEqual(sum(lengths("ko", table["ko"], one * 5)), 16)
+        by_hand = [{"hold": n} for n in (3, 5, 7, 5)]
+        self.assertEqual(lengths("skill", table["skill"], by_hand, 3), [3, 5, 7, 5])
+        for poses, hit, words in ((by_hand, 2, "strike must begin on frame 9"), (by_hand[:3], 3, "add up to 15 frames, the action has 20"), ([{"hold": 8}, {}], 2, "every pose a hold, or none"),
+                                  (one * 3, None, "which pose is the strike"), (one * 3, 1, "at least one pose must come before"), (one * 21, 2, "21 poses, but only 20"), (one * 12, 2, "too many poses")):
+            with self.assertRaisesRegex(InputError, words): lengths("skill", table["skill"], poses, hit)
+
+    def test_pack_keeps_the_players_format(self):
+        """The same keys and rules that client/Assets/Game/FramePlayer/Logic/FrameSet.cs reads and refuses by."""
+        doc = self.doc
+        self.assertEqual((set(doc), doc["frame_size"], doc["pivot"], doc["fps"]), ({"unit", "fps", "pivot", "frame_size", "atlases", "anchors", "actions"}, [256, 256], [128, 232], 24))
+        for name, a in doc["actions"].items():
+            self.assertLessEqual({"frames", "loop", "hits", "effects", "sprites"}, set(a))
+            self.assertEqual((len(a["sprites"]), type(a["loop"])), (a["frames"], bool))
+            for s in a["sprites"]:
+                (x, y, w, h), size = s["rect"], doc["atlases"][s["atlas"]]["size"]
+                self.assertTrue(min(x, y) >= 0 and min(w, h) > 0 and x + w <= size[0] and y + h <= size[1])
+        skill = doc["actions"]["skill"]
+        self.assertEqual((skill["hits"], skill["smear"], skill["effects"][0]["at"] in doc["anchors"]), ([9], 8, True))
+        for atlas in doc["atlases"]:
+            with Image.open(self.dir / "out" / atlas["file"]) as img: self.assertEqual(list(img.size), atlas["size"])
+
+    def test_the_sheets_never_say_that_poses_passed(self):
+        for name in ("contact_sheet.png", "quarter_speed.webp", "held_poses.png"): self.assertTrue((self.dir / "out" / name).is_file(), name)
+        self.assertFalse(list((self.dir / "out").glob("smear_*")))
+        here = Path(__file__).resolve().parent.parent
+        said = subprocess.run([str(here / "run.sh"), "run", str(self.dir / "unit"), "--out", str(self.dir / "again"), "--partial"], capture_output=True, text=True)
+        self.assertEqual(said.returncode, 0, said.stderr)
+        self.assertIn("skill: poses held for 2, 2, 4, 4, 2, 3, 3 frames", said.stdout)
+        self.assertNotIn("passed", said.stdout)
+        self.assertIn("look here", said.stdout)
+
+    def test_wrong_units_are_refused(self):
+        for i, (change, words) in enumerate((({"kind": "boss"}, "not planned yet"), ({"actions": {"idle": {"clip": "idle.mp4"}}}, "as the guide of a pose"), ({"screen": "green"}, "'screen' is not known"),
+                                             ({"actions": {"idle": {"poses": [{"picture": "../still.png"}]}}}, "outside the unit's folder"), ({"weapon": [1, 2]}, "the grip and the tip"),
+                                             ({"actions": {"idle": {"poses": [{"picture": "soft.png"}]}}}, "Make it so first: run.sh grid"), ({"pixels": False}, "'pixels' must be true"))):
+            folder = self.dir / f"wrong{i}"
+            write_unit(folder, **change)
+            cv2.imwrite(str(folder / "soft.png"), cv2.GaussianBlur(pixel.figure()[0], (5, 5), 0))
+            with self.subTest(words), self.assertRaisesRegex(InputError, words): run(folder, folder / "out", partial=True)
+
+    def test_comparison_shows_all_ways(self):
+        write_unit(self.dir / "b", blade=50)
+        run(self.dir / "b", self.dir / "out_b", partial=True)
+        ways = [("A", self.dir / "out"), ("B", self.dir / "out_b"), ("C", self.dir / "out")]
+        moving, sheet = compare(ways, "skill", self.dir / "seen")
+        with Image.open(moving) as img:
+            # Phone wide, a row for each way, a quiet and a busy half.
+            self.assertEqual((img.size, img.n_frames), ((1080, 3 * 460), 7))
+            times, shots = [], []
+            for i in range(img.n_frames):
+                img.seek(i); img.load()
+                times.append(img.info["duration"]); shots.append(np.asarray(img.convert("RGB")).astype(int))
+        self.assertEqual((sum(times), times), (833, [83, 84, 166, 167, 83, 125, 125]))  # The real holds, at 24 frames in a second.
+        first = shots[2]
+        rows = [first[y:y + 460] for y in (0, 460, 920)]
+        self.assertGreater(np.abs(rows[0][60:] - rows[1][60:]).max(), 100)  # B has the longer blade.
+        self.assertLess(np.abs(rows[0][60:] - rows[2][60:]).mean(), 1)
+        plain, full = BACKS[0][1](), BACKS[1][1]()
+        self.assertGreater(full.std(), 3 * plain.std())
+        changed = np.abs(rows[0][60:, :540] - plain[60:, :, ::-1]).max(axis=2) > 60
+        self.assertGreater(np.flatnonzero(changed.any(axis=1)).size, FIGURE * .9)
+        with Image.open(sheet) as img: self.assertEqual(img.size, (7 * 276 + 6, 50 + 3 * 506))
+        for bad, words in ((ways[:1], "at least two"), ([ways[0], ("A", ways[1][1])], "same name"), ([ways[0], ("X", self.dir)], "holds no pack")):
+            with self.assertRaisesRegex(InputError, words): compare(bad, "skill", self.dir / "seen")
+        with self.assertRaisesRegex(InputError, "has no action arts"): compare(ways, "arts", self.dir / "seen")
+
+
+class Commands(unittest.TestCase):
+    """grid and compare as a person types them. run is in test_post.py and above."""
+
+    def type(self, *words, code=0):
+        done = subprocess.run([sys.executable, "-m", "artpost", *map(str, words)], capture_output=True, text=True, cwd=Path(__file__).resolve().parent.parent)
+        self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+        return done.stdout + done.stderr
+
+    def test_grid_and_compare_as_typed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            cv2.imwrite(str(tmp / "big.png"), pixel.model(pixel.figure()[0], cell=8.0, start=(0, 0)))
+            still = tmp / "still/still.png"
+            self.assertIn("does not mean it is good", self.type("grid", tmp / "big.png", "--out", still))
+            self.assertIn("Take a new folder", self.type("grid", tmp / "big.png", "--out", still, code=2))
+            cv2.imwrite(str(tmp / "strip.png"), np.hstack([pixel.figure(arm=a)[0] for a in (0, 90, 130)]))
+            weapon = ",".join(str(v) for p in pixel.figure()[1] for v in p)
+            self.type("grid", tmp / "strip.png", "--still", still, "--weapon", weapon, "--part", 2, "--out", tmp / "b/b.png")
+            self.assertEqual(pixel.right(cv2.imread(str(tmp / "b/b.png"), cv2.IMREAD_UNCHANGED), pixel.figure(arm=90)[0]), 1)
+            self.assertIn("no strip of squares with a part 4", self.type("grid", tmp / "strip.png", "--part", 4, "--out", tmp / "c/c.png", code=2))
+            cv2.imwrite(str(tmp / "leap.png"), np.roll(pixel.figure()[0], -20, axis=0))
+            self.assertNotIn("moved onto it", self.type("grid", tmp / "leap.png", "--still", still, "--lift", 20, "--out", tmp / "d/d.png"))
+            self.assertIn("20 px above the ground line and were moved onto it", self.type("grid", tmp / "leap.png", "--still", still, "--out", tmp / "e/e.png"))
+            cv2.imwrite(str(tmp / "soft.png"), pixel.painting())
+            self.assertIn("no clear pixel grid", self.type("grid", tmp / "soft.png", "--out", tmp / "f/f.png", code=2))
+            self.assertFalse((tmp / "f").exists())
+            self.assertIn("holds no pack", self.type("compare", "--way", f"A={tmp / 'b'}", "--way", f"B={tmp / 'd'}", "--action", "skill", "--out", tmp / "seen", code=2))
+
+
+class WholeWay(unittest.TestCase):
+    def test_a_bought_still_is_read_back_and_carries_the_next_pose(self):
+        """Both tools together, with the bill coming in between: nothing is paid twice."""
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "jobs"))
+        self.addCleanup(sys.path.pop, 0)
+        from artjobs import record as papers_of_jobs
+        from artjobs.job import Studio
+        from artjobs.pretend import PretendFal
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            fal = PretendFal(billed_later=True)
+            studio = Studio(root, pretend=True, fal=fal)
+            studio.home = root / "art-src/units"  # Where a paid run writes.
+            big, about = studio.run({"kind": "still", "unit": "u01", "name": "big", "trial": "still", "prompt": "The only change: the arm points at 40 degrees.", "references": [], "model": "blackforestlabs/flux-3.1/text-to-image",
+                                     "resolution": "2K", "shape": "auto", "level": 0})
+            source, small = big / about["file"]["name"], root / "art-src/units/u01/still/px/px.png"
+            read = grid.read(cv2.imread(str(source), cv2.IMREAD_UNCHANGED))
+            papers.save(read.picture, source, small, read.about)
+            papers_of_jobs.review(small.parent / "asset.json", "approved", "founder", "one clean grid")
+            fal.billed_later, fal.bill = False, 0.05  # Now the bill is there.
+            _, pose = studio.run({"kind": "pose", "unit": "u01", "action": "skill", "pose": "back", "trial": "a", "still": small.relative_to(root).as_posix(), "change": "the sword arm points at 130 degrees",
+                                  "model": "blackforestlabs/flux-3.1/edit-image", "resolution": "2K", "level": 0})
+            self.assertEqual((pose["outcome"], len(fal.sent), studio.settle(), round(studio.spent("u01"), 6), round(studio.spent("u01", trial=True), 6)), ("done", 2, 0, 0.1, 0.1))
+
+    def test_demo_runs_without_key_or_money(self):
+        art = Path(__file__).resolve().parents[2]
+        subprocess.run([str(art / "jobs/run.sh"), "--help"], check=True, capture_output=True)  # Makes its Python environment, if this is the first run.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "demo"
+            # No key, and no way out: whatever tried to reach a seller would fail.
+            env = {k: v for k, v in os.environ.items() if not k.endswith("_KEY")} | dict.fromkeys(("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY"), "http://127.0.0.1:9") | {"NO_PROXY": "", "no_proxy": ""}
+            done = subprocess.run([sys.executable, str(art / "demo.py"), str(root)], capture_output=True, text=True, env=env)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            with Image.open(root / "compare/compare_skill.webp") as img: self.assertEqual((img.size[1], img.n_frames), (3 * 460, 3))
+            for way in "abc":
+                poses = json.loads((root / "packs" / way / "report.json").read_text())["actions"]["skill"]
+                self.assertEqual((poses["holds"], [n for n in poses["notes"] if "weapon" in n or "px high" in n]), ([8, 4, 8], []))
+            for paper in root.rglob("asset.json"): self.assertTrue(json.loads(paper.read_text())["pretend"], paper)
+            self.assertFalse(list((root / "art-src").rglob("ledger.jsonl")))  # Only the pretend ledger was written.
+            self.assertTrue(list((root / "artifacts").rglob("ledger.jsonl")))
+            self.assertIn("nothing was paid", done.stdout)
+
+
+if __name__ == "__main__": unittest.main()

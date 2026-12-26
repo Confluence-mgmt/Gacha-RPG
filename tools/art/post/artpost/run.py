@@ -13,6 +13,7 @@ from . import checks, pack
 from .align import drift, find_feet, jump, measure, plan
 from .clip import guessed_words, natural, pick, read_clip, read_image, stiff_end
 from .cutout import cut_out, limit_tint, place, refuse_changed_colors, refuse_screen_color, resize, rim_width, screen_of
+from .holds import PoseUnit
 from .finish import finish, palette_of, to_lab
 from .notes import notes
 from .review import held_poses, quarter_speed
@@ -38,9 +39,9 @@ def lay_over(under, layer):
 class Unit:
     """unit.json, checked, and the approved still at the size it has in the game."""
 
-    def __init__(self, folder):
+    def __init__(self, folder, job=None):
         self.folder = Path(folder)
-        self.job = read_job(self.folder / "unit.json")
+        self.job = job or read_job(self.folder / "unit.json")
         self.timing, self.kind = timing(self.job["kind"]), SETTINGS["kinds"][self.job["kind"]]
         self.figure, self.screen = self.job.get("figure", self.kind["figure"]), self.job.get("screen", "green")
         self.anchors = self.job.get("anchors", {})
@@ -153,10 +154,15 @@ class Unit:
         return done, report
 
 
+def open_unit(folder):
+    job = read_job(Path(folder) / "unit.json")
+    return PoseUnit(folder, job) if job.get("pixels") else Unit(folder, job)
+
+
 def run(folder, out, only=None, partial=False):
     """Writes report.json and the pictures for the reviewer always. Atlases and animation.json only when every check passed, and never
     for a quick look at single actions (only): that would replace the full pack by a part of it."""
-    unit, out = Unit(folder), Path(out)
+    unit, out = open_unit(folder), Path(out)
     names = [n for n in unit.timing if n in unit.job["actions"]]
     if only:
         lost = [n for n in only if n not in names]
@@ -180,7 +186,7 @@ def run(folder, out, only=None, partial=False):
         quarter_speed(new / "quarter_speed.webp", actions, unit.timing, unit.kind)
         attacks = {n: actions[n] for n in names if unit.timing[n]["hits"]}
         if attacks: held_poses(new / "held_poses.png", unit.job["unit"], unit.still, attacks, unit.timing, unit.kind["fps"])
-        for n, frames in attacks.items():  # To draw the arc on. It comes back as "smear".
+        for n, frames in ({} if unit.job.get("pixels") else attacks).items():  # To draw the arc on. It comes back as "smear". Pixels carry no light (R66).
             if not cv2.imwrite(str(new / f"smear_{n}.png"), frames[unit.timing[n]["smear"] - 1]): raise RuntimeError("could not write a smear frame")
         (new / "report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
         if report["packed"]:
