@@ -212,7 +212,7 @@ namespace Game.UiKit
         private Glass Glass() => new Glass(_glass.Width, _glass.Height, _glass.Top, _glass.Height - _glass.Top - _glass.SafeHeight);
 
         /// <summary>The size of the whole canvas, and where the safe area lies in it.</summary>
-        private (float, float, float, float, float, float) Measure()
+        private (float Width, float Height, float Left, float Top, float SafeWidth, float SafeHeight) Measure()
         {
             var all = ((RectTransform)_frame.Safe.parent).rect;
             var safe = _frame.Safe;
