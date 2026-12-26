@@ -492,10 +492,7 @@ namespace Game.Resume.Tests
             static byte[] Named(FightName name, ulong start)
             {
                 ulong sum = 0;
-                var head = SavedFight.Write(name, ref sum);
-                var mark = new byte[SavedFight.SizeOf(0)];
-                SavedFight.Write(mark, 0, start, Array.Empty<BattleInput>(), 0, ref sum);
-                return head.Concat(mark).ToArray();
+                return SavedFight.Begin(name, start, ref sum);
             }
         }
 
@@ -531,9 +528,8 @@ namespace Game.Resume.Tests
             var name = OnTheDisk()!.Name;
             var start = OnTheDisk()!.Marks[0].Hash;
             ulong sum = 0;
-            var file = SavedFight.Write(name, ref sum).ToList();
+            var file = SavedFight.Begin(name, start, ref sum).ToList();
             var block = new byte[SavedFight.SizeOf(1)];
-            file.AddRange(block.Take(SavedFight.Write(block, 0, start, Array.Empty<BattleInput>(), 0, ref sum)));
             var tap = new BattleInput(2, oddTap ? 9 : 0, oddTap ? 77 : 0, oddTap ? (InputAction)55 : InputAction.Skill, -9);
             file.AddRange(block.Take(SavedFight.Write(block, 3, 12345, new[] { tap }, 1, ref sum)));
             File.WriteAllBytes(_phone.TheFile, file.ToArray());

@@ -22,9 +22,9 @@ player taps Go on. The way is that of replays in deterministic games and of the 
 
 ## The file
 
-`<app's folder>/taps/<player>-<token>.taps`, about 110 to 160 KB for ten minutes. It belongs to the account: `BootFeature.Make` takes the folder away with it.
+`<app's folder>/taps/<player>-<token>.taps`, about 170 KB for ten minutes. It belongs to the account: `BootFeature.Make` takes the folder away with it.
 
-- Blocks: length, content, sum (FNV-1a over this block and all before it). The first names the fight (`FightName`), each other one is a mark: tick, hash, and the taps since the last mark.
+- Blocks: length, content, sum (FNV-1a over this block and all before it). The first names the fight (`FightName`), and is written together with the mark of the start. Each other one is a mark: tick, hash, and the taps since the last mark.
 - A mark comes at once with a tap and at the last blow, else every 3 ticks (`TapWriter.EveryTicks`). It reaches the system then, so it survives a killed app. An empty battery is another thing: `fsync`
   comes with each tap, with the pause of the app, and every 5 seconds beside that. Without taps the same ticks come out the same again, so little can be lost there.
 - **A file that ends in the middle of a block is refused**, although a database would take what is before it. Whoever cuts a file would get an earlier moment that way.
@@ -40,7 +40,7 @@ Whoever plays a fight in a test much faster than a person has to let the writer 
 
 ## How long it takes
 
-`IsQuick`: the longest fight, 18,000 ticks, is 18,000 passes of the sim, each tick once, and no picture. That took 0.4 to 0.9 s here in a Debug build on a busy machine. The dearest fight that
+`IsQuick`: the longest fight, 18,000 ticks, is 18,000 passes of the sim, each tick once, and no picture. That took 0.3 to 0.9 s here in a Debug build on a busy machine. The dearest fight that
 the server knows (`Battles/README.md`) takes 120 to 160 ms on a fast machine and 330 ms on a slow one. A phone may be six times slower than that slow one before it takes 2 s. No real phone has measured it yet.
 
 ## What it does not hold

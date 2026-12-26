@@ -90,7 +90,19 @@ namespace Game.Resume
             catch (Exception e) when (e is IOException || e is ArgumentException || e is FormatException) { return null; } // no text, or it ends too early
         }
 
-        public static byte[] Write(FightName name, ref ulong sum)
+        /// <summary>The name, and the mark of the start: a fight always has both, or it did not begin here.</summary>
+        public static byte[] Begin(FightName name, ulong startHash, ref ulong sum)
+        {
+            var head = Write(name, ref sum);
+            var start = new byte[SizeOf(0)];
+            Write(start, 0, startHash, Array.Empty<BattleInput>(), 0, ref sum);
+            var both = new byte[head.Length + start.Length];
+            head.CopyTo(both, 0);
+            start.CopyTo(both, head.Length);
+            return both;
+        }
+
+        private static byte[] Write(FightName name, ref ulong sum)
         {
             using var block = new MemoryStream();
             using var writer = new BinaryWriter(block);

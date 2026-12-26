@@ -35,8 +35,8 @@ namespace Game.Resume
             (_open, _report) = (open, report);
             if (saved == null)
             {
-                _head = SavedFight.Write(name, ref _sum);
-                (_hash, _hasNew, _wantsNow, _written, _taken) = (startHash, true, true, -1, -1);
+                _head = SavedFight.Begin(name, startHash, ref _sum);
+                (_wantsNow, _written) = (true, -1);
             }
             else
             {
@@ -169,7 +169,7 @@ namespace Game.Resume
             lock (_gate)
             {
                 _failed = false;
-                if (tick >= 0) _written = tick;
+                if (tick >= 0 || _written < 0) _written = Math.Max(0, tick); // the head holds the start
                 if (sure) _sure = _written;
                 Monitor.PulseAll(_gate);
             }
