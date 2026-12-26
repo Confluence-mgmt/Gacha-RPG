@@ -1,7 +1,7 @@
 {
     "name": "Game.BuildInfo.Editor",
     "rootNamespace": "Game.BuildInfo.Editor",
-    "references": ["Game.BuildInfo"],
+    "references": ["Game.UiKit", "Game.Strings", "Game.Net", "Game.Contracts", "Game.App", "Game.BuildInfo"],
     "includePlatforms": ["Editor"],
     "autoReferenced": false
 }

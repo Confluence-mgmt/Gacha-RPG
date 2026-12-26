@@ -288,6 +288,18 @@ class Faults(Base):
     def test_hit_area_outside(self): s = Shot(); s.box("A", 10, 400, 130, 130, tap=True, hit=[-10, 390, 160, 150]); self.only("safe-area", s, ids=["A"])
 
     # overlap
+    def test_a_button_floats_over_the_end_of_a_list(self):
+        def s(row=1700, button=1900, on_top=True, **scroll):
+            shot, seen = Shot(), {"clip": [0, 400, 1080, 1640], **scroll}
+            def list_row(): shot.box("Row", 40, row, 1000, 260, tap=True, **seen); shot.text("Row/T", 400, row + 20, "A name", **seen)
+            def back(): shot.box("Back", 60, button, 240, 130, "mist", tap=True)
+            for draw in (list_row, back) if on_top else (back, list_row): draw()
+            return shot
+        self.good(s(scroll="y"))
+        for shot in (s(), s(row=1000, button=1200, scroll="y"), s(on_top=False, scroll="y")):   # it cannot be pushed away; in the middle of the list; the row lies on the button
+            self.assertIn("overlap", [f.check for f in self.faults(shot, "tall-normal")])
+            self.assertIn("tap", [f.check for f in self.faults(shot, "tall-normal")])
+
     def test_texts_on_each_other(self): s = Shot(); s.text("A", 100, 400, "One name"); s.text("B", 150, 415, "Another name"); self.only("overlap", s, ids=["A"])
     def test_panel_covers_text(self): s = Shot(); s.text("A", 100, 400, "One name"); s.box("B", 80, 380, 600, 100); self.only("overlap", s, ids=["A"])
     def test_label_runs_into_icon(self):

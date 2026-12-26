@@ -60,6 +60,11 @@ namespace Game.UiKit.Tests
                 screen.Frozen = true;
                 screen.Now += 5000; // everything has arrived
             }
+            // With those five seconds a box that was just closing is gone.
+            for (var i = 0; i < 2; i++) yield return null;
+            screens = screens.Where(s => s != null).ToArray();
+            var waiting = Others();
+            foreach (var other in waiting) other.enabled = false;
             yield return null;
 
             byte[]? picture = null, bare = null;
@@ -83,7 +88,15 @@ namespace Game.UiKit.Tests
             CaptureFolder.Write(Path.Combine("Build", TestGlass.CanDraw ? "captures" : "layouts"), name, glass, state, paper.Words(),
                 screens.Select(s => (s.name.Replace("KitScreen ", ""), s.Describe(picture, bare))).ToArray(), picture, bare,
                 "Assets/Art/UiKit/Resources/Looks/Plain/look.json", exceptions);
+            foreach (var other in waiting.Where(o => o != null)) other.enabled = true;
         }
+
+        /// <summary>
+        /// What else counts the time in our scenes: the clock of the energy, the hero on Home who changes. It waits while the pictures are
+        /// taken, or picture.png, bare.png and layout.json show three moments.
+        /// </summary>
+        private static MonoBehaviour[] Others() => UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)
+            .Where(b => b.enabled && b is not KitScreen && b is not SafeArea && b.GetType().Namespace?.StartsWith("Game.", StringComparison.Ordinal) == true).ToArray();
 
         /// <summary>From the back to the front: the menus lie over the battle, a higher layer over a lower one, and a later screen over an earlier one.</summary>
         private static KitScreen[] Screens() => UnityEngine.Object.FindObjectsByType<KitScreen>(FindObjectsSortMode.None)

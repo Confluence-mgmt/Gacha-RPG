@@ -1,7 +1,7 @@
 {
     "name": "Game.BattleView.Editor",
     "rootNamespace": "Game.BattleView.Editor",
-    "references": ["Game.BattleView", "Game.Config"],
+    "references": ["Game.UiKit", "Game.Strings", "Game.Sim.FromConfig", "Game.Sim", "Game.Net", "Game.Contracts", "Game.App", "Game.BattleView", "Game.Config"],
     "includePlatforms": ["Editor"],
     "autoReferenced": false
 }

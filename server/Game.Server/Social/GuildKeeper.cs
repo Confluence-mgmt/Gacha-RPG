@@ -64,11 +64,13 @@ public sealed class GuildKeeper(NpgsqlDataSource database, IServiceScopeFactory 
     {
         await using var scope = scopes.CreateAsyncScope();
         var services = scope.ServiceProvider;
+        // Asked for first, so that each round is a part of its own for the watch of the tests (OneConnection.BeginPart): the other loop runs beside it.
+        var store = services.GetRequiredService<GuildStore>();
         if (!night) return await EachAsync(services, true, GuildStore.GuildsWithWinsAsync, cancel);
 
         // Only guilds in which there is something to do get a lock.
         var changed = await TakeOutAsync(services, cancel);
-        var (store, time) = (services.GetRequiredService<GuildStore>(), await AskAsync(FriendStore.NowAsync, cancel));
+        var time = await AskAsync(FriendStore.NowAsync, cancel);
         changed += await EachAsync(services, false, (command, after, most, stop) => store.WithoutLeaderAsync(command, after, most, time, stop), cancel);
         var raids = await TidyAsync(store, time, cancel);
         log.LogInformation("Looked after the guilds: {Changed} changed, {Raids} old raids taken away", changed, raids);

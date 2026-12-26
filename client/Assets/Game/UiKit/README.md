@@ -23,7 +23,12 @@ screen.Change("Quests", e => e.State = State.Loading);
 - **Frame of the menus**: mark top bar, bottom bar and tabs with `"still": true`, then they stand while pages change.
 - **Swipe**: `"swipe": "Team"` on every part that a finger may go over to turn the page. They still take taps, also in a list that
   moves up and down. A picture (`art`) takes a tap or a swipe where its `hit` says so: nothing else may lie there.
+- **A rope**: `"pull": true` on a part that a finger pulls down. `Slid` says how far below its start the finger is, and 0 when it
+  lets go; the tap comes after that. Not in a list, which would walk too.
 - **A list with a button in each row**: `list-row` with form `button`, or `stage-row`, and the button as an element of its own on top.
+- **Rows that walk**: `Change` with another rect moves a row of a list, and another picture or tint is only painted over: nothing is
+  built. `Game.Menu.LongList` makes a list of a thousand out of a few rows with it. Another state or a sign more builds that row again.
+- **Five beside each other**: `unit-card` with form `list`, 168 x 168: element, level, orbs, `"on"` for the lock. `item-card` takes `"on"` too.
 - **Another look**: a folder `Resources/Looks/[name]` with `look.json` and `Pictures`. What it leaves out comes from Plain. The tests
   wear one, `Tests/Resources/Looks/Tiny`. Drop a better picture with the same name into `Art/UiKit` and every screen has it.
 - **On a phone**: a development build, Art Lab on Home, then Parts. A build for players has none of it (`ArtLab/`).
@@ -45,6 +50,9 @@ the tests of your own feature, with `"Game.UiKit.Tests"` in their asmdef, and in
 - `OpenHome` is your `IEnumerator`: it loads the scene and ends when the screen stands. It is called once for each size, and the size of the
   phone is set before. Wait with an end, never `while (!ready)`: a test has three minutes.
 - All `KitScreen`s of the scene are found, brought to rest and measured together. What moves by itself, such as a fight, you hold still.
+- The menus remember the page from one size to the next, and in the frame in which a page is drawn anew it is deaf. So go Home first and tap
+  until the next page is there: `Go` and `OpenHome` in `Home/Tests/HomeSceneTests.cs`.
+- The pages of the gallery are called `sample-home` and so on. Two tests that write the same name overwrite each other.
 - Another state: a second line with the same name and `state: "loading"`, `"empty"`, `"error"` or `"locked"`.
 - `exceptions:` is the list of `captures.json` in `tools/ui/README.md`, each with its reason.
 - A scene without a `KitScreen` gets its picture too, but nobody measures it. The example is `BattleView/Tests/BattleSceneTests.cs`.

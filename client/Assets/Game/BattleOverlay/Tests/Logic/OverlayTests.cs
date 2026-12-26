@@ -1,0 +1,716 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Game.BattleView;
+using Game.Sim;
+using Game.UiKit;
+using NUnit.Framework;
+using AutoCondition = Game.Sim.AutoCondition;
+using Element = Game.UiKit.Element;
+
+namespace Game.BattleOverlay.Tests
+{
+    /// <summary>What the overlay shows of a real fight, and that it changes nothing in it.</summary>
+    public sealed class OverlayTests
+    {
+        [Test]
+        public void HoldPausesSoloOnly()
+        {
+            var desk = new Desk(Fights.Start(3));
+            var item = desk.BoxOf("Item 2");
+            var g = desk.Overlay.Gestures;
+            desk.Rest(1);
+            g.Down(1, item.MiddleX, item.MiddleY);
+            desk.Rest(Gestures.HoldSeconds + .1f);
+            var tick = desk.Fight.State.Tick;
+            Assert.AreEqual(Hold.Reading, desk.Fight.Clock.Holds);
+            StringAssert.Contains("damage", Reading(desk));
+            desk.Rest(3);
+            Assert.AreEqual(tick, desk.Fight.State.Tick, "it reads in peace");
+            g.Up(1, item.MiddleX, item.MiddleY);
+            desk.Rest(.2f);
+            Assert.Greater(desk.Fight.State.Tick, tick);
+            Assert.IsFalse(desk.Overlay.Sheet.Groups.Any(x => x.Id == "Reading"));
+
+            // A quick drag does not stop it.
+            tick = desk.Fight.State.Tick;
+            g.Down(1, item.MiddleX, item.MiddleY);
+            g.Move(1, item.MiddleX, item.MiddleY - 100);
+            for (var i = 0; i < 60; i++)
+            {
+                desk.Fight.SkipMoment();
+                desk.Picture();
+                Assert.AreEqual(Hold.None, desk.Fight.Clock.Holds);
+            }
+            g.Up(1, 20, 400);
+            Assert.Greater(desk.Fight.State.Tick, tick + 25);
+
+            // Together: the text opens, and the fight goes on for everybody.
+            var together = new Desk(Fights.Start(3, s => s with { Players = s.Players.Select((p, i) => p with { PlayerSlot = i / 2, UnitSlot = i % 2 }).ToArray() }));
+            Assert.AreEqual(2, together.Overlay.Mine.Count, "only my own cards");
+            item = together.BoxOf("Item 2");
+            tick = together.Fight.State.Tick;
+            together.Overlay.Gestures.Down(1, item.MiddleX, item.MiddleY);
+            together.Rest(2);
+            Assert.IsTrue(together.Overlay.Sheet.Groups.Any(x => x.Id == "Reading"));
+            Assert.AreEqual(Hold.None, together.Fight.Clock.Holds);
+            Assert.Greater(together.Fight.State.Tick, tick + 50);
+            Assert.IsFalse(together.Group("Speed").On, "nobody turns the time of the others");
+        }
+
+        /// <summary>Must-hold 3: a fight with the overlay, texts, cut-ins, pauses and another speed ends in the very state of the same inputs without any of it.</summary>
+        [Test]
+        public void TheFightIsTheSameWithAndWithoutIt()
+        {
+            var desk = new Desk(Fights.Start(11));
+            var hashes = new List<ulong>();
+            desk.Fight.Ticked += () => hashes.Add(desk.Fight.Hash);
+            var g = desk.Overlay.Gestures;
+            var taps = new System.Random(5);
+            for (var i = 0; !desk.Fight.IsOver; i++)
+            {
+                Assert.Less(i, 60 * 1200);
+                var column = taps.Next(4);
+                var place = desk.BoxOf(taps.Next(3) == 0 ? "Card " + (column + 1) : "Item " + (taps.Next(3) * 4 + column + 1));
+                if (i % 7 == 0) g.Down(1, place.MiddleX, place.MiddleY);
+                if (i % 7 == 2 && taps.Next(2) == 0) g.Move(1, place.MiddleX, place.MiddleY - 90);
+                if (i % 7 == 3) g.Up(1, place.MiddleX, place.MiddleY - 90);
+                if (i % 300 == 0) g.Down(2, place.MiddleX, place.MiddleY); // one that rests: a text
+                if (i % 300 == 40) g.Up(2, place.MiddleX, place.MiddleY);
+                if (i % 500 == 0) desk.Fight.Clock.Set(Hold.CutIn, true);
+                if (i % 500 == 50) desk.Fight.Clock.Set(Hold.CutIn, false);
+                if (i % 900 == 0) Tap(desk, "Speed");
+                if (i % 1500 == 0) Tap(desk, "Auto");
+                desk.Picture();
+            }
+            Assert.Greater(desk.Fight.Inputs.Count, 20);
+            var alone = Battle.Create(desk.Fight.Rules, desk.Fight.Setup, desk.Fight.Seed);
+            for (var tick = 1; tick <= hashes.Count; tick++)
+            {
+                alone.Step(desk.Fight.Inputs.Where(x => x.Tick == tick).ToArray());
+                Assert.AreEqual(alone.StateHash(), hashes[tick - 1], "tick {0}", tick);
+            }
+            Assert.AreEqual(alone.State.Outcome, desk.Fight.State.Outcome);
+        }
+
+        [Test]
+        public void BossRulesAndMarks()
+        {
+            // The shipped boss: what the config says about it, for some seconds, right above the strip.
+            var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss));
+            Assert.IsFalse(desk.Overlay.Bosses.Single().IsShown);
+            CollectionAssert.AreEqual(new[] { "Weak to Water" }, desk.Overlay.Bosses[0].Facts.Lines);
+            CollectionAssert.IsEmpty(desk.Overlay.Bosses[0].Facts.Marks);
+            foreach (var tag in desk.Overlay.Tags.Where(t => t.Figure.Unit.Present))
+            {
+                Assert.IsTrue(tag.Group.On, tag.Group.Id);
+                Assert.IsNotEmpty(tag.Group["/Name"].Text);
+                Assert.AreEqual(tag.Figure.HealthShare * tag.Group["/Bar/Fill"].Drawn.Width, tag.Group["/Bar/Fill"].Box.Width, 2);
+            }
+            desk.Until(() => desk.Overlay.Bosses[0].AreRulesShown);
+            var boss = desk.Fight.Figures.Single(f => f.IsGiant);
+            Assert.IsTrue(boss.Unit.Present);
+            Assert.AreEqual("Fire Giant", desk.Group("Boss")["/Name"].Text);
+            Assert.Less(desk.BoxOf("Rules").Bottom, desk.Group("Boss")["/Name"].Box.Y + 1);
+            desk.Rest(BossPanel.RulesTicks / SimInfo.TicksPerSecond + .5f);
+            Assert.IsFalse(desk.Overlay.Bosses[0].AreRulesShown, "they have been read");
+            Assert.IsTrue(desk.Overlay.Bosses[0].IsShown);
+            Assert.AreEqual(Math.Ceiling(boss.HealthShare * 100) + "%", desk.Group("Boss")["/Percent"].Text);
+            Assert.AreEqual(boss.Unit.Break.Orbs, Enumerable.Range(1, 5).Count(i => desk.Group("Boss")["/Orbs/Orb " + i].Picture == "orb_on"));
+
+            // One with everything: two lines at most, those that spoil an attack first, and they stay. A mark for each change.
+            desk = new Desk(Fights.Start(1, s => Fights.WithBoss(s, b => b with
+            {
+                Unit = b.Unit with
+                {
+                    Break = b.Unit.Break with { DamageOnlyWhileBroken = true, DamageOnlyFrom = DamageType.Magic },
+                    BaseStats = b.Unit.BaseStats.Append(new StatValue(StatKind.FaintResist, SimInfo.FullBp)).ToArray(),
+                },
+                Auto = b.Auto with { Rules = new[] { UnderHealth(2500), UnderHealth(6000), new AutoRule { Condition = AutoCondition.WaveIs, Value = 1, Action = ActionSlot.Skill } } },
+            })));
+            var panel = desk.Overlay.Bosses.Single();
+            CollectionAssert.AreEqual(new[] { "Can only be hurt while it is broken", "Only magic attacks hurt it" }, panel.Facts.Lines);
+            CollectionAssert.AreEqual(new[] { .6f, .25f }, panel.Facts.Marks);
+            var life = desk.Group("Boss")["/Life"].Box;
+            Assert.AreEqual(life.X + life.Width * .6f, desk.Group("Boss")["/Life/Mark 1"].Box.MiddleX, .1f);
+            Assert.AreEqual(life.X + life.Width * .25f, desk.Group("Boss")["/Life/Mark 2"].Box.MiddleX, .1f);
+            desk.Until(() => panel.IsShown);
+            desk.Rest(12);
+            Assert.IsTrue(panel.AreRulesShown, "a rule that spoils attacks stays");
+            Assert.AreEqual("No effect", desk.Overlay.Numbers.Shown.Where(n => (n.Flags & HitFlags.Immune) != 0).Select(n => n.Group["/Word"].Text).FirstOrDefault() ?? "No effect");
+
+            // A blind unit misses, and the screen says so.
+            var blinds = new EffectConfig { Id = 901, Kind = EffectKind.Ailment, StatusKind = StatusKind.Blind, Target = EffectTarget.Self, DurationTicks = 3000, ChanceBp = SimInfo.FullBp };
+            desk = new Desk(Fights.Start(2, s => Fights.WithUnit(Fights.WithoutAuto(s), 0, u => u with
+            {
+                Actions = u.Actions.Select(a => a.Slot == ActionSlot.Equip1 ? a with { Hits = Array.Empty<HitConfig>(), Effects = new[] { blinds } } : a).ToArray(),
+            })));
+            Tap(desk, "Item 1");
+            desk.Until(() => desk.Overlay.Numbers.Shown.Any(n => n.Kind == NumberKind.Missed));
+            var miss = desk.Overlay.Numbers.Shown.First(n => n.Kind == NumberKind.Missed).Group;
+            Assert.AreEqual("Miss", miss["/Word"].Text);
+            Assert.IsTrue(miss["/Word"].On && !miss["/Small"].On && !miss["/Big"].On);
+        }
+
+        [Test]
+        public void NextBlowGoesFromGreenToRed()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss));
+            var panel = desk.Overlay.Bosses.Single();
+            desk.Until(() => panel.IsShown);
+            var unit = desk.Fight.Figures.Single(f => f.IsGiant).Unit;
+            var seen = new HashSet<(string, string)>();
+            var before = 0f;
+            for (var i = 0; i < 60 * 40 && !desk.Fight.IsOver; i++)
+            {
+                desk.Picture();
+                if (!panel.IsShown) break;
+                var ring = desk.Group("Next blow");
+                seen.Add((ring["/Fill"].Tint, ring["/Icon"].Picture));
+                var isHeld = unit.Break.GaugeStopped || unit.Break.IsBroken || unit.Status.IsStunned;
+                if (isHeld) Assert.AreEqual((0f, "icon_lock"), (panel.NextBlow, ring["/Icon"].Picture));
+                else if (panel.NextBlow > 0 && panel.NextBlow < before) Assert.Less(unit.Break.Orbs, 5, "it falls only after the blow");
+                Assert.AreEqual(unit.Break.Orbs >= 5 && !isHeld, panel.NextBlow == 1);
+                before = panel.NextBlow;
+            }
+            CollectionAssert.IsSupersetOf(seen, new[] { ("health", "icon_target_foe"), ("ready", "icon_target_foe"), ("danger", "icon_blade") });
+        }
+
+        [Test]
+        public void CardStates()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            var unit = desk.Fight.State.Units[0];
+            var card = desk.Overlay.Cards[0];
+            var g = card.Group;
+            int Rings() => Enumerable.Range(1, 3).Count(i => g["/Ring " + i].Picture == "orb_on");
+            int SignCount() => Enumerable.Range(1, 5).Count(i => g["/Sign " + i].On);
+
+            desk.Overlay.Draw(0);
+            Assert.IsTrue(card.IsReady);
+            Assert.AreEqual("", g["/Face"].Tint, "bright: the skill is ready");
+            Assert.AreEqual((0, 0, false), (Rings(), SignCount(), g["/Word"].On));
+            Assert.AreEqual(unit.Health.ToString("#,0"), g["/Health"].Text);
+
+            // The gauge: a line that grows, a ring and a word for each full level.
+            for (var level = 0; level <= 3; level++)
+            {
+                unit.Gauge.Milli = Math.Min(unit.Gauge.MaxMilli, level * 100_000 + (level < 3 ? 50_000 : 0));
+                desk.Overlay.Draw(0);
+                Assert.AreEqual(level, Rings());
+                Assert.AreEqual(level, card.Level);
+                Assert.AreEqual(level > 0, g["/Word"].On);
+                if (level > 0) Assert.AreEqual(desk.Words.Arts[level - 1], g["/Word/Text"].Text);
+                Assert.AreEqual(level > 0 ? "card_ready" : "card", g[""].Picture, "another shape, not only another color");
+                if (level < 3) Assert.AreEqual(.5f, g["/Gauge/Fill"].Box.Width / g["/Gauge/Fill"].Drawn.Width, .01f);
+                else Assert.IsTrue(!g["/Gauge/Fill"].On && g["/Gauge/Below"].On);
+            }
+            for (var i = 0; i < 60; i++) desk.Overlay.Draw(Fights.Picture);
+            Assert.AreEqual(-8, g.Y, .5f, "it stands a little higher");
+
+            // While it charges the face is dark and the lower bar fills.
+            unit.Gauge.Milli = 0;
+            Tap(desk, "Card 1");
+            desk.Rest(.5f);
+            Assert.IsFalse(card.IsReady);
+            Assert.AreNotEqual("", g["/Face"].Tint);
+            Assert.Less(g["/SkillBar/Fill"].Box.Width, g["/SkillBar/Fill"].Drawn.Width * .2f);
+
+            // Signs: five and "+n", what stops the unit first. What it has for the whole fight is none.
+            while (unit.Status.Running.Count > 0) unit.Status.Running.RemoveAt(0);
+            var tick = desk.Fight.State.Tick;
+            void Give(EffectKind kind, StatKind stat = StatKind.AttackUp, StatusKind status = StatusKind.Burn, int ticks = 300) =>
+                unit.Status.Running.Add(new RunningEffect { Effect = new EffectConfig { Kind = kind, StatKind = stat, StatusKind = status, DurationTicks = ticks }, Until = ticks == SimInfo.Forever ? SimInfo.Forever : tick + ticks });
+            Give(EffectKind.StatBuff);
+            Give(EffectKind.StatBuff, StatKind.DefenseUp);
+            Give(EffectKind.StatBuff, StatKind.CriticalRate, StatusKind.Burn, SimInfo.Forever);
+            desk.Overlay.Draw(0);
+            Assert.AreEqual((2, false), (SignCount(), g["/More"].On));
+            Give(EffectKind.StatBuff, StatKind.AttackDown);
+            Give(EffectKind.Ailment);
+            Give(EffectKind.Barrier);
+            Give(EffectKind.StatBuff, StatKind.FireDamageUp);
+            Give(EffectKind.Heal);
+            Give(EffectKind.Ailment, StatKind.AttackUp, StatusKind.Faint);
+            desk.Overlay.Draw(0);
+            Assert.AreEqual((5, true, "+3"), (SignCount(), g["/More"].On, g["/More"].Text));
+            CollectionAssert.AreEqual(new[] { "icon_stun", "icon_burn", "icon_down", "icon_guard", "icon_guard" }, Enumerable.Range(1, 5).Select(i => g["/Sign " + i].Picture));
+            var face = g["/Face"].Box;
+            for (var i = 1; i <= 5; i++) Assert.IsTrue(face.Holds(g["/Sign " + i].Box.X, g["/Sign " + i].Box.Y) && face.Holds(g["/Sign " + i].Box.Right, g["/Sign " + i].Box.Bottom), "over the foot of the face");
+
+            // Low: a sign of its own. Down: grey, lower, and a word.
+            unit.Health = unit.MaxHealth / 5;
+            desk.Overlay.Draw(0);
+            Assert.IsTrue(card.IsLow && g["/Alarm"].On);
+            Assert.AreEqual("danger", g[""].Tint);
+            Assert.IsTrue(g["/HealthBar/Lost"].On, "what was lost stays for a moment");
+            unit.Gauge.Milli = 300_000;
+            unit.Health = 0;
+            unit.Alive = false;
+            for (var i = 0; i < 120; i++) desk.Overlay.Draw(Fights.Picture);
+            Assert.IsTrue(card.IsDead && !card.IsLow && !card.IsReady);
+            Assert.AreEqual((0, 0, 0, "Fallen"), (Rings(), SignCount(), card.Level, g["/Word/Text"].Text));
+            Assert.IsFalse(g["/HealthBar/Lost"].On || g["/HealthBar/Fill"].On);
+            Assert.Greater(g.Dark, .5f);
+            Assert.Greater(g.Y, 5);
+        }
+
+        [Test]
+        public void ItemStates()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            var unit = desk.Fight.State.Units[1];
+            Assert.IsTrue(desk.Overlay.Items.All(i => i!.IsReady));
+            Assert.IsTrue(desk.Group("Item 2").On && !desk.Group("Item 2 waits").On);
+            Tap(desk, "Item 2");
+            desk.Until(() => desk.Fight.State.Tick < unit.Action.ReadyAt(ActionSlot.Equip1));
+            desk.Rest(2);
+            var waits = desk.Group("Item 2 waits");
+            Assert.IsTrue(waits.On && !desk.Group("Item 2").On && !desk.Overlay.Items[1]!.IsReady);
+            var action = unit.Config.ActionIn(ActionSlot.Equip1)!;
+            var left = unit.Action.ReadyAt(ActionSlot.Equip1) - desk.Fight.State.Tick;
+            Assert.AreEqual(1 - (float)left / action.CooldownTicks, waits["/Wait/Fill"].Box.Width / waits["/Wait/Fill"].Drawn.Width, .02f, "from the left, as long as it waited");
+            Assert.AreEqual(Math.Ceiling((double)left / SimInfo.TicksPerSecond), long.Parse(waits["/Seconds"].Text), 1);
+            foreach (var item in desk.Overlay.Items) Assert.IsNotEmpty(desk.Words.Lines(desk.Overlay.Mine[0].Unit.Config.ActionIn(item!.Slot)!).ToArray());
+        }
+
+        [Test]
+        public void NumbersStayReadable()
+        {
+            var looks = new Dictionary<string, HitFlags>();
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                var desk = new Desk(Fights.Start(seed));
+                var last = new Dictionary<int, (int Tick, long Sum)>();
+                desk.Fight.Ticked += () =>
+                {
+                    for (var i = 0; i < desk.Fight.Events.Count; i++)
+                    {
+                        var e = desk.Fight.Events[i];
+                        if (e.Type != BattleEventType.Hit || e.Amount <= 0) continue;
+                        var kind = desk.Fight.Figures[e.Target].IsEnemy ? NumberKind.Dealt : NumberKind.Taken;
+                        var there = desk.Overlay.Numbers.Shown.Where(n => n.Kind == kind && n.Target == e.Target).ToArray();
+                        if (there.Length == 0) continue; // no room for it
+                        // Within 0.3 s of the last one it is the same number, and that has grown.
+                        if (last.TryGetValue(e.Target, out var before) && e.Tick - before.Tick <= 9 && e.Tick != before.Tick) Assert.IsTrue(there[^1].Sum >= e.Amount);
+                        last[e.Target] = (e.Tick, there[^1].Sum);
+                        Assert.AreEqual(there[^1].Flags | e.Flags, there[^1].Flags);
+                        looks[Shape(there[^1].Group)] = there[^1].Flags & (HitFlags.Critical | HitFlags.SuperCritical | HitFlags.ElementStrong | HitFlags.ElementWeak);
+                    }
+                };
+                while (!desk.Fight.IsOver)
+                {
+                    desk.Picture(1f / 30);
+                    var shown = desk.Overlay.Numbers.Shown.ToArray();
+                    Assert.LessOrEqual(shown.Length, 8);
+                    Assert.LessOrEqual(desk.Overlay.Sheet.Groups.Count(g => g.Id.StartsWith("Hits/") && g.On), 8);
+                    // Of those that can be read well, none lies on another.
+                    var clear = shown.Where(n => n.Group.Alpha > .2f).Select(n => n.Group).ToArray();
+                    for (var i = 0; i < clear.Length; i++)
+                        for (var k = i + 1; k < clear.Length; k++) Assert.IsFalse(Math.Abs(clear[i].X - clear[k].X) < 170 && Math.Abs(clear[i].Y - clear[k].Y) < 100);
+                    foreach (var n in shown.Where(n => n.Kind == NumberKind.Healed)) StringAssert.StartsWith("+", n.Group["/Healed"].Text);
+                    foreach (var n in shown.Where(n => n.Kind == NumberKind.Taken && n.Sum > 0)) StringAssert.StartsWith("-", n.Group[n.Group["/Big"].On ? "/Big" : "/Small"].Text);
+                    foreach (var n in shown.Where(n => n.Kind == NumberKind.Total)) Assert.IsTrue(n.Group["/Big"].On);
+                }
+            }
+            // Each kind of hit has a shape of its own, whatever its color: size, signs, words.
+            Assert.AreEqual(looks.Count, looks.Values.Distinct().Count(), string.Join(", ", looks));
+            Assert.GreaterOrEqual(looks.Count, 4, string.Join(", ", looks));
+        }
+
+        /// <summary>By hand, so that every case is there: a critical and a super critical, weak and resisted, a joined one and nine at once.</summary>
+        [Test]
+        public void EveryKindOfNumberHasItsShape()
+        {
+            var shapes = new List<string>();
+            foreach (var flags in new[] { HitFlags.None, HitFlags.Critical, HitFlags.Critical | HitFlags.SuperCritical, HitFlags.ElementStrong, HitFlags.ElementWeak, HitFlags.Critical | HitFlags.ElementStrong, HitFlags.Missed })
+            {
+                var desk = new Desk(Fights.Start(1));
+                desk.Overlay.Numbers.Show(flags == HitFlags.Missed ? NumberKind.Missed : NumberKind.Dealt, 4, flags == HitFlags.Missed ? 0 : 1234, flags, 0);
+                shapes.Add(Shape(desk.Overlay.Numbers.Shown.Single().Group));
+            }
+            CollectionAssert.AllItemsAreUnique(shapes);
+            StringAssert.Contains("icon_star icon_star", shapes[2], "a super critical carries both flags");
+
+            var numbers = new Desk(Fights.Start(1)).Overlay.Numbers;
+            numbers.Show(NumberKind.Dealt, 4, 100, HitFlags.None, 0);
+            numbers.Show(NumberKind.Dealt, 4, 50, HitFlags.Critical, 9);
+            Assert.AreEqual((150L, HitFlags.Critical), numbers.Shown.Select(n => (n.Sum, n.Flags)).Single());
+            for (var i = 0; i < 9; i++) numbers.Show(i % 2 == 0 ? NumberKind.Dealt : NumberKind.Healed, 5, 5, HitFlags.None, 9 + i * 10);
+            Assert.AreEqual(4, numbers.Shown.Count(), "three rows at each target, and none on another");
+            numbers = new Desk(Fights.Start(1)).Overlay.Numbers;
+            numbers.Show(NumberKind.Dealt, 4, 150, HitFlags.Critical, 9);
+            numbers.Show(NumberKind.Dealt, 4, 7, HitFlags.None, 18.5);
+            Assert.AreEqual(2, numbers.Shown.Count(), "0.3 s are over");
+            for (var i = 0; i < 4; i++) numbers.Show(NumberKind.Healed, i, 5, HitFlags.None, 18.5);
+            numbers.Show(NumberKind.Total, 4, 9999, HitFlags.None, 18.5);
+            for (var i = 0; i < 4; i++) numbers.Show(NumberKind.Taken, i, 5, HitFlags.None, 18.5);
+            Assert.AreEqual(8, numbers.Shown.Count());
+            Assert.IsTrue(numbers.Shown.Any(n => n.Kind == NumberKind.Total) && numbers.Shown.Any(n => n.Flags == HitFlags.Critical), "what matters is not pushed out by what does not");
+        }
+
+        [Test]
+        public void EndScreens()
+        {
+            // Won: the party stands, the word comes and goes, the light goes down, the results.
+            var desk = new Desk(Fights.Start(1));
+            var sums = new long[4, Tally.Counts];
+            desk.Fight.Ticked += () =>
+            {
+                for (var i = 0; i < desk.Fight.Events.Count; i++)
+                {
+                    var e = desk.Fight.Events[i];
+                    var isHurt = e.Type == BattleEventType.Hit || e.Type == BattleEventType.DamageOverTime;
+                    if (isHurt && e.Source >= 0 && e.Source < 4) sums[e.Source, 0] += e.Amount;
+                    if (isHurt && e.Target >= 0 && e.Target < 4) sums[e.Target, 1] += e.Amount;
+                    if (e.Type == BattleEventType.Healed && e.Source >= 0 && e.Source < 4) sums[e.Source, 2] += e.Amount;
+                    if (e.Type == BattleEventType.BreakDamaged && e.Source >= 0 && e.Source < 4) sums[e.Source, 3] += e.Amount;
+                }
+            };
+            var phases = new List<(EndPhase, float)>();
+            var clock = 0f;
+            desk.Overlay.End.Changed += p => phases.Add((p, clock));
+            desk.Until(() => desk.Fight.IsOver);
+            Assert.AreEqual(BattleOutcome.Victory, desk.Fight.State.Outcome);
+            var hash = desk.Fight.Hash;
+            var sawWord = false;
+            for (; clock < 10; clock += Fights.Picture)
+            {
+                desk.Picture();
+                if (desk.Overlay.End.Phase == EndPhase.Word) sawWord |= desk.Group("Victory/1").On && desk.Group("Victory/7").On;
+                Assert.IsFalse(desk.Group("Defeat/1").On);
+            }
+            CollectionAssert.AreEqual(new[] { EndPhase.Standing, EndPhase.Word, EndPhase.Darkening, EndPhase.Results }, phases.Select(p => p.Item1));
+            Assert.AreEqual(2.2f, phases[1].Item2 - phases[0].Item2, .1f);
+            Assert.AreEqual(2.45f, phases[2].Item2 - phases[1].Item2, .1f); // 0.6 to come, 1.2 there, 0.65 to go letter by letter, as in the recording
+            Assert.AreEqual(2.3f, phases[3].Item2 - phases[2].Item2, .1f);
+            Assert.IsTrue(sawWord);
+            Assert.AreEqual(hash, desk.Fight.Hash, "the field is frozen");
+
+            // The four sums of each unit, from the events alone, on both pages.
+            var pages = new Pages(desk.Overlay, "The Fire Giant", 5);
+            foreach (var page in new[] { pages.Results(desk.Page("results")), pages.Paused(desk.Page("paused")) })
+            {
+                var parts = page.Elements.ToDictionary(e => e.Id);
+                foreach (Count what in Enum.GetValues(typeof(Count)))
+                {
+                    Assert.IsTrue(pages.Tapped(Pages.Tab + what, (id, change) => change(parts[id])));
+                    pages.Pass(Pages.RunSeconds, (id, change) => change(parts[id])); // the sums have run up
+                    Assert.AreEqual(Pages.Tab + what, parts.Values.Single(e => e.State == State.Selected).Id);
+                    for (var i = 0; i < 4; i++) Assert.AreEqual(sums[i, (int)what], desk.Overlay.Tally.Of(i, what));
+                    // The best first, with a star, and each row belongs to one unit altogether.
+                    var order = Enumerable.Range(0, 4).OrderByDescending(i => sums[i, (int)what]).ToArray();
+                    for (var row = 0; row < 4; row++)
+                    {
+                        var id = "Row " + (row + 1);
+                        Assert.AreEqual(sums[order[row], (int)what].ToString("#,0"), parts[id + "/Bar"].Text2);
+                        Assert.AreEqual(desk.Words.NameOf(desk.Overlay.Mine[order[row]].Id), parts[id + "/Bar"].Text);
+                        Assert.AreEqual("face" + (order[row] == 0 ? "" : "" + (order[row] + 1)), parts[id + "/Face"].Art);
+                        Assert.AreEqual(desk.Overlay.Mine[order[row]].Unit.Config.Element.ToString().ToLowerInvariant(), parts[id + "/Element"].Icon);
+                    }
+                    Assert.AreEqual(1f, parts["Row 1/Bar"].Value, what + ": the best one is full");
+                    Assert.AreEqual("star", parts["Row 1/Best"].Tint);
+                }
+                Assert.IsFalse(pages.Tapped(Pages.Leave, (_, _) => Assert.Fail()));
+            }
+            Assert.AreEqual("Victory", pages.Results(desk.Page("results")).Elements.Single(e => e.Id == "Title").Text);
+        }
+
+        [Test]
+        public void DefeatAndContinue()
+        {
+            var desk = Lost();
+            desk.Overlay.End.MayContinue = true;
+            desk.Until(() => desk.Overlay.End.Phase == EndPhase.Offer);
+            Assert.IsTrue(desk.Group("End").On);
+            var pages = new Pages(desk.Overlay, "x", 5);
+            var parts = pages.Offer(desk.Page("offer")).Elements.ToDictionary(e => e.Id);
+            StringAssert.Contains("5 Crystals", parts["Box"].Text2);
+            Assert.AreEqual("5", parts[Pages.StandUp].Text2);
+            var end = desk.Overlay.End;
+
+            // Nothing happens before the server said yes, and a no brings the offer back.
+            Assert.IsTrue(end.Ask());
+            Assert.IsFalse(end.Ask(), "one request, however often somebody taps");
+            pages.ShowOffer((id, change) => change(parts[id]));
+            Assert.AreEqual((State.Loading, State.Disabled), (parts[Pages.StandUp].State, parts[Pages.GiveUp].State));
+            desk.Rest(2);
+            Assert.AreEqual((EndPhase.Asking, BattleOutcome.Defeat), (end.Phase, desk.Fight.State.Outcome));
+            end.Refused();
+            pages.ShowOffer((id, change) => change(parts[id]));
+            Assert.AreEqual(State.Normal, parts[Pages.StandUp].State);
+            StringAssert.Contains("Nothing was paid", parts["Box"].Text2);
+
+            // Yes: everybody stands again, and the sums go on.
+            var taken = desk.Overlay.Tally.Of(0, Count.Taken);
+            Assert.Greater(taken, 0);
+            end.Ask();
+            desk.Fight.Press(BattleInput.Continue(0, 0));
+            desk.Rest(.2f);
+            Assert.AreEqual((EndPhase.Fighting, BattleOutcome.Running), (end.Phase, desk.Fight.State.Outcome));
+            Assert.IsFalse(desk.Group("End").On);
+            Assert.IsTrue(desk.Overlay.Cards.All(c => !c.IsDead));
+            Assert.GreaterOrEqual(desk.Overlay.Tally.Of(0, Count.Taken), taken);
+            Assert.IsFalse(desk.Fight.Inputs.Any(i => i.Action == InputAction.Continue), "the server writes it down itself");
+
+            // Given up, or nobody can take the crystals: the results.
+            desk = Lost();
+            desk.Overlay.End.MayContinue = true;
+            desk.Until(() => desk.Overlay.End.Phase == EndPhase.Offer);
+            desk.Overlay.End.GiveUp();
+            Assert.AreEqual(EndPhase.Results, desk.Overlay.End.Phase);
+            desk = Lost();
+            var offered = false;
+            desk.Overlay.End.Changed += p => offered |= p == EndPhase.Offer;
+            desk.Until(() => desk.Overlay.End.Phase == EndPhase.Results);
+            Assert.IsFalse(offered);
+
+            // In a hurry: a tap goes on, but not the last tap of the fight itself.
+            desk = Lost();
+            desk.Until(() => desk.Overlay.End.Phase == EndPhase.Standing);
+            desk.Overlay.TapAnywhere();
+            Assert.AreEqual(EndPhase.Standing, desk.Overlay.End.Phase);
+            desk.Rest(EndFlow.DeafSeconds + .1f);
+            desk.Overlay.TapAnywhere();
+            Assert.AreEqual(EndPhase.Word, desk.Overlay.End.Phase);
+        }
+
+        /// <summary>One id for one defeat: whatever is lost on the way, the server can tell a new try from a new wish.</summary>
+        [Test]
+        public void NobodyPaysTwiceForOneDefeat()
+        {
+            var desk = Lost();
+            var end = desk.Overlay.End;
+            end.MayContinue = true;
+            desk.Until(() => end.Phase == EndPhase.Offer);
+            var id = end.RequestId;
+            Assert.IsNotEmpty(id);
+
+            // No answer: after a while the buttons work again, the text does not claim to know, and the next try has the same id.
+            Assert.IsTrue(end.Ask());
+            Assert.AreEqual((id, 1), (end.RequestId, end.Try));
+            desk.Rest(EndFlow.AnswerSeconds - .5f);
+            Assert.AreEqual(EndPhase.Asking, end.Phase);
+            desk.Rest(1);
+            Assert.AreEqual((EndPhase.Offer, true, false), (end.Phase, end.IsLate, end.Failed));
+            var parts = new Pages(desk.Overlay, "x", 5).Offer(desk.Page("offer")).Elements.ToDictionary(e => e.Id);
+            StringAssert.Contains("never pay twice", parts["Box"].Text2);
+            StringAssert.DoesNotContain("Nothing was paid", parts["Box"].Text2);
+            Assert.IsTrue(end.Ask());
+            Assert.AreEqual((id, 2), (end.RequestId, end.Try));
+
+            // The old no does not end the new try. A net that broke says nothing about the crystals. A plain no does.
+            Assert.IsFalse(end.Answered(id, 1, false));
+            Assert.AreEqual(EndPhase.Asking, end.Phase);
+            Assert.IsFalse(end.Answered(id, 2, null));
+            Assert.AreEqual((EndPhase.Offer, true, false), (end.Phase, end.IsLate, end.Failed));
+            end.Ask();
+            Assert.IsFalse(end.Answered(id, 3, false));
+            Assert.AreEqual((EndPhase.Offer, false, true), (end.Phase, end.IsLate, end.Failed));
+
+            // A yes that comes after the player gave up waiting was paid, so it counts.
+            end.GiveUp();
+            Assert.IsTrue(end.Answered(id, 1, true));
+            desk.Fight.Press(BattleInput.Continue(0, 0));
+            desk.Rest(.2f);
+            Assert.AreEqual(EndPhase.Fighting, end.Phase);
+            Assert.IsFalse(end.Answered(id, 2, true), "it runs already");
+
+            // The next defeat is another one, and the old yes is not for it.
+            desk.Until(() => end.Phase == EndPhase.Offer);
+            Assert.AreNotEqual(id, end.RequestId);
+            Assert.AreEqual((0, false, false), (end.Try, end.IsLate, end.Failed));
+            Assert.IsFalse(end.Answered(id, 2, true));
+            Assert.AreEqual(EndPhase.Offer, end.Phase);
+        }
+
+        /// <summary>From 0, fast at first and slower to the end, in 0.8 to 1 s, and again for each tab.</summary>
+        [Test]
+        public void TheSumsRunUp()
+        {
+            var desk = new Desk(Fights.Start(1));
+            desk.Rest(12);
+            var pages = new Pages(desk.Overlay, "x", 5);
+            var parts = pages.Paused(desk.Page("paused")).Elements.ToDictionary(e => e.Id);
+            void Change(string id, Action<Element> change) => change(parts[id]);
+            long Number() => long.Parse(parts["Row 1/Bar"].Text2!.Replace(",", ""));
+            foreach (var what in new[] { Count.Dealt, Count.Taken })
+            {
+                if (what != Count.Dealt) pages.Tapped(Pages.Tab + what, Change);
+                var all = desk.Overlay.Tally.MostOf(desk.Overlay.Mine, what);
+                Assert.Greater(all, 500);
+                Assert.AreEqual((0L, 0f), (Number(), parts["Row 1/Bar"].Value));
+                var (seconds, before, step) = (0f, 0L, long.MaxValue);
+                while (Number() < all)
+                {
+                    pages.Pass(.1f, Change);
+                    seconds += .1f;
+                    Assert.LessOrEqual(Number() - before, step, "it gets slower");
+                    (step, before) = (Number() - before, Number());
+                    Assert.Less(seconds, 3);
+                }
+                Assert.AreEqual(.9f, seconds, .11f);
+                Assert.AreEqual(1f, parts["Row 1/Bar"].Value);
+                Assert.AreEqual(all, Number());
+                var calls = 0;
+                pages.Pass(1, (_, _) => calls++);
+                Assert.AreEqual(0, calls, "then nothing moves");
+            }
+            Assert.Greater(parts["Row 1/Best"].Rect.X, parts["Row 1/Bar"].Rect.Right, "the mark of the best one stands at the right end of its row");
+        }
+
+        [Test]
+        public void AutoAndSpeed()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            Assert.IsFalse(desk.Overlay.IsAuto);
+            Tap(desk, "Auto");
+            desk.Rest(.1f);
+            Assert.IsTrue(desk.Overlay.IsAuto);
+            foreach (var unit in desk.Fight.State.Units.Take(4))
+                for (var slot = AutoSlot.Skill; slot <= AutoSlot.Equip3; slot++) Assert.AreEqual(AutoMode.On, unit.Auto[slot]);
+            Assert.IsTrue(desk.Group("Auto")["/On"].On);
+            Tap(desk, "Auto");
+            desk.Rest(.1f);
+            Assert.IsFalse(desk.Overlay.IsAuto);
+            Tap(desk, "Speed");
+            desk.Picture();
+            Assert.AreEqual((2, "2x"), (desk.Fight.Clock.Speed, desk.Group("Speed")["/Label"].Text));
+            var asked = 0;
+            desk.Overlay.MenuAsked += () => asked++;
+            Tap(desk, "Menu");
+            Assert.AreEqual(1, asked);
+        }
+
+        /// <summary>The words of the way: the stage at the start, the line between two battles, the last battle.</summary>
+        [Test]
+        public void TheWayFromBattleToBattle()
+        {
+            var desk = new Desk(FightOrder.Test(Fights.Config, 1).Start(Fights.Config));
+            desk.Rest(.5f);
+            Assert.IsTrue(desk.Group("Opening").On);
+            Assert.AreEqual("Fire Giant", desk.Group("Opening")["/Stage"].Text);
+            for (var wave = 1; wave < 3; wave++)
+            {
+                desk.Until(() => desk.Fight.Moment.Kind == MomentKind.Between);
+                var from = 1e9f;
+                var seconds = 0f;
+                var sawLast = 0f;
+                var darkest = 0f;
+                while (desk.Fight.Moment.Kind == MomentKind.Between || seconds < 5)
+                {
+                    desk.Picture();
+                    seconds += Fights.Picture;
+                    darkest = Math.Max(darkest, desk.Group("Dark").Alpha);
+                    if (desk.Group("Last/1").On) sawLast += Fights.Picture;
+                    if (!desk.Group("Way").On) continue;
+                    Assert.AreEqual("Battle " + (wave + 1) + "/3", desk.Group("Way")["/Count"].Text);
+                    var x = desk.Group("Way")["/Mark"].Box.X;
+                    Assert.LessOrEqual(x, from, "from the right to the left, as the party walks");
+                    from = x;
+                }
+                Assert.Greater(darkest, .9f);
+                Assert.IsFalse(desk.Group("Dark").On);
+                Assert.AreEqual(wave == 2 ? 1.55f : 0, sawLast, .1f);
+            }
+        }
+
+        /// <summary>Somebody who only taps what is bright and flicks up the card that shows a word, on the clock of the player, from the first picture on.</summary>
+        [Test]
+        public void ANewPlayerCanCastArtsWithinAMinute()
+        {
+            for (ulong seed = 1; seed <= 5; seed++)
+            {
+                var desk = new Desk(FightOrder.Test(Fights.Config, seed).Start(Fights.Config));
+                desk.Overlay.Draw(0);
+                if (desk.Overlay.IsAuto) Tap(desk, "Auto");
+                float seconds = 0, shown = -1;
+                var cast = false;
+                desk.Fight.Ticked += () =>
+                {
+                    for (var i = 0; i < desk.Fight.Events.Count; i++)
+                    {
+                        var e = desk.Fight.Events[i];
+                        cast |= e.Type == BattleEventType.ActionStarted && e.Source >= 0 && e.Source < 4 && e.Kind >= (int)ActionSlot.Arts && e.Kind <= (int)ActionSlot.SuperArts;
+                    }
+                };
+                for (var picture = 0; !cast; picture++)
+                {
+                    desk.Picture();
+                    seconds += Fights.Picture;
+                    Assert.Less(seconds, 60f, "seed {0}", seed);
+                    var ready = desk.Overlay.Cards.FirstOrDefault(c => c.Level > 0);
+                    if (ready != null && shown < 0) shown = seconds;
+                    if (picture % 60 != 0) continue; // one thing a second
+                    if (ready != null && seconds > shown + 3) // time to see it
+                    {
+                        var box = ready.Group.Box;
+                        desk.Overlay.Gestures.Down(1, box.MiddleX, box.MiddleY);
+                        desk.Overlay.Gestures.Move(1, box.MiddleX, box.MiddleY - 100);
+                        desk.Overlay.Gestures.Up(1, box.MiddleX, box.MiddleY - 100);
+                    }
+                    else if (desk.Overlay.Cards.FirstOrDefault(c => c.IsReady) is { } bright) Tap(desk, bright.Group.Id);
+                }
+                TestContext.Out.WriteLine("seed {0}: the word after {1:0} s, the first Arts after {2:0} s", seed, shown, seconds);
+            }
+        }
+
+        /// <summary>60 pictures each second on a phone: what is drawn again and again leaves nothing behind for the garbage collector.</summary>
+        [Test]
+        public void DrawingMakesNoGarbage()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithALastingBoss));
+            desk.Until(() => desk.Overlay.Bosses[0].IsShown);
+            desk.Rest(3);
+            long made = 0, pictures = 0;
+            for (var i = 0; i < 1200 && !desk.Fight.IsOver; i++)
+            {
+                desk.Fight.Pass(Fights.Picture);
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                desk.Overlay.Draw(Fights.Picture);
+                made += GC.GetAllocatedBytesForCurrentThread() - before;
+                pictures++;
+            }
+            Assert.Greater(pictures, 300);
+            Assert.Less(made / pictures, 8, "bytes for each picture");
+        }
+
+        [Test]
+        public void EveryTextIsThere()
+        {
+            var texts = Fights.Texts();
+            var ids = typeof(TextIds).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (string)f.GetRawConstantValue()!).ToArray();
+            foreach (var id in ids.Where(i => !i.EndsWith("."))) Assert.Contains(id, texts.TextIds.ToArray());
+            foreach (StatKind kind in Enum.GetValues(typeof(StatKind))) Assert.Contains(TextIds.StatOf + kind, texts.TextIds.ToArray());
+            foreach (StatusKind kind in Enum.GetValues(typeof(StatusKind))) Assert.Contains(TextIds.StateOf + kind, texts.TextIds.ToArray());
+            var words = new FightWords(texts, Fights.Config);
+            foreach (var unit in Fights.Config.Tables.UnitTable.All) Assert.IsNotEmpty(words.NameOf(unit.Id));
+            foreach (var enemy in Fights.Config.Tables.EnemyTable.All) Assert.IsNotEmpty(words.NameOf(enemy.Id));
+            foreach (var stage in Fights.Config.Tables.StageTable.All) Assert.IsNotEmpty(words.NameOfStage(stage.Id));
+        }
+
+        /// <summary>A party of paper against the shipped enemies.</summary>
+        private static Desk Lost()
+        {
+            var desk = new Desk(Fights.Start(1, s => s with { Players = s.Players.Select(p => p with { Unit = p.Unit with { MaxHealth = 60, Attack = 1 } }).ToArray() }));
+            desk.Until(() => desk.Fight.IsOver);
+            Assert.AreEqual(BattleOutcome.Defeat, desk.Fight.State.Outcome);
+            return desk;
+        }
+
+        private static AutoRule UnderHealth(long bp) => new AutoRule { Condition = AutoCondition.OwnHealthUnder, Value = bp, Action = ActionSlot.Skill };
+
+        private static string Shape(Group g) => string.Join(" ", g.Marks.Where(m => m.On).Select(m =>
+            m.Kind == PieceKind.Picture ? m.Picture : m.Id.EndsWith("/Word") ? m.Text : m.Role + (m.Text.EndsWith("!!") ? "!!" : m.Text.EndsWith("!") ? "!" : "")));
+
+        private static string Reading(Desk desk) => string.Join("\n", desk.Group("Reading").Marks.Where(m => m.Kind == PieceKind.Word).Select(m => m.Text));
+
+        private static void Tap(Desk desk, string id)
+        {
+            var box = desk.Overlay.Sheet.Groups.Single(g => g.Id == id).Box;
+            desk.Overlay.Gestures.Down(9, box.MiddleX, box.MiddleY);
+            desk.Overlay.Gestures.Up(9, box.MiddleX, box.MiddleY);
+        }
+    }
+}

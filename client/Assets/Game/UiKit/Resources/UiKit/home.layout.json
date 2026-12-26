@@ -21,7 +21,7 @@
   {"id": "Pass", "part": "icon-button", "rect": [38, 1271, 156, 156], "at": "bottom", "form": "round", "icon": "crystal", "text": "Pass"},
   {"id": "Missions", "part": "second-button", "rect": [0, 1465, 290, 126], "at": "bottom", "icon": "check", "text": "Missions", "tint": "heal", "mark": "!"},
   {"id": "Event", "part": "banner-card", "rect": [772, 1347, 277, 283], "at": "bottom", "text": "Lamps", "text2": "41 days left", "art": "face3"},
-  {"id": "Raid", "part": "danger-button", "rect": [305, 1474, 446, 141], "at": "bottom", "form": "arch", "text": "Raid", "text2": "Open for 2 h"},
+  {"id": "Raid", "part": "danger-button", "rect": [305, 1474, 446, 143], "at": "bottom", "form": "arch", "text": "Raid", "text2": "Open for 2 h"},
   {"id": "Quests", "part": "main-button", "rect": [357, 1617, 346, 346], "at": "bottom", "form": "round", "icon": "map", "text": "Quests"},
   {"id": "Arena", "part": "second-button", "rect": [0, 1644, 353, 160], "at": "bottom", "text": "Arena", "icon": "arena", "tint": "physical"},
   {"id": "Exploring", "part": "second-button", "rect": [703, 1644, 360, 160], "at": "bottom", "text": "Exploring", "icon": "boots"},

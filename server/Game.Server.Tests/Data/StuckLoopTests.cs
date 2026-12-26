@@ -106,15 +106,22 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
         await using var before = new NpgsqlCommand("SELECT clock_timestamp()", caller);
         var seen = (DateTime)(await before.ExecuteScalarAsync())!;
 
+        const int busy = 1_000;
         using var letGo = new ManualResetEventSlim();
         using var end = new ManualResetEventSlim();
         Exception? error = null;
+        var (gone, ended) = (0, Task.CompletedTask);
         try
         {
             // Far more than the pool makes threads for in the meantime: about one or two a second.
-            for (var i = 0; i < 1_000; i++) ThreadPool.UnsafeQueueUserWorkItem(_ => letGo.Wait(), null);
-            var ended = caller.EndSessionAsync(caller.ProcessID, seen);
-            _ = ended.ContinueWith(done =>
+            for (var i = 0; i < busy; i++)
+                ThreadPool.UnsafeQueueUserWorkItem(_ =>
+                {
+                    letGo.Wait();
+                    Interlocked.Increment(ref gone);
+                }, null);
+            ended = caller.EndSessionAsync(caller.ProcessID, seen);
+            ended = ended.ContinueWith(done =>
             {
                 error = done.Exception;
                 end.Set();
@@ -124,6 +131,9 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
         finally
         {
             letGo.Set();
+            // Most of them begin only now. One that comes after the events are disposed would end the whole run.
+            await Waits.UntilAsync(() => Task.FromResult(Volatile.Read(ref gone) == busy), "the threads of the pool");
+            await ended.WaitAsync(Soon);
         }
         Assert.Null(error);
         await Assert.ThrowsAnyAsync<NpgsqlException>(() => before.ExecuteScalarAsync());
