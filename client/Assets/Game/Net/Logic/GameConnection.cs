@@ -24,7 +24,7 @@ namespace Game.Net
         /// <summary>What every call gets while nobody is signed in any more. It is ours, no server says it. Nobody tells it to the player.</summary>
         public const string SignedOutCode = "signed_out";
 
-        private const string DeleteCall = "/IPrivacyService/DeleteAccount";
+        private const string DeleteCall = "/IPrivacyService/DeleteAccount", KeepCall = "/IPrivacyService/KeepAccount";
 
         /// <summary>Between the tries, growing. After the last one the player decides.</summary>
         private static readonly TimeSpan[] Pauses = { TimeSpan.FromSeconds(0.5), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2) };
@@ -76,6 +76,27 @@ namespace Game.Net
         /// deletion, or when that one never came and the session is gone (IPrivacyService.DeleteAccount).
         /// </summary>
         public bool IsSignedOut { get; private set; }
+
+        /// <summary>
+        /// While IsSignedOut: the server said that it is deleted. False: the session was over when that was to be expected, and it can
+        /// have ended for another reason. Only the next login shows it: the same player is still there, another one is new.
+        /// </summary>
+        public bool IsDeletionSure { get; private set; }
+
+        /// <summary>A deletion at once went out, and nobody knows yet whether it happened.</summary>
+        public bool IsDeletionOpen => _deletionOpen != 0;
+
+        /// <summary>
+        /// The day on which the account is deleted, when that was asked for with a wait. A session that is over from then on is no
+        /// reason to log in. The connection reads it in the answers to that question; who knows it from before says it here.
+        /// </summary>
+        public long? AccountEndsAtMs { get; set; }
+
+        /// <summary>
+        /// IsDeletionOpen, IsSignedOut or AccountEndsAtMs is another one now. The first comes before the deletion leaves the phone, so
+        /// that whoever writes it down knows it at the next start of the app, whatever happens in between.
+        /// </summary>
+        public event Action? DeletionMoved;
 
         /// <summary>While IsSignedOut: whose account it was.</summary>
         public Guid DeletedPlayer { get; private set; }
@@ -140,11 +161,14 @@ namespace Game.Net
             if (request is IChangeRequest change)
             {
                 if (_token == null) throw new InvalidOperationException("Log in first.");
-                kept = _waiting.Keep(change.RequestId, _player, method.FullName, bytes, !(request is AnswerAgeRequest));
+                kept = _waiting.Keep(change.RequestId, _player, method.FullName, bytes, MayLieOnThePhone(change));
             }
             var answer = ReadAsync(SendAsync(method.FullName, kept?.Bytes ?? bytes, kept, options.CancellationToken), method.ResponseMarshaller);
             return new AsyncUnaryCall<TResponse>(answer, Task.FromResult(new Metadata()), () => StatusOf(answer), () => new Metadata(), () => { });
         }
+
+        /// <summary>Not the month of birth. And not a deletion at once: no later start of the app may send that again by itself (DeletionMoved).</summary>
+        private static bool MayLieOnThePhone(IChangeRequest request) => !(request is AnswerAgeRequest || request is DeleteAccountRequest { Choice: DeletionChoice.Now });
 
         // The rooms (T-050) speak both ways at once. They get the session, nothing is repeated.
         public override AsyncDuplexStreamingCall<TRequest, TResponse> AsyncDuplexStreamingCall<TRequest, TResponse>(
@@ -184,12 +208,34 @@ namespace Game.Net
             return reply;
         }
 
-        private void SignOut()
+        private void SignOut(bool sure)
         {
-            DeletedPlayer = _player;
+            (DeletedPlayer, IsDeletionSure, AccountEndsAtMs) = (_player, sure, null);
             (IsSignedOut, _deletionOpen, _token, _secret, _login, _player) = (true, 0, null, null, null, Guid.Empty);
             _round++;
             _waiting.Drop();
+            DeletionMoved?.Invoke();
+        }
+
+        private void Deletion(int open)
+        {
+            var moved = (open != 0) != IsDeletionOpen;
+            _deletionOpen = open;
+            if (moved) DeletionMoved?.Invoke();
+        }
+
+        /// <summary>The answer to a deletion, or to taking it back.</summary>
+        private void Heard(DeletionInfo now)
+        {
+            if (now.IsDone)
+            {
+                SignOut(true);
+                return;
+            }
+            var ends = now.IsRunning && now.EndsAtMs > 0 ? now.EndsAtMs : (long?)null;
+            if (ends == AccountEndsAtMs) return;
+            AccountEndsAtMs = ends;
+            DeletionMoved?.Invoke();
         }
 
         private static RpcException SignedOut() => new RpcException(new Status(StatusCode.Unauthenticated, SignedOutCode));
@@ -226,26 +272,31 @@ namespace Game.Net
             {
                 if (round != _round) throw SignedOut();
                 var (token, open) = (_token, _deletionOpen);
-                if (deletes) _deletionOpen = ++_deletionTries;
+                if (deletes) Deletion(++_deletionTries);
                 try
                 {
                     var answer = await TryAsync(call, bytes, call == LoginCall ? null : token, stop);
                     if (kept != null) _waiting.Done(kept);
                     // An answer to a question that went out after the deletion was given up: the account is still there.
-                    if (round == _round && (deletes || call != LoginCall && !_deletionTravels && open == _deletionOpen)) _deletionOpen = 0;
-                    if (round == _round && deletes && MessagePackSerializer.Deserialize<DeletionInfo>(answer).IsDone) SignOut();
+                    if (round == _round && (deletes || call != LoginCall && !_deletionTravels && open == _deletionOpen))
+                    {
+                        // What is done is said once, and never as "nothing happened" before.
+                        var done = deletes && MessagePackSerializer.Deserialize<DeletionInfo>(answer).IsDone;
+                        if (!done) Deletion(0);
+                    }
+                    if (round == _round && (call == DeleteCall || call == KeepCall)) Heard(MessagePackSerializer.Deserialize<DeletionInfo>(answer));
                     return answer;
                 }
                 catch (RpcException e) when (!stop.IsCancellationRequested)
                 {
                     if (round != _round) throw SignedOut();
                     var fault = ServerFaults.Of(e);
-                    if (fault == ServerFault.NotLoggedIn && (deletes ? open != 0 : _deletionOpen != 0) && call != LoginCall)
+                    if (fault == ServerFault.NotLoggedIn && (deletes && open != 0 || !deletes && _deletionOpen != 0 || _nowMs() >= AccountEndsAtMs) && call != LoginCall)
                     {
-                        SignOut();
+                        SignOut(false);
                         throw SignedOut();
                     }
-                    if (deletes && fault != ServerFault.NoAnswer) _deletionOpen = 0;
+                    if (deletes && fault != ServerFault.NoAnswer) Deletion(0);
                     if (fault == ServerFault.NotLoggedIn && !renewed && call != LoginCall)
                     {
                         renewed = true;
