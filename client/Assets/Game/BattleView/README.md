@@ -4,7 +4,7 @@ One real fight, run by `Game.Sim` on the phone and drawn from its state and even
 The looks are stand-ins (ruling R58): plain shapes in the frames of the later art, on a plain ground.
 
 - `Logic/`: plain C#, tested here with `dotnet test client/Dotnet/Tests --filter FullyQualifiedName~BattleView`. Everything that can be wrong lives there.
-- Beside it: what needs Unity. `Tests/BattleSceneTests.cs` runs it in play mode, on GitHub after a merge into main.
+- Beside it: what needs Unity. `Tests/BattleSceneTests.cs` runs it in play mode, on GitHub after a merge into main, and two moments of the test fight are drawn there.
 
 ## Open a fight
 
