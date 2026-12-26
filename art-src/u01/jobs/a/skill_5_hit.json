@@ -1,0 +1,11 @@
+{
+  "kind": "pose",
+  "unit": "u01",
+  "action": "skill",
+  "pose": "hit",
+  "trial": "a",
+  "still": "art-src/units/u01/still/pixels/pixels.png",
+  "change": "the hit, held like a statue. A deep wide lunge to the left: the front knee is bent over the front foot, the back leg is one straight line to the ground at the right, back, neck and back leg form one slope. Both arms are straight, both hands in front of her at the height of her hip. The bell tongue, one straight iron shaft with five rings and one smooth bronze head in the form of a pear points straight to the left and slightly down, the bronze head is the farthest point at the left, about two thirds of her height in front of her hands, at the height of her knee. Head up, eyes on the bronze head. It stays well inside the left edge of the picture. The weapon is one single piece and must not become a hammer, a sword, an axe, a spear, a chain or a ball that hangs loose. The fingers that hold it close around it. No line, light, arc or slash shows where it moved.",
+  "model": "google/nano-banana-3/edit",
+  "resolution": "2K"
+}

@@ -1,0 +1,12 @@
+{
+  "kind": "pose",
+  "unit": "u01",
+  "action": "skill",
+  "pose": "strike",
+  "trial": "c",
+  "still": "art-src/units/u01/still/pixels/pixels.png",
+  "change": "the moment before the hit. She has stepped to the left into a wide stance, the hips are ahead of the shoulders, the back heel is lifted. Both arms are stretched up in front of her forehead, the bell tongue, one straight iron shaft with five rings and one smooth bronze head in the form of a pear points up and slightly to the left, the bronze head is high above her and in front of her. The weapon is one single piece and must not become a hammer, a sword, an axe, a spear, a chain or a ball that hangs loose. The fingers that hold it close around it. No line, light, arc or slash shows where it moved.",
+  "model": "google/nano-banana-3/edit",
+  "resolution": "2K",
+  "guide": "art-src/units/u01/guide/skill_strike/skill_strike.png"
+}

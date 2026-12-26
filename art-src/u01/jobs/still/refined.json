@@ -1,0 +1,13 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "refined",
+  "trial": "still",
+  "prompt": "Picture 1 is the chosen design. Keep this woman exactly: face, hair, body, clothes, weapon and colors. The only change: WRITE HERE what the person asked for. The whole figure and the whole weapon stay inside the picture. No glow, no writing.",
+  "references": [
+    "art-src/units/u01/still/key_1/level-0-1/generated.png"
+  ],
+  "model": "google/nano-banana-3/edit",
+  "resolution": "2K",
+  "shape": "3:4"
+}

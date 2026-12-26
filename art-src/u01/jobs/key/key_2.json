@@ -1,0 +1,11 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_2",
+  "trial": "still",
+  "prompt": "Painted character picture for a game, one adult woman, whole figure from the top of the hair to the soles, natural proportions of an adult, seven and a half heads tall. A woman of 27, very tall and thin, long neck, pale freckled skin, sharp chin, eyebrows always slightly raised. Copper red hair cropped to short curls. A long canvas coat the color of dry clay, buttoned on one side from collar to calf, narrow like a column, ink black trousers and boots, brick red lining that shows only at the turned up collar and the cuffs. Her weapon is a broad two handed sword that was never taken out of its casting mould: a long blunt slab of rough baked clay in place of the blade, tied with three turns of wire, with one corner chipped off where dark bright steel looks out. The grip is plain black leather. The sword is a little shorter than she is. She holds it in one hand with the slab over her shoulder. She looks like somebody who has been told to wait and finds it amusing. She stands on the ground, turned to the left side of the picture, face in three quarter view, both hands visible, and every strap and belt is fastened to something. About seven tenths of the figure are large calm areas of plain cloth. Fine detail only at the face, at the weapon and at the chipped corner of the clay. Worn cloth and scratched metal, used every day. Main colors: dry clay #D3BE9C, brick red #A3452F, ink black #26242B, bright steel #C9D2D6, pale skin #EFC9AE. Firm dark outline, three clear steps of shading, light from above and slightly in front. Plain light grey background without a pattern. The whole weapon is inside the picture with space on every side. No glow, no fire, no sparks, no other person, no writing, no frame.",
+  "references": [],
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "resolution": "2K",
+  "shape": "3:4"
+}

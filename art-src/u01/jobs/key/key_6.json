@@ -1,0 +1,11 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_6",
+  "trial": "still",
+  "prompt": "Painted character picture for a game, one adult woman, whole figure from the top of the hair to the soles, natural proportions of an adult, seven and a half heads tall. A woman of 45, tall and upright, long arms, light brown skin, long face with deep lines beside the mouth, thin eyebrows. Black hair with grey at the temples, rolled into one tight smooth roll at the back of the neck. A wine red half cape that hangs from the left shoulder to the hip, stiff as felt, over a narrow dark iron grey tunic with a high collar and long sleeves, slim trousers and riding boots. One plain bronze pin holds the cape. Her weapon is a folded iron fan as long as from her feet to her armpit: five long flat blades lying exactly on one another like a closed ruler, joined by one large bronze rivet above a two handed grip. Closed it looks like one thick narrow slab. She carries it closed over her shoulder with one hand. She looks down her nose like a judge who has already decided and lets the other side finish speaking. She stands on the ground, turned to the left side of the picture, face in three quarter view, both hands visible, and every strap and belt is fastened to something. About seven tenths of the figure are large calm areas of plain cloth. Fine detail only at the face, at the weapon and at the bronze rivet and the cape pin. Worn cloth and scratched metal, used every day. Main colors: wine red #6A1F2F, iron grey #3E434D, pale steel #AEB6BD, bronze #A9773A, light brown skin #C99872. Firm dark outline, three clear steps of shading, light from above and slightly in front. Plain light grey background without a pattern. The whole weapon is inside the picture with space on every side. No glow, no fire, no sparks, no other person, no writing, no frame.",
+  "references": [],
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "resolution": "2K",
+  "shape": "3:4"
+}

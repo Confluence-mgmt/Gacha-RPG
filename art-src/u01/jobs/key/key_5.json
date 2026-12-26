@@ -1,0 +1,11 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_5",
+  "trial": "still",
+  "prompt": "Painted character picture for a game, one adult woman, whole figure from the top of the hair to the soles, natural proportions of an adult, seven and a half heads tall. A woman of 30 with the body of a stage dancer: strong thighs, wide hips, straight back, deep brown skin, high cheekbones, heavy eyelids, chin up. Dark locs to the shoulder blades, gathered low with a wide cloth band. Very wide saffron trousers gathered at the ankle, a long sleeved wrapped jacket of dark aubergine that crosses over the chest and closes at the neck, a broad flat sash, bare unadorned hands, soft leather shoes. Her weapon is a round bronze gong with a sharpened rim, seven tenths of her height across, slightly domed, with five notches in the rim and one leather wrapped handle bar behind its center. She holds it upright at her side with one straight arm, and it hides part of one leg like a second moon. She stands in profile like a performer who waits for the hall to become silent. She stands on the ground, turned to the left side of the picture, face in three quarter view, both hands visible, and every strap and belt is fastened to something. About seven tenths of the figure are large calm areas of plain cloth. Fine detail only at the face, at the weapon and at the hammered rings on the gong. Worn cloth and scratched metal, used every day. Main colors: saffron #E39A26, aubergine #3B2238, bright bronze #CF9A48, cream #F0E2C4, deep brown skin #5E3827. Firm dark outline, three clear steps of shading, light from above and slightly in front. Plain light grey background without a pattern. The whole weapon is inside the picture with space on every side. No glow, no fire, no sparks, no other person, no writing, no frame.",
+  "references": [],
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "resolution": "2K",
+  "shape": "3:4"
+}

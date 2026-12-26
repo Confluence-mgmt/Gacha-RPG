@@ -1,0 +1,10 @@
+{
+  "unit": "u01",
+  "action": "skill",
+  "trial": "c",
+  "still": "art-src/units/u01/still/pixels/pixels.png",
+  "motion": "The woman lifts the weapon off her shoulder with both hands, leans far back to the right, then lunges to the left and brings the weapon over her head down in front of her, stops there for a moment, and pulls it back to her shoulder.",
+  "seconds": 3,
+  "model": "alibaba/wan-3.0/image-to-video",
+  "resolution": "720p"
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_1",
+  "trial": "still",
+  "prompt": "Painted character picture for a game, one adult woman, whole figure from the top of the hair to the soles, natural proportions of an adult, seven and a half heads tall. A woman of 34 who casts bells for a living: broad shoulders, strong forearms, sturdy hips, brown skin, a straight nose and a calm wide mouth. Black hair cut blunt at the jaw, one lock at the front burned pale. A plain soot blue work coat to the knee, closed to the neck, with a wide linen apron panel in front and flat heavy boots. Her left arm wears one huge quilted heat glove of madder red cloth that reaches up to the shoulder and is held by a strap across the chest. The right sleeve is plain. Round leather and bronze ear guards hang around her neck. Her weapon is the tongue of a great bell: one straight dark iron shaft, as long as she is tall up to her eyes, with a smooth bronze head in the form of a pear at its far end and five thick iron rings along the upper half of the shaft. It lies over her shoulder, the gloved hand holds the shaft in front of her chest, the bronze head is up behind her. She tilts her head a little toward the iron, as if it were about to say something, and is in no hurry at all. She stands on the ground, turned to the left side of the picture, face in three quarter view, both hands visible, and every strap and belt is fastened to something. About seven tenths of the figure are large calm areas of plain cloth. Fine detail only at the face, at the weapon and at the seams of the big glove. Worn cloth and scratched metal, used every day. Main colors: soot blue #232838, madder red #B83A2E, raw linen #E6D5B0, old bronze #B07A3C, brown skin #A9694A. Firm dark outline, three clear steps of shading, light from above and slightly in front. Plain light grey background without a pattern. The whole weapon is inside the picture with space on every side. No glow, no fire, no sparks, no other person, no writing, no frame.",
+  "references": [],
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "resolution": "2K",
+  "shape": "3:4"
+}

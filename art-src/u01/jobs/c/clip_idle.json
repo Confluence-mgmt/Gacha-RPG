@@ -1,0 +1,10 @@
+{
+  "unit": "u01",
+  "action": "idle",
+  "trial": "c",
+  "still": "art-src/units/u01/still/pixels/pixels.png",
+  "motion": "The woman stands still with her weapon on her shoulder, breathes in and out slowly once, and taps two fingers on the weapon.",
+  "seconds": 3,
+  "model": "alibaba/wan-3.0/image-to-video",
+  "resolution": "720p"
+}

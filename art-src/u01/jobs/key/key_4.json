@@ -1,0 +1,11 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_4",
+  "trial": "still",
+  "prompt": "Painted character picture for a game, one adult woman, whole figure from the top of the hair to the soles, natural proportions of an adult, seven and a half heads tall. A woman of 23, small and light, long legs, narrow shoulders, dark brown skin, big front teeth in an open smile. Very short black hair under a deep pointed hood. A short plum colored hooded cape that ends at the ribs, a fitted chalk white long sleeved shirt, trousers with wide vertical stripes in plum and chalk, soft laced shoes made for roofs. A coil of wick hangs at the belt. Her weapon is a lamplighter's pole a little longer than she is tall: a thin dark wooden pole with an iron hook like a question mark at its far end and a small iron cage with five shutters hanging fixed inside the hook. She holds the pole across the back of her shoulder with one hand, cage up behind her. She stands on the balls of her feet and is already late for the next lamp. She stands on the ground, turned to the left side of the picture, face in three quarter view, both hands visible, and every strap and belt is fastened to something. About seven tenths of the figure are large calm areas of plain cloth. Fine detail only at the face, at the weapon and at the iron cage. Worn cloth and scratched metal, used every day. Main colors: plum #4A2A4D, chalk white #ECE6DA, marigold #E9A12F, dark iron #2A2C33, dark brown skin #6E432F. Firm dark outline, three clear steps of shading, light from above and slightly in front. Plain light grey background without a pattern. The whole weapon is inside the picture with space on every side. No glow, no fire, no sparks, no other person, no writing, no frame.",
+  "references": [],
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "resolution": "2K",
+  "shape": "3:4"
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_8",
+  "trial": "still",
+  "prompt": "Painted character picture for a game, one adult woman, whole figure from the top of the hair to the soles, natural proportions of an adult, seven and a half heads tall. A woman of 25, tall and heavy, round shoulders, soft belly, big arms and big hands, rosy skin, full cheeks, a gap between her front teeth. Thick straw blond hair in two short fat tufts tied behind the ears. Mustard yellow overalls with rolled up legs, one large plain patch on the knee, a charcoal shirt with long sleeves pushed under thick cuffs, wooden clogs with iron edges, a leather belt that carries a poker loop. Her weapon is a long handled hammer whose head is a furnace bellows: two thick teardrop boards of dark wood with folded brick red leather pleats between them and a short bronze nozzle at the front. The pleats are nearly closed, the head is flat. The whole hammer reaches from the ground to her chin. It lies over her shoulder, one hand on the handle, the head up behind her. She has puffed up her cheeks, holding back a joke. She stands on the ground, turned to the left side of the picture, face in three quarter view, both hands visible, and every strap and belt is fastened to something. About seven tenths of the figure are large calm areas of plain cloth. Fine detail only at the face, at the weapon and at the leather pleats. Worn cloth and scratched metal, used every day. Main colors: mustard #D9A520, charcoal #34323A, brick red leather #A33D2B, dark wood #5B3A28, rosy skin #EDB596. Firm dark outline, three clear steps of shading, light from above and slightly in front. Plain light grey background without a pattern. The whole weapon is inside the picture with space on every side. No glow, no fire, no sparks, no other person, no writing, no frame.",
+  "references": [],
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "resolution": "2K",
+  "shape": "3:4"
+}

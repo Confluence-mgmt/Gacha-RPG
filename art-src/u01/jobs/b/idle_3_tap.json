@@ -1,0 +1,10 @@
+{
+  "kind": "pose",
+  "unit": "u01",
+  "action": "idle",
+  "pose": "tap",
+  "trial": "b",
+  "still": "art-src/units/u01/still/pixels/pixels.png",
+  "change": "she is full of breath and counts the beat. Chest, shoulders and head are 2 square pixels higher, the first two fingers of the hand on the weapon are lifted off it, the other fingers still hold it. The bell tongue, one straight iron shaft with five rings and one smooth bronze head in the form of a pear rests on her shoulder, the bronze head up behind her at the upper right. The weapon is one single piece and must not become a hammer, a sword, an axe, a spear, a chain or a ball that hangs loose. The fingers that hold it close around it. No line, light, arc or slash shows where it moved.",
+  "model": "pixellab/edit-image-pro-flash"
+}

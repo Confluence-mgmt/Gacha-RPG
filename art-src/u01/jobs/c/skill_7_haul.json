@@ -1,0 +1,12 @@
+{
+  "kind": "pose",
+  "unit": "u01",
+  "action": "skill",
+  "pose": "haul",
+  "trial": "c",
+  "still": "art-src/units/u01/still/pixels/pixels.png",
+  "change": "she pulls herself back. She has half risen, both knees are bent, the weight is in the middle, the front foot is still ahead at the left. Both hands are in front of her belly, the bell tongue, one straight iron shaft with five rings and one smooth bronze head in the form of a pear points up and to the left like the hand of a clock at eleven, the bronze head is in front of her at the height of her forehead. The weapon is one single piece and must not become a hammer, a sword, an axe, a spear, a chain or a ball that hangs loose. The fingers that hold it close around it. No line, light, arc or slash shows where it moved.",
+  "model": "google/nano-banana-3/edit",
+  "resolution": "2K",
+  "guide": "art-src/units/u01/guide/skill_haul/skill_haul.png"
+}

@@ -1,0 +1,20 @@
+{
+  "about": "Frames each pose is held, 24 a second. The hit begins on frame 9 of skill (spec 15.6, add-on 9.2).",
+  "idle": {
+    "settle": 8,
+    "rise": 4,
+    "tap": 7,
+    "sink": 5
+  },
+  "skill": {
+    "lift": 2,
+    "coil": 2,
+    "wind_up": 3,
+    "strike": 1,
+    "hit": 4,
+    "press": 3,
+    "haul": 3,
+    "rest": 2
+  },
+  "hit": 5
+}

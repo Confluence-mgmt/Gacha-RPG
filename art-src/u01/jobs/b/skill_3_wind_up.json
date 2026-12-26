@@ -1,0 +1,10 @@
+{
+  "kind": "pose",
+  "unit": "u01",
+  "action": "skill",
+  "pose": "wind_up",
+  "trial": "b",
+  "still": "art-src/units/u01/still/pixels/pixels.png",
+  "change": "the strongest wind-up, held still. The whole body leans far to the right, away from the enemy, the back knee is deeply bent and carries all the weight, the front leg to the left is stretched and only its heel touches the ground. Both hands are behind her head at the right, the bell tongue, one straight iron shaft with five rings and one smooth bronze head in the form of a pear points down to the lower right behind her back, the bronze head is behind her at the height of her hip. Her face still looks to the left over the front shoulder. The weapon is one single piece and must not become a hammer, a sword, an axe, a spear, a chain or a ball that hangs loose. The fingers that hold it close around it. No line, light, arc or slash shows where it moved.",
+  "model": "pixellab/edit-image-pro-flash"
+}

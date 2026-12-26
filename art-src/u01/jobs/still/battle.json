@@ -1,0 +1,13 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "battle",
+  "trial": "still",
+  "prompt": "Picture 1 shows a woman and her weapon. Draw the same woman as a small battle figure in true pixel art: the same face, hair, clothes, weapon and colors. She is about two and three quarter heads tall, so the head is large and hands and weapon are a little larger than life. Strict side view, she faces the left side of the picture. She stands with soft knees, feet a shoulder width apart, both soles flat on one ground line, the front foot to the left. She holds the bell tongue, one straight iron shaft with five rings and one smooth bronze head in the form of a pear. It rests on her shoulder, one hand on it in front of the chest, the bronze head up behind her at the upper right. Its length compared with her height is the same as in picture 1. The whole figure is about 104 square pixels high from the soles to the top of the hair, all pixels are flat squares of one size on one grid, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and buttons become a few clear shapes. Dark colored outline, three steps of shading, light from above and slightly in front. The figure stands in the lower middle and takes up seven tenths of the height of the picture, with free space above and on both sides. One flat pure green background without ground, shadow or gradient. No glow, no fire, no slash, no writing.",
+  "references": [
+    "art-src/units/u01/still/refined/level-0-1/generated.png"
+  ],
+  "model": "google/nano-banana-3/edit",
+  "resolution": "2K",
+  "shape": "1:1"
+}

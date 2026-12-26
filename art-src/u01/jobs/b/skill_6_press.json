@@ -1,0 +1,10 @@
+{
+  "kind": "pose",
+  "unit": "u01",
+  "action": "skill",
+  "pose": "press",
+  "trial": "b",
+  "still": "art-src/units/u01/still/pixels/pixels.png",
+  "change": "the weight still goes into the blow. The same deep lunge to the left, but shoulders and hands are lower, at the height of the front knee. The bell tongue, one straight iron shaft with five rings and one smooth bronze head in the form of a pear points to the lower left, the bronze head rests on the ground line in front of her front foot. The hair and the loose cloth have swung forward to the left. The weapon is one single piece and must not become a hammer, a sword, an axe, a spear, a chain or a ball that hangs loose. The fingers that hold it close around it. No line, light, arc or slash shows where it moved.",
+  "model": "pixellab/edit-image-pro-flash"
+}

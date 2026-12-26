@@ -1,0 +1,12 @@
+{
+  "kind": "pose",
+  "unit": "u01",
+  "action": "skill",
+  "pose": "rest",
+  "trial": "c",
+  "still": "art-src/units/u01/still/pixels/pixels.png",
+  "change": "she stands almost as in picture 1. The bell tongue, one straight iron shaft with five rings and one smooth bronze head in the form of a pear is just coming back to her shoulder: one hand holds it in front of the chest, the other hand has just let go and is open beside it. The bronze head is above and behind her head at the upper right. The weapon is one single piece and must not become a hammer, a sword, an axe, a spear, a chain or a ball that hangs loose. The fingers that hold it close around it. No line, light, arc or slash shows where it moved.",
+  "model": "google/nano-banana-3/edit",
+  "resolution": "2K",
+  "guide": "art-src/units/u01/guide/skill_rest/skill_rest.png"
+}

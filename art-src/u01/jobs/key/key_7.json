@@ -1,0 +1,11 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_7",
+  "trial": "still",
+  "prompt": "Painted character picture for a game, one adult woman, whole figure from the top of the hair to the soles, natural proportions of an adult, seven and a half heads tall. A woman of 58, lean and wiry, straight shoulders, tanned skin with laugh lines, deep set eyes, a small smile. Silver hair in one thick braid that hangs to the waist. A long sleeveless coat of heavy charcoal wool, open at the front, over a high collared shirt of warm orange with long sleeves, plain loose trousers, flat boots, a narrow belt with one wooden peg. Her weapon is a tuning fork slightly longer than she is tall: one round steel shaft with a leather grip that divides into two long straight parallel prongs, a clear gap between them, the prongs taking up almost half of the length. She carries it over her shoulder with one hand, the prongs up behind her. She stands loosely, eyes nearly closed, humming one note, kind and a little frightening. She stands on the ground, turned to the left side of the picture, face in three quarter view, both hands visible, and every strap and belt is fastened to something. About seven tenths of the figure are large calm areas of plain cloth. Fine detail only at the face, at the weapon and at the braid. Worn cloth and scratched metal, used every day. Main colors: charcoal #33333A, warm orange #D9702E, silver #C7CBD1, saddle brown #7A4B2C, tanned skin #C68A62. Firm dark outline, three clear steps of shading, light from above and slightly in front. Plain light grey background without a pattern. The whole weapon is inside the picture with space on every side. No glow, no fire, no sparks, no other person, no writing, no frame.",
+  "references": [],
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "resolution": "2K",
+  "shape": "3:4"
+}

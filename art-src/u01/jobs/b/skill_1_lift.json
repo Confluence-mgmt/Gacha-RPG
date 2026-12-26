@@ -1,0 +1,10 @@
+{
+  "kind": "pose",
+  "unit": "u01",
+  "action": "skill",
+  "pose": "lift",
+  "trial": "b",
+  "still": "art-src/units/u01/still/pixels/pixels.png",
+  "change": "she takes the bell tongue, one straight iron shaft with five rings and one smooth bronze head in the form of a pear off her shoulder with both hands, the hands one above the other in front of the chest. It points straight up, the bronze head is above her head. Her weight moves to the back foot at the right, both soles stay on the ground. The weapon is one single piece and must not become a hammer, a sword, an axe, a spear, a chain or a ball that hangs loose. The fingers that hold it close around it. No line, light, arc or slash shows where it moved.",
+  "model": "pixellab/edit-image-pro-flash"
+}

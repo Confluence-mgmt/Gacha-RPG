@@ -1,0 +1,11 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_3",
+  "trial": "still",
+  "prompt": "Painted character picture for a game, one adult woman, whole figure from the top of the hair to the soles, natural proportions of an adult, seven and a half heads tall. A woman of 41, short and very stocky, thick neck, wide back, round face with a broken nose and a wide grin, olive skin. Dark brown hair rolled up in a knotted linen headscarf with two short ends. Wide work trousers with a high bib, a thick knitted jumper of rust red with long sleeves, short boots with iron toes. Her weapon is half of a broken bell worn on her right arm like a giant fist: a heavy bronze shell from the elbow past the hand, as wide as her chest and half as long as she is tall, open side toward the arm, a leather harness over the shoulder that carries its weight. The jagged broken edge of the bell faces forward. Her other hand is a bare fist wrapped in linen. She stands low and square, leans forward, and is about to laugh. She stands on the ground, turned to the left side of the picture, face in three quarter view, both hands visible, and every strap and belt is fastened to something. About seven tenths of the figure are large calm areas of plain cloth. Fine detail only at the face, at the weapon and at the harness buckles. Worn cloth and scratched metal, used every day. Main colors: rust red #A8482C, coal grey #35353D, raw linen #E4D3AE, bronze #B98A3E, olive skin #C08F63. Firm dark outline, three clear steps of shading, light from above and slightly in front. Plain light grey background without a pattern. The whole weapon is inside the picture with space on every side. No glow, no fire, no sparks, no other person, no writing, no frame.",
+  "references": [],
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "resolution": "2K",
+  "shape": "3:4"
+}
