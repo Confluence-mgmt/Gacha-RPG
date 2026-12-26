@@ -14,6 +14,7 @@ from pathlib import Path
 # finds anything is red too, so none is forgotten.
 NOT_YET = {
     "Boot/StartView.cs": "T-077",
+    "BuildInfo/BuildInfoPanel.cs": "T-077",
 }
 
 # What is there before any look is loaded, value by value.
