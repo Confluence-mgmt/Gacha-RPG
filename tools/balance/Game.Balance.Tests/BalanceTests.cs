@@ -3,10 +3,10 @@ using Newtonsoft.Json.Linq;
 
 namespace Game.Balance.Tests;
 
-/// <summary>All fights of the shipped config, played once for all tests.</summary>
+/// <summary>All fights of the Giant Boss, played once for all tests. The story and the daily stages: StoryBalanceTests.</summary>
 public sealed class ShippedReport
 {
-    public Report Report { get; } = Report.Play(Kit.Config, Party.Shipped, Kit.Fights, Kit.Sure);
+    public Report Report { get; } = Report.Play(Kit.Config, Party.Shipped, Kit.Fights, Kit.Sure, Kit.Giant);
 }
 
 internal static class Kit
@@ -18,6 +18,8 @@ internal static class Kit
     /// </summary>
     public const int Fights = 200;
     public const double Sure = 4.5;
+
+    public static bool Giant(Stage stage) => stage.Id == "fire_giant_advanced";
 
     public static ConfigFiles Shipped { get; } = ConfigFiles.FromFolder(Path.Combine(AppContext.BaseDirectory, "config"));
     public static GameConfig Config { get; } = ConfigLoader.Load(Shipped);
@@ -155,8 +157,8 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
             Assert.True(r.FromOrbs > 0 && r.FromGifts > 0);
         }
 
-        Assert.Equal(new[] { GaugeStage.NewTeam, GaugeStage.NewTeam, GaugeStage.EndOfStory, GaugeStage.EndOfStory, GaugeStage.EndOfStory, GaugeStage.EndOfStory, GaugeStage.RaidReady, GaugeStage.RaidReady },
-            Kit.Config.Combat.Difficulty!.Points.Select(point => point.Gauge!.Value));
+        Assert.All(Kit.Config.Combat.Difficulty!.Points, point =>
+            Assert.Equal(point.Level < 30 ? GaugeStage.NewTeam : point.Level < 80 ? GaugeStage.EndOfStory : GaugeStage.RaidReady, point.Gauge));
     }
 
     /// <summary>Counted anew from the gauge of the units: what they have, and what they paid for Arts, is what they gained. Orbs above a full gauge are lost.</summary>
@@ -195,7 +197,7 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
     [Fact]
     public void TheSameTableEveryTime()
     {
-        Report Again() => Report.Play(Kit.Config, Party.Shipped, 8);
+        Report Again() => Report.Play(Kit.Config, Party.Shipped, 8, which: Kit.Giant);
         var first = Again().Tables();
         Assert.Equal(first, Again().Tables());
         Assert.DoesNotContain(first.Split('\n'), line => line.Length > 200);
@@ -258,7 +260,7 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
             foreach (var heal in r["effects"]!.Where(e => (string?)e["kind"] is "heal" or "mitigation")) heal["amountBp"] = 1;
         });
         files = files.With("skills", Kit.Shipped.Text("skills")!.Replace("\"cooldownMs\": 6000", "\"cooldownMs\": 100"));
-        var problems = Report.Play(ConfigLoader.Load(files), Party.Shipped, 20).Problems().ToList();
+        var problems = Report.Play(ConfigLoader.Load(files), Party.Shipped, 20, which: Kit.Giant).Problems().ToList();
         Assert.Contains(problems, p => p.Contains("of the fights, and 70% is the least"));
     }
 

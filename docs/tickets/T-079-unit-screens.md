@@ -30,4 +30,4 @@
 
 **Must-hold:** none
 
-**Notes:** "Use what I have" fills the places for material and changes nothing before the main button. Everything of value is decided by the server; the screen asks and shows (law 1). Words only from `/strings`. A feature that is switched off or not unlocked says so in the words of the server. A thing of the recording that we do not have gets no button, its place stays free.
+**Notes:** Selling is `Selling/` of T-084, items only (R61). Texts in a file of its own, see T-077. "Use what I have" fills the places for material and changes nothing before the main button. Everything of value is decided by the server; the screen asks and shows (law 1). Words only from `/strings`. A feature that is switched off or not unlocked says so in the words of the server. A thing of the recording that we do not have gets no button, its place stays free.

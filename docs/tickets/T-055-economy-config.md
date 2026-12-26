@@ -50,3 +50,5 @@
 **From T-058:** for each stage of the story its chapter, `hardOf`, after which stages it opens and its goals with rewards; the table of unlocks; units with `starter`; the stages of the first session; the banner of the free summon (without `hardAt`) and its redraws; daily stages with their elements and those of each day. Until then a real server refuses every battle with `progress_closed`. List: `server/Game.Server/Progress/README.md`.
 
 **Must-hold:** 5
+
+**Part 4, raid (from T-061):** the eight groups in `WeeklyRaid/README.md` with `mostRiseBp` 10000, `mostCutBp` 5000, at least 3 crystals for a full win and 7 a week; the boss is an enemy of kind `weekly_raid`; a raid never leaves `raids.json`, only the list of weeks.

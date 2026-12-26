@@ -106,7 +106,8 @@ namespace Game.Sim.Tests
                 """)
             .With("stages", """
                 { "stages": [
-                  { "id": "s_one", "energy": 1, "level": 80, "drops": ["dr_one"], "waves": [
+                  { "id": "s_one", "energy": 1, "level": 80, "drops": ["dr_one"], "luckTable": "dr_one", "mainItem": "eq_knife", "daily": { "element": "fire" },
+                    "story": { "chapter": 1, "number": 2, "hardOf": "s_easy", "after": ["s_easy"], "goals": [{ "id": "standing", "count": "falls", "most": 3, "gets": [{ "kind": "currency", "id": "gold", "count": 4 }] }] }, "waves": [
                     { "enemies": [{ "enemy": "e_rat", "xMilli": 15000, "depthMilli": 2000 }, { "enemy": "e_rat", "xMilli": 16000, "depthMilli": 1000 }] },
                     { "enemies": [{ "boss": "b_dragon", "xMilli": 17000, "depthMilli": 2501 }] }] },
                   { "id": "s_hard", "energy": 1, "contentBp": 15000, "waves": [{ "enemies": [{ "boss": "b_dragon", "xMilli": 17000, "depthMilli": 2500 }] }] }] }

@@ -6,7 +6,9 @@ namespace Game.Server.Tests;
 /// <summary>The shipped config with some files replaced, for tests that need rows /config does not have yet.</summary>
 public static class TestConfig
 {
-    public static readonly ConfigFiles Shipped = ConfigFiles.FromFolder(Path.Combine(AppContext.BaseDirectory, "config"));
+    public static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "config");
+
+    public static readonly ConfigFiles Shipped = ConfigFiles.FromFolder(Folder);
 
     /// <summary>TestServer.StartAsync(database, TestConfig.With(("growth", "{ ... }")))</summary>
     public static (string Name, string Value) With(params (string File, string Text)[] changes)
@@ -14,6 +16,8 @@ public static class TestConfig
         // The enemies, bosses and stages of /config use the skills of /config. When a test brings its own skills they would point at
         // nothing, and the check would refuse the whole config. So they are emptied first. What the test brings itself stays as it is.
         var start = changes.Any(change => change.File == "skills") ? WithoutEnemies() : Shipped;
+        // The story and the daily stages use units, items and goods of /config. A test that brings its own tables is not about them.
+        if (changes.Any(change => change.File is "units" or "skills" or "enemies" or "bosses" or "equipment" or "shop" or "drops" or "stages")) start = WithoutStory(start);
         // The same for the units: their duplicates become a currency, and a test that brings its own shop may not have it.
         if (changes.Any(change => change.File == "shop")) start = start.With("units", """{ "units": [] }""");
         var files = Complete(changes.Aggregate(start, (all, change) => all.With(change.File, change.Text)));
@@ -70,6 +74,10 @@ public static class TestConfig
         // Without the units, items or shops of /config some of its goods are of no use.
         if (files.Version != Shipped.Version)
             foreach (var row in currencies.Concat(materials).OfType<JObject>()) row["unspendable"] ??= "not in this test";
+        // And without its story some have no source any more.
+        if (files.Version != Shipped.Version && !files.Text("stages")!.Contains("\"unlocks\"", StringComparison.Ordinal))
+            foreach (var row in currencies.Concat(materials).Concat(equipment["equipment"]!).Concat(units["units"]!).OfType<JObject>().Where(row => IsOurs(IdOf(row)))) row["unearnable"] ??= "not in this test";
+        bool IsOurs(string id) => ourCurrencies.ContainsKey(id) || ourMaterials.ContainsKey(id) || OurOwn.Contains(id);
         return new[] { "shop", "growth", "equipment", "units" }.Select((name, i) => (name, Text: roots[i].ToString(), Before: before[i]))
             .Where(file => file.Text != file.Before).Aggregate(files, (all, file) => all.With(file.name, file.Text));
 
@@ -94,6 +102,19 @@ public static class TestConfig
                 if (there.Add(id)) list.Add(row.DeepClone());
         }
     }
+
+    /// <summary>As a version from before the story.</summary>
+    public static ConfigFiles WithoutStory(ConfigFiles files)
+    {
+        var stages = ConfigLoader.Parse(files, "stages");
+        stages.Remove("rules");
+        stages["stages"] = new JArray(stages["stages"]!.Where(stage => stage["story"] is null && stage["daily"] is null));
+        return files.With("stages", stages.ToString()).With("drops", """{ "drops": [] }""");
+    }
+
+    /// <summary>The units and items of /config.</summary>
+    private static readonly HashSet<string> OurOwn =
+        [.. new[] { "units", "equipment" }.SelectMany(file => ConfigLoader.Parse(Shipped, file)[file]!).Select(row => (string)row["id"]!)];
 
     private static ConfigFiles WithoutEnemies()
     {

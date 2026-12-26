@@ -29,24 +29,17 @@ In this order: the XP is added, all ranks that it is enough for are given at onc
 
 `stage` is always that of the config that the fight began with. The XP for it and the table are those of now.
 
-## The lines that are still missing (second part of T-075)
+## In a battle
 
-**Battles/, `BattleService.FinishBattle`**, after `rewards.GiveAsync(...)`: by then `StageWins` has written the win down, so the first win can be told
-apart, and what the win and the new rank open together is found.
+`BattleService.FinishBattle` calls it after `rewards.GiveAsync(...)`: by then `StageWins` has written the win down, so what the win and the new rank open together is found.
 
-```csharp
-var wonBefore = await StageWinsBefore.AskAsync(change, battle.Stage); // one place, see below
-reply.Rank = await ranks.EarnAsync(change, wonBefore ? battle.Paid : stage.Energy); // [Key(6)] public RankEarned? Rank. stage: the one that goes into WonBattle
-reply.FreeAgain = wonBefore && battle.Paid < stage.Energy; // [Key(7)] public bool FreeAgain
-```
-
-- **One decision for rank XP and event currency.** Today the question stands inside the SQL of `EventEarnings.WonAsync` (53720d4): `EXISTS (SELECT FROM progress_stages WHERE
-  player_id = @me AND stage = ... AND won_at <> now())`. It moves into one method that both ask, in `Progress/`, which owns that table. `now()` is the start of this change, so the win
-  that was written down a moment ago does not count.
-- **`FreeAgain` says why there was neither rank XP nor event currency**, for the results screen. It is about both, so it stands in the reply of the battle and not in `RankEarned`.
-  With 0 energy `EarnAsync` is no fault: it gives `Gained` 0 and the rank as it is, so the bar can be drawn all the same.
+- **One decision for rank XP and event currency:** `WonBefore.AskAsync` in `Progress/`. The battle asks it here, `EventEarnings.WonAsync` for the currency.
+- **`FinishBattleReply.FreeAgain` says why there was neither**, for the results screen. It is about both, so it stands in the reply of the battle and not in `RankEarned`.
+  `Rank` is there all the same, with `Gained` 0 and the rank as it is, so the bar can be drawn. It is null when the battle was not won.
 - Stages that are not of the story or daily have no row there. They are never free, so both sides are the same number. A free story stage whose win `StageWins` could not write down
   (its log says so as an error) counts as a first win each time, for both.
+
+## The lines that are still missing
 
 **Rooms/, `RoomEnder.PayAsync`**, in `if (won)`, after the two `missions.ReportAsync` and before `guild.WonAsync`, because rows that many players share are locked last:
 
@@ -56,7 +49,7 @@ reward.Rank = await ranks.EarnAsync(change, config!.Tables.StageTable.FindById(s
 
 `share` is there already. Whoever left is owed nothing and does not get here.
 
-**The validator**, when the unlocks are in the config: that no `rank` of an unlock is after the last one. Until then the server says so when it starts.
+That no `rank` of an unlock is after the last one, the validator holds for `/config`, and the server once more when it starts.
 
 ## What could go wrong
 

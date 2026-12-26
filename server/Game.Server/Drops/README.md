@@ -4,7 +4,7 @@
 - `DropBook`: makes a stage of a config into those rules, or says why it must never be played. The page and the roll both come through it.
 - `StageLooter`: **the one entrance.** It rolls, counts the clear, writes the history and gives, inside the caller's change.
 - `DropService`: the public page, `IDropService.GetStageDrops`. `DropStore`: all SQL. `DropReplies` only copies.
-- `DropTerms`: what the config cannot say yet. The one place to change with T-055.
+- `DropTerms`: the Luck table and the main item of a stage are in the config. What it cannot say yet, the numbers of Luck, comes with part 3 of T-055: this is the one place to change.
 
 ## Plugging it in
 
