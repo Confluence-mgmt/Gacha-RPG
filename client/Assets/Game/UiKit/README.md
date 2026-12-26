@@ -45,6 +45,9 @@ the tests of your own feature, with `"Game.UiKit.Tests"` in their asmdef, and in
 - `OpenHome` is your `IEnumerator`: it loads the scene and ends when the screen stands. It is called once for each size, and the size of the
   phone is set before. Wait with an end, never `while (!ready)`: a test has three minutes.
 - All `KitScreen`s of the scene are found, brought to rest and measured together. What moves by itself, such as a fight, you hold still.
+- The menus remember the page from one size to the next, and in the frame in which a page is drawn anew it is deaf. So go Home first and tap
+  until the next page is there: `Go` and `OpenHome` in `Home/Tests/HomeSceneTests.cs`.
+- The pages of the gallery are called `sample-home` and so on. Two tests that write the same name overwrite each other.
 - Another state: a second line with the same name and `state: "loading"`, `"empty"`, `"error"` or `"locked"`.
 - `exceptions:` is the list of `captures.json` in `tools/ui/README.md`, each with its reason.
 - A scene without a `KitScreen` gets its picture too, but nobody measures it. The example is `BattleView/Tests/BattleSceneTests.cs`.
