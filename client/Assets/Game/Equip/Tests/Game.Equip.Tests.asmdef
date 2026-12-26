@@ -2,6 +2,10 @@
     "name": "Game.Equip.Tests",
     "rootNamespace": "Game.Equip.Tests",
     "references": [
+        "Game.UiKit.ArtLab",
+        "Game.Sim.FromConfig",
+        "Game.Sim",
+        "Game.BattleView",
         "Game.App",
         "Game.Boot.Tests",
         "Game.Equip",
@@ -26,6 +30,7 @@
         "UNITY_INCLUDE_TESTS"
     ],
     "precompiledReferences": [
+        "MasterMemory.dll",
         "nunit.framework.dll",
         "MessagePack.dll",
         "MessagePack.Annotations.dll",
