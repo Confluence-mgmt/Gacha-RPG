@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T06:52Z | T-040 merged
+Heartbeat: 2026-12-26T07:01Z | Unity red in ScreenshotTests, T-083 repairs it
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-020 battle on screen (PR 84) approved at c651b03, merging after T-040 | orchestrator | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
+| T-020 battle on screen (PR 84) approved at 19a7f64, merging | orchestrator | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
 | T-059 public matchmaking part 2 (PR 87, b946d49 green): five fixes read, my breaks running, then merge | orchestrator | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-086 one connection at a time | worker | - | claude/T-086-connections | ../Gacha-RPG-T-086 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-021 battle controls and overlay, begun on top of T-040 and T-020 | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
 | T-055 part 3 (PR 91, ab0622d green): strict fresh review running. Fixes go here | reviewer | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | T-055 part 4 (missions, arena, rooms, raid, privacy, unit XP, matchmaking last), cut from ab0622d | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
-| T-083 real pictures out of Unity | worker | - | claude/T-083-pictures | ../Gacha-RPG-T-083 |
+| T-083 real pictures out of Unity. Main is red in Unity until it is in: ScreenshotTests need a drawing surface (run 51911815937) | worker | - | claude/T-083-pictures | ../Gacha-RPG-T-083 |
 
 ## Order into main
 
