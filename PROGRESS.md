@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T03:25Z | T-061 part 2 in review
+Heartbeat: 2026-12-26T03:32Z | T-055 part 2 approved: second round, own breaks red
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-061 weekly raid part 2 (PR 85, b2de21e green), strict fresh review running | reviewer | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
 | T-050: rooms are on main. Second part (events and rank XP in rooms, four fixes; PR 82, 057f797 green), fresh attack running | reviewer | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
-| T-055 part 2: story, unlocks, first session (PR 75): review of e58a418 refused, six points being fixed, then second round. Part 3 (giant drops, banners, Luck, shops, events) begun on claude/T-055-goods, goes on after | worker | - | claude/T-055-story, claude/T-055-goods | ../Gacha-RPG-T-055-story |
+| T-055 part 2 approved (PR 75, 46de2a5), merging. Part 3 (giant drops, banners, Luck, shops, events) being built on claude/T-055-goods | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | T-075 parts 1 and 2 on main. Its last half (rank XP from rooms) is in PR 82 of T-050. Also: server/README lock row "A battle is won" gets rank_xp, players, energy, progress_features | - | - | - | - |
 
 ## Order into main
