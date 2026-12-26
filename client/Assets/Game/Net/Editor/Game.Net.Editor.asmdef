@@ -1,0 +1,7 @@
+{
+    "name": "Game.Net.Editor",
+    "rootNamespace": "Game.Net.Editor",
+    "references": ["Game.Net"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
