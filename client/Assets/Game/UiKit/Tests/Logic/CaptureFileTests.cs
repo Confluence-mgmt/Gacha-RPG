@@ -47,6 +47,17 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(-1f, Ink.ToMiddle(40, -10, 28), .001f);
         }
 
+        /// <summary>"Town" is narrower than its letters one by one: the o stands under the T. Without that layout.json put the ink beside where it is.</summary>
+        [Test]
+        public void PairsThatStandCloserCount()
+        {
+            Assert.AreEqual(-2f, Ink.Closer(100, 94, 4), .001f);
+            Assert.AreEqual(0f, Ink.Closer(100, 100.6f, 4), "rounded up to a whole pixel");
+            Assert.AreEqual(0f, Ink.Closer(100, 94, 1), "one letter has no neighbour");
+            Assert.AreEqual(0f, Ink.Closer(100, float.NaN, 4), "not laid out yet");
+            Assert.AreEqual(0f, Ink.Closer(100, 0, 4), "not laid out yet");
+        }
+
         /// <summary>For Preview~: draws the screens in a browser, on a machine without Unity. client/Build is not in the repo.</summary>
         [Test]
         public void PiecesForThePreview()
