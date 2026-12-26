@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Config;
+using Game.Contracts;
+using Game.Menu;
+using Element = Game.UiKit.Element;
+using State = Game.UiKit.State;
+
+namespace Game.Units
+{
+    /// <summary>
+    /// One unit: its picture, its values, what it wears and what it can do. The large panel turns from the Arts to the True Arts and on, as in the
+    /// reference; one that the unit has not reached yet is there and says so. Places: README.md.
+    /// </summary>
+    public sealed class UnitPage : MenuPage
+    {
+        /// <summary>A kind of Arts, the name of it, and the tier that opens it.</summary>
+        private static readonly (string Name, Func<Unit, string?> Of, Tier Needs)[] Kinds =
+        {
+            ("arts", u => u.Arts, Tier.Star3), ("true_arts", u => u.TrueArts, Tier.Awakened), ("super_arts", u => u.SuperArts, Tier.Ascended),
+        };
+
+        private readonly long[] _all;
+        private int _at, _kind;
+        private GrowthInfo? _growth;
+        private UnitSlotsLook? _slots;
+
+        /// <param name="all">Those that the arrows lead to, in order. Null: only this one.</param>
+        public UnitPage(long unit, IReadOnlyList<long>? all = null)
+        {
+            _all = all?.ToArray() ?? new[] { unit };
+            _at = Math.Max(0, Array.IndexOf(_all, unit));
+        }
+
+        public override MenuFoot Foot => MenuFoot.Nothing;
+        public override bool HasTopBar => false;
+
+        /// <summary>It stands lower than on the other pages: there are no tabs.</summary>
+        public override bool HasBack => false;
+
+        private UnitInfo? Unit => _growth?.Unit.Id == _all[_at] ? _growth.Unit : Desk.Player.Unit(_all[_at]);
+
+        public override async Task LoadAsync()
+        {
+            var id = _all[_at];
+            var growth = Desk.Server.Service<IGrowthService>().GetGrowth(new GetGrowthRequest { UnitId = id }).ResponseAsync;
+            var slots = Desk.Server.Service<IEquipmentService>().GetUnitEquipment(new GetUnitEquipmentRequest { UnitId = id }).ResponseAsync;
+            await Task.WhenAll(growth, slots);
+            if (_all[_at] != id) return;
+            (_growth, _slots) = (growth.Result, slots.Result.Unit);
+            Show();
+        }
+
+        public override IEnumerable<Element> Parts()
+        {
+            var words = Desk.Words;
+            yield return Make.Part("Back", "second-button", "bottom", 16, 2138, 212, 112, e => (e.Text, e.Form) = (words.Text(TextIds.Back), "back"));
+            if (!(Unit is { } unit))
+            {
+                yield return Make.Part("Nothing", "empty-state", "top", 140, 640, 800, 420, e => (e.Icon, e.Text, e.Text2) = ("units", words.Text(TextIds.Gone), words.Text(TextIds.GoneMore)));
+                yield break;
+            }
+            var row = UnitCards.Row(Desk, unit.Unit);
+            var growth = _growth?.Unit.Id == unit.Id ? _growth : null;
+            var worn = _slots?.UnitId == unit.Id ? _slots : null;
+            // A picture for each unit, so that the next one comes in and does not only change.
+            yield return Make.Part("Picture/" + unit.Id, "art", "fill", 90, 300, 900, 1350, e => (e.Art, e.Swipe) = (Things.Figure(unit.Unit), "Unit"));
+            yield return Make.Part("Plate", "title-plate", "top", 0, 240, 645, 86, e => e.Text = "");
+            yield return Make.Part("Element", "element-badge", "top", 34, 250, 66, 66, e => e.Icon = Things.ElementOf(Desk.Config, unit.Unit));
+            yield return Make.Text("Name", "top", 114, 243, 400, 48, UnitCards.Name(Desk, unit), "label");
+            yield return Make.Part("Stars", "star-row", "top", 112, 290, 170, 30, e => (e.Count, e.Max) = (Math.Min(5, unit.Tier + 3), 5));
+            yield return Make.Part("Star", "art", "top", 528, 247, 68, 68, e => (e.Art, e.Tint) = ("icon_star", "star"));
+            yield return Make.Text("Star/Now", "top", 528, 255, 68, 54, unit.Breaks.ToString(), "onStar", "center");
+            yield return Make.Text("Tier", "top", 46, 344, 420, 54, UnitCards.TierName(Desk, unit.Tier), "label");
+            yield return Make.Text("Level", "top", 46, 416, 220, 62, words.Text(TextIds.Level, ("level", unit.Level)), "section");
+            yield return Make.Part("Luck", "name-plate", "top", 236, 420, 220, 54, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.LuckOf, ("luck", unit.Luck)), "small", "title"));
+            var values = new (string Name, int? Value, int Boost, int Worn)[]
+            {
+                (TextIds.Hp, growth?.Stats.Hp, unit.BoostHp, Sum(worn, n => n.Hp)), (TextIds.Atk, growth?.Stats.Atk, unit.BoostAtk, Sum(worn, n => n.Atk)), (TextIds.Def, growth?.Stats.Def, unit.BoostDef, Sum(worn, n => n.Def)),
+            };
+            for (var i = 0; i < values.Length; i++)
+            {
+                var (y, v) = (486 + 46 * i, values[i]);
+                yield return Make.Text("Value/" + i + "/Name", "top", 46, y, 90, 44, words.Text(v.Name), "label");
+                // The boosts are in the value of the server already. What it wears is not.
+                yield return Make.Text("Value/" + i, "top", 136, y, 130, 44, v.Value is { } value ? Written.Number(value) : null, "number", "right");
+                yield return Make.Text("Value/" + i + "/Worn", "top", 276, y, 160, 44, v.Worn > 0 ? "+" + Written.Number(v.Worn) : null, "gain");
+            }
+            if (_all.Length > 1)
+            {
+                yield return Arrow("Before", "icon_back", "top", 46, 836, 0);
+                yield return Arrow("Next", "icon_next", "top", 980, 836, 956);
+            }
+
+            var passives = row?.Passives ?? Array.Empty<string>();
+            for (var i = 0; i < Math.Min(3, passives.Count); i++)
+            {
+                var y = 1187 + 100 * i;
+                yield return Make.Part("Passive/" + i, "name-plate", "bottom", 0, y, 700, 88);
+                yield return Make.Part("Passive/" + i + "/Icon", "art", "bottom", 24, y + 12, 64, 64, e => (e.Art, e.Tint) = ("icon_star", "ready"));
+                yield return Make.Text("Passive/" + i + "/Words", "bottom", 108, y + 4, 570, 80, string.Join(" ", KitWords.Lines(words, Desk.Config, passives[i])), "small", "left", true);
+            }
+            yield return Make.Part("Worn", "panel", "bottom", 20, 1492, 735, 204);
+            for (var i = 0; i < 3; i++)
+            {
+                if (worn == null || i >= worn.Slots.Length) continue;
+                var (slot, y) = (worn.Slots[i], 1501 + 62 * i);
+                var type = slot.Type.ToString().ToLowerInvariant();
+                yield return Make.Part("Worn/" + i + "/Icon", "art", "bottom", 40, y + 4, 52, 52, e => (e.Art, e.Tint) = ("icon_" + ItemIcon(slot.Type), type));
+                yield return Make.Text("Worn/" + i + "/Name", "bottom", 106, y, 460, 60, slot.Item == null ? words.Text(TextIds.SlotEmpty, ("stars", slot.Stars)) : Things.Name(words, slot.Item.Item.Item), slot.Item == null ? "quiet" : "label");
+                if (slot.Item != null) yield return Make.Text("Worn/" + i + "/Level", "bottom", 566, y, 170, 60, words.Text(TextIds.Level, ("level", slot.Item.Item.Level)), "small", "right");
+            }
+
+            var (name, of, needs) = Kinds[_kind];
+            var closed = unit.Tier < (int)needs;
+            foreach (var e in Skill("Arts", 1701, words.Name(name), row == null ? null : of(row), closed ? words.Text(TextIds.OpensWith, ("tier", UnitCards.TierName(Desk, (int)needs))) : null)) yield return e;
+            if (row != null && Kinds.Count(k => k.Of(row) != null) > 1) yield return Arrow("Turn", "icon_next", "bottom", 1016, 1770, 956);
+            foreach (var e in Skill("Skill", 1908, words.Text(TextIds.Skill), row?.Skill, null)) yield return e;
+            // As the reference has it in two buttons: a favourite, and a lock. Here one is the other.
+            yield return Make.Part("Lock", "second-button", "bottom", 800, 2130, 264, 126, e => (e.Icon, e.Text) = (unit.Locked ? "lock" : "star", words.Text(unit.Locked ? TextIds.Unlock : TextIds.Lock)));
+        }
+
+        public override void Swiped(string name, int way) => Turn(way);
+
+        public override void Tapped(string id)
+        {
+            switch (id)
+            {
+                case "Back":
+                    Desk.Back();
+                    break;
+                case "Before":
+                    Turn(-1);
+                    break;
+                case "Next":
+                    Turn(1);
+                    break;
+                case "Turn":
+                    if (UnitCards.Row(Desk, Unit?.Unit ?? "") is not { } row) return;
+                    do _kind = (_kind + 1) % Kinds.Length;
+                    while (Kinds[_kind].Of(row) == null);
+                    Show();
+                    break;
+                case "Lock":
+                    if (Unit is { } unit) Lock(unit);
+                    break;
+            }
+        }
+
+        /// <summary>The picture of a kind of equipment, as in the fight.</summary>
+        public static string ItemIcon(ItemType type) => type switch
+        {
+            ItemType.Physical => "blade",
+            ItemType.Magic => "staff",
+            ItemType.Defense => "guard",
+            ItemType.Heal => "heal",
+            _ => "horn",
+        };
+
+        public static int Sum(UnitSlotsLook? worn, Func<ItemNumbersInfo, int> of) => worn?.Slots.Sum(s => s.Item == null ? 0 : of(s.Item.Numbers)) ?? 0;
+
+        private void Lock(UnitInfo unit) => _ = Desk.ChangeAsync(new LockUnitRequest { RequestId = Guid.NewGuid(), UnitId = unit.Id, Locked = !unit.Locked }, (s, r) => s.Service<IBoxService>().LockUnit(r), reply =>
+        {
+            foreach (var u in new[] { Desk.Player.Unit(reply.Id), _growth?.Unit })
+                if (u?.Id == reply.Id) u.Locked = reply.Locked;
+            if (Desk.Player.Unit(reply.Id) is { } known) Desk.Player.Take(known);
+            Show();
+        });
+
+        private void Turn(int way)
+        {
+            if (_all.Length < 2) return;
+            _at = (_at + way + _all.Length) % _all.Length;
+            _kind = 0;
+            Show();
+            Desk.Load(this);
+        }
+
+        private IEnumerable<Element> Skill(string id, float y, string kind, string? skill, string? closed)
+        {
+            yield return Make.Part(id, "panel", "bottom", 40, y + 14, 1012, 178);
+            yield return Make.Part(id + "/Kind", "name-plate", "bottom", 18, y, 250, 56, e => (e.Text, e.Role, e.Tint) = (kind, "label", id == "Arts" ? "physical" : "title"));
+            if (skill == null) yield break;
+            yield return Make.Text(id + "/Head", "bottom", 560, y + 18, 440, 44, KitWords.Head(Desk.Words, Desk.Config, skill), "label", "right");
+            var lines = string.Join(" ", KitWords.Lines(Desk.Words, Desk.Config, skill));
+            yield return Make.Text(id + "/Words", "bottom", 64, y + 62, 884, 124, closed == null ? lines : closed + " " + lines, closed == null ? "small" : "quiet", "left", true);
+        }
+
+        private static Element Arrow(string id, string picture, string at, float x, float y, float hit) => Make.Part(id, "art", at, x, y, 54, 63, e =>
+        {
+            (e.Art, e.Tint) = (picture, "ready");
+            e.HitNumbers = new[] { hit, y - 31, 124, 124 };
+        });
+    }
+}

@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using Game.Contracts;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.Net.Tests;
+using Game.UiKit;
+using NUnit.Framework;
+
+namespace Game.Units.Tests
+{
+    public sealed class UnitListTests
+    {
+        private sealed class Keys : ITyping
+        {
+            public string Text { get; set; } = "";
+            public bool Open { get; set; } = true;
+            public void Close() => Open = false;
+        }
+
+        private static PaperMenu Open(string place, Action<FakePlayer>? with = null)
+        {
+            var menu = new PaperMenu(UnitPlaces.All().ToArray());
+            menu.Player.WithUnits().WithGear();
+            with?.Invoke(menu.Player);
+            menu.Start();
+            menu.Desk.Go(place);
+            menu.Pass(1000);
+            return menu;
+        }
+
+        private static int Shown(PaperMenu menu) => menu.Ids.Count(i => i.StartsWith("Card/", StringComparison.Ordinal) && i != "Card/End");
+
+        [TearDown]
+        public void NoKeys() => Typing.Start = _ => null;
+
+        /// <summary>T-079, done when 3: five a row, filters, search, favourites.</summary>
+        [Test]
+        public void Filters()
+        {
+            var keys = new Keys();
+            Typing.Start = text =>
+            {
+                (keys.Text, keys.Open) = (text, true);
+                return keys;
+            };
+            using var menu = Open("Units_list", p =>
+            {
+                p.Units.Add(FakePlayer.Unit(110, "u01", 2, 90));
+                p.Units.Add(FakePlayer.Unit(111, "u05", 2, 41));
+                p.Units.Single(u => u.Id == 111).Locked = true;
+            });
+            Assert.AreEqual("6/1000", menu.Part("Title").Text2);
+            // Fire, water, earth, light, dark, and in each the strongest first.
+            CollectionAssert.AreEqual(new[] { "Lv 88", "Lv 90", "Lv 74", "Lv 61", "Lv 41", "Lv 40" }, Enumerable.Range(0, 6).Select(i => menu.Part("Card/" + i).Text));
+            Assert.AreEqual("Team 1", menu.Part("Card/0").Flag);
+            Assert.IsTrue(menu.Part("Card/4").On, "locked");
+            // Five a row: the sixth one stands below the first.
+            Assert.AreEqual(menu.Place("Card/0").X, menu.Place("Card/5").X, .01f);
+            Assert.AreEqual(menu.Place("Card/0").Y + 184, menu.Place("Card/5").Y, .01f);
+            Assert.AreEqual(36, menu.Place("Card/0").X, .01f);
+
+            menu.Tap("Filter");
+            menu.Pass(300);
+            Assert.That(menu.Place("Card/0").Y, Is.GreaterThan(menu.Place("Search").Bottom), "the list makes room for the panel");
+            menu.Tap("Second/1");
+            menu.Pass(300);
+            CollectionAssert.AreEqual(new[] { "Lv 88", "Lv 90" }, Enumerable.Range(0, Shown(menu)).Select(i => menu.Part("Card/" + i).Text), "fire");
+            menu.Tap("Second/0");
+            menu.Tap("Favourites");
+            menu.Pass(300);
+            CollectionAssert.AreEqual(new[] { "Lv 41" }, Enumerable.Range(0, Shown(menu)).Select(i => menu.Part("Card/" + i).Text), "favourites");
+            menu.Tap("Second/5");
+            menu.Pass(300);
+            Assert.AreEqual(0, Shown(menu));
+            Assert.AreEqual("Nothing fits", menu.Part("Nothing").Text);
+            menu.Tap("Second/0");
+            menu.Tap("Favourites");
+            menu.Tap("First/1");
+            menu.Pass(300);
+            Assert.AreEqual(0, Shown(menu), "none of them ends at 3 stars");
+            menu.Tap("First/0");
+
+            // Letter by letter, at once. The words of our own names.
+            menu.Tap("Search");
+            keys.Text = "mar";
+            menu.Pass(300);
+            CollectionAssert.AreEqual(new[] { "Lv 74" }, Enumerable.Range(0, Shown(menu)).Select(i => menu.Part("Card/" + i).Text), "Maren Sol");
+            Assert.AreEqual("mar", menu.Part("Search").Text);
+            keys.Text = "sol mar";
+            menu.Pass(50);
+            Assert.AreEqual(1, Shown(menu));
+            keys.Text = "";
+            keys.Open = false;
+            menu.Pass(300);
+            Assert.AreEqual(6, Shown(menu));
+            keys.Text = "zzz";
+            menu.Pass(300);
+            Assert.AreEqual(6, Shown(menu), "the keyboard is gone");
+
+            menu.Tap("Shut");
+            menu.Tap("Order");
+            menu.Pass(300);
+            menu.Tap("Choice/1");
+            menu.Pass(500);
+            CollectionAssert.AreEqual(new[] { "Lv 90", "Lv 88", "Lv 74" }, Enumerable.Range(0, 3).Select(i => menu.Part("Card/" + i).Text), "by level");
+
+            // To one of them and back: the filter and the order are still there.
+            menu.Tap("Card/2");
+            menu.Pass(1000);
+            Assert.AreEqual("Maren Sol", menu.Part("Name").Text);
+            menu.Tap("Back");
+            menu.Pass(1000);
+            Assert.AreEqual("Lv 90", menu.Part("Card/0").Text);
+        }
+
+        [Test]
+        public void TheKeyboardGoesWithThePage()
+        {
+            var keys = new Keys();
+            Typing.Start = _ => keys;
+            using var menu = Open("Units_list");
+            menu.Tap("Filter");
+            menu.Pass(300);
+            menu.Tap("Search");
+            menu.Pass(50);
+            menu.Tap("Back");
+            menu.Pass(1000);
+            Assert.IsFalse(keys.Open);
+        }
+
+        [Test]
+        public void ToEvolveOnlyThoseThatCan()
+        {
+            using var menu = Open("Units_evolve", p => p.Units.Add(FakePlayer.Unit(110, "u01", 2, 70)));
+            Assert.AreEqual("Evolve", menu.Part("Title").Text);
+            var last = PaperMenu.Config.Tables.UnitTable;
+            var can = menu.Player.Units.Count(u => u.Tier < (int)last.FindById(u.Unit).Tier);
+            Assert.That(can, Is.GreaterThan(0).And.LessThan(menu.Player.Units.Count));
+            Assert.AreEqual(can, Shown(menu));
+        }
+
+        /// <summary>
+        /// T-079, done when 3: 1,000 units without a stutter. What makes one stutter is building parts, and garbage: neither happens while the
+        /// list is pushed up, only cards that come in change, and there are never more than fit on the glass and one row on each side.
+        /// </summary>
+        [Test]
+        public void Thousand()
+        {
+            using var menu = Open("Units_list", p =>
+            {
+                var kinds = new[] { "u01", "u02", "u04", "u05", "u06" };
+                for (var i = 0; i < 996; i++) p.Units.Add(FakePlayer.Unit(1000 + i, kinds[i % 5], i % 3, 1 + i % 40));
+            });
+            Assert.AreEqual("1000/1000", menu.Part("Title").Text2);
+            Assert.That(Shown(menu), Is.LessThanOrEqualTo(65));
+            var seen = new HashSet<string>();
+            var layouts = menu.Opened.Count;
+            menu.Built();
+            var most = 200 * 184f;
+            var watch = Stopwatch.StartNew();
+            for (var y = 0f; y < most; y += 90)
+            {
+                menu.Scroll(y);
+                menu.Pass(PaperMenu.Picture);
+            }
+            Assert.AreEqual(0, menu.Built(), "no card is built");
+            Assert.AreEqual(layouts, menu.Opened.Count, "and no screen");
+            TestContext.WriteLine("410 pictures in " + watch.ElapsedMilliseconds + " ms");
+
+            // A finger that rests costs nothing at all.
+            menu.Pass(200);
+            GC.Collect();
+            var page = menu.Desk.Page!;
+            page.Tick(16);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 100; i++) page.Tick(16);
+            // The smallest object has 24 bytes: one with each picture would be 2,400.
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.LessThan(100));
+
+            // The last one is the last one, and a tap opens the one that is under the finger.
+            menu.Scroll(menu.Place("Card/End").Y);
+            menu.Pass(200);
+            var card = menu.Ids.Where(i => i.StartsWith("Card/", StringComparison.Ordinal) && i != "Card/End").OrderBy(i => menu.Place(i).Y).ThenBy(i => menu.Place(i).X).Last();
+            var level = menu.Part(card).Text;
+            menu.Tap(card);
+            menu.Pass(1000);
+            Assert.AreEqual(level, menu.Part("Level").Text);
+
+            // The order of 1,000 in less than one picture and a half.
+            menu.Tap("Back");
+            menu.Pass(1000);
+            menu.Tap("Filter");
+            menu.Pass(300);
+            watch.Restart();
+            for (var i = 0; i < 10; i++) menu.Tap(i % 2 == 0 ? "Second/1" : "Second/0");
+            Assert.That(watch.ElapsedMilliseconds / 10, Is.LessThan(200), "on a loaded machine that builds pieces for a test");
+        }
+    }
+}

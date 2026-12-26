@@ -42,7 +42,7 @@ namespace Game.Net.Tests
                 .Change<ClaimMailRequest, ClaimMailReply>("IBoxService/ClaimMail", ClaimMail)
                 .Read("IProgressService/GetProgress", () => Progress)
                 .Change<OpenProgressRequest, ProgressReply>("IProgressService/Open", _ => new ProgressReply { Received = Got(), Progress = Progress })
-                .Read<GetGrowthRequest, GrowthInfo>("IGrowthService/GetGrowth", r => new GrowthInfo { Unit = Units.Single(u => u.Id == r.UnitId), Stats = new StatsInfo { Hp = 6200, Atk = 4100, Def = 2300 }, LevelCap = 120 })
+                .Read<GetGrowthRequest, GrowthInfo>("IGrowthService/GetGrowth", r => Growth(Units.Single(u => u.Id == r.UnitId)))
                 .Read("IDailyService/GetDaily", Daily)
                 .Change<ClaimMissionRequest, DailyReply>("IDailyService/ClaimMission", r => Claim(Missions.Where(m => m.Id == r.Mission && m.State == MissionProgress.Ready).Take(1).ToArray()))
                 .Change<ClaimAllMissionsRequest, DailyReply>("IDailyService/ClaimAllMissions", _ => Claim(Missions.Where(m => m.State == MissionProgress.Ready).ToArray()))
@@ -67,6 +67,9 @@ namespace Game.Net.Tests
         public RankProgress Rank { get; set; } = new RankProgress { Rank = 42, Xp = 5030, Need = 8120 };
         public EnergyInfo Energy { get; set; }
         public List<UnitInfo> Units { get; }
+
+        /// <summary>What the server says about a unit that grows. The screens of the units bring one that knows prices (FakeGrowth).</summary>
+        public Func<UnitInfo, GrowthInfo> Growth { get; set; } = u => new GrowthInfo { Unit = u, Stats = new StatsInfo { Hp = 6200, Atk = 4100, Def = 2300 }, LevelCap = 120 };
         public List<ItemInfo> Items { get; } = new List<ItemInfo>();
         public List<TeamInfo> Teams { get; }
         public List<MissionInfo> Missions { get; }

@@ -1,0 +1,316 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Game.Menu;
+using Game.UiKit;
+using Grpc.Core;
+
+namespace Game.Units
+{
+    /// <summary>
+    /// A page on which something grows: choose what for, see the old and the new values, tap once, watch it happen. The server says
+    /// what a step does and what is missing (its preview); here is no rule and no price. Every step goes the same way: Ask gets the preview of what is chosen, and
+    /// the main button is dull until that is there and says yes. So a tap never does something that was not on the screen.
+    /// </summary>
+    public abstract class GrowPage : MenuPage
+    {
+        /// <summary>
+        /// After the answer, in milliseconds, as measured in the recording: light from the places, a flash on the figure, the word over it, then
+        /// the values run up, one step after the other, while the figure says something.
+        /// </summary>
+        public const float Threads = 1000, Flash = 1500, WordFrom = 1400, WordTo = 3000, RunFrom = 2700, StepTime = 900, SaysFrom = 3000, SaysTo = 6000;
+        private const int MostSteps = 5;
+
+        private GrowSheet? _before;
+        private string _word = "", _says = "";
+        private float _since;
+        private int _steps, _phase, _asked;
+        private float[][] _from = Array.Empty<float[]>();
+
+        /// <summary>What is on it now. Null: the server has not said it yet.</summary>
+        protected abstract GrowSheet? Sheet();
+
+        /// <summary>What is missing, in a few words on the button. Null: it can be done.</summary>
+        protected abstract string? Missing { get; }
+
+        /// <summary>The words of the button when all is there.</summary>
+        protected abstract string Does { get; }
+
+        /// <summary>Why it does not go, with more words than the button has room for. Null: the button says it all.</summary>
+        protected virtual string? Why => null;
+
+        /// <summary>The main button, and all is there. It asks before anything is lost that cannot come back.</summary>
+        protected abstract void Do();
+
+        /// <summary>A place for material was tapped.</summary>
+        protected virtual void Choose(int place) { }
+        protected virtual void Fill() { }
+        protected virtual void Step(int way) { }
+        protected virtual void TagTapped() { }
+        protected virtual void InfoTapped() { }
+
+        /// <summary>Loads how the thing is now, and then the preview of what is chosen.</summary>
+        protected abstract Task AskAsync(Func<bool> still);
+
+        public sealed override string? Main => Missing ?? Does;
+        public sealed override bool MainReady => Missing == null;
+
+        /// <summary>The values are running: it happened a moment ago.</summary>
+        public bool Running => _before != null;
+
+        public sealed override Task LoadAsync() => AgainAsync();
+
+        /// <summary>Something else is chosen: the old preview does not count any more, and an answer to an older question is not heard.</summary>
+        protected void Again() => Desk.Load(this);
+
+        private Task AgainAsync()
+        {
+            var asked = ++_asked;
+            return AskAsync(() => asked == _asked);
+        }
+
+        public sealed override IEnumerable<Element> Parts()
+        {
+            var sheet = Sheet();
+            if (sheet == null)
+            {
+                yield return Make.Part("Coming/Name", "name-plate", "top", 40, 615, 424, 58, e => e.State = State.Loading);
+                yield return Make.Part("Coming/Values", "panel", "top", 40, 760, 520, 460, e => e.State = State.Loading);
+                yield return Make.Part("Coming/Places", "panel", "bottom", 4, 1552, 1072, 333, e => e.State = State.Loading);
+                yield break;
+            }
+            foreach (var e in Frame(sheet)) yield return e;
+            foreach (var e in Moving(sheet)) yield return e;
+            if (_before == null) yield break;
+            if (_phase == 0)
+                foreach (var e in Lights()) yield return e;
+            if (_phase == 1 || _phase == 2) yield return Make.Text("Word", "top", 90, 790, 900, 180, _word, "mainBig", "center");
+            if (_phase == 3) yield return Make.Part("Says", "speech-box", "top", 60, 1000, 960, 250, e => (e.Text, e.Text2) = (sheet.Name, _says));
+        }
+
+        public sealed override void Tapped(string id)
+        {
+            if (Running)
+            {
+                if (id == MenuFrame.Main && _since < Threads) return; // the second half of a double tap
+                // Nobody has to wait for it: any tap shows how it ends. The tap does what it says as well.
+                _before = null;
+                Show();
+            }
+            var step = id.Split('/');
+            switch (step[0])
+            {
+                case MenuFrame.Main:
+                    if (Missing == null) Do();
+                    else if (Why is { } why) Desk.Open(new MessagePopUp(Does, why, Desk.Words.Text(TextIds.Shut)));
+                    break;
+                case "Place":
+                    Choose(int.Parse(step[1]));
+                    break;
+                case "Fill":
+                    Fill();
+                    break;
+                case "Less":
+                    Step(-1);
+                    break;
+                case "More":
+                    Step(1);
+                    break;
+                case "Tag":
+                    TagTapped();
+                    break;
+                case "Info":
+                    InfoTapped();
+                    break;
+            }
+        }
+
+        public override void Tick(float milliseconds)
+        {
+            if (_before == null) return;
+            _since += milliseconds;
+            var end = Math.Max(SaysTo, RunFrom + StepTime * _steps + 200);
+            var phase = _since < Flash ? 0 : _since < RunFrom ? 1 : _since < WordTo ? 2 : _since < SaysTo ? 3 : 4;
+            var sheet = Sheet();
+            if (_since >= end || sheet == null)
+            {
+                _before = null;
+                Show();
+                return;
+            }
+            if (phase != _phase)
+            {
+                _phase = phase;
+                Show();
+                return;
+            }
+            foreach (var e in _phase == 0 ? Lights() : _since >= RunFrom ? Moving(sheet) : Array.Empty<Element>()) Change(e);
+        }
+
+        /// <summary>
+        /// It is done: the values run from how they were to how they are. before: the sheet right before the answer was put in.
+        /// steps: how many it went up, such as levels. from: the places that the material lay on.
+        /// </summary>
+        protected void Celebrate(GrowSheet before, string word, string says, int steps)
+        {
+            _before = before;
+            (_word, _says) = (word, says);
+            _steps = Math.Max(1, Math.Min(MostSteps, steps));
+            _since = 0;
+            _phase = 0;
+            _from = Enumerable.Range(0, before.Places.Length).Where(i => before.Places[i].Icon != null || before.Places[i].Card != null).Select(PlaceAt).ToArray();
+            Show();
+        }
+
+        /// <summary>
+        /// Sends a step whose preview is on the screen. The first tap wins, and what the server answers is what is shown. When something is not as it was
+        /// seen, the page asks again and the player decides anew: nothing is ever tapped for him.
+        /// </summary>
+        protected void Send<TRequest, TReply>(TRequest request, Func<Game.Net.GameConnection, TRequest, MagicOnion.UnaryResult<TReply>> call, Action<TReply> done, Action<RpcException>? refused = null)
+            where TRequest : IChangeRequest => _ = Desk.ChangeAsync(request, call, done, e =>
+            {
+                refused?.Invoke(e);
+                Again();
+                return false;
+            });
+
+        /// <summary>How far the values have run, 0 to 1: a step, a short stand, the next step.</summary>
+        private float Run
+        {
+            get
+            {
+                if (_before == null) return 1;
+                var steps = Math.Max(0, (_since - RunFrom) / StepTime);
+                var whole = (float)Math.Floor(steps);
+                return Math.Min(1, (whole + Math.Min(1, (steps - whole) / .6f)) / _steps);
+            }
+        }
+
+        private static float[] PlaceAt(int place) => new[] { 32f + 211.5f * place, 1622, 160, 160 };
+
+        private IEnumerable<Element> Frame(GrowSheet s)
+        {
+            var words = Desk.Words;
+            if (s.Element != null) yield return Make.Part("Element", "element-badge", "top", 36, 551, 54, 54, e => e.Icon = s.Element);
+            yield return Make.Text("Name", "top", s.Element != null ? 97 : 36, 551, 360, 56, s.Name, "label");
+            for (var i = 0; i < s.Lines.Length; i++)
+            {
+                var y = 615 + 68 * i;
+                var line = s.Lines[i];
+                yield return Make.Part("Line/" + i, "name-plate", "top", 40, y, 424, 58);
+                yield return Make.Text("Line/" + i + "/Name", "top", 66, y + 4, 190, 50, line.Name, "small");
+            }
+            yield return Make.Part("Info", "icon-button", "top", 606, 604, 70, 70, e => (e.Form, e.Icon) = ("round", "info"));
+            yield return Make.Text("ValuesTitle", "top", 40, 742, 520, 42, s.ValuesTitle, "rule");
+            for (var i = 0; i < s.Values.Length; i++)
+            {
+                yield return Make.Text("Value/" + i + "/Name", "top", 58, 804 + 45 * i, 150, 44, s.Values[i].Name, "label");
+                if (_before == null && s.Values[i].Then is { } then && then != s.Values[i].Now)
+                    yield return Make.Part("Value/" + i + "/Arrow", "art", "top", 380, 810 + 45 * i, 32, 32, e => (e.Art, e.Tint) = ("icon_next", "gain"));
+            }
+            if (s.PlatesTitle != null) yield return Make.Text("PlatesTitle", "top", 40, 994, 520, 42, s.PlatesTitle, "rule");
+            for (var i = 0; i < s.Plates.Length; i++)
+            {
+                var (text, then, tint) = s.Plates[i];
+                var y = 1043 + 65 * i;
+                yield return Make.Part("Plate/" + i, "name-plate", "top", 25, y, 250, 51, e => (e.Text, e.Role, e.Tint) = (text, "small", tint));
+                if (then == null) continue;
+                yield return Make.Part("Plate/" + i + "/Arrow", "art", "top", 288, y + 8, 34, 34, e => (e.Art, e.Tint) = ("icon_next", "ready"));
+                yield return Make.Part("Plate/" + i + "/Then", "name-plate", "top", 335, y, 250, 51, e => (e.Text, e.Role, e.Tint) = (then, "small", tint));
+            }
+            yield return Make.Part("Picture", "art", "top", 738, 665, 262, 314, e => (e.Art, e.Tint) = (s.Picture, s.PictureTint));
+            if (s.Tag != null) yield return Make.Part("Tag", "second-button", "top", 660, 1140, 380, 76, e => (e.Text, e.Role, e.Tint) = (s.Tag, "small", "title"));
+            if (s.HasSteps)
+            {
+                yield return Make.Part("Less", "icon-button", "bottom", 126, 1428, 124, 124, e => e.Icon = "minus");
+                yield return Make.Part("More", "icon-button", "bottom", 866, 1428, 124, 124, e => e.Icon = "plus");
+            }
+
+            yield return Make.Part("Panel", "panel", "bottom", 4, 1562, 1072, 323);
+            yield return Make.Text("PlacesTitle", "bottom", 40, 1566, 700, 48, s.PlacesTitle, "label");
+            for (var i = 0; i < s.Places.Length; i++) yield return Place(i, s.Places[i]);
+            if (s.CanFill) yield return Make.Part("Fill", "second-button", "bottom", 24, 1799, 420, 82, e => (e.Text, e.Role) = (words.Text(TextIds.Fill), "label"));
+            if (s.Cost == null) yield break;
+            yield return Make.Part("Cost", "currency-chip", "bottom", 700, 1804, 340, 64, e => (e.Icon, e.Text) = ("gold", s.Cost));
+            if (s.CostShort) yield return Make.Text("Cost/Short", "bottom", 452, 1810, 240, 52, words.Text(TextIds.NotEnough), "low", "right");
+        }
+
+        private Element Place(int index, GrowPlace place)
+        {
+            var at = PlaceAt(index);
+            var card = place.Card;
+            return Make.Part("Place/" + index, card != null ? card.Part : place.Icon != null ? "item-card" : "icon-button", "bottom", at[0], at[1], at[2], at[3], e =>
+            {
+                if (card != null)
+                {
+                    (e.Form, e.Art, e.Icon, e.Text, e.Count, e.Max) = (card.Form, card.Art, card.Icon, card.Text, card.Count, card.Max);
+                    return;
+                }
+                if (place.Icon != null)
+                {
+                    (e.Icon, e.Text, e.Tint) = (place.Icon, place.Text, place.Short ? "danger" : place.Tint ?? "edge");
+                    return;
+                }
+                (e.Icon, e.Text) = (place.Closed ? "lock" : "plus", Desk.Words.Text(place.Closed ? TextIds.Closed : TextIds.Select));
+                if (place.Closed) e.State = State.Disabled;
+            });
+        }
+
+        /// <summary>What stands behind a value: what it would be, or that it cannot be more.</summary>
+        private string? Then(GrowValue v) => _before != null ? null : v.Then is { } then && then != v.Now ? v.Write(then) : v.Full ? Desk.Words.Text(TextIds.Max) : null;
+
+        /// <summary>Everything that runs up. While nothing runs it shows how it is and how it would be.</summary>
+        private IEnumerable<Element> Moving(GrowSheet s)
+        {
+            var run = Run;
+            long At(GrowValue now, GrowValue? before) => before == null ? now.Now : before.Now + (long)Math.Round((now.Now - before.Now) * (double)run);
+            for (var i = 0; i < s.Lines.Length; i++)
+            {
+                var (y, v) = (615 + 68 * i, s.Lines[i]);
+                yield return Make.Text("Line/" + i + "/Now", "top", 226, y + 4, 212, 50, v.Write(At(v, _before?.Lines.ElementAtOrDefault(i))), "number", "right");
+                yield return Make.Text("Line/" + i + "/Then", "top", 480, y + 4, 120, 50, Then(v), v.Full ? "ready" : "gain");
+            }
+            for (var i = 0; i < s.Values.Length; i++)
+            {
+                var (y, v) = (804 + 45 * i, s.Values[i]);
+                yield return Make.Text("Value/" + i + "/Now", "top", 190, y, 178, 44, v.Write(At(v, _before?.Values.ElementAtOrDefault(i))), "number", "right");
+                yield return Make.Text("Value/" + i + "/Then", "top", 424, y, 180, 44, Then(v), v.Full ? "ready" : "gain");
+            }
+            if (s.Star is { } star)
+            {
+                yield return Make.Part("Star", "art", "top", 465, 547, 56, 56, e => (e.Art, e.Tint) = ("icon_star", "star"));
+                yield return Make.Text("Star/Now", "top", 465, 551, 56, 52, star.Write(At(star, _before?.Star)), "onStar", "center");
+                yield return Make.Text("Star/Then", "top", 530, 551, 140, 52, Then(star), "gain");
+            }
+            if (s.Level is { } level) yield return Make.Text("Level", "top", 720, 985, 300, 50, level.Write(At(level, _before?.Level)), "number", "center");
+            var full = _before == null ? s.Full : _before.Full + (s.Full - _before.Full) * run;
+            var more = _before == null ? Math.Max(0, s.FullThen - s.Full) : 0;
+            yield return Make.Part("Bar", "progress-bar", "bottom", 256, 1472, 603, 35, e => (e.Value, e.Lost, e.Max) = (Math.Min(1, full), Math.Min(1, more), s.Steps));
+            yield return Make.Text("Next", "bottom", 430, 1509, 440, 46, s.Next, "small", "right");
+            // Beside the bar, at each step that is made.
+            var running = _before != null && _since >= RunFrom && run < 1;
+            yield return Make.Text("Up", "bottom", 556, 1420, 440, 50, running ? Desk.Words.Text(TextIds.Up) : null, "ready", "right");
+        }
+
+        /// <summary>From each place that had something on it to the figure, and a ring of light when they arrive.</summary>
+        private IEnumerable<Element> Lights()
+        {
+            var (toX, toY) = (869f, 830f);
+            for (var i = 0; i < _from.Length; i++)
+                for (var tail = 0; tail < 3; tail++)
+                {
+                    var t = Math.Max(0, Math.Min(1, (_since - 60 * tail - 40 * i) / (Threads - 300)));
+                    var (x, y) = (_from[i][0] + 80, _from[i][1] + 80);
+                    // In a bow, each to another side.
+                    var bow = (float)Math.Sin(Math.PI * t) * (i % 2 == 0 ? -160 : 120);
+                    var size = t >= 1 || _since <= 0 ? 2 : 44 - 12 * tail;
+                    yield return Make.Part("Light/" + i + "/" + tail, "art", "top", x + (toX - x) * t + bow - size / 2f, y + (toY - y) * t - size / 2f, size, size, e => (e.Art, e.Tint) = ("orb_on", "ready"));
+                }
+            var flash = Math.Max(0, Math.Min(1, (_since - (Threads - 200)) / (Flash - Threads + 200)));
+            var wide = Math.Max(2, 520 * (float)Math.Sin(Math.PI * flash));
+            yield return Make.Part("Flash", "art", "top", toX - wide / 2, toY - wide / 2, wide, wide, e => (e.Art, e.Tint) = ("tap_ring", "lost"));
+        }
+    }
+}
