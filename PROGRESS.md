@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T02:30Z | T-061 second part and the review of T-028 started
+Heartbeat: 2026-12-26T02:31Z | T-050 second part: attack started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-020 battle on screen (built on the approved T-007) | worker | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
 | T-028 frame player and ArtLab (PR 79, dd36fca), fresh review running | reviewer | - | claude/T-028-frame-player | ../Gacha-RPG-T-028 |
 | T-061 weekly raid, second part | worker | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
-| T-050: rooms are on main. Second part (events and rank XP in rooms, four small findings) in work | worker | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
+| T-050: rooms are on main. Second part (events and rank XP in rooms, four fixes; PR 82, 057f797 green), fresh attack running | reviewer | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
 | T-055 part 2: story, unlocks, first session (PR 75, e58a418 green, fresh strict review running). Then part 3 | reviewer | review-T-055b | claude/T-055-story | ../Gacha-RPG-T-055-story |
 | T-075: part 1 is on main. Part 2, the battle (PR 77, 2c848b2 green), fresh review running | reviewer | - | claude/T-075-battle | ../Gacha-RPG-T-075 |
 
