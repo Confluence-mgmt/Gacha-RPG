@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T02:43Z | T-059 second part started, T-028 gets fixes from the review
+Heartbeat: 2026-12-26T02:49Z | T-040 in review, T-083 planned: real pictures out of Unity
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- Next up, one per free place: T-051 (free now), T-077 as soon as T-040 is on main, T-069 after T-055 and T-050
+- Next up, one per free place: T-051 (free now), T-077 and T-083 as soon as T-040 is on main, T-069 after T-055 and T-050
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-011 comfort settings | worker | - | claude/T-011-comfort | ../Gacha-RPG-T-011 |
-| T-040 one plain working look with parts, exchangeable later (R58; T-039 parked) | worker | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
+| T-040 plain look and parts (PR 83, de480a7 green), fresh review running | reviewer | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
 | T-020 battle on screen (built on the approved T-007) | worker | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
 | T-028 frame player and ArtLab (PR 79): review of dd36fca found six points, being fixed | worker | - | claude/T-028-frame-player | ../Gacha-RPG-T-028 |
 | T-059 public matchmaking, second part (migration 0021) | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
@@ -41,7 +41,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-083 |
+| Ticket | T-084 |
 | Ruling | R60 |
 
 ## Waiting
