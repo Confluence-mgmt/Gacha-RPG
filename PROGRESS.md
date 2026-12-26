@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T03:42Z | T-085: right folder
+Heartbeat: 2026-12-26T03:50Z | T-055 part 2 on main; Unity hangs with T-028, PR 86
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,8 @@ Enough to pick each one up again after a crash.
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-061 weekly raid part 2 (PR 85, b2de21e green), strict fresh review running | reviewer | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
 | T-050: rooms are on main. Second part (events and rank XP in rooms, four fixes; PR 82, 057f797 green), fresh attack running | reviewer | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
-| T-055 part 2 approved (PR 75, joined with main by the orchestrator), merging. Part 3 (giant drops, banners, Luck, shops, events) being built on claude/T-055-goods | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
+| T-055 parts 1 and 2 on main. Part 3 (giant drops, banners, Luck, shops, events) being built | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
+| Unity run 51890174084 (T-028) hangs. PR 86 ends such a run after 10 minutes and names the test: in review, then the cause goes to the builder of T-028 | reviewer | - | claude/T-007-hang | - |
 | T-075 parts 1 and 2 on main. Its last half (rank XP from rooms) is in PR 82 of T-050. Also: server/README lock row "A battle is won" gets rank_xp, players, energy, progress_features | - | - | - | - |
 
 ## Order into main
