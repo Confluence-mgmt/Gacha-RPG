@@ -47,6 +47,12 @@ internal static class Sample
         return (blocks[0].Groups[1].Value, blocks[1].Groups[1].Value);
     }
 
+    private static string Plain(string id, int stars, string tier, string more = "") => $$"""
+        { "id": "{{id}}", "stars": {{stars}}, "tier": "{{tier}}", "element": "water", "race": "spirit", "damageType": "magic", "role": "supporter", "movement": "dash",
+          "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "s_f01", "arts": "a_f01", {{more}}"passives": ["p_f01a"], "criticalChanceBp": 500,
+          "slots": [{ "type": "magic", "start": 5, "max": 5 }, { "type": "heal", "start": 3, "max": 5 }, { "type": "support", "start": 2, "max": 4 }] }
+        """;
+
     private static ConfigFiles BuildFull()
     {
         const string Art = "\"art\": { \"placeholder\": true }";
@@ -56,11 +62,12 @@ internal static class Sample
                 { "units": [{{SpecExamples.Unit}},
                 { "id": "u_gen", "stars": 5, "tier": "star5", "element": "water", "race": "spirit", "damageType": "magic", "role": "supporter", "movement": "ranged",
                   "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "s_f01", "arts": "a_f01", "passives": ["p_gen"], "gauge": "no_ailment", "criticalChanceBp": 500,
-                  "slots": [{ "type": "magic", "start": 5, "max": 5 }, { "type": "heal", "start": 3, "max": 5 }, { "type": "support", "start": 2, "max": 4 }] }] }
+                  "slots": [{ "type": "magic", "start": 5, "max": 5 }, { "type": "heal", "start": 3, "max": 5 }, { "type": "support", "start": 2, "max": 4 }] },
+                {{Plain("u_other", 5, "ascended", "\"trueArts\": \"t_f01\", \"superArts\": \"x_f01\", ")}}, {{Plain("u_four", 4, "star4")}}] }
                 """)
             .With("banners", $$"""
-                { "banners": [{{SpecExamples.Banner.TrimEnd()[..^1]}}, "endsAt": "2027-04-01T04:00:00Z" },
-                { "id": "ba_02", "kind": "standard", "pool": ["u_gen"], "ratesBp": { "star5": 1000, "star4": 9000 }, "softFrom": 60, "softStepBp": 600, "hardAt": 70,
+                { "banners": [{{SpecExamples.Banner.TrimEnd()[..^1]}}, "pool": ["u_other", "u_gen", "u_four"], "endsAt": "2027-04-01T04:00:00Z" },
+                { "id": "ba_02", "kind": "standard", "pool": ["u_gen", "u_four"], "ratesBp": { "star5": 1000, "star4": 9000 }, "softFrom": 60, "softStepBp": 600, "hardAt": 70,
                   "featuredShareBp": 0, "carryGroup": "standard", "crystalsSingle": 5, "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star4" }] }
                 """)
             .With("skills", $$"""

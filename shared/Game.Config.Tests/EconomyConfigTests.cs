@@ -108,7 +108,7 @@ public class EconomyConfigTests
     public void AUnitNeedsNoFragmentForAStepItNeverTakes()
     {
         var problems = new ConfigValidator().Check(Sample.Changed("growth", r => r["steps"]![2]!["costs"]![0] = JToken.Parse("""{ "kind": "material", "count": 5, "ofUnit": true }""")));
-        Assert.Equal(["u_fire_attacker_01"], problems.Where(p => p.Reason.Contains("has no fragment", StringComparison.Ordinal)).Select(p => p.Id));
+        Assert.Equal(["u_fire_attacker_01", "u_other"], problems.Where(p => p.Reason.Contains("has no fragment", StringComparison.Ordinal)).Select(p => p.Id));
     }
 
     /// <summary>A mark that is not true any more would hide the day on which the last source goes away.</summary>

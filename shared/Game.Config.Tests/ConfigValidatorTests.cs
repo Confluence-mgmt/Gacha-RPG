@@ -175,10 +175,10 @@ public class ConfigValidatorTests
         ["drop chances above the whole"] = () => Row("drops", "dr_01", "add up to 10001, not 10000", r => r["entries"]!.Last!["chanceBp"] = 7001),
         ["banner rates below the whole"] = () => Row("banners", "banner_launch_limited", "add up to 9999, not 10000", r => r["ratesBp"]!["star4"] = 9299),
         ["featured with a share of 0"] = () => Row("banners", "banner_launch_limited", "", r => r["featuredShareBp"] = 0) with { File = "units", Id = "u_fire_attacker_01", Reason = "nobody can earn it" },
-        ["pool of a tier with rate 0"] = () => Row("banners", "ba_02", "", r => r["ratesBp"] = new JObject { ["star5"] = 0, ["star4"] = 10000 }) with { File = "units", Id = "u_gen", Reason = "nobody can earn it" },
+        ["pool of a tier with rate 0"] = () => Row("banners", "ba_02", "", r => r["ratesBp"] = new JObject { ["star5"] = 0, ["star4"] = 10000 }).Also("banners", r => r["banners"]![0]!["pool"] = new JArray("u_other", "u_four")) with { File = "units", Id = "u_gen", Reason = "nobody can earn it" },
         ["nobody can earn the material"] = () => Case("growth", "ma_02", "nobody can earn it", r => ((JArray)r["materials"]!).Add(Material("ma_02"))),
         ["nobody can use the material"] = () => Case("growth", "ma_02", "nobody can use it", r => ((JArray)r["materials"]!).Add(Material("ma_02"))),
-        ["a recipe that nobody can pay"] = () => Case("stages", "-", "", NoDrops).Also("shop", r => r["items"] = new JArray()) with { File = "equipment", Id = "eq_01", Reason = "nobody can earn it" },
+        ["a recipe that nobody can pay"] = () => Case("stages", "-", "", NoDrops).Also("shop", r => r["shops"] = new JArray()) with { File = "equipment", Id = "eq_01", Reason = "nobody can earn it" },
         ["nobody can earn the currency"] = () => Row("shop", "gold", "nobody can earn it", r => r.Remove("unearnable")),
         ["nobody can use the currency"] = () => Row("shop", "arena_medal", "nobody can use it", r => r.Remove("unspendable")),
 
@@ -287,8 +287,8 @@ public class ConfigValidatorTests
         ["banner pool"] = () => Row("banners", "banner_launch_limited", "unit \"u_gone\"", r => r["pool"] = new JArray("u_gone")),
         ["drop reward"] = () => Row("drops", "dr_01", "equipment \"eq_gone\"", r => r["entries"]![0]!["reward"]!["id"] = "eq_gone"),
         ["growth cost"] = () => Row("growth", "gr_01", "material \"ma_gone\"", r => r["costs"]![0]!["id"] = "ma_gone"),
-        ["shop price"] = () => Row("shop", "sh_01", "currency \"silver\"", r => r["price"]!["id"] = "silver"),
-        ["shop reward"] = () => Row("shop", "sh_01", "material \"ma_gone\"", r => r["reward"]!["id"] = "ma_gone"),
+        ["shop price"] = () => Case("shop", "li_01", "currency \"silver\"", r => r["shops"]![0]!["lines"]![0]!["price"]![0]!["id"] = "silver"),
+        ["shop reward"] = () => Case("shop", "li_01", "material \"ma_gone\"", r => r["shops"]![0]!["lines"]![0]!["gives"]![0]!["id"] = "ma_gone"),
         ["mission reward"] = () => Row("missions", "mi_01", "currency \"silver\"", r => r["rewards"]![0]!["id"] = "silver"),
         ["arena reward"] = () => Row("arena", "ar_01", "currency \"silver\"", r => r["rewards"]![0]!["id"] = "silver"),
         ["event stage"] = () => Row("events", "ev_01", "stage \"st_gone\"", r => r["stages"]![0]!["stage"] = "st_gone"),
@@ -442,12 +442,12 @@ public class ConfigValidatorTests
         Assert.All(problems, p => Assert.NotEmpty(p.Reason));
     }
 
-    /// <summary>The table of section 11.1, without energy (energy.json) and what an event brings for itself.</summary>
+    /// <summary>The table of section 11.1, without energy (energy.json). Each event brings a currency of its own.</summary>
     [Fact]
     public void EverythingCountableIsListed()
     {
         var tables = ConfigLoader.Load(Sample.Shipped).Tables;
-        Assert.Equal(["ArenaMedal arena_medal", "Crystals crystals", "DupeToken dupe_token", "Gold gold", "GuildMark guild_mark", "Soul soul"],
+        Assert.Equal(["ArenaMedal arena_medal", "Crystals crystals", "DupeToken dupe_token", "Event market_bell", "Gold gold", "GuildMark guild_mark", "Soul soul"],
             tables.CurrencyTable.All.Select(c => $"{c.Kind} {c.Id}").Order(StringComparer.Ordinal));
         Assert.Equal(["BreakStone 1", "Boost 6", "Enhance 2", "EquipmentBreakStone 5", "Evolution 15", "Fragment 3", "RaidCore 1", "Xp 7"],
             tables.MaterialTable.All.GroupBy(m => m.Kind).Select(g => $"{g.Key} {g.Count()}").OrderBy(line => line == "BreakStone 1" ? "" : line, StringComparer.Ordinal));
@@ -466,7 +466,7 @@ public class ConfigValidatorTests
         One("ma_02", "nobody can earn it: ", Cases["nobody can earn the material"]().Files);
         One("ma_02", "nobody can use it: ", Cases["nobody can use the material"]().Files);
         One("gr_01", "points at material \"ma_gone\", which does not exist", Cases["growth cost"]().Files);
-        One("sh_01", "points at material \"ma_gone\", which does not exist", Cases["shop reward"]().Files);
+        One("li_01", "points at material \"ma_gone\", which does not exist", Cases["shop reward"]().Files);
     }
 
     /// <summary>A recipe that somebody can pay gives its item, and copies of any unit that somebody can have give tokens.</summary>
