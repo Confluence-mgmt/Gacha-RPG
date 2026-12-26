@@ -128,6 +128,7 @@ tokens, 3 slots, 10 breaks of 3%, 10 levels, 60% and 80%. From ruling R42: slots
 | `limit` | 999,999 of everything, 999,999,999 gold |
 | `equipment.rules.stars` levels | level 1 has 55% of the stats and 73% of the strength, each level 5 and 3 points more |
 | their prices, for level L with 3, 4 or 5 stars (n = L - 1, times 1, 2 or 3) | n `enhance_small`, 500 x n gold, from level 7 on also n - 5 `enhance_large` |
+| `equipment.rules.stars` `sellGold` | 100, 300 and 1,000 gold for 3, 4 and 5 stars, whatever its level. Never less with more stars, and below the gold for which the same item can be made or bought. `SellTests.NoGoldMine` holds it against the gold stage |
 | `mostCraftedAtOnce` | 1 |
 | the five `eq_worn_...` and their recipes | smaller copies of our own items, 10 `enhance_small` and 5,000 gold each. After chapter 1: spec 8 |
 

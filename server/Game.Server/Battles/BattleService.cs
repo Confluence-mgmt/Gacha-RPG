@@ -107,12 +107,12 @@ public sealed class BattleService(
             await store.EndAsync(change, request, battle.Token, won ? Ends.Won : Ends.Lost, verdict.Replayed);
             if (!won) return new() { Result = BattleResult.Lost };
             var stage = verdict.Config!.Tables.StageTable.FindById(battle.Stage);
-            var (received, units, loot) = await rewards.GiveAsync(change, request, Finish, new(
+            var (received, units, loot, sold) = await rewards.GiveAsync(change, request, Finish, new(
                 battle.Token, stage, verdict.Config, battle.Units, battle.StartedAt, verdict.Replayed!.Falls, verdict.Replayed.End));
             // Last, when the win is written down: so what it opens together with a new rank is found. Ruling R57.
             var wonBefore = await WonBefore.AskAsync(change, battle.Stage);
             var rank = await ranks.EarnAsync(change, wonBefore ? battle.Paid : stage.Energy);
-            return new() { Result = BattleResult.Won, Received = received, Units = units, Loot = loot, Rank = rank, FreeAgain = wonBefore && battle.Paid < stage.Energy };
+            return new() { Result = BattleResult.Won, Received = received, Units = units, Loot = loot, Sold = sold, Rank = rank, FreeAgain = wonBefore && battle.Paid < stage.Energy };
         });
     }
 

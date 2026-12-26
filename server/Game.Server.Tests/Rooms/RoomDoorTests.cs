@@ -202,6 +202,18 @@ public sealed class RoomDoorTests(PostgresFixture postgres)
         await bob.DoAsync(hub => hub.Join(bob.Code(" " + code.ToLowerInvariant())));
     }
 
+    /// <summary>Many at once, before the first of them has its answer: no more answers than one after the other.</summary>
+    [Fact]
+    public async Task TryingManyCodesAtOnceGivesNoMoreAnswers()
+    {
+        await using var server = await RoomServer.StartAsync(postgres, ("Rooms:WrongCodes", "4"), ("Rooms:MessagesPerSecond", "1000"));
+        var eve = await server.PlayerAsync();
+        var phone = server.Keeper.Phones.Single();
+        var answers = (await Task.WhenAll(Enumerable.Range(0, 30).Select(_ => Task.Run(() => server.Keeper.JoinAsync(phone, eve.Code("ZZZZZ2"), default))))).ToList();
+        for (var i = 0; i < 5; i++) answers.Add(await server.Keeper.JoinAsync(phone, eve.Code("ZZZZZ2"), default));
+        Assert.Equal((4, 31), (answers.Count(answer => answer == RoomsErrorCodes.NoRoom), answers.Count(answer => answer == ErrorCodes.TooManyRequests)));
+    }
+
     [Fact]
     public async Task NobodyBringsUnitsOfOthers()
     {

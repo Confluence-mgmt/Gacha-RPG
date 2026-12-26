@@ -106,7 +106,9 @@ namespace Game.FramePlayer.ArtLab
         {
             // One unit of the scene is 100 units of the canvas, which is at least 1080 x 1920 (SceneFrame.CanvasSize).
             var canvas = SceneFrame.CanvasSize / 100;
-            _frame.Camera.orthographicSize = Mathf.Max(canvas.y, canvas.x / _frame.Camera.aspect) / 2;
+            var aspect = _frame.Camera.aspect;
+            // Without a screen it can be 0, and an endless picture is no size.
+            _frame.Camera.orthographicSize = (aspect > 0 ? Mathf.Max(canvas.y, canvas.x / aspect) : canvas.y) / 2;
             _frame.Camera.backgroundColor = State.LightGround ? Light : Dark;
             _line.color = State.LightGround ? Dark : Light;
             _stage.localScale = Vector3.one * (float)State.Scale;
