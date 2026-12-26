@@ -3,7 +3,7 @@
 # SERVER_PART is server-1, server-2 or anything else for all. The second part is "not in the first", so no test is in neither.
 set -euo pipefail
 . scripts/check.d/lib.sh
-if [ -n "${GITHUB_ACTIONS:-}" ] && [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then bash server/install-postgres.sh; fi
+. scripts/check.d/postgres.sh
 first= second=
 for folder in Admin Battles Matching Privacy Rooms Social; do # about half of the time. Move one when a part takes too long
   first+="|FullyQualifiedName~Game.Server.Tests.$folder." second+="&FullyQualifiedName!~Game.Server.Tests.$folder."

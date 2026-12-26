@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Game.Contracts;
+using Grpc.Core;
+
+namespace Game.Net
+{
+    /// <summary>A request that changes something and has no answer yet. The bytes are what was sent the first time.</summary>
+    public sealed class WaitingRequest
+    {
+        public WaitingRequest(Guid id, Guid player, string call, byte[] bytes, long firstSentMs)
+        {
+            Id = id;
+            Player = player;
+            Call = call;
+            Bytes = bytes;
+            FirstSentMs = firstSentMs;
+        }
+
+        public Guid Id { get; }
+        public Guid Player { get; }
+
+        /// <summary>Such as "/IDailyService/Open".</summary>
+        public string Call { get; }
+
+        public byte[] Bytes { get; }
+
+        /// <summary>By the phone's clock, in milliseconds since 1970, UTC.</summary>
+        public long FirstSentMs { get; }
+    }
+
+    /// <summary>
+    /// Keeps each request on the phone until its answer is there, one file each, so that also a crash or an empty battery between
+    /// question and answer loses nothing. The rules are those of server/README.md, "What the app must do".
+    /// </summary>
+    public sealed class WaitingRequests
+    {
+        /// <summary>The server knows an id for 7 days. After that a repeat would count as new.</summary>
+        public static readonly TimeSpan Longest = TimeSpan.FromDays(1);
+
+        private const string Format = "waiting-1";
+        private const string Ending = ".request";
+
+        private readonly string _folder;
+        private readonly string _appVersion;
+        private readonly Func<long> _nowMs;
+        private readonly Action<string> _report;
+        private readonly Dictionary<Guid, WaitingRequest> _waiting = new Dictionary<Guid, WaitingRequest>();
+
+        public WaitingRequests(string folder, string appVersion, Func<long> nowMs, Action<string> report)
+        {
+            _folder = folder;
+            _appVersion = appVersion;
+            _nowMs = nowMs;
+            _report = report;
+            Try("read", () =>
+            {
+                if (!Directory.Exists(_folder)) return;
+                foreach (var file in Directory.GetFiles(_folder))
+                {
+                    var request = file.EndsWith(Ending, StringComparison.Ordinal) ? Read(file) : null;
+                    if (request != null) _waiting[request.Id] = request;
+                    else Try("remove", () => File.Delete(file));
+                }
+            });
+        }
+
+        /// <summary>Call it before the first try. With an id that waits already it gives back that one: only its bytes may be sent.</summary>
+        public WaitingRequest Keep(Guid id, Guid player, string call, byte[] bytes)
+        {
+            if (id == Guid.Empty) throw new ArgumentException(call + " has no request id");
+            if (_waiting.TryGetValue(id, out var known))
+            {
+                if (known.Call != call || !known.Bytes.AsSpan().SequenceEqual(bytes))
+                    throw new InvalidOperationException(call + ": a new request needs a new request id");
+                if (!IsTooOld(known.FirstSentMs, _nowMs())) return known;
+                // The same words as the server's, because the same follows: drop it and ask for the state again.
+                Done(known);
+                throw new RpcException(new Status(StatusCode.AlreadyExists, ErrorCodes.RequestIdReused));
+            }
+            var request = new WaitingRequest(id, player, call, bytes, _nowMs());
+            _waiting.Add(id, request);
+            // A full phone must not stop the game: then it waits only as long as the app runs.
+            Try("keep", () => Write(request));
+            return request;
+        }
+
+        /// <summary>There is an answer, whatever it says.</summary>
+        public void Done(WaitingRequest request)
+        {
+            _waiting.Remove(request.Id);
+            Try("remove", () => File.Delete(PathOf(request.Id)));
+        }
+
+        /// <summary>What to send again for this player, the oldest first. What may not be sent any more is dropped here.</summary>
+        public IReadOnlyList<WaitingRequest> For(Guid player)
+        {
+            foreach (var request in _waiting.Values.ToArray())
+                if (request.Player != player || IsTooOld(request.FirstSentMs, _nowMs())) Done(request);
+            return _waiting.Values.OrderBy(r => r.FirstSentMs).ToArray();
+        }
+
+        /// <summary>From the future counts as too old: somebody turned the clock back, so nobody knows how old it is.</summary>
+        public static bool IsTooOld(long firstSentMs, long nowMs) =>
+            nowMs < firstSentMs || nowMs - firstSentMs > (long)Longest.TotalMilliseconds;
+
+        private string PathOf(Guid id) => Path.Combine(_folder, id.ToString("N") + Ending);
+
+        private void Write(WaitingRequest request)
+        {
+            Directory.CreateDirectory(_folder);
+            var path = PathOf(request.Id);
+            // Under another name first: what has the right name is whole.
+            using (var file = new FileStream(path + ".new", FileMode.Create))
+            {
+                using var writer = new BinaryWriter(file);
+                writer.Write(Format);
+                writer.Write(_appVersion);
+                writer.Write(request.Id.ToByteArray());
+                writer.Write(request.Player.ToByteArray());
+                writer.Write(request.FirstSentMs);
+                writer.Write(request.Call);
+                writer.Write(request.Bytes.Length);
+                writer.Write(request.Bytes);
+                writer.Flush();
+                file.Flush(true);
+            }
+            File.Move(path + ".new", path);
+        }
+
+        /// <summary>Null: broken, or from another version of the app, whose bytes the server may read differently.</summary>
+        private WaitingRequest? Read(string path)
+        {
+            try
+            {
+                using var file = File.OpenRead(path);
+                using var reader = new BinaryReader(file);
+                if (reader.ReadString() != Format || reader.ReadString() != _appVersion) return null;
+                var id = new Guid(reader.ReadBytes(16));
+                var player = new Guid(reader.ReadBytes(16));
+                var sent = reader.ReadInt64();
+                var call = reader.ReadString();
+                var length = reader.ReadInt32();
+                return length == file.Length - file.Position && length >= 0
+                    ? new WaitingRequest(id, player, call, reader.ReadBytes(length), sent)
+                    : null;
+            }
+            catch (Exception e) when (e is IOException || e is ArgumentException || e is FormatException) { return null; }
+        }
+
+        private void Try(string what, Action action)
+        {
+            try { action(); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { _report($"could not {what} a waiting request: {e.GetType().Name}"); }
+        }
+    }
+}
