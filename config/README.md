@@ -131,6 +131,41 @@ tokens, 3 slots, 10 breaks of 3%, 10 levels, 60% and 80%. From ruling R42: slots
 | `mostCraftedAtOnce` | 1 |
 | the five `eq_worn_...` and their recipes | smaller copies of our own items, 10 `enhance_small` and 5,000 gold each. After chapter 1: spec 8 |
 
+## Story, daily stages and the first session
+
+- `stages.story`: `chapter` and `number` are its place, `hardOf` the Normal stage it is the Hard one of, `after` all stages that have to be won before.
+  `goals`: `count` is what is counted (`falls`, `time_ms`, `units`), met with `most` or less, paid once.
+- `stages.daily`: an `element` that is open on its days (`rules.week`), or none: every day. `rules.unlocks`: all that stands in a row is needed.
+- `stages.luckTable`: what a Luck slot rolls. `mainItem`: what comes for sure after enough clears without it. It has to be on one line of `drops`.
+- **Never use the id of a stage again, or within a stage that of a goal:** players have won it and were paid for it.
+- The validator refuses a story with a hole: a number, chapter or stage before that is missing, a circle, a feature that never opens, a day without a
+  stage, a first session in which a player would stand without XP, without an item for each starter, or before a closed stage.
+- `regions.ages`: the first year of each band. Never below 13, 16 and 18 (spec 18.4).
+- `combat.difficulty.points`: between the rows of section 6.10 stand rows of ours, on the same curve (unit) and on the straight line between two of them (damage).
+
+**From the spec** (5.1, 5.2, 12, 18.4 and `docs/DESIGN_ADDON.md`): 3 chapters of 10 stages, Normal and Hard, three
+goals of one crystal, what opens when, a choice of three, a free 10+1 that can be drawn again 10 times,
+one element each weekday and all on the weekend, gold, XP and items every day, 13, 16 and 18.
+
+**Ours, start values:**
+
+| Where | What |
+|---|---|
+| Fights | Stages of a chapter with the same level are the same fight for now, only 1-1, 1-2 and each tenth one differ |
+| `level` | chapter 1 from 1 to 15, 2 from 20 to 35, 3 from 40 to 60. Hard 30 and 35, 45 and 50, 65 and 70. Daily 15, 35 and 60 |
+| `energy` | Normal 5 to 10, Hard 10 to 12, daily 10 |
+| `after` for Hard | the last Normal stage of its chapter and the Hard one before it |
+| `goals` | nobody falls, the target time of the fight, at most 3 units |
+| `week` | Monday fire, water, earth, light, Friday dark |
+| `contentBp` | one for each level, found with the balance tool: the kits are strong for low levels. It weakens both sides, and the tool makes up for it in the power of the enemies |
+| Health shares, breaks and bodies of the new enemies | those of the first fight, the story bosses with 24,000 break and a big attack of 35% (spec 6.10) |
+| `drops` | XP: half a level band for one unit each win. Gold 500 + 100 for each level, twice as much in one of five. One `eq_worn_...` in one of ten wins, on each tenth stage it is the `mainItem`. Luck slots give half of it |
+| 1-1 | surely XP, a Worn Clapper Spear and a Worn Storm Glass, so that each starter can grow and wear something |
+| Daily | XP: 2.5 to 2.6 times that of a story stage of its level. Gold: 2.75 times at I, 3.4 at II, 5.6 at III. Items: 8 times the `enhance_small` at I, 16 at II and III, at III with `enhance_large` as well. A Luck slot gives a fifth. Or 3 to 5 materials of the element and `xp_...` of it |
+| Starters | `u01`, `u02`, `u04`. **For now:** the five units there are are all Ascended ones. The spec wants others |
+| `freeSummon` | the five units with the same chance, all Ascended. **For now**, for the same reason |
+| `ages.oldest` | 120. Above it is a typing mistake |
+
 Left out on purpose, because they only compare with another game: 1.3 for a Broken target, 20 auto rules, 8 to 10 gauge a second.
 
 ## Player ranks
@@ -156,7 +191,7 @@ Left out on purpose, because they only compare with another game: 1.3 for a Brok
 ## Adding things
 
 - A row: write it in its file. An action needs `"art": { "placeholder": true }` until its picture exists. Something nobody can
-  get yet needs `"unearnable": "why"`. It needs a name in `strings/names.en.json` too, under `item.` and its id (units come later). A unit that leaves the banners gets that too.
+  get yet needs `"unearnable": "why"`. It needs a name in `strings/names.en.json` too, under `item.` and its id (units come later), a stage under `stage.`, a chapter under `chapter.`. A unit that leaves the banners gets that too.
 - **Never delete a row that a live version had, and never use its id for something else:** no unit, item, material, currency or recipe. Players own
   them and have paid with them. Without the row of a unit or an item the server cannot show the box of anybody who has one, a material or
   currency would lie in the wallet without a use, and the first deliveries of a recipe could not be repeated. Mark it `unearnable` or `unspendable`

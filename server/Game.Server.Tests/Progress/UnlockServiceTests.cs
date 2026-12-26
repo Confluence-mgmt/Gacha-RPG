@@ -246,10 +246,10 @@ public sealed class UnlockServiceTests : IClassFixture<ProgressServer>
 public sealed class ProgressStartTests(PostgresFixture postgres)
 {
     [Fact]
-    public async Task TheServerStartsWithTheConfigOfToday()
+    public async Task AVersionWithoutAStoryClosesIt()
     {
         var log = new LogCatcher();
-        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log);
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), log, TestConfig.With(("stages", TestConfig.WithoutStory(TestConfig.Shipped).Text("stages")!)));
         Assert.Contains(log.Lines, line => line.StartsWith("Error The story is closed and no battle begins, because the config does not have: chapter, hardOf, after and goals", StringComparison.Ordinal));
         using var walker = new Walker(server, await server.NewPlayerAsync());
         await BoxSamples.RefusedAsync(ProgressErrorCodes.Closed, () => walker.LookAsync());

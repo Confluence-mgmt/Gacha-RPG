@@ -168,7 +168,7 @@ public class ConfigValidatorTests
         ["broken link"] = () => Row("units", "u_fire_attacker_01", "skill \"s_gone\", which does not exist", r => r["skill"] = "s_gone"),
         ["drop chances do not add up"] = () => Row("drops", "dr_01", "add up to 9999, not 10000", r => r["entries"]![0]!.Parent!.Last!["chanceBp"] = 6999),
         ["banner rates do not add up"] = () => Row("banners", "banner_launch_limited", "add up to 10001, not 10000", r => r["ratesBp"]!["star4"] = 9301),
-        ["nobody can earn the item"] = () => Case("stages", "-", "", r => r["stages"]![0]!["drops"] = new JArray()).Also("equipment", r => r["recipes"] = new JArray()) with { File = "equipment", Id = "eq_01", Reason = "nobody can earn it" },
+        ["nobody can earn the item"] = () => Case("stages", "-", "", NoDrops).Also("equipment", r => r["recipes"] = new JArray()) with { File = "equipment", Id = "eq_01", Reason = "nobody can earn it" },
         ["nobody can earn the unit"] = () => Case("banners", "-", "", r => r["banners"] = new JArray()) with { File = "units", Id = "u_fire_attacker_01", Reason = "nobody can earn it" },
         ["action without art"] = () => Row("skills", "s_f01", "no art", r => r.Remove("art")),
 
@@ -178,7 +178,7 @@ public class ConfigValidatorTests
         ["pool of a tier with rate 0"] = () => Row("banners", "ba_02", "", r => r["ratesBp"] = new JObject { ["star5"] = 0, ["star4"] = 10000 }) with { File = "units", Id = "u_gen", Reason = "nobody can earn it" },
         ["nobody can earn the material"] = () => Case("growth", "ma_02", "nobody can earn it", r => ((JArray)r["materials"]!).Add(Material("ma_02"))),
         ["nobody can use the material"] = () => Case("growth", "ma_02", "nobody can use it", r => ((JArray)r["materials"]!).Add(Material("ma_02"))),
-        ["a recipe that nobody can pay"] = () => Case("stages", "-", "", r => r["stages"]![0]!["drops"] = new JArray()).Also("shop", r => r["items"] = new JArray()) with { File = "equipment", Id = "eq_01", Reason = "nobody can earn it" },
+        ["a recipe that nobody can pay"] = () => Case("stages", "-", "", NoDrops).Also("shop", r => r["items"] = new JArray()) with { File = "equipment", Id = "eq_01", Reason = "nobody can earn it" },
         ["nobody can earn the currency"] = () => Row("shop", "gold", "nobody can earn it", r => r.Remove("unearnable")),
         ["nobody can use the currency"] = () => Row("shop", "arena_medal", "nobody can use it", r => r.Remove("unspendable")),
 
@@ -273,7 +273,7 @@ public class ConfigValidatorTests
         ["a fragment that no step costs"] = () => Row("growth", "giant_water_fragment", "nobody can use it", r => r.Remove("unspendable")).Also("units", r => r["units"]![1]!["fragment"] = "giant_water_fragment"),
         ["goods of an element that no unit has"] = () => Row("growth", "xp_dark", "nobody can use it", r => r.Remove("unspendable")),
         ["goods that a step costs only for an element that no unit has"] = () => Row("growth", "small_dark", "nobody can use it", r => r.Remove("unspendable")).Also("growth", ByElement),
-        ["a recipe of which only one good can be earned"] = () => Case("stages", "-", "", r => r["stages"]![0]!["drops"] = new JArray())
+        ["a recipe of which only one good can be earned"] = () => Case("stages", "-", "", NoDrops)
             .Also("equipment", r => ((JArray)r["recipes"]![0]!["costs"]!).Add(JToken.Parse("""{ "kind": "currency", "id": "gold", "count": 1 }"""))) with
         { File = "equipment", Id = "eq_01", Reason = "nobody can earn it" },
 
@@ -428,6 +428,12 @@ public class ConfigValidatorTests
         var text = Sample.Full.Text(file)!;
         Assert.Contains(from, text);
         return new(file, "-", "not readable as JSON", Sample.Full.With(file, text.Replace(from, to)));
+    }
+
+    private static void NoDrops(JObject stages)
+    {
+        stages["stages"]![0]!["drops"] = new JArray();
+        ((JObject)stages["stages"]![0]!).Remove("luckTable");
     }
 
     public static TheoryData<string> CaseNames => new(Cases.Keys);
@@ -695,6 +701,10 @@ public class ConfigValidatorTests
             Flatten("status." + id, effect, found);
         }
 
+        // Between the rows of the spec stand some of ours: LevelsBetweenThoseOfTheSpec.
+        const string points = "combat.difficulty.points";
+        var levels = ((string)SpecNumbers[points]!).Split(' ').Select(row => row.Split('>')[0]).ToHashSet();
+        found[points] = string.Join(" ", ((string)found[points]!).Split(' ').Where(row => levels.Contains(row.Split('>')[0])));
         foreach (var (key, value) in SpecNumbers)
         {
             Assert.True(found.TryGetValue(key, out var actual), key + " is missing");
