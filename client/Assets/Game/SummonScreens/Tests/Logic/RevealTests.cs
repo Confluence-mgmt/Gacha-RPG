@@ -290,7 +290,7 @@ namespace Game.SummonScreens.Tests
             menu.Pass(300);
             if (menu.Desk.PopUp is MessagePopUp lost)
             {
-                StringAssert.StartsWith("Your last summon got no answer in time.", lost.Says);
+                StringAssert.StartsWith("We cannot tell whether that went through.", lost.Says);
                 Assert.AreEqual(1, Directory.GetFiles(_folder).Length);
                 menu.Tap("Close");
                 menu.Pass(300);

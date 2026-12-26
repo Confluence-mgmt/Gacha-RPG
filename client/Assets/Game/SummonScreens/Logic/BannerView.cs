@@ -263,12 +263,9 @@ namespace Game.SummonScreens
             }, refused =>
             {
                 if (PullsBefore.NeverHappened(refused)) _memory.Forget(kept.Request.RequestId);
-                // The phone itself gave up on asking again. Nobody knows yet what became of it: the page finds out when this is closed.
-                var lost = ServerFaults.CodeOf(refused) == ErrorCodes.RequestIdReused;
-                if (lost) Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.LostTitle), Desk.Words.Text(TextIds.Lost), Desk.Words.Text(Menu.TextIds.Close)));
                 Desk.Load(this);
-                return lost;
-            });
+                return false;
+            }, () => _later = true); // nobody knows yet what became of it: the page finds out when the message of the frame is closed
         }
 
         private void Turn(int way)
