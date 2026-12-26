@@ -81,6 +81,7 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal((BattleResult.Lost, 0, 0, 0), (answer.Result, answer.CostBack, answer.Received.Lines.Length, answer.Units.Length));
         Assert.Equal((BattleSamples.Purse - 11, 0, 0), (await fighter.GoldAsync(), await fighter.HeldAsync("ma_tooth"), await fighter.HeldAsync("crystals_free")));
         Assert.Empty(Knobs.Of(fighter.Id).Wins);
+        Assert.Equal((null, false, 0), (answer.Rank, answer.FreeAgain, await ScalarAsync<long>(_server.Database, "SELECT count(*) FROM rank_xp WHERE player_id = @me", ("me", fighter.Id))));
         await BoxSamples.RefusedAsync(BattleErrorCodes.Over, () => fighter.GiveUpAsync(info.Token)); // so there is no way to get it back
         Assert.Equal(BattleSamples.Purse - 11, await fighter.GoldAsync());
         Assert.NotEqual(info.Seed, (await fighter.StartAsync("st_giant")).Seed); // it was paid for
