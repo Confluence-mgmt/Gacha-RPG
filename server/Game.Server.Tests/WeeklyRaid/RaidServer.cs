@@ -111,9 +111,9 @@ internal sealed class RaidServer(RoomServer rooms) : IAsyncDisposable
     public static async Task<RaidServer> StartAsync(PostgresFixture postgres, ILoggerProvider? log = null) => await OnAsync(await postgres.NewDatabaseAsync(), log);
 
     /// <param name="like">Another server on the same database, with the same time. Null: the first one.</param>
-    public static async Task<RaidServer> OnAsync(string database, ILoggerProvider? log = null, RaidServer? like = null)
+    public static async Task<RaidServer> OnAsync(string database, ILoggerProvider? log = null, RaidServer? like = null, params (string Name, string Value)[] more)
     {
-        var server = new RaidServer(await RoomServer.OnAsync(database, log, Content, (Setting, "spec")));
+        var server = new RaidServer(await RoomServer.OnAsync(database, log, [Content, (Setting, "spec"), .. more]));
         if (like is not null) server.Clock.Now = like.Clock.Now;
         var now = server.Clock.Now!.Value;
         server.Knobs.Plan = _ => PlanAt(now); // from now on time goes on only when a test says so
@@ -138,6 +138,12 @@ internal sealed class RaidServer(RoomServer rooms) : IAsyncDisposable
     {
         using var phone = rooms.Server.Connect(player.Account.Token);
         return await phone.Service<IWeeklyRaidService>().GetWeeklyRaid();
+    }
+
+    public async Task<WeeklyRaidRanking> RankingAsync(RoomPlayer player, WeeklyRaidRankingBy by = WeeklyRaidRankingBy.Damage, bool lastWeek = false)
+    {
+        using var phone = rooms.Server.Connect(player.Account.Token);
+        return await phone.Service<IWeeklyRaidService>().GetWeeklyRaidRanking(new() { By = by, LastWeek = lastWeek });
     }
 
     /// <summary>What a room asks before anybody pays.</summary>

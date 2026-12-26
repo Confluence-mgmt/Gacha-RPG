@@ -255,7 +255,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         playing.IsOver = true;
         var (order, fight) = (playing.Paid.Order, playing.Paid.Fight);
         return new(new(order.FightId, fight.IsWon ? RoomEnds.Won : RoomEnds.Lost, fight.Tick, fight.Hash,
-            [.. order.Fighters.Select(one => new FighterReport(one.Player, fight.HasLeft(one.Seat), fight.Acted(one.Seat)))]));
+            [.. order.Fighters.Select(one => new FighterReport(one.Player, fight.HasLeft(one.Seat), fight.Acted(one.Seat), fight.DamageOf(one.Seat)))]));
     }
 
     private RoomWork.End Cancel()
