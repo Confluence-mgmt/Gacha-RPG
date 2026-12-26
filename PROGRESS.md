@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T20:07Z | T-085 merged; T-082, T-088, T-093, T-095 started
+Heartbeat: 2026-12-26T20:09Z | PR 129 approved, PR 122 joins first
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | Small repairs of units, equipment and the Unity job (PR 123): approved 79d8e45, merges after PR 125; what is left is T-097 | orchestrator | - | claude/T-079-small | ../Gacha-RPG-T-079-small |
-| T-089 first start and deletion (PR 122): approved 4c78a06, merges after PR 123; what is left is T-098 | orchestrator | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
+| T-089 first start and deletion (PR 122): approved 4c78a06, but does not compile together with PR 123 (GonePlace): joined and repaired by its builder, a reviewer looks at the join, then merge; what is left is T-098 | worker | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
 | T-029 effects for the five elements, and the leftovers of the impact | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-094 art tools (PR 126): 9d24e68, all findings repaired, green, last round of review | reviewer | claude/T-094-key-poses | `/home/user/Gacha-RPG-T-094` | R66 |
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
@@ -31,7 +31,7 @@ Enough to pick each one up again after a crash.
 | T-088 raids hold on a bad line | worker | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 | T-093 no file that every ticket changes | worker | - | claude/T-093-no-hot-files | ../Gacha-RPG-T-093 |
 | T-095 enough free crystals, two events a month | worker | - | claude/T-095-crystal-income | ../Gacha-RPG-T-095 |
-| Guard: each .asmdef compiled by itself (PR 129): aca8298, green, in review | reviewer | - | claude/asmdef-guard | ../Gacha-RPG-asmdef-guard |
+| Guard: each .asmdef compiled by itself (PR 129): approved aca8298, merges after PR 123; then a small second PR (claude/asmdef-guard-2) | orchestrator | - | claude/asmdef-guard | ../Gacha-RPG-asmdef-guard |
 
 ## Order into main
 
