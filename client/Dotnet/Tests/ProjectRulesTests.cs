@@ -181,6 +181,63 @@ namespace Game.Client.Tests
             }
         }
 
+        private sealed class Assembly
+        {
+            public string name { get; set; } = "";
+            public string[] references { get; set; } = Array.Empty<string>();
+            public bool overrideReferences { get; set; }
+            public string[] precompiledReferences { get; set; } = Array.Empty<string>();
+        }
+
+        /// <summary>What the public types of these need: libraries that an assembly with overrideReferences has to name.</summary>
+        private static readonly Dictionary<string, string[]> LibrariesOf = new()
+        {
+            ["Game.Config"] = new[] { "MasterMemory.dll", "MessagePack.dll", "MessagePack.Annotations.dll" },
+            ["Game.Contracts"] = new[] { "MessagePack.dll", "MessagePack.Annotations.dll", "MagicOnion.Abstractions.dll" },
+            ["Game.Net"] = new[] { "MagicOnion.Abstractions.dll", "MagicOnion.Client.dll", "Grpc.Core.Api.dll" },
+        };
+
+        private const string Start = "Game.Boot";
+
+        /// <summary>
+        /// Here everything is one assembly, in Unity each .asmdef is one of its own and sees only what it names. Whoever uses a type also
+        /// needs the assemblies of all that this type mentions (CS0012), and those are not handed on. So each names everything of ours that
+        /// it reaches, and everything that it writes after "using". Only the start of the app is not asked for: whoever uses it does so inside
+        /// his methods, and no screen may know it (NoScreenNeedsBoot). Run 51929852332 did not compile for want of two such lines.
+        /// </summary>
+        [Test]
+        public void EachAssemblyNamesAllItReaches()
+        {
+            var all = new[] { "Assets", "Packages/com.game.shared" }.SelectMany(f => Directory.GetFiles(Path.Combine(Client, f), "*.asmdef", SearchOption.AllDirectories))
+                .Select(f => (Folder: Path.GetDirectoryName(f)!, Is: JsonSerializer.Deserialize<Assembly>(File.ReadAllText(f))!)).ToArray();
+            var byName = all.ToDictionary(a => a.Is.name, a => a.Is);
+            Assert.That(all.Length, Is.GreaterThan(25));
+            var missing = new List<string>();
+            foreach (var (folder, one) in all)
+            {
+                var needs = new SortedSet<string>(StringComparer.Ordinal);
+                Reach(one);
+                foreach (var file in Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories).Where(f => OwnerOf(f) == one.name))
+                    foreach (Match use in Regex.Matches(File.ReadAllText(file), @"^\s*using (?:static |\w+ = )?(Game(?:\.\w+)+)", RegexOptions.Multiline))
+                        if (Longest(use.Groups[1].Value) is { } used && needs.Add(used)) Reach(byName[used]);
+                needs.Remove(one.name);
+                var libraries = !one.overrideReferences ? Array.Empty<string>() : needs.Where(LibrariesOf.ContainsKey).SelectMany(n => LibrariesOf[n]);
+                missing.AddRange(needs.Except(one.references).Concat(libraries.Distinct().Except(one.precompiledReferences)).Select(n => $"{one.name}: \"{n}\""));
+
+                void Reach(Assembly from)
+                {
+                    foreach (var next in from.references.Where(byName.ContainsKey))
+                        if ((next != Start || from == one) && needs.Add(next)) Reach(byName[next]);
+                }
+            }
+            Assert.IsEmpty(missing, "Write these into the .asmdef of the one before the colon, under references, or under precompiledReferences when it ends with .dll:\n" + string.Join("\n", missing));
+
+            // The nearest .asmdef above a file is the one it belongs to.
+            string? OwnerOf(string file) => all.Where(a => file.StartsWith(a.Folder + Path.DirectorySeparatorChar, StringComparison.Ordinal)).OrderByDescending(a => a.Folder.Length).First().Is.name;
+            // A namespace has the name of its assembly, or lies in it.
+            string? Longest(string space) => byName.Keys.Where(n => space == n || space.StartsWith(n + ".", StringComparison.Ordinal)).OrderByDescending(n => n.Length).FirstOrDefault();
+        }
+
         [Test]
         public void FourScenesInTheBuildList()
         {
