@@ -1,4 +1,3 @@
-using Game.BattleView;
 using Game.Menu;
 using UnityEngine;
 
@@ -11,8 +10,6 @@ namespace Game.Home
         private static void Register()
         {
             foreach (var place in HomePlaces.All()) MenuPlaces.Add(place);
-            // Until the quests are there (T-078) their button leads to the one fight there is.
-            MenuPlaces.StandIn(new MenuPlace("Quests", _ => BattleScreen.OpenTest()));
         }
     }
 }

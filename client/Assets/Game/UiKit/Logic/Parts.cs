@@ -84,6 +84,7 @@ namespace Game.UiKit
         {
             var e = p.E;
             var b = p.Box;
+            if (p.Dull) (tint, role) = ("off", "button");
             if (e.Form == "round")
             {
                 p.Plate("disc", tint);
@@ -238,8 +239,8 @@ namespace Game.UiKit
             p.Picture("/Band", b.Part(10, 26, b.Width - 20, 40), "band", "shade", "box");
             p.Word("/Level", b.Part(50, 26, b.Width - 64, 40), e.Text, "small", "right");
             p.Badge("/Element", b.Part(4, 22, 48, 48), e.Icon ?? "fire", "mark");
-            for (var i = 0; i < e.Max; i++) p.Picture("/Orb " + (i + 1), b.Part(10 + i * 23, b.Height - 36, 24, 24), i < e.Count ? "orb_on" : "orb", i < e.Count ? "ready" : "edge", "art");
-            if (e.On) p.Icon("/Locked", b.Part(b.Width - 46, b.Height - 46, 40, 40), "lock", "sign", "mark");
+            for (var i = 0; i < Math.Max(e.Max, p.Walks ? 2 : 0); i++) p.Picture("/Orb " + (i + 1), i < e.Max ? b.Part(10 + i * 23, b.Height - 36, 24, 24) : p.NoRoom, i < e.Count ? "orb_on" : "orb", i < e.Count ? "ready" : "edge", "art");
+            if (e.On || p.Walks) p.Icon("/Locked", e.On ? b.Part(b.Width - 46, b.Height - 46, 40, 40) : p.NoRoom, "lock", "sign", "mark");
         }
 
         /// <summary>One of the four in the head of the team screens: the figure on its lit platform, level and luck.</summary>
@@ -306,12 +307,13 @@ namespace Game.UiKit
                 p.Word("/Seconds", b.Part(b.Width - 126, 8, 80, 54), e.Text2, "numberBig", "right");
                 p.Bar("/Wait", b.Part(12, b.Height - 66, b.Width - 24, 18), 1 - e.Value, kind);
             }
-            else if (e.Max > 0 || e.Count > 0)
+            else if (e.Max > 0 || e.Count > 0 || p.Walks)
             {
-                p.Icon("/Star", b.Part(b.Width - 54, 46, 50, 50), "star", "star", "mark");
-                p.Word("/Star/Count", b.Part(b.Width - 54, 49, 50, 46), Number(e.Count), "onStar");
+                var star = e.Max > 0 || e.Count > 0;
+                p.Icon("/Star", star ? b.Part(b.Width - 54, 46, 50, 50) : p.NoRoom, "star", "star", "mark");
+                p.Word("/Star/Count", star ? b.Part(b.Width - 54, 49, 50, 46) : p.NoRoom, star ? Number(e.Count) : "", "onStar", keep: p.Walks);
             }
-            if (e.On && e.Form != "battle") p.Icon("/Locked", b.Part(4, 8, 40, 40), "lock", "sign", "mark");
+            if ((e.On || p.Walks) && e.Form != "battle") p.Icon("/Locked", e.On ? b.Part(4, 8, 40, 40) : p.NoRoom, "lock", "sign", "mark");
         }
 
         private static void CurrencyChip(Pen p)
@@ -427,7 +429,8 @@ namespace Game.UiKit
             p.Plate("row", e.Tint ?? "panel");
             p.Free = 150;
             p.Word("/Name", b.Part(28, 26, b.Width - 360, 58), e.Text, "body", "left");
-            for (var i = 0; i < Math.Max(3, e.Icons.Length); i++)
+            // form no-goals: a stage that never has any, such as a daily one. Three empty ones would say that it does.
+            for (var i = 0; i < (e.Form == "no-goals" ? 0 : Math.Max(3, e.Icons.Length)); i++)
                 p.Icon("/Goal " + (i + 1), b.Part(b.Width - 322 + i * 56, 30, 50, 50), i < e.Count ? "done" : "open", i < e.Count ? "star" : "faded");
             p.Picture("/Line", b.Part(20, 92, b.Width - 180, 3), "line", "edge", "art");
             p.Word("/Players", b.Part(28, 100, 180, 44), e.Tag, "label", "left");
@@ -535,6 +538,9 @@ namespace Game.UiKit
             public Element E { get; }
             public Box Box { get; }
             public State State => E.State;
+
+            /// <summary>It cannot be done now, but a tap still says why.</summary>
+            public bool Dull => E.Tint == "off" && E.Part.EndsWith("-button", StringComparison.Ordinal);
             public IReadOnlyList<Piece> Pieces => _pieces;
 
             /// <summary>Gold has a color of its own, a chest does not need one.</summary>
@@ -582,9 +588,9 @@ namespace Game.UiKit
                 if (full > 0) _pieces.Add(new Piece(E.Id + name + "/Fill", PieceKind.Picture, inside.Part(0, 0, inside.Width * full, inside.Height)) { Picture = "bar_fill", Tint = State == State.Disabled ? "off" : tint });
             }
 
-            public void Word(string name, Box box, string? text, string role, string align = "center", bool lines = false)
+            public void Word(string name, Box box, string? text, string role, string align = "center", bool lines = false, bool keep = false)
             {
-                if (string.IsNullOrEmpty(text)) return;
+                if (string.IsNullOrEmpty(text) && !keep) return;
                 if (State == State.Loading)
                 {
                     var high = Math.Min(30, box.Height * .6f);
@@ -601,7 +607,7 @@ namespace Game.UiKit
                     Align = align,
                     Lines = lines,
                     Counts = "text",
-                    WordColor = State == State.Disabled && role != "onStar" ? "offText" : "",
+                    WordColor = (State == State.Disabled || Dull) && role != "onStar" ? "offText" : "",
                 });
             }
 
@@ -634,6 +640,10 @@ namespace Game.UiKit
                     case State.Selected:
                         Add("/Chosen", new Box(Box.X, Box.Y - Above, Box.Width, Box.Height + Above).Grown(8), "edge_chosen", "chosen", "art");
                         Corner("/Tick", "tick", "chosen", right: true);
+                        // A card that is one of many says it across as well.
+                        if (E.Text3 == null || !E.Part.EndsWith("-card", StringComparison.Ordinal)) break;
+                        Picture("/Across", Box.Part(6, Box.Height / 2 - 26, Box.Width - 12, 52), "band", "shade", "mark");
+                        Word("/Across/Word", Box.Part(8, Box.Height / 2 - 24, Box.Width - 16, 48), E.Text3, "small");
                         break;
                     case State.Disabled:
                         Corner("/Lock", "lock", "offText", right: true);
@@ -642,20 +652,28 @@ namespace Game.UiKit
                         Corner("/New", "new", "new", right: false);
                         break;
                 }
-                if (E.Flag != null)
+                if (E.Flag != null || Walks)
                 {
                     // Over a tab it is as wide as the tab. Over anything else it starts beside the sign for new.
                     var wide = E.Part == "tab" ? Box.Width - 8 : Math.Min(Box.Width - 100, 300);
                     var flag = E.Part == "tab" ? Box.Part(4, -30, wide, 44) : Box.Part(48, -14, wide, 44);
                     if (Box.Width < 220 && E.Part.EndsWith("-card", StringComparison.Ordinal)) flag = Box.Part(30, -14, Box.Width - 40, 40);
+                    if (E.Flag == null) flag = NoRoom;
                     Add("/Flag", flag, "ribbon", E.FlagTint ?? "heal", "mark");
-                    _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag, Role = "small", Counts = "text" });
+                    _pieces.Add(new Piece(E.Id + "/Flag/Word", PieceKind.Word, flag) { Text = E.Flag ?? "", Role = "small", Counts = "text" });
                 }
                 if (E.Mark == null) return;
                 var at = new Box(Box.Right - 48, Box.Y - 16, 52, 52);
                 Add("/Mark", at, "mark", "danger", "mark");
                 _pieces.Add(new Piece(E.Id + "/Mark/Count", PieceKind.Word, at) { Text = E.Mark, Role = "small", Counts = "text" });
             }
+
+            /// <summary>
+            /// A small card of a list becomes another one while a finger moves it (LongList). So it always has all the signs that such a card can
+            /// have, and one that it does not show takes no room: then nothing has to be built when the next one has it.
+            /// </summary>
+            public bool Walks => E.At == Placing.List && Box.Width < 220 && E.Part.EndsWith("-card", StringComparison.Ordinal);
+            public Box NoRoom => new Box(Box.X, Box.Y, 0, 0);
 
             private void Corner(string name, string icon, string tint, bool right) =>
                 Add(name, new Box(right ? Box.Right - (E.Mark == null ? 40 : 96) : Box.X - 4, Box.Y + MarksFrom, 44, 44), "icon_" + icon, tint, "mark");

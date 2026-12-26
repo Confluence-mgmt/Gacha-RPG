@@ -194,6 +194,37 @@ namespace Game.Menu.Tests
             Assert.IsTrue(menu.Tap("Tabs/Units"));
         }
 
+        /// <summary>A page may say "not yet" to every way that leads off it: Back, the phone's own, another place or page, and the bars. Its pop-ups go as always.</summary>
+        [Test]
+        public void APageHoldsBack()
+        {
+            var page = new Holds();
+            using var menu = new PaperMenu(new MenuPlace("Units", () => page), new MenuPlace("Shop", () => new Rows("Shop")));
+            menu.Start();
+            menu.Desk.Go("Units");
+            menu.Pass(1000);
+            foreach (var way in new Func<bool>[] { menu.Desk.Back, () => menu.Desk.Go("Shop"), () => menu.Desk.Go(new Rows("one")), () => menu.Desk.Go(MenuFrame.Home), () => menu.Tap("Tabs/Shop") && menu.Desk.Page != page })
+            {
+                Assert.IsFalse(way());
+                menu.Pass(1000);
+                Assert.AreSame(page, menu.Desk.Page);
+            }
+            Assert.AreEqual(5, page.Asked);
+            Assert.IsTrue(menu.Desk.BackPressed(), "or the app would close");
+            Assert.AreEqual(6, page.Asked);
+
+            menu.Desk.Open(new MessagePopUp("A", "b", "Close"));
+            menu.Pass(300);
+            Assert.IsTrue(menu.Desk.BackPressed());
+            Assert.IsNull(menu.Desk.PopUp);
+            Assert.AreEqual(6, page.Asked);
+
+            page.Ready = true;
+            Assert.IsTrue(menu.Desk.BackPressed());
+            menu.Pass(1000);
+            Assert.AreNotSame(page, menu.Desk.Page);
+        }
+
         /// <summary>No answer: the player gets Retry, and the very same request goes out again. So nothing is paid twice.</summary>
         [Test]
         public async Task WithoutAnAnswerTheSameRequestGoesOutAgain()
@@ -215,6 +246,19 @@ namespace Game.Menu.Tests
             Assert.AreEqual(1, done);
             Assert.AreEqual("1,410", menu.Part("Top/Crystals").Text, "paid once");
             Assert.AreEqual("131/119", menu.Part("Top/Energy").Text2);
+        }
+
+        private sealed class Holds : MenuPage
+        {
+            public bool Ready { get; set; }
+            public int Asked { get; private set; }
+            public override IEnumerable<Element> Parts() => Array.Empty<Element>();
+
+            public override bool MayLeave()
+            {
+                Asked++;
+                return Ready;
+            }
         }
 
         private sealed class Rows : MenuPage

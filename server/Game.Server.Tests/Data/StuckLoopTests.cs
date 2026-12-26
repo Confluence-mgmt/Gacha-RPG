@@ -133,7 +133,7 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
             letGo.Set();
             // Most of them begin only now. One that comes after the events are disposed would end the whole run.
             await Waits.UntilAsync(() => Task.FromResult(Volatile.Read(ref gone) == busy), "the threads of the pool");
-            await ended;
+            await ended.WaitAsync(Soon);
         }
         Assert.Null(error);
         await Assert.ThrowsAnyAsync<NpgsqlException>(() => before.ExecuteScalarAsync());
