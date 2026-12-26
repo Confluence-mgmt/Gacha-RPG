@@ -294,6 +294,29 @@ public sealed class RoomRecoveryTests(PostgresFixture postgres)
         Assert.Equal("cancelled none f", await server.FightRowAsync(bob.Id));
     }
 
+    /// <summary>One failed sign of life is enough: the time begins again.</summary>
+    [Fact]
+    public async Task AfterOneFailedSignOfLifeItWaitsAgain()
+    {
+        await using var server = await RoomServer.StartAsync(postgres, QuickJob);
+        await using var other = await RoomServer.OnAsync(server.Server.Database, null, QuickJob);
+        var (ann, bob) = (await server.PlayerAsync(), await other.PlayerAsync());
+        await server.RoomAsync("r_tough", ann);
+        await server.FightAsync(ann);
+        await other.RoomAsync("r_tough", bob);
+        await other.FightAsync(bob);
+        await server.RoundsAsync(6);
+        await BreakAsync(server, "room_fights", "NEW.alive_at <> OLD.alive_at");
+        await server.RoundsAsync(1);
+        await RepairAsync(server, "room_fights");
+        await server.RoundsAsync(1);
+        await server.AgeAsync(Later);
+        await server.RoundsAsync(2);
+        Assert.Equal("open fighting", await server.FightRowAsync(bob.Id));
+        await server.RoundsAsync(4);
+        Assert.Equal(("open fighting", "cancelled none f"), (await server.FightRowAsync(ann.Id), await server.FightRowAsync(bob.Id)));
+    }
+
     /// <summary>It spoke again between the look and the end.</summary>
     [Fact]
     public async Task OnlyASilentFightIsCancelled()
