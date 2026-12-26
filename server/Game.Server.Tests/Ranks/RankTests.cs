@@ -138,6 +138,8 @@ public sealed class RankTests(RankServer world, WiringServer battles, PostgresFi
         await using var server = await ProgressServer.StartAsync(await postgres.NewDatabaseAsync(), files: RankServer.Files());
         using var player = await world.PlayerAsync(server);
         Assert.Equal("1: 0/10 +300 9: 5/0", Say(await player.WinAsync(100))); // 295 for all eight steps
+        using var waiting = await world.PlayerAsync(server);
+        Assert.Equal("1: 0/10 +420 9: 125/0", Say(await waiting.WinAsync(140)));
         await player.SpendAsync(30);
         var left = await player.PointsAsync();
         var earned = await player.WinAsync(40);
@@ -149,6 +151,12 @@ public sealed class RankTests(RankServer world, WiringServer battles, PostgresFi
         GoLive(11);
         Assert.Equal("9: 125/80", Say((await player.LookAsync()).Now));
         Assert.Equal("9: 125/80 +3 10: 48/90", Say(await player.WinAsync(1)));
+
+        // Also with a win that gives no XP. It is taken off once, so the next such win changes nothing.
+        Assert.Equal("9: 125/80 +0 10: 45/90", Say(await waiting.WinAsync(0)));
+        var rows = await waiting.RowsAsync();
+        Assert.Equal("10: 45/90 +0 10: 45/90", Say(await waiting.WinAsync(0)));
+        Assert.Equal(rows, await waiting.RowsAsync());
 
         // And one with fewer takes none away.
         GoLive(9);

@@ -49,7 +49,7 @@ reward.Rank = await ranks.EarnAsync(change, config!.Tables.StageTable.FindById(s
 
 `share` is there already. Whoever left is owed nothing and does not get here.
 
-**The validator**, when the unlocks are in the config: that no `rank` of an unlock is after the last one. Until then the server says so when it starts.
+**The validator**, as soon as the unlocks are in the config (T-055, not on main yet): that no `rank` of an unlock is after the last one. Until then the server says so when it starts.
 
 ## What could go wrong
 
