@@ -17,7 +17,7 @@ public static class Table
         Line("server", $"{run.Host.Cores} cores, {run.Host.Loops} loops, {run.Server.Ran:F1} s of a core for {run.Fought:F0} s of fights: {perRoom * 1000:F1} ms a second and room, so {Usable / perRoom:F0} rooms on half a core, {1 / perRoom:F0} on a full one");
         Line("memory", $"{run.HeapBefore / 1e6:F1} MB before and {run.HeapAfter / 1e6:F1} MB after all rooms, collected; the process had {run.MostResident / 1e6:F0} MB at the most"
             + (run.Weighed is { Rooms: > 0 } weighed ? $"; with {weighed.Rooms} rooms and {weighed.Phones} phones open {weighed.Heap / 1e6:F1} MB more, {weighed.Heap / 1e3 / weighed.Rooms:F0} kB a room" : ""));
-        Line("rounds", $"{run.Rounds}, {run.RoundsOver:P2} later than 66; the fullest loop worked {run.Host.LoopBusy:P0} of the time");
+        Line("rounds", $"{run.Rounds}, {run.RoundsOver:P2} later than 66; the fullest loop worked {run.Host.LoopBusy:P1} of the time");
         Line("witness", $"{run.Witness}, from question to answer");
         Line("machine", $"threads of the server were ready and got no core for {run.Server.Waited:F1} s; cores in use: server {run.Server.Ran / run.Seconds:F2}, database {run.Database / run.Seconds:F2}, bots {run.Bots / run.Seconds:F2}, all others {run.Others / run.Seconds:F2} of {Environment.ProcessorCount}");
         Line("bots", $"their timers were late: {run.BotsLate}");

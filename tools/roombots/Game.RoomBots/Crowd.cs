@@ -223,7 +223,7 @@ public static class Crowd
             StillInMemory = after.StillInMemory,
             Seen = after.Seen - before.Seen,
             Grown = after.Heap - before.Heap,
-            Errors = after.Errors,
+            Errors = after.Errors - before.Errors,
         };
 
         async Task<long> CountAsync(string sql)

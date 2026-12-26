@@ -39,7 +39,7 @@ database; after a full collection not one of the rooms, fights and phones is sti
 | Everybody | A line with 10 to 150 ms each way, up to 40 ms of jitter, up to 5% loss |
 | 10% | Never touch the screen |
 | 10% | Leave on purpose in the middle, and try to come back, which must fail |
-| 30% | Lose the connection, some twice. Half hang up, half just fall silent. 40% are back within the 3 seconds, 45% later, 15% never |
+| 30% | Lose the connection, some twice. Half hang up, half just fall silent. 40% are back within the 3 seconds, 45% later (15 seconds at the most), 15% never |
 | 5% each | Leave in the lobby; lose the connection in the countdown |
 
 The host is a player like any other, so it leaves and falls out as often. Taps, cuts and leaving are planned for a **tick** of the fight, not for a time of the clock: so they come at the

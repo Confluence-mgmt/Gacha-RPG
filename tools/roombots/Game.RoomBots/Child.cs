@@ -8,6 +8,7 @@ public sealed class Child<T> : IAsyncDisposable
 {
     private readonly Process _process;
     private readonly SemaphoreSlim _turn = new(1);
+    private bool _isOver;
 
     /// <param name="cores">How many it may use. Null: all. The runtime then sees no more than these, as in a small container.</param>
     public Child(string[] arguments, int? cores, IEnumerable<(string Name, string Value)> settings)
@@ -37,6 +38,8 @@ public sealed class Child<T> : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        if (_isOver) return;
+        _isOver = true;
         _process.StandardInput.Close();
         await _process.WaitForExitAsync();
         _process.Dispose();

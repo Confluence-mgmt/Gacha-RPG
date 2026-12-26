@@ -7,8 +7,11 @@ using Cysharp.Threading;
 using Game.Server.Configs;
 using Game.Server.Hosting;
 using Game.Server.Rooms;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Game.RoomBots;
 
@@ -198,10 +201,3 @@ public static class Host
 }
 
 public sealed record HoldSeats(int Ms);
-
-/// <summary>Found by the server like its own features. Without <see cref="HoldSeats"/> the terms are those of the server.</summary>
-public sealed class HostFeature : IFeature
-{
-    public void AddServices(IServiceCollection services) => services.AddSingleton(s => new RoomTermsOf(config =>
-        RoomTerms.From(config) is var terms && s.GetService<HoldSeats>() is { } hold ? terms with { Rules = terms.Rules with { HoldSeatMs = hold.Ms } } : terms));
-}

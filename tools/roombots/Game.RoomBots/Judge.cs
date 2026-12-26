@@ -90,7 +90,7 @@ public sealed record Leftover
     /// <summary>Bytes of the heap after a full collection, more than before the first room.</summary>
     public long Grown { get; init; }
 
-    /// <summary>Lines of the server's log that are errors.</summary>
+    /// <summary>Lines of the server's log that are errors, after its start: that names what the config does not have yet.</summary>
     public int Errors { get; init; }
 
     public override string ToString() => $"{Rooms} rooms, {Phones} phones, {Fights} fights on the server; {OpenInDatabase} open fights and {FightersInDatabase} fighters in the database; "
@@ -129,9 +129,9 @@ public static class Judge
         var counted = rooms.Where(room => !room.Plan.IsLeftOut).ToArray();
         var unfinished = counted.Select(room => (room.Plan.Number, Why: WhyNotFinished(room))).Where(room => room.Why is not null).ToArray();
         var finished = counted.Length - unfinished.Length;
-        var wrong = rooms.SelectMany(room => WhatIsWrong(room).Select(what => (room.Plan.Number, Why: what))).ToArray()!;
+        var wrong = rooms.SelectMany(room => WhatIsWrong(room).Select(what => (room.Plan.Number, Why: (string?)what))).ToArray();
         return new(
-            new(counted.Length > 0 && finished >= LeastFinished * counted.Length, $"{finished} of {counted.Length} rooms finished, {rooms.Count - counted.Length} left out by plan{Named(unfinished!)}"),
+            new(counted.Length > 0 && finished >= LeastFinished * counted.Length, $"{finished} of {counted.Length} rooms finished, {rooms.Count - counted.Length} left out by plan{Named(unfinished)}"),
             new(rooms.Count > 0 && wrong.Length == 0, $"{rooms.Sum(room => room.Phones.Sum(phone => (long)phone.Hashes))} hashes were the same on phone and server, {wrong.Length} things wrong{Named(wrong)}"),
             new(left is { Rooms: 0, Phones: 0, Fights: 0, OpenInDatabase: 0, FightersInDatabase: 0, StillInMemory.Length: 0, Seen: > 0, Errors: 0 } && left.Grown <= HeapOnce + (HeapPerRoom * rooms.Count), left.ToString()),
             counted.Length, finished);

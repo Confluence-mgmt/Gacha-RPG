@@ -114,8 +114,8 @@ public static class Plan
 
         Gone How() => dice.Chance(Mix.Silent) ? Gone.FallsSilent : Gone.HangsUp;
 
-        // The auto rules take over after three seconds.
-        int? Back() => dice.Below(100) switch { < Mix.BackAtOnce => dice.Between(200, 2_500), < Mix.BackAtOnce + Mix.BackLater => dice.Between(3_500, 15_000), _ => null };
+        // The auto rules take over after three seconds. At the most three quarters of the fight, so that somebody is back in a short one too.
+        int? Back() => dice.Below(100) switch { < Mix.BackAtOnce => dice.Between(200, 2_500), < Mix.BackAtOnce + Mix.BackLater => dice.Between(3_500, Math.Clamp(length * 25, 3_500, 15_000)), _ => null };
     }
 }
 
