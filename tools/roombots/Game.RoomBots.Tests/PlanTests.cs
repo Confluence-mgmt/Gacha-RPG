@@ -4,6 +4,19 @@ namespace Game.RoomBots.Tests;
 
 public sealed class PlanTests
 {
+    /// <summary>With these the check always has something to judge, however the dice of a new seed or mix fall.</summary>
+    [Fact]
+    public void TheCheckHasReturnersAndLeaversWhoPlayByHand()
+    {
+        foreach (var seed in new ulong[] { 1, 51, 777 })
+        {
+            var hosts = Enumerable.Range(0, 20).Select(number => Plan.ForCheck(seed, number, 180).Bots[0]).ToArray();
+            foreach (var number in new[] { 0, 2, 4 }) Assert.True(hosts[number] is { IsByHand: true, LeavesAt: null, Troubles: [{ At: 20, BackAfterMs: 3_500 }] });
+            foreach (var number in new[] { 6, 8, 10 }) Assert.True(hosts[number] is { IsByHand: true, LeavesAt: 40, Troubles: [] });
+            Assert.Equal(Plan.Of(seed, 7, 180).ToString(), Plan.ForCheck(seed, 7, 180).ToString());
+        }
+    }
+
     [Fact]
     public void TheSameSeedIsTheSamePlan()
     {

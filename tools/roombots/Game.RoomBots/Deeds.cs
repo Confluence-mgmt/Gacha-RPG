@@ -142,7 +142,7 @@ public sealed class Deeds
         void LookAt(Absence away)
         {
             var until = Math.Min(away.Back ?? int.MaxValue, _played.Tick);
-            var began = Array.Find(byServer, input => input.Tick > away.From && input.Tick <= until).Tick; // 0: it never did
+            var began = Array.Find(byServer, input => input.Tick > away.From && input.Tick <= until && input.TryReadAuto(out _, out var mode) && mode == AutoMode.On).Tick; // 0: it never did. Else it gives back what was before
             var latest = Math.Max(0, away.From) + AutoAfter + AutoSlack;
             if (latest <= until && !(IsAllOn(latest) && IsAllOn(until))) _wrong.Add($"{name}: lost in tick {away.From}, and at {latest} its units were not on auto");
             else if (began > 0) TakenOver++;

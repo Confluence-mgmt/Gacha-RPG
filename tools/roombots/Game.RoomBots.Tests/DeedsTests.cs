@@ -77,8 +77,15 @@ public sealed class DeedsTests
     }
 
     [Fact]
-    public void AnotherLossRightAfterTheWayBack() => Assert.Empty(Play(
-        [Auto(201, AutoSlot.Skill), Auto(301, AutoSlot.Skill, AutoMode.Off), Auto(395, AutoSlot.Skill)], phone => phone.Absences.AddRange([new(100, Gone.HangsUp) { Back = 300 }, new(300, Gone.HangsUp)]), Off).Wrong);
+    public void AnotherLossRightAfterTheWayBack()
+    {
+        Assert.Empty(Play(
+            [Auto(201, AutoSlot.Skill), Auto(301, AutoSlot.Skill, AutoMode.Off), Auto(395, AutoSlot.Skill)], phone => phone.Absences.AddRange([new(100, Gone.HangsUp) { Back = 300 }, new(300, Gone.HangsUp)]), Off).Wrong);
+        // Back before auto takes over again: what the server switched in 301 belongs to the first way back.
+        var good = Play([Auto(201, AutoSlot.Skill), Auto(301, AutoSlot.Skill, AutoMode.Off)], phone => phone.Absences.AddRange([new(100, Gone.HangsUp) { Back = 300 }, new(300, Gone.HangsUp) { Back = 350 }]), Off);
+        Assert.Empty(good.Wrong);
+        Assert.Equal((1, 1), (good.TakenOver, good.Restored));
+    }
 
     [Fact]
     public void AutoTakesOverAtOnceFromWhoeverLeaves()
@@ -93,11 +100,12 @@ public sealed class DeedsTests
     [Fact]
     public void TooManyRefusedTapsAreRed()
     {
-        foreach (var (refused, isGood) in new[] { (2, true), (3, false) })
+        // 10 for one hole in one line, and one in ten.
+        foreach (var (refused, isGood) in new[] { (15, true), (16, false) })
         {
-            var room = Room([.. Enumerable.Range(0, 20 - refused).Select(i => Skill((10 * i) + 1))], phone =>
+            var room = Room([.. Enumerable.Range(0, 50 - refused).Select(i => Skill((10 * i) + 1))], phone =>
             {
-                for (var i = 0; i < 20; i++) Tap(phone, 10 * i, i < 20 - refused ? null : "no");
+                for (var i = 0; i < 50; i++) Tap(phone, 10 * i, i < 50 - refused ? null : "no");
             });
             Assert.Equal(isGood, Judge.Of([room], new(), []).Deeds.IsGood);
         }

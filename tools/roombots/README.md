@@ -4,7 +4,7 @@ Bots play raid rooms over the real hub, each with its own connection and its own
 
     dotnet run -c Release --project tools/roombots/Game.RoomBots -- --rooms 1000 --at-once 300      the thousand, in one flow
     dotnet run -c Release --project tools/roombots/Game.RoomBots -- --seed 51 --room 317            one room of that run again, alone
-    dotnet test tools/roombots/Game.RoomBots.Tests                                                  20 rooms with a short fight, as in the check
+    dotnet test tools/roombots/Game.RoomBots.Tests                                                  the check: 20 rooms with a short fight, half of them won, half lost
 
 Everything it needs it starts and ends itself: a Postgres of its own on a socket (the script of the server's tests) and the server on 127.0.0.1. It needs no other machine and
 touches no other database. Put it behind `scripts/turn.sh`. All options: `--help`.
@@ -23,16 +23,33 @@ Written down before the first measurement. The code is `Judge.cs`, and its tests
 The plan is drawn from the seed before the room opens, so nothing that happens in a run can move a room out of the count. These rooms still count for everything below.
 A lost fight, a room where everybody loses the connection, a room that the server was too full to open: all in the count.
 
-**One truth** has no tolerance, and no room is left out: every hash that the server sends is compared by every phone that is there, and at the end the tick and the hash of every phone
-that saw it are those in the database.
+**One truth** has no tolerance, and no room is left out: every hash that the server sends is compared by every phone that is there. At the end the tick, the hash and *who has won* on the phone's own screen are those
+in the database, and so is what each player did there: who left has nothing coming, who tapped has done something.
+
+**Deeds** (13.4, `Deeds.cs`) are judged by the inputs that the server told everybody, and nothing in them may be wrong:
+
+- a tap to which the server said yes comes back once, within a second. Not judged: taps of a phone whose line broke without a plan, and those of the last second before somebody leaves;
+- nothing comes that nobody tapped. So a tap that was sent twice with one id counts once (a fifth of all taps are), and one that was refused not at all;
+- auto takes over from who lost the connection: not before 3 seconds, and at the latest 3 seconds after that. The server asks a phone every second and gives it up after 2, so it can know just in time; the rest is for the line
+  and a busy machine. Who comes back finds auto as it was;
+- it takes over at once from who leaves: 5 ticks, because the screen may be 3 behind;
+- of the taps that nothing kept from counting (2 seconds before the end, a loss or the leaving) **at the most 10% are refused**, and 10 more in the whole run, because one hole in one line takes all taps of that player with it. By the line alone it should be about 1 in 100: two losses in a row make the screen a second old.
+
+**Lines**: for each phone and minute of a fight at the most **0.1 connections** break without a plan, and 2 more in the whole run. Three losses in a row make a hole of more than the 2 seconds of the server. With 12 messages a
+second and 0 to 5% loss that is 720 x 0.05^3 / 4 = 0.02 a minute, and five times that is allowed.
+
+**Pay** (`Pay.cs`) is read from the database after the run. Who won has drops, rank XP and unit XP, once, and half of it from the fourth win of a day in which they did nothing; who left has nothing; the host paid the energy of the stage
+and has it back when the fight was not won. Then the sums over all fights: energy, rank XP and unit XP of each player are what they began with and what these fights say, to the point.
 
 **Nothing left over**, when the last room is over and the last seat has run out: no room, no phone, no fight on the server; no fight without an end and no fighter still "fighting" in the
 database; after a full collection not one of the rooms, fights and phones is still in the memory of the server, and the heap has grown by less than 2 MB and 10 KB for each room.
 Buffers for connections that Kestrel holds ready for the next phones are counted apart, by its own measure: they go up once with the number of phones, and it gives them back in time.
+The heap is judged only when rooms were played before the first look. In the check there are none, the server is cold, and it grows by 2 to 3 MB whatever the rooms do: the check judges the objects.
 
-One exception came after the first runs, with its reason: **one room for each loop** may still be in memory. A memory dump (`--hold`, then `gcroot` of `dotnet-dump`) shows what holds it: the thread of
-the loop, in a variable of `LogicLooper.RunLoop` that nobody reads any more. The next room that ends takes its place, so there are never more of them than loops, after 20 rooms as after 1,000. It
-is allowed for the room only: a phone or a fight that is still there is a fault, and so is a second room.
+One exception came after the first runs, with its reason: **one room for each loop** may still be in memory. A memory dump (`--hold`, then `gcroot` of `dotnet-dump`) shows what holds it: the frame of `LogicLooper.RunLoop`, which never
+returns, in a place that nobody reads any more. It is allowed for the room only: a phone or a fight that is still there is a fault, and so is a second room. The check has one loop, so that two rooms are too many there.
+The same frame can hold more: the old array of the rooms after it has grown, with all rooms in it, 15 once after 20. That is never more than were open at one time, and it does not add up. The host makes the array large before
+the first room, so that it never grows with rooms in it.
 
 ## What happens in a room
 
@@ -49,7 +66,8 @@ is allowed for the room only: a phone or a fight that is still there is a fault,
 
 The host is a player like any other, so it leaves and falls out as often. Taps, cuts and leaving are planned for a **tick** of the fight, not for a time of the clock: so they come at the
 same place on a slow machine. Not everything can repeat: the seed of the fight itself is drawn by the server, and in which tick a tap arrives is up to the network. A bad room is found
-again by its plan, and what it played stands with its seed and its log in `room_fights`.
+again by its plan. For what was played the plan is not enough, and the database has the seed but not the inputs: so for every room with something wrong the bots write `room-N.json` into `--folder`, with the setup, the seed, all inputs
+that each phone was told, and all taps. With `Rulebook.Begin` and the config beside it that is the same fight again.
 
 **Loss** is what TCP makes of it. gRPC runs over TCP, so an app never sees a lost packet, it sees silence and then everything at once. `BadLine.cs` holds the bytes back for the time of a
 retransmission, 200 ms and the way there and back, twice that if it is lost again, and everything behind them waits too. The idea of a line that can be made bad from inside the test is that of
@@ -72,7 +90,7 @@ retransmission, 200 ms and the way there and back, twice that if it is lost agai
 
 ## What it does not do
 
-- It does not look at what a room pays: that came to main while this was built. The place for it is `Pay.cs`.
+- It looks at the numbers that a room pays, not at each drop: whether the dice are right is for the tests of `Drops/`. Event currency and missions are not looked at.
 - It does not stop the server in the middle of a fight: `RoomRecoveryTests` does.
 - It does not play with the doors of the server closed. `HostFeature.cs` opens two that the config has no keys for yet (T-055): from which age on people play together, and what unlocks a raid. The errors that the
   server writes at its start because of the config are not counted, all later ones are.

@@ -9,9 +9,11 @@ public sealed record Order
     /// The 20 rooms of the check, fast instead of thorough: no rooms before the first look, a seat is held for 2 seconds. One loop: each may remember one room (README.md), and with two of them 20 rooms could hide one that
     /// is held for ever.
     /// </summary>
-    public static Order Check { get; } = new() { HoldMs = 2_000, WarmUp = 0, PaceMs = 25, Settings = [("Rooms__Loops", "1")] };
+    public static Order Check { get; } = new() { IsCheck = true, HoldMs = 2_000, WarmUp = 0, PaceMs = 25, Settings = [("Rooms__Loops", "1")] };
 
     public ulong Seed { get; init; } = 51;
+
+    public bool IsCheck { get; init; }
 
     public int Rooms { get; init; } = 20;
 
@@ -49,8 +51,10 @@ public sealed record Order
 
     public BotRaid RaidOf(int room) => Raids[room % Raids.Length];
 
-    /// <summary>As Program.cs reads them.</summary>
-    public string RaidWords => string.Concat(Raids.Select(raid => $" --raid {raid.Id}"));
+    public RoomPlan PlanOf(int room) => IsCheck ? Plan.ForCheck(Seed, room, RaidOf(room).Ticks) : Plan.Of(Seed, room, RaidOf(room).Ticks);
+
+    /// <summary>The words for Program.cs that bring one room back.</summary>
+    public string Again(int room) => $"{(IsCheck ? "--check " : "")}--seed {Seed} --room {room}" + (IsCheck ? "" : string.Concat(Raids.Select(raid => $" --raid {raid.Id}")));
 
     public Action<string> Say { get; init; } = _ => { };
 }
@@ -182,7 +186,7 @@ public static class Crowd
         {
             await places.WaitAsync();
             var raid = order.RaidOf(number);
-            var plan = Plan.Of(order.Seed, number, raid.Ticks);
+            var plan = order.PlanOf(number);
             all.Add(OneAsync(plan, raid, await people.TakeAsync(plan.Bots.Length)));
             await Task.Delay(order.PaceMs);
             if (all.Count == Math.Min(order.AtOnce, numbers.Length)) weigh?.WeighSoon();
@@ -195,7 +199,7 @@ public static class Crowd
             places.Release();
             if (facts.Why is not null || facts.Phones.Any(phone => phone.GaveUp is not null))
             {
-                order.Say($"room {plan.Number} is not as it should be: {Judge.WhyNotFinished(facts) ?? "?"}. Again: --seed {plan.Seed} --room {plan.Number}{order.RaidWords}");
+                order.Say($"room {plan.Number} is not as it should be: {Judge.WhyNotFinished(facts) ?? "?"}. Again: {order.Again(plan.Number)}");
                 return facts; // nobody knows where these players are now
             }
             // Who left keeps a seat until the fight is over, and nobody may have seen its end. The others who are not given back still have theirs too.

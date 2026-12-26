@@ -48,7 +48,7 @@ if (order.Raids.Contains(Content.Boss) && order.Raids.Contains(Content.Short)) t
 if (order.AtOnce == 0) order = order with { AtOnce = order.Rooms };
 if (order.Only is null && order.HoldMs is null) order = order with { WarmUp = Math.Min(order.AtOnce, order.Rooms) };
 if (order.Folder == "") order = order with { Folder = Directory.CreateTempSubdirectory("T-051-roombots-").FullName };
-if (order.Only is { } only) Console.WriteLine(Plan.Of(order.Seed, only, order.RaidOf(only).Ticks));
+if (order.Only is { } only) Console.WriteLine(order.PlanOf(only));
 
 var outcome = await Crowd.RunAsync(order);
 Console.WriteLine(Table.Of(outcome));

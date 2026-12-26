@@ -57,6 +57,9 @@ public static class Host
 
     private const int MostGap = 5_000;
 
+    /// <summary>On one loop at one time. More than any run has.</summary>
+    private const int MostRooms = 5_000;
+
     public static async Task<int> RunAsync(string[] args)
     {
         using var log = new LogFile(Environment.GetEnvironmentVariable(LogVariable) ?? throw new InvalidOperationException($"{LogVariable} is not set"));
@@ -75,6 +78,7 @@ public static class Host
         var keeper = app.Services.GetRequiredService<RoomKeeper>();
         var pool = app.Services.GetRequiredService<ILogicLooperPool>();
         var probes = pool.Loopers.Select(loop => new Probe(loop)).ToArray();
+        await GrowAsync(pool, MostRooms);
         var watch = new Watch(keeper);
         while (await Console.In.ReadLineAsync() is { } word)
         {
@@ -103,6 +107,14 @@ public static class Host
         await app.DisposeAsync();
         return 0;
     }
+
+    /// <summary>
+    /// LogicLooper forgets a room that is over, but the thread of the loop does not always: RunLoop never returns, and a place in its frame that nobody reads any more still points to what stood there last. When the array of the
+    /// rooms has grown that is the old array, with up to all its rooms: 15 after a run of 20 (a memory dump and gcroot say so). So the array gets its size before the first room. One more place holds one room, and
+    /// nothing that goes through the loop later clears it: the judge knows of that one.
+    /// </summary>
+    private static Task GrowAsync(ILogicLooperPool pool, int rooms) =>
+        Task.WhenAll(pool.Loopers.SelectMany(loop => Enumerable.Range(0, rooms).Select(_ => loop.RegisterActionAsync((in LogicLooperActionContext _) => false))));
 
     /// <summary>Twice, with what had to be finished in between: "GC.Collect" of learn.microsoft.com.</summary>
     private static long Collect()

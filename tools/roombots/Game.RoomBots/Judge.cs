@@ -165,6 +165,9 @@ public static class Judge
     /// </summary>
     public const double MostRefused = 0.10;
 
+    /// <summary>One hole in one line takes all taps with it that the player makes in it, some ten with those sent twice. In 20 rooms with 170 taps that alone would be the limit, and it is no fault.</summary>
+    private const int RefusedOnce = 10;
+
     /// <summary>
     /// Connections that nobody planned, for each phone and minute of a fight. The line of the bots breaks one when three losses in a row make a hole of more than the 2 seconds after which the server gives a phone up. With
     /// about 12 messages a second and between 0 and 5% loss that is 720 x 0.05^3 / 4 = 0.02 a minute. Five times that is still a bad line, more is a server that cuts phones off.
@@ -191,7 +194,7 @@ public static class Judge
         return new(
             new(counted.Length > 0 && finished >= LeastFinished * counted.Length, $"{finished} of {counted.Length} rooms finished, {rooms.Count - counted.Length} left out by plan{Named(unfinished)}"),
             new(rooms.Count > 0 && wrong.Length == 0, $"{rooms.Sum(room => room.Phones.Sum(phone => (long)phone.Hashes))} hashes were the same on phone and server, {wrong.Length} things wrong{Named(wrong)}"),
-            new(undone.Length == 0 && refused <= MostRefused * clear, $"{refused} of {clear} taps in the clear refused; {deeds.Sum(one => one.Repeated)} sent twice counted once; auto took over {deeds.Sum(one => one.TakenOver)} times after a loss"
+            new(undone.Length == 0 && refused <= RefusedOnce + (MostRefused * clear), $"{refused} of {clear} taps in the clear refused, {RefusedOnce + (MostRefused * clear):F0} are allowed; {deeds.Sum(one => one.Repeated)} sent twice counted once; auto took over {deeds.Sum(one => one.TakenOver)} times after a loss"
                 + $" and {deeds.Sum(one => one.TakenOverFromLeaver)} times after leaving, and gave back {deeds.Sum(one => one.Restored)} times; {undone.Length} things wrong{Named(undone)}"),
             new(breaks <= BreaksOnce + (MostBreaks * minutes), $"{breaks} connections broke without a plan in {minutes:F0} minutes of all phones, {BreaksOnce + (MostBreaks * minutes):F0} are allowed"),
             new(unpaid.Count == 0, $"{unpaid.Count} things wrong{string.Concat(unpaid.Take(MostNamed).Select(what => $"\n            {what}"))}"),

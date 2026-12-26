@@ -20,7 +20,7 @@ public static class Evidence
             var file = Path.Combine(order.Folder, $"room-{room.Plan.Number}.json");
             await File.WriteAllTextAsync(file, JsonSerializer.Serialize(new
             {
-                Again = $"--seed {room.Plan.Seed} --room {room.Plan.Number}{order.RaidWords}",
+                Again = order.Again(room.Plan.Number),
                 Plan = room.Plan.ToString().Split('\n'),
                 room.Fight,
                 Saved = room.Saved is { } saved ? new { saved.Result, saved.Ticks, saved.Hash } : null,

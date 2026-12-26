@@ -19,6 +19,9 @@ public sealed record PlannedTap(int Tick, int Unit, InputAction Action, int Targ
 public sealed record BotPlan(
     int Number, LinePlan Line, bool IsIdle, int? LeavesAt, Trouble[] Troubles, bool LeavesLobby, bool FallsOutInCountdown, int CountdownBackAfterMs, int FirstUnit, ulong Seed)
 {
+    /// <summary>Auto is off for skills and Arts from the start. Only then a takeover has something to switch.</summary>
+    public bool IsByHand => Taps().FirstOrDefault() is { Tick: 1, Action: InputAction.SetAuto };
+
     /// <summary>One about every second, as long as anybody asks. Slower or faster is another player.</summary>
     /// <remarks>Unit is a number from 0 on, for whoever brings more than one.</remarks>
     public IEnumerable<PlannedTap> Taps()
@@ -110,6 +113,20 @@ public static class Plan
         var first = dice.Below(Party);
         for (var i = 0; i < size; i++) bots[i] = bots[i] with { LeavesLobby = i == quits, FirstUnit = (first + (i == 0 ? 0 : i + Party - size)) % Party }; // 13.1: a host of three brings two
         return new(seed, number, bots);
+    }
+
+    /// <summary>
+    /// The same crowd, but in some rooms the host does what section 13.4 is about, early and on a good line: in 20 rooms the dice bring that once or twice, and a slow machine can make it none. In the rooms 0, 2 and 4 they lose the
+    /// connection and come back when auto has taken over, in 6, 8 and 10 they leave.
+    /// </summary>
+    public static RoomPlan ForCheck(ulong seed, int number, int length)
+    {
+        var plan = Of(seed, number, length);
+        if (number is not (0 or 2 or 4 or 6 or 8 or 10)) return plan;
+        var host = plan.Bots[0] with { Line = plan.Bots[0].Line with { DelayMs = 20, JitterMs = 10, LossBp = 0 }, IsIdle = false, LeavesLobby = false, FallsOutInCountdown = false };
+        while (!host.IsByHand) host = host with { Seed = host.Seed + 1 };
+        host = number < 6 ? host with { LeavesAt = null, Troubles = [new(20, number == 0 ? Gone.FallsSilent : Gone.HangsUp, 3_500)] } : host with { LeavesAt = 40, Troubles = [] };
+        return plan with { Bots = [host, .. plan.Bots[1..]] };
     }
 
     private static BotPlan Bot(Dice dice, int number, int length)
