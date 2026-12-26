@@ -16,7 +16,7 @@
 
 **Stays out of:** `config/`, `client/`
 
-**Blocked by:** T-050, T-055, T-059, T-061
+**Blocked by:** T-050, T-055, T-059, T-061, T-086
 
 **Done when:**
 1. The room adds up the damage of each seat, keeps it with the fighter, and the week keeps the best one → `RaidRankingTests.BestDamage`

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T06:38Z | Unity green again; T-083 begun
+Heartbeat: 2026-12-26T06:39Z | T-086 planned and begun
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,8 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-040 plain look and parts (PR 83) approved at e720769. Unity is green again (run 51909424726): merging after T-084 | orchestrator | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
 | T-020 battle on screen (PR 84) approved at c651b03, merging after T-040 | orchestrator | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
-| T-059 public matchmaking part 2 (PR 87): strict review refused 4af6624, a rush of joins stops the server for 15 s and four more: builder | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
+| T-059 public matchmaking part 2 (PR 87, b946d49 green): five fixes read, my breaks running, then merge | orchestrator | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
+| T-086 one connection at a time | worker | - | claude/T-086-connections | ../Gacha-RPG-T-086 |
 | T-084 selling items (PR 90) approved at 853d744, merges after PR 92 | orchestrator | - | claude/T-084-selling | ../Gacha-RPG-T-084 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-077 menu frame and Home, begun on top of T-040 and T-020 (both approved) | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
@@ -42,7 +43,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-086 |
+| Ticket | T-087 |
 | Ruling | R63 |
 
 ## Waiting
