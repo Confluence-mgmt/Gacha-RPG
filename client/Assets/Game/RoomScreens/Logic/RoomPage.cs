@@ -41,7 +41,7 @@ namespace Game.RoomScreens
         public override bool HasTopBar => false;
 
         /// <summary>The drawer lies over Back and the main button, as in the recording.</summary>
-        public override bool HasBack => _drawer == null;
+        public override bool HasBack => _drawer == null && (_session.Line != RoomLine.Closed || CanGoOn);
 
         public override string? Main
         {
@@ -140,7 +140,7 @@ namespace Game.RoomScreens
         private IEnumerable<Element> Below(RoomInfo room)
         {
             var words = Desk.Words;
-            foreach (var (id, x, icon, text) in new[] { ("Say/log", 14, "chat", TextIds.Log), ("Say/stickers", 134, "heart", TextIds.Stickers), ("Say/words", 254, "horn", TextIds.Words) })
+            foreach (var (id, x, icon, text) in new[] { ("Say/log", 14, "chat", TextIds.Log), ("Say/stickers", 134, "heart", TextIds.Stickers), ("Say/words", 254, "mail", TextIds.Words) })
                 yield return Make.Part(id, "icon-button", "bottom", x, 1506, 108, 108, e =>
                 {
                     (e.Form, e.Icon, e.Text) = ("round", icon, words.Text(text));
@@ -324,7 +324,7 @@ namespace Game.RoomScreens
             {
                 var seat = int.Parse(id.Substring(7));
                 var who = _session.Room?.Seats.FirstOrDefault(s => s.Number == seat)?.Tag;
-                Desk.Open(new SurePopUp(Desk.Words.Text(TextIds.Remove, ("seat", seat + 1)), Desk.Words.Text(TextIds.RemoveAsk), Desk.Words.Text(TextIds.LeaveYes), () =>
+                Desk.Open(new SurePopUp(Desk.Words.Text(TextIds.Remove, ("seat", seat + 1)), Desk.Words.Text(TextIds.RemoveAsk), Desk.Words.Text(TextIds.RemoveYes), () =>
                 {
                     // Somebody else may sit there by now.
                     if (_session.Room?.Seats.FirstOrDefault(s => s.Number == seat)?.Tag == who) Ask(session => session.RemoveAsync(seat));

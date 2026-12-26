@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Contracts;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.Quests;
+using Game.Quests.Tests;
+using Game.UiKit;
+using NUnit.Framework;
+
+namespace Game.RoomScreens.Tests
+{
+    /// <summary>Where things stand on the glass, against the measures of the picture of a room: README.md.</summary>
+    public sealed class RoomPlaceTests
+    {
+        /// <summary>Page, part, then left, right, top and bottom on a glass 1871 high without a rim, as in docs/REFERENCE_TOUR.md.</summary>
+        private static readonly (string Page, string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] Table =
+        {
+            ("lobby", "Stage", 20, 627, 26, 208, false),
+            ("lobby", "Code", 667, 1062, 129, 192, false),
+            ("lobby", "Unit/0", 5, 262, 246, 585, false),
+            ("lobby", "Unit/2", 547, 804, 246, 585, false),
+            ("lobby", "Player/0", 5, 262, 589, 638, false),
+            ("lobby", "Player/2", 547, 804, 589, 638, false),
+            ("lobby", "Say/log", 14, 122, 1137, 1245, true),
+            ("lobby", "Say/stickers", 134, 242, 1137, 1245, true),
+            ("lobby", MenuFrame.Main, 300, 780, 1523, 1655, true),
+            ("stickers", "Drawer", 20, 1059, 1275, 1831, true),
+            ("stickers", "Phrase/0", 56, 220, 1305, 1466, true),
+            ("stickers", "Phrase/11", 256, 420, 1661, 1822, true),
+        };
+
+        /// <summary>Holds the places and writes the pieces for the preview, on a tall phone, a small one and a tablet.</summary>
+        [Test]
+        public void Places()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, RoomPlaces.All().Concat(ScreenshotTests.Everything().Where(p => p.Id != RoomPlaces.Room && p.Id != RoomPlaces.Join)).ToArray());
+                _ = new QuestCalls(menu.Player, PaperMenu.Config);
+                menu.Player.Energy.Points = 100;
+                using var rooms = new FakeRooms(menu.Player, PaperMenu.Config) { InGuild = true };
+                menu.Start();
+                void Pass(float milliseconds)
+                {
+                    rooms.Pass(milliseconds);
+                    menu.Pass(milliseconds);
+                }
+                void Look(string page, string? step = null, float wait = 1000)
+                {
+                    if (step != null) Assert.IsTrue(menu.Tap(step), step + " on " + name);
+                    Pass(wait);
+                    menu.WritePieces("Rooms-" + page, name);
+                    var side = (glass.Width - 1080) / 2;
+                    foreach (var (_, id, left, right, top, bottom, foot) in Table.Where(t => t.Page == page))
+                    {
+                        var box = menu.Place(id);
+                        var down = foot ? glass.Height - glass.Below - 1871 : glass.Above;
+                        Assert.IsTrue(Math.Abs(left + side - box.X) < 8 && Math.Abs(right + side - box.Right) < 8 && Math.Abs(top + down - box.Y) < 8 && Math.Abs(bottom + down - box.Bottom) < 8,
+                            page + " " + id + " on " + name + ": " + (box.X - side) + " " + (box.Right - side) + " " + (box.Y - down) + " " + (box.Bottom - down));
+                    }
+                    Apart(menu, page + " on " + name);
+                }
+
+                menu.Desk.Go(RoomPlaces.Room, QuestCalls.Giant);
+                Look("open");
+                Look("alone", "Kind/friends");
+                Look("invite", "Invite");
+                menu.Tap("Close");
+                Pass(500);
+                Look("units", "Units");
+                menu.Tap("Close");
+                Pass(500);
+                var room = rooms.Mine!;
+                var two = room.Sit(222_222);
+                var three = room.Sit(333_333);
+                room.Ready(three, true);
+                room.Say(two, 12);
+                room.Say(three, 0);
+                Look("lobby", null, 500);
+                Look("stickers", "Say/stickers", 300);
+                room.Sit(444_444);
+                Look("words", "Say/words", 600);
+                room.Say(two, 15);
+                Look("log", "Say/log");
+                menu.Tap("Say/log");
+                Pass(500);
+                Look("remove", "Remove/1");
+                menu.Tap("Close");
+                Pass(500);
+                foreach (var seat in room.Seats.Where(s => !s.IsPlayer).ToArray()) room.Ready(seat, true);
+                Look("countdown", MenuFrame.Main, 700);
+                Pass(3000);
+                room.Steps(30 * 47);
+                Look("fight");
+                rooms.Offline = true;
+                rooms.Cut();
+                Look("line");
+                rooms.Offline = false;
+                Pass(9000);
+                room.End(RoomOutcome.Won, Samples.Win(menu.Player));
+                Look("result");
+                menu.Tap("Close");
+                Pass(500);
+                rooms.Close(RoomsErrorCodes.Barred);
+                Look("kicked");
+                menu.Tap(MenuFrame.Main);
+                Pass(900);
+                menu.Desk.Go(MenuFrame.Home);
+                Pass(900);
+                menu.Desk.Go(RoomPlaces.Join);
+                Look("join-none");
+                rooms.Open(QuestCalls.Giant, RoomKind.Guild, 555_555, 666_666);
+                rooms.Friend(222_222);
+                rooms.Friend(333_333);
+                Look("join", null, JoinPage.EveryMs + 100);
+            }
+        }
+
+        /// <summary>No button lies on another one, so no tap goes to the wrong one.</summary>
+        private static void Apart(PaperMenu menu, string where)
+        {
+            var layout = menu.Opened.Last();
+            var buttons = layout.Elements.Where(e => e.Part.EndsWith("-button", StringComparison.Ordinal) || e.Part == "sticker" && e.Id.StartsWith("Phrase/", StringComparison.Ordinal)).Where(e => menu.Has(e.Id) && !e.Id.StartsWith("Remove/", StringComparison.Ordinal)).ToArray();
+            for (var i = 0; i < buttons.Length; i++)
+                for (var j = i + 1; j < buttons.Length; j++)
+                {
+                    var (a, b) = (menu.Place(buttons[i].Id), menu.Place(buttons[j].Id));
+                    Assert.IsFalse(a.X < b.Right - 1 && b.X < a.Right - 1 && a.Y < b.Bottom - 1 && b.Y < a.Bottom - 1, buttons[i].Id + " and " + buttons[j].Id + " in " + where);
+                }
+        }
+    }
+}

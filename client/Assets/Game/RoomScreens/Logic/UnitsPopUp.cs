@@ -11,7 +11,7 @@ namespace Game.RoomScreens
     /// <summary>Other units, without leaving the room. The number on a card says how much the player likes it: the first ones come along.</summary>
     public sealed class UnitsPopUp : MenuPopUp
     {
-        private readonly LongList _list = new LongList("Unit", 5, new Box(68, 660, 168, 168), 194, 184);
+        private readonly LongList _list = new LongList("Unit", 5, new Box(68, 684, 168, 168), 194, 184);
         private readonly List<long> _chosen;
         private readonly int _brings, _most;
         private readonly Action<long[]> _take;

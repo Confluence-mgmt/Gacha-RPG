@@ -82,16 +82,7 @@ namespace Game.RoomScreens.Tests
             return room;
         }
 
-        private RoomReward Win() => new RoomReward
-        {
-            Outcome = RoomOutcome.Won,
-            Received = _menu.Player.Got(Goods(("gold", 1200), ("giant_ember", 3))),
-            Loot = new StageLoot { Own = new[] { new DropThing { Kind = DropKind.Currency, Id = "gold", Count = 1200 }, new DropThing { Kind = DropKind.Material, Id = "giant_ember", Count = 3 } } },
-            Rank = new RankEarned { Gained = 90, Before = new RankProgress { Rank = 42, Xp = 5030, Need = 8120 }, After = new RankProgress { Rank = 42, Xp = 5120, Need = 8120 } },
-            First = new FirstBattleInfo { Gives = Goods(("crystals", 1)), Balances = _menu.Player.Got(Goods(("crystals", 1))).Balances, People = new[] { new MetInfo { Id = Guid.NewGuid(), Tag = 222_222 }, new MetInfo { Id = Guid.NewGuid(), Tag = 333_333, IsFriend = true } } },
-        };
-
-        private static ItemCount[] Goods(params (string, long)[] goods) => Net.Tests.FakePlayer.Goods(goods);
+        private RoomReward Win() => Samples.Win(_menu.Player);
 
         [Test]
         public void TheWholeWay()

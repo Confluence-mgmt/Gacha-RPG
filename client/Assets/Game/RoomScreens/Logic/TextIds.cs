@@ -69,6 +69,7 @@ namespace Game.RoomScreens
         public const string LeaveCountdown = "rooms.leave_countdown";
         public const string LeaveFight = "rooms.leave_fight";
         public const string Remove = "rooms.remove";
+        public const string RemoveYes = "rooms.remove_yes";
         public const string RemoveAsk = "rooms.remove_ask";
 
         // Stickers and words.

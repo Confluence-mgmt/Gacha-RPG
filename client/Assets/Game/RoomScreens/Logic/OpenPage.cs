@@ -12,9 +12,9 @@ namespace Game.RoomScreens
     {
         private static readonly (string Id, RoomKind Kind, string Text, string About, string Art)[] Kinds =
         {
-            ("Kind/friends", RoomKind.Friends, TextIds.Friends, TextIds.FriendsAbout, "fighter"),
-            ("Kind/guild", RoomKind.Guild, TextIds.Guild, TextIds.GuildAbout, "fighter3"),
-            ("Kind/code", RoomKind.Code, TextIds.Code, TextIds.CodeAbout, "fighter2"),
+            ("Kind/friends", RoomKind.Friends, TextIds.Friends, TextIds.FriendsAbout, "land"),
+            ("Kind/guild", RoomKind.Guild, TextIds.Guild, TextIds.GuildAbout, "land2"),
+            ("Kind/code", RoomKind.Code, TextIds.Code, TextIds.CodeAbout, "land3"),
         };
 
         private string Stage => With as string ?? "";
