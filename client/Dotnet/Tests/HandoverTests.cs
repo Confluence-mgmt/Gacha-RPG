@@ -116,7 +116,7 @@ namespace Game.Client.Tests
             var run = Run(root =>
             {
                 File.WriteAllText(root + "/Build/tests/PlayMode.xml", "<test-run>\n" + Case("Fine", "x") + Case("InTheName", other) + Case("InTheOutput", "x", bearer) + $"behind it {token}\n" +
-                    Case("Fine", "x") + $"{Serial} behind it\n" + $"<test-case methodname=\"M\" classname=\"{Machine.Replace('-', '.')}\" fullname=\"{Password.Replace("&", "&amp;")}\"/>\n");
+                    Case("Fine", "x") + $"{Serial} behind it\n" + $"<test-case methodname=\"M\" classname=\"{Serial.Replace("-", "")}\" fullname=\"{Password.Replace("&", "&amp;")}\"/>\n");
                 File.AppendAllText(root + "/" + Settings, "  userId: kpqr\n");
             });
             Assert.AreEqual(1, run.Code);
@@ -129,7 +129,9 @@ namespace Game.Client.Tests
                 "handover: Build/tests/PlayMode.xml holds a value of the login or the licence, line 11",
                 "handover: Build/tests/PlayMode.xml holds something that looks like a login (a serial), line 11",
             }, run.Shown.Split('\n').Where(l => l.Contains(" holds ") && !l.Contains("line 12")));
-            StringAssert.Contains("holds a value of the login or the licence, line 12", run.Shown);
+            // Here the name of the class is a find itself, so no test is named.
+            StringAssert.Contains("holds a value of the login or the licence, line 12\n", run.Shown);
+            StringAssert.DoesNotContain("line 12 in", run.Shown);
             foreach (var value in new[] { other, "kpqr", "4711", token[^10..], Serial, Password, Machine }) StringAssert.DoesNotContain(value, run.Shown);
         }
 
