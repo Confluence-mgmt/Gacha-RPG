@@ -80,6 +80,26 @@ public class ProgressConfigTests
     [Fact]
     public void Ages() => Assert.Equal((13, 16, 18, 120), Shipped.Ages is { } ages ? (ages.YoungTeenFrom, ages.OldTeenFrom, ages.AdultFrom, ages.Oldest) : default);
 
+    /// <summary>A Hard stage has the name of its Normal one, and the sentence story.hard around it.</summary>
+    [Fact]
+    public void EachStageHasAName()
+    {
+        var (names, text) = (Strings("names.en"), Strings("text.en"));
+        var ids = Story.Where(s => s.Story!.HardOf == null).Concat(Shipped.Tables.StageTable.All.Where(s => s.Daily != null)).Select(s => "stage." + s.Id)
+            .Concat(Story.Select(s => $"chapter.{s.Story!.Chapter}").Distinct()).ToList();
+        Assert.Equal(ids.Order(StringComparer.Ordinal), names.Properties().Select(p => p.Name).Where(name => name.StartsWith("stage.", StringComparison.Ordinal) || name.StartsWith("chapter.", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+        Assert.Equal(ids.Count, ids.Select(id => (string)names[id]!).Distinct().Count());
+        Assert.Contains("{stage}", (string?)text["story.hard"]);
+        foreach (var (count, sentence, number) in new[] { ("falls", "goal.falls", "{count}"), ("time_ms", "goal.time_ms", "{seconds}"), ("units", "goal.units", "{count}") })
+        {
+            Assert.Contains(Enum.GetValues<BonusCount>(), value => value.ToString().Equals(count.Replace("_", ""), StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(number, (string?)text[sentence]);
+        }
+        Assert.Equal(3, Enum.GetValues<BonusCount>().Length);
+
+        static JObject Strings(string file) => JObject.Parse(File.ReadAllText(Path.Combine(Sample.Root, "strings", file + ".json")));
+    }
+
     /// <summary>The rows between those of section 6.10: health and attack on its curve, the damage on the straight line between its neighbours.</summary>
     [Fact]
     public void LevelsBetweenThoseOfTheSpec()
