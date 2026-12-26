@@ -28,14 +28,14 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | merged |
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | merged |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
-| T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | approved 8a9eeb68411e82cf4c2fb156e8317cc4c801c5a2 |
+| T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | merged |
 | T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
 | T-025 | Style guide with three directions | parallel | none | parked |
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
-| T-029 | Effects kit for five elements | parallel | T-028, T-023 | todo |
-| T-030 | Master character: Kaeda, still | serial | T-036 | todo |
+| T-029 | Effects kit for five elements | parallel | T-028, T-023 | in flight |
+| T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | todo |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
@@ -98,3 +98,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | todo |
 | T-091 | A real list of words for names | parallel | T-055 | in flight |
 | T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | todo |
+| T-093 | No file that every ticket has to change | serial | T-055, T-085, T-087, T-091 | todo |
+| T-094 | Art tools for key poses in pixels | parallel | T-036, T-037 | in flight |

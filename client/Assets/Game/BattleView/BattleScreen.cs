@@ -25,7 +25,7 @@ namespace Game.BattleView
         private BattleStage? _stage;
         private PlainControls? _controls;
         private Action? _whenReady;
-        private bool _plain = true, _leaving;
+        private bool _plain = true, _plainHits = true, _leaving;
         private (float Width, float Height, float Bottom, float Top) _size;
 
         /// <summary>Null until it is loaded: <see cref="WhenReady"/>.</summary>
@@ -56,6 +56,16 @@ namespace Game.BattleView
             _plain = false;
             Apply();
         }
+
+        /// <summary>For whoever draws the hits himself.</summary>
+        public void HidePlainHits()
+        {
+            _plainHits = false;
+            Apply();
+        }
+
+        /// <summary>Everything in the field but the controls below it: to shake it, and to draw in it. A unit is 100 of the canvas, zero is the middle of the screen. Null until the fight is loaded.</summary>
+        public Transform? Field => _stage?.Root;
 
         /// <summary>Also while it loads.</summary>
         public void Pause() => _session.Pause();
@@ -172,7 +182,7 @@ namespace Game.BattleView
         private void Apply()
         {
             if (_controls != null) _controls.Root.style.display = _plain ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_stage != null) _stage.WithPlainSigns = _plain;
+            if (_stage != null) (_stage.WithPlainSigns, _stage.WithPlainHits) = (_plain, _plainHits);
         }
 
         /// <summary>Once, however often somebody taps.</summary>

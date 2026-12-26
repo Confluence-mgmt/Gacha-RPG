@@ -149,6 +149,8 @@ Release in Canada and one lower-cost country where paid random items are allowed
 
 Store page, screenshots from the real game, age forms, privacy answers, review notes with a test account, support address, plan for the first 6 weeks of banners and events, on-call plan.
 
+Also needed before the stores say yes, no ticket yet: a web page where a player asks for the deletion of the account without the app (Google Play), the licence notices in the menu, native speakers who read the word lists of T-091, and real dates for the first events.
+
 **Finish line:** approved, live, and a stranger can download it, play it, pay for something, and get what they paid for.
 
 **Can begin early:** Public. The person presses the button.
