@@ -82,6 +82,11 @@ namespace Game.Menu
             Alter(e);
         }
 
+        public void Change(Element part)
+        {
+            if (!Leaving && _parts.TryGetValue(part.Id, out var now) && !Same(part, now)) Alter(part);
+        }
+
         public void Roll(string id, long from, long to)
         {
             _parts[id].Text = Written.Number(to); // what it says in the end
@@ -129,7 +134,11 @@ namespace Game.Menu
         private bool SameParts(ScreenLayout layout) => layout.Elements.Count == _parts.Count && layout.Elements.All(e =>
             _parts.TryGetValue(e.Id, out var p) && e.Part == p.Part && e.At == p.At && e.Wide == p.Wide && e.Swipe == p.Swipe
             && Parts.CanBeTouched(e) == Parts.CanBeTouched(p)
-            && (e.Numbers.SequenceEqual(p.Numbers) || e.Part == "art" && e.At != Placing.List)); // a picture may walk, nothing else does
+            // A picture may walk, and the rows of a list that stays as long as it is.
+            && (e.Numbers.SequenceEqual(p.Numbers) || (e.At == Placing.List ? e.Numbers[2].Equals(p.Numbers[2]) && e.Numbers[3].Equals(p.Numbers[3]) : e.Part == "art")))
+            && End(layout.Elements).Equals(End(_parts.Values));
+
+        private static float End(IEnumerable<Element> parts) => parts.Where(e => e.At == Placing.List).Select(e => e.Rect.Bottom).DefaultIfEmpty(0).Max();
 
         private static bool Same(Element a, Element b) => Fields.All(f => f.GetValue(a) is Array x && f.GetValue(b) is Array y
             ? x.Cast<object>().SequenceEqual(y.Cast<object>())

@@ -125,6 +125,23 @@ namespace Game.Net.Tests
             Assert.AreEqual(arrived, _server.Arrived.Count);
         }
 
+        /// <summary>Phones set their clock right all the time. By seconds or a few minutes back, a repeat is still a repeat. By more nobody knows.</summary>
+        [TestCase(-1L, true)]
+        [TestCase(-10 * 60_000L, true)]
+        [TestCase(-10 * 60_000L - 1, false)]
+        public async Task AClockThatSlipsBackLosesNothing(long by, bool sent)
+        {
+            var phone = await LoggedIn();
+            var request = new OpenDailyRequest { RequestId = Guid.NewGuid() };
+            await LoseTheAnswer(phone, request);
+            _server.Offline = false;
+            var changes = _server.Changes;
+            _now += by;
+            if (sent) await phone.Service<IDailyService>().Open(request);
+            else Assert.AreEqual(ErrorCodes.RequestIdReused, ServerFaults.CodeOf(await Fault(async () => await phone.Service<IDailyService>().Open(request))));
+            Assert.AreEqual(changes, _server.Changes, "it had happened already");
+        }
+
         [Test]
         public async Task TheSameIdForSomethingElseIsAMistakeOfOurs()
         {
