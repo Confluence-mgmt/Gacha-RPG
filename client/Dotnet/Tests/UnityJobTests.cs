@@ -37,7 +37,7 @@ namespace Game.Client.Tests
         {
             var read = Linked().Concat(Projects()).Concat(new[] { "Directory.Build.props", "Directory.Packages.props", "global.json", "scripts/setup.sh", ".github/workflows/client.yml" }
                 .Concat(new[] { "Directory.Build.targets", "Directory.Build.rsp", "nuget.config", "NuGet.Config" }.Where(f => File.Exists(Path.Combine(Repo, f))))).ToArray();
-            foreach (var project in new[] { "sim/Game.Sim/", "shared/Game.Config/", "shared/Game.Contracts/", "shared/Game.Strings/", "client/NuGet/" })
+            foreach (var project in new[] { "sim/Game.Sim/", "sim/Game.Sim.FromConfig/", "shared/Game.Config/", "shared/Game.Contracts/", "shared/Game.Strings/", "client/NuGet/" })
                 Assert.IsTrue(read.Any(f => f.StartsWith(project, StringComparison.Ordinal)), project);
             var client = new[] { "client/Assets/Scenes/Home.unity", "client/Packages/manifest.json", "client/ProjectSettings/ProjectSettings.asset", "client/ci/versions.sh", "client/ci/sign-in-again.txt" };
             foreach (var file in read.Concat(client)) Assert.IsTrue(Counts(file), file + " starts no run: it is missing from `paths` in client.yml");
@@ -46,7 +46,7 @@ namespace Game.Client.Tests
             foreach (var file in new[]
             {
                 "server/Game.Server/Program.cs", "PROGRESS.md", "docs/tickets/T-073-unity-every-change.md", "docs/RULINGS.md", "config/units.json", "strings/en.json", "tools/hygiene/hygiene.py",
-                "sim/Game.Sim.Tests/A.cs", "sim/Game.Sim.FromConfig/A.cs", "sim/README.md", "shared/Game.Config.Tests/A.cs", ".github/workflows/check.yml", "scripts/check.sh", "client/README.md", "client/Assets/Game/Notes.md",
+                "sim/Game.Sim.Tests/A.cs", "sim/README.md", "shared/Game.Config.Tests/A.cs", ".github/workflows/check.yml", "scripts/check.sh", "client/README.md", "client/Assets/Game/Notes.md",
             }) Assert.IsFalse(Counts(file), file + " starts a run");
         }
 
