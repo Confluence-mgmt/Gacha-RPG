@@ -1,0 +1,53 @@
+using System;
+using System.Linq;
+using UnityEngine;
+
+namespace Game.FramePlayer
+{
+    /// <summary>
+    /// The art of one unit, ready to load: the texts of the packer and its atlases. In the editor it is made from the folder each
+    /// time, for a build UnitsIntoTheBuild writes one file for each unit. Nobody makes or commits one by hand.
+    /// </summary>
+    public sealed class UnitArt : ScriptableObject
+    {
+        [Serializable]
+        public sealed class PartArt
+        {
+            public string Set = "";
+            public string Json = "";
+            public Texture2D[] Atlases = Array.Empty<Texture2D>();
+        }
+
+        /// <summary>Empty for a unit in one piece.</summary>
+        public string PartsJson = "";
+
+        public PartArt[] Parts = Array.Empty<PartArt>();
+
+        /// <summary>Throws FormatException with the place and the reason.</summary>
+        public Figure ReadFigure(string unit) => Figure.Read(unit, PartsJson.Length > 0 ? PartsJson : null, set => Parts.Single(p => p.Set == set).Json);
+
+        /// <summary>texture: gives an atlas by its folder and file name, or null.</summary>
+        public static UnitArt From(UnitFolder folder, Func<string, string, Texture2D?> texture)
+        {
+            var figure = folder.Read();
+            var art = CreateInstance<UnitArt>();
+            art.name = folder.Name;
+            art.PartsJson = folder.PartsJson() ?? "";
+            art.Parts = figure.Parts.Select(part =>
+            {
+                var place = folder.FolderOf(part.Set.Name);
+                return new PartArt
+                {
+                    Set = part.Set.Name,
+                    Json = folder.SetJson(part.Set.Name),
+                    Atlases = part.Set.Atlases.Select(a =>
+                    {
+                        var found = texture(place, a.File);
+                        return found != null ? found : throw new FormatException($"{place}/{a.File} is missing, or Unity could not read it");
+                    }).ToArray(),
+                };
+            }).ToArray();
+            return art;
+        }
+    }
+}
