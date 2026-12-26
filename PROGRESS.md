@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T21:51Z | T-088 in review, T-099 written and started
+Heartbeat: 2026-12-26T21:55Z | T-097 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,6 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-029 effects for five elements (PR 130): 4c08bee, green; second blind judge passed (all five named; marks 7, 6, 6, 5, 5: into T-076; docs/style/judge.md), strict review covers up to 4c08bee | reviewer | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
-| T-097 the Unity licence always comes back (PR 132): approved 9999524, merging | orchestrator | - | claude/T-097-licence | ../Gacha-RPG-T-097 |
 | T-092 a closed app goes on with the same fight | worker | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
 | T-082 raid, arena and room screens: part 1 rooms (158ebe7, no PR yet), then raid, then arena | worker | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
 | T-088 raids hold on a bad line (PR 135): a9c1c72, green, 13 broken connections before, 0 now; two strict reviews running (server; bots and judge) | reviewers | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
