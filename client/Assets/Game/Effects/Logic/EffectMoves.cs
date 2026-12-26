@@ -56,7 +56,7 @@ namespace Game.Effects
                             var long_ = own * (1.05f - (.16f * i)) * Rise(t, 5);
                             pen.Up(Tongue(t, i), x, y, way + 180 + ((i - 2) * 17), long_, long_ * .75f, .85f, .7f, i % 2 == 0);
                         }
-                        pen.Put(EffectCell.Swirl, x, y, own * .55f, own * .55f, t * 900, 1, 1);
+                        pen.Put(EffectCell.Swirl, x, y, own * .55f, own * .55f, t * 300, 1, 1);
                         Trail(pen, EffectCell.Ember, at, t, 5, own * .24f, 46);
                         break;
                     }
@@ -79,9 +79,9 @@ namespace Game.Effects
                             var way = (i * 40) + (14 * pen.Dice(i + 20)) + (t * 34);
                             // They stand round him, so that he stays in sight in the middle.
                             var far = its * (.12f + (.2f * Settle(t * 1.8f)));
-                            pen.Up(Tongue(t, i), at.ToX + (Cos(way * Pi / 180) * far), at.ToY - (Sin(way * Pi / 180) * far), way, high, high * .72f, .8f * Fall(t, .4f), .75f, i % 2 == 0);
+                            pen.Up(Tongue(0, i), at.ToX + (Cos(way * Pi / 180) * far), at.ToY - (Sin(way * Pi / 180) * far), way, high, high * .72f, .8f * Fall(t, .4f), .75f, i % 2 == 0);
                         }
-                        pen.Put(EffectCell.Swirl, at.ToX, at.ToY, its * .7f * (1 + t), its * .7f * (1 + t), t * 500, Fall(t, .15f), 1);
+                        pen.Put(EffectCell.Swirl, at.ToX, at.ToY, its * .7f * (1 + t), its * .7f * (1 + t), t * 90, Fall(t, .15f), 1);
                         Embers(pen, at.ToX, at.ToY + (its * .3f), its * 1.2f, t, 9, Fall(t, .5f));
                         break;
                     }
@@ -116,7 +116,7 @@ namespace Game.Effects
             }
         }
 
-        private static EffectCell Tongue(float t, int which) => EffectCell.Tongue1 + (((int)(t * 3) + which) % 4);
+        private static EffectCell Tongue(float t, int which) => EffectCell.Tongue1 + (((int)(t * 2) + which) % 4);
 
         /// <summary>They rise and turn, and none goes straight.</summary>
         private static void Embers(EffectPen pen, float x, float feet, float wide, float t, int count, float light)
@@ -146,7 +146,7 @@ namespace Game.Effects
                         var wide = own * (1.35f - (.22f * i)) * (1.15f - (.3f * t)) * Rise(t - (i * .1f), 5);
                         var y = at.Feet - (own * (.12f + (.34f * i)));
                         pen.IsUnder = true;
-                        pen.Put(EffectCell.Rings, at.X, y, wide, wide, (t * 420) + (i * 120), .85f * Fall(t, .82f), .7f);
+                        pen.Put(EffectCell.Rings, at.X, y, wide, wide, (t * 130) + (i * 120), .7f * Fall(t, .82f), .7f);
                         pen.IsUnder = false;
                         pen.Put(EffectCell.Arc1, at.X, y, wide, wide, 270 + (Sin((t * 9) + i) * 40), .7f * Fall(t, .82f), .7f);
                     }
@@ -330,9 +330,9 @@ namespace Game.Effects
                     for (var i = 0; i < 3; i++)
                     {
                         // Beams from above come nearer to each other until they are one.
-                        var apart = (i - 1) * own * .4f * (1 - (.75f * t));
+                        var apart = (i - 1) * own * .4f * (1 - (.4f * t));
                         pen.IsUnder = i % 2 == 0;
-                        pen.Along(EffectCell.Ray, at.X + (apart * 1.7f), at.Feet - (own * 1.9f), 270 - ((i - 1) * 10 * (1 - t)), own * 2.1f, own * .26f, .5f * Rise(t - (i * .06f), 5) * Fall(t, .82f), .6f);
+                        pen.Along(EffectCell.Ray, at.X + (apart * 1.7f), at.Feet - (own * 1.9f), 270 - ((i - 1) * 10 * (1 - t)), own * 2.1f, own * .26f, .5f * Rise(t - (i * .06f), 5) * Fall(t, .82f), .4f);
                     }
                     pen.IsUnder = false;
                     pen.Flat = .34f;

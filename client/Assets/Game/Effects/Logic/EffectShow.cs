@@ -18,7 +18,7 @@ namespace Game.Effects
         public const int MostUnder = 96, MostOver = 320;
 
         private const int MostRuns = 32;
-        private const float ImpactTicks = 12, GlowTicks = 26, FloorTicks = 24, LeavesIn = 4;
+        private const float ImpactTicks = 12, GlowTicks = 26, FloorTicks = 24, GrowsIn = 4, Small = .7f;
 
         private readonly Fight _fight;
         private readonly EffectBook _book;
@@ -73,9 +73,10 @@ namespace Game.Effects
 
         /// <summary>A hit of the fight.</summary>
         /// <param name="isLit">The guard allows a small light. Without it the shapes come softly, and nothing in them is white.</param>
-        /// <param name="isWhole">It allows one over the whole field too.</param>
+        /// <param name="isLarge">It allows one over a large part of the glass. Without it the effect stays below that.</param>
+        /// <param name="hasScreen">Then the light over the whole field comes too, one for all hits of a moment.</param>
         /// <param name="now">On a real clock, in seconds.</param>
-        public void Hit(int source, int target, ActionSlot slot, int hit, bool isLit, bool isWhole, double now)
+        public void Hit(int source, int target, ActionSlot slot, int hit, bool isLit, bool isLarge, bool hasScreen, double now)
         {
             if (source < 0 || target < 0 || !IsShown(slot)) return;
             var cues = _book.Of(source, Poses.Of(slot, 0));
@@ -86,12 +87,12 @@ namespace Game.Effects
                 var layer = cue.Id.Layer;
                 if (layer == EffectLayer.Screen)
                 {
-                    if (!isWhole) continue;
-                    _screen = new Run { Id = cue.Id, Source = source, Target = target, Seed = ++_dice, IsLit = true, Lasts = ScreenSeconds };
+                    if (!hasScreen || _screenAt == now) continue;
+                    _screen = new Run { Id = cue.Id, Source = source, Target = target, Seed = ++_dice, IsLit = true, Lasts = ScreenSeconds, Scale = cue.Id.Scale };
                     _screenAt = now;
                     continue;
                 }
-                Start(cue, source, target, _fight.Clock.Time + cue.Ticks, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit);
+                Start(cue, source, target, _fight.Clock.Time + cue.Ticks, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit, isLarge ? cue.Id.Scale : Math.Min(cue.Id.Scale, Small));
             }
         }
 
@@ -126,12 +127,12 @@ namespace Game.Effects
                 var part = (float)(time - run.At) / run.Lasts;
                 if (run.Lasts <= 0 || part >= 1 || part < 0) continue;
                 var isLit = run.IsLit && !isCalm;
-                // Many on one target are not brighter than one: else he would be gone in white.
-                var share = run.Id.ComesWithTheHit ? 1 / (float)Math.Sqrt(Together(run, time)) : 1;
-                if (run.Id.Layer == EffectLayer.Impact) share *= share;
+                // Many on one target are not brighter than one: else he would be gone in white. The same for all who gather their strength at once.
+                var share = 1 / (float)Math.Sqrt(Together(run, time));
+                if (run.Id.Layer == EffectLayer.Impact || !run.Id.ComesWithTheHit) share *= share;
                 // Without the light it grows for an eighth of a second, and that is no flash.
-                var comes = isLit || !run.Id.ComesWithTheHit ? 1 : Math.Min(1, (float)(time - run.At) / LeavesIn);
-                _pen.Begin(run.Id, run.Seed, (isLit ? 1 : .55f) * comes * share, isLit ? 1 : .12f);
+                var comes = isLit || !run.Id.ComesWithTheHit ? 1 : Math.Min(1, (float)(time - run.At) / GrowsIn);
+                _pen.Begin(run.Id, run.Seed, (isLit ? 1 : .4f) * comes * share, isLit ? 1 : .1f);
                 EffectMoves.Draw(_pen, run.Id.Layer, part, PlaceOf(run, layout), layout);
             }
         }
@@ -177,25 +178,25 @@ namespace Game.Effects
                 if (cue.Hit >= 0) continue;
                 if (time < _since[index] + cue.Ticks) return;
                 if (cue.Id.Layer != EffectLayer.Charge && action.Target < 0) continue;
-                Start(cue, index, action.Target, _since[index] + cue.Ticks, Math.Max(1, cue.Until), true);
+                Start(cue, index, action.Target, _since[index] + cue.Ticks, Math.Max(1, cue.Until), true, cue.Id.Scale);
             }
         }
 
-        /// <summary>How many of this layer burn on the same one now.</summary>
+        /// <summary>How many of this layer burn now: on the same target, or anywhere before the hit.</summary>
         private float Together(in Run run, double time)
         {
             var count = 0f;
             for (var i = 0; i < _runs.Length; i++)
             {
                 ref var other = ref _runs[i];
-                if (other.Lasts > 0 && other.Target == run.Target && other.Id.Layer == run.Id.Layer && other.At <= time) count += 1 - Math.Min(1, (float)(time - other.At) / other.Lasts);
+                if (other.Lasts > 0 && (other.Target == run.Target || !run.Id.ComesWithTheHit) && other.Id.Layer == run.Id.Layer && other.At <= time) count += 1 - Math.Min(1, (float)(time - other.At) / other.Lasts);
             }
             return Math.Max(1, count);
         }
 
-        private void Start(EffectCue cue, int source, int target, double at, float lasts, bool isLit)
+        private void Start(EffectCue cue, int source, int target, double at, float lasts, bool isLit, float scale)
         {
-            _runs[_nextRun] = new Run { Id = cue.Id, Source = source, Target = target, At = at, Lasts = lasts, Right = cue.Right, Up = cue.Up, Seed = ++_dice, IsLit = isLit };
+            _runs[_nextRun] = new Run { Id = cue.Id, Source = source, Target = target, At = at, Lasts = lasts, Right = cue.Right, Up = cue.Up, Seed = ++_dice, IsLit = isLit, Scale = scale };
             _nextRun = (_nextRun + 1) % _runs.Length;
         }
 
@@ -205,7 +206,7 @@ namespace Game.Effects
             var target = run.Target < 0 ? source : _fight.Place(layout, _fight.Figures[run.Target]);
             // The pictures look to the left. Whoever looks to the right is turned round.
             return new EffectPlace(source.X, source.FeetY, source.Height, source.X + ((source.Flipped ? -run.Right : run.Right) * source.Scale), source.FeetY - (run.Up * source.Scale),
-                target.X, target.FeetY, target.Height, run.Id.Scale, source.Flipped ? 1 : -1);
+                target.X, target.FeetY, target.Height, run.Scale, source.Flipped ? 1 : -1);
         }
 
         private struct Run
@@ -213,7 +214,7 @@ namespace Game.Effects
             public EffectId Id;
             public int Source, Target;
             public double At;
-            public float Lasts, Right, Up;
+            public float Lasts, Right, Up, Scale;
             public uint Seed;
             public bool IsLit;
         }

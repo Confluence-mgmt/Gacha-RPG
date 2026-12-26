@@ -125,7 +125,12 @@ namespace Game.Impact
         /// <summary>From whom, on whom. When the last enemy falls: from nobody (-1), on him.</summary>
         public event Action<StrikeKind, int, int>? Struck;
 
-        public void Fit(FieldLayout layout) => _layout = layout;
+        /// <summary>Also in the middle of a hit: a phone that is unfolded, a split screen. What lies in the field stays where it belongs.</summary>
+        public void Fit(FieldLayout layout)
+        {
+            if (_layout != null) _hits.Move(_layout, layout);
+            _layout = layout;
+        }
 
         /// <summary>One hit. Fights do it by themselves; this is for looking at one.</summary>
         public void Strike(StrikeKind kind, int source, int target, Element element) => Strike(kind, source, target, element, AskFor(kind, 0), default, true);
@@ -224,6 +229,7 @@ namespace Game.Impact
             // No room for that: then the blow that ended it shines as any other.
             if (strongest == (int)StrikeKind.Last && blow >= 0 && !light.Everywhere) light = AskFor((StrikeKind)blow, 0);
             var isWhole = light.Everywhere && screen > 0; // the light of an element over the field, instead of the white one
+            var isLarge = light.Everywhere;
             if (isWhole) light.Everywhere = false;
             var fallen = -1;
             for (var i = 0; i < events.Count; i++)
@@ -238,8 +244,7 @@ namespace Game.Impact
                 if ((int)kind == strongest) strongest = -1;
                 if (!brings.OnTarget && !brings.Floor && !brings.Screen) continue;
                 if (isWhole && brings.Screen) _shoneAt = _time;
-                _effects!.Hit(what.Source, what.Target, SlotOf(what).Slot, what.HitIndex, light.OnTarget, isWhole && brings.Screen, _time);
-                isWhole &= !brings.Screen;
+                _effects!.Hit(what.Source, what.Target, SlotOf(what).Slot, what.HitIndex, light.OnTarget, isLarge, isWhole, _time);
             }
         }
 

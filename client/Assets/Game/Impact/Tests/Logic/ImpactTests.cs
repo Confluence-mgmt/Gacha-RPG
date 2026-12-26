@@ -110,6 +110,34 @@ namespace Game.Impact.Tests
             Assert.Greater(bigAttacks, 0, "the big attack of a boss counts as one of the strongest");
         }
 
+        /// <summary>On each glass, and also when the glass gets its size only after the hit, as in the pictures that Unity makes of it.</summary>
+        [Test]
+        public void AHitStandsOnItsTarget([Values(0, 1, 2)] int glass, [Values] bool isResized)
+        {
+            var fight = Fights.Start(1);
+            var layout = new Desk(fight, glass).Field;
+            var effects = Attacks.Of(fight);
+            var show = new ImpactShow(fight, Rules, Lengths, new SeenCutIns(null, _ => { }), effects: effects);
+            show.Fit(isResized ? new FieldLayout(2637, 1841, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli) : layout);
+            foreach (var target in fight.Figures.Where(f => f.Unit.Present))
+            {
+                show.Strike(StrikeKind.Arts, target.IsEnemy ? 0 : 4, target.Unit.Index, Element.Fire);
+                effects.Hit(target.IsEnemy ? 0 : 4, target.Unit.Index, ActionSlot.Arts, 0, true, true, false, 1);
+                show.Fit(layout);
+                show.Draw(Stage.Picture);
+                var place = fight.Place(layout, target);
+                bool IsOn(float x, float y) => Math.Abs(x - place.X) < 2 && y < place.FeetY && y > place.HeadY;
+                Assert.IsTrue(show.Field.Any(p => p.Picture == ImpactPicture.Burst && p.Alpha > 0 && IsOn(p.X, p.Y)), target.Id + ": the star");
+                Assert.IsTrue(show.Field.Any(p => p.Picture == ImpactPicture.Glow && p.Alpha > 0 && Math.Abs(p.X - place.X) < 2 && Math.Abs(p.Y - place.FeetY) < 2), target.Id + ": the light on the floor");
+                Assert.IsTrue(Enumerable.Range(0, effects.Over.Count).Any(i => effects.Over.Quads[i].Cell == EffectCell.Swirl && IsOn(effects.Over.Quads[i].X, effects.Over.Quads[i].Y)) || fight.Figures[target.IsEnemy ? 0 : 4].Unit.Config.Element != Element.Fire, target.Id + ": the effect");
+                show.Stop();
+                fight.Flashes.Allow(3, 2);
+                if (isResized) return; // the first one is enough
+                for (var i = 0; i < 90; i++) fight.Clock.Set(Hold.Player, true);
+                break;
+            }
+        }
+
         [Test]
         public void FreezesOnlyTheTwo()
         {

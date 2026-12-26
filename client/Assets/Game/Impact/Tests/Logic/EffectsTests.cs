@@ -47,6 +47,7 @@ namespace Game.Impact.Tests
                     var what = $"{mode}, {elements[0]}: {screen.MostBegan} [{screen.WhichBegan}], {area / 1000:0}k at {at:0.00}, hits {screen.HitsShone}, arts {arts}";
                     TestContext.Out.WriteLine(what);
                     Assert.LessOrEqual(screen.MostBegan, 3, "lights in one second, " + what);
+                    if (area >= WholeScreen.LargeArea) foreach (var g in screen.TURNS.Where(t => t.At > at - 1 && t.At <= at && t.Way > 0).GroupBy(t => t.Who).OrderByDescending(g => g.Count()).Take(14)) TestContext.Out.WriteLine($"WHO {g.Count()} {g.Key}"); // DBG
                     if (area >= WholeScreen.LargeArea) foreach (var line in screen.DBG) if (double.Parse(line.Split(' ')[1]) is var t && t > at - 1.3 && t < at + .1) TestContext.Out.WriteLine(line);
                     Assert.Less(area, WholeScreen.LargeArea, "a large place flashed three times in one second, " + what);
                 }

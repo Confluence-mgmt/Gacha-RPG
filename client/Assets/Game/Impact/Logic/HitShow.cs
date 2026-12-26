@@ -164,6 +164,16 @@ namespace Game.Impact
             }
         }
 
+        /// <summary>The glass has another size, and every place in it other numbers.</summary>
+        public void Move(FieldLayout from, FieldLayout to)
+        {
+            for (var i = 0; i < MostBursts; i++) (_bursts[i].X, _bursts[i].Y) = to.From(from, _bursts[i].X, _bursts[i].Y);
+            for (var i = 0; i < MostFloors; i++) (_floors[i].X, _floors[i].Y) = to.From(from, _floors[i].X, _floors[i].Y);
+            for (var i = 0; i < MostSparks; i++) (_sparks[i].X, _sparks[i].Y) = to.From(from, _sparks[i].X, _sparks[i].Y);
+            for (var i = 0; i < Shards; i++) (_shards[i].X, _shards[i].Y) = to.From(from, _shards[i].X, _shards[i].Y);
+            (FocusX, FocusY) = to.From(from, FocusX, FocusY);
+        }
+
         /// <summary>What covers the whole field. It gives way when there would be too much of it.</summary>
         public static bool HasLight(Piece[] field) => field[ScreenAt].Alpha > 0 || field[EdgeAt].Alpha > 0;
 
