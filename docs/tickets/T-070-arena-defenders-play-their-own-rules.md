@@ -27,4 +27,4 @@
 
 **Must-hold:** 3, 4, 6
 
-**Notes:** Today a defending team is one wave of enemies: it uses whatever is ready, by chance, and with three items the last is left out. Spec 12.1 says "run by the auto rules". The settings are saved in the defense copies already. Ruling R64: measured in the review of T-055 part 4, an attacker with Arts On wins 98 to 100% of fair fights and one by hand 98%, because the defender is played by weaker rules. No number cures that, this ticket does.
+**Notes:** Today a defending team is one wave of enemies: it uses whatever is ready, by chance, and with three items the last is left out. Spec 12.1 says "run by the auto rules". The settings are saved in the defense copies already. Ruling R64: measured in the review of T-055 part 4, an attacker with Arts On wins 98 to 100% of fair fights and one by hand 98%, because the defender is played by weaker rules. No number cures that, this ticket does. T-055 part 4 left `ShippedArenaTests` holding the attacker at 90 to 100% of the fair fights: this ticket replaces that line with its own limits.

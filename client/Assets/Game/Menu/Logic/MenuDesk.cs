@@ -345,6 +345,7 @@ namespace Game.Menu
         /// <summary>The phone or the server does not take the same request any more (WaitingRequests), and there was no answer to it before.</summary>
         private void Lost()
         {
+            _next.RemoveAll(m => !m.Stays); // also what only waits behind a message
             while (_popUps.Select(p => p.PopUp).LastOrDefault(p => !(p is MessagePopUp { Stays: true })) is { } open) Close(open);
             Open(new MessagePopUp(Words.Text(TextIds.LostTitle), Words.Text(TextIds.LostBody), Words.Text(TextIds.Close)) { OfAChange = true });
             Refresh();
