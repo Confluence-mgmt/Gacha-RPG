@@ -372,6 +372,26 @@ namespace Game.Results.Tests
             string? Flag() => MenuPlaces.Find("Quests")!.Flag!(_menu.Desk.Player) is { } id ? PaperMenu.Words.Text(id) : null;
         }
 
+        /// <summary>Another fight is open at the server, as from another phone. The result that waits here is not its own, so he can give that one up.</summary>
+        [Test]
+        public void AnotherOpenFightIsNotTheOneThatWaits()
+        {
+            Begin(Easy);
+            _menu.Server.Offline = true;
+            Play();
+            while (_menu.Desk.PopUp is MessagePopUp) Tap("Close");
+            _menu.Server.Offline = false;
+            _quests.Battle!.Token = Guid.NewGuid();
+            _menu.Desk.Refresh();
+            _menu.Pass(100);
+            Tap("Stage/" + Easy);
+            Tap(MenuFrame.Main);
+            Assert.IsTrue(_menu.Desk.PopUp is OpenBattlePopUp);
+            Tap("GiveUp");
+            Assert.IsNull(_quests.Battle);
+            Assert.IsNotNull(AfterTheFight.Keeper.Of(SignIn.Player));
+        }
+
         /// <summary>Won without a net, and the clock of the phone goes back. Nobody knows whether it arrived, so it goes out once more, with the same id.</summary>
         [TestCase(false)]
         [TestCase(true)]
@@ -404,7 +424,9 @@ namespace Game.Results.Tests
             Play();
             Assert.AreEqual(2, _calls.Finished.Select(f => f.RequestId).Distinct().Count());
             Assert.AreEqual(3, _calls.Finished.Count, "it does not go on for ever");
-            Assert.IsNotNull(AfterTheFight.Keeper.Of(SignIn.Player));
+            NewApp(); // the new id is on the phone too, or a restart would begin with the refused one
+            Assert.AreEqual(_calls.Finished.Last().RequestId, AfterTheFight.Keeper.Of(SignIn.Player)!.End.RequestId);
+            Assert.AreNotEqual(Kept!.End.RequestId, _calls.Finished.Last().RequestId);
             _calls.No = null;
             Tap("Send");
             Tap(EndPage.Anywhere);
@@ -606,6 +628,7 @@ namespace Game.Results.Tests
         [TestCase(BattleErrorCodes.Over, "Already over")]
         [TestCase(BattleErrorCodes.TooLate, "Not counted")]
         [TestCase(BattleErrorCodes.BadLog, "Not counted")]
+        [TestCase(ErrorCodes.NotFound, "Already over")]
         public void NoMoreTries(string code, string title)
         {
             _calls.No = code;

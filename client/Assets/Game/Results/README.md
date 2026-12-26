@@ -40,7 +40,7 @@ Pictures from Unity after each merge: `result`, `result-drops`, `result-details`
 
 Only the end of a fight is kept, not its taps. When the app dies in the middle, "Go on" begins the same fight anew, with the same dice, and what
 the player had tapped is gone. A ticket of its own will save the taps. Also only the newest end is kept: who chose Later and wins another fight
-does not see the older result any more. What it gave, he has.
+does not see the older result any more. If it reached the server in time, he has what it gave. If not, that fight did not count.
 
 ## What the server does not say yet
 

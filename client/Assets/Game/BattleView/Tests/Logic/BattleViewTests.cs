@@ -20,6 +20,48 @@ namespace Game.BattleView.Tests
 
         private static readonly Lazy<GameConfig> Shipped = new Lazy<GameConfig>(() => ConfigLoader.Load(ConfigFiles.FromFolder(InRepo("config"))));
 
+        /// <summary>Spec 15.5, WCAG 2.3.1.</summary>
+        [Test]
+        public void OneGuardForAllLightOnARealClock()
+        {
+            foreach (var how in new[] { "1x", "2x", "held" })
+            {
+                // Each kind alone: together the small ones take the places that a large one needs.
+                int In10Seconds(Func<FlashGuard, bool> ask)
+                {
+                    var fight = Start(1);
+                    if (how == "2x") fight.Clock.NextSpeed();
+                    fight.Clock.Set(Hold.Player, how == "held");
+                    var count = 0;
+                    for (var i = 0; i < 60 * 10; i++)
+                    {
+                        fight.Pass(Picture);
+                        if (ask(fight.Flashes)) count++;
+                    }
+                    return count;
+                }
+                Assert.That(In10Seconds(guard => guard.Ask()), Is.InRange(27, 30), how + ": three in each second, however fast the fight is");
+                Assert.That(In10Seconds(guard => guard.AskWhole(.1f, 0)), Is.InRange(18, 20), how + ": two over a large part of the glass");
+            }
+
+            var one = Start(1).Flashes;
+            Assert.IsTrue(one.Ask(1));
+            Assert.IsFalse(one.Ask(1), "what counts less leaves room");
+            Assert.IsTrue(one.Ask(2) && one.Ask() && !one.Ask());
+            one = Start(1).Flashes;
+            one.Change(); // a cut-in has come
+            Assert.IsFalse(one.AskWhole(.1f, 2));
+            Assert.IsTrue(one.AskWhole(.1f, 1), "and it can still go");
+            one.Change();
+            Assert.IsFalse(one.HasRoom(1) || one.AskWhole(.1f, 0), "coming and going was one of the two");
+            Assert.IsTrue(one.Ask(), "a small light is no large one");
+            one.Allow(9, 9);
+            Assert.AreEqual((3, 2), (one.PerSecond, one.WholePerSecond), "the config may only ask for less");
+            one.Allow(1, 1);
+            Assert.IsFalse(one.Ask());
+            Assert.AreEqual((1, 1), (one.PerSecond, one.WholePerSecond));
+        }
+
         [Test]
         public void TheTestFightIsAWholeFight()
         {

@@ -15,7 +15,7 @@ namespace Game.BattleOverlay
     public sealed class Overlay
     {
         private const int Rings = 4;
-        private const float RingSeconds = 0.35f, GlowSeconds = 0.35f, PlateSeconds = 0.87f, LastSeconds = 1.55f, OpeningFade = 10;
+        private const float RingSeconds = 0.35f, GlowSeconds = 0.35f, NoFlash = 0.25f, PlateSeconds = 0.87f, LastSeconds = 1.55f, OpeningFade = 10;
 
         /// <summary>Ticks after the last wave has fallen: the strip and the rules of the boss come with the light, the large word strikes while the line still stands.</summary>
         private const float BossFrom = 62, LastFrom = 78;
@@ -207,6 +207,9 @@ namespace Game.BattleOverlay
             var tick = Fight.State.Tick + (Fight.Clock.IsHeld || Fight.Moment.Kind != MomentKind.None ? 0 : Fight.Clock.Blend);
             var dark = Fight.Moment.DarkAtTime(time);
 
+            // Down once and up once, over the whole field.
+            if (dark > 0 != _dark.On || (dark < 1 && _wasBlack)) Fight.Flashes.Change();
+            _wasBlack = dark >= 1;
             _dark.On = dark > 0;
             _dark.Alpha = dark * .94f;
             DrawMoment(time);
@@ -287,7 +290,9 @@ namespace Game.BattleOverlay
             var gifted = 0;
             foreach (var figure in _mine)
                 if (_gifted[figure.Unit.Index]) gifted++;
-            if (gifted >= AllFrom && Fight.State.Tick > 1) _glowSince = 0;
+            if (gifted < AllFrom || Fight.State.Tick <= 1) return;
+            _glowSince = 0;
+            _glowShines = Calm < 1 || !Fight.Flashes.Ask() ? NoFlash : 1; // too faint to be a flash, and still to be seen
         }
 
         private void Press(FightButton button)
@@ -434,6 +439,8 @@ namespace Game.BattleOverlay
         }
 
         private int _saidWave;
+        private bool _wasBlack;
+        private float _glowShines = 1;
 
         private Box Stop(int wave, int waves) => new Box(_wayLine.Right - (waves < 2 ? 0 : _wayLine.Width * wave / (waves - 1)) - 17, _wayLine.MiddleY - 17, 34, 34);
 
@@ -455,14 +462,14 @@ namespace Game.BattleOverlay
                 }
             }
             var since = (float)(time - _lastSince) / SimInfo.TicksPerSecond;
-            _last.Draw(End.Phase == EndPhase.Fighting ? since : -1, LastSeconds - BigWord.Length(0, WordWay.Strike), Calm);
+            _last.Draw(End.Phase == EndPhase.Fighting ? since : -1, LastSeconds - BigWord.Length(0, WordWay.Strike), Calm, Fight.Flashes);
         }
 
         private void DrawEnd()
         {
             var isWon = End.Outcome == BattleOutcome.Victory;
-            _victory.Draw(isWon ? End.WordSince : -1, EndFlow.WordStays, Calm);
-            _defeat.Draw(isWon ? -1 : End.WordSince, EndFlow.WordStays, Calm);
+            _victory.Draw(isWon ? End.WordSince : -1, EndFlow.WordStays, Calm, Fight.Flashes);
+            _defeat.Draw(isWon ? -1 : End.WordSince, EndFlow.WordStays, Calm, Fight.Flashes);
             _endDark.On = End.Dark > 0;
             _endDark.Alpha = End.Dark;
         }
@@ -488,7 +495,7 @@ namespace Game.BattleOverlay
             _glow.On = _glowSince < GlowSeconds;
             if (_glow.On)
             {
-                _glow.Alpha = Calm * (1 - _glowSince / GlowSeconds);
+                _glow.Alpha = Math.Min(Calm, _glowShines) * (1 - _glowSince / GlowSeconds);
                 _glow.Scale = 1 + .04f * _glowSince / GlowSeconds;
             }
             _glowSince += seconds;

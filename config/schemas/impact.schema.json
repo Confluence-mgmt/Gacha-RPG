@@ -1,0 +1,129 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "impact.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rules"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strikes", "latestMs", "shakeStepMs", "sparksStayMs", "dark", "flashes", "comfort", "sound", "cutIns"],
+      "properties": {
+        "strikes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["basic", "skill", "critical", "arts", "break", "last"],
+          "properties": {
+            "basic": { "$ref": "#/definitions/strike" },
+            "skill": { "$ref": "#/definitions/strike" },
+            "critical": { "$ref": "#/definitions/strike" },
+            "arts": { "$ref": "#/definitions/strike" },
+            "break": { "$ref": "#/definitions/strike" },
+            "last": { "$ref": "#/definitions/strike" }
+          }
+        },
+        "latestMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "shakeStepMs": { "type": "integer", "minimum": 1, "maximum": 5000 },
+        "sparksStayMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "dark": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["artsBp", "strikeBp", "inMs", "outMs"],
+          "properties": {
+            "artsBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+            "strikeBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+            "inMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+            "outMs": { "type": "integer", "minimum": 0, "maximum": 5000 }
+          }
+        },
+        "flashes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["perSecond", "wholePerSecond", "screenLayers", "basicMost", "skillMost"],
+          "properties": {
+            "perSecond": { "type": "integer", "minimum": 1, "maximum": 3 },
+            "wholePerSecond": { "type": "integer", "minimum": 1, "maximum": 2 },
+            "screenLayers": { "type": "integer", "minimum": 1, "maximum": 2 },
+            "basicMost": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "skillMost": { "type": "integer", "minimum": 0, "maximum": 3 }
+          }
+        },
+        "comfort": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["flashBp", "shakeBp"],
+          "properties": {
+            "flashBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+            "shakeBp": { "type": "integer", "minimum": 0, "maximum": 10000 }
+          }
+        },
+        "sound": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pitchBp", "loudBp"],
+          "properties": {
+            "pitchBp": { "type": "integer", "minimum": 0, "maximum": 5000 },
+            "loudBp": { "type": "integer", "minimum": 0, "maximum": 10000 }
+          }
+        },
+        "cutIns": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["waitingStopMs", "halfAfter", "shortBp", "handOverMs", "arts", "trueArts", "superArts"],
+          "properties": {
+            "waitingStopMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+            "halfAfter": { "type": "integer", "minimum": 0, "maximum": 5000 },
+            "shortBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+            "handOverMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+            "arts": { "$ref": "#/definitions/cutIn" },
+            "trueArts": { "$ref": "#/definitions/cutIn" },
+            "superArts": { "$ref": "#/definitions/cutIn" }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "strike": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["freezeMs", "slowBp", "shakeMs", "shakeSize", "flashMs", "flashSize", "screenBp", "edgeBp", "sparksMin", "sparksMax", "pushSize", "zoomBp", "darkMs", "floorMs", "quietMs"],
+      "properties": {
+        "freezeMs": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "slowBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "shakeMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "shakeSize": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "flashMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "flashSize": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "screenBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "edgeBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "sparksMin": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "sparksMax": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "pushSize": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "zoomBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
+        "darkMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "floorMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "quietMs": { "type": "integer", "minimum": 0, "maximum": 5000 }
+      }
+    },
+    "cutIn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strikeMs", "entryMs", "nameMs", "colorMs", "flashAtMs", "flashMs", "exitMs", "stillMs", "comesAtBp", "growsBp"],
+      "properties": {
+        "strikeMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "entryMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "nameMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "colorMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "flashAtMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "flashMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "exitMs": { "type": "integer", "minimum": 0, "maximum": 5000 },
+        "stillMs": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "comesAtBp": { "type": "integer", "minimum": 0, "maximum": 40000 },
+        "growsBp": { "type": "integer", "minimum": 0, "maximum": 40000 }
+      }
+    }
+  }
+}

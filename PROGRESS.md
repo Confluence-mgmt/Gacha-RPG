@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T16:38Z | PR 119 and 120 merged
+Heartbeat: 2026-12-26T17:34Z | R66: how figures are made, T-094, trial in T-030
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- Next up, one per free place: T-088 after T-085, T-029 after T-023, T-092 after T-078 and T-023, T-049 after T-055, T-082 after T-085 and T-078, then T-069 and T-090
+- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place: T-093 after T-085, T-087 and T-091, T-088 after T-085, T-092 after T-078, T-049 after T-055, T-082 after T-085 and T-078, then T-069 and T-090
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,13 +21,14 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-078 quests: first part (PR 106) is on main; second part, Results (PR 116): refused at d476549, three ways to lose a win, being repaired. Then second and last round, and join of main | worker | - | claude/T-078-results | ../Gacha-RPG-T-078 |
+| T-078 part 2, from the map to the result (PR 116): repaired at f9b22d7, green, last round of review; a small conflict with T-023 in BattleOverlay/README.md at the join | reviewer | - | claude/T-078-results | ../Gacha-RPG-T-078 |
 | Small repairs from the reviews of PR 117, 119, 120: Reset in ColumnsPage, UnitPicture waits for Top/Gold on a page without it, no new Unity call after 15 minutes of pictures and a trap that stops Unity, one spelling of the picture category | worker | - | claude/T-079-small | ../Gacha-RPG-T-079-small |
-| T-089 first start and the start after a deletion | worker | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
-| T-023 impact and cut-ins (PR 108): at 8a9eeb6, green, second review. Follow-up decided: the last hit of a fight gets its light before others in the same second; the small flare on a burning card asks the guard too | reviewer | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
-| T-055 part 4 (PR 107): approved at 67aaa77, but red after joining main: its config meets the quest screens (the giants' list is empty). Being repaired; then a short look at the change, then PR 112, 118 and T-091 | worker | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
-| T-085 raid ranking and what the raid screens need (PR 118): at 57ee476, green, in review. Joins main after PR 107 | reviewer | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
-| T-091 word list for names (PR 121): at 1b1794b, green, in review; merges after PR 107. No native speaker has read the lists yet | reviewer | - | claude/T-091-words | ../Gacha-RPG-T-091 |
+| T-089 first start and the start after a deletion (PR 122): d316690 is green and in strict review; the builder closes one gap meanwhile (unsent age answer stays on the phone until the server has it), then T-090 | worker, reviewer | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
+| T-029 effects for the five elements, and the leftovers of the impact | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
+| T-094 Art tools for key poses | worker | claude/T-094-key-poses | `/home/user/Gacha-RPG-T-094` | R66 decided. Started beside eight open PRs on purpose: the person asked for the art first and it touches only `tools/art/`. T-030 waits for it and for the keys of fal.ai and PixelLab |
+| T-055 part 4 (PR 107): approved at e54a389 (T-023 joined by hand), merges after PR 108; then PR 112, then 118 and 121 join it | orchestrator | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
+| T-085 raid ranking (PR 118): refused at 57ee476 (two slow queries, five rules without a test; it counts right), being repaired, then the last round with the same reviewer. T-088 waits for it | worker | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
+| T-091 word list for names (PR 121): refused at 1b1794b (gamer spellings pass, slow 200-letter texts, words missing, ordinary sentences refused), being repaired; merges after PR 107. No native speaker has read the lists yet | worker | - | claude/T-091-words | ../Gacha-RPG-T-091 |
 | T-049 economy simulator, on top of T-055 part 4 | worker | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
 | T-087 several breaks in one tap (PR 112): approved at 6923826, merges after PR 107. Follow-ups: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json | orchestrator | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
 
@@ -41,8 +42,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-092 |
-| Ruling | R65 |
+| Ticket | T-094 |
+| Ruling | R66 |
 
 ## Waiting
 
