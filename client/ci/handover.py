@@ -22,7 +22,8 @@ TAKEN = (
     "Assets/DefaultVolumeProfile.asset", "Assets/DefaultVolumeProfile.asset.meta",
     "Packages/packages-lock.json",
     "ProjectSettings",
-    "Build/tests/EditMode.xml", "Build/tests/PlayMode.xml",
+    # One for each call of Unity: PlayMode-Game.App.Tests.xml, and EditMode-again1.xml after a test that hung.
+    "Build/tests/EditMode*.xml", "Build/tests/PlayMode*.xml",
 )
 # Unity scrambles this one, so nobody can say what is in it. Unity makes it anew where it is missing.
 NOT_TAKEN = {"ProjectSettings/PackageManager.policy"}
@@ -108,8 +109,7 @@ def finds(text, values):
 
 
 def files(root):
-    for name in TAKEN:
-        path = root / name
+    for path in (path for name in TAKEN for path in (sorted(root.glob(name)) if "*" in name else [root / name])):
         if path.is_symlink(): yield path
         elif path.is_dir(): yield from sorted(p for p in path.rglob("*") if p.is_symlink() or p.is_file())
         elif path.exists(): yield path
