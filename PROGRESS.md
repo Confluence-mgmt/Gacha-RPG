@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T19:52Z | T-092 started
+Heartbeat: 2026-12-26T19:54Z | T-049 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,6 @@ Enough to pick each one up again after a crash.
 | T-092 a closed app goes on with the same fight | worker | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
 | T-085 raid ranking (PR 118): approved 5eadb3c, merges after PR 125, then 123, 122 | orchestrator | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
 | Guard: each .asmdef compiled by itself, so that Unity never finds a fault of names after a merge (PR 128 repaired the one of T-078) | worker | - | claude/asmdef-guard | ../Gacha-RPG-asmdef-guard |
-| T-049 economy simulator (PR 125): approved e49e380, merges after PR 127. From then on: whoever changes a number in config/ writes tools/economy REPORT.md again | orchestrator | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
 
 ## Order into main
 
