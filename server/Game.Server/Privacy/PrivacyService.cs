@@ -23,6 +23,7 @@ public sealed class PrivacyService(
 
     public async UnaryResult<PrivacyInfo> GetPrivacy() => await LookAsync(command => InfoAsync(command, clock.GetUtcNow(), Cancel));
 
+    [Switch(StaysOpen = "a law asks for the age, and what a child may do hangs on it")]
     public async UnaryResult<PrivacyInfo> AnswerAge(AnswerAgeRequest request) => await StepAsync("Privacy.AnswerAge", request, async change =>
     {
         // The check sum of the request is stored beside its id. Without a salt the few months of a life could be tried out.
@@ -40,6 +41,7 @@ public sealed class PrivacyService(
         return await InfoAsync(change.Command, now, change.Cancel);
     });
 
+    [Switch(StaysOpen = "a law of the country may close something, never open it")]
     public async UnaryResult<PrivacyInfo> SayCountry(SayCountryRequest request) => await StepAsync("Privacy.SayCountry", request, async change =>
     {
         var now = clock.GetUtcNow();
@@ -48,6 +50,7 @@ public sealed class PrivacyService(
         return await InfoAsync(change.Command, now, change.Cancel);
     });
 
+    [Switch(StaysOpen = "nobody waits until they may spend less")]
     public async UnaryResult<PrivacyInfo> SetSpendingLimit(SetSpendingLimitRequest request) => await StepAsync("Privacy.SetSpendingLimit", request, async change =>
     {
         var now = clock.GetUtcNow();
@@ -61,6 +64,7 @@ public sealed class PrivacyService(
     public async UnaryResult<DeletionWarningInfo> GetDeletionWarning(GetDeletionWarningRequest request) => await LookAsync(async command =>
         await WarningAsync(command, WayOf(request.Choice), Cancel));
 
+    [Switch(StaysOpen = "a right of everybody, by law and by the rules of the stores")]
     public async UnaryResult<DeletionInfo> DeleteAccount(DeleteAccountRequest request) => await StepAsync("Privacy.DeleteAccount", request, async change =>
     {
         var way = WayOf(request.Choice);
@@ -81,6 +85,7 @@ public sealed class PrivacyService(
         return PrivacyReplies.Deletion(state);
     }, request.Choice);
 
+    [Switch(StaysOpen = "the wait of a deletion goes on during maintenance")]
     public async UnaryResult<DeletionInfo> KeepAccount(KeepAccountRequest request) => await StepAsync("Privacy.KeepAccount", request, async change =>
     {
         var kept = Done(rules.Deletion.TakeBack((await WhoAsync(change)).Deletion));
@@ -88,6 +93,7 @@ public sealed class PrivacyService(
         return PrivacyReplies.Deletion(kept);
     });
 
+    [Switch(StaysOpen = "a right of everybody, by law, with a time limit")]
     public async UnaryResult<ExportInfo> ExportData(ExportDataRequest request)
     {
         using var place = places.Take(); // before the change, so that nobody waits here with a connection

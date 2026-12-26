@@ -40,6 +40,8 @@ namespace Game.Config
             builder.Append(Rows<Skill>(files, "skills", "skills"));
             builder.Append(Rows<Effect>(files, "effects", "effects"));
             builder.Append(Rows<Equipment>(files, "equipment", "equipment"));
+            builder.Append(OneIfThere<EquipmentRules>(files, "equipment", "rules"));
+            builder.Append(HasKey(files, "equipment", "recipes") ? Rows<CraftRecipe>(files, "equipment", "recipes") : new List<CraftRecipe>());
             builder.Append(Rows<Enemy>(files, "enemies", "enemies"));
             builder.Append(Rows<Stage>(files, "stages", "stages"));
             builder.Append(One<BossRules>(files, "bosses", "rules"));
@@ -48,6 +50,8 @@ namespace Game.Config
             builder.Append(Rows<Drop>(files, "drops", "drops"));
             builder.Append(Rows<Material>(files, "growth", "materials"));
             builder.Append(Rows<GrowthStep>(files, "growth", "steps"));
+            builder.Append(OneIfThere<UnitGrowthRules>(files, "growth", "rules"));
+            builder.Append(OneIfThere<BoxLimits>(files, "growth", "box"));
             builder.Append(One<EnergyRules>(files, "energy", "rules"));
             builder.Append(Rows<Currency>(files, "shop", "currencies"));
             builder.Append(Rows<ShopItem>(files, "shop", "items"));
@@ -93,6 +97,12 @@ namespace Game.Config
 
         private static T[] One<T>(ConfigFiles files, string file, string key) where T : class =>
             new[] { Read<T>(file, Parse(files, file)[key] ?? throw new ConfigFormatException(file, "\"" + key + "\" is missing")) };
+
+        /// <summary>For keys that versions from before them do not have. Such a version stays readable, for its battles.</summary>
+        private static T[] OneIfThere<T>(ConfigFiles files, string file, string key) where T : class =>
+            HasKey(files, file, key) ? One<T>(files, file, key) : new T[0];
+
+        private static bool HasKey(ConfigFiles files, string file, string key) => Parse(files, file)[key] != null;
 
         private static T Read<T>(string file, JToken token) where T : class
         {

@@ -28,6 +28,7 @@ public sealed class SummonService(NpgsqlDataSource database, ChangeHandler chang
         return new() { NowMs = now.ToUnixTimeMilliseconds(), Info = SummonReplies.Info(banner, await StateAsync()), Rows = SummonReplies.Rows(banner) };
     }
 
+    [Switch(Banner = nameof(PullRequest.BannerId))]
     public async UnaryResult<PullReply> Pull(PullRequest request) => await ChangeAsync("Summon.Pull", request, async change =>
     {
         // Looked at only now: a request may have waited for the player's lock while the banner ended.
@@ -46,6 +47,7 @@ public sealed class SummonService(NpgsqlDataSource database, ChangeHandler chang
         return new PullReply { Pulls = [.. result.Results.Select(SummonReplies.One)], Received = received, Counters = SummonReplies.Counters(result.After) };
     });
 
+    [Switch(Banner = nameof(ChooseRequest.BannerId))]
     public async UnaryResult<ChooseReply> Choose(ChooseRequest request) => await ChangeAsync("Summon.Choose", request, async change =>
     {
         var now = clock.GetUtcNow();

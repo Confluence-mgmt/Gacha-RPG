@@ -44,6 +44,7 @@ Always take locks in this order, so that two transactions never wait for each ot
 2. Rows of `players`. The handler takes the caller's. A call that changes two players needs both locks taken by the handler in one statement, `WHERE id = ANY(...) ORDER BY id FOR NO KEY UPDATE`. The first ticket that needs it adds that to the handler. Never lock a second player inside a change.
 3. Everything else that belongs to the player. The player's lock already covers it, no more locks needed.
 4. Rows shared by many players (a guild, a raid), last, sorted by table name and then by id.
+5. The advisory locks 63 of the admin page (one gift, or the list of gifts), after the player's lock and never before it.
 
 A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the app gets `try_again`.
 
@@ -75,6 +76,7 @@ What is left:
 3. **Service:** a class on `PlayerServiceBase<...>`:
 
    ```csharp
+   [Switch]
    public async UnaryResult<LockReply> Lock(LockRequest request) =>
        await ChangeAsync("Units.Lock", request, async change =>
        {
@@ -87,6 +89,7 @@ What is left:
        });
    ```
 
+   - `[Switch]` on the call says what the admin page closes it with, or why nothing may (`Hosting/ICallGate.cs`). `SwitchCallTests` is red without.
    - Every statement on something a player owns has `player_id = @me`. A miss is `not_found`, also when it belongs to someone else.
    - To refuse, throw `RefusedException`, with a code of your own if the app must react to it (see "A new feature"). Everything is undone. Check what the player has inside the change, never before it.
    - `change.Cancel` for everything that waits, no other token and never none.
@@ -134,12 +137,12 @@ internal sealed class SummonFeature : IFeature
   - It is a change like any other: the answer is stored, and all rules of "Adding a call that changes something" hold. An error for one player must not stop the rest: catch it outside `RunForJobAsync`, log it, go on, and run again later.
 - **A job that tidies up**, such as deleting old rows, uses `BeginWriteAsync` and says so in its own file: `[WritingJob("why it may happen twice")]` on a sealed `BackgroundService`, in a file with the name of the class. A test refuses it anywhere else. It cannot reach the wallet: only `ChangeHandler` can make the `Change` that `PlayerWallet` asks for.
 - **Error codes:** a class `<Feature>ErrorCodes` in your contracts folder, each code starting with the feature's name: `SummonErrorCodes.BannerClosed = "summon_banner_closed"`. A test holds everyone to it, so two features can never choose the same code. Throw `new RefusedException(StatusCode.FailedPrecondition, SummonErrorCodes.BannerClosed)`.
-- **Tests:** `phone.Service<ISummonService>()` calls yours. Rows that `/config` does not have yet: `TestServer.StartAsync(database, TestConfig.With(("banners", "{ ... }")))`.
+- **Tests:** `phone.Service<ISummonService>()` calls yours. Rows that `/config` does not have yet: `TestServer.StartAsync(database, TestConfig.With(("banners", "{ ... }")))`. Goods, rules and prices that you leave out of `shop`, `growth` or `equipment` are filled in from `/config`.
   A test that takes all threads for more than a second (`Parallel.For`, a measurement) gets `[Collection(Alone.Name)]`. Beside others it starves those with a database until their connections time out.
 
 ## Taking and giving
 
-Everything that is counted (crystals, gold, materials, tokens) is a row in `wallet`, with its history in `wallet_ledger`. `Wallet/PlayerWallet.cs` is the only way to change it, always inside a change. A test refuses SQL that writes these tables elsewhere, and later migrations that name them. Units and pieces of equipment are not counted things: each has a row of its own.
+Everything that is counted (crystals, gold, materials, tokens) is a row in `wallet`, with its history in `wallet_ledger`. `Wallet/PlayerWallet.cs` is the only way to change it, always inside a change. A test refuses SQL that writes these tables elsewhere, and later migrations that name them. Units and pieces of equipment are not counted things: each has a row of its own, see `Game.Server/Box/README.md`.
 
 ```csharp
 public sealed class SummonService(ChangeHandler changes, PlayerWallet wallet) : PlayerServiceBase<ISummonService>(changes), ISummonService

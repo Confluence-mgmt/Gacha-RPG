@@ -32,6 +32,11 @@ internal static class AdminWords
         ["gift.send"] = "Sent a gift on its way",
         ["gift.stop"] = "Stopped a gift",
         ["gift.ended"] = "A gift is finished",
+        ["switch.off"] = "Switched something off",
+        ["switch.text"] = "Changed the text of something that is off",
+        ["switch.on"] = "Switched something on again",
+        ["name.reset"] = "Took a name away",
+        ["name.close"] = "Closed a report: the name is fine",
     };
 
     private static readonly Dictionary<string, string> Reasons = new(StringComparer.Ordinal)
@@ -54,6 +59,13 @@ internal static class AdminWords
         ["sent_before"] = "It was already sent. Nothing was sent twice.",
         ["too_late"] = "It waited too long for the second yes. Write it down anew.",
         ["no_gift"] = "There is no such gift.",
+        ["no_text"] = "Write what the players should read: one line, at most 300 signs.",
+        ["bad_minutes"] = "The minutes must be a whole number from 1 to 20160 (two weeks), or empty.",
+        ["unknown_switch"] = "There is nothing like it to switch off. An event, a shop or a banner can be switched off only while players see it.",
+        ["already_off"] = "It is off already. Change its text below.",
+        ["other_name"] = "It has another name by now, or it is gone. Look at the list again.",
+        ["no_report"] = "This report is not open any more.",
+        ["already_on"] = "It is on already.",
         ["not_all"] = "Not everybody could be given it: see the gift.",
     };
 
@@ -61,6 +73,7 @@ internal static class AdminWords
     private static readonly Dictionary<string, string> Causes = new(StringComparer.Ordinal)
     {
         [AdminJob.MailReason] = "A gift from the admin page",
+        [AdminJob.NameReason] = "Told that their name was taken away",
         ["Box.ClaimMail"] = "Claimed from the mailbox",
         ["Daily.BuyEnergy"] = "Bought energy",
         ["Daily.ClaimLogin"] = "Login reward",
@@ -93,6 +106,16 @@ internal static class AdminWords
     public static string Action(string word) => Actions.GetValueOrDefault(word, word);
 
     public static string Reason(string word) => Reasons.GetValueOrDefault(word, word);
+
+    /// <summary>For example "2 days 3 hours", in full minutes and never less than it was.</summary>
+    public static string Lasted(TimeSpan time)
+    {
+        var minutes = Math.Max(1, (long)Math.Ceiling(time.TotalMinutes));
+        var parts = new[] { (minutes / 1440, "day"), (minutes / 60 % 24, "hour"), (minutes % 60, "minute") };
+        return string.Join(" ", parts.Where(part => part.Item1 > 0).Select(part => $"{part.Item1} {part.Item2}{(part.Item1 == 1 ? "" : "s")}"));
+    }
+
+    public static string Time(DateTimeOffset time) => time.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
     public static string Lines(SavedGift gift) => string.Join(", ", gift.Lines.Select(line => $"{Number(line.Count)} x {line.Id}"));
 

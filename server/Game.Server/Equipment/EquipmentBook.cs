@@ -4,6 +4,7 @@ using System.Text.Json;
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Box;
+using Game.Server.Growth;
 using Game.Server.Wallet;
 
 namespace Game.Server.Equipment;
@@ -28,8 +29,7 @@ public sealed class EquipmentBook
 
     private readonly EquipmentTerms terms;
     private readonly Dictionary<string, (ItemKind Kind, string Content)> kinds;
-    private readonly Dictionary<string, UnitSlot[]> slots;
-    private readonly string[] unknownStones;
+    private readonly Dictionary<string, (UnitSlot[] Now, UnitSlot[] Awakened)> slots;
     private readonly byte[] rulesText;
 
     /// <exception cref="ArgumentException">The rules, an item, a unit or a price are broken.</exception>
@@ -41,32 +41,32 @@ public sealed class EquipmentBook
         {
             var skill = tables.SkillTable.FindById(item.Skill);
             var effects = skill.Effects.Select(applied => tables.EffectTable.FindById(applied.Effect));
-            return (new ItemKind(item.Id, item.Stars, TypeOf(item.Type), new(item.Stats.Hp, item.Stats.Atk, item.Stats.Def), skill.CooldownMs, skill.PowerBp ?? 0),
+            return (new ItemKind(item.Id, item.Stars, EquipmentTerms.TypeOf(item.Type), new(item.Stats.Hp, item.Stats.Atk, item.Stats.Def), skill.CooldownMs, skill.PowerBp ?? 0),
                 JsonSerializer.Serialize(new { item, skill, effects }));
         }, StringComparer.Ordinal);
         Rules = new(terms.Rules, kinds.Values.Select(kind => kind.Kind));
-        slots = tables.UnitTable.All.ToDictionary(unit => unit.Id, unit => unit.Slots.Select(slot => new UnitSlot(TypeOf(slot.Type), slot.Start, slot.Max)).ToArray(), StringComparer.Ordinal);
-        foreach (var unit in slots.Values) Rules.Check(unit);
+        slots = tables.UnitTable.All.ToDictionary(unit => unit.Id, unit => (
+            unit.Slots.Select(slot => new UnitSlot(EquipmentTerms.TypeOf(slot.Type), slot.Start, slot.Max)).ToArray(),
+            unit.Slots.Select(slot => new UnitSlot(EquipmentTerms.TypeOf(slot.Type), slot.StartAwakened ?? slot.Start, slot.MaxAwakened ?? slot.Max)).ToArray()), StringComparer.Ordinal);
+        foreach (var (now, awakened) in slots.Values)
+        {
+            Rules.Check(now);
+            Rules.Check(awakened);
+        }
 
         var prices = terms.Rules.Stars.SelectMany(line => line.Levels).SelectMany(level => level.Cost).Concat(terms.Rules.Recipes.SelectMany(recipe => recipe.Cost));
-        string[] unknown = [.. Unknown(prices.SelectMany(line => line.ByType?.Values ?? [line.Item!]))];
+        string[] unknown = [.. prices.SelectMany(line => line.ByType?.Values ?? [line.Item!]).Concat(terms.Rules.BreakStones.Values).Distinct(StringComparer.Ordinal).Where(item => !WalletItems.IsKnown(config, item))];
         if (unknown.Length > 0) throw new ArgumentException($"Prices of equipment name what the config does not have: {string.Join(", ", unknown)}", nameof(terms));
         if (terms.Rules.MostCraftedAtOnce > PlayerBox.MostThings) throw new ArgumentException($"The box takes {PlayerBox.MostThings} things at once, not {terms.Rules.MostCraftedAtOnce}", nameof(terms));
         if (terms.RecipeStarts.Keys.FirstOrDefault(id => terms.Rules.Recipes.All(recipe => recipe.Id != id)) is { } nothing)
             throw new ArgumentException($"There is a start for {nothing}, which is no recipe", nameof(terms));
-        unknownStones = [.. Unknown(terms.Rules.BreakStones.Values)];
         rulesText = JsonSerializer.SerializeToUtf8Bytes(terms.Rules);
-
-        IEnumerable<string> Unknown(IEnumerable<string> items) => items.Distinct(StringComparer.Ordinal).Where(item => !WalletItems.IsKnown(config, item));
     }
 
     public ItemWorkshop Rules { get; }
 
     /// <summary>No level but the first has a price.</summary>
     public bool EnhancingClosed => terms.Rules.Stars.All(line => line.Levels.Count == 1);
-
-    /// <summary>A stone that is no material: nobody can have it, and its price must not be shown.</summary>
-    public bool StonesClosed => unknownStones.Length > 0;
 
     /// <summary>One for each config.</summary>
     public static EquipmentBook Of(GameConfig config) => Books.GetValue(config, c => new(EquipmentTerms.From(c), c));
@@ -77,13 +77,13 @@ public sealed class EquipmentBook
         if (EnhancingClosed) yield return "enhancing is closed, the config has no levels with prices";
         else
             foreach (var line in terms.Rules.Stars.Where(line => line.Levels.Count == 1)) yield return $"items with {line.Stars} stars cannot be enhanced, the config has only level 1 for them";
-        if (StonesClosed) yield return $"limit breaks with stones are closed, the config has no material {string.Join(", ", unknownStones)}";
         if (terms.Rules.Recipes.Count == 0) yield return "crafting is closed, the config has no recipes";
         else if (noChapters && terms.Rules.Recipes.Any(recipe => recipe.AfterChapter > 0)) yield return "recipes that wait for a chapter are closed, nothing saves which chapters are won";
     }
 
-    public EquipUnit Unit(BoxUnit unit) => new(
-        unit.Id, slots.GetValueOrDefault(unit.Unit) ?? throw new InvalidOperationException($"A player has the unit \"{unit.Unit}\", which is not in the config"), unit.State.Breaks);
+    public EquipUnit Unit(BoxUnit unit) => !slots.TryGetValue(unit.Unit, out var its)
+        ? throw new InvalidOperationException($"A player has the unit \"{unit.Unit}\", which is not in the config")
+        : new(unit.Id, unit.State.Tier >= UnitTier.Awakened ? its.Awakened : its.Now, unit.State.Breaks);
 
     /// <summary>What Equip does or shows, worked out from what there is.</summary>
     /// <param name="itemId">0: the slot is emptied.</param>
@@ -119,7 +119,7 @@ public sealed class EquipmentBook
     public Plan<ItemStep, ItemChange> LimitBreak(OwnedItem item, int breaks, Func<string, long> held)
     {
         var seen = Mark("Stones", new { breaks, item = Content([item]) });
-        return StonesClosed ? new(seen, EquipmentErrorCodes.Closed, null, null) : Grow(seen, item, [], Rules.LimitBreakWithStones(item, breaks, held), held);
+        return Grow(seen, item, [], Rules.LimitBreakWithStones(item, breaks, held), held);
     }
 
     /// <summary>The same for LimitBreakItem with copies.</summary>
@@ -269,8 +269,6 @@ public sealed class EquipmentBook
     };
 
     // By name, so that the numbers of the lists may differ.
-    private static EquipType TypeOf(SlotType type) => Enum.Parse<EquipType>(type.ToString());
-
     private static ItemType TypeOf(EquipType type) => Enum.Parse<ItemType>(type.ToString());
 
     private static NeedInfo[] Price(IEnumerable<ItemAmount> costs, Func<string, long> held) =>
