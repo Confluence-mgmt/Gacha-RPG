@@ -206,14 +206,7 @@ namespace Game.UiKit
                 // Off while it is set up: a TextMeshPro that wakes up without a font looks for a default one, and there is none.
                 holder.SetActive(false);
                 var text = holder.AddComponent<TextMeshProUGUI>();
-                text.font = _art.Letters(role);
-                text.fontSharedMaterial = _art.LettersMaterial(p.Role);
-                text.fontSize = role.Size;
-                text.color = _art.Color(p.WordColor == "" ? role.Color : p.WordColor);
-                text.richText = false;
-                text.raycastTarget = false;
-                text.textWrappingMode = TextWrappingModes.NoWrap;
-                text.overflowMode = TextOverflowModes.Overflow;
+                _art.Dress(text, p.Role, p.WordColor);
                 text.alignment = p.Align == "left" ? TextAlignmentOptions.CaplineLeft : p.Align == "right" ? TextAlignmentOptions.CaplineRight : TextAlignmentOptions.Capline;
                 text.text = line;
                 holder.SetActive(true);

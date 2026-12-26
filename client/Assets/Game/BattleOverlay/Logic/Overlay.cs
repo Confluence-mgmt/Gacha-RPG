@@ -1,0 +1,530 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.BattleView;
+using Game.Sim;
+using Game.UiKit;
+using Element = Game.UiKit.Element;
+
+namespace Game.BattleOverlay
+{
+    /// <summary>
+    /// All that lies over a fight, without Unity: cards, items, the strip of the boss, numbers, words and fingers. It reads the state and the
+    /// events of the sim after each tick and gives it inputs, and nothing else. The view paints <see cref="Sheet"/>.
+    /// </summary>
+    public sealed class Overlay
+    {
+        private const int Rings = 4;
+        private const float RingSeconds = 0.35f, GlowSeconds = 0.35f, PlateSeconds = 0.87f, LastSeconds = 1.55f, OpeningFade = 10;
+
+        /// <summary>Ticks after the last wave has fallen: the strip and the rules of the boss come with the light, the large word strikes while the line still stands.</summary>
+        private const float BossFrom = 62, LastFrom = 78;
+
+        /// <summary>A joined heal or buff for everybody shines over all cards.</summary>
+        private const int AllFrom = 3;
+
+        private readonly Func<string, string, float> _width;
+        private readonly ScreenLayout _layout;
+        private readonly Figure[] _mine;
+        private readonly string _stage;
+        private readonly bool[] _gifted;
+
+        // Made anew when the glass changes.
+        private Dictionary<string, (Element Element, Box Box)> _places = null!;
+        private FieldLayout _field = null!;
+        private CardPanel[] _cards = null!;
+        private ItemPanel?[] _items = null!;
+        private BossPanel[] _bosses = null!;
+        private EnemyTag[] _tags = null!;
+        private Group[] _columns = null!, _plates = null!;
+        private readonly Group[] _rings = new Group[Rings];
+        private readonly float[] _ringSince = new float[Rings];
+        private float[] _plateSince = null!;
+        private Group _dark = null!, _endDark = null!, _glow = null!, _way = null!, _opening = null!, _auto = null!, _speed = null!, _hand = null!;
+        private Mark _autoSign = null!, _wayMark = null!, _handIcon = null!, _wayCount = null!;
+        private Box _wayLine;
+        private BigWord _last = null!, _victory = null!, _defeat = null!;
+        private Group? _reading;
+        private TouchPlace _read;
+        private Box _strip;
+        private float _now, _glowSince = float.PositiveInfinity;
+        private double _lastSince = double.NegativeInfinity;
+        private int _nextRing;
+        private bool? _autoWanted, _autoSent;
+        private SavedSpeed? _speeds;
+
+        /// <param name="layout">fight.layout.json.</param>
+        /// <param name="width">How wide words are in a role of the look.</param>
+        /// <param name="player">Whose cards these are, by BattleInput.PlayerSlot.</param>
+        public Overlay(Fight fight, FightWords words, ScreenLayout layout, Look look, Func<string, string, float> width, string stage, int player = 0)
+        {
+            Fight = fight;
+            Words = words;
+            Look = look;
+            _layout = layout;
+            _width = width;
+            _stage = stage;
+            _mine = fight.Figures.Where(f => !f.IsEnemy && f.Unit.Setup.PlayerSlot == player).ToArray();
+            _gifted = new bool[fight.State.Units.Length];
+            var isSolo = fight.Figures.Where(f => !f.IsEnemy).All(f => f.Unit.Setup.PlayerSlot == player);
+            Hands = new Hands(fight, _mine, isSolo);
+            Gestures = new Gestures(Under, ColumnAt, Hands);
+            Tally = new Tally(fight);
+            Hands.Button += Press;
+            Hands.Refused += Refuse;
+            Hands.Touched += (_, x, y) => Ring(x, y);
+            End.Changed += phase =>
+            {
+                if (phase != EndPhase.Fighting) Gestures.CancelAll(); // whoever still rests there wants to read nothing now
+            };
+            fight.Ticked += Read;
+        }
+
+        public Fight Fight { get; }
+        public FightWords Words { get; }
+        public Look Look { get; }
+        public Hands Hands { get; }
+        public Gestures Gestures { get; }
+        public Tally Tally { get; }
+        public EndFlow End { get; } = new EndFlow();
+
+        /// <summary>Another one after the glass changed.</summary>
+        public Sheet Sheet { get; private set; } = null!;
+        public Numbers Numbers { get; private set; } = null!;
+        public IReadOnlyList<CardPanel> Cards => _cards;
+
+        /// <summary>By column and row: column + number of cards x row. Null: nothing is worn there.</summary>
+        public IReadOnlyList<ItemPanel?> Items => _items;
+        public IReadOnlyList<BossPanel> Bosses => _bosses;
+        public IReadOnlyList<EnemyTag> Tags => _tags;
+        public IReadOnlyList<Figure> Mine => _mine;
+
+        /// <summary>1, or less when the player wants no flashes (spec 14.4).</summary>
+        public float Calm { get; set; } = 1;
+
+        /// <summary>Somebody plays by himself, or will with the next tick: a tap counts at once, also while the fight stands still.</summary>
+        public bool IsAuto => _autoWanted ?? IsAutoInTheSim;
+
+        private bool IsAutoInTheSim
+        {
+            get
+            {
+                foreach (var figure in _mine)
+                    for (var slot = AutoSlot.Skill; slot <= AutoSlot.Equip3; slot++)
+                        if (figure.Unit.Auto[slot] != AutoMode.Off) return true;
+                return false;
+            }
+        }
+
+        /// <summary>The Menu button: the page with pause, tallies and Leave.</summary>
+        public event Action? MenuAsked;
+
+        public void Stop()
+        {
+            Fight.Ticked -= Read;
+            Tally.Stop();
+        }
+
+        /// <summary>Puts everything on this glass. Fingers that lie on it are forgotten.</summary>
+        public void Fit(Glass glass, FieldLayout field)
+        {
+            Gestures.CancelAll();
+            _field = field;
+            var placing = new Placing(glass, _layout);
+            _places = _layout.Elements.ToDictionary(e => e.Id, e => (e, placing.Rect(e)));
+            var sheet = Sheet = new Sheet(Look, glass);
+
+            // From the back to the front: the light of the field, what lies over figures, the controls, the words, fingers.
+            _dark = sheet.Add("Dark", new Box(0, 0, glass.Width, field.FieldHeight + 40));
+            _dark.Picture("", _dark.Box, "ground", "shade");
+            _tags = Fight.Figures.Where(f => f.IsEnemy && !(f.IsGiant && Words.IsGiant(f.Id))).Select(f => new EnemyTag(sheet, f, Words)).ToArray();
+            _plates = _mine.SelectMany((f, column) => Enumerable.Range(0, Hands.Items).Select(row => Plate(sheet, f, column, row))).ToArray();
+            _plateSince = Enumerable.Repeat(float.PositiveInfinity, _plates.Length).ToArray();
+            Numbers = new Numbers(sheet, Fight, Words, _width);
+            Moments(sheet);
+
+            sheet.NextLayer();
+            Put(sheet, "Menu");
+            _speed = Put(sheet, "Speed");
+            _speed.On = Hands.IsSolo; // together nobody turns the time
+            sheet.Add("Strip", At("Strip").Box).Add(At("Strip").Element, At("Strip").Box, Look);
+            _strip = At("Strip").Box;
+            var bosses = Fight.Figures.Where(f => f.IsGiant).ToArray();
+            _bosses = bosses.Select((f, i) => new BossPanel(sheet, At, f, Fight.Rules, Words, i)).ToArray();
+            _auto = Put(sheet, "Auto");
+            _autoSign = _auto.Picture("/On", new Box(_auto.Box.Right - 32, _auto.Box.Y - 24, 44, 44), "icon_tick", "chosen", "mark");
+            sheet.NextLayer();
+            _cards = _mine.Select((f, i) => new CardPanel(sheet, At("Card " + (i + 1)).Element, At("Card " + (i + 1)).Box, f, Words)).ToArray();
+            sheet.NextLayer();
+            _items = new ItemPanel?[_mine.Length * Hands.Items];
+            for (var i = 0; i < _items.Length; i++)
+            {
+                var (column, row) = (i % _mine.Length, i / _mine.Length);
+                if (_mine[column].Unit.Config.ActionIn(ActionSlot.Equip1 + row) == null) continue;
+                var (element, box) = At("Item " + (row * 4 + column + 1));
+                _items[i] = new ItemPanel(sheet, element, box, _mine[column], ActionSlot.Equip1 + row, Words, _width);
+            }
+            sheet.NextLayer();
+            _columns = _mine.Select((_, i) => Column(sheet, i)).ToArray();
+            var cards = new Box(At("Card 1").Box.X, At("Card 1").Box.Y, At("Card 4").Box.Right - At("Card 1").Box.X, At("Card 1").Box.Height);
+            _glow = sheet.Add("Glow", cards);
+            _glow.Picture("", cards.Grown(12), "edge_chosen", "gain");
+            _glow.Picture("/Light", cards.Grown(12), "card_ready", "gain").Alpha = .35f;
+            _glow.On = false;
+
+            _endDark = sheet.Add("End", new Box(0, 0, glass.Width, glass.Height));
+            _endDark.Picture("", _endDark.Box, "ground", "scrim");
+            var (place, middle) = At("Words");
+            _last = new BigWord(sheet, "Last", Words[TextIds.Last], place, middle, WordWay.Strike, "danger", _width);
+            _victory = new BigWord(sheet, "Victory", Words[TextIds.Victory], place, middle, WordWay.Spin, "title", _width);
+            _defeat = new BigWord(sheet, "Defeat", Words[TextIds.Defeat], place, middle, WordWay.Sink, "shade", _width);
+
+            _hand = sheet.Add("Hand", new Box(-55, -55, 110, 110));
+            _handIcon = _hand.Picture("", _hand.Box, "icon_blade", "sign");
+            for (var i = 0; i < Rings; i++)
+            {
+                _rings[i] = sheet.Add("Touch " + (i + 1), new Box(-90, -90, 180, 180));
+                _rings[i].Picture("", _rings[i].Box, "tap_ring", "ready");
+                _ringSince[i] = float.PositiveInfinity;
+            }
+            sheet.NextLayer();
+            _reading = null;
+            Draw(0);
+        }
+
+        /// <summary>Once for each picture, after the fight has passed its time.</summary>
+        /// <param name="seconds">On a real clock.</param>
+        public void Draw(float seconds)
+        {
+            _now += seconds;
+            // A picture that took long is no finger that rested: as the clock of the fight does it.
+            var felt = Math.Min(seconds, FightClock.LongestFrame);
+            Gestures.Pass(felt);
+            Hands.Pass(felt, _isPulled ??= column => Gestures.PullOf(column) > 0);
+            End.Pass(seconds, Fight.State.Outcome);
+            SendAuto();
+            var time = Fight.Clock.Time;
+            var tick = Fight.State.Tick + (Fight.Clock.IsHeld || Fight.Moment.Kind != MomentKind.None ? 0 : Fight.Clock.Blend);
+            var dark = Fight.Moment.DarkAtTime(time);
+
+            _dark.On = dark > 0;
+            _dark.Alpha = dark * .94f;
+            DrawMoment(time);
+            var clear = 1 - Math.Max(dark, _opening.On ? _opening.Alpha : 0); // the names of the enemies come after the name of the stage
+            foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear);
+            Numbers.Draw(_field, time);
+            foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
+            // The recording counts through cut-ins. Only what the player stops himself stops it.
+            var burns = (Fight.Clock.Holds & (Hold.Player | Hold.Reading)) != 0 ? 0 : seconds;
+            for (var i = 0; i < _cards.Length; i++) _cards[i].Draw(seconds, burns, _now, Hands, Gestures, i, tick, Calm);
+            for (var i = 0; i < _items.Length; i++) _items[i]?.Draw(seconds, Hands, Gestures, new TouchPlace(PlaceKind.Item, i % _mine.Length, i / _mine.Length), tick);
+            Buttons();
+            DrawEnd();
+            DrawPlates(seconds);
+            DrawFingers(seconds);
+            Reading();
+        }
+
+        private Func<int, bool>? _isPulled;
+
+        /// <summary>What a finger finds at this place.</summary>
+        public TouchPlace Under(float x, float y)
+        {
+            if (End.Phase != EndPhase.Fighting) return default;
+            for (var i = 0; i < 3; i++)
+            {
+                var group = i == 0 ? _auto : i == 1 ? _speed : null;
+                var box = group == null ? At("Menu").Box : group.Box;
+                if ((group == null || group.On) && box.AtLeast(Look.Size(Parts.Tap), Look.Size(Parts.Tap)).Holds(x, y))
+                    return new TouchPlace(PlaceKind.Button, 0, (int)(i == 0 ? FightButton.Auto : i == 1 ? FightButton.Speed : FightButton.Menu));
+            }
+            var column = ColumnAt(x, y);
+            if (column < 0) return default;
+            var card = At("Card 1").Box;
+            if (y < card.Y - 20) return default;
+            // No gaps between the parts: a thumb that lands between two of them meant the nearer one.
+            var row = 0;
+            var top = At("Item 1").Box;
+            var next = At("Item 5").Box.Y - top.Y;
+            if (y < (card.Bottom + top.Y) / 2) return new TouchPlace(PlaceKind.Card, column);
+            row = Math.Min(Hands.Items - 1, (int)Math.Max(0, (y - top.Y + (next - top.Height) / 2) / next));
+            return y > top.Y + next * Hands.Items || _items[row * _mine.Length + column] == null ? default : new TouchPlace(PlaceKind.Item, column, row);
+        }
+
+        /// <summary>The card, the items and a little above: also for an item that is dropped on a face.</summary>
+        public int ColumnAt(float x, float y)
+        {
+            var first = At("Card 1").Box;
+            var step = At("Card 2").Box.X - first.X;
+            var column = (int)Math.Floor((x - first.X + (step - first.Width) / 2) / step);
+            return column < 0 || column >= _mine.Length || y < first.Y - 60 ? -1 : column;
+        }
+
+        /// <summary>A tap that lies on no control. After the last blow it goes on.</summary>
+        public void TapAnywhere() => End.Skip();
+
+        private (Element Element, Box Box) At(string id) => _places[id];
+
+        private Group Put(Sheet sheet, string id) => sheet.Add(At(id).Element, At(id).Box);
+
+        private void Read()
+        {
+            var now = Fight.Clock.Time;
+            if (_autoWanted == _autoSent) _autoWanted = null; // it is in the state now
+            _autoSent = null;
+            Numbers.Read(now);
+            var events = Fight.Events;
+            Array.Clear(_gifted, 0, _gifted.Length);
+            for (var i = 0; i < events.Count; i++)
+            {
+                var e = events[i];
+                if (e.Type == BattleEventType.WaveStarted && e.Kind == Fight.State.WaveCount - 1 && Fight.State.WaveCount > 1) _lastSince = now + LastFrom;
+                if (e.Type == BattleEventType.ActionStarted && e.Kind >= (int)ActionSlot.Equip1 && e.Kind <= (int)ActionSlot.Equip3)
+                    for (var c = 0; c < _mine.Length; c++)
+                        if (_mine[c].Unit.Index == e.Source) _plateSince[c * Hands.Items + e.Kind - (int)ActionSlot.Equip1] = 0;
+                if ((e.Type == BattleEventType.Healed || e.Type == BattleEventType.BuffStarted || e.Type == BattleEventType.BarrierStarted) && e.Target >= 0) _gifted[e.Target] = true;
+            }
+            var gifted = 0;
+            foreach (var figure in _mine)
+                if (_gifted[figure.Unit.Index]) gifted++;
+            if (gifted >= AllFrom && Fight.State.Tick > 1) _glowSince = 0;
+        }
+
+        private void Press(FightButton button)
+        {
+            if (button == FightButton.Speed)
+            {
+                Fight.Clock.NextSpeed();
+                if (Hands.IsSolo && _speeds != null) _speeds.Speed = Fight.Clock.Speed;
+            }
+            else if (button == FightButton.Menu) MenuAsked?.Invoke();
+            else
+            {
+                _autoWanted = !IsAuto;
+                SendAuto();
+            }
+        }
+
+        /// <summary>
+        /// Only right before a tick: whoever taps twice while the fight stands still has said nothing. And one at a time, because what the sim
+        /// has not played yet is not in its state.
+        /// </summary>
+        private void SendAuto()
+        {
+            if (_autoWanted is not { } on || _autoSent != null || Fight.Clock.IsHeld || Fight.Moment.Kind != MomentKind.None || Fight.IsOver) return;
+            foreach (var figure in _mine)
+            {
+                // On: as the player set this unit up. Whoever has everything off there means all of it.
+                var hasOwn = false;
+                for (var slot = AutoSlot.Skill; slot <= AutoSlot.Equip3; slot++) hasOwn |= OwnMode(figure, slot) != AutoMode.Off;
+                for (var slot = AutoSlot.Skill; slot <= AutoSlot.Equip3; slot++)
+                {
+                    var mode = !on ? AutoMode.Off : hasOwn ? OwnMode(figure, slot) : AutoMode.On;
+                    if (figure.Unit.Auto[slot] == mode) continue;
+                    Fight.Press(BattleInput.SetAuto(0, figure.Unit.Setup.PlayerSlot, figure.Unit.Setup.UnitSlot, slot, mode));
+                    _autoSent = on;
+                }
+            }
+            if (_autoSent == null) _autoWanted = null; // the sim has it so already
+        }
+
+        private AutoMode OwnMode(Figure figure, AutoSlot slot)
+        {
+            var modes = figure.Unit.Setup.Auto.Modes;
+            return (int)slot < modes.Length ? modes[(int)slot] : Fight.Rules.Auto.NewUnitMode;
+        }
+
+        /// <summary>From now on the speed is the one of the last fight, and a new one is kept. Together nobody turns the time.</summary>
+        public void Keep(SavedSpeed saved)
+        {
+            if (!Hands.IsSolo) return;
+            _speeds = saved;
+            // One that the config no longer has: the first one.
+            var first = Fight.Clock.Speed;
+            while (Fight.Clock.Speed != saved.Speed)
+            {
+                Fight.Clock.NextSpeed();
+                if (Fight.Clock.Speed == first) return;
+            }
+        }
+
+        private void Refuse(TouchPlace place, ActionRefusal why)
+        {
+            if (place.Kind == PlaceKind.Card) _cards[place.Column].Refuse();
+            else _items[place.Row * _mine.Length + place.Column]?.Refuse();
+        }
+
+        private void Buttons()
+        {
+            _speed["/Label"].Say(Fight.Clock.Speed, "", "x");
+            _speed.Scale = Gestures.IsDown(new TouchPlace(PlaceKind.Button, 0, (int)FightButton.Speed)) ? .96f : 1;
+            var auto = IsAuto;
+            // On is a sign and another plate, not only another color.
+            _auto[""].Tint = auto ? "chosen" : "button";
+            _autoSign.On = auto;
+            _auto["/Icon"].Alpha = auto ? .55f + .45f * CardPanel.Wave(_now, 1.6f) : 1;
+            _auto.Scale = Gestures.IsDown(new TouchPlace(PlaceKind.Button, 0, (int)FightButton.Auto)) ? .96f : 1;
+        }
+
+        private Group Column(Sheet sheet, int column)
+        {
+            var card = At("Card " + (column + 1)).Box;
+            var foot = At("Item " + (9 + column)).Box;
+            var box = new Box(card.X, card.Y, card.Width, foot.Bottom - card.Y).Grown(6);
+            var group = sheet.Add("Column " + (column + 1), box);
+            group.Picture("", box, "edge_chosen", "chosen");
+            group.Picture("/Tick", new Box(box.MiddleX - 36, card.Y + 70, 72, 72), "icon_plus", "chosen");
+            group.On = false;
+            return group;
+        }
+
+        private Group Plate(Sheet sheet, Figure figure, int column, int row)
+        {
+            var name = figure.Unit.Config.ActionIn(ActionSlot.Equip1 + row) is { } action ? Words.Facts(action).Name : "";
+            var box = new Box(0, 0, _width(name, "small") + 48, 50);
+            var group = sheet.Add("Used " + (column + 1) + "." + (row + 1), box);
+            var kind = figure.Unit.Config.Element;
+            group.Picture("", box, "pill", kind == Sim.Element.Neutral ? "title" : "element_" + kind.ToString().ToLowerInvariant(), "box");
+            group.Picture("/Dark", box.Grown(-5), "pill", "well");
+            group.Word("/Name", box.Grown(-4), "small", "center", name);
+            group.On = false;
+            return group;
+        }
+
+        private void DrawPlates(float seconds)
+        {
+            for (var i = 0; i < _plates.Length; i++)
+            {
+                _plateSince[i] += Fight.Clock.IsHeld ? 0 : seconds;
+                var since = _plateSince[i];
+                var group = _plates[i];
+                group.On = since < PlateSeconds;
+                if (!group.On) continue;
+                var place = Fight.Place(_field, _mine[i / Hands.Items]);
+                group.X = Math.Min(_field.Width - group.Box.Width - 8, Math.Max(8, place.X - group.Box.Width / 2));
+                group.Y = place.HeadY - 62;
+                group.Alpha = Math.Min(1, (PlateSeconds - since) / .2f);
+                group.Scale = 1 + .2f * Math.Max(0, 1 - since / .12f);
+            }
+        }
+
+        private void Moments(Sheet sheet)
+        {
+            var (element, box) = At("Way");
+            // It hangs at the top: the name of the stage, the line, which battle. The band behind it is dark before the field is.
+            _way = sheet.Add("Way", box);
+            _wayLine = new Box(box.X, box.MiddleY + 174, box.Width, 6);
+            var ends = new Box(box.X - 74, _wayLine.Y - 66, box.Width + 145, 50);
+            var count = new Box(box.X, box.MiddleY + 209, box.Width, 50);
+            _way.Picture("/Band", new Box(0, 0, sheet.Glass.Width, count.Bottom + 24), "ground", "scrim");
+            _way.Word("/Stage", box, "label", "center", _stage);
+            _wayCount = _way.Word("/Count", count, element.Role ?? "label", "center", "-");
+            _way.Picture("/Line", _wayLine, "line", "edge");
+            // The party walks to the left, so the first battle stands at the right.
+            var waves = Fight.State.WaveCount;
+            for (var i = 0; i < waves; i++) _way.Picture("/Stop " + (i + 1), Stop(i, waves), "orb", "edge");
+            _way.Word("/Start", new Box(ends.MiddleX, ends.Y, ends.Width / 2, ends.Height), "label", "right", Words[TextIds.Start]);
+            _way.Word("/Last", new Box(ends.X, ends.Y, ends.Width / 2, ends.Height), "label", "left", Words[TextIds.Last]);
+            _wayMark = _way.Picture("/Mark", Stop(0, waves).Grown(8), "orb_on", "ready");
+            (element, box) = At("Opening");
+            _opening = sheet.Add("Opening", box);
+            _opening.Word("/Stage", new Box(box.X - 100, box.Y - 40, box.Width + 200, 80), "title", "center", _stage);
+            _opening.Word("/Count", new Box(box.X, box.Y + 46, box.Width, 50), element.Role ?? "label", "center", Words.Table.Text(TextIds.Opening, ("wave", 1), ("waves", waves)));
+            _saidWave = -1;
+        }
+
+        private int _saidWave;
+
+        private Box Stop(int wave, int waves) => new Box(_wayLine.Right - (waves < 2 ? 0 : _wayLine.Width * wave / (waves - 1)) - 17, _wayLine.MiddleY - 17, 34, 34);
+
+        private void DrawMoment(double time)
+        {
+            var moment = Fight.Moment;
+            var age = (float)(time - moment.Since);
+            _opening.On = moment.Kind == MomentKind.Opening;
+            if (_opening.On) _opening.Alpha = Math.Min(1, Math.Min(age / OpeningFade, (moment.Ticks - age) / OpeningFade));
+            _way.On = moment.Kind == MomentKind.Between;
+            if (_way.On)
+            {
+                _way.Alpha = moment.LineAtTime(time);
+                _wayMark.Box = new Box(_wayLine.Right - _wayLine.Width * moment.MarkAtTime(time) - 25, _wayLine.MiddleY - 25, 50, 50);
+                if (_saidWave != moment.Wave)
+                {
+                    _saidWave = moment.Wave;
+                    _wayCount.Say(Words.Table.Text(TextIds.Opening, ("wave", moment.Wave + 1), ("waves", moment.Waves)));
+                }
+            }
+            var since = (float)(time - _lastSince) / SimInfo.TicksPerSecond;
+            _last.Draw(End.Phase == EndPhase.Fighting ? since : -1, LastSeconds - BigWord.Length(0, WordWay.Strike), Calm);
+        }
+
+        private void DrawEnd()
+        {
+            var isWon = End.Outcome == BattleOutcome.Victory;
+            _victory.Draw(isWon ? End.WordSince : -1, EndFlow.WordStays, Calm);
+            _defeat.Draw(isWon ? -1 : End.WordSince, EndFlow.WordStays, Calm);
+            _endDark.On = End.Dark > 0;
+            _endDark.Alpha = End.Dark;
+        }
+
+        private void Ring(float x, float y)
+        {
+            var i = _nextRing;
+            _nextRing = (i + 1) % Rings;
+            (_rings[i].X, _rings[i].Y, _ringSince[i]) = (x, y, 0);
+        }
+
+        private void DrawFingers(float seconds)
+        {
+            for (var i = 0; i < Rings; i++)
+            {
+                var way = Math.Min(1, _ringSince[i] / RingSeconds);
+                _rings[i].On = way < 1;
+                _rings[i].Scale = .5f + .6f * way;
+                _rings[i].Alpha = 1 - way;
+                _ringSince[i] += seconds;
+            }
+
+            _glow.On = _glowSince < GlowSeconds;
+            if (_glow.On)
+            {
+                _glow.Alpha = Calm * (1 - _glowSince / GlowSeconds);
+                _glow.Scale = 1 + .04f * _glowSince / GlowSeconds;
+            }
+            _glowSince += seconds;
+
+            var isDragged = Gestures.TryDrag(out var item, out var x, out var y, out var over) && Hands.Dragged.Equals(item);
+            for (var i = 0; i < _columns.Length; i++)
+            {
+                _columns[i].On = isDragged && Hands.Takes(i);
+                _columns[i].Alpha = i == over ? 1 : .55f + .25f * CardPanel.Wave(_now, .9f);
+            }
+            _hand.On = isDragged;
+            if (!isDragged) return;
+            var facts = _items[item.Row * _mine.Length + item.Column]!.Icon;
+            (_handIcon.Picture, _hand.X, _hand.Y) = (facts.Picture, x, y - 40); // over the finger, not under it
+        }
+
+        /// <summary>The text of an item or of what works on a unit, over the field as long as the finger rests.</summary>
+        private void Reading()
+        {
+            var place = Hands.Reading;
+            if (place.Equals(_read) && (_reading != null || place.Kind == PlaceKind.None)) return;
+            if (_reading != null) Sheet.Remove(_reading);
+            _reading = null;
+            _read = place;
+            if (place.Kind == PlaceKind.None) return;
+            var (element, box) = At("Reading");
+            var e = element.Copy();
+            var figure = _mine[place.Column];
+            var lines = place.Kind == PlaceKind.Item
+                ? Words.Lines(figure.Unit.Config.ActionIn(Hands.SlotOf(place))!).ToArray()
+                : Words.Running(figure.Unit, Fight.State.Tick).ToArray();
+            e.Text = place.Kind == PlaceKind.Item ? _items[place.Row * _mine.Length + place.Column]!.Facts.Name : Words.NameOf(figure.Id);
+            e.Text2 = lines.Length == 0 ? Words[TextIds.NoEffects] : string.Join("\n", lines.Take(MostLines));
+            _reading = Sheet.Add(e, box);
+        }
+
+        private const int MostLines = 6;
+    }
+}

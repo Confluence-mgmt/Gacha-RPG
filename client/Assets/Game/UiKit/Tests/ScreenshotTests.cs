@@ -209,7 +209,7 @@ namespace Game.UiKit.Tests
                 ? _frame.Menu.Q("UiKit").Children().Select(c => c.name).ToArray()
                 : _frame.Safe.Find("UiKit").Cast<Transform>().Select(c => c.name).ToArray();
 
-            public IEnumerator Save(string name) => Captures.Save(_paper, name, _glass.Name, "normal", "[]");
+            public IEnumerator Save(string name) => Captures.Save(_paper, name.StartsWith("parts-", StringComparison.Ordinal) ? name : "sample-" + name, /* "home" is the real one */ _glass.Name, "normal", "[]");
 
             public void End() => _paper.End();
         }

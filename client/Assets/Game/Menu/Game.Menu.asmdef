@@ -1,6 +1,6 @@
 {
     "name": "Game.Menu",
     "rootNamespace": "Game.Menu",
-    "references": ["Game.App", "Game.BattleView", "Game.Net", "Game.UiKit", "Game.Config", "Game.Contracts", "Game.Strings", "Unity.InputSystem"],
+    "references": ["Game.Sim.FromConfig", "Game.Sim", "Game.App", "Game.BattleView", "Game.Net", "Game.UiKit", "Game.Config", "Game.Contracts", "Game.Strings", "Unity.InputSystem"],
     "autoReferenced": true
 }

@@ -232,4 +232,44 @@ namespace Game.UiKit
             return new Lettering(Math.Min(.5f, role.OutlineWidth / (2 * half * share)), -Math.Min(1f, role.ShadowDown / (half * share)));
         }
     }
+
+    /// <summary>
+    /// The same outline in UI Toolkit. Its own one grows half outwards and half into the letter (UITKTextHandle.GetVertexPadding in Unity's C#
+    /// reference of 6000.3, and seen in run 51919935511: small words were nearly black), and no style makes the letters thicker first, as
+    /// Lettering does for TextMeshPro. So a word is drawn in layers: behind it the same word, all in the color of the outline and with one
+    /// twice as wide, and in front the bare letters, which hide the half that grew inwards.
+    /// </summary>
+    public readonly struct MenuLettering
+    {
+        /// <summary>For the font of the menus, drawn as high as that of TextMeshPro: Lettering.Sampled. Twice the outline needs more space.</summary>
+        public const int Padding = 26;
+
+        /// <summary>The name of the layers behind the letters. They are no words of their own.</summary>
+        public const string Behind = "Behind";
+
+        private MenuLettering(float outline, float down)
+        {
+            Outline = outline;
+            Down = down;
+        }
+
+        /// <summary>unityTextOutlineWidth. 0: the letters themselves.</summary>
+        public float Outline { get; }
+
+        /// <summary>How far below its place this layer lies.</summary>
+        public float Down { get; }
+
+        /// <summary>From the back to the front: the shadow, which is the outline once more, the outline, the letters.</summary>
+        public static IReadOnlyList<MenuLettering> For(Role role)
+        {
+            if (role.Outline == "") return new[] { default(MenuLettering) };
+            var edge = 2 * role.OutlineWidth;
+            return role.ShadowDown > 0
+                ? new[] { new MenuLettering(edge, role.ShadowDown), new MenuLettering(edge, 0), default }
+                : new[] { new MenuLettering(edge, 0), default };
+        }
+
+        /// <summary>Which share of its widest outline UI Toolkit then takes. It cuts off at 1: TextUtilities.GetTextCoreSettingsForElement.</summary>
+        public float ShareFor(Role role) => Outline * Lettering.Sampled / (Padding * role.Size);
+    }
 }

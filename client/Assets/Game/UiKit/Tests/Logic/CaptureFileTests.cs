@@ -28,6 +28,14 @@ namespace Game.UiKit.Tests
             Assert.AreEqual("size.play", (string)word["tokens"]!["size"]!);
         }
 
+        /// <summary>Unity measured a height of 2340.00024, and tools/ui wants the size of the phone.</summary>
+        [Test]
+        public void TheGlassHasItsRoundSize()
+        {
+            var json = JObject.Parse(CaptureFile.Write(new Piece[0], KitFiles.Plain(), new Glass(1080, 2340.00024f, 140, 100), _ => new Box[0], null, null));
+            Assert.AreEqual("[1080.0,2340.0]", json["canvas"]!.ToString(Formatting.None));
+        }
+
         /// <summary>The advance is wider than the ink, and a space has no ink. Two lines are two boxes.</summary>
         [Test]
         public void InkIsWhatIsDrawn()
@@ -45,6 +53,17 @@ namespace Game.UiKit.Tests
             Assert.AreEqual("[10, 150, 10, 10]", lines[1].ToString());
             // 100 high box, middle at 50: ascent 40 and descent -10 put the line at 50 + 15, capitals of 28 need it at 50 + 14.
             Assert.AreEqual(-1f, Ink.ToMiddle(40, -10, 28), .001f);
+        }
+
+        /// <summary>"Town" is narrower than its letters one by one: the o stands under the T. Without that layout.json put the ink beside where it is.</summary>
+        [Test]
+        public void PairsThatStandCloserCount()
+        {
+            Assert.AreEqual(-2f, Ink.Closer(100, 94, 4), .001f);
+            Assert.AreEqual(0f, Ink.Closer(100, 100.6f, 4), "rounded up to a whole pixel");
+            Assert.AreEqual(0f, Ink.Closer(100, 94, 1), "one letter has no neighbour");
+            Assert.AreEqual(0f, Ink.Closer(100, float.NaN, 4), "not laid out yet");
+            Assert.AreEqual(0f, Ink.Closer(100, 0, 4), "not laid out yet");
         }
 
         /// <summary>For Preview~: draws the screens in a browser, on a machine without Unity. client/Build is not in the repo.</summary>

@@ -59,11 +59,11 @@ namespace Game.UiKit
             return _fonts[role.FontFile] = font;
         }
 
-        /// <summary>For UI Toolkit, which has its own kind of font.</summary>
+        /// <summary>For UI Toolkit, which has its own kind of font. Wide enough for all letters of the kit in one texture, with the space that MenuLettering needs.</summary>
         public MenuFont MenuLetters(Role role)
         {
             if (_menuFonts.TryGetValue(role.FontFile, out var font)) return font;
-            font = MenuFont.CreateFontAsset(Load<Font>(role.FontFile), Lettering.Sampled, Lettering.Padding, GlyphRenderMode.SDFAA, 1024, 1024);
+            font = MenuFont.CreateFontAsset(Load<Font>(role.FontFile), Lettering.Sampled, MenuLettering.Padding, GlyphRenderMode.SDFAA, 2048, 1024);
             return _menuFonts[role.FontFile] = font;
         }
 
@@ -85,6 +85,23 @@ namespace Game.UiKit
                 material.SetFloat(ShaderUtilities.ID_UnderlayDilate, look.OutlineWidth);
             }
             return _materials[roleName] = material;
+        }
+
+        /// <summary>
+        /// Everything about a word in uGUI but its place and its letters. Its object has to be off meanwhile: a TextMeshPro that wakes up
+        /// without a font looks for a default one, and there is none.
+        /// </summary>
+        public void Dress(TextMeshProUGUI text, string roleName, string wordColor = "")
+        {
+            var role = Look.Role(roleName);
+            text.font = Letters(role);
+            text.fontSharedMaterial = LettersMaterial(roleName);
+            text.fontSize = role.Size;
+            text.color = Color(wordColor == "" ? role.Color : wordColor);
+            text.richText = false;
+            text.raycastTarget = false;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Overflow;
         }
 
         /// <summary>How far the pen goes for these words, in units of the design.</summary>

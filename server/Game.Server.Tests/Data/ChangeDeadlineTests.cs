@@ -83,7 +83,7 @@ public sealed class ChangeDeadlineTests(PostgresFixture postgres)
         Assert.Equal((12, 1L), (await world.RankAsync(), await world.RememberedAsync(request)));
         Assert.Equal(ignores ? 1 : 0, world.Log.Lines.Count(line => line.StartsWith("Critical The code of Test.TwoSteps does not stop", StringComparison.Ordinal)));
         // Also when the connection had broken before: then there is nothing left to end.
-        Assert.DoesNotContain(world.Log.Lines, line => line.Contains("could not be ended", StringComparison.Ordinal));
+        Assert.Equal("", string.Join('\n', world.Log.Lines.Where(line => line.Contains("could not be ended", StringComparison.Ordinal)))); // whole, with the exception
     }
 
     /// <summary>Postgres gives the number of a session that ended to a new one. Such a stranger is left alone.</summary>
