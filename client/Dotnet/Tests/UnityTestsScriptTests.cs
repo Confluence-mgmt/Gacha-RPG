@@ -186,6 +186,8 @@ namespace Game.Client.Tests
             Assert.AreEqual(new[] { "PlayMode-Pictures.xml" }, drawn.Left.Keys);
             StringAssert.Contains("OpenGL renderer string: llvmpipe", drawn.Text);
             StringAssert.Contains("Renderer: pretend llvmpipe", drawn.Text, "what Unity says it draws with");
+            StringAssert.Contains("pictures time: 2 s drawing", drawn.Text);
+            StringAssert.DoesNotContain("pictures time: 1 s", drawn.Text, "it counts on, so the last one says all");
             StringAssert.IsMatch("pictures: 0 made in [0-9]+ s", drawn.Text);
             StringAssert.Contains("the X server is gone\n", drawn.Text, "it does not live on");
         }
@@ -238,6 +240,7 @@ namespace Game.Client.Tests
             StringAssert.Contains("tests PlayMode-Pictures -testPlatform PlayMode -testCategory Pictures\n", script);
             StringAssert.Contains("const string Category = \"Pictures\";", captures);
             StringAssert.Contains("export GAME_PICTURES=1\n", script);
+            StringAssert.Contains("$\"pictures time: {", ClientFolder.Read("Assets/Game/UiKit/Tests/TestGlass.cs"));
             StringAssert.Contains("GetEnvironmentVariable(\"GAME_PICTURES\") == \"1\"", captures);
             foreach (var test in new[] { "UiKit/Tests/ScreenshotTests.cs", "BattleView/Tests/BattleSceneTests.cs" })
                 StringAssert.Contains("Category(Captures.Category)]", ClientFolder.Read("Assets/Game/" + test));
@@ -309,7 +312,7 @@ done
 echo ""$mode${{assembly:+ $assembly}}${{without:+ $without}}"" >> {temp}/calls
 [ ""$way"" = -nographics ] && echo ""$way, ${{DISPLAY:-no screen}}"" >> {temp}/ways || echo ""$way, $DISPLAY $LIBGL_ALWAYS_SOFTWARE $GALLIUM_DRIVER $GAME_PICTURES"" >> {temp}/ways
 cat {temp}/log > ""$log""
-[ ""$way"" = -nographics ] || echo '    Renderer: pretend llvmpipe' >> ""$log""
+[ ""$way"" = -nographics ] || printf '%s\n' '    Renderer: pretend llvmpipe' 'pictures time: 1 s drawing' 'pictures time: 2 s drawing' >> ""$log""
 if [ $name != {mode} ] && [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
 for test in {hangs}; do
   case ""$without"" in *""$test(""*) ;; *) echo ""test begins: Game.A.$test"" > ""$log""; cat {temp}/log >> ""$log""; exec sleep 300;; esac

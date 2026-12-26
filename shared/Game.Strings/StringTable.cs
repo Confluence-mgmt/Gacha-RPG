@@ -7,7 +7,7 @@ namespace Game.Strings
 {
     /// <summary>
     /// Every word a player sees. Names (strings/names.en.json) are the terms of the game, texts (strings/text.en.json) are
-    /// sentences. A text may hold {amount}, filled by the caller, and {name:true_arts}, filled from the names, so a rename
+    /// sentences. A feature has files of its own beside them: strings/names/quests.en.json, strings/text/quests.en.json. A text may hold {amount}, filled by the caller, and {name:true_arts}, filled from the names, so a rename
     /// changes one file. After loading nothing here throws: what is missing shows as [[missing:id]] and goes to onProblem.
     /// </summary>
     public sealed class StringTable
@@ -26,14 +26,39 @@ namespace Game.Strings
         }
 
         /// <summary>Takes the content of the two files. Throws FormatException when one of them is broken.</summary>
-        public static StringTable Load(string namesJson, string textJson, Action<string>? onProblem = null)
+        public static StringTable Load(string namesJson, string textJson, Action<string>? onProblem = null) =>
+            Load(new[] { ("names", namesJson) }, new[] { ("text", textJson) }, onProblem);
+
+        /// <summary>
+        /// The same from many files: each feature has its own, so that two people never write in one file. They count as one: an id
+        /// that is in two of them is an error that names both. File is only for such words.
+        /// </summary>
+        public static StringTable Load(IEnumerable<(string File, string Json)> names, IEnumerable<(string File, string Json)> texts, Action<string>? onProblem = null)
         {
-            var texts = new Dictionary<string, List<Part>>(StringComparer.Ordinal);
-            foreach (var pair in FlatJson.Read(textJson, "text")) texts.Add(pair.Key, Split(pair.Key, pair.Value));
-            return new StringTable(FlatJson.Read(namesJson, "names"), texts, onProblem);
+            var sentences = new Dictionary<string, List<Part>>(StringComparer.Ordinal);
+            foreach (var pair in Together(texts)) sentences.Add(pair.Key, Split(pair.Key, pair.Value));
+            return new StringTable(Together(names), sentences, onProblem);
+        }
+
+        private static Dictionary<string, string> Together(IEnumerable<(string File, string Json)> files)
+        {
+            var all = new Dictionary<string, string>(StringComparer.Ordinal);
+            var from = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (file, json) in files)
+                foreach (var pair in FlatJson.Read(json, file))
+                {
+                    if (!all.TryAdd(pair.Key, pair.Value)) throw new FormatException($"'{pair.Key}' is in two files: {from[pair.Key]} and {file}");
+                    from.Add(pair.Key, file);
+                }
+            return all;
         }
 
         public IEnumerable<string> TextIds => _texts.Keys;
+
+        /// <summary>For something that may come with no name yet, such as a unit of a newer version.</summary>
+        public bool HasName(string id) => _names.ContainsKey(id);
+
+        public bool HasText(string id) => _texts.ContainsKey(id);
 
         /// <summary>The display name of a plain id, such as true_arts.</summary>
         public string Name(string id)

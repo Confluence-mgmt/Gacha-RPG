@@ -17,7 +17,8 @@ fetch() {
 }
 
 mkdir -p "$UNITY_ROOT"
-fetch "$UNITY_BASE/$UNITY_EDITOR_FILE" "$UNITY_EDITOR_MD5" tar -xJ --no-same-owner -C "$UNITY_ROOT"
+# Unity packs it in blocks of 24 MB that say their size, so xz unpacks as many at once as there are processors.
+fetch "$UNITY_BASE/$UNITY_EDITOR_FILE" "$UNITY_EDITOR_MD5" tar -I "xz -T0" -x --no-same-owner -C "$UNITY_ROOT"
 missing=$(ldd "$UNITY_ROOT/Editor/Unity" | grep 'not found' || true)
 [ -z "$missing" ] || { echo "install-unity: system libraries are missing:"; echo "$missing"; }
 df -h / | tail -1

@@ -57,6 +57,17 @@ there one row is of several players: the one in `drop_fights`, for which the oth
 
 A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the app gets `try_again`.
 
+## One connection at a time
+
+Whoever holds a connection to the database never opens another one before the first is given back. That is a call, a job, or a part of one. Else as many of them at once as the pool has connections stop the whole server: each has one and waits for a second, for 15 seconds, and then all of them fail (T-086: the page of a guild did that).
+
+- Hand `command` on (`change.Command`, or that of your look) to whatever has to ask something too. A feature that offers a question to others takes a `Func<string, NpgsqlCommand>` for it.
+- Whatever has to open its own, such as `RoomDoor` or `ConfigArchive`, is asked before or after, not in between.
+
+**The tests find it by themselves.** `OneConnection` in `Game.Server.Tests/Data` listens to Npgsql in every test server. A second connection fails there at once, however large the pool is, and the message names who holds the first one and who opens the second. The test also fails when somebody caught that error. It sees what the tests run, and nothing else. A connection that the test method itself takes does not count: with it a test plays the others who use the pool.
+
+The one exception is the job of the Arena (`Arena/README.md`, "Seasons"). It is in the list `Known` there. Another one needs the same three reasons: never more than one at a time on a server, those it waits for wait for no further one, and a pool that is larger than the number of exceptions. The list `OtherLoop` is something else: jobs with two loops side by side, where one loop holds and the other opens, which the watcher cannot tell from one that does both.
+
 ## A change that hangs
 
 A whole change may take `MostChangeSeconds` (20), counted from asking for a connection. No call can move that. Then it is undone, the log has one error with the name of the call, the app gets `try_again`, and a repeat with the same id is a new try. Only the commit has no deadline: whoever stops waiting for it does not know whether it happened.
@@ -72,7 +83,7 @@ A whole change may take `MostChangeSeconds` (20), counted from asking for a conn
 What is left:
 
 - **The code itself.** .NET cannot stop code that ignores its token. It has nothing of the database any more, but a thread that it blocks and memory that it holds stay until it ends or the server starts anew. That is why the critical line must reach a person.
-- **The connection** is taken away from outside: Npgsql cannot close it while a statement runs on it, and the code may start one at any moment. So the session is ended first, over a short connection outside the pool (`pg_terminate_backend`; a role may end its own sessions, and the time at which this one was seen keeps it from hitting another one with the same number). Npgsql then also throws away the idle connections of the pool, and they are opened anew.
+- **The connection** is taken away from outside: Npgsql cannot close it while a statement runs on it, and the code may start one at any moment. So the session is ended first, over a short connection outside the pool and on a thread outside .NET's pool, which the stuck code may keep busy too (`pg_terminate_backend`; a role may end its own sessions, and the time at which this one was seen keeps it from hitting another one with the same number). Npgsql then also throws away the idle connections of the pool, and they are opened anew.
 - **No free connection to end the session** (`max_connections`), or no way to the database: the app has its answer after 29 seconds, there is an error in the log, and it is tried again every second. Until then the pool has one connection less, and the player is locked until one of the limits above ends the session.
 - **Two statements at once in one change** are never allowed: `await` each one before the next. Npgsql allows one at a time on a connection. If several threads start very short ones at the same moment, Npgsql itself can break (measured with 11.0.0 and none of our code: "Received unexpected backend message"), and then others who share the pool get errors and a place in it can be lost. No clean-up of ours can mend that.
 - **A commit** that gets no answer is given up by Npgsql after 30 seconds (`Command Timeout`). The app repeats and learns what happened.

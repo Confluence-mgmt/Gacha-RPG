@@ -111,6 +111,8 @@ if [ "$what" = pictures ]; then
   tests PlayMode-Pictures -testPlatform PlayMode -testCategory Pictures
   # What Unity itself says it draws with. Null Device: it does not.
   grep -hE '^ *(Renderer|Version): ' "$log"/PlayMode-Pictures*.shown | sort -u | head -n 4 || true
+  # Where its own time went: Tests/TestGlass.cs of the UiKit. The rest of the seconds is Unity's start and putting up the screens.
+  grep -hE '^pictures time: ' "$log"/PlayMode-Pictures*.shown | tail -n 1 || true
   echo "pictures: $(find Build/captures -name picture.png 2> /dev/null | wc -l) made in $SECONDS s"
   [ "$red" = 0 ] || { echo "pictures: RED. The other tests ended before, in their own step"; exit 1; }
   exit 0

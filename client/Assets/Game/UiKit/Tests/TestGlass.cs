@@ -2,11 +2,14 @@ using System;
 using System.Collections;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Game.App;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 using UnityEngine.UIElements;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace Game.UiKit.Tests
 {
@@ -74,31 +77,48 @@ namespace Game.UiKit.Tests
         public static void Phone((string Name, int Width, int Height, int Below, int Above) glass) =>
             SafeArea.Phone = () => (new Rect(0, glass.Below, glass.Width, glass.Height - glass.Below - glass.Above), new Vector2Int(glass.Width, glass.Height));
 
-        /// <summary>The whole screen: figures, uGUI and the menus over them, so the system does not matter.</summary>
-        public IEnumerator Picture(KitSystem system, Action<byte[]> done) => Picture(done);
+        // How long these took in this call of Unity. client/ci/unity-tests.sh shows the last line that says so.
+        private static double _drawing, _packing;
 
-        /// <summary>As a PNG file. Only when CanDraw.</summary>
-        public IEnumerator Picture(Action<byte[]> done)
+        /// <summary>
+        /// The whole screen: figures, uGUI and the menus over them, so the system does not matter. As a PNG file, and only when CanDraw. Laying
+        /// the two over each other and packing them needs nothing of Unity's own thread, so it goes on beside the next picture: that is done
+        /// when the task is.
+        /// </summary>
+        public IEnumerator Picture(Action<Task<byte[]>> done)
         {
             if (_target == null || _menu == null) throw new InvalidOperationException("nothing can draw here: ask CanDraw first");
+            var clock = Stopwatch.StartNew();
             // Frames that lay out and draw what was laid out. Not WaitForEndOfFrame: it never comes with -batchmode.
             for (var i = 0; i < 3; i++) yield return null;
             _frame.Camera.Render();
             DrawMenus();
             var copy = new Texture2D(_glass.Width, _glass.Height, TextureFormat.RGBA32, false);
-            var below = Pixels(_target, copy);
-            CapturePixels.Over(below, Pixels(_menu, copy));
+            byte[] below = Pixels(_target, copy), above = Pixels(_menu, copy);
             UnityEngine.Object.Destroy(copy);
-            var whole = new Texture2D(_glass.Width, _glass.Height, TextureFormat.RGB24, false);
-            whole.LoadRawTextureData(CapturePixels.WithoutAlpha(below));
-            done(whole.EncodeToPNG());
-            UnityEngine.Object.Destroy(whole);
+            uint width = (uint)_glass.Width, height = (uint)_glass.Height;
+            done(Task.Run(() =>
+            {
+                CapturePixels.Over(below, above);
+                // Safe on any thread, as its page in the script reference says. Texture2D.EncodeToPNG is not.
+                return ImageConversion.EncodeArrayToPNG(CapturePixels.WithoutAlpha(below), GraphicsFormat.R8G8B8_SRGB, width, height);
+            }));
+            _drawing += clock.Elapsed.TotalSeconds;
+        }
+
+        /// <summary>The file of a picture. It is a computation without an end of its own to wait for, so two minutes are as good as never.</summary>
+        public static byte[] Packed(Task<byte[]> picture)
+        {
+            var clock = Stopwatch.StartNew();
+            if (!picture.Wait(TimeSpan.FromMinutes(2))) throw new TimeoutException("a picture was not packed in two minutes");
+            _packing += clock.Elapsed.TotalSeconds;
+            return picture.Result;
         }
 
         /// <summary>Every word that stands in the scene, one in a line, whatever drew it: what a picture says can be looked through.</summary>
         public string Words()
         {
-            var menus = _frame.Menu.Query<TextElement>().ToList().Select(t => t.text);
+            var menus = _frame.Menu.Query<TextElement>().ToList().Where(t => t.name != MenuLettering.Behind).Select(t => t.text);
             var canvas = UnityEngine.Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.InstanceID).Select(t => t.text)
                 .Concat(UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.InstanceID).Select(t => t.text));
             return string.Concat(canvas.Concat(menus).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Replace('\n', ' ') + "\n"));
@@ -107,6 +127,7 @@ namespace Game.UiKit.Tests
         public void End()
         {
             if (_target == null || _menu == null) return;
+            Debug.Log(FormattableString.Invariant($"pictures time: {_drawing:0} s drawing, {_packing:0} s waiting for the files to be packed"));
             _frame.Camera.targetTexture = null;
             foreach (var document in UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)) document.panelSettings.targetTexture = null;
             _menu.Release();

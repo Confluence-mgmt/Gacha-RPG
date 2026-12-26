@@ -16,7 +16,8 @@ public sealed class ArenaSeasonJob(
 {
     private const int Page = 1_000, Bite = 2_000;
 
-    // Only so that two servers do not do the same work. Nothing depends on it.
+    // Only so that two servers do not do the same work. Nothing depends on it. Its connection is held while the work opens others, which
+    // nothing else may do. Why that is safe here: README.md, "Seasons".
     private const long OneServerKey = 0x4172656E61; // "Arena"
 
     // A fight that cannot be ended must not keep the reward from everybody.

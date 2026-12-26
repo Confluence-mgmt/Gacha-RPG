@@ -497,6 +497,19 @@ namespace Game.Net.Tests
         private GameConnection Phone(string version = "1.0") =>
             _server.Connect(new WaitingRequests(Path.Combine(_folder, "waiting"), version, () => _now, _ => { }), () => _now);
 
+        /// <summary>The app logs in again in the background, so two calls may arrive at the very same moment. Tests count them.</summary>
+        [Test]
+        public async Task TheFakeServerLosesNoCall()
+        {
+            var phone = await LoggedIn();
+            var before = _server.Calls.Length;
+            await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(async () =>
+            {
+                for (var i = 0; i < 250; i++) await phone.Service<IPlayerService>().GetState();
+            })));
+            Assert.AreEqual(2000, _server.Calls.Length - before);
+        }
+
         private async Task<GameConnection> LoggedIn(string version = "1.0", byte[]? secret = null)
         {
             var phone = Phone(version);

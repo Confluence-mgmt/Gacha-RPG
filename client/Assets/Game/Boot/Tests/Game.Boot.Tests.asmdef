@@ -8,6 +8,8 @@
         "Game.Net.Tests",
         "Game.Contracts",
         "Game.Strings",
+        "Game.UiKit",
+        "Game.UiKit.Tests",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
