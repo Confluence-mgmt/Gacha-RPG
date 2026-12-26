@@ -7,6 +7,7 @@
     <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="LogicLooper" />
     <PackageReference Include="MagicOnion.Server" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="dbup-postgresql" />

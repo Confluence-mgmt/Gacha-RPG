@@ -446,7 +446,9 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
             await Refusal.IsAsync(StatusCode.Unavailable, ErrorCodes.TryAgain, () => player.AnswerAsync(2001, 6));
             await Assert.ThrowsAnyAsync<Exception>(() => PrivacyServer.JobOf(server).RunOnceAsync(default));
         }
-        Assert.Equal(4, log.Lines.Count(line => line.StartsWith("Critical The clock of this server", StringComparison.Ordinal)));
+        // The job says it each time it runs. The calls say it together, once a minute: Data/ClockTests.
+        string[] said = [.. log.Lines.Where(line => line.StartsWith("Critical The clock of this server", StringComparison.Ordinal))];
+        Assert.Equal((2, 1), (said.Count(line => line.Contains("No account is deleted", StringComparison.Ordinal)), said.Count(line => line.Contains("Calls refused", StringComparison.Ordinal))));
         clock.Off = TimeSpan.Zero;
         await player.AnswerAsync(2001, 6);
     }

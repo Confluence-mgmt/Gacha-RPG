@@ -57,6 +57,7 @@ public static class ServerApp
         {
             o.MessageSerializer = new Wire();
             o.GlobalFilters.Add(new MagicOnionServiceFilterDescriptor(new FaultFilter()));
+            o.GlobalFilters.Add(new MagicOnionServiceFilterDescriptor(new ReadLimit())); // inside the other one, which answers a refusal
         });
 
         services.AddAuthentication(SessionAuthentication.Scheme)
