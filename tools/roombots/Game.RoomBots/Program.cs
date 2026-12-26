@@ -16,6 +16,7 @@ const string Help = """
       --pace MS        from one opening to the next (100)
       --weigh          collect once when all rooms are open, to see what a room weighs. It stops the server for a moment
       --set NAME=VALUE a setting of the server, such as Rooms__RoomsPerLoop=1000
+      --hold S         keep the server so many seconds at the end when something is still in its memory
       --folder PATH    for the log of the server (a new one in /tmp)
     """;
 
@@ -35,6 +36,7 @@ for (var i = 0; i < args.Length; i++)
         case "--pace": order = order with { PaceMs = Number() }; break;
         case "--weigh": order = order with { Weigh = true }; break;
         case "--set": order = order with { Settings = [.. order.Settings, Value().Split('=', 2) is [var name, var value] ? (name, value) : throw new ArgumentException("--set NAME=VALUE")] }; break;
+        case "--hold": order = order with { HoldS = Number() }; break;
         case "--folder": order = order with { Folder = Value() }; break;
         default: Console.WriteLine(Help); return args[i] == "--help" ? 0 : 2;
     }

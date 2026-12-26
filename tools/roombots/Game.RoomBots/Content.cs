@@ -12,21 +12,20 @@ namespace Game.RoomBots;
 public sealed record BotRaid(string Id, string Stage, int Ticks, int Level);
 
 /// <summary>
-/// The config of the game as it is, and two raids in it: there are none yet. "boss" is the Giant Boss that the game has, with its waves and its fight of about a minute and a half. "short" is
-/// against two of its smallest enemies, whom nobody can beat before the time is up, for the check: so each fight takes the same few seconds, and what is planned in it also happens.
+/// The config of the game as it is, and two raids in it: there are none yet. "boss" is the Giant Boss that the game has, with its waves and its fight of about a minute and a half. "short" is for the
+/// check: two enemies who fall at once, and then two whom nobody can beat before the time is up. So each fight takes the same few seconds, and what is planned in it also happens. The second wave makes
+/// the skills ready again, and only so a tap on one counts in such a short time.
 /// </summary>
 public static class Content
 {
     public static readonly BotRaid Boss = new("bots_boss", "fire_giant_advanced", 2_400, 70), Short = new("bots_short", "bots_short", 120, 70);
 
-    private const string Tough = "bots_tough_hound";
-
-    private const int MoreHealth = 100;
+    private const string Weak = "bots_weak_hound", Tough = "bots_tough_hound";
 
     /// <summary>Four units with three items each, the reference party of tools/balance.</summary>
     public static IReadOnlyList<(string Unit, string[] Items)> Party { get; } = ReadParty();
 
-    /// <summary>Writes the config of the bots into a new folder. The time limit is the same for all stages of a config, so it goes by the raid that is played. Where that is the boss, the short raid only warms up, and ends as soon as its two enemies are down.</summary>
+    /// <summary>Writes the config of the bots into a new folder. The time limit is the same for all stages of a config, so it goes by the raid that is played. Where that is the boss, the short raid only warms up, and ends as soon as its enemies are down.</summary>
     public static void Write(string folder, BotRaid played)
     {
         Directory.CreateDirectory(folder);
@@ -35,16 +34,18 @@ public static class Content
         var stages = Read(Path.Combine(folder, "stages.json"));
         var boss = stages["stages"]!.AsArray().Single(stage => (string?)stage!["id"] == Boss.Stage)!;
         var small = boss.DeepClone();
-        var spawns = new JsonArray([.. boss["waves"]![0]!["enemies"]!.AsArray().Take(2).Select(spawn => spawn!.DeepClone())]);
-        foreach (var spawn in spawns) spawn!["enemy"] = Tough;
-        (small["id"], small["waves"]) = (Short.Stage, new JsonArray(new JsonObject { ["enemies"] = spawns }));
+        (small["id"], small["waves"]) = (Short.Stage, new JsonArray(Wave(Weak), Wave(Tough)));
         stages["stages"]!.AsArray().Add(small);
         File.WriteAllText(Path.Combine(folder, "stages.json"), stages.ToJsonString());
 
         var enemies = Read(Path.Combine(folder, "enemies.json"));
-        var tough = enemies["enemies"]!.AsArray().Single(enemy => (string?)enemy!["id"] == "en_ember_hound")!.DeepClone();
-        (tough["id"], tough["stats"]!["hp"]) = (Tough, (long)tough["stats"]!["hp"]! * (played == Short ? MoreHealth : 1));
-        enemies["enemies"]!.AsArray().Add(tough);
+        var hound = enemies["enemies"]!.AsArray().Single(enemy => (string?)enemy!["id"] == "en_ember_hound")!;
+        foreach (var (id, percent) in new[] { (Weak, 10), (Tough, played == Short ? 10_000 : 100) })
+        {
+            var enemy = hound.DeepClone();
+            (enemy["id"], enemy["stats"]!["hp"]) = (id, (long)enemy["stats"]!["hp"]! * percent / 100);
+            enemies["enemies"]!.AsArray().Add(enemy);
+        }
         File.WriteAllText(Path.Combine(folder, "enemies.json"), enemies.ToJsonString());
 
         if (played == Short)
@@ -57,6 +58,13 @@ public static class Content
         var raids = Read(Path.Combine(folder, "raids.json"));
         foreach (var raid in new[] { Boss, Short }) raids["raids"]!.AsArray().Add(new JsonObject { ["id"] = raid.Id, ["stage"] = raid.Stage });
         File.WriteAllText(Path.Combine(folder, "raids.json"), raids.ToJsonString());
+
+        JsonObject Wave(string enemy)
+        {
+            var spawns = new JsonArray([.. boss["waves"]![0]!["enemies"]!.AsArray().Take(2).Select(spawn => spawn!.DeepClone())]);
+            foreach (var spawn in spawns) spawn!["enemy"] = enemy;
+            return new() { ["enemies"] = spawns };
+        }
     }
 
     private static JsonNode Read(string file) => JsonNode.Parse(File.ReadAllText(file))!;

@@ -35,6 +35,9 @@ public sealed record Order
     /// <summary>Settings of the server, such as Rooms__RoomsPerLoop.</summary>
     public (string Name, string Value)[] Settings { get; init; } = [];
 
+    /// <summary>So long the server stays at the end when something is still in its memory, so that one can look what holds it.</summary>
+    public int HoldS { get; init; }
+
     public string Folder { get; init; } = "";
 
     public Action<string> Say { get; init; } = _ => { };
@@ -117,6 +120,11 @@ public static class Crowd
         await witness.DisposeAsync();
         await EmptyAsync(server, order);
         var after = await CollectAsync(server);
+        if (order.HoldS > 0 && after.StillInMemory.Length > 0)
+        {
+            order.Say($"{after.StillInMemory.Length} things are still in memory. Process {server.Pid} waits {order.HoldS} s for whoever wants to look: dotnet-dump, gcroot");
+            await Task.Delay(TimeSpan.FromSeconds(order.HoldS));
+        }
         var fought = await ReadEndsAsync(postgres.Database, rooms);
         var rounds = Spread.Of(then.Gaps);
         return new()
