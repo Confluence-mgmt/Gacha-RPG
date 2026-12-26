@@ -30,7 +30,7 @@ The 2 that did not finish are a fault of the bots, repaired after the run: they 
 
 The 1 vCPU line is worked out, not measured. The memory is for the rooms alone: the whole process had 296 MB at the most with 150 rooms, 344 to 392 MB with 300. 1 GB is enough for these, 2 GB is comfortable.
 
-- **Rooms per core: about 800 on a full core, 400 on half a core.** Half is what the server itself allows a loop (`BusyFromMs`), because a core that is always full has no time for a bad moment.
+- **Rooms per core: about 800 on a full core, 400 on half a core, by the processor time that they took. Nobody has reached that:** one loop took no new room any more near 590, and nothing was measured above. Half is what the server itself allows a loop (`BusyFromMs`), because a core that is always full has no time for a bad moment.
 - **Memory per room: 207 KB**, with its fight, its log and 2.8 phones, network buffers included. Weighed after a full collection with 300 rooms open.
 
 This is the Giant Boss of the game with a mixed crowd. The dearest fight that we know needs three times as much for a tick (78 against 26 µs, `server/Game.Server/Rooms/README.md`), and up to 169 µs in its dearest
@@ -69,10 +69,11 @@ of their own, and the server too.
 
 ## What is not in these numbers
 
-- No TLS and no load balancer. TLS costs the server work for each connection and message.
+- **1,000 rooms at once.** Not proven, see above.
+- No TLS and no load balancer: not measured. TLS costs the server work for each connection and message.
 - Postgres was on the same machine, on a socket and without `fsync`.
 - Whatever else a server does: logins, shops, single fights.
-- Not looked at: what a room pays (`Pay.cs` is the place for it), a server that stops in the middle, a second server.
+- Not looked at: event currency and missions of a room, a server that stops in the middle, a second server.
 - Two doors were opened by the host of the bots, because the config has no keys for them yet (T-055): from which age on people play together, and what unlocks a raid.
 
 ## Seen on the way
@@ -85,16 +86,3 @@ Nothing of this was changed: `server/` belongs to others.
    way in which TCP sends again, so it is somewhat worse than life.
 3. The server writes 26 errors at its start because the config is not complete (T-055). The judge counts errors only after the start: there were none in any run.
 
-## Does the judge see faults?
-
-Each of these was put into a copy of the server, and the 20 rooms of the check ran against it.
-
-| Fault | What the check said |
-|---|---|
-| A closed room is never forgotten | leftover BAD: 20 rooms, 40 objects in memory |
-| A phone is never forgotten | leftover BAD: 62 phones |
-| Every fourth fight gets no end | finish BAD: 11 of 20, and 8 fights open in the database |
-| The server saves another hash | truth BAD: 37 things wrong |
-| Phones are told another tap than the server plays | **not seen at first**: in the short fight no tap counted. Now half of the bots play by hand and a second wave makes the skills ready: truth BAD, 32 things wrong |
-
-A bad room repeats: before the bots came back from a break in the lobby, room 73 failed in the run of 100, in the one of 150 and alone with `--seed 51 --room 73`, each time at the same place.

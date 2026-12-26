@@ -166,13 +166,13 @@ public sealed class JudgeTests
         }
     }
 
-    /// <summary>The limit is for each phone and minute: 80 phones for half a minute are 40 minutes, so 2 and 4 more.</summary>
+    /// <summary>The limit is for each phone and minute: 80 phones for half a minute are 40 minutes, so 4, and 5 more for bad luck.</summary>
     [Fact]
     public void AFewBrokenLinesAreLifeAndManyAreAFault()
     {
         var rooms = Rooms(20);
         foreach (var phone in rooms.SelectMany(room => room.Phones)) phone.Seat = phone.Plan.Number;
-        foreach (var room in rooms.Take(6)) room.Phones[0].Dropped.Enqueue("at tick 7");
+        foreach (var room in rooms.Take(9)) room.Phones[0].Dropped.Enqueue("at tick 7");
         Assert.True(Of(rooms, Clean).Lines.IsGood);
         rooms[0].Phones[1].Dropped.Enqueue("at tick 8");
         Assert.False(Of(rooms, Clean).Lines.IsGood);

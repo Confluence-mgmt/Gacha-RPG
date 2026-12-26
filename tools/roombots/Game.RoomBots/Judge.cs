@@ -174,8 +174,11 @@ public static class Judge
     /// </summary>
     public const double MostBreaks = 0.1;
 
-    /// <summary>So that a run of a few minutes is not red by one unlucky line.</summary>
-    private const int BreaksOnce = 2;
+    /// <summary>
+    /// So that a run of a few minutes is not red by bad luck. The 20 rooms of the check have 4 minutes, and beside them the lobbies and the ways back, which are not in the minutes. On a full machine (30 threads for 4 cores) that was 0 or 1 break a
+    /// run, about one in two runs: more than 2 would then come once in 70 runs, more than 5 once in many thousands. One break for each phone is 60.
+    /// </summary>
+    private const int BreaksOnce = 5;
 
     private const int MostNamed = 10;
 

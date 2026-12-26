@@ -80,7 +80,11 @@ public sealed class PayTests
 
     private static RoomReward Won(Guid fight, int rank, bool isHalf = false) => new()
     {
-        Fight = fight, Outcome = RoomOutcome.Won, Rank = new() { Gained = rank }, Units = [new()], Loot = new() { Own = [new()], Halved = isHalf },
+        Fight = fight,
+        Outcome = RoomOutcome.Won,
+        Rank = new() { Gained = rank },
+        Units = [new()],
+        Loot = new() { Own = [new()], Halved = isHalf },
     };
 
     private static Ledger Fight(Ledger all, int which, Func<SavedFight, SavedFight> harm) => all with { Fights = [.. all.Fights.Select((fight, i) => i == which ? harm(fight) : fight)] };

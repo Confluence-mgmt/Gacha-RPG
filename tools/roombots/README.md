@@ -35,7 +35,7 @@ in the database, and so is what each player did there: who left has nothing comi
 - it takes over at once from who leaves: 5 ticks, because the screen may be 3 behind;
 - of the taps that nothing kept from counting (2 seconds before the end, a loss or the leaving) **at the most 10% are refused**, and 10 more in the whole run, because one hole in one line takes all taps of that player with it. By the line alone it should be about 1 in 100: two losses in a row make the screen a second old.
 
-**Lines**: for each phone and minute of a fight at the most **0.1 connections** break without a plan, and 2 more in the whole run. Three losses in a row make a hole of more than the 2 seconds of the server. With 12 messages a
+**Lines**: for each phone and minute of a fight at the most **0.1 connections** break without a plan, and 5 more in the whole run, for bad luck. Three losses in a row make a hole of more than the 2 seconds of the server. With 12 messages a
 second and 0 to 5% loss that is 720 x 0.05^3 / 4 = 0.02 a minute, and five times that is allowed.
 
 **Pay** (`Pay.cs`) is read from the database after the run. Who won has drops, rank XP and unit XP, once, and half of it from the fourth win of a day in which they did nothing; who left has nothing; the host paid the energy of the stage
