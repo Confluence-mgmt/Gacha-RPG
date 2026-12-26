@@ -27,4 +27,4 @@
 
 **Must-hold:** 1, 3
 
-**Notes:** Strict review (R11): what players see of others, and the hash. Damage counts from the sim of the server only (law 1, 2). A left or idle seat counts what it did while it was there.
+**Notes:** From the review of T-084: add the missing tests for selling by itself when the config changes during a fight (`AutoSeller.KindsToSellAsync`: a stage that is of an event in only one of the two configs sells nothing; the main item is read from the config of the fight). Strict review (R11): what players see of others, and the hash. Damage counts from the sim of the server only (law 1, 2). A left or idle seat counts what it did while it was there.

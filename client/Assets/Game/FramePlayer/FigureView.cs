@@ -54,8 +54,18 @@ namespace Game.FramePlayer
                 drawn.sortingOrder = part.Depth;
                 return drawn;
             }).ToArray();
+            pictures.Add(view);
             return view;
         }
+
+        /// <summary>Its pictures are about to go. It lives on and shows nothing.</summary>
+        internal void Empty()
+        {
+            foreach (var part in _parts)
+                if (part != null) part.sprite = null;
+        }
+
+        private void OnDestroy() => _pictures?.Remove(this);
 
         /// <summary>Lets time go by, in seconds, and draws what is there then.</summary>
         public void Advance(double seconds)

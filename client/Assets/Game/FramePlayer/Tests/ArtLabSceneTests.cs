@@ -84,8 +84,8 @@ namespace Game.FramePlayer.Tests
         }
 
         /// <summary>
-        /// A figure outlives its pictures: a battle that ends, or a test that leaves the scene open. The first run stood still here, in the
-        /// sweep that Clear started then. The lines in the log say how far it came, if it ever does again.
+        /// A figure outlives its pictures: a battle that ends, or a test that leaves the scene open. The first two runs stood still here: nobody
+        /// listened to this view, and ActionPlayer had no end then (NobodyHasToListen). ArtLabStepsTests has its parts one by one.
         /// </summary>
         [UnityTest]
         public IEnumerator ClearWhileFiguresLive()
@@ -98,12 +98,15 @@ namespace Game.FramePlayer.Tests
             var view = FigureView.Create(pictures, lab.transform);
             view.Player.Play("basic_1");
             view.Advance(0);
+            var shown = view.GetComponentsInChildren<SpriteRenderer>();
+            Assert.IsTrue(shown.All(r => r.sprite != null));
             var atlas = pictures.SpriteOf(part, "basic_1", 1)!.texture;
             Assert.IsTrue(atlas != null);
 
             Debug.Log("clears");
             UnitLibrary.Clear();
             UnitLibrary.Clear();
+            Assert.IsTrue(shown.All(r => ReferenceEquals(r.sprite, null)), "nobody holds a sprite that is gone");
             Debug.Log("cleared");
             Assert.IsEmpty(_source.Held);
             var again = UnitLibrary.Load(DrawnUnits.Boss)!;

@@ -55,7 +55,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-047 | Drops and Luck | parallel | T-043 | merged |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
-| T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | approved 83320bbeba029d4c2f6ff7ec277bd9bdc8a2d373 |
+| T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | merged |
 | T-051 | A thousand rooms of bots | parallel | T-050 | in flight |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
@@ -80,7 +80,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
-| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | in flight |
+| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | in flight |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | todo |
@@ -89,5 +89,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-081 | Shop, menu, friends and town | parallel | T-077 | todo |
 | T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | todo |
 | T-083 | Real pictures out of Unity | serial | T-040 | todo |
-| T-084 | Selling items | parallel | T-048, T-055 | in flight |
+| T-084 | Selling items | parallel | T-048, T-055 | approved 853d744321fb24234a2172829199353bc7bdefe6 |
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061 | todo |

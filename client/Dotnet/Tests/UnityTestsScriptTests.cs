@@ -68,20 +68,60 @@ namespace Game.Client.Tests
         [Test]
         public void ATestThatHangsIsEndedAndNamed()
         {
-            var run = Run("PlayMode", Good, 0, log: "test begins: Game.A.One\ntest begins: Game.A.Two\nwhat came last from " + Mail, hangs: true);
+            var run = Run("PlayMode-Game.A.Tests", Good, 0, log: "what came last from " + Mail, hangs: "Two");
             Assert.AreEqual(1, run.Code, run.Text);
-            StringAssert.Contains("PlayMode did not end within 2s. The last test that began: test begins: Game.A.Two", run.Text);
-            StringAssert.Contains("what came last from (hidden)", run.Text);
+            // The stacks while it still lives, then the end of the log.
+            StringAssert.IsMatch(@"(?s)PlayMode-Game\.A\.Tests did not end within 2s\. Its stacks:.*Loop::Forever \(\) of a living process, seen by \(hidden\)\n.*the last test that began in PlayMode-Game\.A\.Tests: Game\.A\.Two\n.*what came last from \(hidden\)", run.Text);
             StringAssert.DoesNotContain(Mail, run.Text);
         }
 
-        /// <summary>By timeout's second try or by the machine: the script cannot know which.</summary>
+        /// <summary>It runs again without the one that hung, and the next assembly has its turn too.</summary>
+        [Test]
+        public void AHangDoesNotHideTheOthers()
+        {
+            var run = Run("PlayMode-Game.A.Tests", Good, 0, hangs: "Two Three");
+            Assert.AreEqual(1, run.Code, "it stays red: " + run.Text);
+            var two = @"!^Game\.A\.Two(\(|$)";
+            Assert.AreEqual(new[] { "settings", "EditMode", "PlayMode Game.A.Tests", "PlayMode Game.A.Tests " + two, $@"PlayMode Game.A.Tests {two};!^Game\.A\.Three(\(|$)", "PlayMode Game.B.Tests" }, run.Calls);
+            Assert.AreEqual(new[] { "EditMode.xml", "PlayMode-Game.A.Tests-again2.xml", "PlayMode-Game.B.Tests.xml" }, run.Left.Keys.OrderBy(k => k, StringComparer.Ordinal));
+        }
+
+        /// <summary>The job has an hour.</summary>
+        [Test]
+        public void AfterFourHangsItIsEnough()
+        {
+            var run = Run("PlayMode-Game.A.Tests", Good, 0, hangs: "One Two Three Four Five");
+            Assert.AreEqual(1, run.Code, run.Text);
+            Assert.AreEqual(4, run.Calls.Count(c => c.StartsWith("PlayMode Game.A.Tests", StringComparison.Ordinal)));
+            StringAssert.Contains("too many hang. What comes after Game.A.Four did not run", run.Text);
+            Assert.AreEqual("PlayMode Game.B.Tests", run.Calls.Last());
+        }
+
         [Test]
         public void AKilledRunSaysSo()
         {
             var run = Run("PlayMode", null, 137, log: "test begins: Game.A.Two");
             Assert.AreEqual(1, run.Code, run.Text);
-            StringAssert.Contains("PlayMode did not end within 1m or was killed. The last test that began: test begins: Game.A.Two", run.Text);
+            StringAssert.Contains("PlayMode-Game.A.Tests was killed, and not by us", run.Text);
+            StringAssert.Contains("the last test that began in PlayMode-Game.A.Tests: Game.A.Two", run.Text);
+        }
+
+        /// <summary>Red in the first of them is red, and the second runs all the same.</summary>
+        [Test]
+        public void EveryTestAssemblyHasItsOwnCall()
+        {
+            foreach (var bad in new[] { "EditMode", "PlayMode-Game.A.Tests", "PlayMode-Game.B.Tests" })
+            {
+                var run = Run(bad, Bad, 2);
+                Assert.AreEqual(1, run.Code, bad + ": " + run.Text);
+                Assert.AreEqual(new[] { "settings", "EditMode", "PlayMode Game.A.Tests", "PlayMode Game.B.Tests" }, run.Calls, bad);
+            }
+            // And those of the real project, read in another way.
+            var real = Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.asmdef", SearchOption.AllDirectories)
+                .Where(f => System.Text.Json.JsonDocument.Parse(File.ReadAllText(f)).RootElement is var a && a.TryGetProperty("defineConstraints", out var needs)
+                    && needs.EnumerateArray().Any(n => n.GetString() == "UNITY_INCLUDE_TESTS") && !a.TryGetProperty("includePlatforms", out _)).ToArray();
+            Assert.Greater(real.Length, 5);
+            CollectionAssert.AreEquivalent(real.Select(f => "PlayMode " + Path.GetFileNameWithoutExtension(f)), Run("none", Good, 0, assets: true).Calls.Where(c => c.StartsWith("PlayMode", StringComparison.Ordinal)));
         }
 
         /// <summary>The script looks for the words that a class in Unity writes, and only an attribute makes Unity call that class.</summary>
@@ -93,18 +133,18 @@ namespace Game.Client.Tests
             StringAssert.Contains($"\n        public void TestStarted(ITest test)\n", writer);
             StringAssert.Contains($"null, \"{words}{{0}}.{{1}}\", test.ClassName, test.MethodName);", writer);
             StringAssert.Contains("\n[assembly: TestRunCallback(typeof(Game.Editor.Tests.SaysWhichTest))]\n", writer);
-            StringAssert.Contains($"grep -a '^{words}'", ClientFolder.Read("ci/unity-tests.sh"));
+            StringAssert.Contains($"'s/^{words}\\([A-Za-z0-9_.]*\\)$/\\1/p'", ClientFolder.Read("ci/unity-tests.sh"));
         }
 
         /// <summary>For ci/handover.py. A red run needs its report the most.</summary>
-        [TestCase(Good, 0, "EditMode PlayMode")]
-        [TestCase(Bad, 2, "EditMode PlayMode")] // the real Unity ends with 2 after a red test
+        [TestCase(Good, 0, "EditMode PlayMode-Game.A.Tests PlayMode-Game.B.Tests")]
+        [TestCase(Bad, 2, "EditMode PlayMode-Game.A.Tests PlayMode-Game.B.Tests")] // the real Unity ends with 2 after a red test
         [TestCase(null, 0, "EditMode")]
         public void TheReportsStay(string? report, int unity, string kept)
         {
             var left = Run("PlayMode", report, unity).Left;
             Assert.AreEqual(kept.Split(' ').Select(k => k + ".xml"), left.Keys.OrderBy(k => k, StringComparer.Ordinal), "reports only, never a log");
-            if (report != null) Assert.AreEqual(report, left["PlayMode.xml"]);
+            if (report != null) Assert.AreEqual(report, left["PlayMode-Game.A.Tests.xml"]);
         }
 
         /// <summary>The lines are from the first real run. One of them with a real error behind it stays.</summary>
@@ -130,14 +170,35 @@ namespace Game.Client.Tests
             foreach (var line in real) CollectionAssert.Contains(shown, line);
         }
 
-        private static (int Code, string Text, Dictionary<string, string> Left) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", bool hangs = false)
+        /// <summary>
+        /// mode: the call that the test is about, such as EditMode or PlayMode-Game.A.Tests. PlayMode means both assemblies. hangs: names of
+        /// tests of Game.A, and the first of them that is not filtered out hangs. assets: with the assemblies of the real project.
+        /// </summary>
+        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false)
         {
             var temp = Directory.CreateTempSubdirectory("client-unity-").FullName;
             try
             {
                 Directory.CreateDirectory(temp + "/client/ci");
                 Directory.CreateDirectory(temp + "/unity/Editor");
-                File.Copy(Path.Combine(ClientFolder.Path, "ci/unity-tests.sh"), temp + "/client/ci/unity-tests.sh");
+                foreach (var script in new[] { "unity-tests.sh", "stacks.sh", "managed.py" }) File.Copy(Path.Combine(ClientFolder.Path, "ci", script), temp + "/client/ci/" + script);
+                void Assembly(string name, string text)
+                {
+                    Directory.CreateDirectory($"{temp}/client/Assets/{name}");
+                    File.WriteAllText($"{temp}/client/Assets/{name}/{name}.asmdef", text);
+                }
+                if (assets)
+                    foreach (var file in Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.asmdef", SearchOption.AllDirectories)) Assembly(Path.GetFileNameWithoutExtension(file), File.ReadAllText(file));
+                else
+                {
+                    foreach (var name in new[] { "Game.A.Tests", "Game.B.Tests" }) Assembly(name, "{ \"defineConstraints\": [\"UNITY_INCLUDE_TESTS\"] }");
+                    Assembly("Game.A", "{ \"includePlatforms\": [] }");
+                    Assembly("Game.Editor.Tests", "{ \"includePlatforms\": [\"Editor\"], \"defineConstraints\": [\"UNITY_INCLUDE_TESTS\"] }");
+                }
+                // The real gdb needs a real Unity. sudo, because the one of a GitHub machine takes a path of its own.
+                Directory.CreateDirectory(temp + "/bin");
+                File.WriteAllText(temp + "/bin/gdb", $"#!/usr/bin/env bash\nwhile [ \"$1\" != -p ]; do shift; done\nkill -0 $2 && echo '#0 Loop::Forever () of a living process, seen by {Mail}'\n");
+                File.WriteAllText(temp + "/bin/sudo", "#!/usr/bin/env bash\nshift; exec \"$@\"\n");
                 if (filter == null) File.Copy(Path.Combine(ClientFolder.Path, "ci/redact.py"), temp + "/client/ci/redact.py");
                 else File.WriteAllText(temp + "/client/ci/redact.py", filter);
                 File.WriteAllText(temp + "/client/ci/versions.sh", $"UNITY_ROOT={temp}/unity\n");
@@ -146,20 +207,23 @@ namespace Game.Client.Tests
                 File.WriteAllText(temp + "/log", "pretend log, no error\n" + log + "\n");
                 // Everything is well, except in the one run that the test is about.
                 File.WriteAllText(temp + "/unity/Editor/Unity", $@"#!/usr/bin/env bash
-mode=settings
+mode=settings name=settings
 while [ $# -gt 0 ]; do
-  case $1 in -logFile) log=$2;; -testPlatform) mode=$2;; -testResults) xml=$2;; esac
+  case $1 in -logFile) log=$2;; -testPlatform) mode=$2; name=$2;; -testResults) xml=$2;; -assemblyNames) name=$mode-$2; assembly=$2;; -testFilter) without=$2;; esac
   shift
 done
+echo ""$mode${{assembly:+ $assembly}}${{without:+ $without}}"" >> {temp}/calls
 cat {temp}/log > ""$log""
-if [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
+if [ $name != {mode} ] && [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
+for test in {hangs}; do
+  case ""$without"" in *""$test(""*) ;; *) echo ""test begins: Game.A.$test"" > ""$log""; cat {temp}/log >> ""$log""; exec sleep 300;; esac
+done
 [ $mode = settings ] || [ ! -f {temp}/report.xml ] || cat {temp}/report.xml > ""$xml""
-{(hangs ? "rm $xml; sleep 300" : "")}
 exit {unity}
 ");
-                ClientFolder.Run("chmod", "", null, "+x", temp + "/unity/Editor/Unity");
-                var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret, ["UNITY_LIMIT"] = hangs ? "2s" : "1m" }, temp + "/client/ci/unity-tests.sh");
-                return (code, text, Directory.GetFiles(temp + "/client/Build", "*", SearchOption.AllDirectories).ToDictionary(f => Path.GetFileName(f), File.ReadAllText));
+                ClientFolder.Run("chmod", "", null, "+x", temp + "/unity/Editor/Unity", temp + "/bin/gdb", temp + "/bin/sudo");
+                var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret, ["UNITY_LIMIT"] = hangs.Length > 0 ? "2" : "60", ["PATH"] = temp + "/bin:" + Environment.GetEnvironmentVariable("PATH") }, temp + "/client/ci/unity-tests.sh");
+                return (code, text, Directory.GetFiles(temp + "/client/Build", "*", SearchOption.AllDirectories).ToDictionary(f => Path.GetFileName(f), File.ReadAllText), File.ReadAllLines(temp + "/calls"));
             }
             finally { Directory.Delete(temp, true); }
         }
