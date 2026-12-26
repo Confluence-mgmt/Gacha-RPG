@@ -7,7 +7,7 @@
 
 1. A deletion that is done or open? Then the first page with **Start**, and nothing is sent. Else the login.
 2. After Start: is it another account now, or still the same? It is said once, and has to be read.
-3. A deletion with a wait that still runs: its day, and "Keep my account".
+3. A deletion with a wait that still runs: its day, and "Keep my account". This needs only the login, so it is there also when the game itself is closed.
 4. No answer yet about the age: the month and year of birth.
 5. Home.
 
@@ -19,13 +19,19 @@ When the account is gone, whoever finds it out, the first page comes in front in
 |---|---|---|
 | The server said that it is done | `AccountGone` | a new game |
 | It went out and no answer came, or the session was over beside it | `AccountUnsure`: we do not know | the number of the player shows it: `StillThere` or `NewGame` |
-| Its day is over (deletion with a wait) | `AccountUnsure`, with the day | the same |
+| Its day is over, or nearer than a day (deletion with a wait) | `AccountUnsure`, with the day | the same |
+| The login brought another account, and nobody here had asked for a deletion | `NewGame` at once, also in the middle of the game | "Go on" |
 
+- The day is counted by the clock of the server: the note keeps how far the clock of the phone is off, and the latest time seen. When the phone shows an
+  earlier one, somebody turned it, and then Start is needed too.
+- A deletion with a wait is noted before it goes out, with the day of its warning. The answer and each login put it right.
+- The note "done" is written first. Each start takes away what is still there, and the note goes only after that.
 - Only a login can show whether the account is there, and a login makes a new one when it is not. So it needs the tap.
 - `GameConnection.DeletionMoved` comes before the deletion leaves the phone. `PhoneNotes` writes it down then, so also an app that ends right there knows it.
 - A deletion at once is never kept for the next start: nothing is deleted a second time, or long after the yes. While the app runs, Retry sends the same request.
 - **Gone from the phone:** the session, `account.txt`, waiting requests (also an answer about the age), the age band, kept pulls, the folder `export`. A new place on the phone that
   belongs to the account goes into `BootFeature.Make`; `EveryPlaceOnThePhoneIsKnown` finds whoever forgets it.
+- What the phone keeps for itself: `comfort.json`, the speed of a fight, `cut-ins.json` (which cut-ins it has shown how often, and how they are wanted).
 - **The secret of the device stays** (R46, `IPrivacyService`): it opens nothing of the old account, and by it the server remembers the age band of this
   phone. Without it, deleting and starting again would be a way to another age. The page for personal data says so to the player.
 
@@ -39,6 +45,8 @@ When the account is gone, whoever finds it out, the first page comes in front in
 - **A broken file is asked again:** nobody can say what it was. So is an answer on a phone that had no room to keep it, when the app is closed before it arrived.
 - The phone keeps the band that the server gave (`start/age-band.txt`), and says it with the first
   answer of another account on this phone. It can only make younger.
+  Only a deletion takes it from the phone. Another player number alone does not, and a lost key does not: `PhoneNotes.Anew` remembers that the player
+  chose the new account, until the first login with it is complete.
 - No answer: no way into the game, and the server opens only what the youngest may do. If the server takes no answers now (`AgeRefused`), the game goes on like that.
 - `SayCountry` is not sent here: only paid things need it, and the app cannot read the country of the store before there are purchases.
 

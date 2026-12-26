@@ -38,6 +38,8 @@ namespace Game.Boot.Tests
         private DeletionInfo _deletion = new DeletionInfo();
         private string? _ageRefused;
         private bool _faultyAnswer;
+        private long _phoneMs; // so far the clock of the phone is ahead of the server's
+        private Action<string> _notesReport = null!;
         private readonly List<string> _reported = new List<string>();
 
         private static string Repo
@@ -56,7 +58,8 @@ namespace Game.Boot.Tests
             SignIn.Leave();
             _steps.Clear();
             _reported.Clear();
-            _faultyAnswer = false;
+            (_faultyAnswer, _phoneMs) = (false, 0);
+            _notesReport = problem => throw new AssertionException(problem);
             (_server, _store) = (new FakeServer(), new FakeSecretStore());
             (_band, _bandOfDevice, _deletion, _ageRefused) = (PlayerAgeBand.Adult, null, new DeletionInfo(), null);
             _folder = Path.Combine(Path.GetTempPath(), "game-start-" + Guid.NewGuid().ToString("N"));
@@ -243,6 +246,7 @@ namespace Game.Boot.Tests
                 "GameComfort.cs: comfort.json", // the phone: sound and size of letters
                 "GameNet.cs: account.txt", // the account: DeviceAccount.Forget
                 "GameNet.cs: waiting", // the account, also the month of birth until it is answered: WaitingRequests.Drop
+                "ImpactFeature.cs: cut-ins.json", // the phone: which cut-ins were seen, and how they are shown
                 "OverlayScreen.cs: BattleOverlay: ", // the phone: how fast a fight runs
                 "SummonFeature.cs: ", // the account: pulls, in BootFeature
             }, found);
@@ -294,7 +298,7 @@ namespace Game.Boot.Tests
                 StringAssert.Contains("It is not deleted", Page(flow).Body);
                 StringAssert.Contains("open Menu, Personal data, Delete the account", Page(flow).Body, "the way there, in the words of the menus");
             }
-            flow.GoOn();
+            await flow.GoOn();
             Assert.AreEqual(happened ? StartStep.AgeQuestion : StartStep.Ready, flow.Step);
             Assert.AreEqual(happened, flow.State!.PlayerId != old);
 
@@ -334,7 +338,7 @@ namespace Game.Boot.Tests
             StringAssert.DoesNotContain("is deleted.", Page(flow).Title);
             await flow.StartAsync();
             Assert.AreEqual((StartStep.StillThere, old), (flow.Step, flow.State!.PlayerId));
-            flow.GoOn();
+            await flow.GoOn();
             Assert.AreEqual((StartStep.Ready, old), (flow.Step, SignIn.Player));
         }
 
@@ -375,7 +379,7 @@ namespace Game.Boot.Tests
             await flow.RunAsync();
             Assert.AreEqual(StartStep.NewGame, flow.Step);
             CollectionAssert.DoesNotContain(Files(), "pulls/1.pull");
-            flow.GoOn();
+            await flow.GoOn();
             Assert.AreEqual(StartStep.AgeQuestion, flow.Step);
         }
 
@@ -395,7 +399,7 @@ namespace Game.Boot.Tests
                 Assert.AreEqual("Keep my account", Page(_now).Keep);
             }
             if (keep) await _now.KeepAsync();
-            else _now.GoOn();
+            else await _now.GoOn();
             Assert.AreEqual((StartStep.Ready, true), (_now.Step, SignIn.IsIn));
             Assert.AreEqual(!keep, _deletion.IsRunning);
             await App().RunAsync();
@@ -737,6 +741,332 @@ namespace Game.Boot.Tests
             CollectionAssert.DoesNotContain(Files(), "start/age-band.txt");
         }
 
+        // Found in the review
+
+        /// <summary>The player chose a new account, and the net was gone just then. It is still that choice at Retry and at the next start: nobody says "deleted", and the band stays.</summary>
+        [Test]
+        public async Task TheChoiceOfANewAccountIsKept([Values(false, true)] bool closed)
+        {
+            _band = null;
+            await App().RunAsync();
+            await AnswerAsync(_now, 3, 2016);
+            Put("pulls/1.pull");
+            _store.Trouble = SecretState.Lost;
+            await App().RunAsync();
+            Assert.AreEqual(StartStep.SecretLost, _now.Step);
+            _server.Erase();
+            (_band, _bandOfDevice) = (null, null);
+            _server.Offline = true;
+            await _now.StartAnewAsync();
+            Assert.AreEqual(StartStep.Offline, _now.Step);
+            _server.Offline = false;
+            if (closed) App();
+            await _now.RunAsync();
+            Assert.AreEqual(StartStep.AgeQuestion, _now.Step);
+            CollectionAssert.DoesNotContain(Files(), "pulls/1.pull", "it was the old account's");
+            await AnswerAsync(_now, 5, 1998);
+            Assert.AreEqual((PlayerAgeBand.Child, PlayerAgeBand.Child), (_band, Answers().Last().PhoneSays));
+            Erase();
+            await App().RunAsync();
+            Assert.AreEqual(StartStep.NewGame, _now.Step, "the choice counted once");
+        }
+
+        /// <summary>The account went while the app runs, and nobody here asked for it. The connection logs in anew and gets another player: that is said, and the question comes.</summary>
+        [Test]
+        public async Task AnotherPlayerInTheMiddleOfTheGameIsSaid([Values(false, true)] bool byAnotherCall)
+        {
+            await App().RunAsync();
+            var old = SignIn.Player;
+            _server.Change<ClaimLoginRequest, DailyReply>("IDailyService/ClaimLogin", _ => new DailyReply());
+            Erase();
+            if (byAnotherCall)
+            {
+                try
+                {
+                    await _connection.Service<IDailyService>().ClaimLogin(new ClaimLoginRequest { RequestId = Guid.NewGuid() });
+                    Assert.Fail("what the old player wanted was done for the new one");
+                }
+                catch (RpcException e) { Assert.AreEqual(GameConnection.SignedOutCode, ServerFaults.CodeOf(e)); }
+                Assert.AreEqual(1, _server.Calls.Count(c => c == "ClaimLogin"), "and only for the old one it was tried");
+            }
+            else await _now.RefreshAsync();
+            for (var i = 0; i < 200 && _now.Step != StartStep.NewGame; i++) await Task.Delay(10); // nobody waits for what the connection found out by itself
+            Assert.AreEqual((StartStep.NewGame, false, 1), (_now.Step, SignIn.IsIn, _server.Players));
+            CollectionAssert.DoesNotContain(_steps, StartStep.Trouble);
+            await App().RunAsync();
+            Assert.AreEqual(StartStep.NewGame, _now.Step, "nobody has read it yet");
+            await _now.GoOn();
+            Assert.AreEqual(StartStep.AgeQuestion, _now.Step);
+            await AnswerAsync(_now, 5, 1998);
+            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Adult), (_now.Step, Answers().Single().PhoneSays));
+            Assert.AreNotEqual(old, SignIn.Player);
+            Assert.AreEqual(0, Waiting());
+        }
+
+        /// <summary>The day is counted by the server. A clock of the phone that is behind, was turned back, or is a day wrong makes no new account.</summary>
+        [Test]
+        public async Task AClockThatIsWrongMakesNoNewAccount([Values(0, -20, 20)] int always, [Values(0, -1, -19)] int turned)
+        {
+            _phoneMs = always * Day;
+            await App().RunAsync();
+            await DeleteAsync(DeletionChoice.AfterWait);
+            Erase();
+            _server.TimeMs += 14 * Day;
+            _phoneMs += turned * Day;
+            await App().RunAsync();
+            Assert.AreEqual((StartStep.AccountUnsure, 0), (_now.Step, _server.Players));
+        }
+
+        [Test]
+        public async Task AClockThatIsWrongMakesNoNewAccountInTheGame([Values(0, -20, 20)] int always, [Values(0, -1)] int turned)
+        {
+            _phoneMs = always * Day;
+            await App().RunAsync();
+            await DeleteAsync(DeletionChoice.AfterWait);
+            Erase();
+            _server.TimeMs += 14 * Day;
+            _phoneMs += turned * Day;
+            await _now.RefreshAsync();
+            Assert.AreEqual((StartStep.AccountUnsure, 0), (_now.Step, _server.Players));
+        }
+
+        /// <summary>And one that is far wrong keeps nobody out before the day.</summary>
+        [Test]
+        public async Task AClockThatIsWrongLeavesTheRunningDeletion([Values(0, -20, 20)] int always)
+        {
+            _phoneMs = always * Day;
+            await App().RunAsync();
+            await DeleteAsync(DeletionChoice.AfterWait);
+            _server.TimeMs += 10 * Day;
+            await App().RunAsync();
+            Assert.AreEqual(StartStep.Leaving, _now.Step);
+        }
+
+        /// <summary>"Delete later", no answer, and the app is not opened for weeks. If it never arrived, it goes out at the next start.</summary>
+        [Test]
+        public async Task ALostAnswerToADeletionWithAWait([Values(false, true)] bool arrived, [Values(false, true)] bool weeks)
+        {
+            await App().RunAsync();
+            LoseAnswers(4, arrived);
+            await DeleteAsync(DeletionChoice.AfterWait);
+            Assert.AreEqual(arrived, _deletion.IsRunning);
+            StringAssert.Contains("Promised", Text("start/deletion.txt"));
+            if (weeks) _server.TimeMs += 20 * Day;
+            if (weeks && arrived) Erase();
+            await App().RunAsync();
+            Assert.AreEqual((weeks ? StartStep.AccountUnsure : StartStep.Leaving, weeks && arrived ? 0 : 1), (_now.Step, _server.Players));
+            if (!weeks) return;
+            await _now.StartAsync();
+            Assert.AreEqual(arrived ? StartStep.NewGame : StartStep.StillThere, _now.Step);
+        }
+
+        /// <summary>The app ended right after the note was written. The next start does what was left, and only then the note may go.</summary>
+        [Test]
+        public async Task WhatWasLeftGoesAtTheNextStart()
+        {
+            await App().RunAsync();
+            var (account, band) = (Text("account.txt"), Text("start/age-band.txt"));
+            await DeleteAsync();
+            Put("pulls/1.pull");
+            Put("export/my-data.json");
+            Put("account.txt", account);
+            Put("start/age-band.txt", band);
+            await App().RunAsync();
+            Assert.AreEqual(new[] { "start/deletion.txt" }, Files());
+            await _now.StartAsync();
+            Assert.AreEqual(StartStep.AgeQuestion, _now.Step);
+            await AnswerAsync(_now, 5, 1998);
+            Assert.IsNull(Answers().Single().PhoneSays);
+        }
+
+        /// <summary>First the note, then the rest: the other way round a start in between would sign in.</summary>
+        [Test]
+        public async Task TheNoteComesFirst()
+        {
+            await App().RunAsync();
+            Put("pulls/1.pull");
+            Directory.Delete(Path.Combine(_folder, "start"), true);
+            Put("start"); // a file where the folder should be, so that writing a note is reported at that moment
+            var all = new List<bool>();
+            _notesReport = _ => all.Add(Files().Contains("account.txt") && Files().Contains("pulls/1.pull"));
+            await DeleteAsync();
+            Assert.AreEqual(new[] { true, true }, all.Take(2).ToArray(), "the note that it went out, and the note that it is done");
+            Assert.AreEqual(new[] { "start" }, Files());
+        }
+
+        /// <summary>Nobody knows whether it is deleted, and the key is lost too. The new account must not find the file of the old one.</summary>
+        [Test]
+        public async Task ALostKeyAfterALostAnswerLeavesNothing()
+        {
+            await App().RunAsync();
+            Put("export/my-data.json");
+            Put("pulls/1.pull");
+            LoseAnswers(4);
+            await DeleteAsync();
+            _store.Trouble = SecretState.Lost;
+            await App().RunAsync();
+            await _now.StartAsync();
+            Assert.AreEqual(StartStep.SecretLost, _now.Step);
+            await _now.StartAnewAsync();
+            Assert.AreEqual(StartStep.AgeQuestion, _now.Step);
+            Assert.AreEqual(new[] { "account.txt", "start/age-band.txt" }, Files());
+        }
+
+        /// <summary>A deletion runs and the question is open: one after the other, and Go on does something.</summary>
+        [Test]
+        public async Task ARunningDeletionAndAnOpenQuestion([Values(false, true)] bool keep)
+        {
+            await App().RunAsync();
+            await DeleteAsync(DeletionChoice.AfterWait);
+            _band = null;
+            await App().RunAsync();
+            Assert.AreEqual(StartStep.Leaving, _now.Step);
+            if (keep) await _now.KeepAsync();
+            else await _now.GoOn();
+            Assert.AreEqual((StartStep.AgeQuestion, false), (_now.Step, SignIn.IsIn));
+            await AnswerAsync(_now, 5, 1998);
+            Assert.AreEqual((StartStep.Ready, true, !keep), (_now.Step, SignIn.IsIn, _deletion.IsRunning));
+        }
+
+        /// <summary>Two quick taps on Next are no yes: Send does not lie under the same finger, and Next does not send.</summary>
+        [Test]
+        public async Task ADoubleTapIsNoAnswer()
+        {
+            _band = null;
+            await App().RunAsync();
+            await _now.TapAgeAsync("month-5");
+            await _now.TapAgeAsync("next");
+            foreach (var digit in "1998") await _now.TapAgeAsync("year-" + digit);
+            var next = Part(_now, "next").Rect;
+            await _now.TapAgeAsync("next");
+            await _now.TapAgeAsync("next");
+            Assert.AreEqual((StartStep.AgeQuestion, 0), (_now.Step, Answers().Length));
+            var send = Part(_now, "send").Rect;
+            Assert.IsTrue(send.X + send.Width <= next.X || next.X + next.Width <= send.X);
+        }
+
+        [Test]
+        public async Task TheDateIsForgottenAlsoAfterRetry()
+        {
+            _band = null;
+            await App().RunAsync();
+            LoseAnswers(4);
+            await AnswerAsync(_now, 3, 2016);
+            await _now.RunAsync();
+            Assert.AreEqual((StartStep.Ready, 0, 0), (_now.Step, _now.Age.Month, _now.Age.Year));
+            await DeleteAsync();
+            await _now.StartAsync();
+            Assert.AreEqual((StartStep.AgeQuestion, 0, 0), (_now.Step, _now.Age.Month, _now.Age.Year));
+        }
+
+        /// <summary>The storage of the key never opens again. As always the player may give it up after three tries.</summary>
+        [Test]
+        public async Task AClosedStorageHasAWayOutAfterADeletion([Values(false, true)] bool sure)
+        {
+            await App().RunAsync();
+            if (!sure) LoseAnswers(4);
+            await DeleteAsync();
+            _store.Trouble = SecretState.Later;
+            await App().RunAsync();
+            for (var i = 0; i < 3; i++)
+            {
+                Assert.IsNull(Page(_now).GiveUp);
+                await _now.StartAsync();
+            }
+            Assert.IsNotNull(Page(_now).GiveUp);
+            _now.GiveUp();
+            Assert.AreEqual(StartStep.SecretLost, _now.Step);
+            await _now.StartAnewAsync();
+            Assert.AreEqual((StartStep.AgeQuestion, 1), (_now.Step, _server.Players));
+        }
+
+        /// <summary>The game is closed for repairs, and the day comes nearer: the way back does not wait for the game.</summary>
+        [Test]
+        public async Task KeepingTheAccountDoesNotWaitForTheGame()
+        {
+            await App().RunAsync();
+            await DeleteAsync(DeletionChoice.AfterWait);
+            App();
+            foreach (var accident in new[] { FakeServer.Accident.None, FakeServer.Accident.None, FakeServer.Accident.BadRequest }) _server.Accidents.Enqueue(accident);
+            await _now.RunAsync();
+            Assert.AreEqual(StartStep.Leaving, _now.Step);
+            _server.Accidents.Clear();
+            _server.Accidents.Enqueue(FakeServer.Accident.None);
+            _server.Accidents.Enqueue(FakeServer.Accident.BadRequest);
+            await _now.KeepAsync();
+            Assert.IsFalse(_deletion.IsRunning);
+            Assert.AreEqual(StartStep.Trouble, _now.Step);
+            await _now.RunAsync();
+            Assert.AreEqual(StartStep.Ready, _now.Step);
+        }
+
+        /// <summary>The server did it, and the repeat met a fault of the server or an update. That says nothing about the first try.</summary>
+        [Test]
+        public async Task AFaultAfterALostAnswerLeavesItOpen([Values(FakeServer.Accident.Fault, FakeServer.Accident.UnknownCall)] FakeServer.Accident fault)
+        {
+            await App().RunAsync();
+            _server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            _server.Accidents.Enqueue(fault);
+            try { await DeleteAsync(); }
+            catch (RpcException) { }
+            await App().RunAsync();
+            Assert.AreEqual((StartStep.AccountUnsure, 0), (_now.Step, _server.Players));
+        }
+
+        /// <summary>The start is cut at every single call. It always ends with the truth, and with one account.</summary>
+        [Test]
+        public async Task CutAtEveryCall([Values(0, 1, 2, 3, 4, 5, 6, 7)] int at, [Values(false, true)] bool arrived)
+        {
+            await App().RunAsync();
+            LoseAnswers(4, arrived);
+            await DeleteAsync();
+            await App().RunAsync();
+            for (var i = 0; i < at; i++) _server.Accidents.Enqueue(FakeServer.Accident.None);
+            LoseAnswers(4);
+            await _now.StartAsync();
+            _server.Accidents.Clear();
+            await App().RunAsync();
+            await _now.StartAsync();
+            Assert.AreEqual((arrived ? StartStep.NewGame : StartStep.StillThere, 1), (_now.Step, _server.Players));
+        }
+
+        /// <summary>Retry while the deletion is on its way: its own answer comes first, and no login goes out beside it.</summary>
+        [Test]
+        public async Task RetryWaitsForTheDeletion()
+        {
+            await App().RunAsync();
+            _server.Offline = true;
+            await _now.RefreshAsync();
+            _server.Offline = false;
+            var answer = new TaskCompletionSource<bool>();
+            _server.Slow = () => answer.Task;
+            var deleting = DeleteAsync();
+            _server.Slow = null;
+            var logins = _server.Calls.Count(c => c == "Login");
+            var retry = _now.RunAsync();
+            await Task.Delay(50);
+            Assert.AreEqual((logins, false), (_server.Calls.Count(c => c == "Login"), retry.IsCompleted));
+            answer.SetResult(true);
+            await deleting;
+            await retry;
+            Assert.AreEqual((StartStep.AccountGone, 0, logins), (_now.Step, _server.Players, _server.Calls.Count(c => c == "Login")));
+        }
+
+        /// <summary>The question is also asked in the menus (AgePopUp). What the phone knows goes along there too, and the band that comes back is kept.</summary>
+        [Test]
+        public async Task AnAnswerFromTheMenusKnowsThePhone()
+        {
+            (_band, _ageRefused) = (null, PrivacyErrorCodes.Closed);
+            await App().RunAsync();
+            Put("start/age-band.txt", "YoungTeen");
+            await App().RunAsync();
+            Assert.AreEqual(StartStep.Ready, _now.Step);
+            _ageRefused = null;
+            await _connection.Service<IPrivacyService>().AnswerAge(new AnswerAgeRequest { RequestId = Guid.NewGuid(), Year = 2016, Month = 3, Salt = new byte[32] });
+            Assert.AreEqual(PlayerAgeBand.YoungTeen, Answers().Single().PhoneSays);
+            Assert.AreEqual("Child", Text("start/age-band.txt"));
+        }
+
         // Criterion 6
 
         /// <summary>Nothing lies over another, every button is large enough for a finger, and tools/ui gets every page to measure.</summary>
@@ -803,7 +1133,7 @@ namespace Game.Boot.Tests
 
         private async Task DeleteAsync(DeletionChoice choice = DeletionChoice.Now)
         {
-            try { await _connection.Service<IPrivacyService>().DeleteAccount(new DeleteAccountRequest { RequestId = Guid.NewGuid(), Choice = choice, Seen = new DeletionWarningInfo { Choice = choice } }); }
+            try { await _connection.Service<IPrivacyService>().DeleteAccount(new DeleteAccountRequest { RequestId = Guid.NewGuid(), Choice = choice, Seen = new DeletionWarningInfo { Choice = choice, WaitMs = choice == DeletionChoice.AfterWait ? 14 * Day : 0 } }); }
             catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.NoAnswer || ServerFaults.CodeOf(e) == GameConnection.SignedOutCode) { }
         }
 
@@ -842,9 +1172,9 @@ namespace Game.Boot.Tests
         private StartFlow App(string version = "1.0")
         {
             SignIn.Leave();
-            _connection = _server.Connect(new WaitingRequests(Path.Combine(_folder, "waiting"), version, () => _server.TimeMs, _reported.Add));
-            var notes = new PhoneNotes(Path.Combine(_folder, "start"), problem => throw new AssertionException(problem), Path.Combine(_folder, "pulls"), Path.Combine(_folder, "export"));
-            var flow = _now = new StartFlow(new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { }), _connection, _ => { }, notes, () => _server.TimeMs);
+            _connection = _server.Connect(new WaitingRequests(Path.Combine(_folder, "waiting"), version, () => _server.TimeMs + _phoneMs, _reported.Add), () => _server.TimeMs + _phoneMs);
+            var notes = new PhoneNotes(Path.Combine(_folder, "start"), problem => _notesReport(problem), Path.Combine(_folder, "pulls"), Path.Combine(_folder, "export"));
+            var flow = _now = new StartFlow(new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { }), _connection, _ => { }, notes, () => _server.TimeMs + _phoneMs);
             flow.Changed += () => _steps.Add(flow.Step);
             flow.TellSignIn(() => flow == _now);
             return flow;

@@ -14,6 +14,8 @@ namespace Game.Net.Tests
     {
         private static readonly byte[] Secret = Enumerable.Range(0, 32).Select(i => (byte)i).ToArray();
 
+        private const long Day = 86_400_000;
+
         private readonly List<string> _said = new List<string>();
         private FakeServer _server = null!;
         private string _folder = "";
@@ -27,7 +29,7 @@ namespace Game.Net.Tests
             _server.Change<DeleteAccountRequest, DeletionInfo>("IPrivacyService/DeleteAccount", r =>
             {
                 if (r.Seen == null) throw FakeServer.Refused(PrivacyErrorCodes.NotWarned);
-                if (r.Choice == DeletionChoice.AfterWait) return new DeletionInfo { IsRunning = true, CanTakeBack = true, EndsAtMs = _server.TimeMs + 1000 };
+                if (r.Choice == DeletionChoice.AfterWait) return new DeletionInfo { IsRunning = true, CanTakeBack = true, EndsAtMs = _server.TimeMs + 3 * Day };
                 _server.Erase();
                 return new DeletionInfo { IsDone = true };
             }).Change<KeepAccountRequest, DeletionInfo>("IPrivacyService/KeepAccount", _ => new DeletionInfo());
@@ -93,9 +95,12 @@ namespace Game.Net.Tests
         {
             var phone = await LoggedIn();
             await Delete(phone, DeletionChoice.AfterWait);
-            Assert.AreEqual(new[] { "ends " + (_server.TimeMs + 1000) }, _said);
+            Assert.AreEqual(new[] { "ends " + _server.TimeMs, "ends " + (_server.TimeMs + 3 * Day) }, _said, "before it goes the day of the warning, and then that of the answer");
             await phone.Service<IPrivacyService>().KeepAccount(new KeepAccountRequest { RequestId = Guid.NewGuid() });
             Assert.AreEqual("nothing", _said.Last());
+            _said.Clear();
+            await Fault(() => Delete(phone, null, DeletionChoice.AfterWait));
+            Assert.AreEqual(new[] { "ends " + _server.TimeMs, "nothing" }, _said, "a refusal takes the day back");
         }
 
         /// <summary>IPrivacyService, DeletionInfo.IsRunning: after its day a session that is gone is no reason to log in, because that would make a new account.</summary>
@@ -104,7 +109,7 @@ namespace Game.Net.Tests
         {
             var phone = await LoggedIn();
             await Delete(phone, DeletionChoice.AfterWait);
-            _server.TimeMs += before ? 999 : 1000;
+            _server.TimeMs += 2 * Day - (before ? 1 : 0); // a day to spare: a clock can be a time zone wrong
             if (before) _server.EndSession();
             else _server.Erase();
             _said.Clear();

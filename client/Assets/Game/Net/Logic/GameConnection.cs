@@ -53,6 +53,13 @@ namespace Game.Net
 
         /// <summary>It is under way now. Until it is back, no other call can prove that the account is still there.</summary>
         private bool _deletionTravels;
+        private TaskCompletionSource<bool>? _deletionBack;
+
+        /// <summary>
+        /// So long before the day of a deletion a session that is over is no reason to log in any more: the clock may be a time zone wrong,
+        /// and a login too early would make a new account.
+        /// </summary>
+        public static readonly TimeSpan DeletionSlack = TimeSpan.FromDays(1);
 
         /// <param name="wire">The real one is a GrpcChannel's. Tests put a stand-in here, and everything above stays the real code.</param>
         /// <param name="pause">Task.Delay, or in a test something quicker.</param>
@@ -65,7 +72,23 @@ namespace Game.Net
             _pause = pause ?? Task.Delay;
             var running = Stopwatch.StartNew();
             _clock = clock ?? (() => running.Elapsed);
+            ServerNowMs = nowMs;
         }
+
+        /// <summary>The time of the server, as well as somebody knows it. Until then the clock of the phone.</summary>
+        public Func<long> ServerNowMs { get; set; }
+
+        /// <summary>The band that this phone knows from before. It goes along with every answer to the age question.</summary>
+        public Func<PlayerAgeBand?>? PhoneBand { get; set; }
+
+        /// <summary>The server gave this band, in the answer to the age question, whoever asked it.</summary>
+        public event Action<PlayerAgeBand>? BandHeard;
+
+        /// <summary>
+        /// The session was over, and the new login brought another player: the account is gone, and nobody here had asked for that. What
+        /// was under way ends with SignedOutCode, and nothing of the old player goes out for the new one.
+        /// </summary>
+        public event Action? Replaced;
 
         /// <summary>After a login that the connection made by itself, in the middle of the game. StartFlow answers it with Open.</summary>
         public event Action? Renewed;
@@ -111,6 +134,12 @@ namespace Game.Net
         /// </summary>
         public async Task<LoginReply> LoginAsync(byte[] secret, CancellationToken stop = default)
         {
+            // The deletion is on its way, and its own answer says what follows.
+            while (_deletionBack is { } back)
+            {
+                using (stop.Register(() => back.TrySetCanceled())) await back.Task;
+            }
+            if (IsSignedOut) throw SignedOut();
             // If the account is deleted, the login would make a new one. A question finds that out and makes nothing.
             if (_deletionOpen != 0) await Service<IPlayerService>().WithCancellationToken(stop).GetState();
             await _oneLogin.WaitAsync(stop);
@@ -158,6 +187,7 @@ namespace Game.Net
         {
             if (request is LoginRequest) throw new InvalidOperationException("Use LoginAsync: it keeps the secret out of the files.");
             if (IsSignedOut) throw SignedOut();
+            if (request is AnswerAgeRequest age) age.PhoneSays ??= PhoneBand?.Invoke();
             var bytes = MessageBytes.Write(method.RequestMarshaller, request);
             WaitingRequest? kept = null;
             if (request is IChangeRequest change)
@@ -217,6 +247,7 @@ namespace Game.Net
             if (round != _round) throw SignedOut();
             _login = null;
             var reply = MessagePackSerializer.Deserialize<LoginReply>(answer);
+            if (_player != Guid.Empty && _player != reply.PlayerId) _round++;
             _token = reply.SessionToken;
             _player = reply.PlayerId;
             return reply;
@@ -257,6 +288,7 @@ namespace Game.Net
         /// <summary>One login for all calls that find out at the same moment that the session is over.</summary>
         private async Task RenewSessionAsync(string? oldToken, CancellationToken stop)
         {
+            var round = _round;
             await _oneLogin.WaitAsync(stop);
             try
             {
@@ -264,16 +296,51 @@ namespace Game.Net
                 await LoginInTurnAsync(_secret, stop);
             }
             finally { _oneLogin.Release(); }
-            Renewed?.Invoke();
+            if (round == _round)
+            {
+                Renewed?.Invoke();
+                return;
+            }
+            AccountEndsAtMs = null;
+            Replaced?.Invoke();
         }
 
         /// <summary>Until there is an answer, or the patience is over. Then a kept request goes on waiting.</summary>
         private async Task<byte[]> SendAsync(string call, byte[] bytes, WaitingRequest? kept, CancellationToken stop)
         {
-            if (call != DeleteCall || MessagePackSerializer.Deserialize<DeleteAccountRequest>(bytes).Choice != DeletionChoice.Now) return await RepeatAsync(call, bytes, kept, false, stop);
+            if (call != DeleteCall) return await RepeatAsync(call, bytes, kept, false, stop);
+            var deletion = MessagePackSerializer.Deserialize<DeleteAccountRequest>(bytes);
+            if (deletion.Choice != DeletionChoice.Now) return await SendLaterDeletionAsync(bytes, kept, deletion, stop);
+            var back = _deletionBack = new TaskCompletionSource<bool>();
             _deletionTravels = true;
             try { return await RepeatAsync(call, bytes, kept, true, stop); }
-            finally { _deletionTravels = false; }
+            finally
+            {
+                _deletionTravels = false;
+                if (_deletionBack == back) _deletionBack = null;
+                back.TrySetResult(true);
+            }
+        }
+
+        /// <summary>
+        /// A deletion with a wait. The day is said before it leaves the phone, as the warning had it: nobody may hear the answer, and the
+        /// app may be closed until long after. The answer, and each login, put it right.
+        /// </summary>
+        private async Task<byte[]> SendLaterDeletionAsync(byte[] bytes, WaitingRequest? kept, DeleteAccountRequest deletion, CancellationToken stop)
+        {
+            var (first, round) = (AccountEndsAtMs == null, _round);
+            if (first)
+            {
+                AccountEndsAtMs = ServerNowMs() + (deletion.Seen?.WaitMs ?? 0);
+                DeletionMoved?.Invoke();
+            }
+            try { return await RepeatAsync(DeleteCall, bytes, kept, false, stop); }
+            catch (RpcException e) when (first && round == _round && ServerFaults.Of(e) == ServerFault.Refused && ServerFaults.CodeOf(e) != ErrorCodes.Internal)
+            {
+                AccountEndsAtMs = null;
+                DeletionMoved?.Invoke();
+                throw;
+            }
         }
 
         /// <param name="deletes">It is the deletion of the account, at once.</param>
@@ -298,6 +365,7 @@ namespace Game.Net
                         var done = deletes && MessagePackSerializer.Deserialize<DeletionInfo>(answer).IsDone;
                         if (!done) Deletion(0);
                     }
+                    if (round == _round && call == WaitingRequests.AgeCall && MessagePackSerializer.Deserialize<PrivacyInfo>(answer).Band is { } band) BandHeard?.Invoke(band);
                     if (round == _round && (call == DeleteCall || call == KeepCall)) Heard(MessagePackSerializer.Deserialize<DeletionInfo>(answer));
                     return answer;
                 }
@@ -305,12 +373,13 @@ namespace Game.Net
                 {
                     if (round != _round) throw SignedOut();
                     var fault = ServerFaults.Of(e);
-                    if (fault == ServerFault.NotLoggedIn && (deletes && open != 0 || !deletes && _deletionOpen != 0 || _nowMs() >= AccountEndsAtMs) && call != LoginCall)
+                    if (fault == ServerFault.NotLoggedIn && (deletes && open != 0 || !deletes && _deletionOpen != 0 || ServerNowMs() + (long)DeletionSlack.TotalMilliseconds >= AccountEndsAtMs) && call != LoginCall)
                     {
                         SignOut(false);
                         throw SignedOut();
                     }
-                    if (deletes && fault != ServerFault.NoAnswer) Deletion(0);
+                    // A fault of the server, or an update, says nothing about a try before this one.
+                    if (deletes && fault != ServerFault.NoAnswer && (open == 0 || fault == ServerFault.Refused && ServerFaults.CodeOf(e) != ErrorCodes.Internal)) Deletion(0);
                     if (fault == ServerFault.NotLoggedIn && !renewed && call != LoginCall)
                     {
                         renewed = true;

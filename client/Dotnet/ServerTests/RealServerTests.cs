@@ -34,7 +34,7 @@ public sealed class RealServerTests(PostgresFixture postgres) : IDisposable
 
         // The first start asks for the month and year of birth (T-089).
         Assert.Equal(StartStep.AgeQuestion, flow.Step);
-        Assert.Equal(["Login", "Open", "GetState", "GetPrivacy"], wire.Calls);
+        Assert.Equal(["Login", "GetPrivacy", "Open", "GetState"], wire.Calls);
         await AnswerAsync(flow, 1998);
         Assert.Equal(StartStep.Ready, flow.Step);
         Assert.Equal(1, flow.State!.PlayerRank);
@@ -65,7 +65,7 @@ public sealed class RealServerTests(PostgresFixture postgres) : IDisposable
 
         var (next, nextWire) = App();
         await next.RunAsync();
-        Assert.Equal(["Login", "Open", "Open", "GetState", "GetPrivacy"], nextWire.Calls);
+        Assert.Equal(["Login", "Open", "GetPrivacy", "Open", "GetState"], nextWire.Calls);
         Assert.Equal(sent[0].Bytes, nextWire.Sent[1].Bytes);
         // One for the login, one for the Open of this start, none for the one that was repeated.
         Assert.Equal(ids + 3, await CountAsync("SELECT count(*) FROM requests WHERE player_id = @player", player));
@@ -97,7 +97,7 @@ public sealed class RealServerTests(PostgresFixture postgres) : IDisposable
         await flow.RefreshAsync();
 
         Assert.Equal(StartStep.Ready, flow.Step);
-        Assert.Equal(["Login", "Open", "GetState", "GetPrivacy", "AnswerAge", "GetState", "Login", "GetState", "Open"], wire.Calls);
+        Assert.Equal(["Login", "GetPrivacy", "Open", "GetState", "AnswerAge", "GetState", "Login", "GetState", "Open"], wire.Calls);
     }
 
     /// <summary>
@@ -142,7 +142,7 @@ public sealed class RealServerTests(PostgresFixture postgres) : IDisposable
         Assert.Equal(StartStep.NewGame, next.Step);
         Assert.NotEqual(old, next.State!.PlayerId);
         Assert.DoesNotContain("DeleteAccount", nextWire.Calls);
-        next.GoOn();
+        await next.GoOn();
         Assert.Equal(StartStep.AgeQuestion, next.Step);
         await AnswerAsync(next, 1990);
         Assert.Equal(StartStep.Ready, next.Step);

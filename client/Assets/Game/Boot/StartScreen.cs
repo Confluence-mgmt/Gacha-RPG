@@ -35,7 +35,7 @@ namespace Game.Boot
                 var buttons = new Dictionary<string, Action>
                 {
                     ["start"] = () => Run(_flow.StartAsync),
-                    ["go-on"] = _flow.GoOn,
+                    ["go-on"] = () => Run(_flow.GoOn),
                     ["keep"] = () => Run(_flow.KeepAsync),
                     ["retry"] = () => Run(_flow.RunAsync),
                     ["start-new"] = () => Run(_flow.StartAnewAsync),
@@ -58,7 +58,7 @@ namespace Game.Boot
         private void Show()
         {
             // A fight goes on until the account is gone. From then on this scene is only the way to a new start, and then Home.
-            if (_waits && !_flow.WaitsForStart) return;
+            if (_waits && !_flow.IsCutOff) return;
             _waits = false;
             var ready = _flow.Step == StartStep.Ready;
             var title = _texts.Text(TextIds.Title);

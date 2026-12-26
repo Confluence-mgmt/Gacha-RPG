@@ -115,11 +115,20 @@ namespace Game.Net
         /// The account is deleted: the phone forgets whose it was. The secret stays. It opens nothing of the old account any more, and
         /// by it the server knows this phone, so that deleting is no way to another age (server/Game.Server/Privacy/README.md).
         /// </summary>
-        public void Forget()
+        /// <returns>False: it is still there.</returns>
+        public bool Forget()
         {
-            try { File.Delete(_note); }
-            catch (DirectoryNotFoundException) { }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { _report("could not remove the note of the account: " + e.GetType().Name); }
+            try
+            {
+                File.Delete(_note);
+                return true;
+            }
+            catch (DirectoryNotFoundException) { return true; }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                _report("could not remove the note of the account: " + e.GetType().Name);
+                return false;
+            }
         }
 
         /// <summary>It counts only when it can be read back. Otherwise the player would play on an account that is gone tomorrow.</summary>

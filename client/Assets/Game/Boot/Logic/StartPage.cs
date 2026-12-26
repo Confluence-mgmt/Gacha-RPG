@@ -65,10 +65,10 @@ namespace Game.Boot
                     if (oldPlayer != null) body += "\n\n" + texts.Text(TextIds.SecretLostPlayer, ("player", oldPlayer));
                     return new StartPage(null, T(TextIds.SecretLostTitle), body, T(TextIds.Retry), T(TextIds.SecretLostStartNew));
                 case StartStep.AccountGone:
-                    return new StartPage(null, T(TextIds.GoneTitle), T(TextIds.GoneBody) + Why(), start: T(TextIds.Start));
+                    return new StartPage(null, T(TextIds.GoneTitle), T(TextIds.GoneBody) + Why(), giveUp: GiveUpToo(), start: T(TextIds.Start));
                 case StartStep.AccountUnsure:
                     var unsure = promisedMs is { } day ? texts.Text(TextIds.UnsureDay, ("day", Day(day))) : T(TextIds.UnsureBody);
-                    return new StartPage(null, T(TextIds.UnsureTitle), unsure + Why(), start: T(TextIds.Start));
+                    return new StartPage(null, T(TextIds.UnsureTitle), unsure + Why(), giveUp: GiveUpToo(), start: T(TextIds.Start));
                 case StartStep.StillThere:
                     var way = texts.Text(TextIds.StillThereDelete, ("menu", T(TextIds.Menu)), ("data", T(TextIds.PersonalData)), ("delete", T(TextIds.Delete)));
                     return new StartPage(null, T(TextIds.StillThereTitle), T(promisedMs == null ? TextIds.StillThereBody : TextIds.StillThereDay) + "\n\n" + way, goOn: T(TextIds.GoOn));
@@ -81,6 +81,7 @@ namespace Game.Boot
                 default: return new StartPage(null, T(TextIds.TroubleTitle), T(TextIds.TroubleBody), T(TextIds.Retry));
             }
 
+            string? GiveUpToo() => canGiveUp ? T(TextIds.SecretLaterGiveUp) : null;
             string Why() => problem == null ? "" : "\n\n" + T(problem);
         }
 

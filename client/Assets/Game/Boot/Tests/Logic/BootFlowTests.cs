@@ -55,7 +55,7 @@ namespace Game.Boot.Tests
             await flow.RunAsync();
 
             Assert.AreEqual(new[] { StartStep.Connecting, StartStep.LoggingIn, StartStep.Ready }, _steps);
-            Assert.AreEqual(new[] { "Login", "Open", "GetState", "GetPrivacy" }, _server.Calls, "Open comes after each login");
+            Assert.AreEqual(new[] { "Login", "GetPrivacy", "Open", "GetState" }, _server.Calls, "Open comes after each login");
             Assert.AreEqual(12, flow.State!.PlayerRank);
             StringAssert.StartsWith("2026-12-25 15:03:0", Time(flow));
             Assert.AreEqual(_server.TimeMs, flow.Daily!.ServerTimeMs);
@@ -99,6 +99,7 @@ namespace Game.Boot.Tests
         public async Task ALostAnswerOfOpenIsSentAgainAfterRetry()
         {
             _server.Accidents.Enqueue(FakeServer.Accident.None);
+            _server.Accidents.Enqueue(FakeServer.Accident.None);
             _server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
             for (var i = 0; i < 3; i++) _server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
             var flow = App();
@@ -108,9 +109,9 @@ namespace Game.Boot.Tests
             await flow.RunAsync();
 
             Assert.AreEqual(StartStep.Ready, flow.Step);
-            Assert.AreEqual(new[] { "Login", "Open", "Login", "Open", "Open", "GetState", "GetPrivacy" }, _server.Calls);
-            Assert.AreEqual(_server.Arrived[1].Bytes, _server.Arrived[3].Bytes);
-            Assert.AreNotEqual(_server.Arrived[1].Bytes, _server.Arrived[4].Bytes, "a new login needs an Open of its own");
+            Assert.AreEqual(new[] { "Login", "GetPrivacy", "Open", "Login", "Open", "GetPrivacy", "Open", "GetState" }, _server.Calls);
+            Assert.AreEqual(_server.Arrived[2].Bytes, _server.Arrived[4].Bytes);
+            Assert.AreNotEqual(_server.Arrived[2].Bytes, _server.Arrived[6].Bytes, "a new login needs an Open of its own");
         }
 
         [Test]
@@ -247,7 +248,7 @@ namespace Game.Boot.Tests
             await _connection.Service<IPlayerService>().GetState();
             Assert.AreSame(opened.Task, await Task.WhenAny(opened.Task, Task.Delay(10_000)), "nobody opened it");
 
-            CollectionAssert.AreEquivalent(new[] { "Login", "Open", "GetState", "GetPrivacy", "GetState", "Login", "GetState", "Open" }, _server.Calls);
+            CollectionAssert.AreEquivalent(new[] { "Login", "GetPrivacy", "Open", "GetState", "GetState", "Login", "GetState", "Open" }, _server.Calls);
             Assert.AreEqual(_server.TimeMs, flow.Daily!.ServerTimeMs);
             Assert.AreEqual(StartStep.Ready, flow.Step);
         }
@@ -279,7 +280,7 @@ namespace Game.Boot.Tests
             await flow.RunAsync();
             _server.EndSession();
             await flow.RefreshAsync();
-            Assert.AreEqual(new[] { "Login", "Open", "GetState", "GetPrivacy", "GetState", "Login", "GetState", "Open" }, _server.Calls);
+            Assert.AreEqual(new[] { "Login", "GetPrivacy", "Open", "GetState", "GetState", "Login", "GetState", "Open" }, _server.Calls);
             await flow.RefreshAsync();
             Assert.AreEqual("GetState", _server.Calls.Last());
         }
@@ -311,7 +312,7 @@ namespace Game.Boot.Tests
             if (answerLost)
             {
                 Assert.AreEqual(StartStep.NewGame, flow.Step);
-                flow.GoOn();
+                await flow.GoOn();
             }
             Assert.AreEqual(StartStep.Ready, flow.Step);
             await flow.RefreshAsync();
@@ -449,7 +450,7 @@ namespace Game.Boot.Tests
         {
             var flow = App();
             await Task.WhenAll(flow.RunAsync(), flow.RunAsync());
-            Assert.AreEqual(new[] { "Login", "Open", "GetState", "GetPrivacy" }, _server.Calls);
+            Assert.AreEqual(new[] { "Login", "GetPrivacy", "Open", "GetState" }, _server.Calls);
         }
 
         /// <summary>One screen with the name of the game: a quiet line, or a box with its buttons below each other and inside of it.</summary>
