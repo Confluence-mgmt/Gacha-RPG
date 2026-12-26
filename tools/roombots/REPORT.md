@@ -80,8 +80,8 @@ of their own, and the server too.
 Nothing of this was changed: `server/` belongs to others.
 
 1. **Who leaves a fight on purpose cannot enter another room until that fight is over**: "rooms_in_another_room". If nobody else is there any more, it goes on by itself for its whole time. See it: rooms 368 and 369 of
-   the thousand. Whether that is meant, `server/Game.Server/Rooms/README.md` does not say.
-2. **Two seconds of silence are short on a bad line.** With 4 to 5% loss, two or three losses in a row are enough, and the phone comes back about half a second later: 122 times in 3,210 phones. The bots' line knows only the slow
+   the thousand. It is meant so (`RaidRooms.Of` says it), but a player may ask why: a fight can last ten minutes.
+2. **Two seconds of silence are short on a bad line.** With 4 to 5% loss, two or three losses in a row are enough, and the phone needs a new connection: 122 times in the thousand with its 3,210 phones. The bots' line knows only the slow
    way in which TCP sends again, so it is somewhat worse than life.
 3. The server writes 26 errors at its start because the config is not complete (T-055). The judge counts errors only after the start: there were none in any run.
 
@@ -97,4 +97,4 @@ Each of these was put into a copy of the server, and the 20 rooms of the check r
 | The server saves another hash | truth BAD: 37 things wrong |
 | Phones are told another tap than the server plays | **not seen at first**: in the short fight no tap counted. Now half of the bots play by hand and a second wave makes the skills ready: truth BAD, 32 things wrong |
 
-A bad room repeats: room 73 failed in the run of 100, in the one of 150 and alone with `--seed 51 --room 73`, each time at the same place.
+A bad room repeats: before the bots came back from a break in the lobby, room 73 failed in the run of 100, in the one of 150 and alone with `--seed 51 --room 73`, each time at the same place.
