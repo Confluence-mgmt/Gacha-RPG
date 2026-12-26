@@ -12,7 +12,7 @@
 
 **Borrows:** T-036. No skills or prompt packs from others
 
-**Owns:** `art-src/u01/`
+**Owns:** `art-src/u01/` `art-src/units/u01/`
 
 **Stays out of:** `client/`
 
@@ -172,3 +172,4 @@ It wins over the spec text above in the eight points of its section 1. Pictures 
 - Pieces that stretch are cut into nine parts so corners keep their shape. Bars are filled by code, not by pictures.
 - Icons are made as a full set in one session from one approved master icon, then redrawn to a shared grid.
 - Every piece gets a clean-up pass and an asset record (law 8).
+First stage done at 9a12616 on claude/T-030-kaeda: eight designs in words, trial.md, all jobs. Picked design first, then a ticket for her kit: `config/units.json` has nothing that grows during a Break, which her weapon would promise. PixelLab only with paid credit, not on a plan (the tool would hold too much). "Kaeda" is near several characters named Kaede: trademark check before release.
