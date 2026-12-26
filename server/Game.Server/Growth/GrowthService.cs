@@ -1,6 +1,7 @@
 using System.Data;
 using Game.Contracts;
 using Game.Server.Box;
+using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Wallet;
@@ -11,7 +12,7 @@ using Npgsql;
 
 namespace Game.Server.Growth;
 
-public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler changes, GrowthBook book, PlayerBox box)
+public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler changes, GrowthBook book, PlayerBox box, IMissionReports missions)
     : PlayerServiceBase<IGrowthService>(changes), IGrowthService
 {
     /// <summary>Stands in box_history of every player, and the first session looks for it there. Never another value.</summary>
@@ -93,6 +94,7 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
             var answer = step.Ask(book, unit, held, other);
             if (answer.Change is not { } done) throw Refused(CodeOf(answer.Refused!.Value), Counts(answer.Missing));
 
+            await missions.ReportAsync(change, MissionKinds.UnitGrown, done.Steps(unit.State));
             if (done.Used is { } used) await box.UseUpAsync(change, request, call, [Thing.Unit(used.Id)]);
             Gift[] gives = [.. done.Gives.Select(give => Gift.Goods(give.Item, give.Count))];
             var received = done.Costs.Count > 0

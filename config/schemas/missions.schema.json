@@ -3,9 +3,49 @@
   "title": "missions.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["missions"],
+  "required": ["rules", "loginTracks", "missions"],
+  "definitions": {
+    "rewards": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "id", "count"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["equipment", "material", "currency"], "description": "No unit: it needs Luck. Give a ticket" },
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "count": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+        }
+      }
+    }
+  },
   "properties": {
     "$schema": { "type": "string" },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dayStartsAtUtcHour", "weekStartsOn", "claimableAfter"],
+      "properties": {
+        "dayStartsAtUtcHour": { "type": "integer", "minimum": 0, "maximum": 23, "description": "For everything that has a day, a week or a month. Move it only with maintenance: the day of now opens once more" },
+        "weekStartsOn": { "type": "string", "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] },
+        "claimableAfter": { "type": "integer", "minimum": 0, "maximum": 4, "description": "For so many more days, or weeks, a finished mission can be claimed" }
+      }
+    },
+    "loginTracks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "repeats", "days"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "repeats": { "type": "boolean", "description": "false: for new accounts, once" },
+          "days": { "type": "array", "minItems": 1, "maxItems": 60, "items": { "$ref": "#/definitions/rewards" } }
+        }
+      }
+    },
     "missions": {
       "type": "array",
       "minItems": 0,
@@ -14,36 +54,13 @@
         "additionalProperties": false,
         "required": ["id", "rewards"],
         "properties": {
-          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "rewards": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["kind", "count"],
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "enum": [
-                    "nothing",
-                    "unit",
-                    "equipment",
-                    "material",
-                    "currency"
-                  ]
-                },
-                "count": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "id": {
-                  "type": "string",
-                  "pattern": "^[a-z][a-z0-9_]*$"
-                }
-              }
-            }
-          }
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "The progress of players is kept under it. Never use it again for something else, never delete it: retired" },
+          "period": { "type": "string", "enum": ["daily", "weekly", "once"] },
+          "counts": { "type": "string", "enum": ["login", "stage_won", "boss_won", "coop_won", "arena_played", "summoned", "unit_grown"] },
+          "goal": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+          "members": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "In place of the three above: missions of the period once. This is the reward for all of them" },
+          "rewards": { "$ref": "#/definitions/rewards" },
+          "retired": { "type": "boolean" }
         }
       }
     }

@@ -1,0 +1,17 @@
+{
+  "$schema": "schemas/matching.schema.json",
+  "steps": [
+    { "afterMs": 0, "powerBp": 1000, "delayMs": 50 },
+    { "afterMs": 5000, "powerBp": 1500, "delayMs": 100 },
+    { "afterMs": 10000, "powerBp": 2500, "delayMs": 150 }
+  ],
+  "regions": ["eu"],
+  "offerAfterMs": 20000,
+  "borrowPowerBp": 2500,
+  "recentMs": 604800000,
+  "freeLeaves": 5,
+  "freeLosses": 8,
+  "leaveWindowMs": 300000,
+  "pauseMs": 30000,
+  "gatherMs": 10000
+}

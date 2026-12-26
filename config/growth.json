@@ -82,7 +82,7 @@
     { "id": "giant_fire_fragment", "kind": "fragment", "boss": "fire", "limit": 999999 },
     { "id": "giant_water_fragment", "kind": "fragment", "boss": "water", "limit": 999999, "unearnable": "its Giant Boss does not exist yet. Units that need it can awaken with more souls" },
     { "id": "giant_dark_fragment", "kind": "fragment", "boss": "dark", "limit": 999999, "unearnable": "its Giant Boss does not exist yet. Units that need it can awaken with more souls" },
-    { "id": "raid_core", "kind": "raid_core", "limit": 999999, "unearnable": "the Weekly Raid comes with T-061" }
+    { "id": "raid_core", "kind": "raid_core", "limit": 999999 }
   ],
   "steps": [
     {

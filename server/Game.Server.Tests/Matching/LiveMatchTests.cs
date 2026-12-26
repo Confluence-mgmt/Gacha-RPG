@@ -429,11 +429,26 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
         await server.FightAsync(all);
     }
 
-    /// <summary>What /config has today: closed for everybody, and the log says what is missing. Rooms with friends work.</summary>
+    /// <summary>The numbers of /config, on a server as it ships: the line takes players, and after 20 seconds comes the offer.</summary>
+    [Fact]
+    public async Task WithTheNumbersOfTheConfigItIsOpen()
+    {
+        await using var server = await RoomServer.StartAsync(postgres, ("Matching:RoundMs", "60000"));
+        Assert.Empty(server.Server.Services.GetRequiredService<MatchPlan>().Missing);
+        var one = await new Seeking(server, await server.PlayerAsync(connected: false)).ConnectAsync();
+        await one.JoinAsync();
+        await server.LookAsync();
+        await server.LookAsync(19_900);
+        Assert.Equal((1, 0), (server.Line().WaitingCount, one.Offers));
+        await server.LookAsync(100);
+        await server.UntilAsync(() => one.Offers > 0, what: "the offer");
+    }
+
+    /// <summary>A config from before the numbers: closed for everybody, and the log says what is missing. Rooms with friends work.</summary>
     [Fact]
     public async Task WithoutRulesInTheConfigItIsClosed()
     {
-        await using var server = await RoomServer.StartAsync(postgres);
+        await using var server = await RoomServer.StartAsync(postgres, MatchKnobsFeature.Closed);
         var one = await new Seeking(server, await server.PlayerAsync(connected: false)).ConnectAsync();
         await one.RefusedAsync(MatchingErrorCodes.Closed);
         Assert.NotEmpty(server.Server.Services.GetRequiredService<MatchPlan>().Missing);

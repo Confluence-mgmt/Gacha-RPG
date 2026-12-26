@@ -37,13 +37,26 @@ public sealed record PrivacyTerms
 
     public required GameCalendar Calendar { get; init; }
 
-    /// <summary>Only regions.json so far: the countries and the ages. The one place to change when the config has the rest (part 4 of T-055).</summary>
-    public static PrivacyTerms From(GameConfig config, DailyRules daily) => new()
+    /// <summary>All of it stands in regions.json. A row that is closed there is none here. A version from before a value closes what needs it.</summary>
+    public static PrivacyTerms From(GameConfig config, DailyRules daily)
     {
-        Ages = AgesOf(config),
-        Countries = [.. config.Tables.RegionTable.All.Select(region => new RegionRule(region.Id, region.PaidRandomItems))],
-        Calendar = new(daily.DayStartsAtUtcHour, daily.WeekStartsOn),
-    };
+        var terms = new PrivacyTerms
+        {
+            Ages = AgesOf(config),
+            Countries = [.. config.Tables.RegionTable.All.Select(region => new RegionRule(region.Id, region.PaidRandomItems))],
+            Calendar = new(daily.DayStartsAtUtcHour, daily.WeekStartsOn),
+        };
+        return config.Privacy is not { } privacy ? terms : terms with
+        {
+            Rows = [.. privacy.Access.Where(row => row.Closed is null).Select(row => new AccessRow(Enum.Parse<Feature>(row.Feature.ToString()), Enum.Parse<AgeBand>(row.From.ToString())))],
+            CountryCounts = TimeSpan.FromDays(privacy.CountryCountsDays),
+            RaiseWait = TimeSpan.FromDays(privacy.RaiseWaitDays),
+            DeletionWait = TimeSpan.FromDays(privacy.DeletionWaitDays),
+            PaymentWait = TimeSpan.FromDays(privacy.PaymentWaitDays),
+            ExportEvery = TimeSpan.FromHours(privacy.ExportEveryHours),
+            DeviceRemembers = TimeSpan.FromDays(privacy.DeviceRemembersDays),
+        };
+    }
 
     /// <summary>Null: the version is from before the ages.</summary>
     internal static AgeLimits? AgesOf(GameConfig config) => config.Ages is not { } ages ? null

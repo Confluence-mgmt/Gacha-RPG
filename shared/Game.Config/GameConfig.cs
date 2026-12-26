@@ -20,6 +20,13 @@ namespace Game.Config
             Drops = tables.DropRulesTable.TryFindById(DropRules.OnlyId, out var drops) ? drops : null;
             Shops = tables.ShopNumbersTable.TryFindById(ShopNumbers.OnlyId, out var shops) ? shops : null;
             Events = tables.EventNumbersTable.TryFindById(EventNumbers.OnlyId, out var events) ? events : null;
+            Daily = tables.DailyContentTable.TryFindById(DailyContent.OnlyId, out var daily) ? daily : null;
+            Social = tables.SocialNumbersTable.TryFindById(SocialNumbers.OnlyId, out var social) ? social : null;
+            Rooms = tables.RoomNumbersTable.TryFindById(RoomNumbers.OnlyId, out var rooms) ? rooms : null;
+            Matching = tables.MatchNumbersTable.TryFindById(MatchNumbers.OnlyId, out var matching) ? matching : null;
+            Arena = tables.ArenaContentTable.TryFindById(ArenaContent.OnlyId, out var arena) ? arena : null;
+            WeeklyRaid = tables.WeeklyRaidContentTable.TryFindById(WeeklyRaidContent.OnlyId, out var raid) ? raid : null;
+            Privacy = tables.PrivacyNumbersTable.TryFindById(PrivacyNumbers.OnlyId, out var privacy) ? privacy : null;
             Ages = tables.AgeRulesTable.TryFindById(AgeRules.OnlyId, out var ages) ? ages : null;
         }
 
@@ -40,6 +47,13 @@ namespace Game.Config
         public BoxLimits? Box { get; }
         public EquipmentRules? Equipment { get; }
         public StoryRules? Story { get; }
+        public DailyContent? Daily { get; }
+        public SocialNumbers? Social { get; }
+        public RoomNumbers? Rooms { get; }
+        public MatchNumbers? Matching { get; }
+        public ArenaContent? Arena { get; }
+        public WeeklyRaidContent? WeeklyRaid { get; }
+        public PrivacyNumbers? Privacy { get; }
         public AgeRules? Ages { get; }
         public DropRules? Drops { get; }
         public ShopNumbers? Shops { get; }

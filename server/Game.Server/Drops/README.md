@@ -52,7 +52,7 @@ foreach (var player in rewarded)
 `IStageRelease.OutFrom(config, stage)` is the one answer to "from when on may players know this stage". **The page asks it, and whoever lets players in
 must ask it too** (`IStageGate` of T-052, by T-058), so that nobody fights for drops whose chances they cannot see. A stage without an answer is
 closed for both. The feature that knows the times of the events (T-060) registers its own:
-`services.AddSingleton<IStageRelease, EventRelease>()`. Until then the stages of an event have no answer, and all others were always there.
+`services.AddSingleton<IStageRelease, EventRelease>()`. It does. A stage of a closed event has no answer: it may have drops, but nobody sees or enters it.
 When an event is over is another question, for the entry alone.
 
 ## What holds

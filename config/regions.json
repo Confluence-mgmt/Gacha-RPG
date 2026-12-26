@@ -1,5 +1,23 @@
 {
   "$schema": "schemas/regions.schema.json",
   "ages": { "youngTeenFrom": 13, "oldTeenFrom": 16, "adultFrom": 18, "oldest": 120 },
+  "privacy": {
+    "access": [
+      { "feature": "linking", "from": "young_teen" },
+      { "feature": "friends", "from": "young_teen" },
+      { "feature": "guild", "from": "young_teen" },
+      { "feature": "coop_with_strangers", "from": "young_teen" },
+      { "feature": "chat_signs", "from": "young_teen" },
+      { "feature": "name_choice", "from": "young_teen" },
+      { "feature": "purchase", "from": "old_teen", "closed": "No store is connected yet: phase 7" },
+      { "feature": "paid_pull", "from": "old_teen", "closed": "No store is connected yet, and a lawyer has to fill the list of countries first" }
+    ],
+    "countryCountsDays": 3,
+    "raiseWaitDays": 7,
+    "deletionWaitDays": 14,
+    "paymentWaitDays": 3,
+    "exportEveryHours": 24,
+    "deviceRemembersDays": 365
+  },
   "regions": []
 }

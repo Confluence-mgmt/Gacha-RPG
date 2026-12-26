@@ -231,6 +231,8 @@ public sealed class ShippedStoryTests(PostgresFixture postgres)
         var terms = ProgressTerms.From(old);
         Assert.Equal((null, null, null, null, null, null, null, null, null), (terms.Story, terms.Unlocks, terms.FirstStages, terms.LaterStages, terms.FreeBanner, terms.Redraws, terms.Daily, terms.Week, PrivacyTerms.From(old, DailyRules.From(old)).Ages));
         Assert.Equal("1-10", FriendTerms.From(old).Gates.FriendsStage);
+        // Nobody is old enough and no rank is high enough, instead of a feature that opens for everybody.
+        Assert.Equal((120, int.MaxValue), (FriendTerms.From(old).Gates.MinAge, FriendTerms.From(old).Gates.GuildRank));
     }
 
     private async Task<TestServer> StartAsync(LogCatcher log)

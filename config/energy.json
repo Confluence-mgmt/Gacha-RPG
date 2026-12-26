@@ -1,1 +1,13 @@
-{ "$schema": "schemas/energy.schema.json", "rules": {} }
+{
+  "$schema": "schemas/energy.schema.json",
+  "rules": {
+    "regenMs": 180000,
+    "capAtRankOne": 60,
+    "capPerRank": 1,
+    "highestCap": 160,
+    "refillPoints": 60,
+    "refillPrice": [{ "kind": "currency", "id": "crystals", "count": 3 }],
+    "refillsPerDay": 3,
+    "freeStoryDays": 7
+  }
+}
