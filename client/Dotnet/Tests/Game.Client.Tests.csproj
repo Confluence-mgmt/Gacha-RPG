@@ -8,8 +8,18 @@
     <!-- Reads the C# files that need Unity. It finds wrong grammar, and what an .asmdef hides (AssemblyWallsTests), but no wrong name of Unity. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit" GeneratePathProperty="true" />
     <PackageReference Include="NUnit3TestAdapter" />
     <ProjectReference Include="../Logic/Game.Client.Logic.csproj" />
+    <!-- What Unity's compiler sees, for AssemblyWallsTests. NETStandard.Library.Ref is what dotnet itself takes for netstandard2.1. -->
+    <PackageDownload Include="NETStandard.Library.Ref" Version="[2.1.0]" />
+    <PackageDownload Include="Newtonsoft.Json" Version="[13.0.2]" />
   </ItemGroup>
+  <Target Name="WhereTheReferencesAre" BeforeTargets="GetAssemblyAttributes">
+    <ItemGroup>
+      <AssemblyMetadata Include="Standard" Value="$(NuGetPackageRoot)netstandard.library.ref/2.1.0/ref/netstandard2.1" />
+      <AssemblyMetadata Include="NUnit" Value="$(PkgNUnit)/lib/netstandard2.0" />
+      <AssemblyMetadata Include="Newtonsoft" Value="$(NuGetPackageRoot)newtonsoft.json/13.0.2/lib/netstandard2.0" />
+    </ItemGroup>
+  </Target>
 </Project>
