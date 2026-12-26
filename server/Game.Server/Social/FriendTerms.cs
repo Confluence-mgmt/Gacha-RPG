@@ -32,20 +32,25 @@ public sealed record FriendTerms
     internal const long MostEver = 1_000;
 
     /// <summary>
-    /// The one place to change when the config has these (T-055). 13, 100 friends, 1-10, rank 15 and 1 crystal up to 100: spec 5.2,
-    /// 13.5 and 18.4. The bands: the sample values of Privacy/README.md. 14 days: the ticket. The others are start values of ours.
+    /// The stage that opens friends and the ages stand in the config. For the rest this is the one place to change (part 4 of T-055).
+    /// 13, 100 friends, rank 15 and 1 crystal up to 100: spec 13.5 and 18.4. 14 days: the ticket. The others are start values of ours.
     /// </summary>
     public static FriendTerms From(GameConfig config) => new()
     {
-        Gates = new(MinAge: 13, FriendsStage: "1-10", GuildRank: 15),
+        Gates = new(MinAge: 13, FriendsStage: StageOf(config), GuildRank: 15),
         Friends = new() { MostFriends = 100, MostSent = 30, MostWaiting = 50, RequestDays = 14, MostBlocked = 200 },
         FirstBattle = new(new(WalletItems.Crystals, 1), 100),
         Access = new([new(Feature.Friends, AgeBand.YoungTeen), new(Feature.Guild, AgeBand.YoungTeen)], new RegionBook([], TimeSpan.FromDays(3))),
-        Ages = new() { YoungTeenFrom = 13, OldTeenFrom = 16, AdultFrom = 18, Oldest = 120 },
+        // Those of Privacy/, or friends would draw the line somewhere else. A version without them has no players with an age either.
+        Ages = PrivacyTerms.AgesOf(config) ?? new() { YoungTeenFrom = 13, OldTeenFrom = 16, AdultFrom = 18, Oldest = 120 },
         OnlineMinutes = 5,
         MetHours = 24,
         MostMet = 20,
     };
+
+    /// <summary>The one of the unlocks, or the screen would name another stage than the one that counts. A version without them has none that anybody could win.</summary>
+    private static string StageOf(GameConfig config) =>
+        config.Story?.Unlocks.FirstOrDefault(row => row.Feature == UnlockFeature.Friends)?.Stage ?? "1-10";
 
     /// <exception cref="ArgumentException">The server must not start with these.</exception>
     internal void Check(GameConfig config)

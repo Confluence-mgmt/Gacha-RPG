@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using NUnit.Framework;
 
 namespace Game.FramePlayer.Tests
@@ -96,6 +97,18 @@ namespace Game.FramePlayer.Tests
             const double step = 1 / 24.0 - 0.9e-6;
             for (var i = 0; i < 50_000; i++) player.Advance(step);
             Assert.AreEqual((int)Math.Floor(50_000 * step * 24) % 24 + 1, player.Frame);
+        }
+
+        /// <summary>A figure that nobody listens to stood still for ever at its first event, and Unity with it. In a task: a red test must end.</summary>
+        [TestCase("basic_1")] // an effect, a hit and an end
+        [TestCase("idle")]
+        public void NobodyHasToListen(string action)
+        {
+            var player = new ActionPlayer(DrawnUnits.Read(DrawnUnits.Unit));
+            player.Play(action);
+            Assert.IsTrue(Task.Run(() => player.Advance(2)).Wait(TimeSpan.FromSeconds(20)), "it never comes back");
+            Assert.AreEqual(action == "idle" ? 1 : 12, player.Frame);
+            Assert.AreEqual(action != "idle", player.Ended);
         }
 
         [Test]

@@ -12,6 +12,12 @@ namespace Game.FramePlayer
 
         /// <summary>Null when there is no such unit. Throws FormatException when its files are wrong.</summary>
         UnitArt? Load(string unit);
+
+        /// <summary>
+        /// Frees what Load gave, at once: called once for each, when its sprites are gone. What was made is destroyed, what a player read
+        /// from Resources goes with Resources.UnloadAsset, and an asset of the project stays, because it belongs to the editor.
+        /// </summary>
+        void Free(UnitArt art);
     }
 
     /// <summary>
@@ -23,7 +29,7 @@ namespace Game.FramePlayer
         /// <summary>In a build: the names, one in each line, and one UnitArt for each.</summary>
         public const string NamesFile = "unit-names", ArtFolder = "Units";
 
-        private static readonly Dictionary<string, UnitPictures> Loaded = new Dictionary<string, UnitPictures>();
+        private static readonly Dictionary<string, (UnitPictures Pictures, UnitArt Art)> Loaded = new Dictionary<string, (UnitPictures, UnitArt)>();
         private static IUnitSource? _source;
 
         public static IReadOnlyList<string> Names => Source.Names;
@@ -35,20 +41,36 @@ namespace Game.FramePlayer
         /// </summary>
         public static UnitPictures? Load(string unit)
         {
-            if (Loaded.TryGetValue(unit, out var known)) return known;
+            if (Loaded.TryGetValue(unit, out var known)) return known.Pictures;
             var art = Source.Load(unit);
-            return art == null ? null : Loaded[unit] = new UnitPictures(unit, art);
+            if (art == null) return null;
+            try
+            {
+                var pictures = new UnitPictures(unit, art);
+                Loaded[unit] = (pictures, art);
+                return pictures;
+            }
+            catch
+            {
+                Source.Free(art);
+                throw;
+            }
         }
 
         /// <summary>
-        /// Lets go of all pictures and their memory. Figures that still show one of them are empty afterwards. What it gives is done
-        /// when the memory is free: wait for that before the next units are loaded, if both together are too much.
+        /// Frees exactly what Load loaded, at once. Figures that still show it are empty afterwards. Right at any time: in OnDestroy, while
+        /// scenes change, twice, and with a Load behind it. It never calls Resources.UnloadUnusedAssets: that looks through everything there
+        /// is, goes on in later frames, and Unity knows cases where the app stands still when a scene goes away in the meantime.
         /// </summary>
-        public static AsyncOperation Clear()
+        public static void Clear()
         {
-            foreach (var pictures in Loaded.Values) pictures.Dispose();
+            var all = Loaded.Values.ToArray();
             Loaded.Clear();
-            return Resources.UnloadUnusedAssets();
+            foreach (var (pictures, art) in all)
+            {
+                pictures.Dispose();
+                Source.Free(art);
+            }
         }
 
         /// <summary>For tests. Null: the real one again.</summary>
@@ -78,6 +100,8 @@ namespace Game.FramePlayer
                 var folder = UnitFolder.All(UnitFolder.Root).FirstOrDefault(u => u.Name == unit);
                 return folder == null ? null : UnitArt.From(folder, (place, file) => UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>(place + "/" + file));
             }
+
+            public void Free(UnitArt art) => UnityEngine.Object.DestroyImmediate(art);
         }
 #else
         private static IUnitSource OwnSource() => new FromTheBuild();
@@ -96,6 +120,15 @@ namespace Game.FramePlayer
             }
 
             public UnitArt? Load(string unit) => Resources.Load<UnitArt>(ArtFolder + "/" + unit);
+
+            public void Free(UnitArt art)
+            {
+#if !UNITY_EDITOR
+                foreach (var atlas in art.Parts.SelectMany(p => p.Atlases)) Resources.UnloadAsset(atlas);
+                // This too: one that stays would point at the atlases that are gone, and the next Load would give it again.
+                Resources.UnloadAsset(art);
+#endif
+            }
         }
     }
 }

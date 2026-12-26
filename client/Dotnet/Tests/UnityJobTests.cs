@@ -386,9 +386,10 @@ namespace Game.Client.Tests
                 var readers = ClientFolder.Read(script).Split('\n').Where(l => l.TrimStart().StartsWith("python3", StringComparison.Ordinal))
                     .Where(l => l != "python3 -I \"$here/serial.py\" \"$private/serial\" || exit 9").ToArray(); // no log: LicenceTests
                 Assert.IsNotEmpty(readers, script);
+                if (script == "ci/unity-tests.sh") StringAssert.Contains("ci/stacks.sh \"$pid\" \"$log/$name.out\" 2>&1 | python3 -I ci/redact.py;", ClientFolder.Read(script));
                 foreach (var line in readers) StringAssert.Contains("redact.py", line, script);
                 foreach (var line in ClientFolder.Read(script).Split('\n').Where(l => l.Contains("Editor/Unity\"")))
-                    StringAssert.IsMatch(@"(\\|> /dev/null 2>&1 \|\| code=\$\?)$", line, "Unity may print nothing itself");
+                    StringAssert.IsMatch(@"(\\|> /dev/null 2>&1 \|\| code=\$\?|> ""\$log/\$name\.out"" 2>&1 & pid=\$!)$", line, "Unity may print nothing itself. What stacks.sh takes from the .out file goes through the filter");
             }
         }
 

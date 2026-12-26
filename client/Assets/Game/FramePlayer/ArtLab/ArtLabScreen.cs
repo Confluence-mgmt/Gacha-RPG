@@ -25,7 +25,7 @@ namespace Game.FramePlayer.ArtLab
         private FigureView? _before;
         private FigureView? _after;
         private string? _next;
-        private AsyncOperation? _cleared;
+        private int _cleared;
 
         public LabState State { get; private set; } = null!;
 
@@ -44,19 +44,20 @@ namespace Game.FramePlayer.ArtLab
 
         private static Figure Load(string unit) => (UnitLibrary.Load(unit) ?? throw new FormatException("its folder is gone")).Figure;
 
-        /// <summary>One unit at a time: the next one is loaded when the one before has given its memory back.</summary>
+        /// <summary>One unit at a time: the next one is loaded in the next frame, when the one before is gone.</summary>
         private void GoTo(string unit)
         {
             DropViews();
             _next = unit;
-            _cleared = UnitLibrary.Clear();
+            _cleared = Time.frameCount;
+            UnitLibrary.Clear();
         }
 
         private void Update()
         {
             if (_next != null)
             {
-                if (!_cleared!.isDone) return;
+                if (Time.frameCount == _cleared) return;
                 State.PickUnit(_next);
                 _next = null;
                 ShowUnit();
@@ -105,7 +106,9 @@ namespace Game.FramePlayer.ArtLab
         {
             // One unit of the scene is 100 units of the canvas, which is at least 1080 x 1920 (SceneFrame.CanvasSize).
             var canvas = SceneFrame.CanvasSize / 100;
-            _frame.Camera.orthographicSize = Mathf.Max(canvas.y, canvas.x / _frame.Camera.aspect) / 2;
+            var aspect = _frame.Camera.aspect;
+            // Without a screen it can be 0, and an endless picture is no size.
+            _frame.Camera.orthographicSize = (aspect > 0 ? Mathf.Max(canvas.y, canvas.x / aspect) : canvas.y) / 2;
             _frame.Camera.backgroundColor = State.LightGround ? Light : Dark;
             _line.color = State.LightGround ? Dark : Light;
             _stage.localScale = Vector3.one * (float)State.Scale;

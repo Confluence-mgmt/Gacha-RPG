@@ -13,7 +13,7 @@ gets only what the player tapped, plays the battle again with `Game.Sim`, and an
 | `ChecksUnderWay` | one check for each player, and one for the same finish however often it is sent |
 | `Fighters` | the one way in which a unit of a player becomes a unit of a fight |
 | `BattleCleanup` | deletes battles that ended more than `KeepDays` ago |
-| `BattleRewards` | what a win brings, through `PlayerBox`, in the change that ends the battle |
+| `BattleRewards` | what a win brings, through `AutoSeller` of `Selling/` (drops) and so `PlayerBox`, in the change that ends the battle |
 | `Seams.cs`, `Plugs.cs` | what a battle needs from other features, and who gives it |
 
 ## The same fight in the app
@@ -162,8 +162,8 @@ back and the battle is still open. The XP comes before the reports, because a un
 ## Until the config has it (T-055)
 
 - XP of a stage for the units of the team: `BattleTerms.UnitXpOf` gives 0. That is the one place to change.
-- Which table the Luck slots roll and which item is the main one (`DropTerms`), the times and goods of events (`ShopContent`), the story
-  (`ProgressTerms`). Without the story no battle begins at all (`progress_closed`).
+- The numbers of Luck (`DropTerms`), the times and goods of events (`ShopContent`). The Luck table, the main item and the story are there.
+  In a version without the story no battle begins at all (`progress_closed`).
 
 ## Not here
 

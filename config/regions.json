@@ -1,1 +1,5 @@
-{ "$schema": "schemas/regions.schema.json", "regions": [] }
+{
+  "$schema": "schemas/regions.schema.json",
+  "ages": { "youngTeenFrom": 13, "oldTeenFrom": 16, "adultFrom": 18, "oldest": 120 },
+  "regions": []
+}
