@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T12:07Z | Reviews of T-078, T-079, T-081; T-090 written
+Heartbeat: 2026-12-26T12:08Z | PR 110 on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
