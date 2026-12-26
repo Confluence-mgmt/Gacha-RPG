@@ -10,11 +10,8 @@ public sealed record World(string Address, Rulebook Rules);
 /// <summary>One room from "create" to the last goodbye, as its plan says.</summary>
 public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, World world)
 {
-    /// <summary>How long a player waits in the lobby and for an answer, before giving up. README.md.</summary>
+    /// <summary>How long a player waits in the lobby, for an answer and in front of a fight that stands still, before giving up. README.md.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
-
-    /// <summary>The time limit of a battle in combat.json, and one minute more.</summary>
-    private static readonly TimeSpan LongestFight = TimeSpan.FromMinutes(11);
 
     /// <summary>"rooms_server_full": the player looks at the message and tries again.</summary>
     private static readonly TimeSpan FullPause = TimeSpan.FromSeconds(3), FullPatience = TimeSpan.FromMinutes(2);
@@ -146,7 +143,8 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
             (_facts.Fight, facts.State) = (phone.Fight.Fight, PhoneEnd.There);
             phone.Play(bot.Taps());
             var at = next < bot.Troubles.Length ? bot.Troubles[next].At : bot.LeavesAt ?? int.MaxValue;
-            if (!await phone.UntilAsync(() => phone.Result is not null || phone.Dropped is not null || phone.Closed is not null || phone.Tick >= at, LongestFight)) throw new GaveUpException($"no end, the last tick was {phone.Tick}");
+            for (var tick = -1; !await phone.UntilAsync(() => phone.Result is not null || phone.Dropped is not null || phone.Closed is not null || phone.Tick >= at, Patience); tick = phone.Tick)
+                if (phone.Tick == tick) throw new GaveUpException($"no end, the last tick was {tick}");
 
             if (phone.Result is { } result)
             {
