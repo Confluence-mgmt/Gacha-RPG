@@ -72,7 +72,7 @@ internal static class BattleSamples
               { "id": "st_more", "energy": 9, "waves": [{ "enemies": [{ "enemy": "e_rat", "xMilli": 9000, "depthMilli": 2000 }] }] },
               { "id": "st_giant", "energy": 11, "waves": [{ "enemies": [{ "enemy": "e_giant", "xMilli": 9000, "depthMilli": 2000 }] }] }] }
             """),
-        ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "items": [] }"""),
+        ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "shops": [] }"""),
         ("growth", """{ "materials": [{ "id": "ma_tooth", "unearnable": "test" }], "steps": [] }"""),
     ];
 

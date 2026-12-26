@@ -64,6 +64,7 @@ public sealed class ComfortFeature : IFeature
 - In a fresh work folder first `bash client/ci/prepare.sh`: it makes `Assets/Plugins`, and `meta.py check` is red without it.
 - `python3 -I client/ci/meta.py fix` makes the `.meta` files. Commit them, `Comfort.meta` beside the folder too.
 - `scripts/turn.sh dotnet test client/Dotnet/Tests` after `bash client/ci/prepare.sh`.
+- Both sides of `Assert.AreEqual` with tuples need the same kinds of numbers: Unity's NUnit never finds `(1, 2)` and `(1L, 2)` the same. `Dotnet/Tests/Assert.cs` says so.
 
 ## Talk to the server
 
@@ -143,9 +144,13 @@ and the list of steps says whether it is only the pictures.
 - **Without a graphics device** (every other call) no `RenderTexture` may be made: Unity reports `RenderTexture.Create failed`, and any error in the log
   turns a test red. So `TestGlass` gives the canvas its size without one, and a menu of the kit keeps no picture atlas there
   (`ToolkitSurface.WithoutGraphics`). The same tests run in both calls, so a broken virtual screen never hides or breaks the check of the layout.
+- **Every picture must load by its name**: a check in edit mode (`Assets/Editor/PicturesThere.cs`). For one that does not, it says what Unity made of the
+  file and what it said about it. The settings call imports such a picture once more first, and tells: `project setup: pictures`.
+  Pictures that are only pointers of Git LFS stop the job before Unity starts.
 - **Nothing secret:** all pictures come from tests with made-up players. `ci/handover.py` looks through `layout.json` and `words.txt`, where all words
   of a picture stand, and lets only a PNG pass that has pixels and nothing else (`ci/png.py`). One find stops both downloads.
-- **Time:** the run of 26 December 2026 before the pictures took 7 min 18 s, 3 min 41 s of it Unity's tests. With pictures: to be written here after the first run.
+- **Time:** the run of 26 December 2026 before the pictures took 7 min 18 s, 3 min 41 s of it Unity's tests. With pictures the
+  first run (51916382626, the same day) took 9 min 26 s, 37 s of it the picture step, but only the fight was drawn: the pages of the kit were red.
   The call ends after 7 minutes, once more without a test that hung, never longer. The goal for the whole run is under 12 minutes.
 
 A run that wrote something new, or changed a committed file, says so in its log ("not as in the repo") and stays green. The third one

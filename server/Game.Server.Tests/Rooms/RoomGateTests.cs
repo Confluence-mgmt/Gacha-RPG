@@ -153,8 +153,16 @@ public sealed class RoomGateTests(PostgresFixture postgres)
             // 3 are the drop, the rest is from the event.
             Assert.Equal((8L, i < 3 ? 8L : 2L), (Got(ann), Got(bob)));
             Assert.Equal((RoomServer.RankXp, i < 3 ? RoomServer.RankXp : RoomServer.RankXp / 2), (ann.Reward!.Rank!.Gained, bob.Reward!.Rank!.Gained));
+            // R50: the XP of the units is halved too, and rounded down: unitXp of the stage is 35, so 35, 70, 105, and for Bob then 105 + 17.
+            Assert.Equal((RoomServer.UnitXp * (i + 1), (RoomServer.UnitXp * Math.Min(i + 1, 3)) + (i < 3 ? 0 : RoomServer.UnitXp / 2)), (await XpAsync(ann), await XpAsync(bob)));
         }
         Assert.DoesNotContain(log.Lines, line => line.Contains("nobody said that it began", StringComparison.Ordinal));
+
+        static async Task<int> XpAsync(RoomPlayer player)
+        {
+            var all = await player.UnitXpAsync();
+            return player.Reward!.Units.Select(unit => all[unit.Unit]).Distinct().Single();
+        }
 
         static long Got(RoomPlayer player) => player.Reward!.Received.Lines.Where(line => line.Id == "ma_tooth").Sum(line => line.Count);
     }

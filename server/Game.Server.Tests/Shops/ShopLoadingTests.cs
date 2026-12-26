@@ -136,6 +136,27 @@ public sealed class ShopLoadingTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>R61: items can be sold. So a way over an item to gold is a trade like any other.</summary>
+    [Fact]
+    public void AnItemIsAlsoItsGold()
+    {
+        var sales = new Dictionary<string, ItemAmount> { ["spear"] = new("gold", 200), ["not_for_sale_here"] = new("gold", 9_999) };
+        // Currency -> equipment -> gold -> currency.
+        ShopLine[] Ring(int gold) => [Line("spear_for_medals", "4 medal", "1 spear"), Line("medals_for_gold", $"{gold} gold", "4 medal")];
+        Assert.Null(Load(Ring(200)));
+        Assert.Contains("nothing: spear_for_medals + medals_for_gold + selling spear (", Load(Ring(199)));
+        // And the currency of an event: story_1 gives 10 snowflakes and is worth 1,000 gold, at most 100 gold for one.
+        Assert.Null(Load([Line("flakes", "2 snowflake", "1 spear")]));
+        Assert.Contains("flakes + selling spear: the currency of stage story_1 is worth more gold than the stage (", Load([Line("flakes", "1 snowflake", "1 spear")]));
+
+        string? Load(ShopLine[] lines)
+        {
+            var event_ = lines.Where(line => line.Price.Any(cost => cost.Item == "snowflake")).ToArray();
+            return Failure(() => new ShopBook(Rules,
+                [new("s", [.. lines.Except(event_), Line("other", "1 token", "1 soul")]), SnowShop with { Lines = [.. event_, .. SnowShop.Lines] }], Events(Snow), null, sales));
+        }
+    }
+
     [Fact]
     public void GoldByADetour()
     {

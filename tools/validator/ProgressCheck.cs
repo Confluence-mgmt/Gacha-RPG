@@ -14,7 +14,7 @@ internal sealed partial class LinkCheck
         {
             if (stage is { Story: { }, Daily: { } }) Bad("stages", stage.Id, "is of the story and a daily stage, it can be only one");
             // Those have times. The next goal of a player could be a stage that is not out yet.
-            if (tables.GameEventTable.All.FirstOrDefault(e => e.Stages.Contains(stage.Id, StringComparer.Ordinal)) is { } its) Bad("stages", stage.Id, $"is of the story or a daily stage, and of the event {its.Id}");
+            if (tables.GameEventTable.All.FirstOrDefault(e => e.Has(stage.Id)) is { } its) Bad("stages", stage.Id, $"is of the story or a daily stage, and of the event {its.Id}");
             if (tables.RaidTable.All.FirstOrDefault(raid => raid.Stage == stage.Id) is { } raid) Bad("stages", stage.Id, $"is of the story or a daily stage, and of the raid {raid.Id}");
         }
 

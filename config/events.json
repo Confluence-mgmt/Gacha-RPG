@@ -1,1 +1,10 @@
-{ "$schema": "schemas/events.schema.json", "events": [] }
+{
+  "$schema": "schemas/events.schema.json",
+  "rules": { "shopDays": 7, "unitLevels": 4, "unitBosses": 1, "unitCopies": 6, "goldWorthPerEnergy": 100 },
+  "events": [
+    {
+      "id": "ev_market_01", "template": "collection", "startsAt": "2027-03-01T04:00:00Z", "endsAt": "2027-03-15T04:00:00Z",
+      "shop": "sh_market", "currency": "market_bell", "currencyPerEnergy": 1, "leftoverGold": 50
+    }
+  ]
+}

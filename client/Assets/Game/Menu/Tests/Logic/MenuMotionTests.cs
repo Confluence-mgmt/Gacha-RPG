@@ -63,7 +63,7 @@ namespace Game.Menu.Tests
             menu.Tap("Tabs/Units");
             menu.Pass(One);
             Assert.AreEqual("Units", menu.Part("Title").Text);
-            Assert.AreEqual(1, menu.Pose("Title").Alpha);
+            Assert.AreEqual((0f, 0f, 1f), (menu.Pose("Title").Side, menu.Pose("Title").Move, menu.Pose("Title").Alpha), "it stands from the first picture and does not come in as the page does");
             Assert.IsFalse(menu.Has("Row 1"));
             menu.Pass(1000);
             menu.Tap("Back");

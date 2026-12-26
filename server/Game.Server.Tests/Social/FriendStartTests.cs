@@ -27,7 +27,7 @@ public sealed class FriendStartTests(PostgresFixture postgres)
         var shipped = ConfigLoader.Load(TestConfig.Shipped);
         var (guilds, friends) = (GuildTerms.From(shipped), FriendTerms.From(shipped));
         Assert.Empty(guilds.ClosedBecause(shipped, friends, new TestPeople()));
-        var without = ConfigLoader.Load(TestConfig.Shipped.With("shop", """{ "currencies": [{ "id": "gold" }], "items": [] }"""));
+        var without = ConfigLoader.Load(TestConfig.Shipped.With("shop", """{ "currencies": [{ "id": "gold" }], "shops": [] }"""));
         Assert.Equal(["the config does not know guild_mark, which the goal gives"], guilds.ClosedBecause(without, friends, new TestPeople()));
         // A version from before the story has no stage that opens them.
         var old = ConfigLoader.Load(TestConfig.WithoutStory(TestConfig.Shipped));

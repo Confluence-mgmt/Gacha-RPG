@@ -41,7 +41,6 @@ namespace Game.Server.Tests.Wiring
                 services.Remove(one);
                 services.AddScoped(s => IsReal(s) == IsOfTheServer(one) ? (IWinReport)Make(s, one) : new Nobody());
             }
-            services.AddSingleton(new StageXpOf((_, stage) => (stage.Energy * 20) + 3)); // what the config does not say yet
 
             void Real<T>()
                 where T : class
@@ -211,12 +210,13 @@ namespace Game.Server.Tests.Battles
                     stage["id"] = id;
                     ((JArray)root["stages"]!).Add(stage);
                 }
+                foreach (var stage in root["stages"]!) stage["unitXp"] = ((int)stage["energy"]! * 20) + 3; // each its own
             });
             Change("shop", root =>
             {
                 foreach (var id in new[] { "flake", "wild_coin" }) ((JArray)root["currencies"]!).Add(new JObject { ["id"] = id });
             });
-            files["events"] = """{ "events": [{ "id": "fair", "stages": ["v_fair"] }, { "id": "lost", "stages": ["v_lost"] }, { "id": "wild", "stages": ["v_wild"] }] }""";
+            files["events"] = """{ "events": [{ "id": "fair", "closed": "a test", "stages": [{ "stage": "v_fair" }] }, { "id": "lost", "closed": "a test", "stages": [{ "stage": "v_lost" }] }, { "id": "wild", "closed": "a test", "stages": [{ "stage": "v_wild" }] }] }""";
             files["drops"] = """
                 { "drops": [
                   { "id": "d_side", "entries": [{ "reward": { "kind": "currency", "id": "dupe_token", "count": 7 }, "chanceBp": 10000 }] },

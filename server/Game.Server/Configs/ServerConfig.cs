@@ -4,11 +4,14 @@ using System.Text;
 using Game.Config;
 using Game.Config.Validator;
 using Game.Server.Box;
+using Game.Server.Drops;
 using Game.Server.Equipment;
 using Game.Server.Growth;
 using Game.Server.Progress;
 using Game.Server.Shops;
+using Game.Server.Summon;
 using Game.Server.Wallet;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 
 namespace Game.Server.Configs;
@@ -134,6 +137,8 @@ public sealed class ServerConfig
             ("growth", () => _ = GrowthBook.Of(config)),
             ("equipment", () => _ = EquipmentBook.Of(config)),
             ("shop", () => _ = new ShopsOfConfig(ShopContent.From(config), config, DateTimeOffset.UtcNow)),
+            ("banners", () => new SummonBook(config, SummonTerms.From(config), NullLogger<SummonBook>.Instance).Check()),
+            ("drops", () => new DropBook(new(DropTerms.From), new AlwaysOut(), NullLogger<DropBook>.Instance).Check(config)),
             ("stages", () => _ = new ProgressContent(config, ProgressTerms.From(config))),
         })
         {
@@ -152,5 +157,11 @@ public sealed class ServerConfig
                 return e.Message;
             }
         }
+    }
+
+    /// <summary>The drops are checked without the times of the events, which the shops have proved.</summary>
+    private sealed class AlwaysOut : IStageRelease
+    {
+        public DateTimeOffset? OutFrom(GameConfig config, Stage stage) => DateTimeOffset.MinValue;
     }
 }

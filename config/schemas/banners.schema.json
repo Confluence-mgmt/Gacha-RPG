@@ -12,72 +12,45 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "id",
-          "kind",
-          "ratesBp",
-          "softFrom",
-          "softStepBp",
-          "hardAt",
-          "featuredShareBp",
-          "carryGroup",
-          "crystalsSingle",
-          "crystalsMulti",
-          "multiCount",
-          "multiFloor"
-        ],
+        "required": ["id", "kind", "ratesBp", "softFrom", "softStepBp", "featuredShareBp", "carryGroup", "crystalsSingle", "crystalsMulti", "multiCount", "multiFloor"],
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-          "kind": {
-            "type": "string",
-            "enum": ["limited", "standard", "equipment"]
-          },
+          "kind": { "type": "string", "enum": ["limited", "standard", "equipment"] },
           "ratesBp": {
             "type": "object",
             "additionalProperties": false,
             "required": [],
             "properties": {
-              "ascended": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 10000
-              },
-              "star5": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 10000
-              },
-              "star4": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 10000
-              },
-              "star3": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 10000
-              }
+              "ascended": { "type": "integer", "minimum": 0, "maximum": 10000 },
+              "star5": { "type": "integer", "minimum": 0, "maximum": 10000 },
+              "star4": { "type": "integer", "minimum": 0, "maximum": 10000 },
+              "star3": { "type": "integer", "minimum": 0, "maximum": 10000 }
             }
           },
           "softFrom": { "type": "integer", "minimum": 0 },
           "softStepBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
-          "hardAt": { "type": "integer", "minimum": 1 },
+          "hardAt": { "type": "integer", "minimum": 1, "description": "This pull is the best one for sure. Without it there is no guarantee" },
           "featuredShareBp": { "type": "integer", "minimum": 0, "maximum": 10000 },
           "carryGroup": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
           "crystalsSingle": { "type": "integer", "minimum": 1 },
           "crystalsMulti": { "type": "integer", "minimum": 1 },
-          "multiCount": { "type": "integer", "minimum": 1 },
-          "multiFloor": {
-            "type": "string",
-            "enum": ["star3", "star4", "star5", "ascended"]
-          },
+          "multiCount": { "type": "integer", "minimum": 2 },
+          "multiFloor": { "type": "string", "enum": ["star3", "star4", "star5", "ascended"] },
           "featured": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
           "pool": {
             "type": "array",
             "minItems": 0,
             "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
             "uniqueItems": true
-          }
+          },
+          "choiceAfter": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "After so many pulls the player picks one from the pool, once for each account" },
+          "startsAt": { "type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$", "description": "UTC. The first moment" },
+          "endsAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+            "description": "UTC. The first moment after it. Players see it, so it may only move later (ruling R52)"
+          },
+          "closed": { "type": "string", "minLength": 3, "description": "Why nobody can pull on it now" }
         }
       }
     }

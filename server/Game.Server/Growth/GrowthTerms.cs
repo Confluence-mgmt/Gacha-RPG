@@ -16,7 +16,7 @@ public sealed record GrowthTerms
     /// <summary>Not from a banner. It has another Luck cap.</summary>
     public required Func<Unit, bool> Farmed { get; init; }
 
-    /// <summary>Levels, prices, boosts and tokens stand in growth.json, the fragment at each unit. Luck (spec 10) is not in the config yet.</summary>
+    /// <summary>Levels, prices, boosts and tokens stand in growth.json, the fragment at each unit, Luck in drops.json.</summary>
     /// <exception cref="InvalidOperationException">The config is from before its growth had rules, or has no step or two from a tier.</exception>
     public static GrowthTerms From(GameConfig config)
     {
@@ -42,23 +42,9 @@ public sealed record GrowthTerms
                 BreakStone = rules.BreakStone,
                 DupeToken = rules.DupeToken,
             },
-            Luck = new()
-            {
-                ChancePerLuckBp = 100,
-                SureFrom = null,
-                Steps = [new(100, 2), new(120, 3), new(140, 4), new(160, 5), new(180, 6), new(200, 7), new(250, 8), new(300, 9)],
-                HostCounts = 300,
-                GuestCounts = 100,
-                MostGuests = 3,
-                RoomSlots = 15,
-                Caps = [new(Stars: 3, Summoned: 60, Farmed: 60), new(4, 80, 80), new(5, 300, 120)],
-                StartLowest = 1,
-                StartHighest = 5,
-                PerGem = 1,
-            },
+            Luck = LuckRules.From(config),
             Fragment = unit => unit.Fragment,
-            // The validator wants a way to get every unit. If it is none of these, it is a reward.
-            Farmed = unit => !unit.Starter && unit.Unearnable is null && !config.Tables.BannerTable.All.Any(banner => banner.Featured == unit.Id || banner.Pool.Contains(unit.Id)),
+            Farmed = unit => unit.Farmed,
         };
     }
 

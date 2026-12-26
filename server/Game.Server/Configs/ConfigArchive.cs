@@ -21,7 +21,7 @@ public readonly record struct ContentHash
     public override string ToString() => _hex;
 }
 
-/// <summary>This version of the server cannot make anything of an old config. End what needs it without a loss for the player.</summary>
+/// <summary>This version of the server cannot make anything of an old config, or cannot say what a win in it gives. End what needs it without a loss for the player.</summary>
 [SuppressMessage("Design", "CA1032", Justification = "There is only one way to make it")]
 public sealed class ConfigGoneException(ContentHash hash, Exception? why) : Exception($"The config {hash} cannot be read any more", why);
 
@@ -34,7 +34,7 @@ public sealed class ConfigArchive(ServerConfig server, NpgsqlDataSource database
     private readonly SemaphoreSlim _turn = new(1);
     private readonly Dictionary<ContentHash, GameConfig> _loaded = [];
 
-    /// <exception cref="ConfigGoneException">It is not there, or this version of the server cannot read it.</exception>
+    /// <exception cref="ConfigGoneException">It is not there, or this version of the server cannot read it or pay by it.</exception>
     /// <exception cref="RefusedException">"try_again": it is newer than this server, so another one can read it.</exception>
     public async Task<GameConfig> GetAsync(ContentHash hash, CancellationToken cancel)
     {
@@ -48,7 +48,10 @@ public sealed class ConfigArchive(ServerConfig server, NpgsqlDataSource database
             {
                 if (content is null) throw new KeyNotFoundException("It was never stored");
                 if (new ContentHash(SHA256.HashData(content)) != hash) throw new FormatException("The content is not the one that was stored");
-                return _loaded[hash] = server.Store.Restore(ServerConfig.FilesOf(content));
+                var config = server.Store.Restore(ServerConfig.FilesOf(content));
+                // Readable, and still nobody could say what a win in it gives. Better said now than at the payout, again and again.
+                if (config.Drops is null) throw new FormatException("It is from before drops.json had rules");
+                return _loaded[hash] = config;
             }
             catch (Exception e) // whatever an old content does to today's code
             {

@@ -1,36 +1,38 @@
 using Game.Config;
+using Game.Server.Drops;
 
 namespace Game.Server.Summon;
 
-/// <summary>What banners.json cannot say yet about a banner.</summary>
+/// <summary>What banners.json says about a banner besides its chances and its price.</summary>
 /// <param name="StartsAt">Open from this moment on. Null: always was.</param>
 /// <param name="EndsAt">Closed from this moment on. Null: no end.</param>
-/// <param name="Guaranteed">Null for hardAt cannot be written in the config yet. False: hardAt means nothing.</param>
 /// <param name="ChoiceAfter">After so many pulls the player picks one from the pool. Null: no choice.</param>
-public sealed record BannerTerms(DateTimeOffset? StartsAt, DateTimeOffset? EndsAt, bool Guaranteed, int? ChoiceAfter);
+public sealed record BannerTerms(DateTimeOffset? StartsAt, DateTimeOffset? EndsAt, int? ChoiceAfter);
 
-/// <summary>What /config does not say yet about summoning.</summary>
+/// <summary>When banners are open, and the Luck of what comes out of them.</summary>
 public sealed record SummonTerms
 {
     public required Func<Banner, BannerTerms> Of { get; init; }
 
-    /// <summary>The Luck of a freshly summoned unit, as in Drops.LuckRules, which the config cannot fill yet.</summary>
+    /// <summary>The Luck of a freshly summoned unit, as in Drops.LuckRules.</summary>
     public required int StartLuckLowest { get; init; }
 
     public required int StartLuckHighest { get; init; }
 
-    /// <summary>
-    /// The one place to change when the config has these (T-055). The standard banner: spec 9.2. Luck: spec 10. A limited or an
-    /// equipment banner stays closed, because without its times nobody could show when it ends.
-    /// </summary>
-    public static SummonTerms From(GameConfig config) => new()
+    /// <exception cref="InvalidOperationException">The config is from before drops.json had rules.</exception>
+    public static SummonTerms From(GameConfig config)
     {
-        Of = banner => banner.Kind == BannerKind.Standard
-            ? new(null, null, Guaranteed: false, ChoiceAfter: 60)
-            : new(DateTimeOffset.MaxValue, null, Guaranteed: true, ChoiceAfter: null),
-        StartLuckLowest = 1,
-        StartLuckHighest = 5,
-    };
+        var luck = LuckRules.From(config);
+        return new()
+        {
+            // One with the mark "closed" never begins.
+            Of = banner => new(banner.Closed != null ? DateTimeOffset.MaxValue : TimeOf(banner.StartsAt), TimeOf(banner.EndsAt), banner.ChoiceAfter),
+            StartLuckLowest = luck.StartLowest,
+            StartLuckHighest = luck.StartHighest,
+        };
+
+        static DateTimeOffset? TimeOf(string? text) => text == null ? null : Moment.Read(text);
+    }
 }
 
 /// <summary>Where the numbers of all rolls come from. See SummonBanner for what it must do.</summary>

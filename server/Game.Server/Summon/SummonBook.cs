@@ -33,7 +33,7 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
     public IReadOnlyList<OpenBanner> Open(DateTimeOffset now)
     {
         var open = new List<OpenBanner>();
-        foreach (var row in config.Tables.BannerTable.All)
+        foreach (var row in config.Tables.BannerTable.All.Where(row => row.Closed == null))
         {
             try
             {
@@ -51,7 +51,7 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
     public OpenBanner Find(string? id, DateTimeOffset now)
     {
         if (id is null) throw RefusedException.BadRequest();
-        if (!config.Tables.BannerTable.TryFindById(id, out var row)) throw RefusedException.NotFound();
+        if (!config.Tables.BannerTable.TryFindById(id, out var row) || row.Closed != null) throw RefusedException.NotFound();
         var banner = Make(row);
         return banner.RefusalAt(now) is { } refusal ? throw refusal : banner;
     }
@@ -67,10 +67,11 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
         ? Gift.Item(id)
         : Gift.Unit(id, terms.StartLuckLowest + dice.Below(terms.StartLuckHighest - terms.StartLuckLowest + 1));
 
+    /// <summary>One that is closed may still lack what it needs, such as units for its pool.</summary>
     /// <exception cref="ArgumentException">One of them must never open.</exception>
     public void Check()
     {
-        foreach (var row in config.Tables.BannerTable.All) Make(row);
+        foreach (var row in config.Tables.BannerTable.All.Where(row => row.Closed == null)) Make(row);
     }
 
     private OpenBanner Make(Banner row)
@@ -98,7 +99,7 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
             FeaturedShareBp = row.FeaturedShareBp,
             SoftFrom = row.SoftFrom,
             SoftStepBp = row.SoftStepBp,
-            HardAt = its.Guaranteed ? row.HardAt : null,
+            HardAt = row.HardAt,
             MultiCount = row.MultiCount,
             MultiFloor = Pulled(row.MultiFloor) ?? throw new ArgumentException($"{row.Id}: promises {row.MultiFloor}, which is grown and not pulled"),
             ChoiceAfter = its.ChoiceAfter,

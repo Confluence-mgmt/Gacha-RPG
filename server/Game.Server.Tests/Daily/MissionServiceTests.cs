@@ -268,7 +268,7 @@ public sealed class MissionServiceTests : IClassFixture<DailyServer>
         async Task<TestServer> StartAsync(params string[] currencies)
         {
             var server = await TestServer.StartAsync(database, DailyServer.AnyTime, TestConfig.With(("shop",
-                $$"""{ "currencies": [{{string.Join(", ", currencies.Select(id => $$"""{ "id": "{{id}}" }"""))}}], "items": [] }""")));
+                $$"""{ "currencies": [{{string.Join(", ", currencies.Select(id => $$"""{ "id": "{{id}}" }"""))}}], "shops": [] }""")));
             server.Services.GetRequiredService<DailyKnobs>().Now = Noon;
             return server;
         }
