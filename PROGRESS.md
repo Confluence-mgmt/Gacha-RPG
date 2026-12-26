@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T20:59Z | T-097 in review, PR 133 built
+Heartbeat: 2026-12-26T21:09Z | T-095 built, PR 133 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,8 +28,8 @@ Enough to pick each one up again after a crash.
 | T-082 raid, arena and room screens: part 1 rooms (158ebe7, no PR yet), then raid, then arena | worker | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
 | T-088 raids hold on a bad line | worker | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 | T-093 no file that every ticket changes (PR 131): 816af40, green, in review | reviewer | - | claude/T-093-no-hot-files | ../Gacha-RPG-T-093 |
-| T-095 enough free crystals, two events a month | worker | - | claude/T-095-crystal-income | ../Gacha-RPG-T-095 |
-| Guard, second small PR (PR 133): 3fb15f3, green, needs a reviewer, NEXT free place | - | - | claude/asmdef-guard-2 | ../Gacha-RPG-asmdef-guard |
+| T-095 enough free crystals, eight events (PR 134): 3d19ea3, green, needs a reviewer, NEXT free place; T-093 merges first | - | - | claude/T-095-crystal-income | ../Gacha-RPG-T-095 |
+| Guard, second small PR (PR 133): 3fb15f3, green, in review | reviewer | - | claude/asmdef-guard-2 | ../Gacha-RPG-asmdef-guard |
 
 ## Order into main
 
