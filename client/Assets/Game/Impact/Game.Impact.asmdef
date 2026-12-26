@@ -1,6 +1,6 @@
 {
     "name": "Game.Impact",
     "rootNamespace": "Game.Impact",
-    "references": ["Game.App", "Game.BattleOverlay", "Game.BattleView", "Game.Boot", "Game.Comfort", "Game.Config", "Game.Sim", "Game.Strings", "Game.UiKit", "UnityEngine.UI", "Unity.TextMeshPro"],
+    "references": ["Game.App", "Game.BattleOverlay", "Game.BattleView", "Game.Boot", "Game.Comfort", "Game.Config", "Game.Contracts", "Game.Net", "Game.Sim", "Game.Sim.FromConfig", "Game.Strings", "Game.UiKit", "UnityEngine.UI", "Unity.TextMeshPro"],
     "autoReferenced": true
 }
