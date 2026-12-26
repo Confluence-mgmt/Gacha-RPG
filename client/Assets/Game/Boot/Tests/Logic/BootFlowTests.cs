@@ -251,6 +251,26 @@ namespace Game.Boot.Tests
             Assert.AreEqual(StartStep.Ready, flow.Step);
         }
 
+        /// <summary>The session ends once more while the answer of Open is on its way. That answer belongs to the login before, so Open is still due.</summary>
+        [Test]
+        public async Task ALoginWhileOpenIsOnItsWayIsNotMissed()
+        {
+            var flow = App();
+            await flow.RunAsync();
+            var gate = new TaskCompletionSource<bool>();
+            _server.Slow = () => _server.Calls.Last() == "Open" ? gate.Task : Task.CompletedTask;
+            _server.EndSession();
+            var refresh = flow.RefreshAsync();
+            Assert.AreEqual((2, "Open"), (_server.Calls.Count(c => c == "Login"), _server.Calls.Last()), "its answer is on its way");
+            _server.EndSession();
+            await _connection.Service<IPlayerService>().GetState();
+            Assert.AreEqual((3, 2), (_server.Calls.Count(c => c == "Login"), _server.Calls.Count(c => c == "Open")));
+            gate.SetResult(true);
+            await refresh;
+            Assert.AreEqual((3, 3), (_server.Calls.Count(c => c == "Login"), _server.Calls.Count(c => c == "Open")), "one after each login");
+            Assert.AreEqual(StartStep.Ready, flow.Step);
+        }
+
         [Test]
         public async Task ARefreshThatHadToLogInOpensOnce()
         {
@@ -333,9 +353,13 @@ namespace Game.Boot.Tests
                 Assert.IsFalse(SignIn.IsIn);
                 await flow.RunAsync();
                 Assert.AreEqual((true, flow.State!.PlayerId, 1), (SignIn.IsIn, SignIn.Player, heard));
+                // It logs in again by itself, and Open follows in the background: the answer of GetState may be here before it.
+                var opened = new TaskCompletionSource<bool>();
+                flow.Changed += () => opened.TrySetResult(true);
                 _server.EndSession();
                 await _connection.Service<IPlayerService>().GetState();
-                Assert.AreEqual(2, _server.Calls.Count(c => c == "Open"), "it logged in again by itself");
+                Assert.AreSame(opened.Task, await Task.WhenAny(opened.Task, Task.Delay(10_000)), "nobody opened it");
+                Assert.AreEqual(2, _server.Calls.Count(c => c == "Open"));
                 Assert.AreEqual(1, heard, "nothing new about the player: nobody need ask for everything again");
                 _server.TimeMs += 3_600_000;
                 await flow.RefreshAsync();
