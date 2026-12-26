@@ -32,6 +32,8 @@ namespace Game.Impact.Tests
         private readonly List<Piece> _over = new List<Piece>();
         private readonly List<(Piece Mark, float Alpha, bool IsOver)> _laid = new List<(Piece, float, bool)>();
         private readonly List<(int Place, int Way, double At)>[] _turns; // on every ground
+        private readonly float[] _black, _part;
+        private readonly int _rows;
         private float _wasHit, _wasWord;
         private bool _shone;
         private int _wereEffects;
@@ -53,6 +55,8 @@ namespace Game.Impact.Tests
             if (isCalm) Desk.Overlay.Calm = .25f;
             for (var x = Cell / 2; x < _layout.Width; x += Cell)
                 for (var y = Cell / 2; y < _layout.FieldHeight; y += Cell) _places.Add(grounds.Select(_ => new Place(x, y)).ToArray());
+            _rows = _places.Count(p => p[0].X == _places[0][0].X);
+            (_black, _part) = (new float[_places.Count], new float[_places.Count]);
         }
 
         public Fight Fight { get; }
@@ -123,15 +127,11 @@ namespace Game.Impact.Tests
             }
             _over.Clear();
             _over.AddRange(Show.Over.Where(p => p.Alpha > 0));
+            // Everything that lies over the ground takes a part of it away and adds something, so one look is enough for all grounds.
+            Look();
             for (var i = 0; i < _places.Count; i++)
-            {
-                // Everything that lies over the ground takes a part of it away and adds something, so two looks are enough for all grounds.
-                var (x, y) = (_places[i][0].X, _places[i][0].Y);
-                var black = BrightnessAt(x, y, 0);
-                var part = BrightnessAt(x, y, 1) - black;
                 for (var g = 0; g < _grounds.Length; g++)
-                    if (_places[i][g].Turn(black + (part * (_grounds[g] ?? Placeholder(y)))) is var way && way != 0) _turns[g].Add((i, way, Now));
-            }
+                    if (_places[i][g].Turn(_black[i] + (_part[i] * (_grounds[g] ?? Placeholder(_places[i][g].Y)))) is var way && way != 0) _turns[g].Add((i, way, Now));
 
             var hit = Show.Field.Concat(Show.Over).Where(p => p.Alpha > 0 && p.Tint != "night" && !p.IsGhost && (p.Picture is ImpactPicture.Burst or ImpactPicture.Edge or ImpactPicture.Disc
                 || (p.Width * p.Height > _layout.Width * _layout.FieldHeight / 2 && p.Picture is ImpactPicture.Square or ImpactPicture.Panel))).Select(p => p.Alpha).DefaultIfEmpty(0).Max();
@@ -155,53 +155,88 @@ namespace Game.Impact.Tests
 
         private float Placeholder(float y) => y > _layout.BandTop - 10 ? .078f : y > _layout.BandTop * .55f ? .058f : .035f;
 
-        private float BrightnessAt(float x, float y, float light)
+        /// <summary>For each place what is there on a black ground, and how much of a brighter one comes through. Each piece only where it reaches.</summary>
+        private void Look()
         {
+            for (var i = 0; i < _places.Count; i++) (_black[i], _part[i]) = (0, 1);
             for (var i = 0; i < Show.Field.Length; i++)
             {
-                if (i == ImpactShow.UnderTheFigures) light = Over(Over(light, Effects.Under, x, y), Effects.Over, x, y);
-                if (Show.Field[i].Alpha > 0) light = Over(light, Show.Field[i], x, y);
+                if (i == ImpactShow.UnderTheFigures)
+                {
+                    Lay(Effects.Under);
+                    Lay(Effects.Over);
+                }
+                if (Show.Field[i].Alpha > 0) Lay(Show.Field[i]);
             }
-            light *= 1 - Fight.Moment.DarkAtTime(Fight.Clock.Time);
-            foreach (var (mark, alpha, isOver) in _laid) if (!isOver && Holds(mark, x, y)) light += (Of(mark.Tint) - light) * alpha;
-            foreach (var piece in _over) light = Over(light, piece, x, y);
-            foreach (var (mark, alpha, isOver) in _laid) if (isOver && Holds(mark, x, y)) light += (Of(mark.Tint) - light) * alpha;
-            return light;
+            var stays = 1 - Fight.Moment.DarkAtTime(Fight.Clock.Time);
+            for (var i = 0; i < _places.Count; i++) (_black[i], _part[i]) = (_black[i] * stays, _part[i] * stays);
+            foreach (var (mark, alpha, isOver) in _laid) if (!isOver) LayMark(mark, alpha);
+            foreach (var piece in _over) Lay(piece);
+            foreach (var (mark, alpha, isOver) in _laid) if (isOver) LayMark(mark, alpha);
         }
 
-        private static bool Holds(in Piece mark, float x, float y) => x >= mark.X && x < mark.X + mark.Width && y >= mark.Y && y < mark.Y + mark.Height;
-
-        private static float Over(float light, in Piece piece, float x, float y)
+        private void Mix(int i, float light, float alpha)
         {
-            float right = x - piece.X, up = piece.Y - y;
-            if (Math.Abs(right) + Math.Abs(up) > piece.Width + piece.Height) return light;
-            if (piece.Turn != 0)
+            _black[i] += (light - _black[i]) * alpha;
+            _part[i] *= 1 - alpha;
+        }
+
+        private void LayMark(in Piece mark, float alpha)
+        {
+            var light = Of(mark.Tint);
+            for (var i = 0; i < _places.Count; i++)
             {
-                var turn = -piece.Turn * Math.PI / 180;
-                (right, up) = ((float)((right * Math.Cos(turn)) - (up * Math.Sin(turn))), (float)((right * Math.Sin(turn)) + (up * Math.Cos(turn))));
+                var place = _places[i][0];
+                if (place.X >= mark.X && place.X < mark.X + mark.Width && place.Y >= mark.Y && place.Y < mark.Y + mark.Height) Mix(i, light, alpha);
             }
-            float u = (right / piece.Width) + .5f, v = (up / piece.Height) + .5f;
-            if (u < 0 || u >= 1 || v < 0 || v >= 1) return light;
+        }
+
+        /// <summary>The columns and rows of places that something of this size can reach.</summary>
+        private (int Left, int Right, int Top, int Bottom) Reach(float x, float y, float width, float height)
+        {
+            var far = (float)Math.Sqrt((width * width) + (height * height)) / 2;
+            return (Math.Max(0, (int)((x - far) / Cell) - 1), Math.Min((_places.Count / _rows) - 1, (int)((x + far) / Cell) + 1),
+                Math.Max(0, (int)((y - far) / Cell) - 1), Math.Min(_rows - 1, (int)((y + far) / Cell) + 1));
+        }
+
+        private void Lay(in Piece piece)
+        {
             if (!Pictures.TryGetValue(piece.Picture, out var picture)) Pictures.Add(piece.Picture, picture = Painter.Paint(piece.Picture));
             var (width, height) = Painter.SizeOf(piece.Picture);
-            var at = (((int)(v * height) * width) + (int)(u * width)) * 4;
-            var alpha = picture[at + 3] / 255f * piece.Alpha;
-            return light + (((Gray[picture[at]] * Of(piece.Tint)) - light) * alpha);
+            var tint = Of(piece.Tint);
+            var turn = -piece.Turn * Math.PI / 180;
+            double cos = Math.Cos(turn), sin = Math.Sin(turn);
+            var (left, right, top, bottom) = Reach(piece.X, piece.Y, piece.Width, piece.Height);
+            for (var c = left; c <= right; c++)
+                for (var r = top; r <= bottom; r++)
+                {
+                    var i = (c * _rows) + r;
+                    float along = _places[i][0].X - piece.X, up = piece.Y - _places[i][0].Y;
+                    float u = ((float)((along * cos) - (up * sin)) / piece.Width) + .5f, v = ((float)((along * sin) + (up * cos)) / piece.Height) + .5f;
+                    if (!(u >= 0) || u >= 1 || !(v >= 0) || v >= 1) continue;
+                    var at = (((int)(v * height) * width) + (int)(u * width)) * 4;
+                    Mix(i, Gray[picture[at]] * tint, picture[at + 3] / 255f * piece.Alpha);
+                }
         }
 
         /// <summary>As the shader does it: light is added, and the dark and the stone of the earth take some away.</summary>
-        private static float Over(float light, EffectSheet sheet, float x, float y)
+        private void Lay(EffectSheet sheet)
         {
-            for (var i = 0; i < sheet.Count; i++)
+            for (var q = 0; q < sheet.Count; q++)
             {
-                ref var quad = ref sheet.Quads[i];
-                float right = x - quad.X, up = (quad.Y - y) / quad.Flat;
-                if (Math.Abs(right) + Math.Abs(up) > quad.Width + quad.Height) continue;
-                var (there, hot) = Attacks.At(quad, right, up);
+                ref var quad = ref sheet.Quads[q];
                 var tint = Of(ImpactRows.TintOf(quad.Element));
-                light = (light * (1 - Math.Min(1, there * quad.Cover))) + (tint * quad.Light * there) + ((tint + ((1 - tint) * .65f)) * quad.Core * hot);
+                var (left, right, top, bottom) = Reach(quad.X, quad.Y, quad.Width, quad.Height);
+                for (var c = left; c <= right; c++)
+                    for (var r = top; r <= bottom; r++)
+                    {
+                        var i = (c * _rows) + r;
+                        var (there, hot) = Attacks.At(quad, _places[i][0].X - quad.X, (quad.Y - _places[i][0].Y) / quad.Flat);
+                        var stays = 1 - Math.Min(1, there * quad.Cover);
+                        _black[i] = (_black[i] * stays) + (tint * quad.Light * there) + ((tint + ((1 - tint) * .65f)) * quad.Core * hot);
+                        _part[i] *= stays;
+                    }
             }
-            return light;
         }
 
         private static float Of(string tint)

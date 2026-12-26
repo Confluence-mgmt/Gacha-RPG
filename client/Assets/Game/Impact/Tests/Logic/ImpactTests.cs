@@ -459,23 +459,27 @@ namespace Game.Impact.Tests
 
         /// <summary>With the words of the overlay, at both speeds, with and without less light, on a dark and on a bright ground.</summary>
         [Test, Combinatorial]
-        public void OneLimitForTheWholeScreen([Values("alone", "alone at 2x", "together")] string how, [Values] bool isCalm, [Values] bool isBright)
+        public void OneLimitForTheWholeScreen([Values("alone", "alone at 2x", "together")] string how, [Values] bool isCalm)
         {
             var isTogether = how == "together";
             var words = 0;
+            var grounds = new float?[] { null, .45f };
             foreach (var seed in new ulong[] { 1, 2, 3, 4, 15 }) // 15: many short cut-ins, one after the other
             {
                 var fight = Fights.Start(seed, isTogether ? Fights.OfTwoPlayers : seed >= 4 ? Fights.WithAWeakBoss : null, false);
                 if (how == "alone at 2x") fight.Clock.NextSpeed();
                 Assert.AreEqual(how == "alone at 2x" ? 2 : 1, fight.Clock.Speed);
                 var seen = new SeenCutIns(null, _ => { }) { Mode = seed == 3 || seed == 15 ? CutInMode.Short : CutInMode.Full };
-                var screen = new WholeScreen(fight, isCalm, isBright ? .45f : (float?)null, seen);
+                var screen = new WholeScreen(fight, isCalm, grounds, seen);
                 for (var after = 0f; after < 6; after += fight.IsOver ? Stage.Picture : 0) screen.Next();
-                var (area, at) = screen.LargestThrice();
-                var what = $"seed {seed}, {screen.Show.Seen.Mode}: {screen.MostBegan} [{screen.WhichBegan}], {area / 1000:0}k at {at:0.00}, words {screen.WordsShone}, hits {screen.HitsShone}";
-                TestContext.Out.WriteLine(what);
-                Assert.LessOrEqual(screen.MostBegan, 3, "lights in one second, " + what);
-                Assert.Less(area, WholeScreen.LargeArea, "a large place flashed three times in one second, " + what);
+                for (var g = 0; g < grounds.Length; g++)
+                {
+                    var (area, at) = screen.LargestThrice(g);
+                    var what = $"seed {seed}, {screen.Show.Seen.Mode}, ground {grounds[g]}: {screen.MostBegan} [{screen.WhichBegan}], {area / 1000:0}k at {at:0.00}, words {screen.WordsShone}, hits {screen.HitsShone}";
+                    TestContext.Out.WriteLine(what);
+                    Assert.LessOrEqual(screen.MostBegan, 3, "lights in one second, " + what);
+                    Assert.Less(area, WholeScreen.LargeArea, "a large place flashed three times in one second, " + what);
+                }
                 words += screen.WordsShone;
             }
             Assert.Greater(words, 0, "the words may still shine when there is room");
