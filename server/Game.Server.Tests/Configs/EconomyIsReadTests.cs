@@ -3,6 +3,7 @@ using Game.Config;
 using Game.Server.Box;
 using Game.Server.Equipment;
 using Game.Server.Growth;
+using Game.Server.Selling;
 using Game.Server.Shops;
 using Game.Server.Tests.Box;
 using Newtonsoft.Json.Linq;
@@ -22,6 +23,7 @@ public sealed class EconomyIsReadTests
             growth.Rules,
             Fragments = config.Tables.UnitTable.All.Select(growth.Fragment),
             Equipment = equipment,
+            Selling = SellingTerms.From(config),
             Box = BoxRules.From(config),
             ShopContent.From(config).Rules.MostHeld,
         });
@@ -65,12 +67,12 @@ public sealed class EconomyIsReadTests
               "slots": 11, "slotsFullAtBreaks": 12, "sameKindTwice": true, "maxBreaks": 13, "cooldownPerBreakBp": 14, "stonesPerBreak": 15, "copyBreaksCount": false, "mostCraftedAtOnce": 16,
               "breakStones": { "physical": "bp", "magic": "bm", "defense": "bd", "heal": "bh", "support": "bs" },
               "stars": [
-                { "stars": 4, "powerBp": 17, "levels": [
+                { "stars": 4, "powerBp": 17, "sellGold": 44, "levels": [
                   { "statBp": 18, "strengthBp": 19, "costs": [] },
                   { "statBp": 20, "strengthBp": 21, "costs": [
                     { "kind": "currency", "id": "gold", "count": 22 },
                     { "kind": "material", "count": 23, "byType": { "physical": "cp", "magic": "cm", "defense": "cd", "heal": "ch", "support": "cs" } }] }] },
-                { "stars": 5, "powerBp": 24, "levels": [{ "statBp": 25, "strengthBp": 26, "costs": [] }] }]
+                { "stars": 5, "powerBp": 24, "sellGold": 45, "levels": [{ "statBp": 25, "strengthBp": 26, "costs": [] }] }]
             }
             """);
         equipment["recipes"] = JArray.Parse("""[{ "id": "re", "makes": "it", "afterChapter": 27, "startsAt": "2027-03-01T07:00:00Z", "costs": [{ "kind": "material", "id": "ma", "count": 28 }] }]""");
@@ -109,6 +111,7 @@ public sealed class EconomyIsReadTests
             },
             RecipeStarts = new Dictionary<string, DateTimeOffset> { ["re"] = new(2027, 3, 1, 7, 0, 0, TimeSpan.Zero) },
         }, EquipmentTerms.From(config));
+        Same(new Dictionary<int, int> { [4] = 44, [5] = 45 }, SellingTerms.From(config).GoldByStars);
         Same(new BoxRules
         {
             UnitPlaces = 31,
