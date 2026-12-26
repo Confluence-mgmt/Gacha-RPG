@@ -78,9 +78,9 @@ namespace Game.UiKit.Tests
                 "Assets/Art/UiKit/Resources/Looks/Plain/look.json", exceptions);
         }
 
-        /// <summary>From the back to the front: the menus lie over the battle, and a later screen over an earlier one.</summary>
+        /// <summary>From the back to the front: the menus lie over the battle, a higher layer over a lower one, and a later screen over an earlier one.</summary>
         private static KitScreen[] Screens() => UnityEngine.Object.FindObjectsByType<KitScreen>(FindObjectsSortMode.None)
-            .OrderBy(s => s.DrawnBy == KitSystem.Menu).ThenBy(s => s.transform.GetSiblingIndex()).ToArray();
+            .OrderBy(s => s.DrawnBy == KitSystem.Menu).ThenBy(s => s.Layer).ThenBy(s => s.transform.GetSiblingIndex()).ToArray();
 
         /// <summary>The job says that this machine draws. If Unity thinks otherwise, a green test without a picture would hide it.</summary>
         internal static void MustDrawWhereAsked()

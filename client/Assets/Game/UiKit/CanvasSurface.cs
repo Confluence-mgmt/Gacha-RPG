@@ -18,6 +18,7 @@ namespace Game.UiKit
         private RectTransform? _list;
         private Box _window;
         private bool _wordsShown = true;
+        private float _listTop;
 
         /// <summary>safe: where the game may put things. all: the whole canvas, whose top left is our zero.</summary>
         public CanvasSurface(RectTransform safe, RectTransform all, KitArt art)
@@ -30,6 +31,15 @@ namespace Game.UiKit
             _root.position = all.TransformPoint(new Vector3(all.rect.xMin, all.rect.yMax));
         }
 
+        public float ListAt
+        {
+            get => _list == null ? 0 : _list.anchoredPosition.y - _listTop;
+            set
+            {
+                if (_list != null) _list.anchoredPosition = new Vector2(_list.anchoredPosition.x, _listTop + value);
+            }
+        }
+
         public void List(Box window, float height)
         {
             _window = window;
@@ -40,6 +50,7 @@ namespace Game.UiKit
             view.gameObject.AddComponent<Image>().color = UnityEngine.Color.clear;
             _list = Rect("Rows", view);
             Lay(_list, new Box(window.X, window.Y, window.Width, height), window, 0, 1);
+            _listTop = _list.anchoredPosition.y;
             var scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.viewport = view;
             scroll.content = _list;

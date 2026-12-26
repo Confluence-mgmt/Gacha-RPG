@@ -3,9 +3,9 @@ using System.Threading.Tasks;
 using Game.App;
 using Game.Boot;
 using Game.Net;
+using Game.UiKit;
 using UnityEngine;
 using UnityEngine.Networking;
-using UnityEngine.UIElements;
 
 namespace Game.BuildInfo
 {
@@ -15,18 +15,16 @@ namespace Game.BuildInfo
         public const string LabelName = "build-info";
 
         /// <summary>
-        /// The free strip of Home, on a canvas 1080 wide: the tabs end 191 above the bottom, the buttons over them begin 43 higher
-        /// (docs/REFERENCE_TOUR.md, the canvas and Home).
+        /// The free strip of Home: the tabs end 191 above the bottom, the buttons over them begin 43 higher (docs/REFERENCE_TOUR.md,
+        /// the canvas and Home). Drawn for a glass with 100 below that are not ours.
         /// </summary>
-        private const float Bottom = 193;
-        private const float Height = 38;
+        private static readonly float[] Strip = { 110, 2340 - 100 - 193 - 38, 860, 38 };
 
-        // Over any figure at least 4.5 to 1: on pure white it comes to about 5.
-        private static readonly Color Quiet = new Color32(186, 194, 216, 255);
-        private static readonly Color Shade = new Color32(16, 20, 34, 200);
+        /// <summary>Over the pages, under pop-ups and what covers everything.</summary>
+        private const int Layer = 15;
 
-        private Label _label = null!;
-        private VisualElement _strip = null!;
+        private SceneFrame _frame = null!;
+        private KitScreen? _strip;
         private BuildInfoLine? _line;
 
         public async void Begin(SceneFrame frame)
@@ -35,8 +33,7 @@ namespace Game.BuildInfo
             {
                 var commit = await ReadCommitAsync();
                 if (this == null) return; // the scene is gone already
-                MakeStrip();
-                frame.Menu.Add(_strip);
+                _frame = frame;
                 _line = new BuildInfoLine(Application.version, commit, BootFeature.Flow, GameNet.Server, Debug.LogException);
                 _line.Changed += Show;
                 Show();
@@ -49,35 +46,18 @@ namespace Game.BuildInfo
         private void Show()
         {
             var text = _line!.Text;
-            var hidden = _strip.style.display == DisplayStyle.None;
-            _label.text = text ?? "";
-            _strip.style.display = text != null ? DisplayStyle.Flex : DisplayStyle.None;
-            // Home may have been built after this line and lie over it.
-            if (hidden && text != null) _strip.BringToFront();
-        }
-
-        private void MakeStrip()
-        {
-            _strip = new VisualElement { pickingMode = PickingMode.Ignore };
-            _label = new Label { name = LabelName, pickingMode = PickingMode.Ignore };
-            var strip = _strip.style;
-            strip.position = Position.Absolute;
-            strip.left = strip.right = 0;
-            strip.bottom = Bottom;
-            strip.height = Height;
-            strip.alignItems = Align.Center;
-            strip.display = DisplayStyle.None;
-            var label = _label.style;
-            label.height = Height;
-            label.marginLeft = label.marginRight = label.marginTop = label.marginBottom = 0;
-            label.paddingTop = label.paddingBottom = 0;
-            label.paddingLeft = label.paddingRight = 16;
-            label.fontSize = 26;
-            label.color = Quiet;
-            label.backgroundColor = Shade;
-            label.whiteSpace = WhiteSpace.NoWrap;
-            label.unityTextAlign = TextAnchor.MiddleCenter;
-            _strip.Add(_label);
+            if (text == null)
+            {
+                if (_strip != null) Destroy(_strip.gameObject);
+                _strip = null;
+            }
+            else if (_strip == null)
+            {
+                // Held: it is simply there, and does not come flying in with a page.
+                var line = new Element { Id = LabelName, Part = "text", At = "bottom", Numbers = Strip, Text = text, Role = "smallQuiet", Align = "center", Held = true };
+                _strip = KitScreen.Open(_frame, new ScreenLayout(LabelName, new[] { line }), KitSystem.Menu, Way.Fade, layer: Layer);
+            }
+            else _strip.Change(LabelName, e => e.Text = text);
         }
 
         private static async Task<string> ReadCommitAsync()

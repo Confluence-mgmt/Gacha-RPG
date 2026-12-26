@@ -1,0 +1,30 @@
+{
+    "name": "Game.Menu.Tests",
+    "rootNamespace": "Game.Menu.Tests",
+    "references": [
+        "Game.App",
+        "Game.Menu",
+        "Game.Net",
+        "Game.Net.Tests",
+        "Game.UiKit",
+        "Game.UiKit.Tests",
+        "Game.Contracts",
+        "Game.Strings",
+        "UnityEngine.UI",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "MagicOnion.Abstractions.dll",
+        "MagicOnion.Client.dll",
+        "Grpc.Core.Api.dll"
+    ]
+}

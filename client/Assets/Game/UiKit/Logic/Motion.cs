@@ -207,6 +207,7 @@ namespace Game.UiKit
             if (e.Part == "art") (size, dark) = (1, 0); // a whole figure does not jump, the light at the finger is enough
             Pose At(float side, float move, float alpha) => new Pose(size, side, move, alpha, dark, ring.Way, ring.Alpha);
             float open = now - _opened, gone = now < _closed ? -1 : now - _closed;
+            if (e.Held && gone < 0) return At(0, 0, 1);
             if (_way == Way.Fade) return At(0, 0, gone < 0 ? _motion.FadedIn(open) : 1 - _motion.FadedOut(gone));
             if (_way == Way.PopUp)
             {
