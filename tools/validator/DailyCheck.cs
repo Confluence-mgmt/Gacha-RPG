@@ -11,6 +11,7 @@ internal sealed partial class LinkCheck
         .SelectMany(track => track.Days.Select(day => (track.Id, false, day)))
         .Concat(config.Daily.Missions.Select(mission => (mission.Id, mission.Retired, mission.Rewards)));
 
+    [Check]
     private void Daily()
     {
         var energy = config.Energy;

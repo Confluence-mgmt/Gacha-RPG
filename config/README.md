@@ -1,9 +1,11 @@
 # Config: every number in the game
 
-25 files, one schema each in `schemas/`. Code never holds a balance number: it reads one from here.
+One schema for each file in `schemas/`. Code never holds a balance number: it reads one from here.
 
 **Check it:** `dotnet run --project tools/validator` (also part of `scripts/check.sh`). It names the file, the row and the
 reason. Add `-- config --final-art` to refuse placeholder art too (Phase 8).
+
+**Changed a number?** Write `tools/economy/REPORT.md` again too: `tools/economy/README.md` says how.
 
 ## Units: the end of the name says it
 
@@ -310,6 +312,9 @@ server says it at each start.
 - An enemy: write `"stats": { "hp": 1, "atk": 1, "def": 1000 }` and `"powerBp": 1`, give it `kind` and `level` and its skills a
   `healthShareBp`. Then `dotnet run -c Release --project tools/balance/Game.Balance -- config --write` fills in the real numbers, and
   the same command without `--write` plays every stage and says what is out of balance. See `tools/balance/README.md`.
+- A new file: with its schema it is known everywhere, there is no list or count to change. What it is and where its numbers come from stands in the
+  `description` of the schema, not here, so that two new files never meet in this page. Its links to other files are checked in a new
+  `tools/validator/<Name>Check.cs`: a method with `[Check]` is found by itself.
 - A new key: the schema, the record in `shared/Game.Config`, and, if a fight reads it, `CombatNumbersMatchSpec`. A key that is in
   the file but in no record is refused.
 - Later systems have only small schemas. Each grows in the ticket that builds it.

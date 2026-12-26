@@ -14,15 +14,22 @@ namespace Game.Config.Validator;
 /// <param name="clock">Which events are over. Null: the real one.</param>
 public sealed partial class ConfigValidator(bool finalArt = false, TimeProvider? clock = null) : IConfigCheck
 {
-    private static readonly Lazy<IReadOnlyDictionary<string, JsonSchema>> Schemas = new(() => ConfigFiles.Names.ToDictionary(n => n, ReadSchema));
+    /// <summary>Of all config files, in one fixed order: those with a schema.</summary>
+    public static IReadOnlyList<string> Names { get; } =
+    [
+        .. typeof(ConfigValidator).Assembly.GetManifestResourceNames().Where(name => name.EndsWith(ConfigFiles.SchemaEnd, StringComparison.Ordinal))
+            .Select(name => name[..^ConfigFiles.SchemaEnd.Length]).Order(StringComparer.Ordinal),
+    ];
+
+    private static readonly Lazy<IReadOnlyDictionary<string, JsonSchema>> Schemas = new(() => Names.ToDictionary(n => n, ReadSchema));
 
     public IReadOnlyList<ConfigProblem> Check(ConfigFiles files)
     {
         var problems = new List<ConfigProblem>();
-        foreach (var name in files.Present.Except(ConfigFiles.Names)) problems.Add(new(name, "-", "no such config file is known"));
+        foreach (var name in files.Present.Except(Names)) problems.Add(new(name, "-", "no such config file is known"));
 
         var roots = new Dictionary<string, JObject>();
-        foreach (var name in ConfigFiles.Names)
+        foreach (var name in Names)
         {
             if (NotStrictJson(files.Text(name)) is { } reason) { problems.Add(new(name, "-", reason)); continue; }
             try { roots.Add(name, ConfigLoader.Parse(files, name)); }
@@ -30,7 +37,7 @@ public sealed partial class ConfigValidator(bool finalArt = false, TimeProvider?
         }
         if (problems.Count > 0) return problems;
 
-        foreach (var name in ConfigFiles.Names)
+        foreach (var name in Names)
         {
             var tooBig = TooBig(name, roots[name]).ToList();
             problems.AddRange(tooBig);
@@ -69,7 +76,7 @@ public sealed partial class ConfigValidator(bool finalArt = false, TimeProvider?
 
     private static JsonSchema ReadSchema(string name)
     {
-        using var stream = typeof(ConfigValidator).Assembly.GetManifestResourceStream(name + ".schema.json")
+        using var stream = typeof(ConfigValidator).Assembly.GetManifestResourceStream(name + ConfigFiles.SchemaEnd)
             ?? throw new InvalidOperationException($"config/schemas/{name}.schema.json is missing");
         using var reader = new StreamReader(stream);
         return JsonSchema.FromJsonAsync(reader.ReadToEnd()).GetAwaiter().GetResult();

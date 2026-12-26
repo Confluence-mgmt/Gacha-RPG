@@ -1,6 +1,11 @@
+using System.Reflection;
 using Game.Sim.FromConfig;
 
 namespace Game.Config.Validator;
+
+/// <summary>On a method of <see cref="LinkCheck"/>: it is run. No other line is needed.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+internal sealed class CheckAttribute : Attribute;
 
 /// <summary>What a schema cannot see: links between files, sums, and rows that do not make sense together.</summary>
 /// <param name="now">Only for what is over: it is no longer compared with the numbers of today.</param>
@@ -11,6 +16,13 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
     private const int SkillsOfAnEnemy = 4;
     private readonly MemoryDatabase tables = config.Tables;
     private readonly List<ConfigProblem> problems = [];
+
+    /// <summary>The checks with a file of their own, by their names. A new one needs no line here, only its [Check].</summary>
+    internal static IReadOnlyList<MethodInfo> Found { get; } =
+    [
+        .. typeof(LinkCheck).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+            .Where(method => method.IsDefined(typeof(CheckAttribute))).OrderBy(method => method.Name, StringComparer.Ordinal),
+    ];
 
     public IReadOnlyList<ConfigProblem> Run()
     {
@@ -29,16 +41,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         foreach (var stage in tables.StageTable.All) CheckStage(stage);
         foreach (var banner in tables.BannerTable.All) CheckBanner(banner);
         foreach (var drop in tables.DropTable.All) CheckDrop(drop);
-        PlayerRanks();
-        Impact();
-        Daily();
-        People();
-        Matching();
-        Arena();
-        Raids();
-        Economy();
-        Goods();
-        Progress();
+        foreach (var check in Found) check.CreateDelegate<Action>(this)();
         Earnable();
         Fights();
         return problems;

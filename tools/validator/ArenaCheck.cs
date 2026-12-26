@@ -16,6 +16,7 @@ internal sealed partial class LinkCheck
             ("wins.house", arena.Wins.House), ("wins.weak", arena.Wins.Weak), ("firstMaster", arena.FirstMaster), ("beginnerSeason", arena.BeginnerSeason),
         ]);
 
+    [Check]
     private void Arena()
     {
         var arena = config.Arena!;

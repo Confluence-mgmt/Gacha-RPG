@@ -10,13 +10,8 @@ public class ConfigValidatorTests
     [Fact]
     public void ShippedConfigIsValid()
     {
-        Assert.Equal(25, ConfigFiles.Names.Count);
-        Assert.Equal(ConfigFiles.Names.Order(), Sample.Shipped.Present.Order());
-        foreach (var name in ConfigFiles.Names)
-        {
-            Assert.True(File.Exists(Path.Combine(Sample.Root, "config", "schemas", name + ".schema.json")), name + " has no schema");
-            Assert.Equal($"schemas/{name}.schema.json", (string?)ConfigLoader.Parse(Sample.Shipped, name)["$schema"]);
-        }
+        Assert.Equal(ConfigValidator.Names, Sample.Shipped.Present);
+        foreach (var name in ConfigValidator.Names) Assert.Equal($"schemas/{name}.schema.json", (string?)ConfigLoader.Parse(Sample.Shipped, name)["$schema"]);
         Assert.Empty(Check(Sample.Shipped));
     }
 

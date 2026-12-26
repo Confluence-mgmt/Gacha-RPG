@@ -14,6 +14,8 @@ namespace Game.BattleView
     public static class GameConfigText
     {
         public const string Folder = "config";
+        /// <summary>The names of the files, one in a line. Only a build has it.</summary>
+        public const string NameList = "files.txt";
 
         private static Task<GameConfig>? _config;
 
@@ -24,7 +26,12 @@ namespace Game.BattleView
         private static async Task<GameConfig> ReadAsync()
         {
             var texts = new Dictionary<string, string>();
-            foreach (var name in ConfigFiles.Names) texts.Add(name, await ReadFileAsync(name + ".json"));
+#if UNITY_EDITOR
+            var names = ConfigFiles.NamesIn(Path.Combine(Application.dataPath, "../..", Folder));
+#else
+            var names = (await ReadFileAsync(NameList)).Split('\n');
+#endif
+            foreach (var name in names) texts.Add(name, await ReadFileAsync(name + ".json"));
             // Turning it into tables takes a moment. Nothing in there knows Unity.
             return await Task.Run(() => ConfigLoader.Load(new ConfigFiles(texts)));
         }
