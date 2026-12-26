@@ -16,6 +16,12 @@ namespace Game.FramePlayer.Tests
             return folder == null ? null : UnitArt.From(folder, Atlas);
         }
 
+        public void Free(UnitArt art)
+        {
+            foreach (var atlas in art.Parts.SelectMany(p => p.Atlases)) Object.Destroy(atlas);
+            Object.Destroy(art);
+        }
+
         /// <summary>As large as the animation.json in this folder says.</summary>
         public static Texture2D Atlas(string folder, string file)
         {

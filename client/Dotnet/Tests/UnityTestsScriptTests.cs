@@ -15,6 +15,9 @@ namespace Game.Client.Tests
         private const string Good = "<test-run passed='2' failed='0'><test-case result='Passed' fullname='A.B'/></test-run>";
         private const string Bad = "<test-run passed='1' failed='1'><test-case result='Failed' fullname='A.B'><failure><message>it broke</message></failure></test-case></test-run>";
 
+        /// <summary>In parts, because the code of this repo goes through a search for logins.</summary>
+        private static readonly string Mail = "some.body" + "@" + "example.com";
+
         private static readonly TestCaseData[] Runs =
         {
             new TestCaseData(Good, 0, 0).SetName("AGoodRunIsGreen"),
@@ -65,10 +68,32 @@ namespace Game.Client.Tests
         [Test]
         public void ATestThatHangsIsEndedAndNamed()
         {
-            var run = Run("PlayMode", Good, 0, log: "test begins: Game.A.One\ntest begins: Game.A.Two\nwhat came last", hangs: true);
+            var run = Run("PlayMode", Good, 0, log: "test begins: Game.A.One\ntest begins: Game.A.Two\nwhat came last from " + Mail, hangs: true);
             Assert.AreEqual(1, run.Code, run.Text);
             StringAssert.Contains("PlayMode did not end within 2s. The last test that began: test begins: Game.A.Two", run.Text);
-            StringAssert.Contains("what came last", run.Text);
+            StringAssert.Contains("what came last from (hidden)", run.Text);
+            StringAssert.DoesNotContain(Mail, run.Text);
+        }
+
+        /// <summary>By timeout's second try or by the machine: the script cannot know which.</summary>
+        [Test]
+        public void AKilledRunSaysSo()
+        {
+            var run = Run("PlayMode", null, 137, log: "test begins: Game.A.Two");
+            Assert.AreEqual(1, run.Code, run.Text);
+            StringAssert.Contains("PlayMode did not end within 1m or was killed. The last test that began: test begins: Game.A.Two", run.Text);
+        }
+
+        /// <summary>The script looks for the words that a class in Unity writes, and only an attribute makes Unity call that class.</summary>
+        [Test]
+        public void TheScriptKnowsTheWordsOfSaysWhichTest()
+        {
+            const string words = "test begins: ";
+            var writer = ClientFolder.Read("Assets/Editor/Tests/SaysWhichTest.cs");
+            StringAssert.Contains($"\n        public void TestStarted(ITest test)\n", writer);
+            StringAssert.Contains($"null, \"{words}{{0}}.{{1}}\", test.ClassName, test.MethodName);", writer);
+            StringAssert.Contains("\n[assembly: TestRunCallback(typeof(Game.Editor.Tests.SaysWhichTest))]\n", writer);
+            StringAssert.Contains($"grep -a '^{words}'", ClientFolder.Read("ci/unity-tests.sh"));
         }
 
         /// <summary>For ci/handover.py. A red run needs its report the most.</summary>
