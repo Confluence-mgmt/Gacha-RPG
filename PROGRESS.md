@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T22:50Z | T-095 merged, T-096 started
+Heartbeat: 2026-12-26T23:07Z | T-090 in review, T-100 written
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of T-093: `[Check]` found by reflection in every file, conflicts.sh goes on after a branch it cannot try, `--prune`, `core.quotePath=false`): T-098 after T-029, T-096 free, then T-069 after T-088. Whichever of T-029 and T-092 merges second adds "Game.Effects" to Game.Resume.Tests.asmdef (guard, red together) Before 26 April 2027 new events are needed (ticket with the launch dates); economy README says 84% for 438 crystals, it is 83%.
+- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of T-093: `[Check]` found by reflection in every file, conflicts.sh goes on after a branch it cannot try, `--prune`, `core.quotePath=false`): T-098 after T-029, T-096 free, then T-069 after T-088. Whichever of T-029 and T-092 merges second adds "Game.Effects" to Game.Resume.Tests.asmdef (guard, red together) Before 26 April 2027 new events are needed (ticket with the launch dates); economy README says 84% for 438 crystals, it is 83%. T-100 after T-090 and T-092.
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-088 raids hold on a bad line (PR 135): a9c1c72, green, 13 broken connections before, 0 now; two strict reviews running (server; bots and judge) | reviewers | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 | T-099 the full test of the app is green | worker | - | claude/T-099-green-pictures | ../Gacha-RPG-T-099 |
 | T-096 word lists, the last gaps | worker | - | claude/T-096-words | ../Gacha-RPG-T-096 |
-| T-090 the file with the own data reaches the player (PR 138): 4397ba7 green, report awaited; merges after T-092 | worker | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
+| T-090 the file with the own data reaches the player (PR 138): 36dffd2, green, strict review runs; merges after T-092 | reviewer | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
 
 ## Order into main
 
@@ -40,7 +40,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-100 |
+| Ticket | T-101 |
 | Ruling | R68 |
 
 ## Waiting
