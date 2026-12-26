@@ -346,7 +346,8 @@ namespace Game.Impact
             // It comes and goes. One that follows another at once changes the whole picture once more: the figure goes pale and gets its colors.
             // When there was too much of that already, the figure only stands there, on the panel of the one before or on a dark one.
             var follows = !string.IsNullOrEmpty(_covered);
-            _isStill = !_guard.HasRoom(follows ? ComesAndGoes + 1 : ComesAndGoes);
+            // Its own white of a moment ago got its light only because there was room for the panel too: that room is not asked for twice.
+            _isStill = !_guard.HasRoom(follows ? ComesAndGoes + 1 : _isLit ? 1 : ComesAndGoes);
             if (_isStill && follows && !CutInShow.IsPanelLeaving(_over)) return;
             if (follows && !_isStill) _guard.Change();
             if (_isStill && !follows)
