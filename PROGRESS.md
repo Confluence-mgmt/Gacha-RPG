@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T03:01Z | T-010 merged
+Heartbeat: 2026-12-26T03:14Z | T-075 part 2 on main, T-028 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,13 +23,13 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-040 plain look and parts (PR 83): review of de480a7 found eleven points, being fixed. Then second round | worker | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
 | T-020 battle on screen (PR 84, 94c7d8e), fresh review running. Follow-up: units of the party that stand on one spot get a small offset in the picture by their place in the team | reviewer | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
-| T-028 frame player and ArtLab (PR 79): review of dd36fca found six points, being fixed | worker | - | claude/T-028-frame-player | ../Gacha-RPG-T-028 |
+| T-028 approved (PR 79, d17e02f), merging | - | - | claude/T-028-frame-player | ../Gacha-RPG-T-028 |
 | T-059 public matchmaking, second part (migration 0021) | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-061 weekly raid, second part | worker | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
 | T-050: rooms are on main. Second part (events and rank XP in rooms, four fixes; PR 82, 057f797 green), fresh attack running | reviewer | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
 | T-055 part 2: story, unlocks, first session (PR 75): review of e58a418 refused, six points being fixed, then second round. Part 3 (giant drops, banners, Luck, shops, events) begun on claude/T-055-goods, goes on after | worker | - | claude/T-055-story, claude/T-055-goods | ../Gacha-RPG-T-055-story |
-| T-075 part 2 approved (PR 77, 2c848b2), in the merge queue | - | - | claude/T-075-battle | ../Gacha-RPG-T-075 |
+| T-075 parts 1 and 2 on main. Its last half (rank XP from rooms) is in PR 82 of T-050. Also: server/README lock row "A battle is won" gets rank_xp, players, energy, progress_features | - | - | - | - |
 
 ## Order into main
 

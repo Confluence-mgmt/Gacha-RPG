@@ -242,6 +242,15 @@ namespace Game.Contracts
 
         /// <summary>For the results screen: what dropped, what of it came from Luck, and the count to the guaranteed item. All of it is in Received too. Null when it was not won.</summary>
         [Key(5)] public StageLoot? Loot { get; set; }
+
+        /// <summary>The XP for the rank of the player, and the energy when there is a new rank. Null when it was not won.</summary>
+        [Key(6)] public RankEarned? Rank { get; set; }
+
+        /// <summary>
+        /// Say it on the results screen: the player had won this stage before and has not paid all of its energy now, so what was free
+        /// gave neither XP for the rank nor currency of an event (ruling R57). Drops and XP for the units it gave.
+        /// </summary>
+        [Key(7)] public bool FreeAgain { get; set; }
     }
 
     [MessagePackObject]
