@@ -299,7 +299,8 @@ namespace Game.MenuPages
             yield return Make.Part("Box", "pop-up", "middle", 60, 590, 960, 1110, e => e.Text = words.Text(_new ? TextIds.Found : TextIds.Edit));
             yield return Make.Part("GuildName", "list-row", "middle", 104, 750, 872, 150, e => (e.Icon, e.Text, e.Text2) = ("guild", _name.Text == "" ? words.Text(TextIds.Write) : _name.Text, words.Text(TextIds.GuildName)));
             // All of it can be read while it is typed, so its words stand in lines.
-            yield return Make.Part("GuildAbout", "list-row", "middle", 104, 916, 872, 374, e => e.Icon = "chat");
+            yield return Make.Part("GuildAbout", "list-row", "middle", 104, 916, 872, 374);
+            yield return Make.Part("GuildAbout/Sign", "art", "middle", 128, 1048, 110, 110, e => e.Art = "icon_chat"); // that of the row would grow with it
             yield return Make.Text("GuildAbout/Words", "middle", 256, 932, 640, 290, _about.Text == "" ? words.Text(TextIds.Write) : _about.Text, "label", "left", true);
             yield return Make.Text("GuildAbout/Name", "middle", 256, 1228, 640, 50, words.Text(TextIds.GuildAbout), "quiet");
             yield return Make.Text("Open/Words", "middle", 130, 1325, 620, 110, words.Text(TextIds.GuildLetsIn), "body", "left", true);
