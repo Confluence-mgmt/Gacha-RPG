@@ -3,10 +3,11 @@ using static Game.Server.Tests.WeeklyRaid.RaidSamples;
 
 namespace Game.Server.Tests.WeeklyRaid;
 
-public sealed class RaidRewardTests
+[Collection(ServerTests.Name)]
+public sealed partial class RaidRewardTests(PostgresFixture postgres)
 {
     private static readonly RaidBook Book = RaidSamples.Book();
-    private static readonly Guid Ann = Guid.NewGuid(), Bob = Guid.NewGuid(), Guild = Guid.NewGuid();
+    private static readonly Guid Ann = Guid.NewGuid(), Bob = Guid.NewGuid();
     private static readonly RaidState New = RaidState.New(Ann, Monday);
 
     /// <summary>
@@ -86,14 +87,14 @@ public sealed class RaidRewardTests
     [Fact]
     public void DisconnectTable()
     {
-        var begun = Did(Book.Begin(Guid.NewGuid(), "wyrm_5", [new(Ann, true, Guild), new(Bob, true, Guild)], Start));
+        var begun = Did(Book.Begin(Guid.NewGuid(), "wyrm_5", [Ann, Bob], Start));
         var (host, guest) = (begun.Entries[0], begun.Entries[1]);
 
         // Left on purpose, whatever was done before: nothing, and no full win is used up. It is over for this player all the same.
         foreach (var acted in new[] { true, false }) Nothing(host, Won(left: true, acted));
         // The host left. For the guest nothing is different.
         var end = Did(Book.End(RaidState.New(Bob, Monday), guest, Won(), NoDice));
-        Assert.Equal((true, "wyrm_frame", Guild), (end.IsFull, end.Frame, end.CountsFor));
+        Assert.Equal((true, "wyrm_frame"), (end.IsFull, end.Frame));
         // The server restarted, or the fight was lost: nothing is given and nothing is used up.
         foreach (var outcome in new[] { RaidOutcome.Cancelled, RaidOutcome.Lost })
             foreach (var acted in new[] { true, false })
@@ -137,7 +138,7 @@ public sealed class RaidRewardTests
         {
             var end = Did(Book.End(New, entry, report, NoDice));
             Assert.Same(New, end.After);
-            Assert.Equal((false, false, null, null), (end.IsFull, end.IsHalved, end.Frame, end.CountsFor));
+            Assert.Equal((false, false, null), (end.IsFull, end.IsHalved, end.Frame));
             Assert.Empty(end.Gives);
             Assert.True(end.Entry.IsSettled);
         }
@@ -145,28 +146,15 @@ public sealed class RaidRewardTests
         static void Same(RaidEnd one, RaidEnd two)
         {
             Assert.Equal(Of(one), Of(two));
-            Assert.Equal((one.IsFull, one.IsHalved, one.Frame, one.CountsFor, one.After.Wins, one.After.Crystals), (two.IsFull, two.IsHalved, two.Frame, two.CountsFor, two.After.Wins, two.After.Crystals));
+            Assert.Equal((one.IsFull, one.IsHalved, one.Frame, one.After.Wins, one.After.Crystals), (two.IsFull, two.IsHalved, two.Frame, two.After.Wins, two.After.Crystals));
         }
     }
 
     [Fact]
-    public void GuildCount()
+    public void Once()
     {
-        // One player in a guild, one in another, one in none. What happens to them until the end is not asked.
-        Guid other = Guid.NewGuid(), third = Guid.NewGuid();
-        var begun = Did(Book.Begin(Guid.NewGuid(), "wyrm_1", [new(Ann, true, Guild), new(Bob, true, other), new(third, true, null)], Start));
-        Assert.Equal([Guild, other, null], begun.Entries.Select(entry => entry.Guild));
-        Assert.Equal([Guild, other, null], begun.Entries.Select(entry => Did(Book.End(RaidState.New(entry.Player, Monday), entry, Won(), NoDice)).CountsFor));
-
-        // After the three full ones too: it is a goal for all wins (13.6). Not a halved one, not without a win.
-        var entry = begun.Entries[0];
-        Assert.Equal(Guild, Did(Book.End(New with { Wins = 40 }, entry, Won(), NoDice)).CountsFor);
-        Assert.Equal(Guild, Did(Book.End(New, entry, Won(acted: false, idle: 2), NoDice)).CountsFor);
-        Assert.Null(Did(Book.End(New, entry, Won(acted: false, idle: 3), Always(0))).CountsFor);
-        Assert.Null(Did(Book.End(New, entry, Won(left: true), NoDice)).CountsFor);
-        Assert.Null(Did(Book.End(New, entry, new(RaidOutcome.Lost, false, true, 0), NoDice)).CountsFor);
-
-        // Once: a fight that was settled gives nothing again, also when it was settled without a reward.
+        var entry = Entry("wyrm_1");
+        // A fight that was settled gives nothing again, also when it was settled without a reward.
         foreach (var report in new[] { Won(), Won(left: true) })
         {
             var end = Did(Book.End(New, entry, report, NoDice));
@@ -232,5 +220,5 @@ public sealed class RaidRewardTests
 
     private static RaidEntry Entry(string raid, int week = 0) => Entry(raid, Book, Start.AddDays(7 * week));
 
-    private static RaidEntry Entry(string raid, RaidBook book, DateTimeOffset now) => Did(book.Begin(Guid.NewGuid(), raid, [new(Ann, true, Guild)], now)).Entries.Single();
+    private static RaidEntry Entry(string raid, RaidBook book, DateTimeOffset now) => Did(book.Begin(Guid.NewGuid(), raid, [Ann], now)).Entries.Single();
 }
