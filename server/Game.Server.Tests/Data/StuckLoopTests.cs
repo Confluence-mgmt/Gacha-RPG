@@ -23,7 +23,7 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
     [Theory]
     [InlineData(true, 0.05)]
     [InlineData(false, 0.05)]
-    [InlineData(false, 20)]
+    [InlineData(false, 120)]
     public async Task LoopsThatNeverStopKeepNothing(bool canEndSessions, double statementSeconds)
     {
         const int atOnce = 4;
@@ -67,6 +67,7 @@ public sealed class StuckLoopTests(PostgresFixture postgres) : IClassFixture<Pos
             }
             finally
             {
+                await ExecuteAsync(database, $"ALTER ROLE {role} CONNECTION LIMIT -1");
                 letGo.TrySetResult();
                 await Task.WhenAll(loops).WaitAsync(Soon);
             }
