@@ -278,6 +278,36 @@ namespace Game.MenuPages.Tests
             Assert.IsNull(social.Mine);
         }
 
+        /// <summary>200 signs, the most that the server takes, have room for capitals too and end above the buttons.</summary>
+        [Test]
+        public void TheLongestWordsOfAGuildFit()
+        {
+            static void Fits(PaperMenu menu, string words, float line, float sign, string below)
+            {
+                var (box, under) = (menu.Place(words), menu.Place(below));
+                Assert.That(box.Height, Is.GreaterThanOrEqualTo(line * (float)Math.Ceiling(200 / Math.Floor(box.Width / sign))), words);
+                Assert.That(box.Y + box.Height, Is.LessThanOrEqualTo(under.Y), words);
+            }
+            using var menu = Open("Guild", out var social);
+            var text = string.Concat(Enumerable.Repeat("We play in the evening together ", 7)).Substring(0, 200);
+            social.Found[0].About = text;
+            menu.Desk.Refresh();
+            menu.Pass(500);
+            Tap(menu, "Guild/0");
+            Assert.AreEqual(text, menu.Part("Words").Text);
+            Fits(menu, "Words", 48, 24, "Join");
+            Tap(menu, "Close");
+            var mine = SocialCalls.Guild("Night Lanterns", false, 3);
+            mine.About = text;
+            social.In(mine, GuildPlace.Leader);
+            menu.Desk.Refresh();
+            menu.Pass(500);
+            Fits(menu, "About", 41, 20, "Leave");
+            Assert.That(menu.Place("Leave").Y + menu.Place("Leave").Height, Is.LessThan(menu.Place("Person/0").Y));
+            Tap(menu, "Edit");
+            Fits(menu, "GuildAbout/Words", 41, 20, "GuildAbout/Name");
+        }
+
         [Test]
         public void InvitedMemberAndReport()
         {

@@ -296,16 +296,16 @@ namespace Game.MenuPages
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            yield return Make.Part("Box", "pop-up", "middle", 60, 600, 960, 1080, e => e.Text = words.Text(_new ? TextIds.Found : TextIds.Edit));
+            yield return Make.Part("Box", "pop-up", "middle", 60, 590, 960, 1110, e => e.Text = words.Text(_new ? TextIds.Found : TextIds.Edit));
             yield return Make.Part("GuildName", "list-row", "middle", 104, 750, 872, 150, e => (e.Icon, e.Text, e.Text2) = ("guild", _name.Text == "" ? words.Text(TextIds.Write) : _name.Text, words.Text(TextIds.GuildName)));
             // All of it can be read while it is typed, so its words stand in lines.
-            yield return Make.Part("GuildAbout", "list-row", "middle", 104, 916, 872, 344, e => e.Icon = "chat");
-            yield return Make.Text("GuildAbout/Words", "middle", 256, 932, 640, 262, _about.Text == "" ? words.Text(TextIds.Write) : _about.Text, "label", "left", true);
-            yield return Make.Text("GuildAbout/Name", "middle", 256, 1198, 640, 50, words.Text(TextIds.GuildAbout), "quiet");
-            yield return Make.Text("Open/Words", "middle", 130, 1300, 620, 110, words.Text(TextIds.GuildLetsIn), "body", "left", true);
-            yield return Make.Part("Open", "switch", "middle", 790, 1315, 180, 80, e => e.On = _open);
-            yield return Make.Part("Close", "second-button", "middle", 110, 1510, 410, 130, e => e.Text = words.Text(Menu.TextIds.Close));
-            yield return Make.Part("Send", "main-button", "middle", 560, 1510, 410, 130, e =>
+            yield return Make.Part("GuildAbout", "list-row", "middle", 104, 916, 872, 374, e => e.Icon = "chat");
+            yield return Make.Text("GuildAbout/Words", "middle", 256, 932, 640, 290, _about.Text == "" ? words.Text(TextIds.Write) : _about.Text, "label", "left", true);
+            yield return Make.Text("GuildAbout/Name", "middle", 256, 1228, 640, 50, words.Text(TextIds.GuildAbout), "quiet");
+            yield return Make.Text("Open/Words", "middle", 130, 1325, 620, 110, words.Text(TextIds.GuildLetsIn), "body", "left", true);
+            yield return Make.Part("Open", "switch", "middle", 790, 1340, 180, 80, e => e.On = _open);
+            yield return Make.Part("Close", "second-button", "middle", 110, 1540, 410, 130, e => e.Text = words.Text(Menu.TextIds.Close));
+            yield return Make.Part("Send", "main-button", "middle", 560, 1540, 410, 130, e =>
             {
                 e.Text = words.Text(_new ? TextIds.FoundYes : TextIds.Send);
                 if (_name.Text.Trim() == "") e.Tint = "off";

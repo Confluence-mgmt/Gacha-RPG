@@ -65,13 +65,16 @@ namespace Game.MenuPages.Tests
                     menu.WritePieces("Menu-" + (as_ ?? place), name);
                     while (menu.Tap("Close")) menu.Pass(500);
                 }
+                social.Found[0].About = string.Concat(Enumerable.Repeat("We play in the evening together ", 7)).Substring(0, 200);
                 foreach (var place in MenuPagesPlaces.All().Select(p => p.Id)) Show(place);
+                Show("Guild", "GuildAsk", "Guild/0");
                 Show("Friends", "Friend", "Person/0");
                 Show("Friends", "AddFriend", "Main");
                 Show("PersonalData", "Deletion", "Delete");
                 Show("PersonalData", "DeletionSure", "Delete", "Now");
                 social.In(SocialCalls.Guild("Night Lanterns", false, 3), GuildPlace.Leader, SocialCalls.Member(555555, GuildPlace.Officer), SocialCalls.Member(4242, GuildPlace.Member));
                 social.Mine!.Asking = new[] { new GuildAskingInfo { Id = Guid.NewGuid(), Tag = 777777, Rank = 20 } };
+                social.Mine!.Info.About = string.Concat(Enumerable.Repeat("We play in the evening together ", 7)).Substring(0, 200);
                 Show("Guild", "GuildMembers");
                 Show("Guild", "GuildGoal", "Lists/goal");
                 Show("Guild", "GuildEdit", "Edit");
