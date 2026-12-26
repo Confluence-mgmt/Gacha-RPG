@@ -34,7 +34,11 @@ public sealed class Seat
 
 /// <summary>Who fights whom, fixed when the countdown ends. Whatever happens in the room later does not change it.</summary>
 /// <param name="Payer">The host of this moment: pays the energy, and it is this player's Luck that counts most.</param>
-public sealed record FightOrder(Guid FightId, string Raid, Guid Payer, IReadOnlyList<Fighter> Fighters);
+public sealed record FightOrder(Guid FightId, string Raid, Guid Payer, IReadOnlyList<Fighter> Fighters)
+{
+    /// <summary>On seats that nobody has: <see cref="IRoomGroups"/>.</summary>
+    public IReadOnlyList<BorrowedFighter> Borrowed { get; init; } = [];
+}
 
 /// <param name="Units">Exactly those that come along.</param>
 public sealed record Fighter(int Seat, Guid Player, IReadOnlyList<long> Units);
@@ -44,7 +48,7 @@ public sealed record Fighter(int Seat, Guid Player, IReadOnlyList<long> Units);
 /// database and no clock, the caller says the time. Not safe for threads: whoever uses it holds its Gate.
 /// Every request gives null when it was done, or the code why not. A refused one changes nothing.
 /// </summary>
-public sealed class RaidRoom
+public sealed partial class RaidRoom
 {
     private readonly RoomRules _rules;
     private readonly List<Seat> _seats = []; // in the order in which they came
@@ -153,6 +157,7 @@ public sealed class RaidRoom
             Fight?.Leave(seat.Number);
             return Done(now);
         }
+        if (IsGathering) _gone.Add((player, true));
         // Each coming and going makes everybody look again. So nobody can do it for ever, and in the countdown only once.
         if (Phase == RoomPhase.Lobby) _leaves[player] = _leaves.GetValueOrDefault(player) + 1;
         if (Phase == RoomPhase.Countdown || _leaves.GetValueOrDefault(player) >= _rules.LeavesPerRoom) _barred.Add(player);
@@ -168,7 +173,7 @@ public sealed class RaidRoom
     public string? Remove(Guid player, Guid connection, int seat, long now)
     {
         if (RefuseGuest(player, connection) is { } no) return no;
-        if (Order is not null) return RoomsErrorCodes.Started;
+        if (Order is not null || IsGathering) return RoomsErrorCodes.Started;
         if (_seats.Find(one => one.Number == seat) is not { } other) return RoomsErrorCodes.NotInRoom;
         if (other.Player == player) return ErrorCodes.BadRequest;
         _barred.Add(other.Player);
@@ -212,7 +217,7 @@ public sealed class RaidRoom
         if (Phase == RoomPhase.Countdown)
         {
             if (ready) return null;
-            if (player != Host) return RoomsErrorCodes.Started;
+            if (player != Host || IsGathering) return RoomsErrorCodes.Started;
             BackToLobby(now);
             return Done(now);
         }
@@ -254,6 +259,7 @@ public sealed class RaidRoom
     /// </summary>
     public void Advance(long now)
     {
+        Gather(now);
         if (Phase == RoomPhase.Countdown && now >= StartsAt)
         {
             Order = new FightOrder(Guid.NewGuid(), Raid, Host,
@@ -325,7 +331,7 @@ public sealed class RaidRoom
     private string? RefuseGuest(Guid player, Guid connection) =>
         Refuse(player, connection, out _) ?? (player != Host ? RoomsErrorCodes.OnlyHost : null);
 
-    private string? RefuseOutsideLobby() => Phase == RoomPhase.Lobby ? null : RoomsErrorCodes.Started;
+    private string? RefuseOutsideLobby() => Phase == RoomPhase.Lobby && !IsGathering ? null : RoomsErrorCodes.Started;
 
     private void EndOrder()
     {

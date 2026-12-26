@@ -45,6 +45,7 @@ public sealed record PaidFight(FightOrder Order, string Stage, string ConfigHash
         Tick = Fight.Tick,
         Inputs = Inputs(0),
         Rules = [.. RaidRules],
+        Borrowed = [.. Order.Borrowed.Select(one => new RoomBorrowed { Seat = one.Seat, Tag = one.Tag })],
     };
 
     /// <summary>From this place in the log on.</summary>
