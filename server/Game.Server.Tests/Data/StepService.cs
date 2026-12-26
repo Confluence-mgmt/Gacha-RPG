@@ -62,8 +62,13 @@ public sealed class Halfway
 
     public TaskCompletionSource GoOn { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    /// <summary>Done as soon as the call is in the server, and <see cref="HungUp"/> will tell.</summary>
+    public TaskCompletionSource Arrived { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     /// <summary>Done as soon as the server knows that the phone is gone.</summary>
     public TaskCompletionSource HungUp { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task<bool> HasStarted() => Task.FromResult(Started.Task.IsCompleted);
 
     /// <summary>Instead of waiting.</summary>
     public Func<Change, Task>? Do { get; init; }
@@ -82,6 +87,7 @@ public sealed class StepService(ChangeHandler changes) : PlayerServiceBase<IStep
     {
         var halfway = Halfway.Find(request);
         await using var told = Cancel.Register(() => halfway?.HungUp.TrySetResult());
+        halfway?.Arrived.TrySetResult();
         return await ChangeAsync("Test.TwoSteps", request, change => RunAsync(change, halfway));
     }
 

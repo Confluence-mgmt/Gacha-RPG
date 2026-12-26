@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T02:11Z | T-007: Unity tests green, the scan of the report gets repaired
+Heartbeat: 2026-12-26T02:26Z | T-007 follow-up reviewed by the orchestrator: 98fe69b
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Enough to pick each one up again after a crash.
 | T-011 comfort settings | worker | - | claude/T-011-comfort | ../Gacha-RPG-T-011 |
 | T-040 one plain working look with parts, exchangeable later (R58; T-039 parked) | worker | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
 | T-020 battle on screen (built on the approved T-007) | worker | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
-| T-028 frame player and ArtLab (built on the approved T-007) | worker | - | claude/T-028-frame-player | ../Gacha-RPG-T-028 |
+| T-028 frame player and ArtLab (PR 79, dd36fca), waits for a fresh reviewer | reviewer | - | claude/T-028-frame-player | ../Gacha-RPG-T-028 |
 | T-068 (PR 57, 5802dea green, second round by the orchestrator running) | orchestrator | - | claude/T-068-limits | ../Gacha-RPG-T-068 |
 | T-050: rooms are on main. Second part (events and rank XP in rooms, four small findings) in work | worker | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
 | T-055 part 2: story, unlocks, first session (PR 75, e58a418 green, fresh strict review running). Then part 3 | reviewer | review-T-055b | claude/T-055-story | ../Gacha-RPG-T-055-story |
