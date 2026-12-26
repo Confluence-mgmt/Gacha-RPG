@@ -25,7 +25,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-017 | Auto play rules | parallel | T-002, T-003 | merged |
 | T-018 | The whole battle | serial | T-012, T-013, T-014, T-015, T-016, T-017 | merged |
 | T-019 | First fight content and balance bot | serial | T-018, T-053 | merged |
-| T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | todo |
+| T-020 | Battle on screen, placeholder shapes | serial | T-007, T-019, T-038 | in flight |
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | todo |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
 | T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | todo |
@@ -33,7 +33,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-025 | Style guide with three directions | parallel | none | parked |
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
-| T-028 | Frame player and ArtLab | parallel | T-007, T-037 | todo |
+| T-028 | Frame player and ArtLab | parallel | T-007, T-037 | in flight |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | todo |
 | T-030 | Master character: Kaeda, still | serial | T-036 | todo |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
