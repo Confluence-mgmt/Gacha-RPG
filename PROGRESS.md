@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T02:10Z | T-050: the raid rooms are on main
+Heartbeat: 2026-12-26T02:11Z | T-007: Unity tests green, the scan of the report gets repaired
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,6 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
+| T-007 follow-up: Unity tests green, but the scan for secrets stops at the play mode report (run 51881147697) | worker | - | claude/T-007-handover | ../Gacha-RPG-T-007 |
 | T-010 build info | worker | - | claude/T-010-build-info | ../Gacha-RPG-T-010 |
 | T-011 comfort settings | worker | - | claude/T-011-comfort | ../Gacha-RPG-T-011 |
 | T-040 one plain working look with parts, exchangeable later (R58; T-039 parked) | worker | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
