@@ -59,11 +59,15 @@ public sealed class ChangeDeadlineTests(PostgresFixture postgres)
         await hangs.Task.WaitAsync(Soon);
         if (hungUp) await call.HangUpAsync();
 
+        // Code that heeds its token ends at the deadline itself. Were more time to pass here, a busy machine would look like code that
+        // ignores it: a second of the server is a moment for us, and Postgres needs its own time to cancel a statement.
+        var ignores = how is Stuck.WaitsForEver or Stuck.HoldsItsThread or Stuck.InAStatementWithoutToken or Stuck.BetweenRows or Stuck.TriesAgainForEver;
+        Task<bool> EndsAsync(Func<bool> there) => ignores ? PassAsync(world, there) : Task.FromResult(there());
         world.Clock.Pass(Deadline);
-        if (hungUp) await UntilAsync(() => PassAsync(world, () => Undone(world).Any()), "the deadline ends it");
+        if (hungUp) await UntilAsync(() => EndsAsync(() => Undone(world).Any()), "the deadline ends it");
         else
         {
-            await UntilAsync(() => PassAsync(world, () => call.Answer.IsCompleted), "the deadline ends it");
+            await UntilAsync(() => EndsAsync(() => call.Answer.IsCompleted), "the deadline ends it");
             await Refusal.IsAsync(StatusCode.Unavailable, ErrorCodes.TryAgain, () => call.Answer);
         }
         Assert.StartsWith("Error Test.TwoSteps was not done after 20 seconds and is undone", Assert.Single(Undone(world)));
@@ -76,8 +80,7 @@ public sealed class ChangeDeadlineTests(PostgresFixture postgres)
         letGo.SetResult();
         Assert.NotNull(await over.Task.WaitAsync(Soon));
         Assert.Equal((12, 1L), (await world.RankAsync(), await world.RememberedAsync(request)));
-        var ignored = how is Stuck.WaitsForEver or Stuck.HoldsItsThread or Stuck.InAStatementWithoutToken or Stuck.BetweenRows or Stuck.TriesAgainForEver;
-        Assert.Equal(ignored ? 1 : 0, world.Log.Lines.Count(line => line.StartsWith("Critical The code of Test.TwoSteps does not stop", StringComparison.Ordinal)));
+        Assert.Equal(ignores ? 1 : 0, world.Log.Lines.Count(line => line.StartsWith("Critical The code of Test.TwoSteps does not stop", StringComparison.Ordinal)));
     }
 
     /// <summary>Postgres gives the number of a session that ended to a new one. Such a stranger is left alone.</summary>
