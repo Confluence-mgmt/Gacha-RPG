@@ -10,9 +10,16 @@ namespace Game.BattleView.Editor
     {
         public override void PrepareForBuild(BuildPlayerContext buildPlayerContext)
         {
-            foreach (var name in ConfigFiles.Names)
-                buildPlayerContext.AddAdditionalPathToStreamingAssets(
-                    Path.GetFullPath(Path.Combine(Application.dataPath, "../..", GameConfigText.Folder, name + ".json")), GameConfigText.Folder + "/" + name + ".json");
+            var config = Path.GetFullPath(Path.Combine(Application.dataPath, "../..", GameConfigText.Folder));
+            var names = ConfigFiles.NamesIn(config);
+            foreach (var name in names)
+                buildPlayerContext.AddAdditionalPathToStreamingAssets(Path.Combine(config, name + ".json"), GameConfigText.Folder + "/" + name + ".json");
+            // A phone cannot look into a folder. Made in Library, as BuildInfo/Editor/CommitIntoTheBuild.cs does.
+            var made = Path.GetFullPath(Path.Combine(Application.dataPath, "../Library/ConfigNames"));
+            Directory.CreateDirectory(made);
+            var list = Path.Combine(made, GameConfigText.NameList);
+            File.WriteAllText(list, string.Join("\n", names));
+            buildPlayerContext.AddAdditionalPathToStreamingAssets(list, GameConfigText.Folder + "/" + GameConfigText.NameList);
         }
     }
 }

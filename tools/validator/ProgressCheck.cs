@@ -3,6 +3,7 @@ namespace Game.Config.Validator;
 /// <summary>The story, the first session, what opens later and the daily stages: stages.json, and the ages in regions.json.</summary>
 internal sealed partial class LinkCheck
 {
+    [Check]
     private void Progress()
     {
         var story = tables.StageTable.All.Where(stage => stage.Story != null).ToList();
