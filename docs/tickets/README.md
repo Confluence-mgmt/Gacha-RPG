@@ -55,7 +55,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-047 | Drops and Luck | parallel | T-043 | merged |
 | T-048 | Energy, login rewards and missions | parallel | T-043 | merged |
 | T-049 | Economy simulator | serial | T-044, T-045, T-046, T-047, T-048, T-055 | todo |
-| T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | approved 48be028b57d516c17b7b409f05c6c4d0de40f4a6 |
+| T-050 | Raid room on the server | serial | T-047, T-048, T-052, T-065 | in flight |
 | T-051 | A thousand rooms of bots | parallel | T-050 | todo |
 | T-052 | Server checks every battle: the server half | parallel | T-018, T-043 | merged |
 | T-053 | One MessagePack for config and server | serial | T-002 | merged |
@@ -73,7 +73,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-065 | A change that has begun runs to its end | serial | T-046, T-048 | merged |
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
 | T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | merged |
-| T-068 | Limits for reading and for stuck changes | serial | T-065 | review |
+| T-068 | Limits for reading and for stuck changes | serial | T-065 | approved 56b704627b32ca749507b550cb35078029ddc4dd |
 | T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075 | todo |
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069 | todo |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |

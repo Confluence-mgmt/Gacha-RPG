@@ -42,7 +42,8 @@ namespace Game.Contracts
 
         public const string NotYourUnit = "rooms_not_your_unit";
 
-        /// <summary>The tap belongs to a moment that is too long ago. Forget it.</summary>
+        /// <summary>The tap names a tick that is too long ago, and nothing happened. Send it again with the tick on the screen by then, if the
+        /// button is still ready: IRoomHub.Tap.</summary>
         public const string InputLate = "rooms_input_late";
 
         /// <summary>The tap names a tick that the server has not played yet.</summary>
@@ -53,5 +54,23 @@ namespace Game.Contracts
 
         /// <summary>The app has other game data than this room. Load the new data, then join again.</summary>
         public const string WrongConfig = "rooms_wrong_config";
+
+        /// <summary>This kind of room is not open yet.</summary>
+        public const string KindClosed = "rooms_kind_closed";
+
+        /// <summary>There is no such raid, or not now.</summary>
+        public const string RaidClosed = "rooms_raid_closed";
+
+        /// <summary>Somebody else in the room has not unlocked this raid, or it is closed for them.</summary>
+        public const string SomebodyLocked = "rooms_somebody_locked";
+
+        /// <summary>Somebody in the room is still in another fight, for example one that was cut off. Try again in a minute.</summary>
+        public const string SomebodyBusy = "rooms_somebody_busy";
+
+        /// <summary>The server is being replaced. Connect again, and to a new one.</summary>
+        public const string ServerStops = "rooms_server_stops";
+
+        /// <summary>A fault of ours has ended the fight or the room. It cost nobody anything.</summary>
+        public const string Broken = "rooms_broken";
     }
 }

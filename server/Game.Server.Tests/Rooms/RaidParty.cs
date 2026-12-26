@@ -1,8 +1,9 @@
+using Game.Server.Rooms;
 using Game.Sim.FromConfig;
 
-namespace Game.Server.Rooms;
+namespace Game.Server.Tests.Rooms;
 
-public static class RaidParty
+internal static class RaidParty
 {
     /// <summary>The four units of a raid with their seats, for SetupFromConfig.Make. By seat, then in the order the player chose.</summary>
     /// <param name="units">

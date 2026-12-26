@@ -29,4 +29,4 @@
 
 **Must-hold:** none
 
-**Notes:** `SummonService.Pull` must ask the switch `NeedPullAsync`: check it is on main, else add it here with a test. Everything of value is decided by the server; the screen asks and shows (law 1). Words only from `/strings`. A feature that is switched off or not unlocked says so in the words of the server. A thing of the recording that we do not have gets no button, its place stays free.
+**Notes:** On the banner page `FigureView` would lie behind the page: use `ActionPlayer` with `SpriteOf` (T-028, README there). `SummonService.Pull` must ask the switch `NeedPullAsync`: check it is on main, else add it here with a test. Everything of value is decided by the server; the screen asks and shows (law 1). Words only from `/strings`. A feature that is switched off or not unlocked says so in the words of the server. A thing of the recording that we do not have gets no button, its place stays free.
