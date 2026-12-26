@@ -1,13 +1,11 @@
 using System;
 using System.Collections;
-using System.IO;
 using System.Linq;
 using Game.App;
 using Game.UiKit.ArtLab;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -17,42 +15,35 @@ namespace Game.UiKit.Tests
     /// <summary>
     /// Needs Unity: play mode. Puts up every page of the gallery and the sample screens on three kinds of glass and writes them down
     /// for tools/ui, into client/Build/captures. A machine that cannot draw (-nographics) still proves that they are built and
-    /// where everything is, and writes layout.json alone.
+    /// where everything is, and writes no pictures. How another screen gets its pictures: Captures.
     /// </summary>
     public sealed class ScreenshotTests
     {
-        private static readonly (string Name, int Width, int Height, int Below, int Above)[] Glasses =
-        {
-            ("tall", 1080, 2340, 100, 140),
-            ("small", 1080, 1920, 24, 48),
-            ("tablet", 1440, 1920, 24, 48),
-        };
-
-        private static bool CanDraw => SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
+        private static (string Name, int Width, int Height, int Below, int Above)[] Glasses => TestGlass.All;
 
         [TearDown]
         public void RealPhoneAgain() => SafeArea.Phone = null;
 
-        [UnityTest]
-        public IEnumerator Gallery()
+        /// <summary>One test for each glass: Unity gives a test three minutes.</summary>
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator Gallery([Values(0, 1, 2)] int which)
         {
-            foreach (var glass in Glasses)
+            Captures.MustDrawWhereAsked();
+            var glass = Glasses[which];
+            var lab = new Lab(glass);
+            yield return lab.Start();
+            foreach (var page in GalleryFeature.Pages())
             {
-                var lab = new Lab(glass);
-                yield return lab.Start();
-                foreach (var page in GalleryFeature.Pages())
-                {
-                    yield return lab.Open(page, GalleryFeature.SystemOf(page), Look.Plain);
-                    var layout = JObject.Parse(lab.Screen.Describe(null, null));
-                    Assert.AreEqual(glass.Width, (float)layout["canvas"]![0]!, 1f, glass.Name);
-                    Assert.AreEqual(glass.Height, (float)layout["canvas"]![1]!, 1f, glass.Name);
-                    Assert.AreEqual(glass.Above, (float)layout["safe"]![1]!, 1f, glass.Name);
-                    foreach (var word in layout["elements"]!.Where(e => (string)e["kind"]! == "text"))
-                        Assert.IsNotEmpty(word["lines"]!, page.Name + ": no ink: " + word["id"]);
-                    yield return Write(lab, Path.Combine("Build", "captures", page.Name, glass.Name + "-normal"));
-                }
-                lab.End();
+                yield return lab.Open(page, GalleryFeature.SystemOf(page), Look.Plain);
+                var layout = JObject.Parse(lab.Screen.Describe(null, null));
+                Assert.AreEqual(glass.Width, (float)layout["canvas"]![0]!, 1f, glass.Name);
+                Assert.AreEqual(glass.Height, (float)layout["canvas"]![1]!, 1f, glass.Name);
+                Assert.AreEqual(glass.Above, (float)layout["safe"]![1]!, 1f, glass.Name);
+                foreach (var word in layout["elements"]!.Where(e => (string)e["kind"]! == "text"))
+                    Assert.IsNotEmpty(word["lines"]!, page.Name + ": no ink: " + word["id"]);
+                yield return lab.Save(page.Name);
             }
+            lab.End();
         }
 
         /// <summary>The same page in both UI systems and in another look: the same parts in the same places.</summary>
@@ -71,7 +62,6 @@ namespace Game.UiKit.Tests
                         var places = JObject.Parse(lab.Screen.Describe(null, null))["elements"]!.Select(e => e["id"] + " " + e["rect"]).ToArray();
                         if (before != null) CollectionAssert.AreEqual(before, places, page.Name + " " + system + " " + look);
                         before = places;
-                        if (look == "Tiny" && CanDraw) yield return Write(lab, Path.Combine("Build", "captures-tiny", page.Name + "-" + system, "tall-normal"));
                     }
             }
             lab.End();
@@ -178,31 +168,12 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(DisplayStyle.Flex, door.resolvedStyle.display);
         }
 
-        private static IEnumerator Write(Lab lab, string folder)
-        {
-            Directory.CreateDirectory(folder);
-            byte[]? picture = null, bare = null;
-            if (CanDraw)
-            {
-                yield return lab.Picture(p => picture = p);
-                lab.Screen.ShowWords(false);
-                yield return lab.Picture(p => bare = p);
-                lab.Screen.ShowWords(true);
-                CollectionAssert.AreNotEqual(picture, bare, "the words did not go");
-                File.WriteAllBytes(Path.Combine(folder, "picture.png"), picture!);
-                File.WriteAllBytes(Path.Combine(folder, "bare.png"), bare!);
-            }
-            File.WriteAllText(Path.Combine(folder, "layout.json"), lab.Screen.Describe(picture, bare));
-        }
-
         /// <summary>The lab scene, drawn into a picture of the size of a phone and not into a window.</summary>
         private sealed class Lab
         {
             private readonly (string Name, int Width, int Height, int Below, int Above) _glass;
             private SceneFrame _frame = null!;
-            private RenderTexture _target = null!;
-            private RenderTexture _menu = null!;
-            private KitSystem _system;
+            private TestGlass _paper = null!;
 
             public Lab((string, int, int, int, int) glass) => _glass = glass;
 
@@ -210,27 +181,12 @@ namespace Game.UiKit.Tests
 
             public IEnumerator Start()
             {
-                SafeArea.Phone = () => (new Rect(0, _glass.Below, _glass.Width, _glass.Height - _glass.Below - _glass.Above), new Vector2Int(_glass.Width, _glass.Height));
+                TestGlass.Phone(_glass);
                 yield return SceneManager.LoadSceneAsync(SceneNames.ArtLab, LoadSceneMode.Single);
                 yield return null;
                 _frame = UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single();
                 GalleryFeature.MakeRoom(_frame);
-                _target = new RenderTexture(_glass.Width, _glass.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-                _target.Create();
-                // An overlay canvas draws only to the window. In front of the camera it draws where the camera draws.
-                _frame.Camera.targetTexture = _target;
-                var canvas = _frame.Safe.GetComponentInParent<Canvas>().rootCanvas;
-                canvas.renderMode = RenderMode.ScreenSpaceCamera;
-                canvas.worldCamera = _frame.Camera;
-                canvas.planeDistance = 5;
-                _ = _frame.Menu;
-                var panel = UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None).Single().panelSettings;
-                // Its own picture: Unity draws such a panel before the camera, which would wipe it away again.
-                _menu = new RenderTexture(_target.descriptor);
-                _menu.Create();
-                panel.clearColor = true;
-                panel.colorClearValue = Color.black;
-                panel.targetTexture = _menu;
+                _paper = new TestGlass(_frame, _glass);
                 for (var i = 0; i < 3; i++) yield return null;
             }
 
@@ -238,7 +194,6 @@ namespace Game.UiKit.Tests
             {
                 if (Screen != null) UnityEngine.Object.Destroy(Screen.gameObject);
                 yield return null;
-                _system = system;
                 Screen = KitScreen.Open(_frame, page, system, look: look);
                 for (var i = 0; i < 20 && !Screen.Ready; i++) yield return null;
                 Assert.IsTrue(Screen.Ready, page.Name + " was not built");
@@ -252,29 +207,9 @@ namespace Game.UiKit.Tests
                 ? _frame.Menu.Q("UiKit").Children().Select(c => c.name).ToArray()
                 : _frame.Safe.Find("UiKit").Cast<Transform>().Select(c => c.name).ToArray();
 
-            public IEnumerator Picture(Action<byte[]> done)
-            {
-                // One frame that lays out, one that draws what was laid out. Not WaitForEndOfFrame: it never comes with -batchmode.
-                for (var i = 0; i < 3; i++) yield return null;
-                if (_system == KitSystem.Battle) _frame.Camera.Render();
-                var before = RenderTexture.active;
-                RenderTexture.active = _system == KitSystem.Menu ? _menu : _target;
-                var copy = new Texture2D(_glass.Width, _glass.Height, TextureFormat.RGB24, false);
-                copy.ReadPixels(new Rect(0, 0, _glass.Width, _glass.Height), 0, 0);
-                copy.Apply();
-                RenderTexture.active = before;
-                done(copy.EncodeToPNG());
-                UnityEngine.Object.Destroy(copy);
-            }
+            public IEnumerator Save(string name) => Captures.Save(_paper, name, _glass.Name, "normal", "[]");
 
-            public void End()
-            {
-                _frame.Camera.targetTexture = null;
-                foreach (var document in UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)) document.panelSettings.targetTexture = null;
-                UnityEngine.Object.Destroy(_menu);
-                _target.Release();
-                UnityEngine.Object.Destroy(_target);
-            }
+            public void End() => _paper.End();
         }
     }
 }

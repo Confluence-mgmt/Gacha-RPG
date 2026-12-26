@@ -28,3 +28,20 @@ screen.Change("Quests", e => e.State = State.Loading);
 - **See it without Unity**: `dotnet test client/Dotnet/Tests --filter FullyQualifiedName~UiKit` writes the pieces, then
   `node Preview~/preview.mjs shots [folder]` draws every page with a browser, and `tools/ui` can check that folder. It is the same
   layout and the same pictures, but not Unity's own drawing.
+
+## Pictures: one line for each screen
+
+Unity draws every registered screen after each merge, on three sizes, for `tools/ui` and for people (`client/README.md`, "Pictures of every screen"). In
+the tests of your own feature, with `"Game.UiKit.Tests"` in their asmdef, and in no shared file:
+
+```csharp
+[UnityTest, Category(Captures.Category)] public IEnumerator HomePicture() => Captures.Of("home", OpenHome);
+```
+
+- `OpenHome` is your `IEnumerator`: it loads the scene and ends when the screen stands. It is called once for each size, and the size of the
+  phone is set before. Wait with an end, never `while (!ready)`: a test has three minutes.
+- All `KitScreen`s of the scene are found, brought to rest and measured together. What moves by itself, such as a fight, you hold still.
+- Another state: a second line with the same name and `state: "loading"`, `"empty"`, `"error"` or `"locked"`.
+- `exceptions:` is the list of `captures.json` in `tools/ui/README.md`, each with its reason.
+- A scene without a `KitScreen` gets its picture too, but nobody measures it. The example is `BattleView/Tests/BattleSceneTests.cs`.
+- Made-up players only. Everybody can download the pictures.

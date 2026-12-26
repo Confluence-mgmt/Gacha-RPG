@@ -35,6 +35,9 @@ namespace Game.UiKit
         /// <summary>While this is on, no time passes here: picture.png and bare.png of a capture show the very same moment.</summary>
         internal bool Frozen { get; set; }
 
+        /// <summary>For captures: the menus lie over the battle.</summary>
+        internal KitSystem DrawnBy => _system;
+
         /// <summary>Milliseconds on the clock of this screen.</summary>
         internal float Now
         {
