@@ -72,6 +72,12 @@ public class RaidConfigTests
         Assert.Contains(Check(more), p => p is { File: "raids", Id: "dawn_herald" } && p.Reason.Contains("together take 5001 away, more than mostCutBp 5000", StringComparison.Ordinal));
     }
 
+    /// <summary>What the code of the sim refuses is said here with the name of the rule, not when the first room starts.</summary>
+    [Fact]
+    public void ARuleThatTheSimCannotMakeIsNamed() =>
+        Assert.Contains(Check(Sample.Change(Sample.Shipped, "effects", r => ((JObject)Of(r, "effects", "wr_cracks")).Remove("element"))),
+            p => p is { File: "raids", Id: "cracks" } && p.Reason.Contains("it needs \"element\"", StringComparison.Ordinal));
+
     [Fact]
     public void ItsUnlockAndItsNumbersBelongTogether()
     {
