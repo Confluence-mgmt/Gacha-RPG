@@ -30,6 +30,12 @@ namespace Game.BattleView.Tests
             Assert.AreEqual("u01", fight.Figures[0].Id);
             Assert.AreEqual("en_fire_giant_advanced", fight.Figures.Single(f => f.IsGiant).Id);
             foreach (var figure in fight.Figures.Take(4)) Assert.IsNotNull(figure.Unit.Config.ActionIn(ActionSlot.Equip3), figure.Id + " wears three items");
+            foreach (var unit in FightOrder.Test(Shipped.Value, 1).Party)
+            {
+                var worn = unit.Equipment.Select(id => Shipped.Value.Tables.EquipmentTable.FindById(id!).Stats).ToArray();
+                var own = Shipped.Value.Tables.UnitTable.FindById(unit.UnitId).Stats90;
+                Assert.AreEqual((own.Hp + worn.Sum(w => w.Hp), own.Atk + worn.Sum(w => w.Atk), own.Def + worn.Sum(w => w.Def)), (unit.MaxHealth, unit.Attack, unit.Defense), unit.UnitId);
+            }
             PlayToTheEnd(fight);
             Assert.AreEqual(BattleOutcome.Victory, fight.State.Outcome, "somebody who looks for the first time should see it won");
             Assert.AreEqual(2, fight.State.Wave);
@@ -331,6 +337,7 @@ namespace Game.BattleView.Tests
             for (; fight.Moment.Kind != MomentKind.None; pictures++)
             {
                 Assert.AreEqual(0, fight.State.Tick);
+                Assert.Less(pictures, 200, "it never ends");
                 fight.Pass(Picture);
             }
             Assert.AreEqual(1.4f, pictures * Picture, 0.05f);
@@ -392,8 +399,8 @@ namespace Game.BattleView.Tests
         {
             var names = Enum.GetValues(typeof(Pose)).Cast<Pose>().Select(Poses.Name).ToArray();
             Assert.AreEqual(new[] { "idle", "move", "basic_1", "basic_2", "basic_3", "skill", "arts", "true_arts", "super_arts", "hit", "guard", "victory", "ko" }, names);
-            Assert.AreEqual(15, Poses.Ticks(Pose.Basic1), 0.001f, "12 pictures at 24 a second");
-            Assert.AreEqual(45, Poses.Ticks(Pose.TrueArts), 0.001f);
+            var pictures = new[] { 24, 16, 12, 12, 12, 20, 30, 36, 36, 6, 8, 24, 16 }; // spec 15.6, 24 a second
+            Assert.That(Enum.GetValues(typeof(Pose)).Cast<Pose>().Select(Poses.Ticks).ToArray(), Is.EqualTo(pictures.Select(p => p / 24f * 30).ToArray()).Within(0.001f));
             Assert.AreEqual(new[] { Pose.Basic1, Pose.Basic2, Pose.Basic3, Pose.Basic1 }, Enumerable.Range(0, 4).Select(i => Poses.Of(ActionSlot.Basic, i)));
             Assert.AreEqual(Pose.SuperArts, Poses.Of(ActionSlot.SuperArts, 0));
         }
