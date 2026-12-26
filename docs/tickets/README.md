@@ -16,7 +16,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
 | T-010 | Agent test A: build info panel | parallel | T-007 | approved 6a912a958926c557c3a72b472e71fc5f07493c41 |
-| T-011 | Agent test B: comfort settings | parallel | T-007 | approved f263bc0cb8d71d055756433471f679cfc6e9c90e |
+| T-011 | Agent test B: comfort settings | parallel | T-007 | merged |
 | T-012 | Movement and reach | parallel | T-002, T-003 | merged |
 | T-013 | Damage, critical and elements | parallel | T-002, T-003 | merged |
 | T-014 | Gauge and yellow orbs | parallel | T-002, T-003 | merged |
@@ -64,7 +64,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-056 | Friends and guilds | parallel | T-043 | merged |
 | T-057 | Arena on the server | parallel | T-052 | merged |
 | T-058 | Stages, unlocks and the first session | parallel | T-046, T-052 | merged |
-| T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | todo |
+| T-059 | Public raid matchmaking | parallel | T-050, T-056, T-062 | in flight |
 | T-060 | Shops and events | parallel | T-043, T-048 | merged |
 | T-061 | Weekly Raid | parallel | T-050, T-056 | in flight |
 | T-062 | Age band, regions, export and deletion | parallel | T-043 | merged |
@@ -80,7 +80,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
-| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | in flight |
+| T-075 | Players go up a rank | serial | T-050, T-055, T-067 | approved 2c848b2783105efd199f0b89da3a650ca160a3a8 |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | todo |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | todo |
@@ -88,3 +88,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-080 | Summon | parallel | T-028, T-077 | todo |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | todo |
 | T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-077, T-078 | todo |
+| T-083 | Real pictures out of Unity | serial | T-040 | todo |
