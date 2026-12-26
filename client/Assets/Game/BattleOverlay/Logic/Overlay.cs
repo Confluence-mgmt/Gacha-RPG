@@ -219,7 +219,7 @@ namespace Game.BattleOverlay
             foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
             // The recording counts through cut-ins. Only what the player stops himself stops it.
             var burns = (Fight.Clock.Holds & (Hold.Player | Hold.Reading)) != 0 ? 0 : seconds;
-            for (var i = 0; i < _cards.Length; i++) _cards[i].Draw(seconds, burns, _now, Hands, Gestures, i, tick, Calm);
+            for (var i = 0; i < _cards.Length; i++) _cards[i].Draw(seconds, burns, _now, Hands, Gestures, i, tick, Calm, Fight.Flashes);
             for (var i = 0; i < _items.Length; i++) _items[i]?.Draw(seconds, Hands, Gestures, new TouchPlace(PlaceKind.Item, i % _mine.Length, i / _mine.Length), tick);
             Buttons();
             DrawEnd();
@@ -292,7 +292,7 @@ namespace Game.BattleOverlay
                 if (_gifted[figure.Unit.Index]) gifted++;
             if (gifted < AllFrom || Fight.State.Tick <= 1) return;
             _glowSince = 0;
-            _glowShines = Calm < 1 || !Fight.Flashes.Ask() ? NoFlash : 1; // too faint to be a flash, and still to be seen
+            _glowAsks = true; // when it is drawn: a hit of the same tick asks first
         }
 
         private void Press(FightButton button)
@@ -439,7 +439,7 @@ namespace Game.BattleOverlay
         }
 
         private int _saidWave;
-        private bool _wasBlack;
+        private bool _wasBlack, _glowAsks;
         private float _glowShines = 1;
 
         private Box Stop(int wave, int waves) => new Box(_wayLine.Right - (waves < 2 ? 0 : _wayLine.Width * wave / (waves - 1)) - 17, _wayLine.MiddleY - 17, 34, 34);
@@ -492,6 +492,8 @@ namespace Game.BattleOverlay
                 _ringSince[i] += seconds;
             }
 
+            if (_glowAsks) _glowShines = Calm < 1 || !Fight.Flashes.Ask() ? NoFlash : 1; // too faint to be a flash, and still to be seen
+            _glowAsks = false;
             _glow.On = _glowSince < GlowSeconds;
             if (_glow.On)
             {

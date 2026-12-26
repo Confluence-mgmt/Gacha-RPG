@@ -7,6 +7,8 @@ using Game.BattleOverlay;
 using Game.BattleView;
 using Game.Boot;
 using Game.Comfort;
+using Game.Effects;
+using Game.FramePlayer;
 using Game.UiKit;
 using UnityEngine;
 
@@ -25,9 +27,12 @@ namespace Game.Impact
         private Dictionary<string, Color> _colors = null!;
         private ImpactPictures? _pictures;
         private FieldPainter? _field;
+        private EffectPainter? _effects;
         private CutInPainter? _cutIn;
         private Speaker? _speaker;
         private FieldLayout? _fitted;
+        private Beside _beside = null!;
+        private Action _step = null!; // kept, for each picture would make a new one
 
         /// <summary>Null until the fight is loaded.</summary>
         internal ImpactShow? Show { get; private set; }
@@ -40,13 +45,18 @@ namespace Game.Impact
         /// <summary>For the test of a start that fails.</summary>
         internal static Action? Making { get; set; }
 
+        /// <summary>For the test of one that fails in the middle of a fight.</summary>
+        internal Action? Stepping { get; set; }
+
         internal async void Begin(SceneFrame frame)
         {
             try
             {
                 _frame = frame;
                 _screen = frame.GetComponent<BattleScreen>();
-                var making = Task.Run(() => (Pictures: ImpactPictures.PaintAll(), Waves: Speaker.MakeAll()));
+                _step = Step;
+                _beside = new Beside(Say, StopShow, DropPainters, DropPictures, PlainAgain);
+                var making = Task.Run(() => (Pictures: ImpactPictures.PaintAll(), Waves: Speaker.MakeAll(), Atlas: EffectAtlas.Paint()));
                 var texts = await GameTexts.LoadAsync();
                 var config = await GameConfigText.LoadAsync();
                 var made = await making;
@@ -54,7 +64,7 @@ namespace Game.Impact
                 _screen.WhenReady(() =>
                 {
                     // BattleScreen calls this in the middle of its own start, and the overlay after it: nothing may come out of here.
-                    if (this != null) Beside.TryMake(Make, TakeBack, Say);
+                    if (this != null) _beside.Try(Make);
                 });
 
                 void Make()
@@ -62,9 +72,12 @@ namespace Game.Impact
                     _art = KitArt.All.Rent(Look.Plain);
                     _words = new FightWords(texts, config);
                     _pictures = new ImpactPictures(made.Pictures);
-                    Show = new ImpactShow(_screen.Fight!, rules, config.Combat.CutIn, ImpactFeature.CutIns);
+                    var fight = _screen.Fight!;
+                    var effects = new EffectShow(fight, new EffectBook(fight, id => BattleLooks.Art == null ? null : UnitLibrary.Load(id)?.Figure, EffectPainter.StandIn, text => Debug.LogWarning("Effects: " + text, this)));
+                    Show = new ImpactShow(fight, rules, config.Combat.CutIn, ImpactFeature.CutIns, effects: effects);
                     _colors = ImpactRows.Tints.ToDictionary(tint => tint, _art.Color);
                     _field = new FieldPainter(_screen.Field!, _pictures, _colors, Show.Field);
+                    _effects = new EffectPainter(_screen.Field!, made.Atlas, element => _art.Color(ImpactRows.TintOf(element)), effects);
                     _speaker = new Speaker(frame, made.Waves);
                     Making?.Invoke();
                     _screen.HidePlainHits();
@@ -75,19 +88,26 @@ namespace Game.Impact
 
         private void Update()
         {
-            if (Show == null || _screen.Layout is not { } layout) return;
-            if (!ReferenceEquals(layout, _fitted)) Show.Fit(_fitted = layout);
-            (Show.ReducedFlashes, Show.ReducedShake) = (GameComfort.Settings.ReducedFlashes, GameComfort.Settings.ReducedShake);
-            Show.Draw(Frozen ? 0 : Time.unscaledDeltaTime);
-            _field!.Paint(Show, layout);
-            _speaker!.Play(Show, GameComfort.Settings.EffectsVolume / (float)ComfortSettings.LoudestVolume);
+            if (Show != null && _screen.Layout != null) _beside.Try(_step);
+        }
+
+        private void Step()
+        {
+            var (show, layout) = (Show!, _screen.Layout!);
+            if (!ReferenceEquals(layout, _fitted)) show.Fit(_fitted = layout);
+            (show.ReducedFlashes, show.ReducedShake) = (GameComfort.Settings.ReducedFlashes, GameComfort.Settings.ReducedShake);
+            show.Draw(Frozen ? 0 : Time.unscaledDeltaTime);
+            _field!.Paint(show, layout);
+            _effects!.Paint(layout);
+            _speaker!.Play(show, GameComfort.Settings.EffectsVolume / (float)ComfortSettings.LoudestVolume);
+            Stepping?.Invoke();
             if (_cutIn == null)
             {
                 if (_overlay == null) _overlay = _frame.GetComponent<OverlayScreen>();
                 if (_overlay == null || _overlay.OverTheField == null) return;
-                if (!Beside.TryMake(() => _cutIn = new CutInPainter(_overlay.OverTheField, _pictures!, _art!, _colors, _words, _screen.Fight!, Show.Over), TakeBack, Say)) return;
+                _cutIn = new CutInPainter(_overlay.OverTheField, _pictures!, _art!, _colors, _words, _screen.Fight!, show.Over);
             }
-            _cutIn!.Paint(Show);
+            _cutIn.Paint(show);
         }
 
         private void OnApplicationPause(bool paused)
@@ -95,21 +115,38 @@ namespace Game.Impact
             if (paused && Show != null) Show.Seen.Save();
         }
 
-        private void OnDestroy() => TakeBack();
+        private void OnDestroy() => _beside?.End();
 
-        /// <summary>Also when only half of it is there.</summary>
-        private void TakeBack()
+        // Taken back one after the other, also when only half of it is there.
+
+        private void StopShow()
         {
             var show = Show;
             Show = null;
             show?.Stop(); // it lets go of the clock
-            _field?.Dispose(); // what shows a picture goes before the picture
+            show?.Seen.Save();
+        }
+
+        /// <summary>What shows a picture goes before the picture.</summary>
+        private void DropPainters()
+        {
+            _field?.Dispose();
+            _effects?.Dispose();
             _cutIn?.Dispose();
             _speaker?.Dispose();
+            (_field, _effects, _cutIn, _speaker) = (null, null, null, null);
+        }
+
+        private void DropPictures()
+        {
             _pictures?.Dispose();
             if (_art != null) KitArt.All.Return(Look.Plain);
-            (_field, _cutIn, _speaker, _pictures, _art) = (null, null, null, null, null);
-            show?.Seen.Save();
+            (_pictures, _art) = (null, null);
+        }
+
+        private void PlainAgain()
+        {
+            if (_screen != null) _screen.ShowPlainHits();
         }
 
         private void Say(Exception e) => Debug.LogException(e, this);

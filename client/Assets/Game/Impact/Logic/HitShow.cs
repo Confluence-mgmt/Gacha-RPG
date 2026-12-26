@@ -52,7 +52,9 @@ namespace Game.Impact
 
         /// <param name="flashes">The guard allows it.</param>
         /// <param name="shines">It also allows light over the whole field.</param>
-        public void Strike(StrikeKind kind, StrikeRules row, int source, int target, Element element, bool flashes, bool shines, double now, FieldLayout layout)
+        /// <param name="sparks">Not when an effect brings its own.</param>
+        /// <param name="floor">The same for the light on the floor.</param>
+        public void Strike(StrikeKind kind, StrikeRules row, int source, int target, Element element, bool flashes, bool shines, bool sparks, bool floor, double now, FieldLayout layout)
         {
             var time = _fight.Clock.Time;
             if (kind == StrikeKind.Last)
@@ -73,8 +75,8 @@ namespace Game.Impact
             (FocusX, FocusY) = (place.X, middle);
             if (row.PushSize > 0) (_push[target], _pushedAt[target]) = (figure.IsEnemy ? -row.PushSize : row.PushSize, time + (row.FreezeMs / TickMs));
             if (flashes && row.FlashSize > 0) Next(_bursts, ref _nextBurst) = new Lit { X = place.X, Y = middle, Size = row.FlashSize, At = now, Lasts = row.FlashMs / 1000f, Turn = _dice.Between(0, 40), Tint = Light };
-            if (row.FloorMs > 0) Next(_floors, ref _nextFloor) = new Lit { X = place.X, Y = place.FeetY, Size = place.Width * 2.2f, At = time, Lasts = row.FloorMs / TickMs, Tint = TintOf(element) };
-            var count = row.SparksMin + (int)(_dice.Next() * (row.SparksMax - row.SparksMin + 1));
+            if (floor && row.FloorMs > 0) Next(_floors, ref _nextFloor) = new Lit { X = place.X, Y = place.FeetY, Size = place.Width * 2.2f, At = time, Lasts = row.FloorMs / TickMs, Tint = TintOf(element) };
+            var count = sparks ? row.SparksMin + (int)(_dice.Next() * (row.SparksMax - row.SparksMin + 1)) : 0;
             for (var i = 0; i < count; i++)
             {
                 var way = _dice.Between(0, 2 * (float)Math.PI);
@@ -160,6 +162,16 @@ namespace Game.Impact
                 var shard = _shards[i];
                 Put(ref piece, ImpactPicture.Shard, shard.X + (shard.Right * t), shard.Y - (shard.Up * t) + (1500 * t * t), shard.Size, shard.Size, shard.Turn + (shard.Spin * t), 1 - Part((t / ShardSeconds * 2) - 1), "skill");
             }
+        }
+
+        /// <summary>The glass has another size, and every place in it other numbers.</summary>
+        public void Move(FieldLayout from, FieldLayout to)
+        {
+            for (var i = 0; i < MostBursts; i++) (_bursts[i].X, _bursts[i].Y) = to.From(from, _bursts[i].X, _bursts[i].Y);
+            for (var i = 0; i < MostFloors; i++) (_floors[i].X, _floors[i].Y) = to.From(from, _floors[i].X, _floors[i].Y);
+            for (var i = 0; i < MostSparks; i++) (_sparks[i].X, _sparks[i].Y) = to.From(from, _sparks[i].X, _sparks[i].Y);
+            for (var i = 0; i < Shards; i++) (_shards[i].X, _shards[i].Y) = to.From(from, _shards[i].X, _shards[i].Y);
+            (FocusX, FocusY) = to.From(from, FocusX, FocusY);
         }
 
         /// <summary>What covers the whole field. It gives way when there would be too much of it.</summary>

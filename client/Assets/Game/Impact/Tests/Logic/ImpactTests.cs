@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Game.BattleView;
 using Game.Config;
+using Game.Effects;
 using Game.Sim;
 using NUnit.Framework;
 using ActionSlot = Game.Sim.ActionSlot;
@@ -108,6 +109,31 @@ namespace Game.Impact.Tests
             }
             CollectionAssert.AreEquivalent(Kinds, seen, "each kind was there");
             Assert.Greater(bigAttacks, 0, "the big attack of a boss counts as one of the strongest");
+        }
+
+        /// <summary>On each glass, and also when the glass gets its size only after the hit, as in the pictures that Unity makes of it.</summary>
+        [Test]
+        public void AHitStandsOnItsTarget([Values(0, 1, 2)] int glass, [Values] bool isResized, [Values] bool isOnEnemy)
+        {
+            var fight = Fights.Start(1);
+            var layout = new Desk(fight, glass).Field;
+            var rules = fight.Rules.Movement;
+            var effects = Attacks.Of(fight);
+            var show = new ImpactShow(fight, Rules, Lengths, new SeenCutIns(null, _ => { }), effects: effects);
+            show.Fit(isResized ? new FieldLayout(2637, 1841, 0, rules.FieldWidthMilli, rules.FieldDepthMilli) : layout);
+            var target = fight.Figures.First(f => f.Unit.Present && f.IsEnemy == isOnEnemy);
+            var from = fight.Figures.First(f => f.Unit.Present && f.IsEnemy != isOnEnemy).Unit.Index;
+            show.Strike(StrikeKind.Arts, from, target.Unit.Index, Element.Fire);
+            effects.Hit(from, target.Unit.Index, ActionSlot.Arts, 0, true, true, false, fight.Clock.Time);
+            show.Fit(layout);
+            show.Draw(Stage.Picture);
+            var place = fight.Place(layout, target);
+            bool IsOn(float x, float y) => Math.Abs(x - place.X) < 2 && y < place.FeetY && y > place.HeadY;
+            Assert.IsTrue(show.Field.Any(p => p.Picture == ImpactPicture.Burst && p.Alpha > 0 && IsOn(p.X, p.Y)), "the star");
+            Assert.IsFalse(show.Field.Any(p => p.Picture == ImpactPicture.Burst && p.Alpha > 0 && !IsOn(p.X, p.Y)), "a star elsewhere");
+            Assert.IsTrue(show.Field.Any(p => p.Picture == ImpactPicture.Glow && p.Alpha > 0 && Math.Abs(p.X - place.X) < 2 && Math.Abs(p.Y - place.FeetY) < 2), "the light on the floor");
+            var sheet = effects.Over;
+            Assert.IsTrue(Enumerable.Range(0, sheet.Count).Any(i => sheet.Quads[i].Layer == EffectLayer.Impact && IsOn(sheet.Quads[i].X, sheet.Quads[i].Y)), "the effect of the element");
         }
 
         [Test]
@@ -433,23 +459,27 @@ namespace Game.Impact.Tests
 
         /// <summary>With the words of the overlay, at both speeds, with and without less light, on a dark and on a bright ground.</summary>
         [Test, Combinatorial]
-        public void OneLimitForTheWholeScreen([Values("alone", "alone at 2x", "together")] string how, [Values] bool isCalm, [Values] bool isBright)
+        public void OneLimitForTheWholeScreen([Values("alone", "alone at 2x", "together")] string how, [Values] bool isCalm)
         {
             var isTogether = how == "together";
             var words = 0;
+            var grounds = new float?[] { null, .45f };
             foreach (var seed in new ulong[] { 1, 2, 3, 4, 15 }) // 15: many short cut-ins, one after the other
             {
                 var fight = Fights.Start(seed, isTogether ? Fights.OfTwoPlayers : seed >= 4 ? Fights.WithAWeakBoss : null, false);
                 if (how == "alone at 2x") fight.Clock.NextSpeed();
                 Assert.AreEqual(how == "alone at 2x" ? 2 : 1, fight.Clock.Speed);
                 var seen = new SeenCutIns(null, _ => { }) { Mode = seed == 3 || seed == 15 ? CutInMode.Short : CutInMode.Full };
-                var screen = new WholeScreen(fight, isCalm, isBright, seen);
+                var screen = new WholeScreen(fight, isCalm, grounds, seen);
                 for (var after = 0f; after < 6; after += fight.IsOver ? Stage.Picture : 0) screen.Next();
-                var (area, at) = screen.LargestThrice();
-                var what = $"seed {seed}, {screen.Show.Seen.Mode}: {screen.MostBegan} [{screen.WhichBegan}], {area / 1000:0}k at {at:0.00}, words {screen.WordsShone}, hits {screen.HitsShone}";
-                TestContext.Out.WriteLine(what);
-                Assert.LessOrEqual(screen.MostBegan, 3, "lights in one second, " + what);
-                Assert.Less(area, WholeScreen.LargeArea, "a large place flashed three times in one second, " + what);
+                for (var g = 0; g < grounds.Length; g++)
+                {
+                    var (area, at) = screen.LargestThrice(g);
+                    var what = $"seed {seed}, {screen.Show.Seen.Mode}, ground {grounds[g]}: {screen.MostBegan} [{screen.WhichBegan}], {area / 1000:0}k at {at:0.00}, words {screen.WordsShone}, hits {screen.HitsShone}";
+                    TestContext.Out.WriteLine(what);
+                    Assert.LessOrEqual(screen.MostBegan, 3, "lights in one second, " + what);
+                    Assert.Less(area, WholeScreen.LargeArea, "a large place flashed three times in one second, " + what);
+                }
                 words += screen.WordsShone;
             }
             Assert.Greater(words, 0, "the words may still shine when there is room");

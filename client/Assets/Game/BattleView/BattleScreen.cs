@@ -64,6 +64,16 @@ namespace Game.BattleView
             Apply();
         }
 
+        /// <summary>He can no longer: a fight without any sign of a hit would be worse.</summary>
+        public void ShowPlainHits()
+        {
+            _plainHits = true;
+            Apply();
+        }
+
+        /// <summary>He draws none, or he gave up.</summary>
+        public bool HasPlainHits => _plainHits;
+
         /// <summary>Everything in the field but the controls below it: to shake it, and to draw in it. A unit is 100 of the canvas, zero is the middle of the screen. Null until the fight is loaded.</summary>
         public Transform? Field => _stage?.Root;
 

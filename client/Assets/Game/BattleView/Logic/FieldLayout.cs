@@ -79,6 +79,10 @@ namespace Game.BattleView
         public float BandTop => BandBottom - BandHeight;
         public float BandBottom => FieldHeight - UnderBand;
 
+        /// <summary>The same place in the field as this one of another layout: the glass got another size while something lies there.</summary>
+        public (float X, float Y) From(FieldLayout other, float x, float y) =>
+            (Width - Side - ((other.Width - Side - x) / (other.Width - (2 * Side)) * (Width - (2 * Side))), y - other.BandTop + BandTop);
+
         /// <param name="xMilli">As the sim counts, 1/1000 of a field unit, with what the blend between two ticks adds.</param>
         /// <param name="index">Of the unit: who is drawn first when two stand in one row.</param>
         public FigurePlace Place(float xMilli, float depthMilli, bool isEnemy, bool isGiant, int index)

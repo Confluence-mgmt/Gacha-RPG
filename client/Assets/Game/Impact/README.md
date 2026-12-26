@@ -18,13 +18,15 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 | At most 3 flashes in a second | Everything asks `Fight.Flashes`, the words LAST BATTLE and Victory too. A basic hit flashes only if there was none, a skill or critical if there was at most one, so that a Break still can. Without light the rest stays. A cut-in counts too |
 | At most 2 of them over a large part of the glass | Counted as WCAG 2.3.1 does it: a flash is brighter and darker again, whatever the reason. So a panel or a band that comes and goes is one too, and so is the dark between two battles. Light over the field leaves room for a cut-in that comes. `ImpactTests.OneLimitForTheWholeScreen` measures how bright each place of the glass is, through whole fights with the overlay |
 | Cut-ins that follow each other too fast | The next one stands there at once in its own colors, on the panel of the one before, or on a dark one. Coming in pale each time would be two flashes a second by itself |
+| The dark behind an Arts | Asks the guard too. It comes and goes together with a light or a cut-in that leaves in the same moment, for that is one change for the eye. Otherwise it needs room for its coming and its going, and it stays dark until there is room to go. Half dark and then black is one change. `EffectsTests.OneGuardForAllLight` taps one Arts after the other for that, on four grounds |
+| Effects of the elements | `Effects/README.md`. Where a hit has one, it takes the place of the star, the sparks and the light on the floor, and its light over the field that of the white one |
 | At most 2 layers over the whole field | The cut-in first, then the dark, then light. Light that had to give way does not come back: that would be one more flash |
 | Reduced flashes | No light over the field, no white in a cut-in and a dark band, a quarter of the light on a target, half dark instead of black |
 | Reduced shake | No shake, no camera move |
 | Cut-in | Alone it holds the clock (`Hold.CutIn`), together nothing waits: the own one is whole and begins with its Arts, whatever name is there. Of somebody else's only the name, after the own ones. The pause button and an open text stop it |
 | Another one waits | One that began in the same tick, or an Arts that a finger called meanwhile. The first stops at 0.45 s without its exit and still beat, and its picture stays until the next one stands |
 | Seen ten times | Half as long from then on. `ImpactFeature.CutIns` has `Mode` (`Full`, `Short`, `Off`) and `HalfAfterTen` for the page with the settings, and is kept in `cut-ins.json` on the phone |
-| It cannot start | A picture or a sound that cannot be made: what was made is taken back, the fight goes on with the plain hits (`Beside`) |
+| It cannot start, or fails later | What was made is taken back once, the field stands in its place again, and the fight goes on with the plain hits (`Beside`) |
 | Nobody looks | If the fight passes twice without a picture (tests, jumps), nothing begins and nothing waits |
 
 ## Measured in the recording, and what we do
@@ -61,5 +63,5 @@ only the notes come; whoever brings music stops it when `ImpactShow.Struck` says
 ## For others
 
 - **Art of a cut-in**: `ImpactPicture.FigureBack`, `FigureBody`, `FigureFront` are the three layers, drawn by `CutInPainter`. Now a person with a bell staff in the color of the element.
-- **Effects of an Arts** (T-029): `ImpactShow.Struck` says each hit with its row. `BattleScreen.Field` is the place to draw in: it shakes along.
+- `ImpactShow.Struck` says each hit with its row. `BattleScreen.Field` is the place to draw in: it shakes along.
 - To look at one: `ImpactShow.Strike` and `Call` let a hit or a cut-in happen without a fight.

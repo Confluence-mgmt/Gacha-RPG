@@ -95,6 +95,34 @@ namespace Game.Impact.Tests
         }
 
         [UnityTest]
+        public IEnumerator WhenItFailsInTheMiddleThePlainHitsReturn()
+        {
+            yield return Ready();
+            var screen = _it.GetComponent<BattleScreen>();
+            screen.Fight!.SkipMoment();
+            _it.Show!.Call(0, ActionSlot.Arts);
+            _it.Show!.Strike(StrikeKind.Break, 0, screen.Fight.Figures.First(f => f.IsEnemy).Unit.Index, Element.Fire);
+            var times = 0;
+            LogAssert.Expect(LogType.Exception, "InvalidOperationException: Impact fails");
+            _it.Stepping = () =>
+            {
+                // The field is moved already in this picture.
+                times++;
+                throw new InvalidOperationException("Impact fails");
+            };
+            yield return Until(() => _it.Show == null);
+            Assert.AreEqual(Vector3.zero, screen.Field!.localPosition);
+            Assert.AreEqual(Vector3.one, screen.Field.localScale);
+            Assert.IsFalse(screen.Fight.Clock.IsHeld, "the fight goes on");
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1, times, "once, and never again");
+            Assert.IsFalse(_it.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Impact sounds" || t.name == "Impact"));
+            Assert.IsTrue(screen.HasPlainHits);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
         public IEnumerator TheLettersOfAllNamesAreThereBeforeTheFirstCutIn()
         {
             yield return Ready();
@@ -116,6 +144,26 @@ namespace Game.Impact.Tests
 
         [UnityTest, Category(Captures.Category)]
         public IEnumerator LastHitPicture() => Captures.Of("impact-arts-hit", () => At(show => show.Strike(StrikeKind.Arts, 0, _it.GetComponent<BattleScreen>().Fight!.Figures.First(f => f.IsEnemy).Unit.Index, Element.Fire), .06f));
+
+        /// <summary>The effects of the elements run with the fight and not on the real clock: here the fight goes on for a few ticks.</summary>
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator EffectsPicture() => Captures.Of("effects-arts-hit", () => At(show =>
+        {
+            var fight = _it.GetComponent<BattleScreen>().Fight!;
+            var enemies = fight.Figures.Where(f => f.IsEnemy).ToArray();
+            for (var i = 0; i < 2; i++)
+            {
+                show.Strike(StrikeKind.Arts, i, enemies[i].Unit.Index, fight.Figures[i].Unit.Config.Element);
+                show.Effects!.Hit(i, enemies[i].Unit.Index, ActionSlot.Arts, 0, true, true, false, fight.Clock.Time);
+            }
+            var end = fight.Clock.Time + 5;
+            for (var i = 0; i < 120 && fight.Clock.Time < end; i++)
+            {
+                fight.Pass(1f / 60);
+                show.Draw(1f / 60);
+            }
+            Assert.Greater(show.Effects!.Over.Count, 4, "the effects burn");
+        }, .02f));
 
         /// <summary>Opens a fight, lets one thing happen and stops it there.</summary>
         private IEnumerator At(Action<ImpactShow> what, float seconds)
