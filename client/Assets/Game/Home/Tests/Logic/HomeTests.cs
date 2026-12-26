@@ -192,7 +192,7 @@ namespace Game.Home.Tests
             menu.Tap("Missions");
             menu.Pass(600);
             CollectionAssert.AreEqual(new[] { "Mission/stage_won_daily", "Mission/login_weekly", "Mission/summoned_daily", "Mission/story_first" }, menu.Ids.Where(i => i.StartsWith("Mission/", StringComparison.Ordinal)));
-            Assert.AreEqual("Win 3 stages", menu.Part("Mission/stage_won_daily").Text);
+            Assert.AreEqual("Win stages: 3", menu.Part("Mission/stage_won_daily").Text);
             Assert.AreEqual("Gold x5,000", menu.Part("Mission/stage_won_daily").Text2);
             Assert.AreEqual("1/10", menu.Part("Done/story_first").Text);
             Assert.AreEqual("A task for you", menu.Part("Mission/story_first").Text, "one that nobody has words for");
@@ -227,7 +227,7 @@ namespace Game.Home.Tests
             menu.Start();
             menu.Tap("Items");
             menu.Pass(600);
-            Assert.AreEqual("Fury Seed", menu.Part("Item/boost_atk").Text);
+            Assert.AreEqual("Fury Seed", menu.Part("Name/boost_atk").Text);
             Assert.AreEqual("Held: 12", menu.Part("Item/boost_atk").Text3);
             Assert.IsFalse(menu.Has("Item/gold"));
             var there = new HashSet<string>(menu.Ids);
@@ -253,7 +253,7 @@ namespace Game.Home.Tests
             menu.Pass(1500);
             Assert.AreEqual("1,410", menu.Part("Top/Crystals").Text);
             Assert.AreEqual("131/119", menu.Part("Top/Energy").Text2);
-            StringAssert.EndsWith("2 left today.", menu.Part("Item/refill").Text2);
+            StringAssert.EndsWith("2 left today.", menu.Part("About/refill").Text);
 
             // Another price than the one shown is refused, and the player sees the new one.
             menu.Player.Energy.Offer = "offer-2";
@@ -263,7 +263,7 @@ namespace Game.Home.Tests
             menu.Tap("Yes");
             menu.Pass(500);
             Assert.AreEqual("The price has changed. You see the new one now.", ((MessagePopUp)menu.Desk.PopUp!).Says);
-            StringAssert.Contains("80 Crystals", menu.Part("Item/refill").Text2);
+            StringAssert.Contains("80 Crystals", menu.Part("About/refill").Text);
         }
 
         [Test]
@@ -296,7 +296,7 @@ namespace Game.Home.Tests
             CollectionAssert.IsSubsetOf(ids.Where(i => !i.EndsWith(".", StringComparison.Ordinal)), PaperMenu.Words.TextIds);
             foreach (var place in HomePage.Places) Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Button + place.ToLowerInvariant()), place);
             // And nothing in there that nobody says.
-            foreach (var id in PaperMenu.Words.TextIds.Where(i => i.StartsWith("home.", StringComparison.Ordinal) && i != "home.player_rank" && i != "home.server_time"))
+            foreach (var id in PaperMenu.Words.TextIds.Where(i => i.StartsWith("home.", StringComparison.Ordinal)))
                 Assert.IsTrue(ids.Contains(id) || ids.Any(i => i != TextIds.Items && id.StartsWith(i.TrimEnd('.') + ".", StringComparison.Ordinal)) || id.StartsWith("home.items.", StringComparison.Ordinal), id);
         }
 

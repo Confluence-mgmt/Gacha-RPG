@@ -69,11 +69,11 @@
   "home.go": "GO!",
   "home.done": "{done}/{goal}",
   "mission": "A task for you",
-  "mission.login": "Play on {goal} days",
-  "mission.stage_won": "Win {goal} stages",
-  "mission.boss_won": "Beat {goal} giants",
-  "mission.coop_won": "Win {goal} battles together with others",
-  "mission.arena_played": "Fight {goal} times in the arena",
-  "mission.summoned": "Summon {goal} times",
-  "mission.unit_grown": "Make a unit stronger {goal} times"
+  "mission.login": "Days to play: {goal}",
+  "mission.stage_won": "Win stages: {goal}",
+  "mission.boss_won": "Beat giants: {goal}",
+  "mission.coop_won": "Win together with others: {goal}",
+  "mission.arena_played": "Fight in the arena: {goal}",
+  "mission.summoned": "Summon: {goal}",
+  "mission.unit_grown": "Make units stronger: {goal}"
 }

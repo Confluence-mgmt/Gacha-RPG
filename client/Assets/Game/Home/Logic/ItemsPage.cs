@@ -47,7 +47,7 @@ namespace Game.Home
             var energy = Desk.Player.Daily.Energy;
             if (_tab == Tabs[0].Tab && energy.RefillPrice.Length > 0)
             {
-                yield return Thing(Refill, y, "energy", words.Text(TextIds.Refill), words.Text(TextIds.RefillAbout, ("points", energy.RefillPoints), ("price", Price(energy)), ("left", energy.RefillsLeft)), null);
+                foreach (var e in Thing(Refill, y, "energy", words.Text(TextIds.Refill), words.Text(TextIds.RefillAbout, ("points", energy.RefillPoints), ("price", Price(energy)), ("left", energy.RefillsLeft)), null, 480)) yield return e;
                 yield return Make.Part(Use + Refill, "main-button", "list", 780, y + 96, 210, 124, e =>
                 {
                     e.Text = words.Text(TextIds.Use);
@@ -57,7 +57,7 @@ namespace Game.Home
             }
             foreach (var (id, count) in Desk.Player.Goods.Where(g => TabOf(g.Key) == _tab).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Value)))
             {
-                yield return Thing(id, y, Things.Icon(id), Things.Name(words, id), Things.Words(words, TextIds.About + ".", id) ?? words.Text(TextIds.About), words.Text(TextIds.Held, ("count", Written.Number(count))));
+                foreach (var e in Thing(id, y, Things.Icon(id), Things.Name(words, id), Things.Words(words, TextIds.About + ".", id) ?? words.Text(TextIds.About), words.Text(TextIds.Held, ("count", Written.Number(count))), 690)) yield return e;
                 y += 256;
             }
             if (y == 754f) yield return Make.Text("None", "list", 80, 860, 920, 60, words.Text(TextIds.ItemsNone), "body", "center");
@@ -75,8 +75,13 @@ namespace Game.Home
             else if (id == Use + Refill) AskForEnergy();
         }
 
-        private static Element Thing(string id, float y, string icon, string name, string about, string? held) =>
-            Make.Part(Row + id, "list-row", "list", 52, y, 958, 240, e => (e.Form, e.Icon, e.Text, e.Text2, e.Text3) = ("button", icon, name, about, held));
+        /// <summary>Name and count in one line, below them what it is for, in as many lines as it needs.</summary>
+        private static IEnumerable<Element> Thing(string id, float y, string icon, string name, string about, string? held, float wide)
+        {
+            yield return Make.Part(Row + id, "list-row", "list", 52, y, 958, 240, e => (e.Form, e.Icon, e.Text3) = ("button", icon, held));
+            yield return Make.Text("Name/" + id, "list", 296, y + 12, 440, 54, name);
+            yield return Make.Text("About/" + id, "list", 296, y + 76, wide, 150, about, "quiet", "left", true);
+        }
 
         /// <summary>It costs crystals, so one tap is not enough. The offer goes back as it was shown: another price is refused.</summary>
         private void AskForEnergy()

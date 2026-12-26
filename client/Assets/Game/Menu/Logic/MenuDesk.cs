@@ -111,6 +111,15 @@ namespace Game.Menu
             _ = LoadPlayerAsync();
         }
 
+        /// <summary>The app came back to the front: everything is asked for again, and the player stays where he is.</summary>
+        public void Refresh()
+        {
+            if (_over) return;
+            _ = LoadPlayerAsync();
+            if (_shown != null && !_page.Leaving) _ = LoadAsync(_shown);
+            foreach (var (popUp, _) in _popUps.ToArray()) _ = LoadAsync(popUp);
+        }
+
         /// <summary>Another scene comes. The way stays.</summary>
         public void End()
         {

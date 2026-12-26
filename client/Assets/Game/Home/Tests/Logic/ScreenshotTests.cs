@@ -9,7 +9,7 @@ using NUnit.Framework;
 namespace Game.Home.Tests
 {
     /// <summary>Where Home stands on the glass, against the table in docs/REFERENCE_TOUR.md. The same in Unity: HomeSceneTests.cs.</summary>
-    public sealed class HomePlacesTests
+    public sealed class ScreenshotTests
     {
         /// <summary>Left, right, top, bottom on a glass 1871 high without a rim. "Home".</summary>
         internal static readonly (string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] Table =
@@ -30,7 +30,7 @@ namespace Game.Home.Tests
         };
 
         [Test]
-        public void OnThreeGlasses()
+        public void Home()
         {
             foreach (var (name, glass) in PaperMenu.Glasses)
             {

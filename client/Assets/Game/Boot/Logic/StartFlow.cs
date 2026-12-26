@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Game.App;
 using Game.Contracts;
 using Game.Net;
 using Grpc.Core;
@@ -75,6 +76,18 @@ namespace Game.Boot
 
         /// <summary>On SecretLost: the player came here with GiveUp, so the old account may still come back.</summary>
         public bool GaveUp => Step == StartStep.SecretLost && _gaveUp;
+
+        /// <summary>Says to Game.App.SignIn who is signed in: after the login, and with each newer state of the player. counts: false for a flow that is no longer the one of the app.</summary>
+        public void TellSignIn(Func<bool> counts)
+        {
+            GetStateReply? told = null;
+            Changed += () =>
+            {
+                if (Step != StartStep.Ready || State == null || State == told || !counts()) return;
+                told = State;
+                SignIn.Enter(State.PlayerId, () => Clock!.Now);
+            };
+        }
 
         /// <summary>The cold start, and each press of Retry. A second press while it runs does nothing.</summary>
         public Task RunAsync(CancellationToken stop = default)

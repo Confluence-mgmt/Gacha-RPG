@@ -1,10 +1,9 @@
 using System;
-using System.Globalization;
 using Game.Strings;
 
 namespace Game.Boot
 {
-    /// <summary>What the start screen shows in each step, in words that are ready. The Unity part only draws it.</summary>
+    /// <summary>What the start screen shows in each step, in words that are ready. StartLayout says where it stands.</summary>
     public sealed class StartPage
     {
         private StartPage(string? status, string? title = null, string? body = null, string? retry = null, string? startNew = null, string? update = null, string? giveUp = null)
@@ -53,15 +52,5 @@ namespace Game.Boot
                 default: return new StartPage(null, T(TextIds.TroubleTitle), T(TextIds.TroubleBody), T(TextIds.Retry));
             }
         }
-    }
-
-    /// <summary>The words of the stand-in for Home, until T-039.</summary>
-    public static class HomeWords
-    {
-        public static string Rank(StringTable texts, int rank) => texts.Text(TextIds.PlayerRank, ("rank", rank));
-
-        /// <summary>Always UTC and written the same way on every phone.</summary>
-        public static string Time(StringTable texts, DateTimeOffset now) =>
-            texts.Text(TextIds.ServerTime, ("time", now.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture)));
     }
 }

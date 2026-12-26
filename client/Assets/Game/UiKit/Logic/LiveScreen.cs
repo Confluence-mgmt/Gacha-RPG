@@ -66,6 +66,9 @@ namespace Game.UiKit
         /// <summary>Everything that is drawn now.</summary>
         public IEnumerable<Piece> Pieces => Composer.Order(_layout.Elements).SelectMany(e => _drawn[e.Id]);
 
+        /// <summary>Every part as it is now.</summary>
+        public IEnumerable<Element> Elements => _layout.Elements.Select(e => Part(e.Id));
+
         public Element Part(string id) => _elements.TryGetValue(id, out var e) ? e.Copy() : throw new KeyNotFoundException(_layout.Name + " has no part " + id);
 
         public void Change(string id, Action<Element> change)

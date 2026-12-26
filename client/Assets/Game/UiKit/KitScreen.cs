@@ -92,6 +92,10 @@ namespace Game.UiKit
         /// <summary>For tests: a finger goes down on this part, and comes up again. True when the part answers.</summary>
         internal bool Press(string id) => _live.Press(id);
 
+        /// <summary>For tests: what stands on it, and which layer it is.</summary>
+        internal System.Collections.Generic.IEnumerable<Element> Parts => _live.Elements;
+        internal int Layer => _layer;
+
         internal void Release(string id) => _live.LetGo(id, true);
 
         public bool Ready => _live.Built;

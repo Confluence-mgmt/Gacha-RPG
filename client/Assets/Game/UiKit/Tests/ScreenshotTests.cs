@@ -21,12 +21,7 @@ namespace Game.UiKit.Tests
     /// </summary>
     public sealed class ScreenshotTests
     {
-        private static readonly (string Name, int Width, int Height, int Below, int Above)[] Glasses =
-        {
-            ("tall", 1080, 2340, 100, 140),
-            ("small", 1080, 1920, 24, 48),
-            ("tablet", 1440, 1920, 24, 48),
-        };
+        private static (string Name, int Width, int Height, int Below, int Above)[] Glasses => TestGlass.All;
 
         private static bool CanDraw => SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
 
@@ -200,8 +195,7 @@ namespace Game.UiKit.Tests
         {
             private readonly (string Name, int Width, int Height, int Below, int Above) _glass;
             private SceneFrame _frame = null!;
-            private RenderTexture _target = null!;
-            private RenderTexture _menu = null!;
+            private TestGlass _paper = null!;
             private KitSystem _system;
 
             public Lab((string, int, int, int, int) glass) => _glass = glass;
@@ -210,27 +204,12 @@ namespace Game.UiKit.Tests
 
             public IEnumerator Start()
             {
-                SafeArea.Phone = () => (new Rect(0, _glass.Below, _glass.Width, _glass.Height - _glass.Below - _glass.Above), new Vector2Int(_glass.Width, _glass.Height));
+                TestGlass.Phone(_glass);
                 yield return SceneManager.LoadSceneAsync(SceneNames.ArtLab, LoadSceneMode.Single);
                 yield return null;
                 _frame = UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single();
                 GalleryFeature.MakeRoom(_frame);
-                _target = new RenderTexture(_glass.Width, _glass.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-                _target.Create();
-                // An overlay canvas draws only to the window. In front of the camera it draws where the camera draws.
-                _frame.Camera.targetTexture = _target;
-                var canvas = _frame.Safe.GetComponentInParent<Canvas>().rootCanvas;
-                canvas.renderMode = RenderMode.ScreenSpaceCamera;
-                canvas.worldCamera = _frame.Camera;
-                canvas.planeDistance = 5;
-                _ = _frame.Menu;
-                var panel = UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None).Single().panelSettings;
-                // Its own picture: Unity draws such a panel before the camera, which would wipe it away again.
-                _menu = new RenderTexture(_target.descriptor);
-                _menu.Create();
-                panel.clearColor = true;
-                panel.colorClearValue = Color.black;
-                panel.targetTexture = _menu;
+                _paper = new TestGlass(_frame, _glass);
                 for (var i = 0; i < 3; i++) yield return null;
             }
 
@@ -252,29 +231,9 @@ namespace Game.UiKit.Tests
                 ? _frame.Menu.Q("UiKit").Children().Select(c => c.name).ToArray()
                 : _frame.Safe.Find("UiKit").Cast<Transform>().Select(c => c.name).ToArray();
 
-            public IEnumerator Picture(Action<byte[]> done)
-            {
-                // One frame that lays out, one that draws what was laid out. Not WaitForEndOfFrame: it never comes with -batchmode.
-                for (var i = 0; i < 3; i++) yield return null;
-                if (_system == KitSystem.Battle) _frame.Camera.Render();
-                var before = RenderTexture.active;
-                RenderTexture.active = _system == KitSystem.Menu ? _menu : _target;
-                var copy = new Texture2D(_glass.Width, _glass.Height, TextureFormat.RGB24, false);
-                copy.ReadPixels(new Rect(0, 0, _glass.Width, _glass.Height), 0, 0);
-                copy.Apply();
-                RenderTexture.active = before;
-                done(copy.EncodeToPNG());
-                UnityEngine.Object.Destroy(copy);
-            }
+            public IEnumerator Picture(Action<byte[]> done) => _paper.Picture(_system, done);
 
-            public void End()
-            {
-                _frame.Camera.targetTexture = null;
-                foreach (var document in UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)) document.panelSettings.targetTexture = null;
-                UnityEngine.Object.Destroy(_menu);
-                _target.Release();
-                UnityEngine.Object.Destroy(_target);
-            }
+            public void End() => _paper.End();
         }
     }
 }

@@ -12,10 +12,7 @@ from pathlib import Path
 
 # Code that is older than the kit, and the ticket that moves it to the parts. Whoever moves it takes the line out: a line that no longer
 # finds anything is red too, so none is forgotten.
-NOT_YET = {
-    "Boot/StartView.cs": "T-077",
-    "BuildInfo/BuildInfoPanel.cs": "T-077",
-}
+NOT_YET = {}
 
 # What is there before any look is loaded, value by value.
 BEFORE_ANY_LOOK = {("App/SceneFrame.cs", "Color.black")}  # the camera behind everything clears to black

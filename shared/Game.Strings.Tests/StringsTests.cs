@@ -140,7 +140,7 @@ namespace Game.Strings.Tests
             var table = StringTable.Load(names, text, _problems.Add);
             foreach (var id in table.TextIds) table.Text(id);
             Assert.DoesNotContain(_problems, p => p.Contains("no name"));
-            Assert.Equal("Rank 7", table.Text("home.player_rank", ("rank", 7)));
+            Assert.Equal("Rank 7", table.Text("menu.rank", ("rank", 7)));
         }
 
         // The rename in Phase 9 replaces names.en.json only, so sentences must point at names.
