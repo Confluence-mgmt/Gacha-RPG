@@ -248,7 +248,7 @@ and Dark Giants do not exist, so their fragments have no source.
   Flashes and cut-ins run on a real clock. `Size` is in units of the canvas, 1080 wide.
 - `strikes`: one line for each row of add-on 7.2. `arts` is the last hit of an Arts, the hits before it are `skill` or `critical`.
 - How long a cut-in is stands in `combat.cutIn`. `cutIns` has its steps, and the still beat after it (`stillMs`).
-- `flashes.perSecond` and `screenLayers` can be lower than 3 and 2, never higher: the schema refuses it (spec 15.5, WCAG 2.3.1).
+- `flashes.perSecond`, `wholePerSecond` and `screenLayers` can be lower than 3, 2 and 2, never higher: the schema refuses it (spec 15.5, WCAG 2.3.1).
 - Where each number comes from, and what was measured: `client/Assets/Game/Impact/README.md`.
 
 ## Adding things

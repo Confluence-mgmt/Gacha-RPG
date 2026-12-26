@@ -122,7 +122,7 @@ namespace Game.Impact.Tests
 
             var hit = Show.Field.Concat(Show.Over).Where(p => p.Alpha > 0 && p.Tint != "night" && !p.IsGhost && (p.Picture is ImpactPicture.Burst or ImpactPicture.Edge or ImpactPicture.Disc
                 || (p.Width * p.Height > _layout.Width * _layout.FieldHeight / 2 && p.Picture is ImpactPicture.Square or ImpactPicture.Panel))).Select(p => p.Alpha).DefaultIfEmpty(0).Max();
-            var word = Desk.Overlay.Sheet.Groups.Where(g => g.On && g.Id.EndsWith("/Light", StringComparison.Ordinal)).Select(g => g.Alpha).DefaultIfEmpty(0).Max();
+            var word = Desk.Overlay.Sheet.Groups.Where(g => g.On && (g.Id.EndsWith("/Light", StringComparison.Ordinal) || (g.Id == "Glow" && g.Alpha > .3f))).Select(g => g.Alpha).DefaultIfEmpty(0).Max();
             if (hit > _wasHit + .05f) _began.Add((Now, "hit"));
             if (word > _wasWord + .05f)
             {

@@ -4,8 +4,8 @@ Pause, shake, light, sparks, cut-ins and sounds of a fight. It listens to `fight
 plays whole fights with everything on, off, short and calm, and with taps in the middle of cut-ins, and compares the hash (law 3).
 
 - `config/impact.json` has every number (add-on 7.2 and 7.3), `combat.cutIn` the lengths of the cut-ins.
-- `Logic/`: plain C#. `ImpactShow` says for each picture what is where. `HitShow` has the hits, `CutInShow` the steps of a cut-in, `FlashGuard` the
-  limit of flashes, `SeenCutIns` how often the player saw which, `Painter` the pictures, `Sounds` the sounds.
+- `Logic/`: plain C#. `ImpactShow` says for each picture what is where. `HitShow` has the hits, `CutInShow` the steps of a cut-in, `SeenCutIns` how often the player saw which, `Painter` the pictures, `Sounds` the sounds.
+- The limit of flashes is `Fight.Flashes` in `BattleView`: one for the whole screen, for the words of the overlay ask it too.
 - `ImpactScreen`, `FieldPainter`, `CutInPainter`, `Speaker`, `ImpactPictures`: the thin part that needs Unity.
 
 ## How it behaves
@@ -15,13 +15,16 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 | Pause | Only the picture of the two lags (`Figure.Late`), at most 200 ms, and catches up at double speed. The fight, everybody else and the clock go on, together too |
 | Which row | Last enemy falls, Break, last hit of an Arts or of a boss attack, critical, skill or item, basic. The strongest one of a tick gives the light, the shake and the sound |
 | 2x | Pause, shake, sparks and floor light twice as fast. Light, dark and cut-ins on a real clock: eyes do not care about 2x |
-| At most 3 flashes in a second | Everything asks `FlashGuard`. A basic hit flashes only if there was none, a skill or critical if there was at most one, so that a Break still can. Without light the rest stays. A cut-in counts too |
+| At most 3 flashes in a second | Everything asks `Fight.Flashes`, the words LAST BATTLE and Victory too. A basic hit flashes only if there was none, a skill or critical if there was at most one, so that a Break still can. Without light the rest stays. A cut-in counts too |
+| At most 2 of them over a large part of the glass | Counted as WCAG 2.3.1 does it: a flash is brighter and darker again, whatever the reason. So a panel or a band that comes and goes is one too, and so is the dark between two battles. Light over the field leaves room for a cut-in that comes. `ImpactTests.OneLimitForTheWholeScreen` measures how bright each place of the glass is, through whole fights with the overlay |
+| Cut-ins that follow each other too fast | The next one stands there at once in its own colors, on the panel of the one before. Coming in pale each time would be two flashes a second by itself |
 | At most 2 layers over the whole field | The cut-in first, then the dark, then light. Light that had to give way does not come back: that would be one more flash |
 | Reduced flashes | No light over the field, no white in a cut-in and a dark band, a quarter of the light on a target, half dark instead of black |
 | Reduced shake | No shake, no camera move |
-| Cut-in | Alone it holds the clock (`Hold.CutIn`), together nothing waits: the own one is whole, of somebody else's only the name. The pause button and an open text stop it |
+| Cut-in | Alone it holds the clock (`Hold.CutIn`), together nothing waits: the own one is whole and begins with its Arts, whatever name is there. Of somebody else's only the name, after the own ones. The pause button and an open text stop it |
 | Another one waits | One that began in the same tick, or an Arts that a finger called meanwhile. The first stops at 0.45 s without its exit and still beat, and its picture stays until the next one stands |
 | Seen ten times | Half as long from then on. `ImpactFeature.CutIns` has `Mode` (`Full`, `Short`, `Off`) and `HalfAfterTen` for the page with the settings, and is kept in `cut-ins.json` on the phone |
+| It cannot start | A picture or a sound that cannot be made: what was made is taken back, the fight goes on with the plain hits (`Beside`) |
 | Nobody looks | If the fight passes twice without a picture (tests, jumps), nothing begins and nothing waits |
 
 ## Measured in the recording, and what we do
@@ -52,7 +55,7 @@ Left as T-021 has them: win letters, burning cards, words at a Break. The record
 
 All are **stand-ins**, made by `Sounds.cs` when a fight starts: struck metal, wood, rope. No file, record in `client/Assets/Art/Placeholder/asset.json`. Each is
 played up to 8% higher or lower. A bell is hum, prime, minor third, fifth and nominal at 0.5, 1, 1.2, 1.5 and 2 of its note
-([strike tone](https://en.wikipedia.org/wiki/Strike_tone)). At a Break everything drops out for 120 ms, then the deep bell. There is no music yet, so at a victory
+([strike tone](https://en.wikipedia.org/wiki/Strike_tone)). At a Break everything drops out for 120 ms, then the deep bell alone. Hits in that time make no sound, a cut-in that begins then rings after it. There is no music yet, so at a victory
 only the notes come; whoever brings music stops it when `ImpactShow.Struck` says `Last`.
 
 ## For others
