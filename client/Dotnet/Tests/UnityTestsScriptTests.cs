@@ -61,6 +61,16 @@ namespace Game.Client.Tests
             }
         }
 
+        /// <summary>One that hangs would hold the licence for an hour and say nothing at all.</summary>
+        [Test]
+        public void ATestThatHangsIsEndedAndNamed()
+        {
+            var run = Run("PlayMode", Good, 0, log: "test begins: Game.A.One\ntest begins: Game.A.Two\nwhat came last", hangs: true);
+            Assert.AreEqual(1, run.Code, run.Text);
+            StringAssert.Contains("PlayMode did not end within 2s. The last test that began: test begins: Game.A.Two", run.Text);
+            StringAssert.Contains("what came last", run.Text);
+        }
+
         /// <summary>For ci/handover.py. A red run needs its report the most.</summary>
         [TestCase(Good, 0, "EditMode PlayMode")]
         [TestCase(Bad, 2, "EditMode PlayMode")] // the real Unity ends with 2 after a red test
@@ -95,7 +105,7 @@ namespace Game.Client.Tests
             foreach (var line in real) CollectionAssert.Contains(shown, line);
         }
 
-        private static (int Code, string Text, Dictionary<string, string> Left) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "")
+        private static (int Code, string Text, Dictionary<string, string> Left) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", bool hangs = false)
         {
             var temp = Directory.CreateTempSubdirectory("client-unity-").FullName;
             try
@@ -119,10 +129,11 @@ done
 cat {temp}/log > ""$log""
 if [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
 [ $mode = settings ] || [ ! -f {temp}/report.xml ] || cat {temp}/report.xml > ""$xml""
+{(hangs ? "rm $xml; sleep 300" : "")}
 exit {unity}
 ");
                 ClientFolder.Run("chmod", "", null, "+x", temp + "/unity/Editor/Unity");
-                var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret }, temp + "/client/ci/unity-tests.sh");
+                var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret, ["UNITY_LIMIT"] = hangs ? "2s" : "1m" }, temp + "/client/ci/unity-tests.sh");
                 return (code, text, Directory.GetFiles(temp + "/client/Build", "*", SearchOption.AllDirectories).ToDictionary(f => Path.GetFileName(f), File.ReadAllText));
             }
             finally { Directory.Delete(temp, true); }
