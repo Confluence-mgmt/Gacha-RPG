@@ -32,6 +32,7 @@ Seconds are those of the full tour; the recording and its frames are not in the 
 | `Results-chests`, `Results-two` | 256 to 259, 270 | stage, drops, Luck bonus, chests that land one after the other, wait and open, "Total" with what is held, Again, Auto, OK, Details | plain chests that do not show their light (T-076). A tap on a thing says its name: our pictures are only those of its kind yet |
 | `Results-details` | 260 to 269 | panel with four tabs, a row for each unit with face, name, number, bar, the best first, Close. The numbers run up | a star for the crown, as in the fight. No level at the face: the fight knows none |
 | `Results-lost` | none | - | the recording has no defeat |
+| `Results-waiting` | none | - | no answer yet: how much time is left, Send, Later |
 
 Pictures from Unity after each merge: `result`, `result-drops`, `result-details`, `result-lost`.
 

@@ -106,11 +106,17 @@ namespace Game.Results.Tests
                     reply.FreeAgain = true;
                 };
             }
+            if (!wins) calls.No = Contracts.ErrorCodes.Internal;
             ResultCalls.Play(PaperMenu.Config, order!, AfterTheFight.Ended);
             menu.ComeBack();
             menu.Pass(3000);
             if (!wins)
             {
+                menu.Faults.Clear();
+                Tap("Close");
+                Look("waiting");
+                calls.No = null;
+                Tap("Send", 3000);
                 Look("lost");
                 return;
             }
