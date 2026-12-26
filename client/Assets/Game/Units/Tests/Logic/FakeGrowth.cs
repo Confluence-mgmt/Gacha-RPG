@@ -68,7 +68,17 @@ namespace Game.Units.Tests
 
         public static UnitInfo Copy(UnitInfo u) => new UnitInfo
         {
-            Id = u.Id, Unit = u.Unit, Tier = u.Tier, Level = u.Level, Xp = u.Xp, Breaks = u.Breaks, Luck = u.Luck, BoostHp = u.BoostHp, BoostAtk = u.BoostAtk, BoostDef = u.BoostDef, Locked = u.Locked,
+            Id = u.Id,
+            Unit = u.Unit,
+            Tier = u.Tier,
+            Level = u.Level,
+            Xp = u.Xp,
+            Breaks = u.Breaks,
+            Luck = u.Luck,
+            BoostHp = u.BoostHp,
+            BoostAtk = u.BoostAtk,
+            BoostDef = u.BoostDef,
+            Locked = u.Locked,
         };
 
         public static StatsInfo Stats(UnitInfo u, int tier) => new StatsInfo

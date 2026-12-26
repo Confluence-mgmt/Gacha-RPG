@@ -99,8 +99,12 @@ namespace Game.Units.Tests
                 Stars = row.Stars,
                 Numbers = new ItemNumbersInfo
                 {
-                    Hp = row.Stats.Hp * share / 100, Atk = row.Stats.Atk * share / 100, Def = row.Stats.Def * share / 100,
-                    StrengthBp = share * 100, PowerBp = (int)((long)(skill.PowerBp ?? 0) * share / 100), CooldownMs = skill.CooldownMs * (100 - 3 * item.Breaks) / 100,
+                    Hp = row.Stats.Hp * share / 100,
+                    Atk = row.Stats.Atk * share / 100,
+                    Def = row.Stats.Def * share / 100,
+                    StrengthBp = share * 100,
+                    PowerBp = (int)((long)(skill.PowerBp ?? 0) * share / 100),
+                    CooldownMs = skill.CooldownMs * (100 - 3 * item.Breaks) / 100,
                 },
             };
         }
@@ -258,7 +262,10 @@ namespace Game.Units.Tests
         {
             var lines = ids.Select(id => player.Items.Single(i => i.Id == id)).Select(i => new SellLine
             {
-                Item = Look(i), Gold = Gold(Look(i).Stars), Grown = i.Level > 1 || i.Breaks > 0, LastOfKind = player.Items.All(o => o.Item != i.Item || ids.Contains(o.Id)),
+                Item = Look(i),
+                Gold = Gold(Look(i).Stars),
+                Grown = i.Level > 1 || i.Breaks > 0,
+                LastOfKind = player.Items.All(o => o.Item != i.Item || ids.Contains(o.Id)),
             }).ToArray();
             return new SellStep { Items = lines, Gold = lines.Sum(l => (long)l.Gold) };
         }
