@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.BattleView;
 using Game.UiKit;
 using UnityEngine;
@@ -17,11 +18,11 @@ namespace Game.Impact
         private readonly SpriteRenderer[] _drawn;
         private readonly string[] _tints;
         private readonly ImpactPictures _pictures;
-        private readonly KitArt _art;
+        private readonly Dictionary<string, Color> _colors; // KitArt.Color makes a string each time
 
-        public FieldPainter(Transform root, ImpactPictures pictures, KitArt art, Piece[] pieces)
+        public FieldPainter(Transform root, ImpactPictures pictures, Dictionary<string, Color> colors, Piece[] pieces)
         {
-            (_root, _pictures, _art) = (root, pictures, art);
+            (_root, _pictures, _colors) = (root, pictures, colors);
             _holder = new GameObject("Impact");
             _holder.transform.SetParent(root, false);
             _drawn = new SpriteRenderer[pieces.Length];
@@ -63,7 +64,7 @@ namespace Game.Impact
                 var (width, height) = Painter.SizeOf(piece.Picture);
                 its.localScale = new Vector3(piece.Width / PixelsPerUnit, piece.Height / PixelsPerUnit * width / height, 1);
                 var color = drawn.color;
-                if (_tints[i] != piece.Tint) color = _art.Color(_tints[i] = piece.Tint);
+                if (_tints[i] != piece.Tint) color = _colors[_tints[i] = piece.Tint];
                 color.a = piece.Alpha;
                 drawn.color = color;
             }

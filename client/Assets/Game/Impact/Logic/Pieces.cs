@@ -45,6 +45,9 @@ namespace Game.Impact
     /// <summary>What to look for in the config.</summary>
     public static class ImpactRows
     {
+        /// <summary>Every color of the look that a <see cref="Piece"/> can have, so that all are read before the fight.</summary>
+        public static readonly string[] Tints = { "sign", "element_fire", "element_water", "element_earth", "element_light", "element_dark", "night", "gold", "lost", "skill" };
+
         public static StrikeRules Of(this StrikeTable table, StrikeKind kind) => kind switch
         {
             StrikeKind.Basic => table.Basic,

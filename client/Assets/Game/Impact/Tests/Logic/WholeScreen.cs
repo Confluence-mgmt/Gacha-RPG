@@ -21,11 +21,14 @@ namespace Game.Impact.Tests
         private const double Together = .05;
 
         private static readonly Dictionary<ImpactPicture, byte[]> Pictures = new Dictionary<ImpactPicture, byte[]>();
+        private static readonly Dictionary<string, float> Tints = new Dictionary<string, float>();
+        private static readonly float[] Gray = Enumerable.Range(0, 256).Select(v => Linear(v / 255f)).ToArray();
 
         private readonly bool _isBright;
         private readonly FieldLayout _layout;
         private readonly List<Place> _places = new List<Place>();
         private readonly List<(double At, string Who)> _began = new List<(double, string)>();
+        private readonly List<Piece> _field = new List<Piece>(), _over = new List<Piece>();
         private readonly List<(Piece Mark, float Alpha, bool IsOver)> _laid = new List<(Piece, float, bool)>();
         private readonly List<(int Place, int Way, double At)> _turns = new List<(int, int, double)>();
         private float _wasHit, _wasWord;
@@ -110,6 +113,10 @@ namespace Game.Impact.Tests
                     if (mark.On && mark.Kind == PieceKind.Picture && (group.Id != "Way" || mark.Id == "Way/Band"))
                         _laid.Add((new Piece { X = mark.Box.X, Y = mark.Box.Y, Width = mark.Box.Width, Height = mark.Box.Height, Tint = mark.Tint }, group.Alpha * mark.Alpha * Desk.Look.Color(mark.Tint).A, !isUnder));
             }
+            _field.Clear();
+            _field.AddRange(Show.Field.Where(p => p.Alpha > 0));
+            _over.Clear();
+            _over.AddRange(Show.Over.Where(p => p.Alpha > 0));
             for (var i = 0; i < _places.Count; i++)
                 if (_places[i].Turn(BrightnessAt(_places[i].X, _places[i].Y)) is var way && way != 0) _turns.Add((i, way, Now));
 
@@ -133,10 +140,10 @@ namespace Game.Impact.Tests
         private float BrightnessAt(float x, float y)
         {
             var light = _isBright ? .45f : y > _layout.BandTop - 10 ? .078f : y > _layout.BandTop * .55f ? .058f : .035f;
-            foreach (var piece in Show.Field) light = Over(light, piece, x, y);
+            foreach (var piece in _field) light = Over(light, piece, x, y);
             light *= 1 - Fight.Moment.DarkAtTime(Fight.Clock.Time);
             foreach (var (mark, alpha, isOver) in _laid) if (!isOver && Holds(mark, x, y)) light += (Of(mark.Tint) - light) * alpha;
-            foreach (var piece in Show.Over) light = Over(light, piece, x, y);
+            foreach (var piece in _over) light = Over(light, piece, x, y);
             foreach (var (mark, alpha, isOver) in _laid) if (isOver && Holds(mark, x, y)) light += (Of(mark.Tint) - light) * alpha;
             return light;
         }
@@ -145,8 +152,8 @@ namespace Game.Impact.Tests
 
         private static float Over(float light, in Piece piece, float x, float y)
         {
-            if (!(piece.Alpha > 0)) return light;
             float right = x - piece.X, up = piece.Y - y;
+            if (Math.Abs(right) + Math.Abs(up) > piece.Width + piece.Height) return light;
             if (piece.Turn != 0)
             {
                 var turn = -piece.Turn * Math.PI / 180;
@@ -158,13 +165,14 @@ namespace Game.Impact.Tests
             var (width, height) = Painter.SizeOf(piece.Picture);
             var at = (((int)(v * height) * width) + (int)(u * width)) * 4;
             var alpha = picture[at + 3] / 255f * piece.Alpha;
-            return light + (((Linear(picture[at] / 255f) * Of(piece.Tint)) - light) * alpha);
+            return light + (((Gray[picture[at]] * Of(piece.Tint)) - light) * alpha);
         }
 
         private static float Of(string tint)
         {
+            if (Tints.TryGetValue(tint, out var known)) return known;
             var color = Desk.Look.Color(tint);
-            return (.2126f * Linear(color.R)) + (.7152f * Linear(color.G)) + (.0722f * Linear(color.B));
+            return Tints[tint] = (.2126f * Linear(color.R)) + (.7152f * Linear(color.G)) + (.0722f * Linear(color.B));
         }
 
         private static float Linear(float value) => value <= .04045f ? value / 12.92f : (float)Math.Pow((value + .055f) / 1.055f, 2.4);

@@ -38,7 +38,23 @@ namespace Game.Impact.Tests
         /// <summary>One that strikes with all its might every few seconds.</summary>
         public static BattleSetup WithAnAngryBoss(BattleSetup setup) => setup with
         {
-            Waves = setup.Waves.Select(w => w with { Enemies = w.Enemies.Select(e => !e.Unit.IsBoss ? e : e with { Unit = e.Unit with { Break = e.Unit.Break with { OrbTicks = 15 } } }).ToArray() }).ToArray(),
+            Waves = setup.Waves.Select(w => w with { Enemies = w.Enemies.Select(e => !e.Unit.IsBoss ? e : e with { Unit = e.Unit with { MaxHealth = e.Unit.MaxHealth * 4, Break = e.Unit.Break with { OrbTicks = 15 } } }).ToArray() }).ToArray(),
+        };
+
+        /// <summary>Each Arts of the party hits three times, half a second apart.</summary>
+        public static BattleSetup WithLongArts(BattleSetup setup) => setup with
+        {
+            Players = setup.Players.Select(p => p with
+            {
+                Unit = p.Unit with
+                {
+                    Actions = p.Unit.Actions.Select(a => !ImpactRows.IsArts(a.Slot) || a.Hits.Length == 0 ? a : a with
+                    {
+                        DurationTicks = a.DurationTicks + 30,
+                        Hits = new[] { 0, 15, 30 }.Select(later => a.Hits[0] with { AtTick = a.Hits[0].AtTick + later }).ToArray(),
+                    }).ToArray(),
+                },
+            }).ToArray(),
         };
 
         public static void PlayUntil(Fight fight, Func<bool> isSo)

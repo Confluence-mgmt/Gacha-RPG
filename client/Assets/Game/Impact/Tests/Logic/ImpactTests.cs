@@ -7,6 +7,7 @@ using Game.Config;
 using Game.Sim;
 using NUnit.Framework;
 using ActionSlot = Game.Sim.ActionSlot;
+using Desk = Game.BattleOverlay.Tests.Desk;
 using Element = Game.Sim.Element;
 
 namespace Game.Impact.Tests
@@ -574,28 +575,27 @@ namespace Game.Impact.Tests
         [Test]
         public void ItGetsDarkForOurOwnArts()
         {
-            var stage = Stage.Of(Fights.Start(1));
-            var struck = false;
+            var stage = Stage.Of(Fights.Start(1, Fights.WithLongArts));
+            bool Works(int unit) => stage.Fight.Figures[unit].Unit.Action.Phase != ActionPhase.None && ImpactRows.IsArts(stage.Fight.Figures[unit].Unit.Action.Slot);
+            var hasStruck = false; // one of those that work
+            var isOver = false; // the last hit of one of them has its own dark
             stage.Fight.Ticked += () =>
             {
                 for (var i = 0; i < stage.Fight.Events.Count; i++)
                 {
                     var what = stage.Fight.Events[i];
-                    struck |= what.Type == BattleEventType.Hit && what.Source == 0;
+                    hasStruck |= what.Type == BattleEventType.Hit && what.Source >= 0 && what.Source < 4 && Works(what.Source);
                 }
             };
-            bool Works() => stage.Fight.Figures[0].Unit.Action.Phase != ActionPhase.None && ImpactRows.IsArts(stage.Fight.Figures[0].Unit.Action.Slot);
-            var others = stage.Fight.Figures.Skip(1).Take(3).ToArray();
+            stage.Show.Struck += (kind, _, _) => isOver |= kind == StrikeKind.Arts;
             float before = 0, after = 0;
-            for (var i = 0; i < 60 * 60 && after < .9f; i++)
+            stage.Until(() => stage.Fight.IsOver, () =>
             {
-                stage.Next();
-                if (!Works()) struck = false;
-                // Only when nobody else makes it dark.
-                if (!Works() || others.Any(o => o.Unit.Action.Phase != ActionPhase.None && ImpactRows.IsArts(o.Unit.Action.Slot))) continue;
-                if (struck) after = Math.Max(after, stage.Dark);
+                if (!Enumerable.Range(0, 4).Any(Works)) hasStruck = isOver = false;
+                else if (isOver) return;
+                else if (hasStruck) after = Math.Max(after, stage.Dark);
                 else before = Math.Max(before, stage.Dark);
-            }
+            });
             Assert.That(before, Is.InRange(.45f, .55f), "before the first hit");
             Assert.Greater(after, .9f, "after it");
         }
@@ -738,6 +738,46 @@ namespace Game.Impact.Tests
             Assert.IsTrue(stage.Enemy.Late > 0 && stage.Enemy.AsideX != 0);
             stage.Show.Stop();
             Assert.IsTrue(stage.Fight.Figures.All(f => f.Late == 0 && f.AsideX == 0));
+        }
+
+        /// <summary>Reading a color of the look makes a string. So all of them are read before the fight, and this list has to be whole.</summary>
+        [Test]
+        public void AllColorsAreKnownBefore()
+        {
+            var seen = new HashSet<string>();
+            for (ulong seed = 1; seed <= 3; seed++)
+            {
+                var stage = Stage.Of(Fights.Start(seed, seed == 2 ? Fights.WithAWeakBoss : null));
+                foreach (var level in new[] { ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts }) stage.Show.Call((int)seed, level);
+                stage.Until(() => stage.Fight.IsOver, () => seen.UnionWith(stage.Show.Field.Concat(stage.Show.Over).Where(p => p.Alpha > 0).Select(p => p.Tint)));
+            }
+            Assert.Greater(seen.Count, 7);
+            CollectionAssert.IsSubsetOf(seen, ImpactRows.Tints);
+            foreach (var tint in ImpactRows.Tints) Assert.IsTrue(Desk.Look.HasColor(tint), tint);
+            foreach (Element element in Enum.GetValues(typeof(Element))) CollectionAssert.Contains(ImpactRows.Tints, HitShow.TintOf(element));
+        }
+
+        /// <summary>The screen makes everything of Impact through this, while the fight starts.</summary>
+        [Test]
+        public void WhatFailsBesideTheFightStopsNothing()
+        {
+            var said = new List<string>();
+            var (made, back) = (0, 0);
+            Assert.IsTrue(Beside.TryMake(() => made++, () => back++, e => said.Add(e.Message)));
+            Assert.AreEqual((1, 0, 0), (made, back, said.Count));
+            Assert.IsFalse(Beside.TryMake(() => throw new InvalidOperationException("no picture"), () => back++, e => said.Add(e.Message)));
+            Assert.IsFalse(Beside.TryMake(() => throw new InvalidOperationException("no sound"), () => throw new InvalidOperationException("and no way back"), e => said.Add(e.Message)));
+            Assert.AreEqual(1, back);
+            CollectionAssert.AreEqual(new[] { "no picture", "no sound", "and no way back" }, said);
+
+            // What there was already lets go of the clock.
+            var stage = Stage.Quiet();
+            Assert.IsFalse(Beside.TryMake(() =>
+            {
+                stage.Show.Call(0, ActionSlot.Arts);
+                throw new InvalidOperationException("too late");
+            }, stage.Show.Stop, e => said.Add(e.Message)));
+            Assert.IsFalse(stage.Fight.Clock.IsHeld);
         }
 
         [Test]

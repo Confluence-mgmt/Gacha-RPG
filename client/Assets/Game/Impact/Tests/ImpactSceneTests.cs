@@ -73,6 +73,38 @@ namespace Game.Impact.Tests
             LogAssert.NoUnexpectedReceived();
         }
 
+        [UnityTest]
+        public IEnumerator WhenItCannotStartTheFightGoesOn()
+        {
+            ImpactScreen.Making = () => throw new InvalidOperationException("Impact cannot start");
+            try
+            {
+                LogAssert.Expect(LogType.Exception, "InvalidOperationException: Impact cannot start");
+                var before = Find();
+                Assert.IsTrue(BattleScreen.OpenTest());
+                yield return Until(() => Find() != null && Find() != before && Find()!.GetComponent<OverlayScreen>().OverTheField != null);
+                _it = Find()!;
+                Assert.IsNull(_it.Show);
+                var fight = _it.GetComponent<BattleScreen>().Fight!;
+                fight.SkipMoment();
+                var tick = fight.State.Tick;
+                yield return Until(() => fight.State.Tick > tick + 10);
+                Assert.IsFalse(_it.GetComponentsInChildren<Transform>(true).Any(t => t.name == "Impact sounds" && t.gameObject.activeInHierarchy));
+            }
+            finally { ImpactScreen.Making = null; }
+        }
+
+        [UnityTest]
+        public IEnumerator TheLettersOfAllNamesAreThereBeforeTheFirstCutIn()
+        {
+            yield return Ready();
+            var fight = _it.GetComponent<BattleScreen>().Fight!;
+            var over = _it.GetComponent<OverlayScreen>().OverTheField!;
+            yield return Until(() => over.GetComponentsInChildren<TextMeshProUGUI>(true).Any(t => t.name == "Impact name"));
+            var letters = over.GetComponentsInChildren<TextMeshProUGUI>(true).First(t => t.name == "Impact name").font;
+            foreach (var figure in fight.Figures.Where(f => !f.IsEnemy)) Assert.IsTrue(letters.HasCharacters(_it.Words.NameOf(figure.Id)), figure.Id);
+        }
+
         [UnityTest, Category(Captures.Category)]
         public IEnumerator ArtsPicture() => Captures.Of("impact-arts", () => At(show => show.Call(0, ActionSlot.Arts), .6f));
 

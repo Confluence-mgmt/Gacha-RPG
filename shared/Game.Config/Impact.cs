@@ -10,6 +10,8 @@ namespace Game.Config
     public sealed record ImpactRules
     {
         public const string OnlyId = "impact";
+        /// <summary>What is slower than a quarter looks like standing still.</summary>
+        private const int SlowestBp = 2500;
         [PrimaryKey] public string Id { get; init; } = OnlyId;
         public StrikeTable Strikes { get; init; } = new StrikeTable();
         /// <summary>No figure is ever shown later than this, however many hits come.</summary>
@@ -27,9 +29,11 @@ namespace Game.Config
         public IReadOnlyList<string> Problems(CutInRules lengths)
         {
             var problems = new List<string>();
-            foreach (var (name, strike) in new[] { ("basic", Strikes.Basic), ("skill", Strikes.Skill), ("critical", Strikes.Critical), ("arts", Strikes.Arts), ("break", Strikes.Break) })
+            foreach (var (name, strike) in new[] { ("basic", Strikes.Basic), ("skill", Strikes.Skill), ("critical", Strikes.Critical), ("arts", Strikes.Arts), ("break", Strikes.Break), ("last", Strikes.Last) })
             {
-                if (strike.FreezeMs > LatestMs) problems.Add($"strikes.{name}.freezeMs is above latestMs");
+                // The last one may take longer, because it is slow motion: the figures still move.
+                if (strike.FreezeMs > LatestMs && name != "last") problems.Add($"strikes.{name}.freezeMs is above latestMs");
+                if (strike.FreezeMs > LatestMs && name == "last" && strike.SlowBp < SlowestBp) problems.Add($"strikes.{name} stands still for {strike.FreezeMs} ms, longer than latestMs");
                 if (strike.SparksMin > strike.SparksMax) problems.Add($"strikes.{name}.sparksMin is above sparksMax");
             }
             foreach (var (name, cutIn, length) in new[] { ("arts", CutIns.Arts, lengths.ArtsMs), ("trueArts", CutIns.TrueArts, lengths.TrueArtsMs), ("superArts", CutIns.SuperArts, lengths.SuperArtsMs) })

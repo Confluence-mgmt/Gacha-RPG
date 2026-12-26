@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Game.App;
 using Game.BattleOverlay;
@@ -20,6 +22,7 @@ namespace Game.Impact
         private OverlayScreen? _overlay;
         private KitArt? _art;
         private FightWords _words = null!;
+        private Dictionary<string, Color> _colors = null!;
         private ImpactPictures? _pictures;
         private FieldPainter? _field;
         private CutInPainter? _cutIn;
@@ -32,6 +35,11 @@ namespace Game.Impact
         /// <summary>For captures: no time passes, so two pictures show the very same moment.</summary>
         internal bool Frozen { get; set; }
 
+        internal FightWords Words => _words;
+
+        /// <summary>For the test of a start that fails.</summary>
+        internal static Action? Making { get; set; }
+
         internal async void Begin(SceneFrame frame)
         {
             try
@@ -42,20 +50,27 @@ namespace Game.Impact
                 var texts = await GameTexts.LoadAsync();
                 var config = await GameConfigText.LoadAsync();
                 var made = await making;
-                if (this == null || config.Impact == null) return; // the scene is gone already, or the plain hits stay
+                if (this == null || config.Impact is not { } rules) return; // the scene is gone already, or the plain hits stay
                 _screen.WhenReady(() =>
                 {
-                    if (this == null) return;
+                    // BattleScreen calls this in the middle of its own start, and the overlay after it: nothing may come out of here.
+                    if (this != null) Beside.TryMake(Make, TakeBack, Say);
+                });
+
+                void Make()
+                {
                     _art = KitArt.All.Rent(Look.Plain);
                     _words = new FightWords(texts, config);
                     _pictures = new ImpactPictures(made.Pictures);
-                    Show = new ImpactShow(_screen.Fight!, config.Impact, config.Combat.CutIn, ImpactFeature.CutIns);
-                    _field = new FieldPainter(_screen.Field!, _pictures, _art, Show.Field);
+                    Show = new ImpactShow(_screen.Fight!, rules, config.Combat.CutIn, ImpactFeature.CutIns);
+                    _colors = ImpactRows.Tints.ToDictionary(tint => tint, _art.Color);
+                    _field = new FieldPainter(_screen.Field!, _pictures, _colors, Show.Field);
                     _speaker = new Speaker(frame, made.Waves);
+                    Making?.Invoke();
                     _screen.HidePlainHits();
-                });
+                }
             }
-            catch (Exception e) { Debug.LogException(e, this); } // the fight goes on without it
+            catch (Exception e) { Say(e); } // the fight goes on without it
         }
 
         private void Update()
@@ -70,9 +85,9 @@ namespace Game.Impact
             {
                 if (_overlay == null) _overlay = _frame.GetComponent<OverlayScreen>();
                 if (_overlay == null || _overlay.OverTheField == null) return;
-                _cutIn = new CutInPainter(_overlay.OverTheField, _pictures!, _art!, _words, _screen.Fight!, Show.Over);
+                if (!Beside.TryMake(() => _cutIn = new CutInPainter(_overlay.OverTheField, _pictures!, _art!, _colors, _words, _screen.Fight!, Show.Over), TakeBack, Say)) return;
             }
-            _cutIn.Paint(Show);
+            _cutIn!.Paint(Show);
         }
 
         private void OnApplicationPause(bool paused)
@@ -80,18 +95,23 @@ namespace Game.Impact
             if (paused && Show != null) Show.Seen.Save();
         }
 
-        private void OnDestroy()
+        private void OnDestroy() => TakeBack();
+
+        /// <summary>Also when only half of it is there.</summary>
+        private void TakeBack()
         {
-            if (Show != null)
-            {
-                Show.Stop();
-                Show.Seen.Save();
-            }
+            var show = Show;
+            Show = null;
+            show?.Stop(); // it lets go of the clock
             _field?.Dispose(); // what shows a picture goes before the picture
             _cutIn?.Dispose();
             _speaker?.Dispose();
             _pictures?.Dispose();
             if (_art != null) KitArt.All.Return(Look.Plain);
+            (_field, _cutIn, _speaker, _pictures, _art) = (null, null, null, null, null);
+            show?.Seen.Save();
         }
+
+        private void Say(Exception e) => Debug.LogException(e, this);
     }
 }

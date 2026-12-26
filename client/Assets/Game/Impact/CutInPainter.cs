@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.BattleOverlay;
 using Game.BattleView;
 using Game.UiKit;
@@ -12,10 +13,13 @@ namespace Game.Impact
     /// <summary>A cut-in over the field and under every control. It is cut off where the controls begin. No finger ever meets it.</summary>
     internal sealed class CutInPainter : IDisposable
     {
+        private const string NameRole = "title", LevelRole = "label";
+
         private readonly GameObject _holder;
         private readonly RectTransform _field;
         private readonly Image[] _drawn;
         private readonly string[] _tints;
+        private readonly Dictionary<string, Color> _colors;
         private readonly TextMeshProUGUI _name, _level;
         private readonly ImpactPictures _pictures;
         private readonly KitArt _art;
@@ -23,9 +27,9 @@ namespace Game.Impact
         private readonly string[] _names;
         private (int Unit, ActionSlot Level) _says = (-1, ActionSlot.Basic);
 
-        public CutInPainter(RectTransform over, ImpactPictures pictures, KitArt art, FightWords words, Fight fight, Piece[] pieces)
+        public CutInPainter(RectTransform over, ImpactPictures pictures, KitArt art, Dictionary<string, Color> colors, FightWords words, Fight fight, Piece[] pieces)
         {
-            (_pictures, _art, _words) = (pictures, art, words);
+            (_pictures, _art, _colors, _words) = (pictures, art, colors, words);
             _names = new string[fight.Figures.Count];
             for (var i = 0; i < _names.Length; i++) _names[i] = fight.Figures[i].IsEnemy ? "" : words.NameOf(fight.Figures[i].Id);
             var holder = Rect("Impact", over);
@@ -47,8 +51,11 @@ namespace Game.Impact
                 _drawn[i] = drawn;
                 _tints[i] = "";
             }
-            _name = Word("Impact name", "title");
-            _level = Word("Impact level", "label");
+            _name = Word("Impact name", NameRole);
+            _level = Word("Impact level", LevelRole);
+            // Letters are drawn into the font when somebody asks for them the first time. Now, and not in the middle of the fight.
+            foreach (var name in _names) art.Width(name, art.Look.Role(NameRole));
+            foreach (var level in words.Arts) art.Width(level, art.Look.Role(LevelRole));
         }
 
         public void Paint(ImpactShow show)
@@ -64,7 +71,7 @@ namespace Game.Impact
                 if (!isThere) continue;
                 var sprite = _pictures.Of(piece.Picture);
                 if (!ReferenceEquals(drawn.sprite, sprite)) drawn.sprite = sprite;
-                if (_tints[i] != piece.Tint) drawn.color = _art.Color(_tints[i] = piece.Tint);
+                if (_tints[i] != piece.Tint) drawn.color = _colors[_tints[i] = piece.Tint];
                 drawn.canvasRenderer.SetAlpha(piece.Alpha);
                 var its = drawn.rectTransform;
                 its.anchoredPosition = new Vector2(piece.X, -piece.Y);
